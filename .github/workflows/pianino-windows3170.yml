@@ -1,4 +1,4 @@
-name: Piano Studio Windows validation
+name: Piano Studio Windows diagnostics
 
 on:
   push:
@@ -10,9 +10,9 @@ permissions:
 
 jobs:
   desktop:
-    name: Native Windows application validation
+    name: Bounded native GUI diagnostics
     runs-on: windows-2022
-    timeout-minutes: 45
+    timeout-minutes: 12
     env:
       PYTHONUTF8: '1'
     steps:
@@ -20,6 +20,7 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
           $pianinoRoot = Join-Path $env:RUNNER_TEMP 'pianino-3170-validation'
           New-Item -ItemType Directory -Path $pianinoRoot | Out-Null
           $pianinoZip = Join-Path $pianinoRoot 'input.zip'
@@ -43,55 +44,45 @@ jobs:
           $pianinoInput = Join-Path $pianinoRoot 'Input'
           python (Join-Path $pianinoInput 'Release3170/windows_runtime3170.py') --runtime-manifest (Join-Path $pianinoInput 'Build/frozen-runtime-identity.json') --build-identity (Join-Path $pianinoInput 'Build/build-identity.json') --runtime (Join-Path $pianinoInput 'Runtime') --environment (Join-Path $pianinoRoot 'Evidence/Windows/environment.json') --input-archive (Join-Path $pianinoRoot 'input.zip') --output (Join-Path $pianinoRoot 'Evidence/Windows/runtime-binding.json')
           if ($LASTEXITCODE -ne 0) { throw 'The exact runtime binding failed.' }
-      - name: Run all 37 GUI gates once on native Windows
-        id: gui
+      - name: Diagnose the first song screen with a bounded original gate
+        id: song
         continue-on-error: true
         shell: powershell
         run: |
-          $ErrorActionPreference = 'Stop'
           $pianinoRoot = Join-Path $env:RUNNER_TEMP 'pianino-3170-validation'
           $pianinoInput = Join-Path $pianinoRoot 'Input'
-          python (Join-Path $pianinoInput 'Release3170/run_matrix3170.py') --runtime-manifest (Join-Path $pianinoInput 'Build/frozen-runtime-identity.json') --build-identity (Join-Path $pianinoInput 'Build/build-identity.json') --windows-binding (Join-Path $pianinoRoot 'Evidence/Windows/runtime-binding.json') --selection gui --output (Join-Path $pianinoRoot 'Evidence/Gates')
-          if ($LASTEXITCODE -ne 0) { throw 'At least one GUI gate failed. Its original evidence is retained.' }
-      - name: Exercise real background recognition and the installed worker
-        id: recognition
+          python (Join-Path $pianinoInput 'Release3170/run_gate3170.py') --runtime-manifest (Join-Path $pianinoInput 'Build/frozen-runtime-identity.json') --build-identity (Join-Path $pianinoInput 'Build/build-identity.json') --windows-binding (Join-Path $pianinoRoot 'Evidence/Windows/runtime-binding.json') --name song-ui --gui --timeout 120 --output (Join-Path $pianinoRoot 'Evidence/Gates/song-ui') -- (Join-Path $pianinoInput 'Runtime/Pianino.RegressionTests.exe') --song-ui3170
+          if ($LASTEXITCODE -ne 0) { throw 'The bounded original song UI diagnostic failed; its original evidence is retained.' }
+      - name: Diagnose the existing isolated suite with its UI exception recorder
+        id: isolated
         continue-on-error: true
         shell: powershell
         run: |
-          $ErrorActionPreference = 'Stop'
           $pianinoRoot = Join-Path $env:RUNNER_TEMP 'pianino-3170-validation'
           $pianinoInput = Join-Path $pianinoRoot 'Input'
-          $pianinoOutput = Join-Path $pianinoRoot 'Evidence/WindowsRecognition'
-          python (Join-Path $pianinoInput 'Release3170/run_windows_recognition3170.py') --runtime-manifest (Join-Path $pianinoInput 'Build/frozen-runtime-identity.json') --build-identity (Join-Path $pianinoInput 'Build/build-identity.json') --windows-binding (Join-Path $pianinoRoot 'Evidence/Windows/runtime-binding.json') --tests (Join-Path $pianinoInput 'SongRecognitionWorker/tests/test_worker.py') --helper (Join-Path $pianinoInput 'Release3170/windows_recognition3170.py') --output $pianinoOutput --log (Join-Path $pianinoRoot 'Evidence/recognition-probe.log') --identity (Join-Path $pianinoRoot 'Evidence/recognition-run-identity.json')
-          if ($LASTEXITCODE -ne 0) { throw 'The real Windows recognition integration failed. Its original evidence is retained.' }
-      - name: Preserve only explicit test evidence
+          $pianinoGate = Join-Path $pianinoRoot 'Evidence/Gates/suite-GuiRegressionTests'
+          python (Join-Path $pianinoInput 'Release3170/run_gate3170.py') --runtime-manifest (Join-Path $pianinoInput 'Build/frozen-runtime-identity.json') --build-identity (Join-Path $pianinoInput 'Build/build-identity.json') --windows-binding (Join-Path $pianinoRoot 'Evidence/Windows/runtime-binding.json') --name suite-GuiRegressionTests --gui --timeout 120 --output $pianinoGate -- (Join-Path $pianinoInput 'Runtime/Pianino.RegressionTests.exe') --ui-suite3163 GuiRegressionTests (Join-Path $pianinoGate 'artifacts')
+          if ($LASTEXITCODE -ne 0) { throw 'The bounded isolated GUI diagnostic failed; its original evidence is retained.' }
+      - name: Preserve the diagnostic evidence without publishing an update
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pianino-windows3170-validation
+          name: pianino-windows3170-final6-diagnostic
           retention-days: 1
           if-no-files-found: error
           path: |
             ${{ runner.temp }}/pianino-3170-validation/Evidence/Windows/*.json
             ${{ runner.temp }}/pianino-3170-validation/Evidence/Windows/*.png
-            ${{ runner.temp }}/pianino-3170-validation/Evidence/Gates/matrix.json
             ${{ runner.temp }}/pianino-3170-validation/Evidence/Gates/*/identity.json
             ${{ runner.temp }}/pianino-3170-validation/Evidence/Gates/*/run.log
             ${{ runner.temp }}/pianino-3170-validation/Evidence/Gates/*/artifacts/*.json
             ${{ runner.temp }}/pianino-3170-validation/Evidence/Gates/*/artifacts/*.txt
             ${{ runner.temp }}/pianino-3170-validation/Evidence/Gates/*/artifacts/*.png
-            ${{ runner.temp }}/pianino-3170-validation/Evidence/WindowsRecognition/*.json
-            ${{ runner.temp }}/pianino-3170-validation/Evidence/WindowsRecognition/*.jsonl
-            ${{ runner.temp }}/pianino-3170-validation/Evidence/WindowsRecognition/*.log
-            ${{ runner.temp }}/pianino-3170-validation/Evidence/WindowsRecognition/*.mid
-            ${{ runner.temp }}/pianino-3170-validation/Evidence/WindowsRecognition/worker-tests/worker-tests-windows3170.json
-            ${{ runner.temp }}/pianino-3170-validation/Evidence/WindowsRecognition/worker-tests/worker-tests.log
-            ${{ runner.temp }}/pianino-3170-validation/Evidence/recognition-probe.log
-            ${{ runner.temp }}/pianino-3170-validation/Evidence/recognition-run-identity.json
-      - name: Report the actual validation result
+      - name: Keep diagnostic failures visible
         if: always()
         shell: powershell
         run: |
-          if ('${{ steps.gui.outcome }}' -ne 'success' -or '${{ steps.recognition.outcome }}' -ne 'success') {
-            throw 'Validation is incomplete or failed. This workflow does not publish an application update.'
+          if ('${{ steps.song.outcome }}' -ne 'success' -or '${{ steps.isolated.outcome }}' -ne 'success') {
+            throw 'A bounded diagnostic failed. This run is diagnostic evidence only and does not replace the full matrix.'
           }
+
