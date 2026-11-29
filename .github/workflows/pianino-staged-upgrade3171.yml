@@ -625,6 +625,103 @@ jobs:
           
           
           
+          def private_failure_diagnostics(container):
+              """Return only fixed categories and bounded observations; never copy errors."""
+              native_ids = '''native_windows_host exact_published_baseline_loaded original_trust_accepts_exact_signed_target
+          original_client_reads_exact_public_signed_feed exact_original_playlist_present original_client_downloads_exact_signed_package
+          pending_package_created_by_original_api original_entrypoint_started exact_original_helper_process_started
+          original_helper_job_binds_parent_target_and_signature old_app_exits_normally_for_handoff
+          new_main_window_acknowledges_exact_health_token independent_helper_completes_successfully installed_target_exe_exact
+          original_channel_retained user_sentinels_preserved original_128_playlist_files_preserved rollback_available_after_real_handoff
+          helper_log_confirms_real_health new_application_remains_running new_application_window_visible new_app_closes_normally'''.split()
+              reasons = {
+                  'Frozen harness manifest differs': 'HARNESS_MANIFEST_MISMATCH',
+                  'Harness source closure differs': 'HARNESS_SOURCE_MISMATCH',
+                  'Native desktop/Framework identity is invalid': 'HOST_BINDING_FAILED',
+                  'Staged signed payload names another package': 'PUBLIC_PAYLOAD_MISMATCH',
+                  'Original-client service driver did not compile': 'SERVICE_COMPILE_FAILED',
+                  'Original-client handoff driver did not compile': 'HANDOFF_COMPILE_FAILED',
+                  'Original-client service probe failed': 'SERVICE_RUN_FAILED',
+                  'Original-client handoff probe failed': 'HANDOFF_RUN_FAILED',
+                  'Probe consumed different signed bytes': 'PROBE_INPUT_MISMATCH',
+                  'Original3163 service compatibility/rollback did not pass all39 checks': 'SERVICE_CONTRACT_FAILED',
+                  'Actual original transport/process handoff did not pass': 'HANDOFF_CONTRACT_FAILED',
+                  'Native handoff lacks real health/window evidence': 'HEALTH_WINDOW_PROOF_MISSING',
+                  'The postpublication native readback driver did not compile': 'READBACK_COMPILE_FAILED',
+                  'Harness/host/public inputs changed during native execution': 'INPUTS_CHANGED',
+              }
+              error_types = {
+                  'HTTPError': 'HTTP', 'URLError': 'HTTP', 'TimeoutError': 'HTTP', 'ConnectionError': 'HTTP',
+                  'ConnectionResetError': 'HTTP', 'RemoteDisconnected': 'HTTP', 'SSLError': 'HTTP',
+                  'OSError': 'IO', 'FileNotFoundError': 'IO', 'FileExistsError': 'IO', 'PermissionError': 'IO',
+                  'IsADirectoryError': 'IO', 'NotADirectoryError': 'IO', 'ValueError': 'ValueError',
+              }
+          
+              def report(relative):
+                  path = Path(container) / 'Evidence' / relative
+                  exists = path.is_file()
+                  try:
+                      value = read_json_bytes(file_bytes(path, 16 * 1024 * 1024))
+                      return (value if type(value) is dict else {}), exists, type(value) is dict
+                  except Exception:
+                      return {}, exists, False
+          
+              def execution(value):
+                  if type(value) is not dict:
+                      return 'NOT_OBSERVED'
+                  if value.get('timed_out') is True:
+                      return 'TIMED_OUT'
+                  code = value.get('exit_code')
+                  if type(code) is int and value.get('timed_out') is False:
+                      return 'SUCCESS' if code == 0 else 'FAILURE'
+                  return 'NOT_OBSERVED'
+          
+              def checks(value, expected):
+                  items = value.get('checks')
+                  valid = type(items) is list and len(items) <= len(expected) and all(
+                      type(item) is dict and item.get('name') == expected[index] and type(item.get('passed')) is bool
+                      for index, item in enumerate(items))
+                  if not valid:
+                      return False, 0, 0, 0
+                  return True, len(items), sum(item['passed'] is True for item in items), next(
+                      (index + 1 for index, item in enumerate(items) if item['passed'] is False), 0)
+          
+              wrapper, wrapper_exists, wrapper_valid = report('staged-upgrade-identity3171.json')
+              service, service_exists, service_valid = report('Service/upgrade-from-3163.json')
+              native, native_exists, native_valid = report('NativeHandoff/native-upgrade3171.json')
+              service_shape, service_count, service_passed, service_failed = checks(service, SERVICE_IDS)
+              native_shape, native_count, native_passed, native_failed = checks(native, native_ids)
+              probes = wrapper.get('probes') if type(wrapper.get('probes')) is dict else {}
+              service_probe = probes.get('service') if type(probes.get('service')) is dict else {}
+              handoff_probe = probes.get('handoff') if type(probes.get('handoff')) is dict else {}
+              readback_probe = wrapper.get('permanent_readback_compile') if type(wrapper.get('permanent_readback_compile')) is dict else {}
+              error_type = wrapper.get('error_type')
+              error = wrapper.get('error')
+              return {
+                  'wrapper_report_exists': wrapper_exists, 'wrapper_report_valid': wrapper_valid,
+                  'wrapper_passed': wrapper.get('passed') is True,
+                  'wrapper_error_type': error_types.get(error_type, 'OTHER') if type(error_type) is str else
+                                        ('NONE' if wrapper.get('passed') is True else 'NOT_OBSERVED'),
+                  'wrapper_reason': reasons.get(error, 'OTHER') if type(error) is str else
+                                    ('NONE' if wrapper.get('passed') is True else 'NOT_OBSERVED'),
+                  'service_report_exists': service_exists, 'service_report_valid': service_valid,
+                  'service_report_passed': service.get('passed') is True, 'service_checks_prefix_valid': service_shape,
+                  'service_checks_observed': service_count, 'service_checks_passed': service_passed,
+                  'service_first_failed_check_ordinal': service_failed,
+                  'native_report_exists': native_exists, 'native_report_valid': native_valid,
+                  'native_report_passed': native.get('passed') is True, 'native_checks_prefix_valid': native_shape,
+                  'native_checks_observed': native_count, 'native_checks_passed': native_passed,
+                  'native_first_failed_check_ordinal': native_failed,
+                  'native_health_acknowledgment_observed': type(native.get('new_app_health_acknowledged')) is bool,
+                  'native_health_acknowledged': native.get('new_app_health_acknowledged') is True,
+                  'service_compile_state': execution(service_probe.get('compile')),
+                  'service_run_state': execution(service_probe.get('run')),
+                  'handoff_compile_state': execution(handoff_probe.get('compile')),
+                  'handoff_run_state': execution(handoff_probe.get('run')),
+                  'readback_compile_state': execution(readback_probe.get('compile')),
+              }
+          
+          
           def public_identity():
               return {
                   'schema': 'pianino-private-' + PHASE + '-acceptance3171-v1',
@@ -692,7 +789,10 @@ jobs:
                   if passed and PHASE == 'readback':
                       need(public_feed is not None and hash_bytes(public_feed) == FEED_SHA and len(public_feed) == FEED_BYTES)
                       (args.output / 'latest.json').write_bytes(public_feed)
-                  (args.output / 'acceptance.json').write_text(json.dumps(summary(passed), sort_keys=True, indent=2) + '\n', encoding='utf-8')
+                  value = summary(passed)
+                  if not passed:
+                      value['failure_diagnostics'] = private_failure_diagnostics(args.root)
+                  (args.output / 'acceptance.json').write_text(json.dumps(value, sort_keys=True, indent=2) + '\n', encoding='utf-8')
               except Exception:
                   print('FAIL_PRIVATE_VALIDATION EXPORT')
                   return 1
@@ -706,7 +806,7 @@ jobs:
           # END REVIEWED PRIVATE EXPORTER
           $exporterSource = $exporterSource.Replace("`r`n", "`n").TrimEnd([char[]]"`r`n") + "`n"
           [IO.File]::WriteAllText($exporter, $exporterSource, [Text.UTF8Encoding]::new($false))
-          if ((Get-FileHash -LiteralPath $exporter -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'b0ad253df5a0ddeed0544de5c2a47b047c12f5cd6ece30a51fbb215bb3df973a') {
+          if ((Get-FileHash -LiteralPath $exporter -Algorithm SHA256).Hash.ToLowerInvariant() -ne '9626822e4757eff2b5a7926294966d99da3ad3b134d6f15705ae856e3b2f6cac') {
               Write-Output 'PRIVATE_EXPORTER_PIN_REJECTED'
               exit 1
           }
