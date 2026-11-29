@@ -1,0 +1,143 @@
+# Exact immutable r2 harness. Compile against original3163; never execute any driver or request an update feed.
+# No key, feed mutation, deployment or publication capability exists in this job.
+name: Piano Studio original3163 harness compile only
+
+on:
+  push:
+    branches: [validation/pianino-3.17.1-harness]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Receive the exact public-only upgrade harness
+        id: inputs
+        timeout-minutes: 5
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-harness-compile'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $zip = Join-Path $root 'harness.zip'
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&id=1bz76uYN3Naele8Zi_NR4rcJhMvLj-A87' -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '1ca86731fdaf27dce7581ee8962cfc11b57ab89c26a40b25015aa6a0d067e3c8') { throw 'Upgrade harness SHA-256 differs.' }
+          $bootstrap = Join-Path $root 'extract_harness.py'
+          @'
+          import hashlib, json, pathlib, stat, sys, zipfile
+          archive, output = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          expected = {'run_staged_upgrade3171.py', 'download_public3171.py', 'VerifyNativeUpgrade3171.cs', 'VerifyUpgradeFrom3163To3170.cs', 'WindowsEnvironment3170.ps1', 'run_permanent_readback3171.py', 'VerifyPermanentReadback3171.cs', 'harness-manifest.json'}
+          with zipfile.ZipFile(archive) as z:
+              items = z.infolist()
+              assert len(items) == len(expected) and {item.filename for item in items} == expected
+              assert all(not item.is_dir() and not item.flag_bits & 1 and not stat.S_ISLNK(item.external_attr >> 16) and item.file_size < 1024 * 1024 for item in items)
+              assert z.testzip() is None
+              files = {name: z.read(name) for name in expected}
+          assert hashlib.sha256(files['harness-manifest.json']).hexdigest() == 'f01c597618c6821d07da6c617049a2b3ec47ed810c9c803ad15e71f830efed62'
+          manifest = json.loads(files['harness-manifest.json'])
+          assert manifest['schema'] == 'pianino-staged-upgrade-harness3171-v1'
+          assert set(manifest['files_sha256']) == expected - {'harness-manifest.json'}
+          assert all(hashlib.sha256(files[name]).hexdigest() == value for name, value in manifest['files_sha256'].items())
+          output.mkdir()
+          for name, data in files.items():
+              (output / name).write_bytes(data)
+          '@ | Set-Content -Encoding utf8 -LiteralPath $bootstrap
+          python $bootstrap $zip (Join-Path $root 'Harness')
+          if ($LASTEXITCODE -ne 0) { throw 'Upgrade harness extraction failed.' }
+
+      - name: Compile all three drivers against exact original3163 binaries
+        id: compile
+        timeout-minutes: 9
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-harness-compile'
+          $helper = Join-Path $root 'compile_only.py'
+          @'
+          import hashlib, json, os, pathlib, platform, shutil, subprocess, sys
+          root = pathlib.Path(sys.argv[1]).resolve()
+          harness = root / 'Harness'
+          sys.path.insert(0, str(harness))
+          import run_staged_upgrade3171 as original
+          from download_public3171 import download
+          output = root / 'Evidence'; output.mkdir()
+          private = root / 'private-owned'; private.mkdir()
+          record = {'schema': 'pianino-original3163-harness-compile3171-v1', 'passed': False,
+                    'native_windows': sys.platform == 'win32', 'drivers_executed': False,
+                    'installation_executed': False, 'feed_requests': False, 'probes': {}}
+          try:
+              original.require(sys.platform == 'win32', 'Native Windows compiler required')
+              manifest_path = harness / 'harness-manifest.json'
+              original.require(original.sha(manifest_path) == 'f01c597618c6821d07da6c617049a2b3ec47ed810c9c803ad15e71f830efed62', 'Harness manifest changed')
+              manifest = original.read(manifest_path)
+              original.require(set(manifest['files_sha256']) == original.HELPERS
+                               and all(original.sha(harness / name) == digest for name, digest in manifest['files_sha256'].items()), 'Frozen harness closure differs')
+              record['harness_manifest_sha256'] = original.sha(manifest_path)
+              record['helper_files_sha256'] = manifest['files_sha256']
+              archive = private / 'baseline3163.zip'
+              download(original.BASELINE_URL, original.BASELINE_SHA, None, archive, output / 'baseline-public.json', 'zip', 64 * 1024 * 1024)
+              baseline = original.baseline_files(archive)
+              record['baseline_archive_sha256'] = original.sha(archive)
+              record['baseline_application_sha256'] = original.digest(baseline[original.APP])
+              compiler = pathlib.Path(os.environ['WINDIR']) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+              record['compiler_path'] = str(compiler); record['compiler_sha256'] = original.sha(compiler)
+              record['framework_files_sha256'] = {str(compiler.parent / name): original.sha(compiler.parent / name) for name in ('clr.dll', 'mscorlib.dll')}
+              for role, source in [('service', 'VerifyUpgradeFrom3163To3170.cs'), ('handoff', 'VerifyNativeUpgrade3171.cs'), ('readback', 'VerifyPermanentReadback3171.cs')]:
+                  runtime = private / role; runtime.mkdir()
+                  for name in original.PRODUCTION_FILES:
+                      target = runtime / name; target.parent.mkdir(parents=True, exist_ok=True); target.write_bytes(baseline[name])
+                  driver = runtime / original.RUNNER
+                  command = [str(compiler), '/nologo', '/platform:anycpu', '/target:exe', '/r:System.Core.dll',
+                             '/r:System.Web.Extensions.dll', '/r:System.Net.Http.dll', '/r:System.Drawing.dll',
+                             '/r:System.IO.Compression.dll', '/r:' + str(runtime / original.APP),
+                             '/out:' + str(driver), str(harness / source)]
+                  result = original.execute(command, runtime, output / (role + '-compile.log'), 60)
+                  result['source_sha256'] = original.sha(harness / source)
+                  result['driver_sha256'] = original.sha(driver) if driver.is_file() else None
+                  result['baseline_unchanged'] = all(original.sha(runtime / name) == original.digest(baseline[name]) for name in original.PRODUCTION_FILES)
+                  record['probes'][role] = result
+              original.require(original.sha(compiler) == record['compiler_sha256']
+                               and all(original.sha(name) == digest for name, digest in record['framework_files_sha256'].items())
+                               and all(original.sha(harness / name) == digest for name, digest in manifest['files_sha256'].items()), 'Compiler, Framework or harness changed')
+              record['passed'] = len(record['probes']) == 3 and all(item['exit_code'] == 0 and not item['timed_out'] and item['driver_sha256'] and item['baseline_unchanged'] for item in record['probes'].values())
+          except Exception as error:
+              record['error_type'], record['error'] = type(error).__name__, str(error)
+          finally:
+              record['status'] = 'PASS_NATIVE_COMPILE_ONLY' if record['passed'] else 'FAIL_COMPILE_ONLY'
+              (output / 'harness-native-compile3171.json').write_text(json.dumps(record, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+          print(json.dumps({'status': record['status'], 'passed': record['passed']}))
+          raise SystemExit(0 if record['passed'] else 1)
+          '@ | Set-Content -Encoding utf8 -LiteralPath $helper
+          python $helper $root
+          if ($LASTEXITCODE -ne 0) { throw 'Original3163 harness compile-only check failed.' }
+
+      - name: Preserve native compiler diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-harness-compile3171-r2
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/pianino3171-harness-compile/Evidence/*.json
+            ${{ runner.temp }}/pianino3171-harness-compile/Evidence/*.log
+            ${{ runner.temp }}/pianino3171-harness-compile/compile_only.py
+            ${{ runner.temp }}/pianino3171-harness-compile/Harness/harness-manifest.json
+
+      - name: Require actual compilation of all three probes
+        if: always()
+        shell: powershell
+        run: |
+          if ('${{ steps.inputs.outcome }}' -ne 'success' -or '${{ steps.compile.outcome }}' -ne 'success') {
+            throw 'The native original3163 driver compilation is incomplete.'
+          }
+
