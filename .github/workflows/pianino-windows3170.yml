@@ -10,26 +10,89 @@ permissions:
 
 jobs:
   desktop:
-    name: Windows Forms desktop preparation
+    name: Native Windows application validation
     runs-on: windows-2022
-    timeout-minutes: 5
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: '1'
+      PIANINO_VALIDATION_ROOT: ${{ runner.temp }}/pianino-3170-validation
     steps:
-      - name: Prepare the desktop using the reviewed environment helper
+      - name: Receive the exact unsigned validation inputs
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $pianinoScript = Join-Path $env:RUNNER_TEMP 'WindowsEnvironment3170.ps1'
-          $pianinoUrl = 'https://raw.githubusercontent.com/' + $env:GITHUB_REPOSITORY + '/' + $env:GITHUB_SHA + '/validation/WindowsEnvironment3170.ps1'
-          Invoke-WebRequest -UseBasicParsing -Uri $pianinoUrl -OutFile $pianinoScript
-          if ((Get-FileHash $pianinoScript -Algorithm SHA256).Hash.ToLowerInvariant() -ne '9ebdf610ddc1bb8964668a8e2d29010b7510bf112f62f5341f9880c778d8223c') {
-            throw 'The environment helper differs from its reviewed bytes.'
-          }
-          & $pianinoScript -OutputDirectory (Join-Path $env:RUNNER_TEMP 'pianino-windows3170-hd')
-      - name: Save actual desktop preparation evidence
+          $pianinoRoot = $env:PIANINO_VALIDATION_ROOT
+          New-Item -ItemType Directory -Path $pianinoRoot | Out-Null
+          $pianinoZip = Join-Path $pianinoRoot 'input.zip'
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&id=1EFXeVqYwyLN9eL2RyOkHlzSxccThoatp' -OutFile $pianinoZip
+          $pianinoHash = (Get-FileHash $pianinoZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($pianinoHash -ne '998ee5b6a320b22140ef109a1cf969e7ba14db90d987bbc3461dacfdd033109f') { throw 'The received test input archive does not match the reviewed SHA-256.' }
+          Expand-Archive -LiteralPath $pianinoZip -DestinationPath (Join-Path $pianinoRoot 'Input')
+          python -c "import sys; assert sys.version_info >= (3,11), 'Python 3.11+ is required for the test harness'; print(sys.version)"
+          if ($LASTEXITCODE -ne 0) { throw 'The available test-harness Python is unsuitable.' }
+      - name: Prepare and measure the native Windows desktop
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pianinoRoot = $env:PIANINO_VALIDATION_ROOT
+          & (Join-Path $pianinoRoot 'Input/Release3170/WindowsEnvironment3170.ps1') -OutputDirectory (Join-Path $pianinoRoot 'Evidence/Windows')
+      - name: Bind Windows execution to all accepted runtime bytes
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pianinoRoot = $env:PIANINO_VALIDATION_ROOT
+          $pianinoInput = Join-Path $pianinoRoot 'Input'
+          python (Join-Path $pianinoInput 'Release3170/windows_runtime3170.py') --runtime-manifest (Join-Path $pianinoInput 'Build/frozen-runtime-identity.json') --build-identity (Join-Path $pianinoInput 'Build/build-identity.json') --runtime (Join-Path $pianinoInput 'Runtime') --environment (Join-Path $pianinoRoot 'Evidence/Windows/environment.json') --input-archive (Join-Path $pianinoRoot 'input.zip') --output (Join-Path $pianinoRoot 'Evidence/Windows/runtime-binding.json')
+          if ($LASTEXITCODE -ne 0) { throw 'The exact runtime binding failed.' }
+      - name: Run all 37 GUI gates once on native Windows
+        id: gui
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pianinoRoot = $env:PIANINO_VALIDATION_ROOT
+          $pianinoInput = Join-Path $pianinoRoot 'Input'
+          python (Join-Path $pianinoInput 'Release3170/run_matrix3170.py') --runtime-manifest (Join-Path $pianinoInput 'Build/frozen-runtime-identity.json') --build-identity (Join-Path $pianinoInput 'Build/build-identity.json') --windows-binding (Join-Path $pianinoRoot 'Evidence/Windows/runtime-binding.json') --selection gui --output (Join-Path $pianinoRoot 'Evidence/Gates')
+          if ($LASTEXITCODE -ne 0) { throw 'At least one GUI gate failed. Its original evidence is retained.' }
+      - name: Exercise real background recognition and the installed worker
+        id: recognition
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pianinoRoot = $env:PIANINO_VALIDATION_ROOT
+          $pianinoInput = Join-Path $pianinoRoot 'Input'
+          $pianinoOutput = Join-Path $pianinoRoot 'Evidence/WindowsRecognition'
+          python (Join-Path $pianinoInput 'Release3170/run_windows_recognition3170.py') --runtime-manifest (Join-Path $pianinoInput 'Build/frozen-runtime-identity.json') --build-identity (Join-Path $pianinoInput 'Build/build-identity.json') --windows-binding (Join-Path $pianinoRoot 'Evidence/Windows/runtime-binding.json') --tests (Join-Path $pianinoInput 'SongRecognitionWorker/tests/test_worker.py') --helper (Join-Path $pianinoInput 'Release3170/windows_recognition3170.py') --output $pianinoOutput --log (Join-Path $pianinoRoot 'Evidence/recognition-probe.log') --identity (Join-Path $pianinoRoot 'Evidence/recognition-run-identity.json')
+          if ($LASTEXITCODE -ne 0) { throw 'The real Windows recognition integration failed. Its original evidence is retained.' }
+      - name: Preserve only explicit test evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pianino-windows3170-environment-hd
-          path: ${{ runner.temp }}/pianino-windows3170-hd/
+          name: pianino-windows3170-validation
           retention-days: 1
           if-no-files-found: error
+          path: |
+            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/Windows/*.json
+            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/Windows/*.png
+            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/Gates/matrix.json
+            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/Gates/*/identity.json
+            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/Gates/*/run.log
+            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/Gates/*/artifacts/*.json
+            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/Gates/*/artifacts/*.txt
+            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/Gates/*/artifacts/*.png
+            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/WindowsRecognition/*.json
+            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/WindowsRecognition/*.jsonl
+            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/WindowsRecognition/*.log
+            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/WindowsRecognition/*.mid
+            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/WindowsRecognition/worker-tests/worker-tests-windows3170.json
+            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/WindowsRecognition/worker-tests/worker-tests.log
+            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/recognition-probe.log
+            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/recognition-run-identity.json
+      - name: Report the actual validation result
+        if: always()
+        shell: powershell
+        run: |
+          if ('${{ steps.gui.outcome }}' -ne 'success' -or '${{ steps.recognition.outcome }}' -ne 'success') {
+            throw 'Validation is incomplete or failed. This workflow does not publish an application update.'
+          }
