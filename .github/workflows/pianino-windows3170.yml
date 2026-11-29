@@ -1,4 +1,4 @@
-# Bind 1XV5xwJkRy86JT_Je6BrkZ_pNhiEiDq2W and 99478c4cafc6e366f4fda384ac82897d6948badc80ae6713cc9de7429b311ec2 to the reviewed Source/ archive before submission.
+# Bind 1-NR1b5ntSUGz01csovuzwLDTYWAW8Zvx and 1cc6b421adec1091617c9630bb2aeadd18b9eb31f0311c814334e660813acbd8 to the reviewed Source/ archive before submission.
 # This workflow builds and validates an unsigned candidate; it never publishes the updater feed.
 name: Piano Studio Windows native build final11
 
@@ -32,8 +32,8 @@ jobs:
           New-Item -ItemType Directory -Path (Join-Path $root 'Evidence') | Out-Null
           $sourceZip = Join-Path $root 'source.zip'
           $baselineZip = Join-Path $root 'baseline3163.zip'
-          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&confirm=t&id=1XV5xwJkRy86JT_Je6BrkZ_pNhiEiDq2W' -OutFile $sourceZip
-          if ((Get-FileHash $sourceZip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '99478c4cafc6e366f4fda384ac82897d6948badc80ae6713cc9de7429b311ec2') { throw 'Source delivery SHA-256 mismatch.' }
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&confirm=t&id=1-NR1b5ntSUGz01csovuzwLDTYWAW8Zvx' -OutFile $sourceZip
+          if ((Get-FileHash $sourceZip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '1cc6b421adec1091617c9630bb2aeadd18b9eb31f0311c814334e660813acbd8') { throw 'Source delivery SHA-256 mismatch.' }
           $baselineHelper = Join-Path $root 'download_baseline3163.py'
           @'
           """Download the exact public baseline, following at most one normal confirmation."""
@@ -212,7 +212,7 @@ jobs:
           $bootstrap = Join-Path $root 'prepare_native_inputs3170.py'
           python -c "import pathlib,sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); pathlib.Path(sys.argv[2]).write_bytes(z.read('Source/Release3170/prepare_native_inputs3170.py'))" $sourceZip $bootstrap
           if ($LASTEXITCODE -ne 0) { throw 'Verified source archive lacks the input bootstrap.' }
-          python $bootstrap --source-archive $sourceZip --source-sha256 '99478c4cafc6e366f4fda384ac82897d6948badc80ae6713cc9de7429b311ec2' --baseline-archive $baselineZip --destination (Join-Path $root 'Source') --receipt (Join-Path $root 'Evidence/source-input-identity.json')
+          python $bootstrap --source-archive $sourceZip --source-sha256 '1cc6b421adec1091617c9630bb2aeadd18b9eb31f0311c814334e660813acbd8' --baseline-archive $baselineZip --destination (Join-Path $root 'Source') --receipt (Join-Path $root 'Evidence/source-input-identity.json')
           if ($LASTEXITCODE -ne 0) { throw 'Exact safe source extraction failed.' }
 
       - name: Verify native identity guards and prepare desktop
@@ -370,6 +370,30 @@ jobs:
           python (Join-Path $root 'Source/Release3170/run_gate3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --name strict --gui --timeout 180 --output $gate -- (Join-Path $root 'Runtime/Pianino.RegressionTests.exe') --ui-performance3160 (Join-Path $gate 'artifacts')
           if ($LASTEXITCODE -ne 0) { throw 'Strict layout failed; original evidence retained.' }
 
+      - name: Execute button captions before the early evidence snapshot
+        id: button_text
+        if: ${{ !cancelled() && steps.binding.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 12
+        shell: powershell
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino-f11'
+          $gate = Join-Path $root 'Evidence/GatesCritical/button-text'
+          python (Join-Path $root 'Source/Release3170/run_gate3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --name button-text --gui --timeout 600 --output $gate -- (Join-Path $root 'Runtime/Pianino.RegressionTests.exe') --button-text3151 (Join-Path $gate 'artifacts')
+          if ($LASTEXITCODE -ne 0) { throw 'Button captions failed; original evidence retained.' }
+
+      - name: Execute native visible usability before the early evidence snapshot
+        id: usability
+        if: ${{ !cancelled() && steps.binding.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 12
+        shell: powershell
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino-f11'
+          $gate = Join-Path $root 'Evidence/GatesCritical/usability'
+          python (Join-Path $root 'Source/Release3170/run_gate3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --name usability --gui --timeout 600 --output $gate -- (Join-Path $root 'Runtime/Pianino.RegressionTests.exe') --usability3140 (Join-Path $gate 'artifacts')
+          if ($LASTEXITCODE -ne 0) { throw 'Native visible usability failed; original evidence retained.' }
+
       - name: Preserve managed startup recognition and critical evidence early
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -394,7 +418,7 @@ jobs:
             ${{ runner.temp }}/pianino-f11/Evidence/recognition-probe.log
             ${{ runner.temp }}/pianino-f11/Evidence/recognition-run-identity.json
 
-      - name: Execute the remaining 33 GUI gates exactly once
+      - name: Execute the remaining 31 GUI gates exactly once
         id: gui_rest
         if: ${{ !cancelled() && steps.binding.outcome == 'success' }}
         continue-on-error: true
@@ -402,7 +426,7 @@ jobs:
         shell: powershell
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'pianino-f11'
-          python (Join-Path $root 'Source/Release3170/run_matrix3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --selection gui --output (Join-Path $root 'Evidence/GatesRemaining') --only sources-ui tempo playlist-view settings clipboard button-text visual offline-smoke usability catalog-startup midi-picker full-ui suite-OnlineCatalogGuiRegressionTests suite-PlaybackUiRegressionTests suite-InterfaceAuditRegressionTests suite-FullWorkflowRegressionTests suite-OnlineCatalogPreviewRegressionTests suite-CatalogAutomationGuiRegressionTests suite-CatalogBrowsing310GuiRegressionTests suite-StudioHotkeyRegressionTests suite-StudioBackgroundHotkeyRegressionTests suite-PlaylistGuiRegressionTests suite-StudioResponsivenessGuiRegressionTests suite-DraftHistoryGuiRegressionTests suite-NotationEditorGuiRegressionTests suite-StudioDocumentTransitionGuiRegressionTests suite-MusicWorkspaceGuiRegressionTests suite-CollectionCatalog38GuiRegressionTests suite-Workbench38GuiRegressionTests suite-Catalog39GuiRegressionTests suite-MetadataCollections39GuiRegressionTests suite-AudioDiagnostics39GuiRegressionTests suite-StudioGuide39GuiRegressionTests
+          python (Join-Path $root 'Source/Release3170/run_matrix3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --selection gui --output (Join-Path $root 'Evidence/GatesRemaining') --only sources-ui tempo playlist-view settings clipboard visual offline-smoke catalog-startup midi-picker full-ui suite-OnlineCatalogGuiRegressionTests suite-PlaybackUiRegressionTests suite-InterfaceAuditRegressionTests suite-FullWorkflowRegressionTests suite-OnlineCatalogPreviewRegressionTests suite-CatalogAutomationGuiRegressionTests suite-CatalogBrowsing310GuiRegressionTests suite-StudioHotkeyRegressionTests suite-StudioBackgroundHotkeyRegressionTests suite-PlaylistGuiRegressionTests suite-StudioResponsivenessGuiRegressionTests suite-DraftHistoryGuiRegressionTests suite-NotationEditorGuiRegressionTests suite-StudioDocumentTransitionGuiRegressionTests suite-MusicWorkspaceGuiRegressionTests suite-CollectionCatalog38GuiRegressionTests suite-Workbench38GuiRegressionTests suite-Catalog39GuiRegressionTests suite-MetadataCollections39GuiRegressionTests suite-AudioDiagnostics39GuiRegressionTests suite-StudioGuide39GuiRegressionTests
           if ($LASTEXITCODE -ne 0) { throw 'Remaining GUI gates failed; original evidence retained.' }
 
       - name: Verify compiled channel worker resources and PE metadata
@@ -471,7 +495,7 @@ jobs:
         if: always()
         shell: powershell
         run: |
-          if ('${{ steps.inputs.outcome }}' -ne 'success' -or '${{ steps.environment.outcome }}' -ne 'success' -or '${{ steps.build.outcome }}' -ne 'success' -or '${{ steps.binding.outcome }}' -ne 'success' -or '${{ steps.managed.outcome }}' -ne 'success' -or '${{ steps.startup.outcome }}' -ne 'success' -or '${{ steps.recognition.outcome }}' -ne 'success' -or '${{ steps.painting.outcome }}' -ne 'success' -or '${{ steps.strict.outcome }}' -ne 'success' -or '${{ steps.gui_rest.outcome }}' -ne 'success' -or '${{ steps.metadata.outcome }}' -ne 'success' -or '${{ steps.candidate.outcome }}' -ne 'success') {
+          if ('${{ steps.inputs.outcome }}' -ne 'success' -or '${{ steps.environment.outcome }}' -ne 'success' -or '${{ steps.build.outcome }}' -ne 'success' -or '${{ steps.binding.outcome }}' -ne 'success' -or '${{ steps.managed.outcome }}' -ne 'success' -or '${{ steps.startup.outcome }}' -ne 'success' -or '${{ steps.recognition.outcome }}' -ne 'success' -or '${{ steps.painting.outcome }}' -ne 'success' -or '${{ steps.strict.outcome }}' -ne 'success' -or '${{ steps.button_text.outcome }}' -ne 'success' -or '${{ steps.usability.outcome }}' -ne 'success' -or '${{ steps.gui_rest.outcome }}' -ne 'success' -or '${{ steps.metadata.outcome }}' -ne 'success' -or '${{ steps.candidate.outcome }}' -ne 'success') {
             throw 'Native candidate build or validation failed. No stable update was published.'
           }
           Write-Host 'All automated native candidate checks passed. Visual review and publication acceptance remain separate.'
