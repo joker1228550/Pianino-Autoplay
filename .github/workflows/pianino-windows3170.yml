@@ -15,13 +15,12 @@ jobs:
     timeout-minutes: 45
     env:
       PYTHONUTF8: '1'
-      PIANINO_VALIDATION_ROOT: ${{ runner.temp }}/pianino-3170-validation
     steps:
       - name: Receive the exact unsigned validation inputs
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $pianinoRoot = $env:PIANINO_VALIDATION_ROOT
+          $pianinoRoot = Join-Path $env:RUNNER_TEMP 'pianino-3170-validation'
           New-Item -ItemType Directory -Path $pianinoRoot | Out-Null
           $pianinoZip = Join-Path $pianinoRoot 'input.zip'
           Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&id=1EFXeVqYwyLN9eL2RyOkHlzSxccThoatp' -OutFile $pianinoZip
@@ -34,13 +33,13 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $pianinoRoot = $env:PIANINO_VALIDATION_ROOT
+          $pianinoRoot = Join-Path $env:RUNNER_TEMP 'pianino-3170-validation'
           & (Join-Path $pianinoRoot 'Input/Release3170/WindowsEnvironment3170.ps1') -OutputDirectory (Join-Path $pianinoRoot 'Evidence/Windows')
       - name: Bind Windows execution to all accepted runtime bytes
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $pianinoRoot = $env:PIANINO_VALIDATION_ROOT
+          $pianinoRoot = Join-Path $env:RUNNER_TEMP 'pianino-3170-validation'
           $pianinoInput = Join-Path $pianinoRoot 'Input'
           python (Join-Path $pianinoInput 'Release3170/windows_runtime3170.py') --runtime-manifest (Join-Path $pianinoInput 'Build/frozen-runtime-identity.json') --build-identity (Join-Path $pianinoInput 'Build/build-identity.json') --runtime (Join-Path $pianinoInput 'Runtime') --environment (Join-Path $pianinoRoot 'Evidence/Windows/environment.json') --input-archive (Join-Path $pianinoRoot 'input.zip') --output (Join-Path $pianinoRoot 'Evidence/Windows/runtime-binding.json')
           if ($LASTEXITCODE -ne 0) { throw 'The exact runtime binding failed.' }
@@ -50,7 +49,7 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $pianinoRoot = $env:PIANINO_VALIDATION_ROOT
+          $pianinoRoot = Join-Path $env:RUNNER_TEMP 'pianino-3170-validation'
           $pianinoInput = Join-Path $pianinoRoot 'Input'
           python (Join-Path $pianinoInput 'Release3170/run_matrix3170.py') --runtime-manifest (Join-Path $pianinoInput 'Build/frozen-runtime-identity.json') --build-identity (Join-Path $pianinoInput 'Build/build-identity.json') --windows-binding (Join-Path $pianinoRoot 'Evidence/Windows/runtime-binding.json') --selection gui --output (Join-Path $pianinoRoot 'Evidence/Gates')
           if ($LASTEXITCODE -ne 0) { throw 'At least one GUI gate failed. Its original evidence is retained.' }
@@ -60,7 +59,7 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $pianinoRoot = $env:PIANINO_VALIDATION_ROOT
+          $pianinoRoot = Join-Path $env:RUNNER_TEMP 'pianino-3170-validation'
           $pianinoInput = Join-Path $pianinoRoot 'Input'
           $pianinoOutput = Join-Path $pianinoRoot 'Evidence/WindowsRecognition'
           python (Join-Path $pianinoInput 'Release3170/run_windows_recognition3170.py') --runtime-manifest (Join-Path $pianinoInput 'Build/frozen-runtime-identity.json') --build-identity (Join-Path $pianinoInput 'Build/build-identity.json') --windows-binding (Join-Path $pianinoRoot 'Evidence/Windows/runtime-binding.json') --tests (Join-Path $pianinoInput 'SongRecognitionWorker/tests/test_worker.py') --helper (Join-Path $pianinoInput 'Release3170/windows_recognition3170.py') --output $pianinoOutput --log (Join-Path $pianinoRoot 'Evidence/recognition-probe.log') --identity (Join-Path $pianinoRoot 'Evidence/recognition-run-identity.json')
@@ -73,22 +72,22 @@ jobs:
           retention-days: 1
           if-no-files-found: error
           path: |
-            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/Windows/*.json
-            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/Windows/*.png
-            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/Gates/matrix.json
-            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/Gates/*/identity.json
-            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/Gates/*/run.log
-            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/Gates/*/artifacts/*.json
-            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/Gates/*/artifacts/*.txt
-            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/Gates/*/artifacts/*.png
-            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/WindowsRecognition/*.json
-            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/WindowsRecognition/*.jsonl
-            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/WindowsRecognition/*.log
-            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/WindowsRecognition/*.mid
-            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/WindowsRecognition/worker-tests/worker-tests-windows3170.json
-            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/WindowsRecognition/worker-tests/worker-tests.log
-            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/recognition-probe.log
-            ${{ env.PIANINO_VALIDATION_ROOT }}/Evidence/recognition-run-identity.json
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/Windows/*.json
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/Windows/*.png
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/Gates/matrix.json
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/Gates/*/identity.json
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/Gates/*/run.log
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/Gates/*/artifacts/*.json
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/Gates/*/artifacts/*.txt
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/Gates/*/artifacts/*.png
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/WindowsRecognition/*.json
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/WindowsRecognition/*.jsonl
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/WindowsRecognition/*.log
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/WindowsRecognition/*.mid
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/WindowsRecognition/worker-tests/worker-tests-windows3170.json
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/WindowsRecognition/worker-tests/worker-tests.log
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/recognition-probe.log
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/recognition-run-identity.json
       - name: Report the actual validation result
         if: always()
         shell: powershell
