@@ -1,0 +1,552 @@
+# Bind 1PKJXwG-QzePr-Ah3Rcj-X1Rk9jT65jSt and 49845179dd89f1992b6d806d4a36b49d7aaaf06a81bc7221f045691f9df18927 to the reviewed Source/ archive before submission.
+# This workflow builds and validates an unsigned candidate; it never publishes the updater feed.
+name: Piano Studio 3.17.2 native validation
+
+on:
+  push:
+    branches: [validation/pianino-3.17.2-windows]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    name: Native Windows build and complete application validation
+    runs-on: windows-2022
+    timeout-minutes: 120
+    env:
+      PYTHONUTF8: '1'
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - name: Receive exact source and original playlist archives
+        id: inputs
+        timeout-minutes: 12
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3172-r1'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          New-Item -ItemType Directory -Path (Join-Path $root 'Evidence') | Out-Null
+          $sourceZip = Join-Path $root 'source.zip'
+          $baselineZip = Join-Path $root 'baseline3163.zip'
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&confirm=t&id=1PKJXwG-QzePr-Ah3Rcj-X1Rk9jT65jSt' -OutFile $sourceZip
+          if ((Get-Item -LiteralPath $sourceZip).Length -ne 25588040) { throw 'Source delivery byte length mismatch.' }
+          if ((Get-FileHash $sourceZip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '49845179dd89f1992b6d806d4a36b49d7aaaf06a81bc7221f045691f9df18927') { throw 'Source delivery SHA-256 mismatch.' }
+          $baselineHelper = Join-Path $root 'download_baseline3163.py'
+          @'
+          """Download the exact public baseline, following at most one normal confirmation."""
+          import hashlib
+          from html.parser import HTMLParser
+          import http.cookiejar
+          import json
+          from pathlib import Path
+          import sys
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          
+          FILE_ID = '1ltKMa5DsQlDIPNjGi2Z3sN2i8R7FYjEy'
+          EXPECTED_SHA = '97111719f7c29e8f6d9d6c4f9dd4e34ca0979df6f800d22a09095d0f35694220'
+          MAX_BYTES = 64 * 1024 * 1024
+          MAX_HTML = 1024 * 1024
+          ALLOWED_QUERY = {'id', 'export', 'confirm', 'uuid', 'at', 'authuser', 'resourcekey'}
+          
+          
+          def allowed_url(url):
+              try:
+                  parts = urllib.parse.urlsplit(url)
+                  bad_origin = parts.scheme != 'https' or parts.username or parts.password or parts.port not in (None, 443) or parts.fragment
+                  query = urllib.parse.parse_qs(parts.query, keep_blank_values=True, max_num_fields=20)
+              except ValueError:
+                  return False
+              if bad_origin:
+                  return False
+              if (parts.hostname, parts.path) not in {('drive.google.com', '/uc'), ('drive.usercontent.google.com', '/download')}:
+                  return False
+              return (query.get('id') == [FILE_ID] and query.get('export') == ['download']
+                      and set(query) <= ALLOWED_QUERY and all(len(values) == 1 and len(values[0]) <= 8192 for values in query.values()))
+          
+          
+          class NoAutomaticRedirects(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, request, response, code, message, headers, new_url):
+                  return None
+          
+          
+          class DownloadPage(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=True)
+                  self.forms, self.current, self.words, self.password = [], None, [], False
+          
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if tag == 'form':
+                      self.current = {'action': attrs.get('action', ''), 'method': attrs.get('method', 'get').lower(),
+                                      'id': attrs.get('id', ''), 'fields': []}
+                      self.forms.append(self.current)
+                  if tag == 'input':
+                      self.password |= attrs.get('type', '').lower() == 'password'
+                      if self.current is not None and attrs.get('type', '').lower() == 'hidden' and attrs.get('name'):
+                          self.current['fields'].append((attrs['name'], attrs.get('value', '')))
+          
+              def handle_endtag(self, tag):
+                  if tag == 'form':
+                      self.current = None
+          
+              def handle_data(self, data):
+                  self.words.append(data)
+          
+          
+          def html_classification(page):
+              text = ' '.join(page.words).casefold()
+              denied = (
+                  ('quota-denied', ('download quota', 'quota exceeded', 'too many users have viewed or downloaded', 'download limit exceeded')),
+                  ('permission-denied', ('you need access', 'access denied', 'request access', 'permission denied', 'do not have permission', 'unable to access')),
+                  ('malware-denied', ('infected with a virus', 'infected file', 'malware detected', 'virus detected', 'violates our terms of service', 'flagged as abusive')),
+                  ('login-required', ('sign in to continue', 'please sign in', 'you must sign in', 'log in to continue')),
+              )
+              if page.password:
+                  return 'login-required'
+              for classification, phrases in denied:
+                  if any(phrase in text for phrase in phrases):
+                      return classification
+              if any(phrase in text for phrase in ("can't scan this file for viruses", 'cannot scan this file for viruses',
+                                                   'too large for google to scan for viruses')):
+                  return 'normal-download-confirmation'
+              return 'unrecognized-html'
+          
+          
+          def confirmation_url(page, response_url):
+              if html_classification(page) != 'normal-download-confirmation':
+                  return None
+              candidates = []
+              for form in page.forms:
+                  if form['method'] != 'get' or form['id'] != 'download-form':
+                      continue
+                  action = urllib.parse.urljoin(response_url, form['action'])
+                  parsed = urllib.parse.urlsplit(action)
+                  if parsed.fragment:
+                      continue
+                  fields = urllib.parse.parse_qsl(parsed.query, keep_blank_values=True) + form['fields']
+                  query = urllib.parse.urlencode(fields)
+                  target = urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, parsed.path, query, ''))
+                  if allowed_url(target) and dict(fields).get('confirm') and len(fields) == len(dict(fields)):
+                      candidates.append(target)
+              return candidates[0] if len(candidates) == 1 else None
+          
+          
+          def main(target):
+              target = Path(target)
+              if target.exists():
+                  raise ValueError('Destination already exists; preserve the earlier delivery')
+              opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()), NoAutomaticRedirects())
+              url = 'https://drive.usercontent.google.com/download?' + urllib.parse.urlencode({'id': FILE_ID, 'export': 'download'})
+              deadline = time.monotonic() + 150
+              for attempt in range(2):
+                  if not allowed_url(url):
+                      raise ValueError('Unapproved download endpoint, path or file ID')
+                  request = urllib.request.Request(url, headers={'User-Agent': 'PianoStudio-ExactBaselineValidation/1.0'})
+                  try:
+                      response = opener.open(request, timeout=30)
+                  except urllib.error.HTTPError as error:
+                      response = error
+                  temporary = target.with_name(target.name + '.attempt' + str(attempt))
+                  digest, count, preview = hashlib.sha256(), 0, bytearray()
+                  with response, temporary.open('xb') as stream:
+                      status = response.status
+                      content_type = response.headers.get_content_type()
+                      location = response.headers.get('Location')
+                      while True:
+                          if time.monotonic() >= deadline:
+                              raise TimeoutError('Bounded baseline delivery deadline exceeded')
+                          block = response.read(1024 * 1024)
+                          if not block:
+                              break
+                          count += len(block)
+                          if count > MAX_BYTES:
+                              raise ValueError('Baseline response exceeds the bounded byte limit')
+                          stream.write(block); digest.update(block)
+                          preview.extend(block[:max(0, MAX_HTML - len(preview))])
+                  actual = digest.hexdigest()
+                  is_html = content_type in ('text/html', 'application/xhtml+xml') or bytes(preview).lstrip().lower().startswith((b'<!doctype html', b'<html'))
+                  page = DownloadPage()
+                  if is_html:
+                      page.feed(bytes(preview).decode('utf-8', errors='replace'))
+                  classification = html_classification(page) if is_html else ('archive' if bytes(preview[:4]) == b'PK\x03\x04' else 'other-response')
+                  print(json.dumps({'attempt': attempt + 1, 'http_status': status, 'content_type': content_type,
+                                    'bytes': count, 'actual_sha256': actual, 'classification': classification}), flush=True)
+                  if status == 200 and actual == EXPECTED_SHA and bytes(preview[:4]) == b'PK\x03\x04':
+                      temporary.replace(target)
+                      return 0
+                  if attempt != 0:
+                      raise ValueError('Exact baseline SHA did not match after the single allowed follow-up')
+                  if is_html and (count > MAX_HTML or classification in ('quota-denied', 'permission-denied', 'malware-denied', 'login-required')):
+                      raise ValueError('Baseline response is denied or exceeds the bounded confirmation page limit')
+                  if status == 200 and is_html:
+                      follow_up = confirmation_url(page, url)
+                  elif status in (301, 302, 303, 307, 308) and location:
+                      candidate = urllib.parse.urljoin(url, location)
+                      follow_up = candidate if allowed_url(candidate) else None
+                  else:
+                      follow_up = None
+                  if follow_up is None:
+                      raise ValueError('Baseline delivery refused: no permitted normal confirmation or same-file redirect')
+                  url = follow_up
+              return 1
+          
+          
+          if __name__ == '__main__':
+              try:
+                  raise SystemExit(main(sys.argv[1]))
+              except Exception as error:
+                  print(json.dumps({'baseline_download': 'FAIL', 'error_type': type(error).__name__,
+                                    'reason': 'Exact public baseline delivery failed; no login, quota, permission or malware bypass was attempted.'}), flush=True)
+                  raise SystemExit(1)
+          '@ | Set-Content -Encoding utf8 -LiteralPath $baselineHelper
+          python $baselineHelper $baselineZip
+          if ($LASTEXITCODE -ne 0) { throw 'Exact baseline delivery failed; see bounded response diagnostics.' }
+          python -c "import sys; assert sys.version_info >= (3,11); print(sys.version)"
+          if ($LASTEXITCODE -ne 0) { throw 'Python 3.11+ is required.' }
+          $bootstrap = Join-Path $root 'prepare_native_inputs3170.py'
+          python -c "import pathlib,sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); pathlib.Path(sys.argv[2]).write_bytes(z.read('Source/Release3170/prepare_native_inputs3170.py'))" $sourceZip $bootstrap
+          if ($LASTEXITCODE -ne 0) { throw 'Verified source archive lacks the input bootstrap.' }
+          python $bootstrap --source-archive $sourceZip --source-sha256 '49845179dd89f1992b6d806d4a36b49d7aaaf06a81bc7221f045691f9df18927' --baseline-archive $baselineZip --destination (Join-Path $root 'Source') --receipt (Join-Path $root 'Evidence/source-input-identity.json')
+          if ($LASTEXITCODE -ne 0) { throw 'Exact safe source extraction failed.' }
+
+      - name: Verify native identity guards and prepare desktop
+        id: environment
+        timeout-minutes: 5
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3172-r1'
+          python -m unittest discover -s (Join-Path $root 'Source/Release3170/tests') -p test_native_pipeline3170.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Native identity/input guard regression failed.' }
+          & (Join-Path $root 'Source/Release3170/WindowsEnvironment3170.ps1') -OutputDirectory (Join-Path $root 'Evidence/Windows')
+
+      - name: Restore and compile the exact complete source
+        id: build
+        timeout-minutes: 15
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3172-r1'
+          $source = Join-Path $root 'Source'
+          $dotnetPath = (Get-Command dotnet -CommandType Application -ErrorAction Stop).Source
+          $sdkVersion = & $dotnetPath --version
+          if ($LASTEXITCODE -ne 0 -or [int](([string]$sdkVersion).Trim().Split('.')[0]) -lt 8) { throw '.NET SDK 8+ is required.' }
+          & $dotnetPath --info | Out-File -Encoding utf8 (Join-Path $root 'Evidence/dotnet-info.log')
+          Push-Location $source
+          try {
+            & $dotnetPath restore 'Tower Unite Instrument Autoplayer.sln' --nologo --disable-parallel '-m:1' '-nr:false' 2>&1 | Tee-Object -FilePath (Join-Path $root 'Evidence/restore.log')
+            if ($LASTEXITCODE -ne 0) { throw 'Dependency restore failed.' }
+            $diagnostics = Join-Path $root 'Evidence/BuildDiagnostics'
+            New-Item -ItemType Directory -Path $diagnostics | Out-Null
+            $projectProperties = @{}
+            foreach ($project in @(@{label='App'; path='Tower Unite Instrument Autoplayer/Tower Unite Instrument Autoplayer.csproj'}, @{label='Tests'; path='Tests/Pianino.RegressionTests.csproj'})) {
+              $propertyText = & $dotnetPath msbuild $project.path '-nologo' '-p:Configuration=Release' '-getProperty:PlatformTarget,Prefer32Bit,RuntimeIdentifier,_UsingDefaultRuntimeIdentifier,_UsingDefaultPlatformTarget,NuGetPackageRoot'
+              if ($LASTEXITCODE -ne 0) { throw 'Read-only evaluated build property diagnostics failed.' }
+              $evaluated = ($propertyText -join [Environment]::NewLine) | ConvertFrom-Json
+              $properties = $evaluated.Properties
+              if ($null -eq $properties) { throw 'MSBuild did not return the requested property object.' }
+              $projectProperties[$project.label] = $properties
+              [ordered]@{project=$project.path; configuration='Release'; PlatformTarget=$properties.PlatformTarget; Prefer32Bit=$properties.Prefer32Bit; RuntimeIdentifier=$properties.RuntimeIdentifier; _UsingDefaultRuntimeIdentifier=$properties._UsingDefaultRuntimeIdentifier; _UsingDefaultPlatformTarget=$properties._UsingDefaultPlatformTarget} | ConvertTo-Json -Depth 5 | Out-File -Encoding utf8 (Join-Path $diagnostics ($project.label + '.evaluated-properties.json'))
+            }
+            $nugetRoot = [string]($projectProperties['App'].NuGetPackageRoot)
+            if ([string]::IsNullOrWhiteSpace($nugetRoot)) { throw 'Public pinned WebView2 package root was not evaluated.' }
+            $package = [System.IO.Path]::GetFullPath((Join-Path ($nugetRoot.Trim()) 'microsoft.web.webview2/1.0.4314.35'))
+            if (-not (Test-Path -LiteralPath $package -PathType Container)) { throw 'Exact public WebView2 1.0.4314.35 package is missing after restore.' }
+            $packagePrefix = $package.TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
+            $packageFiles = @(Get-ChildItem -LiteralPath $package -File -Recurse | Where-Object { $_.Extension -in @('.targets', '.props') } | Sort-Object FullName)
+            if ($packageFiles.Count -eq 0) { throw 'Exact WebView2 package has no target/property evidence.' }
+            $packageInventory = [ordered]@{}
+            foreach ($file in $packageFiles) {
+              if (($file.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0 -or -not $file.FullName.StartsWith($packagePrefix, [System.StringComparison]::OrdinalIgnoreCase)) { throw 'Unexpected linked public package target.' }
+              $relative = $file.FullName.Substring($packagePrefix.Length)
+              $destination = Join-Path (Join-Path $diagnostics 'WebView2') $relative
+              New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
+              Copy-Item -LiteralPath $file.FullName -Destination $destination
+              $packageHash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+              if ((Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash.ToLowerInvariant() -ne $packageHash) { throw 'Copied public package target differs from its source.' }
+              $packageInventory[$relative.Replace('\', '/')] = $packageHash
+            }
+            [ordered]@{schema='pianino-public-webview2-build-diagnostics-v1'; package='Microsoft.Web.WebView2'; version='1.0.4314.35'; scope='Evaluated project properties and public package target/property files only'; files_sha256=$packageInventory} | ConvertTo-Json -Depth 6 | Out-File -Encoding utf8 (Join-Path $diagnostics 'WebView2.package-targets.json')
+            python (Join-Path $source 'Release3170/build_snapshot3170.py') --source $source --output (Join-Path $root 'Evidence/Build') -- $dotnetPath build 'Tower Unite Instrument Autoplayer.sln' --configuration Release --no-restore --nologo '-m:1' '-nr:false' '-p:UseSharedCompilation=false'
+            if ($LASTEXITCODE -ne 0) { throw 'Full source build or exact output inventory failed.' }
+          } finally {
+            Pop-Location
+          }
+
+      - name: Freeze and bind the actual native Windows runtime
+        id: binding
+        timeout-minutes: 5
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3172-r1'
+          $release = Join-Path $root 'Source/Release3170'
+          $build = Join-Path $root 'Evidence/Build/build-identity.json'
+          $manifest = Join-Path $root 'Evidence/Build/frozen-runtime-identity.json'
+          python (Join-Path $release 'windows_native_build3170.py') --build $build --runtime (Join-Path $root 'Runtime') --output $manifest --environment (Join-Path $root 'Evidence/Windows/environment.json') --source-receipt (Join-Path $root 'Evidence/source-input-identity.json')
+          if ($LASTEXITCODE -ne 0) { throw 'Native build/runtime freeze failed.' }
+          python (Join-Path $release 'windows_runtime3170.py') --runtime-manifest $manifest --build-identity $build --runtime (Join-Path $root 'Runtime') --environment (Join-Path $root 'Evidence/Windows/environment.json') --input-archive (Join-Path $root 'source.zip') --output (Join-Path $root 'Evidence/Windows/runtime-binding.json')
+          if ($LASTEXITCODE -ne 0) { throw 'Native execution binding failed.' }
+          python (Join-Path $release 'export_native_build3170.py') --runtime-manifest $manifest --build-identity $build --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --output (Join-Path $root 'BuildDelivery/Pianino_Studio_3.17.2_Native_Candidate_Runtime.zip')
+          if ($LASTEXITCODE -ne 0) { throw 'Exact candidate runtime archive failed.' }
+
+      - name: Preserve exact candidate runtime and build identities
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-windows3172-r1-build
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/pianino3172-r1/BuildDelivery/*.zip
+            ${{ runner.temp }}/pianino3172-r1/BuildDelivery/*.identity.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Build/*.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Build/build.log
+            ${{ runner.temp }}/pianino3172-r1/Evidence/BuildDiagnostics/*.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/BuildDiagnostics/WebView2/**/*.targets
+            ${{ runner.temp }}/pianino3172-r1/Evidence/BuildDiagnostics/WebView2/**/*.props
+            ${{ runner.temp }}/pianino3172-r1/Evidence/dotnet-info.log
+            ${{ runner.temp }}/pianino3172-r1/Evidence/restore.log
+
+      - name: Execute all four managed gates on the native build
+        id: managed
+        if: ${{ !cancelled() && steps.binding.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 20
+        shell: powershell
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3172-r1'
+          python (Join-Path $root 'Source/Release3170/run_matrix3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --baseline-playlist (Join-Path $root 'baseline3163.zip') --selection managed --output (Join-Path $root 'Evidence/GatesManaged')
+          if ($LASTEXITCODE -ne 0) { throw 'Managed native gates failed; original evidence retained.' }
+
+      - name: Execute the two startup GUI gates
+        id: startup
+        if: ${{ !cancelled() && steps.binding.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        shell: powershell
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3172-r1'
+          python (Join-Path $root 'Source/Release3170/run_matrix3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --selection gui --only song-ui suite-GuiRegressionTests --output (Join-Path $root 'Evidence/GatesStartup')
+          if ($LASTEXITCODE -ne 0) { throw 'Startup GUI gates failed; original evidence retained.' }
+
+      - name: Execute the real installed Windows recognition lifecycle
+        id: recognition
+        if: ${{ !cancelled() && steps.binding.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 32
+        shell: powershell
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3172-r1'
+          python (Join-Path $root 'Source/Release3170/run_windows_recognition3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --tests (Join-Path $root 'Source/SongRecognitionWorker/tests/test_worker.py') --helper (Join-Path $root 'Source/Release3170/windows_recognition3170.py') --output (Join-Path $root 'Evidence/WindowsRecognition') --log (Join-Path $root 'Evidence/recognition-probe.log') --identity (Join-Path $root 'Evidence/recognition-run-identity.json')
+          if ($LASTEXITCODE -ne 0) { throw 'Real Windows recognition failed; original evidence retained.' }
+
+      - name: Execute real advanced engine lifecycle and adapter suite
+        id: advanced_engine
+        if: ${{ !cancelled() && steps.binding.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 28
+        shell: powershell
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3172-r1'
+          python (Join-Path $root 'Source/Release3170/run_dettato3171.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --output (Join-Path $root 'Evidence/AdvancedRecognition') --identity (Join-Path $root 'Evidence/dettato-run-identity.json')
+          if ($LASTEXITCODE -ne 0) { throw 'Actual advanced engine lifecycle or adapter tests failed.' }
+
+      - name: Record one real YouTube queue attempt separately
+        id: youtube_source
+        if: ${{ !cancelled() && steps.binding.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 12
+        shell: powershell
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3172-r1'
+          python (Join-Path $root 'Source/Release3170/run_youtube3171.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --source-url 'https://www.youtube.com/watch?v=FoQteIvtOPA' --original-source-url 'https://www.youtube.com/watch?v=FoQteIvtOPA&list=RDFoQteIvtOPA&start_radio=1' --output (Join-Path $root 'Evidence/YouTubeSource') --identity (Join-Path $root 'Evidence/youtube-run-identity.json')
+          if ($LASTEXITCODE -ne 0) { throw 'The real YouTube probe failed or did not produce valid bounded evidence.' }
+
+      - name: Execute painting with the original bounded timeout
+        id: painting
+        if: ${{ !cancelled() && steps.binding.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 4
+        shell: powershell
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3172-r1'
+          python (Join-Path $root 'Source/Release3170/run_gate3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --name painting --gui --timeout 180 --output (Join-Path $root 'Evidence/GatesCritical/painting') -- (Join-Path $root 'Runtime/Pianino.RegressionTests.exe') --painting3163
+          if ($LASTEXITCODE -ne 0) { throw 'Painting failed; original evidence retained.' }
+
+      - name: Execute strict layout with the original bounded timeout
+        id: strict
+        if: ${{ !cancelled() && steps.binding.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 4
+        shell: powershell
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3172-r1'
+          $gate = Join-Path $root 'Evidence/GatesCritical/strict'
+          python (Join-Path $root 'Source/Release3170/run_gate3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --name strict --gui --timeout 180 --output $gate -- (Join-Path $root 'Runtime/Pianino.RegressionTests.exe') --ui-performance3160 (Join-Path $gate 'artifacts')
+          if ($LASTEXITCODE -ne 0) { throw 'Strict layout failed; original evidence retained.' }
+
+      - name: Execute button captions before the early evidence snapshot
+        id: button_text
+        if: ${{ !cancelled() && steps.binding.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 12
+        shell: powershell
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3172-r1'
+          $gate = Join-Path $root 'Evidence/GatesCritical/button-text'
+          python (Join-Path $root 'Source/Release3170/run_gate3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --name button-text --gui --timeout 600 --output $gate -- (Join-Path $root 'Runtime/Pianino.RegressionTests.exe') --button-text3151 (Join-Path $gate 'artifacts')
+          if ($LASTEXITCODE -ne 0) { throw 'Button captions failed; original evidence retained.' }
+
+      - name: Execute native visible usability before the early evidence snapshot
+        id: usability
+        if: ${{ !cancelled() && steps.binding.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 12
+        shell: powershell
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3172-r1'
+          $gate = Join-Path $root 'Evidence/GatesCritical/usability'
+          python (Join-Path $root 'Source/Release3170/run_gate3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --name usability --gui --timeout 600 --output $gate -- (Join-Path $root 'Runtime/Pianino.RegressionTests.exe') --usability3140 (Join-Path $gate 'artifacts')
+          if ($LASTEXITCODE -ne 0) { throw 'Native visible usability failed; original evidence retained.' }
+
+      - name: Preserve managed startup recognition and critical evidence early
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-windows3172-r1-early
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Windows/*.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Windows/*.png
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Gates*/*/identity.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Gates*/*/run.log
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Gates*/*/artifacts/*.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Gates*/*/artifacts/*.txt
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Gates*/*/artifacts/*.png
+            ${{ runner.temp }}/pianino3172-r1/Evidence/WindowsRecognition/*.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/WindowsRecognition/*.jsonl
+            ${{ runner.temp }}/pianino3172-r1/Evidence/WindowsRecognition/*.log
+            ${{ runner.temp }}/pianino3172-r1/Evidence/WindowsRecognition/*.mid
+            ${{ runner.temp }}/pianino3172-r1/Evidence/WindowsRecognition/worker-tests/*.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/WindowsRecognition/worker-tests/*.log
+            ${{ runner.temp }}/pianino3172-r1/Evidence/recognition-probe.log
+            ${{ runner.temp }}/pianino3172-r1/Evidence/recognition-run-identity.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/youtube-run-identity.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/YouTubeSource-run.log
+            ${{ runner.temp }}/pianino3172-r1/Evidence/YouTubeSource/*.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/YouTubeSource/*.jsonl
+            ${{ runner.temp }}/pianino3172-r1/Evidence/YouTubeSource/*.png
+            ${{ runner.temp }}/pianino3172-r1/Evidence/YouTubeSource-probe-build/compile.log
+            ${{ runner.temp }}/pianino3172-r1/Evidence/dettato-run-identity.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/AdvancedRecognition-run.log
+            ${{ runner.temp }}/pianino3172-r1/Evidence/AdvancedRecognition/*.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/AdvancedRecognition/*.jsonl
+            ${{ runner.temp }}/pianino3172-r1/Evidence/AdvancedRecognition/*.mid
+            ${{ runner.temp }}/pianino3172-r1/Evidence/AdvancedRecognition/worker-tests/*.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/AdvancedRecognition/worker-tests/*.log
+            ${{ runner.temp }}/pianino3172-r1/Evidence/AdvancedRecognition-probe-build/compile.log
+
+      - name: Execute the remaining 31 GUI gates exactly once
+        id: gui_rest
+        if: ${{ !cancelled() && steps.binding.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 45
+        shell: powershell
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3172-r1'
+          python (Join-Path $root 'Source/Release3170/run_matrix3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --selection gui --output (Join-Path $root 'Evidence/GatesRemaining') --only sources-ui tempo playlist-view settings clipboard visual offline-smoke catalog-startup midi-picker full-ui suite-OnlineCatalogGuiRegressionTests suite-PlaybackUiRegressionTests suite-InterfaceAuditRegressionTests suite-FullWorkflowRegressionTests suite-OnlineCatalogPreviewRegressionTests suite-CatalogAutomationGuiRegressionTests suite-CatalogBrowsing310GuiRegressionTests suite-StudioHotkeyRegressionTests suite-StudioBackgroundHotkeyRegressionTests suite-PlaylistGuiRegressionTests suite-StudioResponsivenessGuiRegressionTests suite-DraftHistoryGuiRegressionTests suite-NotationEditorGuiRegressionTests suite-StudioDocumentTransitionGuiRegressionTests suite-MusicWorkspaceGuiRegressionTests suite-CollectionCatalog38GuiRegressionTests suite-Workbench38GuiRegressionTests suite-Catalog39GuiRegressionTests suite-MetadataCollections39GuiRegressionTests suite-AudioDiagnostics39GuiRegressionTests suite-StudioGuide39GuiRegressionTests
+          if ($LASTEXITCODE -ne 0) { throw 'Remaining GUI gates failed; original evidence retained.' }
+
+      - name: Verify compiled channel worker resources and PE metadata
+        id: metadata
+        if: ${{ !cancelled() && steps.binding.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        shell: powershell
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3172-r1'
+          python (Join-Path $root 'Source/Release3170/run_metadata3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --output (Join-Path $root 'Evidence/Metadata')
+          if ($LASTEXITCODE -ne 0) { throw 'Compiled metadata checks failed.' }
+
+      - name: Produce the actual fail-closed candidate report
+        id: candidate
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 5
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3172-r1'
+          $reporter = Join-Path $root 'Source/Release3170/report_native_candidate3170.py'
+          if (-not (Test-Path -LiteralPath $reporter)) {
+            New-Item -ItemType Directory -Force -Path (Join-Path $root 'Evidence') | Out-Null
+            @{schema='pianino-native-windows-candidate3170-v1'; status='FAIL_CANDIDATE'; passed=$false; accepted_release=$false; publication_ready=$false; errors=@('Verified source preparation did not complete.')} | ConvertTo-Json -Depth 5 | Out-File -Encoding utf8 (Join-Path $root 'Evidence/candidate-report.json')
+            throw 'Candidate preparation did not complete.'
+          }
+          python $reporter --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --evidence (Join-Path $root 'Evidence') --output (Join-Path $root 'Evidence/candidate-report.json')
+          if ($LASTEXITCODE -ne 0) { throw 'Candidate validation failed or is incomplete; report retained.' }
+
+      - name: Preserve complete explicit diagnostics without profiles or cache
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-windows3172-r1-validation
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/pianino3172-r1/Evidence/*.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/*.log
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Build/*.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Build/build.log
+            ${{ runner.temp }}/pianino3172-r1/Evidence/BuildDiagnostics/*.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/BuildDiagnostics/WebView2/**/*.targets
+            ${{ runner.temp }}/pianino3172-r1/Evidence/BuildDiagnostics/WebView2/**/*.props
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Windows/*.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Windows/*.png
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Gates*/matrix.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Gates*/*/identity.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Gates*/*/run.log
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Gates*/*/artifacts/*.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Gates*/*/artifacts/*.txt
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Gates*/*/artifacts/*.png
+            ${{ runner.temp }}/pianino3172-r1/Evidence/WindowsRecognition/*.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/WindowsRecognition/*.jsonl
+            ${{ runner.temp }}/pianino3172-r1/Evidence/WindowsRecognition/*.log
+            ${{ runner.temp }}/pianino3172-r1/Evidence/WindowsRecognition/*.mid
+            ${{ runner.temp }}/pianino3172-r1/Evidence/WindowsRecognition/worker-tests/*.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/WindowsRecognition/worker-tests/*.log
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Metadata/*.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Metadata/*.log
+            ${{ runner.temp }}/pianino3172-r1/Evidence/Metadata/*.exe
+            ${{ runner.temp }}/pianino3172-r1/Evidence/youtube-run-identity.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/YouTubeSource-run.log
+            ${{ runner.temp }}/pianino3172-r1/Evidence/YouTubeSource/*.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/YouTubeSource/*.jsonl
+            ${{ runner.temp }}/pianino3172-r1/Evidence/YouTubeSource/*.png
+            ${{ runner.temp }}/pianino3172-r1/Evidence/YouTubeSource-probe-build/compile.log
+            ${{ runner.temp }}/pianino3172-r1/Evidence/dettato-run-identity.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/AdvancedRecognition-run.log
+            ${{ runner.temp }}/pianino3172-r1/Evidence/AdvancedRecognition/*.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/AdvancedRecognition/*.jsonl
+            ${{ runner.temp }}/pianino3172-r1/Evidence/AdvancedRecognition/*.mid
+            ${{ runner.temp }}/pianino3172-r1/Evidence/AdvancedRecognition/worker-tests/*.json
+            ${{ runner.temp }}/pianino3172-r1/Evidence/AdvancedRecognition/worker-tests/*.log
+            ${{ runner.temp }}/pianino3172-r1/Evidence/AdvancedRecognition-probe-build/compile.log
+
+      - name: Enforce the actual outcomes without publishing
+        if: always()
+        shell: powershell
+        run: |
+          if ('${{ steps.inputs.outcome }}' -ne 'success' -or '${{ steps.environment.outcome }}' -ne 'success' -or '${{ steps.build.outcome }}' -ne 'success' -or '${{ steps.binding.outcome }}' -ne 'success' -or '${{ steps.managed.outcome }}' -ne 'success' -or '${{ steps.startup.outcome }}' -ne 'success' -or '${{ steps.recognition.outcome }}' -ne 'success' -or '${{ steps.youtube_source.outcome }}' -ne 'success' -or '${{ steps.advanced_engine.outcome }}' -ne 'success' -or '${{ steps.painting.outcome }}' -ne 'success' -or '${{ steps.strict.outcome }}' -ne 'success' -or '${{ steps.button_text.outcome }}' -ne 'success' -or '${{ steps.usability.outcome }}' -ne 'success' -or '${{ steps.gui_rest.outcome }}' -ne 'success' -or '${{ steps.metadata.outcome }}' -ne 'success' -or '${{ steps.candidate.outcome }}' -ne 'success') {
+            throw 'Native candidate build or validation failed. No stable update was published.'
+          }
+          Write-Host 'All automated native candidate checks passed. Visual review and publication acceptance remain separate.'
