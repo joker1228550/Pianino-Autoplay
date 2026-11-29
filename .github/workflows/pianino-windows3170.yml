@@ -1,4 +1,4 @@
-# Bind 1vHGqx6KQN3IDCMyl7StqpouLU5Vi6Yaw and 0be5417e8ebd1a1777372040c009d582706b4f54594c2ca3915c345595a3e7de to the reviewed Source/ archive before submission.
+# Bind 1ZyRYUcGo4fYlmf8Hn88EjCbrj5YKYnAc and 5c3f964198d8b32c5e5fdc3e64888ad492c5a0642b099983c4a1cab7e67e3b67 to the reviewed Source/ archive before submission.
 # This workflow builds and validates an unsigned candidate; it never publishes the updater feed.
 name: Piano Studio 3.17.1 native validation
 
@@ -27,13 +27,13 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $ProgressPreference = 'SilentlyContinue'
-          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r2'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r3'
           New-Item -ItemType Directory -Path $root | Out-Null
           New-Item -ItemType Directory -Path (Join-Path $root 'Evidence') | Out-Null
           $sourceZip = Join-Path $root 'source.zip'
           $baselineZip = Join-Path $root 'baseline3163.zip'
-          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&confirm=t&id=1vHGqx6KQN3IDCMyl7StqpouLU5Vi6Yaw' -OutFile $sourceZip
-          if ((Get-FileHash $sourceZip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '0be5417e8ebd1a1777372040c009d582706b4f54594c2ca3915c345595a3e7de') { throw 'Source delivery SHA-256 mismatch.' }
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&confirm=t&id=1ZyRYUcGo4fYlmf8Hn88EjCbrj5YKYnAc' -OutFile $sourceZip
+          if ((Get-FileHash $sourceZip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '5c3f964198d8b32c5e5fdc3e64888ad492c5a0642b099983c4a1cab7e67e3b67') { throw 'Source delivery SHA-256 mismatch.' }
           $baselineHelper = Join-Path $root 'download_baseline3163.py'
           @'
           """Download the exact public baseline, following at most one normal confirmation."""
@@ -212,7 +212,7 @@ jobs:
           $bootstrap = Join-Path $root 'prepare_native_inputs3170.py'
           python -c "import pathlib,sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); pathlib.Path(sys.argv[2]).write_bytes(z.read('Source/Release3170/prepare_native_inputs3170.py'))" $sourceZip $bootstrap
           if ($LASTEXITCODE -ne 0) { throw 'Verified source archive lacks the input bootstrap.' }
-          python $bootstrap --source-archive $sourceZip --source-sha256 '0be5417e8ebd1a1777372040c009d582706b4f54594c2ca3915c345595a3e7de' --baseline-archive $baselineZip --destination (Join-Path $root 'Source') --receipt (Join-Path $root 'Evidence/source-input-identity.json')
+          python $bootstrap --source-archive $sourceZip --source-sha256 '5c3f964198d8b32c5e5fdc3e64888ad492c5a0642b099983c4a1cab7e67e3b67' --baseline-archive $baselineZip --destination (Join-Path $root 'Source') --receipt (Join-Path $root 'Evidence/source-input-identity.json')
           if ($LASTEXITCODE -ne 0) { throw 'Exact safe source extraction failed.' }
 
       - name: Verify native identity guards and prepare desktop
@@ -221,7 +221,7 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r2'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r3'
           python -m unittest discover -s (Join-Path $root 'Source/Release3170/tests') -p test_native_pipeline3170.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Native identity/input guard regression failed.' }
           & (Join-Path $root 'Source/Release3170/WindowsEnvironment3170.ps1') -OutputDirectory (Join-Path $root 'Evidence/Windows')
@@ -232,7 +232,7 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r2'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r3'
           $source = Join-Path $root 'Source'
           $dotnetPath = (Get-Command dotnet -CommandType Application -ErrorAction Stop).Source
           $sdkVersion = & $dotnetPath --version
@@ -285,7 +285,7 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r2'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r3'
           $release = Join-Path $root 'Source/Release3170'
           $build = Join-Path $root 'Evidence/Build/build-identity.json'
           $manifest = Join-Path $root 'Evidence/Build/frozen-runtime-identity.json'
@@ -300,19 +300,19 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pianino-windows3171-r2-build
+          name: pianino-windows3171-r3-build
           retention-days: 7
           if-no-files-found: error
           path: |
-            ${{ runner.temp }}/pianino3171-r2/BuildDelivery/*.zip
-            ${{ runner.temp }}/pianino3171-r2/BuildDelivery/*.identity.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Build/*.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Build/build.log
-            ${{ runner.temp }}/pianino3171-r2/Evidence/BuildDiagnostics/*.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/BuildDiagnostics/WebView2/**/*.targets
-            ${{ runner.temp }}/pianino3171-r2/Evidence/BuildDiagnostics/WebView2/**/*.props
-            ${{ runner.temp }}/pianino3171-r2/Evidence/dotnet-info.log
-            ${{ runner.temp }}/pianino3171-r2/Evidence/restore.log
+            ${{ runner.temp }}/pianino3171-r3/BuildDelivery/*.zip
+            ${{ runner.temp }}/pianino3171-r3/BuildDelivery/*.identity.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Build/*.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Build/build.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/BuildDiagnostics/*.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/BuildDiagnostics/WebView2/**/*.targets
+            ${{ runner.temp }}/pianino3171-r3/Evidence/BuildDiagnostics/WebView2/**/*.props
+            ${{ runner.temp }}/pianino3171-r3/Evidence/dotnet-info.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/restore.log
 
       - name: Execute all four managed gates on the native build
         id: managed
@@ -321,7 +321,7 @@ jobs:
         timeout-minutes: 20
         shell: powershell
         run: |
-          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r2'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r3'
           python (Join-Path $root 'Source/Release3170/run_matrix3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --baseline-playlist (Join-Path $root 'baseline3163.zip') --selection managed --output (Join-Path $root 'Evidence/GatesManaged')
           if ($LASTEXITCODE -ne 0) { throw 'Managed native gates failed; original evidence retained.' }
 
@@ -332,7 +332,7 @@ jobs:
         timeout-minutes: 10
         shell: powershell
         run: |
-          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r2'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r3'
           python (Join-Path $root 'Source/Release3170/run_matrix3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --selection gui --only song-ui suite-GuiRegressionTests --output (Join-Path $root 'Evidence/GatesStartup')
           if ($LASTEXITCODE -ne 0) { throw 'Startup GUI gates failed; original evidence retained.' }
 
@@ -343,7 +343,7 @@ jobs:
         timeout-minutes: 32
         shell: powershell
         run: |
-          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r2'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r3'
           python (Join-Path $root 'Source/Release3170/run_windows_recognition3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --tests (Join-Path $root 'Source/SongRecognitionWorker/tests/test_worker.py') --helper (Join-Path $root 'Source/Release3170/windows_recognition3170.py') --output (Join-Path $root 'Evidence/WindowsRecognition') --log (Join-Path $root 'Evidence/recognition-probe.log') --identity (Join-Path $root 'Evidence/recognition-run-identity.json')
           if ($LASTEXITCODE -ne 0) { throw 'Real Windows recognition failed; original evidence retained.' }
 
@@ -354,7 +354,7 @@ jobs:
         timeout-minutes: 28
         shell: powershell
         run: |
-          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r2'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r3'
           python (Join-Path $root 'Source/Release3170/run_dettato3171.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --output (Join-Path $root 'Evidence/AdvancedRecognition') --identity (Join-Path $root 'Evidence/dettato-run-identity.json')
           if ($LASTEXITCODE -ne 0) { throw 'Actual advanced engine lifecycle or adapter tests failed.' }
 
@@ -365,7 +365,7 @@ jobs:
         timeout-minutes: 12
         shell: powershell
         run: |
-          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r2'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r3'
           python (Join-Path $root 'Source/Release3170/run_youtube3171.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --source-url 'https://www.youtube.com/watch?v=FoQteIvtOPA' --original-source-url 'https://www.youtube.com/watch?v=FoQteIvtOPA&list=RDFoQteIvtOPA&start_radio=1' --output (Join-Path $root 'Evidence/YouTubeSource') --identity (Join-Path $root 'Evidence/youtube-run-identity.json')
           if ($LASTEXITCODE -ne 0) { throw 'The real YouTube probe failed or did not produce valid bounded evidence.' }
 
@@ -376,7 +376,7 @@ jobs:
         timeout-minutes: 4
         shell: powershell
         run: |
-          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r2'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r3'
           python (Join-Path $root 'Source/Release3170/run_gate3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --name painting --gui --timeout 180 --output (Join-Path $root 'Evidence/GatesCritical/painting') -- (Join-Path $root 'Runtime/Pianino.RegressionTests.exe') --painting3163
           if ($LASTEXITCODE -ne 0) { throw 'Painting failed; original evidence retained.' }
 
@@ -387,7 +387,7 @@ jobs:
         timeout-minutes: 4
         shell: powershell
         run: |
-          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r2'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r3'
           $gate = Join-Path $root 'Evidence/GatesCritical/strict'
           python (Join-Path $root 'Source/Release3170/run_gate3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --name strict --gui --timeout 180 --output $gate -- (Join-Path $root 'Runtime/Pianino.RegressionTests.exe') --ui-performance3160 (Join-Path $gate 'artifacts')
           if ($LASTEXITCODE -ne 0) { throw 'Strict layout failed; original evidence retained.' }
@@ -399,7 +399,7 @@ jobs:
         timeout-minutes: 12
         shell: powershell
         run: |
-          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r2'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r3'
           $gate = Join-Path $root 'Evidence/GatesCritical/button-text'
           python (Join-Path $root 'Source/Release3170/run_gate3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --name button-text --gui --timeout 600 --output $gate -- (Join-Path $root 'Runtime/Pianino.RegressionTests.exe') --button-text3151 (Join-Path $gate 'artifacts')
           if ($LASTEXITCODE -ne 0) { throw 'Button captions failed; original evidence retained.' }
@@ -411,7 +411,7 @@ jobs:
         timeout-minutes: 12
         shell: powershell
         run: |
-          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r2'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r3'
           $gate = Join-Path $root 'Evidence/GatesCritical/usability'
           python (Join-Path $root 'Source/Release3170/run_gate3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --name usability --gui --timeout 600 --output $gate -- (Join-Path $root 'Runtime/Pianino.RegressionTests.exe') --usability3140 (Join-Path $gate 'artifacts')
           if ($LASTEXITCODE -ne 0) { throw 'Native visible usability failed; original evidence retained.' }
@@ -420,39 +420,39 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pianino-windows3171-r2-early
+          name: pianino-windows3171-r3-early
           retention-days: 7
           if-no-files-found: error
           path: |
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Windows/*.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Windows/*.png
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Gates*/*/identity.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Gates*/*/run.log
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Gates*/*/artifacts/*.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Gates*/*/artifacts/*.txt
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Gates*/*/artifacts/*.png
-            ${{ runner.temp }}/pianino3171-r2/Evidence/WindowsRecognition/*.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/WindowsRecognition/*.jsonl
-            ${{ runner.temp }}/pianino3171-r2/Evidence/WindowsRecognition/*.log
-            ${{ runner.temp }}/pianino3171-r2/Evidence/WindowsRecognition/*.mid
-            ${{ runner.temp }}/pianino3171-r2/Evidence/WindowsRecognition/worker-tests/*.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/WindowsRecognition/worker-tests/*.log
-            ${{ runner.temp }}/pianino3171-r2/Evidence/recognition-probe.log
-            ${{ runner.temp }}/pianino3171-r2/Evidence/recognition-run-identity.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/youtube-run-identity.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/YouTubeSource-run.log
-            ${{ runner.temp }}/pianino3171-r2/Evidence/YouTubeSource/*.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/YouTubeSource/*.jsonl
-            ${{ runner.temp }}/pianino3171-r2/Evidence/YouTubeSource/*.png
-            ${{ runner.temp }}/pianino3171-r2/Evidence/YouTubeSource-probe-build/compile.log
-            ${{ runner.temp }}/pianino3171-r2/Evidence/dettato-run-identity.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/AdvancedRecognition-run.log
-            ${{ runner.temp }}/pianino3171-r2/Evidence/AdvancedRecognition/*.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/AdvancedRecognition/*.jsonl
-            ${{ runner.temp }}/pianino3171-r2/Evidence/AdvancedRecognition/*.mid
-            ${{ runner.temp }}/pianino3171-r2/Evidence/AdvancedRecognition/worker-tests/*.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/AdvancedRecognition/worker-tests/*.log
-            ${{ runner.temp }}/pianino3171-r2/Evidence/AdvancedRecognition-probe-build/compile.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Windows/*.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Windows/*.png
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Gates*/*/identity.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Gates*/*/run.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Gates*/*/artifacts/*.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Gates*/*/artifacts/*.txt
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Gates*/*/artifacts/*.png
+            ${{ runner.temp }}/pianino3171-r3/Evidence/WindowsRecognition/*.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/WindowsRecognition/*.jsonl
+            ${{ runner.temp }}/pianino3171-r3/Evidence/WindowsRecognition/*.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/WindowsRecognition/*.mid
+            ${{ runner.temp }}/pianino3171-r3/Evidence/WindowsRecognition/worker-tests/*.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/WindowsRecognition/worker-tests/*.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/recognition-probe.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/recognition-run-identity.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/youtube-run-identity.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/YouTubeSource-run.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/YouTubeSource/*.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/YouTubeSource/*.jsonl
+            ${{ runner.temp }}/pianino3171-r3/Evidence/YouTubeSource/*.png
+            ${{ runner.temp }}/pianino3171-r3/Evidence/YouTubeSource-probe-build/compile.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/dettato-run-identity.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/AdvancedRecognition-run.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/AdvancedRecognition/*.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/AdvancedRecognition/*.jsonl
+            ${{ runner.temp }}/pianino3171-r3/Evidence/AdvancedRecognition/*.mid
+            ${{ runner.temp }}/pianino3171-r3/Evidence/AdvancedRecognition/worker-tests/*.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/AdvancedRecognition/worker-tests/*.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/AdvancedRecognition-probe-build/compile.log
 
       - name: Execute the remaining 31 GUI gates exactly once
         id: gui_rest
@@ -461,7 +461,7 @@ jobs:
         timeout-minutes: 45
         shell: powershell
         run: |
-          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r2'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r3'
           python (Join-Path $root 'Source/Release3170/run_matrix3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build-identity (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --selection gui --output (Join-Path $root 'Evidence/GatesRemaining') --only sources-ui tempo playlist-view settings clipboard visual offline-smoke catalog-startup midi-picker full-ui suite-OnlineCatalogGuiRegressionTests suite-PlaybackUiRegressionTests suite-InterfaceAuditRegressionTests suite-FullWorkflowRegressionTests suite-OnlineCatalogPreviewRegressionTests suite-CatalogAutomationGuiRegressionTests suite-CatalogBrowsing310GuiRegressionTests suite-StudioHotkeyRegressionTests suite-StudioBackgroundHotkeyRegressionTests suite-PlaylistGuiRegressionTests suite-StudioResponsivenessGuiRegressionTests suite-DraftHistoryGuiRegressionTests suite-NotationEditorGuiRegressionTests suite-StudioDocumentTransitionGuiRegressionTests suite-MusicWorkspaceGuiRegressionTests suite-CollectionCatalog38GuiRegressionTests suite-Workbench38GuiRegressionTests suite-Catalog39GuiRegressionTests suite-MetadataCollections39GuiRegressionTests suite-AudioDiagnostics39GuiRegressionTests suite-StudioGuide39GuiRegressionTests
           if ($LASTEXITCODE -ne 0) { throw 'Remaining GUI gates failed; original evidence retained.' }
 
@@ -472,7 +472,7 @@ jobs:
         timeout-minutes: 5
         shell: powershell
         run: |
-          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r2'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r3'
           python (Join-Path $root 'Source/Release3170/run_metadata3170.py') --runtime-manifest (Join-Path $root 'Evidence/Build/frozen-runtime-identity.json') --build (Join-Path $root 'Evidence/Build/build-identity.json') --windows-binding (Join-Path $root 'Evidence/Windows/runtime-binding.json') --output (Join-Path $root 'Evidence/Metadata')
           if ($LASTEXITCODE -ne 0) { throw 'Compiled metadata checks failed.' }
 
@@ -484,7 +484,7 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r2'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-r3'
           $reporter = Join-Path $root 'Source/Release3170/report_native_candidate3170.py'
           if (-not (Test-Path -LiteralPath $reporter)) {
             New-Item -ItemType Directory -Force -Path (Join-Path $root 'Evidence') | Out-Null
@@ -498,48 +498,48 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pianino-windows3171-r2-validation
+          name: pianino-windows3171-r3-validation
           retention-days: 7
           if-no-files-found: error
           path: |
-            ${{ runner.temp }}/pianino3171-r2/Evidence/*.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/*.log
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Build/*.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Build/build.log
-            ${{ runner.temp }}/pianino3171-r2/Evidence/BuildDiagnostics/*.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/BuildDiagnostics/WebView2/**/*.targets
-            ${{ runner.temp }}/pianino3171-r2/Evidence/BuildDiagnostics/WebView2/**/*.props
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Windows/*.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Windows/*.png
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Gates*/matrix.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Gates*/*/identity.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Gates*/*/run.log
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Gates*/*/artifacts/*.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Gates*/*/artifacts/*.txt
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Gates*/*/artifacts/*.png
-            ${{ runner.temp }}/pianino3171-r2/Evidence/WindowsRecognition/*.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/WindowsRecognition/*.jsonl
-            ${{ runner.temp }}/pianino3171-r2/Evidence/WindowsRecognition/*.log
-            ${{ runner.temp }}/pianino3171-r2/Evidence/WindowsRecognition/*.mid
-            ${{ runner.temp }}/pianino3171-r2/Evidence/WindowsRecognition/worker-tests/*.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/WindowsRecognition/worker-tests/*.log
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Metadata/*.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Metadata/*.log
-            ${{ runner.temp }}/pianino3171-r2/Evidence/Metadata/*.exe
-            ${{ runner.temp }}/pianino3171-r2/Evidence/youtube-run-identity.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/YouTubeSource-run.log
-            ${{ runner.temp }}/pianino3171-r2/Evidence/YouTubeSource/*.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/YouTubeSource/*.jsonl
-            ${{ runner.temp }}/pianino3171-r2/Evidence/YouTubeSource/*.png
-            ${{ runner.temp }}/pianino3171-r2/Evidence/YouTubeSource-probe-build/compile.log
-            ${{ runner.temp }}/pianino3171-r2/Evidence/dettato-run-identity.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/AdvancedRecognition-run.log
-            ${{ runner.temp }}/pianino3171-r2/Evidence/AdvancedRecognition/*.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/AdvancedRecognition/*.jsonl
-            ${{ runner.temp }}/pianino3171-r2/Evidence/AdvancedRecognition/*.mid
-            ${{ runner.temp }}/pianino3171-r2/Evidence/AdvancedRecognition/worker-tests/*.json
-            ${{ runner.temp }}/pianino3171-r2/Evidence/AdvancedRecognition/worker-tests/*.log
-            ${{ runner.temp }}/pianino3171-r2/Evidence/AdvancedRecognition-probe-build/compile.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/*.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/*.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Build/*.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Build/build.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/BuildDiagnostics/*.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/BuildDiagnostics/WebView2/**/*.targets
+            ${{ runner.temp }}/pianino3171-r3/Evidence/BuildDiagnostics/WebView2/**/*.props
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Windows/*.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Windows/*.png
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Gates*/matrix.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Gates*/*/identity.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Gates*/*/run.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Gates*/*/artifacts/*.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Gates*/*/artifacts/*.txt
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Gates*/*/artifacts/*.png
+            ${{ runner.temp }}/pianino3171-r3/Evidence/WindowsRecognition/*.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/WindowsRecognition/*.jsonl
+            ${{ runner.temp }}/pianino3171-r3/Evidence/WindowsRecognition/*.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/WindowsRecognition/*.mid
+            ${{ runner.temp }}/pianino3171-r3/Evidence/WindowsRecognition/worker-tests/*.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/WindowsRecognition/worker-tests/*.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Metadata/*.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Metadata/*.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/Metadata/*.exe
+            ${{ runner.temp }}/pianino3171-r3/Evidence/youtube-run-identity.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/YouTubeSource-run.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/YouTubeSource/*.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/YouTubeSource/*.jsonl
+            ${{ runner.temp }}/pianino3171-r3/Evidence/YouTubeSource/*.png
+            ${{ runner.temp }}/pianino3171-r3/Evidence/YouTubeSource-probe-build/compile.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/dettato-run-identity.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/AdvancedRecognition-run.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/AdvancedRecognition/*.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/AdvancedRecognition/*.jsonl
+            ${{ runner.temp }}/pianino3171-r3/Evidence/AdvancedRecognition/*.mid
+            ${{ runner.temp }}/pianino3171-r3/Evidence/AdvancedRecognition/worker-tests/*.json
+            ${{ runner.temp }}/pianino3171-r3/Evidence/AdvancedRecognition/worker-tests/*.log
+            ${{ runner.temp }}/pianino3171-r3/Evidence/AdvancedRecognition-probe-build/compile.log
 
       - name: Enforce the actual outcomes without publishing
         if: always()
