@@ -30,8 +30,8 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'pianino3172-staged-upgrade'
           New-Item -ItemType Directory -Path $root | Out-Null
           $zip = Join-Path $root 'harness.zip'
-          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&id=1fSi3C1O3H5IMlGrhGr37v5o6TERuKZ2l' -OutFile $zip
-          if ((Get-Item -LiteralPath $zip).Length -ne 38377 -or (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'e8884f3ce40a537f98eed767d060bb44e0050a1d04a2914c1b6b7468ca557bbc') { throw 'Upgrade harness SHA-256 differs.' }
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&id=1A7JxudTprQLvjYMpD6M8Ci8GxTh2dIVM' -OutFile $zip
+          if ((Get-Item -LiteralPath $zip).Length -ne 38527 -or (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '5be1db216c401bf68b650c123b3448f9d97c75f6f60ba9bf24c54506c3922765') { throw 'Upgrade harness SHA-256 differs.' }
           $bootstrap = Join-Path $root 'extract_harness.py'
           @'
           import hashlib, json, pathlib, stat, sys, zipfile
@@ -43,7 +43,7 @@ jobs:
               assert all(not item.is_dir() and not item.flag_bits & 1 and not stat.S_ISLNK(item.external_attr >> 16) and item.file_size < 1024 * 1024 for item in items)
               assert z.testzip() is None
               files = {name: z.read(name) for name in expected}
-          assert hashlib.sha256(files['harness-manifest.json']).hexdigest() == '1de96099f65b0fa5f14eec67d633c6f22020391a23b19984794dd1f38d67b247'
+          assert hashlib.sha256(files['harness-manifest.json']).hexdigest() == '5d2b3b66af687ad6e2502c0f668bd678dada45b5663acd4b4f30cb253a9e2c17'
           manifest = json.loads(files['harness-manifest.json'])
           assert manifest['schema'] == 'pianino-staged-upgrade-harness3172-v1'
           assert manifest['target_version'] == '3.17.2.0' and manifest['source_archive_sha256'] == '44888d76fc2cf81e507b65fdbcbcf8c3ee5109d1fc92a7f64b722054c1643cc3'
@@ -87,7 +87,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $root = Join-Path $env:RUNNER_TEMP 'pianino3172-staged-upgrade'
           try {
-              python (Join-Path $root 'Harness/run_staged_upgrade3172.py') --harness-manifest-sha256 '1de96099f65b0fa5f14eec67d633c6f22020391a23b19984794dd1f38d67b247' --environment (Join-Path $root 'Windows/environment.json') --feed-url 'https://drive.google.com/uc?export=download&id=1C7ATv4EHrgkygsAR7DkvW15rHkBobRLz' --feed-sha256 '6d900219359e7da8f12a9c7915778ab47d20feebc03f0a1934ee9b624718d2cf' --feed-bytes 2622 --package-url 'https://drive.google.com/uc?export=download&id=1Y9tTgThgavZcJb-LoKHfnsZIVdxZ3mM3' --package-sha256 '44cf5061ac1f4e9feeb149197304bdf86012743db817c41e78681f31b60533c9' --package-bytes 24273069 --application-sha256 '1b791df1f4b1f1e818dd4d922a51d690e0123fd56e0524856e7ef5e3d6430a17' --output (Join-Path $root 'Evidence') *> (Join-Path $root 'private-native-console.log')
+              python (Join-Path $root 'Harness/run_staged_upgrade3172.py') --harness-manifest-sha256 '5d2b3b66af687ad6e2502c0f668bd678dada45b5663acd4b4f30cb253a9e2c17' --environment (Join-Path $root 'Windows/environment.json') --feed-url 'https://drive.google.com/uc?export=download&id=1C7ATv4EHrgkygsAR7DkvW15rHkBobRLz' --feed-sha256 '6d900219359e7da8f12a9c7915778ab47d20feebc03f0a1934ee9b624718d2cf' --feed-bytes 2622 --package-url 'https://drive.google.com/uc?export=download&id=1Y9tTgThgavZcJb-LoKHfnsZIVdxZ3mM3' --package-sha256 '44cf5061ac1f4e9feeb149197304bdf86012743db817c41e78681f31b60533c9' --package-bytes 24273069 --application-sha256 '1b791df1f4b1f1e818dd4d922a51d690e0123fd56e0524856e7ef5e3d6430a17' --output (Join-Path $root 'Evidence') *> (Join-Path $root 'private-native-console.log')
               $nativeExitCode = $LASTEXITCODE
           } catch {
               $nativeExitCode = 1
@@ -141,6 +141,7 @@ jobs:
           APP = 'Tower Unite Instrument Autoplayer.exe'
           RUNNER = 'Pianino.RegressionTests.exe'
           SOURCE_SHA = '44888d76fc2cf81e507b65fdbcbcf8c3ee5109d1fc92a7f64b722054c1643cc3'
+          SERVICE_SOURCE_SHA = '589aea57a734cd820ed93fe19d445ab35fac8db8c611f54291bea58ac24bdacf'
           BASELINE_URL = 'https://drive.google.com/uc?export=download&id=1ltKMa5DsQlDIPNjGi2Z3sN2i8R7FYjEy'
           BASELINE_SHA = '97111719f7c29e8f6d9d6c4f9dd4e34ca0979df6f800d22a09095d0f35694220'
           BASELINE_BYTES = 28178973
@@ -158,13 +159,8 @@ jobs:
           APP_SHA = '1b791df1f4b1f1e818dd4d922a51d690e0123fd56e0524856e7ef5e3d6430a17'
           # Filled only from the reviewed new public harness/feed/package after native
           # candidate acceptance. No historical 3.17.1 receipt can satisfy these pins.
-          HARNESS = {'readback': ('e8884f3ce40a537f98eed767d060bb44e0050a1d04a2914c1b6b7468ca557bbc', '1de96099f65b0fa5f14eec67d633c6f22020391a23b19984794dd1f38d67b247', 'ba1f2b9098bbfefa58a4e487cc1b0ab2ba449cd1a5d54a5f0e6d624738024072'), 'staged': ('e8884f3ce40a537f98eed767d060bb44e0050a1d04a2914c1b6b7468ca557bbc', '1de96099f65b0fa5f14eec67d633c6f22020391a23b19984794dd1f38d67b247', 'ba1f2b9098bbfefa58a4e487cc1b0ab2ba449cd1a5d54a5f0e6d624738024072')}
-          HELPER_HASHES = {'VerifyPermanentReadback3172.cs': '9521bc31bcd458eca7e7e82b0006aa82b98bddc3bed37ce576a3f6023163cc82',
-           'VerifyUpgradeFrom3163To3170.cs': '589aea57a734cd820ed93fe19d445ab35fac8db8c611f54291bea58ac24bdacf',
-           'WindowsEnvironment3170.ps1': '9ebdf610ddc1bb8964668a8e2d29010b7510bf112f62f5341f9880c778d8223c',
-           'download_public3172.py': '60a5718c442124d4e038fdfe4680f6157b6b810517643ca6303b07ff74be3cb7',
-           'run_permanent_readback3172.py': 'b717d05ecb77b32d756d7dacf597d716f7056d88b36bba3a61e70e4131471a41',
-           'run_staged_upgrade3172.py': 'f0e47e6900cff1b1225169325ec70dfdfa6117850d66e5efb7dfde067d259287'}
+          HARNESS = {'readback': ('5be1db216c401bf68b650c123b3448f9d97c75f6f60ba9bf24c54506c3922765', '5d2b3b66af687ad6e2502c0f668bd678dada45b5663acd4b4f30cb253a9e2c17', 'ba1f2b9098bbfefa58a4e487cc1b0ab2ba449cd1a5d54a5f0e6d624738024072'), 'staged': ('5be1db216c401bf68b650c123b3448f9d97c75f6f60ba9bf24c54506c3922765', '5d2b3b66af687ad6e2502c0f668bd678dada45b5663acd4b4f30cb253a9e2c17', 'ba1f2b9098bbfefa58a4e487cc1b0ab2ba449cd1a5d54a5f0e6d624738024072')}
+          HELPER_HASHES = {'VerifyPermanentReadback3172.cs': '9521bc31bcd458eca7e7e82b0006aa82b98bddc3bed37ce576a3f6023163cc82', 'VerifyUpgradeFrom3163To3170.cs': '0f210da06bf336062166fefef9870d6cd422ecd6c74a5228d30171c370dc62a9', 'WindowsEnvironment3170.ps1': '9ebdf610ddc1bb8964668a8e2d29010b7510bf112f62f5341f9880c778d8223c', 'download_public3172.py': '60a5718c442124d4e038fdfe4680f6157b6b810517643ca6303b07ff74be3cb7', 'run_permanent_readback3172.py': 'b717d05ecb77b32d756d7dacf597d716f7056d88b36bba3a61e70e4131471a41', 'run_staged_upgrade3172.py': 'f0e47e6900cff1b1225169325ec70dfdfa6117850d66e5efb7dfde067d259287'}
           SERVICE_IDS = '''published_3163_identity published_3163_exact_exe all_service_methods_from_published_3163
           baseline_channel_belongs_to_original_app published_3163_exact_updater baseline_embedded_channel_exact
           original_embedded_author_key_and_feed signature_accepted_by_original_3163_UpdateTrust
@@ -342,10 +338,26 @@ jobs:
                    and record.get('helper_files_sha256') == expected_helpers and manifest.get('service_checks') == 39
                    and manifest.get('permanent_readback_checks') == 7
                    and manifest.get('source_bindings_sha256') == {
-                       'Release3170/VerifyUpgradeFrom3163To3170.cs': expected_helpers['VerifyUpgradeFrom3163To3170.cs'],
+                       'Release3170/VerifyUpgradeFrom3163To3170.cs': SERVICE_SOURCE_SHA,
                        'Release3170/WindowsEnvironment3170.ps1': expected_helpers['WindowsEnvironment3170.ps1']})
               helper_data = {name: rooted_file(container / 'Harness', name) for name in expected_helpers}
               need(all(hash_bytes(data) == expected_helpers[name] for name, data in helper_data.items()))
+              # This external service helper has one declared target-version correction.
+              # Reconstruct the exact unchanged native-build source; a marker/hash alone is
+              # insufficient. All other bytes, including every service assertion, must match.
+              service = helper_data['VerifyUpgradeFrom3163To3170.cs']
+              before = b'private static readonly Version ReleaseVersion = new Version(3, 17, 1, 0);'
+              after = b'private static readonly Version ReleaseVersion = new Version(3, 17, 2, 0);'
+              need(service.count(after) == 1 and service.count(before) == 0)
+              original_service = service.replace(after, before, 1)
+              need(hash_bytes(original_service) == SERVICE_SOURCE_SHA
+                   and original_service.replace(before, after, 1) == service
+                   and manifest.get('service_helper_derivation') == {
+                       'schema': 'pianino-service-helper-release-version-derivation3172-v1',
+                       'source_path': 'Release3170/VerifyUpgradeFrom3163To3170.cs',
+                       'source_sha256': SERVICE_SOURCE_SHA,
+                       'derived_sha256': expected_helpers['VerifyUpgradeFrom3163To3170.cs'],
+                       'transformation': 'SINGLE_RELEASE_VERSION_3171_TO_3172'})
               with zipfile.ZipFile(io.BytesIO(harness_bytes)) as archive:
                   items = archive.infolist(); expected_names = set(expected_helpers) | {'harness-manifest.json'}
                   need(len(items) == len(expected_names) and {item.filename for item in items} == expected_names
@@ -865,7 +877,7 @@ jobs:
           # END REVIEWED PRIVATE EXPORTER
           $exporterSource = $exporterSource.Replace("`r`n", "`n").TrimEnd([char[]]"`r`n") + "`n"
           [IO.File]::WriteAllText($exporter, $exporterSource, [Text.UTF8Encoding]::new($false))
-          if ((Get-FileHash -LiteralPath $exporter -Algorithm SHA256).Hash.ToLowerInvariant() -ne '2b93718a8bd16cf8b0c7a337ef6a623d63cc99e6098667e883231e3b6ba8ceb4') {
+          if ((Get-FileHash -LiteralPath $exporter -Algorithm SHA256).Hash.ToLowerInvariant() -ne '0b4602150f68a3c14aa80ab8628e0ade6d26fdb344426d5c5e26f7978f779f9e') {
               Write-Output 'PRIVATE_EXPORTER_PIN_REJECTED'
               exit 1
           }
@@ -886,7 +898,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pianino-private-staged-acceptance3172-r2
+          name: pianino-private-staged-acceptance3172-r3
           if-no-files-found: error
           retention-days: 7
           path: |
