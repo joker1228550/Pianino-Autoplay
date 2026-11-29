@@ -1,4 +1,5 @@
-name: Piano Studio Windows validation
+# Exact unsigned final10 Windows validation input; the stable release feed is not modified.
+name: Piano Studio Windows validation final10
 
 on:
   push:
@@ -12,7 +13,7 @@ jobs:
   desktop:
     name: Native Windows application validation
     runs-on: windows-2022
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       PYTHONUTF8: '1'
     steps:
@@ -24,9 +25,9 @@ jobs:
           $pianinoRoot = Join-Path $env:RUNNER_TEMP 'pianino-3170-validation'
           New-Item -ItemType Directory -Path $pianinoRoot | Out-Null
           $pianinoZip = Join-Path $pianinoRoot 'input.zip'
-          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&id=1E1OpxckWPLQtxHk329sUHSweL-5TB2nq' -OutFile $pianinoZip
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&id=1uyKq0mBsQSifuA54_4VTPaLoej1Bd_T-' -OutFile $pianinoZip
           $pianinoHash = (Get-FileHash $pianinoZip -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($pianinoHash -ne 'c98d35948ad746482a135d607153890ac8e3d0c6af7564b7070e7d645c226cae') { throw 'The received test input archive does not match the reviewed SHA-256.' }
+          if ($pianinoHash -ne 'ba02a91ebff6bb94c08833690900a92ffcd74bc1e75094855cb92c0a798a7a8b') { throw 'The received test input archive does not match the reviewed SHA-256.' }
           Expand-Archive -LiteralPath $pianinoZip -DestinationPath (Join-Path $pianinoRoot 'Input')
           python -c "import sys; assert sys.version_info >= (3,11), 'Python 3.11+ is required for the test harness'; print(sys.version)"
           if ($LASTEXITCODE -ne 0) { throw 'The available test-harness Python is unsuitable.' }
@@ -70,7 +71,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pianino-windows3170-final9-startup
+          name: pianino-windows3170-final10-startup
           retention-days: 1
           if-no-files-found: error
           path: |
@@ -97,7 +98,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pianino-windows3170-final9-recognition
+          name: pianino-windows3170-final10-recognition
           retention-days: 1
           if-no-files-found: error
           path: |
@@ -111,21 +112,58 @@ jobs:
             ${{ runner.temp }}/pianino-3170-validation/Evidence/WindowsRecognition/worker-tests/worker-tests.log
             ${{ runner.temp }}/pianino-3170-validation/Evidence/recognition-probe.log
             ${{ runner.temp }}/pianino-3170-validation/Evidence/recognition-run-identity.json
-      - name: Run the remaining 35 native GUI gates once
-        id: gui_rest
+      - name: Validate painting before the remaining GUI matrix
+        id: painting
         continue-on-error: true
-        timeout-minutes: 18
+        timeout-minutes: 4
         shell: powershell
         run: |
           $pianinoRoot = Join-Path $env:RUNNER_TEMP 'pianino-3170-validation'
           $pianinoInput = Join-Path $pianinoRoot 'Input'
-          python (Join-Path $pianinoInput 'Release3170/run_matrix3170.py') --runtime-manifest (Join-Path $pianinoInput 'Build/frozen-runtime-identity.json') --build-identity (Join-Path $pianinoInput 'Build/build-identity.json') --windows-binding (Join-Path $pianinoRoot 'Evidence/Windows/runtime-binding.json') --selection gui --output (Join-Path $pianinoRoot 'Evidence/GatesRemaining') --only sources-ui painting tempo playlist-view settings strict clipboard button-text visual offline-smoke usability catalog-startup midi-picker full-ui suite-OnlineCatalogGuiRegressionTests suite-PlaybackUiRegressionTests suite-InterfaceAuditRegressionTests suite-FullWorkflowRegressionTests suite-OnlineCatalogPreviewRegressionTests suite-CatalogAutomationGuiRegressionTests suite-CatalogBrowsing310GuiRegressionTests suite-StudioHotkeyRegressionTests suite-StudioBackgroundHotkeyRegressionTests suite-PlaylistGuiRegressionTests suite-StudioResponsivenessGuiRegressionTests suite-DraftHistoryGuiRegressionTests suite-NotationEditorGuiRegressionTests suite-StudioDocumentTransitionGuiRegressionTests suite-MusicWorkspaceGuiRegressionTests suite-CollectionCatalog38GuiRegressionTests suite-Workbench38GuiRegressionTests suite-Catalog39GuiRegressionTests suite-MetadataCollections39GuiRegressionTests suite-AudioDiagnostics39GuiRegressionTests suite-StudioGuide39GuiRegressionTests
+          $pianinoGate = Join-Path $pianinoRoot 'Evidence/GatesCritical/painting'
+          python (Join-Path $pianinoInput 'Release3170/run_gate3170.py') --runtime-manifest (Join-Path $pianinoInput 'Build/frozen-runtime-identity.json') --build-identity (Join-Path $pianinoInput 'Build/build-identity.json') --windows-binding (Join-Path $pianinoRoot 'Evidence/Windows/runtime-binding.json') --name painting --gui --timeout 180 --output $pianinoGate -- (Join-Path $pianinoInput 'Runtime/Pianino.RegressionTests.exe') --painting3163
+          if ($LASTEXITCODE -ne 0) { throw 'The native painting gate failed. Original evidence is retained.' }
+      - name: Validate strict layout before the remaining GUI matrix
+        id: strict
+        continue-on-error: true
+        timeout-minutes: 4
+        shell: powershell
+        run: |
+          $pianinoRoot = Join-Path $env:RUNNER_TEMP 'pianino-3170-validation'
+          $pianinoInput = Join-Path $pianinoRoot 'Input'
+          $pianinoGate = Join-Path $pianinoRoot 'Evidence/GatesCritical/strict'
+          python (Join-Path $pianinoInput 'Release3170/run_gate3170.py') --runtime-manifest (Join-Path $pianinoInput 'Build/frozen-runtime-identity.json') --build-identity (Join-Path $pianinoInput 'Build/build-identity.json') --windows-binding (Join-Path $pianinoRoot 'Evidence/Windows/runtime-binding.json') --name strict --gui --timeout 180 --output $pianinoGate -- (Join-Path $pianinoInput 'Runtime/Pianino.RegressionTests.exe') --ui-performance3160 (Join-Path $pianinoGate 'artifacts')
+          if ($LASTEXITCODE -ne 0) { throw 'The native strict layout gate failed. Original evidence is retained.' }
+      - name: Preserve painting and strict evidence before the remaining GUI matrix
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-windows3170-final10-critical
+          retention-days: 1
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/Windows/*.json
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/Windows/*.png
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/GatesCritical/*/identity.json
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/GatesCritical/*/run.log
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/GatesCritical/*/artifacts/*.json
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/GatesCritical/*/artifacts/*.txt
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/GatesCritical/*/artifacts/*.png
+      - name: Run the remaining 33 native GUI gates once
+        id: gui_rest
+        continue-on-error: true
+        timeout-minutes: 25
+        shell: powershell
+        run: |
+          $pianinoRoot = Join-Path $env:RUNNER_TEMP 'pianino-3170-validation'
+          $pianinoInput = Join-Path $pianinoRoot 'Input'
+          python (Join-Path $pianinoInput 'Release3170/run_matrix3170.py') --runtime-manifest (Join-Path $pianinoInput 'Build/frozen-runtime-identity.json') --build-identity (Join-Path $pianinoInput 'Build/build-identity.json') --windows-binding (Join-Path $pianinoRoot 'Evidence/Windows/runtime-binding.json') --selection gui --output (Join-Path $pianinoRoot 'Evidence/GatesRemaining') --only sources-ui tempo playlist-view settings clipboard button-text visual offline-smoke usability catalog-startup midi-picker full-ui suite-OnlineCatalogGuiRegressionTests suite-PlaybackUiRegressionTests suite-InterfaceAuditRegressionTests suite-FullWorkflowRegressionTests suite-OnlineCatalogPreviewRegressionTests suite-CatalogAutomationGuiRegressionTests suite-CatalogBrowsing310GuiRegressionTests suite-StudioHotkeyRegressionTests suite-StudioBackgroundHotkeyRegressionTests suite-PlaylistGuiRegressionTests suite-StudioResponsivenessGuiRegressionTests suite-DraftHistoryGuiRegressionTests suite-NotationEditorGuiRegressionTests suite-StudioDocumentTransitionGuiRegressionTests suite-MusicWorkspaceGuiRegressionTests suite-CollectionCatalog38GuiRegressionTests suite-Workbench38GuiRegressionTests suite-Catalog39GuiRegressionTests suite-MetadataCollections39GuiRegressionTests suite-AudioDiagnostics39GuiRegressionTests suite-StudioGuide39GuiRegressionTests
           if ($LASTEXITCODE -ne 0) { throw 'The remaining GUI matrix failed. Original evidence is retained.' }
       - name: Preserve the complete explicit validation evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pianino-windows3170-final9-validation
+          name: pianino-windows3170-final10-validation
           retention-days: 1
           if-no-files-found: error
           path: |
@@ -136,6 +174,11 @@ jobs:
             ${{ runner.temp }}/pianino-3170-validation/Evidence/GatesStartup/*/artifacts/*.json
             ${{ runner.temp }}/pianino-3170-validation/Evidence/GatesStartup/*/artifacts/*.txt
             ${{ runner.temp }}/pianino-3170-validation/Evidence/GatesStartup/*/artifacts/*.png
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/GatesCritical/*/identity.json
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/GatesCritical/*/run.log
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/GatesCritical/*/artifacts/*.json
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/GatesCritical/*/artifacts/*.txt
+            ${{ runner.temp }}/pianino-3170-validation/Evidence/GatesCritical/*/artifacts/*.png
             ${{ runner.temp }}/pianino-3170-validation/Evidence/GatesRemaining/matrix.json
             ${{ runner.temp }}/pianino-3170-validation/Evidence/GatesRemaining/*/identity.json
             ${{ runner.temp }}/pianino-3170-validation/Evidence/GatesRemaining/*/run.log
@@ -154,6 +197,6 @@ jobs:
         if: always()
         shell: powershell
         run: |
-          if ('${{ steps.song.outcome }}' -ne 'success' -or '${{ steps.gui_basic.outcome }}' -ne 'success' -or '${{ steps.recognition.outcome }}' -ne 'success' -or '${{ steps.gui_rest.outcome }}' -ne 'success') {
+          if ('${{ steps.song.outcome }}' -ne 'success' -or '${{ steps.gui_basic.outcome }}' -ne 'success' -or '${{ steps.recognition.outcome }}' -ne 'success' -or '${{ steps.painting.outcome }}' -ne 'success' -or '${{ steps.strict.outcome }}' -ne 'success' -or '${{ steps.gui_rest.outcome }}' -ne 'success') {
             throw 'Validation is incomplete or failed. This workflow does not publish an application update.'
           }
