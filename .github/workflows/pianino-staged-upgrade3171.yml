@@ -30,8 +30,8 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'pianino3171-staged-upgrade'
           New-Item -ItemType Directory -Path $root | Out-Null
           $zip = Join-Path $root 'harness.zip'
-          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&id=1AVFI59pSP2rhcsorXJ31DV3MglUl3B5g' -OutFile $zip
-          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '9a32480bbcc46110ae86117d8ce46ca2be9631da5f3237c8d12aa8d8924ca281') { throw 'Upgrade harness SHA-256 differs.' }
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&id=1bhCseEP1oEC4Mn5ed4Cj3JNa5p9hx16q' -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '0b2e360b6f18220b9953e4eb7c1b38fdb325b78142fa02ee1b138fe3fa6ee0d7') { throw 'Upgrade harness SHA-256 differs.' }
           $bootstrap = Join-Path $root 'extract_harness.py'
           @'
           import hashlib, json, pathlib, stat, sys, zipfile
@@ -43,7 +43,7 @@ jobs:
               assert all(not item.is_dir() and not item.flag_bits & 1 and not stat.S_ISLNK(item.external_attr >> 16) and item.file_size < 1024 * 1024 for item in items)
               assert z.testzip() is None
               files = {name: z.read(name) for name in expected}
-          assert hashlib.sha256(files['harness-manifest.json']).hexdigest() == '6eaa5cf3fbb3fd78b7f840c0233186a295bc05d9694ff845a4643fcf19014b0b'
+          assert hashlib.sha256(files['harness-manifest.json']).hexdigest() == '3d279f8193467c16bb0f35d2ea844be9d85d3cd933d93e967a41adfb0369b7f7'
           manifest = json.loads(files['harness-manifest.json'])
           assert manifest['schema'] == 'pianino-staged-upgrade-harness3171-v1'
           assert set(manifest['files_sha256']) == expected - {'harness-manifest.json'}
@@ -79,7 +79,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $root = Join-Path $env:RUNNER_TEMP 'pianino3171-staged-upgrade'
           try {
-              python (Join-Path $root 'Harness/run_staged_upgrade3171.py') --harness-manifest-sha256 '6eaa5cf3fbb3fd78b7f840c0233186a295bc05d9694ff845a4643fcf19014b0b' --environment (Join-Path $root 'Windows/environment.json') --feed-url 'https://drive.google.com/uc?export=download&id=1BnuxCmWmHDHwunkPZ_7_opz_q3iHNcmm' --feed-sha256 '35425fac4d3bf07593e18bc7bfb93e4e60e48147e7d0acc74717a2f9307de711' --feed-bytes 4654 --package-url 'https://drive.google.com/uc?export=download&id=1wRjqBtKCEIJOJWpncE-R_60sReWhDven' --package-sha256 '4a2341b854999010f10f29b618ad5f79b6f0e3ccc662e5498d90f449f4ff8312' --package-bytes 24261348 --application-sha256 '72b94a6c2ebafdad4ca655197616bc3678c2e0de5f2dd8dbf4bc046433f3b32c' --output (Join-Path $root 'Evidence') *> (Join-Path $root 'private-native-console.log')
+              python (Join-Path $root 'Harness/run_staged_upgrade3171.py') --harness-manifest-sha256 '3d279f8193467c16bb0f35d2ea844be9d85d3cd933d93e967a41adfb0369b7f7' --environment (Join-Path $root 'Windows/environment.json') --feed-url 'https://drive.google.com/uc?export=download&id=1BnuxCmWmHDHwunkPZ_7_opz_q3iHNcmm' --feed-sha256 '35425fac4d3bf07593e18bc7bfb93e4e60e48147e7d0acc74717a2f9307de711' --feed-bytes 4654 --package-url 'https://drive.google.com/uc?export=download&id=1wRjqBtKCEIJOJWpncE-R_60sReWhDven' --package-sha256 '4a2341b854999010f10f29b618ad5f79b6f0e3ccc662e5498d90f449f4ff8312' --package-bytes 24261348 --application-sha256 '72b94a6c2ebafdad4ca655197616bc3678c2e0de5f2dd8dbf4bc046433f3b32c' --output (Join-Path $root 'Evidence') *> (Join-Path $root 'private-native-console.log')
               $nativeExitCode = $LASTEXITCODE
           } catch {
               $nativeExitCode = 1
@@ -149,9 +149,9 @@ jobs:
           PACKAGE_BYTES = 24261348
           APP_SHA = '72b94a6c2ebafdad4ca655197616bc3678c2e0de5f2dd8dbf4bc046433f3b32c'
           HARNESS = {
-              'staged': ('9a32480bbcc46110ae86117d8ce46ca2be9631da5f3237c8d12aa8d8924ca281',
-                         '6eaa5cf3fbb3fd78b7f840c0233186a295bc05d9694ff845a4643fcf19014b0b',
-                         '8a2c20c99c06f876050c58be4b2263da5421cd177d50b845d034368ea6f366e7'),
+              'staged': ('0b2e360b6f18220b9953e4eb7c1b38fdb325b78142fa02ee1b138fe3fa6ee0d7',
+                         '3d279f8193467c16bb0f35d2ea844be9d85d3cd933d93e967a41adfb0369b7f7',
+                         'd93752ee900084949e52f9b53223afb432006a0e4252e8075b2a6a492eb5f139'),
               'readback': ('a8bec292e4251722fcc535efacbdfe828c62020ac77e7566452eb6416e1a83c7',
                            '0e76af50fc4f9b2c6c083d0a0acb9829d4d1439e56a0aea11ecad71fd67dbff9',
                            '893909197d7778a6a1239e37ebf60fc364128dc09bc39cbde71b90307a4adb92'),
@@ -806,7 +806,7 @@ jobs:
           # END REVIEWED PRIVATE EXPORTER
           $exporterSource = $exporterSource.Replace("`r`n", "`n").TrimEnd([char[]]"`r`n") + "`n"
           [IO.File]::WriteAllText($exporter, $exporterSource, [Text.UTF8Encoding]::new($false))
-          if ((Get-FileHash -LiteralPath $exporter -Algorithm SHA256).Hash.ToLowerInvariant() -ne '9626822e4757eff2b5a7926294966d99da3ad3b134d6f15705ae856e3b2f6cac') {
+          if ((Get-FileHash -LiteralPath $exporter -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'e7a073d23999fea7bd91dd928605c43fec63f3d1d030c9d3219dbf9e1635c855') {
               Write-Output 'PRIVATE_EXPORTER_PIN_REJECTED'
               exit 1
           }
