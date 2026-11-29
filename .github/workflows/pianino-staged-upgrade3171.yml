@@ -697,6 +697,47 @@ jobs:
               readback_probe = wrapper.get('permanent_readback_compile') if type(wrapper.get('permanent_readback_compile')) is dict else {}
               error_type = wrapper.get('error_type')
               error = wrapper.get('error')
+              native_error = native.get('error')
+              native_error_observed = type(native_error) is str and bool(native_error)
+              error_lines = native_error.splitlines() if native_error_observed else []
+              first_line = error_lines[0] if error_lines else ''
+              native_error_type = 'OTHER'
+              for prefix, category in (
+                  ('System.InvalidOperationException', 'INVALID_OPERATION'),
+                  ('System.NullReferenceException', 'NULL_REFERENCE'),
+                  ('System.ComponentModel.Win32Exception', 'WIN32'),
+                  ('System.IO.IOException', 'IO'), ('System.IO.InvalidDataException', 'IO'),
+                  ('System.IO.FileNotFoundException', 'IO'), ('System.IO.DirectoryNotFoundException', 'IO'),
+                  ('System.UnauthorizedAccessException', 'IO'),
+              ):
+                  if first_line.startswith(prefix + ':') or first_line.startswith(prefix + ' ('):
+                      native_error_type = category
+                      break
+              # Only exact known messages become categories. No parsed message or number
+              # is copied to output; other localized or unrecognized forms stay OTHER.
+              native_error_reason = {
+                  'Access is denied': 'ACCESS_DENIED', 'Access is denied.': 'ACCESS_DENIED',
+                  'Process has exited': 'PROCESS_EXITED', 'Process has exited.': 'PROCESS_EXITED',
+                  'Unexpected duplicate updater handoff.': 'DUPLICATE_HELPER_JOB',
+              }.get(first_line.partition(': ')[2], 'OTHER')
+              known_sites = {
+                  'System.Diagnostics.Process.OpenProcessHandle': 'OPEN_PROCESS_HANDLE',
+                  'System.Diagnostics.Process.GetProcessHandle': 'GET_PROCESS_HANDLE',
+                  'System.Diagnostics.Process.get_ExitCode': 'EXIT_CODE',
+                  'System.Diagnostics.Process.WaitForExit': 'WAIT_FOR_EXIT',
+                  'System.Diagnostics.Process.GetProcessTimes': 'GET_PROCESS_TIMES',
+                  'System.Diagnostics.Process.get_StartTime': 'START_TIME',
+                  'System.Diagnostics.Process.get_MainModule': 'MAIN_MODULE',
+                  'VerifyNativeUpgrade3171.FindOwnedProcess': 'PROCESS_DISCOVERY',
+                  'VerifyNativeUpgrade3171.Hash': 'HASH_INPUT',
+              }
+              native_error_site = 'OTHER'
+              for line in error_lines[1:]:
+                  site = next((category for method, category in known_sites.items()
+                               if line.strip().startswith('at ' + method + '(')), None)
+                  if site is not None:
+                      native_error_site = site
+                      break
               return {
                   'wrapper_report_exists': wrapper_exists, 'wrapper_report_valid': wrapper_valid,
                   'wrapper_passed': wrapper.get('passed') is True,
@@ -714,6 +755,8 @@ jobs:
                   'native_first_failed_check_ordinal': native_failed,
                   'native_health_acknowledgment_observed': type(native.get('new_app_health_acknowledged')) is bool,
                   'native_health_acknowledged': native.get('new_app_health_acknowledged') is True,
+                  'native_error_observed': native_error_observed, 'native_error_type': native_error_type,
+                  'native_error_reason': native_error_reason, 'native_error_site': native_error_site,
                   'service_compile_state': execution(service_probe.get('compile')),
                   'service_run_state': execution(service_probe.get('run')),
                   'handoff_compile_state': execution(handoff_probe.get('compile')),
@@ -806,7 +849,7 @@ jobs:
           # END REVIEWED PRIVATE EXPORTER
           $exporterSource = $exporterSource.Replace("`r`n", "`n").TrimEnd([char[]]"`r`n") + "`n"
           [IO.File]::WriteAllText($exporter, $exporterSource, [Text.UTF8Encoding]::new($false))
-          if ((Get-FileHash -LiteralPath $exporter -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'e7a073d23999fea7bd91dd928605c43fec63f3d1d030c9d3219dbf9e1635c855') {
+          if ((Get-FileHash -LiteralPath $exporter -Algorithm SHA256).Hash.ToLowerInvariant() -ne '2d8da8256699c3f50bbdbc9597957761963d5accf51ec6c67247871cec940f53') {
               Write-Output 'PRIVATE_EXPORTER_PIN_REJECTED'
               exit 1
           }
