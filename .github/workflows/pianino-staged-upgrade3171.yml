@@ -1,0 +1,102 @@
+# Bind all values to the exact signed candidate and frozen public-only harness.
+# No key, feed mutation, deployment or publication capability exists in this job.
+name: Piano Studio 3.17.1 staged signed native upgrade
+
+on:
+  push:
+    branches: [validation/pianino-3.17.1-upgrade]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Receive the exact public-only upgrade harness
+        id: inputs
+        timeout-minutes: 5
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-staged-upgrade'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $zip = Join-Path $root 'harness.zip'
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&id=1gU7OwvY1RFVx9lXLydZi1M6kwO-BCpP_' -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'a8bec292e4251722fcc535efacbdfe828c62020ac77e7566452eb6416e1a83c7') { throw 'Upgrade harness SHA-256 differs.' }
+          $bootstrap = Join-Path $root 'extract_harness.py'
+          @'
+          import hashlib, json, pathlib, stat, sys, zipfile
+          archive, output = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          expected = {'run_staged_upgrade3171.py', 'download_public3171.py', 'VerifyNativeUpgrade3171.cs', 'VerifyUpgradeFrom3163To3170.cs', 'WindowsEnvironment3170.ps1', 'run_permanent_readback3171.py', 'VerifyPermanentReadback3171.cs', 'harness-manifest.json'}
+          with zipfile.ZipFile(archive) as z:
+              items = z.infolist()
+              assert len(items) == len(expected) and {item.filename for item in items} == expected
+              assert all(not item.is_dir() and not item.flag_bits & 1 and not stat.S_ISLNK(item.external_attr >> 16) and item.file_size < 1024 * 1024 for item in items)
+              assert z.testzip() is None
+              files = {name: z.read(name) for name in expected}
+          assert hashlib.sha256(files['harness-manifest.json']).hexdigest() == '0e76af50fc4f9b2c6c083d0a0acb9829d4d1439e56a0aea11ecad71fd67dbff9'
+          manifest = json.loads(files['harness-manifest.json'])
+          assert manifest['schema'] == 'pianino-staged-upgrade-harness3171-v1'
+          assert set(manifest['files_sha256']) == expected - {'harness-manifest.json'}
+          assert all(hashlib.sha256(files[name]).hexdigest() == value for name, value in manifest['files_sha256'].items())
+          output.mkdir()
+          for name, data in files.items():
+              (output / name).write_bytes(data)
+          '@ | Set-Content -Encoding utf8 -LiteralPath $bootstrap
+          python $bootstrap $zip (Join-Path $root 'Harness')
+          if ($LASTEXITCODE -ne 0) { throw 'Upgrade harness extraction failed.' }
+
+      - name: Prepare and bind the native Windows desktop
+        id: environment
+        timeout-minutes: 5
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-staged-upgrade'
+          & (Join-Path $root 'Harness/WindowsEnvironment3170.ps1') -OutputDirectory (Join-Path $root 'Windows')
+
+      - name: Download staged public bytes and execute the exact original client
+        id: original_client
+        timeout-minutes: 32
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-staged-upgrade'
+          python (Join-Path $root 'Harness/run_staged_upgrade3171.py') --harness-manifest-sha256 '0e76af50fc4f9b2c6c083d0a0acb9829d4d1439e56a0aea11ecad71fd67dbff9' --environment (Join-Path $root 'Windows/environment.json') --feed-url 'https://drive.google.com/uc?export=download&id=1BnuxCmWmHDHwunkPZ_7_opz_q3iHNcmm' --feed-sha256 '35425fac4d3bf07593e18bc7bfb93e4e60e48147e7d0acc74717a2f9307de711' --feed-bytes 4654 --package-url 'https://drive.google.com/uc?export=download&id=1wRjqBtKCEIJOJWpncE-R_60sReWhDven' --package-sha256 '4a2341b854999010f10f29b618ad5f79b6f0e3ccc662e5498d90f449f4ff8312' --package-bytes 24261348 --application-sha256 '72b94a6c2ebafdad4ca655197616bc3678c2e0de5f2dd8dbf4bc046433f3b32c' --output (Join-Path $root 'Evidence')
+          if ($LASTEXITCODE -ne 0) { throw 'Original-client public transport, service rollback, or native healthy handoff failed.' }
+
+      - name: Preserve bound public and native proof
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-staged-upgrade3171-r1
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/pianino3171-staged-upgrade/Harness/*
+            ${{ runner.temp }}/pianino3171-staged-upgrade/Windows/*.json
+            ${{ runner.temp }}/pianino3171-staged-upgrade/Windows/*.png
+            ${{ runner.temp }}/pianino3171-staged-upgrade/Evidence/staged-upgrade-identity3171.json
+            ${{ runner.temp }}/pianino3171-staged-upgrade/Evidence/*-compile.log
+            ${{ runner.temp }}/pianino3171-staged-upgrade/Evidence/*-run.log
+            ${{ runner.temp }}/pianino3171-staged-upgrade/Evidence/Public/*.json
+            ${{ runner.temp }}/pianino3171-staged-upgrade/Evidence/Service/*.json
+            ${{ runner.temp }}/pianino3171-staged-upgrade/Evidence/NativeHandoff/*.json
+            ${{ runner.temp }}/pianino3171-staged-upgrade/Evidence/NativeHandoff/*.log
+            ${{ runner.temp }}/pianino3171-staged-upgrade/Evidence/NativeHandoff/*.png
+
+      - name: Require every staged upgrade check
+        if: always()
+        shell: powershell
+        run: |
+          if ('${{ steps.inputs.outcome }}' -ne 'success' -or '${{ steps.environment.outcome }}' -ne 'success' -or '${{ steps.original_client.outcome }}' -ne 'success') {
+            throw 'Staged public/native validation is incomplete. The permanent feed must not be published.'
+          }
