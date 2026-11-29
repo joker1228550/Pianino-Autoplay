@@ -1,0 +1,901 @@
+# Full original native checks run inside a disposable Windows CI fixture.
+# Only a new fixed-schema acceptance summary is exported; raw proof remains private.
+# No logs, state/profile, health nonce, PIDs, paths, window text, screenshots, or their hashes leave CI.
+# Public constants identify already-public signed inputs. No key, publication, or feed write is present.
+name: Piano Studio 3.17.2 private full upgrade acceptance
+
+on:
+  push:
+    branches: [validation/pianino-3.17.2-upgrade]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Receive the exact public-only upgrade harness
+        id: inputs
+        timeout-minutes: 5
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3172-staged-upgrade'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $zip = Join-Path $root 'harness.zip'
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&id=1fSi3C1O3H5IMlGrhGr37v5o6TERuKZ2l' -OutFile $zip
+          if ((Get-Item -LiteralPath $zip).Length -ne 38377 -or (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'e8884f3ce40a537f98eed767d060bb44e0050a1d04a2914c1b6b7468ca557bbc') { throw 'Upgrade harness SHA-256 differs.' }
+          $bootstrap = Join-Path $root 'extract_harness.py'
+          @'
+          import hashlib, json, pathlib, stat, sys, zipfile
+          archive, output = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          expected = {'run_staged_upgrade3172.py', 'download_public3172.py', 'VerifyNativeUpgrade3172.cs', 'VerifyUpgradeFrom3163To3170.cs', 'WindowsEnvironment3170.ps1', 'run_permanent_readback3172.py', 'VerifyPermanentReadback3172.cs', 'harness-manifest.json'}
+          with zipfile.ZipFile(archive) as z:
+              items = z.infolist()
+              assert len(items) == len(expected) and {item.filename for item in items} == expected
+              assert all(not item.is_dir() and not item.flag_bits & 1 and not stat.S_ISLNK(item.external_attr >> 16) and item.file_size < 1024 * 1024 for item in items)
+              assert z.testzip() is None
+              files = {name: z.read(name) for name in expected}
+          assert hashlib.sha256(files['harness-manifest.json']).hexdigest() == '1de96099f65b0fa5f14eec67d633c6f22020391a23b19984794dd1f38d67b247'
+          manifest = json.loads(files['harness-manifest.json'])
+          assert manifest['schema'] == 'pianino-staged-upgrade-harness3172-v1'
+          assert manifest['target_version'] == '3.17.2.0' and manifest['source_archive_sha256'] == '44888d76fc2cf81e507b65fdbcbcf8c3ee5109d1fc92a7f64b722054c1643cc3'
+          assert manifest['execution_performed_by_freezer'] is False and manifest['private_key_included'] is False
+          assert len(manifest['native_checks']) == 22 and manifest['service_checks'] == 39 and manifest['permanent_readback_checks'] == 7
+          assert set(manifest['files_sha256']) == expected - {'harness-manifest.json'}
+          assert all(hashlib.sha256(files[name]).hexdigest() == value for name, value in manifest['files_sha256'].items())
+          output.mkdir()
+          for name, data in files.items():
+              (output / name).write_bytes(data)
+          '@ | Set-Content -Encoding utf8 -LiteralPath $bootstrap
+          try {
+              python $bootstrap $zip (Join-Path $root 'Harness') *> (Join-Path $root 'private-input-console.log')
+              $bootstrapExitCode = $LASTEXITCODE
+          } catch {
+              $bootstrapExitCode = 1
+          }
+          if ($bootstrapExitCode -ne 0) { Write-Output 'PRIVATE_HARNESS_REJECTED'; exit 1 }
+
+      - name: Prepare and bind the native Windows desktop
+        id: environment
+        timeout-minutes: 5
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3172-staged-upgrade'
+          try {
+              & (Join-Path $root 'Harness/WindowsEnvironment3170.ps1') -OutputDirectory (Join-Path $root 'Windows') *> (Join-Path $root 'private-environment-console.log')
+          } catch {
+              Write-Output 'PRIVATE_ENVIRONMENT_FAILED'
+              exit 1
+          }
+          Write-Output 'PRIVATE_ENVIRONMENT_PASSED'
+
+      - name: Download staged public bytes and execute the exact original client
+        id: original_client
+        timeout-minutes: 32
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3172-staged-upgrade'
+          try {
+              python (Join-Path $root 'Harness/run_staged_upgrade3172.py') --harness-manifest-sha256 '1de96099f65b0fa5f14eec67d633c6f22020391a23b19984794dd1f38d67b247' --environment (Join-Path $root 'Windows/environment.json') --feed-url 'https://drive.google.com/uc?export=download&id=1C7ATv4EHrgkygsAR7DkvW15rHkBobRLz' --feed-sha256 '6d900219359e7da8f12a9c7915778ab47d20feebc03f0a1934ee9b624718d2cf' --feed-bytes 2622 --package-url 'https://drive.google.com/uc?export=download&id=1Y9tTgThgavZcJb-LoKHfnsZIVdxZ3mM3' --package-sha256 '44cf5061ac1f4e9feeb149197304bdf86012743db817c41e78681f31b60533c9' --package-bytes 24273069 --application-sha256 '1b791df1f4b1f1e818dd4d922a51d690e0123fd56e0524856e7ef5e3d6430a17' --output (Join-Path $root 'Evidence') *> (Join-Path $root 'private-native-console.log')
+              $nativeExitCode = $LASTEXITCODE
+          } catch {
+              $nativeExitCode = 1
+          }
+          if ($nativeExitCode -ne 0) {
+              Write-Output 'PRIVATE_NATIVE_CHECKS_FAILED'
+              exit 1
+          }
+          Write-Output 'PRIVATE_NATIVE_CHECKS_PASSED'
+
+      - name: Validate all private evidence and produce a minimal new acceptance summary
+        id: safe_export
+        if: always()
+        timeout-minutes: 3
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3172-staged-upgrade'
+          if (-not (Test-Path -LiteralPath $root -PathType Container)) {
+              Write-Output 'PRIVATE_INPUTS_UNAVAILABLE'
+              exit 1
+          }
+          $exporter = Join-Path $root 'export_private_acceptance3172.py'
+          # BEGIN REVIEWED PRIVATE EXPORTER
+          $exporterSource = @'
+          #!/usr/bin/env python3
+          """Validate the complete native contract privately; export only public fixed fields.
+          
+          The reviewed exporter is embedded independently in the workflow. Its input
+          harness is immutable and does not contain this exporter. No raw private receipt,
+          log, screenshot, token, PID, profile path, timestamp or private-file hash is
+          copied into the public output. This is an in-run validation summary, not the
+          original raw-evidence schema and not a publication claim.
+          """
+          import argparse
+          import base64
+          import hashlib
+          import importlib.util
+          import io
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import stat
+          import sys
+          import zipfile
+          
+          PHASE = 'staged'
+          VERSION = '3.17.2.0'
+          APP = 'Tower Unite Instrument Autoplayer.exe'
+          RUNNER = 'Pianino.RegressionTests.exe'
+          SOURCE_SHA = '44888d76fc2cf81e507b65fdbcbcf8c3ee5109d1fc92a7f64b722054c1643cc3'
+          BASELINE_URL = 'https://drive.google.com/uc?export=download&id=1ltKMa5DsQlDIPNjGi2Z3sN2i8R7FYjEy'
+          BASELINE_SHA = '97111719f7c29e8f6d9d6c4f9dd4e34ca0979df6f800d22a09095d0f35694220'
+          BASELINE_BYTES = 28178973
+          BASELINE_APP_SHA = '875b947096eb28ef732568d527349df42094ce1f204084b3c11fed657eaaf1ca'
+          BASELINE_UPDATER_SHA = '1fec9ede3bbe49848842a97a9aee518c4da13286c0d82226b6d45a526b1ff68b'
+          CHANNEL_SHA = '0a6350b29a44c6885c5c59aaf215a2fcbc0c361e5148a6d3b604eb4705cf6bc9'
+          FINGERPRINT = 'dd56b1f18b9f81edcf45b9b2268058f4ec5c64fb85bd9359499f4ec05a4b79de'
+          STAGED_FEED_URL = 'https://drive.google.com/uc?export=download&id=1C7ATv4EHrgkygsAR7DkvW15rHkBobRLz'
+          PERMANENT_FEED_URL = 'https://drive.google.com/uc?export=download&id=10koSxg68qmzfcyArJFM3Q4iw6K9b8unb'
+          FEED_SHA = '6d900219359e7da8f12a9c7915778ab47d20feebc03f0a1934ee9b624718d2cf'
+          FEED_BYTES = 2622
+          PACKAGE_URL = 'https://drive.google.com/uc?export=download&id=1Y9tTgThgavZcJb-LoKHfnsZIVdxZ3mM3'
+          PACKAGE_SHA = '44cf5061ac1f4e9feeb149197304bdf86012743db817c41e78681f31b60533c9'
+          PACKAGE_BYTES = 24273069
+          APP_SHA = '1b791df1f4b1f1e818dd4d922a51d690e0123fd56e0524856e7ef5e3d6430a17'
+          # Filled only from the reviewed new public harness/feed/package after native
+          # candidate acceptance. No historical 3.17.1 receipt can satisfy these pins.
+          HARNESS = {'readback': ('e8884f3ce40a537f98eed767d060bb44e0050a1d04a2914c1b6b7468ca557bbc', '1de96099f65b0fa5f14eec67d633c6f22020391a23b19984794dd1f38d67b247', 'ba1f2b9098bbfefa58a4e487cc1b0ab2ba449cd1a5d54a5f0e6d624738024072'), 'staged': ('e8884f3ce40a537f98eed767d060bb44e0050a1d04a2914c1b6b7468ca557bbc', '1de96099f65b0fa5f14eec67d633c6f22020391a23b19984794dd1f38d67b247', 'ba1f2b9098bbfefa58a4e487cc1b0ab2ba449cd1a5d54a5f0e6d624738024072')}
+          HELPER_HASHES = {'VerifyPermanentReadback3172.cs': '9521bc31bcd458eca7e7e82b0006aa82b98bddc3bed37ce576a3f6023163cc82',
+           'VerifyUpgradeFrom3163To3170.cs': '589aea57a734cd820ed93fe19d445ab35fac8db8c611f54291bea58ac24bdacf',
+           'WindowsEnvironment3170.ps1': '9ebdf610ddc1bb8964668a8e2d29010b7510bf112f62f5341f9880c778d8223c',
+           'download_public3172.py': '60a5718c442124d4e038fdfe4680f6157b6b810517643ca6303b07ff74be3cb7',
+           'run_permanent_readback3172.py': 'b717d05ecb77b32d756d7dacf597d716f7056d88b36bba3a61e70e4131471a41',
+           'run_staged_upgrade3172.py': 'f0e47e6900cff1b1225169325ec70dfdfa6117850d66e5efb7dfde067d259287'}
+          SERVICE_IDS = '''published_3163_identity published_3163_exact_exe all_service_methods_from_published_3163
+          baseline_channel_belongs_to_original_app published_3163_exact_updater baseline_embedded_channel_exact
+          original_embedded_author_key_and_feed signature_accepted_by_original_3163_UpdateTrust
+          release_is_exact_3170_and_newer_than_3163 tampered_signature_rejected tampered_payload_rejected
+          exact_zip_length_and_sha256_match_signed_feed original_stage_accepts_3163_to_3170
+          manifest_identity_matches_signed_release persisted_manifest_matches_stage stage_has_exactly_manifest_file_count
+          every_staged_file_matches_manifest staged_entrypoint_identity release_keeps_original_public_channel_bytes
+          equal_version_reinstallation_rejected disposable_install_starts_at_published_3163 stage_preserves_all_original_inputs
+          original_install_commits_exact_3170_files installed_assembly_version_3170 install_preserves_every_user_sentinel
+          backup_retains_every_original_application_file rollback_available_after_install
+          explicit_rollback_restores_exact_original_application rollback_preserves_existing_and_new_user_sentinels
+          rollback_restores_complete_snapshot_except_own_pointer rollback_no_longer_advertised_after_restore
+          fault_injected_after_real_new_exe_replacement partial_install_failure_restores_original_snapshot
+          partial_install_failure_preserves_user_sentinels failed_transaction_not_advertised_for_rollback
+          only_original_baseline_application_loaded baseline_files_unchanged signed_feed_channel_and_package_unchanged
+          own_disposable_work_removed'''.split()
+          STAGED_ARTIFACTS = {
+              'service-compile.log', 'handoff-compile.log', 'permanent-readback-compile.log', 'service-run.log', 'handoff-run.log',
+              'Public/baseline.json', 'Public/feed.json', 'Public/package.json', 'Service/upgrade-from-3163.json',
+              'Service/successful-install-journal.json', 'Service/explicit-rollback-journal.json',
+              'Service/failed-install-auto-rollback-journal.json', 'NativeHandoff/native-upgrade3172.json',
+              'NativeHandoff/native-update-result.log', 'NativeHandoff/health-confirmation.json',
+              'NativeHandoff/updated-3172-main-window.png',
+          }
+          READBACK_ARTIFACTS = {
+              'readback-compile.log', 'readback-run.log', 'Public/baseline.json', 'Public/permanent-feed-download.json',
+              'Public/latest.json', 'native-readback3172.json', 'native-environment.json',
+          }
+          FAILURE_STAGES = {
+              'NONE', 'INPUT_BINDING', 'PRIVATE_WRAPPER', 'HARNESS_SOURCE_BINDING', 'PRIVATE_ARTIFACT_CLOSURE',
+              'SOURCE_HOST_RUNTIME', 'PUBLIC_TRANSPORT', 'SERVICE_39', 'NATIVE_22', 'HEALTH_WINDOW',
+              'READBACK_COMPILE', 'READBACK_7', 'READBACK_RECORD', 'READBACK_NATIVE', 'READBACK_EXECUTION',
+              'READBACK_RUNTIME', 'FINAL_CLOSURE', 'EXPORT',
+          }
+          CURRENT_STAGE = 'INPUT_BINDING'
+          TRACKED = {}
+          
+          
+          def need(condition):
+              if not condition:
+                  raise ValueError('PRIVATE_CONTRACT_REJECTED')
+          
+          
+          def require_public_pins():
+              hashes = [SOURCE_SHA, FEED_SHA, PACKAGE_SHA, APP_SHA, *HARNESS[PHASE], *HELPER_HASHES.values()]
+              need(all(type(value) is str and re.fullmatch(r'[0-9a-f]{64}', value) for value in hashes))
+              need(all(type(value) is str and value.startswith('https://drive.google.com/uc?export=download&id=')
+                       for value in (STAGED_FEED_URL, PACKAGE_URL)))
+              need(type(FEED_BYTES) is int and 1 <= FEED_BYTES <= 1048576
+                   and type(PACKAGE_BYTES) is int and 1 <= PACKAGE_BYTES <= 67108864)
+          
+          
+          def set_stage(stage):
+              global CURRENT_STAGE
+              need(stage in FAILURE_STAGES)
+              CURRENT_STAGE = stage
+          
+          
+          def hash_bytes(data):
+              return hashlib.sha256(data).hexdigest()
+          
+          
+          def file_bytes(path, maximum=64 * 1024 * 1024):
+              path = Path(path)
+              info = path.lstat()
+              need(stat.S_ISREG(info.st_mode) and not path.is_symlink()
+                   and not getattr(info, 'st_file_attributes', 0) & 0x400 and info.st_size <= maximum)
+              data = path.read_bytes()
+              need(len(data) == info.st_size)
+              key = str(path.absolute()); value = hash_bytes(data)
+              need(key not in TRACKED or TRACKED[key] == value)
+              TRACKED[key] = value
+              return data
+          
+          
+          def hash_file(path):
+              return hash_bytes(file_bytes(path))
+          
+          
+          def unique_object(pairs):
+              value = {}
+              for key, item in pairs:
+                  need(key not in value)
+                  value[key] = item
+              return value
+          
+          
+          def read_json_bytes(data):
+              return json.loads(data.decode('utf-8-sig'), object_pairs_hook=unique_object)
+          
+          
+          def read_json(path):
+              return read_json_bytes(file_bytes(path, 16 * 1024 * 1024))
+          
+          
+          def safe_relative(name):
+              need(type(name) is str and name and '\\' not in name and ':' not in name and not name.startswith('/'))
+              need(all(part and part not in ('.', '..') and not part.endswith(('.', ' ')) for part in name.split('/')))
+              return name
+          
+          
+          def rooted_file(root, name):
+              current = Path(root)
+              for part in safe_relative(name).split('/'):
+                  current = current / part
+                  info = current.lstat()
+                  need(not current.is_symlink() and not getattr(info, 'st_file_attributes', 0) & 0x400)
+              return file_bytes(current)
+          
+          
+          def check_all(items, expected_ids):
+              need(type(items) is list and len(items) == len(expected_ids)
+                   and [item.get('name') for item in items] == expected_ids
+                   and all(item.get('passed') is True for item in items))
+          
+          
+          def verify_execution(record, log_bytes, expected_timeout):
+              need(record.get('exit_code') == 0 and record.get('timed_out') is False
+                   and record.get('timeout_seconds') == expected_timeout and record.get('log_sha256') == hash_bytes(log_bytes))
+          
+          
+          def verify_runtime(runtime_path, runtime_map, driver_sha, baseline, transport):
+              expected = {name: hash_bytes(data) for name, data in baseline.items()}
+              expected[RUNNER] = driver_sha
+              expected[RUNNER + '.config'] = expected[APP + '.config']
+              need(runtime_map == expected and transport.inventory(runtime_path) == expected)
+              need(hash_file(runtime_path / RUNNER) == driver_sha and hash_file(runtime_path / APP) == BASELINE_APP_SHA)
+          
+          
+          def verify_wrapper(record):
+              set_stage('PRIVATE_WRAPPER')
+              if PHASE == 'staged':
+                  need(record.get('schema') == 'pianino-staged-public-upgrade3172-v1'
+                       and record.get('status') == 'PASS_STAGED_PUBLIC_NATIVE_UPGRADE' and record.get('passed') is True
+                       and record.get('published') is False and record.get('private_key_present') is False
+                       and record.get('version') == VERSION and record.get('baseline_version') == '3.16.3.0'
+                       and record.get('native_windows') is True and record.get('original_transport_verified') is True
+                       and record.get('public_package_anonymous') is True and record.get('inputs_unchanged') is True
+                       and record.get('service_checks') == 39 and record.get('native_handoff_checks') == 22
+                       and record.get('original_playlist_files_preserved') == 128
+                       and record.get('feed_url') == STAGED_FEED_URL and record.get('signed_feed_sha256') == FEED_SHA
+                       and record.get('package_url') == PACKAGE_URL and record.get('package_sha256') == PACKAGE_SHA
+                       and record.get('application_sha256') == APP_SHA and record.get('error') is None)
+              else:
+                  need(record.get('schema') == 'pianino-permanent-feed-readback3172-v1'
+                       and record.get('status') == 'PASS_ANONYMOUS_ORIGINAL_CLIENT_READBACK' and record.get('passed') is True
+                       and record.get('native_windows') is True and record.get('anonymous') is True
+                       and record.get('signature_verified') is True and record.get('package_download_verified') is True
+                       and record.get('runtime_unchanged') is True and record.get('inputs_unchanged') is True
+                       and record.get('original_client_version') == '3.16.3.0' and record.get('version') == VERSION
+                       and record.get('feed_url') == PERMANENT_FEED_URL and record.get('feed_sha256') == FEED_SHA
+                       and record.get('package_url') == PACKAGE_URL and record.get('package_sha256') == PACKAGE_SHA
+                       and record.get('application_sha256') == APP_SHA and record.get('public_key_xml_sha256') == FINGERPRINT
+                       and record.get('native_checks') == 7 and record.get('error') is None)
+          
+          
+          def collect_private_contract(container, record):
+              set_stage('HARNESS_SOURCE_BINDING')
+              expected_zip, expected_manifest, expected_driver = HARNESS[PHASE]
+              expected_helpers = dict(HELPER_HASHES)
+              expected_helpers['VerifyNativeUpgrade3172.cs'] = expected_driver
+              harness_bytes = file_bytes(container / 'harness.zip', 1024 * 1024)
+              need(hash_bytes(harness_bytes) == expected_zip)
+              manifest_bytes = rooted_file(container / 'Harness', 'harness-manifest.json')
+              need(hash_bytes(manifest_bytes) == expected_manifest == record.get('harness_manifest_sha256'))
+              manifest = read_json_bytes(manifest_bytes)
+              need(manifest.get('schema') == 'pianino-staged-upgrade-harness3172-v1'
+                   and manifest.get('target_version') == VERSION and manifest.get('source_archive_sha256') == SOURCE_SHA
+                   and manifest.get('baseline_version') == '3.16.3.0'
+                   and manifest.get('execution_performed_by_freezer') is False
+                   and manifest.get('baseline_public_inputs') == {
+                       'version': '3.16.3.0', 'url': BASELINE_URL, 'sha256': BASELINE_SHA,
+                       'application_sha256': BASELINE_APP_SHA, 'updater_sha256': BASELINE_UPDATER_SHA}
+                   and manifest.get('private_key_included') is False and manifest.get('files_sha256') == expected_helpers
+                   and record.get('helper_files_sha256') == expected_helpers and manifest.get('service_checks') == 39
+                   and manifest.get('permanent_readback_checks') == 7
+                   and manifest.get('source_bindings_sha256') == {
+                       'Release3170/VerifyUpgradeFrom3163To3170.cs': expected_helpers['VerifyUpgradeFrom3163To3170.cs'],
+                       'Release3170/WindowsEnvironment3170.ps1': expected_helpers['WindowsEnvironment3170.ps1']})
+              helper_data = {name: rooted_file(container / 'Harness', name) for name in expected_helpers}
+              need(all(hash_bytes(data) == expected_helpers[name] for name, data in helper_data.items()))
+              with zipfile.ZipFile(io.BytesIO(harness_bytes)) as archive:
+                  items = archive.infolist(); expected_names = set(expected_helpers) | {'harness-manifest.json'}
+                  need(len(items) == len(expected_names) and {item.filename for item in items} == expected_names
+                       and archive.testzip() is None)
+                  need(all(not item.is_dir() and not item.flag_bits & 1 and not stat.S_ISLNK(item.external_attr >> 16)
+                           and item.file_size <= 1024 * 1024 for item in items))
+                  need(archive.read('harness-manifest.json') == manifest_bytes
+                       and all(archive.read(name) == data for name, data in helper_data.items()))
+              source_ids = re.findall(r'Check\("([A-Za-z0-9_]+)"', helper_data['VerifyUpgradeFrom3163To3170.cs'].decode())
+              need(source_ids + ['own_disposable_work_removed'] == SERVICE_IDS and len(SERVICE_IDS) == 39)
+              native_ids = re.findall(r'Check\("([a-z0-9_]+)"', helper_data['VerifyNativeUpgrade3172.cs'].decode())
+              need(native_ids == manifest.get('native_checks') and len(native_ids) == 22)
+              need(len(re.findall(r'Check\("([a-z0-9_]+)"', helper_data['VerifyPermanentReadback3172.cs'].decode())) == 7)
+          
+              set_stage('PRIVATE_ARTIFACT_CLOSURE')
+              expected_artifacts = STAGED_ARTIFACTS if PHASE == 'staged' else READBACK_ARTIFACTS
+              artifacts = record.get('artifacts_sha256')
+              need(type(artifacts) is dict and set(artifacts) == expected_artifacts)
+              files = {name: rooted_file(container / 'Evidence', name) for name in expected_artifacts}
+              need(all(hash_bytes(files[name]) == value for name, value in artifacts.items()))
+              files.update({'Harness/' + name: data for name, data in helper_data.items()})
+          
+              set_stage('SOURCE_HOST_RUNTIME')
+              need(sys.platform == 'win32')
+              environment_bytes = rooted_file(container / 'Windows', 'environment.json')
+              environment = read_json_bytes(environment_bytes)
+              need(hash_bytes(environment_bytes) == record.get('environment_sha256')
+                   and environment.get('schema') == 'pianino-windows-environment3170-v1'
+                   and environment.get('status') == 'PASS_ENVIRONMENT_ONLY' and environment.get('native_windows') is True
+                   and environment.get('interactive') is True and environment.get('mono') is False and environment.get('is_mono') is False
+                   and environment.get('host') == record.get('execution_host')
+                   and environment.get('script_sha256') == expected_helpers['WindowsEnvironment3170.ps1'])
+              desktop = rooted_file(container / 'Windows', 'windows-desktop.png')
+              need(hash_bytes(desktop) == environment.get('screenshot_sha256') and desktop.startswith(b'\x89PNG\r\n\x1a\n'))
+              host_files = environment.get('host_files')
+              need(type(host_files) is dict and len(host_files) == 6)
+              system_root = Path(os.environ['WINDIR']).resolve()
+              for name, expected in host_files.items():
+                  host_path = Path(name).resolve()
+                  need(host_path.is_relative_to(system_root) and hash_file(host_path) == expected)
+              compiler = system_root / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+              need(Path(record['compiler_path']).resolve() == compiler.resolve() and hash_file(compiler) == record.get('compiler_sha256'))
+              if PHASE == 'readback':
+                  need(files['native-environment.json'] == environment_bytes)
+          
+              # Import only after the exact already-public source bytes have been verified.
+              helpers = container / 'Harness'
+              sys.path.insert(0, str(helpers))
+              specification = importlib.util.spec_from_file_location('pianino_verified_transport3172', helpers / 'run_staged_upgrade3172.py')
+              transport = importlib.util.module_from_spec(specification)
+              specification.loader.exec_module(transport)
+              need(Path(sys.modules['download_public3172'].__file__).resolve() == (helpers / 'download_public3172.py').resolve())
+              return files, manifest, transport
+          
+          
+          def verify_download(receipt, url, expected_sha, expected_bytes):
+              need(receipt.get('schema') == 'pianino-public-download3172-v1' and receipt.get('passed') is True
+                   and receipt.get('anonymous') is True and receipt.get('authorization_header') is False
+                   and receipt.get('url') == url and receipt.get('sha256') == expected_sha and receipt.get('bytes') == expected_bytes)
+          
+          
+          def verify_public_material(container, record, files, transport):
+              set_stage('PUBLIC_TRANSPORT')
+              private = container / 'Evidence/private-owned'
+              baseline_zip = private / 'baseline.zip'
+              need(hash_file(baseline_zip) == BASELINE_SHA and baseline_zip.stat().st_size == BASELINE_BYTES)
+              verify_download(read_json_bytes(files['Public/baseline.json']), BASELINE_URL, BASELINE_SHA, BASELINE_BYTES)
+              baseline = transport.baseline_files(baseline_zip)
+              if PHASE == 'staged':
+                  feed = file_bytes(private / 'staged-latest.json')
+                  package_path = private / 'update.zip'
+                  verify_download(read_json_bytes(files['Public/feed.json']), STAGED_FEED_URL, FEED_SHA, FEED_BYTES)
+                  verify_download(read_json_bytes(files['Public/package.json']), PACKAGE_URL, PACKAGE_SHA, PACKAGE_BYTES)
+                  need(record.get('original_baseline_files_sha256') == {name: hash_bytes(data) for name, data in baseline.items()})
+              else:
+                  feed = files['Public/latest.json']
+                  verify_download(read_json_bytes(files['Public/permanent-feed-download.json']), PERMANENT_FEED_URL, FEED_SHA, FEED_BYTES)
+                  downloaded = [path for path in (private / 'downloads').rglob('*.zip') if path.is_file()]
+                  need(len(downloaded) == 1)
+                  package_path = downloaded[0]
+              need(hash_bytes(feed) == FEED_SHA and len(feed) == FEED_BYTES)
+              envelope = read_json_bytes(feed)
+              payload = read_json_bytes(base64.b64decode(envelope['Payload'], validate=True))
+              need(envelope.get('SchemaVersion') == 1 and envelope.get('Algorithm') == 'RSA-SHA256'
+                   and len(base64.b64decode(envelope['Signature'], validate=True)) == 384
+                   and payload.get('Version') == VERSION and payload.get('Product') == 'PianinoStudio'
+                   and payload.get('PackageUrl') == PACKAGE_URL and payload.get('Sha256') == PACKAGE_SHA
+                   and payload.get('Length') == PACKAGE_BYTES)
+              need(hash_file(package_path) == PACKAGE_SHA and package_path.stat().st_size == PACKAGE_BYTES)
+              package = transport.verify_package(package_path, APP_SHA)
+              if PHASE == 'staged':
+                  need(record.get('package') == package)
+              return baseline, package
+          
+          
+          def verify_staged_details(container, record, files, manifest, transport, baseline, package):
+              private = container / 'Evidence/private-owned'
+              probes = record['probes']
+              need(set(probes) == {'service', 'handoff'})
+              set_stage('SOURCE_HOST_RUNTIME')
+              for role, source_name, timeout in [('service', 'VerifyUpgradeFrom3163To3170.cs', 240), ('handoff', 'VerifyNativeUpgrade3172.cs', 720)]:
+                  probe = probes[role]
+                  need(probe.get('runtime_unchanged') is True and probe.get('source_sha256') == manifest['files_sha256'][source_name])
+                  verify_execution(probe['compile'], files[role + '-compile.log'], 60)
+                  verify_execution(probe['run'], files[role + '-run.log'], timeout)
+                  verify_runtime(private / (role + '-runtime'), probe['runtime_files_sha256'], probe['driver_sha256'], baseline, transport)
+          
+              set_stage('SERVICE_39')
+              service = read_json_bytes(files['Service/upgrade-from-3163.json'])
+              need(hash_bytes(files['Service/upgrade-from-3163.json']) == probes['service']['report_sha256']
+                   and service.get('schema') == 'pianino-upgrade-from-3163-v1' and service.get('passed') is True
+                   and service.get('platform') == 'Win32NT' and service.get('baseline_assembly_sha256') == BASELINE_APP_SHA
+                   and service.get('verification_driver_sha256') == probes['service']['driver_sha256']
+                   and service.get('public_key_fingerprint') == FINGERPRINT and service.get('signature_verified') is True
+                   and service.get('staged_entrypoint_version') == VERSION and service.get('staged_entrypoint_sha256') == APP_SHA
+                   and service.get('package_sha256') == PACKAGE_SHA and service.get('package_bytes') == PACKAGE_BYTES
+                   and service.get('signed_feed_sha256') == FEED_SHA and service.get('manifest_files') == 24
+                   and service.get('disposable_install_executed') is True and service.get('disposable_explicit_rollback_executed') is True
+                   and service.get('disposable_partial_failure_rollback_verified') is True
+                   and service.get('staging_and_temporary_installations_removed') is True and service.get('native_windows_update') == 'NOT_RUN'
+                   and service.get('error') is None)
+              check_all(service['checks'], SERVICE_IDS)
+              for name, state in [('successful-install-journal.json', 'complete'), ('explicit-rollback-journal.json', 'rolled-back'),
+                                  ('failed-install-auto-rollback-journal.json', 'rolled-back')]:
+                  journal = read_json_bytes(files['Service/' + name])
+                  need(journal.get('SchemaVersion') == 1 and journal.get('Product') == 'PianinoStudio'
+                       and journal.get('Version') == VERSION and journal.get('State') == state)
+                  entries = journal['Files']; need(len(entries) == 24)
+                  need({item['Path'] for item in entries} == set(transport.PRODUCTION_FILES))
+                  need(all(item.get('Existed') is True and item['BeforeSha256'] == hash_bytes(baseline[item['Path']])
+                           and item['BeforeLength'] == len(baseline[item['Path']])
+                           and item['AfterSha256'] == package['files_sha256'][item['Path']] for item in entries))
+                  if name != 'failed-install-auto-rollback-journal.json':
+                      need(all(item.get('Replaced') is True for item in entries))
+          
+              set_stage('NATIVE_22')
+              native = read_json_bytes(files['NativeHandoff/native-upgrade3172.json'])
+              ids = re.findall(r'Check\("([a-z0-9_]+)"', files['Harness/VerifyNativeUpgrade3172.cs'].decode())
+              need(hash_bytes(files['NativeHandoff/native-upgrade3172.json']) == probes['handoff']['report_sha256']
+                   and native.get('schema') == 'pianino-native-update-handoff3172-v1' and native.get('status') == 'PASS_NATIVE_HANDOFF'
+                   and native.get('passed') is True and native.get('native_windows') is True
+                   and native.get('target_version') == VERSION and native.get('baseline_version') == '3.16.3.0'
+                   and native.get('driver_sha256') == probes['handoff']['driver_sha256']
+                   and native.get('application_sha256') == APP_SHA and native.get('package_sha256') == PACKAGE_SHA
+                   and native.get('signed_feed_sha256') == FEED_SHA and native.get('staged_feed_url') == STAGED_FEED_URL
+                   and native.get('signed_package_url') == PACKAGE_URL and native.get('original_feed_transport_executed') is True
+                   and native.get('original_package_transport_executed') is True and native.get('original_app_entrypoint_launched') is True
+                   and native.get('original_updater_helper_launched') is True and native.get('new_app_health_acknowledged') is True
+                   and native.get('owned_processes_retired') is True and native.get('cleanup_errors') == []
+                   and native.get('original_playlist_files_preserved') == 128 and native.get('checks_count') == len(ids) == 22
+                   and native.get('error') is None)
+              check_all(native['checks'], ids)
+              target = container / 'Evidence/NativeHandoff/private-owned/App'
+              need(all(hash_file(target / name) == expected for name, expected in package['files_sha256'].items()))
+              playlist = {name: data for name, data in baseline.items() if name.startswith('playlist/')}
+              need(len(playlist) == 128 and all(file_bytes(target / name) == data for name, data in playlist.items()))
+              for relative in ('playlist/retained-user-data.sentinel', 'UserData/personal.sentinel',
+                               'profiles/custom/settings.sentinel', 'unlisted-user-file.sentinel'):
+                  need(file_bytes(target / relative) == ('Native upgrade user sentinel: ' + relative).encode())
+          
+              set_stage('HEALTH_WINDOW')
+              need(files['NativeHandoff/updated-3172-main-window.png'].startswith(b'\x89PNG\r\n\x1a\n')
+                   and b'Main window and profile confirmed healthy.' in files['NativeHandoff/native-update-result.log'])
+              confirmation = read_json_bytes(files['NativeHandoff/health-confirmation.json'])
+              need(type(confirmation) is dict and set(confirmation) == {'Token', 'Version', 'ConfirmedUtc'}
+                   and type(confirmation['Token']) is str and re.fullmatch(r'[0-9a-fA-F]{32}', confirmation['Token'])
+                   and confirmation['Version'] == VERSION and type(confirmation['ConfirmedUtc']) is str)
+              # Genuine health remains proved by the exact original IsHealthy call in the
+              # unchanged native checks and the exact bound application. We do not replace
+              # that call with a simulated marker or an assumed Python implementation.
+          
+              set_stage('READBACK_COMPILE')
+              compiled = record['permanent_readback_compile']
+              need(compiled.get('executed') is False
+                   and compiled.get('source_sha256') == manifest['files_sha256']['VerifyPermanentReadback3172.cs'])
+              verify_execution(compiled['compile'], files['permanent-readback-compile.log'], 60)
+              runtime = private / 'readback-compile-runtime'
+              expected = {name: hash_bytes(baseline[name]) for name in transport.PRODUCTION_FILES}
+              expected[RUNNER] = compiled['driver_sha256']
+              need(transport.inventory(runtime) == expected and hash_file(runtime / RUNNER) == compiled['driver_sha256'])
+          
+          
+          def verify_readback_details(container, record, files, manifest, transport, baseline):
+              """Validate private readback proof; return no private data and emit nothing.
+          
+              ``container`` is the workflow root (containing Harness, Windows, Evidence).
+              Proof keys in ``files`` omit Evidence/ and retain the Harness/ prefix.
+              The caller verifies the complete source/artifact/host closure and downloads.
+              """
+              import re
+          
+              set_stage("READBACK_RECORD")
+              need(record.get("schema") == "pianino-permanent-feed-readback3172-v1"
+                   and record.get("status") == "PASS_ANONYMOUS_ORIGINAL_CLIENT_READBACK"
+                   and record.get("passed") is True
+                   and record.get("native_windows") is True
+                   and record.get("anonymous") is True
+                   and record.get("signature_verified") is True
+                   and record.get("package_download_verified") is True
+                   and record.get("runtime_unchanged") is True
+                   and record.get("inputs_unchanged") is True
+                   and record.get("original_client_version") == "3.16.3.0"
+                   and record.get("original_client_sha256") == BASELINE_APP_SHA
+                   and record.get("version") == VERSION
+                   and record.get("feed_url") == PERMANENT_FEED_URL
+                   and record.get("feed_sha256") == FEED_SHA
+                   and record.get("package_url") == PACKAGE_URL
+                   and record.get("package_sha256") == PACKAGE_SHA
+                   and record.get("application_sha256") == APP_SHA
+                   and record.get("public_key_xml_sha256") == FINGERPRINT
+                   and record.get("native_checks") == 7
+                   and record.get("error") is None)
+              feed_bytes = files["Public/latest.json"]
+              need(hash_bytes(feed_bytes) == FEED_SHA)
+              public = read_json_bytes(files["Public/permanent-feed-download.json"])
+              need(public.get("schema") == "pianino-public-download3172-v1"
+                   and public.get("passed") is True
+                   and public.get("anonymous") is True
+                   and public.get("authorization_header") is False
+                   and public.get("url") == PERMANENT_FEED_URL
+                   and public.get("sha256") == FEED_SHA
+                   and public.get("bytes") == len(feed_bytes))
+          
+              set_stage("READBACK_NATIVE")
+              source_bytes = files["Harness/VerifyPermanentReadback3172.cs"]
+              need(hash_bytes(source_bytes) == manifest["files_sha256"]["VerifyPermanentReadback3172.cs"])
+              expected_ids = re.findall(r'Check\("([a-z0-9_]+)"', source_bytes.decode("utf-8"))
+              need(expected_ids == [
+                  "exact_original_native_client",
+                  "unchanged_original_official_channel_and_key",
+                  "exact_anonymous_permanent_feed_bytes",
+                  "original_transport_accepts_published_signature",
+                  "original_transport_downloads_exact_published_zip",
+                  "published_zip_binds_actual_candidate_application",
+                  "original_client_and_public_feed_unchanged",
+              ])
+              detail_bytes = files["native-readback3172.json"]
+              need(hash_bytes(detail_bytes) == record["native_report_sha256"])
+              detail = read_json_bytes(detail_bytes)
+              need(detail.get("schema") == "pianino-native-permanent-readback3172-v1"
+                   and detail.get("status") == "PASS_ANONYMOUS_ORIGINAL_CLIENT_READBACK"
+                   and detail.get("passed") is True
+                   and detail.get("native_windows") is True
+                   and detail.get("anonymous") is True
+                   and detail.get("version") == VERSION
+                   and detail.get("original_client_version") == "3.16.3.0"
+                   and detail.get("original_client_sha256") == record["original_client_sha256"] == BASELINE_APP_SHA
+                   and detail.get("driver_sha256") == record["driver_sha256"]
+                   and detail.get("signature_verified") is True
+                   and detail.get("package_download_verified") is True
+                   and detail.get("feed_url") == PERMANENT_FEED_URL
+                   and detail.get("feed_sha256") == FEED_SHA
+                   and detail.get("package_url") == PACKAGE_URL
+                   and detail.get("package_sha256") == PACKAGE_SHA
+                   and detail.get("package_bytes") == PACKAGE_BYTES
+                   and detail.get("application_sha256") == APP_SHA
+                   and detail.get("public_key_xml_sha256") == FINGERPRINT
+                   and detail.get("checks_count") == len(expected_ids) == 7
+                   and detail.get("installation_executed") is False
+                   and detail.get("rollback_executed") is False
+                   and detail.get("application_entrypoint_executed") is False
+                   and detail.get("error") is None)
+              check_all(detail["checks"], expected_ids)
+          
+              set_stage("READBACK_EXECUTION")
+              verify_execution(record["compile"], files["readback-compile.log"], 60)
+              verify_execution(record["run"], files["readback-run.log"], 420)
+              evidence = container / "Evidence"
+              runtime = evidence / "private-owned" / "Runtime"
+              driver = runtime / RUNNER
+              source = container / "Harness" / "VerifyPermanentReadback3172.cs"
+              need(record["compile"]["command"] == [
+                  record["compiler_path"], "/nologo", "/platform:anycpu", "/target:exe",
+                  "/r:System.Core.dll", "/r:System.Web.Extensions.dll", "/r:System.Net.Http.dll",
+                  "/r:System.IO.Compression.dll", "/r:" + str(runtime / APP),
+                  "/out:" + str(driver), str(source),
+              ])
+              need(record["run"]["command"] == [
+                  str(driver), str(evidence / "Public" / "latest.json"), FEED_SHA,
+                  PACKAGE_SHA, APP_SHA, str(evidence / "private-owned" / "downloads"),
+                  str(evidence / "native-readback3172.json"),
+              ])
+          
+              set_stage("READBACK_RUNTIME")
+              verify_runtime(runtime, record["runtime_files_sha256"], record["driver_sha256"], baseline, transport)
+              need(hash_file(runtime / APP) == BASELINE_APP_SHA
+                   and hash_file(driver) == record["driver_sha256"]
+                   and hash_file(source) == hash_bytes(source_bytes)
+                   and hash_file(evidence / "Public" / "latest.json") == FEED_SHA
+                   and hash_file(evidence / "native-readback3172.json") == record["native_report_sha256"])
+              return None
+          
+          
+          
+          def private_failure_diagnostics(container):
+              """Return only fixed categories and bounded observations; never copy errors."""
+              native_ids = '''native_windows_host exact_published_baseline_loaded original_trust_accepts_exact_signed_target
+          original_client_reads_exact_public_signed_feed exact_original_playlist_present original_client_downloads_exact_signed_package
+          pending_package_created_by_original_api original_entrypoint_started exact_original_helper_process_started
+          original_helper_job_binds_parent_target_and_signature old_app_exits_normally_for_handoff
+          new_main_window_acknowledges_exact_health_token independent_helper_completes_successfully installed_target_exe_exact
+          original_channel_retained user_sentinels_preserved original_128_playlist_files_preserved rollback_available_after_real_handoff
+          helper_log_confirms_real_health new_application_remains_running new_application_window_visible new_app_closes_normally'''.split()
+              reasons = {
+                  'Frozen harness manifest differs': 'HARNESS_MANIFEST_MISMATCH',
+                  'Harness source closure differs': 'HARNESS_SOURCE_MISMATCH',
+                  'Native desktop/Framework identity is invalid': 'HOST_BINDING_FAILED',
+                  'Staged signed payload names another package': 'PUBLIC_PAYLOAD_MISMATCH',
+                  'Original-client service driver did not compile': 'SERVICE_COMPILE_FAILED',
+                  'Original-client handoff driver did not compile': 'HANDOFF_COMPILE_FAILED',
+                  'Original-client service probe failed': 'SERVICE_RUN_FAILED',
+                  'Original-client handoff probe failed': 'HANDOFF_RUN_FAILED',
+                  'Probe consumed different signed bytes': 'PROBE_INPUT_MISMATCH',
+                  'Original3163 service compatibility/rollback did not pass all39 checks': 'SERVICE_CONTRACT_FAILED',
+                  'Actual original transport/process handoff did not pass': 'HANDOFF_CONTRACT_FAILED',
+                  'Native handoff lacks real health/window evidence': 'HEALTH_WINDOW_PROOF_MISSING',
+                  'The postpublication native readback driver did not compile': 'READBACK_COMPILE_FAILED',
+                  'Harness/host/public inputs changed during native execution': 'INPUTS_CHANGED',
+              }
+              error_types = {
+                  'HTTPError': 'HTTP', 'URLError': 'HTTP', 'TimeoutError': 'HTTP', 'ConnectionError': 'HTTP',
+                  'ConnectionResetError': 'HTTP', 'RemoteDisconnected': 'HTTP', 'SSLError': 'HTTP',
+                  'OSError': 'IO', 'FileNotFoundError': 'IO', 'FileExistsError': 'IO', 'PermissionError': 'IO',
+                  'IsADirectoryError': 'IO', 'NotADirectoryError': 'IO', 'ValueError': 'ValueError',
+              }
+          
+              def report(relative):
+                  path = Path(container) / 'Evidence' / relative
+                  exists = path.is_file()
+                  try:
+                      value = read_json_bytes(file_bytes(path, 16 * 1024 * 1024))
+                      return (value if type(value) is dict else {}), exists, type(value) is dict
+                  except Exception:
+                      return {}, exists, False
+          
+              def execution(value):
+                  if type(value) is not dict:
+                      return 'NOT_OBSERVED'
+                  if value.get('timed_out') is True:
+                      return 'TIMED_OUT'
+                  code = value.get('exit_code')
+                  if type(code) is int and value.get('timed_out') is False:
+                      return 'SUCCESS' if code == 0 else 'FAILURE'
+                  return 'NOT_OBSERVED'
+          
+              def checks(value, expected):
+                  items = value.get('checks')
+                  valid = type(items) is list and len(items) <= len(expected) and all(
+                      type(item) is dict and item.get('name') == expected[index] and type(item.get('passed')) is bool
+                      for index, item in enumerate(items))
+                  if not valid:
+                      return False, 0, 0, 0
+                  return True, len(items), sum(item['passed'] is True for item in items), next(
+                      (index + 1 for index, item in enumerate(items) if item['passed'] is False), 0)
+          
+              wrapper, wrapper_exists, wrapper_valid = report('staged-upgrade-identity3172.json')
+              service, service_exists, service_valid = report('Service/upgrade-from-3163.json')
+              native, native_exists, native_valid = report('NativeHandoff/native-upgrade3172.json')
+              service_shape, service_count, service_passed, service_failed = checks(service, SERVICE_IDS)
+              native_shape, native_count, native_passed, native_failed = checks(native, native_ids)
+              probes = wrapper.get('probes') if type(wrapper.get('probes')) is dict else {}
+              service_probe = probes.get('service') if type(probes.get('service')) is dict else {}
+              handoff_probe = probes.get('handoff') if type(probes.get('handoff')) is dict else {}
+              readback_probe = wrapper.get('permanent_readback_compile') if type(wrapper.get('permanent_readback_compile')) is dict else {}
+              error_type = wrapper.get('error_type')
+              error = wrapper.get('error')
+              native_error = native.get('error')
+              native_error_observed = type(native_error) is str and bool(native_error)
+              error_lines = native_error.splitlines() if native_error_observed else []
+              first_line = error_lines[0] if error_lines else ''
+              native_error_type = 'OTHER'
+              for prefix, category in (
+                  ('System.InvalidOperationException', 'INVALID_OPERATION'),
+                  ('System.NullReferenceException', 'NULL_REFERENCE'),
+                  ('System.ComponentModel.Win32Exception', 'WIN32'),
+                  ('System.IO.IOException', 'IO'), ('System.IO.InvalidDataException', 'IO'),
+                  ('System.IO.FileNotFoundException', 'IO'), ('System.IO.DirectoryNotFoundException', 'IO'),
+                  ('System.UnauthorizedAccessException', 'IO'),
+              ):
+                  if first_line.startswith(prefix + ':') or first_line.startswith(prefix + ' ('):
+                      native_error_type = category
+                      break
+              # Only exact known messages become categories. No parsed message or number
+              # is copied to output; other localized or unrecognized forms stay OTHER.
+              native_error_reason = {
+                  'Access is denied': 'ACCESS_DENIED', 'Access is denied.': 'ACCESS_DENIED',
+                  'Process has exited': 'PROCESS_EXITED', 'Process has exited.': 'PROCESS_EXITED',
+                  'Unexpected duplicate updater handoff.': 'DUPLICATE_HELPER_JOB',
+              }.get(first_line.partition(': ')[2], 'OTHER')
+              known_sites = {
+                  'System.Diagnostics.Process.OpenProcessHandle': 'OPEN_PROCESS_HANDLE',
+                  'System.Diagnostics.Process.GetProcessHandle': 'GET_PROCESS_HANDLE',
+                  'System.Diagnostics.Process.get_ExitCode': 'EXIT_CODE',
+                  'System.Diagnostics.Process.WaitForExit': 'WAIT_FOR_EXIT',
+                  'System.Diagnostics.Process.GetProcessTimes': 'GET_PROCESS_TIMES',
+                  'System.Diagnostics.Process.get_StartTime': 'START_TIME',
+                  'System.Diagnostics.Process.get_MainModule': 'MAIN_MODULE',
+                  'VerifyNativeUpgrade3172.FindOwnedProcess': 'PROCESS_DISCOVERY',
+                  'VerifyNativeUpgrade3172.Hash': 'HASH_INPUT',
+              }
+              native_error_site = 'OTHER'
+              for line in error_lines[1:]:
+                  site = next((category for method, category in known_sites.items()
+                               if line.strip().startswith('at ' + method + '(')), None)
+                  if site is not None:
+                      native_error_site = site
+                      break
+              return {
+                  'wrapper_report_exists': wrapper_exists, 'wrapper_report_valid': wrapper_valid,
+                  'wrapper_passed': wrapper.get('passed') is True,
+                  'wrapper_error_type': error_types.get(error_type, 'OTHER') if type(error_type) is str else
+                                        ('NONE' if wrapper.get('passed') is True else 'NOT_OBSERVED'),
+                  'wrapper_reason': reasons.get(error, 'OTHER') if type(error) is str else
+                                    ('NONE' if wrapper.get('passed') is True else 'NOT_OBSERVED'),
+                  'service_report_exists': service_exists, 'service_report_valid': service_valid,
+                  'service_report_passed': service.get('passed') is True, 'service_checks_prefix_valid': service_shape,
+                  'service_checks_observed': service_count, 'service_checks_passed': service_passed,
+                  'service_first_failed_check_ordinal': service_failed,
+                  'native_report_exists': native_exists, 'native_report_valid': native_valid,
+                  'native_report_passed': native.get('passed') is True, 'native_checks_prefix_valid': native_shape,
+                  'native_checks_observed': native_count, 'native_checks_passed': native_passed,
+                  'native_first_failed_check_ordinal': native_failed,
+                  'native_health_acknowledgment_observed': type(native.get('new_app_health_acknowledged')) is bool,
+                  'native_health_acknowledged': native.get('new_app_health_acknowledged') is True,
+                  'native_error_observed': native_error_observed, 'native_error_type': native_error_type,
+                  'native_error_reason': native_error_reason, 'native_error_site': native_error_site,
+                  'service_compile_state': execution(service_probe.get('compile')),
+                  'service_run_state': execution(service_probe.get('run')),
+                  'handoff_compile_state': execution(handoff_probe.get('compile')),
+                  'handoff_run_state': execution(handoff_probe.get('run')),
+                  'readback_compile_state': execution(readback_probe.get('compile')),
+              }
+          
+          
+          def public_identity():
+              return {
+                  'schema': 'pianino-private-' + PHASE + '-acceptance3172-v1',
+                  'version': VERSION, 'original_client_version': '3.16.3.0',
+                  'source_archive_sha256': SOURCE_SHA, 'harness_zip_sha256': HARNESS[PHASE][0],
+                  'harness_manifest_sha256': HARNESS[PHASE][1],
+                  'feed_url': STAGED_FEED_URL if PHASE == 'staged' else PERMANENT_FEED_URL,
+                  'feed_sha256': FEED_SHA, 'feed_bytes': FEED_BYTES, 'package_url': PACKAGE_URL,
+                  'package_sha256': PACKAGE_SHA, 'package_bytes': PACKAGE_BYTES,
+                  'application_sha256': APP_SHA, 'public_key_xml_sha256': FINGERPRINT,
+                  'private_artifacts_exported': False,
+              }
+          
+          
+          def summary(passed):
+              value = public_identity()
+              value.update({'status': 'FAIL_PRIVATE_VALIDATION', 'passed': False, 'failure_stage': CURRENT_STAGE})
+              if not passed:
+                  return value
+              value.update({'status': 'PASS_PRIVATE_' + PHASE.upper() + '_ACCEPTANCE', 'passed': True, 'failure_stage': 'NONE',
+                            'native_windows': True, 'full_internal_contract_validated': True,
+                            'source_runtime_hash_host_closure_validated': True, 'signature_verified': True})
+              if PHASE == 'staged':
+                  value.update({'service_checks': 39, 'native_handoff_checks': 22, 'original_playlist_files_preserved': 128,
+                                'original_transport_verified': True, 'anonymous_public_downloads_verified': True,
+                                'service_install_and_rollbacks_verified': True, 'genuine_new_main_window_health_verified': True,
+                                'owned_processes_retired': True, 'user_data_preserved': True, 'readback_probe_compiled': True})
+              else:
+                  value.update({'native_checks': 7, 'package_download_verified': True, 'anonymous': True,
+                                'permanent_feed_verified': True, 'installation_executed': False,
+                                'rollback_executed': False, 'application_entrypoint_executed': False})
+              return value
+          
+          
+          def main():
+              parser = argparse.ArgumentParser(description=__doc__)
+              parser.add_argument('--root', type=Path, required=True)
+              parser.add_argument('--output', type=Path, required=True)
+              args = parser.parse_args()
+              passed = False; public_feed = None
+              try:
+                  set_stage('INPUT_BINDING')
+                  require_public_pins()
+                  need(PHASE in HARNESS and args.root.is_dir() and not args.root.is_symlink()
+                       and not args.output.exists() and not args.output.is_symlink())
+                  container = args.root.resolve(strict=True)
+                  identity = 'staged-upgrade-identity3172.json' if PHASE == 'staged' else 'permanent-readback3172.json'
+                  record = read_json(container / 'Evidence' / identity)
+                  verify_wrapper(record)
+                  files, manifest, transport = collect_private_contract(container, record)
+                  baseline, package = verify_public_material(container, record, files, transport)
+                  if PHASE == 'staged':
+                      verify_staged_details(container, record, files, manifest, transport, baseline, package)
+                  else:
+                      verify_readback_details(container, record, files, manifest, transport, baseline)
+                      public_feed = files['Public/latest.json']
+                  set_stage('FINAL_CLOSURE')
+                  need(all(hash_bytes(Path(name).read_bytes()) == expected for name, expected in TRACKED.items()))
+                  passed = True
+              except Exception:
+                  passed = False
+              try:
+                  # Output contains only constant public identities and validated scalar
+                  # assertions. No arbitrary value from any private receipt is serialized.
+                  args.output.mkdir(parents=True, exist_ok=False)
+                  if passed and PHASE == 'readback':
+                      need(public_feed is not None and hash_bytes(public_feed) == FEED_SHA and len(public_feed) == FEED_BYTES)
+                      (args.output / 'latest.json').write_bytes(public_feed)
+                  value = summary(passed)
+                  if not passed:
+                      value['failure_diagnostics'] = private_failure_diagnostics(args.root)
+                  (args.output / 'acceptance.json').write_text(json.dumps(value, sort_keys=True, indent=2) + '\n', encoding='utf-8')
+              except Exception:
+                  print('FAIL_PRIVATE_VALIDATION EXPORT')
+                  return 1
+              print(('PASS_PRIVATE_' + PHASE.upper() + '_ACCEPTANCE') if passed else ('FAIL_PRIVATE_VALIDATION ' + CURRENT_STAGE))
+              return 0 if passed else 1
+          
+          
+          if __name__ == '__main__':
+              raise SystemExit(main())
+          '@
+          # END REVIEWED PRIVATE EXPORTER
+          $exporterSource = $exporterSource.Replace("`r`n", "`n").TrimEnd([char[]]"`r`n") + "`n"
+          [IO.File]::WriteAllText($exporter, $exporterSource, [Text.UTF8Encoding]::new($false))
+          if ((Get-FileHash -LiteralPath $exporter -Algorithm SHA256).Hash.ToLowerInvariant() -ne '2b93718a8bd16cf8b0c7a337ef6a623d63cc99e6098667e883231e3b6ba8ceb4') {
+              Write-Output 'PRIVATE_EXPORTER_PIN_REJECTED'
+              exit 1
+          }
+          try {
+              python $exporter --root $root --output (Join-Path $root 'SafeExport') *> (Join-Path $root 'private-exporter-console.log')
+              $exporterExitCode = $LASTEXITCODE
+          } catch {
+              $exporterExitCode = 1
+          }
+          if ($exporterExitCode -ne 0) {
+              Write-Output 'PRIVATE_EXPORT_FAILED'
+              exit 1
+          }
+          Write-Output 'PRIVATE_EXPORT_PASSED'
+
+      - name: Export only the fixed public acceptance files
+        id: upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-private-staged-acceptance3172-r2
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/pianino3172-staged-upgrade/SafeExport/acceptance.json
+
+      - name: Require every staged upgrade check
+        if: always()
+        shell: powershell
+        run: |
+          if ('${{ steps.inputs.outcome }}' -ne 'success' -or '${{ steps.environment.outcome }}' -ne 'success' -or '${{ steps.original_client.outcome }}' -ne 'success' -or '${{ steps.safe_export.outcome }}' -ne 'success' -or '${{ steps.upload.outcome }}' -ne 'success') {
+            throw 'PRIVATE_STAGED_ACCEPTANCE_INCOMPLETE'
+          }
