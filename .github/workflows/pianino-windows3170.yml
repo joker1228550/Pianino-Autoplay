@@ -1,4 +1,4 @@
-# Bind 1k_9bng9Se29KqaHY_BaBeAkkKFc-PzlZ and 08934f1fb6d4459c2e523f76f35ef8d2bdb8884a180f0ab7a58a4793f5a6212b to the reviewed Source/ archive before submission.
+# Bind 1XV5xwJkRy86JT_Je6BrkZ_pNhiEiDq2W and 99478c4cafc6e366f4fda384ac82897d6948badc80ae6713cc9de7429b311ec2 to the reviewed Source/ archive before submission.
 # This workflow builds and validates an unsigned candidate; it never publishes the updater feed.
 name: Piano Studio Windows native build final11
 
@@ -32,8 +32,8 @@ jobs:
           New-Item -ItemType Directory -Path (Join-Path $root 'Evidence') | Out-Null
           $sourceZip = Join-Path $root 'source.zip'
           $baselineZip = Join-Path $root 'baseline3163.zip'
-          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&confirm=t&id=1k_9bng9Se29KqaHY_BaBeAkkKFc-PzlZ' -OutFile $sourceZip
-          if ((Get-FileHash $sourceZip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '08934f1fb6d4459c2e523f76f35ef8d2bdb8884a180f0ab7a58a4793f5a6212b') { throw 'Source delivery SHA-256 mismatch.' }
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&confirm=t&id=1XV5xwJkRy86JT_Je6BrkZ_pNhiEiDq2W' -OutFile $sourceZip
+          if ((Get-FileHash $sourceZip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '99478c4cafc6e366f4fda384ac82897d6948badc80ae6713cc9de7429b311ec2') { throw 'Source delivery SHA-256 mismatch.' }
           $baselineHelper = Join-Path $root 'download_baseline3163.py'
           @'
           """Download the exact public baseline, following at most one normal confirmation."""
@@ -212,7 +212,7 @@ jobs:
           $bootstrap = Join-Path $root 'prepare_native_inputs3170.py'
           python -c "import pathlib,sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); pathlib.Path(sys.argv[2]).write_bytes(z.read('Source/Release3170/prepare_native_inputs3170.py'))" $sourceZip $bootstrap
           if ($LASTEXITCODE -ne 0) { throw 'Verified source archive lacks the input bootstrap.' }
-          python $bootstrap --source-archive $sourceZip --source-sha256 '08934f1fb6d4459c2e523f76f35ef8d2bdb8884a180f0ab7a58a4793f5a6212b' --baseline-archive $baselineZip --destination (Join-Path $root 'Source') --receipt (Join-Path $root 'Evidence/source-input-identity.json')
+          python $bootstrap --source-archive $sourceZip --source-sha256 '99478c4cafc6e366f4fda384ac82897d6948badc80ae6713cc9de7429b311ec2' --baseline-archive $baselineZip --destination (Join-Path $root 'Source') --receipt (Join-Path $root 'Evidence/source-input-identity.json')
           if ($LASTEXITCODE -ne 0) { throw 'Exact safe source extraction failed.' }
 
       - name: Verify native identity guards and prepare desktop
@@ -242,6 +242,37 @@ jobs:
           try {
             & $dotnetPath restore 'Tower Unite Instrument Autoplayer.sln' --nologo --disable-parallel '-m:1' '-nr:false' 2>&1 | Tee-Object -FilePath (Join-Path $root 'Evidence/restore.log')
             if ($LASTEXITCODE -ne 0) { throw 'Dependency restore failed.' }
+            $diagnostics = Join-Path $root 'Evidence/BuildDiagnostics'
+            New-Item -ItemType Directory -Path $diagnostics | Out-Null
+            $projectProperties = @{}
+            foreach ($project in @(@{label='App'; path='Tower Unite Instrument Autoplayer/Tower Unite Instrument Autoplayer.csproj'}, @{label='Tests'; path='Tests/Pianino.RegressionTests.csproj'})) {
+              $propertyText = & $dotnetPath msbuild $project.path '-nologo' '-p:Configuration=Release' '-getProperty:PlatformTarget,Prefer32Bit,RuntimeIdentifier,_UsingDefaultRuntimeIdentifier,_UsingDefaultPlatformTarget,NuGetPackageRoot'
+              if ($LASTEXITCODE -ne 0) { throw 'Read-only evaluated build property diagnostics failed.' }
+              $evaluated = ($propertyText -join [Environment]::NewLine) | ConvertFrom-Json
+              $properties = $evaluated.Properties
+              if ($null -eq $properties) { throw 'MSBuild did not return the requested property object.' }
+              $projectProperties[$project.label] = $properties
+              [ordered]@{project=$project.path; configuration='Release'; PlatformTarget=$properties.PlatformTarget; Prefer32Bit=$properties.Prefer32Bit; RuntimeIdentifier=$properties.RuntimeIdentifier; _UsingDefaultRuntimeIdentifier=$properties._UsingDefaultRuntimeIdentifier; _UsingDefaultPlatformTarget=$properties._UsingDefaultPlatformTarget} | ConvertTo-Json -Depth 5 | Out-File -Encoding utf8 (Join-Path $diagnostics ($project.label + '.evaluated-properties.json'))
+            }
+            $nugetRoot = [string]($projectProperties['App'].NuGetPackageRoot)
+            if ([string]::IsNullOrWhiteSpace($nugetRoot)) { throw 'Public pinned WebView2 package root was not evaluated.' }
+            $package = [System.IO.Path]::GetFullPath((Join-Path ($nugetRoot.Trim()) 'microsoft.web.webview2/1.0.4314.35'))
+            if (-not (Test-Path -LiteralPath $package -PathType Container)) { throw 'Exact public WebView2 1.0.4314.35 package is missing after restore.' }
+            $packagePrefix = $package.TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
+            $packageFiles = @(Get-ChildItem -LiteralPath $package -File -Recurse | Where-Object { $_.Extension -in @('.targets', '.props') } | Sort-Object FullName)
+            if ($packageFiles.Count -eq 0) { throw 'Exact WebView2 package has no target/property evidence.' }
+            $packageInventory = [ordered]@{}
+            foreach ($file in $packageFiles) {
+              if (($file.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0 -or -not $file.FullName.StartsWith($packagePrefix, [System.StringComparison]::OrdinalIgnoreCase)) { throw 'Unexpected linked public package target.' }
+              $relative = $file.FullName.Substring($packagePrefix.Length)
+              $destination = Join-Path (Join-Path $diagnostics 'WebView2') $relative
+              New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
+              Copy-Item -LiteralPath $file.FullName -Destination $destination
+              $packageHash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+              if ((Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash.ToLowerInvariant() -ne $packageHash) { throw 'Copied public package target differs from its source.' }
+              $packageInventory[$relative.Replace('\', '/')] = $packageHash
+            }
+            [ordered]@{schema='pianino-public-webview2-build-diagnostics-v1'; package='Microsoft.Web.WebView2'; version='1.0.4314.35'; scope='Evaluated project properties and public package target/property files only'; files_sha256=$packageInventory} | ConvertTo-Json -Depth 6 | Out-File -Encoding utf8 (Join-Path $diagnostics 'WebView2.package-targets.json')
             python (Join-Path $source 'Release3170/build_snapshot3170.py') --source $source --output (Join-Path $root 'Evidence/Build') -- $dotnetPath build 'Tower Unite Instrument Autoplayer.sln' --configuration Release --no-restore --nologo '-m:1' '-nr:false' '-p:UseSharedCompilation=false'
             if ($LASTEXITCODE -ne 0) { throw 'Full source build or exact output inventory failed.' }
           } finally {
@@ -277,6 +308,9 @@ jobs:
             ${{ runner.temp }}/pianino-f11/BuildDelivery/*.identity.json
             ${{ runner.temp }}/pianino-f11/Evidence/Build/*.json
             ${{ runner.temp }}/pianino-f11/Evidence/Build/build.log
+            ${{ runner.temp }}/pianino-f11/Evidence/BuildDiagnostics/*.json
+            ${{ runner.temp }}/pianino-f11/Evidence/BuildDiagnostics/WebView2/**/*.targets
+            ${{ runner.temp }}/pianino-f11/Evidence/BuildDiagnostics/WebView2/**/*.props
             ${{ runner.temp }}/pianino-f11/Evidence/dotnet-info.log
             ${{ runner.temp }}/pianino-f11/Evidence/restore.log
 
@@ -412,6 +446,9 @@ jobs:
             ${{ runner.temp }}/pianino-f11/Evidence/*.log
             ${{ runner.temp }}/pianino-f11/Evidence/Build/*.json
             ${{ runner.temp }}/pianino-f11/Evidence/Build/build.log
+            ${{ runner.temp }}/pianino-f11/Evidence/BuildDiagnostics/*.json
+            ${{ runner.temp }}/pianino-f11/Evidence/BuildDiagnostics/WebView2/**/*.targets
+            ${{ runner.temp }}/pianino-f11/Evidence/BuildDiagnostics/WebView2/**/*.props
             ${{ runner.temp }}/pianino-f11/Evidence/Windows/*.json
             ${{ runner.temp }}/pianino-f11/Evidence/Windows/*.png
             ${{ runner.temp }}/pianino-f11/Evidence/Gates*/matrix.json
