@@ -240,9 +240,9 @@ jobs:
           & $dotnetPath --info | Out-File -Encoding utf8 (Join-Path $root 'Evidence/dotnet-info.log')
           Push-Location $source
           try {
-            & $dotnetPath restore 'Tower Unite Instrument Autoplayer.sln' --nologo --disable-parallel -m:1 -nr:false 2>&1 | Tee-Object -FilePath (Join-Path $root 'Evidence/restore.log')
+            & $dotnetPath restore 'Tower Unite Instrument Autoplayer.sln' --nologo --disable-parallel '-m:1' '-nr:false' 2>&1 | Tee-Object -FilePath (Join-Path $root 'Evidence/restore.log')
             if ($LASTEXITCODE -ne 0) { throw 'Dependency restore failed.' }
-            python (Join-Path $source 'Release3170/build_snapshot3170.py') --source $source --output (Join-Path $root 'Evidence/Build') -- $dotnetPath build 'Tower Unite Instrument Autoplayer.sln' --configuration Release --no-restore --nologo -m:1 -nr:false -p:UseSharedCompilation=false
+            python (Join-Path $source 'Release3170/build_snapshot3170.py') --source $source --output (Join-Path $root 'Evidence/Build') -- $dotnetPath build 'Tower Unite Instrument Autoplayer.sln' --configuration Release --no-restore --nologo '-m:1' '-nr:false' '-p:UseSharedCompilation=false'
             if ($LASTEXITCODE -ne 0) { throw 'Full source build or exact output inventory failed.' }
           } finally {
             Pop-Location
