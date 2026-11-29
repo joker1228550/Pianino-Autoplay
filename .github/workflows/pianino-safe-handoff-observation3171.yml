@@ -1,0 +1,166 @@
+# Only a strictly validated JSON of fixed booleans, counts and enums is exported.
+# No app logs, profile/state data, paths, PIDs, tokens, window text or screenshots are uploaded.
+# Bind all values to the exact signed candidate and frozen public-only harness.
+# No key, feed mutation, deployment or publication capability exists in this job.
+name: Piano Studio 3.17.1 privacy limited handoff observation
+
+on:
+  push:
+    branches: [validation/pianino-3.17.1-upgrade-diagnostic]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Receive the exact public-only upgrade harness
+        id: inputs
+        timeout-minutes: 5
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-staged-upgrade'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $zip = Join-Path $root 'harness.zip'
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&id=1rZzCL1da9CfLmyl6G6HjGKsc3FwOyLe5' -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '712a3024a7cdfe900e1f5c1099b924cce5de53629348c0e04cd84a9783e29b30') { throw 'Upgrade harness SHA-256 differs.' }
+          $bootstrap = Join-Path $root 'extract_harness.py'
+          @'
+          import hashlib, json, pathlib, stat, sys, zipfile
+          archive, output = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          expected = {'run_staged_upgrade3171.py', 'download_public3171.py', 'VerifyNativeUpgrade3171.cs', 'VerifyUpgradeFrom3163To3170.cs', 'WindowsEnvironment3170.ps1', 'run_permanent_readback3171.py', 'VerifyPermanentReadback3171.cs', 'harness-manifest.json'}
+          with zipfile.ZipFile(archive) as z:
+              items = z.infolist()
+              assert len(items) == len(expected) and {item.filename for item in items} == expected
+              assert all(not item.is_dir() and not item.flag_bits & 1 and not stat.S_ISLNK(item.external_attr >> 16) and item.file_size < 1024 * 1024 for item in items)
+              assert z.testzip() is None
+              files = {name: z.read(name) for name in expected}
+          assert hashlib.sha256(files['harness-manifest.json']).hexdigest() == 'f548bb9f9977c04cbce6992ab3573849d65d53e62caecee8d9b24dfae1964e3f'
+          manifest = json.loads(files['harness-manifest.json'])
+          assert manifest['schema'] == 'pianino-staged-upgrade-harness3171-v1'
+          assert set(manifest['files_sha256']) == expected - {'harness-manifest.json'}
+          assert all(hashlib.sha256(files[name]).hexdigest() == value for name, value in manifest['files_sha256'].items())
+          output.mkdir()
+          for name, data in files.items():
+              (output / name).write_bytes(data)
+          '@ | Set-Content -Encoding utf8 -LiteralPath $bootstrap
+          python $bootstrap $zip (Join-Path $root 'Harness')
+          if ($LASTEXITCODE -ne 0) { throw 'Upgrade harness extraction failed.' }
+
+      - name: Prepare and bind the native Windows desktop
+        id: environment
+        timeout-minutes: 5
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-staged-upgrade'
+          & (Join-Path $root 'Harness/WindowsEnvironment3170.ps1') -OutputDirectory (Join-Path $root 'Windows') *> (Join-Path $root 'private-environment-console.log')
+
+      - name: Download staged public bytes and execute the exact original client
+        id: original_client
+        timeout-minutes: 32
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-staged-upgrade'
+          $runner = Join-Path $root 'run_private_probe.py'
+          @'
+          import pathlib, subprocess, sys
+          root = pathlib.Path(sys.argv[1])
+          command = [sys.executable, str(root / 'Harness/run_staged_upgrade3171.py'),
+              '--harness-manifest-sha256', 'f548bb9f9977c04cbce6992ab3573849d65d53e62caecee8d9b24dfae1964e3f', '--environment', str(root / 'Windows/environment.json'),
+              '--feed-url', 'https://drive.google.com/uc?export=download&id=1BnuxCmWmHDHwunkPZ_7_opz_q3iHNcmm',
+              '--feed-sha256', '35425fac4d3bf07593e18bc7bfb93e4e60e48147e7d0acc74717a2f9307de711', '--feed-bytes', '4654',
+              '--package-url', 'https://drive.google.com/uc?export=download&id=1wRjqBtKCEIJOJWpncE-R_60sReWhDven',
+              '--package-sha256', '4a2341b854999010f10f29b618ad5f79b6f0e3ccc662e5498d90f449f4ff8312', '--package-bytes', '24261348',
+              '--application-sha256', '72b94a6c2ebafdad4ca655197616bc3678c2e0de5f2dd8dbf4bc046433f3b32c',
+              '--output', str(root / 'Evidence')]
+          try:
+              with (root / 'private-probe-console.log').open('xb') as log:
+                  code = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT).returncode
+          except Exception:
+              code = 1
+          print('DIAGNOSTIC_COMPLETED' if code == 0 else 'DIAGNOSTIC_FAILED')
+          sys.exit(code)
+          '@ | Set-Content -Encoding utf8 -LiteralPath $runner
+          python $runner $root
+          if ($LASTEXITCODE -ne 0) { throw 'Original-client public transport, service rollback, or native healthy handoff failed.' }
+
+      - name: Validate the sole public observation against a fixed privacy schema
+        id: safe_export
+        if: always()
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-staged-upgrade'
+          $validator = Join-Path $root 'validate_safe_observation.py'
+          @'
+          import json, pathlib, sys
+          try:
+              root = pathlib.Path(sys.argv[1])
+              src = root / 'Evidence/NativeHandoff/sanitized-handoff-observation.json'
+              assert src.is_file() and not src.is_symlink() and src.stat().st_size <= 16384
+              def unique(pairs):
+                  out = {}
+                  for k, v in pairs:
+                      assert k not in out
+                      out[k] = v
+                  return out
+              value = json.loads(src.read_text(encoding='utf-8-sig'), object_pairs_hook=unique)
+              constants = {'schema': 'pianino-sanitized-handoff-observation3171-v1',
+                  'scope': 'OWNED_SYNTHETIC_FIXTURE', 'phase': 'BEFORE_CLEANUP'}
+              booleans = {'health_loop_entered', 'name_lookup_found', 'expected_notice_literal_valid', 'exact_target_process_present',
+                  'process_scan_completed', 'target_file_hash_matches', 'target_version_matches',
+                  'helper_log_present', 'helper_log_read_completed', 'health_state_read_completed',
+                  'health_version_matches', 'health_confirmed', 'health_marker_verified',
+                  'window_scan_completed', 'notice_present_at_snapshot', 'notice_foreground_at_snapshot',
+                  'notice_button_enabled_at_snapshot'}
+              counts = {'notice_matching_observations', 'notice_click_attempts', 'notice_foreground_observations',
+                  'notice_button_enabled_observations', 'notice_remained_after_click_count',
+                  'notice_disappeared_after_click_count', 'observation_error_count'}
+              enums = {'helper_process_status': {'NOT_OBSERVED', 'RUNNING', 'EXIT_ZERO', 'EXIT_NONZERO', 'UNAVAILABLE'},
+                  'helper_log_marker': {'OTHER', 'HEALTH_CONFIRMED', 'LAUNCH_FAILURE', 'HEALTH_PENDING'}}
+              assert type(value) is dict and set(value) == set(constants) | booleans | counts | set(enums) | {'owned_visible_window_categories'}
+              assert all(value[k] == v and type(value[k]) is str for k, v in constants.items())
+              assert all(type(value[k]) is bool for k in booleans)
+              assert all(type(value[k]) is int and 0 <= value[k] <= 100000 for k in counts)
+              assert all(type(value[k]) is str and value[k] in options for k, options in enums.items())
+              categories = value['owned_visible_window_categories']
+              assert type(categories) is dict and set(categories) == {'usage_notice', 'app_error', 'updater_error', 'other'}
+              assert all(type(v) is int and 0 <= v <= 10000 for v in categories.values())
+              target = root / 'SafeExport'
+              target.mkdir(exist_ok=False)
+              (target / 'observation.json').write_text(json.dumps(value, sort_keys=True, indent=2) + '\n', encoding='utf-8')
+          except Exception:
+              print('OBSERVATION_SCHEMA_REJECTED')
+              sys.exit(1)
+          print('SAFE_OBSERVATION_VALIDATED')
+          '@ | Set-Content -Encoding utf8 -LiteralPath $validator
+          python $validator $root
+          if ($LASTEXITCODE -ne 0) { throw 'Observation did not pass the fixed privacy schema; no data will be uploaded.' }
+
+      - name: Export only the validated boolean and enum observation
+        if: ${{ always() && steps.safe_export.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-safe-handoff-observation3171-r5
+          if-no-files-found: error
+          retention-days: 7
+          path: ${{ runner.temp }}/pianino3171-staged-upgrade/SafeExport/observation.json
+
+      - name: Require every staged upgrade check
+        if: always()
+        shell: powershell
+        run: |
+          if ('${{ steps.inputs.outcome }}' -ne 'success' -or '${{ steps.environment.outcome }}' -ne 'success' -or '${{ steps.original_client.outcome }}' -ne 'success') {
+            throw 'Staged public/native validation is incomplete. The permanent feed must not be published.'
+          }
