@@ -24,9 +24,9 @@ jobs:
           $pianinoRoot = Join-Path $env:RUNNER_TEMP 'pianino-3170-validation'
           New-Item -ItemType Directory -Path $pianinoRoot | Out-Null
           $pianinoZip = Join-Path $pianinoRoot 'input.zip'
-          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&id=1iGyMQCQ9dRm1C5fv0SdET-APSOMV7Qux' -OutFile $pianinoZip
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&id=1E1OpxckWPLQtxHk329sUHSweL-5TB2nq' -OutFile $pianinoZip
           $pianinoHash = (Get-FileHash $pianinoZip -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($pianinoHash -ne '54b55095e2b1b51fcd00dc6b4f9dd97b4b334d92c5f661401b2607184b6f035c') { throw 'The received test input archive does not match the reviewed SHA-256.' }
+          if ($pianinoHash -ne 'c98d35948ad746482a135d607153890ac8e3d0c6af7564b7070e7d645c226cae') { throw 'The received test input archive does not match the reviewed SHA-256.' }
           Expand-Archive -LiteralPath $pianinoZip -DestinationPath (Join-Path $pianinoRoot 'Input')
           python -c "import sys; assert sys.version_info >= (3,11), 'Python 3.11+ is required for the test harness'; print(sys.version)"
           if ($LASTEXITCODE -ne 0) { throw 'The available test-harness Python is unsuitable.' }
@@ -70,7 +70,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pianino-windows3170-final8-startup
+          name: pianino-windows3170-final9-startup
           retention-days: 1
           if-no-files-found: error
           path: |
@@ -97,7 +97,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pianino-windows3170-final8-recognition
+          name: pianino-windows3170-final9-recognition
           retention-days: 1
           if-no-files-found: error
           path: |
@@ -125,7 +125,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pianino-windows3170-final8-validation
+          name: pianino-windows3170-final9-validation
           retention-days: 1
           if-no-files-found: error
           path: |
