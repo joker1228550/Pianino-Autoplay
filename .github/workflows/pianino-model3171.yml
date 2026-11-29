@@ -1,0 +1,264 @@
+name: Piano Studio 3.17.1 advanced model preflight
+on:
+  push:
+    branches: [validation/pianino-3.17.1-model]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - name: Resolve exact public components and run four offline CPU models
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino-model3171'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $scriptPath = Join-Path $root 'preflight.py'
+          @'
+          """Resolve and exercise an exact Windows CPU Dettato runtime; no release writes."""
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import sys
+          import time
+          from urllib.parse import urljoin, urlsplit, unquote
+          from urllib.request import Request, urlopen
+          import zipfile
+          
+          ROOT = Path(sys.argv[1]).resolve()
+          OUT = ROOT / 'evidence'
+          RUNTIME = ROOT / 'runtime'
+          DOWNLOADS = ROOT / 'downloads'
+          for directory in (OUT, RUNTIME, DOWNLOADS):
+              directory.mkdir(parents=True, exist_ok=True)
+          PACKAGES = []
+          PROVENANCE = []
+          MAX_BYTES = 256 * 1024 * 1024
+          
+          
+          def fetch(url, destination=None, limit=MAX_BYTES, expected=None):
+              if urlsplit(url).scheme != 'https':
+                  raise ValueError('HTTPS required')
+              with urlopen(Request(url, headers={'User-Agent': 'PianoStudio-Dettato3171-Validation/1.0'}), timeout=90) as response:
+                  if urlsplit(response.url).scheme != 'https':
+                      raise ValueError('Insecure redirect')
+                  data = response.read(limit + 1)
+                  if len(data) > limit:
+                      raise ValueError('Bounded download exceeded: ' + url.split('?')[0])
+              digest = hashlib.sha256(data).hexdigest()
+              if expected is not None and digest != expected:
+                  raise ValueError('SHA-256 mismatch: ' + url.split('?')[0])
+              if destination:
+                  destination.parent.mkdir(parents=True, exist_ok=True)
+                  destination.write_bytes(data)
+              return data, digest
+          
+          
+          def read_json(url):
+              return json.loads(fetch(url, limit=8 * 1024 * 1024)[0])
+          
+          
+          def install_package(identifier, url, sha, archive, target, filename=None):
+              path = DOWNLOADS / (filename or identifier)
+              data, actual = fetch(url, path, expected=sha)
+              package = {'id': identifier, 'url': url, 'sha256': actual, 'bytes': len(data),
+                         'maxBytes': len(data) + 65536, 'archive': archive}
+              package['zipTarget' if archive == 'zip' else 'fileTarget'] = target
+              if filename:
+                  package['filename'] = filename
+              if archive == 'zip':
+                  with zipfile.ZipFile(path) as z:
+                      total = 0
+                      names = set()
+                      for member in z.infolist():
+                          rel = member.filename.replace('\\', '/')
+                          if rel.startswith('/') or '..' in rel.split('/') or ':' in rel or rel.casefold() in names:
+                              raise ValueError('Unsafe or duplicate archive path')
+                          names.add(rel.casefold())
+                          total += member.file_size
+                          if total > 1024**3 or member.file_size > 512 * 1024**2:
+                              raise ValueError('Runtime archive exceeds production extraction limits')
+                      z.extractall(RUNTIME / target)
+                      for member in z.infolist():
+                          name = member.filename.casefold()
+                          if not member.is_dir() and member.file_size < 512000 and any(x in name for x in ('license', 'copying', 'notice')):
+                              dest = OUT / 'dependency-licenses' / identifier / member.filename
+                              dest.parent.mkdir(parents=True, exist_ok=True)
+                              dest.write_bytes(z.read(member))
+              else:
+                  dest = RUNTIME / target
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  dest.write_bytes(data)
+              PACKAGES.append(package)
+              print(json.dumps({'downloaded': identifier, 'bytes': len(data), 'sha256': actual}), flush=True)
+              return data
+          
+          
+          def pypi(name, version, expected_tag):
+              meta = read_json('https://pypi.org/pypi/' + name + '/' + version + '/json')
+              candidates = [v for v in meta['urls'] if v['filename'].endswith(expected_tag)]
+              if len(candidates) != 1:
+                  raise ValueError('Expected exactly one pinned wheel for ' + name + ': ' + str([v['filename'] for v in candidates]))
+              item = candidates[0]
+              install_package(name.lower().replace('_', '-') + '-' + version, item['url'], item['digests']['sha256'],
+                              'zip', 'Lib/site-packages', item['filename'])
+              PROVENANCE.append({'package': name, 'version': version, 'requires_dist': meta['info'].get('requires_dist'),
+                                 'url': item['url'], 'sha256': item['digests']['sha256']})
+          
+          
+          install_package('python-3.11.9-embed-amd64', 'https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip',
+                          '009d6bf7e3b2ddca3d784fa09f90fe54336d5b60f0e0f305c37f400bf83cfd3b', 'zip', '')
+          for name, version, tag in [
+              ('numpy', '1.26.4', 'cp311-cp311-win_amd64.whl'),
+              ('scipy', '1.14.1', 'cp311-cp311-win_amd64.whl'),
+              ('soxr', '0.5.0.post1', 'cp311-cp311-win_amd64.whl'),
+              ('safetensors', '0.4.5', 'cp38-abi3-win_amd64.whl'),
+              ('sympy', '1.13.1', 'py3-none-any.whl'),
+              ('mpmath', '1.3.0', 'py3-none-any.whl'),
+              ('filelock', '3.16.1', 'py3-none-any.whl'),
+              ('typing_extensions', '4.12.2', 'py3-none-any.whl'),
+              ('networkx', '3.4.2', 'py3-none-any.whl'),
+              ('Jinja2', '3.1.6', 'py3-none-any.whl'),
+              ('MarkupSafe', '3.0.2', 'cp311-cp311-win_amd64.whl'),
+              ('fsspec', '2024.10.0', 'py3-none-any.whl'),
+              ('setuptools', '75.6.0', 'py3-none-any.whl'),
+              ('dettato', '2.0.1', 'py3-none-any.whl'),
+          ]:
+              pypi(name, version, tag)
+          torch_index = 'https://download.pytorch.org/whl/cpu/torch/'
+          html = fetch(torch_index, limit=16 * 1024 * 1024)[0].decode()
+          links = re.findall(r'href="([^"]+)"', html)
+          links = [x for x in links if unquote(x.split('#')[0]).endswith('/torch-2.5.1+cpu-cp311-cp311-win_amd64.whl')]
+          if len(links) != 1 or '#sha256=' not in links[0]:
+              raise ValueError('Could not bind exact torch CPU wheel and upstream SHA')
+          torch_url, torch_sha = links[0].split('#sha256=')
+          install_package('torch-2.5.1-cpu', urljoin(torch_index, torch_url), torch_sha, 'zip', 'Lib/site-packages',
+                          'torch-2.5.1+cpu-cp311-cp311-win_amd64.whl')
+          install_package('imageio-ffmpeg-0.6.0',
+                          'https://files.pythonhosted.org/packages/2c/c6/fa760e12a2483469e2bf5058c5faff664acf66cadb4df2ad6205b016a73d/imageio_ffmpeg-0.6.0-py3-none-win_amd64.whl',
+                          '02fa47c83703c37df6bfe4896aab339013f62bf02c5ebf2dce6da56af04ffc0a', 'zip', 'tools/ffmpeg')
+          
+          for model in ('dettato', 'dettato-evidence', 'dettato-grouper', 'dettato-drums'):
+              repo = 'kobimusic/' + model
+              meta = read_json('https://huggingface.co/api/models/' + repo + '?blobs=true')
+              revision = meta['sha']
+              if not re.fullmatch(r'[0-9a-f]{40}', revision):
+                  raise ValueError('Unpinned model revision')
+              if meta.get('gated') or meta.get('private'):
+                  raise ValueError('Model requires authorization; no gated access attempted')
+              card = {'repo': repo, 'revision': revision, 'license': meta.get('cardData', {}).get('license')}
+              for filename in ('config.json', 'model.safetensors'):
+                  info = next(x for x in meta['siblings'] if x['rfilename'] == filename)
+                  expected = (info.get('lfs') or {}).get('sha256')
+                  url = 'https://huggingface.co/' + repo + '/resolve/' + revision + '/' + filename
+                  install_package(model + '-' + filename.replace('.', '-'), url, expected, 'file', 'models/' + model + '/' + filename)
+              for filename in ('README.md', 'LICENSE', 'NOTICE'):
+                  if any(x['rfilename'] == filename for x in meta['siblings']):
+                      fetch('https://huggingface.co/' + repo + '/resolve/' + revision + '/' + filename,
+                            OUT / 'model-cards' / model / filename, limit=1024 * 1024)
+              PROVENANCE.append(card)
+          
+          expected_git_blobs = {
+              "dettato/__init__.py": "d2a19589a83b35a52a600f5a63535206aa1ea446",
+              "dettato/__main__.py": "4e28416e104515e90fca4b69cc60d0c61fd15d61",
+              "dettato/audio.py": "6c4558eeb511e0a6146b01b3b5f4a531e546425c",
+              "dettato/cli.py": "79bad1cbb566447cab3b21b57b1a73bcc041e634",
+              "dettato/drums/__init__.py": "97429e567ce5800b15d01c77253e2439d475f83d",
+              "dettato/drums/features.py": "7fb5f8af4b798b587f96a5ccdb8846b06dae2ed5",
+              "dettato/drums/infer.py": "85698818ce0987cce32c0be2ca79dc2cba4812d8",
+              "dettato/drums/model.py": "578f115cfe977d81d3a0df18267eb96ce166c7fa",
+              "dettato/evidence/__init__.py": "eb7de9d8e5e9621160bb67266d84695327b465e0",
+              "dettato/evidence/features.py": "584c2550932a6ac522db3f9f21d9a44fbb7794da",
+              "dettato/evidence/model.py": "dd8eaaed56eaadff0c955fffcd55a94514c51a76",
+              "dettato/evidence/repair.py": "a8630719fb6ffe79f4700ce5524960a78015e318",
+              "dettato/grouper/__init__.py": "9f65ecc8c8af4fe1823f0314a87ef3a1e12ecf42",
+              "dettato/grouper/core.py": "8f34d7f7caefacb6d363b6d273154756fd23078a",
+              "dettato/grouper/decode.py": "92e5a6224b6ed0bade08229dbccc035a86ac7219",
+              "dettato/grouper/front.py": "55cc4327a774875a9f6657bb23c2656c01811701",
+              "dettato/grouper/instruments.py": "6258b00105ea23e12da1e87d7f5be933cf57aaea",
+              "dettato/grouper/model.py": "f46656b037386c806850f4329856820fc1eb4f74",
+              "dettato/grouper/retune.py": "c1a94d0cfff4fff1416b58f1b65e52ce850bf549",
+              "dettato/hub.py": "2c9b05906bcc32ac6410d5ab37690518dd0c3aab",
+              "dettato/pipeline.py": "ca873c8777221d2a7384f8d395c644eac4099356",
+              "dettato/transcriber/__init__.py": "3647e5559cc68aa5e91a8682f001e586faf2f40b",
+              "dettato/transcriber/core.py": "4895a7773168780dd4f3606b06ed4048e2ffa967",
+              "dettato/transcriber/decode.py": "6b0b13a8ce8db0fc57aab2ae1c011928d00900fe",
+              "dettato/transcriber/frontend.py": "46696621def0da347049cb5ddb00d19087e197dc",
+              "dettato/transcriber/model.py": "3d025851807fef4777e1d55153b98170fec2a896"
+          }
+          for relative, git_sha in expected_git_blobs.items():
+              data = (RUNTIME / 'Lib/site-packages' / relative).read_bytes()
+              header = ('blob ' + str(len(data)) + '\0').encode()
+              if hashlib.sha1(header + data).hexdigest() != git_sha:
+                  raise ValueError('Published wheel does not match reviewed upstream commit: ' + relative)
+          PROVENANCE.append({'dettato_code_commit': '097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a', 'exact_python_files_verified': len(expected_git_blobs)})
+          
+          pth = 'python311.zip\n.\nLib/site-packages\nimport site\n'
+          (RUNTIME / 'python311._pth').write_text(pth, encoding='utf-8')
+          manifest = {'schemaVersion': 1, 'id': 'dettato-cpu-win-x64-2-0-1', 'pythonVersion': '3.11.9',
+                      'pthFile': 'python311._pth', 'pthContents': pth, 'modelRelativePath': 'models',
+                      'ffmpegRelativePath': 'tools/ffmpeg/imageio_ffmpeg/binaries/ffmpeg-win-x86_64-v7.1.exe',
+                      'packages': PACKAGES, 'totalDownloadBytes': sum(x['bytes'] for x in PACKAGES),
+                      'platform': 'windows-x64', 'minimumWindowsVersion': '10',
+                      'upstreamCodeCommit': '097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a', 'engine': 'dettato-2.0.1'}
+          assert len(PACKAGES) <= 32
+          (OUT / 'advanced-runtime.lock.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+          (OUT / 'runtime-provenance.json').write_text(json.dumps(PROVENANCE, indent=2) + '\n', encoding='utf-8')
+          probe = ROOT / 'probe.py'
+          probe.write_text('''import json,os,time,sys
+          from pathlib import Path
+          import numpy as np
+          import torch
+          torch.set_num_threads(2)
+          torch.set_num_interop_threads(1)
+          os.environ['DETTATO_WEIGHTS']=sys.argv[1]
+          os.environ['HF_HUB_OFFLINE']='1'
+          from dettato import Dettato
+          started=time.monotonic()
+          model=Dettato.from_pretrained('cpu')
+          loaded=time.monotonic()-started
+          sr=44100; x=np.zeros(sr*8,np.float32)
+          fixture=[(0.5,1.1,60),(1.5,2.1,64),(2.5,3.1,67),(3.5,4.4,60),(3.5,4.4,64),(3.5,4.4,67),(5.0,6.0,72)]
+          for on,off,pitch in fixture:
+           t=np.arange(int((off-on)*sr))/sr
+           f=440*2**((pitch-69)/12)
+           attack=np.minimum(t/.012,1); release=np.minimum((off-on-t)/.08,1)
+           y=sum((1/h**1.6)*np.sin(2*np.pi*f*h*t) for h in range(1,8))
+           y=(.18*y*attack*release*np.exp(-1.8*t)).astype(np.float32)
+           a=int(on*sr);x[a:a+len(y)]+=y
+          result=model.transcribe(x,rate=sr)
+          notes=[{'on':round(float(n[0]),4),'off':round(float(n[1]),4),'pitch':int(n[2]),'program':int(t.program),'drum':bool(t.is_drum)} for t in result.tracks for n in t.notes]
+          matched=sum(any(not n['drum'] and n['pitch']==p and abs(n['on']-on)<=.2 for n in notes) for on,off,p in fixture)
+          report={'status':'PASS' if notes else 'FAIL_NO_NOTES','torch':torch.__version__,'device':str(model.device),'loaded_seconds':loaded,'total_seconds':time.monotonic()-started,'summary':result.summary(),'notes':notes,'fixture_known_attacks':len(fixture),'matched_within_200ms':matched,'models_loaded':4,'fixture_is_synthetic':True,'network_during_inference':False}
+          Path(sys.argv[2]).write_text(json.dumps(report,indent=2),encoding='utf-8')
+          print(json.dumps(report),flush=True)
+          if not notes:raise SystemExit(1)
+          ''', encoding='utf-8')
+          environment = os.environ.copy()
+          environment.update({'PYTHONUTF8': '1', 'HF_HUB_OFFLINE': '1', 'OMP_NUM_THREADS': '2', 'MKL_NUM_THREADS': '2'})
+          with (OUT / 'preflight-stdout.log').open('w', encoding='utf-8') as log:
+              process = subprocess.run([str(RUNTIME / 'python.exe'), str(probe), str(RUNTIME / 'models'), str(OUT / 'actual-model-probe.json')],
+                                       env=environment, stdout=log, stderr=subprocess.STDOUT, timeout=600)
+          if process.returncode:
+              raise SystemExit('Actual Windows model preflight failed; see preserved log')
+          print(json.dumps({'status': 'PREFLIGHT_PASS', 'packages': len(PACKAGES), 'bytes': manifest['totalDownloadBytes']}), flush=True)
+          
+          '@ | Set-Content -Encoding utf8 -LiteralPath $scriptPath
+          python $scriptPath $root
+          if ($LASTEXITCODE -ne 0) { throw 'Actual model preflight failed.' }
+      - name: Preserve exact dependency and model evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: piano-dettato3171-model-preflight
+          path: ${{ runner.temp }}/pianino-model3171/evidence
+          if-no-files-found: error
+          retention-days: 7
