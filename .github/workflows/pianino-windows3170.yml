@@ -10,92 +10,26 @@ permissions:
 
 jobs:
   desktop:
-    name: Windows Forms environment check
+    name: Windows Forms desktop preparation
     runs-on: windows-2022
     timeout-minutes: 5
     steps:
-      - name: Verify .NET Framework and desktop drawing
+      - name: Prepare the desktop using the reviewed environment helper
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $pianinoOutput = Join-Path $env:RUNNER_TEMP 'pianino-windows3170'
-          New-Item -ItemType Directory -Force -Path $pianinoOutput | Out-Null
-          $pianinoHost = [ordered]@{
-            schema = 'pianino-windows-environment3170-v1'
-            native_windows = $true
-            os = [Environment]::OSVersion.VersionString
-            clr = [Environment]::Version.ToString()
-            interactive = [Environment]::UserInteractive
-            runner_image = $env:ImageVersion
-            source_commit = $env:GITHUB_SHA
-            status = 'STARTED'
+          $pianinoScript = Join-Path $env:RUNNER_TEMP 'WindowsEnvironment3170.ps1'
+          $pianinoUrl = 'https://raw.githubusercontent.com/' + $env:GITHUB_REPOSITORY + '/' + $env:GITHUB_SHA + '/validation/WindowsEnvironment3170.ps1'
+          Invoke-WebRequest -UseBasicParsing -Uri $pianinoUrl -OutFile $pianinoScript
+          if ((Get-FileHash $pianinoScript -Algorithm SHA256).Hash.ToLowerInvariant() -ne '9ebdf610ddc1bb8964668a8e2d29010b7510bf112f62f5341f9880c778d8223c') {
+            throw 'The environment helper differs from its reviewed bytes.'
           }
-          try {
-            Add-Type -AssemblyName System.Windows.Forms
-            Add-Type -AssemblyName System.Drawing
-            $pianinoHost.framework_release = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full').Release
-            $pianinoHost.desktop_size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.ToString()
-            $pianinoHost.forms_assembly = [System.Windows.Forms.Form].Assembly.FullName
-            if ($pianinoHost.framework_release -lt 528040) { throw '.NET Framework 4.8 is required.' }
-            if (-not $pianinoHost.interactive) { throw 'An interactive Windows desktop is required for GUI evidence.' }
-            Add-Type -ReferencedAssemblies System.Windows.Forms,System.Drawing -TypeDefinition @'
-          using System;
-          using System.Drawing;
-          using System.Drawing.Imaging;
-          using System.IO;
-          using System.Threading;
-          using System.Windows.Forms;
-          public static class PianinoWindowsDesktopCheck {
-            public static void Run(string directory) {
-              Application.EnableVisualStyles();
-              Application.SetCompatibleTextRenderingDefault(false);
-              using (var form = new Form())
-              using (var label = new Label())
-              using (var button = new Button()) {
-                form.Text = "Pianino Studio - Windows validation";
-                form.StartPosition = FormStartPosition.Manual;
-                form.Location = new Point(30, 30);
-                form.ClientSize = new Size(640, 240);
-                label.Text = "Windows Forms desktop";
-                label.SetBounds(24, 24, 560, 48);
-                button.Text = "Check controls";
-                button.SetBounds(24, 92, 180, 44);
-                int clicks = 0;
-                button.Click += (sender, args) => { clicks++; label.Text = "Drawing and controls: ready"; };
-                form.Controls.Add(label);
-                form.Controls.Add(button);
-                form.Show();
-                for (int i = 0; i < 5; i++) { Application.DoEvents(); Thread.Sleep(40); }
-                button.PerformClick();
-                form.Refresh();
-                Application.DoEvents();
-                if (clicks != 1 || !button.Visible || !form.Visible) throw new Exception("Windows Forms interaction did not complete.");
-                using (var bitmap = new Bitmap(form.ClientSize.Width, form.ClientSize.Height)) {
-                  using (var graphics = Graphics.FromImage(bitmap))
-                    graphics.CopyFromScreen(form.PointToScreen(Point.Empty), Point.Empty, form.ClientSize);
-                  bitmap.Save(Path.Combine(directory, "windows-desktop.png"), ImageFormat.Png);
-                }
-                form.Close();
-              }
-            }
-          }
-          '@
-            [PianinoWindowsDesktopCheck]::Run($pianinoOutput)
-            $pianinoHost.screenshot_sha256 = (Get-FileHash (Join-Path $pianinoOutput 'windows-desktop.png') -Algorithm SHA256).Hash.ToLowerInvariant()
-            $pianinoHost.status = 'PASS_ENVIRONMENT_ONLY'
-          } catch {
-            $pianinoHost.status = 'BLOCKED_ENVIRONMENT'
-            $pianinoHost.error = $_.Exception.Message
-            throw
-          } finally {
-            $pianinoHost | ConvertTo-Json -Depth 6 | Set-Content -Path (Join-Path $pianinoOutput 'environment.json') -Encoding UTF8
-            $pianinoHost | ConvertTo-Json -Depth 6 | Write-Output
-          }
-      - name: Save Windows environment evidence
+          & $pianinoScript -OutputDirectory (Join-Path $env:RUNNER_TEMP 'pianino-windows3170-hd')
+      - name: Save actual desktop preparation evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pianino-windows3170-environment
-          path: ${{ runner.temp }}/pianino-windows3170/
+          name: pianino-windows3170-environment-hd
+          path: ${{ runner.temp }}/pianino-windows3170-hd/
           retention-days: 1
           if-no-files-found: error
