@@ -1,4 +1,4 @@
-# Bind 1-NR1b5ntSUGz01csovuzwLDTYWAW8Zvx and 1cc6b421adec1091617c9630bb2aeadd18b9eb31f0311c814334e660813acbd8 to the reviewed Source/ archive before submission.
+# Bind 1NsgxQvj3iNnyKY1sZ0Iyo3ifw8mkiMRS and 4b373d8b3847e5159ecc271041fd7c4cdef4dcb78a9a59c3b62f54ad75aa4d7e to the reviewed Source/ archive before submission.
 # This workflow builds and validates an unsigned candidate; it never publishes the updater feed.
 name: Piano Studio Windows native build final11
 
@@ -32,8 +32,8 @@ jobs:
           New-Item -ItemType Directory -Path (Join-Path $root 'Evidence') | Out-Null
           $sourceZip = Join-Path $root 'source.zip'
           $baselineZip = Join-Path $root 'baseline3163.zip'
-          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&confirm=t&id=1-NR1b5ntSUGz01csovuzwLDTYWAW8Zvx' -OutFile $sourceZip
-          if ((Get-FileHash $sourceZip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '1cc6b421adec1091617c9630bb2aeadd18b9eb31f0311c814334e660813acbd8') { throw 'Source delivery SHA-256 mismatch.' }
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&confirm=t&id=1NsgxQvj3iNnyKY1sZ0Iyo3ifw8mkiMRS' -OutFile $sourceZip
+          if ((Get-FileHash $sourceZip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '4b373d8b3847e5159ecc271041fd7c4cdef4dcb78a9a59c3b62f54ad75aa4d7e') { throw 'Source delivery SHA-256 mismatch.' }
           $baselineHelper = Join-Path $root 'download_baseline3163.py'
           @'
           """Download the exact public baseline, following at most one normal confirmation."""
@@ -212,7 +212,7 @@ jobs:
           $bootstrap = Join-Path $root 'prepare_native_inputs3170.py'
           python -c "import pathlib,sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); pathlib.Path(sys.argv[2]).write_bytes(z.read('Source/Release3170/prepare_native_inputs3170.py'))" $sourceZip $bootstrap
           if ($LASTEXITCODE -ne 0) { throw 'Verified source archive lacks the input bootstrap.' }
-          python $bootstrap --source-archive $sourceZip --source-sha256 '1cc6b421adec1091617c9630bb2aeadd18b9eb31f0311c814334e660813acbd8' --baseline-archive $baselineZip --destination (Join-Path $root 'Source') --receipt (Join-Path $root 'Evidence/source-input-identity.json')
+          python $bootstrap --source-archive $sourceZip --source-sha256 '4b373d8b3847e5159ecc271041fd7c4cdef4dcb78a9a59c3b62f54ad75aa4d7e' --baseline-archive $baselineZip --destination (Join-Path $root 'Source') --receipt (Join-Path $root 'Evidence/source-input-identity.json')
           if ($LASTEXITCODE -ne 0) { throw 'Exact safe source extraction failed.' }
 
       - name: Verify native identity guards and prepare desktop
