@@ -1,0 +1,89 @@
+# Owned diagnostic only. This workflow cannot accept, sign or publish a release.
+name: Piano Studio native cancellation diagnostic
+
+on:
+  push:
+    branches: [validation/pianino-3.17.1-cancel]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Receive the exact diagnostic source and runtime identity
+        id: inputs
+        timeout-minutes: 3
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-cancel'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $zip = Join-Path $root 'diagnostic-harness.zip'
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&id=1rxn74SQUypIWAyL4f1V2WQ9ZUFCgJeMC' -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'f28780fde2670747f04038890052744219cb0c967a51b4c3c47e3960d24a7f18') { throw 'Diagnostic harness SHA-256 differs.' }
+          $bootstrap = Join-Path $root 'extract_diagnostic.py'
+          @'
+          import hashlib, json, pathlib, stat, sys, zipfile
+          archive, output = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          expected = {'CancelDiagnostic3171.cs', 'run_cancel_diagnostic3171.py', 'download_public3171.py', 'runtime-identity.json', 'test_dettato_worker.py', 'windows_dettato3171.py', 'diagnostic-manifest.json'}
+          with zipfile.ZipFile(archive) as z:
+              items = z.infolist()
+              assert len(items) == len(expected) and {item.filename for item in items} == expected
+              assert all(not item.is_dir() and not item.flag_bits & 1 and not stat.S_ISLNK(item.external_attr >> 16) and item.file_size < 1024 * 1024 for item in items)
+              assert z.testzip() is None
+              files = {name: z.read(name) for name in expected}
+          assert hashlib.sha256(files['diagnostic-manifest.json']).hexdigest() == '954c27e288e958f072c607df2b63f2c69aceaf84e1d73c258385eb24dd3c357f'
+          manifest = json.loads(files['diagnostic-manifest.json'])
+          assert manifest['schema'] == 'pianino-cancellation-diagnostic-harness3171-v1' and manifest['diagnostic_only'] is True
+          assert set(manifest['files_sha256']) == expected - {'diagnostic-manifest.json'}
+          assert all(hashlib.sha256(files[name]).hexdigest() == value for name, value in manifest['files_sha256'].items())
+          output.mkdir()
+          for name, data in files.items():
+              (output / name).write_bytes(data)
+          '@ | Set-Content -Encoding utf8 -LiteralPath $bootstrap
+          python $bootstrap $zip (Join-Path $root 'Harness')
+          if ($LASTEXITCODE -ne 0) { throw 'Diagnostic harness extraction failed.' }
+
+      - name: Capture actual cancellation predicates and installed adapter results
+        id: diagnostic
+        timeout-minutes: 11
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3171-cancel'
+          python (Join-Path $root 'Harness/run_cancel_diagnostic3171.py') --work (Join-Path $env:RUNNER_TEMP 'pianino3171-r4')
+          if ($LASTEXITCODE -ne 0) { throw 'The owned diagnostic did not finish; inspect the preserved actual records.' }
+
+      - name: Preserve actual diagnostics without the private runtime or cache
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-cancellation-diagnostic3171-r4
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/pianino3171-r4/Evidence/*.json
+            ${{ runner.temp }}/pianino3171-r4/Evidence/*.log
+            ${{ runner.temp }}/pianino3171-r4/Evidence/AdvancedRecognition/*.json
+            ${{ runner.temp }}/pianino3171-r4/Evidence/AdvancedRecognition/*.jsonl
+            ${{ runner.temp }}/pianino3171-r4/Evidence/AdvancedRecognition/*.log
+            ${{ runner.temp }}/pianino3171-r4/Evidence/AdvancedRecognition/worker-tests/*.json
+            ${{ runner.temp }}/pianino3171-r4/Evidence/AdvancedRecognition/worker-tests/*.log
+            ${{ runner.temp }}/pianino3171-cancel/Harness/*
+
+      - name: Require completed diagnostic delivery
+        if: always()
+        shell: powershell
+        run: |
+          if ('${{ steps.inputs.outcome }}' -ne 'success' -or '${{ steps.diagnostic.outcome }}' -ne 'success') {
+            throw 'Cancellation diagnosis is incomplete. No release result is inferred.'
+          }
