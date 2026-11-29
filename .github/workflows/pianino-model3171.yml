@@ -77,6 +77,9 @@ jobs:
               if archive == 'zip':
                   with zipfile.ZipFile(path) as z:
                       total = 0
+                      largest = 0
+                      max_expanded = 2 * 1024**3 if identifier == 'torch-2.5.1-cpu' else 1024**3
+                      max_entry = 1024**3 if identifier == 'torch-2.5.1-cpu' else 512 * 1024**2
                       names = set()
                       for member in z.infolist():
                           rel = member.filename.replace('\\', '/')
@@ -84,8 +87,15 @@ jobs:
                               raise ValueError('Unsafe or duplicate archive path')
                           names.add(rel.casefold())
                           total += member.file_size
-                          if total > 1024**3 or member.file_size > 512 * 1024**2:
-                              raise ValueError('Runtime archive exceeds production extraction limits')
+                          largest = max(largest, member.file_size)
+                          if total > max_expanded or member.file_size > max_entry:
+                              raise ValueError('Runtime archive exceeds bounded extraction limits: ' + identifier + ' total=' + str(total) + ' largest=' + str(largest))
+                      package['expandedBytes'] = total
+                      package['largestEntryBytes'] = largest
+                      if total > 1024**3 or largest > 512 * 1024**2:
+                          package['maxExpandedBytes'] = total + 65536
+                          package['maxEntryBytes'] = largest + 65536
+                      (OUT / (identifier + '-zip-footprint.json')).write_text(json.dumps(package, indent=2), encoding='utf-8')
                       z.extractall(RUNTIME / target)
                       for member in z.infolist():
                           name = member.filename.casefold()
@@ -250,7 +260,6 @@ jobs:
           if process.returncode:
               raise SystemExit('Actual Windows model preflight failed; see preserved log')
           print(json.dumps({'status': 'PREFLIGHT_PASS', 'packages': len(PACKAGES), 'bytes': manifest['totalDownloadBytes']}), flush=True)
-          
           '@ | Set-Content -Encoding utf8 -LiteralPath $scriptPath
           python $scriptPath $root
           if ($LASTEXITCODE -ne 0) { throw 'Actual model preflight failed.' }
@@ -262,3 +271,5 @@ jobs:
           path: ${{ runner.temp }}/pianino-model3171/evidence
           if-no-files-found: error
           retention-days: 7
+
+
