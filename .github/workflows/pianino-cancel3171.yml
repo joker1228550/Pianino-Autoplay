@@ -1,5 +1,5 @@
 # Owned diagnostic only. This workflow cannot accept, sign or publish a release.
-name: Piano Studio native cancellation diagnostic
+name: Piano Studio cancellation after Ready diagnostic
 
 on:
   push:
@@ -27,8 +27,8 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'pianino3171-cancel'
           New-Item -ItemType Directory -Path $root | Out-Null
           $zip = Join-Path $root 'diagnostic-harness.zip'
-          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&id=1rxn74SQUypIWAyL4f1V2WQ9ZUFCgJeMC' -OutFile $zip
-          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'f28780fde2670747f04038890052744219cb0c967a51b4c3c47e3960d24a7f18') { throw 'Diagnostic harness SHA-256 differs.' }
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://drive.google.com/uc?export=download&id=1DkI6u_FhwlIanarpYBtimYDwrvgrWlmD' -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '9b2855b1adf22403771e916b0e5992dfc1314a884bbcf2d40822159b8cd2939a') { throw 'Diagnostic harness SHA-256 differs.' }
           $bootstrap = Join-Path $root 'extract_diagnostic.py'
           @'
           import hashlib, json, pathlib, stat, sys, zipfile
@@ -40,7 +40,7 @@ jobs:
               assert all(not item.is_dir() and not item.flag_bits & 1 and not stat.S_ISLNK(item.external_attr >> 16) and item.file_size < 1024 * 1024 for item in items)
               assert z.testzip() is None
               files = {name: z.read(name) for name in expected}
-          assert hashlib.sha256(files['diagnostic-manifest.json']).hexdigest() == '954c27e288e958f072c607df2b63f2c69aceaf84e1d73c258385eb24dd3c357f'
+          assert hashlib.sha256(files['diagnostic-manifest.json']).hexdigest() == '600396a0920b300e3d139ce1eb427e5d121741ec7a6ee59bb8a870f4588c9afa'
           manifest = json.loads(files['diagnostic-manifest.json'])
           assert manifest['schema'] == 'pianino-cancellation-diagnostic-harness3171-v1' and manifest['diagnostic_only'] is True
           assert set(manifest['files_sha256']) == expected - {'diagnostic-manifest.json'}
@@ -67,13 +67,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pianino-cancellation-diagnostic3171-r4
+          name: pianino-cancellation-after-ready-diagnostic3171-r4
           if-no-files-found: error
           retention-days: 7
           path: |
             ${{ runner.temp }}/pianino3171-r4/Evidence/*.json
             ${{ runner.temp }}/pianino3171-r4/Evidence/*.log
             ${{ runner.temp }}/pianino3171-r4/Evidence/AdvancedRecognition/*.json
+            ${{ runner.temp }}/pianino3171-r4/Evidence/AdvancedRecognition/*.mid
             ${{ runner.temp }}/pianino3171-r4/Evidence/AdvancedRecognition/*.jsonl
             ${{ runner.temp }}/pianino3171-r4/Evidence/AdvancedRecognition/*.log
             ${{ runner.temp }}/pianino3171-r4/Evidence/AdvancedRecognition/worker-tests/*.json
