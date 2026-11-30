@@ -1,20 +1,24 @@
 {
   "baseline_archive_sha256": "44888d76fc2cf81e507b65fdbcbcf8c3ee5109d1fc92a7f64b722054c1643cc3",
   "baseline_tree_sha256": "497dc7ba7fe45e95c2653c8f06358f8f668cc19654d10bae5e1ada26a0964a99",
-  "candidate_file_count": 923,
-  "candidate_tree_sha256": "76847c1f9d061cbd51a2d2caa37e7b9394863f5337c75419801cb54380037e8c",
+  "candidate_file_count": 924,
+  "candidate_tree_sha256": "67d3126b936a28bc58f43480143732e9328f991e6cf3ed130accdf2e0e26a292",
   "candidate_version": "3.17.4.0",
   "files": {
     "README_3.17.3_RU.md": {
       "after_sha256": "2dcc90556d3f5a62ea78461c4bf41b93d84a56b8069ab912e78ece40ddc4608d",
       "before_sha256": null
     },
+    "Tests/CacheStorage311RegressionTests.cs": {
+      "after_sha256": "c57e15aa2b469d6ff9280ccd74dc2919267dc3e1346a5f21af75142c0758221e",
+      "before_sha256": "4b226cad6ea2a1fdc7e7c3ab3cb65af1b80f9957095dcac5338abf71bb0a7d95"
+    },
     "Tests/DiagnosticFullReport3174RegressionTests.cs": {
       "after_sha256": "9888877639cea32b92ad0f59960828e3edec152ac6aae441c6afc822bb11d66a",
       "before_sha256": null
     },
     "Tests/DiagnosticsHub3174GuiRegressionTests.cs": {
-      "after_sha256": "258164d7f34efcb0e642529b76110f8d3241097a72e52da52ac97994c21f5250",
+      "after_sha256": "1fe3fa0a9f526b28b436e2f1c47d4e48d4619fb4cc66a5f66d47c0db41942f2e",
       "before_sha256": null
     },
     "Tests/ErrorJournalRegressionTests.cs": {
@@ -34,7 +38,7 @@
       "before_sha256": null
     },
     "Tests/GameAudioDiagnostics3173GuiRegressionTests.cs": {
-      "after_sha256": "67c8107e60bec6748bf89c555b5b462af5b754342560e594b3370911544dbb35",
+      "after_sha256": "30c30ef1e1a56b5cd8cfcfc60273ec227a1ef1428c3350ce81459f195b207233",
       "before_sha256": null
     },
     "Tests/GameAudioDispatch3173RegressionTests.cs": {
@@ -157,6 +161,10 @@
       "after_sha256": "5447a45d3307b8da8d2bc9a67dec3bc1ac77d02915b6011978c5119612e98f8c",
       "before_sha256": null
     },
+    "Tower Unite Instrument Autoplayer/Core/SongMetadataService.cs": {
+      "after_sha256": "8bb6c1788b25079a8bb1066f9060007c346444f24d4f213f16c3eea430dd88d2",
+      "before_sha256": "5f50142a121d56ed4c121413a77fbf6be5d4b5cf4faa9d16fc2edb304886da2a"
+    },
     "Tower Unite Instrument Autoplayer/Core/SongRecognitionProcess3170.cs": {
       "after_sha256": "bfefbeddc7fb9f2d98dec71b57b0bde49e2f453afbd02cbece1d7b53e28279b9",
       "before_sha256": "43a03e3a72162ad4e4d1c8414065aaa9ca59de517fe7ab838b60caabe666f9a3"
@@ -193,12 +201,16 @@
       "after_sha256": "0b021d1f44c58d90dca49e0bcd90358dcb4af894f53dbf546677ee253ab9dc4e",
       "before_sha256": null
     },
+    "Tower Unite Instrument Autoplayer/GUI/DiagnosticScrollPanel3174.cs": {
+      "after_sha256": "1bd69baab57ef740745305ab82f60c265bc1feaad0c12c31fbdb4853fb8fe858",
+      "before_sha256": null
+    },
     "Tower Unite Instrument Autoplayer/GUI/DiagnosticsForm.cs": {
-      "after_sha256": "9797f0d16a29adccd4aa4fc6397526077db4ce5e2733db9d8bf10c10ade6035f",
+      "after_sha256": "b442bfafd315cad45bdfef9a2a791669b5c493d4f821b65f37e6f6ece1a9f9da",
       "before_sha256": "2999b578d805bc7a27ffe29bf7b7be417691fe6bd37c219584ac68d51a0d6745"
     },
     "Tower Unite Instrument Autoplayer/GUI/GameAudioDiagnosticsForm3173.cs": {
-      "after_sha256": "89b66b2be20b0869c18efa3b8a879b01a0e974d2bac4f15752f8d3407560eacb",
+      "after_sha256": "5f9b12802391ae4b609be050eec28155838db3b346d8442bb72479a2c75c7c48",
       "before_sha256": null
     },
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.CatalogPersistence.cs": {
@@ -274,7 +286,7 @@
       "before_sha256": "967e5f84cff22e387e47e830a7122408efeed3b81bbf56cde68e12636e90c719"
     },
     "Tower Unite Instrument Autoplayer/GUI/StorageForm.cs": {
-      "after_sha256": "f3390969cc602e126fe130e16f59b1d70fd2aa9b815f2083a0e3e3ae5880de54",
+      "after_sha256": "10f0a162f4a8a9c06718add75a23921a6c704e564299f3760d2d27de1b912b31",
       "before_sha256": "7b04f28bc5f9e9e191ca9fce650b203b23d9e1a733283f5c68b7983113df3c0d"
     },
     "Tower Unite Instrument Autoplayer/GUI/StudioExportLocation3174.cs": {

@@ -118,6 +118,7 @@ internal static class DiagnosticsHub3174GuiRegressionTests
         using (var hub = new DiagnosticsForm(latest, null, actions))
         {
             ShowNarrow(hub); Wait(() => Field<Task>(hub, "operation").IsCompleted); hub.RefreshState3174();
+            var scroll = Find<Panel>(hub, "DiagnosticsScroll3174");
             check(!Find<Panel>(hub, "DiagnosticsAdvanced3174").Visible
                 && Find<Button>(hub, "DiagnosticsSaveFull3174").Text == "Сохранить полный отчёт"
                 && Find<Button>(hub, "DiagnosticsData3174").Text == "Открыть папку данных"
@@ -126,19 +127,26 @@ internal static class DiagnosticsHub3174GuiRegressionTests
             check(Find<Label>(hub, "DiagnosticsExportHelp3174").Text.Contains("Незавершённые задачи продолжат работу")
                 && Find<Label>(hub, "DiagnosticsSummary3174").Text.Contains("незавершённая"),
                 "3174 hub " + percent + "% explicitly keeps incomplete work separate from completed results");
+            check(scroll.AutoScrollPosition.Y == 0 && InViewport(scroll, Find<Label>(hub, "DiagnosticsExportHelp3174")),
+                "3174 hub " + percent + "% first view stays at the introduction instead of jumping to a focused control below it"
+                + ViewportFailure(scroll, Find<Label>(hub, "DiagnosticsExportHelp3174")));
             CheckButtons(hub, check, "hub " + percent + "%", "DiagnosticsSaveFull3174", "DiagnosticsData3174", "DiagnosticsCleanup3174", "DiagnosticsClose3174");
             Capture(hub, "diagnostics-hub3174-" + percent + "-narrow");
             latest = new PlaybackRunReport { SourceName = "Второе исполнение", Status = "completed" }; hub.RefreshState3174();
             check(ReferenceEquals(Field<object>(hub, "report"), latest) && Field<RichTextBox>(hub, "details").Text.Contains("Второе исполнение"),
                 "3174 modeless hub " + percent + "% refreshes the actual last playback report while staying open");
             Find<Button>(hub, "DiagnosticsDetailsToggle3174").PerformClick(); Settle(hub);
-            var scroll = Find<Panel>(hub, "DiagnosticsScroll3174"); var description = Find<TextBox>(hub, "DiagnosticsDescription3174");
+            var description = Find<TextBox>(hub, "DiagnosticsDescription3174");
             scroll.ScrollControlIntoView(description); Settle(hub);
             check(Find<Panel>(hub, "DiagnosticsAdvanced3174").Visible && InViewport(scroll, description),
-                "3174 hub " + percent + "% exposes optional description through the single scrollable disclosure");
+                "3174 hub " + percent + "% exposes optional description through the single scrollable disclosure" + ViewportFailure(scroll, description));
             scroll.ScrollControlIntoView(Field<Button>(hub, "playback")); Settle(hub);
             check(InViewport(scroll, Field<Button>(hub, "playback")),
-                "3174 hub " + percent + "% keeps the advanced playback check reachable in a narrow window");
+                "3174 hub " + percent + "% keeps the advanced playback check reachable in a narrow window" + ViewportFailure(scroll, Field<Button>(hub, "playback")));
+            bool focused = Field<Button>(hub, "playback").Focus(); Settle(hub);
+            check(focused && InViewport(scroll, Field<Button>(hub, "playback")),
+                "3174 hub " + percent + "% reveals a newly focused advanced action for keyboard navigation"
+                + ViewportFailure(scroll, Field<Button>(hub, "playback")));
             CheckButtons(hub, check, "expanded hub " + percent + "%", "DiagnosticsSaveFull3174", "DiagnosticsData3174", "DiagnosticsCleanup3174", "DiagnosticsClose3174");
             scroll.AutoScrollPosition = Point.Empty; Settle(hub); Capture(hub, "diagnostics-hub3174-" + percent + "-expanded");
             if (percent == 100)
@@ -165,7 +173,8 @@ internal static class DiagnosticsHub3174GuiRegressionTests
             Find<Button>(cache, "StorageDetailsToggle3174").PerformClick(); Settle(cache);
             var scroll = Find<Panel>(cache, "StorageScroll3174"); scroll.ScrollControlIntoView(Field<Button>(cache, "clearButton")); Settle(cache);
             check(InViewport(scroll, Field<Button>(cache, "clearButton")) && !Field<ListView>(cache, "protectedUsage").CheckBoxes,
-                "3174 cache " + percent + "% retains reachable selective cleanup while saved data cannot be selected for deletion");
+                "3174 cache " + percent + "% retains reachable selective cleanup while saved data cannot be selected for deletion"
+                + ViewportFailure(scroll, Field<Button>(cache, "clearButton")));
             cache.Close();
         }
         using (var options = new GameAudioOptionsForm3173("Синтетическое пианино · пример"))
@@ -390,6 +399,14 @@ internal static class DiagnosticsHub3174GuiRegressionTests
     }
     private static bool InViewport(Control viewport, Control control)
     { return control.Visible && viewport.RectangleToScreen(viewport.ClientRectangle).Contains(control.RectangleToScreen(control.ClientRectangle)); }
+    private static string ViewportFailure(ScrollableControl viewport, Control control)
+    {
+        if (InViewport(viewport, control)) return "";
+        var form = viewport.FindForm(); var active = form == null ? null : form.ActiveControl;
+        return "; viewport=" + viewport.ClientRectangle + "; target=" + viewport.RectangleToClient(control.RectangleToScreen(control.ClientRectangle))
+            + "; scroll=" + viewport.AutoScrollPosition + "; display=" + viewport.DisplayRectangle
+            + "; focus=" + (active == null ? "none" : active.Name + "/" + active.GetType().Name);
+    }
     private static void ShowNarrow(Form form)
     { form.StartPosition = FormStartPosition.Manual; form.Location = new Point(20, 20); form.ClientSize = new Size(620, 440); form.Show(); Settle(form); }
     private static void Capture(Form form, string name)

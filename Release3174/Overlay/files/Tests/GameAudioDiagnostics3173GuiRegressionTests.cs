@@ -166,10 +166,13 @@ internal static class GameAudioDiagnostics3173GuiRegressionTests
             bool completeStatuses = grid.Rows.Cast<DataGridViewRow>().All(row =>
                 TextRenderer.MeasureText(Convert.ToString(row.Cells[2].Value), row.Cells[2].InheritedStyle.Font,
                     new Size(int.MaxValue, int.MaxValue), TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix).Width + 4 <= grid.Columns[2].Width);
-            check(completeStatuses && grid.Columns[3].Width >= grid.Columns[1].Width * 2 && grid.ShowCellToolTips
-                && grid.Rows.Cast<DataGridViewRow>().All(row => row.Cells[2].ToolTipText == Convert.ToString(row.Cells[3].Value)
-                    && row.Cells[3].ToolTipText == Convert.ToString(row.Cells[3].Value)),
-                "3173 acoustic result " + scale + "% keeps short statuses complete, gives details useful width and explicitly exposes full reasons as cell tooltips");
+            bool reasonWidth = grid.Columns[3].Width >= grid.Columns[1].Width * 2;
+            bool tooltips = grid.ShowCellToolTips && grid.Rows.Cast<DataGridViewRow>().All(row => row.Cells[2].ToolTipText == Convert.ToString(row.Cells[3].Value)
+                && row.Cells[3].ToolTipText == Convert.ToString(row.Cells[3].Value));
+            check(completeStatuses && reasonWidth && tooltips,
+                "3173 acoustic result " + scale + "% keeps short statuses complete, gives details useful width and explicitly exposes full reasons as cell tooltips"
+                + (completeStatuses && reasonWidth && tooltips ? "" : "; statuses=" + completeStatuses + "; tooltips=" + tooltips
+                    + "; widths=" + string.Join(",", grid.Columns.Cast<DataGridViewColumn>().Select(column => column.Width.ToString()))));
             var filter = Find<CheckBox>(report, "GameAudioOnlyIssues3173"); filter.Checked = true; Settle(report);
             check(grid.Rows.Count == 3 && grid.Rows.Cast<DataGridViewRow>().Any(row => Convert.ToString(row.Cells[3].Value).Contains("MIDI 76")),
                 "3173 result filtering " + scale + "% retains wrong-octave, ambiguous and outside-recording rows without altering the complete report");

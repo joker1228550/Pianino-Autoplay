@@ -49,7 +49,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             var intro = new Label { Name = "StorageSummary3174", AutoSize = true, Dock = DockStyle.Top, Margin = new Padding(0, 0, 0, 10),
                 Text = "Удаляются только временные файлы. Готовые MIDI, записи звука, незавершённый анализ и настройки сохраняются. Занятые файлы будут пропущены." };
             layout.Controls.Add(intro, 0, 0);
-            var scroll = new Panel { Name = "StorageScroll3174", Dock = DockStyle.Fill, AutoScroll = true, Margin = Padding.Empty };
+            var scroll = new DiagnosticScrollPanel3174 { Name = "StorageScroll3174", Dock = DockStyle.Fill, AutoScroll = true, Margin = Padding.Empty };
             var body = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, RowCount = 4, Margin = Padding.Empty };
             body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             for (int i = 0; i < 4; i++) body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -106,7 +106,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             usage.SelectedIndexChanged += (sender, args) => ShowSelectedDetails(usage);
             protectedUsage.SelectedIndexChanged += (sender, args) => ShowSelectedDetails(protectedUsage);
             usage.Resize += (sender, args) => FitColumns(); protectedUsage.Resize += (sender, args) => FitColumns();
-            Shown += async (sender, args) => { wrap(); FitColumns(); await RunAsync(RefreshUsageAsync); };
+            Shown += async (sender, args) =>
+            { ActiveControl = closeButton; scroll.AutoScrollPosition = Point.Empty; wrap(); FitColumns(); await RunAsync(RefreshUsageAsync); };
             refreshButton.Click += async (sender, args) => await RunAsync(RefreshUsageAsync);
             clearButton.Click += async (sender, args) => await RunAsync(token => ClearAsync(false, token));
             clearAllButton.Click += async (sender, args) => await RunAsync(token => ClearAsync(true, token));

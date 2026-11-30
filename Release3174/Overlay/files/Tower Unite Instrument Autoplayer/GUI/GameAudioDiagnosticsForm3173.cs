@@ -72,6 +72,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
 
     internal sealed class GameAudioResultForm3173 : DarkUI.Forms.DarkForm
     {
+        private bool arrangingColumns3174;
         private readonly DataGridView grid = new DataGridView { Name = "GameAudioNotes3173", Dock = DockStyle.Fill,
             ReadOnly = true, AllowUserToAddRows = false, AllowUserToDeleteRows = false, RowHeadersVisible = false,
             SelectionMode = DataGridViewSelectionMode.FullRowSelect, MultiSelect = false, ShowCellToolTips = true,
@@ -102,11 +103,11 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             var filter = new CheckBox { Name = "GameAudioOnlyIssues3173", AutoSize = true, Text = "Показать только расхождения и неопределённые случаи", Margin = new Padding(0, 8, 0, 8) };
             grid.Columns.Add("time", "В партии, с"); grid.Columns.Add("pitch", "Ожидалась нота");
             grid.Columns.Add("outcome", "Результат в аудио"); grid.Columns.Add("reason", "Подробности");
-            grid.Columns[0].FillWeight = 10; grid.Columns[1].FillWeight = 16; grid.Columns[2].FillWeight = 20; grid.Columns[3].FillWeight = 54;
-            grid.Columns[0].MinimumWidth = 85; grid.Columns[1].MinimumWidth = 130; grid.Columns[2].MinimumWidth = 150; grid.Columns[3].MinimumWidth = 220;
-            // Set all weights before enabling Fill; changing them while Fill is active
-            // redistributes the other columns and can make the short pitch column too wide.
-            grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            // Keep short columns at their measured text width. Giving every
+            // column Fill sizing redistributes weights when the initially
+            // hidden table reaches its minimum width and wastes the reason area.
+            for (int i = 0; i < 3; i++) grid.Columns[i].AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
+            grid.Columns[3].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
             Action fill = () =>
             {
                 grid.Rows.Clear();
@@ -137,9 +138,33 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 body.MaximumSize = new Size(width, 0); body.Width = width;
                 heading.MaximumSize = meaning.MaximumSize = new Size(width - 6, 0);
             };
-            disclose.Click += (sender, args) => { advanced.Visible = !advanced.Visible; disclose.Text = advanced.Visible ? "Скрыть подробности ▾" : "Подробности по нотам ▸"; wrap(); };
-            scroll.SizeChanged += (sender, args) => wrap(); Shown += (sender, args) => wrap();
+            disclose.Click += (sender, args) => { advanced.Visible = !advanced.Visible; disclose.Text = advanced.Visible ? "Скрыть подробности ▾" : "Подробности по нотам ▸"; wrap(); ArrangeColumns3174(); };
+            scroll.SizeChanged += (sender, args) => wrap(); Shown += (sender, args) => { wrap(); ArrangeColumns3174(); };
             Controls.Add(root); CancelButton = close; StudioTheme.Apply(this);
+            grid.SizeChanged += (sender, args) => ArrangeColumns3174();
+            grid.FontChanged += (sender, args) => ArrangeColumns3174();
+            ArrangeColumns3174();
+        }
+        private void ArrangeColumns3174()
+        {
+            if (arrangingColumns3174 || grid.Columns.Count != 4) return;
+            arrangingColumns3174 = true;
+            try
+            {
+                Font body = grid.DefaultCellStyle.Font ?? grid.Font;
+                Font header = grid.ColumnHeadersDefaultCellStyle.Font ?? grid.Font;
+                Func<string, Font, int> measure = (text, font) => TextRenderer.MeasureText(text, font, Size.Empty,
+                    TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width + 12;
+                string[] samples = { "90.000", "C♯9 · MIDI 127", "Есть совпадение" };
+                for (int i = 0; i < 3; i++)
+                {
+                    int width = Math.Max(measure(grid.Columns[i].HeaderText, header), measure(samples[i], body));
+                    if (i == 2) width = Math.Max(width, measure("Неопределённо", body));
+                    grid.Columns[i].MinimumWidth = width; grid.Columns[i].Width = width;
+                }
+                grid.Columns[3].MinimumWidth = Math.Max(measure(grid.Columns[3].HeaderText, header), grid.Columns[1].Width * 2);
+            }
+            finally { arrangingColumns3174 = false; }
         }
         internal bool OpenHubRequested3174 { get; private set; }
         internal static bool CanResume(GameAudioTake3173 take)

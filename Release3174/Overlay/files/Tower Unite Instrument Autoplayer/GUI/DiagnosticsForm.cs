@@ -60,7 +60,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             summary3174.Margin = new Padding(0, 0, 0, 10); root.Controls.Add(summary3174, 0, 0);
             var primary = HubButtons3174(save, data3174, cleanup3174); primary.Name = "DiagnosticsPrimaryActions3174";
             root.Controls.Add(primary, 0, 1);
-            var scroll = new Panel { Name = "DiagnosticsScroll3174", Dock = DockStyle.Fill, AutoScroll = true, Margin = new Padding(0, 10, 0, 8) };
+            var scroll = new DiagnosticScrollPanel3174 { Name = "DiagnosticsScroll3174", Dock = DockStyle.Fill, AutoScroll = true, Margin = new Padding(0, 10, 0, 8) };
             var body = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
                 ColumnCount = 1, RowCount = 5, Margin = Padding.Empty };
             body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -103,6 +103,10 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             lastError.Text = "Последняя ошибка: чтение журнала…";
             Shown += async (s, e) =>
             {
+                // Reading the last error temporarily disables operation buttons.
+                // Keep initial focus outside the body so that this does not
+                // scroll the first view down to the disclosure at large text.
+                ActiveControl = close; scroll.AutoScrollPosition = Point.Empty;
                 wrap(); RefreshState3174(); stateTimer3174.Start();
                 if (closePending || !operation.IsCompleted) return; operation = LoadLastErrorAsync(); await operation;
             };
