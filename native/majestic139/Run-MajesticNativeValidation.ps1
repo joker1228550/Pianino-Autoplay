@@ -46,8 +46,22 @@ function Run-OwnedHarness([string]$Executable, [string[]]$HarnessArguments, [str
     $stdout = Join-Path $OutputDirectory ($Label + '.stdout.log')
     $stderr = Join-Path $OutputDirectory ($Label + '.stderr.log')
     $arguments = ($HarnessArguments | ForEach-Object { Quote-OwnedArgument $_ }) -join ' '
-    $process = Start-Process -FilePath $Executable -ArgumentList $arguments -WorkingDirectory $assetDirectory `
-        -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
+    # Own the native process handle directly. Windows PowerShell Start-Process
+    # can return a Process wrapper whose ExitCode is null after WaitForExit.
+    $info = New-Object Diagnostics.ProcessStartInfo
+    $info.FileName = $Executable
+    $info.Arguments = $arguments
+    $info.WorkingDirectory = $assetDirectory
+    $info.UseShellExecute = $false
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    $info.StandardOutputEncoding = [Text.Encoding]::UTF8
+    $info.StandardErrorEncoding = [Text.Encoding]::UTF8
+    $process = New-Object Diagnostics.Process
+    $process.StartInfo = $info
+    if (-not $process.Start()) { throw "Cannot start owned harness: $Label" }
+    $outputTask = $process.StandardOutput.ReadToEndAsync()
+    $errorTask = $process.StandardError.ReadToEndAsync()
     try {
         if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
             # This is the one owned synthetic harness, not a user's running app.
@@ -56,6 +70,9 @@ function Run-OwnedHarness([string]$Executable, [string[]]$HarnessArguments, [str
         }
         $process.WaitForExit()
         $exitCode = $process.ExitCode
+        if ($null -eq $exitCode) { throw "No native exit code was obtained: $Label" }
+        [IO.File]::WriteAllText($stdout, $outputTask.GetAwaiter().GetResult(), (New-Object Text.UTF8Encoding($false)))
+        [IO.File]::WriteAllText($stderr, $errorTask.GetAwaiter().GetResult(), (New-Object Text.UTF8Encoding($false)))
         Save-Json ([ordered]@{label = $Label; exitCode = $exitCode; timedOut = $false; harnessSHA256 = (File-Hash $Executable)}) ($Label + '.process.json')
         return $exitCode
     } finally { $process.Dispose() }
