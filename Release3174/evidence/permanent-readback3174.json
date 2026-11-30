@@ -1,0 +1,60 @@
+{
+  "all_package_members_verified": true,
+  "anonymous": true,
+  "application_entrypoint_executed": false,
+  "application_sha256": "b6b9ded054c79fec18a21ba8248a8b2851becf69467dbfdb67dbf4a04c38ff3c",
+  "baseline_application_sha256": "1f751200ba7e3f20be93d40cd345d09c623ad7fafd44aea6372b242c671f6512",
+  "baseline_version": "3.17.3.0",
+  "candidate_native_report_sha256": "abfa6abb0850bb21832b0be84596e7a855991cd972b1268d8fcaef28fce38c4d",
+  "candidate_source_tree_sha256": "4186aaabc04a289551ec95cd9f25bb3c5320b372f6cffb53fe671ec492015961",
+  "checks": {
+    "exact_anonymous_permanent_feed_bytes": true,
+    "exact_original_native_client": true,
+    "original_client_and_public_feed_unchanged": true,
+    "original_client_detects_new_version": true,
+    "original_transport_accepts_published_signature": true,
+    "original_transport_downloads_exact_published_zip": true,
+    "published_zip_binds_all_candidate_files": true,
+    "unchanged_original_official_channel_and_key": true
+  },
+  "failure_stage": "NONE",
+  "feed": {
+    "bytes": 3634,
+    "sha256": "7331a011b491d973fff303c477a0876847791eef2e1622023f522c6cf3204fa0",
+    "url": "https://drive.google.com/uc?export=download&id=10koSxg68qmzfcyArJFM3Q4iw6K9b8unb"
+  },
+  "harness_files_sha256": {
+    "VerifyPermanentReadback3174.cs": "74bb7b34778025b53bb3f943788a2c204ad5a808a7c077345e6055f3596789db",
+    "download_public3174.py": "f1d90f9984e3906591db35d57236a399e39e8844edd8e05f0ae1397f6cc74a03",
+    "freeze_readback_inputs3174.py": "626ca3f381394a3e2f8209a45f03cdd3e0585e4ea3f5ce4049e4ad4eb591a58a",
+    "pianino-permanent-readback3174.yml": "80130707b0598c0ff991bbcac68017ec689e271f5e67be26e865fd6a98606b5e",
+    "readback_contract3174.py": "7728f7b5ed6f9cadb451d1c1b0aed06a6c2e470fb8dceaf5bd09f654b2a36c73",
+    "run_permanent_readback3174.py": "9e192605cfae359b4ac356d6105767f02917726ae3721f6422ec836d64c02daa",
+    "upgrade_contract3174.py": "0daf37fe0db5c9cb4d5b6ead9fa24351529e37699df9ca494c93de6df9498183"
+  },
+  "inputs_sha256": "c2a280605573c1d6667b793f76b5563ea8035dd87b44607a18242cee3a8b5715",
+  "inputs_unchanged": true,
+  "installation_executed": false,
+  "native_windows": true,
+  "original_client_unchanged": true,
+  "package": {
+    "bytes": 24352908,
+    "sha256": "12476c1de6a4acd5383c8db712100cbd429e6f2c62dad82f314a71b6e4635b26",
+    "url": "https://drive.google.com/uc?export=download&id=1i92Id4VUKh4kL_3KNF9CvZBdaSdAsO5G"
+  },
+  "package_download_verified": true,
+  "package_identity_sha256": "e5db0d06cdb2ebc690597193a0ec81ff3db94cba9e5528b24cc3606672a58b8b",
+  "passed": true,
+  "private_logs_exported": false,
+  "private_profiles_exported": false,
+  "public_key_xml_sha256": "dd56b1f18b9f81edcf45b9b2268058f4ec5c64fb85bd9359499f4ec05a4b79de",
+  "publication_performed": false,
+  "rollback_executed": false,
+  "schema": "pianino-permanent-readback3174-v1",
+  "signature_verified": true,
+  "signing_receipt_sha256": "70badcb961503aca4454919b187b1719b5adab745038d11f45d0ef3f1ad0e8fc",
+  "status": "PASS_ANONYMOUS_ORIGINAL_CLIENT_READBACK",
+  "update_available": true,
+  "updater_entrypoint_executed": false,
+  "version": "3.17.4.0"
+}

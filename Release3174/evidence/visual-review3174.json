@@ -1,0 +1,211 @@
+{
+  "blockers": [],
+  "capture_limitations": [
+    {
+      "blocking": false,
+      "classification": "Recorded as a DrawToBitmap/nested native-control capture limitation; actual desktop clipping was not observed or demonstrated.",
+      "evidence": "The gate records shown-native-form.DrawToBitmap. Native viewport bounds, scroll reachability and newly focused action checks all pass. No desktop screenshot was supplied to independently determine screen painting.",
+      "id": "L1",
+      "image": "diagnostics-hub3174-100-expanded.png",
+      "observation": "Two small white fragments from native scrollbar painting appear below the intended scroll viewport in this DrawToBitmap PNG; the same symptom was visible in run1."
+    }
+  ],
+  "capture_method": "shown-native-form.DrawToBitmap, as recorded by both native gate logs",
+  "decision": "accepted_for_current_release_scope_by_exact_image_identity_with_recorded_capture_limitation",
+  "images": [
+    {
+      "byte_identical_to_directly_reviewed_image": true,
+      "capture_limitation_ids": [],
+      "filename": "audio-options3174-100-narrow.png",
+      "findings": [
+        "Выбранная игра, 30-секундная запись и пределы интерпретации объяснены до действия записи.",
+        "Кнопки записи и отмены полностью видны; инженерные параметры свёрнуты."
+      ],
+      "gate": "diagnostics-ui3174",
+      "height": 479,
+      "sha256": "244a6caf697a2dad76489a584c015e707f1b4eddbb66a195a973e171a1f11d1e",
+      "width": 636
+    },
+    {
+      "byte_identical_to_directly_reviewed_image": true,
+      "capture_limitation_ids": [],
+      "filename": "audio-options3174-125-narrow.png",
+      "findings": [
+        "Увеличенный текст переносится в узком окне без обрезания пояснений.",
+        "Записать следующее исполнение и Отмена сохраняют полные подписи и отдельные области нажатия."
+      ],
+      "gate": "diagnostics-ui3174",
+      "height": 479,
+      "sha256": "413108883a2226a50ee0512ddec1de01bbd6312712bce65b4708a814580c38be",
+      "width": 636
+    },
+    {
+      "byte_identical_to_directly_reviewed_image": true,
+      "capture_limitation_ids": [],
+      "filename": "audio-result3174-100-narrow.png",
+      "findings": [
+        "Сводка и ограничение аудиораспознавания читаемы до подробностей; завершённый результат не предлагает повторный анализ.",
+        "Отчёт и данные, Закрыть и пояснение об общем отчёте полностью видны."
+      ],
+      "gate": "diagnostics-ui3174",
+      "height": 479,
+      "sha256": "9e37bba1708b7967d000219df586eb215a32dcd8741f05e773c1c9773123715b",
+      "width": 636
+    },
+    {
+      "byte_identical_to_directly_reviewed_image": true,
+      "capture_limitation_ids": [],
+      "filename": "audio-result3174-125-narrow.png",
+      "findings": [
+        "Сводка и ограничение распознавания переносятся без потери текста.",
+        "Нижнее пояснение перенесено под кнопки, сохраняя полные подписи и отсутствие перекрытий."
+      ],
+      "gate": "diagnostics-ui3174",
+      "height": 479,
+      "sha256": "7150aca31432e74cf5a4616ea46c66204e2fe8dc9fb89ac690442f3daed2d7f3",
+      "width": 636
+    },
+    {
+      "byte_identical_to_directly_reviewed_image": true,
+      "capture_limitation_ids": [],
+      "filename": "cache3174-100-narrow.png",
+      "findings": [
+        "Пояснение о сохранении MIDI, записей, незавершённого анализа и настроек читаемо.",
+        "Очистить кэш и Закрыть полностью видны; категории скрыты за одним разделом подробностей."
+      ],
+      "gate": "diagnostics-ui3174",
+      "height": 479,
+      "sha256": "12def29e81030ab54711ebe12a1a0f9ae4720fb145891294880f8537a6c2723c",
+      "width": 636
+    },
+    {
+      "byte_identical_to_directly_reviewed_image": true,
+      "capture_limitation_ids": [],
+      "filename": "cache3174-125-narrow.png",
+      "findings": [
+        "Увеличенное пояснение переносится без обрезания; кнопки очистки и закрытия полностью видны.",
+        "Размер кэша, итог подсчёта и раскрытие подробностей доступны без перекрытий."
+      ],
+      "gate": "diagnostics-ui3174",
+      "height": 479,
+      "sha256": "f10d2915706f735ae2d38d6e2b6973847b1270293f95eae1ab623b256011dc17",
+      "width": 636
+    },
+    {
+      "byte_identical_to_directly_reviewed_image": true,
+      "capture_limitation_ids": [
+        "L1"
+      ],
+      "filename": "diagnostics-hub3174-100-expanded.png",
+      "findings": [
+        "Основные действия сохраняют размер и положение; раскрытие подробностей добавляет вертикальную прокрутку.",
+        "У нижнего края кадра видны два небольших белых фрагмента native scrollbar; см. ограничение DrawToBitmap L1."
+      ],
+      "gate": "diagnostics-ui3174",
+      "height": 479,
+      "sha256": "13c0bad78e23a329f8c17baf7b9e1fcd7587ea8d210a50a82d8c48214f905823",
+      "width": 636
+    },
+    {
+      "byte_identical_to_directly_reviewed_image": true,
+      "capture_limitation_ids": [],
+      "filename": "diagnostics-hub3174-100-narrow.png",
+      "findings": [
+        "Все три основные кнопки полностью видны в одной строке; вступление, запись проблемы и звуковые действия читаемы.",
+        "Раздел подробностей свёрнут; кнопка закрытия отделена от прокручиваемого содержимого."
+      ],
+      "gate": "diagnostics-ui3174",
+      "height": 479,
+      "sha256": "9912e86be502fce02d23cadada1512a0da525457f1d2ef2117fd81994ebd21b5",
+      "width": 636
+    },
+    {
+      "byte_identical_to_directly_reviewed_image": true,
+      "capture_limitation_ids": [],
+      "filename": "diagnostics-hub3174-125-expanded.png",
+      "findings": [
+        "Раскрытие не уводит первый показ от вступления; основные кнопки и закрытие остаются целиком видимыми.",
+        "Подробности находятся ниже текущего viewport; проверена их достижимость прокруткой и клавиатурным фокусом в native gate."
+      ],
+      "gate": "diagnostics-ui3174",
+      "height": 479,
+      "sha256": "488f2f909fcdc8f2fbbc3f9f38628d31d7184b0e5701b028686bb53d489cd88f",
+      "width": 636
+    },
+    {
+      "byte_identical_to_directly_reviewed_image": true,
+      "capture_limitation_ids": [],
+      "filename": "diagnostics-hub3174-125-narrow.png",
+      "findings": [
+        "Основные действия перенесены на две строки без обрезания подписей; вступление показано с начала.",
+        "Нижние второстепенные действия находятся в прокручиваемой области; доступность подтверждена отдельными native viewport/focus checks."
+      ],
+      "gate": "diagnostics-ui3174",
+      "height": 479,
+      "sha256": "c794b7aabd7295d512135872640b2444c4ec67ea6ff441653e0af8ddecdf6c1b",
+      "width": 636
+    },
+    {
+      "byte_identical_to_directly_reviewed_image": true,
+      "capture_limitation_ids": [],
+      "filename": "game-audio-options3173-100.png",
+      "findings": [
+        "Основное описание, 30-секундный предел и оговорка о невозможности подтверждения приёма клавиш игрой читаемы.",
+        "Параметры свёрнуты; действия записи и отмены полностью видны."
+      ],
+      "gate": "audio-ui3173",
+      "height": 509,
+      "sha256": "49e9385bb10511b193c40b39102d4c36bcb81a851943c77a6f85f32ee2d122ed",
+      "width": 756
+    },
+    {
+      "byte_identical_to_directly_reviewed_image": true,
+      "capture_limitation_ids": [],
+      "filename": "game-audio-options3173-150.png",
+      "findings": [
+        "В увеличенном шрифте описание и ограничения остаются читаемыми без горизонтального обрезания.",
+        "Основные действия полностью помещаются в закреплённой нижней области."
+      ],
+      "gate": "audio-ui3173",
+      "height": 744,
+      "sha256": "cec435cfaba3b851a7fca831ee15893dced5af2088b7f95b614cd890a5c97d9b",
+      "width": 1126
+    },
+    {
+      "byte_identical_to_directly_reviewed_image": true,
+      "capture_limitation_ids": [],
+      "filename": "game-audio-report3173-100.png",
+      "findings": [
+        "Сводка, предупреждение о гармониках и различие аудиосвидетельства и ответа игры видны.",
+        "Столбцы времени, ноты и короткого статуса компактны; подробности получают оставшуюся ширину. Длинные причины сокращены многоточием, полные tooltips проверены native gate."
+      ],
+      "gate": "audio-ui3173",
+      "height": 539,
+      "sha256": "336f9513523e83073d801331f63d8251bf5a08a43159b3f362618d1e40039a3b",
+      "width": 776
+    },
+    {
+      "byte_identical_to_directly_reviewed_image": true,
+      "capture_limitation_ids": [],
+      "filename": "game-audio-report3173-150.png",
+      "findings": [
+        "Четыре строки с результатами читаемы, включая Неопределённо и Вне записи; подробности заметно шире столбца ноты.",
+        "Пояснение об ограничениях и обе нижние кнопки полностью видны; длинные причины доступны через проверенные tooltips."
+      ],
+      "gate": "audio-ui3173",
+      "height": 789,
+      "sha256": "d7379dd235edc007c40ffa7cc6d373e711b5e661bae74e420a8b527116585d81",
+      "width": 1156
+    }
+  ],
+  "prior_direct_visual_review_run_id": 46396879642,
+  "review_receipt_sha256": "8da2110b165218bc8a1c09b38c32a0d1f37f23f7e57784926d85768ca7898df5",
+  "run_id": 46399711534,
+  "scale_scope": {
+    "audio_ui3173": "PNG at 100% and simulated 150% (fonts and geometry x1.5, native monitor DPI unchanged); the gate also exercised 125% without a separate PNG.",
+    "diagnostics_ui3174": "Application text scale 100% and 125% at narrow form size; not a claim of changing the physical monitor DPI."
+  },
+  "schema": "pianino-public-visual-review3174-v1",
+  "source_tree_sha256": "4186aaabc04a289551ec95cd9f25bb3c5320b372f6cffb53fe671ec492015961",
+  "version": "3.17.4.0"
+}

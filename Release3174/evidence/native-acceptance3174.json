@@ -1,0 +1,111 @@
+{
+  "build_identity_sha256": "b8df487b6ed3f7ae5acb7ea8c238d4e364076ffc2f884fca3a39b2d0b596b338",
+  "checks": 3361,
+  "deterministic_outputs_identical": true,
+  "failures": 0,
+  "gates": [
+    {
+      "checks": 2496,
+      "failures": 0,
+      "name": "core",
+      "passed": true
+    },
+    {
+      "checks": 87,
+      "failures": 0,
+      "name": "storage-core3174",
+      "passed": true
+    },
+    {
+      "checks": 113,
+      "failures": 0,
+      "name": "audio-core3173",
+      "passed": true
+    },
+    {
+      "checks": 45,
+      "failures": 0,
+      "name": "core3162",
+      "passed": true
+    },
+    {
+      "checks": 102,
+      "failures": 0,
+      "name": "core3161",
+      "passed": true
+    },
+    {
+      "checks": 188,
+      "failures": 0,
+      "name": "recognition",
+      "passed": true
+    },
+    {
+      "checks": 28,
+      "failures": 0,
+      "name": "audio-ui3173",
+      "passed": true
+    },
+    {
+      "checks": 60,
+      "failures": 0,
+      "name": "diagnostics-ui3174",
+      "passed": true
+    },
+    {
+      "checks": 100,
+      "failures": 0,
+      "name": "song-ui",
+      "passed": true
+    },
+    {
+      "checks": 45,
+      "failures": 0,
+      "name": "tempo-ui",
+      "passed": true
+    },
+    {
+      "checks": 45,
+      "failures": 0,
+      "name": "game-ui",
+      "passed": true
+    },
+    {
+      "checks": 40,
+      "failures": 0,
+      "name": "startup-ui",
+      "passed": true
+    },
+    {
+      "checks": 12,
+      "failures": 0,
+      "name": "diagnostics-ui",
+      "passed": true
+    }
+  ],
+  "integrations": [
+    {
+      "activation_passed": null,
+      "name": "model3173",
+      "real_game_verified": false,
+      "status": "PASS"
+    },
+    {
+      "activation_passed": true,
+      "name": "capture3173",
+      "real_game_verified": false,
+      "status": "UNAVAILABLE"
+    }
+  ],
+  "native_candidate_report_sha256": "abfa6abb0850bb21832b0be84596e7a855991cd972b1268d8fcaef28fce38c4d",
+  "passed": true,
+  "repository_commit": "6e1f6b59db453714ae2f814b23954907fb53ad33",
+  "run_id": 46399711534,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/46399711534",
+  "runtime_identity_sha256": "511bba1088de800132f1523fc67bcc13eba23d9f6b45e4f1a05d8384b5c40490",
+  "schema": "pianino-public-native-acceptance3174-v1",
+  "scope": "Native Windows regressions, UI screenshots, synthetic offline piano through production CPU model, and explicit capture capability result. No real game verification.",
+  "source_identity_sha256": "2ac94d9419b93c6d9d50c313d803f79623cd9b34fd266ecbc019646d1184ec05",
+  "source_tree_sha256": "4186aaabc04a289551ec95cd9f25bb3c5320b372f6cffb53fe671ec492015961",
+  "version": "3.17.4.0"
+}

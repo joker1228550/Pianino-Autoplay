@@ -1,0 +1,55 @@
+{
+  "actual_rollback_and_cold_relaunch_verified": true,
+  "anonymous_package_download_verified": true,
+  "application_sha256": "b6b9ded054c79fec18a21ba8248a8b2851becf69467dbfdb67dbf4a04c38ff3c",
+  "author_startup_warning_preserved": true,
+  "default_profile_migration_verified": true,
+  "native_audio_render_endpoint_available": false,
+  "native_regression_checks": 3361,
+  "native_regression_failures": 0,
+  "native_source_commit": "6e1f6b59db453714ae2f814b23954907fb53ad33",
+  "native_upgrade_checks": 47,
+  "original_client_permanent_readback_checks": 8,
+  "original_client_update_available": true,
+  "package": {
+    "bytes": 24352908,
+    "sha256": "12476c1de6a4acd5383c8db712100cbd429e6f2c62dad82f314a71b6e4635b26",
+    "url": "https://drive.google.com/uc?export=download&id=1i92Id4VUKh4kL_3KNF9CvZBdaSdAsO5G"
+  },
+  "permanent_feed": {
+    "bytes": 3634,
+    "sha256": "7331a011b491d973fff303c477a0876847791eef2e1622023f522c6cf3204fa0",
+    "url": "https://drive.google.com/uc?export=download&id=10koSxg68qmzfcyArJFM3Q4iw6K9b8unb"
+  },
+  "private_key_uploaded": false,
+  "production_file_count": 24,
+  "public_key_xml_sha256": "dd56b1f18b9f81edcf45b9b2268058f4ec5c64fb85bd9359499f4ec05a4b79de",
+  "published_at_moscow": "2026-11-30T13:35:21.124000+03:00",
+  "published_at_utc": "2026-11-30T10:35:21.124Z",
+  "readback_commit": "558714b19263c391926ae8bfec67c8cc52485f48",
+  "real_game_acceptance_verified": false,
+  "release_records_sha256": {
+    "RELEASE_RU.md": "bf858701f0dbdc604a1c79cc4cc433ed23989ad2f85610cc03764b2e44ba98ab",
+    "evidence/native-acceptance3174.json": "a440596becee1ea8c39e6e9b018fc62d2b0d020ac4d1f5f999dd29ea9a4a4b07",
+    "evidence/permanent-readback3174.json": "e1ade477d1c4b4f5c0209eca035a0cba61fea107e7ddfcfd1803ab91059808a6",
+    "evidence/signed-stable-feed3174.json": "7331a011b491d973fff303c477a0876847791eef2e1622023f522c6cf3204fa0",
+    "evidence/upgrade-acceptance3174.json": "e1a6f5af64d99fcf77969cd9cf3be675fb72138f86b9163d692e79769afcaeba",
+    "evidence/visual-review3174.json": "50f7ba7089876c34784ebc31b4bb8b6596025e4f917f360e739ba25c31b60b10"
+  },
+  "run_urls": {
+    "native": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/46399711534",
+    "readback": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/46401447723",
+    "upgrade": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/46400950873"
+  },
+  "schema": "pianino-published-release3174-v1",
+  "signed_feed_accepted_by_original_client": true,
+  "source_tree_sha256": "4186aaabc04a289551ec95cd9f25bb3c5320b372f6cffb53fe671ec492015961",
+  "status": "PUBLISHED_VERIFIED",
+  "synthetic_user_files_preserved": true,
+  "unchanged_official_channel_and_key": true,
+  "upgrade_commit": "64154b20c20800ea31c76f3527396e341084881a",
+  "user_recordings_uploaded_to_public_ci": false,
+  "verification_scope": "Owned Windows CI installation and synthetic fixtures; no real user installation was modified by verification.",
+  "version": "3.17.4.0",
+  "visual_images_reviewed": 14
+}
