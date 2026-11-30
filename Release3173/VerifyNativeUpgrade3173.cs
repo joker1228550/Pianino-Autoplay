@@ -29,6 +29,7 @@ internal static class VerifyNativeUpgrade3173
     private static readonly List<object> Checks = new List<object>();
     private static readonly Dictionary<int, long> OwnedPids = new Dictionary<int, long>();
     private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
+    private static string DiagnosticStage = "INITIALIZE", FailedCheck = null;
     private delegate bool EnumWindowsCallback(IntPtr window, IntPtr value);
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsCallback callback, IntPtr value);
     [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, EnumWindowsCallback callback, IntPtr value);
@@ -64,6 +65,7 @@ internal static class VerifyNativeUpgrade3173
             { "original_updater_helper_launched", false }, { "new_app_health_acknowledged", false },
             { "original_feed_transport_executed", false }, { "original_package_transport_executed", false },
             { "native_rollback_process", "NOT_RUN" },
+            { "failure_stage", "INITIALIZE" }, { "failure_reason_code", "NOT_COMPLETED" },
             { "real_user_installation_modified", false }, { "owned_processes_retired", false }
         };
         string target = Path.Combine(output, "private-owned", "App"), profile = Path.Combine(output, "private-owned", "profile");
@@ -80,21 +82,25 @@ internal static class VerifyNativeUpgrade3173
         PreservationFixture preservationFixture = null;
         try
         {
+            DiagnosticStage = "HOST_AND_BASELINE";
             Check("native_windows_host", (bool)result["native_windows"] && Environment.UserInteractive);
             Check("exact_published_baseline_loaded", Path.GetFullPath(typeof(UpdateTrust).Assembly.Location) == Path.Combine(baseline, App)
                 && Hash(Path.Combine(baseline, App)) == OriginalAppSha && Hash(Path.Combine(baseline, "Pianino.Updater.exe")) == OriginalUpdaterSha
                 && Hash(Path.Combine(baseline, "update-channel.json")) == ChannelSha);
+            DiagnosticStage = "VERIFY_STAGED_SIGNATURE";
             var channel = AutomaticUpdateSettings.CreateOfficial(AutomaticUpdateMode.Automatic);
             var signed = UpdatePackageService.ReadJsonFile<SignedUpdateFeed>(feedPath);
             var feed = UpdateTrust.Verify(signed, channel.PublicKeyXml);
             UpdateStartup.VerifyPackage(zip, feed);
             Check("original_trust_accepts_exact_signed_target", feed.Version == Version && Hash(zip) == feed.Sha256);
             result["signed_feed_sha256"] = Hash(feedPath); result["package_sha256"] = Hash(zip);
+            DiagnosticStage = "READ_STAGED_FEED";
             var remotelyReceived = UpdateClient.CheckSignedAsync(args[5], channel.PublicKeyXml, CancellationToken.None).GetAwaiter().GetResult();
             Check("original_client_reads_exact_public_signed_feed", remotelyReceived.SchemaVersion == signed.SchemaVersion
                 && remotelyReceived.Algorithm == signed.Algorithm && remotelyReceived.Payload == signed.Payload && remotelyReceived.Signature == signed.Signature);
             result["original_feed_transport_executed"] = true; result["staged_feed_url"] = args[5]; result["signed_package_url"] = feed.PackageUrl;
             result["application_sha256"] = expectedAppSha;
+            DiagnosticStage = "PREPARE_OWNED_INSTALLATION";
             Directory.CreateDirectory(target);
             foreach (string original in Directory.GetFiles(baseline, "*", SearchOption.AllDirectories))
             {
@@ -112,6 +118,7 @@ internal static class VerifyNativeUpgrade3173
                 string path = Path.Combine(target, relative.Replace('/', Path.DirectorySeparatorChar));
                 Directory.CreateDirectory(Path.GetDirectoryName(path)); File.WriteAllText(path, "Native upgrade user sentinel: " + relative, Utf8); sentinels.Add(path, Hash(path));
             }
+            DiagnosticStage = "CREATE_OWNED_FIXTURES";
             foreach (var pair in env) Environment.SetEnvironmentVariable(pair.Key, pair.Value);
             WorkspaceStorage.Initialize(target);
             recognitionFixture = CreateRecognitionFixture(output, result);
@@ -119,16 +126,20 @@ internal static class VerifyNativeUpgrade3173
             channel.Save(work);
             var store = new AutomaticUpdateStore(work, UpdateDownloadCache.ForCurrentProcess(target, work));
             Directory.CreateDirectory(store.DownloadDirectory);
+            DiagnosticStage = "DOWNLOAD_PACKAGE";
             string pending = UpdateClient.DownloadAsync(feed, store.DownloadDirectory, CancellationToken.None).GetAwaiter().GetResult();
             Check("original_client_downloads_exact_signed_package", File.Exists(pending) && Hash(pending) == feed.Sha256
                 && new FileInfo(pending).Length == feed.Length && UpdateDownloadCache.IsOwnedFileName(Path.GetFileName(pending)));
             result["original_package_transport_executed"] = true;
+            DiagnosticStage = "PREPARE_PENDING_STATE";
             store.Write(new AutomaticUpdateState { SignedFeed = remotelyReceived, PackagePath = pending, TrustedKeyFingerprint = UpdateTrust.Fingerprint(channel.PublicKeyXml), PreparedUtc = DateTime.UtcNow.ToString("O") });
             Check("pending_package_created_by_original_api", store.ResolvePendingPackage(store.Read().PackagePath) == pending && Hash(pending) == feed.Sha256);
+            DiagnosticStage = "START_OLD_APPLICATION";
             parent = Process.Start(new ProcessStartInfo(Path.Combine(target, App)) { WorkingDirectory = target, UseShellExecute = false });
             Check("original_entrypoint_started", parent != null); RememberOwned(parent); result["original_app_entrypoint_launched"] = true; result["old_app_pid"] = parent.Id;
             string helperPath = null, jobPath = null;
             var deadline = Stopwatch.StartNew();
+            DiagnosticStage = "WAIT_OLD_HELPER";
             while (deadline.Elapsed < TimeSpan.FromSeconds(45) && helper == null)
             {
                 string helpers = Path.Combine(work, "helpers");
@@ -148,10 +159,13 @@ internal static class VerifyNativeUpgrade3173
             // Keep this process handle through exit so .NET Framework can read its real exit code.
             Require(helper.Handle != IntPtr.Zero, "The original updater process handle is unavailable.");
             RememberOwned(helper); result["original_updater_helper_launched"] = true; result["updater_pid"] = helper.Id;
+            DiagnosticStage = "BIND_OLD_HELPER";
             var job = UpdatePackageService.ReadJsonFile<UpdateJob>(jobPath);
             Check("original_helper_job_binds_parent_target_and_signature", job.ParentProcessId == parent.Id && job.TargetDirectory == target && job.Mode == "install"
                 && job.ExpectedVersion == Version && job.SignedFeed != null && UpdateTrust.Verify(job.SignedFeed, channel.PublicKeyXml).Sha256 == feed.Sha256);
+            DiagnosticStage = "WAIT_OLD_EXIT";
             Check("old_app_exits_normally_for_handoff", parent.WaitForExit(60000) && parent.ExitCode == 0);
+            DiagnosticStage = "WAIT_NEW_HEALTH";
             deadline.Restart(); int noticeClicks = 0; string token = null;
             while (deadline.Elapsed < TimeSpan.FromSeconds(150))
             {
@@ -169,9 +183,11 @@ internal static class VerifyNativeUpgrade3173
             result["new_app_health_acknowledged"] = true; result["usage_notice_dismissed"] = noticeClicks;
             Check("author_usage_warning_observed_and_dismissed", noticeClicks > 0);
             result["author_usage_warning_preserved"] = noticeClicks > 0;
+            DiagnosticStage = "VERIFY_INSTALLATION";
             Check("independent_helper_completes_successfully", helper.WaitForExit(30000) && helper.ExitCode == 0);
             Check("installed_target_exe_exact", Hash(Path.Combine(target, App)) == expectedAppSha && AssemblyName.GetAssemblyName(Path.Combine(target, App)).Version.ToString() == Version);
             Check("original_channel_retained", Hash(Path.Combine(target, "update-channel.json")) == ChannelSha);
+            DiagnosticStage = "VERIFY_PRESERVATION";
             bool recognitionPreserved = VerifyRecognitionFixture(recognitionFixture, result);
             bool userDataPreserved = sentinels.All(pair => File.Exists(pair.Key) && Hash(pair.Key) == pair.Value) && recognitionPreserved;
             result["user_data_preserved"] = userDataPreserved;
@@ -180,11 +196,13 @@ internal static class VerifyNativeUpgrade3173
             Check("original_128_playlist_files_preserved", originalPlaylist.All(pair => File.Exists(Path.Combine(target, pair.Key)) && Hash(Path.Combine(target, pair.Key)) == pair.Value));
             result["original_playlist_files_preserved"] = originalPlaylist.Count;
             Check("rollback_available_after_real_handoff", UpdatePackageService.CanRollback(target));
+            DiagnosticStage = "VERIFY_HEALTH_EVIDENCE";
             string updateLog = Path.Combine(Path.GetDirectoryName(jobPath), "update-result.log");
             Check("helper_log_confirms_real_health", File.ReadAllText(updateLog).Contains("Main window and profile confirmed healthy."));
             File.Copy(updateLog, Path.Combine(output, "native-update-result.log"));
             File.Copy(Path.Combine(work, "health-" + token + ".json"), Path.Combine(output, "health-confirmation.json"));
             File.Copy(Path.Combine(work, "automatic-state.json"), Path.Combine(output, "health-state.json"));
+            DiagnosticStage = "VERIFY_NEW_WINDOW";
             updated = FindOwnedProcess(Path.Combine(target, App), Path.GetFileNameWithoutExtension(App));
             Check("new_application_remains_running", updated != null && !updated.HasExited);
             updated.Refresh(); IntPtr window = updated.MainWindowHandle; NativeRectangle bounds;
@@ -192,15 +210,22 @@ internal static class VerifyNativeUpgrade3173
             GetWindowRect(window, out bounds); SetForegroundWindow(window); DwmFlush();
             using (var bitmap = new Bitmap(bounds.Right - bounds.Left, bounds.Bottom - bounds.Top))
             { using (var graphics = Graphics.FromImage(bitmap)) graphics.CopyFromScreen(bounds.Left, bounds.Top, 0, 0, bitmap.Size); bitmap.Save(Path.Combine(output, "updated-3173-main-window.png"), ImageFormat.Png); }
+            DiagnosticStage = "CLOSE_NEW_APPLICATION";
             Check("new_app_closes_normally", updated.CloseMainWindow() && updated.WaitForExit(30000));
+            DiagnosticStage = "VERIFY_SHUTDOWN_PRESERVATION";
             result["user_data_preserved"] = VerifyRecognitionFixture(recognitionFixture, result)
                 && sentinels.All(pair => File.Exists(pair.Key) && Hash(pair.Key) == pair.Value);
             Require((bool)result["user_data_preserved"], "Recognition or other owned user data changed during target shutdown.");
             Check("selected_values_preserved_after_shutdown", VerifyPreservationFixture(preservationFixture, result));
             RunNativeRollback(target, output, work, recognitionFixture, preservationFixture, sentinels, originalPlaylist, result);
             result["passed"] = true; result["status"] = "PASS_NATIVE_HANDOFF_AND_ROLLBACK";
+            result["failure_stage"] = "NONE"; result["failure_reason_code"] = "NONE";
         }
-        catch (Exception error) { result["error"] = error.ToString(); Console.Error.WriteLine(error); }
+        catch (Exception error)
+        {
+            result["failure_stage"] = DiagnosticStage; result["failure_reason_code"] = FailureReason(error);
+            result["error"] = error.ToString(); Console.Error.WriteLine(error);
+        }
         finally
         {
             var cleanupErrors = new List<string>();
@@ -228,7 +253,11 @@ internal static class VerifyNativeUpgrade3173
             });
             result["cleanup_errors"] = cleanupErrors;
             result["owned_processes_retired"] = retired;
-            if (!retired) { result["passed"] = false; result["status"] = "FAIL"; }
+            if (!retired)
+            {
+                result["passed"] = false; result["status"] = "FAIL";
+                result["failure_stage"] = "CLEANUP"; result["failure_reason_code"] = "OWNED_PROCESSES_NOT_RETIRED";
+            }
             if (helper != null) helper.Dispose();
             foreach (var pair in previous) Environment.SetEnvironmentVariable(pair.Key, pair.Value);
             result["elapsed_seconds"] = watch.Elapsed.TotalSeconds;
@@ -353,6 +382,7 @@ internal static class VerifyNativeUpgrade3173
         PreservationFixture preservation, Dictionary<string, string> sentinels, Dictionary<string, string> playlist,
         Dictionary<string, object> result)
     {
+        DiagnosticStage = "ROLLBACK_START";
         string newHelperHash = Hash(Path.Combine(target, "Pianino.Updater.exe"));
         string receiptPath = Path.Combine(output, "private-owned", "rollback-helper.json");
         string driverPath = Assembly.GetExecutingAssembly().Location;
@@ -363,6 +393,7 @@ internal static class VerifyNativeUpgrade3173
         {
             Require(launcher != null, "Owned rollback parent did not start.");
             RememberOwned(launcher);
+            DiagnosticStage = "ROLLBACK_WAIT_RECEIPT";
             var timer = Stopwatch.StartNew();
             while (!File.Exists(receiptPath))
             {
@@ -380,6 +411,7 @@ internal static class VerifyNativeUpgrade3173
             }
             using (Process helper = Process.GetProcessById(receipt.ProcessId))
             {
+                DiagnosticStage = "ROLLBACK_BIND_HELPER";
                 Require(helper.Handle != IntPtr.Zero && helper.StartTime.ToUniversalTime().Ticks == receipt.StartTicks,
                     "Rollback helper process identity changed.");
                 RememberOwned(helper);
@@ -393,12 +425,14 @@ internal static class VerifyNativeUpgrade3173
                     && job.TargetDirectory == target && job.ParentProcessId == launcher.Id
                     && job.ParentStartTimeUtcTicks == launcher.StartTime.ToUniversalTime().Ticks);
                 File.WriteAllText(receiptPath + ".observed", "owned helper handle observed", Utf8);
+                DiagnosticStage = "ROLLBACK_WAIT_HELPER";
                 Check("native_rollback_parent_exits_normally", launcher.WaitForExit(15000) && launcher.ExitCode == 0);
                 Check("native_rollback_helper_exits_successfully", helper.WaitForExit(60000) && helper.ExitCode == 0);
                 string rollbackLog = Path.Combine(Path.GetDirectoryName(helperPath), "update-result.log");
                 Check("native_rollback_log_confirms_completion", File.ReadAllText(rollbackLog).Contains("rollback completed"));
             }
         }
+        DiagnosticStage = "ROLLBACK_VERIFY_BYTES";
         Check("native_rollback_restores_exact_published3172", Hash(Path.Combine(target, App)) == OriginalAppSha
             && Hash(Path.Combine(target, "Pianino.Updater.exe")) == OriginalUpdaterSha
             && AssemblyName.GetAssemblyName(Path.Combine(target, App)).Version.ToString() == "3.17.2.0"
@@ -407,6 +441,7 @@ internal static class VerifyNativeUpgrade3173
         Process restored = null;
         var watch = Stopwatch.StartNew();
         bool mainVisible = false;
+        DiagnosticStage = "ROLLBACK_WAIT_WINDOW";
         while (watch.Elapsed < TimeSpan.FromSeconds(60))
         {
             if (restored != null) { restored.Dispose(); restored = null; }
@@ -432,10 +467,12 @@ internal static class VerifyNativeUpgrade3173
             // in this controller. Retain its handle before exit so CLR4.8 can
             // read the real exit code after the OS has retired the PID.
             Require(restored.Handle != IntPtr.Zero, "Restored application handle unavailable.");
+            DiagnosticStage = "ROLLBACK_CLOSE_WINDOW";
             Check("native_rollback_closes_original_main_window_normally", restored.CloseMainWindow() && restored.WaitForExit(30000)
                 && restored.ExitCode == 0);
         }
         finally { if (restored != null) restored.Dispose(); }
+        DiagnosticStage = "ROLLBACK_VERIFY_PRESERVATION";
         Check("native_rollback_preserves_all_selected_and_recognition_data",
             VerifyPreservationFixture(preservation, result) && VerifyRecognitionFixture(recognition, result)
             && sentinels.All(pair => File.Exists(pair.Key) && Hash(pair.Key) == pair.Value)
@@ -658,7 +695,25 @@ internal static class VerifyNativeUpgrade3173
         var kind = new StringBuilder(128); GetClassName(button, kind, kind.Capacity);
         return string.Equals(kind.ToString(), "Button", StringComparison.OrdinalIgnoreCase);
     }
-    private static void Check(string name, bool condition) { Checks.Add(new { name, passed = condition }); Console.WriteLine((condition ? "PASS " : "FAIL ") + name); Require(condition, name); }
+    private static string FailureReason(Exception error)
+    {
+        if (FailedCheck != null) return "CHECK_FAILED";
+        for (int depth = 0; error.InnerException != null && depth < 8; depth++) error = error.InnerException;
+        if (error is TimeoutException) return "TIMEOUT";
+        if (error is OperationCanceledException) return "CANCELLED";
+        if (error is System.Net.WebException || error is System.Net.Http.HttpRequestException) return "NETWORK_ERROR";
+        if (error is System.Security.Authentication.AuthenticationException) return "TLS_ERROR";
+        if (error is CryptographicException) return "CRYPTOGRAPHIC_ERROR";
+        if (error is FileNotFoundException || error is DirectoryNotFoundException) return "FILE_NOT_FOUND";
+        if (error is UnauthorizedAccessException) return "ACCESS_DENIED";
+        if (error is InvalidDataException) return "INVALID_DATA";
+        if (error is IOException) return "IO_ERROR";
+        if (error is System.ComponentModel.Win32Exception) return "WIN32_ERROR";
+        if (error is ArgumentException) return "INVALID_ARGUMENT";
+        if (error is InvalidOperationException) return "INVALID_OPERATION";
+        return "OTHER_EXCEPTION";
+    }
+    private static void Check(string name, bool condition) { Checks.Add(new { name, passed = condition }); if (!condition) FailedCheck = name; Console.WriteLine((condition ? "PASS " : "FAIL ") + name); Require(condition, name); }
     private static void Require(bool condition, string message) { if (!condition) throw new InvalidDataException(message); }
     private static string Hash(string path) { using (var stream = File.OpenRead(path)) using (var sha = SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant(); }
 }

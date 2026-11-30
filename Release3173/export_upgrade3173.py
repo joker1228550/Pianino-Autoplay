@@ -11,6 +11,115 @@ from upgrade_contract3173 import (APP, RUNNER, VERSION, BASELINE_VERSION, BASELI
 
 STAGES = {'INPUTS', 'PRIVATE_RUN', 'HOST', 'PUBLIC_BYTES', 'PROBE_CLOSURE', 'NATIVE_CHECKS',
           'HEALTH', 'PRESERVATION', 'FINAL_CLOSURE', 'EXPORT', 'NONE'}
+RUN_STAGES = {'PRE_RUN', 'INPUTS', 'DOWNLOADS', 'COMPILE', 'NATIVE_RUN', 'CLOSURE', 'NONE'}
+RUN_OPERATIONS = set(('INPUTS_VALIDATION PLATFORM_RUNTIME HOST_VALIDATION COMPILER_BINDING '
+    'DOWNLOAD_BASELINE DOWNLOAD_PLAYLIST DOWNLOAD_FEED DOWNLOAD_PACKAGE FEED_SHAPE PACKAGE_MANIFEST '
+    'BASELINE_FILES PREPARE_PROBE COMPILE_PROBE BIND_PROBE EXECUTE_NATIVE READ_NATIVE_REPORT FINAL_INPUT_CLOSURE NONE').split())
+REASONS = set(('NONE NOT_COMPLETED UNSUPPORTED_PLATFORM UNSUPPORTED_PYTHON PROCESS_TIMEOUT PROCESS_EXIT_NONZERO '
+    'TIMEOUT NETWORK_ERROR FILE_NOT_FOUND ACCESS_DENIED IO_ERROR CONTRACT_REJECTED OTHER_EXCEPTION '
+    'CHECK_FAILED CANCELLED TLS_ERROR CRYPTOGRAPHIC_ERROR INVALID_DATA WIN32_ERROR INVALID_ARGUMENT '
+    'INVALID_OPERATION OWNED_PROCESSES_NOT_RETIRED').split())
+ERROR_KINDS = set(('ValueError TypeError KeyError AttributeError AssertionError FileNotFoundError PermissionError '
+    'OSError TimeoutError TimeoutExpired URLError HTTPError JSONDecodeError BadZipFile').split())
+NATIVE_STAGES = set(('INITIALIZE HOST_AND_BASELINE VERIFY_STAGED_SIGNATURE READ_STAGED_FEED PREPARE_OWNED_INSTALLATION '
+    'CREATE_OWNED_FIXTURES DOWNLOAD_PACKAGE PREPARE_PENDING_STATE START_OLD_APPLICATION WAIT_OLD_HELPER BIND_OLD_HELPER '
+    'WAIT_OLD_EXIT WAIT_NEW_HEALTH VERIFY_INSTALLATION VERIFY_PRESERVATION VERIFY_HEALTH_EVIDENCE VERIFY_NEW_WINDOW '
+    'CLOSE_NEW_APPLICATION VERIFY_SHUTDOWN_PRESERVATION ROLLBACK_START ROLLBACK_WAIT_RECEIPT ROLLBACK_BIND_HELPER '
+    'ROLLBACK_WAIT_HELPER ROLLBACK_VERIFY_BYTES ROLLBACK_WAIT_WINDOW ROLLBACK_CLOSE_WINDOW ROLLBACK_VERIFY_PRESERVATION CLEANUP NONE').split())
+DOWNLOAD_CLASSES = set(('login-required quota-denied permission-denied malware-denied normal-download-confirmation '
+    'unrecognized-html archive data').split())
+HTTP_CODES = {200, 301, 302, 303, 307, 308, 400, 401, 403, 404, 408, 429, 500, 502, 503, 504}
+COMPILER_CODES = set(('CS0006 CS0012 CS0101 CS0103 CS0111 CS0117 CS0120 CS0122 CS0128 CS0136 CS0143 CS0165 '
+    'CS0170 CS0234 CS0246 CS0266 CS0433 CS0507 CS0535 CS1002 CS1003 CS1026 CS1056 CS1061 CS1501 CS1502 CS1503 '
+    'CS1617 CS1644 CS1674 CS1929 CS8026 CS_OTHER').split())
+
+
+def allowed(value, choices, fallback='UNKNOWN'):
+    return value if type(value) is str and value in choices else fallback
+
+
+def sanitize_diagnostic(value):
+    value = value if type(value) is dict else {}
+    result = {
+        'run_record': allowed(value.get('run_record'), {'MISSING', 'INVALID', 'PRESENT'}, 'MISSING'),
+        'run_stage': allowed(value.get('run_stage'), RUN_STAGES),
+        'run_operation': allowed(value.get('run_operation'), RUN_OPERATIONS),
+        'run_reason_code': allowed(value.get('run_reason_code'), REASONS),
+        'run_error_kind': allowed(value.get('run_error_kind'), ERROR_KINDS),
+        'download_classification': allowed(value.get('download_classification'), DOWNLOAD_CLASSES),
+        'download_http_status': value.get('download_http_status') if type(value.get('download_http_status')) is int
+            and value['download_http_status'] in HTTP_CODES else 0,
+        'native_record': allowed(value.get('native_record'), {'MISSING', 'INVALID', 'PRESENT'}, 'MISSING'),
+        'native_stage': allowed(value.get('native_stage'), NATIVE_STAGES),
+        'native_reason_code': allowed(value.get('native_reason_code'), REASONS),
+        'last_passed_native_check': allowed(value.get('last_passed_native_check'), set(CHECKS), 'NONE'),
+        'failed_native_check': allowed(value.get('failed_native_check'), set(CHECKS), 'NONE'),
+        'native_checks_completed': value.get('native_checks_completed') if type(value.get('native_checks_completed')) is int
+            and 0 <= value['native_checks_completed'] <= len(CHECKS) else 0,
+        'compiler_error_codes': sorted({x for x in value.get('compiler_error_codes', []) if type(x) is str and x in COMPILER_CODES})
+            if type(value.get('compiler_error_codes')) is list else [],
+    }
+    return result
+
+
+def failure_diagnostic(private_root, pins):
+    """Read private evidence locally, projecting only fixed allowlisted categories."""
+    root = Path(private_root) / 'Acceptance'
+    result = {}
+    try:
+        run = read(file_under(root, 'upgrade-run3173.json'), 1024 * 1024)
+    except FileNotFoundError:
+        return sanitize_diagnostic(result)
+    except Exception:
+        result['run_record'] = 'INVALID'
+        return sanitize_diagnostic(result)
+    if type(run) is not dict or run.get('schema') != 'pianino-private-upgrade-run3173-v1' or run.get('version') != VERSION:
+        result['run_record'] = 'INVALID'
+        return sanitize_diagnostic(result)
+    result.update({'run_record': 'PRESENT', 'run_stage': run.get('failure_stage'),
+                   'run_operation': run.get('failure_operation'), 'run_reason_code': run.get('failure_reason_code'),
+                   'run_error_kind': run.get('error_type')})
+    role = allowed(run.get('download_role'), {'baseline', 'playlist', 'feed', 'package'}, None)
+    if role is not None and pins is not None:
+        try:
+            pin = {'baseline': BASELINE, 'playlist': PLAYLIST, 'feed': pins['feed'], 'package': pins['package']}[role]
+            receipt = read(file_under(root, 'Public/' + role + '.json'), 65536)
+            responses = receipt.get('responses')
+            if receipt.get('url') == pin['url'] and receipt.get('expected_sha256') == pin['sha256'] \
+                    and type(responses) is list and 0 < len(responses) <= 2 and type(responses[-1]) is dict:
+                result['download_classification'] = responses[-1].get('classification')
+                result['download_http_status'] = responses[-1].get('http_status')
+        except Exception:
+            pass
+    if run.get('failure_stage') == 'COMPILE':
+        try:
+            text = file_under(root, 'compile.log').read_text(encoding='utf-8-sig', errors='replace')
+            codes = set(re.findall(r'\berror\s+(CS[0-9]{4})\s*:', text))
+            result['compiler_error_codes'] = [code if code in COMPILER_CODES else 'CS_OTHER' for code in codes]
+        except Exception:
+            pass
+    try:
+        native = read(file_under(root, 'NativeHandoff/native-upgrade3173.json'), 1024 * 1024)
+        result['native_record'] = 'INVALID'
+        if type(native) is dict and native.get('schema') == 'pianino-native-update-handoff3173-v1' \
+                and native.get('target_version') == VERSION and native.get('baseline_version') == BASELINE_VERSION:
+            result.update({'native_record': 'PRESENT', 'native_stage': native.get('failure_stage'),
+                           'native_reason_code': native.get('failure_reason_code')})
+            checks = native.get('checks')
+            if type(checks) is list and len(checks) <= len(CHECKS) and all(type(item) is dict and item.get('name') == CHECKS[i]
+                    and type(item.get('passed')) is bool for i, item in enumerate(checks)):
+                result['native_checks_completed'] = len(checks)
+                for check in checks:
+                    if check['passed']:
+                        result['last_passed_native_check'] = check['name']
+                    else:
+                        result['failed_native_check'] = check['name']
+                        break
+    except FileNotFoundError:
+        result['native_record'] = 'MISSING'
+    except Exception:
+        result['native_record'] = 'INVALID'
+    return sanitize_diagnostic(result)
 
 
 def validate_native(report, pins, driver_sha):
@@ -38,7 +147,7 @@ def validate_native(report, pins, driver_sha):
             'Native lifecycle incomplete')
 
 
-def public_summary(pins, passed, stage):
+def public_summary(pins, passed, stage, diagnostic=None):
     require(stage in STAGES, 'Unknown export stage')
     result = {'schema': 'pianino-private-upgrade-acceptance3173-v1', 'version': VERSION,
               'original_client_version': BASELINE_VERSION, 'passed': bool(passed),
@@ -58,6 +167,8 @@ def public_summary(pins, passed, stage):
                        'genuine_new_main_window_health_verified': True, 'native_helper_rollback_verified': True,
                        'owned_processes_retired': True, 'full_private_contract_validated': True})
         result.update({name: True for name in PRESERVATION})
+    else:
+        result['failure_diagnostic'] = sanitize_diagnostic(diagnostic)
     return result
 
 
@@ -161,7 +272,8 @@ def main():
         # A new object is constructed exclusively from fixed keys, public pins and
         # booleans. No arbitrary private dictionary/string is serialized here.
         args.output.mkdir(parents=True, exist_ok=False)
-        write_new(args.output / 'acceptance.json', public_summary(pins, passed, state[0]))
+        diagnostic = None if passed else failure_diagnostic(args.private_root, pins)
+        write_new(args.output / 'acceptance.json', public_summary(pins, passed, state[0], diagnostic))
     except Exception:
         print('PRIVATE_ACCEPTANCE_EXPORT_FAILED')
         return 1

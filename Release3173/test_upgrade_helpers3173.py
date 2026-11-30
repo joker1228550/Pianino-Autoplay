@@ -1,0 +1,317 @@
+#!/usr/bin/env python3
+"""Local contract/privacy tests only. Does not execute Windows, sign, or publish."""
+import ast
+import copy
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+
+import export_upgrade3173 as exporter
+import run_upgrade3173 as runner
+import upgrade_contract3173 as contract
+
+HERE = Path(__file__).resolve().parent
+PRIVATE_MARKER = 'PRIVATE_NONCE_AND_PROFILE_PATH_MUST_NOT_LEAVE_FIXTURE'
+
+
+def fixture_inputs():
+    return {'schema': 'pianino-upgrade-inputs3173-v1', 'version': contract.VERSION,
+            'baseline_version': contract.BASELINE_VERSION,
+            'candidate_source_tree_sha256': '1' * 64, 'candidate_native_report_sha256': '2' * 64,
+            'candidate_build_identity_sha256': '3' * 64, 'application_sha256': '4' * 64,
+            'feed': {'url': 'https://drive.google.com/uc?export=download&id=owned_fixture_feed3173', 'sha256': '5' * 64, 'bytes': 2500},
+            'package': {'url': 'https://drive.google.com/uc?export=download&id=owned_fixture_package3173', 'sha256': '6' * 64, 'bytes': 12345},
+            'harness_files_sha256': {name: contract.sha(HERE / name) for name in contract.HARNESS_FILES},
+            'private_key_included': False, 'publication_performed': False}
+
+
+def fixture_native(pins):
+    report = {'schema': 'pianino-native-update-handoff3173-v1', 'passed': True,
+              'status': 'PASS_NATIVE_HANDOFF_AND_ROLLBACK', 'target_version': contract.VERSION,
+              'baseline_version': contract.BASELINE_VERSION, 'native_windows': True,
+              'driver_sha256': '7' * 64, 'checks_count': 34,
+              'checks': [{'name': name, 'passed': True} for name in contract.CHECKS],
+              'signed_feed_sha256': pins['feed']['sha256'], 'package_sha256': pins['package']['sha256'],
+              'application_sha256': pins['application_sha256'], 'staged_feed_url': pins['feed']['url'],
+              'signed_package_url': pins['package']['url'],
+              'native_rollback_process': 'PASS_ACTUAL_HELPER_AND_RESTORED_MAIN_WINDOW',
+              'real_user_installation_modified': False, 'cleanup_errors': [],
+              'original_playlist_files_preserved': 128, 'usage_notice_dismissed': 1,
+              'private_profile': PRIVATE_MARKER}
+    for name in ('original_app_entrypoint_launched', 'original_updater_helper_launched', 'new_app_health_acknowledged',
+                 'original_feed_transport_executed', 'original_package_transport_executed', 'owned_processes_retired', *contract.PRESERVATION):
+        report[name] = True
+    return report
+
+
+class UpgradeHelpers3173Tests(unittest.TestCase):
+    def test_exact_native_contract_order(self):
+        code = (HERE / 'VerifyNativeUpgrade3173.cs').read_text()
+        self.assertEqual(contract.CHECKS, re.findall(r'Check\("([a-z0-9_]+)"', code))
+        self.assertEqual(34, len(set(contract.CHECKS)))
+
+    def test_local_python_syntax_and_cli_entries(self):
+        names = ['upgrade_contract3173.py', 'run_upgrade3173.py', 'export_upgrade3173.py',
+                 'freeze_upgrade_inputs3173.py', 'release_package3173.py', 'sign_release3173.py']
+        for name in names:
+            ast.parse((HERE / name).read_text(), filename=name)
+        for name in names[1:]:
+            result = subprocess.run([sys.executable, str(HERE / name), '--help'], capture_output=True, timeout=10)
+            self.assertEqual(0, result.returncode, name)
+
+    def test_valid_synthetic_native_contract(self):
+        pins = fixture_inputs()
+        exporter.validate_native(fixture_native(pins), pins, '7' * 64)
+
+    def test_incomplete_native_checks_rejected(self):
+        pins = fixture_inputs()
+        for change in ('missing', 'reordered', 'duplicate', 'failed'):
+            report = fixture_native(pins)
+            if change == 'missing':
+                report['checks'].pop()
+            elif change == 'reordered':
+                report['checks'][0], report['checks'][1] = report['checks'][1], report['checks'][0]
+            elif change == 'duplicate':
+                report['checks'][1] = report['checks'][0]
+            else:
+                report['checks'][2]['passed'] = False
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                exporter.validate_native(report, pins, '7' * 64)
+
+    def test_warning_health_rollback_and_preservation_required(self):
+        pins = fixture_inputs()
+        for name in ('author_usage_warning_preserved', 'new_app_health_acknowledged', 'owned_processes_retired', *contract.PRESERVATION):
+            report = fixture_native(pins)
+            report[name] = False
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                exporter.validate_native(report, pins, '7' * 64)
+        report = fixture_native(pins)
+        report['native_rollback_process'] = 'NOT_RUN'
+        with self.assertRaises(ValueError):
+            exporter.validate_native(report, pins, '7' * 64)
+
+    def test_error_or_boolean_alias_cannot_pass(self):
+        pins = fixture_inputs()
+        for values in ({'error': PRIVATE_MARKER}, {'passed': 1}, {'native_windows': 1}, {'usage_notice_dismissed': 0}):
+            report = fixture_native(pins)
+            report.update(values)
+            with self.assertRaises(ValueError):
+                exporter.validate_native(report, pins, '7' * 64)
+
+    def test_export_projection_contains_no_private_fields(self):
+        pins = fixture_inputs()
+        report = fixture_native(pins)
+        exporter.validate_native(report, pins, '7' * 64)
+        for passed in (False, True):
+            summary = exporter.public_summary(pins, passed, 'NATIVE_CHECKS')
+            text = json.dumps(summary)
+            self.assertNotIn(PRIVATE_MARKER, text)
+            self.assertNotIn('driver_sha256', summary)
+            self.assertNotIn('error', summary)
+            self.assertNotIn('profile', summary)
+            self.assertNotIn('checks', summary)
+            self.assertIs(False, summary['private_artifacts_exported'])
+            self.assertIs(False, summary['publication_ready'])
+            self.assertIs(False, summary['stable_feed_written'])
+
+    def test_valid_inputs_close_over_exact_helper_bytes(self):
+        pins = fixture_inputs()
+        with tempfile.TemporaryDirectory(prefix='piano-upgrade-contract-') as temp:
+            path = Path(temp) / 'inputs.json'
+            contract.write_new(path, pins)
+            self.assertEqual(pins, contract.validate_inputs(path, HERE))
+            pins['harness_files_sha256']['VerifyNativeUpgrade3173.cs'] = '0' * 64
+            path.write_text(json.dumps(pins))
+            with self.assertRaises(ValueError):
+                contract.validate_inputs(path, HERE)
+
+    def test_input_private_extras_and_stable_feed_rejected(self):
+        with tempfile.TemporaryDirectory(prefix='piano-upgrade-contract-') as temp:
+            path = Path(temp) / 'inputs.json'
+            for kind in ('extra', 'stable', 'credential_url'):
+                pins = fixture_inputs()
+                if kind == 'extra':
+                    pins['private_profile'] = PRIVATE_MARKER
+                elif kind == 'stable':
+                    pins['feed']['url'] = 'https://drive.google.com/uc?export=download&id=10koSxg68qmzfcyArJFM3Q4iw6K9b8unb'
+                else:
+                    pins['feed']['url'] = 'https://user:secret@drive.google.com/uc?export=download&id=owned_fixture'
+                path.write_text(json.dumps(pins))
+                with self.subTest(kind=kind), self.assertRaises(ValueError):
+                    contract.validate_inputs(path, HERE)
+
+    def test_duplicate_json_and_traversal_rejected(self):
+        with self.assertRaises(ValueError):
+            contract.decode_json(b'{"passed":false,"passed":true}')
+        with tempfile.TemporaryDirectory(prefix='piano-upgrade-contract-') as temp:
+            with self.assertRaises(ValueError):
+                contract.file_under(temp, '../private.txt')
+            target = Path(temp) / 'original.txt'
+            target.write_text('owned')
+            link = Path(temp) / 'alias.txt'
+            link.symlink_to(target)
+            with self.assertRaises(ValueError):
+                contract.regular(link)
+
+    def test_exporter_missing_private_evidence_outputs_only_safe_failure(self):
+        with tempfile.TemporaryDirectory(prefix='piano-upgrade-contract-') as temp:
+            root = Path(temp)
+            inputs = root / 'inputs.json'
+            contract.write_new(inputs, fixture_inputs())
+            result = subprocess.run([sys.executable, str(HERE / 'export_upgrade3173.py'), '--inputs', str(inputs),
+                '--private-root', str(root / PRIVATE_MARKER), '--output', str(root / 'SafeExport')], capture_output=True, text=True, timeout=10)
+            self.assertEqual(1, result.returncode)
+            summary = contract.read(root / 'SafeExport/acceptance.json')
+            self.assertIs(False, summary['passed'])
+            self.assertEqual('PRIVATE_RUN', summary['failure_stage'])
+            self.assertEqual('MISSING', summary['failure_diagnostic']['run_record'])
+            self.assertNotIn(PRIVATE_MARKER, json.dumps(summary) + result.stdout + result.stderr)
+            self.assertEqual(['acceptance.json'], [p.name for p in (root / 'SafeExport').iterdir()])
+
+    def test_failure_projection_rejects_private_strings_and_boolean_aliases(self):
+        data = {name: PRIVATE_MARKER for name in exporter.sanitize_diagnostic(None)}
+        data.update({'private_profile': PRIVATE_MARKER, 'compiler_error_codes': ['CS0012', PRIVATE_MARKER, ['CS0246']],
+                     'native_checks_completed': True, 'download_http_status': True})
+        summary = exporter.public_summary(fixture_inputs(), False, 'PRIVATE_RUN', data)
+        self.assertNotIn(PRIVATE_MARKER, json.dumps(summary))
+        diagnostic = summary['failure_diagnostic']
+        self.assertEqual(['CS0012'], diagnostic['compiler_error_codes'])
+        self.assertEqual(0, diagnostic['native_checks_completed'])
+        self.assertEqual(0, diagnostic['download_http_status'])
+        self.assertNotIn('failure_diagnostic', exporter.public_summary(fixture_inputs(), True, 'NONE', data))
+
+    def test_download_failure_exports_only_pinned_role_and_fixed_category(self):
+        pins = fixture_inputs()
+        with tempfile.TemporaryDirectory(prefix='piano-upgrade-diagnostic-') as temp:
+            root = Path(temp); acceptance = root / 'Acceptance'
+            run = {'schema': 'pianino-private-upgrade-run3173-v1', 'version': contract.VERSION,
+                   'failure_stage': 'DOWNLOADS', 'failure_operation': 'DOWNLOAD_FEED',
+                   'failure_reason_code': 'CONTRACT_REJECTED', 'error_type': 'ValueError',
+                   'download_role': 'feed', 'error': PRIVATE_MARKER}
+            contract.write_new(acceptance / 'upgrade-run3173.json', run)
+            receipt = {'url': pins['feed']['url'], 'expected_sha256': pins['feed']['sha256'],
+                       'responses': [{'classification': 'permission-denied', 'http_status': 403,
+                                      'private_headers': PRIVATE_MARKER}], 'error': PRIVATE_MARKER}
+            contract.write_new(acceptance / 'Public/feed.json', receipt)
+            result = exporter.failure_diagnostic(root, pins)
+            self.assertEqual(('PRESENT', 'DOWNLOADS', 'DOWNLOAD_FEED', 'CONTRACT_REJECTED', 'ValueError'),
+                             tuple(result[x] for x in ['run_record', 'run_stage', 'run_operation', 'run_reason_code', 'run_error_kind']))
+            self.assertEqual(('permission-denied', 403), (result['download_classification'], result['download_http_status']))
+            self.assertNotIn(PRIVATE_MARKER, json.dumps(result))
+
+    def test_compile_failure_exports_allowlisted_codes_without_log_lines(self):
+        with tempfile.TemporaryDirectory(prefix='piano-upgrade-diagnostic-') as temp:
+            root = Path(temp); acceptance = root / 'Acceptance'
+            contract.write_new(acceptance / 'upgrade-run3173.json',
+                {'schema': 'pianino-private-upgrade-run3173-v1', 'version': contract.VERSION,
+                 'failure_stage': 'COMPILE', 'failure_operation': 'COMPILE_PROBE',
+                 'failure_reason_code': 'PROCESS_EXIT_NONZERO', 'error': PRIVATE_MARKER})
+            (acceptance / 'compile.log').write_text('secret/' + PRIVATE_MARKER + ': error CS0012: ' + PRIVATE_MARKER
+                                                  + '\nerror CS9999: ' + PRIVATE_MARKER)
+            result = exporter.failure_diagnostic(root, fixture_inputs())
+            self.assertEqual(['CS0012', 'CS_OTHER'], result['compiler_error_codes'])
+            self.assertEqual('MISSING', result['native_record'])
+            self.assertNotIn(PRIVATE_MARKER, json.dumps(result))
+
+    def test_native_failure_reports_only_exact_approved_check_prefix(self):
+        with tempfile.TemporaryDirectory(prefix='piano-upgrade-diagnostic-') as temp:
+            root = Path(temp); acceptance = root / 'Acceptance'; pins = fixture_inputs()
+            contract.write_new(acceptance / 'upgrade-run3173.json',
+                {'schema': 'pianino-private-upgrade-run3173-v1', 'version': contract.VERSION,
+                 'failure_stage': 'NATIVE_RUN', 'failure_operation': 'EXECUTE_NATIVE'})
+            native = fixture_native(pins)
+            native.update({'passed': False, 'failure_stage': 'START_OLD_APPLICATION',
+                           'failure_reason_code': 'CHECK_FAILED', 'error': PRIVATE_MARKER})
+            native['checks'] = native['checks'][:8]; native['checks'][-1]['passed'] = False
+            path = acceptance / 'NativeHandoff/native-upgrade3173.json'; contract.write_new(path, native)
+            result = exporter.failure_diagnostic(root, pins)
+            self.assertEqual((8, contract.CHECKS[6], contract.CHECKS[7]),
+                             (result['native_checks_completed'], result['last_passed_native_check'], result['failed_native_check']))
+            self.assertEqual(('START_OLD_APPLICATION', 'CHECK_FAILED'), (result['native_stage'], result['native_reason_code']))
+            self.assertNotIn(PRIVATE_MARKER, json.dumps(result))
+            native['checks'][0]['name'] = PRIVATE_MARKER; path.write_text(json.dumps(native))
+            result = exporter.failure_diagnostic(root, pins)
+            self.assertEqual((0, 'NONE', 'NONE'), (result['native_checks_completed'], result['last_passed_native_check'], result['failed_native_check']))
+            self.assertNotIn(PRIVATE_MARKER, json.dumps(result))
+
+    def test_pre_run_platform_failure_creates_private_record(self):
+        if sys.platform == 'win32':
+            self.skipTest('This test proves unsupported-platform preflight without starting Windows work')
+        with tempfile.TemporaryDirectory(prefix='piano-upgrade-diagnostic-') as temp:
+            root = Path(temp); inputs = root / 'inputs.json'; output = root / 'Private/Acceptance'
+            contract.write_new(inputs, fixture_inputs())
+            result = subprocess.run([sys.executable, str(HERE / 'run_upgrade3173.py'), '--inputs', str(inputs),
+                '--environment', str(root / PRIVATE_MARKER), '--output', str(output)], capture_output=True, text=True, timeout=10)
+            self.assertEqual(1, result.returncode)
+            record = contract.read(output / 'upgrade-run3173.json')
+            self.assertEqual(('PRE_RUN', 'PLATFORM_RUNTIME', 'UNSUPPORTED_PLATFORM'),
+                             (record['failure_stage'], record['failure_operation'], record['failure_reason_code']))
+            self.assertNotIn(PRIVATE_MARKER, result.stdout + result.stderr)
+
+    def test_fixed_exception_categories_and_native_stages(self):
+        self.assertEqual('FILE_NOT_FOUND', runner.failure_reason(FileNotFoundError(PRIVATE_MARKER), {}))
+        self.assertEqual('CONTRACT_REJECTED', runner.failure_reason(ValueError(PRIVATE_MARKER), {}))
+        self.assertEqual('PROCESS_EXIT_NONZERO', runner.failure_reason(ValueError(PRIVATE_MARKER),
+            {'failure_operation': 'EXECUTE_NATIVE', 'run': {'exit_code': 1, 'timed_out': False}}))
+        code = (HERE / 'VerifyNativeUpgrade3173.cs').read_text()
+        self.assertTrue(set(re.findall(r'DiagnosticStage\s*=\s*"([A-Z_]+)"', code)) <= exporter.NATIVE_STAGES)
+        self.assertTrue(set(re.findall(r'return "([A-Z_]+)";', code)) <= exporter.REASONS)
+
+    def test_exporter_does_not_overwrite_previous_output(self):
+        with tempfile.TemporaryDirectory(prefix='piano-upgrade-contract-') as temp:
+            root = Path(temp)
+            inputs, output = root / 'inputs.json', root / 'SafeExport'
+            contract.write_new(inputs, fixture_inputs())
+            output.mkdir()
+            (output / 'acceptance.json').write_text('original evidence')
+            result = subprocess.run([sys.executable, str(HERE / 'export_upgrade3173.py'), '--inputs', str(inputs),
+                '--private-root', str(root / 'Private'), '--output', str(output)], capture_output=True, timeout=10)
+            self.assertEqual(1, result.returncode)
+            self.assertEqual('original evidence', (output / 'acceptance.json').read_text())
+
+    def test_workflow_exports_one_fixed_file(self):
+        import yaml
+        workflow = yaml.load((HERE / 'pianino-private-upgrade3173.yml').read_text(), Loader=yaml.BaseLoader)
+        self.assertEqual({'contents': 'read'}, workflow['permissions'])
+        steps = workflow['jobs']['upgrade']['steps']
+        exports = [step for step in steps if str(step.get('uses', '')).startswith('actions/upload-artifact@')]
+        self.assertEqual(1, len(exports))
+        self.assertEqual('${{ runner.temp }}/pianino3173-private-upgrade/SafeExport/acceptance.json', exports[0]['with']['path'])
+        self.assertTrue(all('Private/' not in step['with']['path'] for step in exports))
+
+    def test_update_manifest_excludes_private_and_extra_files(self):
+        with tempfile.TemporaryDirectory(prefix='piano-upgrade-contract-') as temp:
+            root = Path(temp)
+            payload = {name: ('synthetic package member: ' + name).encode() for name in contract.PRODUCTION_FILES}
+            payload['update-channel.json'] = (HERE.parent / 'Release/update-channel.json').read_bytes()
+            rows = [{'Path': n, 'Length': len(b), 'Sha256': contract.digest(b)} for n, b in sorted(payload.items())]
+            manifest = {'SchemaVersion': 1, 'Product': 'PianinoStudio', 'Version': contract.VERSION, 'EntryPoint': contract.APP, 'Files': rows}
+            for label in ('valid', 'extra', 'hash', 'duplicate'):
+                changed = copy.deepcopy(manifest)
+                if label == 'hash':
+                    changed['Files'][0]['Sha256'] = '0' * 64
+                elif label == 'duplicate':
+                    changed['Files'].append(changed['Files'][0])
+                path = root / (label + '.zip')
+                with zipfile.ZipFile(path, 'x') as archive:
+                    for name, data in payload.items():
+                        archive.writestr('App/' + name, data)
+                    archive.writestr('update-manifest.json', json.dumps(changed))
+                    if label == 'extra':
+                        archive.writestr('App/profiles/private.json', PRIVATE_MARKER)
+                if label == 'valid':
+                    result = contract.inspect_update(path, contract.VERSION, contract.digest(payload[contract.APP]))
+                    self.assertEqual(contract.PRODUCTION_FILES, set(result))
+                else:
+                    with self.subTest(label=label), self.assertRaises(ValueError):
+                        contract.inspect_update(path, contract.VERSION, contract.digest(payload[contract.APP]))
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)
