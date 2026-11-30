@@ -48,7 +48,7 @@ def fixture_native(pins):
               'private_profile': PRIVATE_MARKER}
     for name in ('original_app_entrypoint_launched', 'original_updater_helper_launched', 'new_app_health_acknowledged',
                  'original_feed_transport_executed', 'original_package_transport_executed', 'owned_processes_retired',
-                 *exporter.PROFILE_GUARD_FIELDS, *exporter.ROLLBACK_IDENTITY_FIELDS, *contract.PRESERVATION, *contract.MIGRATION):
+                 *exporter.NEW_APP_CLOSE_FIELDS, *exporter.PROFILE_GUARD_FIELDS, *exporter.ROLLBACK_IDENTITY_FIELDS, *contract.PRESERVATION, *contract.MIGRATION):
         report[name] = True
     return report
 
@@ -206,6 +206,20 @@ class UpgradeHelpers3175Tests(unittest.TestCase):
         self.assertEqual(47, public['native_checks'])
         self.assertTrue(all(public[flag] is True for flag in contract.MIGRATION))
         self.assertNotIn(PRIVATE_MARKER, json.dumps(public))
+
+    def test_new_application_close_components_are_mandatory_and_strict_booleans(self):
+        pins = fixture_inputs()
+        for name in exporter.NEW_APP_CLOSE_FIELDS:
+            for state in (False, None, 1, PRIVATE_MARKER):
+                report = fixture_native(pins); report[name] = state
+                with self.subTest(name=name, state=state), self.assertRaises(ValueError):
+                    exporter.validate_native(report, pins, '7' * 64)
+        public = exporter.public_summary(pins, True, 'NONE')
+        self.assertTrue(all(public[name] is True for name in exporter.NEW_APP_CLOSE_FIELDS))
+        values = dict(zip(exporter.NEW_APP_CLOSE_FIELDS, (True, False, None, PRIVATE_MARKER)))
+        diagnostic = exporter.sanitize_diagnostic(values)
+        self.assertEqual([True, False, None, None], [diagnostic[name] for name in exporter.NEW_APP_CLOSE_FIELDS])
+        self.assertNotIn(PRIVATE_MARKER, json.dumps(diagnostic))
 
     def test_rollback_identity_conjuncts_are_required_independently(self):
         pins = fixture_inputs()

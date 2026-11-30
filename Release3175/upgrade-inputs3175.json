@@ -10,10 +10,10 @@
     "url": "https://drive.google.com/uc?export=download&id=1eXEIoV15Ec6OXRlEk13mdv3I4bvvzoIw"
   },
   "harness_files_sha256": {
-    "VerifyNativeUpgrade3175.cs": "b5c3a3c6084bbf6ec35fd4c2add5d41cc5ee509226c4eb6834c52108808e7098",
+    "VerifyNativeUpgrade3175.cs": "64a3e9f10858c7635706207fb714f9d75555830fc9185f841d44629db9be3e75",
     "WindowsEnvironment3175.ps1": "9ebdf610ddc1bb8964668a8e2d29010b7510bf112f62f5341f9880c778d8223c",
     "download_public3175.py": "f1d90f9984e3906591db35d57236a399e39e8844edd8e05f0ae1397f6cc74a03",
-    "export_upgrade3175.py": "fab479b3c53db74e76bf525f2e4847c0fbc746b5ef89d28f036c883dff7e15ba",
+    "export_upgrade3175.py": "f5fa2ca840eb66c84a8d92f795c3098c1436bd739116ed0878ad15c23bebfa2d",
     "pianino-private-upgrade3175.yml": "40f599155b95d4a41ed4e20f5e6c5e7c7f9dbce35a3ff8ef912edbbdada04cc5",
     "run_upgrade3175.py": "f1c05a0387aa5316ee69dc4733e1f46391c0cb7a0d0bd1341ff0c7e1e541ef19",
     "upgrade_contract3175.py": "812a83be3b8c23641ccf59fe62652efa9a0d9e49ed281bb05996da2220eb5d76"

@@ -258,7 +258,19 @@ internal static class VerifyNativeUpgrade3175
             using (var bitmap = new Bitmap(bounds.Right - bounds.Left, bounds.Bottom - bounds.Top))
             { using (var graphics = Graphics.FromImage(bitmap)) graphics.CopyFromScreen(bounds.Left, bounds.Top, 0, 0, bitmap.Size); bitmap.Save(Path.Combine(output, "updated-3175-main-window.png"), ImageFormat.Png); }
             DiagnosticStage = "CLOSE_NEW_APPLICATION";
-            Check("new_app_closes_normally", updated.CloseMainWindow() && updated.WaitForExit(30000) && updated.ExitCode == 0);
+            // FindOwnedProcess discovers a PID rather than starting this process.
+            // CLR4.8 needs a retained process handle before exit to read its real
+            // exit code after Windows retires that PID, as for rollback below.
+            bool newHandleRetained = updated.Handle != IntPtr.Zero;
+            result["new_app_process_handle_retained"] = newHandleRetained;
+            Require(newHandleRetained, "Updated application process handle unavailable.");
+            bool newCloseAccepted = updated.CloseMainWindow();
+            result["new_app_close_request_accepted"] = newCloseAccepted;
+            bool newCloseExited = newCloseAccepted && updated.WaitForExit(30000);
+            result["new_app_close_exited"] = newCloseExited;
+            bool newExitZero = newCloseExited && updated.ExitCode == 0;
+            result["new_app_close_exit_code_zero"] = newExitZero;
+            Check("new_app_closes_normally", newHandleRetained && newCloseAccepted && newCloseExited && newExitZero);
             DiagnosticStage = "VERIFY_SHUTDOWN_PRESERVATION";
             result["user_data_preserved"] = VerifyRecognitionFixture(recognitionFixture, result)
                 && sentinels.All(pair => File.Exists(pair.Key) && Hash(pair.Key) == pair.Value);
