@@ -63,8 +63,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
     {
         private readonly DataGridView grid = new DataGridView { Name = "GameAudioNotes3173", Dock = DockStyle.Fill,
             ReadOnly = true, AllowUserToAddRows = false, AllowUserToDeleteRows = false, RowHeadersVisible = false,
-            SelectionMode = DataGridViewSelectionMode.FullRowSelect, MultiSelect = false,
-            AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None };
+            SelectionMode = DataGridViewSelectionMode.FullRowSelect, MultiSelect = false, ShowCellToolTips = true,
+            AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None, AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None };
         internal GameAudioResultForm3173(GameAudioTake3173 take, string directory, bool canRetry)
         {
             if (take == null) throw new ArgumentNullException(nameof(take));
@@ -82,15 +82,22 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             var filter = new CheckBox { Name = "GameAudioOnlyIssues3173", AutoSize = true, Text = "Показать только расхождения и неопределённые случаи", Margin = new Padding(0, 8, 0, 8) };
             grid.Columns.Add("time", "В партии, с"); grid.Columns.Add("pitch", "Ожидалась нота");
             grid.Columns.Add("outcome", "Результат в аудио"); grid.Columns.Add("reason", "Подробности");
-            grid.Columns[0].FillWeight = 55; grid.Columns[1].FillWeight = 65; grid.Columns[2].FillWeight = 110; grid.Columns[3].FillWeight = 200;
-            grid.Columns[0].MinimumWidth = 85; grid.Columns[1].MinimumWidth = 110; grid.Columns[2].MinimumWidth = 160; grid.Columns[3].MinimumWidth = 220;
+            grid.Columns[0].FillWeight = 10; grid.Columns[1].FillWeight = 16; grid.Columns[2].FillWeight = 20; grid.Columns[3].FillWeight = 54;
+            grid.Columns[0].MinimumWidth = 85; grid.Columns[1].MinimumWidth = 130; grid.Columns[2].MinimumWidth = 150; grid.Columns[3].MinimumWidth = 220;
+            // Set all weights before enabling Fill; changing them while Fill is active
+            // redistributes the other columns and can make the short pitch column too wide.
+            grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             Action fill = () =>
             {
                 grid.Rows.Clear();
                 var report = take.Playback == null ? null : take.Playback.AudioEvidence;
                 if (report == null) return;
                 foreach (var item in report.Notes.Where(n => !filter.Checked || n.Outcome != "heard_match").Take(1000))
-                    grid.Rows.Add((item.SongTimeMs / 1000.0).ToString("0.000"), Pitch(item.MidiNote), Outcome(item.Outcome), item.Reason);
+                {
+                    int index = grid.Rows.Add((item.SongTimeMs / 1000.0).ToString("0.000"), Pitch(item.MidiNote), Outcome(item.Outcome), item.Reason);
+                    grid.Rows[index].Cells[2].ToolTipText = item.Reason ?? "";
+                    grid.Rows[index].Cells[3].ToolTipText = item.Reason ?? "";
+                }
             };
             filter.CheckedChanged += (s, e) => fill(); fill();
             var actions = new FlowLayoutPanel { Name = "GameAudioReportActions3173", Dock = DockStyle.Fill, AutoSize = true, WrapContents = true, Margin = new Padding(0, 10, 0, 0) };
@@ -109,9 +116,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         { string[] names = { "C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B" }; return names[Math.Max(0, Math.Min(127, midi)) % 12] + (midi / 12 - 1) + " · MIDI " + midi; }
         internal static string Outcome(string value)
         {
-            switch (value) { case "heard_match": return "Совпадает с распознанным звуком";
-                case "not_detected": return "Не найдена в распознанном звуке";
-                case "outside_capture": return "Вне сравниваемой записи"; default: return "Неопределённо"; }
+            switch (value) { case "heard_match": return "Есть совпадение";
+                case "not_detected": return "Не найдена";
+                case "outside_capture": return "Вне записи"; default: return "Неопределённо"; }
         }
         internal static string Summary(GameAudioTake3173 take)
         {
@@ -128,6 +135,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             return (capture == null ? "Звук не записан." : "Источник: " + capture.Source + "\nЗаписано: " + (capture.CapturedDurationMs / 1000).ToString("0.0")
                 + " с. Нот в журнале отправок: " + take.SentNotes.Count + ".")
                 + "\nРаспознавание: " + (take.AnalysisEngine == SongRecognitionEngines3171.Dettato ? "Dettato" : "Basic Pitch")
+                + "\nМодель может принять гармонику за отдельную ноту; совпадение в распознавании не доказывает правильную октаву в игре."
                 + (evidence == null ? "" : "\n" + evidence.Evidence + "\n" + (evidence.SynchronizationAvailable
                     ? "Оценённый сдвиг аудио: " + evidence.EstimatedAudioOffsetMs.GetValueOrDefault().ToString("0") + " мс. Нот в аудио без однозначной пары: " + (evidence.UnmatchedRecognizedNotes + evidence.AmbiguousRecognizedNotes) + "."
                     : "Временное соответствие не установлено: по этой записи нельзя надёжно перечислить пропущенные ноты."));

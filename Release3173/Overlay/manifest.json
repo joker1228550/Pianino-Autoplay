@@ -2,7 +2,7 @@
   "baseline_archive_sha256": "44888d76fc2cf81e507b65fdbcbcf8c3ee5109d1fc92a7f64b722054c1643cc3",
   "baseline_tree_sha256": "497dc7ba7fe45e95c2653c8f06358f8f668cc19654d10bae5e1ada26a0964a99",
   "candidate_file_count": 911,
-  "candidate_tree_sha256": "24e322c9c7a0fce0033baa9acdb5b3669f55a3187c0230e1dc88d48fbc89ff4b",
+  "candidate_tree_sha256": "6cf172c9d675f8fe230e6f4c9c565b01a05851fdd61a7054345e83bee5a59209",
   "candidate_version": "3.17.3.0",
   "files": {
     "README_3.17.3_RU.md": {
@@ -14,7 +14,7 @@
       "before_sha256": null
     },
     "Tests/GameAudioDiagnostics3173GuiRegressionTests.cs": {
-      "after_sha256": "0b1d0dc6a70734fb9fa3cc67e41a832a65f9e86bc52f646af7fe832586be9bfc",
+      "after_sha256": "fb053e510353ec820fa95ccd6c550719b41f92f016ced8fe146f25170952e8b8",
       "before_sha256": null
     },
     "Tests/GameAudioDispatch3173RegressionTests.cs": {
@@ -26,11 +26,15 @@
       "before_sha256": null
     },
     "Tests/GameAudioWorkerBundle3173RegressionTests.cs": {
-      "after_sha256": "c34a0a79786f334eb518c50daf4962c8cfaf958afc129d568df890ff9726d16a",
+      "after_sha256": "6c2eaa310f4130240c1062de3b662f42137751c4617b8e02e0fc82b5f928d53c",
       "before_sha256": null
     },
+    "Tests/GamePreparation3162GuiRegressionTests.cs": {
+      "after_sha256": "542891e7c6eadee7d2ec37d4af6023a2c2caedd0a2e3319228d71805a75b907b",
+      "before_sha256": "22dc3633918d758f7d6106046697e6a02807a3da4337525afe5a10b9d4d7af1a"
+    },
     "Tests/NativeGuiTestHost3170.cs": {
-      "after_sha256": "a135fc5d551b5d451bf2e2721b11a6cba49505b0474fc44a452fe551742b549d",
+      "after_sha256": "c89595ee62a09f2dfe1f62ebec35356430486b8c9e470e6a1d9a64715a154c0d",
       "before_sha256": "134fd15119ef149a0d7893d90a9c77a0571395d786f30a709792233ef3826462"
     },
     "Tests/Program.cs": {
@@ -78,7 +82,7 @@
       "before_sha256": null
     },
     "Tower Unite Instrument Autoplayer/Core/SongRecognitionWorkerBundle3170.cs": {
-      "after_sha256": "67e46fd753d67720c7c1f742fb3d1c44ae33cc51959d0a85b5ab0bb5e110bc54",
+      "after_sha256": "223ea2e0b660b839e7b4d148819e5680e39c5356da1988a8f26415af7486db2f",
       "before_sha256": "eaf832a5deba2d323017a0cd86df9470dc16e927ecf7870e7a4533db0e71a24d"
     },
     "Tower Unite Instrument Autoplayer/GUI/DiagnosticsForm.cs": {
@@ -86,7 +90,7 @@
       "before_sha256": "2999b578d805bc7a27ffe29bf7b7be417691fe6bd37c219584ac68d51a0d6745"
     },
     "Tower Unite Instrument Autoplayer/GUI/GameAudioDiagnosticsForm3173.cs": {
-      "after_sha256": "b0a76fad4d2dd17427cf1ab259831b3337dd0142f128993b5f823f4aacb8256f",
+      "after_sha256": "506aeb9c9ff087c273932d3ef88887b53d0f63a6178152bb83bf93e6790e8bcc",
       "before_sha256": null
     },
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.GameAudio3173.cs": {

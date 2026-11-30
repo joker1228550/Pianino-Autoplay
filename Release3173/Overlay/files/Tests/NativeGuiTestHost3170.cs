@@ -23,6 +23,7 @@ internal static class NativeGuiTestHost3170
             case "--sources-ui3170":
             case "--painting3163":
             case "--tempo-ui3162":
+            case "--game-ui3161":
             case "--playlist-view311":
             case "--settings-preview311":
             case "--ui-performance3160":

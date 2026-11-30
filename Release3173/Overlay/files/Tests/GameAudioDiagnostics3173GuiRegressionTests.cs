@@ -153,9 +153,20 @@ internal static class GameAudioDiagnostics3173GuiRegressionTests
         {
             ShowScaled(report, scale); CheckButtons(report, scale, check);
             var grid = Find<DataGridView>(report, "GameAudioNotes3173"); var explanation = Find<RichTextBox>(report, "GameAudioExplanation3173");
+            int harmonicStart = explanation.Text.IndexOf("Модель может принять гармонику", StringComparison.Ordinal);
+            int harmonicEnd = explanation.Text.IndexOf("октаву в игре.", StringComparison.Ordinal);
+            bool harmonicVisible = harmonicStart >= 0 && harmonicEnd > harmonicStart
+                && explanation.GetPositionFromCharIndex(harmonicEnd + "октаву в игре.".Length - 1).Y + explanation.Font.Height <= explanation.ClientSize.Height;
             check(grid.Rows.Count == 4 && grid.Height > grid.ColumnHeadersHeight + grid.RowTemplate.Height
-                && explanation.ReadOnly && explanation.Text.Contains("а не ответ игры") && !take.Playback.AudioEvidence.GameConfirmed,
-                "3173 acoustic result " + scale + "% shows readable note rows and explicitly distinguishes audio inference from game acknowledgement");
+                && explanation.ReadOnly && explanation.Text.Contains("а не ответ игры") && harmonicVisible && !take.Playback.AudioEvidence.GameConfirmed,
+                "3173 acoustic result " + scale + "% shows readable note rows, a visible harmonic warning and explicitly distinguishes audio inference from game acknowledgement");
+            bool completeStatuses = grid.Rows.Cast<DataGridViewRow>().All(row =>
+                TextRenderer.MeasureText(Convert.ToString(row.Cells[2].Value), row.Cells[2].InheritedStyle.Font,
+                    new Size(int.MaxValue, int.MaxValue), TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix).Width + 4 <= grid.Columns[2].Width);
+            check(completeStatuses && grid.Columns[3].Width >= grid.Columns[1].Width * 2 && grid.ShowCellToolTips
+                && grid.Rows.Cast<DataGridViewRow>().All(row => row.Cells[2].ToolTipText == Convert.ToString(row.Cells[3].Value)
+                    && row.Cells[3].ToolTipText == Convert.ToString(row.Cells[3].Value)),
+                "3173 acoustic result " + scale + "% keeps short statuses complete, gives details useful width and explicitly exposes full reasons as cell tooltips");
             var filter = Find<CheckBox>(report, "GameAudioOnlyIssues3173"); filter.Checked = true; Settle(report);
             check(grid.Rows.Count == 3 && grid.Rows.Cast<DataGridViewRow>().Any(row => Convert.ToString(row.Cells[3].Value).Contains("MIDI 76")),
                 "3173 result filtering " + scale + "% retains wrong-octave, ambiguous and outside-recording rows without altering the complete report");

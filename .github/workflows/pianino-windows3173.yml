@@ -80,7 +80,29 @@ jobs:
         shell: powershell
         timeout-minutes: 12
         run: |
+          $ErrorActionPreference = 'Stop'
           $root = Join-Path $env:RUNNER_TEMP 'pianino3173'
+          $audioServices = @()
+          foreach ($serviceName in @('AudioEndpointBuilder', 'Audiosrv')) {
+            $entry = [ordered]@{ name = $serviceName; found = $false; initial_status = $null; final_status = $null; enabled_for_owned_test = $false; error_type = $null }
+            try {
+              $service = Get-Service -Name $serviceName -ErrorAction Stop
+              $entry.found = $true
+              $entry.initial_status = $service.Status.ToString()
+              if ($service.StartType -eq 'Disabled') {
+                Set-Service -Name $serviceName -StartupType Manual -ErrorAction Stop
+                $entry.enabled_for_owned_test = $true
+              }
+              if ($service.Status -ne 'Running') { Start-Service -Name $serviceName -ErrorAction Stop }
+              $service.WaitForStatus([System.ServiceProcess.ServiceControllerStatus]::Running, [TimeSpan]::FromSeconds(20))
+              $service.Refresh()
+              $entry.final_status = $service.Status.ToString()
+            } catch {
+              $entry.error_type = $_.Exception.GetType().FullName
+            }
+            $audioServices += [pscustomobject]$entry
+          }
+          $audioServices | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'Evidence/Windows/audio-services3173.json') -Encoding UTF8
           python Release3173/native_validation3173.py integrations --root $root
           if ($LASTEXITCODE -ne 0) { throw 'Native model or process capture integration failed.' }
 

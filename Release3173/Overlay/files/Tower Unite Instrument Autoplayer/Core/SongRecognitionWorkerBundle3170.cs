@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
 
 namespace Tower_Unite_Instrument_Autoplayer.Core
 {
@@ -40,33 +43,87 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             return directory;
         }
 
-        // The recognition queue and an independent game-audio diagnostic can
-        // prepare the same content-addressed worker simultaneously. A competing
-        // atomic publisher may win between Exists and Move/Replace. Tolerate only
-        // the fully written embedded bytes, never an arbitrary existing file.
-        // This also works across processes without a process-local lock.
+        // Recognition and game-audio diagnostics prepare this immutable bundle on
+        // background workers. Serialize the complete check/publish/verify operation
+        // for one file across processes. A failed hash read must not make several
+        // publishers race through Replace (or a shared .bak) on Windows.
         internal static void PublishVerifiedFile3173(string path, byte[] bytes,
             Action<string, byte[]> publish = null)
         {
             if (bytes == null) throw new ArgumentNullException(nameof(bytes));
+            path = LongPathFileSystem312.FullPath(path);
             string expected = OriginalMidiArchive.Hash(bytes);
-            if (Matches3173(path, bytes.Length, expected)) return;
+            using (AcquirePublicationLease3173(path))
+            {
+                if (Matches3173(path, bytes.Length, expected)) return;
+                try
+                {
+                    if (publish == null) WriteAtomic3173(path, bytes); else publish(path, bytes);
+                }
+                catch (IOException)
+                {
+                    // An older process may not use this lease. Its completed
+                    // publication is acceptable only if its exact bytes match.
+                    if (!Matches3173(path, bytes.Length, expected)) throw;
+                    return;
+                }
+                if (!Matches3173(path, bytes.Length, expected))
+                    throw new InvalidDataException("Встроенный компонент распознавания не прошёл проверку после записи.");
+            }
+        }
+
+        private static FileStream AcquirePublicationLease3173(string path)
+        {
+            ApplicationCacheStorage311.EnsureDirectory(Path.GetDirectoryName(path));
+            string lease = path + ".publish.lock";
+            var wait = Stopwatch.StartNew();
+            while (true)
+            {
+                if (ApplicationCacheStorage311.HasReparseAncestor(path)
+                    || ApplicationCacheStorage311.HasReparseAncestor(lease))
+                    throw new IOException("Расположение встроенного компонента содержит ссылку.");
+                try
+                {
+                    // Never delete a released lock file: another process may
+                    // already hold its handle. Windows sharing applies across
+                    // processes; no global/UI lock or stale ownership marker.
+                    return new FileStream(LongPathFileSystem312.ForIo(lease), FileMode.OpenOrCreate,
+                        FileAccess.ReadWrite, FileShare.None);
+                }
+                catch (IOException error)
+                {
+                    if (!ApplicationCacheStorage311.IsSharingViolation(error) || wait.ElapsedMilliseconds >= 10000) throw;
+                }
+                Thread.Sleep(15);
+            }
+        }
+
+        private static void WriteAtomic3173(string path, byte[] bytes)
+        {
+            string destination = LongPathFileSystem312.ForIo(path);
+            string temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                if (publish == null) PlaylistWorkspace.AtomicWrite(path, bytes); else publish(path, bytes);
+                using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                { output.Write(bytes, 0, bytes.Length); output.Flush(true); }
+                if (File.Exists(destination)) File.Replace(temporary, destination, null, true);
+                else File.Move(temporary, destination);
             }
-            catch (IOException)
-            {
-                if (!Matches3173(path, bytes.Length, expected)) throw;
-            }
+            finally { if (File.Exists(temporary)) File.Delete(temporary); }
         }
 
         private static bool Matches3173(string path, int length, string expected)
         {
             try
             {
-                return File.Exists(path) && new FileInfo(path).Length == length
-                    && SongRecognitionFiles3170.HashFile(path) == expected;
+                // Length and hash describe one opened file, even if an older
+                // process atomically replaces its name. The reader itself must
+                // not deny that rename or a running publisher's final check.
+                using (var input = new FileStream(LongPathFileSystem312.ForIo(path), FileMode.Open,
+                    FileAccess.Read, FileShare.Read | FileShare.Delete))
+                using (var hash = SHA256.Create())
+                    return input.Length == length
+                        && BitConverter.ToString(hash.ComputeHash(input)).Replace("-", "").ToLowerInvariant() == expected;
             }
             catch (IOException) { return false; }
             catch (UnauthorizedAccessException) { return false; }
