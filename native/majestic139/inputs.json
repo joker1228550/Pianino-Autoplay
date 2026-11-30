@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "baseline": {
+    "driveFileId": "1zE_SyWcinKw56YJgjSmuLj3Wwqfq-Gb1",
+    "bytes": 58068992,
+    "sha256": "4afb18ce4b322928c9f8b50c99ccdec893e2bea4c0f3b9191cdc384fac8d4ce6",
+    "productVersion": "1.3.8.0"
+  },
+  "fixed": {
+    "driveFileId": "1ufsgJoNc2AkXuFszKbT_rcl-yCy-IIPG",
+    "bytes": 58070016,
+    "sha256": "e7abfa0c499df5da722272432c5b066f576b9fda0fe71d8197a36043f0264320",
+    "productVersion": "1.3.9.0"
+  },
+  "runBroaderUi": true,
+  "harnessTimeoutSeconds": 180
+}
+

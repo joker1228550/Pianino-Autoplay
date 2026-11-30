@@ -1,0 +1,47 @@
+name: Majestic Cache 1.3.9 native filter validation
+
+on:
+  push:
+    branches: [validation/majestic-1.3.9-windows]
+    paths:
+      - '.github/workflows/majestic-windows139.yml'
+      - 'native/majestic139/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    runs-on: windows-2022
+    timeout-minutes: 18
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Check out the exact validation commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Validate exact baseline and corrected application on native WinForms
+        shell: powershell
+        timeout-minutes: 14
+        run: |
+          & './native/majestic139/Run-MajesticNativeValidation.ps1' `
+            -ConfigPath './native/majestic139/inputs.json' `
+            -OutputDirectory (Join-Path $env:RUNNER_TEMP 'Majestic139Evidence')
+
+      - name: Preserve reports, compiler output and actual synthetic-window screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: majestic-windows139-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/Majestic139Evidence/*.json
+            ${{ runner.temp }}/Majestic139Evidence/*.log
+            ${{ runner.temp }}/Majestic139Evidence/*-screenshots/*.png
+
