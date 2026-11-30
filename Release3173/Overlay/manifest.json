@@ -1,0 +1,120 @@
+{
+  "baseline_archive_sha256": "44888d76fc2cf81e507b65fdbcbcf8c3ee5109d1fc92a7f64b722054c1643cc3",
+  "baseline_tree_sha256": "497dc7ba7fe45e95c2653c8f06358f8f668cc19654d10bae5e1ada26a0964a99",
+  "candidate_file_count": 911,
+  "candidate_tree_sha256": "24e322c9c7a0fce0033baa9acdb5b3669f55a3187c0230e1dc88d48fbc89ff4b",
+  "candidate_version": "3.17.3.0",
+  "files": {
+    "README_3.17.3_RU.md": {
+      "after_sha256": "2dcc90556d3f5a62ea78461c4bf41b93d84a56b8069ab912e78ece40ddc4608d",
+      "before_sha256": null
+    },
+    "Tests/GameAudioCapture3173RegressionTests.cs": {
+      "after_sha256": "a58b2bf46b87d75263ebe25aff9e774959b03ad008e1947dce9b0d0dbd59a973",
+      "before_sha256": null
+    },
+    "Tests/GameAudioDiagnostics3173GuiRegressionTests.cs": {
+      "after_sha256": "0b1d0dc6a70734fb9fa3cc67e41a832a65f9e86bc52f646af7fe832586be9bfc",
+      "before_sha256": null
+    },
+    "Tests/GameAudioDispatch3173RegressionTests.cs": {
+      "after_sha256": "75319a4c78c1a90c0ce2051fa0af432e984cbe78816df4d4a5d73b847efb1477",
+      "before_sha256": null
+    },
+    "Tests/GameAudioEvidence3173RegressionTests.cs": {
+      "after_sha256": "0f4bf39091c1590a1be6c39de8b2dff6f203140d22e452367586c24354a46f1f",
+      "before_sha256": null
+    },
+    "Tests/GameAudioWorkerBundle3173RegressionTests.cs": {
+      "after_sha256": "c34a0a79786f334eb518c50daf4962c8cfaf958afc129d568df890ff9726d16a",
+      "before_sha256": null
+    },
+    "Tests/NativeGuiTestHost3170.cs": {
+      "after_sha256": "a135fc5d551b5d451bf2e2721b11a6cba49505b0474fc44a452fe551742b549d",
+      "before_sha256": "134fd15119ef149a0d7893d90a9c77a0571395d786f30a709792233ef3826462"
+    },
+    "Tests/Program.cs": {
+      "after_sha256": "96b8c1168020403279f86f34109f60aec27ba2baef2867bbda04b47932ed361b",
+      "before_sha256": "66b3d6e3926eed57e74ea58f24b16d39dac77c2060dd41697b8e615466bcc4bd"
+    },
+    "Tests/RecognitionProfile3173RegressionTests.cs": {
+      "after_sha256": "abbfe5b24b8591541b26e015ab9969ed7bb5399bb50c183d1a6d47f577e6adcd",
+      "before_sha256": null
+    },
+    "Tests/WindowsGameAudio3173Probe.cs": {
+      "after_sha256": "fb9d1f4c47115934b65da0fc9bc7499cd9dd44f1ef7462905686b75411a3fab1",
+      "before_sha256": null
+    },
+    "Tower Unite Instrument Autoplayer/Core/Autoplayer.cs": {
+      "after_sha256": "513fc8ad010db0bb8fb4a47dcca15e83ac7b4912410070d7babc1dc20a4f8810",
+      "before_sha256": "4bad0eff862da000958f672efed4bb685e022e733b0010b5f3d848f0a0266ecb"
+    },
+    "Tower Unite Instrument Autoplayer/Core/GameAudioDiagnosticStore3173.cs": {
+      "after_sha256": "c1bece4ef89a2938bbbb7ec5eb500576d260acf2358645988157b0e6dc2e317f",
+      "before_sha256": null
+    },
+    "Tower Unite Instrument Autoplayer/Core/GameAudioDispatch3173.cs": {
+      "after_sha256": "5f0025f810072ec6f10d082b2c6a6896d337e93d21f3a8b47028ecb8d35714fd",
+      "before_sha256": null
+    },
+    "Tower Unite Instrument Autoplayer/Core/GameAudioEvidence3173.cs": {
+      "after_sha256": "5760bfc3b99741e18fe9012d266f1b218c9e5a8430e92811bd4508a2b1e20d06",
+      "before_sha256": null
+    },
+    "Tower Unite Instrument Autoplayer/Core/GameAudioLoopbackCapture3173.cs": {
+      "after_sha256": "037dcb48bba5dea991b705d9380b0d0569f67e24f4113691f7e49c7d44f0f830",
+      "before_sha256": null
+    },
+    "Tower Unite Instrument Autoplayer/Core/PlaybackDiagnostics.cs": {
+      "after_sha256": "14ba883773337681f0676f5927109c18e9f1f2c7efc01376b6ea9e379f97c0d4",
+      "before_sha256": "3e0d27bf96400322aee8cae374c834ccef13dd4291761e3543ab177b69dfd72d"
+    },
+    "Tower Unite Instrument Autoplayer/Core/PlaybackEngine.cs": {
+      "after_sha256": "a825129b3c2a0c5a5038480da85dbfe97a4c27bcb2e100f327c07246b2d2e6c0",
+      "before_sha256": "70c8cf258fd0c05d6ad0bc0f656cf9e3bf3e18afea78d709be48c0a8629022b6"
+    },
+    "Tower Unite Instrument Autoplayer/Core/SongFileImport3173.cs": {
+      "after_sha256": "5447a45d3307b8da8d2bc9a67dec3bc1ac77d02915b6011978c5119612e98f8c",
+      "before_sha256": null
+    },
+    "Tower Unite Instrument Autoplayer/Core/SongRecognitionWorkerBundle3170.cs": {
+      "after_sha256": "67e46fd753d67720c7c1f742fb3d1c44ae33cc51959d0a85b5ab0bb5e110bc54",
+      "before_sha256": "eaf832a5deba2d323017a0cd86df9470dc16e927ecf7870e7a4533db0e71a24d"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/DiagnosticsForm.cs": {
+      "after_sha256": "92367aef94517b81e17417b0996fe4722fe96b5f7aca5d2e81add2e55ab4d635",
+      "before_sha256": "2999b578d805bc7a27ffe29bf7b7be417691fe6bd37c219584ac68d51a0d6745"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/GameAudioDiagnosticsForm3173.cs": {
+      "after_sha256": "b0a76fad4d2dd17427cf1ab259831b3337dd0142f128993b5f823f4aacb8256f",
+      "before_sha256": null
+    },
+    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.GameAudio3173.cs": {
+      "after_sha256": "81c0fb47bdfbf04745ea6c1c1fcc753fa2808697053d7020af0cf999e551ab23",
+      "before_sha256": null
+    },
+    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.Workbench.cs": {
+      "after_sha256": "2dc3368c8dc465e23da7473821608f8e4ea4c6438c69f665dd106caddce107f4",
+      "before_sha256": "c7d956165a3425eea8be8aaaebd889967cd3d75749e58cda718f14d61668167b"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.cs": {
+      "after_sha256": "22876a3cb803e4bf46d228d3dc5086acb66a4d3a02392740e6aa6688c0f03fae",
+      "before_sha256": "40084739d1546f98c65cb8c7115509c37425ca7862722f5afcefb072b046368d"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/ImportPreparation.cs": {
+      "after_sha256": "f00ae1cb79d4c224abd1293f024ae9864b7bf55700447b450f13276fdc85e5d7",
+      "before_sha256": "967e5f84cff22e387e47e830a7122408efeed3b81bbf56cde68e12636e90c719"
+    },
+    "Tower Unite Instrument Autoplayer/Properties/AssemblyInfo.cs": {
+      "after_sha256": "77d717d6d427512ca42c4a811b42192e2279aa6bcf246e8276786a99f7506af9",
+      "before_sha256": "211248bf3ba53a34be043cd4239864e4cb734d883dd249187022d55bbef6ea4a"
+    },
+    "Updater/Pianino.Updater.csproj": {
+      "after_sha256": "83d1037fce8514c21d2530cc6b4745cd33889bc396aa29c5a52366b89a1e4514",
+      "before_sha256": "4555b109b7aa4ad5efd0064020f69507a11ba5cf64b15e92b8da49d2c2c3553a"
+    }
+  },
+  "recognition_worker_unchanged": true,
+  "schema": "pianino-source-overlay3173-v1",
+  "scope": "Exact source changes only; no binaries, profiles, recordings, credentials or update feed mutation."
+}
