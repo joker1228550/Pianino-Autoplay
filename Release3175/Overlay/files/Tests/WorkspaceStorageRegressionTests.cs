@@ -79,8 +79,8 @@ internal static class WorkspaceStorageRegressionTests
                 "storage totals use actual allowlisted cache file sizes and exclude nested or manual files from cleanup estimates");
             check(measured.Single(item => item.Id == "preparation").Estimated && measured.Single(item => item.Id == "preparation").Bytes == 4096 &&
                 measured.Where(item => item.CanClear).Select(item => item.Id).OrderBy(id => id).SequenceEqual(new[] {
-                    "catalog-songs", "covers", "downloads", "legacy-catalog-songs", "legacy-covers", "legacy-downloads", "legacy-pages", "pages", "preparation", "temporary", "updates-cache" }),
-                "only explicitly listed regenerated current/legacy caches and preparation memory can be selected for cleanup; actual: "
+                    "catalog-songs", "covers", "downloads", "legacy-catalog-songs", "legacy-covers", "legacy-downloads", "legacy-pages", "pages", "preparation", "recognition-completed-cache", "temporary", "updates-cache" }),
+                "only explicitly listed regenerated current/legacy caches, verified completed recognition scratch and preparation memory can be selected for cleanup; actual: "
                     + string.Join(", ", measured.Where(item => item.CanClear).Select(item => item.Id).OrderBy(id => id)));
             check(Rejects(() => WorkspaceStorage.ClearCaches(paths, new[] { "pages", "originals" }, CancellationToken.None)) && File.Exists(page),
                 "an invalid protected cleanup category is rejected before any cache deletion");

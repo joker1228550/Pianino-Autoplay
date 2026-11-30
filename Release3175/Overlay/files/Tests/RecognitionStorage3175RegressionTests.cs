@@ -29,7 +29,7 @@ internal static class RecognitionStorage3175RegressionTests
             string savedWave = fixture.Put("diagnostics/game-audio/saved/capture.wav", Wave());
             string export = fixture.Put("exports/user.mid", Midi());
             string workerCache = Path.Combine(fixture.Paths.CacheProfile, "worker-environment", "cache", "shared.bin"); Write(workerCache, new byte[73]);
-            string resultMidi = fixture.Result(id, "transcription.mid"); byte[] before = File.ReadAllBytes(resultMidi);
+            string resultMidi = fixture.Result(id, "transcription.mid"); byte[] before = File.ReadAllBytes(Io(resultMidi));
             long ownedBytes = Total(fixture.Cache(id));
             var scan = RecognitionStorage3175.Scan(fixture.Paths);
             check(scan.Complete && scan.TotalBytes == scan.Groups.Sum(group => group.Bytes) && scan.Files == scan.Groups.Sum(group => group.Files)
@@ -43,8 +43,8 @@ internal static class RecognitionStorage3175RegressionTests
                 "3175 models, shared runtime, saved audio and shared worker caches are separate protected categories rather than one song's disposable analysis");
             var cleaned = RecognitionStorage3175.Clean(fixture.Paths);
             check(cleaned.JobsCleaned == 1 && cleaned.BytesFreed == ownedBytes && cleaned.FilesDeleted > 0 && cleaned.Errors.Count == 0
-                && !Directory.Exists(fixture.Cache(id)) && before.SequenceEqual(File.ReadAllBytes(resultMidi))
-                && File.Exists(model) && File.Exists(runtime) && File.Exists(savedWave) && File.Exists(export) && File.Exists(workerCache),
+                && !Directory.Exists(Io(fixture.Cache(id))) && before.SequenceEqual(File.ReadAllBytes(Io(resultMidi)))
+                && File.Exists(Io(model)) && File.Exists(Io(runtime)) && File.Exists(Io(savedWave)) && File.Exists(Io(export)) && File.Exists(Io(workerCache)),
                 "3175 cleanup removes only verified completed scratch while preserving result MIDI, models, runtime, recordings and exports");
             var again = RecognitionStorage3175.Clean(fixture.Paths);
             check(again.BytesFreed == 0 && again.FilesDeleted == 0 && again.Errors.Count == 0,
@@ -61,7 +61,7 @@ internal static class RecognitionStorage3175RegressionTests
             long bytes = fixture.Jobs.Sum(job => Total(fixture.Cache(job.Id)));
             var scan = RecognitionStorage3175.Scan(fixture.Paths); var clean = RecognitionStorage3175.Clean(fixture.Paths);
             check(scan.CleanableBytes == 0 && scan.Groups.Single(group => group.Id == "recognition-resumable-cache").Bytes == bytes
-                && clean.BytesFreed == 0 && clean.JobsSkipped == 4 && fixture.Jobs.All(job => Directory.Exists(fixture.Cache(job.Id))),
+                && clean.BytesFreed == 0 && clean.JobsSkipped == 4 && fixture.Jobs.All(job => Directory.Exists(Io(fixture.Cache(job.Id)))),
                 "3175 queued, active, failed and interrupted jobs retain every resumable checkpoint even when an older complete MIDI still exists");
         }
         using (var fixture = new Fixture())
@@ -69,7 +69,7 @@ internal static class RecognitionStorage3175RegressionTests
             string id = fixture.Job(SongRecognitionState3170.Ready); var scan = RecognitionStorage3175.Scan(fixture.Paths);
             fixture.Jobs[0].State = SongRecognitionState3170.Queued; fixture.SaveQueue();
             var clean = RecognitionStorage3175.Clean(fixture.Paths);
-            check(scan.CleanableBytes > 0 && clean.BytesFreed == 0 && Directory.Exists(fixture.Cache(id)),
+            check(scan.CleanableBytes > 0 && clean.BytesFreed == 0 && Directory.Exists(Io(fixture.Cache(id))),
                 "3175 cleanup rechecks current state instead of trusting a previously displayed cleanable snapshot");
         }
     }
@@ -78,18 +78,18 @@ internal static class RecognitionStorage3175RegressionTests
     {
         using (var fixture = new Fixture())
         {
-            string missing = fixture.Job(SongRecognitionState3170.Ready); File.Delete(fixture.Result(missing, "transcription.mid"));
-            string corrupt = fixture.Job(SongRecognitionState3170.Ready); File.WriteAllBytes(fixture.Result(corrupt, "transcription.mid"), new byte[32]);
+            string missing = fixture.Job(SongRecognitionState3170.Ready); File.Delete(Io(fixture.Result(missing, "transcription.mid")));
+            string corrupt = fixture.Job(SongRecognitionState3170.Ready); File.WriteAllBytes(Io(fixture.Result(corrupt, "transcription.mid")), new byte[32]);
             string malformed = fixture.Job(SongRecognitionState3170.Ready);
-            byte[] invalidMidi = new byte[64]; File.WriteAllBytes(fixture.Result(malformed, "transcription.mid"), invalidMidi);
+            byte[] invalidMidi = new byte[64]; File.WriteAllBytes(Io(fixture.Result(malformed, "transcription.mid")), invalidMidi);
             fixture.Metadata(malformed, invalidMidi);
             string unknown = fixture.Job(SongRecognitionState3170.Ready); Write(Path.Combine(fixture.Cache(unknown), "my-score.mid"), Midi());
             string orphan = Guid.NewGuid().ToString("N"); Write(Path.Combine(fixture.Cache(orphan), "inference-checkpoints", "chunk-000000.pchk"), new byte[37]);
             var scan = RecognitionStorage3175.Scan(fixture.Paths); var clean = RecognitionStorage3175.Clean(fixture.Paths);
             check(scan.CleanableBytes == 0 && clean.BytesFreed == 0 && clean.JobsSkipped == 5
-                && fixture.Jobs.All(job => Directory.Exists(fixture.Cache(job.Id))) && Directory.Exists(fixture.Cache(orphan)),
+                && fixture.Jobs.All(job => Directory.Exists(Io(fixture.Cache(job.Id)))) && Directory.Exists(Io(fixture.Cache(orphan))),
                 "3175 missing MIDI, hash mismatch, structurally invalid MIDI, unknown scratch contents and orphan tasks are protected rather than inferred complete");
-            File.WriteAllText(Path.Combine(fixture.Paths.Recognition, "queue.json"), "{broken");
+            File.WriteAllText(Io(Path.Combine(fixture.Paths.Recognition, "queue.json")), "{broken");
             check(RecognitionStorage3175.Scan(fixture.Paths).Warnings.Count > 0 && RecognitionStorage3175.Clean(fixture.Paths).BytesFreed == 0,
                 "3175 a damaged queue cannot authorize deletion through a stale completion record");
         }
@@ -103,7 +103,7 @@ internal static class RecognitionStorage3175RegressionTests
             using (ApplicationCacheStorage311.AcquireLease(Path.Combine(fixture.Paths.CacheProfile, "song-recognition")))
             {
                 var clean = RecognitionStorage3175.Clean(fixture.Paths);
-                check(clean.BytesFreed == 0 && clean.JobsSkipped == 1 && clean.Warnings.Count > 0 && Directory.Exists(fixture.Cache(id)),
+                check(clean.BytesFreed == 0 && clean.JobsSkipped == 1 && clean.Warnings.Count > 0 && Directory.Exists(Io(fixture.Cache(id))),
                     "3175 an active recognition cache lease blocks completed cleanup without cancelling or disrupting the worker");
             }
             string outside = Path.Combine(fixture.Root, "foreign"), sentinel = Path.Combine(outside, "keep.wav"); Write(sentinel, Wave());
@@ -112,7 +112,7 @@ internal static class RecognitionStorage3175RegressionTests
             {
                 var scan = RecognitionStorage3175.Scan(fixture.Paths); var clean = RecognitionStorage3175.Clean(fixture.Paths);
                 check(!scan.Complete && scan.CleanableBytes == 0 && clean.BytesFreed == 0
-                    && File.ReadAllBytes(sentinel).SequenceEqual(Wave()) && Directory.Exists(fixture.Cache(id)),
+                    && File.ReadAllBytes(Io(sentinel)).SequenceEqual(Wave()) && Directory.Exists(Io(fixture.Cache(id))),
                     "3175 a reparse point makes the task ineligible and neither measurement nor cleanup follows it to foreign data");
             }
         }
@@ -127,10 +127,10 @@ internal static class RecognitionStorage3175RegressionTests
             { if (++calls == 2) throw new IOException("Synthetic single-file failure"); File.Delete(LongPathFileSystem312.ForIo(path)); });
             long remaining = Total(fixture.Cache(id));
             check(clean.Errors.Count > 0 && clean.JobsCleaned == 0 && clean.JobsSkipped == 1 && remaining > 0
-                && clean.BytesFreed > 0 && clean.BytesFreed == before - remaining && File.Exists(fixture.Result(id, "transcription.mid")),
+                && clean.BytesFreed > 0 && clean.BytesFreed == before - remaining && File.Exists(Io(fixture.Result(id, "transcription.mid"))),
                 "3175 partial I/O failure reports only actually removed bytes, keeps the result and does not claim the whole task was cleaned");
             var retry = RecognitionStorage3175.Clean(fixture.Paths);
-            check(retry.BytesFreed == remaining && retry.JobsCleaned == 1 && !Directory.Exists(fixture.Cache(id)),
+            check(retry.BytesFreed == remaining && retry.JobsCleaned == 1 && !Directory.Exists(Io(fixture.Cache(id))),
                 "3175 a later cleanup can finish an interrupted deletion without treating saved MIDI as scratch");
         }
         using (var fixture = new Fixture()) using (var cancellation = new CancellationTokenSource())
@@ -139,7 +139,7 @@ internal static class RecognitionStorage3175RegressionTests
             var clean = RecognitionStorage3175.Clean(fixture.Paths, cancellation.Token, path =>
             { File.Delete(LongPathFileSystem312.ForIo(path)); cancellation.Cancel(); });
             check(clean.Cancelled && clean.FilesDeleted == 1 && clean.BytesFreed == before - Total(fixture.Cache(id))
-                && File.Exists(fixture.Result(id, "transcription.mid")),
+                && File.Exists(Io(fixture.Result(id, "transcription.mid"))),
                 "3175 cancellation returns honest partial cleanup counters and leaves every untouched file available");
             bool cancelled = false;
             try { RecognitionStorage3175.ScanAsync(fixture.Paths, cancellation.Token).GetAwaiter().GetResult(); }
@@ -153,18 +153,18 @@ internal static class RecognitionStorage3175RegressionTests
         using (var fixture = new Fixture())
         {
             string id = fixture.Acoustic(); string recording = Path.Combine(fixture.Paths.GameAudioRecordings, id);
-            byte[] wave = File.ReadAllBytes(Path.Combine(recording, "capture.wav"));
+            byte[] wave = File.ReadAllBytes(Io(Path.Combine(recording, "capture.wav")));
             check(RecognitionStorage3175.Scan(fixture.Paths).CleanableBytes == Total(fixture.Cache(id)),
                 "3175 a completed acoustic take can authorize only its own scratch after recording, MIDI and persisted-result checks");
             var clean = RecognitionStorage3175.Clean(fixture.Paths);
-            check(clean.JobsCleaned == 1 && wave.SequenceEqual(File.ReadAllBytes(Path.Combine(recording, "capture.wav")))
-                && File.Exists(Path.Combine(recording, "heard.mid")) && File.Exists(Path.Combine(recording, "take.json")),
+            check(clean.JobsCleaned == 1 && wave.SequenceEqual(File.ReadAllBytes(Io(Path.Combine(recording, "capture.wav"))))
+                && File.Exists(Io(Path.Combine(recording, "heard.mid"))) && File.Exists(Io(Path.Combine(recording, "take.json"))),
                 "3175 completed acoustic cleanup preserves the user's WAV, sender trace and heard MIDI");
         }
         using (var fixture = new Fixture())
         {
             string id = fixture.Acoustic(); string path = Path.Combine(fixture.Paths.GameAudioRecordings, id, "capture.wav");
-            byte[] changed = File.ReadAllBytes(path); changed[changed.Length - 1] ^= 1; File.WriteAllBytes(path, changed);
+            byte[] changed = File.ReadAllBytes(Io(path)); changed[changed.Length - 1] ^= 1; File.WriteAllBytes(Io(path), changed);
             check(RecognitionStorage3175.Scan(fixture.Paths).CleanableBytes == 0 && RecognitionStorage3175.Clean(fixture.Paths).BytesFreed == 0,
                 "3175 a changed recording binding cannot turn an invalid completed acoustic snapshot into cleanup permission");
         }
@@ -179,7 +179,7 @@ internal static class RecognitionStorage3175RegressionTests
         {
             string app = Path.Combine(Root, "App"), data = Path.Combine(app, "UserData");
             Paths = new WorkspaceStoragePaths { Application = app, Settings = data, CommonProfile = data, Playlist = Path.Combine(data, "playlist") };
-            Directory.CreateDirectory(data); SaveQueue();
+            Directory.CreateDirectory(Io(data)); SaveQueue();
         }
         internal string Job(SongRecognitionState3170 state)
         {
@@ -223,11 +223,14 @@ internal static class RecognitionStorage3175RegressionTests
         internal string Put(string relative, byte[] bytes) { string path = Path.Combine(Paths.Settings, relative.Replace('/', Path.DirectorySeparatorChar)); Write(path, bytes); return path; }
         internal string Cache(string id) { return Path.Combine(Paths.CacheProfile, "song-recognition", id); }
         internal string Result(string id, string name) { return Path.Combine(Paths.Recognition, "results", id, name); }
-        public void Dispose() { if (Directory.Exists(Root)) Directory.Delete(Root, true); }
+        public void Dispose() { if (Directory.Exists(Io(Root))) Directory.Delete(Io(Root), true); }
     }
-    private static void Write(string path, byte[] value) { Directory.CreateDirectory(Path.GetDirectoryName(path)); File.WriteAllBytes(path, value); }
+    // Keep the naturally deep attempt paths: only adapt the actual filesystem
+    // boundary so the fixture reaches production inventory/cleanup on Windows.
+    private static string Io(string path) { return LongPathFileSystem312.ForIo(path); }
+    private static void Write(string path, byte[] value) { Directory.CreateDirectory(Io(Path.GetDirectoryName(path))); File.WriteAllBytes(Io(path), value); }
     private static long Total(string directory)
-    { return Directory.Exists(directory) ? Directory.GetFiles(directory, "*", SearchOption.AllDirectories).Sum(path => new FileInfo(path).Length) : 0; }
+    { return Directory.Exists(Io(directory)) ? Directory.GetFiles(Io(directory), "*", SearchOption.AllDirectories).Sum(path => new FileInfo(Io(path)).Length) : 0; }
     private static byte[] Midi()
     { return new byte[] { 77,84,104,100,0,0,0,6,0,0,0,1,1,224,77,84,114,107,0,0,0,13,0,144,60,90,131,96,128,60,0,0,255,47,0 }; }
     private static byte[] Wave()

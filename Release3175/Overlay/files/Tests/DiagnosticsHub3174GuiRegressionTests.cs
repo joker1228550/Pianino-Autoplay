@@ -159,6 +159,13 @@ internal static class DiagnosticsHub3174GuiRegressionTests
             }
             hub.Close();
         }
+        string recognitionFixture = Path.Combine(WorkspaceStorage.Current.Recognition, "runtime", "synthetic");
+        try
+        {
+        Directory.CreateDirectory(LongPathFileSystem312.ForIo(Path.Combine(recognitionFixture, "models")));
+        Directory.CreateDirectory(LongPathFileSystem312.ForIo(Path.Combine(recognitionFixture, "Lib")));
+        File.WriteAllBytes(LongPathFileSystem312.ForIo(Path.Combine(recognitionFixture, "models", "fixture.model")), new byte[3072]);
+        File.WriteAllBytes(LongPathFileSystem312.ForIo(Path.Combine(recognitionFixture, "Lib", "fixture.runtime")), new byte[5120]);
         int cleanups = 0;
         using (var cache = new StorageForm(WorkspaceStorage.Current,
             token => Task.FromResult(new StorageUsageItem { Id = StorageForm.BrowserCacheId, Name = "Кэш браузера", Bytes = 4096, Files = 1, CanClear = true }),
@@ -168,6 +175,22 @@ internal static class DiagnosticsHub3174GuiRegressionTests
             check(!Find<Panel>(cache, "StorageAdvanced3174").Visible && cleanups == 0
                 && Find<Label>(cache, "StorageSummary3174").Text.Contains("незавершённый анализ"),
                 "3174 cache " + percent + "% first shows the safe action and protected data without running cleanup");
+            var summary = Find<Label>(cache, "StorageSimpleTotals3174");
+            var cacheScroll = Find<Panel>(cache, "StorageScroll3174");
+            var measured = Field<StorageUsageItem[]>(cache, "measured");
+            var models = measured.Single(item => item.Id == "recognition-shared-models");
+            var runtime = measured.Single(item => item.Id == "recognition-shared-runtime");
+            check(models.Bytes == 3072 && runtime.Bytes == 5120 && !models.CanClear && !runtime.CanClear
+                && summary.Text.Contains(models.Name + ": " + WorkspaceStorage.SizeText(3072))
+                && summary.Text.Contains(runtime.Name + ": " + WorkspaceStorage.SizeText(5120)),
+                "3175 cache " + percent + "% shows measured shared model and runtime sizes in the simple summary while keeping both protected");
+            cacheScroll.ScrollControlIntoView(summary); Settle(cache);
+            check(InViewport(cacheScroll, summary)
+                && summary.GetPreferredSize(new Size(summary.ClientSize.Width, 0)).Height <= summary.ClientSize.Height + 1
+                && summary.ClientSize.Width <= cacheScroll.ClientSize.Width
+                && !cacheScroll.HorizontalScroll.Visible && cacheScroll.AutoScrollPosition.X == 0,
+                "3175 cache " + percent + "% fully wraps the populated multi-category summary without horizontal scrolling"
+                    + ViewportFailure(cacheScroll, summary));
             CheckButtons(cache, check, "cache " + percent + "%", "StorageClear3174", "StorageClose3174");
             Capture(cache, "cache3174-" + percent + "-narrow");
             Find<Button>(cache, "StorageDetailsToggle3174").PerformClick(); Settle(cache);
@@ -177,6 +200,9 @@ internal static class DiagnosticsHub3174GuiRegressionTests
                 + ViewportFailure(scroll, Field<Button>(cache, "clearButton")));
             cache.Close();
         }
+        }
+        finally
+        { if (Directory.Exists(LongPathFileSystem312.ForIo(recognitionFixture))) Directory.Delete(LongPathFileSystem312.ForIo(recognitionFixture), true); }
         using (var options = new GameAudioOptionsForm3173("Синтетическое пианино · пример"))
         {
             ShowNarrow(options);
