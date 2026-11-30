@@ -2,7 +2,7 @@
   "baseline_archive_sha256": "44888d76fc2cf81e507b65fdbcbcf8c3ee5109d1fc92a7f64b722054c1643cc3",
   "baseline_tree_sha256": "497dc7ba7fe45e95c2653c8f06358f8f668cc19654d10bae5e1ada26a0964a99",
   "candidate_file_count": 911,
-  "candidate_tree_sha256": "6cf172c9d675f8fe230e6f4c9c565b01a05851fdd61a7054345e83bee5a59209",
+  "candidate_tree_sha256": "362a74c20f3787aabeaf10f99dbce5db116790fb370ad018d73ecd6274c73667",
   "candidate_version": "3.17.3.0",
   "files": {
     "README_3.17.3_RU.md": {
@@ -10,7 +10,7 @@
       "before_sha256": null
     },
     "Tests/GameAudioCapture3173RegressionTests.cs": {
-      "after_sha256": "a58b2bf46b87d75263ebe25aff9e774959b03ad008e1947dce9b0d0dbd59a973",
+      "after_sha256": "fbfff1b1bdf3a54327d7135f7fe7ba6a0c1b61390f9819e2d4113f292dd6130b",
       "before_sha256": null
     },
     "Tests/GameAudioDiagnostics3173GuiRegressionTests.cs": {
@@ -66,7 +66,7 @@
       "before_sha256": null
     },
     "Tower Unite Instrument Autoplayer/Core/GameAudioLoopbackCapture3173.cs": {
-      "after_sha256": "037dcb48bba5dea991b705d9380b0d0569f67e24f4113691f7e49c7d44f0f830",
+      "after_sha256": "9aaf7de9ec9684fbf2904d7a35d1e6cef83587b1f61e5a675492aaf9f6711a93",
       "before_sha256": null
     },
     "Tower Unite Instrument Autoplayer/Core/PlaybackDiagnostics.cs": {

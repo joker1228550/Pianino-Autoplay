@@ -23,6 +23,7 @@ internal static class GameAudioCapture3173RegressionTests
             Timeline(folder, check);
             FlagsAndSilence(folder, check);
             BoundsAndOwnership(folder, check);
+            NativePacketBounds(folder, check);
             StartupCancellation(folder, check);
             check(Marshal.SizeOf(typeof(GameAudioNative3173.WaveFormat)) == 18
                 && Marshal.SizeOf(typeof(GameAudioNative3173.PropVariantBlob)) == (IntPtr.Size == 8 ? 24 : 16)
@@ -149,6 +150,58 @@ internal static class GameAudioCapture3173RegressionTests
             }
     }
 
+    private static void NativePacketBounds(string folder, Action<bool, string> check)
+    {
+        var zeroHint = new GameAudioPacketBuffer3173(0);
+        var largeHint = new GameAudioPacketBuffer3173(uint.MaxValue);
+        check(zeroHint.AdvertisedBufferFrames == 0 && largeHint.AdvertisedBufferFrames == uint.MaxValue
+            && zeroHint.CapacityBytes == 0 && largeHint.CapacityBytes == 0,
+            "zero or very large virtual-client buffer hints are retained for diagnostics without allocating PCM or rejecting capture");
+        byte[] source = Pcm(4096, 1234);
+        IntPtr native = Marshal.AllocHGlobal(source.Length);
+        try
+        {
+            Marshal.Copy(source, 0, native, source.Length);
+            byte[] copied = zeroHint.CopyPacket(native, 441, 0);
+            byte[] fromLargeHint = largeHint.CopyPacket(native, 441, 0);
+            check(copied.Take(441 * 4).SequenceEqual(source.Take(441 * 4))
+                && fromLargeHint.Take(441 * 4).SequenceEqual(source.Take(441 * 4))
+                && zeroHint.CapacityBytes <= GameAudioPacketBuffer3173.MaximumBytes
+                && largeHint.CapacityBytes == zeroHint.CapacityBytes,
+                "actual PCM packets are copied byte-exactly with both zero and huge advertised buffer hints");
+            string path = Path.Combine(folder, "zero-buffer-hint.wav");
+            using (var writer = Writer(path))
+            {
+                writer.AddPacket(copied, 441, 0, 0, Qpc(0), Ticks(441), Ticks(441));
+                writer.Complete(Ticks(441), false);
+            }
+            check(FramesAre(ReadPcm(path, check), 0, 441, 1234),
+                "a zero advertised buffer preserves the real packet and its WAV timeline rather than producing a startup error or silence");
+            byte[] smaller = zeroHint.CopyPacket(native, 200, 0);
+            byte[] grown = zeroHint.CopyPacket(native, 4096, 0);
+            byte[] repeated = zeroHint.CopyPacket(native, 4096, 0);
+            check(ReferenceEquals(copied, smaller) && ReferenceEquals(grown, repeated)
+                && grown.Take(source.Length).SequenceEqual(source) && zeroHint.MaximumPacketFrames == 4096
+                && zeroHint.CapacityBytes >= source.Length && zeroHint.CapacityBytes <= GameAudioPacketBuffer3173.MaximumBytes,
+                "packet storage is reused for equal or smaller packets and grows within the fixed memory limit when a larger real packet arrives");
+        }
+        finally { Marshal.FreeHGlobal(native); }
+
+        var silence = new GameAudioPacketBuffer3173(1);
+        check(silence.CopyPacket(IntPtr.Zero, (uint)GameAudioPacketBuffer3173.MaximumFrames, 2) == null
+            && silence.CapacityBytes == 0 && silence.MaximumPacketFrames == GameAudioPacketBuffer3173.MaximumFrames,
+            "an explicit silent packet needs no pointer or PCM allocation and may exceed the advertised hint only within the real packet limit");
+        int rejected = 0;
+        foreach (uint frames in new[] { 0U, (uint)GameAudioPacketBuffer3173.MaximumFrames + 1, uint.MaxValue })
+            try { silence.CopyPacket(IntPtr.Zero, frames, 2); }
+            catch (InvalidDataException) { rejected++; }
+        check(rejected == 3 && silence.CapacityBytes == 0,
+            "zero, oversized and uint-overflow-sized actual packets are rejected before allocation or pointer access, including silent packets");
+        bool nullRejected = false;
+        try { zeroHint.CopyPacket(IntPtr.Zero, 1, 0); } catch (InvalidDataException) { nullRejected = true; }
+        check(nullRejected, "a non-silent actual packet with no native data remains an error even when its advertised buffer hint is zero");
+    }
+
     // Invoked separately on Windows by --audio-capture-native3173. This records a
     // synthetic tone in this test process, not an actual game or the microphone.
     // COM/signature/activation failures on a supported system are failures, not
@@ -183,6 +236,7 @@ internal static class GameAudioCapture3173RegressionTests
         };
         string folder = Path.Combine(Path.GetFullPath(outputDirectory), "capture-native-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
+        GameAudioLoopbackCapture3173 activeCapture = null;
         try
         {
             string reason = GameAudioLoopbackCapture3173.ProcessLoopbackUnavailableReason();
@@ -192,9 +246,12 @@ internal static class GameAudioCapture3173RegressionTests
             using (var capture = new GameAudioLoopbackCapture3173(pid, Path.Combine(folder, "self-process.wav"), CancellationToken.None,
                 GameAudioCaptureScope3173.ProcessTree, 5))
             {
+                activeCapture = capture;
                 Await(capture.Ready, 18000); report["ActivationPassed"] = true;
                 report["Stage"] = "render";
-                if (waveOutGetNumDevs() == 0)
+                uint renderEndpoints = waveOutGetNumDevs();
+                report["RenderEndpointCount"] = renderEndpoints;
+                if (renderEndpoints == 0)
                 {
                     Await(capture.StopAsync(), 5000);
                     report["Status"] = "unavailable"; report["Unavailable"] = true;
@@ -215,6 +272,9 @@ internal static class GameAudioCapture3173RegressionTests
                     ["DurationMs"] = data.DurationMs, ["FramesWritten"] = data.FramesWritten,
                     ["StartTimestamp"] = data.StartTimestamp, ["StopTimestamp"] = data.StopTimestamp,
                     ["StopwatchFrequency"] = data.StopwatchFrequency, ["PacketCount"] = data.PacketCount,
+                    ["AdvertisedBufferFrames"] = data.AdvertisedBufferFrames,
+                    ["MaximumPacketFrames"] = data.MaximumPacketFrames,
+                    ["PacketBufferCapacityBytes"] = data.PacketBufferCapacityBytes,
                     ["FirstPacketQpc100ns"] = data.FirstPacketQpc100ns, ["LastPacketQpc100ns"] = data.LastPacketQpc100ns,
                     ["Discontinuities"] = data.Discontinuities, ["TimestampErrors"] = data.TimestampErrors,
                     ["InsertedSilenceFrames"] = data.InsertedSilenceFrames, ["TrimmedOverlapFrames"] = data.TrimmedOverlapFrames,
@@ -227,6 +287,8 @@ internal static class GameAudioCapture3173RegressionTests
                     && data.FirstPacketQpc100ns > 0 && data.LastPacketQpc100ns >= data.FirstPacketQpc100ns
                     && data.StartTimestamp == capture.StartTimestamp && data.StopTimestamp > data.StartTimestamp
                     && data.DurationMs >= 1000 && data.DurationMs <= 5000 && data.ClippedFraction < 0.01
+                    && data.MaximumPacketFrames > 0 && data.MaximumPacketFrames <= GameAudioPacketBuffer3173.MaximumFrames
+                    && data.PacketBufferCapacityBytes > 0 && data.PacketBufferCapacityBytes <= GameAudioPacketBuffer3173.MaximumBytes
                     && data.TimestampErrors == 0 && new FileInfo(data.FilePath).Length == 44 + data.FramesWritten * 4;
                 report["Stage"] = "assertions"; report["Passed"] = passed; report["Status"] = passed ? "pass" : "fail";
                 if (!passed) report["Error"] = "Synthetic self-process tone capture did not satisfy signal, clock, format or file-integrity checks.";
@@ -243,7 +305,11 @@ internal static class GameAudioCapture3173RegressionTests
             report["Status"] = unavailable ? "unavailable" : "fail"; report["Unavailable"] = unavailable;
             report["Error"] = error.ToString(); report["HResult"] = "0x" + hr.ToString("X8");
         }
-        finally { Directory.Delete(folder, true); }
+        finally
+        {
+            if (activeCapture != null) report["AdvertisedBufferFrames"] = activeCapture.AdvertisedBufferFrames;
+            Directory.Delete(folder, true);
+        }
         return report;
     }
 

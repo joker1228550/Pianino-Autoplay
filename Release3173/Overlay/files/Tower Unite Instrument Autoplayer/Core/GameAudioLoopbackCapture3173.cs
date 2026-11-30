@@ -34,6 +34,9 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         public long FramesWritten { get; set; }
         public double DurationMs { get { return FramesWritten * 1000.0 / SampleRate; } }
         public int PacketCount { get; set; }
+        public uint AdvertisedBufferFrames { get; set; }
+        public int MaximumPacketFrames { get; set; }
+        public int PacketBufferCapacityBytes { get; set; }
         public int SilentPacketCount { get; set; }
         public int Discontinuities { get; set; }
         public bool InitialDiscontinuity { get; set; }
@@ -72,12 +75,15 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         private readonly CancellationTokenSource stop = new CancellationTokenSource();
         private readonly TaskCompletionSource<bool> ready = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly Task<GameAudioCaptureResult3173> completion;
-        private long startTimestamp, requestedStopTimestamp;
+        private long startTimestamp, requestedStopTimestamp, advertisedBufferFrames = -1;
         private int disposed;
 
         public Task Ready { get { return ready.Task; } }
         public Task<GameAudioCaptureResult3173> Completion { get { return completion; } }
         public long StartTimestamp { get { return Interlocked.Read(ref startTimestamp); } }
+        // -1 means GetBufferSize has not succeeded yet; zero is a valid hint for
+        // a virtual process-loopback client and is not a packet allocation size.
+        internal long AdvertisedBufferFrames { get { return Interlocked.Read(ref advertisedBufferFrames); } }
 
         internal GameAudioLoopbackCapture3173(int targetProcessId, string destinationPath, CancellationToken token,
             GameAudioCaptureScope3173 scope = GameAudioCaptureScope3173.ProcessTree, int maximumSeconds = MaximumSeconds)
@@ -153,9 +159,12 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                     "Не удалось запустить PCM-запись выбранного источника звука");
                 uint bufferFrames;
                 GameAudioNative3173.Check(client.GetBufferSize(out bufferFrames), "Не удалось получить размер звукового буфера");
-                long capacity = (long)bufferFrames * 4;
-                if (capacity <= 0 || capacity > 2 * 1024 * 1024) throw new InvalidDataException("Windows Audio запросил недопустимый размер буфера.");
-                var bytes = new byte[(int)capacity];
+                Interlocked.Exchange(ref advertisedBufferFrames, bufferFrames);
+                // Microsoft's ApplicationLoopback sample records this value but
+                // drains actual packets via GetNextPacketSize/GetBuffer. Process
+                // loopback is not tied to an endpoint: do not require a nonzero
+                // endpoint buffer or allocate from this advertised value.
+                var packetBuffer = new GameAudioPacketBuffer3173(bufferFrames);
                 Guid captureId = typeof(GameAudioNative3173.IAudioCaptureClient).GUID; object captureObject;
                 GameAudioNative3173.Check(client.GetService(ref captureId, out captureObject), "Источник не предоставляет поток записи звука");
                 capture = (GameAudioNative3173.IAudioCaptureClient)captureObject;
@@ -172,16 +181,20 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                 while (!stop.IsCancellationRequested && Stopwatch.GetTimestamp() < limit)
                 {
                     ThrowIfAborted();
-                    Drain(capture, writer, bytes, limit);
+                    Drain(capture, writer, packetBuffer, limit);
                     if (!stop.IsCancellationRequested && Stopwatch.GetTimestamp() < limit) WaitHandle.WaitAny(waits, 20);
                 }
                 ThrowIfAborted();
                 long requested = Interlocked.Read(ref requestedStopTimestamp);
                 long ended = Math.Min(limit, requested == 0 ? Stopwatch.GetTimestamp() : requested);
                 GameAudioNative3173.Check(client.Stop(), "Не удалось завершить запись звука"); started = false;
-                Drain(capture, writer, bytes, ended, true);
+                Drain(capture, writer, packetBuffer, ended, true);
                 ThrowIfAborted();
-                return writer.Complete(ended, ended >= limit);
+                GameAudioCaptureResult3173 result = writer.Complete(ended, ended >= limit);
+                result.AdvertisedBufferFrames = bufferFrames;
+                result.MaximumPacketFrames = packetBuffer.MaximumPacketFrames;
+                result.PacketBufferCapacityBytes = packetBuffer.CapacityBytes;
+                return result;
             }
             catch (OperationCanceledException) { ready.TrySetCanceled(); throw; }
             catch (Exception error) { ready.TrySetException(error); throw; }
@@ -215,7 +228,8 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             }
         }
 
-        private void Drain(GameAudioNative3173.IAudioCaptureClient capture, GameAudioWaveWriter3173 writer, byte[] bytes, long endLimit, bool final = false)
+        private void Drain(GameAudioNative3173.IAudioCaptureClient capture, GameAudioWaveWriter3173 writer,
+            GameAudioPacketBuffer3173 packetBuffer, long endLimit, bool final = false)
         {
             // Bound one drain even if a faulty driver reports an endless queue.
             for (int packets = 0; packets < 4096; packets++)
@@ -229,19 +243,12 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                 if (frames == 0) return;
                 try
                 {
-                    long count = (long)frames * 4;
-                    if (count > bytes.Length) throw new InvalidDataException("Пакет звука больше согласованного буфера.");
-                    bool silent = (flags & 2) != 0;
-                    if (!silent)
-                    {
-                        if (packet == IntPtr.Zero) throw new InvalidDataException("Пустой звуковой пакет без признака тишины.");
-                        Marshal.Copy(packet, bytes, 0, (int)count);
-                    }
+                    byte[] bytes = packetBuffer.CopyPacket(packet, frames, flags);
                     long observed = Stopwatch.GetTimestamp();
                     long requested = Interlocked.Read(ref requestedStopTimestamp);
                     long end = endLimit;
                     if (requested != 0) end = Math.Min(end, requested);
-                    writer.AddPacket(silent ? null : bytes, (int)frames, flags, position, qpc, observed, end);
+                    writer.AddPacket(bytes, (int)frames, flags, position, qpc, observed, end);
                 }
                 finally { GameAudioNative3173.Check(capture.ReleaseBuffer(frames), "Не удалось освободить звуковой пакет"); }
                 if (!final && Stopwatch.GetTimestamp() >= endLimit) return;
@@ -267,6 +274,43 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             try { stop.Cancel(); } catch (ObjectDisposedException) { }
             completion.ContinueWith(task => { var observed = task.Exception; stop.Dispose(); }, CancellationToken.None,
                 TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        }
+    }
+
+    // One reused managed buffer sized by actual packets, never by the virtual
+    // client's GetBufferSize hint. Even a malformed uint frame count is checked
+    // before allocation, pointer access or an int conversion.
+    internal sealed class GameAudioPacketBuffer3173
+    {
+        internal const int MaximumBytes = 2 * 1024 * 1024;
+        internal const int MaximumFrames = MaximumBytes / GameAudioWaveWriter3173.BlockAlign;
+        private byte[] bytes;
+        internal uint AdvertisedBufferFrames { get; private set; }
+        internal int MaximumPacketFrames { get; private set; }
+        internal int CapacityBytes { get { return bytes == null ? 0 : bytes.Length; } }
+
+        internal GameAudioPacketBuffer3173(uint advertisedBufferFrames)
+        { AdvertisedBufferFrames = advertisedBufferFrames; }
+
+        internal byte[] CopyPacket(IntPtr packet, uint frames, uint flags)
+        {
+            long count = (long)frames * GameAudioWaveWriter3173.BlockAlign;
+            if (frames == 0 || count > MaximumBytes)
+                throw new InvalidDataException("Недопустимый пакет Windows Audio: " + frames + " кадров; предел "
+                    + MaximumFrames + ", подсказка буфера " + AdvertisedBufferFrames + ".");
+            bool silent = (flags & 2) != 0;
+            if (!silent && packet == IntPtr.Zero)
+                throw new InvalidDataException("Пустой звуковой пакет без признака тишины.");
+            MaximumPacketFrames = Math.Max(MaximumPacketFrames, (int)frames);
+            if (silent) return null;
+            if (bytes == null || bytes.Length < count)
+            {
+                int capacity = bytes == null ? 4096 : bytes.Length;
+                while (capacity < count) capacity = Math.Min(MaximumBytes, capacity * 2);
+                bytes = new byte[capacity];
+            }
+            Marshal.Copy(packet, bytes, 0, (int)count);
+            return bytes;
         }
     }
 
@@ -301,7 +345,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             long observedTimestamp, long endTimestamp)
         {
             if (completed || disposed) throw new ObjectDisposedException(nameof(GameAudioWaveWriter3173));
-            if (frames <= 0 || frames > 524288 || ((flags & 2) == 0 && (pcm == null || (long)frames * BlockAlign > pcm.Length)))
+            if (frames <= 0 || frames > GameAudioPacketBuffer3173.MaximumFrames || ((flags & 2) == 0 && (pcm == null || (long)frames * BlockAlign > pcm.Length)))
                 throw new InvalidDataException("Некорректный пакет PCM.");
             if (result.PacketCount == 0)
             {
