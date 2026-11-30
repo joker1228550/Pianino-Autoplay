@@ -211,6 +211,21 @@ class UpgradeHelpers3173Tests(unittest.TestCase):
         self.assertEqual(0, diagnostic['download_http_status'])
         self.assertNotIn('failure_diagnostic', exporter.public_summary(fixture_inputs(), True, 'NONE', data))
 
+    def test_rollback_failure_projects_close_components_without_private_dialog_titles(self):
+        values = {'rollback_main_ready': True, 'rollback_close_request_accepted': True,
+                  'rollback_close_exited': False, 'rollback_close_exit_code_zero': False,
+                  'rollback_main_enabled': 1, 'rollback_main_input_idle': PRIVATE_MARKER,
+                  'rollback_dialog_kinds': ['SAVE_SESSION_WARNING', PRIVATE_MARKER, {'title': PRIVATE_MARKER}]}
+        result = exporter.sanitize_diagnostic(values)
+        self.assertIs(True, result['rollback_main_ready'])
+        self.assertIs(True, result['rollback_close_request_accepted'])
+        self.assertIs(False, result['rollback_close_exited'])
+        self.assertIs(False, result['rollback_close_exit_code_zero'])
+        self.assertIsNone(result['rollback_main_enabled'])
+        self.assertIsNone(result['rollback_main_input_idle'])
+        self.assertEqual(['SAVE_SESSION_WARNING'], result['rollback_dialog_kinds'])
+        self.assertNotIn(PRIVATE_MARKER, json.dumps(result))
+
     def test_download_failure_exports_only_pinned_role_and_fixed_category(self):
         pins = fixture_inputs()
         with tempfile.TemporaryDirectory(prefix='piano-upgrade-diagnostic-') as temp:

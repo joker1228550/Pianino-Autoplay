@@ -32,6 +32,10 @@ HTTP_CODES = {200, 301, 302, 303, 307, 308, 400, 401, 403, 404, 408, 429, 500, 5
 COMPILER_CODES = set(('CS0006 CS0012 CS0101 CS0103 CS0111 CS0117 CS0120 CS0122 CS0128 CS0136 CS0143 CS0165 '
     'CS0170 CS0234 CS0246 CS0266 CS0433 CS0507 CS0535 CS1002 CS1003 CS1026 CS1056 CS1061 CS1501 CS1502 CS1503 '
     'CS1617 CS1644 CS1674 CS1929 CS8026 CS_OTHER').split())
+ROLLBACK_BOOL_FIELDS = ('rollback_main_enabled', 'rollback_main_input_idle', 'rollback_main_responsive',
+    'rollback_main_ready', 'rollback_close_request_accepted', 'rollback_close_exited', 'rollback_close_exit_code_zero')
+DIALOG_KINDS = {'AUTHOR_USAGE_WARNING', 'APPLICATION_ERROR', 'SAVE_SESSION_WARNING',
+                'RECOGNITION_CLOSE_CONFIRMATION', 'OTHER_DIALOG', 'OWNED_FORM'}
 
 
 def allowed(value, choices, fallback='UNKNOWN'):
@@ -59,6 +63,9 @@ def sanitize_diagnostic(value):
         'compiler_error_codes': sorted({x for x in value.get('compiler_error_codes', []) if type(x) is str and x in COMPILER_CODES})
             if type(value.get('compiler_error_codes')) is list else [],
     }
+    result.update({name: value.get(name) if type(value.get(name)) is bool else None for name in ROLLBACK_BOOL_FIELDS})
+    result['rollback_dialog_kinds'] = sorted({x for x in value.get('rollback_dialog_kinds', [])
+        if type(x) is str and x in DIALOG_KINDS}) if type(value.get('rollback_dialog_kinds')) is list else []
     return result
 
 
@@ -105,6 +112,8 @@ def failure_diagnostic(private_root, pins):
                 and native.get('target_version') == VERSION and native.get('baseline_version') == BASELINE_VERSION:
             result.update({'native_record': 'PRESENT', 'native_stage': native.get('failure_stage'),
                            'native_reason_code': native.get('failure_reason_code')})
+            result.update({name: native.get(name) for name in ROLLBACK_BOOL_FIELDS})
+            result['rollback_dialog_kinds'] = native.get('rollback_dialog_kinds')
             checks = native.get('checks')
             if type(checks) is list and len(checks) <= len(CHECKS) and all(type(item) is dict and item.get('name') == CHECKS[i]
                     and type(item.get('passed')) is bool for i, item in enumerate(checks)):

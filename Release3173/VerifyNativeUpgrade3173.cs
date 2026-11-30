@@ -42,6 +42,7 @@ internal static class VerifyNativeUpgrade3173
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr window);
     [DllImport("user32.dll")] private static extern bool IsChild(IntPtr parent, IntPtr child);
+    [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr window, uint command);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out NativeRectangle rectangle);
     [DllImport("dwmapi.dll")] private static extern int DwmFlush();
@@ -440,7 +441,7 @@ internal static class VerifyNativeUpgrade3173
         int notices = 0;
         Process restored = null;
         var watch = Stopwatch.StartNew();
-        bool mainVisible = false;
+        bool mainVisible = false, mainReady = false;
         DiagnosticStage = "ROLLBACK_WAIT_WINDOW";
         while (watch.Elapsed < TimeSpan.FromSeconds(60))
         {
@@ -455,21 +456,46 @@ internal static class VerifyNativeUpgrade3173
                 GetClassName(restored.MainWindowHandle, kind, kind.Capacity);
                 mainVisible = restored.MainWindowHandle != IntPtr.Zero && IsWindowVisible(restored.MainWindowHandle)
                     && kind.ToString().StartsWith("WindowsForms10.Window", StringComparison.Ordinal);
-                if (notices > 0 && mainVisible) break;
+                IntPtr mainWindow = restored.MainWindowHandle;
+                string[] dialogs = ObserveOwnedDialogs(restored.Id, mainWindow);
+                bool enabled = mainVisible && IsWindowEnabled(mainWindow), idle = false, responsive = false;
+                if (enabled && dialogs.Length == 0)
+                {
+                    try { idle = restored.WaitForInputIdle(100); }
+                    catch (InvalidOperationException) { }
+                    if (idle)
+                    {
+                        UIntPtr ignored;
+                        // WM_NULL only observes the actual window's message loop;
+                        // it never creates a synthetic health acknowledgement.
+                        responsive = SendMessageTimeout(mainWindow, 0, IntPtr.Zero, IntPtr.Zero, 0x0002, 100, out ignored) != IntPtr.Zero;
+                    }
+                }
+                mainReady = mainVisible && enabled && idle && responsive && dialogs.Length == 0;
+                result["rollback_main_enabled"] = enabled; result["rollback_main_input_idle"] = idle;
+                result["rollback_main_responsive"] = responsive; result["rollback_main_ready"] = mainReady;
+                result["rollback_dialog_kinds"] = dialogs;
+                if (notices > 0 && mainReady) break;
             }
             Thread.Sleep(100);
         }
         try
         {
             Check("native_rollback_reopens_original_main_window_and_warning", restored != null && !restored.HasExited
-                && mainVisible && notices > 0);
+                && mainVisible && mainReady && notices > 0);
             // This process was discovered by PID, not created with Process.Start
             // in this controller. Retain its handle before exit so CLR4.8 can
             // read the real exit code after the OS has retired the PID.
             Require(restored.Handle != IntPtr.Zero, "Restored application handle unavailable.");
             DiagnosticStage = "ROLLBACK_CLOSE_WINDOW";
-            Check("native_rollback_closes_original_main_window_normally", restored.CloseMainWindow() && restored.WaitForExit(30000)
-                && restored.ExitCode == 0);
+            bool closeAccepted = restored.CloseMainWindow();
+            result["rollback_close_request_accepted"] = closeAccepted;
+            bool closeExited = closeAccepted && restored.WaitForExit(30000);
+            result["rollback_close_exited"] = closeExited;
+            bool closeExitZero = closeExited && restored.ExitCode == 0;
+            result["rollback_close_exit_code_zero"] = closeExitZero;
+            if (!closeExited) result["rollback_dialog_kinds"] = ObserveOwnedDialogs(restored.Id, restored.MainWindowHandle);
+            Check("native_rollback_closes_original_main_window_normally", closeAccepted && closeExited && closeExitZero);
         }
         finally { if (restored != null) restored.Dispose(); }
         DiagnosticStage = "ROLLBACK_VERIFY_PRESERVATION";
@@ -662,6 +688,32 @@ internal static class VerifyNativeUpgrade3173
             return true;
         }, IntPtr.Zero);
         return count;
+    }
+    private static string[] ObserveOwnedDialogs(int process, IntPtr mainWindow)
+    {
+        var kinds = new HashSet<string>();
+        EnumWindows((window, value) => {
+            uint owner; GetWindowThreadProcessId(window, out owner);
+            if (owner != process || !IsWindowVisible(window)) return true;
+            var kind = new StringBuilder(128); GetClassName(window, kind, kind.Capacity);
+            if (kind.ToString() == "#32770")
+            {
+                var title = new StringBuilder(512); GetWindowText(window, title, title.Capacity);
+                string category;
+                switch (title.ToString())
+                {
+                    case "Pianino Studio — предупреждение об использовании": category = "AUTHOR_USAGE_WARNING"; break;
+                    case "Pianino Studio — ошибка приложения": category = "APPLICATION_ERROR"; break;
+                    case "Сохранение сеанса": category = "SAVE_SESSION_WARNING"; break;
+                    case "Завершить распознавание": category = "RECOGNITION_CLOSE_CONFIRMATION"; break;
+                    default: category = "OTHER_DIALOG"; break;
+                }
+                kinds.Add(category);
+            }
+            else if (window != mainWindow && GetWindow(window, 4) != IntPtr.Zero) kinds.Add("OWNED_FORM"); // GW_OWNER
+            return true;
+        }, IntPtr.Zero);
+        return kinds.OrderBy(value => value, StringComparer.Ordinal).ToArray();
     }
     private static IntPtr FindOwnedUsageNoticeButton(IntPtr dialog, int process)
     {
