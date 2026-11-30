@@ -1,0 +1,28 @@
+{
+  "adapted_from_release": "3.17.3",
+  "candidate_inputs_frozen": false,
+  "frozen_3173_helpers_unchanged": true,
+  "network_mutations_performed": false,
+  "original_helpers_sha256": {
+    "VerifyNativeUpgrade3173.cs": "8a93e6e649918eeecb386eb6bb63a89ce5d1ee500d78668203a246d55d92d831",
+    "VerifyPermanentReadback3173.cs": "822ad28f2aca332c6045fa6a5e7412e0d137dcf0f6fc3db8a0a1c6cca62802a4",
+    "WindowsEnvironment3173.ps1": "9ebdf610ddc1bb8964668a8e2d29010b7510bf112f62f5341f9880c778d8223c",
+    "download_public3173.py": "60a5718c442124d4e038fdfe4680f6157b6b810517643ca6303b07ff74be3cb7",
+    "export_upgrade3173.py": "004d31f4d0d4666617a7f23dac8c10fafe666220feae5e03088de4ced4db1443",
+    "freeze_readback_inputs3173.py": "92364e2cea286f9e488e3d9df233ccdc4d7155b337085e5b285951f109388205",
+    "freeze_upgrade_inputs3173.py": "ae79d8c3de9db0cdd99469698502f4d0f7ac7e0e6214c07df03a0ecb81f22eb4",
+    "pianino-permanent-readback3173.yml": "a9043f8ba256a4d1e7e946a0d30529170329a1bbd3f71ee1db501952dab239cf",
+    "pianino-private-upgrade3173.yml": "5203aa135661158fbc4a5a962aadbe5e531799402a16d91fd2c08acbbfa5ec6c",
+    "readback_contract3173.py": "975a98bf8e44f1e3f6b9cd0332dfda7c0bceec23d65c0c7527eadbf34dc12078",
+    "release_package3173.py": "4c1a8a8f02c1ad8f59f1ed0bbe299b9de843fe1ad8fe322022888038e6c660c6",
+    "run_permanent_readback3173.py": "dd6c81ae5f65a2c2fa01ae1b04949b5777caffef2dd872c71d406367217463b2",
+    "run_upgrade3173.py": "2b7fff81233db9158d50f0f81a01f5459c3cd881b1b0851c74a0ae1fd966687d",
+    "sign_release3173.py": "9115943d4ca2fe84dfb9081243cb9199c8f05977e9a57c85dbd6275991986b4b",
+    "test_upgrade_helpers3173.py": "dd17a8073f8bedd637f98a31fae2c36d4f628f9de7f7715402cb3cefa6994bae",
+    "upgrade_contract3173.py": "ac849b6f83e8e09ba981bb7374d8f39f1baf8228ab3f4efd09d252644f469927"
+  },
+  "published_baseline": "3.17.3.0",
+  "schema": "pianino-upgrade-harness-origin3174-v1",
+  "signing_performed": false,
+  "target_release": "3.17.4"
+}

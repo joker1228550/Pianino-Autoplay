@@ -1,0 +1,12 @@
+{
+  "schema": "pianino-validation-harness-origin3174-v1",
+  "source_route": "Exact pinned published 3.17.2 source plus combined 3.17.3/3.17.4 overlay",
+  "original_helpers_sha256": {
+    "prepare_overlay3173.py": "ce8306c0cccc39bab15cdf6a92914e87986e9c01ae39a6bd4acff102ab0dceb6",
+    "native_validation3173.py": "f831ab9b6f3cb26776c3999e9a071508a4735c8bc733aa728dacc53a53585cc9",
+    "download_exact_public3173.py": "e63cf53cda689fc04fe1374e1260e323789f5fc2173e4018a11054f63955895d",
+    "pianino-windows3173.yml": "7d83301fe4a565cd299ba230f2d5f57e5bec6f78a66b454addc698b96f93d22c"
+  },
+  "model_scope": "Existing synthetic Basic Pitch fixture rerun because child process storage/environment changes; no user audio.",
+  "publication_performed": false
+}
