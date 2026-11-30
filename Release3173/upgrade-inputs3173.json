@@ -16,7 +16,7 @@
     "export_upgrade3173.py": "4c0b5bd8e07cce0ca625f654f5e4a026fde0c06a111687b92ff289a1160cdcad",
     "pianino-private-upgrade3173.yml": "5203aa135661158fbc4a5a962aadbe5e531799402a16d91fd2c08acbbfa5ec6c",
     "run_upgrade3173.py": "2b7fff81233db9158d50f0f81a01f5459c3cd881b1b0851c74a0ae1fd966687d",
-    "upgrade_contract3173.py": "ed93cc09b81f50c04fe08632392940143b15e732ab57fbcc474c03754cf0da0c"
+    "upgrade_contract3173.py": "0f715e14c0df4453554881b55a50987b8e2d016a3cc98f1a46c1ede5d8afd1e6"
   },
   "package": {
     "bytes": 24316181,

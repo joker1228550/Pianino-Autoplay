@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 import export_upgrade3173 as exporter
@@ -311,6 +312,27 @@ class UpgradeHelpers3173Tests(unittest.TestCase):
                 else:
                     with self.subTest(label=label), self.assertRaises(ValueError):
                         contract.inspect_update(path, contract.VERSION, contract.digest(payload[contract.APP]))
+
+    def test_original_corpus_member_above_four_mib_and_exact_bound(self):
+        with tempfile.TemporaryDirectory(prefix='piano-upgrade-corpus-') as temp:
+            root = Path(temp)
+            for size in (4326633, 4326634):
+                path = root / (str(size) + '.zip')
+                prefix = 'Pianino_Studio_3.16.3_Keyboard/App/playlist/'
+                with zipfile.ZipFile(path, 'x', compression=zipfile.ZIP_DEFLATED) as archive:
+                    archive.writestr(prefix + 'large-original-fixture.txt', b'x' * size)
+                    for index in range(127):
+                        archive.writestr(prefix + 'song-' + str(index) + '.txt', b'owned fixture')
+                # Only this synthetic test input's outer identity is replaced;
+                # all membership, CRC, path and decompressed-size checks execute.
+                with mock.patch.dict(contract.PLAYLIST, {'sha256': contract.sha(path), 'bytes': path.stat().st_size}):
+                    if size == 4326633:
+                        files = contract.playlist_files(path)
+                        self.assertEqual(128, len(files))
+                        self.assertEqual(size, len(files['playlist/large-original-fixture.txt']))
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'Invalid playlist member'):
+                            contract.playlist_files(path)
 
 
 if __name__ == '__main__':

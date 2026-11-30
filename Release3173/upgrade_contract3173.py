@@ -22,6 +22,9 @@ PLAYLIST = {
     'url': 'https://drive.google.com/uc?export=download&id=1ltKMa5DsQlDIPNjGi2Z3sN2i8R7FYjEy',
     'sha256': '97111719f7c29e8f6d9d6c4f9dd4e34ca0979df6f800d22a09095d0f35694220', 'bytes': 28178973,
 }
+# Exact largest member of the SHA-pinned, original 128-file corpus. Its
+# 4,326,633-byte Blinding Lights file is legitimately larger than 4 MiB.
+PLAYLIST_MAX_MEMBER_BYTES = 4326633
 BASELINE_APP_SHA = '1b791df1f4b1f1e818dd4d922a51d690e0123fd56e0524856e7ef5e3d6430a17'
 BASELINE_UPDATER_SHA = '918d972062bc7e5d7899150656eadfb3af2a35bc4e25487d263f2935aabb14ef'
 CHANNEL_SHA = '0a6350b29a44c6885c5c59aaf215a2fcbc0c361e5148a6d3b604eb4705cf6bc9'
@@ -226,7 +229,7 @@ def playlist_files(archive_path):
                 continue
             name = 'playlist/' + safe(item.filename[len(prefix):])
             require(name.casefold() not in {n.casefold() for n in result} and not item.flag_bits & 1
-                    and not stat.S_ISLNK(item.external_attr >> 16) and item.file_size <= 4 * 1024 * 1024, 'Invalid playlist member')
+                    and not stat.S_ISLNK(item.external_attr >> 16) and item.file_size <= PLAYLIST_MAX_MEMBER_BYTES, 'Invalid playlist member')
             result[name] = archive.read(item)
     require(len(result) == 128, 'Original playlist must have 128 files')
     return result
