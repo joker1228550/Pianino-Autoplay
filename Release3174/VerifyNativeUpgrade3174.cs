@@ -762,16 +762,27 @@ internal static class VerifyNativeUpgrade3174
                 Check("native_rollback_helper_exits_successfully", helper.WaitForExit(60000) && helper.ExitCode == 0);
                 string rollbackLog = Path.Combine(Path.GetDirectoryName(helperPath), "update-result.log");
                 Check("native_rollback_log_confirms_completion", File.ReadAllText(rollbackLog).Contains("rollback completed"));
-                Check("native_rollback_changes_local_journal_only", UpdatePackageService.ReadJsonFile<UpdateJournal>(localJournal).State == "rolled-back"
+                var finalizedPointer = UpdatePackageService.ReadJsonFile<Dictionary<string, string>>(pointerPath);
+                Check("native_rollback_finalizes_local_state_only", UpdatePackageService.ReadJsonFile<UpdateJournal>(localJournal).State == "rolled-back"
+                    && finalizedPointer != null && finalizedPointer.Count == 1 && finalizedPointer.ContainsKey("JournalPath")
+                    && string.Equals(finalizedPointer["JournalPath"], localJournal, StringComparison.OrdinalIgnoreCase)
                     && SameSnapshot(legacyRollbackHashes, SnapshotRoots(new[] { legacyState })));
-                result["native_rollback_changes_local_journal_only"] = true;
+                result["native_rollback_finalizes_local_state_only"] = true;
             }
         }
         DiagnosticStage = "ROLLBACK_VERIFY_BYTES";
-        Check("native_rollback_restores_exact_published3173", Hash(Path.Combine(target, App)) == OriginalAppSha
-            && Hash(Path.Combine(target, "Pianino.Updater.exe")) == OriginalUpdaterSha
-            && AssemblyName.GetAssemblyName(Path.Combine(target, App)).Version.ToString() == "3.17.3.0"
-            && Hash(Path.Combine(target, "update-channel.json")) == ChannelSha && !UpdatePackageService.CanRollback(target));
+        bool? restoredApp = ObserveRollbackIdentity(result, "rollback_restored_application_bytes_exact",
+            () => Hash(Path.Combine(target, App)) == OriginalAppSha);
+        bool? restoredHelper = ObserveRollbackIdentity(result, "rollback_restored_updater_bytes_exact",
+            () => Hash(Path.Combine(target, "Pianino.Updater.exe")) == OriginalUpdaterSha);
+        bool? restoredVersion = ObserveRollbackIdentity(result, "rollback_restored_application_version_exact",
+            () => AssemblyName.GetAssemblyName(Path.Combine(target, App)).Version.ToString() == "3.17.3.0");
+        bool? restoredChannel = ObserveRollbackIdentity(result, "rollback_restored_channel_bytes_exact",
+            () => Hash(Path.Combine(target, "update-channel.json")) == ChannelSha);
+        bool? noOldOffer = ObserveRollbackIdentity(result, "rollback_original_client_has_no_rollback_offer",
+            () => !UpdatePackageService.CanRollback(target));
+        Check("native_rollback_restores_exact_published3173", restoredApp == true && restoredHelper == true
+            && restoredVersion == true && restoredChannel == true && noOldOffer == true);
         int notices = 0;
         Process restored = null;
         var watch = Stopwatch.StartNew();
@@ -906,6 +917,17 @@ internal static class VerifyNativeUpgrade3174
             return exited && restored.ExitCode == 0 && observed && acknowledged
                 && File.Exists(settingsPath) && Hash(settingsPath) == settingsHash;
         }
+    }
+
+    private static bool? ObserveRollbackIdentity(Dictionary<string, object> result, string name, Func<bool> observe)
+    {
+        // Evaluate every conjunct independently. false is an observed mismatch;
+        // null means this particular read could not complete. Neither can pass.
+        // The public exporter accepts only these fixed booleans/null, never an
+        // exception, path, file hash or arbitrary dictionary from this probe.
+        try { bool observed = observe(); result[name] = observed; return observed; }
+        catch (Exception error)
+        { result[name] = null; result[name + "_private_error_type"] = error.GetType().FullName; return null; }
     }
 
     // These are owned synthetic user-data fixtures, created and persisted by the

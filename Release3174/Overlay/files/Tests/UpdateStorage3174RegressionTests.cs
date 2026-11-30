@@ -137,9 +137,31 @@ internal static class UpdateStorage3174RegressionTests
             check(((string)arguments[1]).StartsWith(UpdatePackageService.LocalStateRoot3174(app) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase),
                 "3174 legacy pointer resolves only to the verified local journal");
 
-            string laterBackup = Path.Combine(legacyRoot, "backup-" + DateTime.UtcNow.ToString("yyyyMMddTHHmmssfff") + "-" + Guid.NewGuid().ToString("N"));
-            foreach (string file in Directory.GetFiles(legacyBackup, "*", SearchOption.AllDirectories))
-            { string destination = Path.Combine(laterBackup, file.Substring(legacyBackup.Length + 1)); Directory.CreateDirectory(Path.GetDirectoryName(destination)); File.Copy(file, destination); }
+            string appFile = Path.Combine(app, UpdatePackageService.EntryPoint), localJournal = (string)arguments[1];
+            byte[] installedBytes = File.ReadAllBytes(appFile);
+            File.SetAttributes(pointer, FileAttributes.ReadOnly); bool pointerBlocked = false;
+            try { UpdatePackageService.Rollback(app); } catch (IOException) { pointerBlocked = true; }
+            finally { File.SetAttributes(pointer, FileAttributes.Normal); }
+            check(pointerBlocked && File.ReadAllBytes(appFile).SequenceEqual(installedBytes)
+                && pointerBefore.SequenceEqual(File.ReadAllBytes(pointer)) && SameTree(legacyRoot, sourceBefore)
+                && UpdatePackageService.ReadJsonFile<UpdateJournal>(localJournal).State == "complete",
+                "3174 legacy rollback preflights its pointer publication before changing any installed binary");
+            File.WriteAllText(appFile, "later unowned modification");
+            bool refused = false;
+            try { UpdatePackageService.Rollback(app); } catch (IOException) { refused = true; }
+            check(refused && File.ReadAllText(appFile) == "later unowned modification"
+                && pointerBefore.SequenceEqual(File.ReadAllBytes(pointer)) && SameTree(legacyRoot, sourceBefore)
+                && UpdatePackageService.ReadJsonFile<UpdateJournal>(localJournal).State == "complete",
+                "3174 rejected legacy rollback leaves both original fallback and local journal active without claiming completion");
+            File.WriteAllBytes(appFile, installedBytes); UpdatePackageService.Rollback(app);
+            var completedPointer = UpdatePackageService.ReadJsonFile<Dictionary<string, string>>(pointer);
+            check(completedPointer["JournalPath"] == localJournal && !UpdatePackageService.CanRollback(app)
+                && UpdatePackageService.ReadJsonFile<UpdateJournal>(localJournal).State == "rolled-back"
+                && File.ReadAllBytes(appFile).SequenceEqual(original) && SameTree(legacyRoot, sourceBefore),
+                "3174 successful legacy rollback retires its old complete pointer only after restoring bytes and leaves external backup unchanged");
+            var repeated = UpdatePackageService.Install(stage, app);
+            string laterBackup = Path.Combine(legacyRoot, Path.GetFileName(repeated.BackupDirectory));
+            Directory.Move(repeated.BackupDirectory, laterBackup);
             UpdatePackageService.WriteJsonAtomic(pointer, new Dictionary<string, string> { { "JournalPath", Path.Combine(laterBackup, "journal.json") } });
             pointerBefore = File.ReadAllBytes(pointer); sourceBefore = HashTree(legacyRoot);
             WorkspaceMigration3174.Prepare(paths, fakeLocal, CancellationToken.None);

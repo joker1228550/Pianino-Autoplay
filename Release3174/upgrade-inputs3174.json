@@ -1,27 +1,27 @@
 {
-  "application_sha256": "c6061072022b370f82da6cbeac9856b28e377ec5884c9b6e3c1651f75a15071f",
+  "application_sha256": "b6b9ded054c79fec18a21ba8248a8b2851becf69467dbfdb67dbf4a04c38ff3c",
   "baseline_version": "3.17.3.0",
-  "candidate_build_identity_sha256": "ac305ff1bac7519254b5a3fa8949ef9ff371b84278881168b1e67b53690ac6fa",
-  "candidate_native_report_sha256": "f22dd0b66767b499735699492f9fe65fcacd959170a0ba185d673359238810d4",
-  "candidate_source_tree_sha256": "67d3126b936a28bc58f43480143732e9328f991e6cf3ed130accdf2e0e26a292",
+  "candidate_build_identity_sha256": "b8df487b6ed3f7ae5acb7ea8c238d4e364076ffc2f884fca3a39b2d0b596b338",
+  "candidate_native_report_sha256": "abfa6abb0850bb21832b0be84596e7a855991cd972b1268d8fcaef28fce38c4d",
+  "candidate_source_tree_sha256": "4186aaabc04a289551ec95cd9f25bb3c5320b372f6cffb53fe671ec492015961",
   "feed": {
     "bytes": 3634,
-    "sha256": "0184a2593c5da7f02c026e0448c5e1cfe964fa9520d8bf658d023b947daa437c",
-    "url": "https://drive.google.com/uc?export=download&id=1Rrb0_uUyzf16mJEU8nMai55yv1FxcBFS"
+    "sha256": "7331a011b491d973fff303c477a0876847791eef2e1622023f522c6cf3204fa0",
+    "url": "https://drive.google.com/uc?export=download&id=1bdY6f4vBeL842vdtRHA0VWBC4IlZF6ew"
   },
   "harness_files_sha256": {
-    "VerifyNativeUpgrade3174.cs": "4eb8a2121e18c03cec62d3858d78cf245c6226bec72baffbf940b84d1418e1f3",
+    "VerifyNativeUpgrade3174.cs": "4cde7b85252445c91f331568407242d2decdd46b204344c264adbe3c54760d95",
     "WindowsEnvironment3174.ps1": "9ebdf610ddc1bb8964668a8e2d29010b7510bf112f62f5341f9880c778d8223c",
     "download_public3174.py": "f1d90f9984e3906591db35d57236a399e39e8844edd8e05f0ae1397f6cc74a03",
-    "export_upgrade3174.py": "02234ba7d358bfca186da2c888169971fe659fe820ee6b610213ec0d54b28e91",
+    "export_upgrade3174.py": "28cc2b2a8c39ad23c25889ba6da08ba4f0cc6d78d8e33b4cdd7eb859cf70313d",
     "pianino-private-upgrade3174.yml": "719248b71e2c3b4897aa03da949c4bb1b096dce449ff2c96fe904610ff6543c0",
     "run_upgrade3174.py": "dfd936b6ac0e9e095a9b681629334377bca82fe1a0f980c39f4f9a6f2d5a45da",
-    "upgrade_contract3174.py": "ad53e35a38edd2cd3fd226bc4615a393294dfd3acacb08cf256b80d0ac00f9b6"
+    "upgrade_contract3174.py": "0daf37fe0db5c9cb4d5b6ead9fa24351529e37699df9ca494c93de6df9498183"
   },
   "package": {
-    "bytes": 24352616,
-    "sha256": "edd9cc151d379844742eae534237922ff2a64243c73c812f0229321295480517",
-    "url": "https://drive.google.com/uc?export=download&id=1rMakfeScKSLW6OQuk7BkyN-oz5jqNdE7"
+    "bytes": 24352908,
+    "sha256": "12476c1de6a4acd5383c8db712100cbd429e6f2c62dad82f314a71b6e4635b26",
+    "url": "https://drive.google.com/uc?export=download&id=1i92Id4VUKh4kL_3KNF9CvZBdaSdAsO5G"
   },
   "private_key_included": false,
   "publication_performed": false,

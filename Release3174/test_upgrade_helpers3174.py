@@ -48,7 +48,7 @@ def fixture_native(pins):
               'private_profile': PRIVATE_MARKER}
     for name in ('original_app_entrypoint_launched', 'original_updater_helper_launched', 'new_app_health_acknowledged',
                  'original_feed_transport_executed', 'original_package_transport_executed', 'owned_processes_retired',
-                 *exporter.PROFILE_GUARD_FIELDS, *contract.PRESERVATION, *contract.MIGRATION):
+                 *exporter.PROFILE_GUARD_FIELDS, *exporter.ROLLBACK_IDENTITY_FIELDS, *contract.PRESERVATION, *contract.MIGRATION):
         report[name] = True
     return report
 
@@ -112,6 +112,7 @@ def fixture_default_migration(root):
     journal['State'] = 'rolled-back'
     local_journal.write_text(json.dumps(journal))
     contract.write_new(owned / 'original-pointer-before-rollback.json', {'JournalPath': str(journal_path)})
+    contract.write_new(app / '.pianino-last-update.json', {'JournalPath': str(local_journal)})
     legacy_hashes = {str(legacy / name): sha for name, sha in contract.inventory(legacy).items()}
     old_hashes = {}
     for folder in (old_settings, old_studio):
@@ -136,7 +137,7 @@ class UpgradeHelpers3174Tests(unittest.TestCase):
 
     def test_default_migration_verifier_rejects_data_loss_or_old_profile_writes(self):
         for mutation in ('source', 'destination', 'non_path_json', 'original_missing', 'later_legacy_write',
-                         'wrong_local_journal', 'missing_marker', 'foreign_mapping'):
+                         'wrong_local_journal', 'legacy_pointer', 'foreign_pointer', 'missing_marker', 'foreign_mapping'):
             with self.subTest(mutation=mutation), tempfile.TemporaryDirectory(prefix='piano-default-migration-') as temp:
                 root = Path(temp)
                 local, report = fixture_default_migration(root)
@@ -156,6 +157,10 @@ class UpgradeHelpers3174Tests(unittest.TestCase):
                 elif mutation == 'wrong_local_journal':
                     path = Path(report['local_rollback_journal']); changed = contract.read(path)
                     changed['State'] = 'complete'; path.write_text(json.dumps(changed))
+                elif mutation in ('legacy_pointer', 'foreign_pointer'):
+                    pointer = contract.read(root / 'private-owned/original-pointer-before-rollback.json') if mutation == 'legacy_pointer' \
+                        else {'JournalPath': str(root / 'foreign/journal.json')}
+                    (root / 'private-owned/App/.pianino-last-update.json').write_text(json.dumps(pointer))
                 elif mutation == 'missing_marker':
                     (root / 'private-owned/App/portable.mode').unlink()
                 else:
@@ -188,6 +193,25 @@ class UpgradeHelpers3174Tests(unittest.TestCase):
         self.assertEqual(47, public['native_checks'])
         self.assertTrue(all(public[flag] is True for flag in contract.MIGRATION))
         self.assertNotIn(PRIVATE_MARKER, json.dumps(public))
+
+    def test_rollback_identity_conjuncts_are_required_independently(self):
+        pins = fixture_inputs()
+        for flag in exporter.ROLLBACK_IDENTITY_FIELDS:
+            for state in (False, None, 1):
+                value = fixture_native(pins); value[flag] = state
+                with self.subTest(flag=flag, state=state), self.assertRaises(ValueError):
+                    exporter.validate_native(value, pins, '7' * 64)
+        public = exporter.public_summary(pins, True, 'NONE')
+        self.assertTrue(all(public[flag] is True for flag in exporter.ROLLBACK_IDENTITY_FIELDS))
+
+    def test_rollback_identity_projection_has_only_fixed_boolean_or_unknown_results(self):
+        fields = exporter.ROLLBACK_IDENTITY_FIELDS
+        values = dict(zip(fields, (True, False, None, 1, PRIVATE_MARKER)))
+        values[fields[2] + '_private_error_type'] = PRIVATE_MARKER
+        values['observed_app_sha256'] = PRIVATE_MARKER
+        diagnostic = exporter.sanitize_diagnostic(values)
+        self.assertEqual([True, False, None, None, None], [diagnostic[key] for key in fields])
+        self.assertNotIn(PRIVATE_MARKER, json.dumps(diagnostic))
 
     def test_exact_native_contract_order(self):
         code = (HERE / 'VerifyNativeUpgrade3174.cs').read_text()

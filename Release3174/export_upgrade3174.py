@@ -34,9 +34,12 @@ HTTP_CODES = {200, 301, 302, 303, 307, 308, 400, 401, 403, 404, 408, 429, 500, 5
 COMPILER_CODES = set(('CS0006 CS0012 CS0101 CS0103 CS0111 CS0117 CS0120 CS0122 CS0128 CS0136 CS0143 CS0165 '
     'CS0170 CS0234 CS0246 CS0266 CS0433 CS0507 CS0535 CS1002 CS1003 CS1026 CS1056 CS1061 CS1501 CS1502 CS1503 '
     'CS1617 CS1644 CS1674 CS1929 CS8026 CS_OTHER').split())
+ROLLBACK_IDENTITY_FIELDS = ('rollback_restored_application_bytes_exact', 'rollback_restored_updater_bytes_exact',
+    'rollback_restored_application_version_exact', 'rollback_restored_channel_bytes_exact',
+    'rollback_original_client_has_no_rollback_offer')
 ROLLBACK_BOOL_FIELDS = ('rollback_main_enabled', 'rollback_main_input_idle', 'rollback_main_responsive',
     'rollback_main_ready', 'rollback_close_request_accepted', 'rollback_close_exited', 'rollback_close_exit_code_zero',
-    'rollback_newer_profile_guard_observed', 'rollback_newer_profile_guard_acknowledged', 'rollback_newer_profile_protected')
+    'rollback_newer_profile_guard_observed', 'rollback_newer_profile_guard_acknowledged', 'rollback_newer_profile_protected') + ROLLBACK_IDENTITY_FIELDS
 PROFILE_GUARD_FIELDS = ('rollback_newer_profile_guard_observed', 'rollback_newer_profile_guard_acknowledged',
                        'rollback_newer_profile_protected')
 DIALOG_KINDS = {'AUTHOR_USAGE_WARNING', 'APPLICATION_ERROR', 'SAVE_SESSION_WARNING',
@@ -153,7 +156,7 @@ def validate_native(report, pins, driver_sha):
             and report.get('signed_package_url') == pins['package']['url'], 'Native public input binding differs')
     for name in ('original_app_entrypoint_launched', 'original_updater_helper_launched', 'new_app_health_acknowledged',
                  'original_feed_transport_executed', 'original_package_transport_executed', 'owned_processes_retired',
-                 *PROFILE_GUARD_FIELDS, *PRESERVATION, *MIGRATION):
+                 *PROFILE_GUARD_FIELDS, *ROLLBACK_IDENTITY_FIELDS, *PRESERVATION, *MIGRATION):
         require(report.get(name) is True, 'Required native observation missing')
     require(report.get('native_rollback_process') == 'PASS_ACTUAL_HELPER_AND_RESTORED_MAIN_WINDOW'
             and report.get('real_user_installation_modified') is False and report.get('cleanup_errors') == []
@@ -301,7 +304,10 @@ def verify_default_migration(native_root, report):
     require(expected_journal.get('State') == 'complete' and expected_journal.get('Version') == VERSION
             and expected_journal.get('TargetDirectory') == str(app), 'Pre-rollback journal identity differs')
     expected_journal['State'] = 'rolled-back'
-    require(read(local_journal) == expected_journal, 'Rollback did not change only its verified local journal')
+    require(read(local_journal) == expected_journal, 'Rollback did not finalize its verified local journal')
+    current_pointer = read(file_under(app, '.pianino-last-update.json'), 65536)
+    require(current_pointer == {'JournalPath': str(local_journal)},
+            'Completed rollback still points to a legacy or different journal')
     for source, expected_hash in previous_rollback.items():
         relative = Path(source).relative_to(legacy)
         if Path(source).name not in ('update.lock', 'journal.json'):
@@ -330,6 +336,7 @@ def public_summary(pins, passed, stage, diagnostic=None):
                        'owned_processes_retired': True, 'full_private_contract_validated': True})
         result.update({name: True for name in PRESERVATION})
         result.update({name: True for name in PROFILE_GUARD_FIELDS})
+        result.update({name: True for name in ROLLBACK_IDENTITY_FIELDS})
         result.update({name: True for name in MIGRATION})
     else:
         result['failure_diagnostic'] = sanitize_diagnostic(diagnostic)
