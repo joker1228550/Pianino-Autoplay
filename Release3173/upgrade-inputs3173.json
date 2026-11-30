@@ -10,10 +10,10 @@
     "url": "https://drive.google.com/uc?export=download&id=1xdSxQFkhGgmLVkjelm43JqRe7hQN7iGJ"
   },
   "harness_files_sha256": {
-    "VerifyNativeUpgrade3173.cs": "03c00b5b99bf83ed2cec17d09e76be4ccb27a6772f78158949e9231b3aeba93b",
+    "VerifyNativeUpgrade3173.cs": "8a93e6e649918eeecb386eb6bb63a89ce5d1ee500d78668203a246d55d92d831",
     "WindowsEnvironment3173.ps1": "9ebdf610ddc1bb8964668a8e2d29010b7510bf112f62f5341f9880c778d8223c",
     "download_public3173.py": "60a5718c442124d4e038fdfe4680f6157b6b810517643ca6303b07ff74be3cb7",
-    "export_upgrade3173.py": "9fe13511165bb38d6ed19445c585e60ee83e861fb8e82380b77fecfa837629c0",
+    "export_upgrade3173.py": "004d31f4d0d4666617a7f23dac8c10fafe666220feae5e03088de4ced4db1443",
     "pianino-private-upgrade3173.yml": "5203aa135661158fbc4a5a962aadbe5e531799402a16d91fd2c08acbbfa5ec6c",
     "run_upgrade3173.py": "2b7fff81233db9158d50f0f81a01f5459c3cd881b1b0851c74a0ae1fd966687d",
     "upgrade_contract3173.py": "ac849b6f83e8e09ba981bb7374d8f39f1baf8228ab3f4efd09d252644f469927"

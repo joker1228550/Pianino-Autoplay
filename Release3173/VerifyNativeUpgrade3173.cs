@@ -26,6 +26,8 @@ internal static class VerifyNativeUpgrade3173
     private const string OriginalUpdaterSha = "918d972062bc7e5d7899150656eadfb3af2a35bc4e25487d263f2935aabb14ef";
     private const string ChannelSha = "0a6350b29a44c6885c5c59aaf215a2fcbc0c361e5148a6d3b604eb4705cf6bc9";
     private const string Version = "3.17.3.0";
+    private const string NewerProfileGuardTitle = "Сохранение сеанса";
+    private const string NewerProfileGuardText = "Не удалось сохранить последний сеанс: Настройки более новой версии сохранены отдельно.";
     private static readonly List<object> Checks = new List<object>();
     private static readonly Dictionary<int, long> OwnedPids = new Dictionary<int, long>();
     private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
@@ -39,10 +41,13 @@ internal static class VerifyNativeUpgrade3173
     [DllImport("user32.dll")] private static extern IntPtr GetDlgItem(IntPtr window, int id);
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr wParam, IntPtr lParam, uint flags, uint timeout, out UIntPtr result);
+    [DllImport("user32.dll", EntryPoint = "SendMessageTimeoutW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr SendMessageTextTimeout(IntPtr window, uint message, IntPtr wParam, StringBuilder text, uint flags, uint timeout, out UIntPtr result);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr window);
     [DllImport("user32.dll")] private static extern bool IsChild(IntPtr parent, IntPtr child);
     [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr window, uint command);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong(IntPtr window, int index);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out NativeRectangle rectangle);
     [DllImport("dwmapi.dll")] private static extern int DwmFlush();
@@ -384,6 +389,24 @@ internal static class VerifyNativeUpgrade3173
         Dictionary<string, object> result)
     {
         DiagnosticStage = "ROLLBACK_START";
+        // The exact target has saved this owned profile as 3.17.3. Its published
+        // predecessor deliberately refuses to overwrite a newer profile on exit.
+        // Keep the complete pre-rollback bytes private and prove that protection.
+        string newerSettingsPath = Path.Combine(Path.GetDirectoryName(work), "settings.json");
+        Require(File.Exists(newerSettingsPath) && new FileInfo(newerSettingsPath).Length <= 1048576,
+            "Owned newer settings are missing or unexpectedly large.");
+        byte[] newerSettingsBytes = File.ReadAllBytes(newerSettingsPath);
+        var newerSettings = new JavaScriptSerializer { MaxJsonLength = 1048576 }
+            .Deserialize<Tower_Unite_Instrument_Autoplayer.Properties.UserSettingsSnapshot>(Utf8.GetString(newerSettingsBytes));
+        Require(newerSettings != null && newerSettings.Format == 1 && newerSettings.Release == Version
+            && newerSettings.Application == Tower_Unite_Instrument_Autoplayer.Properties.UserSettingsMigration.SectionName
+            && newerSettings.Values != null, "The exact target did not persist the owned newer settings.");
+        string newerSettingsHash = HashBytes(newerSettingsBytes);
+        File.WriteAllBytes(Path.Combine(output, "private-owned", "newer-settings-before-rollback.json"), newerSettingsBytes);
+        result["rollback_newer_settings_sha256_before"] = newerSettingsHash;
+        result["rollback_newer_profile_guard_observed"] = false;
+        result["rollback_newer_profile_guard_acknowledged"] = false;
+        result["rollback_newer_profile_protected"] = false;
         string newHelperHash = Hash(Path.Combine(target, "Pianino.Updater.exe"));
         string receiptPath = Path.Combine(output, "private-owned", "rollback-helper.json");
         string driverPath = Assembly.GetExecutingAssembly().Location;
@@ -488,19 +511,38 @@ internal static class VerifyNativeUpgrade3173
             // read the real exit code after the OS has retired the PID.
             Require(restored.Handle != IntPtr.Zero, "Restored application handle unavailable.");
             DiagnosticStage = "ROLLBACK_CLOSE_WINDOW";
+            IntPtr restoredMainWindow = restored.MainWindowHandle;
             bool closeAccepted = restored.CloseMainWindow();
             result["rollback_close_request_accepted"] = closeAccepted;
-            bool closeExited = closeAccepted && restored.WaitForExit(30000);
+            bool closeExited = false, onlyExpectedDialog = true, guardObserved = false, guardAcknowledged = false;
+            var closeWatch = Stopwatch.StartNew();
+            while (closeAccepted && closeWatch.ElapsedMilliseconds < 30000)
+            {
+                long remainingWait = 30000 - closeWatch.ElapsedMilliseconds;
+                if (remainingWait <= 0) break;
+                if (restored.WaitForExit((int)Math.Min(100, remainingWait)))
+                { closeExited = true; break; }
+                onlyExpectedDialog = AcknowledgeOwnedNewerProfileGuard(restored.Id, restoredMainWindow,
+                    newerSettingsPath, newerSettingsHash, closeWatch, ref guardObserved, ref guardAcknowledged);
+                result["rollback_newer_profile_guard_observed"] = guardObserved;
+                result["rollback_newer_profile_guard_acknowledged"] = guardAcknowledged;
+                if (!onlyExpectedDialog) break;
+            }
             result["rollback_close_exited"] = closeExited;
             bool closeExitZero = closeExited && restored.ExitCode == 0;
             result["rollback_close_exit_code_zero"] = closeExitZero;
+            bool newerProfileProtected = File.Exists(newerSettingsPath) && Hash(newerSettingsPath) == newerSettingsHash;
+            result["rollback_newer_profile_protected"] = newerProfileProtected;
+            result["rollback_newer_settings_sha256_after"] = File.Exists(newerSettingsPath) ? Hash(newerSettingsPath) : null;
             if (!closeExited) result["rollback_dialog_kinds"] = ObserveOwnedDialogs(restored.Id, restored.MainWindowHandle);
-            Check("native_rollback_closes_original_main_window_normally", closeAccepted && closeExited && closeExitZero);
+            Check("native_rollback_closes_original_main_window_normally", closeAccepted && closeExited && closeExitZero
+                && onlyExpectedDialog && guardObserved && guardAcknowledged && newerProfileProtected);
         }
         finally { if (restored != null) restored.Dispose(); }
         DiagnosticStage = "ROLLBACK_VERIFY_PRESERVATION";
         Check("native_rollback_preserves_all_selected_and_recognition_data",
             VerifyPreservationFixture(preservation, result) && VerifyRecognitionFixture(recognition, result)
+            && Hash(newerSettingsPath) == newerSettingsHash
             && sentinels.All(pair => File.Exists(pair.Key) && Hash(pair.Key) == pair.Value)
             && playlist.All(pair => File.Exists(Path.Combine(target, pair.Key)) && Hash(Path.Combine(target, pair.Key)) == pair.Value));
         result["native_rollback_process"] = "PASS_ACTUAL_HELPER_AND_RESTORED_MAIN_WINDOW";
@@ -714,6 +756,67 @@ internal static class VerifyNativeUpgrade3173
             return true;
         }, IntPtr.Zero);
         return kinds.OrderBy(value => value, StringComparer.Ordinal).ToArray();
+    }
+    private static bool IsExactNewerProfileGuard(string title, string[] body)
+    {
+        return string.Equals(title, NewerProfileGuardTitle, StringComparison.Ordinal)
+            && body != null && body.Length == 1 && string.Equals(body[0], NewerProfileGuardText, StringComparison.Ordinal);
+    }
+    private static bool AcknowledgeOwnedNewerProfileGuard(int process, IntPtr mainWindow, string settingsPath,
+        string expectedSettingsHash, Stopwatch deadline, ref bool observed, ref bool acknowledged)
+    {
+        var dialogs = new List<IntPtr>();
+        EnumWindows((window, value) => {
+            uint owner; GetWindowThreadProcessId(window, out owner);
+            if (owner != process || !IsWindowVisible(window) || window == mainWindow) return true;
+            var kind = new StringBuilder(128); GetClassName(window, kind, kind.Capacity);
+            if (kind.ToString() == "#32770" || GetWindow(window, 4) != IntPtr.Zero) dialogs.Add(window);
+            return true;
+        }, IntPtr.Zero);
+        if (dialogs.Count == 0) return true;
+        if (dialogs.Count != 1) return false;
+        IntPtr dialog = dialogs[0];
+        var title = new StringBuilder(512); var dialogKind = new StringBuilder(128);
+        GetWindowText(dialog, title, title.Capacity); GetClassName(dialog, dialogKind, dialogKind.Capacity);
+        if (dialogKind.ToString() != "#32770" || GetWindow(dialog, 4) != mainWindow || !IsWindowEnabled(dialog)) return false;
+        var body = new List<string>(); var buttons = new List<IntPtr>(); bool readable = true;
+        EnumChildWindows(dialog, (child, value) => {
+            uint owner; GetWindowThreadProcessId(child, out owner);
+            if (owner != process || !IsChild(dialog, child) || !IsWindowVisible(child)) return true;
+            var kind = new StringBuilder(128); GetClassName(child, kind, kind.Capacity);
+            if (kind.ToString() == "Button" && IsWindowEnabled(child)) buttons.Add(child);
+            if (kind.ToString() != "Static") return true;
+            int staticKind = GetWindowLong(child, -16) & 0x1f; // GWL_STYLE / SS_TYPEMASK
+            // Icon/image Static controls return an image handle, not a body string.
+            if (staticKind != 0 && staticKind != 1 && staticKind != 2 && staticKind != 11 && staticKind != 12) return true;
+            long remaining = 30000 - deadline.ElapsedMilliseconds;
+            if (remaining <= 0) { readable = false; return false; }
+            var text = new StringBuilder(1024); UIntPtr copied;
+            // WM_GETTEXT reads the actual static body across processes, bounded.
+            if (SendMessageTextTimeout(child, 0x000D, new IntPtr(text.Capacity), text, 0x0002,
+                    (uint)Math.Min(100, remaining), out copied) == IntPtr.Zero || copied.ToUInt64() >= 1023)
+            { readable = false; return false; }
+            if (text.Length != 0) body.Add(text.ToString());
+            return true;
+        }, IntPtr.Zero);
+        if (!readable || !IsExactNewerProfileGuard(title.ToString(), body.ToArray()) || buttons.Count != 1) return false;
+        long remainingText = 30000 - deadline.ElapsedMilliseconds;
+        if (remainingText <= 0) return false;
+        var caption = new StringBuilder(128); UIntPtr captionCopied;
+        if (SendMessageTextTimeout(buttons[0], 0x000D, new IntPtr(caption.Capacity), caption, 0x0002,
+                (uint)Math.Min(100, remainingText), out captionCopied) == IntPtr.Zero || captionCopied.ToUInt64() >= 127) return false;
+        string label = caption.ToString().Replace("&", string.Empty).Trim();
+        if (!string.Equals(label, "OK", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(label, "ОК", StringComparison.OrdinalIgnoreCase)) return false;
+        observed = true;
+        if (!File.Exists(settingsPath) || Hash(settingsPath) != expectedSettingsHash) return false;
+        if (acknowledged) return true;
+        long remainingClick = 30000 - deadline.ElapsedMilliseconds;
+        if (remainingClick <= 0 || !IsOwnedUsageNoticeButton(dialog, buttons[0], process)) return false;
+        UIntPtr messageResult;
+        acknowledged = SendMessageTimeout(buttons[0], 0x00F5, IntPtr.Zero, IntPtr.Zero, 0x0002,
+            (uint)Math.Min(250, remainingClick), out messageResult) != IntPtr.Zero;
+        return acknowledged;
     }
     private static IntPtr FindOwnedUsageNoticeButton(IntPtr dialog, int process)
     {

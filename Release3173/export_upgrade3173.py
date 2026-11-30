@@ -33,7 +33,10 @@ COMPILER_CODES = set(('CS0006 CS0012 CS0101 CS0103 CS0111 CS0117 CS0120 CS0122 C
     'CS0170 CS0234 CS0246 CS0266 CS0433 CS0507 CS0535 CS1002 CS1003 CS1026 CS1056 CS1061 CS1501 CS1502 CS1503 '
     'CS1617 CS1644 CS1674 CS1929 CS8026 CS_OTHER').split())
 ROLLBACK_BOOL_FIELDS = ('rollback_main_enabled', 'rollback_main_input_idle', 'rollback_main_responsive',
-    'rollback_main_ready', 'rollback_close_request_accepted', 'rollback_close_exited', 'rollback_close_exit_code_zero')
+    'rollback_main_ready', 'rollback_close_request_accepted', 'rollback_close_exited', 'rollback_close_exit_code_zero',
+    'rollback_newer_profile_guard_observed', 'rollback_newer_profile_guard_acknowledged', 'rollback_newer_profile_protected')
+PROFILE_GUARD_FIELDS = ('rollback_newer_profile_guard_observed', 'rollback_newer_profile_guard_acknowledged',
+                       'rollback_newer_profile_protected')
 DIALOG_KINDS = {'AUTHOR_USAGE_WARNING', 'APPLICATION_ERROR', 'SAVE_SESSION_WARNING',
                 'RECOGNITION_CLOSE_CONFIRMATION', 'OTHER_DIALOG', 'OWNED_FORM'}
 
@@ -147,13 +150,28 @@ def validate_native(report, pins, driver_sha):
             and report.get('staged_feed_url') == pins['feed']['url']
             and report.get('signed_package_url') == pins['package']['url'], 'Native public input binding differs')
     for name in ('original_app_entrypoint_launched', 'original_updater_helper_launched', 'new_app_health_acknowledged',
-                 'original_feed_transport_executed', 'original_package_transport_executed', 'owned_processes_retired', *PRESERVATION):
+                 'original_feed_transport_executed', 'original_package_transport_executed', 'owned_processes_retired',
+                 *PROFILE_GUARD_FIELDS, *PRESERVATION):
         require(report.get(name) is True, 'Required native observation missing')
     require(report.get('native_rollback_process') == 'PASS_ACTUAL_HELPER_AND_RESTORED_MAIN_WINDOW'
             and report.get('real_user_installation_modified') is False and report.get('cleanup_errors') == []
             and report.get('original_playlist_files_preserved') == 128 and report.get('error') is None
             and type(report.get('usage_notice_dismissed')) is int and report['usage_notice_dismissed'] > 0,
             'Native lifecycle incomplete')
+
+
+def verify_newer_profile_preservation(native_root, report):
+    before = file_under(native_root, 'private-owned/newer-settings-before-rollback.json')
+    after = file_under(native_root, 'private-owned/profile/settings/settings.json')
+    require(0 < before.stat().st_size <= 1048576 and after.stat().st_size == before.stat().st_size,
+            'Owned newer settings size differs')
+    require(sha(before) == report.get('rollback_newer_settings_sha256_before')
+            == report.get('rollback_newer_settings_sha256_after') == sha(after)
+            and before.read_bytes() == after.read_bytes(), 'Rollback modified the protected newer settings')
+    settings = read(before, 1048576)
+    require(type(settings) is dict and settings.get('Format') == 1 and settings.get('Release') == VERSION
+            and settings.get('Application') == 'Tower_Unite_Instrument_Autoplayer.Properties.Settings'
+            and type(settings.get('Values')) is dict, 'Expected newer settings version missing')
 
 
 def public_summary(pins, passed, stage, diagnostic=None):
@@ -176,6 +194,7 @@ def public_summary(pins, passed, stage, diagnostic=None):
                        'genuine_new_main_window_health_verified': True, 'native_helper_rollback_verified': True,
                        'owned_processes_retired': True, 'full_private_contract_validated': True})
         result.update({name: True for name in PRESERVATION})
+        result.update({name: True for name in PROFILE_GUARD_FIELDS})
     else:
         result['failure_diagnostic'] = sanitize_diagnostic(diagnostic)
     return result
@@ -245,6 +264,7 @@ def verify_private(private_root, pins, input_path, stage):
             'Real updater acknowledgment missing')
     require(file_under(native_root, 'updated-3173-main-window.png').read_bytes().startswith(b'\x89PNG\r\n\x1a\n'), 'Main-window capture missing')
     stage('PRESERVATION')
+    verify_newer_profile_preservation(native_root, report)
     fixture = report['recognition_fixture']
     owned = (native_root / 'private-owned').resolve()
     for key, before, after in (('queue_file', 'queue_sha256_before', 'queue_sha256_after'),

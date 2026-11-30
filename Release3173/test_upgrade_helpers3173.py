@@ -47,7 +47,8 @@ def fixture_native(pins):
               'original_playlist_files_preserved': 128, 'usage_notice_dismissed': 1,
               'private_profile': PRIVATE_MARKER}
     for name in ('original_app_entrypoint_launched', 'original_updater_helper_launched', 'new_app_health_acknowledged',
-                 'original_feed_transport_executed', 'original_package_transport_executed', 'owned_processes_retired', *contract.PRESERVATION):
+                 'original_feed_transport_executed', 'original_package_transport_executed', 'owned_processes_retired',
+                 *exporter.PROFILE_GUARD_FIELDS, *contract.PRESERVATION):
         report[name] = True
     return report
 
@@ -88,7 +89,8 @@ class UpgradeHelpers3173Tests(unittest.TestCase):
 
     def test_warning_health_rollback_and_preservation_required(self):
         pins = fixture_inputs()
-        for name in ('author_usage_warning_preserved', 'new_app_health_acknowledged', 'owned_processes_retired', *contract.PRESERVATION):
+        for name in ('author_usage_warning_preserved', 'new_app_health_acknowledged', 'owned_processes_retired',
+                     *exporter.PROFILE_GUARD_FIELDS, *contract.PRESERVATION):
             report = fixture_native(pins)
             report[name] = False
             with self.subTest(name=name), self.assertRaises(ValueError):
@@ -97,6 +99,47 @@ class UpgradeHelpers3173Tests(unittest.TestCase):
         report['native_rollback_process'] = 'NOT_RUN'
         with self.assertRaises(ValueError):
             exporter.validate_native(report, pins, '7' * 64)
+
+    def test_newer_profile_bytes_and_version_independently_verified(self):
+        settings = {'Format': 1, 'Application': 'Tower_Unite_Instrument_Autoplayer.Properties.Settings',
+                    'Release': contract.VERSION, 'Values': {'owned_synthetic_key': PRIVATE_MARKER}}
+        with tempfile.TemporaryDirectory(prefix='piano-downgrade-protection-') as temp:
+            root = Path(temp)
+            before = root / 'private-owned/newer-settings-before-rollback.json'
+            after = root / 'private-owned/profile/settings/settings.json'
+            before.parent.mkdir(parents=True)
+            after.parent.mkdir(parents=True)
+            original = json.dumps(settings).encode()
+            before.write_bytes(original)
+            after.write_bytes(original)
+            report = {'rollback_newer_settings_sha256_before': contract.sha(before),
+                      'rollback_newer_settings_sha256_after': contract.sha(after)}
+            exporter.verify_newer_profile_preservation(root, report)
+            after.write_bytes(original.replace(PRIVATE_MARKER.encode(), b'changed'))
+            with self.assertRaises(ValueError):
+                exporter.verify_newer_profile_preservation(root, report)
+            # Even self-consistent bytes and hashes cannot substitute the old version.
+            settings['Release'] = contract.BASELINE_VERSION
+            old = json.dumps(settings).encode()
+            before.write_bytes(old)
+            after.write_bytes(old)
+            report = {'rollback_newer_settings_sha256_before': contract.sha(before),
+                      'rollback_newer_settings_sha256_after': contract.sha(after)}
+            with self.assertRaises(ValueError):
+                exporter.verify_newer_profile_preservation(root, report)
+
+    def test_profile_guard_projection_contains_booleans_only(self):
+        diagnostic = {name: PRIVATE_MARKER for name in exporter.PROFILE_GUARD_FIELDS}
+        diagnostic.update({'dialog_title': PRIVATE_MARKER, 'dialog_body': PRIVATE_MARKER,
+                           'rollback_newer_settings_sha256_before': PRIVATE_MARKER})
+        safe = exporter.public_summary(fixture_inputs(), False, 'PRIVATE_RUN', diagnostic)
+        self.assertNotIn(PRIVATE_MARKER, json.dumps(safe))
+        for name in exporter.PROFILE_GUARD_FIELDS:
+            self.assertIsNone(safe['failure_diagnostic'][name])
+        safe = exporter.public_summary(fixture_inputs(), True, 'NONE')
+        for name in exporter.PROFILE_GUARD_FIELDS:
+            self.assertIs(safe[name], True)
+        self.assertNotIn('rollback_newer_settings_sha256_before', safe)
 
     def test_error_or_boolean_alias_cannot_pass(self):
         pins = fixture_inputs()
