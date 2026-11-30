@@ -212,8 +212,23 @@ namespace Tower_Unite_Instrument_Autoplayer.Core.Updates
             string backup = Path.GetDirectoryName(path);
             using (var updateLock = new FileStream(Path.Combine(StateRoot(journal.TargetDirectory), "update.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
             {
+                string pointerPath = Path.Combine(journal.TargetDirectory, LastPointer);
+                var pointer = ReadJsonFile<Dictionary<string, string>>(pointerPath);
+                string selected = Path.GetFullPath(pointer["JournalPath"]);
+                string legacyPath = Path.Combine(LegacyStateRoot3174(journal.TargetDirectory), Path.GetFileName(backup), "journal.json");
+                bool legacyRedirect = string.Equals(selected, legacyPath, StringComparison.OrdinalIgnoreCase);
+                if (!legacyRedirect && !string.Equals(selected, path, StringComparison.OrdinalIgnoreCase))
+                    throw new IOException("Указатель обновления изменился до начала отката; файлы не изменены.");
+                if (legacyRedirect) CheckWritableTarget(pointerPath);
                 Restore(journal, backup, true);
                 journal.State = "rolled-back"; WriteJsonAtomic(path, journal);
+                // The original helper needs its legacy pointer during the first
+                // handoff. After a successful explicit rollback, retaining that
+                // pointer would make restored 3.17.3 advertise the unchanged
+                // legacy 'complete' journal as another available rollback.
+                // Retire only this redirected attempt, without changing its
+                // original backup or publishing success before Restore finishes.
+                if (legacyRedirect) WriteJsonAtomic(pointerPath, new Dictionary<string, string> { { "JournalPath", path } });
             }
             return new UpdateInstallResult { Version = journal.Version, BackupDirectory = backup, JournalPath = path };
         }

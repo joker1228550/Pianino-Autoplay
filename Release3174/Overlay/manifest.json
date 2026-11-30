@@ -2,7 +2,7 @@
   "baseline_archive_sha256": "44888d76fc2cf81e507b65fdbcbcf8c3ee5109d1fc92a7f64b722054c1643cc3",
   "baseline_tree_sha256": "497dc7ba7fe45e95c2653c8f06358f8f668cc19654d10bae5e1ada26a0964a99",
   "candidate_file_count": 924,
-  "candidate_tree_sha256": "67d3126b936a28bc58f43480143732e9328f991e6cf3ed130accdf2e0e26a292",
+  "candidate_tree_sha256": "4186aaabc04a289551ec95cd9f25bb3c5320b372f6cffb53fe671ec492015961",
   "candidate_version": "3.17.4.0",
   "files": {
     "README_3.17.3_RU.md": {
@@ -102,7 +102,7 @@
       "before_sha256": "be29398c86310598a9e4449b02b476f26451256af0a1160cd67e6c930d08b4d8"
     },
     "Tests/UpdateStorage3174RegressionTests.cs": {
-      "after_sha256": "0e6a2260b485b173673f875d6800215cf8f8b1be4a9a53fbfbcf8f46c218323d",
+      "after_sha256": "dc77b5fb3a17facd008f18678438636d9ecc9f62075058b01cf32c8cf957c484",
       "before_sha256": null
     },
     "Tests/WindowsGameAudio3173Probe.cs": {
@@ -182,7 +182,7 @@
       "before_sha256": "5d6fdad95a5be995b08a38c7e0541112da5df7437e003ad914b6009031d5e0bb"
     },
     "Tower Unite Instrument Autoplayer/Core/Updates/UpdatePackageService.cs": {
-      "after_sha256": "6f394f92a5ee4ea7a685ca9769943e47a579c5c10b549a833c1fdc6667144ccb",
+      "after_sha256": "e4405ab15b5b1f25f150da977d3d2ff71a03fc96268c1d63b738fcf7d2e27f70",
       "before_sha256": "93a291c46f5aacc22b640ffe3ddf4f32481eb40806bfb4e651050fa9742a23fc"
     },
     "Tower Unite Instrument Autoplayer/Core/Updates/UpdateStartup.cs": {
