@@ -1,0 +1,143 @@
+name: Piano Studio 3.17.4 local storage and diagnostics validation
+
+on:
+  push:
+    branches: [validation/pianino-3.17.4-storage]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-native3174-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 70
+    env:
+      PYTHONUTF8: '1'
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+    steps:
+      - name: Check out the isolated validation inputs
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Install the pinned build SDK
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '11.0.100'
+
+      - name: Receive and verify the exact source and corpus
+        id: inputs
+        shell: powershell
+        timeout-minutes: 8
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3174'
+          python Release3174/native_validation3174.py prepare --root $root --overlay Release3174/Overlay
+          if ($LASTEXITCODE -ne 0) { throw 'Exact source/overlay preparation failed.' }
+
+      - name: Verify the native Windows desktop
+        id: desktop
+        shell: powershell
+        timeout-minutes: 5
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3174'
+          & (Join-Path $root 'CandidateA/Release3170/WindowsEnvironment3170.ps1') -OutputDirectory (Join-Path $root 'Evidence/Windows')
+
+      - name: Build twice and require deterministic outputs
+        id: build
+        shell: powershell
+        timeout-minutes: 15
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3174'
+          python Release3174/native_validation3174.py build --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Native build or deterministic output comparison failed.' }
+
+      - name: Run core, local storage, diagnostics and native interface regressions
+        id: tests
+        continue-on-error: true
+        shell: powershell
+        timeout-minutes: 20
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3174'
+          python Release3174/native_validation3174.py test --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Native regression or screenshot evidence failed.' }
+
+      - name: Verify local model execution and process capture capability
+        id: integrations
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.desktop.outcome == 'success' }}
+        shell: powershell
+        timeout-minutes: 12
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3174'
+          $audioServices = @()
+          foreach ($serviceName in @('AudioEndpointBuilder', 'Audiosrv')) {
+            $entry = [ordered]@{ name = $serviceName; found = $false; initial_status = $null; final_status = $null; enabled_for_owned_test = $false; error_type = $null }
+            try {
+              $service = Get-Service -Name $serviceName -ErrorAction Stop
+              $entry.found = $true
+              $entry.initial_status = $service.Status.ToString()
+              if ($service.StartType -eq 'Disabled') {
+                Set-Service -Name $serviceName -StartupType Manual -ErrorAction Stop
+                $entry.enabled_for_owned_test = $true
+              }
+              if ($service.Status -ne 'Running') { Start-Service -Name $serviceName -ErrorAction Stop }
+              $service.WaitForStatus([System.ServiceProcess.ServiceControllerStatus]::Running, [TimeSpan]::FromSeconds(20))
+              $service.Refresh()
+              $entry.final_status = $service.Status.ToString()
+            } catch {
+              $entry.error_type = $_.Exception.GetType().FullName
+            }
+            $audioServices += [pscustomobject]$entry
+          }
+          $audioServices | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'Evidence/Windows/audio-services3173.json') -Encoding UTF8
+          python Release3174/native_validation3174.py integrations --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Native model or process capture integration failed.' }
+
+      - name: Preserve explicit build and test evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-windows3174-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/pianino3174/Evidence/*.json
+            ${{ runner.temp }}/pianino3174/Evidence/download-*.log
+            ${{ runner.temp }}/pianino3174/Evidence/Build/*.json
+            ${{ runner.temp }}/pianino3174/Evidence/Build/*.log
+            ${{ runner.temp }}/pianino3174/Evidence/Windows/*.json
+            ${{ runner.temp }}/pianino3174/Evidence/Windows/*.png
+            ${{ runner.temp }}/pianino3174/Evidence/Gates/*/identity.json
+            ${{ runner.temp }}/pianino3174/Evidence/Gates/*/run.log
+            ${{ runner.temp }}/pianino3174/Evidence/Gates/*/artifacts/*.png
+            ${{ runner.temp }}/pianino3174/Evidence/Gates/*/artifacts/*.json
+            ${{ runner.temp }}/pianino3174/Evidence/Gates/*/artifacts/*.txt
+            ${{ runner.temp }}/pianino3174/Evidence/Integrations/*/identity.json
+            ${{ runner.temp }}/pianino3174/Evidence/Integrations/*/run.log
+            ${{ runner.temp }}/pianino3174/Evidence/Integrations/*/artifacts/*.json
+            ${{ runner.temp }}/pianino3174/Evidence/Integrations/model3173/artifacts/synthetic-piano3173.wav
+            ${{ runner.temp }}/pianino3174/Evidence/Integrations/model3173/artifacts/recognized3173.mid
+            ${{ runner.temp }}/pianino3174/Delivery/*.zip
+            ${{ runner.temp }}/pianino3174/Delivery/*.json
+
+      - name: Require every native stage
+        if: always()
+        shell: powershell
+        run: |
+          if ('${{ steps.inputs.outcome }}' -ne 'success' -or '${{ steps.desktop.outcome }}' -ne 'success' -or '${{ steps.build.outcome }}' -ne 'success' -or '${{ steps.tests.outcome }}' -ne 'success' -or '${{ steps.integrations.outcome }}' -ne 'success') {
+            throw 'Candidate validation is incomplete or failed; examine preserved evidence.'
+          }
+          Write-Host 'Native candidate built deterministically and required checks completed. No application update was published.'
