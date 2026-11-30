@@ -1,0 +1,333 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using Tower_Unite_Instrument_Autoplayer.Core;
+using Tower_Unite_Instrument_Autoplayer.Core.Updates;
+using Tower_Unite_Instrument_Autoplayer.GUI;
+using WindowsInput.Native;
+
+// Owned synthetic score and preview sessions only: no native input, audio device,
+// recognition model, network access, or private user report is used by this suite.
+internal static class KeyboardArrangement3175GuiRegressionTests
+{
+    private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+    private sealed class NoInput : IKeyboardSink
+    {
+        internal int Calls;
+        public void KeyDown(VirtualKeyCode key) { Calls++; throw new InvalidOperationException("Preparation cannot send keys."); }
+        public void KeyUp(VirtualKeyCode key) { Calls++; }
+    }
+    private sealed class Preview : ILocalPreviewSession
+    {
+        internal readonly TaskCompletionSource<bool> Finished = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal bool DelayCancellation, Disposed;
+        internal PreparedSongDocument Played;
+        internal CancellationToken Token;
+        private CancellationTokenRegistration registration;
+        public double PositionMs { get { return 0; } }
+        public double DurationMs { get { return Played == null ? 0 : Played.Document.DurationMs; } }
+        public int CurrentSongIndex { get { return 0; } }
+        public IReadOnlyList<int> ActiveMidiNotes { get { return new int[0]; } }
+        public float Volume { get; set; }
+        public Task PlayAsync(PreparedSongDocument prepared, CancellationToken cancellation)
+        {
+            Played = prepared; Token = cancellation;
+            registration = cancellation.Register(() => { if (!DelayCancellation) Finished.TrySetCanceled(); });
+            return Finished.Task;
+        }
+        public void Dispose() { registration.Dispose(); Disposed = true; }
+    }
+
+    internal static void Run(Action<bool, string> check)
+    {
+        check(Thread.CurrentThread.GetApartmentState() == ApartmentState.STA && Application.MessageLoop
+            && SynchronizationContext.Current is WindowsFormsSynchronizationContext,
+            "3175 arrangement GUI runs inside the native STA message loop and WinForms synchronization context");
+        int scale = StudioTheme.TextScalePercent; bool compact = StudioTheme.Compact;
+        try
+        {
+            StudioTheme.Compact = false;
+            var source = Fixture(); var candidate = KeyboardArrangement3175.Prepare(source, CancellationToken.None);
+            check(!candidate.Analysis.IsOverloaded && candidate.MergedAttacks > 0 && candidate.ShiftedAttacks > 0,
+                "3175 GUI fixture uses a real feasible derived arrangement with preserved original MIDI");
+            foreach (int percent in new[] { 100, 125 }) CheckLayout(check, source, candidate, percent);
+            StudioTheme.SetTextScale(100);
+            CheckPreviewLifetime(check, source, candidate);
+            CheckOwnerCancellation(check, source, candidate);
+            CheckMainPreparation(check);
+        }
+        finally { StudioTheme.SetTextScale(scale); StudioTheme.Compact = compact; }
+    }
+
+    private static void CheckLayout(Action<bool, string> check, SongDocument source, KeyboardArrangementResult3175 candidate, int percent)
+    {
+        StudioTheme.SetTextScale(percent);
+        using (var window = new KeyboardArrangementForm3175(source, candidate,
+            () => { throw new InvalidOperationException("A layout check cannot start audio."); }, CancellationToken.None))
+        {
+            Show(window);
+            var scroll = Find<Panel>(window, "KeyboardArrangementScroll3175");
+            check(!scroll.HorizontalScroll.Visible,
+                "3175 arrangement has no horizontal scroll at 560x420 and " + percent + "% text");
+            foreach (string name in new[] { "Explanation", "Changes", "Timing", "Status" })
+            {
+                var label = Find<Label>(window, "KeyboardArrangement" + name + "3175");
+                using (var graphics = label.CreateGraphics())
+                {
+                    var measured = TextRenderer.MeasureText(graphics, label.Text, label.Font,
+                        new Size(Math.Max(1, label.ClientSize.Width), 32767), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.TextBoxControl);
+                    check(measured.Height <= label.ClientSize.Height + 2 && label.Width <= scroll.ClientSize.Width - scroll.Padding.Horizontal,
+                        "3175 " + name + " wraps fully within the narrow " + percent + "% arrangement layout");
+                }
+            }
+            foreach (string name in new[] { "ListenBefore", "ListenAfter", "Stop", "Apply", "Keep" })
+            {
+                var button = Find<StudioButton>(window, "KeyboardArrangement" + name + "3175");
+                bool footer = name == "Apply" || name == "Keep";
+                if (!footer) { scroll.ScrollControlIntoView(button); Settle(window); }
+                var viewport = footer ? (Control)window : scroll;
+                bool within = viewport.RectangleToScreen(viewport.ClientRectangle).Contains(button.RectangleToScreen(button.ClientRectangle));
+                using (var graphics = button.CreateGraphics())
+                {
+                    var content = button.GetContentLayout3151(graphics).TextBounds;
+                    var measured = TextRenderer.MeasureText(graphics, button.Text, button.Font,
+                        new Size(Math.Max(1, content.Width), 32767), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
+                    check(within && measured.Height <= content.Height + 2 && button.TabStop,
+                        "3175 " + name + " caption and keyboard target remain reachable at " + percent + "%");
+                }
+            }
+            window.ActiveControl = Find<Button>(window, "KeyboardArrangementKeep3175");
+            scroll.AutoScrollPosition = Point.Empty; Settle(window);
+            Capture(window, "keyboard-arrangement3175-" + percent + "-narrow");
+            window.Close(); Wait(() => window.IsDisposed);
+        }
+    }
+
+    private static void CheckPreviewLifetime(Action<bool, string> check, SongDocument source, KeyboardArrangementResult3175 candidate)
+    {
+        var sessions = new List<Preview>(); string before = Json(source), after = Json(candidate.Prepared.Document);
+        using (var unrelatedAnalysis = new CancellationTokenSource())
+        using (var window = new KeyboardArrangementForm3175(source, candidate, () =>
+        {
+            var session = new Preview { DelayCancellation = sessions.Count == 0 };
+            sessions.Add(session); return session;
+        }, CancellationToken.None))
+        try
+        {
+            Show(window); Click(window, "ListenBefore"); Wait(() => sessions.Count == 1 && sessions[0].Played != null);
+            check(Json(sessions[0].Played.Document) == Json(SongDocumentCodec.Prepare(source).Document)
+                && Find<Button>(window, "KeyboardArrangementStop3175").Enabled,
+                "3175 before-preview receives the current complete keyboard score without changing the source");
+            Click(window, "ListenAfter"); Wait(() => sessions[0].Token.IsCancellationRequested);
+            check(sessions.Count == 1 && !sessions[0].Disposed,
+                "3175 switching preview waits for the old audio worker to finish instead of overlapping two sessions");
+            sessions[0].Finished.TrySetCanceled(); Wait(() => sessions.Count == 2 && sessions[1].Played != null);
+            check(sessions[0].Disposed && Json(sessions[1].Played.Document) == after
+                && Json(source) == before && !unrelatedAnalysis.IsCancellationRequested,
+                "3175 after-preview uses the explicit variant and retires only its own previous preview");
+            Click(window, "Stop"); Pump(window.PreviewTask);
+            check(sessions[1].Token.IsCancellationRequested && sessions[1].Disposed
+                && !Find<Button>(window, "KeyboardArrangementStop3175").Enabled
+                && !unrelatedAnalysis.IsCancellationRequested && Json(source) == before,
+                "3175 Stop releases preview audio without resetting the song or an unrelated analysis token");
+            Click(window, "ListenAfter"); Wait(() => sessions.Count == 3 && sessions[2].Played != null);
+            sessions[2].DelayCancellation = true; window.Close();
+            check(window.Visible && !window.IsDisposed && sessions[2].Token.IsCancellationRequested && !sessions[2].Disposed,
+                "3175 closing waits for its cancelled preview worker before disposing the dialog");
+            sessions[2].Finished.TrySetCanceled(); Wait(() => window.IsDisposed);
+            check(sessions[2].Disposed && Json(source) == before && !unrelatedAnalysis.IsCancellationRequested,
+                "3175 close releases the last preview and leaves independent analysis and original MIDI intact");
+        }
+        finally
+        {
+            foreach (var session in sessions) session.Finished.TrySetCanceled();
+            if (!window.IsDisposed) { window.Close(); Wait(() => window.IsDisposed); }
+        }
+    }
+
+    private static void CheckOwnerCancellation(Action<bool, string> check, SongDocument source, KeyboardArrangementResult3175 candidate)
+    {
+        foreach (bool active in new[] { false, true })
+        using (var owner = new CancellationTokenSource())
+        using (var unrelated = new CancellationTokenSource())
+        {
+            Preview preview = null;
+            using (var window = new KeyboardArrangementForm3175(source, candidate, () => preview = new Preview(), owner.Token))
+            {
+                Show(window);
+                if (active) { Click(window, "ListenBefore"); Wait(() => preview != null && preview.Played != null); }
+                Task.Run(() => owner.Cancel()).GetAwaiter().GetResult(); Wait(() => window.IsDisposed);
+                check(window.DialogResult == DialogResult.Cancel && !unrelated.IsCancellationRequested
+                    && (active ? preview.Token.IsCancellationRequested && preview.Disposed : preview == null),
+                    "3175 cancellation from the preparation owner closes its " + (active ? "playing" : "idle") + " dialog and no independent operation");
+            }
+        }
+        using (var cancelled = new CancellationTokenSource())
+        {
+            cancelled.Cancel(); int factories = 0;
+            using (var window = new KeyboardArrangementForm3175(source, candidate, () => { factories++; return new Preview(); }, cancelled.Token))
+            {
+                Show(window); Wait(() => window.IsDisposed);
+                check(factories == 0 && window.DialogResult == DialogResult.Cancel,
+                    "3175 cancellation before handle creation retires the dialog without starting preview audio");
+            }
+        }
+    }
+
+    private static void CheckMainPreparation(Action<bool, string> check)
+    {
+        var previousDocument = Autoplayer.CaptureDocument(); var previousSink = Autoplayer.KeyboardSink;
+        bool previousAutomatic = Autoplayer.AutoTuneKeyboard; var previousMode = Autoplayer.KeyboardMode;
+        bool prefetch = GraphicalUserInterface.BackgroundPrefetchDefault, persistence = GraphicalUserInterface.CatalogPersistenceDefault;
+        var settings = Tower_Unite_Instrument_Autoplayer.Properties.Settings.Default;
+        var savedSettings = settings.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+            .Where(property => property.CanRead && property.CanWrite && property.GetIndexParameters().Length == 0)
+            .ToDictionary(property => property, property => property.GetValue(settings, null));
+        string[] variables = { "PIANINO_PROFILE_ROOT", "PIANINO_SETTINGS_PROFILE", "PIANINO_PLAYLIST_PROFILE", "PIANINO_BROWSER_PROFILE", "PIANINO_LOGS_PROFILE", "PIANINO_OFFLINE_METADATA" };
+        var environment = variables.ToDictionary(name => name, Environment.GetEnvironmentVariable);
+        var storageField = typeof(WorkspaceStorage).GetField("current", BindingFlags.Static | BindingFlags.NonPublic);
+        object previousStorage = storageField.GetValue(null);
+        string root = Path.Combine(Path.GetTempPath(), "pianino-arrangement-ui3175-" + Guid.NewGuid().ToString("N"));
+        GraphicalUserInterface main = null;
+        var analysis = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using (var analysisCancellation = new CancellationTokenSource())
+        try
+        {
+            Directory.CreateDirectory(root);
+            for (int index = 0; index < variables.Length - 1; index++)
+                Environment.SetEnvironmentVariable(variables[index], index == 0 ? root : Path.Combine(root, "profile-" + index));
+            Environment.SetEnvironmentVariable(variables[variables.Length - 1], "1"); storageField.SetValue(null, null);
+            GraphicalUserInterface.BackgroundPrefetchDefault = GraphicalUserInterface.CatalogPersistenceDefault = false;
+            AutomaticUpdateSettings.CreateOfficial(AutomaticUpdateMode.Off).Save(UpdateLauncher.WorkDirectory);
+            settings.DraftNotation = ""; settings.AutoTuneKeyboard = true; settings.KeyboardMode = "PreserveTempo";
+            settings.TempoChangesExplicitlyAllowed = false; settings.Save();
+            var input = new NoInput(); Autoplayer.KeyboardSink = input;
+            main = new GraphicalUserInterface(); Field<IDisposable>(main, "gkh").Dispose(); Field<IDisposable>(main, "automaticUpdates").Dispose();
+            Set(main, "onlineAutomaticEnabled", false); Field<System.Windows.Forms.Timer>(main, "diagnosticTimer").Stop();
+            main.Show(); Settle(main);
+            int previewFactories = 0;
+            main.PreviewSessionFactory = () => { previewFactories++; return new Preview(); };
+            Set(main, "gameAudioOperation3173", analysis.Task); Set(main, "gameAudioCancellation3173", analysisCancellation);
+            Autoplayer.RestoreDocument(Fixture()); Autoplayer.AutoTuneKeyboard = true; Autoplayer.KeyboardMode = KeyboardPlaybackMode.PreserveTempo;
+            main.UpdateEverything(); Set(main, "editorDirty", false); Set(main, "editorHasError", false);
+            Set(main, "stableGameInputAnalyzer3161", (Func<CancellationToken, Task<KeyboardTimingAnalysis>>)(token =>
+                Task.FromResult(new KeyboardTimingAnalysis { HoldMs = 4, KeyGapMs = 2, ModifierLeadMs = 1,
+                    EffectiveTempoPercent = 100, AutomaticTempoScale = 1, PlaybackMode = KeyboardPlaybackMode.PreserveTempo })));
+            string original = Json(Autoplayer.CaptureDocument()); long revision = Autoplayer.CurrentDocumentRevision;
+            var history = (DraftHistory)Call(main, "GetStudioDraftHistory");
+            RunPreparationWithChoice(main, "Keep", dialog => check(Json(Autoplayer.CaptureDocument()) == original
+                && !history.HasDraft && !analysisCancellation.IsCancellationRequested,
+                "3175 opening the review through actual preparation leaves the source and history unchanged while analysis continues"));
+            check(Json(Autoplayer.CaptureDocument()) == original && Autoplayer.CurrentDocumentRevision == revision && !history.HasDraft,
+                "3175 explicit Keep preserves every serialized document byte and creates no replacement draft");
+            RunPreparationWithChoice(main, "Apply", dialog => check(Find<Button>(dialog, "KeyboardArrangementApply3175").Enabled,
+                "3175 only a feasible candidate exposes its explicit Apply action"));
+            var applied = Autoplayer.CaptureDocument(); var originalDocument = new JavaScriptSerializer { MaxJsonLength = 64 * 1024 * 1024 }.Deserialize<SongDocument>(original);
+            check(applied.TimedNotes.Count == originalDocument.TimedNotes.Count - 1 && applied.ExecutionProfile.MinimumHoldMs >= 20
+                && applied.ExecutionProfile.MinimumKeyGapMs >= 8 && !applied.ExecutionProfile.HasGameConfirmation
+                && Autoplayer.CurrentDocumentRevision > revision,
+                "3175 explicit Apply commits the reviewed arrangement and conservative profile without inventing game confirmation");
+            check(Json(applied.MidiEvents) == Json(originalDocument.MidiEvents) && Json(applied.MusicWorkspace) == Json(originalDocument.MusicWorkspace)
+                && applied.DurationMs == originalDocument.DurationMs && applied.NormalDelayMs == originalDocument.NormalDelayMs
+                && applied.TimingReferenceNormalMs == originalDocument.TimingReferenceNormalMs
+                && Autoplayer.KeyboardMode == KeyboardPlaybackMode.PreserveTempo,
+                "3175 actual preparation preserves original MIDI/workspace, duration and chosen tempo policy");
+            check(history.HasDraft && Json(history.Load().Document) == original,
+                "3175 actual Apply stores the complete previous song in the existing recoverable history");
+            Pump((Task)Call(main, "RestoreStudioDraftAsync"));
+            check(Json(Autoplayer.CaptureDocument()) == original && Json(history.Load().Document) == Json(applied),
+                "3175 the existing Undo/history path restores the exact original and retains the applied variant for recovery");
+            check(input.Calls == 0 && previewFactories == 0 && !analysis.Task.IsCompleted && !analysisCancellation.IsCancellationRequested
+                && ReferenceEquals(Field<Task>(main, "gameAudioOperation3173"), analysis.Task),
+                "3175 prepare, Keep, Apply and Undo send no input, start no unsolicited preview and do not restart or cancel an ongoing analysis");
+        }
+        finally
+        {
+            analysis.TrySetResult(true);
+            if (main != null)
+            {
+                Set(main, "gameAudioCancellation3173", null);
+                if (!main.IsDisposed) { main.Close(); Wait(() => main.IsDisposed); }
+                main.Dispose();
+            }
+            Autoplayer.RestoreDocument(previousDocument); Autoplayer.KeyboardSink = previousSink;
+            Autoplayer.AutoTuneKeyboard = previousAutomatic; Autoplayer.KeyboardMode = previousMode;
+            foreach (var property in savedSettings) property.Key.SetValue(settings, property.Value, null);
+            settings.Save();
+            GraphicalUserInterface.BackgroundPrefetchDefault = prefetch; GraphicalUserInterface.CatalogPersistenceDefault = persistence;
+            storageField.SetValue(null, previousStorage);
+            foreach (var value in environment) Environment.SetEnvironmentVariable(value.Key, value.Value);
+            try { Directory.Delete(root, true); } catch (IOException) { }
+        }
+    }
+
+    private static void RunPreparationWithChoice(GraphicalUserInterface main, string choice, Action<KeyboardArrangementForm3175> inspect)
+    {
+        bool handled = false; Exception failure = null;
+        using (var timer = new System.Windows.Forms.Timer { Interval = 10 })
+        {
+            timer.Tick += (sender, args) =>
+            {
+                var dialog = Application.OpenForms.OfType<KeyboardArrangementForm3175>().FirstOrDefault();
+                if (dialog == null || handled) return;
+                handled = true; timer.Stop();
+                try { inspect(dialog); Click(dialog, choice); }
+                catch (Exception error) { failure = error; dialog.Close(); }
+            };
+            timer.Start(); Pump((Task)Call(main, "PrepareStableGameInput3161Async"));
+        }
+        if (failure != null) throw failure;
+        if (!handled) throw new InvalidOperationException("Actual preparation did not open the arrangement review.");
+    }
+
+    private static SongDocument Fixture()
+    {
+        var notes = new List<TimedNoteEvent> { Note(100, 100, 60), Note(105, 140, 60), Note(109, 80, 64),
+            Note(600, 100, 67), Note(605, 90, 72), Note(1100, 100, 64) };
+        var messages = new List<TimedMidiEvent> { new TimedMidiEvent { TimeMs = 0, Status = 0xC0, Data1 = 0, TrackIndex = 1 } };
+        foreach (var note in notes)
+        {
+            messages.Add(new TimedMidiEvent { TimeMs = note.StartMs, Status = 0x90, Data1 = note.MidiNoteNumber, Data2 = note.Velocity, TrackIndex = 1 });
+            messages.Add(new TimedMidiEvent { TimeMs = note.StartMs + note.DurationMs, Status = 0x80, Data1 = note.MidiNoteNumber, Data2 = 0, TrackIndex = 1 });
+        }
+        return MusicWorkspaceService.EnsureState(new SongDocument { TimedNotes = notes, Notes = SongDocumentCodec.BuildTimedNotation(notes),
+            DurationMs = 1500, NormalDelayMs = 200, TimingReferenceNormalMs = 200,
+            MidiEvents = messages.OrderBy(message => message.TimeMs).ToList() });
+    }
+    private static TimedNoteEvent Note(double start, double duration, int pitch)
+    {
+        char key; if (!PianoKeyboardLayout.TryGetCharacter(pitch, out key)) throw new InvalidOperationException("Invalid synthetic pitch.");
+        return new TimedNoteEvent { StartMs = start, DurationMs = duration, MidiNoteNumber = pitch, Velocity = 80, Character = key };
+    }
+    private static void Click(Control window, string action) { Find<Button>(window, "KeyboardArrangement" + action + "3175").PerformClick(); }
+    private static void Show(Form window)
+    { window.StartPosition = FormStartPosition.Manual; window.Location = new Point(20, 20); window.ClientSize = new Size(560, 420); window.Show(); if (!window.IsDisposed) Settle(window); }
+    private static void Capture(Form window, string name)
+    {
+        string directory = Environment.GetEnvironmentVariable("PIANINO_PLAYBACK3175_SCREENSHOTS");
+        if (string.IsNullOrWhiteSpace(directory)) return;
+        Directory.CreateDirectory(directory); window.BringToFront(); Settle(window);
+        using (var bitmap = new Bitmap(window.Width, window.Height))
+        { window.DrawToBitmap(bitmap, new Rectangle(Point.Empty, bitmap.Size)); bitmap.Save(Path.Combine(directory, name + ".png"), ImageFormat.Png); }
+        Console.WriteLine("GUI_CAPTURE method=shown-native-form.DrawToBitmap; file=" + name + ".png");
+    }
+    private static string Json(object value) { return new JavaScriptSerializer { MaxJsonLength = 64 * 1024 * 1024 }.Serialize(value); }
+    private static T Find<T>(Control window, string name) where T : Control { return window.Controls.Find(name, true).OfType<T>().Single(); }
+    private static T Field<T>(object target, string name) { return (T)target.GetType().GetField(name, Private).GetValue(target); }
+    private static void Set(object target, string name, object value) { target.GetType().GetField(name, Private).SetValue(target, value); }
+    private static object Call(object target, string name, params object[] arguments)
+    { try { return target.GetType().GetMethod(name, Private).Invoke(target, arguments); } catch (TargetInvocationException error) { throw error.InnerException ?? error; } }
+    private static void Settle(Form window) { for (int index = 0; index < 4; index++) { window.PerformLayout(); Application.DoEvents(); } }
+    private static void Pump(Task task) { Wait(() => task.IsCompleted); task.GetAwaiter().GetResult(); }
+    private static void Wait(Func<bool> done)
+    { var watch = Stopwatch.StartNew(); while (!done()) { if (watch.ElapsedMilliseconds > 30000) throw new TimeoutException("3175 arrangement GUI did not settle."); Application.DoEvents(); Thread.Sleep(5); } Application.DoEvents(); }
+}
