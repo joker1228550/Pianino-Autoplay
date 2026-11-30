@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local contract/privacy tests only. Does not execute Windows, sign, or publish."""
 import ast
+import base64
 import copy
 import hashlib
 import json
@@ -146,6 +147,29 @@ class UpgradeHelpers3173Tests(unittest.TestCase):
                 path.write_text(json.dumps(pins))
                 with self.subTest(kind=kind), self.assertRaises(ValueError):
                     contract.validate_inputs(path, HERE)
+
+    def test_anonymous_uc_feed_rejects_drive_api_selector_fields(self):
+        pins = fixture_inputs()
+        original = {'SchemaVersion': 1, 'Product': 'PianinoStudio', 'Version': contract.VERSION,
+                    'PackageUrl': pins['package']['url'], 'Sha256': pins['package']['sha256'], 'Length': pins['package']['bytes']}
+        with tempfile.TemporaryDirectory(prefix='piano-upgrade-transport-') as temp:
+            path = Path(temp) / 'feed.json'
+            cases = [(None, None, True), ('GoogleDriveFileId', '', True), ('GoogleDriveResourceKey', None, True),
+                     ('GoogleDriveFileId', 'owned_fixture_package3173', False), ('GoogleDriveResourceKey', 'owned_resource', False),
+                     ('GoogleDriveFileId', False, False), ('GoogleDriveResourceKey', {}, False)]
+            for field, value, accepted in cases:
+                payload = dict(original)
+                if field is not None:
+                    payload[field] = value
+                envelope = {'SchemaVersion': 1, 'Algorithm': 'RSA-SHA256',
+                            'Payload': base64.b64encode(json.dumps(payload).encode()).decode(),
+                            'Signature': base64.b64encode(bytes(384)).decode()}
+                path.write_text(json.dumps(envelope))
+                if accepted:
+                    self.assertEqual(payload, contract.verify_feed_shape(path, pins))
+                else:
+                    with self.subTest(field=field, value=value), self.assertRaisesRegex(ValueError, 'must not select Drive API'):
+                        contract.verify_feed_shape(path, pins)
 
     def test_duplicate_json_and_traversal_rejected(self):
         with self.assertRaises(ValueError):

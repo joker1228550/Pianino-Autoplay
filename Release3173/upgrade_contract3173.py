@@ -192,6 +192,11 @@ def verify_feed_shape(path, inputs):
             and payload.get('Version') == VERSION and payload.get('PackageUrl') == inputs['package']['url']
             and payload.get('Sha256') == inputs['package']['sha256'] and payload.get('Length') == inputs['package']['bytes'],
             'Signed payload identifies different candidate bytes')
+    # In the published client these fields select the authenticated Drive API
+    # media endpoint. An anonymous uc URL must use the ordinary HTTPS transport.
+    require(all(payload.get(name) is None or type(payload.get(name)) is str and payload[name] == ''
+                for name in ('GoogleDriveFileId', 'GoogleDriveResourceKey')),
+            'Anonymous public UC feed must not select Drive API transport')
     return payload
 
 

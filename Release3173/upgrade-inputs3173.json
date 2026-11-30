@@ -5,8 +5,8 @@
   "candidate_native_report_sha256": "6b3ad8b27a6979afa4b315eba387ee567023d1019fecf153c542cfee2f8fa19d",
   "candidate_source_tree_sha256": "362a74c20f3787aabeaf10f99dbce5db116790fb370ad018d73ecd6274c73667",
   "feed": {
-    "bytes": 2702,
-    "sha256": "a556f2b431979eb88a850d56fa3e3697a61f3422303c892164d057bcee4fa6c7",
+    "bytes": 2586,
+    "sha256": "38bb6d37daeddd9b4158fdfc97e371398f39481817624bf713c51ac8ae9be236",
     "url": "https://drive.google.com/uc?export=download&id=1xdSxQFkhGgmLVkjelm43JqRe7hQN7iGJ"
   },
   "harness_files_sha256": {
@@ -16,7 +16,7 @@
     "export_upgrade3173.py": "4c0b5bd8e07cce0ca625f654f5e4a026fde0c06a111687b92ff289a1160cdcad",
     "pianino-private-upgrade3173.yml": "5203aa135661158fbc4a5a962aadbe5e531799402a16d91fd2c08acbbfa5ec6c",
     "run_upgrade3173.py": "2b7fff81233db9158d50f0f81a01f5459c3cd881b1b0851c74a0ae1fd966687d",
-    "upgrade_contract3173.py": "0f715e14c0df4453554881b55a50987b8e2d016a3cc98f1a46c1ede5d8afd1e6"
+    "upgrade_contract3173.py": "ac849b6f83e8e09ba981bb7374d8f39f1baf8228ab3f4efd09d252644f469927"
   },
   "package": {
     "bytes": 24316181,
