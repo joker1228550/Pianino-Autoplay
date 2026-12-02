@@ -212,7 +212,7 @@ internal static class RecognitionRuntimeMaintenance3176RegressionTests
             Put(Paths.Recognition, "queue.json", Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(queue)));
         }
         internal string Put(string root, string relative, byte[] bytes)
-        { string path = Path.Combine(root, relative); Directory.CreateDirectory(Path.GetDirectoryName(path)); File.WriteAllBytes(path, bytes); return path; }
+        { string path = LongPathFileSystem312.FullPath(Path.Combine(root, relative)); Directory.CreateDirectory(Path.GetDirectoryName(path)); File.WriteAllBytes(path, bytes); return path; }
         internal Dictionary<string, string> Snapshot(string root = null)
         { return Directory.GetFiles(root ?? Root, "*", SearchOption.AllDirectories).ToDictionary(path => path, Hash); }
         internal StorageCleanupResult Clean(Action<string> beforeDelete = null)

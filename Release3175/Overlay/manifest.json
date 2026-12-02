@@ -2,7 +2,7 @@
   "baseline_archive_sha256": "44888d76fc2cf81e507b65fdbcbcf8c3ee5109d1fc92a7f64b722054c1643cc3",
   "baseline_tree_sha256": "497dc7ba7fe45e95c2653c8f06358f8f668cc19654d10bae5e1ada26a0964a99",
   "candidate_file_count": 941,
-  "candidate_tree_sha256": "ea12988ad9c4d18bbbb4b0add4bbe3f3d111270bcdcaa65affc7e84e942a2dd6",
+  "candidate_tree_sha256": "b51f95c2f6d25aba7f77fe4ac1f044f04e83c22b6f3212b56a7be2b611e74d39",
   "candidate_version": "3.17.6.0",
   "files": {
     "README_3.17.3_RU.md": {
@@ -118,7 +118,7 @@
       "before_sha256": null
     },
     "Tests/RecognitionRuntimeMaintenance3176RegressionTests.cs": {
-      "after_sha256": "5d90b33a41d92fe0f77c20d31ead2c1f2ffa255d97d972bfa593c1eba6a6c991",
+      "after_sha256": "eda822daf73df36e0382a8eff9763febfe8810d105f3ea6052ec71bb14e478e1",
       "before_sha256": null
     },
     "Tests/RecognitionRuntimeSize3175RegressionTests.cs": {
@@ -162,7 +162,7 @@
       "before_sha256": null
     },
     "Tests/WorkspaceStorageRegressionTests.cs": {
-      "after_sha256": "c9bad088b60a5a7dab6bcb70c41a531464902870feb2df45034b9a3e5845e703",
+      "after_sha256": "be471fd718a05c04a9344fbe0d48250dabff5c29e627a8b72309ebdf55b39cb3",
       "before_sha256": "2d3c23222ba3e736fff00e1bbbd23cd5bf7b14e480ca2c547e0abe9ef2f2d82b"
     },
     "Tower Unite Instrument Autoplayer/Core/ApplicationCacheStorage311.cs": {
