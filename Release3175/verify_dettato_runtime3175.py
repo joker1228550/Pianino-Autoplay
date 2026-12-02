@@ -6,6 +6,7 @@ import json
 import math
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import time
 import wave
@@ -32,6 +33,9 @@ def command(argv, log, timeout):
 
 command([csc, '/nologo', '/target:exe', '/reference:System.Web.Extensions.dll', '/out:' + str(helper),
     Path(__file__).with_name('InstallDettatoRuntime3175.cs')], 'compile.log', 60)
+# The reflected production runtime uses extended-length Windows paths. Run the
+# helper under the same .NET 4.8 and modern path settings as the application.
+shutil.copyfile(runtime / 'Tower Unite Instrument Autoplayer.exe.config', str(helper) + '.config')
 paths_file = evidence / 'paths.json'
 install_seconds = command([helper, root / 'PrivateProfiles/compact-dettato3175',
     root / 'CandidateA/SongRecognitionWorker', paths_file], 'install.log', 1000)

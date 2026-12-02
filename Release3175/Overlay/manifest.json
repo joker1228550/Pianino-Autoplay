@@ -2,7 +2,7 @@
   "baseline_archive_sha256": "44888d76fc2cf81e507b65fdbcbcf8c3ee5109d1fc92a7f64b722054c1643cc3",
   "baseline_tree_sha256": "497dc7ba7fe45e95c2653c8f06358f8f668cc19654d10bae5e1ada26a0964a99",
   "candidate_file_count": 938,
-  "candidate_tree_sha256": "811c8fda7a7b5e09026ed998f668c02d6782636540beca6d1e8e088e8cce47ea",
+  "candidate_tree_sha256": "03b89459579394090f74dbbc6c19480cba73fb1210cdc97c85762446f749532c",
   "candidate_version": "3.17.5.0",
   "files": {
     "README_3.17.3_RU.md": {
@@ -120,6 +120,10 @@
     "Tests/RecognitionStorage3175RegressionTests.cs": {
       "after_sha256": "f0cdf21efe904249098404df31843bb26b1b261dd81843436f9ef7f6308db536",
       "before_sha256": null
+    },
+    "Tests/SongRecognitionPreviewConcurrency3172GuiRegressionTests.cs": {
+      "after_sha256": "53c54de4bbb896c7367b3d35b400fb8c93901de3d9c0fcdab792a0dcfe3a2f79",
+      "before_sha256": "fe40ad8dd02b645eab739c3888937d9b1df1966303ad65eaa90b0a787464efb5"
     },
     "Tests/Storage311GuiRegressionTests.cs": {
       "after_sha256": "5fe72aa3b81c7b000420591fccd3a6c0d60f9725b0363868236834fa84873733",
