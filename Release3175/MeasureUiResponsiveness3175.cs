@@ -42,7 +42,8 @@ public static class MeasureUiResponsiveness3175
         File.WriteAllText(Path.Combine(settings, "updates/channel.json"), "{\"SchemaVersion\":1,\"Mode\":2,\"ChannelOrigin\":\"official\"}");
         var app = Assembly.LoadFrom(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Tower Unite Instrument Autoplayer.exe"));
         app.GetType("Tower_Unite_Instrument_Autoplayer.Core.WorkspaceStorage", true)
-            .GetMethod("Initialize", Static).Invoke(null, new object[] { AppDomain.CurrentDomain.BaseDirectory });
+            .GetMethod("Initialize", Static, null, new[] { typeof(string) }, null)
+            .Invoke(null, new object[] { AppDomain.CurrentDomain.BaseDirectory });
         var type = app.GetType("Tower_Unite_Instrument_Autoplayer.GUI.GraphicalUserInterface", true);
         foreach (string field in new[] { "BackgroundPrefetchDefault", "CatalogPersistenceDefault" })
             type.GetField(field, Static).SetValue(null, false);

@@ -2,7 +2,7 @@
   "baseline_archive_sha256": "44888d76fc2cf81e507b65fdbcbcf8c3ee5109d1fc92a7f64b722054c1643cc3",
   "baseline_tree_sha256": "497dc7ba7fe45e95c2653c8f06358f8f668cc19654d10bae5e1ada26a0964a99",
   "candidate_file_count": 938,
-  "candidate_tree_sha256": "0787ff35bd01c9dbeb485bbc6793b3befba7c156bebb62069594a50755630037",
+  "candidate_tree_sha256": "d146283c8b6cded916b992277ad899ab505668e8420903fec99a3aa7f0b3b985",
   "candidate_version": "3.17.5.0",
   "files": {
     "README_3.17.3_RU.md": {
@@ -132,6 +132,10 @@
     "Tests/StudioInlineDialogs3163GuiRegressionTests.cs": {
       "after_sha256": "b769a1413e2427feb05aceb63a53d4a245a9bc628c01f98b36e483aaba71dd3b",
       "before_sha256": "89849f319087a919c6f1b16dd1b59d6a6186aef6823bee285287e1b2bbf2d5d1"
+    },
+    "Tests/StudioVisual3150Harness.cs": {
+      "after_sha256": "6003be8155a2c05210fb600abc8357a3de7b35cd256620c0113aaa132c57e680",
+      "before_sha256": "33e74cbf35ba98659a54083524940b2dfc8f8e26e0874fd90342fe27d9505d93"
     },
     "Tests/SupportBundleRegressionTests.cs": {
       "after_sha256": "8b95d584e8354486b3b0916a4108694ce6531c0cde17f2aa6f40beef23eda53e",
