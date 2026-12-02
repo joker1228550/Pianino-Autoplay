@@ -908,10 +908,18 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             studioPrepareGameButton3175 = CreateStableGameInputButton3161("StudioPrepareGame3175");
             toolTip1.SetToolTip(studioPrepareGameButton3175,
                 "Проверить и адаптировать партию для Majestic. Изменения применяются после вашего подтверждения; исходный MIDI сохраняется.");
-            transport.Controls.Add(Row(studioPrepareGameButton3175, PlayButton, studioListenButton3130, StopButton,
-                CreateStudioPlaybackOptions3150(repeat)), 0, 0);
+            transport.Controls.Add(Row(studioPrepareGameButton3175, PlayButton, studioListenButton3130, StopButton), 0, 0);
+            // Secondary playback settings share the existing timeline row.
+            // Keeping them out of the primary actions avoids an extra wrapped
+            // row that hid the second notation line at 1008x601 / text 125%.
+            Control playbackOptions = CreateStudioPlaybackOptions3150(repeat);
+            var previewSettings = Grid(2, 1); previewSettings.Name = "StudioPreviewSettings3175";
+            previewSettings.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            previewSettings.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 156));
+            previewSettings.Controls.Add(localPreview, 0, 0);
+            AddFill(previewSettings, playbackOptions, 1, 0);
             transport.Controls.Add(readiness, 0, 1);
-            transport.Controls.Add(localPreview, 0, 2);
+            transport.Controls.Add(previewSettings, 0, 2);
             transport.Controls.Add(navigation, 0, 3);
             navigation.VisibleChanged += (s, e) => RefreshBoundedPages3122();
             root.Controls.Add(transport, 0, 3);
@@ -964,7 +972,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 SetAbsoluteRowHeight3130(root, 1, target.GetPreferredSize(new Size(Math.Max(1, root.ClientSize.Width), 0)).Height);
                 int transportWidth = Math.Max(1, transport.ClientSize.Width);
                 SetAbsoluteRowHeight3130(transport, 1, readiness.GetPreferredSize(new Size(transportWidth, 0)).Height);
-                SetAbsoluteRowHeight3130(transport, 2, localPreview.GetPreferredSize(new Size(transportWidth, 0)).Height);
+                // GetPreferredSize reserves every mode/repeat caption, so a
+                // changing clock or playback mode does not move this column.
+                Size optionsSize = playbackOptions.GetPreferredSize(Size.Empty);
+                int optionsWidth = Math.Max(StudioVisuals312.Scale(136, scale), optionsSize.Width + playbackOptions.Margin.Horizontal);
+                if (previewSettings.ColumnStyles[1].Width != optionsWidth) previewSettings.ColumnStyles[1].Width = optionsWidth;
+                int previewWidth = Math.Max(1, transportWidth - optionsWidth);
+                SetAbsoluteRowHeight3130(transport, 2, Math.Max(localPreview.GetPreferredSize(new Size(previewWidth, 0)).Height,
+                    optionsSize.Height + playbackOptions.Margin.Vertical));
                 SetAbsoluteRowHeight3130(transport, 3, navigation.GetPreferredSize(new Size(transportWidth, 0)).Height);
                 SetAbsoluteRowHeight3130(root, 3, FixedRows3122(transport));
                 int noticeWidth = Math.Max(1, notices.ClientSize.Width);

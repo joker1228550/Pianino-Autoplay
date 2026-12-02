@@ -142,7 +142,7 @@ internal static class StudioVisual3150Harness
     {
         var navigation = Field<FlowLayoutPanel>(form, "studioNavigationPanel");
         check(!navigation.HorizontalScroll.Visible, label + ": sidebar has no horizontal scrollbar");
-        foreach (string name in new[] { "PlayButton", "studioListenButton3130", "StopButton" })
+        foreach (string name in new[] { "studioPrepareGameButton3175", "PlayButton", "studioListenButton3130", "StopButton", "studioPlaybackOptions3150" })
         {
             var control = Field<Control>(form, name);
             Rectangle bounds = new Rectangle(form.PointToClient(control.PointToScreen(Point.Empty)), control.Size);
@@ -164,7 +164,7 @@ internal static class StudioVisual3150Harness
     private static object Snapshot(GraphicalUserInterface form, string name, long elapsed)
     {
         var controls = new Dictionary<string, object>();
-        foreach (string field in new[] { "PlayButton", "studioListenButton3130", "StopButton", "keyboardTargetLabel", "NoteTextBox", "PlaylistSongsListBox" })
+        foreach (string field in new[] { "studioPrepareGameButton3175", "PlayButton", "studioListenButton3130", "StopButton", "studioPlaybackOptions3150", "keyboardTargetLabel", "NoteTextBox", "PlaylistSongsListBox" })
         {
             var control = Field<Control>(form, field); var point = form.PointToClient(control.PointToScreen(Point.Empty));
             controls[field] = new { X = point.X, Y = point.Y, control.Width, control.Height, control.Visible, control.Text };
