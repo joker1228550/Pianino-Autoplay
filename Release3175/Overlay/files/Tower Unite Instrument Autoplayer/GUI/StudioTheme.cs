@@ -778,7 +778,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 || isExactMidiDocument || manualConversionBackup != null;
             score.Controls.Add(fileActions, 0, 0);
             score.Controls.Add(CreateStudioScoreHost39(), 0, 1);
-            studioNotationHint = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft,
+            studioNotationHint = new StudioStatusLabel3176 { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft,
                 Text = "Аккорд: [ноты] · Пауза: ;", AutoEllipsis = true, Padding = new Padding(3, 0, 0, 0) };
             StudioTheme.Secondary(studioNotationHint, true);
             var notationFooter = (TableLayoutPanel)CreateStudioNotationFooter39();

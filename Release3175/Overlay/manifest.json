@@ -1,8 +1,8 @@
 {
   "baseline_archive_sha256": "44888d76fc2cf81e507b65fdbcbcf8c3ee5109d1fc92a7f64b722054c1643cc3",
   "baseline_tree_sha256": "497dc7ba7fe45e95c2653c8f06358f8f668cc19654d10bae5e1ada26a0964a99",
-  "candidate_file_count": 941,
-  "candidate_tree_sha256": "9578ace6c93f69bbcbf4f543538e3a7f72884dc29e2d909c651ef00f7dfa2ea4",
+  "candidate_file_count": 942,
+  "candidate_tree_sha256": "82d1dc2f080f3ba07f1c545b147ac7a5c2e6c3d97f18135be299e2b6ca0afab1",
   "candidate_version": "3.17.6.0",
   "files": {
     "README_3.17.3_RU.md": {
@@ -329,6 +329,10 @@
       "after_sha256": "c4f4cda1d4b7ef1d63860d85242cefdad92e06c791d9833e4cc0db2fdc45236a",
       "before_sha256": "286f1e34c45002c166f2d1d3627c94a6e7dd4c94599feecc4d759fcaf74dd616"
     },
+    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.Designer.cs": {
+      "after_sha256": "3dfcab7c15580ed48fbbc0cafa9d5696f6a319539afd82408aa3bf626fb15633",
+      "before_sha256": "0a6d695343090b49b9687dd22544b11d117f30690255e20f4f641810ef37f535"
+    },
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.DiagnosticExport3174.cs": {
       "after_sha256": "7c603c9b23bf6b6f7f4b3fedb154ae111949b89b5d7e198bc8320c8d85973787",
       "before_sha256": null
@@ -425,8 +429,12 @@
       "after_sha256": "57d687a457a1f59fac6f3a8cda118bb57216418089038ab739e393d3619bd13c",
       "before_sha256": "b6f577fbf3189fb19677fc50e31fcae980a0e2f2a422cba2a87cb545e623a93a"
     },
+    "Tower Unite Instrument Autoplayer/GUI/StudioStatusLabel3176.cs": {
+      "after_sha256": "dd506c66c2d9ed68fff4138acadcb9c0fa4652a689a5e4de45087f486a098209",
+      "before_sha256": null
+    },
     "Tower Unite Instrument Autoplayer/GUI/StudioTheme.cs": {
-      "after_sha256": "310b42d1d5b9ca4675cde6adf48824b9019c3de6ced364b0d28f9fe5d00ab7b0",
+      "after_sha256": "a24cf3d10440b096b8891a4aa8e0cde15232a76c91c3378ae225a24361417077",
       "before_sha256": "cb93ef6e882364da43efb4e20d930a43d95ca9c8ea70c90625b47b001b20b4dd"
     },
     "Tower Unite Instrument Autoplayer/GUI/WorkspaceMigrationStartup3174.cs": {
