@@ -160,11 +160,16 @@ internal static class StudioVisual3150Harness
             editorVisible.Intersect(parent.RectangleToScreen(parent.ClientRectangle));
         check(editorVisible.Width >= 80 && editorVisible.Height >= editor.Font.Height * 2,
             label + ": the notation editor retains at least two visible lines inside every ancestor viewport");
+        var clock = Field<Label>(form, "studioPreviewTime3130");
+        int clockWidth = TextRenderer.MeasureText("888:88:88 / 888:88:88", clock.Font, Size.Empty,
+            TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix).Width;
+        check(clock.ClientSize.Width >= clockWidth,
+            label + ": the preview clock reserves the full width of a long recording time");
     }
     private static object Snapshot(GraphicalUserInterface form, string name, long elapsed)
     {
         var controls = new Dictionary<string, object>();
-        foreach (string field in new[] { "studioPrepareGameButton3175", "PlayButton", "studioListenButton3130", "StopButton", "studioPlaybackOptions3150", "keyboardTargetLabel", "NoteTextBox", "PlaylistSongsListBox" })
+        foreach (string field in new[] { "studioPrepareGameButton3175", "PlayButton", "studioListenButton3130", "StopButton", "studioPlaybackOptions3150", "studioPreviewTime3130", "keyboardTargetLabel", "NoteTextBox", "PlaylistSongsListBox" })
         {
             var control = Field<Control>(form, field); var point = form.PointToClient(control.PointToScreen(Point.Empty));
             controls[field] = new { X = point.X, Y = point.Y, control.Width, control.Height, control.Visible, control.Text };

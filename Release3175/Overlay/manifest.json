@@ -2,7 +2,7 @@
   "baseline_archive_sha256": "44888d76fc2cf81e507b65fdbcbcf8c3ee5109d1fc92a7f64b722054c1643cc3",
   "baseline_tree_sha256": "497dc7ba7fe45e95c2653c8f06358f8f668cc19654d10bae5e1ada26a0964a99",
   "candidate_file_count": 938,
-  "candidate_tree_sha256": "16732d5625383df7ffdeb29137298b98ebf146d004e02f41fe623577df39e12c",
+  "candidate_tree_sha256": "d92998fab76ce3303e8ffda6e06fbcc18f300d1a92ec4a4da24230c13aa1c329",
   "candidate_version": "3.17.5.0",
   "files": {
     "README_3.17.3_RU.md": {
@@ -134,7 +134,7 @@
       "before_sha256": "89849f319087a919c6f1b16dd1b59d6a6186aef6823bee285287e1b2bbf2d5d1"
     },
     "Tests/StudioVisual3150Harness.cs": {
-      "after_sha256": "0d2b6221055e5e6656c8ec9274b7d08b0517c8ada7d79eb187dc99674a6ce972",
+      "after_sha256": "1f4d619e72fb8eaae0d04bba798fa93ff68c11930263a8555e5ccbecfda9c1ce",
       "before_sha256": "33e74cbf35ba98659a54083524940b2dfc8f8e26e0874fd90342fe27d9505d93"
     },
     "Tests/SupportBundleRegressionTests.cs": {
@@ -384,6 +384,10 @@
     "Tower Unite Instrument Autoplayer/GUI/StudioExportLocation3174.cs": {
       "after_sha256": "824df9fe91e03ed20d17b856511cda96451f80f9429886e92dedcc9f51b5f891",
       "before_sha256": null
+    },
+    "Tower Unite Instrument Autoplayer/GUI/StudioPreviewStrip3130.cs": {
+      "after_sha256": "5f63278538b7e1a19ae945d4db80176dde728134c537a050be1f62238d11cb90",
+      "before_sha256": "fe6367dce3e9b094f44fc36c42b574a91c14141c44473d4fa86442477dfed330"
     },
     "Tower Unite Instrument Autoplayer/GUI/StudioShortcutStopRequest3123.cs": {
       "after_sha256": "57d687a457a1f59fac6f3a8cda118bb57216418089038ab739e393d3619bd13c",
