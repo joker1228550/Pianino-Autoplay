@@ -2,7 +2,7 @@
   "baseline_archive_sha256": "44888d76fc2cf81e507b65fdbcbcf8c3ee5109d1fc92a7f64b722054c1643cc3",
   "baseline_tree_sha256": "497dc7ba7fe45e95c2653c8f06358f8f668cc19654d10bae5e1ada26a0964a99",
   "candidate_file_count": 941,
-  "candidate_tree_sha256": "dd109eca0e78170905462c7e4dc71a53f26fc289113fa89d4143cca10547a233",
+  "candidate_tree_sha256": "9578ace6c93f69bbcbf4f543538e3a7f72884dc29e2d909c651ef00f7dfa2ea4",
   "candidate_version": "3.17.6.0",
   "files": {
     "README_3.17.3_RU.md": {
@@ -10,7 +10,7 @@
       "before_sha256": null
     },
     "Release/release-notes3176.txt": {
-      "after_sha256": "d26ef03ccbbe82fbaf85637094d28300972479ebe92ae1a44bd10101dbfc164a",
+      "after_sha256": "d3427d7b0ed367cd574a3cdd0e20677885ed5179c136b26a37ff3080c26f6aaa",
       "before_sha256": null
     },
     "Tests/CacheStorage311RegressionTests.cs": {
@@ -129,6 +129,10 @@
       "after_sha256": "f0cdf21efe904249098404df31843bb26b1b261dd81843436f9ef7f6308db536",
       "before_sha256": null
     },
+    "Tests/SettingsSheets3122GuiRegressionTests.cs": {
+      "after_sha256": "ccc56fbe68e28cb892118620aff0ff50f4020a4f11a6edd684c790792e75b37e",
+      "before_sha256": "5cc7d289d05d57f1cf9672a929438d6fd1eb24d81edc9faf67b32d27b6351646"
+    },
     "Tests/SongRecognitionPreviewConcurrency3172GuiRegressionTests.cs": {
       "after_sha256": "d7b0727f59d5b9919ee1780394f42502178ea5466db21eef257aeb34cb4e4165",
       "before_sha256": "fe40ad8dd02b645eab739c3888937d9b1df1966303ad65eaa90b0a787464efb5"
@@ -140,6 +144,10 @@
     "Tests/StudioInlineDialogs3163GuiRegressionTests.cs": {
       "after_sha256": "b769a1413e2427feb05aceb63a53d4a245a9bc628c01f98b36e483aaba71dd3b",
       "before_sha256": "89849f319087a919c6f1b16dd1b59d6a6186aef6823bee285287e1b2bbf2d5d1"
+    },
+    "Tests/StudioPlaybackLayout3124GuiRegressionTests.cs": {
+      "after_sha256": "b9bc2500a39884b4a92544410de4583f5a4f7173c0388610e3040fd3a1877fd7",
+      "before_sha256": "e598cf64edeb0d9eac1c2d02acb818c54e04b0604a82f679e1f15a0b0d3937f6"
     },
     "Tests/StudioVisual3150Harness.cs": {
       "after_sha256": "1f4d619e72fb8eaae0d04bba798fa93ff68c11930263a8555e5ccbecfda9c1ce",
@@ -366,7 +374,7 @@
       "before_sha256": "a0310b98ab1543c1392de7d0b6217b37f1314caed45f9edc074e3d81b59c97b7"
     },
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.Settings311.cs": {
-      "after_sha256": "6e9eb127f357c03be4e2ca06cfd8968336a30d2eacd529d5d63a9355cdc2c2b3",
+      "after_sha256": "9c891b5632b992a0c706760f6b688250d44ad5857f0cad709470a5c4d08dc3df",
       "before_sha256": "e6b1cd40a99e84c55c7550ad6f9273f482b6d1473a165d5892b4943d29543d0c"
     },
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.SongRecognition3170.cs": {
@@ -408,6 +416,10 @@
     "Tower Unite Instrument Autoplayer/GUI/StudioPreviewStrip3130.cs": {
       "after_sha256": "5f63278538b7e1a19ae945d4db80176dde728134c537a050be1f62238d11cb90",
       "before_sha256": "fe6367dce3e9b094f44fc36c42b574a91c14141c44473d4fa86442477dfed330"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/StudioReadinessPanel3130.cs": {
+      "after_sha256": "219659a4e4fc14bc3bbc85eb6a7b100293379f2d4b5b4dd4e3eeba52f170b2e8",
+      "before_sha256": "ff19c7ff1509aa29ed615cedf5df096ecf6500278e1cea2d5e56b2ea542bfbfd"
     },
     "Tower Unite Instrument Autoplayer/GUI/StudioShortcutStopRequest3123.cs": {
       "after_sha256": "57d687a457a1f59fac6f3a8cda118bb57216418089038ab739e393d3619bd13c",

@@ -37,6 +37,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private NumericUpDown settingsHold311, settingsChord311, settingsBurst311, settingsGap311, settingsOctave311;
         private SettingsSection311 currentSettingsSection311;
         private bool settingsLoading311, settingsSaving311, settingsLayoutBusy311;
+        private bool settingsLayoutQueued3176;
 
         partial void PopulatePreviewSettings311(FlowLayoutPanel panel);
         partial void RefreshPreviewSettings311();
@@ -157,6 +158,11 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             var panel = new StudioBufferedFlowLayoutPanel3163 { Name = "SettingsSection_" + id, Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown,
                 WrapContents = false, AutoScroll = true, Padding = new Padding(8, 0, 8, 10), Visible = false };
+            // A newly visible section can gain a native scrollbar after the
+            // surrounding body has already been measured. Use its final client
+            // width so the cards do not leave a horizontal scrollbar behind.
+            panel.ClientSizeChanged += (s, e) => { if (panel.Visible) QueueSettingsLayout3176(); };
+            panel.VisibleChanged += (s, e) => { if (panel.Visible) QueueSettingsLayout3176(); };
             var button = new StudioNavigationButton { Name = "SettingsNav_" + id, Text = title, AccessibleName = title, Height = 50,
                 Width = 196, WrapCaption = true, Margin = new Padding(0, 0, 0, 6), FlatStyle = FlatStyle.Flat, TabIndex = settingsSections311.Count };
             button.FlatAppearance.BorderSize = 0;
@@ -384,6 +390,17 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 : matches == 0 ? "Совпадений нет. Нажмите «Очистить» или Esc, чтобы вернуть все настройки."
                 : "Найдено разделов: " + matches + "  ·  Esc — очистить поиск. Изменения в разделах сохраняются.";
             ArrangeSettings311(); RefreshSettingsAvailability311();
+        }
+
+        private void QueueSettingsLayout3176()
+        {
+            if (settingsLayoutQueued3176 || isClosing || IsDisposed || !IsHandleCreated) return;
+            settingsLayoutQueued3176 = true;
+            BeginInvoke((MethodInvoker)(() =>
+            {
+                settingsLayoutQueued3176 = false;
+                if (!isClosing && !IsDisposed) ArrangeSettings311();
+            }));
         }
 
         private void ArrangeSettings311()

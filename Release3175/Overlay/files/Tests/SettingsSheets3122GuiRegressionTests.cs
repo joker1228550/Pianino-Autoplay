@@ -1,0 +1,94 @@
+using System;
+using System.Drawing;
+using System.Linq;
+using System.Reflection;
+using System.Windows.Forms;
+using Tower_Unite_Instrument_Autoplayer.GUI;
+
+// Called by the native Windows visible-layout harness after setting each window
+// size, Windows DPI/text scale and density. No network or playback is started.
+internal static class SettingsSheets3122GuiRegressionTests
+{
+    private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+
+    internal static void CheckCurrentLayout(GraphicalUserInterface form, Action<bool, string> check, string scenario)
+    {
+        var tabs = Field<TabControl>(form, "tabControl1");
+        TabPage beforeTab = tabs.SelectedTab;
+        object beforeSection = Field<object>(form, "currentSettingsSection311");
+        string beforeId = beforeSection == null ? "interface"
+            : (string)beforeSection.GetType().GetField("Id", Private).GetValue(beforeSection);
+        try
+        {
+            tabs.SelectedTab = Field<TabPage>(form, "SettingsTabPage");
+            foreach (string sectionId in new[] { "interface", "execution", "preview", "library", "updates", "storage", "connections" })
+            {
+                Call(form, "SelectSettingsSection311", sectionId);
+                Call(form, "ArrangeSettings311"); form.PerformLayout(); Application.DoEvents();
+                var body = Field<Panel>(form, "settingsBody311");
+                var content = body.Controls.OfType<FlowLayoutPanel>().Single(c => c.Name == "SettingsSection_" + sectionId);
+                foreach (SettingsRow312 row in content.Controls.OfType<SettingsRow312>())
+                {
+                    row.PerformLayout();
+                    Control[] children = row.Controls.Cast<Control>().Where(c => c.Height > 0).ToArray();
+                    check(children.All(c => Within(c, row)), scenario + ": " + sectionId + " / " + row.Name + " text and input stay in their card");
+                    bool overlaps = false;
+                    for (int i = 0; i < children.Length; i++)
+                        for (int j = i + 1; j < children.Length; j++)
+                            overlaps |= children[i].Bounds.IntersectsWith(children[j].Bounds);
+                    check(!overlaps, scenario + ": " + sectionId + " / " + row.Name + " label, input and help do not overlap");
+                }
+                bool fits = !content.HorizontalScroll.Visible && content.Controls.Cast<Control>().All(c => c.Right <= content.ClientSize.Width);
+                if (!fits) Console.WriteLine("SETTINGS_HORIZONTAL_CLIP scenario=" + scenario + " section=" + sectionId
+                    + " client=" + content.ClientRectangle + " horizontal=" + content.HorizontalScroll.Visible
+                    + " children=" + string.Join(";", content.Controls.Cast<Control>().Select(c => c.Name + ":" + c.Bounds)));
+                check(fits,
+                    scenario + ": " + sectionId + " uses vertical scrolling without horizontal clipping");
+            }
+            var search = Field<TextBox>(form, "settingsSearch311");
+            check(Within(search, search.Parent) && Within(search.Parent, Field<Panel>(form, "settingsHeader311")),
+                scenario + ": settings search fits its header");
+            var footer = Field<Panel>(form, "settingsFooter311");
+            var actions = Field<FlowLayoutPanel>(form, "settingsFooterActions311");
+            check(Within(actions, footer) && actions.Controls.Cast<Control>().All(c => Within(c, actions)),
+                scenario + ": Apply, Cancel and Defaults receive the full wrapped footer height");
+
+            tabs.SelectedTab = Field<TabPage>(form, "GenreTabPage");
+            form.PerformLayout(); Application.DoEvents();
+            var genre = Field<ComboBox>(form, "GenreComboBox");
+            var load = Field<Button>(form, "LoadGenreButton");
+            var more = Field<Button>(form, "LoadMoreGenreButton");
+            check(Within(genre, genre.Parent) && Within(load, genre.Parent) && Within(more, genre.Parent)
+                && !genre.Bounds.IntersectsWith(load.Bounds) && !load.Bounds.IntersectsWith(more.Bounds),
+                scenario + ": sheet selector and both search actions fit without overlap");
+            var cover = Field<PictureBox>(form, "SongCoverPictureBox");
+            var card = (SheetMusicDetailCard311)cover.Parent.Parent;
+            var open = Field<Button>(form, "LoadGenreSongButton");
+            var append = Field<CheckBox>(form, "GenreAppendCheckBox");
+            card.PerformLayout();
+            check(Within(open, card) && Within(append, card) && !open.Bounds.IntersectsWith(append.Bounds)
+                && !open.Bounds.IntersectsWith(cover.Parent.Bounds),
+                scenario + ": sheet cover, action and append checkbox remain separate and inside the card");
+            check(cover.Width == cover.Height && cover.SizeMode == PictureBoxSizeMode.Zoom,
+                scenario + ": sheet cover remains square at the current scale");
+            var artists = Field<ListBox>(form, "ArtistListBox");
+            var songs = Field<ListBox>(form, "GenreSongListBox");
+            float scale = StudioTheme.DpiScale(form);
+            check(artists.Height >= (int)(80 * scale) && songs.Height >= (int)(80 * scale),
+                scenario + ": sheet lists retain usable height before page scrolling starts");
+        }
+        finally
+        {
+            Call(form, "SelectSettingsSection311", beforeId);
+            tabs.SelectedTab = beforeTab;
+            form.PerformLayout(); Application.DoEvents();
+        }
+    }
+
+    private static bool Within(Control child, Control parent)
+    { return child.Left >= 0 && child.Top >= 0 && child.Right <= parent.ClientSize.Width && child.Bottom <= parent.ClientSize.Height; }
+    private static T Field<T>(object target, string name)
+    { return (T)target.GetType().GetField(name, Private).GetValue(target); }
+    private static object Call(object target, string name, params object[] args)
+    { return target.GetType().GetMethod(name, Private).Invoke(target, args); }
+}
