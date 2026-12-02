@@ -2429,6 +2429,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             PlaySelectionButton.Enabled = !busy && !editorHasError && !editorPreparationPending;
             PlayPlaylistButton.Enabled = !busy && !editorHasError && !editorPreparationPending;
             PlayButton.Enabled = !isClosing && !importBusy && !audioCalibrationPreparing39 && !IsAnythingPlaying() && !editorHasError && !editorPreparationPending;
+            if (studioPrepareGameButton3175 != null)
+                studioPrepareGameButton3175.Enabled = !busy && !preparingStableGameInput3161 && !editorHasError && !editorPreparationPending;
             StopButton.Enabled = !isClosing;
             LoopCheckBox.Enabled = !busy;
             foreach (Control input in new Control[] {

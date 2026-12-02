@@ -18,6 +18,7 @@ internal static class NativeGuiTestHost3170
             || args == null || args.Length == 0) return false;
         switch (args[0])
         {
+            case "--queue-ui3175":
             case "--playback-ui3175":
             case "--diagnostics-ui3174":
             case "--audio-ui3173":

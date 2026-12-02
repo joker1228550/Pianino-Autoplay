@@ -18,6 +18,27 @@ internal static class RegressionTestRunner
 
     private static int Dispatch(string[] args)
     {
+        if (args.Length > 0 && args[0] == "--runtime-size3175")
+        {
+            RunSuite("Pinned Windows runtime extraction without build archives 3.17.5", "RecognitionRuntimeSize3175RegressionTests");
+            Console.WriteLine("RESULT: " + checks + " checks, " + failures + " failures.");
+            return failures == 0 ? 0 : 1;
+        }
+        if (args.Length > 0 && args[0] == "--queue-maintenance3175")
+        {
+            RunSuite("Download queue no-op writes and viewport anchors 3.17.5", "CatalogQueueMaintenance3175RegressionTests");
+            RunSuite("Committed download queue and idle allocation 3.14", "CatalogQueue3140RegressionTests");
+            RunSuite("Resilient catalog and persistent queue 3.9", "Catalog39RegressionTests");
+            Console.WriteLine("RESULT: " + checks + " checks, " + failures + " failures.");
+            return failures == 0 ? 0 : 1;
+        }
+        if (args.Length > 0 && args[0] == "--queue-ui3175")
+        {
+            NativeGuiTestHost3170.Initialize();
+            RunSuite("Catalog queue selection, focus, scroll and counter stability 3.17.5", "Catalog39GuiRegressionTests");
+            Console.WriteLine("RESULT: " + checks + " checks, " + failures + " failures.");
+            return failures == 0 ? 0 : 1;
+        }
         if (args.Length > 0 && args[0] == "--playback-ui3175")
         {
             NativeGuiTestHost3170.Initialize();
@@ -255,6 +276,7 @@ internal static class RegressionTestRunner
         RunSuite("Quick actions and consistent task search 3.14", "QuickActions3140RegressionTests");
         RunSuite("Live queue and atomic batch play-next 3.14", "StudioLibrary3140RegressionTests");
         RunSuite("Committed download queue and idle allocation 3.14", "CatalogQueue3140RegressionTests");
+        RunSuite("Download queue no-op writes and viewport anchors 3.17.5", "CatalogQueueMaintenance3175RegressionTests");
         RunSuite("Stable piano highlights without idle allocation 3.14", "PreviewKeyboard3140RegressionTests");
         RunSuite("Measured stable preview timeline geometry 3.14", "PreviewTimelineGeometry3140RegressionTests");
         RunSuite("Stable preview clock text 3.16", "PreviewClock3160RegressionTests");

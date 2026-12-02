@@ -59,7 +59,7 @@ internal static class KeyboardArrangement3175GuiRegressionTests
             var source = Fixture(); var candidate = KeyboardArrangement3175.Prepare(source, CancellationToken.None);
             check(!candidate.Analysis.IsOverloaded && candidate.MergedAttacks > 0 && candidate.ShiftedAttacks > 0,
                 "3175 GUI fixture uses a real feasible derived arrangement with preserved original MIDI");
-            foreach (int percent in new[] { 100, 125 }) CheckLayout(check, source, candidate, percent);
+            foreach (int percent in new[] { 100, 125, 150 }) CheckLayout(check, source, candidate, percent);
             StudioTheme.SetTextScale(100);
             CheckPreviewLifetime(check, source, candidate);
             CheckOwnerCancellation(check, source, candidate);
@@ -219,15 +219,32 @@ internal static class KeyboardArrangement3175GuiRegressionTests
             Set(main, "gameAudioOperation3173", analysis.Task); Set(main, "gameAudioCancellation3173", analysisCancellation);
             Autoplayer.RestoreDocument(Fixture()); Autoplayer.AutoTuneKeyboard = true; Autoplayer.KeyboardMode = KeyboardPlaybackMode.PreserveTempo;
             main.UpdateEverything(); Set(main, "editorDirty", false); Set(main, "editorHasError", false);
+            var prepare = Find<Button>(main, "StudioPrepareGame3175");
+            var play = Find<Button>(main, "PlayButton"); var stop = Find<Button>(main, "StopButton");
+            check(prepare.Visible && prepare.Enabled && prepare.TabStop && prepare.Parent == play.Parent && prepare.Parent == stop.Parent
+                && prepare.Text == "Подготовить к игре",
+                "3175 game adaptation is a visible keyboard-accessible action beside Play and Stop on the main screen");
+            foreach (int percent in new[] { 100, 125, 150 })
+            {
+                StudioTheme.SetTextScale(percent); StudioTheme.Apply(main); main.ClientSize = new Size(960, 720); Settle(main);
+                var row = prepare.Parent;
+                check(new[] { prepare, play, stop }.All(button => button.Visible
+                    && row.ClientRectangle.Contains(button.Bounds)
+                    && main.RectangleToScreen(main.ClientRectangle).Contains(button.RectangleToScreen(button.ClientRectangle)))
+                    && !prepare.Bounds.IntersectsWith(play.Bounds) && !prepare.Bounds.IntersectsWith(stop.Bounds),
+                    "3175 the main adaptation, Play and Stop actions remain reachable and non-overlapping at " + percent + "% application text scale");
+                Capture(main, "studio-prepare3175-" + percent + "-narrow");
+            }
+            StudioTheme.SetTextScale(100); StudioTheme.Apply(main); Settle(main);
             Set(main, "stableGameInputAnalyzer3161", (Func<CancellationToken, Task<KeyboardTimingAnalysis>>)(token =>
                 Task.FromResult(new KeyboardTimingAnalysis { HoldMs = 4, KeyGapMs = 2, ModifierLeadMs = 1,
                     EffectiveTempoPercent = 100, AutomaticTempoScale = 1, PlaybackMode = KeyboardPlaybackMode.PreserveTempo })));
             string original = Json(Autoplayer.CaptureDocument()); long revision = Autoplayer.CurrentDocumentRevision;
             var history = (DraftHistory)Call(main, "GetStudioDraftHistory");
             RunPreparationWithChoice(main, "Keep", dialog => check(Json(Autoplayer.CaptureDocument()) == original
-                && !history.HasDraft && !analysisCancellation.IsCancellationRequested,
+                && !history.HasDraft && !analysisCancellation.IsCancellationRequested && !prepare.Enabled,
                 "3175 opening the review through actual preparation leaves the source and history unchanged while analysis continues"));
-            check(Json(Autoplayer.CaptureDocument()) == original && Autoplayer.CurrentDocumentRevision == revision && !history.HasDraft,
+            check(Json(Autoplayer.CaptureDocument()) == original && Autoplayer.CurrentDocumentRevision == revision && !history.HasDraft && prepare.Enabled,
                 "3175 explicit Keep preserves every serialized document byte and creates no replacement draft");
             RunPreparationWithChoice(main, "Apply", dialog => check(Find<Button>(dialog, "KeyboardArrangementApply3175").Enabled,
                 "3175 only a feasible candidate exposes its explicit Apply action"));
@@ -283,7 +300,8 @@ internal static class KeyboardArrangement3175GuiRegressionTests
                 try { inspect(dialog); Click(dialog, choice); }
                 catch (Exception error) { failure = error; dialog.Close(); }
             };
-            timer.Start(); Pump((Task)Call(main, "PrepareStableGameInput3161Async"));
+            timer.Start(); Find<Button>(main, "StudioPrepareGame3175").PerformClick();
+            Wait(() => handled && !Field<bool>(main, "preparingStableGameInput3161"));
         }
         if (failure != null) throw failure;
         if (!handled) throw new InvalidOperationException("Actual preparation did not open the arrangement review.");

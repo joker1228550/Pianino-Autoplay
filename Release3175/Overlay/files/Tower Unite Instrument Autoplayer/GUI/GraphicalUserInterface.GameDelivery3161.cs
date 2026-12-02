@@ -15,6 +15,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private const string StableGameRegistrationHelp3161 = "Длительность нажатия влияет на регистрацию клавиши; длительность звука задаёт игра.";
         private const string OptionalSlowdownHelp3162 = "«Разрешить замедление» допускает более длинное исполнение: дополнительные паузы при отправке возможны даже с ручными таймингами и начальным темпом 100%.";
         private bool preparingStableGameInput3161;
+        private Button studioPrepareGameButton3175;
         private Func<CancellationToken, Task<KeyboardTimingAnalysis>> stableGameInputAnalyzer3161
             = token => Autoplayer.AnalyzeKeyboardTimingAsync(token);
 
@@ -28,7 +29,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 if (preparingStableGameInput3161 || IsDocumentBusy()) return;
                 button.Enabled = false;
                 try { await GuardWorkbenchAsync(PrepareStableGameInput3161Async); }
-                finally { if (!button.IsDisposed && !isClosing) button.Enabled = true; }
+                finally
+                {
+                    if (!button.IsDisposed && !isClosing)
+                    {
+                        if (ReferenceEquals(button, studioPrepareGameButton3175)) SetDocumentBusyControls();
+                        else button.Enabled = !IsDocumentBusy();
+                    }
+                }
             };
             return button;
         }
@@ -96,7 +104,11 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     }
                 }, SetGameDeliveryStatus3161);
             }
-            finally { preparingStableGameInput3161 = false; }
+            finally
+            {
+                preparingStableGameInput3161 = false;
+                if (!isClosing && !IsDisposed) SetDocumentBusyControls();
+            }
         }
 
         private void SetGameDeliveryStatus3161(string message, bool error)

@@ -1,8 +1,8 @@
 {
   "baseline_archive_sha256": "44888d76fc2cf81e507b65fdbcbcf8c3ee5109d1fc92a7f64b722054c1643cc3",
   "baseline_tree_sha256": "497dc7ba7fe45e95c2653c8f06358f8f668cc19654d10bae5e1ada26a0964a99",
-  "candidate_file_count": 936,
-  "candidate_tree_sha256": "3cf786b291b5f475cdedb7c846857532983b99376ebc0ed34511ce0aaa15dd31",
+  "candidate_file_count": 938,
+  "candidate_tree_sha256": "811c8fda7a7b5e09026ed998f668c02d6782636540beca6d1e8e088e8cce47ea",
   "candidate_version": "3.17.5.0",
   "files": {
     "README_3.17.3_RU.md": {
@@ -12,6 +12,14 @@
     "Tests/CacheStorage311RegressionTests.cs": {
       "after_sha256": "c57e15aa2b469d6ff9280ccd74dc2919267dc3e1346a5f21af75142c0758221e",
       "before_sha256": "4b226cad6ea2a1fdc7e7c3ab3cb65af1b80f9957095dcac5338abf71bb0a7d95"
+    },
+    "Tests/Catalog39GuiRegressionTests.cs": {
+      "after_sha256": "079d75318895d861b50948440ba092b94d905e570da80b9b4013f22c6fc4b0ac",
+      "before_sha256": "8217206138cc8bcdf26667155d374c66c21f1cb57d0f0d05430efc1813a0df22"
+    },
+    "Tests/CatalogQueueMaintenance3175RegressionTests.cs": {
+      "after_sha256": "93fb9197ce976cc54b3b8ebd8aba5907da8c055e2b87f924ac1f4fafe89e5ef7",
+      "before_sha256": null
     },
     "Tests/DiagnosticFullReport3174RegressionTests.cs": {
       "after_sha256": "b209d9ae2982db3fda28a20a62a6f2654a8c87b65e24bccd39aa28dc16854291",
@@ -66,7 +74,7 @@
       "before_sha256": "77a50154f1b4b993401b85b403afeb989280418dc0b7fe99176c6596a604b979"
     },
     "Tests/KeyboardArrangement3175GuiRegressionTests.cs": {
-      "after_sha256": "8fa33a802ec99d3bce105cec0f42ab1581ec4afaa65321349e91109c952ad7d1",
+      "after_sha256": "8d753f507b5daba60a22bc08599dfda6898860ffc33dafea08e48fb5eac8d39a",
       "before_sha256": null
     },
     "Tests/KeyboardArrangement3175RegressionTests.cs": {
@@ -82,7 +90,7 @@
       "before_sha256": null
     },
     "Tests/NativeGuiTestHost3170.cs": {
-      "after_sha256": "2fb65382aa983108b1774cd6692b0105635518d2dfceef4d3c1a7f0f4185ac37",
+      "after_sha256": "30568533e7e4de29c546f87303d3a5605915c5a4ae753fc36513696401da1f8c",
       "before_sha256": "134fd15119ef149a0d7893d90a9c77a0571395d786f30a709792233ef3826462"
     },
     "Tests/PlaybackStopReason3175RegressionTests.cs": {
@@ -94,7 +102,7 @@
       "before_sha256": "d451806d85fc3d68d1026eabe4c7778d93109f211ed8f209db476964365420bf"
     },
     "Tests/Program.cs": {
-      "after_sha256": "3d77664b900e8cee0ff596a5a8227136c6933ed9e73409ee4b0810667f595f8a",
+      "after_sha256": "223b22051aa1191c712c2f2490572d8d5fe411529732b379955f521400de4b78",
       "before_sha256": "66b3d6e3926eed57e74ea58f24b16d39dac77c2060dd41697b8e615466bcc4bd"
     },
     "Tests/RecognitionPreparation3175RegressionTests.cs": {
@@ -103,6 +111,10 @@
     },
     "Tests/RecognitionProfile3173RegressionTests.cs": {
       "after_sha256": "abbfe5b24b8591541b26e015ab9969ed7bb5399bb50c183d1a6d47f577e6adcd",
+      "before_sha256": null
+    },
+    "Tests/RecognitionRuntimeSize3175RegressionTests.cs": {
+      "after_sha256": "7511a7e908ee0c2366a73538c81e906f68093c4ab327b5edfa42e85686371f28",
       "before_sha256": null
     },
     "Tests/RecognitionStorage3175RegressionTests.cs": {
@@ -144,6 +156,10 @@
     "Tower Unite Instrument Autoplayer/Core/Autoplayer.cs": {
       "after_sha256": "c99cdedb2a68deacec1a5fefe03024a3816fd4ba21e61db50d81690941bfd35c",
       "before_sha256": "4bad0eff862da000958f672efed4bb685e022e733b0010b5f3d848f0a0266ecb"
+    },
+    "Tower Unite Instrument Autoplayer/Core/CatalogDownloadQueue.cs": {
+      "after_sha256": "0488326ac374427494892663a230e69d6cb71dabb1faaf857f5d632693c1aaf6",
+      "before_sha256": "7aa53c39a07960927ae548b7e17f98807a28e4caffebe324232814c7fe93462b"
     },
     "Tower Unite Instrument Autoplayer/Core/DiagnosticFullReport3174.cs": {
       "after_sha256": "73610f6fe40c03654ee4b510e349a426f8bc37409e7cc72b5c6eb665a673f6da",
@@ -217,6 +233,10 @@
       "after_sha256": "bfefbeddc7fb9f2d98dec71b57b0bde49e2f453afbd02cbece1d7b53e28279b9",
       "before_sha256": "43a03e3a72162ad4e4d1c8414065aaa9ca59de517fe7ab838b60caabe666f9a3"
     },
+    "Tower Unite Instrument Autoplayer/Core/SongRecognitionRuntime3170.cs": {
+      "after_sha256": "b95085283d945ca5d88ba127bfb85778f642d92b3e0285245fea82a94501dce6",
+      "before_sha256": "90ab0b546a7dca46b1acfaae2321f7dd045b628ddf3589e4bf3c0b67aaf5741d"
+    },
     "Tower Unite Instrument Autoplayer/Core/SongRecognitionWorkerBundle3170.cs": {
       "after_sha256": "223ea2e0b660b839e7b4d148819e5680e39c5356da1988a8f26415af7486db2f",
       "before_sha256": "eaf832a5deba2d323017a0cd86df9470dc16e927ecf7870e7a4533db0e71a24d"
@@ -266,7 +286,7 @@
       "before_sha256": "64a806dc90b78e5a823b2fdae5451319502cdfc42a4fb31d6005674dea6e7c6b"
     },
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.CatalogQueue39.cs": {
-      "after_sha256": "6b2ae83118976e67c78bb15082379c93d2d7a5f8c05bd55b2cd0f351c51df07a",
+      "after_sha256": "11248462da86b2e9a919abad5469139211686581236b6b0f3bfa70742929244b",
       "before_sha256": "c24f849341cd40963a9dbf9e07008454fb1d612ff8e7ae337d7f56a8a23f249d"
     },
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.Collections.cs": {
@@ -294,7 +314,7 @@
       "before_sha256": null
     },
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.GameDelivery3161.cs": {
-      "after_sha256": "5097c03e48d5c7494d67c7abe0de94eead80b0a27499111cc4b952025aace74b",
+      "after_sha256": "d76d76b2055a843abb8b8cf0394417604f84a8da1227f7aa76145fe670ea14bb",
       "before_sha256": "9c39a9f1daa05bc80208b4d59252dcb7d9b63f9c96c3a9598a72ac4d2395df78"
     },
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.KeyboardArrangement3175.cs": {
@@ -338,7 +358,7 @@
       "before_sha256": "c7d956165a3425eea8be8aaaebd889967cd3d75749e58cda718f14d61668167b"
     },
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.cs": {
-      "after_sha256": "fd70c3c58239b2b0638be3fabe2a3c91ffc6e6c9de32a25eb62228046649bc68",
+      "after_sha256": "be9cb479c16fedbcb1f997e0c808639c6fcfaf68f9aed0b0b99d05d7c31ca8e1",
       "before_sha256": "40084739d1546f98c65cb8c7115509c37425ca7862722f5afcefb072b046368d"
     },
     "Tower Unite Instrument Autoplayer/GUI/ImportPreparation.cs": {
@@ -360,6 +380,10 @@
     "Tower Unite Instrument Autoplayer/GUI/StudioShortcutStopRequest3123.cs": {
       "after_sha256": "57d687a457a1f59fac6f3a8cda118bb57216418089038ab739e393d3619bd13c",
       "before_sha256": "b6f577fbf3189fb19677fc50e31fcae980a0e2f2a422cba2a87cb545e623a93a"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/StudioTheme.cs": {
+      "after_sha256": "ae52a13c894f71f8da4c9d7fe52b17799591ba904f362725cfa0253647256a6f",
+      "before_sha256": "cb93ef6e882364da43efb4e20d930a43d95ca9c8ea70c90625b47b001b20b4dd"
     },
     "Tower Unite Instrument Autoplayer/GUI/WorkspaceMigrationStartup3174.cs": {
       "after_sha256": "6e39396765395ea5dffb9b3df16b58f7d0923ad6988a82ed17bc4cec7a410309",

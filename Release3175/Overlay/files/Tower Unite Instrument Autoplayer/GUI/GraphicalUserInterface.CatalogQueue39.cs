@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -29,8 +30,12 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             onlineQueueImporter = (uri, title, token) => OnlineSequencerImporter.ImportFromUrlAsync(uri.ToString(), title, onlineQueueClient,
                 websiteSession.FetchHtmlAsync, websiteSession.DownloadSequenceAsync, token);
             onlineQueueButton = CatalogButton("Загрузки", "OnlineDownloadQueue"); onlineQueueButton.Dock = DockStyle.None;
+            // The queue contains at most 500 jobs. Reserve its counter width
+            // before layout so status transitions do not move adjacent actions.
+            ((StudioButton)onlineQueueButton).ReservedCaptions = new[] { "Загрузки · 500" };
             onlineQueueAddButton = CatalogButton("В очередь…", "OnlineEnqueueSelected"); onlineQueueAddButton.Dock = DockStyle.None;
             heading.Controls.Add(onlineQueueAddButton); heading.Controls.Add(onlineQueueButton);
+            SizeCatalogCompactButton39(onlineQueueButton);
             onlineQueueButton.Click += async (s, e) => { await EnsureOnlineQueueAsync(); ShowOnlineQueueWindow(); };
             onlineQueueAddButton.Click += async (s, e) => await EnqueueOnlineSelectionAsync();
             onlineQueueTimer.Tick += async (s, e) =>
@@ -213,26 +218,120 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (isClosing || onlineDownloadQueue == null) return;
             var jobs = onlineDownloadQueue.Snapshot;
             int pending = jobs.Count(job => job.State == CatalogDownloadState.Waiting || job.State == CatalogDownloadState.Downloading);
-            onlineQueueButton.Text = pending == 0 ? "Загрузки" : "Загрузки · " + pending;
-            SizeCatalogCompactButton39(onlineQueueButton);
-            if (onlineQueueRows == null || onlineQueueRows.IsDisposed) return;
-            var selected = onlineQueueRows.SelectedItems.Cast<ListViewItem>().Select(row => (string)row.Tag).ToArray();
-            onlineQueueRows.BeginUpdate();
-            try
+            string caption = pending == 0 ? "Загрузки" : "Загрузки · " + pending;
+            if (onlineQueueButton.Text != caption)
             {
-                onlineQueueRows.Items.Clear();
-                foreach (var job in jobs)
-                {
-                    string state = job.State == CatalogDownloadState.Waiting ? "Ожидает" : job.State == CatalogDownloadState.Downloading ? "Загружается"
-                        : job.State == CatalogDownloadState.Complete ? "Готово" : job.State == CatalogDownloadState.Canceled ? "Отменено" : "Ошибка";
-                    var row = new ListViewItem(new[] { job.Title, job.CollectionName, state, job.Message ?? "" }) { Tag = job.Id, ToolTipText = job.Title + "\n" + job.Message };
-                    row.Selected = selected.Contains(job.Id); onlineQueueRows.Items.Add(row);
-                }
+                onlineQueueButton.Text = caption;
+                SizeCatalogCompactButton39(onlineQueueButton);
             }
-            finally { onlineQueueRows.EndUpdate(); }
-            onlineQueueSummary.Text = (onlineQueuePaused ? "Очередь приостановлена. " : "Фоновая очередь. ") + "Осталось: " + pending
+            if (onlineQueueRows == null || onlineQueueRows.IsDisposed) return;
+            RefreshOnlineQueueRows39(onlineQueueRows, jobs);
+            string summary = (onlineQueuePaused ? "Очередь приостановлена. " : "Фоновая очередь. ") + "Осталось: " + pending
                 + " · Готово: " + jobs.Count(job => job.State == CatalogDownloadState.Complete) + " · Ошибки: " + jobs.Count(job => job.State == CatalogDownloadState.Failed)
                 + "\nНезавершённые загрузки продолжаются после запуска. Во время игры новые задания ожидают.";
+            if (onlineQueueSummary.Text != summary) onlineQueueSummary.Text = summary;
+        }
+
+        private static void RefreshOnlineQueueRows39(ListView list, CatalogDownloadJob[] jobs)
+        {
+            var rows = list.Items;
+            bool structureChanged = rows.Count != jobs.Length;
+            for (int i = 0; !structureChanged && i < jobs.Length; i++)
+                structureChanged = !string.Equals((string)rows[i].Tag, jobs[i].Id, StringComparison.Ordinal);
+
+            // State changes in place must not disturb identity, selection, focus or scroll.
+            bool updating = false;
+            void Begin()
+            {
+                if (updating) return;
+                list.BeginUpdate();
+                updating = true;
+            }
+
+            var top = structureChanged && list.IsHandleCreated && rows.Count > 0 ? list.TopItem : null;
+            try
+            {
+                if (structureChanged)
+                {
+                    Begin();
+                    var wanted = new HashSet<string>(jobs.Select(job => job.Id), StringComparer.Ordinal);
+                    if (top != null)
+                    {
+                        string anchorId = CatalogQueueViewport39.FindSurvivingAnchor(
+                            rows.Cast<ListViewItem>().Select(row => (string)row.Tag).ToArray(), top.Index, wanted);
+                        top = rows.Cast<ListViewItem>().FirstOrDefault(row => string.Equals((string)row.Tag, anchorId, StringComparison.Ordinal));
+                    }
+                    var existing = new Dictionary<string, ListViewItem>(StringComparer.Ordinal);
+                    for (int i = rows.Count - 1; i >= 0; i--)
+                    {
+                        var row = rows[i];
+                        string id = (string)row.Tag;
+                        if (!wanted.Contains(id)) rows.RemoveAt(i);
+                        else existing.Add(id, row);
+                    }
+                    for (int i = 0; i < jobs.Length; i++)
+                    {
+                        var job = jobs[i];
+                        if (!existing.TryGetValue(job.Id, out var row))
+                        {
+                            rows.Insert(i, new ListViewItem(new[] { "", "", "", "" }) { Tag = job.Id });
+                        }
+                        else if (row.Index != i)
+                        {
+                            // The store normally only appends/removes; tolerate a future reorder.
+                            bool selected = row.Selected, focused = row.Focused;
+                            rows.RemoveAt(row.Index);
+                            rows.Insert(i, row);
+                            row.Selected = selected;
+                            if (focused) row.Focused = true;
+                        }
+                    }
+                }
+                for (int i = 0; i < jobs.Length; i++)
+                {
+                    var job = jobs[i];
+                    var row = rows[i];
+                    string state = job.State == CatalogDownloadState.Waiting ? "Ожидает" : job.State == CatalogDownloadState.Downloading ? "Загружается"
+                        : job.State == CatalogDownloadState.Complete ? "Готово" : job.State == CatalogDownloadState.Canceled ? "Отменено" : "Ошибка";
+                    bool UpdateCell(int column, string value)
+                    {
+                        value = value ?? "";
+                        if (row.SubItems[column].Text == value) return false;
+                        Begin();
+                        row.SubItems[column].Text = value;
+                        return true;
+                    }
+                    bool titleChanged = UpdateCell(0, job.Title);
+                    UpdateCell(1, job.CollectionName);
+                    UpdateCell(2, state);
+                    bool messageChanged = UpdateCell(3, job.Message);
+                    if (titleChanged || messageChanged || row.ToolTipText.Length == 0)
+                    {
+                        Begin();
+                        row.ToolTipText = (job.Title ?? "") + "\n" + (job.Message ?? "");
+                    }
+                }
+            }
+            finally { if (updating) list.EndUpdate(); }
+            if (top != null && rows.Count > 0)
+            {
+                if (top.ListView == list && list.TopItem != top) list.TopItem = top;
+            }
+        }
+    }
+
+    internal static class CatalogQueueViewport39
+    {
+        // Select from the old visual order, before removing any rows. Reusing
+        // the old numeric index after deletion would skip surviving neighbours.
+        internal static string FindSurvivingAnchor(string[] previousIds, int topIndex, ISet<string> retainedIds)
+        {
+            if (previousIds == null || retainedIds == null || topIndex < 0 || topIndex >= previousIds.Length) return null;
+            for (int index = topIndex; index < previousIds.Length; index++)
+                if (retainedIds.Contains(previousIds[index])) return previousIds[index];
+            for (int index = topIndex - 1; index >= 0; index--)
+                if (retainedIds.Contains(previousIds[index])) return previousIds[index];
+            return null;
         }
     }
 }

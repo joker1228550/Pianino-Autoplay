@@ -249,6 +249,7 @@ def run_gate(root, name, flags, minimum, *, gui=False, required_pngs=()):
     environment['PIANINO_AUDIO3173_SCREENSHOTS'] = str(artifacts)
     environment['PIANINO_DIAGNOSTICS3174_SCREENSHOTS'] = str(artifacts)
     environment['PIANINO_PLAYBACK3175_SCREENSHOTS'] = str(artifacts)
+    environment['PIANINO_CATALOG39_EVIDENCE'] = str(artifacts)
     corpus = None
     if name == 'core':
         from run_gate3170 import prepare_core_corpus
@@ -365,11 +366,15 @@ def test(root):
         require('"' + flag + '"' in program, 'New required regression entry point is missing: ' + flag)
     gates = [
         ('core', (), 2494, False, ()),
+        ('queue-maintenance3175', ('--queue-maintenance3175',), 48, False, ()),
+        ('runtime-size3175', ('--runtime-size3175',), 11, False, ()),
+        ('queue-ui3175', ('--queue-ui3175',), 25, True, ()),
         ('storage-core3174', ('--storage-core3174',), 42, False, ()),
         ('playback-fixes3175', ('--playback-fixes3175',), 75, False, ()),
         ('recognition-storage3175', ('--recognition-storage3175',), 31, False, ()),
         ('playback-ui3175', ('--playback-ui3175',), 39, True,
-         ('keyboard-arrangement3175-100-narrow.png', 'keyboard-arrangement3175-125-narrow.png')),
+         ('keyboard-arrangement3175-100-narrow.png', 'keyboard-arrangement3175-125-narrow.png', 'keyboard-arrangement3175-150-narrow.png',
+          'studio-prepare3175-100-narrow.png', 'studio-prepare3175-125-narrow.png', 'studio-prepare3175-150-narrow.png')),
         ('audio-core3173', ('--audio-core3173',), 1, False, ()),
         ('core3162', ('--core3162',), 1, False, ()),
         ('core3161', ('--core3161',), 1, False, ()),
