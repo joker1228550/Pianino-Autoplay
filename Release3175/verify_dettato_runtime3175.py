@@ -64,7 +64,40 @@ request = {'schemaVersion': 1, 'inputPath': str(fixture), 'outputMidiPath': str(
     'modelPath': paths['Model'], 'ffmpegPath': paths['Ffmpeg'], 'options': {'threads': 2}}
 request_path = evidence / 'request.json'
 request_path.write_text(json.dumps(request))
-inference_seconds = command([paths['Python'], worker, '--request', request_path], 'inference.log', 420)
+ui_helper = runtime / 'MeasureUiResponsiveness3175.exe'
+command([csc, '/nologo', '/target:exe', '/reference:System.Web.Extensions.dll',
+    '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll', '/out:' + str(ui_helper),
+    Path(__file__).with_name('MeasureUiResponsiveness3175.cs')], 'ui-compile.log', 60)
+shutil.copyfile(runtime / 'Tower Unite Instrument Autoplayer.exe.config', str(ui_helper) + '.config')
+ui_output = evidence / 'ui-response'
+analysis_marker, stop_marker = evidence / 'analysis.started', evidence / 'ui.stop'
+with (evidence / 'ui-response.log').open('w', encoding='utf-8') as stream:
+    launched = time.monotonic()
+    ui_process = subprocess.Popen([str(ui_helper), str(ui_output),
+        str(root / 'PrivateProfiles/analysis-responsiveness3175'), str(analysis_marker), str(stop_marker)],
+        stdout=stream, stderr=subprocess.STDOUT)
+    try:
+        deadline = launched + 45
+        while not (ui_output / 'ready.json').is_file():
+            if ui_process.poll() is not None or time.monotonic() > deadline:
+                raise RuntimeError('Owned application UI did not become ready; inspect ui-response.log')
+            time.sleep(.05)
+        process_to_ready_seconds = time.monotonic() - launched
+        time.sleep(2)
+        analysis_marker.write_text('The production Dettato worker starts now.\n')
+        inference_seconds = command([paths['Python'], worker, '--request', request_path], 'inference.log', 420)
+    finally:
+        stop_marker.write_text('Close only the owned isolated measurement window.\n')
+        try:
+            ui_exit = ui_process.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            subprocess.run(['taskkill', '/PID', str(ui_process.pid), '/T', '/F'], check=True, timeout=15,
+                stdout=stream, stderr=subprocess.STDOUT)
+            raise RuntimeError('Owned application UI did not close normally')
+ui_report = json.loads((ui_output / 'responsiveness.json').read_text(encoding='utf-8-sig'))
+assert ui_exit == 0 and ui_report['passed'] is True
+ui_report['host_process_to_ready_seconds'] = process_to_ready_seconds
+(evidence / 'ui-responsiveness.json').write_text(json.dumps(ui_report, indent=2))
 result = json.loads((evidence / 'recognition.json').read_text(encoding='utf-8-sig'))
 assert result['status'] == 'completed' and result['noteCount'] > 0
 assert result['modelStages'] == ['transcriber', 'evidence', 'grouper', 'drums']
@@ -72,6 +105,7 @@ assert result['backend']['dettatoVersion'] == '2.0.1' and result['backend']['dev
 receipt = {'native_windows': True, 'passed': True, 'isolated_fresh_runtime': True,
     'component_bytes': sum(p.stat().st_size for p in component.rglob('*') if p.is_file()),
     'omitted_link_archives': 18, 'install_seconds': install_seconds, 'inference_seconds': inference_seconds,
+    'ui_responsiveness': ui_report['phases'], 'host_process_to_ready_seconds': process_to_ready_seconds,
     'note_count': result['noteCount'], 'model_stages': result['modelStages'], 'backend': result['backend'],
     'fixture_sha256': hashlib.sha256(fixture.read_bytes()).hexdigest(),
     'limit': 'Synthetic fixture proves native import and full inference; it is not a live Majestic run or a complete quality benchmark.'}

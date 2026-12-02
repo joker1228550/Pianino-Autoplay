@@ -138,6 +138,9 @@ jobs:
             ${{ runner.temp }}/pianino3175/Evidence/Integrations/*/identity.json
             ${{ runner.temp }}/pianino3175/Evidence/Integrations/dettato-runtime3175/*.json
             ${{ runner.temp }}/pianino3175/Evidence/Integrations/dettato-runtime3175/*.log
+            ${{ runner.temp }}/pianino3175/Evidence/Integrations/dettato-runtime3175/*.wav
+            ${{ runner.temp }}/pianino3175/Evidence/Integrations/dettato-runtime3175/*.mid
+            ${{ runner.temp }}/pianino3175/Evidence/Integrations/dettato-runtime3175/ui-response/*.json
             ${{ runner.temp }}/pianino3175/Evidence/Integrations/*/run.log
             ${{ runner.temp }}/pianino3175/Evidence/Integrations/*/artifacts/*.json
             ${{ runner.temp }}/pianino3175/Evidence/Integrations/model3173/artifacts/synthetic-piano3173.wav

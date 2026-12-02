@@ -384,6 +384,11 @@ def test(root):
         ('song-ui', ('--song-ui3170',), 100, True,
          ('song-recognition3172-analysis-studio-100.png', 'song-recognition3172-analysis-result-125.png',
           'song-recognition3172-transport-pending-125.png', 'song-recognition3172-after-stop-125.png')),
+        # A previous identical-source run observed four intermittent geometry
+        # failures. Repeat this affected fixture in a fresh process/profile.
+        ('preview-concurrency-repeat3172', ('--song-ui3170',), 100, True,
+         ('song-recognition3172-analysis-studio-100.png', 'song-recognition3172-analysis-result-125.png',
+          'song-recognition3172-transport-pending-125.png', 'song-recognition3172-after-stop-125.png')),
         ('tempo-ui', ('--tempo-ui3162',), 45, True, ()),
         ('game-ui', ('--game-ui3161',), 1, True, ()),
         ('startup-ui', ('--ui-suite3163', 'GuiRegressionTests', '{output}'), 1, True, ()),
