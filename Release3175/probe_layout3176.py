@@ -1,0 +1,14 @@
+import argparse
+from pathlib import Path
+from native_validation3175 import run_gate
+p = argparse.ArgumentParser()
+p.add_argument('--root', type=Path, required=True)
+args = p.parse_args()
+results = []
+for index in range(3):
+    name = 'layout-probe-' + str(index + 1)
+    results.append(run_gate(args.root, name, ('--song-ui3170',), 100, gui=True))
+    for line in (args.root / 'Evidence/Gates' / name / 'run.log').read_text(encoding='utf-8-sig').splitlines():
+        if line.startswith(('PREVIEW_LAYOUT', 'PREVIEW_ACTION_ROW', 'PREVIEW_GEOMETRY_CHANGED', 'FAIL', 'RESULT')):
+            print(line, flush=True)
+raise SystemExit(0 if all(item['passed'] for item in results) else 1)
