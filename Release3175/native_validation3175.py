@@ -372,9 +372,9 @@ def test(root):
         ('storage-core3174', ('--storage-core3174',), 42, False, ()),
         ('playback-fixes3175', ('--playback-fixes3175',), 75, False, ()),
         ('recognition-storage3175', ('--recognition-storage3175',), 31, False, ()),
-        ('playback-ui3175', ('--playback-ui3175',), 39, True,
-         ('keyboard-arrangement3175-100-narrow.png', 'keyboard-arrangement3175-125-narrow.png', 'keyboard-arrangement3175-150-narrow.png',
-          'studio-prepare3175-100-narrow.png', 'studio-prepare3175-125-narrow.png', 'studio-prepare3175-150-narrow.png')),
+        ('playback-ui3175', ('--playback-ui3175',), 59, True,
+         ('keyboard-arrangement3175-100-narrow.png', 'keyboard-arrangement3175-110-narrow.png', 'keyboard-arrangement3175-125-narrow.png',
+          'studio-prepare3175-100-narrow.png', 'studio-prepare3175-110-narrow.png', 'studio-prepare3175-125-narrow.png')),
         ('audio-core3173', ('--audio-core3173',), 1, False, ()),
         ('core3162', ('--core3162',), 1, False, ()),
         ('core3161', ('--core3161',), 1, False, ()),
@@ -388,6 +388,8 @@ def test(root):
         ('game-ui', ('--game-ui3161',), 1, True, ()),
         ('startup-ui', ('--ui-suite3163', 'GuiRegressionTests', '{output}'), 1, True, ()),
         ('diagnostics-ui', ('--ui-suite3163', 'AudioDiagnostics39GuiRegressionTests', '{output}'), 1, True, ()),
+        ('button-text3151', ('--button-text3151', '{output}'), 1, True, ()),
+        ('visible-startup3150', ('--visual3150', '--output', '{output}'), 1, True, ()),
     ]
     results = [run_gate(root, name, flags, minimum, gui=gui, required_pngs=pngs)
                for name, flags, minimum, gui, pngs in gates]

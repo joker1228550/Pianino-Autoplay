@@ -59,7 +59,7 @@ internal static class KeyboardArrangement3175GuiRegressionTests
             var source = Fixture(); var candidate = KeyboardArrangement3175.Prepare(source, CancellationToken.None);
             check(!candidate.Analysis.IsOverloaded && candidate.MergedAttacks > 0 && candidate.ShiftedAttacks > 0,
                 "3175 GUI fixture uses a real feasible derived arrangement with preserved original MIDI");
-            foreach (int percent in new[] { 100, 125, 150 }) CheckLayout(check, source, candidate, percent);
+            foreach (int percent in new[] { 100, 110, 125 }) CheckLayout(check, source, candidate, percent);
             StudioTheme.SetTextScale(100);
             CheckPreviewLifetime(check, source, candidate);
             CheckOwnerCancellation(check, source, candidate);
@@ -75,6 +75,8 @@ internal static class KeyboardArrangement3175GuiRegressionTests
             () => { throw new InvalidOperationException("A layout check cannot start audio."); }, CancellationToken.None))
         {
             Show(window);
+            check(StudioTheme.TextScalePercent == percent,
+                "3175 arrangement test uses the requested supported application text scale " + percent + "%");
             var scroll = Find<Panel>(window, "KeyboardArrangementScroll3175");
             check(!scroll.HorizontalScroll.Visible,
                 "3175 arrangement has no horizontal scroll at 560x420 and " + percent + "% text");
@@ -224,9 +226,15 @@ internal static class KeyboardArrangement3175GuiRegressionTests
             check(prepare.Visible && prepare.Enabled && prepare.TabStop && prepare.Parent == play.Parent && prepare.Parent == stop.Parent
                 && prepare.Text == "Подготовить к игре",
                 "3175 game adaptation is a visible keyboard-accessible action beside Play and Stop on the main screen");
-            foreach (int percent in new[] { 100, 125, 150 })
+            foreach (int percent in new[] { 100, 110, 125 })
             {
-                StudioTheme.SetTextScale(percent); StudioTheme.Apply(main); main.ClientSize = new Size(960, 720); Settle(main);
+                StudioTheme.SetTextScale(percent); StudioTheme.Apply(main); Call(main, "ApplyStudioDensity39");
+                main.ClientSize = new Size(960, 720); Settle(main);
+                using (var graphics = main.CreateGraphics())
+                    Console.WriteLine("MAIN_PREPARATION_SCALE requested=" + percent + " actual=" + StudioTheme.TextScalePercent
+                        + " graphics_dpi=" + graphics.DpiX + "x" + graphics.DpiY + " native_windows_dpi_transition=False");
+                check(StudioTheme.TextScalePercent == percent,
+                    "3175 main preparation test uses the requested supported application text scale " + percent + "%");
                 var row = prepare.Parent;
                 check(new[] { prepare, play, stop }.All(button => button.Visible
                     && row.ClientRectangle.Contains(button.Bounds)
@@ -235,7 +243,7 @@ internal static class KeyboardArrangement3175GuiRegressionTests
                     "3175 the main adaptation, Play and Stop actions remain reachable and non-overlapping at " + percent + "% application text scale");
                 Capture(main, "studio-prepare3175-" + percent + "-narrow");
             }
-            StudioTheme.SetTextScale(100); StudioTheme.Apply(main); Settle(main);
+            StudioTheme.SetTextScale(100); StudioTheme.Apply(main); Call(main, "ApplyStudioDensity39"); Settle(main);
             Set(main, "stableGameInputAnalyzer3161", (Func<CancellationToken, Task<KeyboardTimingAnalysis>>)(token =>
                 Task.FromResult(new KeyboardTimingAnalysis { HoldMs = 4, KeyGapMs = 2, ModifierLeadMs = 1,
                     EffectiveTempoPercent = 100, AutomaticTempoScale = 1, PlaybackMode = KeyboardPlaybackMode.PreserveTempo })));

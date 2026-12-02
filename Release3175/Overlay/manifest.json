@@ -2,7 +2,7 @@
   "baseline_archive_sha256": "44888d76fc2cf81e507b65fdbcbcf8c3ee5109d1fc92a7f64b722054c1643cc3",
   "baseline_tree_sha256": "497dc7ba7fe45e95c2653c8f06358f8f668cc19654d10bae5e1ada26a0964a99",
   "candidate_file_count": 938,
-  "candidate_tree_sha256": "03b89459579394090f74dbbc6c19480cba73fb1210cdc97c85762446f749532c",
+  "candidate_tree_sha256": "0787ff35bd01c9dbeb485bbc6793b3befba7c156bebb62069594a50755630037",
   "candidate_version": "3.17.5.0",
   "files": {
     "README_3.17.3_RU.md": {
@@ -74,7 +74,7 @@
       "before_sha256": "77a50154f1b4b993401b85b403afeb989280418dc0b7fe99176c6596a604b979"
     },
     "Tests/KeyboardArrangement3175GuiRegressionTests.cs": {
-      "after_sha256": "8d753f507b5daba60a22bc08599dfda6898860ffc33dafea08e48fb5eac8d39a",
+      "after_sha256": "b99475afc81a5f502055768c14115b9e2ab9798e1991c93b15503b668cd7f47e",
       "before_sha256": null
     },
     "Tests/KeyboardArrangement3175RegressionTests.cs": {
