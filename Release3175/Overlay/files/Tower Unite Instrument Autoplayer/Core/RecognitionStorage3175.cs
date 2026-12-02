@@ -63,7 +63,8 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
     /// <summary>
     /// Measures reusable components separately from individual task data. Only
     /// known scratch files of a verified completed task may be removed. Saved
-    /// MIDI, recordings, runtimes, models and resumable jobs are never targets.
+    /// MIDI, recordings, current models and resumable jobs are never targets.
+    /// Exact redundant runtime files are classified by the separate 3176 policy.
     /// </summary>
     internal static class RecognitionStorage3175
     {
@@ -92,6 +93,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                 new[] { "recognition-recordings", "Записи звуковых проверок" },
                 new[] { "recognition-resumable-cache", "Данные продолжения незавершённого анализа" },
                 new[] { CompletedCacheId, "Проверенные остатки завершённого анализа" },
+                new[] { RecognitionRuntimeMaintenance3176.CategoryId, "Лишние файлы распознавания" },
                 new[] { "recognition-reusable-cache", "Общий служебный кэш распознавания" },
                 new[] { "recognition-protected", "Другие защищённые данные распознавания" } })
             {
@@ -108,7 +110,20 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             {
                 var group = groups[id]; group.Incomplete = true; group.SkippedEntries++; report.Complete = false; Warn(report.Warnings, reason);
             };
-            Walk(roots.Recognition, budget, token, (file, size) => add(file, size, RecognitionGroup(roots.Recognition, file)),
+            var runtimeFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                var runtimePlan = RecognitionRuntimeMaintenance3176.Inspect(paths, token);
+                foreach (var file in runtimePlan.Files) runtimeFiles.Add(file.Path);
+            }
+            catch (Exception error) when (FileError(error))
+            { Warn(report.Warnings, "Проверка старых компонентов не завершена; они сохранены."); }
+            Walk(roots.Recognition, budget, token, (file, size) =>
+                {
+                    bool cleanable = runtimeFiles.Contains(file);
+                    add(file, size, cleanable ? RecognitionRuntimeMaintenance3176.CategoryId : RecognitionGroup(roots.Recognition, file));
+                    if (cleanable) groups[RecognitionRuntimeMaintenance3176.CategoryId].CleanableBytes += size;
+                },
                 directory => { }, reason => incomplete("recognition-protected", reason));
             Walk(roots.Recordings, budget, token, (file, size) => add(file, size, "recognition-recordings"),
                 directory => { }, reason => incomplete("recognition-recordings", reason));

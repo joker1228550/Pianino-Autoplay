@@ -10,6 +10,8 @@ import shutil
 import subprocess
 import time
 import wave
+import urllib.request
+import zipfile
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--root', type=Path, required=True)
@@ -36,13 +38,60 @@ command([csc, '/nologo', '/target:exe', '/reference:System.Web.Extensions.dll', 
 # The reflected production runtime uses extended-length Windows paths. Run the
 # helper under the same .NET 4.8 and modern path settings as the application.
 shutil.copyfile(runtime / 'Tower Unite Instrument Autoplayer.exe.config', str(helper) + '.config')
+profile = root / 'PrivateProfiles/compact-dettato3175'
 paths_file = evidence / 'paths.json'
-install_seconds = command([helper, root / 'PrivateProfiles/compact-dettato3175',
+install_seconds = command([helper, profile / 'workspace/song-recognition',
     root / 'CandidateA/SongRecognitionWorker', paths_file], 'install.log', 1000)
 paths = json.loads(paths_file.read_text())
 component = Path(paths['Directory']) / 'Lib/site-packages/torch'
 assert not list((component / 'lib').glob('*.lib')), 'Link-time archives were unexpectedly installed'
 assert (component / 'lib/torch_cpu.dll').is_file(), 'Runtime DLL was removed'
+# Recreate the exact older installed footprint, then invoke the production
+# maintenance implementation before importing any model. Every retained file
+# (including all four models and all DLL/PYD files) is checked byte for byte.
+runtime_directory = Path(paths['Directory'])
+def inventory(folder):
+    return {p.relative_to(folder).as_posix(): hashlib.file_digest(p.open('rb'), 'sha256').hexdigest()
+            for p in folder.rglob('*') if p.is_file()}
+retained_before = inventory(runtime_directory)
+manifest = json.loads((root / 'CandidateA/SongRecognitionWorker/advanced-runtime.lock.json').read_text())
+pin = next(p for p in manifest['packages'] if p['id'] == 'torch-2.5.1-cpu')
+wheel = evidence / 'pinned-torch.whl'
+with urllib.request.urlopen(pin['url'], timeout=90) as response, wheel.open('wb') as output:
+    shutil.copyfileobj(response, output)
+assert wheel.stat().st_size == pin['bytes']
+with wheel.open('rb') as stream:
+    assert hashlib.file_digest(stream, 'sha256').hexdigest() == pin['sha256']
+restored = {}
+with zipfile.ZipFile(wheel) as archive:
+    for member in archive.infolist():
+        if member.filename.startswith('torch/lib/') and member.filename.endswith('.lib'):
+            data = archive.read(member)
+            destination = runtime_directory / 'Lib/site-packages' / member.filename
+            assert not destination.exists()
+            destination.write_bytes(data)
+            restored[member.filename] = len(data)
+assert len(restored) == 18 and sum(restored.values()) == 803227378
+cleanup_helper = runtime / 'CleanupRuntime3176.exe'
+command([csc, '/nologo', '/target:exe', '/reference:System.Web.Extensions.dll', '/out:' + str(cleanup_helper),
+    Path(__file__).with_name('CleanupRuntime3176.cs')], 'cleanup-compile.log', 60)
+shutil.copyfile(runtime / 'Tower Unite Instrument Autoplayer.exe.config', str(cleanup_helper) + '.config')
+cleanup_seconds = command([cleanup_helper, profile, evidence / 'cleanup3176.json'], 'cleanup.log', 180)
+cleanup = json.loads((evidence / 'cleanup3176.json').read_text())
+assert cleanup['Files'] == 18 and cleanup['Bytes'] == 803227378 and cleanup['Skipped'] == cleanup['InUse'] == 0
+assert inventory(runtime_directory) == retained_before, 'Installed compaction changed a retained file'
+command([cleanup_helper, profile, evidence / 'cleanup-repeat3176.json'], 'cleanup-repeat.log', 180)
+repeat = json.loads((evidence / 'cleanup-repeat3176.json').read_text())
+assert repeat['Files'] == repeat['Bytes'] == 0
+assert inventory(runtime_directory) == retained_before
+(evidence / 'installed-cleanup3176.json').write_text(json.dumps({
+    'passed': True, 'native_windows': True, 'existing_full_footprint_recreated': True,
+    'production_cleanup_used': True, 'files_removed': cleanup['Files'], 'bytes_freed': cleanup['Bytes'],
+    'retained_file_count': len(retained_before), 'retained_files_byte_identical': True,
+    'idempotent': True, 'seconds': cleanup_seconds,
+    'retained_inventory_sha256': hashlib.sha256(json.dumps(retained_before, sort_keys=True).encode()).hexdigest()
+}, indent=2))
+wheel.unlink()
 worker = root / 'CandidateA/SongRecognitionWorker/dettato_worker.py'
 command([paths['Python'], worker, '--probe', '--model', paths['Model'], '--ffmpeg', paths['Ffmpeg']], 'probe.log', 180)
 
@@ -104,7 +153,7 @@ assert result['modelStages'] == ['transcriber', 'evidence', 'grouper', 'drums']
 assert result['backend']['dettatoVersion'] == '2.0.1' and result['backend']['device'] == 'CPU'
 receipt = {'native_windows': True, 'passed': True, 'isolated_fresh_runtime': True,
     'component_bytes': sum(p.stat().st_size for p in component.rglob('*') if p.is_file()),
-    'omitted_link_archives': 18, 'install_seconds': install_seconds, 'inference_seconds': inference_seconds,
+    'omitted_link_archives': 18, 'installed_cleanup_verified': True, 'installed_bytes_freed': 803227378, 'install_seconds': install_seconds, 'inference_seconds': inference_seconds,
     'ui_responsiveness': ui_report['phases'], 'host_process_to_ready_seconds': process_to_ready_seconds,
     'note_count': result['noteCount'], 'model_stages': result['modelStages'], 'backend': result['backend'],
     'fixture_sha256': hashlib.sha256(fixture.read_bytes()).hexdigest(),

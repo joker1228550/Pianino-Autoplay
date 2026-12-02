@@ -6,9 +6,9 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>Pianino.Updater</AssemblyName>
     <ApplicationIcon>../Tower Unite Instrument Autoplayer/GUI/Assets/Pianino3150.ico</ApplicationIcon>
-    <Version>3.17.5</Version>
-    <AssemblyVersion>3.17.5.0</AssemblyVersion>
-    <FileVersion>3.17.5.0</FileVersion>
+    <Version>3.17.6</Version>
+    <AssemblyVersion>3.17.6.0</AssemblyVersion>
+    <FileVersion>3.17.6.0</FileVersion>
     <LangVersion>7.3</LangVersion>
     <Deterministic>true</Deterministic>
     <PlatformTarget>AnyCPU</PlatformTarget>

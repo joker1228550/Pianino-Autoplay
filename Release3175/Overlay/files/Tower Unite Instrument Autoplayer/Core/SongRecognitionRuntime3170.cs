@@ -125,6 +125,8 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                 finally { SongRecognitionFiles3170.TryDeleteOwnedDirectory(root, stagingName); }
             }
         }
+        internal static bool IsInstalledForMaintenance3176(string directory, string hash, RecognitionManifest3170 manifest)
+        { return Installed(directory, hash, manifest); }
         private static bool Installed(string directory, string hash, RecognitionManifest3170 manifest)
         {
             string marker = LongPathFileSystem312.ForIo(Path.Combine(directory, "complete.sha256"));

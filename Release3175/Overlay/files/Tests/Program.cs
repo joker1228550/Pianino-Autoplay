@@ -18,6 +18,12 @@ internal static class RegressionTestRunner
 
     private static int Dispatch(string[] args)
     {
+        if (args.Length > 0 && args[0] == "--runtime-maintenance3176")
+        {
+            RunSuite("Installed runtime cleanup and preservation 3.17.6", "RecognitionRuntimeMaintenance3176RegressionTests");
+            Console.WriteLine("RESULT: " + checks + " checks, " + failures + " failures.");
+            return failures == 0 ? 0 : 1;
+        }
         if (args.Length > 0 && args[0] == "--runtime-size3175")
         {
             RunSuite("Pinned Windows runtime extraction without build archives 3.17.5", "RecognitionRuntimeSize3175RegressionTests");

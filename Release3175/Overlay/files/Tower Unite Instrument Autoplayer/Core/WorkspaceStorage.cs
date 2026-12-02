@@ -202,12 +202,15 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             foreach (var group in recognition.Groups)
             {
                 bool completedScratch = group.Id == RecognitionStorage3175.CompletedCacheId;
+                bool obsoleteRuntime = group.Id == RecognitionRuntimeMaintenance3176.CategoryId;
                 items.Add(new StorageUsageItem { Id = group.Id, Name = group.Name, Bytes = group.Bytes, Files = group.Files,
-                    CanClear = completedScratch, Skipped = group.SkippedEntries,
+                    CanClear = completedScratch || obsoleteRuntime, Skipped = group.SkippedEntries,
                     Path = group.Id == "recognition-recordings" ? paths.GameAudioRecordings
                         : group.Id == "recognition-reusable-cache" ? Path.Combine(paths.CacheProfile, "worker-environment")
                         : completedScratch || group.Id == "recognition-resumable-cache" ? Path.Combine(paths.CacheProfile, "song-recognition") : paths.Recognition,
-                    Description = completedScratch
+                    Description = obsoleteRuntime
+                        ? "Удаляются проверенные сборочные архивы PyTorch и дублирующие старые копии компонентов. Действующие модели, быстрый анализ и незавершённые задачи сохраняются."
+                        : completedScratch
                         ? "Удаляются только известные временные файлы задач с проверенным готовым MIDI. Состояние повторно проверяется непосредственно перед очисткой."
                         : group.Id == "recognition-shared-models" || group.Id == "recognition-shared-runtime"
                             ? "Общие компоненты используются для разных песен. Их размер не относится к анализу одной композиции; очистка сохраняет их для дальнейшей работы."
@@ -239,7 +242,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             var ids = new HashSet<string>(selected ?? Enumerable.Empty<string>(), StringComparer.Ordinal);
             var locations = CacheLocations(paths).ToArray();
             var allowed = new HashSet<string>(locations.Select(location => location.Id), StringComparer.Ordinal)
-                { "preparation", RecognitionStorage3175.CompletedCacheId };
+                { "preparation", RecognitionStorage3175.CompletedCacheId, RecognitionRuntimeMaintenance3176.CategoryId };
             if (ids.Any(id => !allowed.Contains(id)))
                 throw new InvalidOperationException("Удаление пользовательских данных через очистку кэша запрещено.");
             token.ThrowIfCancellationRequested();
@@ -261,6 +264,13 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                 }
                 token.ThrowIfCancellationRequested();
                 if (ids.Contains("preparation")) MidiImporter.ClearPreparationCaches();
+                if (ids.Contains(RecognitionRuntimeMaintenance3176.CategoryId))
+                {
+                    var cleanup = RecognitionRuntimeMaintenance3176.Clean(paths, token);
+                    result.Files += cleanup.Files; result.Bytes += cleanup.Bytes; result.Skipped += cleanup.Skipped;
+                    result.InUse += cleanup.InUse; result.Cancelled |= cleanup.Cancelled;
+                    foreach (string error in cleanup.Errors) AddError(result, error);
+                }
                 if (ids.Contains(RecognitionStorage3175.CompletedCacheId))
                 {
                     var cleanup = RecognitionStorage3175.Clean(paths, token);

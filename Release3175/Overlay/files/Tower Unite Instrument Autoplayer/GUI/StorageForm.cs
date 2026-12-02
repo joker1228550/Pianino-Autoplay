@@ -213,11 +213,11 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             long memory = measured.Where(item => item.CanClear && item.Estimated).Sum(item => item.Bytes);
             int skipped = measured.Sum(item => item.Skipped);
             string[] recognitionSizes = measured.Where(item => item.Id.StartsWith("recognition-", StringComparison.Ordinal)
-                    && item.Bytes > 0 && item.Id != RecognitionStorage3175.CompletedCacheId)
+                    && item.Bytes > 0 && !item.CanClear)
                 .Select(item => item.Name + ": " + WorkspaceStorage.SizeText(item.Bytes)).ToArray();
             simpleTotals3174.Text = "Можно очистить: " + WorkspaceStorage.SizeText(bytes) + "."
                 + (recognitionSizes.Length == 0 ? "" : "\n\nРаспознавание — что занимает место:\n" + string.Join("\n", recognitionSizes))
-                + "\n\nОбщие модели и компоненты используются всеми песнями. Они не входят в объём очистки.";
+                + "\n\nДействующие модели и компоненты используются всеми песнями и сохраняются. Очистка удаляет только проверенные лишние файлы и старые дубли.";
             totals.Text = "Временные файлы на диске: " + WorkspaceStorage.SizeText(bytes) + " · подготовка в памяти: ≈ " + WorkspaceStorage.SizeText(memory);
             var errors = measured.Where(item => !string.IsNullOrWhiteSpace(item.Error)).Select(item => item.Name + ": " + item.Error).ToArray();
             SetResult("Подсчёт завершён." + (skipped > 0 ? " Пропущены недоступные файлы и ссылки: " + skipped + "." : "") +

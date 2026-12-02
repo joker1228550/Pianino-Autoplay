@@ -1,8 +1,8 @@
-name: Pianino 3.17.5 maintenance and main preparation validation
+name: Pianino 3.17.6 release and installed runtime cleanup validation
 
 on:
   push:
-    branches: [validation/pianino-3.17.5-maintenance-20261202]
+    branches: [validation/pianino-3.17.6-release-20261202]
   workflow_dispatch:
 
 permissions:

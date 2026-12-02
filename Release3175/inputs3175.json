@@ -1,6 +1,6 @@
 {
   "schema": "pianino-native-validation-inputs3175-v1",
-  "candidate_version": "3.17.5.0",
+  "candidate_version": "3.17.6.0",
   "dotnet_sdk": "11.0.100",
   "source": {
     "drive_id": "1vMp7uVaqKUJSt8hihNz61qxLmcEpazhJ",
@@ -17,6 +17,6 @@
     "sha256": "97111719f7c29e8f6d9d6c4f9dd4e34ca0979df6f800d22a09095d0f35694220"
   },
   "repository": "joker1228550/Pianino-Autoplay",
-  "candidate_branch": "validation/pianino-3.17.5-playback-storage",
+  "candidate_branch": "validation/pianino-3.17.6-release-20261202",
   "observed_main_sha": "07b118361ad5ad20e103348a24e6b9233be5b060"
 }

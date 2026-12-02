@@ -215,7 +215,7 @@ def build(root):
                                                             'version': version.stdout.strip(), 'scope': 'Unsigned native candidate, not an updater package.'})
     delivery = root / 'Delivery'
     delivery.mkdir()
-    archive_path = delivery / 'Pianino_Studio_3.17.5_Native_Candidate_Runtime.zip'
+    archive_path = delivery / 'Pianino_Studio_3.17.6_Native_Candidate_Runtime.zip'
     with zipfile.ZipFile(archive_path, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for name in sorted(expected):
             info = zipfile.ZipInfo('Runtime/' + name, (2026, 11, 30, 0, 0, 0))
@@ -368,6 +368,7 @@ def test(root):
         ('core', (), 2494, False, ()),
         ('queue-maintenance3175', ('--queue-maintenance3175',), 48, False, ()),
         ('runtime-size3175', ('--runtime-size3175',), 11, False, ()),
+        ('runtime-maintenance3176', ('--runtime-maintenance3176',), 39, False, ()),
         ('queue-ui3175', ('--queue-ui3175',), 25, True, ()),
         ('storage-core3174', ('--storage-core3174',), 42, False, ()),
         ('playback-fixes3175', ('--playback-fixes3175',), 75, False, ()),
