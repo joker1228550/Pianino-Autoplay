@@ -88,6 +88,7 @@ internal static class SongRecognitionPreviewConcurrency3172GuiRegressionTests
                 .Select(name => Field<Control>(form, name)).Concat(navigation.Cast<Control>());
             bounds = controls.ToDictionary(control => control, UnscrolledBounds);
             captions = navigation.ToDictionary(button => button, button => button.Text);
+            DescribeLayout(form, "baseline");
         }
         internal bool Unchanged(GraphicalUserInterface form)
         {
@@ -108,7 +109,19 @@ internal static class SongRecognitionPreviewConcurrency3172GuiRegressionTests
             }
             bool horizontal = Field<TabPage>(form, "songRecognitionPage3170").HorizontalScroll.Visible;
             if (horizontal) Console.WriteLine("PREVIEW_HORIZONTAL_SCROLL visible=True");
+            if (!unchanged) DescribeLayout(form, "changed");
             return ButtonsFit(Field<Control>(form, "songRecognitionRoot3170")) && unchanged && !horizontal;
+        }
+        private static void DescribeLayout(GraphicalUserInterface form, string phase)
+        {
+            var root = Field<TableLayoutPanel>(form, "songRecognitionRoot3170");
+            Console.WriteLine("PREVIEW_LAYOUT phase=" + phase + " scale=" + StudioTheme.TextScalePercent
+                + " root=" + root.Bounds + " rows=" + string.Join(",", root.GetRowHeights())
+                + " styles=" + string.Join(",", root.RowStyles.Cast<RowStyle>().Select(row => row.SizeType + ":" + row.Height)));
+            foreach (var row in root.Controls.OfType<StudioActionRow3122>())
+                Console.WriteLine("PREVIEW_ACTION_ROW phase=" + phase + " row=" + root.GetRow(row) + " bounds=" + row.Bounds
+                    + " preferred=" + row.GetPreferredSize(new Size(row.Width, 0))
+                    + " children=" + string.Join(";", row.Controls.Cast<Control>().Select(control => control.Text + ":" + control.Bounds)));
         }
         private static Rectangle UnscrolledBounds(Control control)
         {
@@ -219,6 +232,18 @@ internal static class SongRecognitionPreviewConcurrency3172GuiRegressionTests
 
             StudioTheme.SetTextScale(125); StudioTheme.Apply(form); Call(form, "ApplyStudioDensity39");
             form.MinimumSize = Size.Empty; form.ClientSize = new Size(1008, 640); PumpEvents();
+            // Exercise the real resize/font handlers. Do not repair layout in
+            // the fixture with PerformLayout or wait for a later preview click.
+            foreach (int width in new[] { 1180, 1008, 1180, 1008, 1180, 1008 })
+            {
+                form.ClientSize = new Size(width, 640); PumpEvents();
+                var rootLayout = Field<TableLayoutPanel>(form, "songRecognitionRoot3170");
+                check(rootLayout.Controls.OfType<StudioActionRow3122>().All(row =>
+                        row.Height >= row.GetPreferredSize(new Size(row.Width, 0)).Height)
+                    && ButtonsFit(rootLayout),
+                    "3176 resize at 125 percent text to " + width
+                        + " applies every wrapped action row before playback or navigation can move the queue");
+            }
             Select(rows, readyId); geometry = new Geometry(form);
             var preview = Field<Button>(form, "songRecognitionPreview3170");
             preview.PerformClick(); Wait(() => sessions.Count == 3 && sessions[2].Started);
