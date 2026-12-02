@@ -266,7 +266,7 @@ def run_gate(root, name, flags, minimum, *, gui=False, required_pngs=()):
     flags = [v.replace('{output}', str(artifacts)) for v in flags]
     process = command_log([runtime / RUNNER] + flags, gate / 'run.log', cwd=working, env=environment, timeout=600)
     log = (gate / 'run.log').read_text(encoding='utf-8-sig', errors='replace')
-    matches = re.findall(r'RESULT:\s*(\d+)\s+checks,\s*(\d+)\s+failures', log)
+    matches = re.findall(r'RESULT:\s*(\d+)\s+(?:native visible layout )?checks,\s*(\d+)\s+failures', log)
     checks, failures = map(int, matches[-1]) if matches else (0, -1)
     failure_lines = [line for line in log.splitlines() if line.startswith(('FAIL', 'UI ERROR', 'SKIP', 'NOT_RUN')) or ' TEST ERROR' in line]
     images = {}
@@ -382,14 +382,15 @@ def test(root):
         ('recognition', ('--recognition3170',), 188, False, ()),
         ('audio-ui3173', ('--audio-ui3173',), 1, True, NEW_PNGS),
         ('diagnostics-ui3174', ('--diagnostics-ui3174',), 20, True, DIAGNOSTICS_PNGS),
-        ('song-ui', ('--song-ui3170',), 100, True,
+        ('song-ui', ('--song-ui3170',), 106, True,
          ('song-recognition3172-analysis-studio-100.png', 'song-recognition3172-analysis-result-125.png',
           'song-recognition3172-transport-pending-125.png', 'song-recognition3172-after-stop-125.png')),
         # A previous identical-source run observed four intermittent geometry
         # failures. Repeat this affected fixture in a fresh process/profile.
-        ('preview-concurrency-repeat3172', ('--song-ui3170',), 100, True,
+        ('preview-concurrency-repeat3172', ('--song-ui3170',), 106, True,
          ('song-recognition3172-analysis-studio-100.png', 'song-recognition3172-analysis-result-125.png',
           'song-recognition3172-transport-pending-125.png', 'song-recognition3172-after-stop-125.png')),
+        ('studio-layout-stability3124', ('--studio-playback-layout3124', '{output}'), 100, True, ()),
         ('tempo-ui', ('--tempo-ui3162',), 45, True, ()),
         ('game-ui', ('--game-ui3161',), 1, True, ()),
         ('startup-ui', ('--ui-suite3163', 'GuiRegressionTests', '{output}'), 1, True, ()),

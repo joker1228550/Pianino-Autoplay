@@ -232,6 +232,18 @@ internal static class SongRecognitionPreviewConcurrency3172GuiRegressionTests
 
             StudioTheme.SetTextScale(125); StudioTheme.Apply(form); Call(form, "ApplyStudioDensity39");
             form.MinimumSize = Size.Empty; form.ClientSize = new Size(1008, 640); PumpEvents();
+            // Exercise the real resize/font handlers. Do not repair layout in
+            // the fixture with PerformLayout or wait for a later preview click.
+            foreach (int width in new[] { 1180, 1008, 1180, 1008, 1180, 1008 })
+            {
+                form.ClientSize = new Size(width, 640); PumpEvents();
+                var rootLayout = Field<TableLayoutPanel>(form, "songRecognitionRoot3170");
+                check(rootLayout.Controls.OfType<StudioActionRow3122>().All(row =>
+                        row.Height >= row.GetPreferredSize(new Size(row.Width, 0)).Height)
+                    && ButtonsFit(rootLayout),
+                    "3176 resize at 125 percent text to " + width
+                        + " applies every wrapped action row before playback or navigation can move the queue");
+            }
             Select(rows, readyId); geometry = new Geometry(form);
             var preview = Field<Button>(form, "songRecognitionPreview3170");
             preview.PerformClick(); Wait(() => sessions.Count == 3 && sessions[2].Started);
