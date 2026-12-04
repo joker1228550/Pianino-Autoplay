@@ -125,11 +125,20 @@ internal static class MajesticSustain3179RegressionTests
                 "3179 an original same-key re-attack bounds optional sound tails and is itself preserved");
             var aliased = MusicWorkspaceService.EnsureState(Document(Note(0, 9000, 60), Note(5000, 300, 64)));
             aliased.MusicWorkspace.OriginalMidiSha256 = hash;
+            var savedBeforeMapping = Prepare(aliased);
             aliased.Mappings.Add(new SongNoteMapping { From = aliased.TimedNotes[0].Character, To = aliased.TimedNotes[1].Character });
             var protectedMapping = Prepare(aliased);
             check(MajesticSustain3179.SameNotes(aliased.TimedNotes, protectedMapping.TimedNotes)
                 && Json(aliased.Mappings) == Json(protectedMapping.Mappings) && protectedMapping.MajesticSustain == null,
                 "3179 custom mappings respect original attacks on the resolved game key and cannot hide a late optional sound tail");
+            savedBeforeMapping.Mappings.Add(new SongNoteMapping { From = aliased.Mappings[0].From, To = aliased.Mappings[0].To });
+            var changedMapping = SongDocumentCodec.Prepare(savedBeforeMapping).Document;
+            check(MajesticSustain3179.SameNotes(aliased.TimedNotes, changedMapping.TimedNotes)
+                && changedMapping.MajesticSustain == null && changedMapping.Mappings.Count == 1,
+                "3179 changing mappings after preparation removes now-unsafe owned repeats before playback or saving");
+            changedMapping.Mappings.Clear();
+            check(SongDocumentCodec.Prepare(changedMapping).Document.TimedNotes.Count == 2,
+                "3179 removing a custom mapping cannot silently add new unreviewed repeat positions");
         }
         finally
         {

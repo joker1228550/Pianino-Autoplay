@@ -144,7 +144,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             }
             // LINQ OrderBy is stable: controller/program and note order at an identical tick matters.
             if (!messagesOrdered) document.MidiEvents = document.MidiEvents.OrderBy(m => m.TimeMs).ToList();
-            MajesticSustain3179.ProtectChangedTempo(document);
+            MajesticSustain3179.ProtectChangedPlayback(document);
             bool timed = document.TimedNotes.Count > 0 || document.MidiEvents.Count > 0;
             if (timed)
             {
@@ -397,6 +397,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         private static MajesticSustainPlan3179 ReadMajesticSustain3179(IDictionary<string, object> fields)
         {
             var plan = new MajesticSustainPlan3179 { Version = JsonInteger(fields, "Version"),
+                MappingsSha256 = JsonString(fields, "MappingsSha256"),
                 ProjectionSha256 = JsonString(fields, "ProjectionSha256"), NormalDelayMs = JsonInteger(fields, "NormalDelayMs"),
                 TimingReferenceNormalMs = JsonInteger(fields, "TimingReferenceNormalMs") };
             foreach (object value in JsonArray(fields, "Spans"))

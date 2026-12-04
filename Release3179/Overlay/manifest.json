@@ -2,11 +2,11 @@
   "baseline_archive_sha256": "b61154ad7da3c53541d1e7a51461e4aec89f6946c123ca63a2891d4aad02b4bf",
   "baseline_tree_sha256": "c49b8b179be2037b6f7fe1a15989fe8a9a3bf346e88bae6d946e7c786bcccab3",
   "candidate_file_count": 951,
-  "candidate_tree_sha256": "d7c3e54d6c0beda3dc479426a3da9b17bb1fb1aa271decd624c9426666f58cab",
+  "candidate_tree_sha256": "6f3099de42841468ba422b98d4648981fc3991c5a40c5b933e79c93da779c6e2",
   "candidate_version": "3.17.9.0",
   "files": {
     "README_3.17.9_RU.md": {
-      "after_sha256": "a01246dd472892086d74516ee15178bb3f95da212270b38f8e39110116064c62",
+      "after_sha256": "1a226430d52057541d01bce02b9f0adfd23dc2ab4ab99b68cf5bae89cf3cd162",
       "before_sha256": null
     },
     "Tests/KeyboardArrangement3175GuiRegressionTests.cs": {
@@ -18,7 +18,7 @@
       "before_sha256": "65a0cf7ca345607e4cda41a57dfb6ab0a794042ab97e1cf5192bb04e7e5f8a6b"
     },
     "Tests/MajesticSustain3179RegressionTests.cs": {
-      "after_sha256": "8cbe2510dc61ba95469c5c7048019da96d20328b572a7050161a483b7e5a353b",
+      "after_sha256": "843bf8f858fd8f8f6b5c2db5b8a9882ccc55153d77c6c63cfae3b48e2e3867c0",
       "before_sha256": null
     },
     "Tests/Program.cs": {
@@ -42,7 +42,7 @@
       "before_sha256": "d1f6d9cfd0ab80b3f9e7c947b7c007497d123660734de62f807393e1d8e78f63"
     },
     "Tower Unite Instrument Autoplayer/Core/MajesticSustain3179.cs": {
-      "after_sha256": "66d127a1f9359f46cdbb79abcd4da7909ae40aa6038ad1d21dc9cab790cb8a01",
+      "after_sha256": "9bb9b94eff751eef541ca732c088b462b50b09ebf347b6c01289b96b2a006c3d",
       "before_sha256": null
     },
     "Tower Unite Instrument Autoplayer/Core/SongDocument.cs": {
@@ -50,7 +50,7 @@
       "before_sha256": "8a568a7d16475f0d854e70ec21f944c690c3b2f70f3464ada780e3ad73630e69"
     },
     "Tower Unite Instrument Autoplayer/Core/SongDocumentCodec.cs": {
-      "after_sha256": "48654e146579b66cbf67f0efd760e99f3207057d71062e4a94132d1337fb6751",
+      "after_sha256": "3a6e3e546afb67347b2988decb5f592118c94405fcde9b5aaa500c0bee40ca48",
       "before_sha256": "abcc3972f7679e56ffd4c110d8d3671e9bf2d4db246fc6d1910b13fe8b92e85e"
     },
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.KeyboardArrangement3175.cs": {

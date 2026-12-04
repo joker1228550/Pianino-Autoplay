@@ -16,6 +16,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
     {
         public int Version { get; set; } = 1;
         public string ProjectionSha256 { get; set; } = "";
+        public string MappingsSha256 { get; set; } = "";
         public int NormalDelayMs { get; set; }
         public int TimingReferenceNormalMs { get; set; }
         public List<MajesticSustainSpan3179> Spans { get; set; } = new List<MajesticSustainSpan3179>();
@@ -24,9 +25,10 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         {
             if (source == null) return null;
             if (source.Version != 1 || !OriginalMidiArchive.IsValidHash(source.ProjectionSha256)
+                || !OriginalMidiArchive.IsValidHash(source.MappingsSha256)
                 || source.Spans == null || source.Spans.Count > 500000)
                 throw new AutoplayerLoadFailedException("Некорректные данные подготовки длинных нот.");
-            var result = new MajesticSustainPlan3179 { ProjectionSha256 = source.ProjectionSha256,
+            var result = new MajesticSustainPlan3179 { ProjectionSha256 = source.ProjectionSha256, MappingsSha256 = source.MappingsSha256,
                 NormalDelayMs = Autoplayer.ValidTiming(source.NormalDelayMs, 1, 3600000),
                 TimingReferenceNormalMs = Autoplayer.ValidTiming(source.TimingReferenceNormalMs, 1, 3600000) };
             int total = 0;
@@ -170,14 +172,31 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             return SongDocumentCodec.Prepare(document);
         }
 
-        // A tempo edit may make an already saved repeat too early or too close
+        private static string MappingsHash(IList<SongNoteMapping> mappings)
+        {
+            using (var buffer = new MemoryStream())
+            {
+                using (var writer = new BinaryWriter(buffer, System.Text.Encoding.UTF8, true))
+                {
+                    writer.Write(mappings.Count);
+                    foreach (var mapping in mappings.OrderBy(value => value.From))
+                    { writer.Write((int)mapping.From); writer.Write((int)mapping.To); }
+                }
+                buffer.Position = 0;
+                using (var sha = SHA256.Create())
+                    return BitConverter.ToString(sha.ComputeHash(buffer)).Replace("-", "").ToLowerInvariant();
+            }
+        }
+
+        // A tempo or mapping edit may make a saved repeat too early or too close
         // to note-off. Validation can only remove owned repeats, never add new
         // ones or change original attacks. No archive/model/network is read.
-        internal static void ProtectChangedTempo(SongDocument document)
+        internal static void ProtectChangedPlayback(SongDocument document)
         {
             var plan = document.MajesticSustain;
             if (plan == null || (long)plan.NormalDelayMs * document.TimingReferenceNormalMs
-                == (long)document.NormalDelayMs * plan.TimingReferenceNormalMs) return;
+                == (long)document.NormalDelayMs * plan.TimingReferenceNormalMs
+                && plan.MappingsSha256 == MappingsHash(document.Mappings)) return;
             List<TimedNoteEvent> restored; int ignored;
             if (!TryRestore(document, out restored, out ignored)) { document.MajesticSustain = null; return; }
             var positions = plan.Spans.SelectMany(span => span.RepeatsMs).Distinct().OrderBy(at => at).ToArray();
@@ -261,6 +280,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             if (document.MidiEvents.Count > 0) document.KeyboardAdaptationVersion = 1;
             document.MajesticSustain = new MajesticSustainPlan3179 { Spans = spans,
                 NormalDelayMs = document.NormalDelayMs, TimingReferenceNormalMs = document.TimingReferenceNormalMs,
+                MappingsSha256 = MappingsHash(document.Mappings),
                 ProjectionSha256 = ProjectionHash(document.TimedNotes) };
         }
 
