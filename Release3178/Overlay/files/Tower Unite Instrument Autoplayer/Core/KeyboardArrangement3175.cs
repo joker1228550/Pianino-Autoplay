@@ -89,6 +89,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             }
             document.TimedNotes = arranged;
             document.Notes = SongDocumentCodec.BuildTimedNotation(arranged);
+            if (document.MidiEvents.Count > 0) document.KeyboardAdaptationVersion = 1;
             bool hadProfile = document.ExecutionProfile != null;
             var profile = document.ExecutionProfile ?? new KeyboardExecutionProfile { Name = "Подготовка к игре" };
             string previousThresholds = profile.ThresholdFingerprint();

@@ -83,7 +83,7 @@ internal static class KeyboardPreparation3178RegressionTests
             {
                 Directory.CreateDirectory(directory); string file = Path.Combine(directory, "prepared.autoplay");
                 SongDocumentCodec.SaveAtomic(file, result.Prepared.Document);
-                var reopened = SongDocumentCodec.Prepare(SongDocumentCodec.Load(file));
+                var reopened = SongFileImport3173.Prepare(file, null, CancellationToken.None, true);
                 var plan = KeyboardPlaybackPlan.Create(PlaybackTimeline.Create(reopened, false), reopened.Document, automatic);
                 double serializationDelta = reopened.Document.MidiEvents.Count == source.MidiEvents.Count
                     ? reopened.Document.MidiEvents.Zip(source.MidiEvents, (a, b) => Math.Abs(a.TimeMs - b.TimeMs)).Max()
@@ -96,6 +96,9 @@ internal static class KeyboardPreparation3178RegressionTests
                     && reopened.Document.MidiEvents.Zip(source.MidiEvents, (a, b) => a.Status == b.Status && a.Data1 == b.Data1
                         && a.Data2 == b.Data2 && a.TrackIndex == b.TrackIndex && Math.Abs(a.TimeMs - b.TimeMs) < .000000001).All(value => value),
                     "3178 the reviewed playable tempo survives saving/reopening without changing the source MIDI");
+                check(Json(reopened.Document.TimedNotes) == Json(SongDocumentCodec.Load(file).TimedNotes)
+                    && reopened.Document.KeyboardAdaptationVersion == 1,
+                    "3178 the actual playlist/file importer preserves the reviewed keyboard projection instead of regenerating the original overload");
             }
             finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
         }

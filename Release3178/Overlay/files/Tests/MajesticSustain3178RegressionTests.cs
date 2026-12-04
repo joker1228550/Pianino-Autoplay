@@ -48,12 +48,44 @@ internal static class MajesticSustain3178RegressionTests
             && Json(prepared.Prepared.Document.MidiEvents) == Json(dense.MidiEvents),
             "3178 overlapping long orchestral unisons recover the original tempo while native source events remain exact");
         CheckOriginalBeatMap(check);
+        CheckSavedProjection(check);
         using (var cancellation = new CancellationTokenSource())
         {
             cancellation.Cancel(); bool stopped = false;
             try { MajesticSustain3178.Prepare(baseSong, cancellation.Token, out added); }
             catch (OperationCanceledException) { stopped = true; }
             check(stopped && Json(source) == original, "3178 cancellation leaves no partial sustain edit in the original document");
+        }
+    }
+
+    private static void CheckSavedProjection(Action<bool, string> check)
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "pianino-prepared-project3178-" + Guid.NewGuid().ToString("N"));
+        var previous = Autoplayer.CaptureDocument();
+        try
+        {
+            Directory.CreateDirectory(directory);
+            var variant = KeyboardArrangement3175.PrepareForReview(LongFixture(), CancellationToken.None, KeyboardPlaybackMode.PreserveTempo, true);
+            string path = Path.Combine(directory, "prepared.autoplay");
+            SongDocumentCodec.SaveAtomic(path, variant.Prepared.Document);
+            var loaded = SongFileImport3173.Prepare(path, null, CancellationToken.None, true);
+            check(loaded.Document.TimedNotes.Count == 6 && Json(loaded.Document.TimedNotes) == Json(variant.Prepared.Document.TimedNotes)
+                && Json(loaded.Document.MidiEvents) == Json(variant.Prepared.Document.MidiEvents),
+                "3178 opening a prepared project through the production playlist importer keeps all reviewed sustain articulations and original MIDI");
+            Autoplayer.LoadSong(path);
+            check(Json(Autoplayer.CaptureDocument()) == Json(loaded.Document),
+                "3178 the public LoadSong/RestoreDocument path also retains the saved prepared projection");
+            var invalid = SongDocumentCodec.Prepare(loaded.Document).Document;
+            invalid.MidiEvents.RemoveAt(invalid.MidiEvents.Count - 1);
+            bool rejected = false;
+            try { KeyboardMidiAdapter.PrepareSavedProjection(invalid); }
+            catch (AutoplayerLoadFailedException) { rejected = true; }
+            check(rejected, "3178 retaining a saved projection never bypasses validation of unbalanced original MIDI events");
+        }
+        finally
+        {
+            Autoplayer.RestorePreparedDocument(SongDocumentCodec.Prepare(previous));
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
         }
     }
 
