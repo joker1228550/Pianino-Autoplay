@@ -445,9 +445,12 @@ def focused(root):
         run_gate(root, 'focused-preparation-ui', ('--playback-ui3175',), 100, gui=True,
                  required_pngs=('keyboard-overload3179-100-narrow.png', 'keyboard-overload3179-125-narrow.png',
                                 'keyboard-sustain3179-100-narrow.png', 'keyboard-sustain3179-125-narrow.png')),
+        run_gate(root, 'focused-compact-startup', ('--visual3150', '--output', '{output}'), 34, gui=True),
+        run_gate(root, 'focused-usability', ('--usability3140', '{output}'), 7923, gui=True),
+        run_gate(root, 'focused-preview-volume', ('--studio-convenience3130', '{output}'), 100, gui=True),
     ]
     write_new(root / 'Evidence/focused-report.json', {'passed': all(r['passed'] for r in results),
-        'scope': 'Early regression of overloaded-score recovery, sparse sustain, reviewed Apply/Keep/Undo and existing preview lifetime; complete suite remains mandatory.',
+        'scope': 'Early regression of playback preparation, compact native layout/continue-card reachability and active main-volume synchronization/persistence without preview restart; complete suite remains mandatory.',
         'gates': results})
     require(all(r['passed'] for r in results), 'Focused playback/preparation regressions failed')
 

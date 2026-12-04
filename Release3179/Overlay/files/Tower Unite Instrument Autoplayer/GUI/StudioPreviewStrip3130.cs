@@ -114,7 +114,12 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             int labelWidth = TextRenderer.MeasureText("Громкость 100%", volumeLabel.Font, Size.Empty,
                 TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width + px(8);
             int volumeWidth = px(136), groupWidth = labelWidth + gap + volumeWidth;
-            bool inline = width >= Math.Max(px(1050), groupWidth + px(740));
+            int minimumBase = PreviewTimelineGeometry3140.RequiredTimeWidth(scale, measuredClockWidth)
+                + px(72) + Math.Max(px(64), audio.GetPreferredSize(Size.Empty).Width) + gap * 2 + inset * 2;
+            bool inline = compact3150 ? width >= groupWidth + gap + minimumBase
+                : width >= Math.Max(px(1050), groupWidth + px(740));
+            bool stacked = compact3150 && !inline && width >= Math.Max(labelWidth, volumeWidth) + gap + minimumBase;
+            if (stacked) { inline = true; groupWidth = Math.Max(labelWidth, volumeWidth); }
             int baseWidth = inline ? Math.Max(1, width - groupWidth - gap) : width;
             var value = compact3150 ? CompactGeometry3150(baseWidth, scale)
                 : StudioPreviewGeometry3130.Arrange(baseWidth, scale, Math.Max(caption.Font.Height, time.Font.Height),
@@ -123,10 +128,19 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             int x = inline ? baseWidth + gap : inset;
             int top = inline ? inset : value.Height + gap;
             int available = Math.Max(1, width - x - inset);
-            labelWidth = Math.Min(labelWidth, Math.Max(1, available - gap - px(56)));
-            value.VolumeLabel = new Rectangle(x, top, labelWidth, row);
-            value.Volume = new Rectangle(x + labelWidth + gap, top,
-                Math.Max(1, Math.Min(volumeWidth, available - labelWidth - gap)), row);
+            if (stacked)
+            {
+                int labelHeight = volumeLabel.Font.Height + px(2);
+                value.VolumeLabel = new Rectangle(x, top, Math.Min(groupWidth, available), labelHeight);
+                value.Volume = new Rectangle(x, top + labelHeight, Math.Min(groupWidth, available), Math.Max(1, row - labelHeight));
+            }
+            else
+            {
+                labelWidth = Math.Min(labelWidth, Math.Max(1, available - gap - px(56)));
+                value.VolumeLabel = new Rectangle(x, top, labelWidth, row);
+                value.Volume = new Rectangle(x + labelWidth + gap, top,
+                    Math.Max(1, Math.Min(volumeWidth, available - labelWidth - gap)), row);
+            }
             value.Height = Math.Max(value.Height, top + row + inset);
             return value;
         }
@@ -137,8 +151,16 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             int inset = px(4), gap = px(8), available = Math.Max(1, width - inset * 2);
             int row = Math.Max(px(34), Math.Max(caption.Font.Height, time.Font.Height) + px(12));
             int audioWidth = Math.Min(available / 3, Math.Max(px(64), audio.GetPreferredSize(Size.Empty).Width));
-            var timeline = PreviewTimelineGeometry3140.Arrange(Math.Max(1, available - audioWidth - gap),
-                scale, Math.Max(caption.Font.Height, time.Font.Height), measuredClockWidth);
+            int timelineWidth = Math.Max(1, available - audioWidth - gap);
+            int timeWidth = PreviewTimelineGeometry3140.RequiredTimeWidth(scale, measuredClockWidth);
+            // The compact main-screen seek remains usable at 72 dp; reserve
+            // the complete long-time label and avoid taking a second row from
+            // the notation editor merely to show the volume control.
+            var timeline = timelineWidth >= timeWidth + px(72) + gap
+                ? new PreviewTimelineGeometry3140 { Seek = new Rectangle(0, 0, timelineWidth - timeWidth - gap, row),
+                    Time = new Rectangle(timelineWidth - timeWidth, 0, timeWidth, row), Height = row }
+                : PreviewTimelineGeometry3140.Arrange(timelineWidth,
+                    scale, Math.Max(caption.Font.Height, time.Font.Height), measuredClockWidth);
             bool issue = details.Enabled;
             var value = new StudioPreviewGeometry3130();
             int top = inset;

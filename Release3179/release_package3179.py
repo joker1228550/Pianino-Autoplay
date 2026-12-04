@@ -176,8 +176,18 @@ def verify_evidence(source, evidence):
             and cleanup.get('retained_files_byte_identical') is True and cleanup.get('idempotent') is True,
             'Installed runtime cleanup or subsequent full-model inference was not verified')
     focused = read(evidence / 'focused-report.json')
-    require(focused.get('passed') is True and {g['name'] for g in focused['gates']} == {'focused-playback', 'focused-preparation-ui', 'focused-tempo-consent'}
+    require(focused.get('passed') is True and {g['name'] for g in focused['gates']} == {'focused-playback', 'focused-preparation-ui', 'focused-tempo-consent',
+            'focused-compact-startup', 'focused-usability', 'focused-preview-volume'}
             and all(g['passed'] and g['failures'] == 0 for g in focused['gates']), 'Focused playback/UI acceptance is missing')
+    for gate in focused['gates']:
+        folder = evidence / 'Gates' / gate['name']
+        require(read(folder / 'identity.json') == gate and gate.get('native_windows') is True
+                and gate.get('runtime_unchanged') is True and gate.get('source_unchanged') is True
+                and gate.get('runtime_identity_sha256') == sha(evidence / 'Build/runtime-identity.json')
+                and gate.get('required_screenshots_complete') is True and gate['process']['exit_code'] == 0
+                and gate['process']['log_sha256'] == sha(folder / 'run.log')
+                and all(sha(folder / 'artifacts' / safe_name(name)) == digest for name, digest in gate['screenshots_sha256'].items()),
+                'Focused acceptance is incomplete or belongs to different bytes: ' + gate['name'])
     arrangement = read(evidence / 'Gates/playback-ui3175/identity.json')
     require({'keyboard-overload3179-100-narrow.png', 'keyboard-overload3179-125-narrow.png',
              'keyboard-sustain3179-100-narrow.png', 'keyboard-sustain3179-125-narrow.png'}

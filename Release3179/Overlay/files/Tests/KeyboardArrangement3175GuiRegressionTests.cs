@@ -326,6 +326,11 @@ internal static class KeyboardArrangement3175GuiRegressionTests
                 Find<Label>(dialog, "KeyboardArrangementChanges3175").Text.Contains("редких повторов")
                 && Json(Autoplayer.CaptureDocument()) == sustainOriginal,
                 "3178 the main preparation action explains optional sparse repetitions before committing even for a playable long-note score"));
+            Console.WriteLine("SUSTAIN_APPLY3179 notes=" + Autoplayer.CaptureDocument().TimedNotes.Count
+                + " normal=" + Autoplayer.CaptureDocument().NormalDelayMs
+                + " history_matches=" + (Json(history.Load().Document) == sustainOriginal)
+                + " analysis=" + Field<Label>(main, "TimingAnalysisLabel").Text
+                + " status=" + Field<Label>(main, "PlaylistStatusLabel").Text);
             check(Autoplayer.CaptureDocument().TimedNotes.Count == 2 && !Autoplayer.AnalyzeKeyboardTiming().IsOverloaded
                 && Autoplayer.CaptureDocument().NormalDelayMs == 200 && Json(history.Load().Document) == sustainOriginal,
                 "3179 reviewed long notes add one rhythm-aligned repeat with a complete sound tail before note-off and a recoverable original");
