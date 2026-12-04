@@ -808,8 +808,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 int actions = fileActions.GetPreferredSize(new Size(Math.Max(1, score.ClientSize.Width), 0)).Height;
                 int fixedRows = FixedRows3122(score) + actions - (int)Math.Ceiling(score.RowStyles[0].Height);
                 int chrome = Math.Max(0, groupBox1.Height - groupBox1.DisplayRectangle.Height);
+                int content = StudioVisuals312.Scale(64, StudioDpiScale39);
+                // Empty Studio shows the continuation card in the score area.
+                // Wrapped file actions must not squeeze its own heading and
+                // action rows into the notation editor's 64-pixel minimum.
+                if (studioContinueCard3130.Visible)
+                    content = Math.Max(content, studioContinueGrid3130.Height + studioContinueCard3130.Padding.Vertical);
                 return chrome + score.Padding.Vertical + fixedRows + score.GetControlFromPosition(0, 1).Margin.Vertical
-                    + StudioVisuals312.Scale(64, StudioDpiScale39);
+                    + content;
             };
             bool arrangingWorkspace = false;
             Action arrangeWorkspace = () =>
@@ -893,6 +899,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             playlistManageLayout3151.SizeChanged += (sender, args) => queueWorkspaceLayout();
             playlistSection.PaddingChanged += (sender, args) => queueWorkspaceLayout();
             fileActions.MeasuredHeightChanged3124 += (sender, args) => queueWorkspaceLayout();
+            studioContinueCard3130.VisibleChanged += (sender, args) => queueWorkspaceLayout();
+            studioContinueGrid3130.SizeChanged += (sender, args) => queueWorkspaceLayout();
             HandleCreated += (sender, args) => queueWorkspaceLayout();
             arrangeWorkspace();
 

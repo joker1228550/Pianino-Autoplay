@@ -12,6 +12,7 @@ on:
       - "Release3177/inputs3177.json"
       - "Release3177/Measure*.cs"
       - "Release3177/measure_comparison3177.py"
+      - "Release3177/visual_before3177.py"
   workflow_dispatch:
 
 permissions:
@@ -92,6 +93,7 @@ jobs:
           if-no-files-found: error
           path: |
             ${{ runner.temp }}/pianino3177/Evidence/focused-report.json
+            ${{ runner.temp }}/pianino3177/Evidence/VisualBefore3177/**
             ${{ runner.temp }}/pianino3177/Evidence/Build/runtime-identity.json
             ${{ runner.temp }}/pianino3177/Evidence/Gates/focused-*/*.json
             ${{ runner.temp }}/pianino3177/Evidence/Gates/focused-*/*.log
@@ -195,6 +197,7 @@ jobs:
             ${{ runner.temp }}/pianino3177/Evidence/Comparison3177/baseline/*/*.json
             ${{ runner.temp }}/pianino3177/Evidence/Comparison3177/candidate/*/*.json
             ${{ runner.temp }}/pianino3177/Evidence/Comparison3177/growth/*.json
+            ${{ runner.temp }}/pianino3177/Evidence/VisualBefore3177/**
             ${{ runner.temp }}/pianino3177/Delivery/*.zip
             ${{ runner.temp }}/pianino3177/Delivery/*.json
 

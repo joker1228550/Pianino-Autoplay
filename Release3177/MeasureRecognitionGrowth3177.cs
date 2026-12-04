@@ -65,8 +65,16 @@ internal static class MeasureRecognitionGrowth3177
         return report.passed ? 0 : 1;
     }
     private static object Snapshot(string phase, WorkspaceStoragePaths paths, string profile)
-    { return new { phase = phase, total_profile_bytes = Directory.GetFiles(profile, "*", SearchOption.AllDirectories).Sum(p => new FileInfo(p).Length),
-        recognition = RecognitionStorage3175.Scan(paths) }; }
+    {
+        using (var process = Process.GetCurrentProcess())
+        {
+            process.Refresh();
+            return new { phase = phase, total_profile_bytes = Directory.GetFiles(profile, "*", SearchOption.AllDirectories).Sum(p => new FileInfo(p).Length),
+                working_set_bytes = process.WorkingSet64, private_bytes = process.PrivateMemorySize64,
+                handles = process.HandleCount, threads = process.Threads.Count, process_cpu_ms = process.TotalProcessorTime.TotalMilliseconds,
+                recognition = RecognitionStorage3175.Scan(paths) };
+        }
+    }
     private static string Hash(string path)
     { using (var sha = SHA256.Create()) using (var stream = File.OpenRead(path)) return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant(); }
 }

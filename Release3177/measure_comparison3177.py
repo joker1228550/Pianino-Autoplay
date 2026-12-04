@@ -16,6 +16,8 @@ def run(root):
     evidence = root / 'Evidence/Comparison3177'
     evidence.mkdir(parents=True)
     common, _ = modules(root)
+    from run_gate3170 import prepare_core_corpus
+    interaction_corpus = prepare_core_corpus(root / 'playlist.zip', root / 'ComparisonCorpus')
     source = root / 'Baseline3176'
     dotnet = shutil.which('dotnet')
     for label, command in (
@@ -63,7 +65,7 @@ def run(root):
         (updates / 'channel.json').write_text('{"SchemaVersion":1,"Mode":2,"ChannelOrigin":"official"}\n')
         environment['PIANINO_OFFLINE_METADATA'] = '1'
         output = evidence / name / 'interaction'
-        measured = command_log([runtime / RUNNER, '--studio-interaction', output], evidence / (name + '-interaction.log'),
+        measured = command_log([runtime / RUNNER, '--studio-interaction', output, interaction_corpus['directory'], '10'], evidence / (name + '-interaction.log'),
                                env=environment, cwd=runtime, timeout=300)
         require(measured['exit_code'] == 0, name + ' interaction measurement failed')
         summary[name + '_interaction_report'] = str(output / 'studio-interaction.json')

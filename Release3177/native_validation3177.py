@@ -437,11 +437,13 @@ def test(root):
 
 def focused(root):
     require(os.name == 'nt', 'Native Windows focused regressions are required')
+    from visual_before3177 import run as capture_before
+    before = capture_before(root)
     results = [
         run_gate(root, 'focused-responsiveness', ('--ui-suite3163', 'StudioResponsivenessGuiRegressionTests', '{output}'), 12, gui=True),
         run_gate(root, 'focused-usability', ('--usability3140', '{output}'), 1, gui=True),
     ]
-    write_new(root / 'Evidence/focused-report.json', {'passed': all(r['passed'] for r in results),
+    write_new(root / 'Evidence/focused-report.json', {'passed': all(r['passed'] for r in results), 'visual_before': before,
         'scope': 'Early rerun of the two previously failing UI fixtures; the complete suite remains mandatory.',
         'gates': results})
     require(all(r['passed'] for r in results), 'Focused native regressions failed')

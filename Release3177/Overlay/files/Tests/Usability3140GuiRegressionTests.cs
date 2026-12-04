@@ -51,7 +51,7 @@ internal static class Usability3140GuiRegressionTests
         string before = ContinueCaptureState3170(form);
         string beforeHash = ContinueCaptureStateHash3170(before);
         var elapsed = Stopwatch.StartNew();
-        int frames = 0; bool foreground = false, owned = false, reachable = false;
+        int frames = 0; bool foreground = false, owned = false, reachable = false, savedUnsettledFrame = false;
         string pixels = "not sampled", scroll = "not sampled", pending = "not sampled";
         string file = System.IO.Path.Combine(output, "continue-card-" + scenario + "-native.png");
         while (frames < 60 && elapsed.Elapsed < TimeSpan.FromSeconds(2))
@@ -73,6 +73,13 @@ internal static class Usability3140GuiRegressionTests
                 using (var graphics = Graphics.FromImage(image)) graphics.CopyFromScreen(client.Location, Point.Empty, client.Size);
                 frames++;
                 bool painted = ContinueActionPixels3170(image, form, out pixels);
+                // Preserve the actual failing desktop frame for a before/after
+                // comparison. This does not alter layout, scroll or assertions.
+                if (!painted && foreground && owned && pending.Length == 0 && !savedUnsettledFrame)
+                {
+                    image.Save(System.IO.Path.Combine(output, "continue-card-" + scenario + "-unsettled-native.png"), System.Drawing.Imaging.ImageFormat.Png);
+                    savedUnsettledFrame = true;
+                }
                 if (!string.Equals(before, ContinueCaptureState3170(form), StringComparison.Ordinal))
                     throw new InvalidOperationException("Continue-card geometry/state changed while reading the native screen pixels.");
                 if (foreground && owned && pending.Length == 0 && reachable && painted
