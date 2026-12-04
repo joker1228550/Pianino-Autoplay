@@ -1,0 +1,48 @@
+{
+  "baseline_archive_sha256": "8092853cb7ed1bf67906bbd382ab20281244007a540623f4f57682be8d465f70",
+  "baseline_tree_sha256": "82d1dc2f080f3ba07f1c545b147ac7a5c2e6c3d97f18135be299e2b6ca0afab1",
+  "candidate_file_count": 943,
+  "candidate_tree_sha256": "970c1ace75e449874c441bb6c4c78f61766e0789ace3a0cf22a0977dd77cbe50",
+  "candidate_version": "3.17.7.0",
+  "files": {
+    "Changelog.txt": {
+      "after_sha256": "6e11cbebb8522a1062b93c747c150da4a4ff86b25492f533ed1dad77da69e621",
+      "before_sha256": "a1503405e1e7dd2dced0a52b9e43a5b82fef0c68f62fd935f6943c5c7e29296e"
+    },
+    "Tests/PlaylistMaintenance3177RegressionTests.cs": {
+      "after_sha256": "7bbb66feb99d03912b1b2e946af85d6586c523f9bac559933be88aea5c600702",
+      "before_sha256": null
+    },
+    "Tests/Program.cs": {
+      "after_sha256": "ce0c55f6e88d99fea6c1ad5b0a42865df1aa5f90d50d3f0f4c63411c6220a8d6",
+      "before_sha256": "935f9dae7915e836a8504b496a36117e39f7e12bd90a25b00f98663a82b36598"
+    },
+    "Tower Unite Instrument Autoplayer/Core/PlaylistLibrary.cs": {
+      "after_sha256": "771f97cc8a6704c9eb1e16d43765ce1e57b68def783bd1d28fcb31261aeb8ecf",
+      "before_sha256": "0b9e8a81bfd901096fdc51dda7210d219ed50102ed9a4f1e647f01a569aa35ad"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.Designer.cs": {
+      "after_sha256": "308249e3e09cd84ffe774ee3389cfbf8261178f296214b5259e7bdeea8f673a1",
+      "before_sha256": "3dfcab7c15580ed48fbbc0cafa9d5696f6a319539afd82408aa3bf626fb15633"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.Playlist.cs": {
+      "after_sha256": "78003572cadcf4d9212b547baaeed7a805878103f6c9b2498a6f127de6f01396",
+      "before_sha256": "2304820c817389212ab17c9c421fa3dd4d6409141ef7f700ac16edde239ade3d"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.SaveStatus3130.cs": {
+      "after_sha256": "65b78d63b2d47b187225935fac702beec60a8ce58d0cf45a68598c6c42d4e038",
+      "before_sha256": "bdc601097757f794a16ca31172b37a2781d7f4c5eab89d00962778de785c0df6"
+    },
+    "Tower Unite Instrument Autoplayer/Properties/AssemblyInfo.cs": {
+      "after_sha256": "5378edaf427b3beb3790b795bb499f891d75f851e4903f913062aeacd152e56d",
+      "before_sha256": "d00ccc815ec2e16eafa80773c90942cb37eb6fcbd66b5d28ce5aa60827c132d8"
+    },
+    "Updater/Pianino.Updater.csproj": {
+      "after_sha256": "2059037210c905d2df6b2ed0657cf5cf408e19c78568c48d1700c639ad505d2a",
+      "before_sha256": "0290498f0973a60f90de6dfd8c1b58254b9359d9656e2bcffbd9f61b43270b2f"
+    }
+  },
+  "recognition_worker_unchanged": true,
+  "schema": "pianino-source-overlay3177-v1",
+  "scope": "Exact source changes only; no binaries, profiles, recordings, credentials or update feed mutation."
+}
