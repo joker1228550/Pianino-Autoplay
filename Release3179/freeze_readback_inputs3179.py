@@ -8,8 +8,8 @@ import xml.etree.ElementTree as ET
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
-from readback_contract3179 import FEED_URL, HARNESS_FILES, validate_inputs
-from upgrade_contract3179 import (VERSION, BASELINE_VERSION, CHANNEL_SHA, KEY_SHA,
+from readback_contract3179 import FEED_URL, HARNESS_FILES, validate_inputs, BASELINE_VERSION
+from upgrade_contract3179 import (VERSION, CHANNEL_SHA, KEY_SHA,
     inspect_update, public_drive_url, read, require, sha, valid_sha, verify_feed_shape, write_new)
 
 

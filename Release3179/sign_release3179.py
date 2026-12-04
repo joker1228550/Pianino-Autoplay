@@ -18,8 +18,8 @@ from cryptography.hazmat.primitives.asymmetric import padding
 from release_package3179 import (APP, VERSION, CHANNEL_SHA, PUBLIC_KEY_SHA,
                                  inspect_update, read, require, sha, write_new)
 
-PREVIOUS_FEED_SHA = '22b81e2416c2bd1eacf0a8f5b71e583e7e170ab67ad559a3399c8609e855f839'
-PREVIOUS_PACKAGE_SHA = 'd62ff0094096678527d85bf92087e9cbfd1711a2659720a1d33bea8466bea24a'
+PREVIOUS_FEED_SHA = '6ffd83846443fbb652248bf957fcf83e43ce9b17267bccff625fbb8bb1d0486e'
+PREVIOUS_PACKAGE_SHA = '3c66c7b00198270aaaad142658d06c62d68d13879132a07dad33c3db9483c846'
 
 
 def main():
@@ -45,7 +45,7 @@ def main():
     require(identity['runtime_files_sha256'] == {item['Path']: item['Sha256'] for item in manifest['Files']},
             'Package identity does not bind all runtime bytes')
     require(sha(args.channel) == CHANNEL_SHA and sha(args.previous_feed) == PREVIOUS_FEED_SHA,
-            'Expected unchanged official channel and observed signed 3.17.6 predecessor')
+            'Expected unchanged official channel and observed signed 3.17.8 predecessor')
     channel = read(args.channel)
     require(channel['FeedUrl'] == 'https://drive.google.com/uc?export=download&id=10koSxg68qmzfcyArJFM3Q4iw6K9b8unb',
             'This is not the Piano stable channel')
@@ -63,7 +63,7 @@ def main():
     key.public_key().verify(base64.b64decode(previous['Signature'], validate=True), payload,
                             padding.PKCS1v15(), hashes.SHA256())
     predecessor = json.loads(payload)
-    require(predecessor.get('Product') == 'PianinoStudio' and predecessor.get('Version') == '3.17.6.0'
+    require(predecessor.get('Product') == 'PianinoStudio' and predecessor.get('Version') == '3.17.8.0'
             and predecessor.get('Sha256') == PREVIOUS_PACKAGE_SHA, 'Signed predecessor differs')
     drive_uc_file_id(args.package_url)
     require(args.notes_file.resolve(strict=True) != key_path, 'Invalid release notes source')

@@ -10,13 +10,13 @@ using System.Threading;
 using System.Web.Script.Serialization;
 using Tower_Unite_Instrument_Autoplayer.Core.Updates;
 
-// The exact published 3.17.6 UpdateClient performs both HTTP requests. This
+// The exact published 3.17.8 UpdateClient performs both HTTP requests. This
 // probe reads ZIP entries only; it never runs application/updater entrypoints,
 // stages an installation, writes a profile, acknowledges health, or rolls back.
 internal static class VerifyPermanentReadback3179
 {
     private const string App = "Tower Unite Instrument Autoplayer.exe";
-    private const string OriginalAppSha = "a11a03aa4a6ea306da7592d63e98f95d497dc9db951ed0c4f832076434559697";
+    private const string OriginalAppSha = "914945ee171b67bb069bd65d2e4cba00b88b5edfb499dc8837c277cf1e165685";
     private const string ChannelSha = "0a6350b29a44c6885c5c59aaf215a2fcbc0c361e5148a6d3b604eb4705cf6bc9";
     private const string Fingerprint = "dd56b1f18b9f81edcf45b9b2268058f4ec5c64fb85bd9359499f4ec05a4b79de";
     private const string FeedUrl = "https://drive.google.com/uc?export=download&id=10koSxg68qmzfcyArJFM3Q4iw6K9b8unb";
@@ -43,7 +43,7 @@ internal static class VerifyPermanentReadback3179
         try
         {
             Check("exact_original_native_client", (bool)record["native_windows"]
-                && (string)record["original_client_version"] == "3.17.6.0"
+                && (string)record["original_client_version"] == "3.17.8.0"
                 && (string)record["original_client_sha256"] == OriginalAppSha);
             string baseline = Path.GetDirectoryName(typeof(UpdateClient).Assembly.Location);
             var channel = AutomaticUpdateSettings.CreateOfficial(AutomaticUpdateMode.Automatic);

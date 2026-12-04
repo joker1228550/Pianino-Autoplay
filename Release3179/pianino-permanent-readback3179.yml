@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
 
-      - name: Read permanent feed and exact package with published 3.17.5 client
+      - name: Read permanent feed and exact package with published 3.17.8 client
         id: native
         continue-on-error: true
         timeout-minutes: 13

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read the permanent feed with the published 3.17.6 client on native Windows."""
+"""Read the permanent feed with the published 3.17.8 client on native Windows."""
 import argparse
 import os
 from pathlib import Path
@@ -9,9 +9,10 @@ import sys
 import zipfile
 
 from download_public3179 import download
-from readback_contract3179 import CHECKS, RESULT_FLAGS, safe_summary, validate_inputs
-from upgrade_contract3179 import (APP, RUNNER, VERSION, BASELINE_VERSION, BASELINE, BASELINE_APP_SHA,
-    BASELINE_UPDATER_SHA, PRODUCTION_FILES, inspect_update, inventory, read, require, sha, verify_feed_shape, write_new)
+from readback_contract3179 import (CHECKS, RESULT_FLAGS, safe_summary, validate_inputs,
+    BASELINE_VERSION, BASELINE, BASELINE_APP_SHA, BASELINE_UPDATER_SHA)
+from upgrade_contract3179 import (APP, RUNNER, VERSION,
+    PRODUCTION_FILES, inspect_update, inventory, read, require, sha, verify_feed_shape, write_new)
 
 
 def execute(command, cwd, log, timeout):

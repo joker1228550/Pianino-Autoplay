@@ -17,6 +17,7 @@ import zipfile
 import export_upgrade3179 as exporter
 import run_upgrade3179 as runner
 import upgrade_contract3179 as contract
+import readback_contract3179 as readback_contract
 
 HERE = Path(__file__).resolve().parent
 PRIVATE_MARKER = 'PRIVATE_NONCE_AND_PROFILE_PATH_MUST_NOT_LEAVE_FIXTURE'
@@ -133,7 +134,7 @@ class UpgradeHelpers3179Tests(unittest.TestCase):
             'VerifyNativeUpgrade3179.cs': {'OriginalAppSha': contract.BASELINE_APP_SHA,
                 'OriginalUpdaterSha': contract.BASELINE_UPDATER_SHA, 'ChannelSha': contract.CHANNEL_SHA,
                 'Version': contract.VERSION},
-            'VerifyPermanentReadback3179.cs': {'OriginalAppSha': contract.BASELINE_APP_SHA,
+            'VerifyPermanentReadback3179.cs': {'OriginalAppSha': readback_contract.BASELINE_APP_SHA,
                 'ChannelSha': contract.CHANNEL_SHA, 'Fingerprint': contract.KEY_SHA},
         }
         for filename, pins in expected.items():

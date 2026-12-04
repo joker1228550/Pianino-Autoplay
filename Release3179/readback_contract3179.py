@@ -2,8 +2,18 @@
 """Independent public pins for the permanent-feed read-only acceptance gate."""
 from pathlib import Path
 
-from upgrade_contract3179 import (VERSION, BASELINE_VERSION, BASELINE, BASELINE_APP_SHA,
+from upgrade_contract3179 import (VERSION,
     KEY_SHA, public_drive_url, read, require, sha, valid_sha)
+
+# Full installation/rollback covers the user's 3.17.6 client. Independently
+# verify the current 3.17.8 client's transport against the permanent channel.
+BASELINE_VERSION = '3.17.8.0'
+BASELINE = {
+    'url': 'https://drive.google.com/uc?export=download&id=19JmWdqZyMqoBAF8oNVBSggmUNoG-6LJ1',
+    'sha256': '3c66c7b00198270aaaad142658d06c62d68d13879132a07dad33c3db9483c846', 'bytes': 24405490,
+}
+BASELINE_APP_SHA = '914945ee171b67bb069bd65d2e4cba00b88b5edfb499dc8837c277cf1e165685'
+BASELINE_UPDATER_SHA = '946bd3346a788a0c6068f232109ea778dd5237574fe66d78038be599d8e2c1c8'
 
 FEED_URL = 'https://drive.google.com/uc?export=download&id=10koSxg68qmzfcyArJFM3Q4iw6K9b8unb'
 HARNESS_FILES = {
