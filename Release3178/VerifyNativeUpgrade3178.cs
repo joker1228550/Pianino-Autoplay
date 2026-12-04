@@ -23,8 +23,8 @@ using Tower_Unite_Instrument_Autoplayer.Core.Updates;
 internal static class VerifyNativeUpgrade3178
 {
     private const string App = "Tower Unite Instrument Autoplayer.exe";
-    private const string OriginalAppSha = "1c388c93d29e4661200f249d8f6490df421d469345d1cded427aa7e39812d019";
-    private const string OriginalUpdaterSha = "4f391338ebcd50e8e58a77f4f360f039752801ea2ec4cc56df1ef05ede2a2e5f";
+    private const string OriginalAppSha = "a11a03aa4a6ea306da7592d63e98f95d497dc9db951ed0c4f832076434559697";
+    private const string OriginalUpdaterSha = "5f786866d645ab953ce164dcff72851f658bd61eec86102e461a9a9add8a7c56";
     private const string ChannelSha = "0a6350b29a44c6885c5c59aaf215a2fcbc0c361e5148a6d3b604eb4705cf6bc9";
     private const string Version = "3.17.8.0";
     private const string NewerProfileGuardTitle = "Сохранение сеанса";

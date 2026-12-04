@@ -128,6 +128,22 @@ def fixture_default_migration(root):
 
 
 class UpgradeHelpers3178Tests(unittest.TestCase):
+    def test_native_probe_baseline_pins_match_verified_download_contract(self):
+        expected = {
+            'VerifyNativeUpgrade3178.cs': {'OriginalAppSha': contract.BASELINE_APP_SHA,
+                'OriginalUpdaterSha': contract.BASELINE_UPDATER_SHA, 'ChannelSha': contract.CHANNEL_SHA,
+                'Version': contract.VERSION},
+            'VerifyPermanentReadback3178.cs': {'OriginalAppSha': contract.BASELINE_APP_SHA,
+                'ChannelSha': contract.CHANNEL_SHA, 'Fingerprint': contract.KEY_SHA},
+        }
+        for filename, pins in expected.items():
+            source = (HERE / filename).read_text()
+            for name, value in pins.items():
+                with self.subTest(file=filename, constant=name):
+                    match = re.search(r'private const string ' + re.escape(name) + r' = "([^"]+)";', source)
+                    self.assertIsNotNone(match)
+                    self.assertEqual(value, match.group(1))
+
     def test_current_local_verifier_requires_byte_identity_and_local_rollback(self):
         with tempfile.TemporaryDirectory(prefix='piano-local-upgrade-') as temp:
             root = Path(temp)

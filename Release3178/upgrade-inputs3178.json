@@ -10,7 +10,7 @@
     "url": "https://drive.google.com/uc?export=download&id=1G3LvIpKN7Fqa4oqoGGik5m4gdX5ipiBK"
   },
   "harness_files_sha256": {
-    "VerifyNativeUpgrade3178.cs": "ab18420a1e3c36714cdefd0fa0c48964ec0b8433f2008d03f9ff7e35ca1fa437",
+    "VerifyNativeUpgrade3178.cs": "04c855831003fcd0d1b8b0bb5a9b21c0e4f01508737f2ca3ede0c7ba301c895c",
     "WindowsEnvironment3178.ps1": "7d112afc2494099493c6e722196e6fa87a573f2b7b79f5250175474a509ebcb6",
     "download_public3178.py": "02e450e11d2215a42d439e1c45bd6b86b385b363fda41d6cef34e8b9dafbe3ee",
     "export_upgrade3178.py": "e38a79af47c1f0d9fe1a980173a8d9398ae1dd1f0362608336049561f63d5fd3",
