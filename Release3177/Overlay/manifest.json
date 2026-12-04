@@ -1,12 +1,12 @@
 {
   "baseline_archive_sha256": "8092853cb7ed1bf67906bbd382ab20281244007a540623f4f57682be8d465f70",
   "baseline_tree_sha256": "82d1dc2f080f3ba07f1c545b147ac7a5c2e6c3d97f18135be299e2b6ca0afab1",
-  "candidate_file_count": 943,
-  "candidate_tree_sha256": "970c1ace75e449874c441bb6c4c78f61766e0789ace3a0cf22a0977dd77cbe50",
+  "candidate_file_count": 944,
+  "candidate_tree_sha256": "bd9406716d2ba15431a5427554195c58f25bdee3f338e9fd1305cfd704d1a241",
   "candidate_version": "3.17.7.0",
   "files": {
     "Changelog.txt": {
-      "after_sha256": "6e11cbebb8522a1062b93c747c150da4a4ff86b25492f533ed1dad77da69e621",
+      "after_sha256": "e3363c3f2526ab47a66df8e752563844c2e8b8c00534207d9381a96000fc340c",
       "before_sha256": "a1503405e1e7dd2dced0a52b9e43a5b82fef0c68f62fd935f6943c5c7e29296e"
     },
     "Tests/PlaylistMaintenance3177RegressionTests.cs": {
@@ -14,12 +14,20 @@
       "before_sha256": null
     },
     "Tests/Program.cs": {
-      "after_sha256": "ce0c55f6e88d99fea6c1ad5b0a42865df1aa5f90d50d3f0f4c63411c6220a8d6",
+      "after_sha256": "a11c1a90461651cab21a7bb98ebb9962a05366bc8307b2bc11291d16555e42f3",
       "before_sha256": "935f9dae7915e836a8504b496a36117e39f7e12bd90a25b00f98663a82b36598"
+    },
+    "Tests/RecognitionCancellation3177RegressionTests.cs": {
+      "after_sha256": "6eb46616cdb0d21921105862ebf5f236d78ef47f690033bdd8bdc20658e146e6",
+      "before_sha256": null
     },
     "Tower Unite Instrument Autoplayer/Core/PlaylistLibrary.cs": {
       "after_sha256": "771f97cc8a6704c9eb1e16d43765ce1e57b68def783bd1d28fcb31261aeb8ecf",
       "before_sha256": "0b9e8a81bfd901096fdc51dda7210d219ed50102ed9a4f1e647f01a569aa35ad"
+    },
+    "Tower Unite Instrument Autoplayer/Core/SongRecognitionQueue3170.cs": {
+      "after_sha256": "30dc8453dc41eb6c98a62621c3d4a8943850c018f95d19dc42622872bdde0fcb",
+      "before_sha256": "cd096d5d1b583448d5dcee44bda60eb16f5e5fb6d0c55096de841b7ef03c2e88"
     },
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.Designer.cs": {
       "after_sha256": "308249e3e09cd84ffe774ee3389cfbf8261178f296214b5259e7bdeea8f673a1",

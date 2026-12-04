@@ -10,6 +10,8 @@ on:
       - "Release3177/prepare_overlay3177.py"
       - "Release3177/download_exact_public3177.py"
       - "Release3177/inputs3177.json"
+      - "Release3177/Measure*.cs"
+      - "Release3177/measure_comparison3177.py"
   workflow_dispatch:
 
 permissions:
@@ -17,12 +19,12 @@ permissions:
 
 concurrency:
   group: pianino-native3177-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   native:
     runs-on: windows-2022
-    timeout-minutes: 90
+    timeout-minutes: 120
     env:
       PYTHONUTF8: '1'
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
@@ -123,6 +125,16 @@ jobs:
           python Release3175/verify_dettato_runtime3175.py --root $root
           if ($LASTEXITCODE -ne 0) { throw 'Compact Dettato native import or inference failed.' }
 
+      - name: Compare baseline and candidate, reproduce cancellation, and measure disk growth
+        id: comparison
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.compact_runtime.outcome == 'success' }}
+        shell: powershell
+        timeout-minutes: 45
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3177'
+          python Release3177/measure_comparison3177.py --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Baseline comparison or recognition growth verification failed.' }
+
       - name: Preserve explicit build and test evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -152,6 +164,11 @@ jobs:
             ${{ runner.temp }}/pianino3177/Evidence/Integrations/*/artifacts/*.json
             ${{ runner.temp }}/pianino3177/Evidence/Integrations/model3173/artifacts/synthetic-piano3173.wav
             ${{ runner.temp }}/pianino3177/Evidence/Integrations/model3173/artifacts/recognized3173.mid
+            ${{ runner.temp }}/pianino3177/Evidence/Comparison3177/*.json
+            ${{ runner.temp }}/pianino3177/Evidence/Comparison3177/*.log
+            ${{ runner.temp }}/pianino3177/Evidence/Comparison3177/baseline/*/*.json
+            ${{ runner.temp }}/pianino3177/Evidence/Comparison3177/candidate/*/*.json
+            ${{ runner.temp }}/pianino3177/Evidence/Comparison3177/growth/*.json
             ${{ runner.temp }}/pianino3177/Delivery/*.zip
             ${{ runner.temp }}/pianino3177/Delivery/*.json
 
@@ -159,7 +176,7 @@ jobs:
         if: always()
         shell: powershell
         run: |
-          if ('${{ steps.inputs.outcome }}' -ne 'success' -or '${{ steps.desktop.outcome }}' -ne 'success' -or '${{ steps.build.outcome }}' -ne 'success' -or '${{ steps.tests.outcome }}' -ne 'success' -or '${{ steps.integrations.outcome }}' -ne 'success' -or '${{ steps.compact_runtime.outcome }}' -ne 'success') {
+          if ('${{ steps.inputs.outcome }}' -ne 'success' -or '${{ steps.desktop.outcome }}' -ne 'success' -or '${{ steps.build.outcome }}' -ne 'success' -or '${{ steps.tests.outcome }}' -ne 'success' -or '${{ steps.integrations.outcome }}' -ne 'success' -or '${{ steps.compact_runtime.outcome }}' -ne 'success' -or '${{ steps.comparison.outcome }}' -ne 'success') {
             throw 'Candidate validation is incomplete or failed; examine preserved evidence.'
           }
           Write-Host 'Native candidate built deterministically and required checks completed. No application update was published.'

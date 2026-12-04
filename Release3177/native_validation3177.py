@@ -266,7 +266,10 @@ def run_gate(root, name, flags, minimum, *, gui=False, required_pngs=()):
     flags = [v.replace('{output}', str(artifacts)) for v in flags]
     process = command_log([runtime / RUNNER] + flags, gate / 'run.log', cwd=working, env=environment, timeout=600)
     log = (gate / 'run.log').read_text(encoding='utf-8-sig', errors='replace')
-    matches = re.findall(r'RESULT:\s*(\d+)\s+(?:native visible layout )?checks,\s*(\d+)\s+failures', log)
+    summary_text = log
+    if name == 'playlist-view':
+        summary_text += (artifacts / 'playlist-view311-results.txt').read_text(encoding='utf-8-sig')
+    matches = re.findall(r'RESULT(?: settings311)?:\s*(\d+)\s+(?:native visible layout )?checks[,;]\s*(\d+)\s+failures', summary_text)
     checks, failures = map(int, matches[-1]) if matches else (0, -1)
     failure_lines = [line for line in log.splitlines() if line.startswith(('FAIL', 'UI ERROR', 'SKIP', 'NOT_RUN')) or ' TEST ERROR' in line]
     images = {}
@@ -413,9 +416,9 @@ def test(root):
         ('sources-ui', ('--sources-ui3170',), 1, True, ()),
         ('sources-core', ('--sources3170',), 1, False, ()),
         ('painting', ('--painting3163',), 1, True, ()),
-        ('settings-preview', ('--settings-preview311',), 1, True, ()),
-        ('playlist-view', ('--playlist-view311',), 1, True, ()),
-        ('usability', ('--usability3140',), 1, True, ()),
+        ('settings-preview', ('--settings-preview311', '{output}'), 1, True, ()),
+        ('playlist-view', ('--playlist-view311', '{output}'), 1, True, ()),
+        ('usability', ('--usability3140', '{output}'), 1, True, ()),
     ])
     results = [run_gate(root, name, flags, minimum, gui=gui, required_pngs=pngs)
                for name, flags, minimum, gui, pngs in gates]

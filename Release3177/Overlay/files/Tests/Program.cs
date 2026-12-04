@@ -275,6 +275,7 @@ internal static class RegressionTestRunner
         Console.WriteLine("Playback tests use recording keyboard/MIDI sinks. No key injection, MIDI devices or live web requests.");
         Stopwatch timer = Stopwatch.StartNew();
         RunSuite("Playlist no-op persistence and recovery 3.17.7", "PlaylistMaintenance3177RegressionTests");
+        RunSuite("Recognition cancellation racing with worker claim 3.17.7", "RecognitionCancellation3177RegressionTests");
         RunSuite("Core", "CoreRegressionTests");
         RunSuite("Fixed tempo without cumulative sender stretching 3.16.2", "FixedTempo3162RegressionTests");
         RunSuite("Explicit consent for tempo changes 3.16.2", "KeyboardTempoConsent3162RegressionTests");
