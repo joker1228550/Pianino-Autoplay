@@ -2,7 +2,7 @@
   "baseline_archive_sha256": "b61154ad7da3c53541d1e7a51461e4aec89f6946c123ca63a2891d4aad02b4bf",
   "baseline_tree_sha256": "c49b8b179be2037b6f7fe1a15989fe8a9a3bf346e88bae6d946e7c786bcccab3",
   "candidate_file_count": 951,
-  "candidate_tree_sha256": "fd9be97bc2f6a3eeced32fad28aa51bd7a58bc65799285fff854ea4473ba7554",
+  "candidate_tree_sha256": "34cea798e8a3308357d2edcbfd9a65337264ac735e4906f42ca578206c9c3c04",
   "candidate_version": "3.17.9.0",
   "files": {
     "README_3.17.9_RU.md": {
@@ -18,15 +18,19 @@
       "before_sha256": "65a0cf7ca345607e4cda41a57dfb6ab0a794042ab97e1cf5192bb04e7e5f8a6b"
     },
     "Tests/MajesticSustain3179RegressionTests.cs": {
-      "after_sha256": "843bf8f858fd8f8f6b5c2db5b8a9882ccc55153d77c6c63cfae3b48e2e3867c0",
+      "after_sha256": "4e373104d2334d7bcf35e74d66f21bdc043625c0657da6ed5889054a91a61a91",
       "before_sha256": null
+    },
+    "Tests/NativeGuiTestHost3170.cs": {
+      "after_sha256": "2ebb5b191fc3d9aeb2b93fc7d8855b450c1c767618152c77e6f27b4d959337c1",
+      "before_sha256": "30568533e7e4de29c546f87303d3a5605915c5a4ae753fc36513696401da1f8c"
     },
     "Tests/Program.cs": {
       "after_sha256": "a1efe444510e28326004f1bd9f6c2f360a8dc854e1264ca34eb27c0f04d808eb",
       "before_sha256": "314366efee26a60c632af90cd9e7767e7990b9e6cb622522e2efb3b5fdf93adc"
     },
     "Tests/StudioConvenience3130GuiRegressionTests.cs": {
-      "after_sha256": "4392b044117d6be8d5c0835198654045c931d20dcfaae6f03c936bc34e547711",
+      "after_sha256": "bf8dd59fc50d6e2b746fc6930123faf3d06c32587b91818c5c585deb06e650f2",
       "before_sha256": "293ac53ce886b7cd65f6766bad0f6d9f6c9fca14fccce69733b58c865a1cf41f"
     },
     "Tower Unite Instrument Autoplayer/Core/Autoplayer.cs": {
@@ -42,7 +46,7 @@
       "before_sha256": "d1f6d9cfd0ab80b3f9e7c947b7c007497d123660734de62f807393e1d8e78f63"
     },
     "Tower Unite Instrument Autoplayer/Core/MajesticSustain3179.cs": {
-      "after_sha256": "9bb9b94eff751eef541ca732c088b462b50b09ebf347b6c01289b96b2a006c3d",
+      "after_sha256": "2a70ded5d1dd230f3b90bdf0fafc7b5ea93e83116dc4e0ffec46286b80b31573",
       "before_sha256": null
     },
     "Tower Unite Instrument Autoplayer/Core/SongDocument.cs": {
@@ -66,7 +70,7 @@
       "before_sha256": "8d2a7fd9e25cfbcb34c09f04d7703174c591045559f62d9843238605669319c6"
     },
     "Tower Unite Instrument Autoplayer/GUI/StudioPreviewStrip3130.cs": {
-      "after_sha256": "a32775a2d6d65e75d6256f99bb0b38f07d62cba92066535f99b1ca4b8601b75d",
+      "after_sha256": "f40ac20394bf6afdb32f53b948525b53d2fcb6d665f824f111c07fb7ec6fd163",
       "before_sha256": "5f63278538b7e1a19ae945d4db80176dde728134c537a050be1f62238d11cb90"
     },
     "Tower Unite Instrument Autoplayer/GUI/StudioTheme.cs": {

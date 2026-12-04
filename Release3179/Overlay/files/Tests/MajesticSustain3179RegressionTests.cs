@@ -70,6 +70,19 @@ internal static class MajesticSustain3179RegressionTests
         var protectedSlow = SongDocumentCodec.Prepare(slow).Document;
         check(protectedSlow.TimedNotes.Count <= seven.TimedNotes.Count && EndSafe(protectedSlow)
             && Json(seven) == before, "3179 an unreviewed tempo edit cannot add repeats or mutate the saved source");
+        var voices = Prepare(Document(Note(0, 9000, 60), Note(1000, 3500, 64), Note(3000, 100, 67)));
+        check(voices.TimedNotes.Count == 4 && voices.MajesticSustain.Spans.Count == 1
+            && voices.MajesticSustain.Spans[0].Pitch == 60,
+            "3179 the staggered-voice fixture initially reviews only the long voice at the shared grid time");
+        voices.NormalDelayMs = 400;
+        var protectedVoices = SongDocumentCodec.Prepare(voices).Document;
+        check(protectedVoices.TimedNotes.Count == 4 && MajesticSustain3179.SameNotes(voices.TimedNotes, protectedVoices.TimedNotes)
+            && !protectedVoices.TimedNotes.Any(n => n.MidiNoteNumber == 64 && n.StartMs == 3000),
+            "3179 slowing a saved score cannot add a newly eligible voice at an already reviewed repeat time");
+        var reviewedVoices = KeyboardArrangement3175.PrepareForReview(protectedVoices, CancellationToken.None,
+            KeyboardPlaybackMode.PreserveTempo, true).Prepared.Document;
+        check(reviewedVoices.TimedNotes.Any(n => n.MidiNoteNumber == 64 && n.StartMs == 3000),
+            "3179 only a fresh explicit preparation may propose a newly eligible voice after slowing down");
         var edited = SongDocumentCodec.Prepare(seven).Document; edited.TimedNotes[1].Velocity = 65;
         List<TimedNoteEvent> recovered; int removed;
         check(!MajesticSustain3179.TryRestore(edited, out recovered, out removed),

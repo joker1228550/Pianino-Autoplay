@@ -201,14 +201,18 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             if (!TryRestore(document, out restored, out ignored)) { document.MajesticSustain = null; return; }
             var positions = plan.Spans.SelectMany(span => span.RepeatsMs).Distinct().OrderBy(at => at).ToArray();
             document.TimedNotes = restored; document.MajesticSustain = null;
-            Build(document, positions, CancellationToken.None, out ignored);
+            Build(document, positions, CancellationToken.None, out ignored, plan);
             document.Notes = SongDocumentCodec.BuildTimedNotation(document.TimedNotes);
         }
 
-        private static void Build(SongDocument document, IEnumerable<double> positions, CancellationToken token, out int added)
+        private static void Build(SongDocument document, IEnumerable<double> positions, CancellationToken token, out int added,
+            MajesticSustainPlan3179 retainedPlan = null)
         {
             double scale = (double)document.NormalDelayMs / document.TimingReferenceNormalMs;
             var notes = document.TimedNotes;
+            var retained = retainedPlan == null ? null : retainedPlan.Spans.ToDictionary(
+                span => Tuple.Create(span.Pitch, Math.Round(span.StartMs, 5)),
+                span => new HashSet<double>(span.RepeatsMs.Select(at => Math.Round(at, 5))));
             var mappings = document.Mappings.ToDictionary(mapping => mapping.From, mapping => mapping.To);
             var keys = new int[notes.Count];
             for (int i = 0; i < notes.Count; i++)
@@ -234,7 +238,10 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             foreach (double grid in positions)
             {
                 token.ThrowIfCancellationRequested();
-                double at = SnapToExistingOnset(notes, grid, KeyboardArrangement3175.WindowMs / scale);
+                // Revalidation may only retain an already reviewed pitch and
+                // onset. A slower tempo can make other voices eligible at the
+                // same grid time; those require a fresh explicit preparation.
+                double at = retained == null ? SnapToExistingOnset(notes, grid, KeyboardArrangement3175.WindowMs / scale) : grid;
                 if (at <= previousGrid + Epsilon) continue;
                 previousGrid = at;
                 while (cursor < notes.Count && notes[cursor].StartMs <= at)
@@ -253,7 +260,8 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                     var members = chord.ToList();
                     if (members.Count > 6 || members.Any(voice =>
                         (at - voice.Segment.StartMs) * scale + Epsilon < MinimumRepeatGapMs
-                        || (Math.Min(voice.End, voice.NextSameKey) - at) * scale + Epsilon < MinimumRemainingMs)) continue;
+                        || (Math.Min(voice.End, voice.NextSameKey) - at) * scale + Epsilon < MinimumRemainingMs
+                        || !WasReviewed(voice, at, retained))) continue;
                     candidates.AddRange(members);
                 }
                 if (candidates.Count == 0 || candidates.Count > 6 || nearEnd - nearStart + candidates.Count > 6) continue;
@@ -282,6 +290,14 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                 NormalDelayMs = document.NormalDelayMs, TimingReferenceNormalMs = document.TimingReferenceNormalMs,
                 MappingsSha256 = MappingsHash(document.Mappings),
                 ProjectionSha256 = ProjectionHash(document.TimedNotes) };
+        }
+
+        private static bool WasReviewed(Voice voice, double at, Dictionary<Tuple<int, double>, HashSet<double>> retained)
+        {
+            if (retained == null) return true;
+            HashSet<double> positions;
+            return retained.TryGetValue(Tuple.Create(voice.Segment.MidiNoteNumber, Math.Round(voice.Origin, 5)), out positions)
+                && positions.Contains(Math.Round(at, 5));
         }
 
         private static double SnapToExistingOnset(List<TimedNoteEvent> notes, double at, double window)

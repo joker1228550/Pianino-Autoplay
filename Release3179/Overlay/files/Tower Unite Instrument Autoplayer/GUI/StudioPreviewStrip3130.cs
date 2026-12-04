@@ -204,6 +204,12 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         }
 
         private static void Place(Control control, Rectangle bounds)
-        { if (control.Bounds != bounds) control.Bounds = bounds; }
+        {
+            // Hidden compact actions have no reserved rectangle. The theme's
+            // generic 28-pixel minimum must not turn an empty layout slot into
+            // a nonempty overlapping control inside this owned layout.
+            if (bounds.IsEmpty && control.MinimumSize != Size.Empty) control.MinimumSize = Size.Empty;
+            if (control.Bounds != bounds) control.Bounds = bounds;
+        }
     }
 }

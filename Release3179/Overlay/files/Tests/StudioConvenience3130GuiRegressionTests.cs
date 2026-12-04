@@ -19,6 +19,8 @@ internal static class StudioConvenience3130GuiRegressionTests
 
     internal static void Run(GraphicalUserInterface form, Action<bool, string> check)
     {
+        check(Application.MessageLoop && SynchronizationContext.Current is WindowsFormsSynchronizationContext,
+            "3179 preview interactions retain the native WinForms message loop and owning synchronization context");
         var saved = Autoplayer.CaptureDocument(); var factory = form.PreviewSessionFactory;
         var tab = Field<TabControl>(form, "tabControl1"); var selectedTab = tab.SelectedTab;
         var sessions = new List<Transport>();
@@ -98,11 +100,14 @@ internal static class StudioConvenience3130GuiRegressionTests
         finally { sharedVolume.Value = originalVolume; Pump((Task)Call(form, "FlushPreviewAudioPreferences311Async")); }
         play.PerformClick(); Wait(() => first.IsPaused && play.Text == "Продолжить");
         Mouse(seek, "OnMouseDown", seek.Width / 4); Mouse(seek, "OnMouseMove", seek.Width / 2);
+        double selectedPosition = first.DurationMs * seek.Value / seek.Maximum;
         check(first.Seeks == 0 && seek.IsScrubbing,
             "3130 dragging the Studio timeline previews a target without issuing a stream of renderer seeks");
         Mouse(seek, "OnMouseUp", seek.Width / 2);
         Wait(() => first.Seeks == 1 && !Field<bool>(form, "localPreviewTransportBusy"));
-        check(first.IsPaused && Math.Abs(first.PositionMs - 6000) < 100 && time.Text.StartsWith("0:06 /", StringComparison.Ordinal),
+        check(first.IsPaused && Math.Abs(first.PositionMs - selectedPosition) < .001
+            && Math.Abs(selectedPosition - 6000) <= first.DurationMs / Math.Max(1, seek.Width - 20)
+            && time.Text.StartsWith("0:" + ((int)(selectedPosition / 1000)).ToString("D2") + " /", StringComparison.Ordinal),
             "3130 releasing the Studio timeline seeks the existing paused session and shows its actual selected position");
         Call(seek, "OnKeyDown", new KeyEventArgs(Keys.Home)); Wait(() => first.Seeks == 2);
         check(first.PositionMs == 0 && first.IsPaused, "3130 Home on the Studio timeline preserves pause while seeking to the start");
@@ -335,7 +340,10 @@ internal static class StudioConvenience3130GuiRegressionTests
             Field<Control>(form, "studioPlaylistNavigation3130"), Field<Button>(form, "playlistPreviousButton"), Field<Button>(form, "playlistNextButton") }
             .Concat(labels).ToArray();
         int geometry = 0, fontsChanged = 0;
-        EventHandler changed = (s, e) => geometry++, fontChanged = (s, e) => fontsChanged++;
+        var geometryChanges = new Dictionary<Control, int>();
+        EventHandler changed = (s, e) => { geometry++; var control = (Control)s;
+            int count; geometryChanges.TryGetValue(control, out count); geometryChanges[control] = count + 1; },
+            fontChanged = (s, e) => fontsChanged++;
         try
         {
             foreach (var timer in timers) timer.Stop();
@@ -356,11 +364,17 @@ internal static class StudioConvenience3130GuiRegressionTests
                 Field<Control>(form, "studioPreviewStrip3130").PerformLayout(); page.PerformLayout();
                 everyCaptionFits &= ButtonTextFits(play);
             }
+            if (geometryChanges.Count > 0)
+                Console.WriteLine("PREVIEW_LAYOUT3179 scenario=" + scenario + " events=" + geometry
+                    + " controls=" + string.Join(";", geometryChanges.Select(pair => pair.Key.Name + ":" + pair.Value
+                        + " before=" + bounds[Array.IndexOf(controls, pair.Key)] + " after=" + pair.Key.Bounds)));
             check(geometry == 0 && controls.Select((control, i) => control.Bounds == bounds[i]).All(value => value)
                 && fontsChanged == 0 && controls.Select((control, i) => Equals(control.Font, fonts[i])).All(value => value),
                 scenario + ": 180 changing Listen/busy, clock and next-song captions preserve reserved rectangles and fonts");
             var strip = Field<Control>(form, "studioPreviewStrip3130");
             var children = strip.Controls.Cast<Control>().ToArray();
+            Console.WriteLine("PREVIEW_CHILDREN3179 scenario=" + scenario + " strip=" + strip.ClientRectangle
+                + " controls=" + string.Join(";", children.Select(child => child.Name + "=" + child.Bounds + " visible=" + child.Visible)));
             check(children.All(child => strip.ClientRectangle.Contains(child.Bounds))
                 && !children.SelectMany((left, i) => children.Skip(i + 1).Select(right => left.Bounds.IntersectsWith(right.Bounds))).Any(overlap => overlap),
                 scenario + ": the Studio local-audio caption, seek bar, clock and actions fit without overlapping");
