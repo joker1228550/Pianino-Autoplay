@@ -1,0 +1,46 @@
+{
+  "schema": "pianino-visual-review3178-v1",
+  "version": "3.17.8.0",
+  "reviewed_at_moscow": "2026-12-05",
+  "native_run_id": 47430430141,
+  "source_commit": "8a1fd348ca21644ef9d334103d79f73ac10f6b13",
+  "candidate_source_tree_sha256": "c49b8b179be2037b6f7fe1a15989fe8a9a3bf346e88bae6d946e7c786bcccab3",
+  "application_sha256": "914945ee171b67bb069bd65d2e4cba00b88b5edfb499dc8837c277cf1e165685",
+  "focused_runtime_identity_sha256": "f5f4d2787213cd1fcea26ce530c16719f799150597ddbdb9b578c4344140870f",
+  "images": [
+    {
+      "path": "Gates/focused-preparation-ui/artifacts/keyboard-overload3178-125-narrow.png",
+      "sha256": "ba50d2539432179191902ca1db66488781e064935eeb051a5c55fcf5341301aa",
+      "reviewed": true
+    },
+    {
+      "path": "Gates/focused-preparation-ui/artifacts/keyboard-sustain3178-125-narrow.png",
+      "sha256": "49591a78b556cd13773e4e15c06a17724e5dfb1c607074c966c3b375f284565a",
+      "reviewed": true
+    },
+    {
+      "path": "Gates/focused-preparation-ui/artifacts/studio-prepare3175-125-narrow.png",
+      "sha256": "23b10dc6483698b52eec4b0a135876e284909fac675e3c67bb71d21cd5022699",
+      "reviewed": true
+    },
+    {
+      "path": "Gates/focused-preparation-ui/artifacts/keyboard-sustain3178-100-narrow.png",
+      "sha256": "a8017a14d62377b1ac79abbb52a12d664e826e14c376ff43c26809d0565faab8",
+      "reviewed": true
+    },
+    {
+      "path": "Gates/focused-preparation-ui/artifacts/keyboard-overload3178-100-narrow.png",
+      "sha256": "fd3d59c3c225c1ba1cc41198fa796d262eba2ff3e173198ec25a9bc5ce21b2f0",
+      "reviewed": true
+    }
+  ],
+  "observations": [
+    "Preparation dialog at application text scales 100 and 125 keeps explicit Apply/Keep actions fully visible; 125 uses scrolling for the body.",
+    "Overload proposal clearly discloses old/new tempo and requires Apply.",
+    "Long-note proposal shows added attack count, source MIDI preservation, sparse rhythm rule and limits of game acceptance evidence.",
+    "Main preparation action remains next to Play and local preview; Stop wraps to the next row at narrow width."
+  ],
+  "system_dpi_125_150_reviewed": false,
+  "live_majestic_audio_reviewed": false,
+  "scope": "Direct inspection of original focused native Windows screenshots only; full functional evidence is accepted separately."
+}

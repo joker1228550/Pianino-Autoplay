@@ -1,0 +1,105 @@
+{
+  "schema": "pianino-release-publication3178-v1",
+  "version": "3.17.8.0",
+  "published": true,
+  "stable_feed_written": true,
+  "publication_verified_by_original_client": true,
+  "published_utc": "2026-12-04T22:02:41.802Z",
+  "published_moscow": "2026-12-05T01:02:41.802+03:00",
+  "application_sha256": "914945ee171b67bb069bd65d2e4cba00b88b5edfb499dc8837c277cf1e165685",
+  "source_tree_sha256": "c49b8b179be2037b6f7fe1a15989fe8a9a3bf346e88bae6d946e7c786bcccab3",
+  "source_commit": "8a1fd348ca21644ef9d334103d79f73ac10f6b13",
+  "package_sha256": "3c66c7b00198270aaaad142658d06c62d68d13879132a07dad33c3db9483c846",
+  "feed": {
+    "id": "10koSxg68qmzfcyArJFM3Q4iw6K9b8unb",
+    "url": "https://drive.google.com/uc?export=download&id=10koSxg68qmzfcyArJFM3Q4iw6K9b8unb",
+    "bytes": 3962,
+    "sha256": "6ffd83846443fbb652248bf957fcf83e43ce9b17267bccff625fbb8bb1d0486e",
+    "previous_sha256": "22b81e2416c2bd1eacf0a8f5b71e583e7e170ab67ad559a3399c8609e855f839"
+  },
+  "public_key_xml_sha256": "dd56b1f18b9f81edcf45b9b2268058f4ec5c64fb85bd9359499f4ec05a4b79de",
+  "native_windows": {
+    "run_id": 47430430141,
+    "groups": 49,
+    "checks": 22048,
+    "failures": 0,
+    "focused_groups": 3,
+    "focused_checks": 296,
+    "deterministic_build": true,
+    "full_dettato_verified": true,
+    "capture_status": "UNAVAILABLE"
+  },
+  "update_rollback": {
+    "run_id": 47433977313,
+    "commit": "98110884d3f7041bd0379170ccc93a6fd22fd5e2",
+    "baseline_version": "3.17.6.0",
+    "checks": 47,
+    "passed": true,
+    "acceptance_sha256": "602fcbff1fcbdf186277827e248bbba0041e507b8302fbca7d819151447f182c"
+  },
+  "permanent_readback": {
+    "run_id": 47434478383,
+    "commit": "006c6c6af8935973127396eaaed6374fe5c5837c",
+    "checks": 8,
+    "passed": true,
+    "acceptance_sha256": "d9c5d10ddd4421418faafc06f1809f379d0a27a8663c8262b14584d352c4b997"
+  },
+  "visual_review_sha256": "98acb665fa8c7663790bf9efbc02b0686d3e136fc52e8708b08ee4cacc864a81",
+  "visual_images_reviewed": 5,
+  "system_dpi_125_150_verified": false,
+  "live_majestic_audio_verified": false,
+  "private_key_exported": false,
+  "private_user_material_in_public_artifacts": false,
+  "artifacts": {
+    "update": {
+      "file_name": "Pianino_Studio_3.17.8_Update.zip",
+      "id": "19JmWdqZyMqoBAF8oNVBSggmUNoG-6LJ1",
+      "url": "https://drive.google.com/file/d/19JmWdqZyMqoBAF8oNVBSggmUNoG-6LJ1/view",
+      "bytes": 24405490,
+      "sha256": "3c66c7b00198270aaaad142658d06c62d68d13879132a07dad33c3db9483c846"
+    },
+    "test": {
+      "file_name": "Pianino_Studio_3.17.8_Test.zip",
+      "id": "1x1BQBT2ZK3VNXkKdsQV42DisJtx95Jyj",
+      "url": "https://drive.google.com/file/d/1x1BQBT2ZK3VNXkKdsQV42DisJtx95Jyj/view",
+      "bytes": 24419644,
+      "sha256": "32dfe505acf685a691ba351c1494abf8f4dc5150e3ba7c2e1be93084b2320dc4"
+    },
+    "source": {
+      "file_name": "Pianino_Studio_3.17.8_Source.zip",
+      "id": "1noxq2myUMglTNhT4fw4onr73Ke84zqoI",
+      "url": "https://drive.google.com/file/d/1noxq2myUMglTNhT4fw4onr73Ke84zqoI/view",
+      "bytes": 25840893,
+      "sha256": "b61154ad7da3c53541d1e7a51461e4aec89f6946c123ca63a2891d4aad02b4bf"
+    },
+    "windows_evidence": {
+      "file_name": "Pianino_Studio_3.17.8_Windows_Evidence.zip",
+      "id": "1KmOHW0fIgsakYljATQJEe9SY4-bhMMWh",
+      "url": "https://drive.google.com/file/d/1KmOHW0fIgsakYljATQJEe9SY4-bhMMWh/view",
+      "bytes": 8765963,
+      "sha256": "507e559220d93058a1bab97b703a494e17e0c3ab48dc3a451cfb027e9ddc40b5"
+    },
+    "changes": {
+      "file_name": "Pianino_Studio_3.17.8_Changes.zip",
+      "id": "1buX6COFRXnss4hdpqtr5HExfvDOMkoyc",
+      "url": "https://drive.google.com/file/d/1buX6COFRXnss4hdpqtr5HExfvDOMkoyc/view",
+      "bytes": 225605,
+      "sha256": "e7fa607f0cf46755066ca5dde3390065ff4cc6b4589ce0be2a25777c51c5f3cf"
+    },
+    "readme": {
+      "file_name": "README_RU.md",
+      "id": "1UAXPE8sEaO-fErPTQxRRVZLDjfNFaMoV",
+      "url": "https://drive.google.com/file/d/1UAXPE8sEaO-fErPTQxRRVZLDjfNFaMoV/view",
+      "bytes": 4381,
+      "sha256": "3e3dcbd6bfc94708d11b286d4a06ad91ae2977085887b6ddaa46bea0d68da177"
+    },
+    "release_report": {
+      "file_name": "Pianino_Studio_3.17.8_Release_Report.md",
+      "id": "1VQd_UN6TEzB20jKNnRTb8y97z9yGzEh2",
+      "url": "https://drive.google.com/file/d/1VQd_UN6TEzB20jKNnRTb8y97z9yGzEh2/view",
+      "bytes": 24750,
+      "sha256": "9f9a432861e2a10a21be420d3b68025f01b296b9d2d953928e227071011f625a"
+    }
+  },
+  "folder_url": "https://drive.google.com/drive/folders/1nVLNe-9oKP242kIxMRQw81C7w7XCCHh8"
+}
