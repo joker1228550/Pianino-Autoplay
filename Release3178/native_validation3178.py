@@ -215,7 +215,7 @@ def build(root):
                                                             'version': version.stdout.strip(), 'scope': 'Unsigned native candidate, not an updater package.'})
     delivery = root / 'Delivery'
     delivery.mkdir()
-    archive_path = delivery / 'Pianino_Studio_3.17.7_Native_Candidate_Runtime.zip'
+    archive_path = delivery / 'Pianino_Studio_3.17.8_Native_Candidate_Runtime.zip'
     with zipfile.ZipFile(archive_path, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for name in sorted(expected):
             info = zipfile.ZipInfo('Runtime/' + name, (2026, 11, 30, 0, 0, 0))

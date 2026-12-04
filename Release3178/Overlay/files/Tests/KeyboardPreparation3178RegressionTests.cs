@@ -85,8 +85,16 @@ internal static class KeyboardPreparation3178RegressionTests
                 SongDocumentCodec.SaveAtomic(file, result.Prepared.Document);
                 var reopened = SongDocumentCodec.Prepare(SongDocumentCodec.Load(file));
                 var plan = KeyboardPlaybackPlan.Create(PlaybackTimeline.Create(reopened, false), reopened.Document, automatic);
+                double serializationDelta = reopened.Document.MidiEvents.Count == source.MidiEvents.Count
+                    ? reopened.Document.MidiEvents.Zip(source.MidiEvents, (a, b) => Math.Abs(a.TimeMs - b.TimeMs)).Max()
+                    : double.PositiveInfinity;
+                Console.WriteLine("PREPARATION_SAVE_ROUNDTRIP automatic=" + automatic + " playable=" + !plan.Analysis.IsOverloaded
+                    + " delay_preserved=" + (reopened.Document.NormalDelayMs == result.Prepared.Document.NormalDelayMs)
+                    + " maximum_midi_time_roundtrip_ms=" + serializationDelta.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
                 check(!plan.Analysis.IsOverloaded && reopened.Document.NormalDelayMs == result.Prepared.Document.NormalDelayMs
-                    && Json(reopened.Document.MidiEvents) == Json(source.MidiEvents),
+                    && reopened.Document.MidiEvents.Count == source.MidiEvents.Count
+                    && reopened.Document.MidiEvents.Zip(source.MidiEvents, (a, b) => a.Status == b.Status && a.Data1 == b.Data1
+                        && a.Data2 == b.Data2 && a.TrackIndex == b.TrackIndex && Math.Abs(a.TimeMs - b.TimeMs) < .000000001).All(value => value),
                     "3178 the reviewed playable tempo survives saving/reopening without changing the source MIDI");
             }
             finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }

@@ -45,13 +45,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             var body = new TableLayoutPanel { Name = "KeyboardArrangementBody3175", Dock = DockStyle.Top,
                 AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, RowCount = 5 };
             body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            var explanation = Wrap("В плотной MIDI-партии почти одновременные повторы могут заставлять программу делать слишком короткие нажатия. "
-                + "Этот вариант объединяет такие повторы в пределах 10 мс исходного темпа и выравнивает начала аккордов."
+            var explanation = Wrap("Изменится только клавиатурная партия. Исходный MIDI сохранится."
+                + (variant.ShiftedAttacks > 0 || variant.MergedAttacks > variant.MergedSustainedUnisons
+                    ? " Почти одновременные ноты выровнены в пределах 10 мс исходного темпа; одинаковые повторы объединены." : "")
                 + (variant.MergedSustainedUnisons > 0 ? " Наложения одной длинной ноты в пределах 60 мс объединены: в игре они звучат как лишние повторы." : "")
                 + (variant.AddedSustainAttacks > 0 ? " Длинные ноты будут редко повторяться по ритму: не чаще одного раза в 0,9 секунды, с пропуском плотных мест." : "")
                 + (variant.TempoChanged ? " Чтобы остальные нажатия успевали, предложен более медленный темп. Он изменится только после применения." : ""));
             explanation.Name = "KeyboardArrangementExplanation3175";
-            var changes = Wrap(string.Format("Было {0} нажатий, станет {1}. Объединено повторов: {2}. "
+            var changes = Wrap(string.Format("Нажатий: было {0}, станет {1}. Объединено повторов: {2}. "
                 + "Максимальный сдвиг начала разных нот при исходном темпе: {3:0.##} мс. Все разные ноты каждого аккорда сохранены.",
                 variant.OriginalNoteCount, variant.ResultNoteCount, variant.MergedAttacks, variant.MaximumShiftMs));
             if (variant.AddedSustainAttacks > 0) changes.Text += " Добавлено редких повторов длинных нот: " + variant.AddedSustainAttacks + ". Исходный MIDI сохранён.";
