@@ -813,7 +813,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 await MarkStudioLibrarySaved3130Async(savedCheckpoint3130, currentPlaylistEntryPath);
                 RefreshPlaylistSongsList(); SelectPlaylistId(entry.Id);
                 QueuePlaylistSessionSave();
-                SetPlaylistStatus((existing == null ? "Добавлено в плейлист: " : "Изменения сохранены в плейлисте: ") + entry.Title + ". Всего: " + playlistLibrary.Entries.Length + ".", false);
+                SetPlaylistStatus("Сохранено в плейлисте: " + entry.Title + ". Всего: " + playlistLibrary.Entries.Length + ".", false);
             }, SetPlaylistStatus);
         }
 

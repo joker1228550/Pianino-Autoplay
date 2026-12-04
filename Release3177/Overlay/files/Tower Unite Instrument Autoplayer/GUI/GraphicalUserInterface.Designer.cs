@@ -318,7 +318,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             this.SaveButton.Name = "SaveButton";
             this.SaveButton.Size = new System.Drawing.Size(75, 51);
             this.SaveButton.TabIndex = 4;
-            this.SaveButton.Text = "Сохранить ноты";
+            this.SaveButton.Text = "Сохранить в файл…";
             this.SaveButton.UseVisualStyleBackColor = true;
             this.SaveButton.Click += new System.EventHandler(this.SaveButton_Click);
             // 

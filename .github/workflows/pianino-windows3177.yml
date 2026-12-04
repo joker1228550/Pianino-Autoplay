@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pianino-native3177-${{ github.ref }}
+  group: pianino-native3177-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
