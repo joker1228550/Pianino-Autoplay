@@ -245,6 +245,10 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             added = extra.Count;
             if (added == 0) return;
             document.TimedNotes = notes.Concat(extra).OrderBy(n => n.StartMs).ThenBy(n => n.MidiNoteNumber).ToList();
+            // This is now an explicitly prepared keyboard projection. Without
+            // its existing format marker, opening a native-MIDI document would
+            // rebuild the projection and silently discard the reviewed repeats.
+            if (document.MidiEvents.Count > 0) document.KeyboardAdaptationVersion = 1;
             document.MajesticSustain = new MajesticSustainPlan3179 { Spans = spans,
                 NormalDelayMs = document.NormalDelayMs, TimingReferenceNormalMs = document.TimingReferenceNormalMs,
                 ProjectionSha256 = ProjectionHash(document.TimedNotes) };

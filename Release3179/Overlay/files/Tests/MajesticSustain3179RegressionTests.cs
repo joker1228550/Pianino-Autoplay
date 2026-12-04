@@ -26,6 +26,8 @@ internal static class MajesticSustain3179RegressionTests
         var seven = Prepare(sevenSource);
         check(Starts(seven).SequenceEqual(new[] { 0.0, 2000, 4000 }) && EndSafe(seven),
             "3179 seven seconds need two optional repeats and none near the end");
+        check(seven.KeyboardAdaptationVersion == 1,
+            "3179 generated keyboard articulation carries the saved-projection marker before file and playlist loading");
         check(Json(sevenSource) == original && Json(seven.MidiEvents) == Json(sevenSource.MidiEvents)
             && seven.DurationMs == sevenSource.DurationMs, "3179 preparation preserves source bytes, MIDI messages, duration and every original attack");
         int againAdded; var again = MajesticSustain3179.Prepare(SongDocumentCodec.Prepare(seven), CancellationToken.None, out againAdded);
