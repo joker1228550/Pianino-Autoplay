@@ -18,10 +18,13 @@ internal static class MeasureBaseline3177
     private const string AppName = "Tower Unite Instrument Autoplayer.exe";
     private delegate bool EnumWindowsProc(IntPtr window, IntPtr data);
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr data);
+    [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, EnumWindowsProc callback, IntPtr data);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool IsChild(IntPtr parent, IntPtr child);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, StringBuilder text, int length);
-    [DllImport("user32.dll")] private static extern IntPtr GetDlgItem(IntPtr window, int id);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr window, StringBuilder text, int length);
     [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, uint message, IntPtr wparam, IntPtr lparam);
     [DllImport("user32.dll")] private static extern IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr wparam, IntPtr lparam, uint flags, uint timeout, out IntPtr result);
     [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr window);
@@ -125,11 +128,13 @@ internal static class MeasureBaseline3177
                             string title = Title(window);
                             if (title == "Pianino Studio — предупреждение об использовании" && acceptedAt < 0)
                             {
-                                noticeAt = clock.Elapsed.TotalMilliseconds;
-                                IntPtr ok = GetDlgItem(window, 1);
-                                if (ok == IntPtr.Zero || !PostMessage(ok, 0x00F5, IntPtr.Zero, IntPtr.Zero))
-                                    throw new InvalidOperationException("Could not acknowledge the owned startup warning.");
-                                acceptedAt = clock.Elapsed.TotalMilliseconds;
+                                if (noticeAt < 0) noticeAt = clock.Elapsed.TotalMilliseconds;
+                                IntPtr ok = FindOwnedNoticeButton(window, process.Id), response;
+                                // The native MB_OK dialog need not expose control ID 1.
+                                // Wait for its actual owned, visible OK button and
+                                // send the normal bounded click, as in upgrade tests.
+                                if (ok != IntPtr.Zero && SendMessageTimeout(ok, 0x00F5, IntPtr.Zero, IntPtr.Zero, 2, 250, out response) != IntPtr.Zero)
+                                    acceptedAt = clock.Elapsed.TotalMilliseconds;
                             }
                             else if (title == "Pianino Studio" && acceptedAt >= 0)
                             {
@@ -168,6 +173,20 @@ internal static class MeasureBaseline3177
         EnumWindows((window, data) => { uint owner; GetWindowThreadProcessId(window, out owner);
             if (owner == process && IsWindowVisible(window)) result.Add(window); return true; }, IntPtr.Zero);
         return result;
+    }
+    private static IntPtr FindOwnedNoticeButton(IntPtr dialog, int process)
+    {
+        var matches = new List<IntPtr>();
+        EnumChildWindows(dialog, (child, data) => {
+            uint owner; GetWindowThreadProcessId(child, out owner);
+            var kind = new StringBuilder(128); GetClassName(child, kind, kind.Capacity);
+            string caption = Title(child).Replace("&", string.Empty).Trim();
+            if (owner == process && IsChild(dialog, child) && IsWindowVisible(child) && IsWindowEnabled(child)
+                && kind.ToString() == "Button" && (string.Equals(caption, "OK", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(caption, "ОК", StringComparison.OrdinalIgnoreCase))) matches.Add(child);
+            return true;
+        }, IntPtr.Zero);
+        return matches.Count == 1 ? matches[0] : IntPtr.Zero;
     }
     private static string Title(IntPtr window) { var text = new StringBuilder(512); GetWindowText(window, text, text.Capacity); return text.ToString(); }
     private static object Summary(List<double> values) { var sorted = values.OrderBy(x => x).ToArray(); return new {

@@ -73,6 +73,32 @@ jobs:
           python Release3177/native_validation3177.py build --root $root
           if ($LASTEXITCODE -ne 0) { throw 'Native build or deterministic output comparison failed.' }
 
+      - name: Recheck the two expanded interface fixtures
+        id: focused
+        continue-on-error: true
+        shell: powershell
+        timeout-minutes: 8
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3177'
+          python Release3177/native_validation3177.py focused --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Focused native interface verification failed.' }
+
+      - name: Preserve early interface evidence
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-focused3177-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/pianino3177/Evidence/focused-report.json
+            ${{ runner.temp }}/pianino3177/Evidence/Build/runtime-identity.json
+            ${{ runner.temp }}/pianino3177/Evidence/Gates/focused-*/*.json
+            ${{ runner.temp }}/pianino3177/Evidence/Gates/focused-*/*.log
+            ${{ runner.temp }}/pianino3177/Evidence/Gates/focused-*/artifacts/*.png
+            ${{ runner.temp }}/pianino3177/Evidence/Gates/focused-*/artifacts/*.json
+            ${{ runner.temp }}/pianino3177/Evidence/Gates/focused-*/artifacts/*.txt
+
       - name: Run core, local storage, diagnostics and native interface regressions
         id: tests
         continue-on-error: true
@@ -176,7 +202,7 @@ jobs:
         if: always()
         shell: powershell
         run: |
-          if ('${{ steps.inputs.outcome }}' -ne 'success' -or '${{ steps.desktop.outcome }}' -ne 'success' -or '${{ steps.build.outcome }}' -ne 'success' -or '${{ steps.tests.outcome }}' -ne 'success' -or '${{ steps.integrations.outcome }}' -ne 'success' -or '${{ steps.compact_runtime.outcome }}' -ne 'success' -or '${{ steps.comparison.outcome }}' -ne 'success') {
+          if ('${{ steps.inputs.outcome }}' -ne 'success' -or '${{ steps.desktop.outcome }}' -ne 'success' -or '${{ steps.build.outcome }}' -ne 'success' -or '${{ steps.focused.outcome }}' -ne 'success' -or '${{ steps.tests.outcome }}' -ne 'success' -or '${{ steps.integrations.outcome }}' -ne 'success' -or '${{ steps.compact_runtime.outcome }}' -ne 'success' -or '${{ steps.comparison.outcome }}' -ne 'success') {
             throw 'Candidate validation is incomplete or failed; examine preserved evidence.'
           }
           Write-Host 'Native candidate built deterministically and required checks completed. No application update was published.'

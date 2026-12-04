@@ -435,6 +435,18 @@ def test(root):
     require(passed, 'One or more native candidate gates failed; inspect original evidence')
 
 
+def focused(root):
+    require(os.name == 'nt', 'Native Windows focused regressions are required')
+    results = [
+        run_gate(root, 'focused-responsiveness', ('--ui-suite3163', 'StudioResponsivenessGuiRegressionTests', '{output}'), 12, gui=True),
+        run_gate(root, 'focused-usability', ('--usability3140', '{output}'), 1, gui=True),
+    ]
+    write_new(root / 'Evidence/focused-report.json', {'passed': all(r['passed'] for r in results),
+        'scope': 'Early rerun of the two previously failing UI fixtures; the complete suite remains mandatory.',
+        'gates': results})
+    require(all(r['passed'] for r in results), 'Focused native regressions failed')
+
+
 def integrations(root):
     require(os.name == 'nt', 'Native Windows integrations are required')
     source = root / 'CandidateA'
@@ -464,7 +476,7 @@ def integrations(root):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('stage', choices=('prepare', 'build', 'test', 'integrations'))
+    parser.add_argument('stage', choices=('prepare', 'build', 'focused', 'test', 'integrations'))
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--overlay', type=Path)
     args = parser.parse_args()
@@ -476,6 +488,8 @@ def main():
         build(root)
     elif args.stage == 'test':
         test(root)
+    elif args.stage == 'focused':
+        focused(root)
     else:
         integrations(root)
 
