@@ -77,7 +77,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         private sealed class Voice
         {
             internal TimedNoteEvent Segment;
-            internal double Origin, End, NextSamePitch;
+            internal double Origin, End, NextSameKey;
             internal MajesticSustainSpan3179 Span;
         }
 
@@ -190,12 +190,22 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         {
             double scale = (double)document.NormalDelayMs / document.TimingReferenceNormalMs;
             var notes = document.TimedNotes;
-            var nextPitch = new Dictionary<int, double>();
+            var mappings = document.Mappings.ToDictionary(mapping => mapping.From, mapping => mapping.To);
+            var keys = new int[notes.Count];
+            for (int i = 0; i < notes.Count; i++)
+            {
+                char mapped;
+                var key = SongNotationParser.CreateNote(mappings.TryGetValue(notes[i].Character, out mapped) ? mapped : notes[i].Character);
+                keys[i] = (int)key.NoteToPlay * 2 + (key.IsHighNote ? 1 : 0);
+            }
+            // A custom mapping may send different source pitches to one game
+            // key. Original attacks on that resolved key still take priority.
+            var nextKey = new Dictionary<int, double>();
             var nextTimes = new double[notes.Count];
             for (int i = notes.Count - 1; i >= 0; i--)
             {
-                double next; nextTimes[i] = nextPitch.TryGetValue(notes[i].MidiNoteNumber, out next) ? next : double.PositiveInfinity;
-                nextPitch[notes[i].MidiNoteNumber] = notes[i].StartMs;
+                double next; nextTimes[i] = nextKey.TryGetValue(keys[i], out next) ? next : double.PositiveInfinity;
+                nextKey[keys[i]] = notes[i].StartMs;
             }
             var active = new Dictionary<int, Voice>();
             var extra = new List<TimedNoteEvent>();
@@ -211,8 +221,8 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                 while (cursor < notes.Count && notes[cursor].StartMs <= at)
                 {
                     var note = notes[cursor];
-                    active[note.MidiNoteNumber] = new Voice { Segment = note, Origin = note.StartMs,
-                        End = note.StartMs + note.DurationMs, NextSamePitch = nextTimes[cursor] };
+                    active[keys[cursor]] = new Voice { Segment = note, Origin = note.StartMs,
+                        End = note.StartMs + note.DurationMs, NextSameKey = nextTimes[cursor] };
                     cursor++;
                 }
                 foreach (int pitch in active.Where(pair => pair.Value.End <= at).Select(pair => pair.Key).ToArray()) active.Remove(pitch);
@@ -224,7 +234,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                     var members = chord.ToList();
                     if (members.Count > 6 || members.Any(voice =>
                         (at - voice.Segment.StartMs) * scale + Epsilon < MinimumRepeatGapMs
-                        || (Math.Min(voice.End, voice.NextSamePitch) - at) * scale + Epsilon < MinimumRemainingMs)) continue;
+                        || (Math.Min(voice.End, voice.NextSameKey) - at) * scale + Epsilon < MinimumRemainingMs)) continue;
                     candidates.AddRange(members);
                 }
                 if (candidates.Count == 0 || candidates.Count > 6 || nearEnd - nearStart + candidates.Count > 6) continue;

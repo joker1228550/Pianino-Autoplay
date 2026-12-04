@@ -123,6 +123,13 @@ internal static class MajesticSustain3179RegressionTests
             check(protectedAttack.MajesticSustain != null && protectedAttack.MajesticSustain.Spans.Single().RepeatsMs.SequenceEqual(new[] { 3000.0 })
                 && protectedAttack.TimedNotes.Any(n => n.StartMs == 5500 && n.DurationMs == 400),
                 "3179 an original same-key re-attack bounds optional sound tails and is itself preserved");
+            var aliased = MusicWorkspaceService.EnsureState(Document(Note(0, 9000, 60), Note(5000, 300, 64)));
+            aliased.MusicWorkspace.OriginalMidiSha256 = hash;
+            aliased.Mappings.Add(new SongNoteMapping { From = aliased.TimedNotes[0].Character, To = aliased.TimedNotes[1].Character });
+            var protectedMapping = Prepare(aliased);
+            check(MajesticSustain3179.SameNotes(aliased.TimedNotes, protectedMapping.TimedNotes)
+                && Json(aliased.Mappings) == Json(protectedMapping.Mappings) && protectedMapping.MajesticSustain == null,
+                "3179 custom mappings respect original attacks on the resolved game key and cannot hide a late optional sound tail");
         }
         finally
         {
