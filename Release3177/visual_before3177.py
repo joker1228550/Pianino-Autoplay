@@ -28,6 +28,11 @@ def run(root):
     require(0 < len(data) <= 1000000, 'Unexpected old source size')
     theme.write_bytes(data)
     require(sha(theme) == OLD_THEME, 'Earlier visual source identity differs')
+    # Later log-presentation corrections are independent of this visual
+    # reproduction. Restore this originally unchanged baseline source too,
+    # then require the exact already observed old production executable.
+    issue = Path('Tower Unite Instrument Autoplayer/Core/UserFacingIssue3130.cs')
+    shutil.copyfile(root / 'Baseline3176' / issue, source / issue)
     project = source / 'Tower Unite Instrument Autoplayer/Tower Unite Instrument Autoplayer.csproj'
     dotnet = shutil.which('dotnet')
     for label, command in (

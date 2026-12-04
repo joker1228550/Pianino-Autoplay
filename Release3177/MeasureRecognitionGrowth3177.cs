@@ -28,8 +28,8 @@ internal static class MeasureRecognitionGrowth3177
         Environment.SetEnvironmentVariable("PIANINO_OFFLINE_METADATA", "1");
         WorkspaceStorage.Initialize(AppDomain.CurrentDomain.BaseDirectory);
         var paths = WorkspaceStorage.Current;
-        if (!Directory.Exists(paths.Recognition)
-            || Directory.EnumerateFiles(paths.Recognition, "model.safetensors", SearchOption.AllDirectories).Count() != 4)
+        if (!Directory.Exists(LongPathFileSystem312.ForIo(paths.Recognition))
+            || Directory.EnumerateFiles(LongPathFileSystem312.ForIo(paths.Recognition), "model.safetensors", SearchOption.AllDirectories).Count() != 4)
             throw new InvalidDataException("The previously installed owned recognition runtime was not selected.");
         string inputHash = Hash(input);
         var snapshots = new List<object>(); var elapsed = new List<double>(); var saved = new Dictionary<string, string>();
@@ -75,7 +75,8 @@ internal static class MeasureRecognitionGrowth3177
         using (var process = Process.GetCurrentProcess())
         {
             process.Refresh();
-            return new { phase = phase, total_profile_bytes = Directory.GetFiles(profile, "*", SearchOption.AllDirectories).Sum(p => new FileInfo(p).Length),
+            return new { phase = phase, total_profile_bytes = Directory.GetFiles(LongPathFileSystem312.ForIo(profile), "*", SearchOption.AllDirectories)
+                    .Sum(p => new FileInfo(LongPathFileSystem312.ForIo(p)).Length),
                 working_set_bytes = process.WorkingSet64, private_bytes = process.PrivateMemorySize64,
                 handles = process.HandleCount, threads = process.Threads.Count, process_cpu_ms = process.TotalProcessorTime.TotalMilliseconds,
                 recognition = RecognitionStorage3175.Scan(paths) };

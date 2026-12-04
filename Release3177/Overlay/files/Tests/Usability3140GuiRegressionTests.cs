@@ -263,8 +263,13 @@ internal static class Usability3140GuiRegressionTests
         var actions = new Control[] { Field<Button>(form, "studioPrepareGameButton3175"), Field<Button>(form, "PlayButton"), listen, Field<Button>(form, "StopButton") };
         check(actions.All(control => control.Visible && control.TabStop && control.Parent == actions[0].Parent)
             && actions.Select((control, index) => index == 0 || control.TabIndex > actions[index - 1].TabIndex
-                && (control.Top > actions[index - 1].Top || control.Top == actions[index - 1].Top && control.Left > actions[index - 1].Left)).All(value => value),
-            scenario + ": usability3140 Studio transport tab order follows visible preparation, game play, local listen and stop without inherited index collisions");
+                // Compact buttons with different preferred heights are
+                // vertically centered in the same row. Compare overlapping
+                // vertical bands, not an identical Top coordinate.
+                && (Math.Min(control.Bottom, actions[index - 1].Bottom) > Math.Max(control.Top, actions[index - 1].Top)
+                    ? control.Left >= actions[index - 1].Right : control.Top >= actions[index - 1].Bottom)).All(value => value),
+            scenario + ": usability3140 Studio transport tab order follows visible preparation, game play, local listen and stop without inherited index collisions"
+                + "; " + string.Join("; ", actions.Select(control => control.Name + " tab=" + control.TabIndex + " bounds=" + control.Bounds)));
         check(mode.Visible && mode.TabStop && mode.Parent == strip.Parent && strip.TabIndex < mode.TabIndex
             && mode.Left >= strip.Right,
             scenario + ": usability3140 the existing mode menu follows the local timeline in its separate secondary row");
