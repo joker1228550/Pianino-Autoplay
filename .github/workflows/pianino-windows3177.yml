@@ -103,6 +103,7 @@ jobs:
 
       - name: Run core, local storage, diagnostics and native interface regressions
         id: tests
+        if: ${{ steps.focused.outcome == 'success' }}
         continue-on-error: true
         shell: powershell
         timeout-minutes: 35
@@ -113,7 +114,7 @@ jobs:
 
       - name: Verify local model execution and process capture capability
         id: integrations
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.desktop.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.desktop.outcome == 'success' && steps.focused.outcome == 'success' }}
         shell: powershell
         timeout-minutes: 12
         run: |
@@ -145,7 +146,7 @@ jobs:
 
       - name: Verify the compact Dettato runtime on Windows
         id: compact_runtime
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.focused.outcome == 'success' }}
         shell: powershell
         timeout-minutes: 25
         run: |

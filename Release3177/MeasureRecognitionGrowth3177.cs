@@ -18,13 +18,19 @@ internal static class MeasureRecognitionGrowth3177
         if (Directory.Exists(output)) throw new IOException("Use a new report directory.");
         Directory.CreateDirectory(output);
         Environment.SetEnvironmentVariable("PIANINO_PROFILE_ROOT", profile);
-        Environment.SetEnvironmentVariable("PIANINO_SETTINGS_PROFILE", Path.Combine(profile, "settings"));
+        // The integration installer was explicitly given this profile's
+        // workspace/song-recognition root. Reuse that same settings root,
+        // rather than measuring an accidental second installation below it.
+        Environment.SetEnvironmentVariable("PIANINO_SETTINGS_PROFILE", profile);
         Environment.SetEnvironmentVariable("PIANINO_PLAYLIST_PROFILE", Path.Combine(profile, "playlist"));
         Environment.SetEnvironmentVariable("PIANINO_LOGS_PROFILE", Path.Combine(profile, "logs"));
         Environment.SetEnvironmentVariable("PIANINO_BROWSER_PROFILE", Path.Combine(profile, "browser"));
         Environment.SetEnvironmentVariable("PIANINO_OFFLINE_METADATA", "1");
         WorkspaceStorage.Initialize(AppDomain.CurrentDomain.BaseDirectory);
         var paths = WorkspaceStorage.Current;
+        if (!Directory.Exists(paths.Recognition)
+            || Directory.EnumerateFiles(paths.Recognition, "model.safetensors", SearchOption.AllDirectories).Count() != 4)
+            throw new InvalidDataException("The previously installed owned recognition runtime was not selected.");
         string inputHash = Hash(input);
         var snapshots = new List<object>(); var elapsed = new List<double>(); var saved = new Dictionary<string, string>();
         snapshots.Add(Snapshot("before", paths, profile));

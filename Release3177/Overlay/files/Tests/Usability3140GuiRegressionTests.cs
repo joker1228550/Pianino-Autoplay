@@ -75,7 +75,7 @@ internal static class Usability3140GuiRegressionTests
                 bool painted = ContinueActionPixels3170(image, form, out pixels);
                 // Preserve the actual failing desktop frame for a before/after
                 // comparison. This does not alter layout, scroll or assertions.
-                if (!painted && foreground && owned && pending.Length == 0 && !savedUnsettledFrame)
+                if ((!painted || !reachable) && foreground && owned && pending.Length == 0 && !savedUnsettledFrame)
                 {
                     image.Save(System.IO.Path.Combine(output, "continue-card-" + scenario + "-unsettled-native.png"), System.Drawing.Imaging.ImageFormat.Png);
                     savedUnsettledFrame = true;

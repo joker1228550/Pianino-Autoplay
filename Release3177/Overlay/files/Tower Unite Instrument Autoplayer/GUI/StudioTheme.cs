@@ -793,6 +793,20 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 AutoScroll = true, Margin = Padding.Empty, Padding = new Padding(0, 8, 0, 8) };
             workspace.Dock = DockStyle.Top;
             workspaceViewport.Controls.Add(workspace); root.Controls.Add(workspaceViewport, 0, 2);
+            Func<int> scoreMinimumWidth = () =>
+            {
+                float scale = StudioDpiScale39;
+                // Preserve the two main file commands on one row at the
+                // splitter limit. Their actual captions/fonts define the
+                // width; a fixed 280-pixel limit could add a third row and
+                // displace the continuation actions below the viewport.
+                int buttonMinimum = StudioVisuals312.Scale(94, scale);
+                int commands = Math.Max(buttonMinimum, LoadButton.GetPreferredSize(Size.Empty).Width)
+                    + Math.Max(buttonMinimum, SaveButton.GetPreferredSize(Size.Empty).Width)
+                    + StudioVisuals312.Scale(16, scale);
+                int chrome = Math.Max(0, groupBox1.Width - groupBox1.DisplayRectangle.Width);
+                return Math.Max(StudioVisuals312.Scale(280, scale), commands + chrome + score.Padding.Horizontal);
+            };
             Func<int> playlistMinimumHeight = () =>
             {
                 var panel = (TableLayoutPanel)playlistPanel;
@@ -843,7 +857,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                         int desiredHeight = Math.Max(minimum, workspaceViewport.ClientSize.Height - workspaceViewport.Padding.Vertical);
                         int desiredExtent = Math.Max(2, (stacked ? desiredHeight : workspace.Width) - workspace.SplitterWidth);
                         int desiredFirst = stacked ? Math.Min(desiredExtent - 1, scoreMinimum)
-                            : Math.Min(desiredExtent / 2, StudioVisuals312.Scale(280, scale));
+                            : Math.Min(desiredExtent - Math.Min(desiredExtent / 2, StudioVisuals312.Scale(240, scale)), scoreMinimumWidth());
                         int desiredSecond = stacked ? Math.Min(desiredExtent - desiredFirst, playlistMinimum)
                             : Math.Min(desiredExtent / 2, StudioVisuals312.Scale(240, scale));
                         var desiredScroll = new Size(0, minimum + workspaceViewport.Padding.Vertical);
@@ -856,7 +870,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                         if (workspace.Height != desiredHeight) workspace.Height = desiredHeight;
                         int extent = Math.Max(2, (stacked ? workspace.Height : workspace.Width) - workspace.SplitterWidth);
                         int firstMinimum = stacked ? Math.Min(extent - 1, scoreMinimum)
-                            : Math.Min(extent / 2, StudioVisuals312.Scale(280, scale));
+                            : Math.Min(extent - Math.Min(extent / 2, StudioVisuals312.Scale(240, scale)), scoreMinimumWidth());
                         int secondMinimum = stacked ? Math.Min(extent - firstMinimum, playlistMinimum)
                             : Math.Min(extent / 2, StudioVisuals312.Scale(240, scale));
                         int distance = changed ? stacked ? extent / 2 : (int)(extent * (1 - savedPlaylistPaneRatio)) : workspace.SplitterDistance;
