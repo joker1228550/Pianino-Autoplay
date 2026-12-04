@@ -248,6 +248,15 @@ internal static class KeyboardArrangement3175GuiRegressionTests
                     && main.RectangleToScreen(main.ClientRectangle).Contains(button.RectangleToScreen(button.ClientRectangle)))
                     && !prepare.Bounds.IntersectsWith(play.Bounds) && !prepare.Bounds.IntersectsWith(stop.Bounds),
                     "3175 the main adaptation, Play and Stop actions remain reachable and non-overlapping at " + percent + "% application text scale");
+                var volume = Find<StudioSeekBar315>(main, "StudioPreviewVolume3179");
+                var volumeLabel = Find<Label>(main, "StudioPreviewVolumeLabel3179");
+                var options = Find<StudioButton>(main, "StudioPlaybackOptions3150");
+                check(volume.Visible && volume.Enabled && volume.Parent.ClientRectangle.Contains(volume.Bounds)
+                    && volume.Parent.ClientRectangle.Contains(volumeLabel.Bounds)
+                    && !volume.Bounds.IntersectsWith(volumeLabel.Bounds)
+                    && main.RectangleToScreen(main.ClientRectangle).Contains(volume.RectangleToScreen(volume.ClientRectangle))
+                    && options.Height == options.GetPreferredSize(Size.Empty).Height,
+                    "3179 main volume stays reachable and the composition button keeps its measured height at " + percent + "% application text scale");
                 Capture(main, "studio-prepare3175-" + percent + "-narrow");
             }
             StudioTheme.SetTextScale(100); StudioTheme.Apply(main); Call(main, "ApplyStudioDensity39"); Settle(main);
