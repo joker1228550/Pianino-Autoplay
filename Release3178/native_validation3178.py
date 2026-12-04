@@ -441,6 +441,7 @@ def focused(root):
     require(os.name == 'nt', 'Native Windows focused regressions are required')
     results = [
         run_gate(root, 'focused-playback', ('--playback-fixes3175',), 95),
+        run_gate(root, 'focused-tempo-consent', ('--tempo-ui3162',), 51, gui=True),
         run_gate(root, 'focused-preparation-ui', ('--playback-ui3175',), 100, gui=True,
                  required_pngs=('keyboard-overload3178-100-narrow.png', 'keyboard-overload3178-125-narrow.png',
                                 'keyboard-sustain3178-100-narrow.png', 'keyboard-sustain3178-125-narrow.png')),

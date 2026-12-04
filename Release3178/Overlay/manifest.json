@@ -2,7 +2,7 @@
   "baseline_archive_sha256": "8092853cb7ed1bf67906bbd382ab20281244007a540623f4f57682be8d465f70",
   "baseline_tree_sha256": "82d1dc2f080f3ba07f1c545b147ac7a5c2e6c3d97f18135be299e2b6ca0afab1",
   "candidate_file_count": 948,
-  "candidate_tree_sha256": "afe8a4845814203f71360c86f3d4a72fd51ea7b0f99abc70259362b471d44320",
+  "candidate_tree_sha256": "c49b8b179be2037b6f7fe1a15989fe8a9a3bf346e88bae6d946e7c786bcccab3",
   "candidate_version": "3.17.8.0",
   "files": {
     "Changelog.txt": {
@@ -12,6 +12,10 @@
     "README_3.17.8_RU.md": {
       "after_sha256": "13df75bd5e0910d5196df83ae8e116081967ffda1653da454afa470cddaf332d",
       "before_sha256": null
+    },
+    "Tests/GamePreparation3162GuiRegressionTests.cs": {
+      "after_sha256": "72078155d38c5783d1c711c2116db6122e54079fe997826d34403d538ce68016",
+      "before_sha256": "542891e7c6eadee7d2ec37d4af6023a2c2caedd0a2e3319228d71805a75b907b"
     },
     "Tests/KeyboardArrangement3175GuiRegressionTests.cs": {
       "after_sha256": "7c15fe867d6f9676f0c91071336b4d4fdc46d782b6f62fdb52d9718718eb856b",
