@@ -1,0 +1,67 @@
+name: Piano Studio 3.17.9 permanent feed readback
+
+on:
+  push:
+    branches: [validation/pianino-3.17.9-readback]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-permanent-readback3179-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  readback:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+    steps:
+      - name: Receive reviewed read-only harness and public release pins
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Read permanent feed and exact package with published 3.17.5 client
+        id: native
+        continue-on-error: true
+        timeout-minutes: 13
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3179-permanent-readback'
+          New-Item -ItemType Directory -Path (Join-Path $root 'Private') | Out-Null
+          if ((Get-FileHash 'Release3179/pianino-permanent-readback3179.yml').Hash -ne (Get-FileHash '.github/workflows/pianino-permanent-readback3179.yml').Hash) { throw 'READBACK_WORKFLOW_BINDING_FAILED' }
+          try {
+            python Release3179/run_permanent_readback3179.py --inputs Release3179/readback-inputs3179.json --private-output (Join-Path $root 'Private/Run') --safe-output (Join-Path $root 'SafeExport/readback.json') *> (Join-Path $root 'Private/console.log')
+            $code = $LASTEXITCODE
+          } catch { $code = 1 }
+          if ($code -ne 0) { throw 'PERMANENT_READBACK_FAILED' }
+          Write-Output 'PERMANENT_READBACK_PASSED_NO_INSTALL_OR_PUBLICATION'
+
+      - name: Export only fixed public identities and verification booleans
+        id: upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-permanent-readback3179-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: ${{ runner.temp }}/pianino3179-permanent-readback/SafeExport/readback.json
+
+      - name: Require original-client permanent readback
+        if: always()
+        shell: powershell
+        run: |
+          if ('${{ steps.native.outcome }}' -ne 'success' -or '${{ steps.upload.outcome }}' -ne 'success') { throw 'PERMANENT_READBACK_INCOMPLETE' }
+          Write-Output 'PERMANENT_READBACK_ACCEPTED_NO_INSTALL_OR_PUBLICATION'
+

@@ -1,0 +1,109 @@
+name: Piano Studio 3.17.9 private upgrade acceptance
+
+on:
+  push:
+    branches: [validation/pianino-3.17.9-upgrade]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-private-upgrade3179-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  upgrade:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+    steps:
+      - name: Receive reviewed public harness and candidate pins
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Bind the exact harness without exporting private data
+        id: inputs
+        timeout-minutes: 2
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3179-private-upgrade'
+          New-Item -ItemType Directory -Path (Join-Path $root 'Private') | Out-Null
+          if ((Get-FileHash 'Release3179/pianino-private-upgrade3179.yml').Hash -ne (Get-FileHash '.github/workflows/pianino-private-upgrade3179.yml').Hash) { throw 'WORKFLOW_BINDING_FAILED' }
+          try {
+            python Release3179/run_upgrade3179.py --inputs Release3179/upgrade-inputs3179.json --verify-only *> (Join-Path $root 'Private/input-console.log')
+            $code = $LASTEXITCODE
+          } catch { $code = 1 }
+          if ($code -ne 0) { throw 'UPGRADE_PUBLIC_INPUTS_REJECTED' }
+          Write-Output 'UPGRADE_PUBLIC_INPUTS_VERIFIED'
+
+      - name: Prepare the owned Windows desktop privately
+        id: desktop
+        timeout-minutes: 5
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3179-private-upgrade'
+          try { & Release3179/WindowsEnvironment3179.ps1 -OutputDirectory (Join-Path $root 'Private/Windows') *> (Join-Path $root 'Private/desktop-console.log') }
+          catch { throw 'PRIVATE_DESKTOP_CHECK_FAILED' }
+          Write-Output 'PRIVATE_DESKTOP_CHECK_PASSED'
+
+      - name: Exercise published client transport, real update and rollback
+        id: native
+        continue-on-error: true
+        timeout-minutes: 20
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3179-private-upgrade'
+          try {
+            python Release3179/run_upgrade3179.py --inputs Release3179/upgrade-inputs3179.json --environment (Join-Path $root 'Private/Windows/environment.json') --output (Join-Path $root 'Private/Acceptance') *> (Join-Path $root 'Private/native-console.log')
+            $code = $LASTEXITCODE
+          } catch { $code = 1 }
+          if ($code -ne 0) { throw 'PRIVATE_NATIVE_UPGRADE_FAILED' }
+          Write-Output 'PRIVATE_NATIVE_UPGRADE_PASSED'
+
+      - name: Validate private evidence and create fixed public summary
+        id: export
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 3
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3179-private-upgrade'
+          if (-not (Test-Path -LiteralPath (Join-Path $root 'Private') -PathType Container)) { throw 'PRIVATE_INPUTS_UNAVAILABLE' }
+          try {
+            python Release3179/export_upgrade3179.py --inputs Release3179/upgrade-inputs3179.json --private-root (Join-Path $root 'Private') --output (Join-Path $root 'SafeExport') *> (Join-Path $root 'Private/export-console.log')
+            $code = $LASTEXITCODE
+          } catch { $code = 1 }
+          if ($code -ne 0) { throw 'PRIVATE_ACCEPTANCE_REJECTED' }
+          Write-Output 'PRIVATE_ACCEPTANCE_VALIDATED'
+
+      - name: Export only the fixed safe acceptance JSON
+        id: upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-private-upgrade3179-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: ${{ runner.temp }}/pianino3179-private-upgrade/SafeExport/acceptance.json
+
+      - name: Require all private acceptance stages
+        if: always()
+        shell: powershell
+        run: |
+          if ('${{ steps.inputs.outcome }}' -ne 'success' -or '${{ steps.desktop.outcome }}' -ne 'success' -or '${{ steps.native.outcome }}' -ne 'success' -or '${{ steps.export.outcome }}' -ne 'success' -or '${{ steps.upload.outcome }}' -ne 'success') { throw 'PRIVATE_UPGRADE_ACCEPTANCE_INCOMPLETE' }
+          Write-Output 'PRIVATE_UPGRADE_ACCEPTANCE_PASSED_NO_STABLE_PUBLICATION'
+

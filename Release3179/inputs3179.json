@@ -1,0 +1,22 @@
+{
+  "schema": "pianino-native-validation-inputs3179-v1",
+  "candidate_version": "3.17.9.0",
+  "dotnet_sdk": "11.0.100",
+  "source": {
+    "drive_id": "1noxq2myUMglTNhT4fw4onr73Ke84zqoI",
+    "sha256": "b61154ad7da3c53541d1e7a51461e4aec89f6946c123ca63a2891d4aad02b4bf",
+    "bytes": 25840893,
+    "archive_prefix": "Source/",
+    "tree_sha256": "c49b8b179be2037b6f7fe1a15989fe8a9a3bf346e88bae6d946e7c786bcccab3",
+    "file_count": 948,
+    "provenance_run": 47430430141,
+    "provenance_commit": "8a1fd348ca21644ef9d334103d79f73ac10f6b13"
+  },
+  "playlist": {
+    "drive_id": "1ltKMa5DsQlDIPNjGi2Z3sN2i8R7FYjEy",
+    "sha256": "97111719f7c29e8f6d9d6c4f9dd4e34ca0979df6f800d22a09095d0f35694220"
+  },
+  "repository": "joker1228550/Pianino-Autoplay",
+  "candidate_branch": "validation/pianino-3.17.9-sustain-20261205",
+  "observed_main_sha": "07b118361ad5ad20e103348a24e6b9233be5b060"
+}
