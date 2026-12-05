@@ -1,0 +1,31 @@
+{
+  "application_sha256": "e9a3b7295301e9585d70a5dbd2f9fbd4012f570624e78c23b938261777ad4d64",
+  "baseline_version": "3.17.8.0",
+  "candidate_native_report_sha256": "a7fd71f76ffce65c06fb2beac502523b264cf775120d0ef32001540536a4fc4c",
+  "candidate_source_tree_sha256": "a70b4c392dd665c2eed108fcea0bec3c8335fe8ee909d89ef11241edb6eaa823",
+  "feed": {
+    "bytes": 4402,
+    "sha256": "35639918f30b526df75ba22b9feefea8069d4a830308f7bd69fc02f2c557f680",
+    "url": "https://drive.google.com/uc?export=download&id=10koSxg68qmzfcyArJFM3Q4iw6K9b8unb"
+  },
+  "harness_files_sha256": {
+    "VerifyPermanentReadback3179.cs": "9d5efb360bfea0a033af7878acd9ae6ec2bf529c77214562a045b032d68181d5",
+    "download_public3179.py": "02e450e11d2215a42d439e1c45bd6b86b385b363fda41d6cef34e8b9dafbe3ee",
+    "freeze_readback_inputs3179.py": "88935be4a5efdfcfbe343db7885663ffe24e9fe845bb9abc2109d30db0770c17",
+    "pianino-permanent-readback3179.yml": "34199600ff84431674930c30f4fc67d5e578ac14595009aec82c8ab4a69d4e66",
+    "readback_contract3179.py": "ced26142b77395c91fe773498f5af19a40d0fed08fe117ff71e004cd38b761b5",
+    "run_permanent_readback3179.py": "eecbea1c6ca91ade425b3a099151e362e64e0c8670f3ae08d704a4e95c6daf2a",
+    "upgrade_contract3179.py": "bcbe6f49c3b0a5ed94501464de02daa7b269b89de5357f2b04473f79ee031fd4"
+  },
+  "package": {
+    "bytes": 24413817,
+    "sha256": "17071ad2823286bd9f25f421128bbdfdafeae68a46e7249b47eb78544fcce243",
+    "url": "https://drive.google.com/uc?export=download&id=1Cs7GpdNCJK33idCXxx-RmPWSmtD-e05v"
+  },
+  "package_identity_sha256": "c0451dd380bef12a49659c6a3300a8798fd4ff4d64de5f27a3898c60403f4f30",
+  "private_key_included": false,
+  "publication_performed": false,
+  "schema": "pianino-permanent-readback-inputs3179-v1",
+  "signing_receipt_sha256": "a8dfc9c8c62e92e14981b2161c0d0e0fff5af7a1d6e2f40f2f8342cf8c7d758d",
+  "version": "3.17.9.0"
+}
