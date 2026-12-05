@@ -115,9 +115,11 @@ internal static class StudioConvenience3130GuiRegressionTests
         play.PerformClick(); Wait(() => !first.IsPaused && play.Text == "Пауза");
         check(first.Resumes == 1 && sessions.Count == 1 && Math.Abs(first.PositionMs - 5000) <= first.DurationMs / seek.Maximum && !Autoplayer.IsPlaying,
             "3130 Continue resumes the same local session from its seeked position without starting keyboard execution");
-        stop.PerformClick(); Wait(() => first.Disposed && play.Enabled && !stop.Enabled);
-        check(seek.Value == 0 && time.Text.StartsWith("0:00 /", StringComparison.Ordinal),
-            "3130 the main Studio Stop resets local listening and its timeline to the beginning");
+        stop.PerformClick(); Wait(() => first.Disposed && play.Enabled
+            && Field<CancellationTokenSource>(form, "localPreviewCancellation") == null);
+        check(seek.Value == 0 && time.Text.StartsWith("0:00 /", StringComparison.Ordinal)
+            && !seek.Enabled && stop.Enabled && Field<object>(form, "localPreviewSession") == null,
+            "3179 main Stop releases the local session and resets its timeline while the existing global Stop action remains available");
 
         play.PerformClick(); Wait(() => sessions.Count == 2 && sessions[1].Started);
         var late = sessions[1]; late.NextCommand = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);

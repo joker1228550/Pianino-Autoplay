@@ -2,7 +2,7 @@
   "baseline_archive_sha256": "b61154ad7da3c53541d1e7a51461e4aec89f6946c123ca63a2891d4aad02b4bf",
   "baseline_tree_sha256": "c49b8b179be2037b6f7fe1a15989fe8a9a3bf346e88bae6d946e7c786bcccab3",
   "candidate_file_count": 951,
-  "candidate_tree_sha256": "34cea798e8a3308357d2edcbfd9a65337264ac735e4906f42ca578206c9c3c04",
+  "candidate_tree_sha256": "a70b4c392dd665c2eed108fcea0bec3c8335fe8ee909d89ef11241edb6eaa823",
   "candidate_version": "3.17.9.0",
   "files": {
     "README_3.17.9_RU.md": {
@@ -30,7 +30,7 @@
       "before_sha256": "314366efee26a60c632af90cd9e7767e7990b9e6cb622522e2efb3b5fdf93adc"
     },
     "Tests/StudioConvenience3130GuiRegressionTests.cs": {
-      "after_sha256": "bf8dd59fc50d6e2b746fc6930123faf3d06c32587b91818c5c585deb06e650f2",
+      "after_sha256": "69cd3b06d41530bcdd9624a9cf8d52c0192f3babc6e59699912e192564f66a8c",
       "before_sha256": "293ac53ce886b7cd65f6766bad0f6d9f6c9fca14fccce69733b58c865a1cf41f"
     },
     "Tower Unite Instrument Autoplayer/Core/Autoplayer.cs": {
@@ -60,6 +60,10 @@
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.KeyboardArrangement3175.cs": {
       "after_sha256": "ef598a2d99f93b18a71be344e8b77a47d4cd12cb68f0980955c4a13d052c2a25",
       "before_sha256": "47e0ae919915627c986cb9286b9022ba88c192c33bd8e9a0650417b0306d9d7d"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.StudioFlow3130.cs": {
+      "after_sha256": "0d293855257e92895a03aa177cae8ba5f673d025467c170248fb10f7f17e4614",
+      "before_sha256": "fadfa7d4668694d8d19fc8afd304b668e07155abdeb00c2405a5f202b6d1896c"
     },
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.StudioPreview3130.cs": {
       "after_sha256": "11efc79f3bb00621078d03a82143ceba102ddb6de5ab1d138e82c2eb923de83f",
