@@ -275,7 +275,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             bool wasAutomatic = Autoplayer.AutoTuneKeyboard, wasLoop = Autoplayer.Loop;
             var wasMode = Autoplayer.KeyboardMode;
             PreparedSongDocument original = null; bool changed = false;
-            string completion = "Фрагмент завершён."; bool failed = false;
+            string completion = "Фрагмент завершён."; bool failed = false, completedPlayback = false;
             try
             {
                 long revision; var source = Autoplayer.CaptureImportSnapshot(out revision);
@@ -292,7 +292,10 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 IntPtr target = await CapturePlaybackTargetAsync(IsSelectedKeyboardTargetValid() ? selectedKeyboardTarget : IntPtr.Zero, token);
                 uint pid = PlaybackWindows.GetProcessId(target);
                 Autoplayer.FocusValidator = () => IsCapturedTargetCurrent(target, pid);
-                using (token.Register(() => Autoplayer.StopSong(stopSignal.CancellationCause))) await Autoplayer.StartPlaybackAsync();
+                var previousReport = Autoplayer.LastPlaybackReport;
+                long playbackRevision = Autoplayer.CurrentDocumentRevision;
+                try { using (token.Register(() => Autoplayer.StopSong(stopSignal.CancellationCause))) await Autoplayer.StartPlaybackAsync(); }
+                finally { completedPlayback = NeonCaptureKeyboardResult3180(cancellation, previousReport, playbackRevision); }
                 token.ThrowIfCancellationRequested();
                 if (!string.IsNullOrEmpty(lastPlaybackError)) { completion = lastPlaybackError; failed = true; }
             }
@@ -306,12 +309,13 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     await Autoplayer.StopPlaybackAsync();
                     if (changed && original != null) { Autoplayer.RestorePreparedDocument(original); restoredOriginal = true; }
                 }
+                catch (Exception error) { failed = true; completion = "Ошибка завершения фрагмента: " + error.Message; }
                 finally
                 {
                     Autoplayer.AutoTuneKeyboard = wasAutomatic; Autoplayer.KeyboardMode = wasMode; Autoplayer.Loop = wasLoop;
                     EndTemporaryMusicPosition(musicPosition, restoredOriginal);
                     Autoplayer.FocusValidator = null; temporaryDocumentPlaying = isSelectionPlaying = false;
-                    NeonSessionEnded3180(cancellation, !cancellation.IsCancellationRequested && !failed, failed, completion);
+                    NeonSessionEnded3180(cancellation, completedPlayback && !cancellation.IsCancellationRequested, failed, completion);
                     playbackCancellation = null; managedPlaybackStop3175 = null; PublishStudioShortcutSnapshot(); cancellation.Dispose();
                     if (!isClosing && !IsDisposed) { RefreshDocumentModeControls(); SetDocumentBusyControls(); SetPlaylistStatus(completion, failed); }
                 }

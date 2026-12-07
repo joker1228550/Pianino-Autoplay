@@ -1156,8 +1156,19 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                         SetDocumentBusyControls(); PlaylistSongsListBox.Invalidate();
                         SetPlaylistStatus("Играет: " + entry.Title + ". Осталось в очереди: " + Math.Max(0, order.Remaining.Length - 1)
                             + (order.Next == null ? "." : ". Следующая: " + (playlistLibrary.Find(order.Next)?.Title ?? "композиция") + "."), false);
-                        using (trackToken.Register(Autoplayer.StopSong))
-                            await (PlaylistTrackPlayer == null ? Autoplayer.StartPlaybackAsync(true) : PlaylistTrackPlayer(trackToken));
+                        var previousReport = Autoplayer.LastPlaybackReport;
+                        long playbackRevision = Autoplayer.CurrentDocumentRevision;
+                        var trackOwner3180 = playbackCancellation;
+                        bool usesKeyboardEngine = PlaylistTrackPlayer == null;
+                        try
+                        {
+                            using (trackToken.Register(Autoplayer.StopSong))
+                                await (usesKeyboardEngine ? Autoplayer.StartPlaybackAsync(true) : PlaylistTrackPlayer(trackToken));
+                        }
+                        finally
+                        {
+                            if (usesKeyboardEngine) NeonCaptureKeyboardResult3180(trackOwner3180, previousReport, playbackRevision);
+                        }
                         maximumLateness = Math.Max(maximumLateness, Autoplayer.LastPlaybackLatenessMs);
                         trackToken.ThrowIfCancellationRequested();
                         RequirePlaylistFocus();
@@ -1204,8 +1215,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         }
         private void RequirePlaylistFocus()
         {
-            if (tabControl1.SelectedTab != MainTabPage)
-                throw new OperationCanceledException("Очередь остановлена при выходе из студии.");
+            // Browsing another app page does not revoke this accepted queue.
+            // The captured game window/process and foreground remain mandatory.
             if (Autoplayer.FocusValidator != null && !Autoplayer.FocusValidator())
                 throw new OperationCanceledException("Остановлено: выбранное окно потеряло фокус.");
         }

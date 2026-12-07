@@ -169,13 +169,17 @@ internal static class PreviewTransport315GuiRegressionTests
     {
         Field<TabControl>(form, "tabControl1").SelectedTab = Field<TabPage>(form, "PianoOnlineTabPage");
         var bar = Find<PreviewPlayerBar315>(form, "LocalPreviewPlayerBar");
-        Size wide = bar.GetPreferredSize(new Size(1000, 0)), narrow = bar.GetPreferredSize(new Size(520, 0));
-        // The player intentionally clears child MinimumSize during attachment
-        // so a transient one-pixel parent cannot overflow. Its measured actual
-        // row, not that implementation property, owns the interactive bounds.
-        check(narrow.Height > wide.Height && bar.AutoSize && Field<StudioSeekBar315>(form, "previewProgress").ClientSize.Height >= 24 &&
-            bar.Contains(Field<Button>(form, "PianoOnlineStartButton")) && bar.Contains(Field<Label>(form, "previewTimeLabel")),
-            "the player keeps a dedicated title/timeline and grows wrapping action rows at narrower widths");
+        var options = NeonUiTestRoutes3180.Named<StudioActionRow3122>(form, "NeonPreviewOptions3180");
+        var previewMode = Field<ComboBox>(form, "previewSourceMode");
+        var previewWorkspace = Field<Button>(form, "previewWorkspaceButton");
+        CatalogUi3180Fixture.Reach(options);
+        check(!bar.Visible && options.Contains(previewMode) && options.Contains(previewWorkspace)
+            && NeonUiTestRoutes3180.FullyVisible(previewMode) && NeonUiTestRoutes3180.FullyVisible(previewWorkspace)
+            && options.Height >= options.GetPreferredSize(new Size(options.Width, 0)).Height
+            && NeonUiTestRoutes3180.FullyVisible(NeonUiTestRoutes3180.Named<Control>(form, "NeonGlobalTransport3180"))
+            && NeonUiTestRoutes3180.Named<StudioSeekBar315>(form, "NeonSeek3180").ClientSize.Height >= 24
+            && NeonUiTestRoutes3180.FullyVisible(NeonUiTestRoutes3180.Named<Label>(form, "NeonPlaybackTime3180")),
+            "Preview keeps the actual source/workspace actions reachable and uses one visible shared player with a complete timeline");
         var title = new Label { Text = "Очень длинное название композиции · исполнитель · концертная запись" };
         var mode = new StudioComboBox(); mode.Items.AddRange(new object[] { "Версия для игры", "Исходное звучание" }); mode.SelectedIndex = 0;
         using (var sample = new PreviewPlayerBar315(title, new Label { Text = "1:23:45 / 2:34:56" }, new StudioSeekBar315(),

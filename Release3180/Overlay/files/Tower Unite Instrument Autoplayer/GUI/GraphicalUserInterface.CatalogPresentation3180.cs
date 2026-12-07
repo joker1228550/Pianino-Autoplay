@@ -344,15 +344,27 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
 
         private void ArrangeCompactCatalogSite3180()
         {
-            int minimum = CatalogBrowserMinimum312();
-            onlineSiteHost.AutoScrollMinSize = new Size(0, minimum);
-            foreach (Form browser in onlineSiteHost.Controls.OfType<Form>())
+            // Docking and the native scrollbar can change the browser width.
+            // That width changes its wrapped status/action height, so settle
+            // the actual minimum after each layout instead of retaining the
+            // first measurement while the outer arrangement guard is active.
+            for (int pass = 0; pass < 3; pass++)
             {
-                // The real embedded browser keeps its full interaction area;
-                // a short studio viewport scrolls instead of clipping actions.
-                browser.Dock = DockStyle.Top;
-                int browserHeight = Math.Max(minimum, onlineSiteHost.ClientSize.Height);
-                if (browser.Height != browserHeight) browser.Height = browserHeight;
+                int width = onlineSiteHost.ClientSize.Width;
+                int minimum = CatalogBrowserMinimum312();
+                var scrollMinimum = new Size(0, minimum);
+                if (onlineSiteHost.AutoScrollMinSize != scrollMinimum) onlineSiteHost.AutoScrollMinSize = scrollMinimum;
+                foreach (Form browser in onlineSiteHost.Controls.OfType<Form>())
+                {
+                    // The real embedded browser keeps its full interaction
+                    // area; a short center scrolls to its recovery actions.
+                    if (browser.Dock != DockStyle.Top) browser.Dock = DockStyle.Top;
+                    int browserHeight = Math.Max(minimum, onlineSiteHost.ClientSize.Height);
+                    if (browser.Height != browserHeight) browser.Height = browserHeight;
+                    browser.PerformLayout();
+                }
+                onlineSiteHost.PerformLayout();
+                if (width == onlineSiteHost.ClientSize.Width && minimum == CatalogBrowserMinimum312()) break;
             }
         }
 

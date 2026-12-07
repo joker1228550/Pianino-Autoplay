@@ -494,7 +494,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (AutoEllipsis) flags |= TextFormatFlags.EndEllipsis;
             if (IconOnly3180)
             {
-                if (!iconBounds.IsEmpty) iconBounds.X = (ClientSize.Width - iconBounds.Width) / 2;
+                // The narrow rail centers the icon in the complete control,
+                // not in the asymmetric caption gutter. Its content contract
+                // must use that same symmetric area, including when a native
+                // navigation scrollbar leaves fewer than the caption insets.
+                int iconLeft = Math.Max(0, (ClientSize.Width - icon) / 2);
+                content = new Rectangle(iconLeft, top, Math.Max(0, ClientSize.Width - iconLeft * 2), content.Height);
+                iconBounds = icon > 0 && icon <= content.Width && icon <= content.Height
+                    ? new Rectangle(iconLeft, content.Top + (content.Height - icon) / 2, icon, icon) : Rectangle.Empty;
                 return new StudioButtonLayout3151(content, new Rectangle(content.Left, content.Top, 0, 0), iconBounds,
                     Size.Empty, Size.Empty, flags, measureFlags, true, false, font);
             }

@@ -358,7 +358,19 @@ internal static class OnlineCatalogPreviewRegressionTests
             });
             try
             {
-                h.Select(0); h.ClickPreview();
+                h.Select(0);
+                if (beforePreparation)
+                {
+                    // Open the actual native route before starting. Pumping
+                    // messages after the click would already run the queued
+                    // preparation continuation and turn this into the separate
+                    // loading-close scenario below.
+                    var menu = CatalogUi3180Fixture.OpenMore(form);
+                    var audition = CatalogUi3180Fixture.ShowItem(menu, "catalog.selection.listen");
+                    if (!audition.Enabled) throw new InvalidOperationException("Catalog audition is disabled before the queued-close fixture.");
+                    audition.PerformClick();
+                }
+                else h.ClickPreview();
                 if (whileLoading && !beforePreparation)
                     WaitFor(() => requested.CanBeCanceled, "catalog import entered before closing during loading");
                 if (!whileLoading) { audio = h.WaitForSession(1); audio.CompleteOnCancellation = false; }
@@ -371,7 +383,9 @@ internal static class OnlineCatalogPreviewRegressionTests
                 string phase = beforePreparation ? "queued preparation" : whileLoading ? "loading" : "audio";
                 check(canceled && Field<bool>(form, "isClosing")
                     && !form.IsDisposed && !Field<Button>(form, "onlinePreviewButton").Enabled,
-                    "closing during catalog " + phase + " cancels immediately and keeps new work disabled until cleanup");
+                    "closing during catalog " + phase + " cancels immediately and keeps new work disabled until cleanup"
+                    + "; importerEntered=" + requested.CanBeCanceled + ", ownerCanceled=" + owner.IsCancellationRequested
+                    + ", closing=" + Field<bool>(form, "isClosing") + ", disposed=" + form.IsDisposed);
                 if (whileLoading) result.TrySetResult(ImportResult()); else audio.FinishCancellation();
                 Pump(pending); WaitFor(() => form.IsDisposed, "catalog preview form close");
                 check((whileLoading ? h.Sessions.Count == 0 : audio.Disposed)

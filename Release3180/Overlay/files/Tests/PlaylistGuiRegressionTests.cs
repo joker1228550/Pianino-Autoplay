@@ -112,6 +112,7 @@ internal static class PlaylistGuiRegressionTests
 
             CheckLateImport(form, library, external, check);
             CheckQueue(form, library, check);
+            CheckQueueAcrossPages3180(form, library, check);
             check(keyboard.Calls == 0 && Autoplayer.OutputRoute == PlaybackOutputRoute.Keyboard,
                 "playlist editing, loading and controlled queue lifecycle tests inject no external keyboard events or MIDI output");
         }
@@ -222,6 +223,90 @@ internal static class PlaylistGuiRegressionTests
             "explicit Next during single-track playback releases the first track and starts its neighbour once despite repeated clicks");
         Set(form, "isPlaylistPlaying", false); form.PlaylistTrackPlayer = null;
         Autoplayer.FocusValidator = null; Call(form, "SetDocumentBusyControls");
+    }
+
+    private static void CheckQueueAcrossPages3180(GraphicalUserInterface form, PlaylistLibrary library, Action<bool, string> check)
+    {
+        var entries = library.Entries.Take(3).ToArray();
+        string[] paths = entries.Select(library.ResolvePath).ToArray();
+        var originalWindows = form.PlaybackWindows;
+        var originalFocus = Autoplayer.FocusValidator;
+        var originalPlayer = form.PlaylistTrackPlayer;
+        var originalTask = Field<Task>(form, "playbackTask");
+        IntPtr originalTarget = Field<IntPtr>(form, "selectedKeyboardTarget");
+        uint originalProcess = Field<uint>(form, "selectedKeyboardTargetProcess");
+        var windows = new ShortcutTestWindows { Main = form.Handle };
+        windows.ForegroundWindow = windows.Game;
+        uint capturedProcess = windows.GameProcess;
+        var first = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var second = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int starts = 0;
+        Task queue = null;
+        using (var owner = new CancellationTokenSource())
+        {
+            try
+            {
+                form.PlaybackWindows = windows;
+                Call(form, "RememberKeyboardTarget", windows.Game);
+                Autoplayer.FocusValidator = () => (bool)Call(form, "IsCapturedTargetCurrent", windows.Game, capturedProcess);
+                form.PlaylistTrackPlayer = token =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    starts++;
+                    return starts == 1 ? first.Task : starts == 2 ? second.Task : Task.FromResult(0);
+                };
+                Set(form, "playbackCancellation", owner); Set(form, "isPlaylistPlaying", true);
+                Set(form, "playlistPendingStartId", entries[0].Id);
+                queue = (Task)Call(form, "RunPlaylistAsync", paths, owner.Token);
+                Set(form, "playbackTask", queue);
+                Wait(() => starts == 1 || queue.IsCompleted);
+                if (queue.IsCompleted) Pump(queue);
+                bool capturedProgress = form.NeonCaptureSessionProgress3180(owner, 5000, 12000);
+                string firstTitle = form.NeonPlaybackTitle3180;
+                Call(form, "SelectPlaylistId", entries[2].Id);
+                NeonUiTestRoutes3180.Navigate(form, 1);
+                check(capturedProgress && Field<double>(form, "neonPlaybackPosition3180") == 5000
+                    && Field<double>(form, "neonPlaybackDuration3180") == 12000
+                    && firstTitle == entries[0].Title && form.NeonPlaybackTitle3180 == firstTitle
+                    && ReferenceEquals(form.NeonActivePlaybackOwner3180, owner)
+                    && Field<TabControl>(form, "tabControl1").SelectedTab != Field<TabPage>(form, "MainTabPage")
+                    && Autoplayer.FocusValidator() && !owner.IsCancellationRequested,
+                    "3180 browsing another row and navigating away preserve the exact queue owner, captured game, playing source title and nonzero progress snapshot");
+
+                first.SetResult(0);
+                Wait(() => starts >= 2 || queue.IsCompleted);
+                if (queue.IsCompleted) Pump(queue);
+                check(starts == 2 && form.NeonPlaybackTitle3180 == entries[1].Title
+                    && ReferenceEquals(form.NeonActivePlaybackOwner3180, owner) && form.NeonPlaybackOrigin3180 == 0
+                    && Field<TabControl>(form, "tabControl1").SelectedTab != Field<TabPage>(form, "MainTabPage")
+                    && Field<double>(form, "neonPlaybackDuration3180") == 0,
+                    "3180 the accepted queue advances across pages and resets title/progress only at the actual next-track hand-off");
+
+                windows.ForegroundWindow = windows.Other;
+                second.SetResult(0);
+                bool focusStopped = false;
+                try { Pump(queue); } catch (OperationCanceledException) { focusStopped = true; }
+                check(focusStopped && starts == 2 && Field<string>(form, "playlistPlayingId") == null
+                    && Field<IntPtr>(form, "selectedKeyboardTarget") == windows.Game
+                    && Field<uint>(form, "selectedKeyboardTargetProcess") == capturedProcess
+                    && string.IsNullOrEmpty(library.Find(entries[1].Id).LastError),
+                    "3180 a foreign foreground window still prevents the next queued track without changing captured HWND/PID or blaming its music file");
+            }
+            finally
+            {
+                owner.Cancel(); first.TrySetResult(0); second.TrySetResult(0);
+                try { Pump(queue); } catch (OperationCanceledException) { }
+                finally
+                {
+                    form.NeonSessionEnded3180(owner, false, false, "Контроль очереди завершён.");
+                    Set(form, "playbackCancellation", null); Set(form, "isPlaylistPlaying", false); Set(form, "playbackTask", originalTask);
+                    form.PlaylistTrackPlayer = originalPlayer; Autoplayer.FocusValidator = originalFocus;
+                    form.PlaybackWindows = originalWindows;
+                    Set(form, "selectedKeyboardTarget", originalTarget); Set(form, "selectedKeyboardTargetProcess", originalProcess);
+                    NeonUiTestRoutes3180.Navigate(form, 0); Call(form, "SetDocumentBusyControls");
+                }
+            }
+        }
     }
 
     private sealed class RecordingKeyboard : IKeyboardSink

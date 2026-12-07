@@ -137,12 +137,12 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             // Publish the owner first so a later physical Stop can cancel it;
             // this check closes the interval before the snapshot was visible.
             if (!studioShortcutOrder3123.IsCurrent(acceptedStart)) owner.Cancel();
-            manualPianoTask31710 = RunManualPiano31710Async(snapshot, revision, title, local, owner);
+            manualPianoTask31710 = RunManualPiano31710Async(snapshot, revision, title, local, owner, acceptedStart);
             await manualPianoTask31710;
         }
 
         private async Task RunManualPiano31710Async(SongDocument snapshot, long revision, string title, bool local,
-            CancellationTokenSource owner)
+            CancellationTokenSource owner, long acceptedStart)
         {
             IManualPianoAudio31710 audio = null; Task audioTask = null;
             bool failed = false;
@@ -220,12 +220,13 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     catch (OperationCanceledException) { }
                     catch (Exception error) { failed = true; manualPianoCompletion31710 = "Ручное пианино остановлено: " + error.Message; }
                 }
-                audio?.Dispose();
+                try { audio?.Dispose(); }
+                catch (Exception error) { failed = true; manualPianoCompletion31710 = "Ошибка завершения ручного пианино: " + error.Message; }
                 if (owns)
                 {
                     manualPianoTimer31710.Stop();
                     manualPianoSession31710?.End(); manualPianoSession31710 = null;
-                    NeonSessionEnded3180(owner, manualPianoCompleted31710, failed, manualPianoCompletion31710);
+                    NeonSessionEnded3180(owner, manualPianoCompleted31710 && studioShortcutOrder3123.IsCurrent(acceptedStart), failed, manualPianoCompletion31710);
                     manualPianoAudio31710 = null; manualPianoCancellation31710 = null; manualPianoTarget31710 = IntPtr.Zero;
                     PianoKeyboardPreview.SetManualInputFocus31710(false);
                     manualStudioKeyboard31710.SetManualInputFocus31710(false);
@@ -508,7 +509,11 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             Volatile.Write(ref manualPianoRouting31710, null);
             // End intentionally makes IsComplete false, so record the actual musical
             // outcome once, before any cancellation, disposal or repeated Stop can end it.
-            if (manualPianoSession31710 != null && manualPianoSession31710.IsComplete) manualPianoCompleted31710 = true;
+            if (manualPianoSession31710 != null)
+            {
+                NeonCaptureSessionProgress3180(manualPianoCancellation31710, manualPianoSession31710.PositionMs, manualPianoSession31710.DurationMs);
+                if (manualPianoSession31710.IsComplete) manualPianoCompleted31710 = true;
+            }
             manualPianoSession31710?.End(); manualPianoAudio31710?.Silence();
             manualStudioKeyboard31710.ClearManualActiveKeys31710(); PianoKeyboardPreview.ClearManualActiveKeys31710();
             manualStudioKeyboard31710.SetManualCompletedPitches31710(null); PianoKeyboardPreview.SetManualCompletedPitches31710(null);

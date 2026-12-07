@@ -239,13 +239,13 @@ internal static class VisibleLayout3122GuiRegressionTests
                 if (studioStability && size == sizes[0] && ((!compact && percent == 110) || (compact && percent == 100)))
                     SettingsSheets3122GuiRegressionTests.CheckHiddenSectionResize31710(form, check, output, percent, compact);
                 if (usability) Usability3140GuiRegressionTests.CheckCurrentLayout(form, check, scenario);
-                CheckEmbeddedBrowserFixture(form, check, scenario,
-                    !compact && percent == 125 && size == sizes[0] ? output : null, screenshots);
+                CheckEmbeddedBrowserFixture(form, check, scenario, output, screenshots,
+                    !compact && percent == 125 && size == sizes[0]);
                 Field<UpdateNoticeBar3122>(form, "automaticUpdateNotice3122").Present(null, false);
                 check(Autoplayer.CurrentDocumentRevision == initialRevision && !Autoplayer.IsPlaying,
                     scenario + ": layout changes preserve the document and do not start playback");
             }
-            if (studioStability) StudioPlaybackLayout3124GuiRegressionTests.CheckNotationFonts(check);
+            if (studioStability) StudioPlaybackLayout3124GuiRegressionTests.CheckNotationFonts(check, output);
             CheckUpdateDialogFixtures(form, profile, output, check, screenshots);
             check(Autoplayer.CurrentDocumentRevision == initialRevision && !Autoplayer.IsPlaying,
                 "update-dialog layout fixtures preserve the document and do not start playback");
@@ -342,7 +342,7 @@ internal static class VisibleLayout3122GuiRegressionTests
     }
 
     private static void CheckEmbeddedBrowserFixture(GraphicalUserInterface form, Action<bool, string> check,
-        string scenario, string screenshotOutput, List<object> screenshots)
+        string scenario, string screenshotOutput, List<object> screenshots, bool capturePassingProfile)
     {
         var tabs = Field<TabControl>(form, "tabControl1"); tabs.SelectedTab = Field<TabPage>(form, "MidiFilesTabPage");
         var site = Field<Panel>(form, "onlineSiteHost");
@@ -363,10 +363,16 @@ internal static class VisibleLayout3122GuiRegressionTests
             CatalogLayout3122GuiRegressionTests.CheckCurrentLayout(form, check, scenario + "-browser-layout-fixture");
             check(viewport.Height >= layout.MinimumViewportHeight && layout.ClientRectangle.Contains(viewport.Bounds),
                 scenario + ": production browser layout gives its fixture at least a 320dp viewport");
-            check(layout.ClientRectangle.Contains(status.Bounds) && buttons.All(button => layout.ClientRectangle.Contains(button.Bounds))
-                && buttons.All(button => !button.Bounds.IntersectsWith(viewport.Bounds) && !button.Bounds.IntersectsWith(status.Bounds)),
-                scenario + ": browser status and recovery actions are separate from the viewport and fully contained");
-            if (screenshotOutput != null) Capture(form, screenshotOutput, "browser-layout-fixture-" + scenario, screenshots);
+            bool chromeFits = layout.ClientRectangle.Contains(status.Bounds) && buttons.All(button => layout.ClientRectangle.Contains(button.Bounds))
+                && buttons.All(button => !button.Bounds.IntersectsWith(viewport.Bounds) && !button.Bounds.IntersectsWith(status.Bounds));
+            string geometry = "; site=" + site.ClientRectangle + ", scroll=" + site.AutoScrollPosition
+                + ", scrollMinimum=" + site.AutoScrollMinSize + ", browser=" + browser.Bounds + ", browserMinimum=" + browser.MinimumSize
+                + ", layout=" + layout.ClientRectangle + ", measuredMinimum=" + layout.MinimumContentHeight
+                + ", status=" + status.Bounds + ", viewport=" + viewport.Bounds
+                + ", actions=" + string.Join(" | ", buttons.Select(button => button.Text + " " + button.Bounds));
+            check(chromeFits, scenario + ": browser status and recovery actions are separate from the viewport and fully contained" + geometry);
+            if (screenshotOutput != null && (capturePassingProfile || !chromeFits))
+                Capture(form, screenshotOutput, "browser-layout-fixture-" + scenario, screenshots);
             browser.Hide(); site.Controls.Remove(browser);
         }
         CatalogUi3180Fixture.ChooseView(form, 0);

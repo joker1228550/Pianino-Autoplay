@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
 using Tower_Unite_Instrument_Autoplayer.GUI;
@@ -50,13 +51,27 @@ internal static class StudioPlaybackLayout3124GuiRegressionTests
             Rectangle libraryBounds = library.Bounds; Control libraryParent = library.Parent;
             foreach (Control control in controls)
             { control.LocationChanged += geometry; control.SizeChanged += geometry; control.FontChanged += font; }
+            bool everyCaptionAccepted = true;
             for (int tick = 0; tick < 1000; tick++)
             {
-                labels[0].Text = (tick / 60) + ":" + (tick % 60).ToString("D2") + " / 1:12:34";
-                labels[1].Text = tick % 2 == 0 ? "Играет композиция" : "Играет композиция с длинным названием, которое занимает сохранённую строку состояния";
-                labels[2].Text = "Ноты · позиция " + tick;
+                string clock = (tick / 60) + ":" + (tick % 60).ToString("D2") + " / 1:12:34";
+                string status = tick % 2 == 0 ? "Играет композиция" : "Играет композиция с длинным названием, которое занимает сохранённую строку состояния";
+                string position = "Ноты · позиция " + tick;
+                labels[0].Text = clock; labels[1].Text = status; labels[2].Text = position;
                 root.PerformLayout();
                 foreach (StudioActionRow3122 row in controls.OfType<StudioActionRow3122>()) row.PerformLayout();
+                // This fixture owns synthetic captions, not the playback model.
+                // A later message-pump turn can legitimately project the model
+                // back into these same labels. Check every authored transition
+                // after its actual layout; still account for all pump-triggered
+                // geometry and font changes below.
+                bool accepted = labels.All(label => NeonUiTestRoutes3180.FullyVisible(label))
+                    && labels[0].Text == clock && labels[1].Text == status && labels[2].Text == position;
+                if (!accepted && everyCaptionAccepted)
+                    Console.WriteLine("STUDIO_CAPTION_LAYOUT scenario=" + scenario + " tick=" + tick
+                        + " controls=" + string.Join(";", labels.Select(label => label.Name + "=" + label.Text
+                            + " bounds=" + label.Bounds + " fully_visible=" + NeonUiTestRoutes3180.FullyVisible(label))));
+                everyCaptionAccepted &= accepted;
                 if (tick % 100 == 0) Application.DoEvents();
             }
             Application.DoEvents();
@@ -65,9 +80,8 @@ internal static class StudioPlaybackLayout3124GuiRegressionTests
                     + " controls=" + string.Join(";", geometryChanges.OrderByDescending(pair => pair.Value).Take(20)
                         .Select(pair => pair.Key.Name + "/" + pair.Key.GetType().Name + ":" + pair.Value
                             + " before=" + bounds[Array.IndexOf(controls, pair.Key)] + " after=" + pair.Key.Bounds)));
-            check(labels.All(label => NeonUiTestRoutes3180.FullyVisible(label))
-                && labels[0].Text.Contains("16:39") && labels[2].Text.EndsWith("999", StringComparison.Ordinal),
-                scenario + ": the visible production clock and status updates remain active throughout 1000 refreshes");
+            check(everyCaptionAccepted,
+                scenario + ": all 1000 changing production clock/status captions are accepted and fully visible after their actual layout");
             check(Descendants(root).Where(control => control.Visible).SequenceEqual(controls),
                 scenario + ": 1000 status updates preserve the exact visible production control instances and hierarchy");
             check(geometryEvents == 0 && controls.Select((control, index) => control.Bounds == bounds[index]).All(value => value),
@@ -151,7 +165,7 @@ internal static class StudioPlaybackLayout3124GuiRegressionTests
         finally { label.Text = original; tabs.SelectedTab = previous; Application.DoEvents(); }
     }
 
-    internal static void CheckNotationFonts(Action<bool, string> check)
+    internal static void CheckNotationFonts(Action<bool, string> check, string output)
     {
         int originalScale = StudioTheme.TextScalePercent;
         try
@@ -160,7 +174,8 @@ internal static class StudioPlaybackLayout3124GuiRegressionTests
             {
                 StudioTheme.SetTextScale(scale);
                 using (var form = new Form { Text = "Controlled notation font fixture", ClientSize = new Size(800, 480),
-                    AutoScaleMode = AutoScaleMode.Dpi, ShowInTaskbar = false })
+                    AutoScaleMode = AutoScaleMode.Dpi, ShowInTaskbar = false,
+                    StartPosition = FormStartPosition.Manual, Location = new Point(80, 80) })
                 using (var view = new NotationEditor { Dock = DockStyle.Fill, ReadOnly = true })
                 {
                     var brand = new Label { Text = "PIANINO", Dock = DockStyle.Top, Height = 40 };
@@ -183,12 +198,12 @@ internal static class StudioPlaybackLayout3124GuiRegressionTests
                     {
                         for (int repeat = 0; repeat < 20; repeat++) StudioTheme.Apply(form);
                         Application.DoEvents();
-                        check(events == 0 && Equals(button.Font, StudioTheme.StrongFont) && Equals(brand.Font, StudioTheme.BrandFont),
+                        check(events == 0 && Equals(button.Font, StudioTheme.ButtonFont) && Equals(brand.Font, StudioTheme.BrandFont),
                             prefix + ": repeated unchanged theme application emits no Body/Note/Primary/Brand font transitions");
                         bool nativeFonts = true, highlights = true, pages = true;
                         int[] targets = { 0, 1, view.PageCount - 1, 2, 0 };
                         view.Select(5, 2);
-                        using (Font nativeBaseline = native.SelectionFont)
+                        NativeCharacterFont3180 nativeBaseline = ReadNativeCharacterFont3180(native);
                         foreach (int target in targets)
                         {
                             view.ShowPage(target); Application.DoEvents();
@@ -196,11 +211,16 @@ internal static class StudioPlaybackLayout3124GuiRegressionTests
                             view.Select(start + 5, 2); view.SelectionColor = StudioTheme.Accent;
                             using (Font selected = native.SelectionFont)
                             {
-                                bool same = Equals(native.Font, StudioTheme.NoteFont) && Equals(selected, nativeBaseline)
-                                    && SameRasterFont(native, selected, StudioTheme.NoteFont);
+                                NativeCharacterFont3180 selection = ReadNativeCharacterFont3180(native);
+                                string realizedFace = "";
+                                bool same = Equals(native.Font, StudioTheme.NoteFont)
+                                    && SameNativeCharacterFont3180(selection, nativeBaseline)
+                                    && SameRasterFont(native, selection, StudioTheme.NoteFont, out realizedFace);
                                 if (!same) Console.WriteLine("NATIVE_NOTATION_FONT scale=" + scale + " page=" + target + " events=" + events
                                     + " expected=" + DescribeFont(StudioTheme.NoteFont) + " native=" + DescribeFont(native.Font)
-                                    + " selection=" + DescribeFont(selected));
+                                    + " managedSelection=" + DescribeFont(selected) + " nativeSelection=" + selection.FaceName
+                                    + "/twips=" + selection.HeightTwips + "/mask=" + selection.Mask.ToString("X8")
+                                    + "/gdiFace=" + realizedFace);
                                 nativeFonts &= same;
                             }
                             highlights &= native.SelectionColor.ToArgb() == StudioTheme.Accent.ToArgb();
@@ -212,6 +232,39 @@ internal static class StudioPlaybackLayout3124GuiRegressionTests
                             prefix + ": native text and selected note glyphs keep the note font across page transitions and highlight updates");
                         check(highlights && pages && view.Text == source.ToString(),
                             prefix + ": actual native highlights and bounded pages update while the complete source text remains intact");
+                        view.Select(5, 2); bool rejectsFallback;
+                        try
+                        {
+                            native.SelectionFont = SystemFonts.DefaultFont;
+                            string ignored;
+                            rejectsFallback = !SameRasterFont(native, ReadNativeCharacterFont3180(native), StudioTheme.NoteFont, out ignored);
+                        }
+                        finally
+                        {
+                            var restore = nativeBaseline; restore.Mask = 0xB800000F;
+                            CharacterFormatMessage3180(native.Handle, 0x0444 /* EM_SETCHARFORMAT */,
+                                new IntPtr(1) /* SCF_SELECTION */, ref restore);
+                        }
+                        check(rejectsFallback && SameNativeCharacterFont3180(ReadNativeCharacterFont3180(native), nativeBaseline)
+                            && view.Text == source.ToString() && events == 0,
+                            prefix + ": native font oracle rejects a real fallback selection and restores the exact embedded note format without font events or text loss");
+                        if (!string.IsNullOrWhiteSpace(output))
+                        {
+                            form.Activate(); form.Refresh(); Application.DoEvents();
+                            bool ownedVisible = Form.ActiveForm == form && Screen.FromControl(form).Bounds.Contains(form.Bounds);
+                            check(ownedVisible, prefix + ": the native notation capture uses the active fully onscreen fixture window");
+                            if (ownedVisible)
+                            {
+                                System.IO.Directory.CreateDirectory(output);
+                                using (var bitmap = new Bitmap(form.Width, form.Height))
+                                {
+                                    using (var graphics = Graphics.FromImage(bitmap))
+                                        graphics.CopyFromScreen(form.Location, Point.Empty, form.Size);
+                                    bitmap.Save(System.IO.Path.Combine(output, "notation-font3180-text" + scale + ".png"),
+                                        System.Drawing.Imaging.ImageFormat.Png);
+                                }
+                            }
+                        }
                     }
                     finally { foreach (Control control in controls) control.FontChanged -= changed; }
                     form.Close();
@@ -221,17 +274,83 @@ internal static class StudioPlaybackLayout3124GuiRegressionTests
         finally { StudioTheme.SetTextScale(originalScale); }
     }
 
-    private static bool SameRasterFont(Control control, Font actual, Font expected)
+    [StructLayout(LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private struct NativeCharacterFont3180
     {
-        // RichEdit reports the realized whole-pixel GDI size: at 96 DPI an
-        // 11 pt request is reported as 11.25 pt (15 px), with unchanged glyph
-        // height. Compare its raster size and require exact native-font
-        // stability across all pages, rather than equating unlike point values.
-        return actual != null && actual.Name == expected.Name && actual.Style == expected.Style
-            && actual.GdiCharSet == expected.GdiCharSet && actual.GdiVerticalFont == expected.GdiVerticalFont
-            && actual.Height == expected.Height
-            && Math.Round(actual.SizeInPoints * control.DeviceDpi / 72.0)
-                == Math.Round(expected.SizeInPoints * control.DeviceDpi / 72.0);
+        internal uint Size, Mask, Effects;
+        internal int HeightTwips, OffsetTwips;
+        internal uint Color;
+        internal byte CharSet, PitchAndFamily;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] internal string FaceName;
+    }
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageW", ExactSpelling = true)]
+    private static extern IntPtr CharacterFormatMessage3180(IntPtr window, int message, IntPtr selection, ref NativeCharacterFont3180 format);
+    [DllImport("gdi32.dll", EntryPoint = "GetTextFaceW", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int GetTextFace3180(IntPtr dc, int capacity, StringBuilder name);
+    [DllImport("gdi32.dll", ExactSpelling = true)]
+    private static extern IntPtr SelectObject(IntPtr dc, IntPtr value);
+    [DllImport("gdi32.dll", ExactSpelling = true)]
+    private static extern bool DeleteObject(IntPtr value);
+
+    private static NativeCharacterFont3180 ReadNativeCharacterFont3180(RichTextBox control)
+    {
+        var format = new NativeCharacterFont3180 { Size = (uint)Marshal.SizeOf(typeof(NativeCharacterFont3180)) };
+        CharacterFormatMessage3180(control.Handle, 0x043A /* EM_GETCHARFORMAT */, new IntPtr(1) /* SCF_SELECTION */, ref format);
+        return format;
+    }
+
+    private static bool SameNativeCharacterFont3180(NativeCharacterFont3180 actual, NativeCharacterFont3180 baseline)
+    {
+        const uint fontMask = 0xB800000F; // CFM_FACE | CFM_SIZE | CFM_CHARSET | CFM_OFFSET | four font styles.
+        return (actual.Mask & fontMask) == fontMask && (baseline.Mask & fontMask) == fontMask
+            && string.Equals(actual.FaceName, baseline.FaceName, StringComparison.Ordinal)
+            && actual.HeightTwips == baseline.HeightTwips && actual.OffsetTwips == baseline.OffsetTwips
+            && actual.CharSet == baseline.CharSet && actual.PitchAndFamily == baseline.PitchAndFamily
+            && (actual.Effects & 15) == (baseline.Effects & 15);
+    }
+
+    private static bool SameRasterFont(Control control, NativeCharacterFont3180 actual, Font expected, out string realizedFace)
+    {
+        // EM_GETCHARFORMAT reads the real RichEdit selection, including a mixed-
+        // selection mask. The managed SelectionFont getter can reconstruct a
+        // process-private face by name without its PrivateFontCollection and
+        // report a fallback Font; OriginalFontName is not proof of native glyphs.
+        // Verify both native formatting and GDI's physically mapped face instead.
+        // https://learn.microsoft.com/windows/win32/controls/em-getcharformat
+        // https://learn.microsoft.com/windows/win32/api/wingdi/nf-wingdi-addfontmemresourceex
+        // https://learn.microsoft.com/windows/win32/api/wingdi/nf-wingdi-gettextfacew
+        realizedFace = "";
+        FontStyle style = FontStyle.Regular;
+        if ((actual.Effects & 1) != 0) style |= FontStyle.Bold;
+        if ((actual.Effects & 2) != 0) style |= FontStyle.Italic;
+        if ((actual.Effects & 4) != 0) style |= FontStyle.Underline;
+        if ((actual.Effects & 8) != 0) style |= FontStyle.Strikeout;
+        if (!string.Equals(actual.FaceName, expected.Name, StringComparison.OrdinalIgnoreCase)
+            || actual.HeightTwips <= 0 || actual.CharSet != expected.GdiCharSet || style != expected.Style
+            || Math.Round(actual.HeightTwips * control.DeviceDpi / 1440.0)
+                != Math.Round(expected.SizeInPoints * control.DeviceDpi / 72.0)) return false;
+        using (var mapped = new Font(expected.FontFamily, actual.HeightTwips / 20f, style, GraphicsUnit.Point,
+            actual.CharSet, expected.GdiVerticalFont))
+        using (var graphics = control.CreateGraphics())
+        {
+            IntPtr dc = graphics.GetHdc(), font = IntPtr.Zero, previous = IntPtr.Zero;
+            try
+            {
+                font = mapped.ToHfont(); previous = SelectObject(dc, font);
+                if (previous == IntPtr.Zero || previous == new IntPtr(-1)) return false;
+                var face = new StringBuilder(128);
+                if (GetTextFace3180(dc, face.Capacity, face) <= 0) return false;
+                realizedFace = face.ToString();
+                return string.Equals(realizedFace, expected.Name, StringComparison.OrdinalIgnoreCase);
+            }
+            finally
+            {
+                if (previous != IntPtr.Zero && previous != new IntPtr(-1)) SelectObject(dc, previous);
+                if (font != IntPtr.Zero) DeleteObject(font);
+                graphics.ReleaseHdc(dc);
+            }
+        }
     }
 
     private static string DescribeFont(Font font)

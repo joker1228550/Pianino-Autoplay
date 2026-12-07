@@ -23,6 +23,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private Panel neonShell3180, neonHeader3180, neonNavigation3180, neonHome3180, neonHero3180, neonLegacy3180;
         private StudioNeonSurface3180 neonScore3180, neonLibrary3180, neonTransport3180;
         private Control neonScoreHost3180, neonListHost3180;
+        private StudioActionRow3122 neonPreviewOptions3180;
+        private Action arrangeStudioPreview3180;
         private StudioSegment3180 neonDestination3180, neonMode3180, neonLibraryTabs3180, neonScoreView3180;
         private StudioButton neonStart3180, neonPause3180, neonStop3180, neonPrevious3180, neonNext3180;
         private StudioButton neonOverlay3180, neonPartActions3180, neonAdd3180, neonCollection3180, neonLibraryToggle3180;
@@ -35,6 +37,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private bool neonArranging3180, neonStartPending3180, neonUpdatingSelection3180, neonManualVisible3180, neonLibraryOpen3180, neonShortLayout3180, neonLowHeight3180;
         private NeonUiPreference3180 neonPreference3180 = new NeonUiPreference3180();
         private readonly List<Font> neonOwnedFonts3180 = new List<Font>();
+        private readonly Dictionary<Control, Font> neonOwnedFontTargets3180 = new Dictionary<Control, Font>();
         private float neonFontScale3180 = -1;
         private string NeonPreferencePath3180 { get { return Path.Combine(WorkbenchFolder, "neon-ui3180.json"); } }
         internal bool NeonShellReady3180 { get { return neonShell3180 != null; } }
@@ -45,8 +48,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         }
 
         private Label NeonLabel3180(string name, string text, bool muted = false)
-        { return new Label { Name = name, Text = text, AutoSize = false, AutoEllipsis = true, BackColor = Color.Transparent,
-            ForeColor = muted ? StudioTheme.Muted : StudioTheme.Text, TextAlign = ContentAlignment.MiddleLeft, Margin = Padding.Empty }; }
+        {
+            var label = new Label { Name = name, Text = text, AutoSize = false, AutoEllipsis = true, BackColor = Color.Transparent,
+                ForeColor = muted ? StudioTheme.Muted : StudioTheme.Text, TextAlign = ContentAlignment.MiddleLeft, Margin = Padding.Empty };
+            // Retain semantic foreground roles when Settings reapplies the theme.
+            // The exact R2 sizes are assigned by the owned font bindings below.
+            if (muted) StudioTheme.Secondary(label);
+            return label;
+        }
         private StudioButton NeonButton3180(string name, string text, StudioIcon3150 glyph = StudioIcon3150.None)
         { return new StudioButton { Name = name, Text = text, Glyph3150 = glyph, AccessibleName = text,
             AutoSize = false, Margin = Padding.Empty, Padding = new Padding(string.IsNullOrEmpty(text) ? 4 : 8, 0,
@@ -186,6 +195,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 playlistSearch.AccessibleName = "Поиск в моей музыке";
                 InitializeNeonQueue3180(); InitializeNeonMenus3180();
                 InitializeNeonTransport3180();
+                InitializeNeonPreviewPresentation3180();
                 neonFooter3180 = NeonLabel3180("NeonFooter3180", "", true); neonShell3180.Controls.Add(neonFooter3180);
                 NeonAdopt3180(neonShell3180, studioSaveStatus3130);
                 studioSaveStatus3130.TextAlign = ContentAlignment.MiddleRight;
@@ -202,7 +212,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 neonShell3180.SizeChanged += (s, e) => ArrangeNeonStudio3180();
                 Shown += (s, e) => { ArrangeNeonStudio3180(); RefreshNeonDocument3180(); RefreshNeonPlayback3180(); };
                 FontChanged += (s, e) => { neonFontScale3180 = -1; ArrangeNeonStudio3180(); };
-                Disposed += (s, e) => { foreach (var font in neonOwnedFonts3180) font.Dispose(); neonOwnedFonts3180.Clear(); };
+                Disposed += (s, e) => { foreach (var font in neonOwnedFonts3180) font.Dispose(); neonOwnedFonts3180.Clear(); neonOwnedFontTargets3180.Clear(); };
                 UpdateNeonPlaylistMetrics3180(); RefreshNeonDocument3180(); RefreshNeonPlayback3180(); ArrangeNeonStudio3180();
             }
             finally { ResumeLayout(true); }
@@ -216,14 +226,55 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             return null;
         }
 
+        private void InitializeNeonPreviewPresentation3180()
+        {
+            var layout = FindNeonControl3180(PianoOnlineTabPage, "StudioPreviewLayout312") as TableLayoutPanel;
+            var legacyPlayer = FindNeonControl3180(PianoOnlineTabPage, "LocalPreviewPlayerBar") as PreviewPlayerBar315;
+            if (layout == null || legacyPlayer == null) throw new InvalidOperationException("Не найден действующий проигрыватель предпросмотра.");
+            layout.SuspendLayout();
+            try
+            {
+                // One global player owns play/pause/stop, position and volume.
+                // Keep the original controller controls alive while preserving
+                // the two preview-specific actions as the same visible objects.
+                legacyPlayer.Visible = false; NeonAdopt3180(neonLegacy3180, legacyPlayer);
+                var caption = new Label { Name = "NeonPreviewSoundCaption3180", Text = "Звучание", AutoSize = true,
+                    TextAlign = ContentAlignment.MiddleLeft };
+                StudioTheme.Secondary(caption, true);
+                neonPreviewOptions3180 = Row(caption, previewSourceMode, previewWorkspaceButton);
+                neonPreviewOptions3180.Name = "NeonPreviewOptions3180";
+                neonPreviewOptions3180.Margin = Padding.Empty;
+                previewSourceMode.TabIndex = 0; previewWorkspaceButton.TabIndex = 1;
+                layout.Controls.Add(neonPreviewOptions3180, 0, 4);
+                neonPreviewOptions3180.SizeChanged += (sender, args) => arrangeStudioPreview3180?.Invoke();
+            }
+            finally { layout.ResumeLayout(true); }
+            arrangeStudioPreview3180?.Invoke();
+        }
+
         private void ApplyNeonFonts3180(float scale)
         {
+            // Generic theme application intentionally uses Panel for plain panels;
+            // the shell's background surfaces and accent labels have explicit R2 roles.
+            foreach (var panel in new[] { neonShell3180, neonHeader3180, neonNavigation3180, neonHome3180, neonHero3180, playlistSearchHost3140 })
+                if (panel != null && panel.BackColor != StudioTheme.Background) panel.BackColor = StudioTheme.Background;
+            if (neonBrandSub3180.ForeColor != StudioTheme.AccentSecondary) neonBrandSub3180.ForeColor = StudioTheme.AccentSecondary;
+            if (neonCount3180.ForeColor != StudioTheme.Accent) neonCount3180.ForeColor = StudioTheme.Accent;
             float factor = scale; // DpiScale already includes the user text scale.
-            if (Math.Abs(neonFontScale3180 - factor) < .001) return;
+            if (Math.Abs(neonFontScale3180 - factor) < .001)
+            {
+                // Theme.Apply can replace a label's font without changing the
+                // form's font or scale. Restore the existing owned instance; idle
+                // layout must neither allocate fonts nor raise FontChanged.
+                foreach (var binding in neonOwnedFontTargets3180)
+                    if (!binding.Key.IsDisposed && !Equals(binding.Key.Font, binding.Value)) binding.Key.Font = binding.Value;
+                return;
+            }
             neonFontScale3180 = factor;
-            var old = neonOwnedFonts3180.ToArray(); neonOwnedFonts3180.Clear();
+            var old = neonOwnedFonts3180.ToArray(); neonOwnedFonts3180.Clear(); neonOwnedFontTargets3180.Clear();
             Action<Control, float, bool> font = (control, size, display) =>
-            { var value = display ? StudioFonts3180.Display(size * factor) : StudioFonts3180.Regular(size * factor); neonOwnedFonts3180.Add(value); control.Font = value; };
+            { var value = display ? StudioFonts3180.Display(size * factor) : StudioFonts3180.Regular(size * factor);
+                neonOwnedFonts3180.Add(value); neonOwnedFontTargets3180.Add(control, value); control.Font = value; };
             font(neonTitle3180, 28, true); font(studioSectionLabel, 23, true); font(neonBrand3180, 19, true);
             foreach (var label in new[] { neonBrandSub3180, neonEyebrow3180, neonTargetCaption3180, neonMusicGroup3180, neonToolsGroup3180, neonWhere3180, neonHow3180, neonNavigationFooter3180 }) font(label, 10, false);
             foreach (var label in new[] { neonMetadata3180, neonGame3180 }) font(label, 14, false);
@@ -247,7 +298,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 bool reducedColumns = neonShell3180.Width < px(1320), iconNavigation = neonShell3180.Width < px(900);
                 neonShortLayout3180 = neonShell3180.Height < px(700);
                 neonLowHeight3180 = neonShell3180.Height < px(600);
-                int nav = px(iconNavigation ? 72 : compact ? 212 : 240);
+                int nav = px(iconNavigation ? 72 : compact ? 216 : 240);
                 int pad = px(reducedColumns ? 16 : compact ? 20 : 28), gap = px(reducedColumns ? 16 : 20);
                 int header = px(neonLowHeight3180 ? 48 : neonShortLayout3180 ? 64 : 84), footer = px(neonShortLayout3180 ? 28 : 34);
                 int width = Math.Max(1, neonShell3180.Width - nav - pad * 2), height = Math.Max(1, neonShell3180.Height);
@@ -279,7 +330,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 workbenchMenuButton.Bounds = new Rectangle(neonHeader3180.Width - pad - px(154), px(neonLowHeight3180 ? 5 : neonShortLayout3180 ? 12 : 25), px(154), px(neonLowHeight3180 ? 34 : 38));
                 int headerRight = workbenchMenuButton.Left - px(12);
                 studioOperationCancelButton.Bounds = new Rectangle(headerRight - px(92), workbenchMenuButton.Top, px(92), workbenchMenuButton.Height);
-                if (studioOperationCancelButton.Visible) headerRight = studioOperationCancelButton.Left - px(12);
+                // Reserve this slot in idle as well: loading/playback captions
+                // must not shift the page title, status or library action.
+                headerRight = studioOperationCancelButton.Left - px(12);
                 neonLibraryToggle3180.Visible = musicPage && libraryDrawer;
                 neonLibraryToggle3180.Bounds = new Rectangle(headerRight - px(134), workbenchMenuButton.Top, px(134), workbenchMenuButton.Height);
                 neonLibraryToggle3180.Text = neonLibraryOpen3180 ? "Закрыть список" : "Моя музыка";

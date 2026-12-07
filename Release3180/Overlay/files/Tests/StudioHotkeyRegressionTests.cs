@@ -65,6 +65,7 @@ internal static class StudioHotkeyRegressionTests
             Field<StudioSegment3180>(form, "neonDestination3180").SelectItem(0, false);
             Field<StudioSegment3180>(form, "neonMode3180").SelectItem(0, false);
             CheckPages(form, windows, keyboard, check);
+            PrepareIdleGameShortcutSurface3180(form, windows, keyboard, check);
             CheckWindowPolicy(form, windows, keyboard, check);
             CheckSelectedF2Target3180(form, windows, keyboard, check);
             CheckGlobalCatalogCancellation(form, check);
@@ -177,6 +178,36 @@ internal static class StudioHotkeyRegressionTests
         tabs.SelectedTab = main;
     }
 
+    private static void PrepareIdleGameShortcutSurface3180(GraphicalUserInterface form, Windows windows,
+        NoKeyboard keyboard, Action<bool, string> check)
+    {
+        var tabs = Field<TabControl>(form, "tabControl1");
+        tabs.SelectedTab = Field<TabPage>(form, "MainTabPage");
+        Pump(Field<Task>(form, "studioTabTransitionTask"));
+        windows.ForegroundWindow = windows.Main;
+        bool idle = form.NeonActivePlaybackOwner3180 == null && !Autoplayer.IsPlaying
+            && !(bool)Call(form, "IsDocumentBusy") && !(bool)Call(form, "IsAnythingPlaying")
+            && Field<CancellationTokenSource>(form, "targetSelectionCancellation") == null
+            && Field<object>(form, "localPreviewEditorRequest3163") == null
+            && !Field<bool>(form, "neonStartPending3180") && keyboard.Calls == 0;
+        check(idle, "3180 page-routing fixture retires every injected playback owner before the independent game-shortcut scenarios");
+        if (!idle) throw new InvalidOperationException("Game-shortcut fixture still has an active operation after CheckPages.");
+
+        // CheckPages intentionally publishes local-preview owners. The shared
+        // transport correctly adopts their Local destination, so this separate
+        // game-policy scenario must choose Game/Automatic again through the real
+        // segments. Do not change production source tracking to hide this state.
+        var destination = Field<StudioSegment3180>(form, "neonDestination3180");
+        var mode = Field<StudioSegment3180>(form, "neonMode3180");
+        destination.SelectItem(0); mode.SelectItem(0);
+        Call(form, "SetDocumentBusyControls");
+        Call(form, "PublishStudioShortcutSnapshot");
+        bool gameReady = destination.SelectedIndex == 0 && mode.SelectedIndex == 0
+            && Field<Button>(form, "neonStart3180").Visible && Field<Button>(form, "neonStart3180").Enabled;
+        check(gameReady, "3180 window-policy checks explicitly select the visible idle Game/Automatic transport after local-owner routing");
+        if (!gameReady) throw new InvalidOperationException("Game-shortcut fixture cannot select the actual idle Game/Automatic controls.");
+    }
+
     private static void CheckWindowPolicy(GraphicalUserInterface form, Windows windows, NoKeyboard keyboard, Action<bool, string> check)
     {
         Field<TabControl>(form, "tabControl1").SelectedTab = Field<TabPage>(form, "MainTabPage");
@@ -204,8 +235,15 @@ internal static class StudioHotkeyRegressionTests
         form.Enabled = true;
         windows.ForegroundWindow = windows.Main;
         Set(form, "startKey", Keys.A); Set(form, "stopKey", Keys.B); Call(form, "UpdateHotkeyCaptions");
-        var editor = Field<NotationEditor>(form, "NoteTextBox"); editor.ReadOnly = false; editor.Focus();
-        check(!CanRoute(form, Keys.A, windows.Main) && !CanRoute(form, Keys.B, windows.Main),
+        // Use the same text-entry controller as the visible Add Music action;
+        // focus on a hidden/reparented editor is not a typing scenario.
+        form.Activate();
+        Call(form, "BeginStudioManualEntry39");
+        var editor = Field<NotationEditor>(form, "NoteTextBox");
+        bool editorFocused = editor.Visible && editor.Enabled && !editor.ReadOnly && editor.Focus();
+        Application.DoEvents();
+        check(editorFocused && editor.Focused && !editor.ReadOnly
+            && !CanRoute(form, Keys.A, windows.Main) && !CanRoute(form, Keys.B, windows.Main),
             "custom letter shortcuts do not consume normal typing in the editable Studio score");
         Set(form, "startKey", Keys.F2); Set(form, "stopKey", Keys.F4); Call(form, "UpdateHotkeyCaptions");
         windows.GameProcess++;

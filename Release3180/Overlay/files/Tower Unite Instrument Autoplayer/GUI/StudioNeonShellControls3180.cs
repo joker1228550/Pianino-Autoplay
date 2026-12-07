@@ -103,7 +103,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             }
         }
         internal StudioNeonNowPlaying3180()
-        { DoubleBuffered = true; AccessibleRole = AccessibleRole.StatusBar; BackColor = StudioTheme.Panel; }
+        { DoubleBuffered = true; AccessibleRole = AccessibleRole.StatusBar; BackColor = StudioTheme.Panel;
+            AccessibleName = title + ". " + source; }
         internal void SetState(string name, string detail, StudioNavigationActivity3180 value)
         {
             name = name ?? ""; detail = detail ?? "";

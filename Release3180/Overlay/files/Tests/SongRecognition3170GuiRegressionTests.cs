@@ -121,7 +121,9 @@ internal static class SongRecognition3170GuiRegressionTests
             check(factories == 1 && workers == 0 && Field<Label>(form, "studioSectionLabel").Text == "YouTube → MIDI",
                 "3170 first navigation constructs one empty queue and shows the descriptive page title");
             check(tabs.SelectedTab == tabs.TabPages[8] && tabs.TabPages[8].Text == "YouTube → MIDI"
-                && navigation[8].Text == "YouTube → MIDI" && navigation[8].AccessibleName == "YouTube → MIDI"
+                && navigation[8].Text == "YouTube → MIDI"
+                && navigation[8].AccessibleName.StartsWith("YouTube → MIDI. ", StringComparison.Ordinal)
+                && navigation[8].AccessibleName.Contains("Распознавание музыки")
                 && rail.Controls.OfType<StudioNavigationButton>().Count(button => button.Text == "YouTube → MIDI") == 1,
                 "3171 the explicit YouTube to MIDI menu opens one dedicated page using the existing background queue");
             var source = Field<TextBox>(form, "songRecognitionSource3170");

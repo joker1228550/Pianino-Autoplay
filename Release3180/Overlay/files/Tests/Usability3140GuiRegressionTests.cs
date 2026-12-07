@@ -248,18 +248,20 @@ internal static class Usability3140GuiRegressionTests
             CheckStudio(form, check, scenario);
             foreach (var player in Descendants(form).OfType<PreviewPlayerBar315>().ToArray())
             {
-                if (player.Name == "OnlinePreviewPlayerBar")
+                if (player.Name == "OnlinePreviewPlayerBar" || player.Name == "LocalPreviewPlayerBar")
                 {
-                    tabs.SelectedTab = Field<TabPage>(form, "MidiFilesTabPage"); Settle(form);
+                    bool catalogPlayer = player.Name == "OnlinePreviewPlayerBar";
+                    tabs.SelectedTab = Field<TabPage>(form, catalogPlayer ? "MidiFilesTabPage" : "PianoOnlineTabPage"); Settle(form);
+                    string surface = catalogPlayer ? "catalog" : "Preview";
                     var transport = Field<Control>(form, "neonTransport3180");
                     var seek = Field<StudioSeekBar315>(form, "neonSeek3180");
                     var volume = Field<StudioSeekBar315>(form, "neonVolume3180");
                     check(!player.Visible && transport.Visible && NeonUiTestRoutes3180.FullyVisible(transport),
-                        scenario + ": usability3180 catalog uses the visible shared transport while retaining its existing playback controller");
+                        scenario + ": usability3180 " + surface + " uses the visible shared transport while retaining its existing playback controller");
                     check(volume.TabIndex < seek.TabIndex && seek.TabStop && volume.TabStop,
-                        scenario + ": usability3180 catalog transport keeps keyboard access to volume and timeline");
+                        scenario + ": usability3180 " + surface + " transport keeps keyboard access to volume and timeline");
                     CheckChangingCaptions(transport, Field<Button>(form, "neonPause3180"), Field<Label>(form, "neonTime3180"), seek,
-                        check, scenario + " / shared catalog transport");
+                        check, scenario + " / shared " + surface + " transport");
                     continue;
                 }
                 TabPage page = Ancestor<TabPage>(player);

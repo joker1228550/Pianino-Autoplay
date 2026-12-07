@@ -173,11 +173,11 @@ internal static class InterfaceAuditRegressionTests
                 + form.ClientSize.Width + "x" + form.ClientSize.Height
                 + (outside.Count == 0 ? "" : ": " + string.Join("; ", outside.Take(8))));
 
-            navigation[7].PerformClick();
+            NeonUiTestRoutes3180.Navigate(form, 7);
             Application.DoEvents();
             var monitorControls = new Control[] { NeonUiTestRoutes3180.Named<Button>(form, "NeonStart3180"),
                 NeonUiTestRoutes3180.Named<Button>(form, "NeonStop3180"), NeonUiTestRoutes3180.Named<StudioSeekBar315>(form, "NeonVolume3180"),
-                Field<Button>(form, "previewChooseSongButton"), Field<StudioSeekBar315>(form, "previewProgress") };
+                Field<Button>(form, "previewChooseSongButton"), NeonUiTestRoutes3180.Named<StudioSeekBar315>(form, "NeonSeek3180") };
             bool visible = monitorControls.All(NeonUiTestRoutes3180.FullyVisible);
             bool enoughText = monitorControls.OfType<Button>().All(ButtonCaptionFits);
             check(visible && enoughText && Field<NotationEditor>(form, "PianoOnlineNoteTextBox").Height >= 40,
@@ -190,14 +190,17 @@ internal static class InterfaceAuditRegressionTests
         CheckNativeInputLayout3170(form, check);
 
         string longTitle = string.Concat(Enumerable.Repeat("Очень длинное название композиции — часть 12 / ", 8));
+        var songLabel = Field<Control>(form, "neonNowPlaying3180"); Rectangle songBounds = songLabel.Bounds;
         Set(form, "lastLoadedSongTitle", longTitle);
         Call(form, "RefreshPreviewIdleState");
-        var songLabel = Field<Label>(form, "previewSongLabel");
-        check(songLabel.AutoEllipsis && Field<ToolTip>(form, "toolTip1").GetToolTip(songLabel) == longTitle
-            && FullyVisibleInsidePage(songLabel, tabs.SelectedTab),
+        Call(form, "RefreshNeonPlayback3180");
+        check(Field<ToolTip>(form, "toolTip1").GetToolTip(songLabel).Contains(longTitle)
+            && songLabel.AccessibleName.Contains(longTitle) && songLabel.Bounds == songBounds
+            && NeonUiTestRoutes3180.FullyVisible(songLabel),
             "long monitor song names retain their complete tooltip without moving the transport controls");
         Set(form, "lastLoadedSongTitle", "");
         Call(form, "RefreshPreviewIdleState");
+        Call(form, "RefreshNeonPlayback3180");
     }
 
     private static void CheckNativeInputLayout3170(GraphicalUserInterface form, Action<bool, string> check)
@@ -229,6 +232,7 @@ internal static class InterfaceAuditRegressionTests
                         ComboBox model = Field<ComboBox>(form, names[index]);
                         var group = CatalogUi3180Fixture.ShowItem(filters, menuNames[index]);
                         group.ShowDropDown(); Application.DoEvents();
+                        CatalogUi3180Fixture.RecordPopup(group.DropDown, "filter-" + percent + "-" + size.Width + "-" + index);
                         var choices = group.DropDownItems.OfType<ToolStripMenuItem>().ToArray();
                         filtersFit &= group.DropDown.Visible && choices.Length == model.Items.Count
                             && choices.Count(item => item.Checked) == 1 && choices[model.SelectedIndex].Checked
@@ -442,7 +446,11 @@ internal static class InterfaceAuditRegressionTests
             && NeonUiTestRoutes3180.Named<Button>(form, "NeonStop3180").Enabled
             && Field<Button>(form, "studioOperationCancelButton").Enabled
             && NeonUiTestRoutes3180.FullyVisible(Field<Button>(form, "studioOperationCancelButton")),
-            "an in-flight import blocks conflicting actions across all pages but keeps cancellation reachable");
+            "an in-flight import blocks conflicting actions across all pages but keeps cancellation reachable; blocked="
+            + string.Join(",", blocked.Where(name => Field<Control>(form, name).Enabled))
+            + ", cancel=" + Field<Button>(form, "studioOperationCancelButton").Visible + "/"
+            + Field<Button>(form, "studioOperationCancelButton").Enabled + "/"
+            + Field<Button>(form, "studioOperationCancelButton").Bounds);
         int factories = 0;
         form.PreviewSessionFactory = () => { factories++; return new ControlledPreview(); };
         AwaitUi((Task)Call(form, "StartLocalPreviewAsync"));
@@ -457,6 +465,8 @@ internal static class InterfaceAuditRegressionTests
     private static void CheckLocalPreview(GraphicalUserInterface form, RecordingKeyboard keyboard, Action<bool, string> check)
     {
         LoadManual(form, "[1!]2 3");
+        Set(form, "lastLoadedSongTitle", "Проверка завершения — 12 секунд");
+        Call(form, "RefreshPreviewIdleState"); Call(form, "RefreshNeonPlayback3180");
         string original = DocumentJson();
         var tabs = Field<TabControl>(form, "tabControl1");
         tabs.SelectedTab = Field<TabPage>(form, "PianoOnlineTabPage");
@@ -499,7 +509,9 @@ internal static class InterfaceAuditRegressionTests
             && Field<HashSet<char>>(piano, "activeHighKeys").SetEquals(new[] { '1' })
             && Field<int>(form, "pianoOnlineHighlightedLength") > 0,
             "audio position drives progress, elapsed time, both chord keys and the monitor notation highlight");
-        NeonUiTestRoutes3180.Named<StudioSeekBar315>(form, "NeonVolume3180").Value = 25;
+        var volume = NeonUiTestRoutes3180.Named<StudioSeekBar315>(form, "NeonVolume3180");
+        Call(volume, "OnKeyDown", new KeyEventArgs(Keys.Home));
+        for (int step = 0; step < 5; step++) Call(volume, "OnKeyDown", new KeyEventArgs(Keys.Right));
         check(Math.Abs(first.Volume - 0.25f) < 0.00001f && Field<Label>(form, "previewVolumeLabel").Text.Contains("25%"),
             "volume changes reach the active local session immediately");
         tabs.SelectedTab = Field<TabPage>(form, "SettingsTabPage");
@@ -519,6 +531,8 @@ internal static class InterfaceAuditRegressionTests
         WaitFor(() => !(bool)Call(form, "IsAnythingPlaying"), "preview Stop completion");
         check(first.Disposed && NeonUiTestRoutes3180.Named<Button>(form, "NeonStart3180").Enabled
             && !NeonUiTestRoutes3180.Named<Button>(form, "NeonStop3180").Enabled
+            && NeonUiTestRoutes3180.Named<StudioSeekBar315>(form, "NeonSeek3180").Value == 0
+            && NeonUiTestRoutes3180.Named<Label>(form, "NeonPlaybackTime3180").Text.StartsWith("0:00 /", StringComparison.Ordinal)
             && Field<HashSet<char>>(piano, "activeLowKeys").Count == 0 && Field<HashSet<char>>(piano, "activeHighKeys").Count == 0
             && Field<Label>(form, "pianoModeLabel").Text.Contains("остановлен") && DocumentJson() == original,
             "completed Stop releases the preview, clears held visual keys and preserves the exact score and keyboard settings");
@@ -526,21 +540,36 @@ internal static class InterfaceAuditRegressionTests
         NeonUiTestRoutes3180.Named<Button>(form, "NeonStart3180").PerformClick();
         WaitFor(() => sessions.Count == 2 && sessions[1].Started, "preview restart");
         ControlledPreview second = sessions[1];
+        string completedTitle = form.NeonPlaybackTitle3180;
         second.Complete();
         AwaitUi(Field<Task>(form, "localPreviewTask"));
+        Call(form, "RefreshNeonPlayback3180");
+        var sharedProgress = NeonUiTestRoutes3180.Named<StudioSeekBar315>(form, "NeonSeek3180");
+        var sharedTime = NeonUiTestRoutes3180.Named<Label>(form, "NeonPlaybackTime3180");
+        var sharedTitle = Field<Control>(form, "neonNowPlaying3180");
         bool naturalCompletionCorrect = second.Disposed && Field<StudioSeekBar315>(form, "previewProgress").Value == 1000
             && Field<Label>(form, "previewTimeLabel").Text == "0:12 / 0:12"
+            && sharedProgress.Value == 1000 && sharedTime.Text == "0:12 / 0:12"
+            && !sharedProgress.Enabled && completedTitle.Length > 0 && sharedTitle.AccessibleName.Contains(completedTitle)
+            && NeonUiTestRoutes3180.FullyVisible(sharedProgress) && NeonUiTestRoutes3180.FullyVisible(sharedTime)
             && Field<Label>(form, "pianoModeLabel").Text.Contains("завершён") && DocumentJson() == original;
         if (!naturalCompletionCorrect)
             Console.WriteLine("PREVIEW RESTART DIAGNOSTIC disposed=" + second.Disposed
                 + "; progress=" + Field<StudioSeekBar315>(form, "previewProgress").Value
                 + "; time=" + Field<Label>(form, "previewTimeLabel").Text
                 + "; status=" + Field<Label>(form, "pianoModeLabel").Text
+                + "; shared_progress=" + sharedProgress.Value + "; shared_time=" + sharedTime.Text
+                + "; shared_title=" + sharedTitle.AccessibleName
                 + "; document_exact=" + (DocumentJson() == original)
                 + "; song_index=" + second.CurrentSongIndex
                 + "; task=" + Field<Task>(form, "localPreviewTask").Status);
         check(naturalCompletionCorrect,
             "preview can restart after Stop and natural completion reports the full duration without modifying the score");
+        NeonUiTestRoutes3180.Navigate(form, 1); NeonUiTestRoutes3180.Navigate(form, 7);
+        Call(form, "RefreshNeonPlayback3180");
+        check(sharedProgress.Value == 1000 && sharedTime.Text == "0:12 / 0:12"
+            && sharedTitle.AccessibleName.Contains(completedTitle) && sessions.Count == 2 && DocumentJson() == original,
+            "3180 the completed source title and its actual 12-second duration survive page navigation without starting another session");
 
         tabs.SelectedTab = Field<TabPage>(form, "MainTabPage");
         var partMenu = NeonUiTestRoutes3180.OpenPartMenu(form);
@@ -550,6 +579,8 @@ internal static class InterfaceAuditRegressionTests
         tabs.SelectedTab = Field<TabPage>(form, "PianoOnlineTabPage");
         check(Field<StudioSeekBar315>(form, "previewProgress").Value == 0
             && Field<Label>(form, "previewTimeLabel").Text == "0:00 / 0:00"
+            && sharedProgress.Value == 0 && sharedTime.Text == "0:00 / 0:00"
+            && !sharedTitle.AccessibleName.Contains(completedTitle)
             && !NeonUiTestRoutes3180.Named<Button>(form, "NeonStart3180").Enabled,
             "clearing/replacing the score clears the previous song's preview time and progress");
         AwaitUi((Task)Call(form, "StartLocalPreviewAsync"));

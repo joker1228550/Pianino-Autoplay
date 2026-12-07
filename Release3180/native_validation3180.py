@@ -17,6 +17,7 @@ import time
 import zipfile
 
 from prepare_overlay3180 import inventory, require, safe_name, sha, tree_hash, write_new
+from usability_coverage3180 import verify_usability_coverage
 
 HERE = Path(__file__).resolve().parent
 CONFIG = json.loads((HERE / 'inputs3180.json').read_text())
@@ -253,6 +254,7 @@ def run_gate(root, name, flags, minimum, *, gui=False, required_pngs=()):
     environment['PIANINO_DIAGNOSTICS3174_SCREENSHOTS'] = str(artifacts)
     environment['PIANINO_PLAYBACK3175_SCREENSHOTS'] = str(artifacts)
     environment['PIANINO_CATALOG39_EVIDENCE'] = str(artifacts)
+    environment['PIANINO_CATALOG_HEADER_EVIDENCE'] = str(artifacts)
     environment['PIANINO_MANUAL31710_SCREENSHOTS'] = str(artifacts)
     environment['PIANINO_OVERLAY31710_SCREENSHOTS'] = str(artifacts)
     environment['PIANINO_NEON3180_SCREENSHOTS'] = str(artifacts)
@@ -288,13 +290,21 @@ def run_gate(root, name, flags, minimum, *, gui=False, required_pngs=()):
     require(native.environment_host(root / 'Evidence/Windows/environment.json') == host, 'Native desktop or Framework changed during tests')
     if corpus:
         require(common.inventory(Path(corpus['directory'])) == corpus['files_sha256'], 'Test corpus changed')
+    coverage, coverage_report_sha = None, None
+    if name in ('focused-usability', 'usability'):
+        coverage_path = artifacts / 'usability3140.json'
+        coverage = (verify_usability_coverage(read(coverage_path), expected[APP]) if coverage_path.is_file()
+                    else {'passed': False, 'reason': 'required_usability_report_missing'})
+        coverage_report_sha = sha(coverage_path) if coverage_path.is_file() else None
     passed = (process['exit_code'] == 0 and not process['timed_out'] and checks >= minimum and failures == 0
-              and not failure_lines and images_complete and stable)
+              and not failure_lines and images_complete and stable
+              and (coverage is None or coverage['passed']))
     identity = {'schema': 'pianino-native-gate3180-v1', 'name': name, 'passed': passed, 'native_windows': True,
                 'process': process, 'checks': checks, 'failures': failures, 'minimum_checks': minimum,
                 'failure_lines': failure_lines, 'source_unchanged': stable, 'runtime_unchanged': True,
                 'gui': gui, 'screenshots_sha256': images, 'required_screenshots_complete': images_complete,
-                'runtime_identity_sha256': sha(root / 'Evidence/Build/runtime-identity.json')}
+                'runtime_identity_sha256': sha(root / 'Evidence/Build/runtime-identity.json'),
+                'required_scenario_coverage': coverage, 'coverage_report_sha256': coverage_report_sha}
     write_new(gate / 'identity.json', identity)
     print(json.dumps({'gate': name, 'passed': passed, 'checks': checks, 'failures': failures, 'screenshots': len(images)}), flush=True)
     return identity
@@ -458,7 +468,9 @@ def focused(root):
                  required_pngs=('keyboard-overload3179-100-narrow.png', 'keyboard-overload3179-125-narrow.png',
                                 'keyboard-sustain3179-100-narrow.png', 'keyboard-sustain3179-125-narrow.png')),
         run_gate(root, 'focused-compact-startup', ('--visual3150', '--output', '{output}'), 34, gui=True),
-        run_gate(root, 'focused-usability', ('--usability3140', '{output}'), 7923, gui=True),
+        # Required named scenario coverage is verified from the original JSON.
+        # The approved compact UI has fewer repeated visible-control records.
+        run_gate(root, 'focused-usability', ('--usability3140', '{output}'), 1, gui=True),
         run_gate(root, 'focused-preview-volume', ('--studio-convenience3130', '{output}'), 100, gui=True),
     ]
     write_new(root / 'Evidence/focused-report.json', {'passed': all(r['passed'] for r in results),
@@ -472,7 +484,7 @@ def focused(root):
 def neon(root):
     require(os.name == 'nt', 'Neon acceptance requires native Windows')
     results = [
-        run_gate(root, 'neon-ui3180', ('--neon-ui3180',), 71, gui=True,
+        run_gate(root, 'neon-ui3180', ('--neon-ui3180',), 81, gui=True,
                  required_pngs=('main3180-1920.png', 'main3180-1366.png', 'main3180-1366-125.png',
                                 'main3180-1024-100.png', 'main3180-1024-125.png', 'manual3180-1366-125-scrolled.png',
                                 'manual3180-1024-100-scrolled.png', 'manual3180-1024-125-scrolled.png',

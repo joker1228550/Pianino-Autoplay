@@ -431,7 +431,18 @@ internal static class GamePreparation3162GuiRegressionTests
     { using (var hash = SHA256.Create()) return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(text))).Replace("-", "").ToLowerInvariant(); }
     private static T Field<T>(object target, string name) { return (T)target.GetType().GetField(name, Private).GetValue(target); }
     private static void Set(object target, string name, object value) { target.GetType().GetField(name, Private).SetValue(target, value); }
-    private static object Call(object target, string name, params object[] args) { return target.GetType().GetMethod(name, Private).Invoke(target, args); }
+    private static object Call(object target, string name, params object[] args)
+    {
+        try
+        {
+            return target.GetType().GetMethods(Private).Single(method => method.Name == name
+                && method.GetParameters().Length == args.Length
+                && method.GetParameters().Select((parameter, index) => args[index] == null
+                    ? !parameter.ParameterType.IsValueType || Nullable.GetUnderlyingType(parameter.ParameterType) != null
+                    : parameter.ParameterType.IsInstanceOfType(args[index])).All(matches => matches)).Invoke(target, args);
+        }
+        catch (TargetInvocationException error) { throw error.InnerException ?? error; }
+    }
     private static T Find<T>(Control root, string name) where T : Control
     {
         if (root.Name == name) return root as T;

@@ -112,11 +112,13 @@ internal static class StudioConvenience3130GuiRegressionTests
             && time.Text.StartsWith("0:" + ((int)(selectedPosition / 1000)).ToString("D2") + " /", StringComparison.Ordinal),
             "3130 releasing the Studio timeline seeks the existing paused session and shows its actual selected position");
         Call(seek, "OnKeyDown", new KeyEventArgs(Keys.Home)); Wait(() => first.Seeks == 2);
-        check(first.PositionMs == 0 && first.IsPaused, "3130 Home on the Studio timeline preserves pause while seeking to the start");
+        check(first.PositionMs == 0 && first.IsPaused, "3130 Home on the Studio timeline preserves pause while seeking to the start; position="
+            + first.PositionMs + ", paused=" + first.IsPaused + ", slider=" + seek.Value);
         Call(seek, "OnKeyDown", new KeyEventArgs(Keys.Right)); Wait(() => first.Seeks == 3);
         pause.PerformClick(); Wait(() => !first.IsPaused && pause.Text.StartsWith("Пауза", StringComparison.Ordinal));
         check(first.Resumes == 1 && sessions.Count == 1 && Math.Abs(first.PositionMs - 5000) <= first.DurationMs / seek.Maximum && !Autoplayer.IsPlaying,
-            "3130 Continue resumes the same local session from its seeked position without starting keyboard execution");
+            "3130 Continue resumes the same local session from its seeked position without starting keyboard execution; position="
+            + first.PositionMs + ", resumes=" + first.Resumes + ", sessions=" + sessions.Count);
         stop.PerformClick(); Wait(() => first.Disposed && play.Enabled
             && Field<CancellationTokenSource>(form, "localPreviewCancellation") == null);
         check(seek.Value == 0 && time.Text.StartsWith("0:00 /", StringComparison.Ordinal)
@@ -271,7 +273,25 @@ internal static class StudioConvenience3130GuiRegressionTests
         check(!Field<Panel>(form, "studioContinueCard3130").Visible
             && form.PlaylistPositionProvider != null && Math.Abs(form.PlaylistPositionProvider() - 1000) < 1
             && sessions.Count == count && !Autoplayer.IsPlaying,
-            "3130 clicking a displayed Continue row restores that captured composition and position even when a newer global session was saved afterwards");
+            "3130 clicking a displayed Continue row restores that captured composition and position even when a newer global session was saved afterwards; position="
+            + (form.PlaylistPositionProvider == null ? -1 : form.PlaylistPositionProvider())
+            + ", cardVisible=" + Field<Panel>(form, "studioContinueCard3130").Visible);
+
+        var association = (PlaylistEntry)Call(form, "CurrentPlaylistAssociation39");
+        check(association != null && association.Id == entries[0].Id,
+            "3180 a restored composition retains its matching descriptive source even when it is neither a URL nor a Windows path");
+        string capturedSource = Field<string>(form, "currentPlaylistSource");
+        long capturedRevision = Autoplayer.CurrentDocumentRevision;
+        try
+        {
+            Set(form, "currentPlaylistSource", "fixture:continue3130:different-source");
+            Call(form, "RefreshNeonDocument3180");
+            check(Call(form, "CurrentPlaylistAssociation39") == null
+                && Field<string>(form, "currentPlaylistEntryPath") == library.ResolvePath(entries[0])
+                && Autoplayer.CurrentDocumentRevision == capturedRevision && sessions.Count == count && !Autoplayer.IsPlaying,
+                "3180 an unresolvable different source safely drops only the display association without changing the document, path or playback");
+        }
+        finally { Set(form, "currentPlaylistSource", capturedSource); Call(form, "RefreshNeonDocument3180"); }
 
         string original = workspace.Create("Источник удаления 3130", new[] { entries[0].Id, entries[1].Id });
         string other = workspace.Create("Другой открытый список 3130", new[] { entries[2].Id });

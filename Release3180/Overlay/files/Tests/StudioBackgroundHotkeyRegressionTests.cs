@@ -31,6 +31,7 @@ internal static class StudioBackgroundHotkeyRegressionTests
         bool oldAutomatic = Autoplayer.AutoTuneKeyboard, oldLoop = Autoplayer.Loop;
         KeyboardPlaybackMode oldMode = Autoplayer.KeyboardMode;
         var sink = new NoKeyboard();
+        int unexpectedLocalPreviewAttempts = 0;
         GraphicalUserInterface form = null;
         KeyboardHookTestPlatform platform = null;
         GlobalKeyboardHook hook = null;
@@ -40,6 +41,11 @@ internal static class StudioBackgroundHotkeyRegressionTests
         {
             Control.CheckForIllegalCrossThreadCalls = true;
             form = new GraphicalUserInterface(); Set(form, "onlineAutomaticEnabled", false);
+            form.PreviewSessionFactory = () =>
+            {
+                unexpectedLocalPreviewAttempts++;
+                throw new InvalidOperationException("Background game-shortcut policy must not create local audio output.");
+            };
             Field<GlobalKeyboardHook>(form, "gkh").Dispose();
             form.Show(); Application.DoEvents();
             var windows = new ShortcutTestWindows { Main = form.Handle, ForegroundWindow = form.Handle };
@@ -131,7 +137,10 @@ internal static class StudioBackgroundHotkeyRegressionTests
             CheckStopCleanupOwnership(form, sink, check);
             CheckManagedStopCleanupOwnership(form, sink, null, check);
             CheckManagedStopCleanupOwnership(form, sink, new InvalidOperationException("Fixture preview cleanup failure"), check);
+            PrepareIdleGameShortcutSurface3180(form, windows, sink, check);
             CheckQueuedTransportOrdering(form, platform, hook, windows, sink, check);
+            check(unexpectedLocalPreviewAttempts == 0,
+                "3180 queued game shortcuts never acquire a local-preview audio session after independent preview-cleanup fixtures");
             CheckStopAtBusyTransition(form, platform, hook, windows, sink, check);
             CheckStopDuringPreparation(form, platform, windows, sink, "HandlePlayCommandAsync", false, check);
             CheckStopDuringPreparation(form, platform, windows, sink, "StartManagedPlaybackAsync", false, check);
@@ -252,6 +261,38 @@ internal static class StudioBackgroundHotkeyRegressionTests
         }
     }
 
+    private static void PrepareIdleGameShortcutSurface3180(GraphicalUserInterface form, ShortcutTestWindows windows,
+        NoKeyboard sink, Action<bool, string> check)
+    {
+        var tabs = Field<TabControl>(form, "tabControl1");
+        tabs.SelectedTab = Field<TabPage>(form, "MainTabPage");
+        Pump(Field<Task>(form, "studioTabTransitionTask"));
+        bool idle = form.NeonActivePlaybackOwner3180 == null && !Autoplayer.IsPlaying
+            && !(bool)Call(form, "IsDocumentBusy") && !(bool)Call(form, "IsAnythingPlaying")
+            && Field<object>(form, "localPreviewEditorRequest3163") == null
+            && Field<CancellationTokenSource>(form, "targetSelectionCancellation") == null
+            && !Field<bool>(form, "neonStartPending3180") && sink.Calls == 0;
+        check(idle, "3180 preview-cleanup fixtures retire all captured owners before the independent queued-game shortcut scenario");
+        if (!idle) throw new InvalidOperationException("Queued game-shortcut fixture still has an operation after preview cleanup.");
+
+        // The previous ownership tests deliberately publish Local preview CTSs.
+        // The production shared player can adopt that destination while their
+        // async cleanup runs. This independent Game policy scenario must select
+        // its real controls again; the cancellation/epoch assertions below stay
+        // unchanged and must never accidentally execute local audio instead.
+        windows.ForegroundWindow = windows.Main;
+        var destination = Field<StudioSegment3180>(form, "neonDestination3180");
+        var mode = Field<StudioSegment3180>(form, "neonMode3180");
+        destination.SelectItem(0); mode.SelectItem(0);
+        Call(form, "SetDocumentBusyControls"); Call(form, "PublishStudioShortcutSnapshot");
+        bool ready = destination.SelectedIndex == 0 && mode.SelectedIndex == 0
+            && Field<IntPtr>(form, "selectedKeyboardTarget") == windows.Game
+            && (bool)Call(form, "IsSelectedKeyboardTargetValid")
+            && Field<Button>(form, "neonStart3180").Visible && Field<Button>(form, "neonStart3180").Enabled;
+        check(ready, "3180 queued F2/F4 policy begins with the actual idle Game/Automatic transport and its exact selected target");
+        if (!ready) throw new InvalidOperationException("Queued game-shortcut fixture cannot select the real Game/Automatic transport.");
+    }
+
     private static void CheckQueuedTransportOrdering(GraphicalUserInterface form, KeyboardHookTestPlatform platform,
         GlobalKeyboardHook hook, ShortcutTestWindows windows, NoKeyboard sink, Action<bool, string> check)
     {
@@ -279,6 +320,7 @@ internal static class StudioBackgroundHotkeyRegressionTests
             // is dispatched. The safety handler prevents any keyboard output if
             // a regression accidentally creates a session.
             Application.DoEvents(); Pump(Field<Task>(form, "playbackTask"));
+            PumpUntil(() => !Field<bool>(form, "neonStartPending3180"), "older queued shared Play retirement");
             check(firstPlay != IntPtr.Zero && laterStop != IntPtr.Zero && sessions == 0
                 && Field<CancellationTokenSource>(form, "playbackCancellation") == null && sink.Calls == 0
                 && afterLaterStop == beforeOlderPlay + 1 && order.IsCurrent(afterLaterStop),
@@ -289,6 +331,7 @@ internal static class StudioBackgroundHotkeyRegressionTests
             long acceptedNewerPlay = order.CaptureStart();
             IntPtr laterPlay = Press(platform, Keys.F2);
             Application.DoEvents(); Pump(Field<Task>(form, "playbackTask"));
+            PumpUntil(() => !Field<bool>(form, "neonStartPending3180"), "newer queued shared Play completion");
             check(firstStop != IntPtr.Zero && laterPlay != IntPtr.Zero && sessions == 1
                 && Field<CancellationTokenSource>(form, "playbackCancellation") == null
                 && sink.Calls == 0 && hook.LastFailure == null && acceptedNewerPlay == afterLaterStop + 1

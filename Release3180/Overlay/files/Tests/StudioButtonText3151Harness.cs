@@ -408,7 +408,9 @@ internal static class StudioButtonText3151Harness
                     bool iconFits = layout.TextBounds.Width == 0 && layout.TextBounds.Height == 0 && !layout.IconBounds.IsEmpty
                         && layout.ContentBounds.Contains(layout.IconBounds)
                         && !string.IsNullOrWhiteSpace(source.AccessibleName) && source.AccessibleName.Contains(clean);
-                    if (!iconFits) { failed++; Console.WriteLine("ICON NAVIGATION FAIL " + scenario + " " + source.Name); }
+                    if (!iconFits) { failed++; Console.WriteLine("ICON NAVIGATION FAIL " + scenario + " " + source.Name
+                        + " button=" + source.ClientRectangle + " content=" + layout.ContentBounds + " icon=" + layout.IconBounds
+                        + " text=" + layout.TextBounds + " accessible=" + source.AccessibleName); }
                 }
                 continue;
             }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -829,7 +830,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             ILocalPreviewSession session = null;
             long statusRevision = songRecognitionStatusRevision3172;
             string completion = "Прослушивание завершено. Результат и текущая композиция сохранены.";
-            bool failed = false;
+            bool failed = false, finishedNormally = false;
             try
             {
                 await Task.Yield(); cancellation.Token.ThrowIfCancellationRequested();
@@ -848,6 +849,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 Task playing = session.PlayAsync(prepared, cancellation.Token);
                 RefreshSongRecognitionActions3170();
                 await playing; cancellation.Token.ThrowIfCancellationRequested();
+                finishedNormally = true;
                 if (!isClosing && !IsDisposed)
                 { songRecognitionSeek3170.Value = 1000; songRecognitionClock3170.Text = FormatPreviewTime(session.DurationMs) + " / " + FormatPreviewTime(session.DurationMs); }
             }
@@ -856,10 +858,11 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             finally
             {
                 bool owns = ReferenceEquals(songRecognitionPreviewCancellation3170, cancellation);
+                if (owns && session != null) NeonCaptureSessionProgress3180(cancellation, session.PositionMs, PreviewDuration(session));
                 try { session?.Dispose(); }
                 catch (Exception error) { completion = "Ошибка завершения аудио: " + error.Message; failed = true; }
                 if (ReferenceEquals(songRecognitionPreviewSession3170, session)) songRecognitionPreviewSession3170 = null;
-                if (owns) { NeonSessionEnded3180(cancellation, !cancellation.IsCancellationRequested && !failed, failed, completion); songRecognitionPreviewCancellation3170 = null; BeginSongRecognitionTransport3172(); }
+                if (owns) { NeonSessionEnded3180(cancellation, finishedNormally && !cancellation.IsCancellationRequested, failed, completion); songRecognitionPreviewCancellation3170 = null; BeginSongRecognitionTransport3172(); }
                 cancellation.Dispose();
                 if (owns && !isClosing && !IsDisposed)
                 {
@@ -1245,6 +1248,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
     internal sealed class StudioSongRecognitionList3170 : ListView
     {
         private int hoveredIndex = -1;
+        private int headerPaintRight3180;
 
         internal StudioSongRecognitionList3170()
         {
@@ -1254,6 +1258,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
 
         protected override void OnDrawColumnHeader(DrawListViewColumnHeaderEventArgs e)
         {
+            e.DrawDefault = false;
             Rectangle bounds = e.Bounds;
             if (e.ColumnIndex == Columns.Count - 1) bounds.Width = Math.Max(bounds.Width, ClientSize.Width - bounds.Left);
             using (var fill = new SolidBrush(StudioTheme.Raised)) e.Graphics.FillRectangle(fill, bounds);
@@ -1264,6 +1269,98 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine
                 | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         }
+
+        protected override void WndProc(ref Message message)
+        {
+            // WinForms reconstructs the native header HFONT before raising
+            // DrawColumnHeader. Private in-memory families need not survive
+            // that round trip. Paint the existing, owned header notification
+            // with our live Font; all native input/column layout stays intact.
+            const int wmNotify = 0x004e, nmCustomDraw = -12;
+            if (message.Msg == wmNotify && message.LParam != IntPtr.Zero && OwnerDraw
+                && View == View.Details && IsHandleCreated
+                && Environment.OSVersion.Platform == PlatformID.Win32NT)
+            {
+                var notification = (HeaderNotification3180)Marshal.PtrToStructure(message.LParam, typeof(HeaderNotification3180));
+                if (notification.Code == nmCustomDraw && notification.Window != IntPtr.Zero
+                    && notification.Window == HeaderSendMessage3180(Handle, 0x101f, IntPtr.Zero, IntPtr.Zero))
+                {
+                    var draw = (HeaderCustomDraw3180)Marshal.PtrToStructure(message.LParam, typeof(HeaderCustomDraw3180));
+                    if (draw.DeviceContext != IntPtr.Zero)
+                    {
+                        if (draw.Stage == 1) // CDDS_PREPAINT
+                        {
+                            headerPaintRight3180 = 0;
+                            using (Graphics graphics = Graphics.FromHdc(draw.DeviceContext))
+                            using (var fill = new SolidBrush(StudioTheme.Raised))
+                                graphics.FillRectangle(fill, draw.Bounds.Rectangle);
+                            message.Result = new IntPtr(0x20 | 0x10); // item draw and post-paint
+                            return;
+                        }
+                        if (draw.Stage == 0x10001) // CDDS_ITEMPREPAINT
+                        {
+                            ulong item = draw.Item.ToUInt64();
+                            if (item < (ulong)Columns.Count)
+                            {
+                                Rectangle bounds = draw.Bounds.Rectangle;
+                                headerPaintRight3180 = Math.Max(headerPaintRight3180, bounds.Right);
+                                using (Graphics graphics = Graphics.FromHdc(draw.DeviceContext))
+                                    OnDrawColumnHeader(new DrawListViewColumnHeaderEventArgs(graphics, bounds, (int)item,
+                                        Columns[(int)item], (ListViewItemStates)draw.State,
+                                        StudioTheme.Text, StudioTheme.Raised, StudioTheme.StrongFont));
+                                message.Result = new IntPtr(4); // CDRF_SKIPDEFAULT
+                                return;
+                            }
+                        }
+                        if (draw.Stage == 2) // CDDS_POSTPAINT: native trailing space has no column event.
+                        {
+                            HeaderRectangle3180 client;
+                            if (HeaderGetClientRect3180(notification.Window, out client))
+                            {
+                                Rectangle tail = Rectangle.FromLTRB(Math.Max(client.Left, headerPaintRight3180),
+                                    client.Top, client.Right, client.Bottom);
+                                if (tail.Width > 0 && tail.Height > 0)
+                                    using (Graphics graphics = Graphics.FromHdc(draw.DeviceContext))
+                                    {
+                                        using (var fill = new SolidBrush(StudioTheme.Raised)) graphics.FillRectangle(fill, tail);
+                                        using (var line = new Pen(StudioTheme.Border))
+                                            graphics.DrawLine(line, tail.Left, tail.Bottom - 1, tail.Right, tail.Bottom - 1);
+                                    }
+                            }
+                            message.Result = IntPtr.Zero;
+                            return;
+                        }
+                    }
+                }
+            }
+            base.WndProc(ref message);
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct HeaderNotification3180
+        { internal IntPtr Window; internal UIntPtr Id; internal int Code; }
+        [StructLayout(LayoutKind.Sequential)]
+        private struct HeaderRectangle3180
+        {
+            internal int Left, Top, Right, Bottom;
+            internal Rectangle Rectangle { get { return System.Drawing.Rectangle.FromLTRB(Left, Top, Right, Bottom); } }
+        }
+        [StructLayout(LayoutKind.Sequential)]
+        private struct HeaderCustomDraw3180
+        {
+            internal HeaderNotification3180 Header;
+            internal uint Stage;
+            internal IntPtr DeviceContext;
+            internal HeaderRectangle3180 Bounds;
+            internal UIntPtr Item;
+            internal uint State;
+            internal IntPtr ItemData;
+        }
+        [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+        private static extern IntPtr HeaderSendMessage3180(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
+        [DllImport("user32.dll", EntryPoint = "GetClientRect")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool HeaderGetClientRect3180(IntPtr window, out HeaderRectangle3180 rectangle);
 
         protected override void OnDrawItem(DrawListViewItemEventArgs e)
         {

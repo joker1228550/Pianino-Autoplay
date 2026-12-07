@@ -198,19 +198,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 studioStateTimer = new System.Windows.Forms.Timer { Interval = 250 };
                 studioStateTimer.Tick += (s, e) =>
                 {
-                    bool playing = IsAnythingPlaying();
-                    // Catalog reads own their cancellation independently from
-                    // document imports. Keep their active/pending work visible
-                    // and cancellable even when the Studio document stays idle.
-                    bool catalogBusy = onlineCatalogReadCancellation != null || onlineAutomaticPending;
-                    studioStateLabel.Text = isClosing ? "●  Завершение…" : importBusy || catalogBusy ? "●  Загрузка…"
-                        : (IsLocalPreviewActive || IsSongRecognitionPreviewActive3170) ? "●  Прослушивание" : playing ? "●  Воспроизведение" : "●  Готово";
-                    studioStateLabel.ForeColor = playing || importBusy || catalogBusy ? StudioTheme.Accent : StudioTheme.Muted;
-                    studioOperationCancelButton.Visible = importBusy || catalogBusy || playing;
-                    // The reserved stop/cancel slot never changes width during
-                    // playback. Status changes cannot shift the page heading.
-                    studioOperationCancelButton.Text = playing ? "Стоп" : "Отмена";
-                    studioOperationCancelButton.Enabled = !isClosing;
+                    RefreshStudioOperationState3180();
                     RefreshSettingsAvailability311();
                     studioNotationHint.Visible = !ErrorLabel.Visible;
                     studioNotationHint.Text = Autoplayer.IsTimedSong
@@ -222,6 +210,21 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 Disposed += (s, e) => { studioStateTimer.Stop(); studioStateTimer.Dispose(); };
             }
             finally { ResumeLayout(true); }
+        }
+
+        private void RefreshStudioOperationState3180()
+        {
+            if (IsDisposed || studioOperationCancelButton == null || studioStateLabel == null) return;
+            bool playing = IsAnythingPlaying();
+            bool catalogBusy = onlineCatalogReadCancellation != null || onlineAutomaticPending;
+            studioStateLabel.Text = isClosing ? "●  Завершение…" : importBusy || catalogBusy ? "●  Загрузка…"
+                : (IsLocalPreviewActive || IsSongRecognitionPreviewActive3170) ? "●  Прослушивание" : playing ? "●  Воспроизведение" : "●  Готово";
+            studioStateLabel.ForeColor = playing || importBusy || catalogBusy ? StudioTheme.Accent : StudioTheme.Muted;
+            studioOperationCancelButton.Text = playing ? "Стоп" : "Отмена";
+            studioOperationCancelButton.Enabled = !isClosing;
+            // The busy-state transition must expose cancellation immediately,
+            // before awaiting work; the 250ms status timer is only a refresh.
+            studioOperationCancelButton.Visible = importBusy || catalogBusy || playing;
         }
 
         private void UpdateStudioNavigation()
@@ -833,7 +836,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     int heading = intro.GetPreferredSize(new Size(width, 0)).Height + intro.Margin.Vertical;
                     int manualHeight = manual.GetPreferredSize(new Size(width, 0)).Height;
                     SetAbsoluteRowHeight3130(root, 3, manualHeight);
-                    int playerHeight = player.GetPreferredSize(new Size(width, 0)).Height + manualHeight;
+                    int playerHeight = (neonPreviewOptions3180 == null
+                        ? player.GetPreferredSize(new Size(width, 0)).Height
+                        : neonPreviewOptions3180.GetPreferredSize(new Size(width, 0)).Height) + manualHeight;
                     int status = statusHeight + pianoModeLabel.Margin.Vertical + recovery.GetPreferredSize(new Size(width, 0)).Height;
                     int legend = pianoNotationLegendLabel.GetPreferredSize(new Size(width, 0)).Height + pianoNotationLegendLabel.Margin.Vertical;
                     int minimum = StudioVisuals312.PreviewMinimumHeight(scale, heading, playerHeight, status, legend);
@@ -853,6 +858,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             pianoModeLabel.FontChanged += (sender, args) => arrange();
             recovery.SizeChanged += (sender, args) => arrange();
             pianoNotationLegendLabel.FontChanged += (sender, args) => arrange();
+            arrangeStudioPreview3180 = arrange;
             arrange();
         }
 

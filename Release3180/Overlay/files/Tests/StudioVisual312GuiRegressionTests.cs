@@ -73,7 +73,9 @@ internal static class StudioVisual312GuiRegressionTests
                         var layout = Find<TableLayoutPanel>(preview, "StudioPreviewLayout312");
                         var heading = Find<Control>(preview, "StudioPreviewHeading312");
                         var notes = Find<Control>(preview, "StudioPreviewNotesSurface312");
-                        var player = Find<PreviewPlayerBar315>(preview, "LocalPreviewPlayerBar");
+                        var legacyPlayer = Find<PreviewPlayerBar315>(form, "LocalPreviewPlayerBar");
+                        var options = Find<StudioActionRow3122>(preview, "NeonPreviewOptions3180");
+                        var player = NeonUiTestRoutes3180.Named<Control>(form, "NeonGlobalTransport3180");
                         var text = Field<Control>(form, "PianoOnlineNoteTextBox");
                         var choose = Field<Button>(form, "previewChooseSongButton");
                         var mode = Field<ComboBox>(form, "previewSourceMode");
@@ -87,13 +89,18 @@ internal static class StudioVisual312GuiRegressionTests
                         check(pickerFits, label + ": the complete Studio picker fits its heading without overlapping the title or clipping the caption"
                             + (pickerFits ? "" : "; heading=" + heading.ClientRectangle + ", picker=" + choose.Bounds
                                 + ", preferred=" + choose.GetPreferredSize(Size.Empty) + ", title=" + Field<Label>(form, "pianoOnlineTitleLabel").Bounds));
-                        check(player.Parent == layout && layout.RowStyles[layout.GetRow(player)].SizeType == SizeType.AutoSize
-                            && IsWithin(mode, player) && IsWithin(workspace, player)
-                            && player.Height >= player.GetPreferredSize(new Size(player.Width, 0)).Height,
-                            label + ": the complete player owns mode/workspace and receives its full measured wrapping height");
-                        check(notes.Height >= StudioVisuals312.Scale(112, scale) && player.Bottom <= layout.ClientSize.Height
-                            && Field<Label>(form, "pianoModeLabel").Bottom <= layout.ClientSize.Height,
-                            label + ": scrolling protects the notes surface, player and status at the minimum window size");
+                        CatalogUi3180Fixture.Reach(options);
+                        check(!legacyPlayer.Visible && options.Parent == layout
+                            && layout.RowStyles[layout.GetRow(options)].SizeType == SizeType.Absolute
+                            && layout.RowStyles[layout.GetRow(options)].Height >= options.GetPreferredSize(new Size(options.Width, 0)).Height
+                            && IsWithin(mode, options) && IsWithin(workspace, options)
+                            && options.Height >= options.GetPreferredSize(new Size(options.Width, 0)).Height
+                            && NeonUiTestRoutes3180.FullyVisible(mode) && NeonUiTestRoutes3180.FullyVisible(workspace),
+                            label + ": the measured Preview options row keeps the original source/workspace actions reachable without a duplicate player");
+                        check(notes.Height >= StudioVisuals312.Scale(112, scale) && options.Bottom <= layout.ClientSize.Height
+                            && Field<Label>(form, "pianoModeLabel").Bottom <= layout.ClientSize.Height
+                            && NeonUiTestRoutes3180.FullyVisible(player),
+                            label + ": scrolling protects the notes, source options and status while the single shared player remains visible");
                         check(Field<Label>(form, "pianoOnlineTitleLabel").Font.SizeInPoints == StudioTheme.TitleFont.SizeInPoints
                             && Field<Label>(form, "pianoNotationLegendLabel").ForeColor == StudioTheme.Muted,
                             label + ": heading and secondary text roles survive repeated theme/scale application");

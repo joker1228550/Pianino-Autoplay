@@ -216,7 +216,8 @@ internal static class StudioPainting3163GuiRegressionTests
                     check(Field<Control>(form, "onlineCompactImport3180").Visible && NeonUiTestRoutes3180.FullyVisible(url),
                         scenario + ": the actual Import menu exposes its URL input through the inner scrollbar");
                 }
-                CatalogUi3180Fixture.Reach(footer);
+                if (root.AutoScroll && root.VerticalScroll.Visible) CatalogUi3180Fixture.ScrollToEnd(root);
+                else CatalogUi3180Fixture.Reach(footer);
                 bool onscreen = NeonUiTestRoutes3180.FullyVisible(footer)
                     && NeonUiTestRoutes3180.FullyVisible(Field<Control>(form, "onlineStatus"))
                     && NeonUiTestRoutes3180.Named<Control>(form, "NeonGlobalTransport3180").Visible && recovery;
@@ -228,10 +229,22 @@ internal static class StudioPainting3163GuiRegressionTests
                     && body.Height >= (int)Math.Round(88 * StudioTheme.DpiScale(form));
                 check(bounded, scenario + ": header, usable content and footer retain separate width-bounded space, including native tiny-window scrolling");
                 Rectangle fixedBefore = footer.RectangleToScreen(footer.ClientRectangle);
+                Point outerScrollBefore = root.AutoScrollPosition;
+                Rectangle rootBoundsBefore = root.RectangleToScreen(root.ClientRectangle);
+                bool captureScroll = root.VerticalScroll.Visible;
+                if (captureScroll) CaptureCatalogFooter3180(form, percent, compact, width, import, "before");
                 var inner = Field<Panel>(form, "onlineCompactImport3180");
-                if (import) inner.AutoScrollPosition = new Point(0, inner.AutoScrollMinSize.Height);
+                if (import && inner.VerticalScroll.Visible) CatalogUi3180Fixture.ScrollToEnd(inner);
                 Settle(form);
-                check(fixedBefore == footer.RectangleToScreen(footer.ClientRectangle)
+                Rectangle fixedAfter = footer.RectangleToScreen(footer.ClientRectangle);
+                Console.WriteLine("CATALOG_FOOTER_SCROLL " + scenario + " before=" + fixedBefore + " after=" + fixedAfter
+                    + " outer_before=" + outerScrollBefore + " outer_after=" + root.AutoScrollPosition
+                    + " root_before=" + rootBoundsBefore + " root_after=" + root.RectangleToScreen(root.ClientRectangle)
+                    + " outer_min=" + root.AutoScrollMinSize + " inner=" + inner.ClientSize
+                    + " inner_min=" + inner.AutoScrollMinSize + " inner_scroll=" + inner.AutoScrollPosition
+                    + " outer_v=" + root.VerticalScroll.Visible + " inner_v=" + inner.VerticalScroll.Visible);
+                if (captureScroll || fixedBefore != fixedAfter) CaptureCatalogFooter3180(form, percent, compact, width, import, "after");
+                check(fixedBefore == fixedAfter
                     && (!import || inner.AutoScrollMinSize.Height <= inner.ClientSize.Height
                         || inner.VerticalScroll.Visible && inner.AutoScrollPosition.Y < 0),
                     scenario + ": scrolling expanded import content preserves the independent compact status footer");
@@ -245,6 +258,21 @@ internal static class StudioPainting3163GuiRegressionTests
             Call(form, "SetOnlineStatus", previousStatus, false);
             root.AutoScrollPosition = Point.Empty; Call(form, "ArrangeCatalogViewport312");
             tabs.SelectedTab = previousPage; Settle(form);
+        }
+    }
+
+    private static void CaptureCatalogFooter3180(GraphicalUserInterface form, int percent, bool compact, int width, bool import, string state)
+    {
+        string evidence = Environment.GetEnvironmentVariable("PIANINO_CATALOG_HEADER_EVIDENCE");
+        if (string.IsNullOrWhiteSpace(evidence)) return;
+        Directory.CreateDirectory(evidence);
+        using (var image = new Bitmap(form.ClientSize.Width, form.ClientSize.Height))
+        {
+            using (var graphics = Graphics.FromImage(image))
+                graphics.CopyFromScreen(form.PointToScreen(Point.Empty), Point.Empty, image.Size);
+            image.Save(Path.Combine(evidence, "catalog-footer-" + percent + "-" + width + "-"
+                + (compact ? "compact" : "normal") + "-" + (import ? "import" : "cards") + "-" + state + ".png"),
+                System.Drawing.Imaging.ImageFormat.Png);
         }
     }
 

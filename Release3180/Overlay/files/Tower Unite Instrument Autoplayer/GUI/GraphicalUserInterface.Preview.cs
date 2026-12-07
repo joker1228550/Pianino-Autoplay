@@ -223,6 +223,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 bool owns = ReferenceEquals(localPreviewCancellation, cancellation);
                 double duration = PreviewDuration(session);
                 bool stopped = cancellation.IsCancellationRequested;
+                if (owns && session != null) NeonCaptureSessionProgress3180(cancellation, session.PositionMs, duration);
                 if (owns && !fromCatalog) CompleteStudioPreviewPosition3130(session, finishedNormally, stopped);
                 if (owns && !IsDisposed) localPreviewTimer.Stop();
                 if (owns && !isClosing && !IsDisposed && fromCatalog)
@@ -238,7 +239,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 catch (Exception error) { completion = "Ошибка завершения аудио: " + error.Message; failed = true; }
                 if (owns)
                 {
-                    NeonSessionEnded3180(cancellation, finishedNormally, failed, completion);
+                    NeonSessionEnded3180(cancellation, finishedNormally && !cancellation.IsCancellationRequested, failed, completion);
                     localPreviewCancellation = null; localPreviewFromCatalog = false; localPreviewStartedInStudio3130 = false;
                     BeginLocalPreviewTransport();
                     if (!isClosing && !IsDisposed && stopped) ResetLocalPreviewPosition(fromCatalog, duration);

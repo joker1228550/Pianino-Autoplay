@@ -308,6 +308,7 @@ internal static class NeonProduction3180GuiRegressionTests
 
     private static void VerifyTransportBounds(GraphicalUserInterface form, Action<bool, string> check)
     {
+        VerifyRepeatedThemeRoles(form, check);
         Control transport = Named<Control>(form, "NeonGlobalTransport3180");
         var names = new[] { "NeonStart3180", "NeonPause3180", "NeonStop3180", "NeonDestination3180", "NeonMode3180", "NeonVolume3180", "NeonPlaybackTime3180" };
         var controls = names.Select(name => Named<Control>(form, name)).ToArray();
@@ -342,6 +343,40 @@ internal static class NeonProduction3180GuiRegressionTests
             && VisibleRectangle(tracks) == tracks.RectangleToScreen(tracks.ClientRectangle)
             && VisibleRectangle(cover) == cover.RectangleToScreen(cover.ClientRectangle),
             "the real Tracks command and cover remain visible in their current owners after native size/font refresh at "
+                + form.Width + "×" + form.Height + "/" + StudioTheme.TextScalePercent + "%");
+    }
+
+    private static void VerifyRepeatedThemeRoles(GraphicalUserInterface form, Action<bool, string> check)
+    {
+        var names = new[] { "NeonBrand3180", "NeonSongTitle3180", "NeonBrandSubtitle3180",
+            "NeonMusicGroup3180", "NeonToolsGroup3180", "NeonTargetCaption3180", "NeonSongMetadata3180" };
+        float[] sizes = { 19, 28, 10, 10, 10, 10, 14 };
+        var labels = names.Select(name => Named<Label>(form, name)).ToArray();
+        StudioTheme.Apply(form); Call(form, "ApplyStudioDensity39"); Application.DoEvents();
+        var originalFonts = labels.Select(label => label.Font).ToArray();
+        StudioTheme.Apply(form); Call(form, "ApplyStudioDensity39"); Application.DoEvents();
+        float scale = form.DeviceDpi / 96f * StudioTheme.TextScalePercent / 100f;
+        bool fontsCorrect = labels.Select((label, index) =>
+            label.Font.Name.IndexOf(index < 2 ? "Unbounded" : "Manrope", StringComparison.OrdinalIgnoreCase) >= 0
+            && label.Font.Unit == GraphicsUnit.Pixel && Math.Abs(label.Font.Size - sizes[index] * scale) < .02f
+            && ReferenceEquals(label.Font, originalFonts[index])).All(value => value);
+        int idleFontEvents = 0; EventHandler changed = (sender, args) => idleFontEvents++;
+        foreach (var label in labels) label.FontChanged += changed;
+        try { for (int repeat = 0; repeat < 20; repeat++) { form.PerformLayout(); Call(form, "ArrangeNeonStudio3180"); } }
+        finally { foreach (var label in labels) label.FontChanged -= changed; }
+        check(fontsCorrect && idleFontEvents == 0
+            && labels.Select((label, index) => ReferenceEquals(label.Font, originalFonts[index])).All(value => value),
+            "reapplying the real theme at unchanged scale retains Unbounded 19/28, Manrope captions and owned font instances without idle font churn at "
+                + form.Width + "×" + form.Height + "/" + StudioTheme.TextScalePercent + "%"
+                + "; " + string.Join(";", labels.Select(label => label.Name + "=" + label.Font.Name + "/" + label.Font.Size + "/" + label.Font.Unit)));
+        var surfaces = new[] { "NeonStudioShell3180", "NeonHeader3180", "NeonNavigation3180", "NeonHome3180", "NeonCompositionHeader3180" };
+        check(surfaces.All(name => Named<Control>(form, name).BackColor == StudioTheme.Background)
+            && Field<Control>(form, "playlistSearchHost3140").BackColor == StudioTheme.Background
+            && labels[0].ForeColor == StudioTheme.Text && labels[1].ForeColor == StudioTheme.Text
+            && labels[2].ForeColor == StudioTheme.AccentSecondary
+            && labels.Skip(3).All(label => label.ForeColor == StudioTheme.Muted)
+            && Named<Label>(form, "NeonLibraryCount3180").ForeColor == StudioTheme.Accent,
+            "reapplying theme/density preserves the approved shell backgrounds and muted/accent foreground roles at "
                 + form.Width + "×" + form.Height + "/" + StudioTheme.TextScalePercent + "%");
     }
 

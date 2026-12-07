@@ -349,6 +349,8 @@ internal static class CatalogAutomationGuiRegressionTests
         {
             var first = CatalogUi3180Fixture.ShowItem(menu, "catalog.loaded.order.0");
             var popup = (ToolStripDropDown)first.Owner; popup.Refresh(); Application.DoEvents();
+            CatalogUi3180Fixture.RecordPopup(popup, "sort-" + form.ClientSize.Width + "x" + form.ClientSize.Height
+                + "-" + StudioTheme.TextScalePercent);
             var result = new int[5];
             using (var bitmap = new Bitmap(popup.Width, popup.Height))
             {

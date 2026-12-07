@@ -66,8 +66,10 @@ internal static class StudioGuide39GuiRegressionTests
             Save(form, output, "studio-first-start");
             OpenGuide(form);
             check(guide.Visible && Field<bool>(form, "studioGuideExpanded39")
-                && Field<Label>(form, "studioGuideIntro39").Text.Contains("клавиатуре")
-                && Field<Label>(form, "studioGuideIntro39").Text.Contains("MIDI — файл")
+                && Field<Label>(form, "studioGuideIntro39").Text.Contains("Откройте композицию")
+                && Field<Label>(form, "studioGuideIntro39").Text.Contains("автоматически")
+                && Field<Label>(form, "studioGuideIntro39").Text.Contains("ждать ваши ноты")
+                && Field<Label[]>(form, "studioGuideStepHints39")[0].Text.Contains("MIDI")
                 && Field<Button>(form, "studioGuideOpen39").Enabled && Field<Button>(form, "studioGuideWindow39").Enabled
                 && !Field<Button>(form, "studioGuidePlay39").Enabled && !Field<LinkLabel>(form, "studioGuideMonitor39").Enabled
                 && Field<ToolStripMenuItem>(form, "studioGuideManualMenu39").Enabled && input.Calls == 0 && !Autoplayer.IsPlaying,

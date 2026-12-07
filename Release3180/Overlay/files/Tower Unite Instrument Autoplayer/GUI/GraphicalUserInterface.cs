@@ -2451,6 +2451,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             if (IsDisposed) return;
             bool busy = IsDocumentBusy();
+            RefreshStudioOperationState3180();
             NoteTextBox.ReadOnly = busy;
             ClearNotesButton.Enabled = !busy;
             LoadButton.Enabled = !busy;
@@ -2738,18 +2739,21 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                             try { maximumLateness = await RunPlaylistAsync(GetPlaylistFiles(), token); }
                             finally { playlistInitialDraft = null; }
                         }
+                        completedPlayback = true;
                     }
                     else
                     {
-                        await Autoplayer.StartPlaybackAsync(true);
+                        var previousReport = Autoplayer.LastPlaybackReport;
+                        long playbackRevision = Autoplayer.CurrentDocumentRevision;
+                        try { await Autoplayer.StartPlaybackAsync(true); }
+                        finally { completedPlayback = NeonCaptureKeyboardResult3180(cancellation, previousReport, playbackRevision); }
                         maximumLateness = Autoplayer.LastPlaybackLatenessMs;
                     }
-                    completedPlayback = true;
                 }
                 token.ThrowIfCancellationRequested();
                 if (!string.IsNullOrEmpty(lastPlaybackError)) { completion = lastPlaybackError; failed = true; }
                 if (Autoplayer.FocusValidator != null && !Autoplayer.FocusValidator())
-                    completion = "Остановлено: выбранное окно потеряло фокус.";
+                { completedPlayback = false; completion = "Остановлено: выбранное окно потеряло фокус."; }
                 if (completedPlayback && !failed && completion == "Воспроизведение завершено.")
                     completion += " Макс. отставание от плана: " + maximumLateness.ToString("0.0") + " мс.";
             }
@@ -2757,7 +2761,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             catch (Exception error) { completion = "Не удалось проиграть: " + error.Message; failed = true; }
             finally
             {
-                await Autoplayer.StopPlaybackAsync();
+                try { await Autoplayer.StopPlaybackAsync(); }
+                catch (Exception error) { failed = true; completion = "Ошибка завершения воспроизведения: " + error.Message; }
                 if (completedPlayback && !failed && Autoplayer.LastPlaybackReport != null && Autoplayer.LastPlaybackReport.SentAttacks > 0)
                     await CompleteStudioGuideAsync();
                 if (selectedText != null) Autoplayer.RestoreDocument(fullDocument);
