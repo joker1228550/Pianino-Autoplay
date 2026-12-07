@@ -120,7 +120,7 @@ namespace Pianino.DesignReview
             var hint=DesignTheme.Label("Pianino Studio",12,true);hint.Name="NavigationFooter";navigation.Controls.Add(hint);
         }
         private void AddNav(string text,string glyph,int y,bool selected)
-        {var n=new NavItem(text,glyph,selected){Location=new Point(12,y),Size=new Size(184,42)};navigation.Controls.Add(n);navItems.Add(n);n.Click+=(s,e)=>{if(text=="Предпросмотр"){SetLocalManual();}else SetAction(text);};}
+        {var n=new NavItem(text,glyph,selected){Location=new Point(12,y),Size=new Size(184,42)};navigation.Controls.Add(n);navItems.Add(n);n.Click+=(s,e)=>{if(text=="Предпросмотр"){SetLocalManual();}else if(text=="Студия"){SetGameManual();}else SetAction(text);};}
         public void SetAction(string text) { LastAction=text;footer.Text=text+" — пример расположения команды в дизайн-сборке"; }
         public void SetLocalManual() { place.SelectItem(1);method.SelectItem(1);section.Text="Предпросмотр";UpdateTransport(); }
         public void SetGameManual() { place.SelectItem(0);method.SelectItem(1);section.Text="Студия";UpdateTransport(); }
@@ -128,6 +128,8 @@ namespace Pianino.DesignReview
         private void UpdateTransport()
         {
             bool local=place.SelectedIndex==1, manual=method.SelectedIndex==1;
+            section.Text=local?"Предпросмотр":"Студия";
+            foreach(var item in navItems)item.SetSelected(item.Text==section.Text);
             gameTarget.Visible=targetLabel.Visible=selectTarget.Visible=!local;
             pause.Enabled=stop.Enabled=active;start.Enabled=!empty;previous.Enabled=next.Enabled=!empty&&!active;place.Enabled=method.Enabled=!active;start.Text=active?(isPaused?"Продолжить · F3":"Играем"):(manual?"Начать · F2":"Играть · F2");
             pause.Text=isPaused?"Продолжить · F3":"Пауза · F3";
@@ -173,8 +175,9 @@ namespace Pianino.DesignReview
 
     public sealed class NavItem : Control
     {
-        private readonly string glyph;private readonly bool selected;
+        private readonly string glyph;private bool selected;
         public NavItem(string text,string glyph,bool selected){Text=text;this.glyph=glyph;this.selected=selected;Font=DesignTheme.Regular(14);Cursor=Cursors.Hand;DoubleBuffered=true;}
+        public void SetSelected(bool value){if(selected==value)return;selected=value;Invalidate();}
         protected override void OnPaint(PaintEventArgs e)
         {e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;e.Graphics.Clear(DesignTheme.Background);if(selected)DesignTheme.FillRound(e.Graphics,Color.FromArgb(31,60,67),ClientRectangle,8);Color c=selected?DesignTheme.Accent:DesignTheme.Text;using(var f=new Font("Segoe MDL2 Assets",16,GraphicsUnit.Pixel))DesignTheme.TextAt(e.Graphics,glyph,f,c,new Rectangle(13,0,24,Height));using(var f=selected?DesignTheme.Bold(14):DesignTheme.Regular(14))DesignTheme.TextAt(e.Graphics,Text,f,c,new Rectangle(46,0,Width-49,Height));if(selected)using(var b=new SolidBrush(DesignTheme.Accent))e.Graphics.FillRectangle(b,1,11,3,Height-22);}
     }
