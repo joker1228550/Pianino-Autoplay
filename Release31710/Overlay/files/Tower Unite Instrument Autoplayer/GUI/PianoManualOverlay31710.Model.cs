@@ -175,7 +175,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private readonly Dictionary<int, PianoManualOverlayNote31710[]> lanes;
         internal int Count { get { return notes.Length; } }
         internal const double RecentMs = 360;
-        internal const double MatchWindowMs = 180;
+        internal const double MatchWindowMs = ManualPianoStepGuide31710.EarlyWindowMs;
 
         internal PianoManualOverlayScore31710(IEnumerable<PianoManualOverlayNote31710> source,
             CancellationToken cancellation = default(CancellationToken))
@@ -214,8 +214,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (timeline == null) return new PianoManualOverlayScore31710(new PianoManualOverlayNote31710[0], cancellation);
             return new PianoManualOverlayScore31710(timeline.Voices.Where(voice => voice != null && voice.Event != null)
                 .Select(voice => {
-                    int pitch = voice.Event.MidiNoteNumber;
-                    if (pitch == 0 && voice.Key != null) pitch = SongDocumentCodec.GetMidiNumber(voice.Key);
+                    int pitch = ManualPianoStepGuide31710.ResolvePitch(voice);
                     bool high; char physical = PhysicalCharacter(pitch, out high);
                     return new PianoManualOverlayNote31710(voice.Id, pitch, voice.Event.StartMs,
                         voice.Event.DurationMs, physical, high);
@@ -249,23 +248,27 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             return result.ToArray();
         }
 
-        internal PianoManualOverlayNote31710 Match(int pitch, double timeMs, bool[] played)
+        // The session is the only authority for accepting an attack. A held
+        // gate must never accidentally color a nearby future repeat because it
+        // happens to be closer to a timestamp.
+        internal int MarkAccepted(int pitch, double startMs, bool[] played)
         {
             PianoManualOverlayNote31710[] lane;
-            if (!Finite(timeMs) || played == null || played.Length != notes.Length || !lanes.TryGetValue(pitch, out lane))
-                return null;
-            int left = LowerBound(lane, timeMs - MatchWindowMs);
-            PianoManualOverlayNote31710 selected = null;
-            double closest = double.MaxValue;
-            for (int index = left; index < lane.Length && lane[index].StartMs <= timeMs + MatchWindowMs; index++)
+            if (!Finite(startMs) || played == null || played.Length != notes.Length || !lanes.TryGetValue(pitch, out lane)) return 0;
+            int marked = 0;
+            for (int index = LowerBound(lane, startMs); index < lane.Length && lane[index].StartMs == startMs; index++)
             {
                 var note = lane[index];
                 if (played[note.Index]) continue;
-                double distance = Math.Abs(note.StartMs - timeMs);
-                if (distance < closest) { selected = note; closest = distance; }
+                played[note.Index] = true; marked++;
             }
-            if (selected != null) played[selected.Index] = true;
-            return selected;
+            return marked;
+        }
+
+        internal void RestoreProgress(ManualPianoSession31710 session, bool[] played)
+        {
+            if (session == null || played == null || played.Length != notes.Length) return;
+            foreach (var note in notes) played[note.Index] = session.HasCompletedPitch(note.StartMs, note.MidiNote);
         }
 
         private static int LowerBound(PianoManualOverlayNote31710[] source, double time)
@@ -302,10 +305,12 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
     {
         internal string SongName = "Ручной режим", PauseKey = "F3", StopKey = "F4";
         internal double PositionMs, DurationMs, LookAheadMs = 4000;
-        internal bool Paused, Loading, Dense;
+        internal bool Paused, Loading, Dense, WaitingForInput;
+        internal int RequiredInGroup, CompletedInGroup;
         internal PianoManualOverlayNote31710[] Notes = new PianoManualOverlayNote31710[0];
         internal bool[] Played = new bool[0];
         internal HashSet<int> Held = new HashSet<int>();
+        internal HashSet<int> Remaining = new HashSet<int>();
         internal bool IsPlayed(PianoManualOverlayNote31710 note)
         { return note.Index >= 0 && note.Index < Played.Length && Played[note.Index]; }
         internal static string TimeText(double milliseconds)

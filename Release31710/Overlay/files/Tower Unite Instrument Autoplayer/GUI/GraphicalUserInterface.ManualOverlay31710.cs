@@ -24,7 +24,6 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private PianoManualOverlayTarget31710 manualOverlayTarget31710;
         private ManualPianoSession31710 manualOverlaySession31710;
         private bool[] manualOverlayPlayed31710 = new bool[0];
-        private readonly List<ManualPianoKeyEventArgs31710> manualOverlayPending31710 = new List<ManualPianoKeyEventArgs31710>();
         private int manualOverlayGeneration31710;
         private bool manualOverlayDisposed31710, manualOverlayFaulted31710, manualOverlayPreparing31710;
         private Form manualOverlaySettingsDialog31710;
@@ -104,7 +103,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 CancelManualOverlayPreparation31710();
                 manualOverlaySession31710 = null; manualOverlayScore31710 = null; manualOverlayTarget31710 = null;
                 manualOverlayPreparedTimeline31710 = null; manualOverlayPreparedScore31710 = null;
-                manualOverlayPlayed31710 = new bool[0]; manualOverlayPending31710.Clear(); manualOverlayPreparing31710 = false;
+                manualOverlayPlayed31710 = new bool[0]; manualOverlayPreparing31710 = false;
                 manualOverlayTimer31710.Stop();
                 DisposeManualOverlayWindow31710();
                 return;
@@ -117,12 +116,13 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 manualOverlayTarget31710 = new PianoManualOverlayTarget31710(manualPianoTarget31710);
                 manualOverlayScore31710 = ReferenceEquals(session.Timeline, manualOverlayPreparedTimeline31710) ? manualOverlayPreparedScore31710 : null;
                 manualOverlayPreparedTimeline31710 = null; manualOverlayPreparedScore31710 = null;
-                manualOverlayPlayed31710 = new bool[manualOverlayScore31710 == null ? 0 : manualOverlayScore31710.Count]; manualOverlayPending31710.Clear();
+                manualOverlayPlayed31710 = new bool[manualOverlayScore31710 == null ? 0 : manualOverlayScore31710.Count];
                 manualOverlayFaulted31710 = false; manualOverlayPreparing31710 = false;
                 DisposeManualOverlayWindow31710();
             }
             if (!manualOverlaySettings31710.Enabled || manualOverlayFaulted31710)
             { manualOverlayTimer31710.Stop(); if (manualOverlayWindow31710 != null) manualOverlayWindow31710.HideOverlay(); return; }
+            if (manualOverlayScore31710 != null) manualOverlayScore31710.RestoreProgress(session, manualOverlayPlayed31710);
             if (manualOverlayScore31710 == null && !manualOverlayPreparing31710)
             {
                 manualOverlayPreparing31710 = true;
@@ -147,9 +147,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     || !ReferenceEquals(session, manualPianoSession31710) || session.IsEnded) return;
                 manualOverlayScore31710 = score; manualOverlayPlayed31710 = new bool[score.Count];
                 manualOverlayPreparing31710 = false;
-                foreach (var pending in manualOverlayPending31710)
-                    if (ReferenceEquals(pending.Session, session)) score.Match(pending.Key.MidiNote, pending.PositionMs, manualOverlayPlayed31710);
-                manualOverlayPending31710.Clear();
+                score.RestoreProgress(session, manualOverlayPlayed31710);
             }
             catch (OperationCanceledException) { }
             catch (Exception error)
@@ -164,10 +162,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (manualOverlayDisposed31710 || args == null || !args.IsDown || args.Key == null
                 || !ReferenceEquals(args.Session, manualOverlaySession31710) || args.Session.IsEnded || args.Session.IsPaused
                 || manualPianoLocal31710 || !manualOverlaySettings31710.Enabled) return;
-            if (manualOverlayScore31710 != null)
-                manualOverlayScore31710.Match(args.Key.MidiNote, args.PositionMs, manualOverlayPlayed31710);
-            else if (manualOverlayPreparing31710 && manualOverlayPending31710.Count < 256)
-                manualOverlayPending31710.Add(args);
+            if (manualOverlayScore31710 != null && args.AcceptedStartMs.HasValue)
+                manualOverlayScore31710.MarkAccepted(args.Key.MidiNote, args.AcceptedStartMs.Value, manualOverlayPlayed31710);
         }
 
         private void ManualOverlayTick31710(object sender, EventArgs args)
@@ -193,13 +189,16 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
 
         private PianoManualOverlayFrame31710 CaptureManualOverlayFrame31710(ManualPianoSession31710 session)
         {
-            double position = session.GuidePositionMs;
+            var step = session.CaptureStepState();
+            double position = step.GuidePositionMs;
             bool dense = false;
             var visible = manualOverlayScore31710 == null ? new PianoManualOverlayNote31710[0]
                 : manualOverlayScore31710.Visible(position, manualOverlaySettings31710.LookAheadMs, 4096, out dense);
             return new PianoManualOverlayFrame31710 {
                 SongName = session.SongName, PositionMs = position, DurationMs = session.DurationMs,
                 Paused = session.IsPaused, Loading = manualOverlayPreparing31710, Dense = dense,
+                WaitingForInput = step.IsWaiting, RequiredInGroup = step.RequiredPitches.Length,
+                CompletedInGroup = step.CompletedPitches.Length, Remaining = new HashSet<int>(step.RemainingPitches),
                 LookAheadMs = manualOverlaySettings31710.LookAheadMs, Notes = visible, Played = manualOverlayPlayed31710,
                 Held = new HashSet<int>(session.ActiveKeys().Select(key => key.MidiNote)),
                 PauseKey = pauseKey.ToString(), StopKey = stopKey.ToString()
@@ -241,7 +240,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             DisposeManualOverlayWindow31710();
             manualOverlaySession31710 = null; manualOverlayScore31710 = null; manualOverlayTarget31710 = null;
             manualOverlayPreparedTimeline31710 = null; manualOverlayPreparedScore31710 = null;
-            manualOverlayPlayed31710 = new bool[0]; manualOverlayPending31710.Clear();
+            manualOverlayPlayed31710 = new bool[0];
         }
     }
 }

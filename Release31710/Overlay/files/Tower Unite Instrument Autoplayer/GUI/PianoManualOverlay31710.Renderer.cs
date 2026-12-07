@@ -55,7 +55,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 foreach (var pianoKey in layout.Keys.Where(item => item.IsBlack))
                     DrawKey(graphics, pianoKey, layout, frame, blackKey, tiny);
 
-                string legend = "↑ = Shift   ·   красный = нажато";
+                string legend = "↑ Shift   ·   красный: нажатие / сыграно";
                 DrawString(graphics, legend, small, Muted,
                     new RectangleF(layout.Footer.Left, layout.Footer.Top, layout.Footer.Width * .55f, layout.Footer.Height), StringAlignment.Near);
                 string transport = frame.PauseKey + (frame.Paused ? " Продолжить" : " Пауза") + "   ·   " + frame.StopKey + " Стоп";
@@ -76,7 +76,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             using (var brush = new SolidBrush(frame.Paused ? Color.FromArgb(246, 190, 103) : Cyan))
                 graphics.FillEllipse(brush, layout.Header.Left, layout.Header.Top + 4 * scale, dot, dot);
             float statusHeight = Math.Max(13 * scale, small.GetHeight(graphics) + 1);
-            DrawString(graphics, "РУЧНОЙ РЕЖИМ  ·  61 КЛАВИША  ·  C2–C7", small, Muted,
+            string status = frame.WaitingForInput ? "ОЖИДАНИЕ  ·  СЫГРАНО " + frame.CompletedInGroup + " ИЗ " + frame.RequiredInGroup + "  ·  C2–C7"
+                : "РУЧНОЙ РЕЖИМ  ·  61 КЛАВИША  ·  C2–C7";
+            DrawString(graphics, status, small, frame.WaitingForInput ? Cyan : Muted,
                 new RectangleF(layout.Header.Left + 10 * scale, layout.Header.Top, layout.Header.Width * .7f, statusHeight), StringAlignment.Near);
             float clockWidth = 135 * scale;
             DrawString(graphics, string.IsNullOrWhiteSpace(frame.SongName) ? "Композиция" : frame.SongName,
@@ -185,6 +187,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             using (var brush = new LinearGradientBrush(rectangle, top, bottom, LinearGradientMode.Vertical))
             using (var edge = new Pen(key.IsBlack ? Color.FromArgb(115, 3, 10, 19) : Color.FromArgb(120, 90, 112, 132), Math.Max(.7f, scale * .6f)))
             { graphics.FillPath(brush, path); graphics.DrawPath(edge, path); }
+            if (frame.WaitingForInput && frame.Remaining.Contains(key.MidiNote))
+                using (var path = Rounded(rectangle, Math.Min(3 * scale, rectangle.Width / 4)))
+                using (var expected = new Pen(Cyan, Math.Max(1.5f, 1.8f * scale))) graphics.DrawPath(expected, path);
             Color label = held || key.IsBlack ? Color.White : Color.FromArgb(35, 47, 60);
             if (key.IsBlack)
             {

@@ -132,6 +132,14 @@ internal static class ManualPiano31710GuiRegressionTests
                     percent + "%: a foreign foreground window retires the manual session and clears every held visual key");
                 windows.ForegroundWindow = windows.Main;
             }
+            foreach (int percent in new[] { 100, 125 })
+            {
+                StudioTheme.SetTextScale(percent); StudioTheme.Compact = false; StudioTheme.Apply(form);
+                Call(form, "ApplyStudioDensity39"); form.ClientSize = new Size(1008, 601); Application.DoEvents();
+                RunWaitingPractice31710(form, platform, windows, audio, sink, percent, true, check);
+                RunWaitingPractice31710(form, platform, windows, audio, sink, percent, false, check);
+            }
+            Restore(form, FixtureSong());
             tabs.SelectedTab = Field<TabPage>(form, "PianoOnlineTabPage");
             Task shifted = (Task)Call(form, "StartManualPiano31710Async", true);
             Wait(() => Session(form) != null); var shiftedSession = Session(form);
@@ -177,6 +185,104 @@ internal static class ManualPiano31710GuiRegressionTests
         }
     }
 
+    private static void RunWaitingPractice31710(GraphicalUserInterface form, KeyboardHookTestPlatform platform,
+        ShortcutTestWindows windows, List<Audio> audio, NoInput sink, int percent, bool local, Action<bool, string> check)
+    {
+        Restore(form, WaitingSong31710());
+        var tabs = Field<TabControl>(form, "tabControl1");
+        var keys = Field<PianoKeyboardControl>(form, local ? "PianoKeyboardPreview" : "manualStudioKeyboard31710");
+        var caption = Field<Label>(form, local ? "manualPreviewCaption31710" : "manualStudioCaption31710");
+        tabs.SelectedTab = Field<TabPage>(form, local ? "PianoOnlineTabPage" : "MainTabPage");
+        windows.ForegroundWindow = windows.Main;
+        if (!local)
+        {
+            Field<Button>(form, "manualStudioButton31710").Focus();
+            Call(form, "RememberKeyboardTarget", windows.Game);
+            windows.ForegroundWindow = windows.Game;
+            form.StudioCountdownDelay = (milliseconds, token) =>
+            { token.ThrowIfCancellationRequested(); windows.ForegroundWindow = windows.Game; return Task.CompletedTask; };
+        }
+        string label = percent + "% " + (local ? "preview" : "main");
+        int audioBefore = audio.Count;
+        Send(platform, Keys.W, true); // Held before this session publishes its input owner.
+        Task playing = (Task)Call(form, "StartManualPiano31710Async", local);
+        Wait(() => Session(form) != null && Session(form).IsWaitingForInput);
+        var session = Session(form); Audio player = local ? audio.Last() : null;
+        Send(platform, Keys.W, true); Application.DoEvents();
+        check(session.AttackCount == 0 && session.ActiveCount == 0 && session.CaptureStepState().CompletedPitches.Length == 0,
+            label + ": a key already held before manual start cannot become a fresh practice attack through autorepeat");
+        Send(platform, Keys.W, false);
+        double gatePosition = session.CaptureStepState().GuidePositionMs;
+        PumpFor31710(150);
+        var waiting = session.CaptureStepState();
+        check(waiting.IsWaiting && waiting.GroupIndex == 0 && waiting.GuidePositionMs == gatePosition && gatePosition == 0
+            && !session.IsPaused && caption.Text.Contains("Ожидание") && caption.Text.Contains("сыграно 0 из 4"),
+            label + ": the selected composition waits at its first onset without silently becoming an F3 pause");
+
+        Send(platform, Keys.W, true); Wait(() => session.ActiveCount == 1); PumpFor31710(100);
+        waiting = session.CaptureStepState();
+        check(waiting.IsWaiting && waiting.GroupIndex == 0 && waiting.CompletedPitches.Length == 0
+            && waiting.GuidePositionMs == gatePosition && Low(keys).Contains('w')
+            && CompletedLow31710(keys).Count == 0 && CompletedHigh31710(keys).Count == 0,
+            label + ": a wrong physical pitch is red while held and cannot advance or complete the waiting score");
+        Send(platform, Keys.W, false); Wait(() => session.ActiveCount == 0);
+        Tap(platform, Keys.D1); Wait(() => session.CaptureStepState().CompletedPitches.Length == 1);
+        check(Low(keys).Count == 0 && High(keys).Count == 0 && CompletedLow31710(keys).SetEquals(new[] { '1' })
+            && session.CaptureStepState().IsWaiting && caption.Text.Contains("сыграно 1 из 4"),
+            label + ": an accepted pitch remains red after KeyUp, separately from physically held keys");
+        Tap(platform, Keys.F3); Wait(() => session.IsPaused);
+        Tap(platform, Keys.Q); Application.DoEvents();
+        check(!session.CaptureStepState().IsWaiting && session.CaptureStepState().CompletedPitches.Length == 1
+            && CompletedLow31710(keys).Contains('1') && caption.Text.StartsWith("Пауза")
+            && (player == null || player.Held.Count == 0),
+            label + ": explicit F3 pause preserves chord progress, silences voices and rejects otherwise correct new notes");
+        SaveScreenshot(form, "manual-wait-" + (local ? "preview" : "main") + "-" + percent + "-paused.png");
+        Tap(platform, Keys.F3); Wait(() => !session.IsPaused);
+        check(session.CaptureStepState().IsWaiting && session.CaptureStepState().GuidePositionMs == gatePosition
+            && session.CaptureStepState().CompletedPitches.Length == 1,
+            label + ": F3 resumes the same unfinished chord without skipping its waiting onset");
+        Tap(platform, Keys.D2); Wait(() => session.CaptureStepState().CompletedPitches.Length == 2);
+        Send(platform, Keys.LShiftKey, true); Send(platform, Keys.D2, true);
+        Send(platform, Keys.LShiftKey, false); Send(platform, Keys.D2, false);
+        Wait(() => session.CaptureStepState().CompletedPitches.Length == 3 && session.ActiveCount == 0);
+        check(CompletedLow31710(keys).SetEquals(new[] { '1', '2' }) && CompletedHigh31710(keys).SetEquals(new[] { '2' })
+            && session.CaptureStepState().RemainingPitches.SequenceEqual(new[] { 53 })
+            && session.CaptureStepState().GuidePositionMs == gatePosition && caption.Text.Contains("сыграно 3 из 4"),
+            label + ": a white key and its Shift pitch count through real release/down edges and retain only current-chord progress");
+        CheckPanel(Field<ManualPianoPanel31710>(form, local ? "manualPreviewPanel31710" : "manualStudioPanel31710"),
+            check, label + " waiting");
+        SaveScreenshot(form, "manual-wait-" + (local ? "preview" : "main") + "-" + percent + "-partial.png");
+        Send(platform, Keys.D1, true); Wait(() => session.ActiveCount == 1);
+        Tap(platform, Keys.Q);
+        Wait(() => session.CaptureStepState().GroupIndex == 1 && session.CaptureStepState().IsWaiting);
+        for (int repeat = 0; repeat < 20; repeat++) Send(platform, Keys.D1, true);
+        PumpFor31710(150);
+        waiting = session.CaptureStepState();
+        check(waiting.GuidePositionMs == 300 && waiting.CompletedPitches.Length == 0 && waiting.RemainingPitches.SequenceEqual(new[] { 36 })
+            && !session.IsPaused && CompletedLow31710(keys).Count == 0 && CompletedHigh31710(keys).Count == 0
+            && Low(keys).Contains('1'),
+            label + ": the next onset clears old chord progress and a still-held repeated key cannot satisfy its new note");
+        Send(platform, Keys.D1, false); Tap(platform, Keys.D1);
+        Wait(() => Session(form) == null); Pump(playing);
+        check(session.IsEnded && Low(keys).Count == 0 && High(keys).Count == 0
+            && CompletedLow31710(keys).Count == 0 && CompletedHigh31710(keys).Count == 0 && sink.Calls == 0
+            && (local ? player.Disposed && player.Held.Count == 0 && player.OnCount > 0 : audio.Count == audioBefore),
+            label + ": only the fresh correct final note releases completion; preview uses local sound and main sends no simulated input");
+        windows.ForegroundWindow = windows.Main;
+    }
+
+    private static SongDocument WaitingSong31710()
+    {
+        var notes = new List<TimedNoteEvent>();
+        foreach (int pitch in new[] { 36, 38, 39, 53 })
+        {
+            char character; PianoKeyboardLayout.TryGetCharacter(pitch, out character);
+            notes.Add(new TimedNoteEvent { StartMs = 0, DurationMs = 200, Character = character, MidiNoteNumber = pitch, Velocity = 100 });
+        }
+        notes.Add(new TimedNoteEvent { StartMs = 300, DurationMs = 200, Character = '1', MidiNoteNumber = 36, Velocity = 100 });
+        return new SongDocument { Notes = SongDocumentCodec.BuildTimedNotation(notes), TimedNotes = notes, DurationMs = 1000 };
+    }
+
     private static SongDocument FixtureSong()
     {
         var notes = new List<TimedNoteEvent>(); int[] pitches = { 36, 39, 53, 60, 64, 67, 72, 76, 79, 84, 88, 96 };
@@ -198,6 +304,8 @@ internal static class ManualPiano31710GuiRegressionTests
     { platform.Send(down ? 0x100 : 0x101, key).GetAwaiter().GetResult(); }
     private static HashSet<char> Low(PianoKeyboardControl piano) { return Field<HashSet<char>>(piano, "manualLowKeys31710"); }
     private static HashSet<char> High(PianoKeyboardControl piano) { return Field<HashSet<char>>(piano, "manualHighKeys31710"); }
+    private static HashSet<char> CompletedLow31710(PianoKeyboardControl piano) { return Field<HashSet<char>>(piano, "manualCompletedLowKeys31710"); }
+    private static HashSet<char> CompletedHigh31710(PianoKeyboardControl piano) { return Field<HashSet<char>>(piano, "manualCompletedHighKeys31710"); }
     private static ManualPianoSession31710 Session(GraphicalUserInterface form) { return Field<ManualPianoSession31710>(form, "manualPianoSession31710"); }
     private static void CheckPanel(Control panel, Action<bool, string> check, string label)
     {
@@ -244,6 +352,8 @@ internal static class ManualPiano31710GuiRegressionTests
     private static object Call(object target, string name, params object[] arguments)
     { try { return target.GetType().GetMethod(name, Private).Invoke(target, arguments); } catch (TargetInvocationException error) { throw error.InnerException ?? error; } }
     private static void Pump(Task task) { Wait(() => task.IsCompleted); task.GetAwaiter().GetResult(); }
+    private static void PumpFor31710(int milliseconds)
+    { var clock = Stopwatch.StartNew(); while (clock.ElapsedMilliseconds < milliseconds) { Application.DoEvents(); Thread.Sleep(2); } Application.DoEvents(); }
     private static void Wait(Func<bool> ready)
     {
         var clock = Stopwatch.StartNew();

@@ -15,6 +15,7 @@ internal static class PianoManualOverlay31710RegressionTests
         CompleteTimelineAndPhysicalMatching(check);
         TimingAndMatchingEdges(check);
         CountInAndCanonicalPhysicalKeys(check);
+        WaitForExpectedGroups(check);
         VisibilityAndPersistence(check);
     }
 
@@ -73,7 +74,8 @@ internal static class PianoManualOverlay31710RegressionTests
         foreach (var voice in timeline.Voices)
         {
             var actual = session.KeyDown((int)voice.Key.NoteToPlay, voice.Key.IsHighNote, false);
-            if (actual != null && score.Match(actual.MidiNote, session.PositionMs, played) != null) matches++;
+            if (actual != null && actual.AcceptedStartMs.HasValue
+                && score.MarkAccepted(actual.MidiNote, actual.AcceptedStartMs.Value, played) > 0) matches++;
             session.KeyUp((int)voice.Key.NoteToPlay);
         }
         check(matches == 61 && played.All(value => value) && session.ActiveCount == 0,
@@ -105,18 +107,15 @@ internal static class PianoManualOverlay31710RegressionTests
             new PianoManualOverlayNote31710(4, 67, 1000, 600, 'o', false)
         });
         var played = new bool[score.Count];
-        check(score.Match(61, 1000, played) == null && !played.Any(value => value),
+        check(score.MarkAccepted(61, 1000, played) == 0 && !played.Any(value => value),
             "an incorrect physical pitch cannot mark another lane as played");
-        var first = score.Match(60, 1005, played); var second = score.Match(60, 1251, played);
-        check(first != null && second != null && first.SourceId == 1 && second.SourceId == 2,
-            "separate repeated notes match distinct nearest onsets");
-        check(score.Match(67, 1001, played) != null && score.Match(64, 999, played) != null,
-            "a chord accepts physical attacks in either order");
-        check(score.Match(60, 1300, played) == null && score.Match(60, double.NaN, played) == null,
+        check(score.MarkAccepted(60, 1005, played) == 0 && score.MarkAccepted(60, 1000, played) == 1
+            && score.MarkAccepted(60, 1250, played) == 1,
+            "HUD marks only the session's exact accepted onset and cannot choose a nearby future repeat");
+        check(score.MarkAccepted(67, 1000, played) == 1 && score.MarkAccepted(64, 1000, played) == 1,
+            "accepted members of the same chord can be painted in either order");
+        check(score.MarkAccepted(60, 1000, played) == 0 && score.MarkAccepted(60, double.NaN, played) == 0,
             "already matched and invalid-timestamp attacks do not create duplicate history");
-        var boundary = new PianoManualOverlayScore31710(new[] { new PianoManualOverlayNote31710(1, 60, 1000, 50, 't', false) });
-        check(boundary.Match(60, 819, new bool[1]) == null && boundary.Match(60, 820, new bool[1]) != null,
-            "the local 180 ms onset window has an explicit, deterministic boundary");
 
         double now = 500;
         var session = new ManualPianoSession31710("Pause", 1, 1000000, () => now);
@@ -203,7 +202,8 @@ internal static class PianoManualOverlay31710RegressionTests
     private static void CountInAndCanonicalPhysicalKeys(Action<bool, string> check)
     {
         double now = 0;
-        var session = new ManualPianoSession31710("Count in", 4, 5000, () => now, 3000);
+        var timeline = StepTimeline(5000, StepNote(60, 0));
+        var session = new ManualPianoSession31710(timeline, "Count in", 4, "fixture", () => now, 3000);
         check(session.GuidePositionMs == -3000 && session.PositionMs == 0 && session.IsCountingIn,
             "one manual clock starts the HUD at minus three seconds while public song position remains zero");
         now = 1000; session.SetPaused(true); now += 300000;
@@ -212,12 +212,13 @@ internal static class PianoManualOverlay31710RegressionTests
         session.SetPaused(false); now += 1750;
         var firstScore = new PianoManualOverlayScore31710(new[] { new PianoManualOverlayNote31710(1, 60, 0, 100, 't', false) });
         var played = new bool[1]; var early = session.KeyDown(0x54, false, false);
-        check(early != null && session.ActiveCount == 1 && firstScore.Match(early.MidiNote, session.GuidePositionMs, played) == null,
+        check(early != null && session.ActiveCount == 1 && !early.AcceptedStartMs.HasValue,
             "physical input is still visible red during intro, while an attack 250 ms early cannot falsely mark the first note");
         session.KeyUp(0x54); now += 100;
         var inWindow = session.KeyDown(0x54, false, false);
         var inputEvent = new ManualPianoKeyEventArgs31710(session, inWindow, true);
-        check(inputEvent.PositionMs == -150 && firstScore.Match(inWindow.MidiNote, inputEvent.PositionMs, played) != null,
+        check(inputEvent.PositionMs == -150 && inputEvent.AcceptedStartMs == 0
+            && firstScore.MarkAccepted(inWindow.MidiNote, inputEvent.AcceptedStartMs.Value, played) == 1,
             "the existing physical event carries signed guide time so an intentional early first-note attack matches within 180 ms");
         session.SetPaused(true); now += 10000; session.SetPaused(false); now += 150;
         check(session.GuidePositionMs == 0 && session.PositionMs == 0 && !session.IsCountingIn && session.ActiveCount == 0,
@@ -232,7 +233,11 @@ internal static class PianoManualOverlay31710RegressionTests
         now += 500; canceled.End(); double stoppedGuide = canceled.GuidePositionMs; now += 8000;
         check(stoppedGuide == -2500 && canceled.GuidePositionMs == stoppedGuide && canceled.PositionMs == 0,
             "Stop during intro freezes and ends that session without scheduling its first note later");
-        check(firstScore.Match(60, -181, new bool[1]) == null && firstScore.Match(60, -180, new bool[1]) != null,
+        double boundaryClock = 0;
+        var boundary = new ManualPianoSession31710(timeline, "Boundary", 0, "", () => boundaryClock, 3000);
+        boundaryClock = 2819; var beforeBoundary = boundary.KeyDown(0x54, false, false); boundary.KeyUp(0x54);
+        boundaryClock = 2820; var atBoundary = boundary.KeyDown(0x54, false, false);
+        check(beforeBoundary != null && !beforeBoundary.AcceptedStartMs.HasValue && atBoundary.AcceptedStartMs == 0,
             "signed first-note matching uses the same explicit 180 ms boundary as every later note");
 
         int rejected = 0; bool clean = true;
@@ -254,6 +259,140 @@ internal static class PianoManualOverlay31710RegressionTests
         check(PianoKeyboardLayout.GetMidiNote(2, true) == 41 && PianoKeyboardLayout.GetMidiNote(6, true) == 48
             && PianoKeyboardLayout.GetMidiNote(35, true) == 96,
             "legacy shifted-note aliases remain unchanged for existing saved notation and MIDI preparation");
+    }
+
+    private static void WaitForExpectedGroups(Action<bool, string> check)
+    {
+        var timeline = StepTimeline(2400, StepNote(60, 1000), StepNote(64, 1000), StepNote(67, 1000),
+            StepNote(60, 1500), StepNote(69, 1500), StepNote(96, 2000));
+        double now = 0;
+        var session = new ManualPianoSession31710(timeline, "Wait", 12, "fixture", () => now);
+        now = 999;
+        check(session.PositionMs == 999 && !session.IsWaitingForInput,
+            "manual score moves normally until the first required onset");
+        now = 600000;
+        var gate = session.CaptureStepState();
+        check(gate.GuidePositionMs == 1000 && gate.IsWaiting && !session.IsPaused && !session.IsComplete
+            && gate.RequiredPitches.SequenceEqual(new[] { 60, 64, 67 }) && gate.CompletedPitches.Length == 0,
+            "a late observation stops exactly at the first unsatisfied chord instead of skipping groups or completing by wall time");
+        var wrong = session.KeyDown(0x54, true, false); now += 300000;
+        check(wrong != null && wrong.MidiNote == 61 && !wrong.AcceptedStartMs.HasValue && session.ActiveKeys().Single().MidiNote == 61
+            && session.PositionMs == 1000 && session.CaptureStepState().CompletedPitches.Length == 0,
+            "a wrong physical pitch remains visible red but five minutes of waiting do not advance or score it");
+        session.KeyUp(0x54);
+        var third = session.KeyDown(0x4F, false, false); session.KeyUp(0x4F); now += 9000;
+        check(third.AcceptedStartMs == 1000 && session.CaptureStepState().CompletedPitches.SequenceEqual(new[] { 67 })
+            && session.PositionMs == 1000 && session.ActiveCount == 0,
+            "a released correct chord member remains completed indefinitely in any physical attack order");
+        var future = session.KeyDown(0x50, false, false); session.KeyUp(0x50);
+        check(!future.AcceptedStartMs.HasValue && !session.HasCompletedPitch(1500, 69),
+            "input for a later group cannot bypass an incomplete current chord");
+        session.KeyDown(0x54, false, false);
+        session.SetPaused(true); var pausedDown = session.KeyDown(0x55, false, false); now += 600000;
+        var paused = session.CaptureStepState();
+        check(pausedDown == null && paused.GuidePositionMs == 1000 && !paused.IsWaiting && session.IsPaused
+            && paused.CompletedPitches.SequenceEqual(new[] { 60, 67 }),
+            "explicit F3 pause is distinct from waiting, rejects note-down scoring and preserves partial chord progress");
+        session.SetPaused(false);
+        check(session.KeyDown(0x55, false, false) == null && session.KeyDown(0x54, false, false) == null,
+            "keys held through explicit pause cannot become new accepted edges on resume");
+        session.KeyUp(0x55);
+        var last = session.KeyDown(0x55, false, false);
+        check(last.AcceptedStartMs == 1000 && session.PositionMs == 1000 && !session.IsWaitingForInput
+            && session.CaptureStepState().GroupIndex == 1,
+            "the last missing chord pitch releases the gate without any waiting-time catch-up");
+        now += 499;
+        check(session.PositionMs == 1499, "the original 500 ms interval to the next chord is preserved after a long wait");
+        now++;
+        check(session.PositionMs == 1500 && session.IsWaitingForInput && session.KeyDown(0x54, false, false) == null,
+            "the same pitch in the next group still needs a real release and new down");
+        session.KeyUp(0x54); var repeat = session.KeyDown(0x54, false, false);
+        session.KeyDown(0x50, false, false);
+        check(repeat.AcceptedStartMs == 1500 && session.CaptureStepState().GroupIndex == 2 && session.PositionMs == 1500,
+            "a genuine repeated attack and the other chord member release exactly the second group");
+        now += 300000;
+        check(session.PositionMs == 2000 && session.IsWaitingForInput && !session.IsComplete,
+            "the terminal pending note blocks natural completion even after minutes beyond the nominal song duration");
+        var terminal = session.KeyDown(0x4D, false, false);
+        now += 100;
+        check(terminal.AcceptedStartMs == 2000 && session.PositionMs == 2100 && !session.IsComplete,
+            "the tail resumes from the terminal onset and does not inherit discarded waiting time");
+        now += 300;
+        check(session.IsComplete && session.PositionMs == 2400 && session.CaptureStepState().AllCompleted,
+            "natural completion requires every expected group and the remaining composition duration");
+
+        var close = StepTimeline(1400, StepNote(60, 1000), StepNote(64, 1050), StepNote(67, 1100));
+        now = 0; var early = new ManualPianoSession31710(close, "Early", 0, "", () => now);
+        now = 819; var tooEarly = early.KeyDown(0x54, false, false); early.KeyUp(0x54);
+        now = 820; var onBoundary = early.KeyDown(0x54, false, false); early.KeyUp(0x54);
+        now = 950; var nextTooSoon = early.KeyDown(0x55, false, false); early.KeyUp(0x55);
+        check(!tooEarly.AcceptedStartMs.HasValue && onBoundary.AcceptedStartMs == 1000 && !nextTooSoon.AcceptedStartMs.HasValue
+            && early.CaptureStepState().GroupIndex == 0 && early.PositionMs == 950,
+            "180 ms early credit applies only to the current group, which keeps its place until its exact onset");
+        now = 1000; var skip = early.KeyDown(0x4F, false, false); early.KeyUp(0x4F);
+        var next = early.KeyDown(0x55, false, false);
+        check(!skip.AcceptedStartMs.HasValue && next.AcceptedStartMs == 1050 && early.CaptureStepState().GroupIndex == 1,
+            "overlapping early windows cannot accept a third group before the second group's onset");
+        now = 1050;
+        check(early.CaptureStepState().GroupIndex == 2 && early.PositionMs == 1050,
+            "an early completed group passes its own onset on the same musical clock without an artificial wait");
+
+        var modifierTimeline = StepTimeline(500, StepNote(60, 0), StepNote(61, 0), StepNote(64, 0), StepNote(64, 0));
+        now = 0; var modifiers = new ManualPianoSession31710(modifierTimeline, "Modifier chord", 0, "", () => now);
+        var natural = modifiers.KeyDown(0x54, false, false);
+        check(modifiers.CaptureStepState().RequiredPitches.Length == 3 && modifiers.KeyDown(0x54, true, false) == null,
+            "simultaneous unison is one required pitch while changing Shift on a held physical key is not a new attack");
+        modifiers.KeyUp(0x54); var sharp = modifiers.KeyDown(0x54, true, false);
+        modifiers.KeyUp(0xA0); var sharpUp = modifiers.KeyUp(0x54); modifiers.KeyDown(0x55, false, false);
+        check(natural.AcceptedStartMs == 0 && sharp.AcceptedStartMs == 0 && sharpUp.MidiNote == 61
+            && modifiers.CaptureStepState().AllCompleted && modifiers.AttackCount == 3,
+            "a white-plus-black chord on one physical key completes sequentially across Shift release without a permanent deadlock");
+        var modifierScore = PianoManualOverlayScore31710.FromTimeline(modifierTimeline);
+        var restored = new bool[modifierScore.Count]; modifierScore.RestoreProgress(modifiers, restored);
+        check(restored.Length == 4 && restored.All(value => value),
+            "restoring HUD progress paints every simultaneous unison voice from the one accepted physical pitch");
+
+        var legacy = StepTimeline(1000, StepNote(41, 0), StepNote(96, 0));
+        legacy.Voices[0].Key = SongNotationParser.CreateNote(PianoKeyboardLayout.GetHighCharacter('3'));
+        legacy.Voices[1].Key = SongNotationParser.CreateNote(PianoKeyboardLayout.GetHighCharacter('m'));
+        legacy.Voices[0].Event.MidiNoteNumber = legacy.Voices[1].Event.MidiNoteNumber = 0;
+        now = 0; var legacySession = new ManualPianoSession31710(legacy, "Legacy", 0, "", () => now);
+        check(legacySession.CaptureStepState().RequiredPitches.SequenceEqual(new[] { 41, 96 }),
+            "manual expected pitches use the same legacy MIDI-zero fallback as canonical HUD labels");
+        legacySession.KeyDown(0x34, false, false); legacySession.KeyDown(0x4D, false, false);
+        check(legacySession.CaptureStepState().AllCompleted && legacy.Voices.All(voice => voice.Key.IsHighNote && voice.Event.MidiNoteNumber == 0),
+            "canonical physical F2 and C7 satisfy legacy aliases without rewriting saved voice keys or metadata");
+
+        now = 0; var stopped = new ManualPianoSession31710(timeline, "Stop wait", 0, "", () => now, 3000);
+        now = 300000; stopped.End(); double stoppedPosition = stopped.GuidePositionMs; now += 900000;
+        check(stoppedPosition == 1000 && stopped.GuidePositionMs == 1000 && stopped.IsEnded
+            && stopped.KeyDown(0x54, false, false) == null && !stopped.IsComplete,
+            "Stop cancels an incomplete waiting session immediately and no later wall time or input revives it");
+        var fresh = new ManualPianoSession31710(timeline, "Fresh", 0, "", () => now);
+        check(fresh.PositionMs == 0 && fresh.CaptureStepState().CompletedPitches.Length == 0 && fresh.AttackCount == 0,
+            "a new manual session starts with independent clock and chord progress");
+        using (var cancellation = new CancellationTokenSource())
+        {
+            cancellation.Cancel(); bool canceled = false;
+            try { ManualPianoStepGuide31710.Create(timeline, cancellation.Token); }
+            catch (OperationCanceledException) { canceled = true; }
+            check(canceled, "manual guide preparation observes cancellation before it can publish start state");
+        }
+    }
+
+    internal static TimedNoteEvent StepNote(int pitch, double startMs, double durationMs = 100)
+    {
+        char character;
+        if (!PianoKeyboardLayout.TryGetCharacter(pitch, out character)) throw new ArgumentOutOfRangeException(nameof(pitch));
+        return new TimedNoteEvent { StartMs = startMs, DurationMs = durationMs, MidiNoteNumber = pitch, Character = character, Velocity = 100 };
+    }
+
+    internal static PlaybackTimeline StepTimeline(double durationMs, params TimedNoteEvent[] notes)
+    {
+        var timeline = new PlaybackTimeline { DurationMs = durationMs };
+        foreach (var note in notes) timeline.Voices.Add(new PlaybackVoice { Id = timeline.Voices.Count + 1,
+            Key = SongNotationParser.CreateNote(note.Character), Event = note });
+        return timeline;
     }
 
     internal static PlaybackTimeline CompleteTimeline()

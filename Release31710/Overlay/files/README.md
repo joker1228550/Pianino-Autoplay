@@ -2,7 +2,7 @@
 
 Pianino Studio is a Windows .NET Framework 4.8 application for musical import, local preview and keyboard performance in a selected game window.
 
-Version 3.17.10 adds F3 pause/resume for the active performance, physical manual piano input on the main and preview pages, and a separate click-through HUD over the selected game window. The HUD shows all 61 piano keys (C2–C7), falling notes and red feedback for physical key presses. It does not inject a DLL, modify the game process or synthesize notes in manual mode. The main preview volume remains immediately available. Default controls are F2 start, F3 pause/resume and F4 stop; custom controls are retained.
+Version 3.17.10 adds F3 pause/resume for the active performance, physical manual piano input that waits for the required note or chord on the main and preview pages, and a separate click-through HUD over the selected game window. The HUD shows all 61 piano keys (C2–C7), falling notes and red feedback for physical key presses. It does not inject a DLL, modify the game process or synthesize notes in manual mode. The main preview volume remains immediately available. Default controls are F2 start, F3 pause/resume and F4 stop; custom controls are retained.
 
 Start with the [3.17.10 Russian guide](README_3.17.10_RU.md) and [3.17.10 changelog](CHANGELOG_3.17.10.md). Native Windows evidence is distributed with the matching release and is separate from tests inside a real game.
 

@@ -15,8 +15,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
     /// for a recognisable piano look.
     ///
     /// Automatic playback uses the teal layer. Manual sessions independently show
-    /// physically held user keys in red and can make this control the keyboard-focus
-    /// target for local recorded-piano sound. Neither layer asserts game receipt.
+    /// physically held user keys and accepted notes of the current group in red.
+    /// This can be the keyboard-focus target for local recorded-piano sound.
+    /// Neither layer asserts game receipt.
     /// </summary>
     public class PianoKeyboardControl : Control
     {
@@ -28,6 +29,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private readonly HashSet<char> pendingHighKeys = new HashSet<char>();
         private readonly HashSet<char> manualLowKeys31710 = new HashSet<char>();
         private readonly HashSet<char> manualHighKeys31710 = new HashSet<char>();
+        private readonly HashSet<char> manualCompletedLowKeys31710 = new HashSet<char>();
+        private readonly HashSet<char> manualCompletedHighKeys31710 = new HashSet<char>();
         private PianoKeyHighlights3140 midiHighlights;
         private bool hasMidiHighlights;
         private bool manualInputFocus31710;
@@ -155,6 +158,25 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             manualLowKeys31710.Clear(); manualHighKeys31710.Clear(); Invalidate();
         }
 
+        /// <summary>Accepted pitches of only the current score group; separate from physical holds.</summary>
+        internal void SetManualCompletedPitches31710(IEnumerable<int> pitches)
+        {
+            var low = new HashSet<char>(); var high = new HashSet<char>();
+            if (pitches != null)
+                foreach (int pitch in pitches)
+                    for (int index = 0; index < PianoKeyboardLayout.WhiteKeys.Length; index++)
+                    {
+                        int natural = PianoKeyboardLayout.GetMidiNote(index, false);
+                        if (pitch == natural) { low.Add(PianoKeyboardLayout.WhiteKeys[index]); break; }
+                        if (pitch == natural + 1 && PianoKeyboardLayout.HasBlackKeyAfter(index))
+                        { high.Add(PianoKeyboardLayout.WhiteKeys[index]); break; }
+                    }
+            if (manualCompletedLowKeys31710.SetEquals(low) && manualCompletedHighKeys31710.SetEquals(high)) return;
+            manualCompletedLowKeys31710.Clear(); manualCompletedLowKeys31710.UnionWith(low);
+            manualCompletedHighKeys31710.Clear(); manualCompletedHighKeys31710.UnionWith(high);
+            Invalidate();
+        }
+
         /// <summary>
         /// True for the 5 positions per 7-key group that get a black key drawn after them
         /// (indices 0,1,3,4,5 - i.e. everywhere except after "E" and "B", index 2 and 6).
@@ -239,7 +261,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     float x = i * whiteWidth;
                     bool legacyShift = activeHighKeys.Contains(c) && !HasBlackKeyAfter(i);
                     bool manualShift = manualHighKeys31710.Contains(c) && !HasBlackKeyAfter(i);
-                    bool manual = manualLowKeys31710.Contains(c) || manualShift;
+                    bool manual = manualLowKeys31710.Contains(c) || manualCompletedLowKeys31710.Contains(c) || manualShift;
                     bool active = activeLowKeys.Contains(c) || legacyShift || manual;
 
                     using (GraphicsPath path = RoundedBottomRect(x, 0, whiteWidth - 1, whiteHeight, whiteRadius))
@@ -268,7 +290,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
 
                     float centerX = (i + 1) * whiteWidth;
                     float bx = centerX - blackWidth / 2f;
-                    bool manual = manualHighKeys31710.Contains(Keys[i]);
+                    bool manual = manualHighKeys31710.Contains(Keys[i]) || manualCompletedHighKeys31710.Contains(Keys[i]);
                     bool active = activeHighKeys.Contains(Keys[i]) || manual;
 
                     using (GraphicsPath path = RoundedBottomRect(bx, 0, blackWidth, blackHeight, blackRadius))

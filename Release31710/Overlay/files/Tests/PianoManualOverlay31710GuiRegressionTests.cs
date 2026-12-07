@@ -32,9 +32,76 @@ internal static class PianoManualOverlay31710GuiRegressionTests
         string output = Environment.GetEnvironmentVariable("PIANINO_OVERLAY31710_SCREENSHOTS");
         if (!string.IsNullOrWhiteSpace(output)) { output = Path.GetFullPath(output); Directory.CreateDirectory(output); }
         RenderEveryResolution(check, output);
+        WaitingGuideRendering(check, output);
         NativeWindowContract(check, output);
         ApplicationIntegration(check);
         SettingsDialogContract(check, output);
+    }
+
+    private static void WaitingGuideRendering(Action<bool, string> check, string output)
+    {
+        var timeline = PianoManualOverlay31710RegressionTests.StepTimeline(2200,
+            PianoManualOverlay31710RegressionTests.StepNote(60, 1000),
+            PianoManualOverlay31710RegressionTests.StepNote(61, 1000),
+            PianoManualOverlay31710RegressionTests.StepNote(64, 1000),
+            PianoManualOverlay31710RegressionTests.StepNote(67, 1500));
+        double now = 0;
+        var session = new ManualPianoSession31710(timeline, "Ожидание аккорда · 1 из 3", 0, "", () => now);
+        var score = PianoManualOverlayScore31710.FromTimeline(timeline);
+        now = 1000; session.KeyDown(0x54, false, false); session.KeyUp(0x54);
+        var wrong = session.KeyDown(0x49, false, false);
+        var first = WaitingFrame(session, score);
+        now += 600000;
+        var still = WaitingFrame(session, score);
+        check(first.WaitingForInput && still.WaitingForInput && still.PositionMs == 1000 && still.CompletedInGroup == 1
+            && still.RequiredInGroup == 3 && still.Held.Contains(65) && !wrong.AcceptedStartMs.HasValue,
+            "waiting HUD frame keeps partial chord progress while a wrong physical pitch remains red without advancing for ten minutes");
+        var detailLayout = new PianoManualOverlayLayout31710(new Size(864, 389));
+        int firstRow, waitingRow;
+        using (var firstImage = PianoManualOverlayRenderer31710.CreateBitmap(detailLayout.Size, first))
+            firstRow = FirstCyanRow(firstImage, detailLayout, 67);
+        using (var stillImage = PianoManualOverlayRenderer31710.CreateBitmap(detailLayout.Size, still))
+            waitingRow = FirstCyanRow(stillImage, detailLayout, 67);
+        check(firstRow > 0 && firstRow == waitingRow,
+            "actual future-note pixels remain stationary while the current manual chord is incomplete");
+        foreach (var size in new[] { new Size(1366, 768), new Size(1920, 1080) })
+        {
+            var bounds = PianoManualOverlayLayout31710.Place(new Rectangle(Point.Empty, size), new PianoManualOverlaySettings31710());
+            var layout = new PianoManualOverlayLayout31710(bounds.Size);
+            using (var image = PianoManualOverlayRenderer31710.CreateBitmap(bounds.Size, still))
+            {
+                var accepted = layout.FindKey(60);
+                check(HasRed(image, new RectangleF(accepted.CenterX - layout.NoteHeadWidth(60) / 2,
+                        layout.StrikeY - 30 * layout.Scale, layout.NoteHeadWidth(60), 29 * layout.Scale))
+                    && !HasRed(image, accepted.Bounds) && HasRed(image, layout.FindKey(65).Bounds),
+                    "released accepted note stays red on the strike line, while keyboard red shows only actual held input at " + size);
+                if (output != null) SaveComposite(size, bounds, image, .9,
+                    Path.Combine(output, "overlay-" + size.Width + "x" + size.Height + "-waiting.png"));
+            }
+        }
+        session.SetPaused(true); now += 300000; session.SetPaused(false);
+        check(WaitingFrame(session, score).CompletedInGroup == 1 && session.PositionMs == 1000,
+            "HUD chord progress survives explicit pause and resume without resetting its accepted red note");
+        session.KeyDown(0x54, true, false); session.KeyUp(0x54); session.KeyDown(0x55, false, false);
+        now += 100;
+        var resumed = WaitingFrame(session, score);
+        using (var resumedImage = PianoManualOverlayRenderer31710.CreateBitmap(detailLayout.Size, resumed))
+            check(!resumed.WaitingForInput && resumed.PositionMs == 1100
+                && FirstCyanRow(resumedImage, detailLayout, 67) > waitingRow,
+                "after the missing Shift and natural notes, actual future-note pixels resume from the gated time without a catch-up jump");
+    }
+
+    private static PianoManualOverlayFrame31710 WaitingFrame(ManualPianoSession31710 session, PianoManualOverlayScore31710 score)
+    {
+        var step = session.CaptureStepState();
+        bool dense; var played = new bool[score.Count]; score.RestoreProgress(session, played);
+        return new PianoManualOverlayFrame31710 {
+            SongName = session.SongName, PositionMs = step.GuidePositionMs, DurationMs = session.DurationMs,
+            WaitingForInput = step.IsWaiting, RequiredInGroup = step.RequiredPitches.Length,
+            CompletedInGroup = step.CompletedPitches.Length, Paused = session.IsPaused,
+            Remaining = new HashSet<int>(step.RemainingPitches), Held = new HashSet<int>(session.ActiveKeys().Select(key => key.MidiNote)),
+            Notes = score.Visible(step.GuidePositionMs, 4000, 4096, out dense), Played = played
+        };
     }
 
     private static void RenderEveryResolution(Action<bool, string> check, string output)
@@ -42,7 +109,7 @@ internal static class PianoManualOverlay31710GuiRegressionTests
         var score = PianoManualOverlayScore31710.FromTimeline(PianoManualOverlay31710RegressionTests.CompleteTimeline());
         bool dense; var played = new bool[score.Count];
         var held = new HashSet<int> { 36, 37, 60, 61, 96 };
-        foreach (int pitch in held) score.Match(pitch, 1000, played);
+        foreach (int pitch in held) score.MarkAccepted(pitch, 1000, played);
         var frame = new PianoManualOverlayFrame31710 {
             SongName = "Все 61 нота · C2–C7", PositionMs = 1000, DurationMs = 3000,
             Notes = score.Visible(1000, 4000, 4096, out dense), Played = played, Held = held
@@ -204,7 +271,8 @@ internal static class PianoManualOverlay31710GuiRegressionTests
                 Call(form, "ManualOverlayKeyChanged31710", form, new ManualPianoKeyEventArgs31710(session, note, true));
                 Call(form, "ManualOverlayTick31710", form, EventArgs.Empty);
                 var frame = (PianoManualOverlayFrame31710)Call(form, "CaptureManualOverlayFrame31710", session);
-                check(frame.Held.Contains(60) && frame.Played.Count(value => value) == 1 && sink.Calls == 0,
+                check(frame.Held.Contains(60) && frame.Played.Count(value => value) == 1 && sink.Calls == 0
+                    && frame.WaitingForInput && frame.CompletedInGroup == 1 && frame.RequiredInGroup == 61,
                     "a shared physical event updates held/matched red state without any synthesized game input");
                 session.SetPaused(true); Call(form, "ManualOverlayStateChanged31710", form, EventArgs.Empty);
                 clock += 300000;

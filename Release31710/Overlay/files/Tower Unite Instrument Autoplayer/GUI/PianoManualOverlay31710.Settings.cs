@@ -172,7 +172,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             }).ToArray();
             var score = new PianoManualOverlayScore31710(notes);
             bool dense; var played = new bool[score.Count];
-            score.Match(60, 1815, played);
+            score.MarkAccepted(60, 1815, played);
             return new PianoManualOverlayFrame31710 { SongName = "Ваша композиция", PositionMs = 1815, DurationMs = 152000,
                 PauseKey = pauseKey, StopKey = stopKey, LookAheadMs = ahead,
                 Notes = score.Visible(1815, ahead, 4096, out dense), Played = played,
