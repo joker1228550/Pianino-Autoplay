@@ -340,6 +340,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             currentSettingsSection311 = section;
             foreach (var other in settingsSections311) other.Content.Visible = other == section;
             section.Content.BringToFront(); settingsHeading311.Text = section.Title;
+            ((SettingsSectionPanel31710)section.Content).ConstrainViewportWidths31710();
             UpdateSettingsNavigation311(); ArrangeSettings311(); RefreshSettingsAvailability311();
             SetSettingsStatus311(section.Dirty ? "Есть изменения в этом разделе." : section.Editable
                 ? "Раздел «" + section.Title + "». Изменения сохраняются кнопкой «Применить раздел»."

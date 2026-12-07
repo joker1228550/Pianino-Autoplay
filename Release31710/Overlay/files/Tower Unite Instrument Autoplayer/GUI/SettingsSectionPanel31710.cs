@@ -9,17 +9,18 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
     // earlier form-wide layout pass or the scrollable DisplayRectangle.
     internal sealed class SettingsSectionPanel31710 : StudioBufferedFlowLayoutPanel3163
     {
-        private bool arranging;
+        private bool arranging, constraining, settlePending, settleQueued;
 
-        protected override void OnLayout(LayoutEventArgs e)
+        // Unlike PerformLayout, this constraint also runs while a parent or
+        // native docking transaction has suspended layout notifications.
+        internal bool ConstrainViewportWidths31710()
         {
-            if (arranging || IsDisposed) return;
-            arranging = true;
+            if (IsDisposed || Disposing) return false;
+            if (constraining) { settlePending = true; return false; }
+            constraining = true;
+            bool changed = false;
             try
             {
-                // Removing a stale horizontal bar may change vertical-bar
-                // visibility, and therefore ClientSize. Settle those native
-                // scrollbar changes without hiding or disabling either bar.
                 for (int pass = 0; pass < 3; pass++)
                 {
                     int beforeWidth = ClientSize.Width;
@@ -29,27 +30,67 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     {
                         int width = Math.Max(1, available - row.Margin.Horizontal);
                         var maximum = new Size(width, 0);
-                        if (row.MaximumSize != maximum) row.MaximumSize = maximum;
-                        if (row.Width != width) row.Width = width;
-                        row.PerformLayout();
+                        if (row.MaximumSize != maximum) { row.MaximumSize = maximum; changed = true; }
+                        if (row.Width != width) { row.Width = width; changed = true; }
                     }
-                    base.OnLayout(e);
                     if (ClientSize.Width == beforeWidth) break;
                 }
             }
+            finally { constraining = false; }
+            return changed;
+        }
+
+        protected override void OnLayout(LayoutEventArgs e)
+        {
+            if (IsDisposed || Disposing) return;
+            if (arranging) { settlePending = true; return; }
+            arranging = true;
+            try
+            {
+                // Removing a stale horizontal bar may change vertical-bar
+                // visibility, and therefore ClientSize. Settle those native
+                // scrollbar changes without hiding or disabling either bar.
+                for (int pass = 0; pass < 3; pass++)
+                {
+                    settlePending = false;
+                    ConstrainViewportWidths31710();
+                    int beforeWidth = ClientSize.Width;
+                    base.OnLayout(e);
+                    bool changed = ConstrainViewportWidths31710();
+                    if (!changed && ClientSize.Width == beforeWidth) break;
+                }
+            }
             finally { arranging = false; }
+            if (settlePending && IsHandleCreated && !Disposing && !settleQueued)
+            {
+                settleQueued = true;
+                BeginInvoke((MethodInvoker)(() =>
+                {
+                    settleQueued = false;
+                    if (IsDisposed || Disposing || !IsHandleCreated) return;
+                    ConstrainViewportWidths31710();
+                    PerformLayout();
+                }));
+            }
+        }
+
+        protected override void SetBoundsCore(int x, int y, int width, int height, BoundsSpecified specified)
+        {
+            base.SetBoundsCore(x, y, width, height, specified);
+            ConstrainViewportWidths31710();
         }
 
         protected override void OnClientSizeChanged(EventArgs e)
         {
             base.OnClientSizeChanged(e);
+            ConstrainViewportWidths31710();
             PerformLayout();
         }
 
         protected override void OnVisibleChanged(EventArgs e)
         {
             base.OnVisibleChanged(e);
-            if (Visible) PerformLayout();
+            if (Visible) { ConstrainViewportWidths31710(); PerformLayout(); }
         }
     }
 }

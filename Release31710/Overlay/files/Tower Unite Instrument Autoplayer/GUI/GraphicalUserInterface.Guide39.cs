@@ -71,6 +71,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             studioGuideStepHints39[0] = GuideLabel39("MIDI, каталог или текстовые ноты.");
             studioGuideWindowHint39 = studioGuideStepHints39[1] = GuideLabel39("Выберите игру из списка окон.");
             studioGuidePlayHint39 = studioGuideStepHints39[2] = GuideLabel39("Запуск и остановка — кнопками внизу Студии.");
+            StudioTheme.Secondary(studioGuidePlayHint39, true);
+            studioGuidePlayHint39.TextAlign = ContentAlignment.TopLeft;
             for (int column = 0; column < 3; column++) studioGuideSteps39.Controls.Add(studioGuideStepHints39[column], column, 1);
             studioGuideContent39.Controls.Add(studioGuideSteps39, 0, 1);
             DensityRow(studioGuideSteps39, 0, 34, 38);
@@ -187,8 +189,13 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             studioGuideOpen39.Enabled = studioGuideWindow39.Enabled = idle;
             studioGuideCatalogMenu39.Enabled = idle; studioGuideManualMenu39.Enabled = idle && !Autoplayer.IsTimedSong;
             studioGuidePlay39.Enabled = studioGuideMonitor39.Enabled = idle && hasMusic;
-            string playHint = "Играть / пауза / стоп: " + startKey + " / " + pauseKey + " / " + stopKey + ".";
-            if (studioGuidePlayHint39.Text != playHint) studioGuidePlayHint39.Text = playHint;
+            string playHint = "Старт " + startKey + " · Пауза " + pauseKey + " · Стоп " + stopKey;
+            if (studioGuidePlayHint39.Text != playHint)
+            {
+                studioGuidePlayHint39.Text = playHint;
+                toolTip1.SetToolTip(studioGuidePlayHint39, startKey + " — играть; " + pauseKey
+                    + " — пауза / продолжение; " + stopKey + " — стоп.");
+            }
             string windowHint = windowReady ? "Окно выбрано; можно изменить." : "Выберите игру из списка окон.";
             if (studioGuideWindowHint39.Text != windowHint) studioGuideWindowHint39.Text = windowHint;
         }

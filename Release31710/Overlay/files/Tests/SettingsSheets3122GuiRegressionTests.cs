@@ -13,7 +13,8 @@ internal static class SettingsSheets3122GuiRegressionTests
 {
     private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
 
-    internal static void CheckHiddenSectionResize31710(GraphicalUserInterface form, Action<bool, string> check, string output)
+    internal static void CheckHiddenSectionResize31710(GraphicalUserInterface form, Action<bool, string> check, string output,
+        int percent = 110, bool compact = false)
     {
         var tabs = Field<TabControl>(form, "tabControl1");
         TabPage previousTab = tabs.SelectedTab;
@@ -34,19 +35,31 @@ internal static class SettingsSheets3122GuiRegressionTests
                 var content = Field<Panel>(form, "settingsBody311").Controls.OfType<FlowLayoutPanel>()
                     .Single(control => control.Name == "SettingsSection_" + section);
                 int wideWidth = content.ClientSize.Width;
-                // The target section is hidden during both the font change and
-                // the resize, as when returning to Settings from another page.
-                tabs.SelectedTab = Field<TabPage>(form, "MainTabPage");
-                Call(form, "SelectSettingsSection311", section == "interface" ? "execution" : "interface");
-                StudioTheme.SetTextScale(110); StudioTheme.Apply(form);
-                form.ClientSize = new Size(1008, 660); Call(form, "ApplyStudioDensity39");
+                // Density-only changes have no FontChanged fallback. Suspend
+                // the target's layout to exercise the same native docking edge;
+                // its real viewport must still constrain widths synchronously.
+                if (compact) content.SuspendLayout();
+                try
+                {
+                    tabs.SelectedTab = Field<TabPage>(form, "MainTabPage");
+                    Call(form, "SelectSettingsSection311", section == "interface" ? "execution" : "interface");
+                    StudioTheme.SetTextScale(percent); StudioTheme.Compact = compact; StudioTheme.Apply(form);
+                    form.ClientSize = new Size(1008, 660); Call(form, "ApplyStudioDensity39");
+                    form.PerformLayout(); Application.DoEvents();
+                    tabs.SelectedTab = Field<TabPage>(form, "SettingsTabPage");
+                    Call(form, "SelectSettingsSection311", section);
+                    if (compact)
+                        check(wideWidth > content.ClientSize.Width && content.Controls.Cast<Control>().All(row =>
+                            row.Right <= content.ClientSize.Width && row.MaximumSize.Width <= content.ClientSize.Width),
+                            "31710 hidden " + section + ": density-only resize constrains actual card widths before suspended layout resumes");
+                }
+                finally { if (compact) content.ResumeLayout(false); }
                 form.PerformLayout(); Application.DoEvents();
-                tabs.SelectedTab = Field<TabPage>(form, "SettingsTabPage");
-                Call(form, "SelectSettingsSection311", section); form.PerformLayout(); Application.DoEvents();
                 bool fits = !content.HorizontalScroll.Visible
                     && content.Controls.Cast<Control>().All(row => row.Right <= content.ClientSize.Width);
                 check(wideWidth > content.ClientSize.Width && fits,
-                    "31710 hidden " + section + ": 1720-to-1008 resize and 100-to-110% text bound every card to its final viewport"
+                    "31710 hidden " + section + ": 1720-to-1008 resize and 100-to-" + percent + "% "
+                    + (compact ? "compact" : "comfortable") + " bound every card to its final viewport"
                     + (fits ? "" : "; client=" + content.ClientRectangle + "; rows="
                         + string.Join(";", content.Controls.Cast<Control>().Select(row => row.Name + "=" + row.Bounds))));
                 check(content.AutoScroll && content.Controls.OfType<SettingsRow312>().All(row =>
@@ -60,7 +73,8 @@ internal static class SettingsSheets3122GuiRegressionTests
                     {
                         using (var graphics = Graphics.FromImage(image))
                             graphics.CopyFromScreen(form.PointToScreen(Point.Empty), Point.Empty, form.ClientSize);
-                        image.Save(Path.Combine(output, "settings-section31710-" + section + "-1008x660-text110.png"), ImageFormat.Png);
+                        image.Save(Path.Combine(output, "settings-section31710-" + section + "-1008x660-text" + percent
+                            + (compact ? "-compact" : "") + ".png"), ImageFormat.Png);
                     }
                 }
             }

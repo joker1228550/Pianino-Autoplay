@@ -234,8 +234,8 @@ internal static class VisibleLayout3122GuiRegressionTests
                         Capture(form, output, "page" + pageIndex + "-" + scenario, screenshots);
                 }
                 SettingsSheets3122GuiRegressionTests.CheckCurrentLayout(form, check, scenario);
-                if (studioStability && !compact && percent == 110 && size == sizes[0])
-                    SettingsSheets3122GuiRegressionTests.CheckHiddenSectionResize31710(form, check, output);
+                if (studioStability && size == sizes[0] && ((!compact && percent == 110) || (compact && percent == 100)))
+                    SettingsSheets3122GuiRegressionTests.CheckHiddenSectionResize31710(form, check, output, percent, compact);
                 if (usability) Usability3140GuiRegressionTests.CheckCurrentLayout(form, check, scenario);
                 CheckEmbeddedBrowserFixture(form, check, scenario,
                     !compact && percent == 125 && size == sizes[0] ? output : null, screenshots);

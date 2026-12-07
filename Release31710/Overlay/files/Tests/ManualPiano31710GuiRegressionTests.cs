@@ -115,6 +115,7 @@ internal static class ManualPiano31710GuiRegressionTests
                     percent + "%: main Studio displays actual user-down keys in red while all physical keys pass through unchanged");
                 CheckPanel(Field<ManualPianoPanel31710>(form, "manualStudioPanel31710"), check, percent + "% main");
                 CheckPanel(Field<Button>(form, "manualStudioButton31710").Parent, check, percent + "% shared manual/pause actions");
+                CheckGuideShortcuts31710(form, check, percent + "% main");
                 SaveScreenshot(form, "manual-main-" + percent + "-red.png");
                 windows.ForegroundWindow = windows.Main; Call(form, "RefreshManualPianoClock31710");
                 check(session.IsPaused && session.ActiveCount == 0 && ReferenceEquals(session, Session(form)),
@@ -253,6 +254,7 @@ internal static class ManualPiano31710GuiRegressionTests
         CheckPanel(Field<ManualPianoPanel31710>(form, local ? "manualPreviewPanel31710" : "manualStudioPanel31710"),
             check, label + " waiting");
         if (local) CheckPreviewGeometry31710(form, check, label + " waiting");
+        else CheckGuideShortcuts31710(form, check, label + " waiting");
         SaveScreenshot(form, "manual-wait-" + (local ? "preview" : "main") + "-" + percent + "-partial.png");
         Send(platform, Keys.D1, true); Wait(() => session.ActiveCount == 1);
         Tap(platform, Keys.Q);
@@ -340,6 +342,22 @@ internal static class ManualPiano31710GuiRegressionTests
             + (fits ? "" : "; notation=" + notation.Bounds + ", text=" + text.Bounds + ", keyboard=" + keyboard.Bounds
                 + ", manual=" + manual.Bounds + ", measured=" + measured + ", player=" + player.Bounds
                 + ", rows=" + string.Join(",", layout.GetRowHeights())));
+    }
+    private static void CheckGuideShortcuts31710(GraphicalUserInterface form, Action<bool, string> check, string label)
+    {
+        var hint = Field<Label>(form, "studioGuidePlayHint39");
+        Size text = TextRenderer.MeasureText(hint.Text, hint.Font, Size.Empty,
+            TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+        Rectangle visible = hint.RectangleToScreen(hint.ClientRectangle);
+        for (Control parent = hint.Parent; parent != null; parent = parent.Parent)
+            visible.Intersect(parent.RectangleToScreen(parent.ClientRectangle));
+        Point origin = hint.PointToScreen(Point.Empty);
+        var ink = new Rectangle(origin, text);
+        bool fits = hint.Visible && hint.Text.Contains("F2") && hint.Text.Contains("F3") && hint.Text.Contains("F4")
+            && text.Width <= hint.ClientSize.Width && text.Height <= hint.ClientSize.Height && visible.Contains(ink);
+        check(fits, label + ": expanded guide shows the complete play/pause/stop shortcut caption without wrapping or viewport clipping"
+            + (fits ? "" : "; caption=" + hint.Text + ", measured=" + text + ", hint=" + hint.Bounds
+                + ", visible=" + visible + ", ink=" + ink));
     }
     private static void SaveScreenshot(Form form, string name)
     {
