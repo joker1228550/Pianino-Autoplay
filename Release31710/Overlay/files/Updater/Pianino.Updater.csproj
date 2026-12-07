@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>Pianino.Updater</AssemblyName>
+    <ApplicationIcon>../Tower Unite Instrument Autoplayer/GUI/Assets/Pianino3150.ico</ApplicationIcon>
+    <Version>3.17.10</Version>
+    <AssemblyVersion>3.17.10.0</AssemblyVersion>
+    <FileVersion>3.17.10.0</FileVersion>
+    <LangVersion>7.3</LangVersion>
+    <Deterministic>true</Deterministic>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../Release/update-channel.json" LogicalName="PianinoStudio.OfficialUpdateChannel.json" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Compile Include="../Tower Unite Instrument Autoplayer/Core/Updates/UpdateModels.cs" Link="Core/UpdateModels.cs" />
+    <Compile Include="../Tower Unite Instrument Autoplayer/Core/Updates/UpdatePackageService.cs" Link="Core/UpdatePackageService.cs" />
+    <Compile Include="../Tower Unite Instrument Autoplayer/Core/Updates/UpdateLauncher.cs" Link="Core/UpdateLauncher.cs" />
+    <Compile Include="../Tower Unite Instrument Autoplayer/Core/Updates/UpdateTrust.cs" Link="Core/UpdateTrust.cs" />
+    <Compile Include="../Tower Unite Instrument Autoplayer/Core/Updates/UpdateClient.cs" Link="Core/UpdateClient.cs" />
+    <Compile Include="../Tower Unite Instrument Autoplayer/Core/Updates/GoogleDriveUpdateSource.cs" Link="Core/GoogleDriveUpdateSource.cs" />
+    <Compile Include="../Tower Unite Instrument Autoplayer/Core/Updates/AutomaticUpdateSettings.cs" Link="Core/AutomaticUpdateSettings.cs" />
+    <Compile Include="../Tower Unite Instrument Autoplayer/Core/Updates/OfficialUpdateChannel313.cs" Link="Core/OfficialUpdateChannel313.cs" />
+    <Compile Include="../Tower Unite Instrument Autoplayer/Core/LongPathFileSystem312.cs" Link="Core/LongPathFileSystem312.cs" />
+    <Compile Include="../Tower Unite Instrument Autoplayer/Core/Updates/UpdateStartup.cs" Link="Core/UpdateStartup.cs" />
+    <Compile Include="../Tower Unite Instrument Autoplayer/Core/Updates/UpdateDownloadCache.cs" Link="Core/UpdateDownloadCache.cs" />
+  </ItemGroup>
+</Project>

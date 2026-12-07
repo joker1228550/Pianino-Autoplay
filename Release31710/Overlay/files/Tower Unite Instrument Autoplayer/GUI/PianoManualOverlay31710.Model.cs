@@ -1,0 +1,287 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Web.Script.Serialization;
+using Tower_Unite_Instrument_Autoplayer.Core;
+
+namespace Tower_Unite_Instrument_Autoplayer.GUI
+{
+    // This model has no native input, game process or audio dependency. Its clock
+    // is supplied by the existing manual session; painting never advances it.
+    internal sealed class PianoManualOverlaySettings31710
+    {
+        public bool Enabled { get; set; } = true;
+        public double CenterX { get; set; } = .45;
+        public double Top { get; set; } = .085;
+        public double Width { get; set; } = .45;
+        public double Height { get; set; } = .36;
+        public double Scale { get; set; } = 1;
+        public double Opacity { get; set; } = .9;
+        public double LookAheadMs { get; set; } = 4000;
+
+        internal PianoManualOverlaySettings31710 ValidatedCopy()
+        {
+            return new PianoManualOverlaySettings31710 {
+                Enabled = Enabled, CenterX = Bound(CenterX, .05, .95, .45),
+                Top = Bound(Top, 0, .8, .085), Width = Bound(Width, .3, .9, .45),
+                Height = Bound(Height, .2, .65, .36), Scale = Bound(Scale, .75, 1.6, 1),
+                Opacity = Bound(Opacity, .35, 1, .9), LookAheadMs = Bound(LookAheadMs, 1500, 8000, 4000)
+            };
+        }
+
+        private static double Bound(double value, double minimum, double maximum, double fallback)
+        { return double.IsNaN(value) || double.IsInfinity(value) ? fallback : Math.Max(minimum, Math.Min(maximum, value)); }
+
+        internal static PianoManualOverlaySettings31710 Load(string path)
+        {
+            try
+            {
+                if (!File.Exists(path) || new FileInfo(path).Length > 16384) return new PianoManualOverlaySettings31710();
+                return (new JavaScriptSerializer { MaxJsonLength = 16384 }.Deserialize<PianoManualOverlaySettings31710>(
+                    File.ReadAllText(path)) ?? new PianoManualOverlaySettings31710()).ValidatedCopy();
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException
+                || error is ArgumentException || error is InvalidOperationException)
+            { return new PianoManualOverlaySettings31710(); }
+        }
+
+        internal void Save(string path)
+        {
+            string directory = Path.GetDirectoryName(Path.GetFullPath(path));
+            Directory.CreateDirectory(directory);
+            string temporary = Path.Combine(directory, ".overlay-" + Guid.NewGuid().ToString("N") + ".tmp");
+            try
+            {
+                File.WriteAllText(temporary, new JavaScriptSerializer().Serialize(ValidatedCopy()));
+                if (File.Exists(path)) File.Replace(temporary, path, null);
+                else File.Move(temporary, path);
+            }
+            finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        }
+    }
+
+    internal sealed class PianoManualOverlayKey31710
+    {
+        internal readonly int MidiNote;
+        internal readonly char PhysicalKey;
+        internal readonly bool IsBlack;
+        internal readonly RectangleF Bounds;
+        internal PianoManualOverlayKey31710(int pitch, char key, bool black, RectangleF bounds)
+        { MidiNote = pitch; PhysicalKey = key; IsBlack = black; Bounds = bounds; }
+        internal float CenterX { get { return Bounds.Left + Bounds.Width / 2; } }
+    }
+
+    internal sealed class PianoManualOverlayLayout31710
+    {
+        internal readonly Size Size;
+        internal readonly float Scale, Padding, StrikeY;
+        internal readonly RectangleF Header, Road, Keyboard, Footer;
+        internal readonly PianoManualOverlayKey31710[] Keys;
+        private readonly Dictionary<int, PianoManualOverlayKey31710> byPitch;
+
+        internal PianoManualOverlayLayout31710(Size size)
+        {
+            if (size.Width < 120 || size.Height < 100) throw new ArgumentOutOfRangeException(nameof(size));
+            Size = size;
+            Scale = Math.Max(.55f, Math.Min(size.Width / 864f, size.Height / 388f));
+            Padding = 12 * Scale;
+            float headerHeight = 32 * Scale, footerHeight = 23 * Scale, keyHeight = 54 * Scale;
+            Header = new RectangleF(Padding, 5 * Scale, size.Width - Padding * 2, headerHeight);
+            Footer = new RectangleF(Padding, size.Height - footerHeight, size.Width - Padding * 2, footerHeight);
+            Keyboard = new RectangleF(Padding, Footer.Top - keyHeight - 4 * Scale,
+                size.Width - Padding * 2, keyHeight);
+            StrikeY = Keyboard.Top - 5 * Scale;
+            Road = new RectangleF(Padding, Header.Bottom + 7 * Scale,
+                size.Width - Padding * 2, Math.Max(1, StrikeY - Header.Bottom - 7 * Scale));
+            var keys = new List<PianoManualOverlayKey31710>();
+            float whiteWidth = Keyboard.Width / PianoKeyboardLayout.WhiteKeys.Length;
+            for (int index = 0; index < PianoKeyboardLayout.WhiteKeys.Length; index++)
+            {
+                int pitch = PianoKeyboardLayout.GetMidiNote(index, false);
+                char physical = PianoKeyboardLayout.WhiteKeys[index];
+                keys.Add(new PianoManualOverlayKey31710(pitch, physical, false,
+                    new RectangleF(Keyboard.Left + index * whiteWidth, Keyboard.Top, whiteWidth, Keyboard.Height)));
+                if (PianoKeyboardLayout.HasBlackKeyAfter(index))
+                    keys.Add(new PianoManualOverlayKey31710(pitch + 1, physical, true,
+                        new RectangleF(Keyboard.Left + (index + 1) * whiteWidth - whiteWidth * .32f,
+                            Keyboard.Top, whiteWidth * .64f, Keyboard.Height * .64f)));
+            }
+            Keys = keys.OrderBy(key => key.MidiNote).ToArray();
+            byPitch = Keys.ToDictionary(key => key.MidiNote);
+        }
+
+        internal PianoManualOverlayKey31710 FindKey(int midiNote)
+        { PianoManualOverlayKey31710 key; return byPitch.TryGetValue(midiNote, out key) ? key : null; }
+
+        internal static Rectangle Place(Rectangle viewport, PianoManualOverlaySettings31710 source)
+        {
+            if (viewport.Width <= 0 || viewport.Height <= 0) return Rectangle.Empty;
+            var settings = (source ?? new PianoManualOverlaySettings31710()).ValidatedCopy();
+            int margin = Math.Min(8, Math.Min(viewport.Width, viewport.Height) / 20);
+            // The same 36 white keys remain visible on ultrawide displays. A
+            // centered 16:9 width basis prevents excessively stretched keys.
+            double widthBasis = Math.Min(viewport.Width, viewport.Height * 16.0 / 9.0);
+            int width = Math.Min(viewport.Width - margin * 2,
+                Math.Max(Math.Min(648, viewport.Width - margin * 2),
+                    (int)Math.Round(widthBasis * settings.Width * settings.Scale)));
+            int height = Math.Min(viewport.Height - margin * 2,
+                Math.Max(Math.Min(204, viewport.Height - margin * 2),
+                    (int)Math.Round(viewport.Height * settings.Height * settings.Scale)));
+            width = Math.Max(1, width); height = Math.Max(1, height);
+            int x = viewport.Left + (int)Math.Round(viewport.Width * settings.CenterX - width / 2.0);
+            int y = viewport.Top + (int)Math.Round(viewport.Height * settings.Top);
+            x = Math.Max(viewport.Left + margin, Math.Min(viewport.Right - width - margin, x));
+            y = Math.Max(viewport.Top + margin, Math.Min(viewport.Bottom - height - margin, y));
+            return new Rectangle(x, y, width, height);
+        }
+    }
+
+    internal sealed class PianoManualOverlayNote31710
+    {
+        internal readonly int SourceId, Index, MidiNote;
+        internal readonly double StartMs, DurationMs;
+        internal readonly char PhysicalKey;
+        internal readonly bool High;
+        internal double EndMs { get { return StartMs + DurationMs; } }
+        internal PianoManualOverlayNote31710(int id, int pitch, double start, double duration, char physical, bool high, int index = -1)
+        { SourceId = id; Index = index; MidiNote = pitch; StartMs = start; DurationMs = duration; PhysicalKey = physical; High = high; }
+    }
+
+    internal sealed class PianoManualOverlayScore31710
+    {
+        private readonly PianoManualOverlayNote31710[] notes;
+        private readonly double[] maximumEnd;
+        private readonly Dictionary<int, PianoManualOverlayNote31710[]> lanes;
+        internal int Count { get { return notes.Length; } }
+        internal const double RecentMs = 360;
+        internal const double MatchWindowMs = 180;
+
+        internal PianoManualOverlayScore31710(IEnumerable<PianoManualOverlayNote31710> source)
+        {
+            if (source == null) throw new ArgumentNullException(nameof(source));
+            notes = source.Where(note => note != null && note.MidiNote >= PianoKeyboardLayout.LowestMidiNote
+                    && note.MidiNote <= PianoKeyboardLayout.HighestMidiNote
+                    && Finite(note.StartMs) && Finite(note.DurationMs) && note.StartMs >= 0 && note.DurationMs >= 0)
+                .OrderBy(note => note.StartMs).ThenBy(note => note.MidiNote).ThenBy(note => note.SourceId)
+                .Select((note, index) => new PianoManualOverlayNote31710(note.SourceId, note.MidiNote,
+                    note.StartMs, note.DurationMs, note.PhysicalKey, note.High, index)).ToArray();
+            maximumEnd = new double[Math.Max(1, notes.Length * 4)];
+            if (notes.Length > 0) BuildMaximumEnd(1, 0, notes.Length);
+            lanes = notes.GroupBy(note => note.MidiNote).ToDictionary(group => group.Key, group => group.ToArray());
+        }
+
+        internal static PianoManualOverlayScore31710 FromTimeline(PlaybackTimeline timeline)
+        {
+            if (timeline == null) return new PianoManualOverlayScore31710(new PianoManualOverlayNote31710[0]);
+            return new PianoManualOverlayScore31710(timeline.Voices.Where(voice => voice != null && voice.Event != null)
+                .Select(voice => new PianoManualOverlayNote31710(voice.Id, voice.Event.MidiNoteNumber,
+                    voice.Event.StartMs, voice.Event.DurationMs, PhysicalCharacter(voice),
+                    voice.Key != null && voice.Key.IsHighNote)));
+        }
+
+        private static char PhysicalCharacter(PlaybackVoice voice)
+        {
+            char character;
+            if (voice.Key != null && ManualPianoSession31710.TryGetBaseCharacter((int)voice.Key.NoteToPlay, out character))
+                return character;
+            for (int index = 0; index < PianoKeyboardLayout.WhiteKeys.Length; index++)
+            {
+                int pitch = PianoKeyboardLayout.GetMidiNote(index, false);
+                if (pitch == voice.Event.MidiNoteNumber || PianoKeyboardLayout.HasBlackKeyAfter(index)
+                    && pitch + 1 == voice.Event.MidiNoteNumber) return PianoKeyboardLayout.WhiteKeys[index];
+            }
+            return '?';
+        }
+
+        internal PianoManualOverlayNote31710[] Visible(double positionMs, double aheadMs, int limit, out bool truncated)
+        {
+            if (!Finite(positionMs) || !Finite(aheadMs) || limit < 1)
+            { truncated = false; return new PianoManualOverlayNote31710[0]; }
+            var result = new List<PianoManualOverlayNote31710>(Math.Min(limit, 128));
+            bool more = false;
+            if (notes.Length > 0) Query(1, 0, notes.Length, positionMs - RecentMs,
+                positionMs + Math.Max(0, aheadMs), limit, result, ref more);
+            truncated = more;
+            return result.ToArray();
+        }
+
+        internal PianoManualOverlayNote31710 Match(int pitch, double timeMs, bool[] played)
+        {
+            PianoManualOverlayNote31710[] lane;
+            if (!Finite(timeMs) || timeMs < 0 || played == null || played.Length != notes.Length || !lanes.TryGetValue(pitch, out lane))
+                return null;
+            int left = LowerBound(lane, timeMs - MatchWindowMs);
+            PianoManualOverlayNote31710 selected = null;
+            double closest = double.MaxValue;
+            for (int index = left; index < lane.Length && lane[index].StartMs <= timeMs + MatchWindowMs; index++)
+            {
+                var note = lane[index];
+                if (played[note.Index]) continue;
+                double distance = Math.Abs(note.StartMs - timeMs);
+                if (distance < closest) { selected = note; closest = distance; }
+            }
+            if (selected != null) played[selected.Index] = true;
+            return selected;
+        }
+
+        private static int LowerBound(PianoManualOverlayNote31710[] source, double time)
+        {
+            int left = 0, right = source.Length;
+            while (left < right)
+            { int middle = left + (right - left) / 2; if (source[middle].StartMs < time) left = middle + 1; else right = middle; }
+            return left;
+        }
+
+        private double BuildMaximumEnd(int node, int left, int right)
+        {
+            if (right - left == 1) return maximumEnd[node] = notes[left].EndMs;
+            int middle = left + (right - left) / 2;
+            return maximumEnd[node] = Math.Max(BuildMaximumEnd(node * 2, left, middle), BuildMaximumEnd(node * 2 + 1, middle, right));
+        }
+
+        private void Query(int node, int left, int right, double lower, double upper, int limit,
+            List<PianoManualOverlayNote31710> result, ref bool more)
+        {
+            if (more || maximumEnd[node] < lower || notes[left].StartMs > upper) return;
+            if (right - left == 1)
+            { if (result.Count == limit) more = true; else result.Add(notes[left]); return; }
+            int middle = left + (right - left) / 2;
+            Query(node * 2, left, middle, lower, upper, limit, result, ref more);
+            Query(node * 2 + 1, middle, right, lower, upper, limit, result, ref more);
+        }
+
+        private static bool Finite(double value) { return !double.IsNaN(value) && !double.IsInfinity(value); }
+    }
+
+    internal sealed class PianoManualOverlayFrame31710
+    {
+        internal string SongName = "Ручной режим", PauseKey = "F3", StopKey = "F4";
+        internal double PositionMs, DurationMs, LookAheadMs = 4000;
+        internal bool Paused, Loading, Dense;
+        internal PianoManualOverlayNote31710[] Notes = new PianoManualOverlayNote31710[0];
+        internal bool[] Played = new bool[0];
+        internal HashSet<int> Held = new HashSet<int>();
+        internal bool IsPlayed(PianoManualOverlayNote31710 note)
+        { return note.Index >= 0 && note.Index < Played.Length && Played[note.Index]; }
+        internal static string TimeText(double milliseconds)
+        {
+            double safe = double.IsNaN(milliseconds) || double.IsInfinity(milliseconds) ? 0 : Math.Max(0, milliseconds);
+            var time = TimeSpan.FromMilliseconds(Math.Min(24 * 60 * 60 * 1000, safe));
+            return ((int)time.TotalMinutes).ToString("00", CultureInfo.InvariantCulture) + ":" + time.Seconds.ToString("00", CultureInfo.InvariantCulture);
+        }
+    }
+
+    internal static class PianoManualOverlayVisibility31710
+    {
+        internal static bool ShouldShow(bool enabled, bool sessionReady, bool localPreview, bool ended,
+            IntPtr target, IntPtr foreground, bool targetExists, bool targetVisible, bool minimized, Rectangle client)
+        {
+            return enabled && sessionReady && !localPreview && !ended && target != IntPtr.Zero
+                && foreground == target && targetExists && targetVisible && !minimized
+                && client.Width >= 320 && client.Height >= 240;
+        }
+    }
+}

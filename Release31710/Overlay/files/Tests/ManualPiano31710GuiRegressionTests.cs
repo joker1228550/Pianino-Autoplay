@@ -1,0 +1,216 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Tower_Unite_Instrument_Autoplayer.Core;
+using Tower_Unite_Instrument_Autoplayer.GUI;
+using Utilities;
+using WindowsInput.Native;
+
+// Real WinForms controls/message loop and the production passive-input path.
+// Foreground identities, hook delivery and audio device are controlled fixtures:
+// this verifies local input state, never receipt or audible sound in a game.
+internal static class ManualPiano31710GuiRegressionTests
+{
+    private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+
+    internal static void Run(Action<bool, string> check)
+    {
+        var settings = Tower_Unite_Instrument_Autoplayer.Properties.Settings.Default;
+        var savedSettings = settings.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+            .Where(p => p.CanRead && p.CanWrite && p.GetIndexParameters().Length == 0).ToDictionary(p => p, p => p.GetValue(settings, null));
+        SongDocument savedDocument = Autoplayer.CaptureDocument(); IKeyboardSink savedSink = Autoplayer.KeyboardSink;
+        int savedScale = StudioTheme.TextScalePercent; bool savedCompact = StudioTheme.Compact;
+        bool savedCrossThread = Control.CheckForIllegalCrossThreadCalls;
+        GraphicalUserInterface form = null; GlobalKeyboardHook hook = null; KeyboardHookTestPlatform platform = null;
+        var sink = new NoInput(); var audio = new List<Audio>();
+        settings.DraftNotation = ""; settings.StartHotkey = "F2"; settings.PauseHotkey = "F3";
+        settings.StopHotkey = "F4"; settings.PauseHotkeyMigrationVersion31710 = 1;
+        Autoplayer.KeyboardSink = sink;
+        try
+        {
+            Control.CheckForIllegalCrossThreadCalls = true;
+            form = new GraphicalUserInterface(); Set(form, "onlineAutomaticEnabled", false);
+            Field<GlobalKeyboardHook>(form, "gkh").Dispose(); form.Show(); Application.DoEvents();
+            var windows = new ShortcutTestWindows { Main = form.Handle, ForegroundWindow = form.Handle };
+            var native = new ShortcutTestNativeState { Owner = form.Handle, Focus = form.Handle };
+            form.PlaybackWindows = windows; form.ShortcutNativeState = native;
+            platform = new KeyboardHookTestPlatform(); hook = new GlobalKeyboardHook(platform); Set(form, "gkh", hook);
+            hook.KeyDown += (KeyEventHandler)Delegate.CreateDelegate(typeof(KeyEventHandler), form, "GKS_KeyDown");
+            hook.PhysicalKeyChanged31710 += (EventHandler<GlobalKeyboardHook.PhysicalKeyEventArgs31710>)Delegate.CreateDelegate(
+                typeof(EventHandler<GlobalKeyboardHook.PhysicalKeyEventArgs31710>), form, "ManualPhysicalKeyChanged31710");
+            form.ManualPianoAudioFactory31710 = () => { var value = new Audio(); audio.Add(value); return value; };
+            form.PreviewSessionFactory = () => { throw new InvalidOperationException("Manual mode must not open automatic preview."); };
+            Restore(form, FixtureSong());
+            Set(form, "lastLoadedSongTitle", "Ручная практика · выбранная композиция");
+            var tabs = Field<TabControl>(form, "tabControl1");
+            var preview = Field<PianoKeyboardControl>(form, "PianoKeyboardPreview");
+            var mainKeys = Field<PianoKeyboardControl>(form, "manualStudioKeyboard31710");
+            form.MinimumSize = Size.Empty;
+            foreach (int percent in new[] { 100, 125 })
+            {
+                StudioTheme.SetTextScale(percent); StudioTheme.Compact = false; StudioTheme.Apply(form);
+                Call(form, "ApplyStudioDensity39"); form.ClientSize = new Size(1008, 601); Application.DoEvents();
+                tabs.SelectedTab = Field<TabPage>(form, "PianoOnlineTabPage"); windows.ForegroundWindow = windows.Main;
+                Task local = (Task)Call(form, "StartManualPiano31710Async", true);
+                Wait(() => Session(form) != null); var session = Session(form); Audio player = audio.Last();
+                check(player.Started && session.SourceNotation == Autoplayer.CurrentNotation && session.Timeline.Voices.Count > 0
+                    && !Field<Button>(form, "PianoOnlineStartButton").Enabled && preview.PhysicalKeyLabels31710 && sink.Calls == 0,
+                    percent + "%: manual preview owns the selected score, disables automatic Play and opens only its local piano stream");
+                Chord(platform); Wait(() => session.ActiveCount == 3);
+                for (int repeat = 0; repeat < 100; repeat++) Send(platform, Keys.D2, true);
+                Application.DoEvents();
+                check(session.AttackCount == 3 && player.OnCount == 3 && player.Held.Count == 3
+                    && Low(preview).SetEquals(new[] { '1', 'q' }) && High(preview).SetEquals(new[] { '2' }),
+                    percent + "%: real GUI input path shows a red physical chord with latched Shift and no autorepeat attacks");
+                CheckPanel(Field<ManualPianoPanel31710>(form, "manualPreviewPanel31710"), check, percent + "% preview");
+                SaveScreenshot(form, "manual-preview-" + percent + "-red.png");
+                var volume = Field<TrackBar>(form, "previewVolume"); volume.Value = 23;
+                check(Math.Abs(player.Volume - .23f) < .00001 && audio.Last() == player,
+                    percent + "%: existing volume slider updates the same live manual preview stream");
+                Tap(platform, Keys.F3); Wait(() => session.IsPaused);
+                double paused = session.PositionMs; Thread.Sleep(35);
+                check(session.PositionMs == paused && session.ActiveCount == 0 && player.Held.Count == 0
+                    && Low(preview).Count == 0 && High(preview).Count == 0,
+                    percent + "%: F3 pauses the same manual session at its position and clears red keys and local voices");
+                SaveScreenshot(form, "manual-preview-" + percent + "-paused.png");
+                Tap(platform, Keys.F3); Wait(() => !session.IsPaused);
+                Send(platform, Keys.D2, true); Application.DoEvents();
+                check(session.AttackCount == 3 && session.ActiveCount == 0,
+                    percent + "%: a still-held autorepeating key cannot revive a note after manual resume");
+                ReleaseChord(platform); Send(platform, Keys.D2, true); Wait(() => session.ActiveCount == 1); Send(platform, Keys.D2, false);
+                object priorOwner = Call(form, "CapturePauseOwner31710");
+                Field<Control>(form, "PianoOnlineNoteTextBox").Focus(); Call(form, "RefreshManualPianoClock31710");
+                Wait(() => Session(form) == null); Pump(local);
+                check(player.Disposed && session.IsEnded && Low(preview).Count == 0 && High(preview).Count == 0,
+                    percent + "%: entering a text surface ends manual input and leaves no sounding or red keys");
+
+                tabs.SelectedTab = Field<TabPage>(form, "MainTabPage");
+                Field<Button>(form, "manualStudioButton31710").Focus(); Call(form, "RememberKeyboardTarget", windows.Game);
+                windows.ForegroundWindow = windows.Game;
+                Task game = (Task)Call(form, "StartManualPiano31710Async", false);
+                Wait(() => Session(form) != null); session = Session(form);
+                Pump((Task)Call(form, "ToggleActivePause31710Async", priorOwner));
+                check(!session.IsPaused && audio.Last() == player && !Autoplayer.IsPlaying && sink.Calls == 0,
+                    percent + "%: main manual mode creates no automatic input/audio and a stale prior-session F3 cannot affect it");
+                Chord(platform); Wait(() => session.ActiveCount == 3);
+                check(Low(mainKeys).SetEquals(new[] { '1', 'q' }) && High(mainKeys).SetEquals(new[] { '2' }) && sink.Calls == 0,
+                    percent + "%: main Studio displays actual user-down keys in red while all physical keys pass through unchanged");
+                CheckPanel(Field<ManualPianoPanel31710>(form, "manualStudioPanel31710"), check, percent + "% main");
+                SaveScreenshot(form, "manual-main-" + percent + "-red.png");
+                windows.ForegroundWindow = windows.Main; Call(form, "RefreshManualPianoClock31710");
+                check(session.IsPaused && session.ActiveCount == 0 && ReferenceEquals(session, Session(form)),
+                    percent + "%: returning to Studio pauses main manual mode and retains the same score and position");
+                SaveScreenshot(form, "manual-main-" + percent + "-paused.png");
+                int countdown = 0;
+                form.StudioCountdownDelay = (milliseconds, token) =>
+                { token.ThrowIfCancellationRequested(); if (++countdown == 3) windows.ForegroundWindow = windows.Game; return Task.CompletedTask; };
+                Pump((Task)Call(form, "ToggleActivePause31710Async", Call(form, "CapturePauseOwner31710")));
+                check(!session.IsPaused && countdown == 3 && ReferenceEquals(session, Session(form)) && sink.Calls == 0,
+                    percent + "%: manual Continue reacquires the same game window and resumes without simulated key presses");
+                ReleaseChord(platform); Send(platform, Keys.Q, true); Wait(() => session.ActiveCount == 1);
+                windows.ForegroundWindow = windows.Other; Send(platform, Keys.W, true); Send(platform, Keys.W, false);
+                Wait(() => Session(form) == null); Pump(game); Send(platform, Keys.Q, false);
+                check(session.IsEnded && Low(mainKeys).Count == 0 && High(mainKeys).Count == 0 && sink.Calls == 0,
+                    percent + "%: a foreign foreground window retires the manual session and clears every held visual key");
+                windows.ForegroundWindow = windows.Main;
+            }
+            check(hook.LastFailure == null && sink.Calls == 0 && audio.All(value => value.Disposed),
+                "31710 native GUI suite finishes with no hook failure, Windows input simulation, or leaked manual audio owner");
+        }
+        finally
+        {
+            if (form != null)
+            {
+                Pump((Task)Call(form, "StopManualPiano31710Async"));
+                Autoplayer.SongWasInteruptedByException -= (AutoplayerExceptionEvent)Delegate.CreateDelegate(typeof(AutoplayerExceptionEvent), form, "ExceptionHandler");
+                Autoplayer.NotePlaying -= (AutoplayerNoteIndexEvent)Delegate.CreateDelegate(typeof(AutoplayerNoteIndexEvent), form, "OnNotePlaying");
+                Field<CancellationTokenSource>(form, "lifetimeCancellation").Cancel();
+                Field<System.Windows.Forms.Timer>(form, "editorParseTimer").Dispose(); form.Hide(); form.Dispose();
+            }
+            hook?.Dispose(); platform?.Dispose(); Autoplayer.KeyboardSink = savedSink; Autoplayer.RestoreDocument(savedDocument);
+            StudioTheme.SetTextScale(savedScale); StudioTheme.Compact = savedCompact; Control.CheckForIllegalCrossThreadCalls = savedCrossThread;
+            foreach (var setting in savedSettings) setting.Key.SetValue(settings, setting.Value, null);
+        }
+    }
+
+    private static SongDocument FixtureSong()
+    {
+        var notes = new List<TimedNoteEvent>(); int[] pitches = { 36, 39, 53, 60, 64, 67, 72, 76, 79, 84, 88, 96 };
+        for (int i = 0; i < pitches.Length; i++)
+        {
+            char character; PianoKeyboardLayout.TryGetCharacter(pitches[i], out character);
+            notes.Add(new TimedNoteEvent { StartMs = i * 4000, DurationMs = 1000, Character = character, MidiNoteNumber = pitches[i], Velocity = 100 });
+        }
+        return new SongDocument { Notes = SongDocumentCodec.BuildTimedNotation(notes), TimedNotes = notes, DurationMs = 60000 };
+    }
+    private static void Restore(GraphicalUserInterface form, SongDocument document)
+    { Autoplayer.RestoreDocument(document); Set(form, "documentGeneration", Field<int>(form, "documentGeneration") + 1); form.UpdateEverything(); Call(form, "SetDocumentBusyControls"); }
+    private static void Chord(KeyboardHookTestPlatform platform)
+    { Send(platform, Keys.D1, true); Send(platform, Keys.LShiftKey, true); Send(platform, Keys.D2, true); Send(platform, Keys.LShiftKey, false); Send(platform, Keys.Q, true); }
+    private static void ReleaseChord(KeyboardHookTestPlatform platform)
+    { Send(platform, Keys.D1, false); Send(platform, Keys.D2, false); Send(platform, Keys.Q, false); Application.DoEvents(); }
+    private static void Tap(KeyboardHookTestPlatform platform, Keys key) { Send(platform, key, true); Send(platform, key, false); }
+    private static void Send(KeyboardHookTestPlatform platform, Keys key, bool down)
+    { platform.Send(down ? 0x100 : 0x101, key).GetAwaiter().GetResult(); }
+    private static HashSet<char> Low(PianoKeyboardControl piano) { return Field<HashSet<char>>(piano, "manualLowKeys31710"); }
+    private static HashSet<char> High(PianoKeyboardControl piano) { return Field<HashSet<char>>(piano, "manualHighKeys31710"); }
+    private static ManualPianoSession31710 Session(GraphicalUserInterface form) { return Field<ManualPianoSession31710>(form, "manualPianoSession31710"); }
+    private static void CheckPanel(ManualPianoPanel31710 panel, Action<bool, string> check, string label)
+    {
+        Control[] controls = panel.Controls.Cast<Control>().Where(control => control.Visible && control.Width > 0 && control.Height > 0).ToArray();
+        bool contained = controls.All(control => panel.ClientRectangle.Contains(control.Bounds));
+        bool separate = true;
+        for (int left = 0; left < controls.Length; left++) for (int right = left + 1; right < controls.Length; right++)
+            separate &= !controls[left].Bounds.IntersectsWith(controls[right].Bounds);
+        bool buttonsFit = controls.OfType<Button>().All(button => button.Width >= button.GetPreferredSize(Size.Empty).Width);
+        check(contained && separate && buttonsFit && panel.Height >= panel.GetPreferredSize(new Size(panel.Width, 0)).Height,
+            label + ": manual action, HUD button, caption, clock and physical keyboard have separate contained bounds at 1008×601"
+            + (contained && separate && buttonsFit ? "" : "; " + string.Join("; ", controls.Select(control => control.Name + "=" + control.Bounds))));
+    }
+    private static void SaveScreenshot(Form form, string name)
+    {
+        string directory = Environment.GetEnvironmentVariable("PIANINO_MANUAL31710_SCREENSHOTS");
+        if (string.IsNullOrEmpty(directory)) return;
+        form.PerformLayout(); Application.DoEvents(); Directory.CreateDirectory(directory);
+        using (var bitmap = new Bitmap(form.Width, form.Height))
+        { form.DrawToBitmap(bitmap, new Rectangle(0, 0, bitmap.Width, bitmap.Height)); bitmap.Save(Path.Combine(directory, name)); }
+    }
+    private sealed class Audio : IManualPianoAudio31710
+    {
+        private readonly TaskCompletionSource<bool> finished = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        private CancellationTokenRegistration registration;
+        internal readonly Dictionary<int, int> Held = new Dictionary<int, int>();
+        internal bool Started, Disposed; internal int OnCount;
+        public Task Ready { get { return Task.CompletedTask; } }
+        public float Volume { get; set; }
+        public Task RunAsync(CancellationToken token) { Started = true; registration = token.Register(() => finished.TrySetCanceled()); return finished.Task; }
+        public void NoteOn(int key, int pitch) { OnCount++; Held[key] = pitch; }
+        public void NoteOff(int key) { Held.Remove(key); }
+        public void Silence() { Held.Clear(); }
+        public void Dispose() { Disposed = true; registration.Dispose(); }
+    }
+    private sealed class NoInput : IKeyboardSink
+    {
+        internal int Calls;
+        public void KeyDown(VirtualKeyCode key) { Calls++; throw new InvalidOperationException("Manual mode must never simulate key-down."); }
+        public void KeyUp(VirtualKeyCode key) { Calls++; throw new InvalidOperationException("Manual mode must never simulate key-up."); }
+    }
+    private static T Field<T>(object target, string name) { return (T)target.GetType().GetField(name, Private).GetValue(target); }
+    private static void Set(object target, string name, object value) { target.GetType().GetField(name, Private).SetValue(target, value); }
+    private static object Call(object target, string name, params object[] arguments)
+    { try { return target.GetType().GetMethod(name, Private).Invoke(target, arguments); } catch (TargetInvocationException error) { throw error.InnerException ?? error; } }
+    private static void Pump(Task task) { Wait(() => task.IsCompleted); task.GetAwaiter().GetResult(); }
+    private static void Wait(Func<bool> ready)
+    {
+        var clock = Stopwatch.StartNew();
+        while (!ready()) { Application.DoEvents(); Thread.Sleep(2); if (clock.ElapsedMilliseconds > 15000) throw new TimeoutException("Manual piano GUI operation timed out."); }
+        Application.DoEvents();
+    }
+}
