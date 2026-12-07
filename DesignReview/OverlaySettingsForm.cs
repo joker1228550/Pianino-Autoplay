@@ -404,7 +404,7 @@ namespace Pianino.DesignReview
             float knob = left + (right - left) * (current - minimum) / Math.Max(1f, maximum - minimum);
             using (var track = new Pen(DesignTheme.Border, 4) { StartCap = LineCap.Round, EndCap = LineCap.Round }) e.Graphics.DrawLine(track, left, y, right, y);
             for(int w=10;w>=6;w-=2)using(var glow=new Pen(Color.FromArgb(12,DesignTheme.Accent),w){StartCap=LineCap.Round,EndCap=LineCap.Round})e.Graphics.DrawLine(glow,left,y,knob,y);
-            using(var gradient=new LinearGradientBrush(new RectangleF(left,0,Math.Max(1,right-left),Height),DesignTheme.Accent,DesignTheme.AccentSecondary,0))
+            using(var gradient=new LinearGradientBrush(new RectangleF(left,0,Math.Max(1,right-left),Height),DesignTheme.Accent,DesignTheme.AccentSecondary,0f))
             using (var active = new Pen(gradient, 4) { StartCap = LineCap.Round, EndCap = LineCap.Round }) e.Graphics.DrawLine(active, left, y, knob, y);
             using(var halo=new SolidBrush(Color.FromArgb(35,DesignTheme.Accent)))e.Graphics.FillEllipse(halo,knob-10,y-10,20,20);
             using (var fill = new SolidBrush(DesignTheme.Text)) e.Graphics.FillEllipse(fill, knob - 5, y - 5, 10, 10);

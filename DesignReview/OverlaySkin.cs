@@ -169,10 +169,10 @@ namespace Pianino.DesignReview
                 // The new material is actually darker, rather than merely less transparent.
                 using (SolidBrush wash = new SolidBrush(Color.FromArgb(3, Violet)))
                     g.FillRectangle(wash, 0, 45, width, 163);
-                using (LinearGradientBrush halo = new LinearGradientBrush(bounds, Color.FromArgb(12, Cyan), Color.FromArgb(12, Violet), 0))
+                using (LinearGradientBrush halo = new LinearGradientBrush(bounds, Color.FromArgb(12, Cyan), Color.FromArgb(12, Violet), 0f))
                 using (Pen edgeGlow = new Pen(halo, 7)) g.DrawPath(edgeGlow, body);
                 g.Restore(clip);
-                using (LinearGradientBrush stroke = new LinearGradientBrush(bounds, Color.FromArgb(175, Cyan), Color.FromArgb(175, Violet), 0))
+                using (LinearGradientBrush stroke = new LinearGradientBrush(bounds, Color.FromArgb(175, Cyan), Color.FromArgb(175, Violet), 0f))
                 using (Pen border = new Pen(stroke, 1.15f)) g.DrawPath(border, body);
                 using (Pen innerBorder = new Pen(Color.FromArgb(18, TextColor), .75f))
                 using (GraphicsPath inner = RoundPath(new RectangleF(2, 2, width - 4, 333), 18.5f)) g.DrawPath(innerBorder, inner);
@@ -192,7 +192,7 @@ namespace Pianino.DesignReview
                 RectangleF button = new RectangleF(width - 116, 10, 93, 26);
                 GlowRound(g, button, 5, Cyan, 7, 7);
                 using (GraphicsPath path = RoundPath(button, 5))
-                using (LinearGradientBrush fill = new LinearGradientBrush(button, Cyan, Mix(Cyan, Violet, .28f), 0))
+                using (LinearGradientBrush fill = new LinearGradientBrush(button, Cyan, Mix(Cyan, Violet, .28f), 0f))
                 {
                     g.FillPath(fill, path);
                     using (Pen stroke = new Pen(Color.FromArgb(150, TextColor), .8f)) g.DrawPath(stroke, path);
@@ -295,7 +295,7 @@ namespace Pianino.DesignReview
                 Mix(Cyan, Violet, sustained ? .30f : .38f), 90))
             {
                 g.FillPath(fill, shape);
-                using (LinearGradientBrush border = new LinearGradientBrush(rect, Color.FromArgb(235, Cyan), Color.FromArgb(215, Violet), 0))
+                using (LinearGradientBrush border = new LinearGradientBrush(rect, Color.FromArgb(235, Cyan), Color.FromArgb(215, Violet), 0f))
                 using (Pen edge = new Pen(border, 1.1f)) g.DrawPath(edge, shape);
             }
             if (sustained)
