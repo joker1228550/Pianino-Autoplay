@@ -1,0 +1,104 @@
+{
+  "baseline_archive_sha256": "b1fd0839d72642d3e9b6fa765818d775c87f3c7494ce54c3a8a2cc80f6d8dda1",
+  "baseline_tree_sha256": "875b842b861d264658a6648c9bb513b5a507f596fd756cb601c371871085ef94",
+  "candidate_file_count": 985,
+  "candidate_tree_sha256": "e7286ea8ef697c5b0e51a2fe98a41a50b1fd9401aeaa0f9d45e50ef7b5e058ed",
+  "candidate_version": "3.18.0.0",
+  "files": {
+    "Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-Bold.ttf": {
+      "after_sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c",
+      "before_sha256": null
+    },
+    "Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-OFL.txt": {
+      "after_sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b",
+      "before_sha256": null
+    },
+    "Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-Regular.ttf": {
+      "after_sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1",
+      "before_sha256": null
+    },
+    "Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-SemiBold.ttf": {
+      "after_sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7",
+      "before_sha256": null
+    },
+    "Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Unbounded-Medium.ttf": {
+      "after_sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831",
+      "before_sha256": null
+    },
+    "Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Unbounded-OFL.txt": {
+      "after_sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23",
+      "before_sha256": null
+    },
+    "Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/font-provenance.json": {
+      "after_sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a",
+      "before_sha256": null
+    },
+    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.ManualOverlay31710.cs": {
+      "after_sha256": "b0b69ad46e2bea811e0f9f40bf032ae0f8ac90e05d50cd0fde7209d1b31c3a4b",
+      "before_sha256": "d01bf3b170bba9af00b8bd90f83c854b3741cf8581b4933421941616ba6be2e0"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.ManualPiano31710.cs": {
+      "after_sha256": "1852e5b1d9bc7d094407b642f7abb87d27692769214e61901bec608e93c22dbb",
+      "before_sha256": "d0b7e7a1a3b3c5d80193e182b28907f3616af477b7a9e071630b601e4e7e0a37"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/PianoManualOverlay31710.Model.cs": {
+      "after_sha256": "3f0d477daa7ac49beacd08bc9ea31909fa21d1de5af6921a5c2bde9bea4d7ec6",
+      "before_sha256": "17ff69ff9889ca3b92e5860fca0570aec715a9d0db34a96928a19efe341e009f"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/PianoManualOverlay31710.Native.cs": {
+      "after_sha256": "7fce49a09034ad555dad4dca4e219c0ff3f7bc1c49ad3ac359c181835fa5b0d4",
+      "before_sha256": "85ffde5142038389e2c105727af5919cf7f571ef3023137a8739cbc8d52f9d17"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/PianoManualOverlay31710.Renderer.cs": {
+      "after_sha256": "c86dbfee7f3393dd84bbd8c969e7b0298700796d058a945bec24965eccdf7158",
+      "before_sha256": "ae55064606aff965216f08d685ca5e46fa1e47529ad558cfc8940edd6e24df48"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/PianoManualOverlay31710.Settings.cs": {
+      "after_sha256": "dbf0a838859b0a30c36553a06326e986fcf78e3dd803d847979d2722ed612d3b",
+      "before_sha256": "6f1b02b62c0e45300262c78b38bbc056a2e87484d849e47a4f970ba9d06683c2"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/PianoManualOverlay31710.Style.cs": {
+      "after_sha256": "e64f0f28ca37e0afa050fff51ceb6ddc27246587ab43d0bb0aa74e80cd93318f",
+      "before_sha256": null
+    },
+    "Tower Unite Instrument Autoplayer/GUI/StudioFonts3180.cs": {
+      "after_sha256": "b3f7a7daff1b10e1c9c7ccf702bb654a9c22d03d4af89c2d7b078fe917d25fe4",
+      "before_sha256": null
+    },
+    "Tower Unite Instrument Autoplayer/GUI/StudioNeonVisuals3180.cs": {
+      "after_sha256": "0359722292e3e500c99de734ead858b08e6b3f95518d0ab8cfc21f563d99616d",
+      "before_sha256": null
+    },
+    "Tower Unite Instrument Autoplayer/GUI/StudioTheme.cs": {
+      "after_sha256": "6cb67da17d60ac47e5ee22befe0e96f3135f47568894adf1f7611924392cecb7",
+      "before_sha256": "a68689aa8e2ab9b280f15094512c084e274eb1dc060748018b58fd125b8fbc06"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/StudioThemeControls.cs": {
+      "after_sha256": "9096afb704b75a35a648883de8850fff298ce1c82d343fca6d71642b35f3f8d6",
+      "before_sha256": null
+    },
+    "Tower Unite Instrument Autoplayer/GUI/StudioVisuals312.cs": {
+      "after_sha256": "3fb4fbe3372f9f9c8dddef0e0595a63f650c588b22b06c7ca8ca812d161cd008",
+      "before_sha256": "41fdf055fea5516adb5d25e9b48e1a277f735bca349f5a4205badade00244cd6"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/TemplateControls.cs": {
+      "after_sha256": "e18c8d2a395dcbf9e059cbcf6fb3fdf2c99005aafa371a00d7ec486570f1e42d",
+      "before_sha256": "c3afe993a03107bff3907206bbc8d3918eb5837b53107da6d3aeca20d62299f8"
+    },
+    "Tower Unite Instrument Autoplayer/Properties/AssemblyInfo.cs": {
+      "after_sha256": "1459a2580a344a9f099d7d422b74ef1abb16677d0f25ba07ebc8bc3dec822685",
+      "before_sha256": "83b1e5f2b1207468914d82ae308afb297cd7033f1e09ac30bba56aefd4219769"
+    },
+    "Tower Unite Instrument Autoplayer/Tower Unite Instrument Autoplayer.csproj": {
+      "after_sha256": "22500e446e4a05ba829f8fa9db3df84100689892219b94ebbc0be138fcdc5dff",
+      "before_sha256": "accc2646a15e43d8f0cbbd336a9f62cc933b6956612002b3d823a71e9ff38703"
+    },
+    "Updater/Pianino.Updater.csproj": {
+      "after_sha256": "8d32f554443e9f4faaaeed98ee2e9c5787113e4bd39b5f3281f71d8b66a709f3",
+      "before_sha256": "d55e9660cf730fbddea048ce13592fd960f790ac65785618f53d357a44534e2b"
+    }
+  },
+  "recognition_worker_unchanged": true,
+  "schema": "pianino-source-overlay3180-v1",
+  "scope": "Frozen production source and embedded font assets; release readiness is established separately by native evidence. No profiles, recordings, credentials or update feed mutation."
+}

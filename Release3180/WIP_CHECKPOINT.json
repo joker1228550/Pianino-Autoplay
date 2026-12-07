@@ -1,0 +1,23 @@
+{
+  "schema": "pianino-implementation-wip-checkpoint-v1",
+  "status": "WIP_NOT_COMPILED_NOT_RELEASE_READY",
+  "candidate_version": "3.18.0.0",
+  "branch": "implementation/neon-studio-20261207",
+  "base_commit": "6d050d5d34844d68d1b199573d1e0a379d25dc64",
+  "created_utc": "2026-12-07T20:40:49.399048+00:00",
+  "baseline_source_drive_id": "1arQQTaBP_NQmYsrmDlwjUZMfRMKffPJY",
+  "baseline_source_archive_sha256": "b1fd0839d72642d3e9b6fa765818d775c87f3c7494ce54c3a8a2cc80f6d8dda1",
+  "candidate_tree_sha256": "e7286ea8ef697c5b0e51a2fe98a41a50b1fd9401aeaa0f9d45e50ef7b5e058ed",
+  "candidate_file_count": 985,
+  "changed_source_files": 23,
+  "source_overlay_manifest_sha256": "ac13e818b3c2142c2155a71dbaeaeac4cfa5c6549a307ae9342a9de95a421414",
+  "workflow_location": "Release3180/pianino-windows3180.yml",
+  "workflow_installed": false,
+  "stable_channel_modified": false,
+  "notes": [
+    "Recovery checkpoint only. Root is still implementing the production layout. Shared controls and overlay integration are WIP.",
+    "The prepared workflow has deliberately not been installed under .github/workflows. No CI run is expected from this checkpoint.",
+    "The --neon-ui3180 production test entry point is pending and is not claimed to exist or pass.",
+    "Restore the exact pinned 3.17.10 Source archive, verify the baseline tree, then apply Overlay/files. Do not overlay these files onto another release."
+  ]
+}

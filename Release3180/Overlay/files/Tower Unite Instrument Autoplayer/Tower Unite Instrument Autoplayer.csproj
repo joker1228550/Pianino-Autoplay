@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>Tower Unite Instrument Autoplayer</AssemblyName>
+    <RootNamespace>Tower_Unite_Instrument_Autoplayer</RootNamespace>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <LangVersion>7.3</LangVersion>
+    <Nullable>disable</Nullable>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
+    <Deterministic>true</Deterministic>
+    <DebugType>portable</DebugType>
+    <AppConfig>App.config</AppConfig>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>GUI/Assets/Pianino3150.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../SongRecognitionWorker/*.py;../SongRecognitionWorker/*.json;../SongRecognitionWorker/*.md" LogicalName="Pianino.Recognition.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../SongRecognitionWorker/LICENSES/*" LogicalName="Pianino.Recognition.LICENSES.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="GUI/Assets/*.png" LogicalName="Pianino.Assets.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="GUI/Assets/Fonts3180/*.ttf;GUI/Assets/Fonts3180/*.txt;GUI/Assets/Fonts3180/*.json" LogicalName="Pianino.Fonts3180.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="GUI/Assets/Pianino3150.ico" LogicalName="Pianino.Assets.Application3150.ico" />
+    <EmbeddedResource Include="Core/Assets/PianoSamples315.bin.gz" LogicalName="Pianino.PianoSamples315.bin.gz" />
+    <EmbeddedResource Include="../Release/update-channel.json" LogicalName="PianinoStudio.OfficialUpdateChannel.json" />
+    <ProjectReference Include="../ThirdParty/DarkUI-2.0.2/DarkUI/DarkUI.csproj" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Configuration" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="WindowsInput">
+      <HintPath>vendor\WindowsInput.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Melanchall.DryWetMidi">
+      <HintPath>vendor\Melanchall.DryWetMidi.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <None Update="vendor\Melanchall_DryWetMidi_Native32.dll" CopyToOutputDirectory="PreserveNewest" TargetPath="Melanchall_DryWetMidi_Native32.dll" />
+    <None Update="vendor\Melanchall_DryWetMidi_Native64.dll" CopyToOutputDirectory="PreserveNewest" TargetPath="Melanchall_DryWetMidi_Native64.dll" />
+  </ItemGroup>
+</Project>
