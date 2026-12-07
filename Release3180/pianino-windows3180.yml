@@ -121,6 +121,22 @@ jobs:
           python Release3180/native_validation3180.py focused --root $root
           if ($LASTEXITCODE -ne 0) { throw 'Focused production regressions failed.' }
 
+      - name: Preserve focused feedback before the retained regression sweep
+        if: ${{ !cancelled() && steps.scope.outputs.mode == 'full' && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-focused3180-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/pianino3180/Evidence/source-identity.json
+            ${{ runner.temp }}/pianino3180/Evidence/focused-report.json
+            ${{ runner.temp }}/pianino3180/Evidence/Build/*.json
+            ${{ runner.temp }}/pianino3180/Evidence/Gates/focused-*/identity.json
+            ${{ runner.temp }}/pianino3180/Evidence/Gates/focused-*/run.log
+            ${{ runner.temp }}/pianino3180/Evidence/Gates/focused-*/artifacts/*.png
+            ${{ runner.temp }}/pianino3180/Evidence/Gates/focused-*/artifacts/*.json
+
       - name: Run the complete retained functional regression set
         id: tests
         if: ${{ !cancelled() && steps.scope.outputs.mode == 'full' && steps.build.outcome == 'success' }}

@@ -105,23 +105,30 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             var collections = NeonGroup3180("NeonCollections3180", "Подборки", c[0], c[1], c[2], c[3], new ToolStripSeparator(), c[5], c[6], c[7]);
             neonCollectionChoice3180 = NeonGroup3180("NeonSelectCollection3180", "Показать подборку");
             neonSortChoice3180 = NeonGroup3180("NeonSortLibrary3180", "Сортировка");
+            var shuffle = new ToolStripMenuItem("Случайный порядок") { Name = "NeonShuffle3180", CheckOnClick = true, Checked = playlistShuffle.Checked };
+            shuffle.CheckedChanged += (sender, args) =>
+            { if (playlistShuffle.Checked != shuffle.Checked) playlistShuffle.Checked = shuffle.Checked; };
             playlistCollectionsMenu.Items.AddRange(new ToolStripItem[] {
-                NeonGroup3180("NeonLibraryAdd3180", "Добавить", addFiles, addFolder), collections, neonCollectionChoice3180, neonSortChoice3180,
+                NeonGroup3180("NeonLibraryAdd3180", "Добавить", addFiles, addFolder), collections, neonCollectionChoice3180, neonSortChoice3180, shuffle,
                 NeonGroup3180("NeonLibraryExport3180", "Экспорт и резервная копия", c[9], c[10]),
                 NeonGroup3180("NeonLibraryImport3180", "Импорт библиотеки", c[11], c[12]), new ToolStripSeparator(),
                 NeonGroup3180("NeonLibrarySelection3180", "Выделение и поиск", selectAll, reset), duplicates, p[5], new ToolStripSeparator(), p[6] });
             StudioMenuRenderer3150.SetDestructive3180(p[6]);
-            playlistCollectionsMenu.Opening += (s, e) => { RefreshPlaylistActionMenu(); RefreshNeonMenus3180(); BuildNeonCollectionChoices3180(); };
+            playlistCollectionsMenu.Opening += (s, e) =>
+            {
+                RefreshPlaylistActionMenu(); RefreshNeonMenus3180(); BuildNeonCollectionChoices3180();
+                shuffle.Checked = playlistShuffle.Checked; shuffle.Enabled = playlistShuffle.Enabled;
+            };
 
             neonPartMenu3180 = new StudioContextMenu3150 { Name = "NeonPartMenu3180" };
             var saveLibrary = NeonCommand3180(41, "Сохранить в мою музыку", SaveToPlaylistButton_Click);
-            var saveFile = new ToolStripMenuItem("Сохранить в файл…"); saveFile.Click += SaveButton_Click;
-            var asText = new ToolStripMenuItem("Открыть как текст…"); asText.Click += (s, e) => ToggleManualNotation();
+            var saveFile = new ToolStripMenuItem("Сохранить в файл…") { Name = "NeonSaveFile3180" }; saveFile.Click += SaveButton_Click;
+            var asText = new ToolStripMenuItem("Открыть как текст…") { Name = "NeonConvertNotation3180" }; asText.Click += (s, e) => ToggleManualNotation();
             var clear = new ToolStripMenuItem("Очистить открытую партию…"); clear.Click += ClearNotesButton_Click; StudioMenuRenderer3150.SetDestructive3180(clear);
-            var scope = new ToolStripMenuItem("Исполнение и повтор…"); scope.Click += (s, e) => studioPlaybackOptions3150.ContextMenuStrip.Show(neonPartActions3180, new Point(0, neonPartActions3180.Height));
-            var prepare = new ToolStripMenuItem("Подготовить к игре…");
+            var scope = new ToolStripMenuItem("Исполнение и повтор…") { Name = "NeonExecutionOptions3180" }; scope.Click += (s, e) => studioPlaybackOptions3150.ContextMenuStrip.Show(neonPartActions3180, new Point(0, neonPartActions3180.Height));
+            var prepare = new ToolStripMenuItem("Подготовить к игре…") { Name = "NeonPrepareGame3180" };
             prepare.Click += async (s, e) => await PrepareStableGameInput3161Async();
-            var parameters = new ToolStripMenuItem("Параметры композиции…");
+            var parameters = new ToolStripMenuItem("Параметры композиции…") { Name = "NeonCompositionParameters3180" };
             parameters.Click += async (s, e) => await GuardWorkbenchAsync(OpenCompositionSettings311Async);
             neonPartMenu3180.Items.AddRange(new ToolStripItem[] { saveLibrary, saveFile, asText, new ToolStripSeparator(),
                 restoreStudioDraftItem, playlistRestoreSessionItem, parameters, scope, prepare, new ToolStripSeparator(), clear });
@@ -145,6 +152,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private void RefreshNeonMenus3180()
         {
             if (neonListenSelected3180 == null) return;
+            var undo = NeonPreservedCommand3180(5);
+            if (undo != null) undo.ToolTipText = CanUndoReceipt3130(playlistUndoReceipt3130)
+                ? playlistUndoCaption3130.Text + ". Вернуть именно эту группу в прежнее место." : "Отменить последнее удаление из списка.";
             bool ready = !IsDocumentBusy() && !playlistQueryPending311 && SelectedPlaylistEntry != null;
             neonListenSelected3180.Enabled = neonManualSelected3180.Enabled = ready;
             playlistBatchRename39.Visible = SelectedPlaylistEntries39().Length > 1;

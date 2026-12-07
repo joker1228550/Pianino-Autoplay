@@ -71,11 +71,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 TickStyle = TickStyle.None, AutoSize = false, Size = new Size(104, 30), AccessibleName = "Громкость предпросмотра каталога" };
             onlinePreviewMute = CatalogButton("Звук", "OnlinePreviewMute");
             onlinePreviewMute.AccessibleName = "Выключить или включить звук предпросмотра";
-            onlinePreviewMute.Click += (s, e) =>
-            {
-                if (onlinePreviewVolume.Value > 0) { onlinePreviewUnmutedVolume = onlinePreviewVolume.Value; onlinePreviewVolume.Value = 0; }
-                else onlinePreviewVolume.Value = Math.Max(1, onlinePreviewUnmutedVolume);
-            };
+            onlinePreviewMute.Click += (s, e) => TogglePreviewMute3180();
             actions.Controls.Add(onlinePreviewVolumeLabel); actions.Controls.Add(onlinePreviewVolume); actions.Controls.Add(onlinePreviewMute);
             onlinePreviewVolume.ValueChanged += (s, e) =>
             {

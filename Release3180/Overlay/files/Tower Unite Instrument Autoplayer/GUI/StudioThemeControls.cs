@@ -109,13 +109,18 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         public static void FitButton(Button button)
         {
             button.TextAlign = ContentAlignment.MiddleCenter;
-            button.Padding = new Padding(12, 4, 12, 4);
+            // StudioButton's constructor already supplies the default padding.
+            // Preserve measured owner-authored insets across theme/text-scale
+            // changes, especially the 28-40px icon-only transport/menu buttons.
+            if (!(button is StudioButton)) button.Padding = new Padding(12, 4, 12, 4);
             button.MinimumSize = new Size(28, 28);
             button.AutoEllipsis = false;
         }
 
         public static void Apply(Control root)
         {
+            var form = root as Form;
+            if (form != null) StudioWindowChrome3180.Attach(form);
             ApplyTextStyle(root);
             root.BackColor = root is Form || root is TabPage || root is SplitContainer || root is SplitterPanel ? Background
                 : root is TableLayoutPanel || root is FlowLayoutPanel ? Color.Transparent : Panel;
@@ -358,7 +363,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             {
                 float scale = StudioTheme.DpiScale(this);
                 int side = StudioVisuals312.Scale(34, scale);
-                return new Rectangle(StudioVisuals312.Scale(6, scale), Math.Max(0, (Height - side) / 2), side, side);
+                int left = IconOnly3180 ? Math.Max(0, (Width - side) / 2) : StudioVisuals312.Scale(6, scale);
+                return new Rectangle(left, Math.Max(0, (Height - side) / 2), side, side);
             }
         }
         private StudioNavigationActivity3180 EffectiveActivity3180
@@ -384,6 +390,12 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         }
         // Selection and playback status never change the caption's font metrics.
         internal Font RenderFont3151 { get { return StudioTheme.StrongFont; } }
+        private bool iconOnly3180;
+        internal bool IconOnly3180
+        {
+            get { return iconOnly3180; }
+            set { if (iconOnly3180 == value) return; iconOnly3180 = value; Invalidate(); }
+        }
         public Image NavigationIcon { get; set; }
         internal StudioNavigationGlyph3140 NavigationGlyph { get; set; }
         internal StudioNavigationButton()
@@ -429,7 +441,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (layout.TextBounds.Width > 0 && layout.TextBounds.Height > 0 && !string.IsNullOrEmpty(Text))
                 TextRenderer.DrawText(graphics, Text, layout.TextFont, layout.TextBounds, foreground, layout.TextFlags);
             string secondary = SecondaryLine3180;
-            if (!string.IsNullOrEmpty(secondary))
+            if (!IconOnly3180 && !string.IsNullOrEmpty(secondary))
             {
                 int top = layout.TextBounds.Bottom + StudioVisuals312.Scale(1, scale);
                 var bounds = new Rectangle(layout.TextBounds.Left, top, layout.TextBounds.Width, Math.Max(0, layout.ContentBounds.Bottom - top));
@@ -480,6 +492,12 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             TextFormatFlags measureFlags = StudioTextMeasurement3151.Flags(wrap);
             TextFormatFlags flags = measureFlags | TextFormatFlags.Left | TextFormatFlags.PreserveGraphicsClipping;
             if (AutoEllipsis) flags |= TextFormatFlags.EndEllipsis;
+            if (IconOnly3180)
+            {
+                if (!iconBounds.IsEmpty) iconBounds.X = (ClientSize.Width - iconBounds.Width) / 2;
+                return new StudioButtonLayout3151(content, new Rectangle(content.Left, content.Top, 0, 0), iconBounds,
+                    Size.Empty, Size.Empty, flags, measureFlags, true, false, font);
+            }
             Size natural = StudioTextMeasurement3151.Measure(graphics, caption, font, int.MaxValue, wrap);
             Size measured = wrap ? StudioTextMeasurement3151.Measure(graphics, caption, font, text.Width, true) : natural;
             if (twoLines)

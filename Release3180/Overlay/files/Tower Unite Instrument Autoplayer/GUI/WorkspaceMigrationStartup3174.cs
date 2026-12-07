@@ -79,6 +79,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             timer.Tick += (s, e) => RefreshProgress();
             FormClosing += (s, e) => { if (!closingReady && !worker.IsCompleted) { e.Cancel = true; RequestCancellation(); } };
             Disposed += (s, e) => { timer.Stop(); timer.Dispose(); bodyFont3180.Dispose(); buttonFont3180.Dispose(); };
+            StudioWindowChrome3180.Attach(this);
         }
 
         private static Font NativeFont3180(Font pixels)

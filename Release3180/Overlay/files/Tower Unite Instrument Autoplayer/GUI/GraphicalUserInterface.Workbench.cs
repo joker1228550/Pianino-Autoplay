@@ -38,7 +38,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             InitMusicSessionPosition();
             musicWorkspaceButton.Click += async (s, e) => await GuardWorkbenchAsync(OpenMusicWorkspaceAsync);
-            var menu = new StudioContextMenu3150();
+            var menu = new StudioContextMenu3150 { Name = "WorkbenchMenu3180" };
             var quickActions = new ToolStripMenuItem("Найти действие…") { ShortcutKeyDisplayString = "Ctrl+K" };
             quickActions.Click += async (s, e) => await ShowQuickActions3140Async();
             menu.Items.Add(quickActions); menu.Items.Add(new ToolStripSeparator());
@@ -47,7 +47,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             menu.Items.Add("Настройки…", null, (s, e) => OpenSettingsSection311("interface"));
             var tracksAction3150 = new ToolStripMenuItem("Дорожки и фрагмент…");
             tracksAction3150.Click += async (s, e) => await GuardWorkbenchAsync(OpenMusicWorkspaceAsync);
-            var lastGameAction3150 = new ToolStripMenuItem("Подключить последнюю игру");
+            var lastGameAction3150 = new ToolStripMenuItem("Подключить последнюю игру") { Name = "ReconnectLastGame3180" };
             lastGameAction3150.Click += async (s, e) => await ReconnectLastGame3130Async();
             var composition = new ToolStripMenuItem("Композиция") { Name = "CompositionTools3174" };
             composition.DropDownItems.Add(tracksAction3150); composition.DropDownItems.Add(lastGameAction3150);
@@ -69,6 +69,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             InitializeGameAudioDiagnostics3173();
             menu.Items.Add(new ToolStripSeparator());
             workbenchMenuButton.Click += (s, e) => menu.Show(workbenchMenuButton, new Point(0, workbenchMenuButton.Height));
+            workbenchMenuButton.ContextMenuStrip = menu;
             AddStudioDesignMenu39(menu);
             AddNeonTools3180(menu);
             detailsButton.Click += (s, e) =>

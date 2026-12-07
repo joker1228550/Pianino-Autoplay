@@ -200,6 +200,15 @@ internal static class PianoManualOverlay31710GuiRegressionTests
             for (int index = 0; index < 24; index++) { frame.PositionMs += 16; overlay.Present(frame, bounds, .9); }
             check(overlay.PresentationCount == 25 && PianoManualOverlayNative31710.GetForegroundWindow() == target.Handle,
                 "repeated real UpdateLayeredWindow frames keep the foreground target unchanged");
+            frame.Configuring = true; overlay.Present(frame, bounds, .9);
+            overlay.Location = new Point(bounds.X + 20, bounds.Y + 12);
+            frame.Configuring = false; overlay.Present(frame, bounds, .9);
+            check(overlay.Bounds == bounds && overlay.PresentedBounds == bounds && !overlay.Editing
+                && (GetWindowLong(overlay.Handle, -20) & PianoManualOverlayWindow31710.RequiredExtendedStyle)
+                    == PianoManualOverlayWindow31710.RequiredExtendedStyle
+                && PianoManualOverlayNative31710.GetForegroundWindow() == target.Handle,
+                "3180 a native presentation after manual movement synchronizes managed bounds and click-through without stealing focus"
+                + "; expected=" + bounds + ", actual=" + overlay.Bounds + ", presented=" + overlay.PresentedBounds);
             if (output != null)
             {
                 Rectangle capture = Rectangle.Intersect(bounds, SystemInformation.VirtualScreen);
@@ -219,9 +228,12 @@ internal static class PianoManualOverlay31710GuiRegressionTests
             var negative = PianoManualOverlayNative31710.ReadTarget(identity);
             check(negative.Client.Left < 0 && negative.Client.Width > 0,
                 "public native client geometry preserves a negative monitor/window coordinate");
-            overlay.Present(frame, PianoManualOverlayLayout31710.Place(negative.Client, new PianoManualOverlaySettings31710()), .75);
-            check(PianoManualOverlayNative31710.GetForegroundWindow() == target.Handle,
-                "re-showing and moving the HUD preserves foreground focus");
+            var negativeBounds = PianoManualOverlayLayout31710.Place(negative.Client, new PianoManualOverlaySettings31710());
+            overlay.Present(frame, negativeBounds, .75);
+            check(PianoManualOverlayNative31710.GetForegroundWindow() == target.Handle && overlay.Bounds == negativeBounds
+                && (GetWindowLong(overlay.Handle, -20) & PianoManualOverlayWindow31710.RequiredExtendedStyle)
+                    == PianoManualOverlayWindow31710.RequiredExtendedStyle,
+                "re-showing and moving the HUD at negative window coordinates preserves foreground focus, exact managed bounds and every required no-activate/click-through style");
             target.Close(); Pump(30);
             check(!PianoManualOverlayNative31710.ReadTarget(identity).Exists,
                 "a destroyed target invalidates its captured HWND/thread/process identity");
@@ -333,7 +345,10 @@ internal static class PianoManualOverlay31710GuiRegressionTests
                 pinned.Location = new Point(pinned.Left + 20, pinned.Top + 12);
                 Call(form, "CompleteManualOverlayEdit31710", true);
                 check(!pinned.Editing && pinned.Visible && pinned.Bounds == beforeEdit && (GetWindowLong(pinned.Handle, -20) & 0x20) != 0,
-                    "3180 Escape cancellation restores the previous placement and click-through while pin remains visible");
+                    "3180 Escape cancellation restores the previous placement and click-through while pin remains visible"
+                    + "; expected=" + beforeEdit + ", actual=" + pinned.Bounds + ", presented=" + pinned.PresentedBounds
+                    + ", editing=" + pinned.Editing + ", visible=" + pinned.Visible
+                    + ", style=" + GetWindowLong(pinned.Handle, -20).ToString("X8"));
                 Call(form, "HideManualOverlay31710"); Call(form, "ManualOverlayTick31710", form, EventArgs.Empty);
                 check(!pinned.Visible, "3180 explicit Hide remains hidden on the next frame");
                 check(form.Controls.Find("NeonOverlay3180", true).Count(control => control.Visible) == 1 && sink.Calls == 0,

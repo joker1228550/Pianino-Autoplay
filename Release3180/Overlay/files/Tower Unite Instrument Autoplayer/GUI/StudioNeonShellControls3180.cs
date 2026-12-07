@@ -35,6 +35,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (labels == null || labels.Length == 0) throw new ArgumentException("Segment labels are required.", nameof(labels));
             items = (string[])labels.Clone(); Height = 36; Cursor = Cursors.Hand; TabStop = true;
             Font = StudioTheme.BodyFont; AccessibleRole = AccessibleRole.PageTabList;
+            AccessibleDescription = items[0];
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                 ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
         }
@@ -46,7 +47,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (notify) SelectionChanged?.Invoke(this, EventArgs.Empty);
         }
         internal void SetItemText(int index, string text)
-        { if (index < 0 || index >= items.Length || items[index] == text) return; items[index] = text; Invalidate(); }
+        { if (index < 0 || index >= items.Length || items[index] == text) return; items[index] = text;
+            if (index == selected) AccessibleDescription = text; Invalidate(); }
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e); if (!Enabled || e.Button != MouseButtons.Left) return;
@@ -90,6 +92,16 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private string title = "Композиция не выбрана", source = "Готово к воспроизведению";
         private StudioNavigationActivity3180 activity;
         private double phase;
+        internal string DetailText3180 { get { return source; } }
+        internal Rectangle DetailBounds3180
+        {
+            get
+            {
+                float scale = StudioTheme.DpiScale(this);
+                return new Rectangle((int)(39 * scale), (int)(22 * scale),
+                    Math.Max(1, Width - (int)(48 * scale)), (int)(18 * scale));
+            }
+        }
         internal StudioNeonNowPlaying3180()
         { DoubleBuffered = true; AccessibleRole = AccessibleRole.StatusBar; BackColor = StudioTheme.Panel; }
         internal void SetState(string name, string detail, StudioNavigationActivity3180 value)
@@ -112,7 +124,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             {
                 TextRenderer.DrawText(e.Graphics, title, f, new Rectangle((int)(39 * s), 0, Math.Max(1, Width - (int)(48 * s)), (int)(22 * s)), StudioTheme.Text,
                     TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
-                TextRenderer.DrawText(e.Graphics, source, sub, new Rectangle((int)(39 * s), (int)(22 * s), Math.Max(1, Width - (int)(48 * s)), (int)(18 * s)),
+                TextRenderer.DrawText(e.Graphics, source, sub, DetailBounds3180,
                     activity == StudioNavigationActivity3180.None ? StudioTheme.Muted : StudioNeonVisuals3180.ActivityColor(activity),
                     TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
             }

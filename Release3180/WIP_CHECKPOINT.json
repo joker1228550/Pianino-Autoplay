@@ -3,39 +3,39 @@
   "status": "PENDING_FULL_NATIVE_REGRESSION_NOT_RELEASE_READY",
   "candidate_version": "3.18.0.0",
   "branch": "implementation/neon-studio-20261207",
-  "parent_commit": "77f6ba814246460b7afcaefd1f7cae2029071a28",
+  "parent_commit": "b96a65a84fd2478ba9f15165e6200e8370c86773",
   "baseline_commit": "6d050d5d34844d68d1b199573d1e0a379d25dc64",
-  "frozen_utc": "2026-12-07T21:37:05.771512+00:00",
+  "frozen_utc": "2026-12-07T22:25:30.790489+00:00",
   "baseline_source_drive_id": "1arQQTaBP_NQmYsrmDlwjUZMfRMKffPJY",
   "baseline_source_archive_sha256": "b1fd0839d72642d3e9b6fa765818d775c87f3c7494ce54c3a8a2cc80f6d8dda1",
-  "candidate_tree_sha256": "cd9fb0dcffc7f7f1347118706b53909d3f2afb3ecab28211e9948bf3fe9fb940",
-  "candidate_file_count": 996,
-  "changed_source_files": 67,
-  "source_overlay_manifest_sha256": "642969fd739d647e438ad44df799d069dd43abaad4ba40572ff2d579f25fc727",
+  "candidate_tree_sha256": "0d64aadf2a35be8c399950127f50c0a0088228abaf91029535365418c51b017a",
+  "candidate_file_count": 999,
+  "changed_source_files": 103,
+  "source_overlay_manifest_sha256": "243f7daae793eb7c47649c239011df58d4ac03443f39b2d09a453b7129cb31c5",
   "workflow_location": ".github/workflows/pianino-windows3180.yml",
   "workflow_installed": true,
   "validation_scope": "full",
   "expected_new_check_callbacks": {
-    "neon-ui3180": 65,
-    "neon-overlay3180": 39,
-    "neon-catalog3180": 25
+    "neon-ui3180": 71,
+    "neon-overlay3180": 42,
+    "neon-catalog3180": 27
   },
   "stable_channel_modified": false,
   "release_ready": false,
   "notes": [
     "Actual production source, native controls and original controllers; no standalone design-program substitution.",
-    "Native02 compiled twice and passed main35/overlay39. Concrete catalog hidden-button and contrast failures are corrected in this candidate; new compact layout and accepted-epoch paths require native execution.",
-    "Full retained regression inventory runs independently after build; early interface evidence does not imply full acceptance.",
-    "Menu, Settings, Preview, scaled keyboard and compact catalog captures use owned synthetic fixtures, not user data.",
-    "Signed staged update, genuine 3.17.10 to 3.18.0 update/rollback and final visual review remain mandatory before publication."
+    "Native03 compiled deterministically; this batch addresses observed geometry, ownership and retained GUI route failures, with exact backend guards kept.",
+    "All retained native gates run; intermediate interface and focused artifacts expose feedback before the full sweep ends.",
+    "Native UI fixtures are owned synthetic data, not user data. Key-only modifier routing, external no-activation overlay and pending-start cancellation remain required.",
+    "Two independent signed staged update/relaunch/rollback scenarios must preserve both existing default and custom hotkeys plus all user data before release.",
+    "No stable channel or release publication is performed by this workflow."
   ],
   "prior_run": {
-    "id": 47920299182,
-    "conclusion": "failure",
-    "app_and_tests_compiled": true,
-    "fixes": [
-      "Visible catalog Open invokes the actual async import controller rather than a hidden button.",
-      "Focus/error text retains the existing >=6 contrast gate."
-    ]
+    "id": 47925427073,
+    "commit": "b96a65a84fd2478ba9f15165e6200e8370c86773",
+    "status": "FAIL_NATIVE_CANDIDATE",
+    "gates_passed": 29,
+    "gates_failed": 35,
+    "notes": "Failed evidence retained separately. Legacy GUI routes migrated to real production controls; native execution of this candidate remains required."
   }
 }

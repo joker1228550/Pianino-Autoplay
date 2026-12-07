@@ -147,6 +147,10 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private void StudioTabSelectionChanged(object sender, EventArgs args)
         {
             RefreshStudioShortcutScope();
+            // An explicitly armed window picker belongs to the Studio surface.
+            // Leaving that surface cancels only its selection countdown; live
+            // game, local and manual music keep their captured owners.
+            if (tabControl1.SelectedTab != MainTabPage) targetSelectionCancellation?.Cancel();
             // Source identity, pause and held-key cleanup belong to the transport.
             // Navigation only updates the view; it never records a Stop epoch.
             studioTabTransitionTask = CompleteStudioTabSelectionAsync();

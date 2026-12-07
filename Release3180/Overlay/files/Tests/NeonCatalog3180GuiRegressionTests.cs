@@ -60,9 +60,16 @@ internal static class NeonCatalog3180GuiRegressionTests
                 if (!int.TryParse(request.RequestUri.AbsolutePath.Trim('/'), out id))
                     throw new InvalidOperationException("Unexpected authored HTTP path: " + request.RequestUri);
                 return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(
-                    "<html><title>Authored native regression</title><script src='/app/api/get_proto.php?v=2&amp;id=" + id + "'></script></html>") };
+                    "<html><title>Authored native regression</title><script src='/app/api/get_proto.php?v=2&amp;id=" + id
+                    + "&amp;r=3180'></script></html>") };
             }));
             Set(form, "onlineClient", authoredClient);
+            int browserFallbacks = 0;
+            Set(form, "onlineSequenceDownloader", new Func<Uri, CancellationToken, Task<byte[]>>((uri, token) =>
+            {
+                browserFallbacks++;
+                return Task.FromException<byte[]>(new InvalidOperationException("The authored direct-HTTP fixture must not open a browser download."));
+            }));
             form.PreviewSessionFactory = () => { var createdSession = new ControlledTransport(); sessions.Add(createdSession); return createdSession; };
             int previewImports = 0; Uri previewAddress = null;
             Set(form, "onlinePreviewImporter", new Func<Uri, string, CancellationToken, Task<VirtualPianoImportResult>>((uri, title, token) =>
@@ -72,6 +79,7 @@ internal static class NeonCatalog3180GuiRegressionTests
             }));
             form.StartPosition = FormStartPosition.Manual; form.Location = new Point(0, 0); form.Size = new Size(1366, 900);
             form.Show(); form.Activate(); PumpMessages(80);
+            Console.WriteLine("OWN_NATIVE_CAPTION " + StudioWindowChrome3180.Report3180(form));
             Pump(Field<Task>(form, "onlineRestoreTask"));
             var tabs = Field<TabControl>(form, "tabControl1");
             var catalog = Field<TabPage>(form, "MidiFilesTabPage");
@@ -193,14 +201,14 @@ internal static class NeonCatalog3180GuiRegressionTests
             }
             catch (TimeoutException)
             {
-                Console.WriteLine("CATALOG_IMPORT_DIAGNOSTIC open_requests=" + openRequests + " authored_http=" + authoredRequests
+                Console.WriteLine("CATALOG_IMPORT_DIAGNOSTIC open_requests=" + openRequests + " authored_http=" + authoredRequests + " browser_fallbacks=" + browserFallbacks
                     + " import_busy=" + Field<bool>(form, "importBusy") + " playable=" + Autoplayer.HasPlayableSong
                     + " load_enabled=" + Field<Button>(form, "onlineLoad").Enabled
                     + " status=" + Field<string>(form, "onlineFullStatus"));
                 throw;
             }
             Pump(Field<Task>(form, "onlineCatalogReadTask"));
-            check(openRequests == 1 && authoredRequests == 2 && Autoplayer.CaptureDocument().TimedNotes.Count == 2
+            check(openRequests == 1 && authoredRequests == 2 && browserFallbacks == 0 && Autoplayer.CaptureDocument().TimedNotes.Count == 2
                 && Field<string>(form, "lastLoadedSongTitle") == loadTitle,
                 "native card double-click invokes the real catalog import controller once and imports the authored sequence into Studio");
             check(keyboard.Calls == 0 && midi.Calls == 0,
@@ -230,6 +238,7 @@ internal static class NeonCatalog3180GuiRegressionTests
     private static void CheckCompactPresentation3180(GraphicalUserInterface form, StudioCatalogCards3180 cards,
         CatalogSongListView source, Action<bool, string> check)
     {
+        cards.Focus(); PumpMessages(20);
         var root = Field<Panel>(form, "onlineCompactRoot3180");
         var header = Field<Panel>(form, "onlineCompactHeader3180");
         var body = Field<Panel>(form, "onlineCompactBody3180");
@@ -239,8 +248,10 @@ internal static class NeonCatalog3180GuiRegressionTests
         var more = Field<Button>(form, "onlineCompactMore3180");
         var filter = Field<Button>(form, "onlineCompactFilters3180");
         var back = Field<Button>(form, "onlineCompactBack3180");
+        var searchHint = Field<Label>(form, "onlineCompactSearchHint3180");
         ListViewItem first = source.Items[0];
         check(root.Visible && header.Contains(search) && find.Visible && body.Contains(cards)
+            && searchHint.Visible && searchHint.Parent.Controls.GetChildIndex(searchHint) == 0
             && footer.Contains(Field<Label>(form, "onlineStatus")) && !Field<Control>(form, "onlinePlayerBar312").Visible
             && header.Bottom <= body.Top && body.Bottom <= footer.Top && footer.Bottom <= root.ClientSize.Height,
             "compact catalog uses its real search/cards/status and one shared player with no overlapping content rows");
@@ -253,7 +264,7 @@ internal static class NeonCatalog3180GuiRegressionTests
             && actions.Items["catalog.preview.version"] != null && actions.Items["catalog.loaded.order"] != null
             && actions.Items["catalog.recovery"] != null && source.ContextMenuStrip.Items["catalog.site"] != null,
             "the compact native More menu retains all seven selection actions, import, queue, sound version, sort and recovery");
-        Capture(form, "catalog3180-menu.png");
+        Capture(form, "catalog3180-menu.png", actions);
         actions.Close();
         MouseClick(filter, new Point(filter.Width / 2, filter.Height / 2));
         var filters = Field<ContextMenuStrip>(form, "onlineCompactFilterMenu3180");
@@ -267,6 +278,22 @@ internal static class NeonCatalog3180GuiRegressionTests
             && filters.Items["catalog.pages.append"] != null,
             "compact filter submenus reflect the canonical query controls and preserve history/reset/page-append access");
         filters.Close();
+
+        const string searchPrefix = "Широкая кириллица & пианино ";
+        string longQuery = searchPrefix + new string('Ш', 200 - searchPrefix.Length);
+        Field<CatalogSearchHistory3130>(form, "onlineSearchHistory3130").Remember(
+            new OnlineSequencerCatalogQuery { Search = longQuery, Sort = 1, Period = 4, Filter = 3, Page = 1 });
+        Call(form, "RefreshOnlineRecentSearches3130");
+        MouseClick(filter, new Point(filter.Width / 2, filter.Height / 2));
+        var history = (ToolStripMenuItem)filters.Items["catalog.search.history"];
+        history.ShowDropDown(); PumpMessages(40);
+        var recent = (ToolStripMenuItem)history.DropDownItems[0];
+        check(history.DropDown.Visible && Screen.FromControl(form).WorkingArea.Contains(history.DropDown.Bounds)
+            && recent.AccessibleName.Contains(longQuery) && recent.ToolTipText.Contains(longQuery)
+            && ReferenceEquals(source.Items[0], first),
+            "a real 200-character Cyrillic search stays complete in history while its native submenu fits the screen");
+        Capture(form, "catalog3180-history-menu.png", filters, history.DropDown);
+        history.HideDropDown(); filters.Close();
 
         MouseClick(more, new Point(more.Width / 2, more.Height / 2));
         actions.Items["catalog.details"].PerformClick(); actions.Close(); PumpMessages(30);
@@ -296,6 +323,21 @@ internal static class NeonCatalog3180GuiRegressionTests
             "at 1366x768 the compact catalog keeps search/actions/footer, real icon bounds and at least one complete actual card visible");
         Capture(form, "catalog3180-compact-1366.png");
         form.Size = priorSize; PumpMessages(40); cards.Focus();
+
+        // Component fallback for an atypically short center: keep the actual
+        // child controls reachable through its native scrolling viewport.
+        DockStyle priorDock = root.Dock; Rectangle priorBounds = root.Bounds;
+        root.Dock = DockStyle.None; root.Height = 80;
+        Call(form, "ArrangeCompactOnlineCatalog3180"); PumpMessages(30);
+        root.AutoScrollPosition = new Point(0, int.MaxValue);
+        Call(form, "ArrangeCompactOnlineCatalog3180"); PumpMessages(30);
+        check(root.AutoScroll && root.VerticalScroll.Visible && footer.Top >= 0
+            && footer.Bottom <= root.ClientSize.Height && cards.Height >= 80
+            && ReferenceEquals(source.Items[0], first) && CompactIconsFit3180(Field<Button>(form, "onlineNext")),
+            "an unusually short catalog center scrolls to its real page controls without collapsing the card surface or losing rows");
+        Capture(form, "catalog3180-tiny-scroll.png");
+        root.AutoScrollPosition = Point.Empty; root.Bounds = priorBounds; root.Dock = priorDock;
+        root.Parent.PerformLayout(); Call(form, "ArrangeCompactOnlineCatalog3180"); PumpMessages(40); cards.Focus();
     }
 
     private static bool CompactIconsFit3180(params Button[] buttons)
@@ -358,12 +400,16 @@ internal static class NeonCatalog3180GuiRegressionTests
         try { action(); } finally { keybd_event((byte)key, 0, 2, UIntPtr.Zero); PumpMessages(30); }
     }
     private static IntPtr Pack(Point point) { return new IntPtr((point.Y << 16) | (point.X & 0xffff)); }
-    private static void Capture(Form form, string name)
+    private static void Capture(Form form, string name, params ToolStripDropDown[] menus)
     {
         string folder = Environment.GetEnvironmentVariable("PIANINO_NEON3180_SCREENSHOTS");
         if (string.IsNullOrEmpty(folder)) return;
-        Directory.CreateDirectory(folder); form.Activate(); form.Refresh(); PumpMessages(80);
-        Rectangle bounds = Rectangle.Intersect(form.Bounds, Screen.FromControl(form).Bounds);
+        Directory.CreateDirectory(folder);
+        if (menus.Length == 0) form.Activate();
+        form.Refresh(); PumpMessages(80);
+        Rectangle requested = form.Bounds;
+        foreach (var menu in menus) if (menu.Visible) requested = Rectangle.Union(requested, menu.Bounds);
+        Rectangle bounds = Rectangle.Intersect(requested, Screen.FromControl(form).Bounds);
         if (bounds.Width <= 0 || bounds.Height <= 0) throw new InvalidOperationException("No native desktop capture bounds.");
         using (var bitmap = new Bitmap(bounds.Width, bounds.Height))
         {

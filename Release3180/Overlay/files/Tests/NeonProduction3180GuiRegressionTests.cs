@@ -334,6 +334,15 @@ internal static class NeonProduction3180GuiRegressionTests
         }
         if (restoreHidden) Named<Button>(form, "NeonLibraryToggle3180").PerformClick();
         Application.DoEvents();
+        var tracks = Field<Button>(form, "musicWorkspaceButton");
+        var cover = Field<PictureBox>(form, "MainSongCoverPictureBox");
+        check(tracks.Visible && cover.Visible && tracks.Width > 0 && cover.Width > 0
+            && ReferenceEquals(tracks.Parent, Named<Control>(form, "NeonScore3180"))
+            && ReferenceEquals(cover.Parent, Named<Control>(form, "NeonCompositionHeader3180"))
+            && VisibleRectangle(tracks) == tracks.RectangleToScreen(tracks.ClientRectangle)
+            && VisibleRectangle(cover) == cover.RectangleToScreen(cover.ClientRectangle),
+            "the real Tracks command and cover remain visible in their current owners after native size/font refresh at "
+                + form.Width + "×" + form.Height + "/" + StudioTheme.TextScalePercent + "%");
     }
 
     private static void CaptureOwnedMenus(GraphicalUserInterface form)
@@ -403,6 +412,26 @@ internal static class NeonProduction3180GuiRegressionTests
                 if (drawer && library.Visible) toggle.PerformClick();
                 Save(form, "main3180-" + width + "-" + percent + ".png");
 
+                if (width == 1024 && percent == 125)
+                {
+                    var notice = Field<UpdateNoticeBar3122>(form, "automaticUpdateNotice3122");
+                    try
+                    {
+                        notice.Present("Приёмочная проверка уведомления: новая версия и действие обновления должны помещаться над краем окна.", true);
+                        Application.DoEvents();
+                        Rectangle noticeScreen = notice.RectangleToScreen(notice.ClientRectangle);
+                        Rectangle transportScreen = transport.RectangleToScreen(transport.ClientRectangle);
+                        check(notice.NoticeVisible && notice.Visible && notice.Height >= notice.ContentHeight
+                            && VisibleRectangle(notice) == noticeScreen
+                            && notice.Controls.Cast<Control>().All(child => child.Visible && notice.ClientRectangle.Contains(child.Bounds))
+                            && notice.Controls.OfType<Button>().All(button => button.Enabled && CatalogUi3180Fixture.CaptionFits(button))
+                            && !noticeScreen.IntersectsWith(transportScreen),
+                            "the original global update notice, complete action caption and pinned player remain fully visible at 1024×640/125%");
+                        Save(form, "main3180-1024-125-update-notice.png");
+                    }
+                    finally { notice.Present(null, false); Application.DoEvents(); }
+                }
+
                 destination.SelectItem(1); method.SelectItem(1); form.Activate(); SetForegroundWindow(form.Handle);
                 start.PerformClick();
                 Wait(() => Field<ManualPianoSession31710>(form, "manualPianoSession31710") != null && audio.LastOrDefault()?.Started == true);
@@ -448,6 +477,10 @@ internal static class NeonProduction3180GuiRegressionTests
 
     private static void Save(GraphicalUserInterface form, string name)
     {
+        // Keep incidental hover tooltips out of review frames by moving only
+        // within this owned window, then letting its ordinary mouse state settle.
+        Cursor.Position = form.PointToScreen(new Point(Math.Max(0, form.ClientSize.Width - 3), 3));
+        PumpMilliseconds(80);
         SaveRectangle(form.Bounds, name);
         Observations.Add(new { screenshot = name, selected_section = Field<TabControl>(form, "tabControl1").SelectedIndex,
             source = Property<int>(form, "NeonPlaybackOrigin3180"), activity = Activity(form).ToString(),

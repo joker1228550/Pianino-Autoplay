@@ -136,6 +136,9 @@ internal static class NeonOverlay3180RegressionTests
             Color played = image.GetPixel((int)q.Left + 8, (int)q.Bottom - 9);
             check(played.R > played.G + 45 && played.R > played.B + 20 && frame.Remaining.Contains(54),
                 "3180 released but accepted current-chord Q stays red while Shift+Q remains explicitly required");
+            Color legend = image.GetPixel(545, 315);
+            check(frame.WaitingForInput && legend.A == 255 && legend.R > legend.G + 45 && legend.R > legend.B + 20,
+                "3180 the actual waiting partial-chord bitmap keeps the played-key legend red, matching accepted Q rather than the cyan waiting guide");
             check(PianoManualOverlayRenderer31710.PitchLabel(54) == "Shift + Q",
                 "3180 black-note waiting instructions name Shift and the physical base key");
             string folder = Environment.GetEnvironmentVariable("PIANINO_OVERLAY31710_SCREENSHOTS");
@@ -147,7 +150,15 @@ internal static class NeonOverlay3180RegressionTests
             var black = layout.FindKey(54).Bounds; Color color = image.GetPixel((int)black.Left + 3, (int)black.Top + 24);
             check(color.R > color.G + 45 && color.R > color.B + 20, "3180 a physically held black key uses the same red meaning as a white key");
         }
-        session.SetPaused(true); clock += 600000; var paused = session.CaptureStepState(); session.SetPaused(false);
+        session.SetPaused(true); clock += 600000; var paused = session.CaptureStepState();
+        frame.Paused = true;
+        using (var image = PianoManualOverlayRenderer31710.CreateBitmap(layout.Size, frame))
+        {
+            Color warning = image.GetPixel(545, 315);
+            check(warning.A == 255 && warning.R > warning.G + 30 && warning.G > warning.B + 60,
+                "3180 the paused footer retains its amber warning instead of the red played-key legend");
+        }
+        frame.Paused = false; session.SetPaused(false);
         check(paused.GuidePositionMs == 500 && paused.CompletedPitches.SequenceEqual(new[] { 53 })
             && ReferenceEquals(frame.Range, score.CompositionRange) && session.CaptureStepState().IsWaiting,
             "3180 ten minutes of simulated F3 pause retain the real partial chord, fixed range and waiting position without catch-up");
@@ -162,6 +173,10 @@ internal static class NeonOverlay3180RegressionTests
                 { Color a = low.GetPixel(x, y), b = high.GetPixel(x, y); if (a.A == 255 && b.A == 255 && a.R > 230 && a.G > 230 && b.R > 230 && b.G > 230) opaqueText++; }
                 check(opaqueText > 20 && high.GetPixel(370, 170).A > low.GetPixel(370, 170).A,
                     "3180 opacity modifies the glass while opaque Unbounded title pixels remain readable");
+                Color neutral = high.GetPixel(561, 315), muted = PianoManualOverlayStyle3180.Muted;
+                check(neutral.A == 255 && Math.Abs(neutral.R - muted.R) <= 2
+                    && Math.Abs(neutral.G - muted.G) <= 2 && Math.Abs(neutral.B - muted.B) <= 2,
+                    "3180 a pinned idle overlay has a neutral no-composition indicator, never a pressed-red legend");
             }
         }
     }

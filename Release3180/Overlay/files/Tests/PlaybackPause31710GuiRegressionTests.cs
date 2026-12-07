@@ -192,7 +192,14 @@ internal static class PlaybackPause31710GuiRegressionTests
     private static void Set(object target, string name, object value)
     { target.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).SetValue(target, value); }
     private static object Call(object target, string name, params object[] arguments)
-    { return target.GetType().GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance).Invoke(target, arguments); }
+    {
+        var method = target.GetType().GetMethods(BindingFlags.NonPublic | BindingFlags.Instance)
+            .Single(candidate => candidate.Name == name && candidate.GetParameters().Length == arguments.Length
+                && candidate.GetParameters().Select((parameter, index) => arguments[index] == null
+                    || parameter.ParameterType.IsInstanceOfType(arguments[index])).All(match => match));
+        try { return method.Invoke(target, arguments); }
+        catch (TargetInvocationException error) { throw error.InnerException ?? error; }
+    }
     private static void Pump(Task task) { Wait(() => task.IsCompleted); task.GetAwaiter().GetResult(); }
     private static void Wait(Func<bool> condition)
     {

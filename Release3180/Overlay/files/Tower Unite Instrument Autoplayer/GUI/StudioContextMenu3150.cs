@@ -31,7 +31,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             if (item == null) return;
             appearances.GetValue(item, ignored => new ItemAppearance()).Destructive = destructive;
-            item.ForeColor = destructive ? StudioTheme.Error : StudioTheme.Text;
+            item.ForeColor = !item.Enabled ? StudioTheme.Muted : destructive ? StudioTheme.Error : StudioTheme.Text;
             item.Invalidate();
         }
 
@@ -70,7 +70,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (item.ForeColor.ToArgb() == StudioTheme.Error.ToArgb()) appearance.Destructive = true;
             base.InitializeItem(item);
             item.BackColor = StudioTheme.Panel;
-            item.ForeColor = appearance.Destructive ? StudioTheme.Error : StudioTheme.Text;
+            item.ForeColor = !item.Enabled ? StudioTheme.Muted : appearance.Destructive ? StudioTheme.Error : StudioTheme.Text;
             if (!Equals(item.Font, StudioTheme.MenuFont)) item.Font = StudioTheme.MenuFont;
             var menu = item as ToolStripMenuItem;
             if (menu != null)

@@ -52,7 +52,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             studioGuideHeader39 = GuideGrid39(2);
             studioGuideHeader39.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             studioGuideHeader39.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 88));
-            studioGuideIntro39 = GuideLabel39("Pianino играет за вас на клавиатуре. MIDI — файл с музыкой, отдельный порт не нужен.");
+            studioGuideIntro39 = GuideLabel39("Откройте композицию и выберите режим. Pianino может играть автоматически или ждать ваши ноты.");
             studioGuideHide39 = new StudioButton { Name = "StudioGuideHide39", Text = "Скрыть", Dock = DockStyle.Fill, Margin = new Padding(4) };
             studioGuideHide39.Click += async (s, e) => await DismissStudioGuide39Async();
             studioGuideHeader39.Controls.Add(studioGuideIntro39, 0, 0); studioGuideHeader39.Controls.Add(studioGuideHide39, 1, 0);
@@ -91,7 +91,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 if (IsDocumentBusy() || !Autoplayer.HasPlayableSong) return;
                 CollapseStudioGuide39();
                 // Guidance focuses the one existing transport; it never starts playback.
-                PlayButton.Select(); PlayButton.Focus();
+                Button play = NeonShellReady3180 ? neonStart3180 : PlayButton;
+                play.Select(); play.Focus();
             };
             toolTip1.SetToolTip(studioGuidePlay39, "Показать основную кнопку «Играть». Музыка начнётся только после её нажатия.");
             toolTip1.SetToolTip(studioGuideHide39, "Скрыть подсказку и запомнить выбор. Открыть снова: «Как начать» или «Инструменты» → «Как начать».");
@@ -99,14 +100,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             studioGuidePreviewRow39 = GuideGrid39(2);
             studioGuidePreviewRow39.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             studioGuidePreviewRow39.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 176));
-            studioGuidePreviewHint39 = GuideLabel39("Звук на компьютере — кнопкой «Прослушать» в Студии.");
-            studioGuideMonitor39 = new LinkLabel { Name = "StudioGuideMonitor39", Text = "Предпросмотр →", Dock = DockStyle.Fill,
+            studioGuidePreviewHint39 = GuideLabel39("Чтобы послушать композицию, выберите «На компьютере» и «Автоматически», затем нажмите «Играть».");
+            studioGuideMonitor39 = new LinkLabel { Name = "StudioGuideMonitor39", Text = "Предосмотр →", Dock = DockStyle.Fill,
                 AutoSize = true, TextAlign = ContentAlignment.MiddleLeft, Margin = new Padding(4, 1, 4, 1) };
             studioGuideMonitor39.LinkClicked += (s, e) =>
             {
                 if (!IsDocumentBusy() && Autoplayer.HasPlayableSong) tabControl1.SelectedTab = PianoOnlineTabPage;
             };
-            toolTip1.SetToolTip(studioGuideMonitor39, "Открыть предпросмотр без запуска. Нажмите «Прослушать», чтобы услышать композицию на компьютере.");
+            toolTip1.SetToolTip(studioGuideMonitor39, "Открыть предосмотр без запуска. Выберите «На компьютере» и нажмите «Играть», чтобы услышать композицию.");
             studioGuidePreviewRow39.Controls.Add(studioGuidePreviewHint39, 0, 0); studioGuidePreviewRow39.Controls.Add(studioGuideMonitor39, 1, 0);
             studioGuideContent39.Controls.Add(studioGuidePreviewRow39, 0, 2);
             studioGuidePanel39.Controls.Add(studioGuideContent39);
@@ -211,6 +212,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private void ApplyStudioGuideLayout39()
         {
             if (studioGuideHost39 == null || studioHomeGrid == null || studioGuideArranging39 || IsDisposed) return;
+            if (NeonShellReady3180) { ArrangeNeonStudio3180(); return; }
             studioGuideArranging39 = true;
             try
             {
@@ -228,7 +230,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             if (studioGuideHost39 == null || studioGuideHeader39 == null || IsDisposed) return;
             float scale = StudioDpiScale39;
-            int width = Math.Max(120, studioGuideHost39.ClientSize.Width - (int)(20 * scale));
+            int width = Math.Max(120, (NeonShellReady3180 ? studioGuidePresentationHost3130.ClientSize.Width
+                : studioGuideHost39.ClientSize.Width) - (int)(20 * scale));
             studioGuideHeader39.ColumnStyles[1].Width = 88 * scale;
             studioGuidePreviewRow39.ColumnStyles[1].Width = 176 * scale;
             studioGuideIntro39.MaximumSize = new Size(Math.Max(40, width - (int)(100 * scale)), 0);

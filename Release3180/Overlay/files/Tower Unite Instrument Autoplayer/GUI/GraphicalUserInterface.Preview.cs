@@ -390,6 +390,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             previewVolume.Enabled = !isClosing;
             RefreshStudioPreview3130();
             RefreshManualPianoControls31710();
+            RefreshNeonPlayback3180();
         }
     }
 }

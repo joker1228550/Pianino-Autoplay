@@ -316,7 +316,10 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             string status = state.Configuring ? "Перетащите окно или его угол" : state.Paused ? "На паузе" : state.Idle ? "Нет композиции" : state.Completed.Count > 0 ? "Сыгранные клавиши" : "Нажатые клавиши";
             float statusWidth = state.Configuring ? 255 : state.Completed.Count > 0 ? 162 : 146;
             float statusX = width - 23 - statusWidth;
-            Color indicator = state.Configuring ? Cyan : state.Paused ? PianoManualOverlayStyle3180.Warning : state.WaitingForInput ? Cyan : Red;
+            // The footer describes red played/pressed keys. Waiting has its
+            // own remaining-chord guide above; it must not recolor this legend.
+            Color indicator = state.Configuring ? Cyan : state.Paused ? PianoManualOverlayStyle3180.Warning
+                : state.Idle ? PianoManualOverlayStyle3180.Muted : Red;
             if (!state.Configuring)
             {
                 for (int i = 5; i > 0; i--)

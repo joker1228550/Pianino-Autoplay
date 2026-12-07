@@ -70,7 +70,16 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 using (var graphics = Graphics.FromImage(surface)) PianoManualOverlayRenderer31710.Draw(graphics, surface.Size, frame);
                 using (new PianoManualOverlayNative31710.DpiScope())
                 {
-                    IntPtr window = Handle, screen = PianoManualOverlayNative31710.GetDC(IntPtr.Zero);
+                    IntPtr window = Handle;
+                    // UpdateLayeredWindow can change native geometry without a
+                    // managed bounds notification. A following SetWindowPos at
+                    // that same native location cannot repair the cached Form
+                    // Bounds. Synchronize through WinForms first so canceling a
+                    // user drag restores both the HWND and its managed geometry.
+                    // The presenting guard prevents this from persisting a drag;
+                    // SetBounds does not activate this no-activate tool window.
+                    if (Bounds != bounds) SetBounds(bounds.X, bounds.Y, bounds.Width, bounds.Height, BoundsSpecified.All);
+                    IntPtr screen = PianoManualOverlayNative31710.GetDC(IntPtr.Zero);
                     IntPtr memory = IntPtr.Zero, bitmap = IntPtr.Zero, previous = IntPtr.Zero;
                     try
                     {

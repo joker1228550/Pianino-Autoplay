@@ -18,6 +18,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private ListViewItem[] rows = new ListViewItem[0];
         private int scrollOffset, hovered = -1, pressedPlay = -1, selectionAnchor = -1;
         private int dragStartY, dragStartOffset;
+        private int reportedColumns3180, reportedSpan3180;
         private bool draggingScroll, selectionBatch, disposed;
         private int activitySongId;
         private StudioNavigationActivity3180 activity;
@@ -185,7 +186,20 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             RefreshItems3180();
         }
         protected override void OnResize(EventArgs e)
-        { base.OnResize(e); ScrollTo3180(scrollOffset, false); ReportViewport3180(false); Invalidate(); }
+        {
+            // Keep the real composition anchor when card height or column
+            // count changes. Retaining raw pixels would silently jump songs
+            // after a hidden-tab resize or a text-scale transition.
+            ListViewItem top = source == null || source.IsDisposed ? null : source.VisibleTopItem3180;
+            int oldSpan = reportedSpan3180, oldColumns = reportedColumns3180;
+            int inset = oldSpan > 0 ? scrollOffset % oldSpan : 0;
+            base.OnResize(e);
+            int span = CardHeight3180 + S(14), columns = Columns3180;
+            int index = top == null || rows == null ? -1 : Array.IndexOf(rows, top);
+            if (index >= 0 && oldSpan > 0 && (oldSpan != span || oldColumns != columns))
+                scrollOffset = index / columns * span + Math.Min(span - 1, (int)Math.Round((double)inset * span / oldSpan));
+            ScrollTo3180(scrollOffset, false); Invalidate();
+        }
         protected override void OnFontChanged(EventArgs e)
         { base.OnFontChanged(e); fontScale = 0; Invalidate(); }
         protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
@@ -208,6 +222,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         }
         private void ReportViewport3180(bool userInitiated)
         {
+            reportedColumns3180 = Columns3180;
+            reportedSpan3180 = Math.Max(1, CardHeight3180 + S(14));
             if (source == null || source.IsDisposed || rows.Length == 0) return;
             int span = Math.Max(1, CardHeight3180 + S(14));
             int first = Math.Min(rows.Length - 1, scrollOffset / span * Columns3180);

@@ -189,6 +189,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
 
         private double GetMusicPositionForCurrentDocument39()
         {
+            if (ManualPianoSessionIdentity31710 != null && ManualPianoPlaybackSnapshot31710 != null)
+                return Math.Max(0, ManualPianoPlaybackSnapshot31710.GuidePositionMs);
             if (localPreviewStartedInStudio3130 && IsLocalPreviewActive && !localPreviewFromCatalog
                 && previewDisplayGeneration == documentGeneration && localPreviewSession != null)
                 return Math.Max(0, Math.Min(PreviewDuration(localPreviewSession), localPreviewSession.PositionMs));
@@ -210,7 +212,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     studioMusicRoll.SetPreparedTimeline(data);
                     studioMusicRoll.PositionMs = GetMusicPositionForCurrentDocument39();
                     studioOverviewRevision = revision;
-                    neonPreparedDuration3180 = Math.Max(0, data.Duration);
+                    neonPreparedDuration3180 = data == null ? 0 : Math.Max(0, data.Duration);
                     neonPreparedDurationRevision3180 = revision;
                     studioOverviewFailedRevision = -1;
                     SetStudioSurfaceVisible3163(studioOverviewState, false, ref studioOverviewStateVisible3163);

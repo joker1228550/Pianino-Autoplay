@@ -406,7 +406,7 @@ def test(root):
         ('game-ui', ('--game-ui3161',), 1, True, ()),
         ('startup-ui', ('--ui-suite3163', 'GuiRegressionTests', '{output}'), 1, True, ()),
         ('diagnostics-ui', ('--ui-suite3163', 'AudioDiagnostics39GuiRegressionTests', '{output}'), 1, True, ()),
-        ('button-text3151', ('--button-text3151', '{output}'), 1, True, ()),
+        ('button-text3151', ('--button-text3151', '{output}'), 161, True, ()),
         ('visible-startup3150', ('--visual3150', '--output', '{output}'), 1, True, ()),
     ]
     # Exercise every existing isolated UI suite required by the functional inventory.
@@ -424,7 +424,7 @@ def test(root):
         ('sources-ui', ('--sources-ui3170',), 1, True, ()),
         ('sources-core', ('--sources3170',), 1, False, ()),
         ('painting', ('--painting3163',), 1, True, ()),
-        ('settings-preview', ('--settings-preview311', '{output}'), 1, True, ()),
+        ('settings-preview', ('--settings-preview311', '{output}'), 51, True, ()),
         ('playlist-view', ('--playlist-view311', '{output}'), 1, True, ()),
         ('usability', ('--usability3140', '{output}'), 1, True, ()),
     ])
@@ -451,7 +451,7 @@ def focused(root):
         run_gate(root, 'focused-manual31710', ('--manual31710',), 1),
         run_gate(root, 'focused-overlay31710', ('--overlay31710',), 1),
         run_gate(root, 'focused-manual-ui31710', ('--manual-ui31710',), 1, gui=True),
-        run_gate(root, 'focused-overlay-ui31710', ('--overlay-ui31710',), 1, gui=True),
+        run_gate(root, 'focused-overlay-ui31710', ('--overlay-ui31710',), 53, gui=True),
         run_gate(root, 'focused-playback', ('--playback-fixes3175',), 95),
         run_gate(root, 'focused-tempo-consent', ('--tempo-ui3162',), 51, gui=True),
         run_gate(root, 'focused-preparation-ui', ('--playback-ui3175',), 100, gui=True,
@@ -472,16 +472,18 @@ def focused(root):
 def neon(root):
     require(os.name == 'nt', 'Neon acceptance requires native Windows')
     results = [
-        run_gate(root, 'neon-ui3180', ('--neon-ui3180',), 65, gui=True,
+        run_gate(root, 'neon-ui3180', ('--neon-ui3180',), 71, gui=True,
                  required_pngs=('main3180-1920.png', 'main3180-1366.png', 'main3180-1366-125.png',
                                 'main3180-1024-100.png', 'main3180-1024-125.png', 'manual3180-1366-125-scrolled.png',
                                 'manual3180-1024-100-scrolled.png', 'manual3180-1024-125-scrolled.png',
-                                'composition-menu3180.png', 'collection-menu3180.png', 'settings3180.png', 'preview3180.png')),
-        run_gate(root, 'neon-overlay3180', ('--neon-overlay3180',), 39, gui=True,
+                                'composition-menu3180.png', 'collection-menu3180.png', 'settings3180.png', 'preview3180.png',
+                                'main3180-1024-125-update-notice.png')),
+        run_gate(root, 'neon-overlay3180', ('--neon-overlay3180',), 42, gui=True,
                  required_pngs=('neon-real-partial-chord.png',)),
-        run_gate(root, 'neon-catalog3180', ('--neon-catalog3180',), 25, gui=True,
+        run_gate(root, 'neon-catalog3180', ('--neon-catalog3180',), 27, gui=True,
                  required_pngs=('catalog3180.png', 'catalog3180-scrolled-end.png', 'catalog3180-playing-from-main.png',
-                                'catalog3180-menu.png', 'catalog3180-details.png', 'catalog3180-compact-1366.png')),
+                                'catalog3180-menu.png', 'catalog3180-details.png', 'catalog3180-compact-1366.png',
+                                'catalog3180-history-menu.png', 'catalog3180-tiny-scroll.png')),
     ]
     report = {'schema': 'pianino-neon-production3180-v1', 'passed': all(item['passed'] for item in results),
               'version': CONFIG['candidate_version'], 'gates': results,

@@ -76,9 +76,11 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     if (!localPreviewFromCatalog && !audioDeviceTest311) await ToggleLocalPreviewPauseAsync();
                     return;
                 }
-                if (IsDocumentBusy() || !await FlushEditorAsync() || !Autoplayer.HasPlayableSong) return;
-                if (isClosing || IsDisposed || tabControl1.SelectedTab != MainTabPage || IsDocumentBusy()
+                if (IsDocumentBusy() || localPreviewEditorRequest3163 != null
                     || !studioShortcutOrder3123.IsCurrent(acceptedStartEpoch)) return;
+                // StartLocalPreview publishes the intent before parsing and
+                // captures this origin synchronously. Stop can retire it while
+                // independent editor validation continues on its own token.
                 studioPreviewRequest3130 = true;
                 await StartLocalPreviewWithOrder3180Async(acceptedStartEpoch);
             }

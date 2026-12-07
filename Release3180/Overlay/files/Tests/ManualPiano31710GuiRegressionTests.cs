@@ -124,13 +124,21 @@ internal static class ManualPiano31710GuiRegressionTests
                 check(ReferenceEquals(session, Session(form)) && !player.Disposed && session.AttackCount == beforeTyping,
                     percent + "%: switching pages preserves the local manual score and session identity");
                 var search = Field<TextBox>(form, "playlistSearch");
+                // At this real small viewport the library is a drawer. A user
+                // opens it before focusing its genuine search input.
+                var libraryToggle = Field<Button>(form, "neonLibraryToggle3180");
+                bool openedLibrary = !search.Visible;
+                if (openedLibrary) { libraryToggle.PerformClick(); Application.DoEvents(); }
                 bool searchFocused = search.Focus();
                 var beforeSearch = session.CaptureStepState();
                 Tap(platform, Keys.Q); Application.DoEvents();
                 check(searchFocused && search.Focused && session.AttackCount == beforeTyping
                     && ReferenceEquals(session, Session(form)) && session.CaptureStepState().GroupIndex == beforeSearch.GroupIndex
                     && session.CaptureStepState().CompletedPitches.SequenceEqual(beforeSearch.CompletedPitches),
-                    percent + "%: real playlist search typing after navigation cannot attack or satisfy the retained manual chord");
+                    percent + "%: real playlist search typing after navigation cannot attack or satisfy the retained manual chord"
+                    + "; searchVisible=" + search.Visible + ", focused=" + searchFocused + "/" + search.Focused
+                    + ", attacks=" + session.AttackCount + "/" + beforeTyping);
+                if (openedLibrary) { libraryToggle.PerformClick(); Application.DoEvents(); }
                 bool mainFocused = mainKeys.Focus();
                 Send(platform, Keys.A, true); Wait(() => session.ActiveCount == 1);
                 check(mainFocused && mainKeys.Focused && mainKeys.Visible && Low(mainKeys).Contains('a')

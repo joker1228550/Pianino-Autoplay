@@ -512,7 +512,20 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     }
                     else if (studioShortcutOrder3123.IsCurrent(acceptedStartEpoch) && !IsDocumentBusy())
                     {
-                        await StartNeonPlaybackWithOrder3180Async(acceptedStartEpoch, requestedTarget);
+                        IntPtr startTarget = requestedTarget;
+                        if (neonDestination3180 != null && neonDestination3180.SelectedIndex == 0)
+                        {
+                            // F2 may be pressed while Studio itself is foreground.
+                            // Keep the explicit game identity instead of turning
+                            // that zero foreground target into a free countdown.
+                            if (!IsSelectedKeyboardTargetValid())
+                            {
+                                SetPlaylistStatus("Сначала выберите игру: нажмите «Выбрать окно» в Студии.", false);
+                                return;
+                            }
+                            if (startTarget == IntPtr.Zero) startTarget = selectedKeyboardTarget;
+                        }
+                        await StartNeonPlaybackWithOrder3180Async(acceptedStartEpoch, startTarget);
                     }
                 }
                 catch (Exception error)

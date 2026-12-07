@@ -48,6 +48,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 MidiFilesTabPage.AutoScroll = false; MidiFilesTabPage.AutoScrollMinSize = Size.Empty;
                 onlineCompactRoot3180.Controls.AddRange(new Control[] {
                     onlineCompactHeader3180, onlineCompactBody3180, onlineCompactFooter3180 });
+                foreach (Control row in onlineCompactRoot3180.Controls)
+                    row.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
                 onlineCompactResults3180.Dock = DockStyle.Fill;
                 onlineCompactResults3180.Margin = Padding.Empty;
@@ -69,6 +71,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 onlineCompactSearchHint3180 = new Label { Name = "OnlineCatalogSearchHint3180", Text = "Найти композицию",
                     AutoSize = false, TextAlign = ContentAlignment.MiddleLeft, ForeColor = StudioTheme.Muted,
                     BackColor = StudioTheme.Input, UseMnemonic = false, TabStop = false };
+                StudioTheme.Secondary(onlineCompactSearchHint3180);
                 onlineCompactSearchHint3180.Click += (s, e) => onlineSearch.Focus();
                 onlineSearchField312.Controls.Add(onlineCompactSearchHint3180);
                 onlineCompactHeader3180.Controls.Add(onlineSearchField312);
@@ -118,6 +121,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 onlinePeriod.SelectedIndexChanged += (s, e) => RefreshCompactCatalogFilterState3180();
                 onlineFilter.SelectedIndexChanged += (s, e) => RefreshCompactCatalogFilterState3180();
                 onlineCompactRoot3180.ClientSizeChanged += (s, e) => ArrangeCompactOnlineCatalog3180();
+                onlineCompactRoot3180.Scroll += (s, e) => ArrangeCompactOnlineCatalog3180();
                 onlineCompactRoot3180.FontChanged += (s, e) => ApplyCompactOnlineCatalogDensity3180();
                 onlineSiteHost.ControlAdded += (s, e) => ArrangeCompactOnlineCatalog3180();
                 Disposed += (s, e) =>
@@ -173,9 +177,12 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private void RefreshCompactCatalogSearchHint3180()
         {
             if (onlineCompactSearchHint3180 == null) return;
-            onlineCompactSearchHint3180.Visible = onlineSearch.TextLength == 0 && !onlineSearch.Focused;
+            bool show = onlineSearch.TextLength == 0 && !onlineSearch.Focused;
+            onlineCompactSearchHint3180.Visible = show;
             onlineCompactSearchHint3180.Enabled = onlineSearch.Enabled;
-            if (onlineCompactSearchHint3180.Visible) onlineCompactSearchHint3180.BringToFront();
+            // Effective Visible is false while the tab is hidden at startup;
+            // establish z-order now so the hint appears on its first opening.
+            if (show) onlineCompactSearchHint3180.BringToFront();
         }
 
         private void RefreshCompactCatalogFilterState3180()
@@ -224,12 +231,38 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 int more = row, find = row, commandWidth = view + filters + more + gap * 2;
                 // Measure the actual commands, including the longest view
                 // caption. A 790px center remains one row at 125% text scale.
-                bool stacked = width < commandWidth + find + gap * 2 + ScaleCatalog39(180);
-                int header = row * (stacked ? 2 : 1) + (stacked ? gap : 0);
+                int oneRowWidth = commandWidth + find + gap * 2 + ScaleCatalog39(180);
                 int footer = Math.Max(ScaleCatalog39(28), onlineStatus.Font.Height + ScaleCatalog39(8));
-                CompactCatalogBounds3180(onlineCompactHeader3180, 0, 0, width, header);
-                CompactCatalogBounds3180(onlineCompactBody3180, 0, header + gap, width, height - header - footer - gap * 2);
-                CompactCatalogBounds3180(onlineCompactFooter3180, 0, Math.Max(header + gap, height - footer), width, footer);
+                // Judge overflow at the width without a scrollbar first. This
+                // removes an obsolete scrollbar after a wide/large resize.
+                bool fullWidthStacked = onlineCompactRoot3180.Width < oneRowWidth;
+                int minimumWithoutBar = row * (fullWidthStacked ? 2 : 1) + (fullWidthStacked ? gap : 0)
+                    + footer + gap * 2 + ScaleCatalog39(88);
+                bool scroll = height < minimumWithoutBar;
+                if (!scroll)
+                {
+                    if (!onlineCompactRoot3180.AutoScrollMinSize.IsEmpty) onlineCompactRoot3180.AutoScrollMinSize = Size.Empty;
+                    if (onlineCompactRoot3180.AutoScroll) onlineCompactRoot3180.AutoScroll = false;
+                }
+                else
+                {
+                    if (!onlineCompactRoot3180.AutoScroll) onlineCompactRoot3180.AutoScroll = true;
+                    bool currentStacked = onlineCompactRoot3180.ClientSize.Width < oneRowWidth;
+                    var minimum = new Size(0, row * (currentStacked ? 2 : 1) + (currentStacked ? gap : 0)
+                        + footer + gap * 2 + ScaleCatalog39(88));
+                    if (onlineCompactRoot3180.AutoScrollMinSize != minimum) onlineCompactRoot3180.AutoScrollMinSize = minimum;
+                }
+                width = Math.Max(1, onlineCompactRoot3180.ClientSize.Width);
+                bool stacked = width < oneRowWidth;
+                int header = row * (stacked ? 2 : 1) + (stacked ? gap : 0);
+                int minimumHeight = header + footer + gap * 2 + ScaleCatalog39(88);
+                height = Math.Max(height, minimumHeight);
+                if (scroll && onlineCompactRoot3180.AutoScrollMinSize.Height != minimumHeight)
+                    onlineCompactRoot3180.AutoScrollMinSize = new Size(0, minimumHeight);
+                int offset = scroll ? onlineCompactRoot3180.AutoScrollPosition.Y : 0;
+                CompactCatalogBounds3180(onlineCompactHeader3180, 0, offset, width, header);
+                CompactCatalogBounds3180(onlineCompactBody3180, 0, offset + header + gap, width, height - header - footer - gap * 2);
+                CompactCatalogBounds3180(onlineCompactFooter3180, 0, offset + height - footer, width, footer);
                 int commandY = stacked ? row + gap : 0;
                 int commandX = stacked ? 0 : Math.Max(0, width - commandWidth);
                 int searchWidth = stacked ? width - find - gap : commandX - find - gap * 2;
@@ -372,11 +405,19 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             onlineCompactFilterMenu3180.Items.Add(new ToolStripSeparator());
             var history = CompactCatalogCommand3180("Недавние поиски", "catalog.search.history", StudioIcon3150.History,
                 enabled: native && onlineRecent3130.Enabled);
+            history.DropDown.ShowItemToolTips = true;
             foreach (CatalogSearchHistoryEntry3130 entry in onlineSearchHistory3130.Snapshot())
             {
                 CatalogSearchHistoryEntry3130 captured = entry;
-                history.DropDownItems.Add(CompactCatalogCommand3180(entry.ToString(), "catalog.search.recent", StudioIcon3150.Search,
-                    async (s, e) => await ApplyOnlineSearchSnapshot3130Async(captured.ToQuery())));
+                string fullText = entry.ToString();
+                // A 200-character query must not make the native menu wider
+                // than the screen. The original query and accessible text stay
+                // complete; ampersands in a search are literal, not mnemonics.
+                var recent = CompactCatalogCommand3180(CompactCatalogHistoryText3180(fullText).Replace("&", "&&"),
+                    "catalog.search.recent", StudioIcon3150.Search,
+                    async (s, e) => await ApplyOnlineSearchSnapshot3130Async(captured.ToQuery()));
+                recent.ToolTipText = fullText; recent.AccessibleName = fullText;
+                history.DropDownItems.Add(recent);
             }
             if (history.DropDownItems.Count == 0) history.Enabled = false;
             onlineCompactFilterMenu3180.Items.Add(history);
@@ -387,6 +428,25 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 (s, e) => onlineAppend.Checked = !onlineAppend.Checked, native && onlineAppend.Enabled);
             append.Checked = onlineAppend.Checked; onlineCompactFilterMenu3180.Items.Add(append);
             onlineCompactFilterMenu3180.Show(onlineCompactFilters3180, new Point(0, onlineCompactFilters3180.Height));
+        }
+
+        private string CompactCatalogHistoryText3180(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            int budget = Math.Max(120, Math.Min(ScaleCatalog39(560),
+                Screen.FromControl(onlineCompactFilters3180).WorkingArea.Width - ScaleCatalog39(112)));
+            Func<string, int> measure = value => TextRenderer.MeasureText(value, StudioTheme.MenuFont, Size.Empty,
+                TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width;
+            if (text.Length <= 64 && measure(text) <= budget) return text;
+            int low = 0, high = Math.Min(64, text.Length);
+            while (low < high)
+            {
+                int middle = (low + high + 1) / 2;
+                if (measure(text.Substring(0, middle) + "…") <= budget) low = middle;
+                else high = middle - 1;
+            }
+            int length = low > 0 && char.IsHighSurrogate(text[low - 1]) ? low - 1 : low;
+            return text.Substring(0, length) + "…";
         }
 
         private void ShowCompactCatalogActions3180()
