@@ -303,7 +303,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             {
                 await CapturePlaybackTargetAsync(IntPtr.Zero, cancellation.Token);
                 selected = true;
-                status = "Окно игры выбрано. Пока открыта студия, " + startKey + " запускает игру, " + stopKey + " останавливает её.";
+                status = "Окно игры выбрано. " + startKey + " — играть, " + pauseKey
+                    + " — пауза / продолжение, " + stopKey + " — стоп.";
             }
             catch (OperationCanceledException) { status = "Выбор окна отменён."; }
             catch (Exception error) { status = error.Message; failed = true; }

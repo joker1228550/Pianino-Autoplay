@@ -85,7 +85,7 @@ internal static class ManualPiano31710RegressionTests
         now = 900;
         check(session.PositionMs == 400, "31710 a backward clock observation cannot move the manual playhead backwards");
         session.KeyUp((int)Keys.A); session.KeyUp((int)Keys.S);
-        check(session.KeyDown((int)Keys.A, true, false) != null, "31710 a release and new press after resume starts a new latched note");
+        check(session.KeyDown((int)Keys.S, true, false) != null, "31710 a release and new press after resume starts a new latched note");
         now = 5000;
         check(session.PositionMs == 1000, "31710 the reference playhead stops at the selected composition duration");
         session.End(); now += 1000;

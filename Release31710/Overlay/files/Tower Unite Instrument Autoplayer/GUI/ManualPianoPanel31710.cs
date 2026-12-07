@@ -11,7 +11,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private readonly Control extraAction;
         private readonly Label caption, clock;
         private readonly PianoKeyboardControl keyboard;
-        private bool showKeyboard, arranging;
+        private bool showKeyboard, arranging, externalActions31710;
         private int measuredHeight;
         internal event EventHandler MeasuredHeightChanged;
 
@@ -37,13 +37,24 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             value = value && keyboard != null;
             if (showKeyboard == value) return;
-            showKeyboard = value; keyboard.Visible = value; PerformLayout();
+            showKeyboard = value; keyboard.Visible = value;
+            if (externalActions31710) caption.Visible = clock.Visible = value;
+            PerformLayout();
+        }
+
+        // Main Studio keeps its actions in the existing readiness row. Only
+        // the active physical-key monitor needs a separate lower row.
+        internal void UseExternalActions31710()
+        {
+            externalActions31710 = true; Controls.Remove(action);
+            if (extraAction != null) Controls.Remove(extraAction);
+            caption.Visible = clock.Visible = showKeyboard; PerformLayout();
         }
 
         private int Px(int value) { return Math.Max(1, StudioVisuals312.Scale(value, StudioTheme.DpiScale(this))); }
         private int RowHeight { get { return Math.Max(Px(36), Math.Max(caption.Font.Height, action.Font.Height) + Px(14)); } }
         public override Size GetPreferredSize(Size proposedSize)
-        { return new Size(Math.Max(1, proposedSize.Width), RowHeight + Px(8) + (showKeyboard ? Px(84) : 0)); }
+        { return new Size(Math.Max(1, proposedSize.Width), externalActions31710 && !showKeyboard ? 0 : RowHeight + Px(8) + (showKeyboard ? Px(84) : 0)); }
 
         protected override void OnLayout(LayoutEventArgs e)
         {
@@ -53,16 +64,22 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             {
                 base.OnLayout(e);
                 int gap = Px(8), inset = Px(4), width = Math.Max(1, ClientSize.Width - inset * 2), height = RowHeight;
-                int actionWidth = Math.Min(width, Math.Max(Px(144), action.GetPreferredSize(Size.Empty).Width));
-                action.SetBounds(inset, inset, actionWidth, height);
-                int next = inset + actionWidth + gap;
-                if (extraAction != null)
+                int next = inset;
+                if (!externalActions31710)
                 {
-                    int extraWidth = Math.Min(Math.Max(0, ClientSize.Width - next - inset), Math.Max(Px(68), extraAction.GetPreferredSize(Size.Empty).Width));
-                    extraAction.SetBounds(next, inset, extraWidth, height); next += extraWidth + gap;
+                    int actionWidth = Math.Min(width, Math.Max(Px(144), action.GetPreferredSize(Size.Empty).Width));
+                    action.SetBounds(inset, inset, actionWidth, height);
+                    next += actionWidth + gap;
+                    if (extraAction != null)
+                    {
+                        int extraWidth = Math.Min(Math.Max(0, ClientSize.Width - next - inset), Math.Max(Px(68), extraAction.GetPreferredSize(Size.Empty).Width));
+                        extraAction.SetBounds(next, inset, extraWidth, height); next += extraWidth + gap;
+                    }
                 }
                 int available = Math.Max(0, ClientSize.Width - next - inset);
-                int clockWidth = Math.Min(available, Px(144));
+                int clockReserve = externalActions31710 ? Math.Max(Px(144), TextRenderer.MeasureText("Пауза · начало через 3", clock.Font,
+                    Size.Empty, TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Width + Px(8)) : Px(144);
+                int clockWidth = Math.Min(available, clockReserve);
                 int captionWidth = Math.Max(0, available - clockWidth - gap);
                 caption.SetBounds(next, inset, captionWidth, height);
                 clock.SetBounds(ClientSize.Width - inset - clockWidth, inset, clockWidth, height);

@@ -113,6 +113,7 @@ internal static class ManualPiano31710GuiRegressionTests
                 check(Low(mainKeys).SetEquals(new[] { '1', 'q' }) && High(mainKeys).SetEquals(new[] { '2' }) && sink.Calls == 0,
                     percent + "%: main Studio displays actual user-down keys in red while all physical keys pass through unchanged");
                 CheckPanel(Field<ManualPianoPanel31710>(form, "manualStudioPanel31710"), check, percent + "% main");
+                CheckPanel(Field<Button>(form, "manualStudioButton31710").Parent, check, percent + "% shared manual/pause actions");
                 SaveScreenshot(form, "manual-main-" + percent + "-red.png");
                 windows.ForegroundWindow = windows.Main; Call(form, "RefreshManualPianoClock31710");
                 check(session.IsPaused && session.ActiveCount == 0 && ReferenceEquals(session, Session(form)),
@@ -198,7 +199,7 @@ internal static class ManualPiano31710GuiRegressionTests
     private static HashSet<char> Low(PianoKeyboardControl piano) { return Field<HashSet<char>>(piano, "manualLowKeys31710"); }
     private static HashSet<char> High(PianoKeyboardControl piano) { return Field<HashSet<char>>(piano, "manualHighKeys31710"); }
     private static ManualPianoSession31710 Session(GraphicalUserInterface form) { return Field<ManualPianoSession31710>(form, "manualPianoSession31710"); }
-    private static void CheckPanel(ManualPianoPanel31710 panel, Action<bool, string> check, string label)
+    private static void CheckPanel(Control panel, Action<bool, string> check, string label)
     {
         Control[] controls = panel.Controls.Cast<Control>().Where(control => control.Visible && control.Width > 0 && control.Height > 0).ToArray();
         bool contained = controls.All(control => panel.ClientRectangle.Contains(control.Bounds));

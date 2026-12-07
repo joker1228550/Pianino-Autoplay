@@ -588,7 +588,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 SaveButton.AccessibleDescription = "Открывает выбор файла для сохранения текущей композиции. Чтобы добавить её в плейлист, нажмите «Сохранить в плейлист».";
                 toolTip1.SetToolTip(SaveButton, SaveButton.AccessibleDescription);
                 ClearNotesButton.Text = "Очистить";
-                PlaylistStatusLabel.Text = "Откройте MIDI или текстовые ноты. " + startKey + " — играть, " + stopKey + " — стоп. Прослушивание — в мониторе клавиш.";
+                PlaylistStatusLabel.Text = "Откройте MIDI или текстовые ноты. " + startKey + " — играть, " + pauseKey + " — пауза, " + stopKey + " — стоп. Прослушивание — в мониторе клавиш.";
                 MainSongCoverPictureBox.Paint += DrawCoverPlaceholder;
                 ArrangeStudioShell312();
                 studioStateTimer = new System.Windows.Forms.Timer { Interval = 250 };
@@ -927,13 +927,13 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             Control repeat = BuildUnifiedRepeatControl(); repeat.Width = 180;
             var transport = Grid(1, 5); transport.Name = "StudioTransport3122";
             AbsoluteRows(transport, 48, 42, 44, 0, 44);
-            var readiness = CreateStudioReadiness3130();
+            CreateStudioReadiness3130();
             var localPreview = CreateStudioPreview3130();
             var navigation = CreateStudioPlaylistNavigation3130();
             studioPrepareGameButton3175 = CreateStableGameInputButton3161("StudioPrepareGame3175");
             toolTip1.SetToolTip(studioPrepareGameButton3175,
                 "Проверить и адаптировать партию для Majestic. Изменения применяются после вашего подтверждения; исходный MIDI сохраняется.");
-            transport.Controls.Add(Row(studioPrepareGameButton3175, PlayButton, studioListenButton3130, studioPauseButton31710, StopButton), 0, 0);
+            transport.Controls.Add(Row(studioPrepareGameButton3175, PlayButton, studioListenButton3130, StopButton), 0, 0);
             // Secondary playback settings share the existing timeline row.
             // Keeping them out of the primary actions avoids an extra wrapped
             // row that hid the second notation line at 1008x601 / text 125%.
@@ -946,10 +946,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             // The preview may wrap its volume controls onto another row. Keep
             // this unrelated action at its measured button height.
             playbackOptions.Dock = DockStyle.Top;
-            transport.Controls.Add(readiness, 0, 1);
+            var manual = CreateManualPianoControls31710(false);
+            manual.UseExternalActions31710();
+            var secondaryTransport = new StudioManualTransportRow31710(studioReadinessPanel3130, studioPauseButton31710,
+                manualStudioButton31710, manualOverlaySettingsButton31710, () => studioReadinessActionShown3130);
+            secondaryTransport.MeasuredHeightChanged += (sender, args) => RefreshBoundedPages3122();
+            transport.Controls.Add(secondaryTransport, 0, 1);
             transport.Controls.Add(previewSettings, 0, 2);
             transport.Controls.Add(navigation, 0, 3);
-            var manual = CreateManualPianoControls31710(false);
             transport.Controls.Add(manual, 0, 4);
             navigation.VisibleChanged += (s, e) => RefreshBoundedPages3122();
             root.Controls.Add(transport, 0, 3);
@@ -1001,7 +1005,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 arrangeWorkspace();
                 SetAbsoluteRowHeight3130(root, 1, target.GetPreferredSize(new Size(Math.Max(1, root.ClientSize.Width), 0)).Height);
                 int transportWidth = Math.Max(1, transport.ClientSize.Width);
-                SetAbsoluteRowHeight3130(transport, 1, readiness.GetPreferredSize(new Size(transportWidth, 0)).Height);
+                SetAbsoluteRowHeight3130(transport, 1, secondaryTransport.GetPreferredSize(new Size(transportWidth, 0)).Height);
                 // GetPreferredSize reserves every mode/repeat caption, so a
                 // changing clock or playback mode does not move this column.
                 Size optionsSize = playbackOptions.GetPreferredSize(Size.Empty);

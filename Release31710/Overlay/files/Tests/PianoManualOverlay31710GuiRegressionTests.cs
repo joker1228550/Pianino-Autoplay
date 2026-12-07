@@ -78,6 +78,25 @@ internal static class PianoManualOverlay31710GuiRegressionTests
             check(bitmap.Width == 864, "mixed natural/sharp falling-note preview renders with rebound transport keys");
             if (output != null) bitmap.Save(Path.Combine(output, "overlay-detail-mixed-notes.png"), ImageFormat.Png);
         }
+        var introScore = new PianoManualOverlayScore31710(new[] { new PianoManualOverlayNote31710(1, 60, 0, 100, 't', false) });
+        var intro = new PianoManualOverlayFrame31710 { SongName = "Подлёт первой ноты", PositionMs = -3000,
+            DurationMs = 12000, Played = new bool[1], Notes = introScore.Visible(-3000, 4000, 100, out dense) };
+        var introLayout = new PianoManualOverlayLayout31710(new Size(864, 389));
+        int firstRow, secondRow;
+        using (var first = PianoManualOverlayRenderer31710.CreateBitmap(introLayout.Size, intro))
+            firstRow = FirstCyanRow(first, introLayout, 60);
+        intro.PositionMs = -1500; intro.Notes = introScore.Visible(-1500, 4000, 100, out dense);
+        using (var second = PianoManualOverlayRenderer31710.CreateBitmap(introLayout.Size, intro))
+            secondRow = FirstCyanRow(second, introLayout, 60);
+        check(firstRow >= introLayout.Road.Top && secondRow > firstRow + 50 && secondRow < introLayout.StrikeY - 20,
+            "actual pixels of the first t=0 note travel down the road during the negative-time intro before reaching the strike line");
+        if (output != null)
+            foreach (var size in new[] { new Size(1366, 768), new Size(1920, 1080) })
+            {
+                var placed = PianoManualOverlayLayout31710.Place(new Rectangle(Point.Empty, size), new PianoManualOverlaySettings31710());
+                using (var bitmap = PianoManualOverlayRenderer31710.CreateBitmap(placed.Size, intro))
+                    SaveComposite(size, placed, bitmap, .9, Path.Combine(output, "overlay-" + size.Width + "x" + size.Height + "-intro.png"));
+            }
     }
 
     private static void NativeWindowContract(Action<bool, string> check, string output)
@@ -158,8 +177,18 @@ internal static class PianoManualOverlay31710GuiRegressionTests
                 Field<IDisposable>(form, "gkh").Dispose();
                 form.Show(); target.Show(); target.Activate(); SetForegroundWindow(target.Handle); Pump(50);
                 double clock = 0;
-                var session = new ManualPianoSession31710(PianoManualOverlay31710RegressionTests.CompleteTimeline(),
-                    "HUD integration", 901, "fixture", () => clock);
+                var timeline = PianoManualOverlay31710RegressionTests.CompleteTimeline();
+                var preparation = (System.Threading.Tasks.Task)Call(form, "PrepareManualOverlayForStart31710Async", timeline, CancellationToken.None);
+                WaitFor(() => preparation.IsCompleted, 5000);
+                if (!preparation.IsCompleted) throw new TimeoutException("HUD prebuild did not finish in the native UI fixture.");
+                preparation.GetAwaiter().GetResult();
+                double leadIn = (double)Call(form, "GetManualOverlayLeadIn31710", timeline);
+                var settings = Field<PianoManualOverlaySettings31710>(form, "manualOverlaySettings31710");
+                settings.Enabled = false;
+                check(leadIn == 3000 && (double)Call(form, "GetManualOverlayLeadIn31710", timeline) == 0,
+                    "main HUD prebuild enables a three-second intro, while disabling the HUD never adds an invisible countdown");
+                settings.Enabled = true;
+                var session = new ManualPianoSession31710(timeline, "HUD integration", 901, "fixture", () => clock, leadIn);
                 Set(form, "manualPianoSession31710", session); Set(form, "manualPianoTarget31710", target.Handle);
                 Set(form, "manualPianoLocal31710", false);
                 Call(form, "ManualOverlayStateChanged31710", form, EventArgs.Empty);
@@ -168,7 +197,10 @@ internal static class PianoManualOverlay31710GuiRegressionTests
                 var window = Field<PianoManualOverlayWindow31710>(form, "manualOverlayWindow31710");
                 check(window != null && window.Visible && !Field<bool>(form, "manualOverlayFaulted31710"),
                     "the compiled main-form partial shows a HUD from the shared prepared manual session");
-                clock = 1000; var note = session.KeyDown(0x54, false, false);
+                var intro = (PianoManualOverlayFrame31710)Call(form, "CaptureManualOverlayFrame31710", session);
+                check(intro.PositionMs == -3000 && !intro.Loading && Field<object>(form, "manualOverlayPreparedScore31710") == null,
+                    "the ready HUD consumes its prebuilt score before the single manual clock starts its visible intro");
+                clock = 4000; var note = session.KeyDown(0x54, false, false);
                 Call(form, "ManualOverlayKeyChanged31710", form, new ManualPianoKeyEventArgs31710(session, note, true));
                 Call(form, "ManualOverlayTick31710", form, EventArgs.Empty);
                 var frame = (PianoManualOverlayFrame31710)Call(form, "CaptureManualOverlayFrame31710", session);
@@ -287,6 +319,13 @@ internal static class PianoManualOverlay31710GuiRegressionTests
         int x = Math.Max(0, Math.Min(image.Width - 1, (int)(area.Left + area.Width / 2)));
         int y = Math.Max(0, Math.Min(image.Height - 1, (int)(area.Top + area.Height / 2)));
         return image.GetPixel(x, y).A >= 250;
+    }
+    private static int FirstCyanRow(Bitmap image, PianoManualOverlayLayout31710 layout, int pitch)
+    {
+        int x = (int)Math.Round(layout.FindKey(pitch).CenterX);
+        for (int y = (int)Math.Ceiling(layout.Road.Top); y < layout.StrikeY - 4; y++)
+        { Color pixel = image.GetPixel(x, y); if (pixel.G > 170 && pixel.B > 170 && pixel.R < 150) return y; }
+        return -1;
     }
     private static T Field<T>(object target, string name) { return (T)target.GetType().GetField(name, Private).GetValue(target); }
     private static void Set(object target, string name, object value) { target.GetType().GetField(name, Private).SetValue(target, value); }

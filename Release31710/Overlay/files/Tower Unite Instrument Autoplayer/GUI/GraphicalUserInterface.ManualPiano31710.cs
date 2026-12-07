@@ -144,6 +144,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 token.ThrowIfCancellationRequested();
                 if (Autoplayer.CurrentDocumentRevision != revision || tabControl1.SelectedTab != (local ? PianoOnlineTabPage : MainTabPage))
                     throw new OperationCanceledException(token);
+                if (!local) await PrepareManualOverlayForStart31710Async(timeline, token);
+                token.ThrowIfCancellationRequested();
                 IntPtr target;
                 if (local)
                 {
@@ -163,7 +165,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 token.ThrowIfCancellationRequested();
                 if (!gkh.IsInstalled) throw new InvalidOperationException("Наблюдение за клавиатурой отключилось.");
                 manualPianoTarget31710 = target;
-                manualPianoSession31710 = new ManualPianoSession31710(timeline, title, revision, snapshot.Notes);
+                manualPianoSession31710 = new ManualPianoSession31710(timeline, title, revision, snapshot.Notes,
+                    leadInMs: local ? 0 : GetManualOverlayLeadIn31710(timeline));
                 manualPianoHighlightedMarker31710 = -2;
                 if (local) previewSongLabel.Text = title;
                 var routing = new ManualPianoRouting31710(owner, target, PlaybackWindows.GetProcessId(target), local);
@@ -305,12 +308,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (routing != null && !ManualPianoScopeCurrent31710(routing))
             { CancelManualPiano31710("Ручная игра остановлена: фокус ввода изменился."); return; }
             var session = manualPianoSession31710;
-            string clock = session == null ? "—" : FormatPreviewTime(session.PositionMs) + " / " + FormatPreviewTime(session.DurationMs);
+            string clock = session == null ? "—" : session.IsCountingIn
+                ? (session.IsPaused ? "Пауза · начало через " : "Начало через ") + Math.Max(1, (int)Math.Ceiling(-session.GuidePositionMs / 1000))
+                : FormatPreviewTime(session.PositionMs) + " / " + FormatPreviewTime(session.DurationMs);
             Label label = manualPianoLocal31710 ? manualPreviewClock31710 : manualStudioClock31710;
             if (label.Text != clock) label.Text = clock;
             if (session != null && session.Timeline != null)
             {
-                double position = session.PositionMs;
+                double position = session.GuidePositionMs;
                 if (manualPianoLocal31710)
                 {
                     previewProgress.Value = session.DurationMs <= 0 ? 0 : Math.Max(0, Math.Min(1000, (int)(position * 1000 / session.DurationMs)));

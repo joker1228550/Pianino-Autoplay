@@ -11,10 +11,11 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         private readonly HashSet<int> physicalDown = new HashSet<int>();
         private readonly Dictionary<int, ManualPianoKey31710> sounding = new Dictionary<int, ManualPianoKey31710>();
         private readonly Func<double> clockMilliseconds;
-        private double segmentStart, retainedPosition, lastPosition;
+        private double segmentStart, retainedElapsed, lastElapsed;
         internal readonly string SongName;
         internal readonly long DocumentRevision;
         internal readonly double DurationMs;
+        internal readonly double LeadInMs;
         internal readonly PlaybackTimeline Timeline;
         internal readonly string SourceNotation = "";
         internal bool IsPaused { get; private set; }
@@ -23,18 +24,21 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         internal int ActiveCount { get { return sounding.Count; } }
 
         internal ManualPianoSession31710(string songName = "", long revision = 0, double durationMs = double.MaxValue,
-            Func<double> clockMilliseconds = null)
+            Func<double> clockMilliseconds = null, double leadInMs = 0)
         {
             if (double.IsNaN(durationMs) || double.IsInfinity(durationMs) || durationMs < 0)
                 throw new ArgumentOutOfRangeException(nameof(durationMs));
+            if (double.IsNaN(leadInMs) || double.IsInfinity(leadInMs) || leadInMs < 0 || leadInMs > 5000)
+                throw new ArgumentOutOfRangeException(nameof(leadInMs));
             SongName = songName ?? ""; DocumentRevision = revision; DurationMs = durationMs;
+            LeadInMs = leadInMs;
             this.clockMilliseconds = clockMilliseconds ?? (() => Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency);
             segmentStart = this.clockMilliseconds();
         }
 
         internal ManualPianoSession31710(PlaybackTimeline timeline, string songName, long revision, string sourceNotation,
-            Func<double> clockMilliseconds = null)
-            : this(songName, revision, timeline == null ? 0 : timeline.DurationMs, clockMilliseconds)
+            Func<double> clockMilliseconds = null, double leadInMs = 0)
+            : this(songName, revision, timeline == null ? 0 : timeline.DurationMs, clockMilliseconds, leadInMs)
         {
             Timeline = timeline ?? throw new ArgumentNullException(nameof(timeline));
             SourceNotation = sourceNotation ?? "";
@@ -42,15 +46,21 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
 
         // A musical reference clock, not a claim that the user or game played
         // any scheduled note. Pause freezes it; the same session resumes it.
-        internal double PositionMs
+        private double ElapsedMs
         {
             get
             {
-                double candidate = retainedPosition + (IsPaused || IsEnded ? 0 : Math.Max(0, clockMilliseconds() - segmentStart));
-                lastPosition = Math.Max(lastPosition, Math.Min(DurationMs, candidate));
-                return lastPosition;
+                double candidate = retainedElapsed + (IsPaused || IsEnded ? 0 : Math.Max(0, clockMilliseconds() - segmentStart));
+                lastElapsed = Math.Max(lastElapsed, Math.Min(DurationMs + LeadInMs, candidate));
+                return lastElapsed;
             }
         }
+        // One clock covers both the falling-note intro and the song. Existing
+        // UI consumers keep a non-negative song position; HUD/matching use the
+        // signed reference so a t=0 note approaches the strike line in advance.
+        internal double GuidePositionMs { get { return ElapsedMs - LeadInMs; } }
+        internal double PositionMs { get { return Math.Max(0, GuidePositionMs); } }
+        internal bool IsCountingIn { get { return !IsEnded && GuidePositionMs < 0; } }
 
         internal ManualPianoKey31710 KeyDown(int virtualKey, bool shift, bool otherModifier, bool injected = false)
         {
@@ -59,6 +69,9 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             char character;
             if (!TryGetBaseCharacter(virtualKey, out character)) return null;
             int index = PianoKeyboardLayout.WhiteKeys.IndexOf(character);
+            // Legacy notation may intentionally alias E-sharp/B-sharp, but
+            // physical manual input exposes only the actual 61 piano keys.
+            if (shift && !PianoKeyboardLayout.HasBlackKeyAfter(index)) return null;
             var note = new ManualPianoKey31710(virtualKey, character, shift, PianoKeyboardLayout.GetMidiNote(index, shift));
             sounding.Add(virtualKey, note); AttackCount++;
             return note;
@@ -84,14 +97,14 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         internal void SetPaused(bool paused)
         {
             if (IsEnded || IsPaused == paused) return;
-            retainedPosition = PositionMs;
+            retainedElapsed = ElapsedMs;
             segmentStart = clockMilliseconds();
             IsPaused = paused;
             Silence();
         }
 
         internal void End()
-        { retainedPosition = PositionMs; IsEnded = true; IsPaused = false; sounding.Clear(); physicalDown.Clear(); }
+        { retainedElapsed = ElapsedMs; IsEnded = true; IsPaused = false; sounding.Clear(); physicalDown.Clear(); }
 
         internal static bool TryGetBaseCharacter(int virtualKey, out char character)
         {
@@ -118,6 +131,6 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         internal readonly bool IsDown;
         internal readonly double PositionMs;
         internal ManualPianoKeyEventArgs31710(ManualPianoSession31710 session, ManualPianoKey31710 key, bool down)
-        { Session = session; Key = key; IsDown = down; PositionMs = session.PositionMs; }
+        { Session = session; Key = key; IsDown = down; PositionMs = session.GuidePositionMs; }
     }
 }

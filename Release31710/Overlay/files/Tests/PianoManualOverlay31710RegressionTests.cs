@@ -14,6 +14,7 @@ internal static class PianoManualOverlay31710RegressionTests
         FullKeyboardAndPlacement(check);
         CompleteTimelineAndPhysicalMatching(check);
         TimingAndMatchingEdges(check);
+        CountInAndCanonicalPhysicalKeys(check);
         VisibilityAndPersistence(check);
     }
 
@@ -36,6 +37,10 @@ internal static class PianoManualOverlay31710RegressionTests
             check(layout.Keys.All(key => Inside(layout.Keyboard, key.Bounds))
                 && layout.Keys.Zip(layout.Keys.Skip(1), (left, right) => left.CenterX < right.CenterX).All(value => value),
                 "all chord lanes remain distinct and both C2 and C7 remain visible at " + size);
+            check(layout.Keys.Zip(layout.Keys.Skip(1), (left, right) =>
+                left.CenterX + layout.NoteHeadWidth(left.MidiNote) / 2 + layout.Scale
+                    <= right.CenterX - layout.NoteHeadWidth(right.MidiNote) / 2).All(value => value),
+                "all 61 simultaneous note heads retain a visible gap, including adjacent white/black semitones, at " + size);
             check(new string(layout.Keys.Where(key => !key.IsBlack).Select(key => key.PhysicalKey).ToArray()) == PianoKeyboardLayout.WhiteKeys,
                 "physical white-key order uses the authoritative existing mapping at " + size);
         }
@@ -75,6 +80,20 @@ internal static class PianoManualOverlay31710RegressionTests
             "physical events can mark every white, black and terminal C7 note locally, with no keyboard sink or audio output");
         check(timeline.Voices.Count == 61 && timeline.Voices[0].Event.StartMs == 1000 && timeline.DurationMs == 3000,
             "HUD preparation and matching leave the authoritative timeline unchanged");
+        var oldSharp = SongNotationParser.CreateNote(PianoKeyboardLayout.GetHighCharacter('3'));
+        var oldTop = SongNotationParser.CreateNote(PianoKeyboardLayout.GetHighCharacter('m'));
+        var oldTimeline = new PlaybackTimeline { DurationMs = 1000 };
+        oldTimeline.Voices.Add(new PlaybackVoice { Id = 1, Key = oldSharp,
+            Event = new TimedNoteEvent { StartMs = 0, DurationMs = 100, MidiNoteNumber = 0 } });
+        oldTimeline.Voices.Add(new PlaybackVoice { Id = 2, Key = oldTop,
+            Event = new TimedNoteEvent { StartMs = 0, DurationMs = 100, MidiNoteNumber = 96 } });
+        var canonical = PianoManualOverlayScore31710.FromTimeline(oldTimeline).Visible(0, 1000, 100, out dense);
+        check(canonical.Length == 2 && canonical[0].MidiNote == 41 && canonical[0].PhysicalKey == '4' && !canonical[0].High
+            && canonical[1].MidiNote == 96 && canonical[1].PhysicalKey == 'm' && !canonical[1].High,
+            "legacy Shift3/ShiftM display as playable F2/4 and C7/m, including a text voice with no stored MIDI pitch");
+        check(oldSharp.IsHighNote && (int)oldSharp.NoteToPlay == '3' && oldTop.IsHighNote
+            && oldTimeline.Voices[0].Event.MidiNoteNumber == 0 && ReferenceEquals(oldTimeline.Voices[0].Key, oldSharp),
+            "canonical HUD labels never rewrite saved legacy keys, metadata or prepared timeline events");
     }
 
     private static void TimingAndMatchingEdges(Action<bool, string> check)
@@ -179,6 +198,62 @@ internal static class PianoManualOverlay31710RegressionTests
                 "invalid saved JSON recovers to a visible default without changing music data");
         }
         finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+    }
+
+    private static void CountInAndCanonicalPhysicalKeys(Action<bool, string> check)
+    {
+        double now = 0;
+        var session = new ManualPianoSession31710("Count in", 4, 5000, () => now, 3000);
+        check(session.GuidePositionMs == -3000 && session.PositionMs == 0 && session.IsCountingIn,
+            "one manual clock starts the HUD at minus three seconds while public song position remains zero");
+        now = 1000; session.SetPaused(true); now += 300000;
+        check(session.GuidePositionMs == -2000 && session.PositionMs == 0 && session.IsCountingIn,
+            "F3-style pause freezes the remaining intro for five minutes without a separate countdown clock");
+        session.SetPaused(false); now += 1750;
+        var firstScore = new PianoManualOverlayScore31710(new[] { new PianoManualOverlayNote31710(1, 60, 0, 100, 't', false) });
+        var played = new bool[1]; var early = session.KeyDown(0x54, false, false);
+        check(early != null && session.ActiveCount == 1 && firstScore.Match(early.MidiNote, session.GuidePositionMs, played) == null,
+            "physical input is still visible red during intro, while an attack 250 ms early cannot falsely mark the first note");
+        session.KeyUp(0x54); now += 100;
+        var inWindow = session.KeyDown(0x54, false, false);
+        var inputEvent = new ManualPianoKeyEventArgs31710(session, inWindow, true);
+        check(inputEvent.PositionMs == -150 && firstScore.Match(inWindow.MidiNote, inputEvent.PositionMs, played) != null,
+            "the existing physical event carries signed guide time so an intentional early first-note attack matches within 180 ms");
+        session.SetPaused(true); now += 10000; session.SetPaused(false); now += 150;
+        check(session.GuidePositionMs == 0 && session.PositionMs == 0 && !session.IsCountingIn && session.ActiveCount == 0,
+            "resuming a paused intro reaches exactly t=0 once and never revives a held key");
+        now += 800;
+        check(session.GuidePositionMs == 800 && session.PositionMs == 800,
+            "the same clock continues directly into the composition after intro");
+        now += 10000; session.End(); now += 10000;
+        check(session.PositionMs == 5000 && session.GuidePositionMs == 5000 && session.IsEnded,
+            "duration clamping and end preserve musical time after the intro offset");
+        var canceled = new ManualPianoSession31710("Cancel intro", 5, 4000, () => now, 3000);
+        now += 500; canceled.End(); double stoppedGuide = canceled.GuidePositionMs; now += 8000;
+        check(stoppedGuide == -2500 && canceled.GuidePositionMs == stoppedGuide && canceled.PositionMs == 0,
+            "Stop during intro freezes and ends that session without scheduling its first note later");
+        check(firstScore.Match(60, -181, new bool[1]) == null && firstScore.Match(60, -180, new bool[1]) != null,
+            "signed first-note matching uses the same explicit 180 ms boundary as every later note");
+
+        int rejected = 0; bool clean = true;
+        for (int index = 0; index < PianoKeyboardLayout.WhiteKeys.Length; index++)
+        {
+            if (PianoKeyboardLayout.HasBlackKeyAfter(index)) continue;
+            var physical = new ManualPianoSession31710();
+            int virtualKey = char.ToUpperInvariant(PianoKeyboardLayout.WhiteKeys[index]);
+            var wrong = physical.KeyDown(virtualKey, true, false);
+            bool noAttack = wrong == null && physical.ActiveCount == 0 && physical.AttackCount == 0;
+            bool repeatRejected = physical.KeyDown(virtualKey, false, false) == null;
+            physical.KeyUp(virtualKey);
+            var natural = physical.KeyDown(virtualKey, false, false);
+            clean &= noAttack && repeatRejected && natural != null && natural.MidiNote == PianoKeyboardLayout.GetMidiNote(index, false);
+            rejected++;
+        }
+        check(rejected == 11 && clean,
+            "all 11 Shift combinations without a real black key produce no voice, attack or false match; releasing permits the genuine natural key");
+        check(PianoKeyboardLayout.GetMidiNote(2, true) == 41 && PianoKeyboardLayout.GetMidiNote(6, true) == 48
+            && PianoKeyboardLayout.GetMidiNote(35, true) == 96,
+            "legacy shifted-note aliases remain unchanged for existing saved notation and MIDI preparation");
     }
 
     internal static PlaybackTimeline CompleteTimeline()

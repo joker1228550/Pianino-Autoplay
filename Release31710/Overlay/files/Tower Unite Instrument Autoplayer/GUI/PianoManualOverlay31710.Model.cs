@@ -120,6 +120,20 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         internal PianoManualOverlayKey31710 FindKey(int midiNote)
         { PianoManualOverlayKey31710 key; return byPitch.TryGetValue(midiNote, out key) ? key : null; }
 
+        internal float NoteHeadWidth(int midiNote)
+        {
+            var key = FindKey(midiNote);
+            if (key == null) return 0;
+            int index = midiNote - PianoKeyboardLayout.LowestMidiNote;
+            float distance = float.MaxValue;
+            if (index > 0) distance = Math.Min(distance, key.CenterX - Keys[index - 1].CenterX);
+            if (index + 1 < Keys.Length) distance = Math.Min(distance, Keys[index + 1].CenterX - key.CenterX);
+            float preferred = key.Bounds.Width * (key.IsBlack ? .9f : .66f);
+            // Semitone centers are closer than white-key widths. Reserve a real
+            // gap so even a 61-note chord has 61 distinguishable note heads.
+            return Math.Max(.5f, Math.Min(preferred, distance - 2 * Scale));
+        }
+
         internal static Rectangle Place(Rectangle viewport, PianoManualOverlaySettings31710 source)
         {
             if (viewport.Width <= 0 || viewport.Height <= 0) return Rectangle.Empty;
@@ -199,21 +213,26 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             if (timeline == null) return new PianoManualOverlayScore31710(new PianoManualOverlayNote31710[0], cancellation);
             return new PianoManualOverlayScore31710(timeline.Voices.Where(voice => voice != null && voice.Event != null)
-                .Select(voice => new PianoManualOverlayNote31710(voice.Id, voice.Event.MidiNoteNumber,
-                    voice.Event.StartMs, voice.Event.DurationMs, PhysicalCharacter(voice),
-                    voice.Key != null && voice.Key.IsHighNote)), cancellation);
+                .Select(voice => {
+                    int pitch = voice.Event.MidiNoteNumber;
+                    if (pitch == 0 && voice.Key != null) pitch = SongDocumentCodec.GetMidiNumber(voice.Key);
+                    bool high; char physical = PhysicalCharacter(pitch, out high);
+                    return new PianoManualOverlayNote31710(voice.Id, pitch, voice.Event.StartMs,
+                        voice.Event.DurationMs, physical, high);
+                }), cancellation);
         }
 
-        private static char PhysicalCharacter(PlaybackVoice voice)
+        private static char PhysicalCharacter(int midiNote, out bool high)
         {
-            char character;
-            if (voice.Key != null && ManualPianoSession31710.TryGetBaseCharacter((int)voice.Key.NoteToPlay, out character))
-                return character;
+            high = false;
+            // Display a playable key from the canonical 61-note profile. Saved
+            // legacy E-sharp/B-sharp aliases keep their source identity intact.
             for (int index = 0; index < PianoKeyboardLayout.WhiteKeys.Length; index++)
             {
                 int pitch = PianoKeyboardLayout.GetMidiNote(index, false);
-                if (pitch == voice.Event.MidiNoteNumber || PianoKeyboardLayout.HasBlackKeyAfter(index)
-                    && pitch + 1 == voice.Event.MidiNoteNumber) return PianoKeyboardLayout.WhiteKeys[index];
+                if (pitch == midiNote) return PianoKeyboardLayout.WhiteKeys[index];
+                if (PianoKeyboardLayout.HasBlackKeyAfter(index) && pitch + 1 == midiNote)
+                { high = true; return PianoKeyboardLayout.WhiteKeys[index]; }
             }
             return '?';
         }
@@ -233,7 +252,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         internal PianoManualOverlayNote31710 Match(int pitch, double timeMs, bool[] played)
         {
             PianoManualOverlayNote31710[] lane;
-            if (!Finite(timeMs) || timeMs < 0 || played == null || played.Length != notes.Length || !lanes.TryGetValue(pitch, out lane))
+            if (!Finite(timeMs) || played == null || played.Length != notes.Length || !lanes.TryGetValue(pitch, out lane))
                 return null;
             int left = LowerBound(lane, timeMs - MatchWindowMs);
             PianoManualOverlayNote31710 selected = null;

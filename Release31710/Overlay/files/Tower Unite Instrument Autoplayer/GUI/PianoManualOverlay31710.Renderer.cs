@@ -82,9 +82,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             DrawString(graphics, string.IsNullOrWhiteSpace(frame.SongName) ? "Композиция" : frame.SongName,
                 title, Text, new RectangleF(layout.Header.Left, layout.Header.Top + statusHeight,
                     layout.Header.Width - clockWidth - 8 * scale, Math.Max(22 * scale, title.GetHeight(graphics) + 1)), StringAlignment.Near);
-            string clock = PianoManualOverlayFrame31710.TimeText(frame.PositionMs) + " / "
-                + PianoManualOverlayFrame31710.TimeText(frame.DurationMs);
-            DrawString(graphics, clock, small, Text,
+            bool countingIn = frame.PositionMs < 0;
+            string clock = countingIn ? "НАЧАЛО ЧЕРЕЗ " + Math.Max(1, (int)Math.Ceiling(-frame.PositionMs / 1000))
+                : PianoManualOverlayFrame31710.TimeText(frame.PositionMs) + " / " + PianoManualOverlayFrame31710.TimeText(frame.DurationMs);
+            if (countingIn)
+                using (var badge = Rounded(new RectangleF(layout.Header.Right - clockWidth,
+                    layout.Header.Top + 10 * scale, clockWidth, 21 * scale), 4 * scale))
+                using (var fill = new SolidBrush(Color.FromArgb(30, Cyan))) graphics.FillPath(fill, badge);
+            DrawString(graphics, clock, small, countingIn ? Cyan : Text,
                 new RectangleF(layout.Header.Right - clockWidth, layout.Header.Top + 11 * scale, clockWidth, 20 * scale), StringAlignment.Far);
             float progress = frame.DurationMs > 0 ? (float)Math.Max(0, Math.Min(1, frame.PositionMs / frame.DurationMs)) : 0;
             var track = new RectangleF(layout.Header.Right - clockWidth, layout.Header.Bottom - 1 * scale, clockWidth, 2 * scale);
@@ -134,15 +139,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     double age = frame.PositionMs - note.StartMs;
                     float bottom = NoteY(layout, frame, note.StartMs);
                     float top = NoteY(layout, frame, note.EndMs);
-                    float minimum = 17 * layout.Scale;
+                    float minimum = (note.High ? 28 : 17) * layout.Scale;
                     if (bottom - top < minimum) top = bottom - minimum;
                     if (played && age >= 0 && age < PianoManualOverlayScore31710.RecentMs)
                     { bottom = layout.StrikeY; top = Math.Min(top, bottom - minimum); }
                     top = Math.Max(layout.Road.Top - 1, top);
                     bottom = Math.Min(layout.StrikeY, bottom);
                     if (bottom <= top || top > layout.StrikeY) continue;
-                    float width = key.IsBlack ? key.Bounds.Width * .9f : key.Bounds.Width * .66f;
-                    width = Math.Max(6, width);
+                    float width = layout.NoteHeadWidth(note.MidiNote);
                     var rectangle = new RectangleF(key.CenterX - width / 2, top, width, bottom - top);
                     Color color = played ? Pressed : age > PianoManualOverlayScore31710.MatchWindowMs
                         ? Color.FromArgb(86, 120, 139, 151) : Cyan;
@@ -156,7 +160,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                         var label = new RectangleF(rectangle.Left - 1, rectangle.Bottom - 15 * layout.Scale,
                             rectangle.Width + 2, 15 * layout.Scale);
                         DrawString(graphics, note.PhysicalKey.ToString(), keyFont, Color.FromArgb(8, 32, 41), label, StringAlignment.Center);
-                        if (note.High && rectangle.Height >= 26 * layout.Scale)
+                        if (note.High && rectangle.Height >= 23 * layout.Scale)
                             DrawString(graphics, "↑", tinyFont, Color.FromArgb(8, 32, 41),
                                 new RectangleF(rectangle.Left, label.Top - 9 * layout.Scale, rectangle.Width, 10 * layout.Scale), StringAlignment.Center);
                     }
