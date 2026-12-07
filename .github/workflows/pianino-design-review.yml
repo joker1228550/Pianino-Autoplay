@@ -1,6 +1,7 @@
 name: Pianino neon activity review — approval preview only
 
 on:
+  workflow_dispatch:
   push:
     branches: [design/neon-activity-20261207]
     paths:
