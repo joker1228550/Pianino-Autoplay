@@ -1,0 +1,31 @@
+{
+  "application_sha256": "PENDING_FINAL_WINDOWS_APPLICATION_SHA256",
+  "baseline_version": "3.17.9.0",
+  "candidate_native_report_sha256": "PENDING_FINAL_WINDOWS_NATIVE_REPORT_SHA256",
+  "candidate_source_tree_sha256": "PENDING_FINAL_WINDOWS_CANDIDATE_SOURCE_TREE_SHA256",
+  "feed": {
+    "bytes": 0,
+    "sha256": "PENDING_EXACT_SIGNED_FEED_SHA256",
+    "url": "https://drive.google.com/uc?export=download&id=10koSxg68qmzfcyArJFM3Q4iw6K9b8unb"
+  },
+  "harness_files_sha256": {
+    "VerifyPermanentReadback31710.cs": "4a0139fb79d4b3742b6cf19369a245ac893a2edfbf4086ba8f6404a744865bb0",
+    "download_public31710.py": "02e450e11d2215a42d439e1c45bd6b86b385b363fda41d6cef34e8b9dafbe3ee",
+    "freeze_readback_inputs31710.py": "073f452d6ed335db55c1206c59abc475fd43a528fc82b69d4df413d19d4db77c",
+    "pianino-permanent-readback31710.yml": "91b6674a0384f583cebd07116e728f52e08f7c3b41e93b55fee1c8226aa84ffd",
+    "readback_contract31710.py": "9ebe6595a21d346b83d07b56d3f5514335820f03c4a842b4ca3249fe4dfaf7ea",
+    "run_permanent_readback31710.py": "6c49bb2b9dc0a9c11edcda11749c0763625786bfd089d592e5e9012f7b4201b7",
+    "upgrade_contract31710.py": "66d92d27ea6aa9b2309ff0642bd9d2c52dc79a7a858a7c83642684b9e6e17904"
+  },
+  "package": {
+    "bytes": 0,
+    "sha256": "PENDING_EXACT_UPDATE_PACKAGE_SHA256",
+    "url": "PENDING_PUBLIC_CANDIDATE_UPDATE_PACKAGE_URL"
+  },
+  "package_identity_sha256": "PENDING_EXACT_RELEASE_PACKAGE_IDENTITY_SHA256",
+  "private_key_included": false,
+  "publication_performed": false,
+  "schema": "pianino-permanent-readback-inputs31710-v1",
+  "signing_receipt_sha256": "PENDING_ACTUAL_STAGED_SIGNING_RECEIPT_SHA256",
+  "version": "3.17.10.0"
+}
