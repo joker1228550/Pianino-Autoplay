@@ -156,7 +156,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
 
         private FlowLayoutPanel AddSettingsSection311(string id, string title, string keywords, bool editable)
         {
-            var panel = new StudioBufferedFlowLayoutPanel3163 { Name = "SettingsSection_" + id, Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown,
+            var panel = new SettingsSectionPanel31710 { Name = "SettingsSection_" + id, Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown,
                 WrapContents = false, AutoScroll = true, Padding = new Padding(8, 0, 8, 10), Visible = false };
             // A newly visible section can gain a native scrollbar after the
             // surrounding body has already been measured. Use its final client
@@ -447,12 +447,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     section.Navigation.Width = Math.Max(1, settingsNavigation311.ClientSize.Width - SystemInformation.VerticalScrollBarWidth - 4);
                     section.Navigation.Height = Math.Max((int)Math.Ceiling(50 * scale),
                         section.Navigation.GetPreferredSize(new Size(section.Navigation.Width, 0)).Height);
-                    int rowWidth = Math.Max(1, section.Content.ClientSize.Width - section.Content.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth - 4);
-                    foreach (Control row in section.Content.Controls)
-                    {
-                        row.MaximumSize = new Size(rowWidth, 0); row.Width = rowWidth;
-                        row.PerformLayout();
-                    }
+                    // The section owns card widths after native docking and
+                    // scrollbar changes, including while it becomes visible.
+                    section.Content.PerformLayout();
                 }
             }
             finally { settingsLayoutBusy311 = false; }

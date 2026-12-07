@@ -484,7 +484,7 @@ def verify_integrations(public, candidate, source_sha, runtime_sha):
 DETTATO_FILES = (
     'identity.json', 'compile.log', 'install.log', 'paths.json', 'cleanup-compile.log', 'cleanup.log',
     'cleanup3176.json', 'cleanup-repeat.log', 'cleanup-repeat3176.json', 'installed-cleanup3176.json', 'probe.log',
-    'synthetic-piano.wav', 'recognized.mid', 'studio.mid', 'recognition.json', 'request.json', 'ui-compile.log',
+    'synthetic-piano.wav', 'recognized.mid', 'recognition.json', 'request.json', 'ui-compile.log',
     'ui-response.log', 'ui-response/ready.json', 'ui-response/responsiveness.json', 'ui-responsiveness.json', 'inference.log',
 )
 
@@ -495,6 +495,22 @@ def verify_compact_runtime(public):
     prefix = 'Integrations/dettato-runtime3175/'
     for name in DETTATO_FILES:
         public.add(prefix + name)
+    recognition = public.read(prefix + 'recognition.json')
+    projection = recognition.get('usesPianoProjection')
+    require(type(projection) is bool, 'Compact runtime projection declaration is missing')
+    if projection:
+        request = public.read(prefix + 'request.json')
+        studio_path = recognition.get('studioMidiPath')
+        require(type(studio_path) is str and studio_path == request.get('outputStudioMidiPath')
+                and studio_path.replace('\\', '/').endswith('/Evidence/' + prefix + 'studio.mid')
+                and type(recognition.get('studioNoteCount')) is int and recognition['studioNoteCount'] > 0,
+                'Compact runtime projection declaration is inconsistent')
+        require((public.root / prefix / 'studio.mid').exists(), 'Declared compact runtime projection is missing')
+        public.add(prefix + 'studio.mid')
+    else:
+        require(recognition.get('studioMidiPath') is None and recognition.get('studioNoteCount') is None,
+                'Compact runtime declares a projection without using it')
+        # A stray studio.mid is deliberately not allowed into the frozen inventory.
     identity = public.read(prefix + 'identity.json')
     require(all(identity.get(k) is True for k in ('native_windows', 'passed', 'isolated_fresh_runtime', 'installed_cleanup_verified'))
             and identity.get('omitted_link_archives') == 18 and identity.get('installed_bytes_freed') == 803227378

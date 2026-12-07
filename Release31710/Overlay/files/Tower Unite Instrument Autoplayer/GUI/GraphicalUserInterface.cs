@@ -2481,7 +2481,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             RefreshStudioIssueActions3130();
             RefreshGamePauseControls31710();
             RefreshManualPianoControls31710();
-            RefreshStudioShortcutScope();
+            PublishStudioShortcutSnapshot();
         }
 
         private bool FlushEditor()

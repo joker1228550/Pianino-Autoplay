@@ -70,6 +70,7 @@ internal static class ManualPiano31710GuiRegressionTests
                     && Low(preview).SetEquals(new[] { '1', 'q' }) && High(preview).SetEquals(new[] { '2' }),
                     percent + "%: real GUI input path shows a red physical chord with latched Shift and no autorepeat attacks");
                 CheckPanel(Field<ManualPianoPanel31710>(form, "manualPreviewPanel31710"), check, percent + "% preview");
+                CheckPreviewGeometry31710(form, check, percent + "% preview");
                 SaveScreenshot(form, "manual-preview-" + percent + "-red.png");
                 var volume = Field<TrackBar>(form, "previewVolume"); volume.Value = 23;
                 check(Math.Abs(player.Volume - .23f) < .00001 && audio.Last() == player,
@@ -251,6 +252,7 @@ internal static class ManualPiano31710GuiRegressionTests
             label + ": a white key and its Shift pitch count through real release/down edges and retain only current-chord progress");
         CheckPanel(Field<ManualPianoPanel31710>(form, local ? "manualPreviewPanel31710" : "manualStudioPanel31710"),
             check, label + " waiting");
+        if (local) CheckPreviewGeometry31710(form, check, label + " waiting");
         SaveScreenshot(form, "manual-wait-" + (local ? "preview" : "main") + "-" + percent + "-partial.png");
         Send(platform, Keys.D1, true); Wait(() => session.ActiveCount == 1);
         Tap(platform, Keys.Q);
@@ -318,6 +320,26 @@ internal static class ManualPiano31710GuiRegressionTests
         check(contained && separate && buttonsFit && panel.Height >= panel.GetPreferredSize(new Size(panel.Width, 0)).Height,
             label + ": manual action, HUD button, caption, clock and physical keyboard have separate contained bounds at 1008×601"
             + (contained && separate && buttonsFit ? "" : "; " + string.Join("; ", controls.Select(control => control.Name + "=" + control.Bounds))));
+    }
+    private static void CheckPreviewGeometry31710(GraphicalUserInterface form, Action<bool, string> check, string label)
+    {
+        var manual = Field<ManualPianoPanel31710>(form, "manualPreviewPanel31710");
+        var layout = (TableLayoutPanel)manual.Parent;
+        var text = Field<Control>(form, "PianoOnlineNoteTextBox");
+        Control notation = text.Parent, keyboard = Field<PianoKeyboardControl>(form, "PianoKeyboardPreview").Parent;
+        Control player = layout.GetControlFromPosition(0, 4);
+        int measured = manual.GetPreferredSize(new Size(manual.Width, 0)).Height;
+        int manualRow = layout.GetRow(manual);
+        bool fits = notation.Parent == layout && keyboard.Parent == layout
+            && notation.Height >= StudioVisuals312.Scale(112, StudioTheme.DpiScale(form))
+            && notation.ClientRectangle.Contains(text.Bounds) && text.ClientSize.Height >= text.Font.Height * 2
+            && notation.Bottom <= keyboard.Top && keyboard.Bottom <= manual.Top && manual.Bottom <= player.Top
+            && layout.RowStyles[manualRow].SizeType == SizeType.Absolute
+            && layout.GetRowHeights()[manualRow] == measured && manual.Height == measured;
+        check(fits, label + ": notation keeps two readable lines without overlapping the keyboard; the manual row uses its measured height, not the 150px default"
+            + (fits ? "" : "; notation=" + notation.Bounds + ", text=" + text.Bounds + ", keyboard=" + keyboard.Bounds
+                + ", manual=" + manual.Bounds + ", measured=" + measured + ", player=" + player.Bounds
+                + ", rows=" + string.Join(",", layout.GetRowHeights())));
     }
     private static void SaveScreenshot(Form form, string name)
     {
