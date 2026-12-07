@@ -33,7 +33,7 @@ namespace Pianino.DesignReview
         public static Font Bold(float px) { return ReviewFonts.Create("Manrope-Bold.ttf", px, FontStyle.Bold); }
         public static Font Display(float px) { return ReviewFonts.Create("Unbounded-Medium.ttf", px, FontStyle.Regular); }
         public static Button Button(string text, int width = 120, bool primary = false)
-        { return new ReviewButton { Text = text, Width = width, Height = 42, Primary = primary }; }
+        { return new ReviewButton { Text = text, Width = width, Height = 42, Primary = primary, ChevronDirection = text == "‹" ? -1 : text == "›" ? 1 : 0 }; }
         public static Label Label(string text, float px = 15, bool muted = false)
         { return new Label { Text = text, Font = Regular(px), ForeColor = muted ? Muted : Text, BackColor = Color.Transparent, AutoSize = true }; }
         public static GraphicsPath Round(RectangleF r, float radius)
@@ -66,6 +66,7 @@ namespace Pianino.DesignReview
         public bool Primary { get; set; }
         public bool Destructive { get; set; }
         public string Glyph { get; set; }
+        public int ChevronDirection { get; set; }
         private bool hot, pressed;
         public ReviewButton()
         {
@@ -101,7 +102,13 @@ namespace Pianino.DesignReview
                     DesignTheme.TextAt(e.Graphics, Glyph, icon, ink, new Rectangle(15, 0, 20, Height), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
                 text = new Rectangle(39, 0, Width - 48, Height);
             }
-            DesignTheme.TextAt(e.Graphics, Text, Font, ink, text, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
+            if (ChevronDirection != 0)
+            {
+                float cx = Width / 2f, cy = Height / 2f + (pressed ? 1 : 0), direction = Math.Sign(ChevronDirection);
+                using (var pen = new Pen(ink, 2f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                    e.Graphics.DrawLines(pen, new[] { new PointF(cx - direction * 3, cy - 5), new PointF(cx + direction * 3, cy), new PointF(cx - direction * 3, cy + 5) });
+            }
+            else DesignTheme.TextAt(e.Graphics, Text, Font, ink, text, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
             if (Focused&&ShowFocusCues) { using (var p = DesignTheme.Round(new RectangleF(6,6,Width-12,Height-12),7)) using (var pen = new Pen(Primary?DesignTheme.Background:DesignTheme.Accent){DashStyle=DashStyle.Dot}) e.Graphics.DrawPath(pen,p); }
         }
     }

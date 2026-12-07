@@ -122,7 +122,7 @@ namespace Pianino.DesignReview
                 Font = DesignTheme.Medium(14),
                 ForeColor = DesignTheme.Text,
                 BackColor = DesignTheme.Panel,
-                ShowImageMargin = false,
+                ShowImageMargin = true,
                 ShowCheckMargin = false,
                 Padding = new Padding(8),
                 Renderer = new ReviewMenuRenderer()
@@ -131,11 +131,16 @@ namespace Pianino.DesignReview
 
         private static ToolStripMenuItem Item(string title, string id, Action<string> onCommand)
         {
+            int width;
+            using (var font = DesignTheme.Medium(14))
+                width = Math.Max(248, TextRenderer.MeasureText(title, font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width + 76);
             var item = new ToolStripMenuItem(title)
             {
                 Name = id,
                 Tag = id,
-                Padding = new Padding(36, 10, 22, 10),
+                AutoSize = false,
+                Size = new Size(width, 42),
+                Padding = new Padding(0),
                 ForeColor = DesignTheme.Text,
                 AccessibleName = title
             };
@@ -153,7 +158,7 @@ namespace Pianino.DesignReview
             item.DropDown.Padding = new Padding(8);
             item.DropDown.Renderer = new ReviewMenuRenderer();
             var dropdown = item.DropDown as ToolStripDropDownMenu;
-            if (dropdown != null) { dropdown.ShowImageMargin = false; dropdown.ShowCheckMargin = false; }
+            if (dropdown != null) { dropdown.ShowImageMargin = true; dropdown.ShowCheckMargin = false; }
             return item;
         }
 
@@ -164,6 +169,7 @@ namespace Pianino.DesignReview
             { if(e.ToolStrip.Width<2||e.ToolStrip.Height<2)return;using(var b=new LinearGradientBrush(e.ToolStrip.ClientRectangle,Color.FromArgb(21,31,53),Color.FromArgb(10,17,32),90))e.Graphics.FillRectangle(b,e.ToolStrip.ClientRectangle); }
             protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
             { e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;DesignTheme.NeonOutline(e.Graphics,new RectangleF(.6f,.6f,e.ToolStrip.Width-1.3f,e.ToolStrip.Height-1.3f),2,Color.FromArgb(120,DesignTheme.Accent),Color.FromArgb(120,DesignTheme.AccentSecondary),false); }
+            protected override void OnRenderImageMargin(ToolStripRenderEventArgs e) { }
             protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
             {
                 if (!e.Item.Selected || !e.Item.Enabled) return;
@@ -176,7 +182,7 @@ namespace Pianino.DesignReview
             protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
             {
                 e.TextColor = e.Item.Enabled ? e.Item.ForeColor : DesignTheme.Muted;
-                base.OnRenderItemText(e);
+                DesignTheme.TextAt(e.Graphics,e.Text,e.TextFont,e.TextColor,new Rectangle(40,0,Math.Max(1,e.Item.Width-68),e.Item.Height),TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis);
                 string id=e.Item.Name??"";string glyph=id.Contains("remove")||id.Contains("clear")?"\uE74D":id.Contains("favourite")?"\uE734":id.Contains("queue")?"\uE8FD":id.Contains("play")||id.Contains("listen")?"\uE768":id.Contains("edit")||id.Contains("rename")?"\uE70F":id.Contains("relocate")?"\uE8B7":id.Contains("open")?"\uE8E5":"\uE10C";
                 using(var icon=new Font("Segoe MDL2 Assets",14,GraphicsUnit.Pixel))
                     DesignTheme.TextAt(e.Graphics,glyph,icon,e.Item.Enabled?(e.Item.ForeColor==DesignTheme.Danger?DesignTheme.Danger:DesignTheme.Accent):DesignTheme.Border,new Rectangle(11,0,20,e.Item.Height),TextFormatFlags.VerticalCenter|TextFormatFlags.HorizontalCenter|TextFormatFlags.NoPadding);
