@@ -84,6 +84,16 @@ internal static class ManualPiano31710GuiRegressionTests
                 Send(platform, Keys.D2, true); Application.DoEvents();
                 check(session.AttackCount == 3 && session.ActiveCount == 0,
                     percent + "%: a still-held autorepeating key cannot revive a note after manual resume");
+                Send(platform, Keys.W, true); // queued down; deliberately do not pump UI
+                Call(form, "ToggleManualPianoPause31710"); Call(form, "ToggleManualPianoPause31710"); Application.DoEvents();
+                check(session.AttackCount == 3 && session.ActiveCount == 0,
+                    percent + "%: a queued key-down from before Pause cannot attack after the UI has already resumed");
+                Send(platform, Keys.W, false); Application.DoEvents();
+                Call(form, "ToggleManualPianoPause31710"); Send(platform, Keys.E, true);
+                Call(form, "ToggleManualPianoPause31710"); Application.DoEvents();
+                check(session.AttackCount == 3 && session.ActiveCount == 0,
+                    percent + "%: a key-down queued while paused stays silent if delivery is delayed until after Resume");
+                Send(platform, Keys.E, false); Application.DoEvents();
                 ReleaseChord(platform); Send(platform, Keys.D2, true); Wait(() => session.ActiveCount == 1); Send(platform, Keys.D2, false);
                 object priorOwner = Call(form, "CapturePauseOwner31710");
                 Field<Control>(form, "PianoOnlineNoteTextBox").Focus(); Call(form, "RefreshManualPianoClock31710");
@@ -121,6 +131,32 @@ internal static class ManualPiano31710GuiRegressionTests
                     percent + "%: a foreign foreground window retires the manual session and clears every held visual key");
                 windows.ForegroundWindow = windows.Main;
             }
+            tabs.SelectedTab = Field<TabPage>(form, "PianoOnlineTabPage");
+            Task shifted = (Task)Call(form, "StartManualPiano31710Async", true);
+            Wait(() => Session(form) != null); var shiftedSession = Session(form);
+            Send(platform, Keys.LShiftKey, true); Send(platform, Keys.D2, true); Wait(() => shiftedSession.ActiveCount == 1);
+            Send(platform, Keys.LControlKey, true); Tap(platform, Keys.F3); Application.DoEvents();
+            check(!shiftedSession.IsPaused && hook.PhysicalOtherModifiersDown,
+                "31710 Ctrl+F3 remains excluded even during manual black-key input");
+            Send(platform, Keys.LControlKey, false); Send(platform, Keys.D2, false); Send(platform, Keys.D2, true);
+            Wait(() => shiftedSession.ActiveCount == 1); Tap(platform, Keys.F3); Wait(() => shiftedSession.IsPaused);
+            check(shiftedSession.ActiveCount == 0 && hook.PhysicalModifiersDown && !hook.PhysicalOtherModifiersDown,
+                "31710 Shift+F3 can pause a held black piano key without requiring the user to release Shift first");
+            Tap(platform, Keys.F3); Wait(() => !shiftedSession.IsPaused);
+            Send(platform, Keys.D2, true); Application.DoEvents();
+            check(shiftedSession.ActiveCount == 0,
+                "31710 Shift+F3 resumes the session while the still-held black key remains silent until a fresh edge");
+            Tap(platform, Keys.F4); Wait(() => Session(form) == null); Pump(shifted);
+            Send(platform, Keys.D2, false); Send(platform, Keys.LShiftKey, false);
+            check(shiftedSession.IsEnded && Low(preview).Count == 0 && High(preview).Count == 0,
+                "31710 Shift+F4 stops manual input and clears black keys through the same captured session owner");
+            Task hookLoss = (Task)Call(form, "StartManualPiano31710Async", true);
+            Wait(() => Session(form) != null); var lostSession = Session(form); Audio lostAudio = audio.Last();
+            Send(platform, Keys.Q, true); Wait(() => lostSession.ActiveCount == 1);
+            hook.unhook(); Call(form, "RefreshManualPianoClock31710");
+            Wait(() => Session(form) == null); Pump(hookLoss);
+            check(lostSession.IsEnded && lostAudio.Disposed && lostAudio.Held.Count == 0 && Low(preview).Count == 0 && High(preview).Count == 0,
+                "31710 losing the keyboard observer while a note is held stops the session and releases every manual audio/visual key");
             check(hook.LastFailure == null && sink.Calls == 0 && audio.All(value => value.Disposed),
                 "31710 native GUI suite finishes with no hook failure, Windows input simulation, or leaked manual audio owner");
         }

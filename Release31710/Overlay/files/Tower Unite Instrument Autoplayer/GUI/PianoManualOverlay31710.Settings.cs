@@ -162,12 +162,13 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
 
         internal static PianoManualOverlayFrame31710 ExampleFrame(string pauseKey, string stopKey, double ahead)
         {
-            int[] pitches = { 48, 52, 55, 60, 64, 67, 72, 76, 79, 84, 89, 92, 96 };
+            int[] pitches = { 48, 51, 55, 60, 64, 67, 72, 76, 79, 84, 89, 92, 96 };
             var notes = pitches.Select((pitch, index) => {
                 int white = Enumerable.Range(0, Core.PianoKeyboardLayout.WhiteKeys.Length)
-                    .First(item => Core.PianoKeyboardLayout.GetMidiNote(item, false) == pitch);
+                    .First(item => Core.PianoKeyboardLayout.GetMidiNote(item, false) == pitch
+                        || Core.PianoKeyboardLayout.HasBlackKeyAfter(item) && Core.PianoKeyboardLayout.GetMidiNote(item, false) + 1 == pitch);
                 return new PianoManualOverlayNote31710(index + 1, pitch, 1200 + index * 205, 390,
-                    Core.PianoKeyboardLayout.WhiteKeys[white], false);
+                    Core.PianoKeyboardLayout.WhiteKeys[white], Core.PianoKeyboardLayout.GetMidiNote(white, false) != pitch);
             }).ToArray();
             var score = new PianoManualOverlayScore31710(notes);
             bool dense; var played = new bool[score.Count];

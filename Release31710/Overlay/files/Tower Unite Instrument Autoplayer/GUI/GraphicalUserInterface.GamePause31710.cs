@@ -10,11 +10,13 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
     {
         private Keys pauseKey;
         private readonly StudioButton studioPauseButton31710 = new StudioButton { Name = "StudioPause31710",
-            Text = "Пауза", AccessibleName = "Пауза или продолжение текущей композиции" };
+            Text = "Пауза", ReservedCaptions = new[] { "Пауза", "Продолжить", "Переход в игру…" },
+            AccessibleName = "Пауза или продолжение текущей композиции" };
         private readonly System.Windows.Forms.Timer gamePauseTimer31710 = new System.Windows.Forms.Timer { Interval = 100 };
         private bool gamePauseResumePending31710;
         private IntPtr gamePauseTarget31710;
         private uint gamePauseTargetProcess31710;
+        private Keys gamePauseTooltipKey31710;
 
         private void InitializeGamePause31710()
         {
@@ -79,7 +81,11 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             bool paused = IsManualPianoActive31710 ? IsManualPianoPaused31710 : gamePaused || previewPaused;
             studioPauseButton31710.Text = gamePauseResumePending31710 ? "Переход в игру…" : paused ? "Продолжить" : "Пауза";
             studioPauseButton31710.Enabled = !isClosing && !gamePauseResumePending31710 && CapturePauseOwner31710() != null;
-            toolTip1.SetToolTip(studioPauseButton31710, pauseKey + " — пауза / продолжение. «Стоп» завершает исполнение.");
+            if (gamePauseTooltipKey31710 != pauseKey)
+            {
+                gamePauseTooltipKey31710 = pauseKey;
+                toolTip1.SetToolTip(studioPauseButton31710, pauseKey + " — пауза / продолжение. «Стоп» завершает исполнение.");
+            }
         }
     }
 }

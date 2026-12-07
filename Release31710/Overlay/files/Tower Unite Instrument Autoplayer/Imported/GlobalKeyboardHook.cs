@@ -32,6 +32,7 @@ namespace Utilities
         private volatile bool disposed;
         private Exception lastFailure;
         private int physicalModifiersHeld;
+        private int physicalOtherModifiersHeld31710;
         public readonly HookKeyCollection HookedKeys = new HookKeyCollection();
         public bool IsInstalled
         {
@@ -41,6 +42,7 @@ namespace Utilities
         internal int CallbackThreadManagedId { get { var current = Volatile.Read(ref session); return current == null ? 0 : current.Thread.ManagedThreadId; } }
         internal Exception LastFailure { get { return Volatile.Read(ref lastFailure); } }
         internal bool PhysicalModifiersDown { get { return Volatile.Read(ref physicalModifiersHeld) != 0; } }
+        internal bool PhysicalOtherModifiersDown { get { return Volatile.Read(ref physicalOtherModifiersHeld31710) != 0; } }
         public event KeyEventHandler KeyDown;
         public event KeyEventHandler KeyUp;
         // Passive observers cannot mark a key handled. Physical piano notes
@@ -120,6 +122,7 @@ namespace Utilities
                 // Physical edge state belongs exclusively to the callback owner.
                 heldKeys.Clear(); swallowedKeys.Clear();
                 Volatile.Write(ref physicalModifiersHeld, 0);
+                Volatile.Write(ref physicalOtherModifiersHeld31710, 0);
                 current.Ready.Set();
                 Interlocked.CompareExchange(ref session, null, current);
                 current.Finished.Set();
@@ -173,7 +176,7 @@ namespace Utilities
             }
             if (HookedKeys.Contains(key))
             {
-                var args = new ShortcutKeyEventArgs(key, PhysicalModifiersDown);
+                var args = new ShortcutKeyEventArgs(key, PhysicalModifiersDown, PhysicalOtherModifiersDown);
                 if (firstDown) KeyDown?.Invoke(this, args);
                 else if (up) KeyUp?.Invoke(this, args);
                 if (args.Handled)
@@ -203,12 +206,18 @@ namespace Utilities
         }
 
         private void PublishPhysicalModifiers()
-        { Volatile.Write(ref physicalModifiersHeld, heldKeys.Any(IsModifierKey) ? 1 : 0); }
+        {
+            Volatile.Write(ref physicalModifiersHeld, heldKeys.Any(IsModifierKey) ? 1 : 0);
+            Volatile.Write(ref physicalOtherModifiersHeld31710,
+                heldKeys.Any(key => IsModifierKey(key) && key != Keys.ShiftKey && key != Keys.LShiftKey && key != Keys.RShiftKey) ? 1 : 0);
+        }
 
         internal sealed class ShortcutKeyEventArgs : KeyEventArgs
         {
-            internal readonly bool PhysicalModifiersDown;
-            internal ShortcutKeyEventArgs(Keys key, bool modifiers) : base(key) { PhysicalModifiersDown = modifiers; }
+            internal readonly bool PhysicalModifiersDown, PhysicalOtherModifiersDown;
+            internal ShortcutKeyEventArgs(Keys key, bool modifiers) : this(key, modifiers, modifiers) { }
+            internal ShortcutKeyEventArgs(Keys key, bool modifiers, bool otherModifiers) : base(key)
+            { PhysicalModifiersDown = modifiers; PhysicalOtherModifiersDown = otherModifiers; }
         }
 
         internal sealed class PhysicalKeyEventArgs31710 : EventArgs

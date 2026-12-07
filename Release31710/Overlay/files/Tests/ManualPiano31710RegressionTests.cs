@@ -194,15 +194,31 @@ internal static class ManualPiano31710RegressionTests
             check(device.Disposed == 1 && device.Resets >= 1 && device.OpenThread == device.DisposeThread,
                 "31710 cancellation releases the PCM device once on its owner worker, including repeated Dispose");
         }
+        foreach (bool failOpen in new[] { true, false })
+        {
+            var broken = new Device { FailOpen = failOpen, FailWrite = !failOpen };
+            var failedAudio = new ManualPianoAudio31710(() => broken, token => bank);
+            Task failedRun = failedAudio.RunAsync(CancellationToken.None);
+            bool reported = false;
+            try { failedRun.GetAwaiter().GetResult(); }
+            catch (InvalidOperationException error) { reported = error.Message == (failOpen ? "fixture open failure" : "fixture write failure"); }
+            bool readyCorrect = failOpen ? failedAudio.Ready.IsFaulted : failedAudio.Ready.Status == TaskStatus.RanToCompletion;
+            if (failedAudio.Ready.IsFaulted) { var observedFailure = failedAudio.Ready.Exception; }
+            failedAudio.Dispose();
+            check(reported && readyCorrect && broken.Disposed == 1 && broken.Resets >= 1 && broken.OpenThread == broken.DisposeThread,
+                "31710 " + (failOpen ? "Open" : "Write") + " failure is reported and releases the failed PCM device on its owner thread");
+        }
     }
 
     private sealed class Device : IPreviewAudioDevice
     {
         internal int OpenCount, Resets, Disposed, OpenThread, DisposeThread;
+        internal bool FailOpen, FailWrite;
         public long PlayedFrames { get { return 0; } }
-        public void Open(int sampleRate, int framesPerBuffer) { OpenCount++; OpenThread = Thread.CurrentThread.ManagedThreadId; }
+        public void Open(int sampleRate, int framesPerBuffer)
+        { OpenCount++; OpenThread = Thread.CurrentThread.ManagedThreadId; if (FailOpen) throw new InvalidOperationException("fixture open failure"); }
         public void Write(short[] samples, int count, CancellationToken cancellation)
-        { cancellation.WaitHandle.WaitOne(2); cancellation.ThrowIfCancellationRequested(); }
+        { if (FailWrite) throw new InvalidOperationException("fixture write failure"); cancellation.WaitHandle.WaitOne(2); cancellation.ThrowIfCancellationRequested(); }
         public void Drain(CancellationToken cancellation, Action<long> reportPosition) { }
         public void Reset() { Resets++; }
         public void Dispose() { Disposed++; DisposeThread = Thread.CurrentThread.ManagedThreadId; }

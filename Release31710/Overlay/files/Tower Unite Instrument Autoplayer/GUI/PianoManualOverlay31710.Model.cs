@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Web.Script.Serialization;
 using Tower_Unite_Instrument_Autoplayer.Core;
 
@@ -13,6 +14,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
     // is supplied by the existing manual session; painting never advances it.
     internal sealed class PianoManualOverlaySettings31710
     {
+        public PianoManualOverlaySettings31710() { }
         public bool Enabled { get; set; } = true;
         public double CenterX { get; set; } = .45;
         public double Top { get; set; } = .085;
@@ -86,7 +88,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             if (size.Width < 120 || size.Height < 100) throw new ArgumentOutOfRangeException(nameof(size));
             Size = size;
-            Scale = Math.Max(.55f, Math.Min(size.Width / 864f, size.Height / 388f));
+            // Text retains a physical-size floor at 720p/768p. Reducing the
+            // note-road height is preferable to losing a key or shrinking labels.
+            Scale = Math.Max(.78f, Math.Min(size.Width / 864f, size.Height / 388f));
             Padding = 12 * Scale;
             float headerHeight = 32 * Scale, footerHeight = 23 * Scale, keyHeight = 54 * Scale;
             Header = new RectangleF(Padding, 5 * Scale, size.Width - Padding * 2, headerHeight);
@@ -159,27 +163,45 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         internal const double RecentMs = 360;
         internal const double MatchWindowMs = 180;
 
-        internal PianoManualOverlayScore31710(IEnumerable<PianoManualOverlayNote31710> source)
+        internal PianoManualOverlayScore31710(IEnumerable<PianoManualOverlayNote31710> source,
+            CancellationToken cancellation = default(CancellationToken))
         {
             if (source == null) throw new ArgumentNullException(nameof(source));
-            notes = source.Where(note => note != null && note.MidiNote >= PianoKeyboardLayout.LowestMidiNote
-                    && note.MidiNote <= PianoKeyboardLayout.HighestMidiNote
-                    && Finite(note.StartMs) && Finite(note.DurationMs) && note.StartMs >= 0 && note.DurationMs >= 0)
+            cancellation.ThrowIfCancellationRequested();
+            notes = ValidNotes(source, cancellation)
                 .OrderBy(note => note.StartMs).ThenBy(note => note.MidiNote).ThenBy(note => note.SourceId)
-                .Select((note, index) => new PianoManualOverlayNote31710(note.SourceId, note.MidiNote,
-                    note.StartMs, note.DurationMs, note.PhysicalKey, note.High, index)).ToArray();
+                .Select((note, index) => {
+                    if ((index & 1023) == 0) cancellation.ThrowIfCancellationRequested();
+                    return new PianoManualOverlayNote31710(note.SourceId, note.MidiNote,
+                        note.StartMs, note.DurationMs, note.PhysicalKey, note.High, index);
+                }).ToArray();
+            cancellation.ThrowIfCancellationRequested();
             maximumEnd = new double[Math.Max(1, notes.Length * 4)];
-            if (notes.Length > 0) BuildMaximumEnd(1, 0, notes.Length);
+            if (notes.Length > 0) BuildMaximumEnd(1, 0, notes.Length, cancellation);
+            cancellation.ThrowIfCancellationRequested();
             lanes = notes.GroupBy(note => note.MidiNote).ToDictionary(group => group.Key, group => group.ToArray());
         }
 
-        internal static PianoManualOverlayScore31710 FromTimeline(PlaybackTimeline timeline)
+        private static IEnumerable<PianoManualOverlayNote31710> ValidNotes(IEnumerable<PianoManualOverlayNote31710> source, CancellationToken cancellation)
         {
-            if (timeline == null) return new PianoManualOverlayScore31710(new PianoManualOverlayNote31710[0]);
+            int index = 0;
+            foreach (var note in source)
+            {
+                if ((index++ & 1023) == 0) cancellation.ThrowIfCancellationRequested();
+                if (note != null && note.MidiNote >= PianoKeyboardLayout.LowestMidiNote && note.MidiNote <= PianoKeyboardLayout.HighestMidiNote
+                    && Finite(note.StartMs) && Finite(note.DurationMs) && Finite(note.EndMs) && note.StartMs >= 0 && note.DurationMs >= 0)
+                    yield return note;
+            }
+        }
+
+        internal static PianoManualOverlayScore31710 FromTimeline(PlaybackTimeline timeline,
+            CancellationToken cancellation = default(CancellationToken))
+        {
+            if (timeline == null) return new PianoManualOverlayScore31710(new PianoManualOverlayNote31710[0], cancellation);
             return new PianoManualOverlayScore31710(timeline.Voices.Where(voice => voice != null && voice.Event != null)
                 .Select(voice => new PianoManualOverlayNote31710(voice.Id, voice.Event.MidiNoteNumber,
                     voice.Event.StartMs, voice.Event.DurationMs, PhysicalCharacter(voice),
-                    voice.Key != null && voice.Key.IsHighNote)));
+                    voice.Key != null && voice.Key.IsHighNote)), cancellation);
         }
 
         private static char PhysicalCharacter(PlaybackVoice voice)
@@ -235,11 +257,12 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             return left;
         }
 
-        private double BuildMaximumEnd(int node, int left, int right)
+        private double BuildMaximumEnd(int node, int left, int right, CancellationToken cancellation)
         {
+            if ((node & 1023) == 0) cancellation.ThrowIfCancellationRequested();
             if (right - left == 1) return maximumEnd[node] = notes[left].EndMs;
             int middle = left + (right - left) / 2;
-            return maximumEnd[node] = Math.Max(BuildMaximumEnd(node * 2, left, middle), BuildMaximumEnd(node * 2 + 1, middle, right));
+            return maximumEnd[node] = Math.Max(BuildMaximumEnd(node * 2, left, middle, cancellation), BuildMaximumEnd(node * 2 + 1, middle, right, cancellation));
         }
 
         private void Query(int node, int left, int right, double lower, double upper, int limit,

@@ -469,7 +469,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             }
             else if (!CanRouteBackgroundStudioShortcut(e.KeyCode,
                 e is GlobalKeyboardHook.ShortcutKeyEventArgs physical ? physical.PhysicalModifiersDown : gkh.PhysicalModifiersDown,
-                out requestedTarget, out generation, out stopRequest)) return;
+                out requestedTarget, out generation, out stopRequest,
+                e is GlobalKeyboardHook.ShortcutKeyEventArgs physicalOther ? physicalOther.PhysicalOtherModifiersDown : gkh.PhysicalOtherModifiersDown)) return;
             Keys key = e.KeyCode;
             if (generation != Volatile.Read(ref studioShortcutGeneration)) return;
             object pauseOwner31710 = key == pauseKey ? CapturePauseOwner31710() : null;

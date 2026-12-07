@@ -220,7 +220,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             IDisposable timerResolution = null;
             try
             {
-                if (clock is MonotonicPlaybackClock)
+                if (sourceClock31710 is MonotonicPlaybackClock)
                 {
                     var requestedResolution = new PlaybackTimerResolution();
                     timerResolution = requestedResolution;

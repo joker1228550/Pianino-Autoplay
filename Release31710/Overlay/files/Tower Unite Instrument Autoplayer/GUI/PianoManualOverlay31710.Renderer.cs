@@ -38,12 +38,12 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             using (var border = new Pen(Color.FromArgb(110, 111, 145, 162), Math.Max(1, scale)))
             { graphics.FillPath(background, panel); graphics.DrawPath(border, panel); }
 
-            using (var title = new Font("Segoe UI", 14 * scale, FontStyle.Bold, GraphicsUnit.Pixel))
-            using (var body = new Font("Segoe UI", 10.5f * scale, FontStyle.Regular, GraphicsUnit.Pixel))
-            using (var small = new Font("Segoe UI", 9 * scale, FontStyle.Regular, GraphicsUnit.Pixel))
-            using (var key = new Font("Segoe UI", 12 * scale, FontStyle.Bold, GraphicsUnit.Pixel))
-            using (var blackKey = new Font("Segoe UI", 9.5f * scale, FontStyle.Bold, GraphicsUnit.Pixel))
-            using (var tiny = new Font("Segoe UI", 7.5f * scale, FontStyle.Regular, GraphicsUnit.Pixel))
+            using (var title = new Font("Segoe UI", Math.Max(12.5f, 14 * scale), FontStyle.Bold, GraphicsUnit.Pixel))
+            using (var body = new Font("Segoe UI", Math.Max(10.5f, 10.5f * scale), FontStyle.Regular, GraphicsUnit.Pixel))
+            using (var small = new Font("Segoe UI", Math.Max(9.5f, 9 * scale), FontStyle.Regular, GraphicsUnit.Pixel))
+            using (var key = new Font("Segoe UI", Math.Max(11.5f, 12 * scale), FontStyle.Bold, GraphicsUnit.Pixel))
+            using (var blackKey = new Font("Segoe UI", Math.Max(9.5f, 9.5f * scale), FontStyle.Bold, GraphicsUnit.Pixel))
+            using (var tiny = new Font("Segoe UI", Math.Max(7.5f, 7.5f * scale), FontStyle.Regular, GraphicsUnit.Pixel))
             {
                 DrawHeader(graphics, layout, frame, title, small);
                 DrawRoad(graphics, layout, frame, small);
@@ -75,12 +75,13 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             float scale = layout.Scale, dot = 5 * scale;
             using (var brush = new SolidBrush(frame.Paused ? Color.FromArgb(246, 190, 103) : Cyan))
                 graphics.FillEllipse(brush, layout.Header.Left, layout.Header.Top + 4 * scale, dot, dot);
-            DrawString(graphics, "РУЧНОЙ РЕЖИМ  ·  61 КЛАВИША", small, Muted,
-                new RectangleF(layout.Header.Left + 10 * scale, layout.Header.Top, layout.Header.Width * .7f, 13 * scale), StringAlignment.Near);
+            float statusHeight = Math.Max(13 * scale, small.GetHeight(graphics) + 1);
+            DrawString(graphics, "РУЧНОЙ РЕЖИМ  ·  61 КЛАВИША  ·  C2–C7", small, Muted,
+                new RectangleF(layout.Header.Left + 10 * scale, layout.Header.Top, layout.Header.Width * .7f, statusHeight), StringAlignment.Near);
             float clockWidth = 135 * scale;
             DrawString(graphics, string.IsNullOrWhiteSpace(frame.SongName) ? "Композиция" : frame.SongName,
-                title, Text, new RectangleF(layout.Header.Left, layout.Header.Top + 12 * scale,
-                    layout.Header.Width - clockWidth - 8 * scale, 22 * scale), StringAlignment.Near);
+                title, Text, new RectangleF(layout.Header.Left, layout.Header.Top + statusHeight,
+                    layout.Header.Width - clockWidth - 8 * scale, Math.Max(22 * scale, title.GetHeight(graphics) + 1)), StringAlignment.Near);
             string clock = PianoManualOverlayFrame31710.TimeText(frame.PositionMs) + " / "
                 + PianoManualOverlayFrame31710.TimeText(frame.DurationMs);
             DrawString(graphics, clock, small, Text,
@@ -148,7 +149,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     using (var shape = Rounded(rectangle, Math.Min(4 * layout.Scale, width / 3)))
                     using (var fill = new LinearGradientBrush(rectangle,
                         Color.FromArgb(Math.Max(60, color.A - 65), color), color, LinearGradientMode.Vertical))
-                    using (var outline = new Pen(Color.FromArgb(Math.Min(255, color.A), color), Math.Max(.8f, layout.Scale)))
+                    using (var outline = new Pen(Color.FromArgb((int)color.A, color), Math.Max(.8f, layout.Scale)))
                     { graphics.FillPath(fill, shape); graphics.DrawPath(outline, shape); }
                     if (rectangle.Height >= 13 * layout.Scale)
                     {
@@ -186,17 +187,15 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 // The physical key, not locale-dependent shifted punctuation,
                 // remains unambiguous in both legacy and Virtual Piano sheets.
                 DrawString(graphics, "↑", tiny, label,
-                    new RectangleF(rectangle.Left, rectangle.Top + 1 * scale, rectangle.Width, 11 * scale), StringAlignment.Center);
+                    new RectangleF(rectangle.Left, rectangle.Top + 1 * scale, rectangle.Width, Math.Max(10, 11 * scale)), StringAlignment.Center);
+                float textTop = Math.Max(10.5f, 10 * scale);
                 DrawString(graphics, key.PhysicalKey.ToString(), font, label,
-                    new RectangleF(rectangle.Left - 1, rectangle.Top + 10 * scale, rectangle.Width + 2, rectangle.Height - 10 * scale), StringAlignment.Center);
+                    new RectangleF(rectangle.Left - 1, rectangle.Top + textTop, rectangle.Width + 2, rectangle.Height - textTop), StringAlignment.Center);
             }
             else
             {
                 DrawString(graphics, key.PhysicalKey.ToString(), font, label,
                     new RectangleF(rectangle.Left - 1, rectangle.Bottom - 20 * scale, rectangle.Width + 2, 18 * scale), StringAlignment.Center);
-                if (key.MidiNote % 12 == 0 && rectangle.Width >= 16 * scale)
-                    DrawString(graphics, "C" + (key.MidiNote / 12 - 1), tiny, Color.FromArgb(128, label),
-                        new RectangleF(rectangle.Left, rectangle.Top + rectangle.Height * .66f, rectangle.Width, 8 * scale), StringAlignment.Center);
             }
         }
 

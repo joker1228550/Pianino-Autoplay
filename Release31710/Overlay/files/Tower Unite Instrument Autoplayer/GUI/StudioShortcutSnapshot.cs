@@ -17,7 +17,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         internal readonly StudioShortcutStopRequest3123 StopRequest;
         private readonly bool active, capturingTarget;
         private readonly Keys startKey, stopKey, pauseKey;
-        private readonly bool allowStart, allowStop;
+        private readonly bool allowStart, allowStop, allowShiftForManual;
         private readonly IntPtr ownerWindow, targetWindow;
         private readonly uint targetProcess, ownerProcess;
         private readonly IntPtr[] textWindows, bindingWindows;
@@ -28,10 +28,11 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             IntPtr ownerWindow, IntPtr targetWindow, uint targetProcess, bool capturingTarget,
             IntPtr[] textWindows, IntPtr[] bindingWindows, IPlaybackWindowEnvironment windows,
             IStudioShortcutNativeState native, StudioShortcutStopRequest3123 stopRequest = null,
-            Keys pauseKey = Keys.None, bool allowStart = true, bool allowStop = true)
+            Keys pauseKey = Keys.None, bool allowStart = true, bool allowStop = true, bool allowShiftForManual = false)
         {
             this.active = active; Generation = generation; this.startKey = startKey; this.stopKey = stopKey;
             this.pauseKey = pauseKey; this.allowStart = allowStart; this.allowStop = allowStop;
+            this.allowShiftForManual = allowShiftForManual;
             this.ownerWindow = ownerWindow; this.targetWindow = targetWindow; this.targetProcess = targetProcess;
             this.capturingTarget = capturingTarget; this.windows = windows; this.native = native;
             StopRequest = stopRequest;
@@ -42,12 +43,13 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
 
         internal bool IsStopKey(Keys key) { return key == stopKey; }
 
-        internal bool TryRoute(Keys key, bool physicalModifiersDown, out IntPtr target)
+        internal bool TryRoute(Keys key, bool physicalModifiersDown, out IntPtr target, bool otherModifiersDown = true)
         {
             target = IntPtr.Zero;
             if (!active || ownerWindow == IntPtr.Zero
                 || !(allowStart && key == startKey || allowStop && key == stopKey || pauseKey != Keys.None && key == pauseKey)
-                || physicalModifiersDown || !native.IsEnabled(ownerWindow)) return false;
+                || (physicalModifiersDown && !(allowShiftForManual && !otherModifiersDown && (key == pauseKey || key == stopKey)))
+                || !native.IsEnabled(ownerWindow)) return false;
             IntPtr foreground = windows.ForegroundWindow;
             if (foreground == ownerWindow)
             {

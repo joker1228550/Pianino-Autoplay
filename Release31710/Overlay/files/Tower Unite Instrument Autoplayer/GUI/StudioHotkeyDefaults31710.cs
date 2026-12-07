@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Windows.Forms;
 
 namespace Tower_Unite_Instrument_Autoplayer.GUI
@@ -17,8 +16,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (version < 1 && start == Keys.F2 && stop == Keys.F3) stop = Keys.F4;
             if (!Enum.TryParse(savedPause, true, out pause) || !IsValid(pause)) pause = Keys.F3;
             if (pause == start || pause == stop)
-                pause = Enumerable.Range((int)Keys.F3, (int)Keys.F24 - (int)Keys.F3 + 1)
-                    .Select(value => (Keys)value).First(key => key != start && key != stop);
+                for (Keys candidate = Keys.F3; candidate <= Keys.F24; candidate++)
+                    if (candidate != start && candidate != stop) { pause = candidate; break; }
         }
         internal static bool IsValid(Keys key)
         {

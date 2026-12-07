@@ -30,6 +30,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private IntPtr manualPianoTarget31710;
         private string manualPianoCompletion31710;
         private int manualPianoHighlightedMarker31710 = -2;
+        private int manualPianoInputGeneration31710;
         private ManualPianoRouting31710 manualPianoRouting31710;
 
         private bool IsManualPianoActive31710 { get { return manualPianoCancellation31710 != null; } }
@@ -160,6 +161,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 }
                 else target = await CapturePlaybackTargetAsync(IsSelectedKeyboardTargetValid() ? selectedKeyboardTarget : IntPtr.Zero, token);
                 token.ThrowIfCancellationRequested();
+                if (!gkh.IsInstalled) throw new InvalidOperationException("Наблюдение за клавиатурой отключилось.");
                 manualPianoTarget31710 = target;
                 manualPianoSession31710 = new ManualPianoSession31710(timeline, title, revision, snapshot.Notes);
                 manualPianoHighlightedMarker31710 = -2;
@@ -213,6 +215,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             var routing = Volatile.Read(ref manualPianoRouting31710);
             if (routing == null || !IsHandleCreated || IsDisposed) return;
+            int inputGeneration = Volatile.Read(ref manualPianoInputGeneration31710);
             // Read only the published HWND/owner on the native hook thread.
             // Text-control and page checks happen again on the UI thread.
             IntPtr edgeForeground = PlaybackWindows.ForegroundWindow;
@@ -221,13 +224,20 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 BeginInvoke((MethodInvoker)(() =>
                 {
                     if (!ReferenceEquals(routing, Volatile.Read(ref manualPianoRouting31710)) || !ReferenceEquals(routing.Owner, manualPianoCancellation31710)) return;
+                    // A UI pause/resume may overtake an already queued native
+                    // down edge. Never turn that old press into a new attack.
+                    // Up still releases its latched key for this same owner.
+                    bool currentInput = inputGeneration == Volatile.Read(ref manualPianoInputGeneration31710);
+                    if (args.IsDown && !currentInput) return;
                     bool ownerEdge = !routing.Local && edgeForeground == Handle;
+                    bool settingsEdge = IsManualOverlaySettingsForeground31710(edgeForeground);
                     if (ownerEdge) PauseManualPianoForOwnerFocus31710(routing);
-                    if ((edgeForeground != routing.Target && !ownerEdge) || !ManualPianoScopeCurrent31710(routing))
+                    if ((edgeForeground != routing.Target && !ownerEdge && !settingsEdge) || !ManualPianoScopeCurrent31710(routing))
                     { CancelManualPiano31710("Ручная игра остановлена: фокус ввода изменился."); return; }
+                    if (args.IsDown && settingsEdge) return;
                     ManualPianoSession31710 session = manualPianoSession31710;
                     if (session == null) return;
-                    if (args.OtherModifier)
+                    if (args.OtherModifier && currentInput)
                     {
                         session.Silence(); manualPianoAudio31710?.Silence();
                         RefreshManualPianoKeys31710(); ManualPianoStateChanged31710?.Invoke(this, EventArgs.Empty);
@@ -247,9 +257,11 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
 
         private bool ManualPianoScopeCurrent31710(ManualPianoRouting31710 routing)
         {
-            if (isClosing || IsDisposed || !Enabled || routing == null || routing.Owner.IsCancellationRequested
+            if (isClosing || IsDisposed || routing == null || routing.Owner.IsCancellationRequested
                 || tabControl1.SelectedTab != (routing.Local ? PianoOnlineTabPage : MainTabPage)) return false;
             IntPtr foreground = PlaybackWindows.ForegroundWindow;
+            if (!routing.Local && IsManualOverlaySettingsForeground31710(foreground)) return true;
+            if (!Enabled) return false;
             if (!routing.Local && !(routing.Target != Handle && PlaybackWindows.IsUsableWindow(routing.Target)
                 && routing.Process != 0 && routing.Process != PlaybackWindows.CurrentProcessId
                 && PlaybackWindows.GetProcessId(routing.Target) == routing.Process)) return false;
@@ -266,6 +278,13 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             return !(focus is TextBoxBase) && !(focus is NotationEditor) && !(focus is UpDownBase) && !(focus is ComboBox);
         }
 
+        private bool IsManualOverlaySettingsForeground31710(IntPtr foreground)
+        {
+            return !manualPianoLocal31710 && manualPianoSession31710 != null && manualPianoSession31710.IsPaused
+                && manualOverlaySettingsDialog31710 != null && manualOverlaySettingsDialog31710.IsHandleCreated
+                && !manualOverlaySettingsDialog31710.IsDisposed && manualOverlaySettingsDialog31710.Handle == foreground;
+        }
+
         private void RefreshManualPianoKeys31710()
         {
             ManualPianoKey31710[] keys = manualPianoSession31710 == null ? null : manualPianoSession31710.ActiveKeys();
@@ -275,6 +294,12 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
 
         private void RefreshManualPianoClock31710()
         {
+            if (manualPianoCancellation31710 != null && !gkh.IsInstalled)
+            {
+                if (!manualPianoCancellation31710.IsCancellationRequested)
+                    CancelManualPiano31710("Ручная игра остановлена: наблюдение за клавиатурой отключилось.");
+                return;
+            }
             var routing = Volatile.Read(ref manualPianoRouting31710);
             PauseManualPianoForOwnerFocus31710(routing);
             if (routing != null && !ManualPianoScopeCurrent31710(routing))
@@ -315,6 +340,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             var session = manualPianoSession31710;
             if (session == null || manualPianoCancellation31710 == null || manualPianoCancellation31710.IsCancellationRequested) return;
+            Interlocked.Increment(ref manualPianoInputGeneration31710);
             session.SetPaused(!session.IsPaused); manualPianoAudio31710?.Silence();
             RefreshManualPianoKeys31710(); RefreshManualPianoControls31710();
             ManualPianoStateChanged31710?.Invoke(this, EventArgs.Empty);
@@ -354,6 +380,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private void CancelManualPiano31710(string message)
         {
             if (manualPianoCancellation31710 == null) return;
+            Interlocked.Increment(ref manualPianoInputGeneration31710);
             manualPianoCompletion31710 = message;
             Volatile.Write(ref manualPianoRouting31710, null);
             manualPianoSession31710?.End(); manualPianoAudio31710?.Silence();

@@ -116,7 +116,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 studioShortcutGeneration, startKey, stopKey, Handle, selectedKeyboardTarget,
                 selectedKeyboardTargetProcess, keyboardTargetCapturePending, textWindows, bindingWindows,
                 PlaybackWindows, ShortcutNativeState, CaptureStudioShortcutStopRequest3123(), pauseKey,
-                studioTransportAllowed, studioTransportAllowed || IsManualPianoActive31710));
+                studioTransportAllowed, studioTransportAllowed || IsManualPianoActive31710, IsManualPianoActive31710));
         }
 
         private StudioShortcutStopRequest3123 CaptureStudioShortcutStopRequest3123()
@@ -124,11 +124,11 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             managedPlaybackStop3175, ManualPianoCancellation31710); }
 
         private bool CanRouteBackgroundStudioShortcut(Keys key, bool physicalModifiersDown, out IntPtr target, out int generation,
-            out StudioShortcutStopRequest3123 stopRequest)
+            out StudioShortcutStopRequest3123 stopRequest, bool otherModifiersDown = true)
         {
             StudioShortcutSnapshot snapshot = Volatile.Read(ref studioShortcutSnapshot);
             target = IntPtr.Zero; generation = snapshot == null ? -1 : snapshot.Generation; stopRequest = null;
-            if (snapshot == null || !snapshot.TryRoute(key, physicalModifiersDown, out target)) return false;
+            if (snapshot == null || !snapshot.TryRoute(key, physicalModifiersDown, out target, otherModifiersDown)) return false;
             if (snapshot.IsStopKey(key)) stopRequest = snapshot.StopRequest;
             return true;
         }
@@ -173,10 +173,13 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             target = IntPtr.Zero;
             bool onMain = studioTransportAllowed && tabControl1.SelectedTab == MainTabPage;
             bool onPreview = tabControl1.SelectedTab == PianoOnlineTabPage;
+            bool modifiers = gkh.IsInstalled ? gkh.PhysicalModifiersDown : Control.ModifierKeys != Keys.None;
+            bool otherModifiers = gkh.IsInstalled ? gkh.PhysicalOtherModifiersDown : (Control.ModifierKeys & (Keys.Control | Keys.Alt)) != Keys.None;
+            bool manualShift = IsManualPianoActive31710 && !otherModifiers && (key == pauseKey || key == stopKey);
             if ((!onMain && !onPreview) || isClosing || IsDisposed
                 || !IsHandleCreated || !Enabled
                 || !(key == pauseKey || onMain && key == startKey || (onMain || IsManualPianoActive31710) && key == stopKey)
-                || (gkh.IsInstalled ? gkh.PhysicalModifiersDown : Control.ModifierKeys != Keys.None)) return false;
+                || (modifiers && !manualShift)) return false;
             // Native/modal dialogs have their own HWND. Sharing our process ID is
             // deliberately insufficient to authorize a shortcut from such a dialog.
             if (foreground == Handle) return !StartKeyTextBox.Focused && !StopKeyTextBox.Focused && !IsTypingStudioShortcut(key);

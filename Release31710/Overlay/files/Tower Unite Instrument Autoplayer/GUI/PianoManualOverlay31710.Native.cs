@@ -64,8 +64,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     if (!PianoManualOverlayNative31710.UpdateLayeredWindow(window, screen, ref destination,
                         ref size, memory, ref origin, 0, ref blend, 2))
                         throw new Win32Exception(Marshal.GetLastWin32Error());
-                    if (!Visible) Show();
-                    if (presentedBounds != bounds || PresentationCount == 0)
+                    bool wasVisible = Visible;
+                    if (!wasVisible) Show();
+                    if (!wasVisible || presentedBounds != bounds || PresentationCount == 0)
                     {
                         if (!PianoManualOverlayNative31710.SetWindowPos(window, new IntPtr(-1), bounds.X, bounds.Y,
                             bounds.Width, bounds.Height, 0x0010 | 0x0040))
