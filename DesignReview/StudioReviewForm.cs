@@ -143,6 +143,7 @@ namespace Pianino.DesignReview
             transport.Controls.AddRange(new Control[] { miniPlayer, locationLabel, methodLabel, place, method, instruction, previous, start, pause, stop, next, volumeLabel, volume, seek, timer });
             transport.Paint += (s, e) => { using (var pen = new Pen(Color.FromArgb(65, DesignTheme.Border))) e.Graphics.DrawLine(pen, 18, 53, transport.Width - 18, 53); };
             previous.Font = DesignTheme.Regular(26); next.Font = DesignTheme.Regular(26);
+            start.Name = "StartPlaybackButton"; pause.Name = "PauseResumeButton"; stop.Name = "StopPlaybackButton"; catalog.Name = "CatalogBrowser";
             previous.AccessibleName = "Предыдущая композиция"; next.AccessibleName = "Следующая композиция";
             tips.SetToolTip(previous, "Предыдущая композиция"); tips.SetToolTip(next, "Следующая композиция");
             tips.SetToolTip(overlayButton, "Открыть «Оверлей нот»: показать окно без композиции и настроить его положение.");
@@ -153,8 +154,7 @@ namespace Pianino.DesignReview
             volume.ValueChanged += (s, e) => volumeLabel.Text = "Громкость  " + volume.Value + "%";
             start.Click += (s, e) =>
             {
-                if (activity.Status == PlaybackActivityStatus.Paused) SetDemoPlaybackStatus(activity.SessionId, resumeAfterPause);
-                else if (!activity.IsActive) BeginDemoPlayback(PlayableOrigin(selectedSection), selectedSongTitle);
+                if (!activity.IsActive) BeginDemoPlayback(PlayableOrigin(selectedSection), selectedSongTitle);
             };
             pause.Click += (s, e) => { if (activity.IsActive) SetDemoPlaybackStatus(activity.SessionId, activity.Status == PlaybackActivityStatus.Paused ? resumeAfterPause : PlaybackActivityStatus.Paused); };
             stop.Click += (s, e) => SetDemoPlaybackStatus(activity.SessionId, PlaybackActivityStatus.Stopped);
@@ -308,10 +308,11 @@ namespace Pianino.DesignReview
             readyStatus.Text = state.HasBadge ? state.StatusText : "Готово";
             readyStatus.ForeColor = state.HasBadge ? ActivityVisual.ColorFor(state.Status) : DesignTheme.Muted;
             gameTarget.Visible = targetLabel.Visible = selectTarget.Visible = !local;
-            pause.Enabled = state.IsActive; stop.Enabled = state.HasBadge; start.Enabled = !empty && (!state.IsActive || paused);
+            pause.Enabled = state.IsActive; stop.Enabled = state.HasBadge; start.Enabled = !empty && !state.IsActive;
             previous.Enabled = next.Enabled = !empty && !state.IsActive; place.Enabled = method.Enabled = !state.IsActive;
-            start.Text = paused ? "Продолжить · F3" : playing || waiting ? "Играет" : manual ? "Начать · F2" : "Играть · F2";
+            start.Text = waiting ? "Ждём ноты" : playing ? "Играет" : manual ? "Начать · F2" : "Играть · F2";
             pause.Text = paused ? "Продолжить · F3" : "Пауза · F3";
+            ((ReviewButton)pause).Primary = paused; pause.Invalidate();
             instruction.Text = empty ? "Добавьте композицию, чтобы начать." : state.Status == PlaybackActivityStatus.Error ? state.ErrorText : paused ? "Пауза. Продолжим с той же ноты." : waiting ? "Ждём E + O. Уже сыгранная часть аккорда сохранена." : manual ? "Играйте подсвеченные ноты. Композиция подождёт вас." : local ? "Прослушайте композицию на компьютере." : "Приложение исполнит композицию в выбранном окне игры.";
             instruction.ForeColor = state.Status == PlaybackActivityStatus.Error ? DesignTheme.Danger : waiting ? DesignTheme.AccentSecondary : DesignTheme.Muted;
             footer.Text = local ? "Звук воспроизводится в Pianino Studio." : "Громкость меняет звук приложения. Громкость игры настраивается в игре.";
@@ -672,32 +673,74 @@ namespace Pianino.DesignReview
         public string Title { get; private set; } public string Duration { get; private set; }
         public CatalogCompositionEventArgs(string title, string duration) { Title = title; Duration = duration; }
     }
-    internal sealed class CatalogBrowserControl : ScrollableControl
+    internal sealed class CatalogBrowserControl : Control
     {
         private readonly string[] names = { "Interstellar", "Experience", "River Flows in You", "Time", "Comptine d’un autre été", "Blinding Lights" };
         private readonly string[] artists = { "Hans Zimmer", "Ludovico Einaudi", "Yiruma", "Hans Zimmer", "Yann Tiersen", "The Weeknd" };
         private readonly string[] durations = { "4:21", "5:16", "3:08", "4:35", "2:21", "3:20" };
+        private int scrollOffset, dragStartY, dragStartOffset;
+        private bool draggingScroll;
+        public int ScrollOffset { get { return scrollOffset; } }
         public event EventHandler<CatalogCompositionEventArgs> PlayRequested;
-        public CatalogBrowserControl() { DoubleBuffered = true; Cursor = Cursors.Hand; AutoScroll = true; }
+        public CatalogBrowserControl() { DoubleBuffered = true; Cursor = Cursors.Hand; TabStop = true; AccessibleName = "Композиции каталога. Прокрутка колесом, стрелками или Page Down."; }
         private int Columns { get { return ClientSize.Width >= 950 ? 3 : 2; } }
         private int CardHeight { get { return ClientSize.Height < 240 ? 88 : Math.Max(116, Math.Min(156, (ClientSize.Height - 14) / 2)); } }
+        private int ContentHeight { get { return ((names.Length + Columns - 1) / Columns) * (CardHeight + 14) - 14; } }
+        private int MaximumScroll { get { return Math.Max(0, ContentHeight - ClientSize.Height); } }
+        private Rectangle ScrollTrack { get { return new Rectangle(Math.Max(0, Width - 12), 4, 10, Math.Max(1, Height - 8)); } }
+        private Rectangle ScrollThumb
+        {
+            get
+            {
+                Rectangle track = ScrollTrack;
+                int height = Math.Min(track.Height, Math.Max(28, track.Height * Math.Max(1, Height) / Math.Max(1, ContentHeight)));
+                int top = track.Top + (MaximumScroll == 0 ? 0 : (track.Height - height) * scrollOffset / MaximumScroll);
+                return new Rectangle(track.X + 2, top, 6, height);
+            }
+        }
+        private void ScrollTo(int value) { int next = Math.Max(0, Math.Min(MaximumScroll, value)); if (next != scrollOffset) { scrollOffset = next; Invalidate(); } }
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
-            int rows = (names.Length + Columns - 1) / Columns;
-            AutoScrollMinSize = new Size(0, rows * (CardHeight + 14) - 14);
+            ScrollTo(scrollOffset); Invalidate();
         }
         private Rectangle Card(int index)
-        { int columns = Columns, gap = 14, width = (ClientSize.Width - (columns - 1) * gap) / columns; return new Rectangle(index % columns * (width + gap), index / columns * (CardHeight + gap), width, CardHeight); }
+        { int columns = Columns, gap = 14, width = Math.Max(1, (ClientSize.Width - (MaximumScroll > 0 ? 20 : 0) - (columns - 1) * gap) / columns); return new Rectangle(index % columns * (width + gap), index / columns * (CardHeight + gap), width, CardHeight); }
+        protected override void OnMouseWheel(MouseEventArgs e) { base.OnMouseWheel(e); ScrollTo(scrollOffset - e.Delta * 48 / 120); }
+        protected override bool IsInputKey(Keys keyData)
+        { Keys key = keyData & Keys.KeyCode; return key == Keys.Up || key == Keys.Down || key == Keys.PageUp || key == Keys.PageDown || key == Keys.Home || key == Keys.End || base.IsInputKey(keyData); }
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (e.KeyCode == Keys.Up) ScrollTo(scrollOffset - 48);
+            else if (e.KeyCode == Keys.Down) ScrollTo(scrollOffset + 48);
+            else if (e.KeyCode == Keys.PageUp) ScrollTo(scrollOffset - Height + 28);
+            else if (e.KeyCode == Keys.PageDown) ScrollTo(scrollOffset + Height - 28);
+            else if (e.KeyCode == Keys.Home) ScrollTo(0);
+            else if (e.KeyCode == Keys.End) ScrollTo(MaximumScroll);
+            else return;
+            e.Handled = true; e.SuppressKeyPress = true;
+        }
         protected override void OnMouseDown(MouseEventArgs e)
-        { base.OnMouseDown(e); for (int i = 0; i < names.Length; i++) if (Card(i).Contains(new Point(e.X - AutoScrollPosition.X, e.Y - AutoScrollPosition.Y))) { if (PlayRequested != null) PlayRequested(this, new CatalogCompositionEventArgs(names[i], durations[i])); break; } }
+        {
+            base.OnMouseDown(e); if (e.Button != MouseButtons.Left) return; Focus();
+            if (MaximumScroll > 0 && e.X >= Width - 18)
+            {
+                if (!ScrollThumb.Contains(e.Location)) ScrollTo(scrollOffset + (e.Y < ScrollThumb.Top ? -Height + 28 : Height - 28));
+                draggingScroll = true; dragStartY = e.Y; dragStartOffset = scrollOffset; Capture = true; return;
+            }
+            for (int i = 0; i < names.Length; i++) if (Card(i).Contains(new Point(e.X, e.Y + scrollOffset))) { if (PlayRequested != null) PlayRequested(this, new CatalogCompositionEventArgs(names[i], durations[i])); break; }
+        }
+        protected override void OnMouseMove(MouseEventArgs e)
+        { base.OnMouseMove(e); if (draggingScroll) ScrollTo(dragStartOffset + (e.Y - dragStartY) * MaximumScroll / Math.Max(1, ScrollTrack.Height - ScrollThumb.Height)); }
+        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); if (e.Button == MouseButtons.Left) { draggingScroll = false; Capture = false; } }
+        protected override void OnMouseCaptureChanged(EventArgs e) { base.OnMouseCaptureChanged(e); if (!Capture) draggingScroll = false; }
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics; g.Clear(DesignTheme.Panel); g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.TranslateTransform(AutoScrollPosition.X, AutoScrollPosition.Y);
             for (int i = 0; i < names.Length; i++)
             {
-                var r = Card(i); if (r.Top + AutoScrollPosition.Y >= Height) break; if (r.Bottom + AutoScrollPosition.Y < 0) continue; Color accent = i % 2 == 0 ? DesignTheme.Accent : DesignTheme.AccentSecondary;
+                var r = Card(i); r.Offset(0, -scrollOffset); if (r.Top >= Height) break; if (r.Bottom < 0) continue; Color accent = i % 2 == 0 ? DesignTheme.Accent : DesignTheme.AccentSecondary;
                 using (var path = DesignTheme.Round(new RectangleF(r.X + 1, r.Y + 1, r.Width - 2, r.Height - 2), 13)) using (var fill = new LinearGradientBrush(r, Color.FromArgb(20, 36, 57), Color.FromArgb(24, 26, 49), 30f)) using (var pen = new Pen(Color.FromArgb(65, accent))) { g.FillPath(fill, path); g.DrawPath(pen, path); }
                 bool compactCard = r.Height < 110;
                 if (!compactCard) using (var pen = new Pen(Color.FromArgb(45, accent), 2))
@@ -711,6 +754,12 @@ namespace Pianino.DesignReview
                 }
                 using (var pen = new Pen(accent, 1.4f)) g.DrawEllipse(pen, r.Right - 42, r.Bottom - 37, 25, 25);
                 using (var b = new SolidBrush(accent)) g.FillPolygon(b, new[] { new Point(r.Right - 32, r.Bottom - 30), new Point(r.Right - 32, r.Bottom - 19), new Point(r.Right - 23, r.Bottom - 24) });
+            }
+            if (MaximumScroll > 0)
+            {
+                Rectangle track = ScrollTrack, thumb = ScrollThumb;
+                DesignTheme.FillRound(g, Color.FromArgb(29, 42, 63), new RectangleF(track.X + 3, track.Y, 4, track.Height), 2);
+                DesignTheme.FillGradient(g, thumb, DesignTheme.Accent, DesignTheme.AccentSecondary, 3, 90);
             }
         }
     }

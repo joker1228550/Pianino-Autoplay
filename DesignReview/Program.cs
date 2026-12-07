@@ -60,6 +60,7 @@ namespace Pianino.DesignReview
             main.Bounds=new Rectangle(0,0,1366,768);main.ApplyLayout();Pump(160);
             Capture(main.Bounds,Path.Combine(output,"02_main1366.png"),captures,"native desktop screenshot");
             CheckMainLayout(main,check);
+            CheckCatalogInput(main,output,check);
             main.Bounds=new Rectangle(0,0,1920,1080);main.ApplyLayout();Pump(100);
             using(var menu=CompositionMenu.Create(main.SetAction))
             {
@@ -200,9 +201,13 @@ namespace Pianino.DesignReview
             check(main.SetDemoPlaybackStatus(first,PlaybackActivityStatus.Paused),"The current playback session accepts pause");
             double pausedAt=main.DisplayedAnimationPhase;Pump(240);
             check(!main.NavigationAnimationRunning&&PhaseDistance(pausedAt,main.DisplayedAnimationPhase)<.00001&&main.Activity.Status==PlaybackActivityStatus.Paused,"Pause freezes the animation phase while retaining the current session");
+            var startButton=FindButton(main,"StartPlaybackButton");var pauseButton=FindButton(main,"PauseResumeButton");
+            WriteJson(Path.Combine(output,"pause-command-review.json"),new{session_id=first.ToString(),start_enabled=startButton.Enabled,start_text=startButton.Text,pause_enabled=pauseButton.Enabled,pause_text=pauseButton.Text,scope="Actual native controls before invoking the sole resume action"});
+            check(!startButton.Enabled&&startButton.Text.IndexOf("Продолж",StringComparison.OrdinalIgnoreCase)<0&&startButton.Text.IndexOf("F3",StringComparison.OrdinalIgnoreCase)<0&&pauseButton.Enabled&&pauseButton.Text=="Продолжить · F3"&&Descendants(main).OfType<Button>().Count(b=>b.Visible&&b.Enabled&&b.Text.IndexOf("Продолж",StringComparison.OrdinalIgnoreCase)>=0)==1,"Pause exposes exactly one enabled Resume command while the start action is disabled");
             remember("paused");
             Capture(main.Bounds,Path.Combine(output,"17_main_paused.png"),captures,"native desktop screenshot of a paused source activity");
-            check(main.SetDemoPlaybackStatus(first,PlaybackActivityStatus.Playing),"The same current session resumes after pause");
+            pauseButton.PerformClick();
+            check(main.Activity.SessionId==first&&main.Activity.Status==PlaybackActivityStatus.Playing&&main.Activity.Origin==NavigationSection.MidiCatalog&&main.Activity.CompositionName=="Interstellar","The real Resume button continues the same catalog session after pause");
             Pump(220);check(main.NavigationAnimationRunning&&PhaseDistance(pausedAt,main.DisplayedAnimationPhase)>.02,"Resuming playback restarts the live native animation");
             var second=main.BeginDemoPlayback(NavigationSection.NotesCatalog,"Experience");
             bool rejectedOld=!main.SetDemoPlaybackStatus(first,PlaybackActivityStatus.Paused)&&!main.SetDemoPlaybackStatus(first,PlaybackActivityStatus.Error,"Позднее событие старого сеанса")&&!main.SetDemoPlaybackStatus(first,PlaybackActivityStatus.Stopped);
@@ -287,6 +292,45 @@ namespace Pianino.DesignReview
         {foreach(Control child in root.Controls){yield return child;foreach(var nested in Descendants(child))yield return nested;}}
         private static double PhaseDistance(double left,double right)
         {double distance=Math.Abs(left-right)%1.0;return Math.Min(distance,1.0-distance);}
+
+        private static void CheckCatalogInput(StudioReviewForm main,string output,Action<bool,string> check)
+        {
+            var diagnostics=new List<object>();var steps=new List<object>();
+            string folder=Path.Combine(output,"Diagnostics");Directory.CreateDirectory(folder);
+            main.SelectSection(NavigationSection.MidiCatalog);Pump(80);
+            var browser=main.Controls.Find("CatalogBrowser",true).OfType<CatalogBrowserControl>().Single();
+            if(browser.FindForm()!=main||!browser.Visible||main.Activity.Status!=PlaybackActivityStatus.Stopped)
+                throw new InvalidOperationException("Catalog input review requires the visible owned control and a stopped transport.");
+            browser.Focus();var initialSession=main.Activity.SessionId;
+            Action<string> remember=step=>
+            {
+                steps.Add(new{step=step,offset=browser.ScrollOffset,session_id=main.Activity.SessionId.ToString(),status=main.Activity.Status.ToString(),composition=main.Activity.CompositionName});
+                WriteJson(Path.Combine(output,"catalog-input-review.json"),new{scope="Native messages sent only to the CatalogBrowser HWND owned by this review process",hwnd=browser.Handle.ToInt64(),viewport=new{browser.Width,browser.Height},initial_session_id=initialSession.ToString(),steps=steps,diagnostic_screens=diagnostics});
+            };
+            Action<Keys> key=value=>{SendMessage(browser.Handle,0x100,new IntPtr((int)value),new IntPtr(1));SendMessage(browser.Handle,0x101,new IntPtr((int)value),new IntPtr(unchecked((int)0xc0000001)));Pump(35);};
+            Action<int,int> click=(x,y)=>{SendMessage(browser.Handle,0x201,new IntPtr(1),PackPoint(x,y));SendMessage(browser.Handle,0x202,IntPtr.Zero,PackPoint(x,y));Pump(40);};
+            key(Keys.Home);remember("initial-home");
+            Point wheelPoint=browser.PointToScreen(new Point(browser.Width/2,browser.Height/2));
+            SendMessage(browser.Handle,0x20a,new IntPtr(unchecked(-120<<16)),PackPoint(wheelPoint.X,wheelPoint.Y));Pump(40);
+            int wheelOffset=browser.ScrollOffset;remember("mouse-wheel-down");
+            key(Keys.Home);int homeOffset=browser.ScrollOffset;remember("home");
+            key(Keys.End);int endOffset=browser.ScrollOffset;remember("end");
+            Capture(main.Bounds,Path.Combine(folder,"catalog-scrolled-end.png"),diagnostics,"Native desktop screenshot after WM_KEYDOWN End on the owned catalog control");
+            key(Keys.Home);
+            int scrollX=browser.Width-7;
+            SendMessage(browser.Handle,0x201,new IntPtr(1),PackPoint(scrollX,12));
+            SendMessage(browser.Handle,0x200,new IntPtr(1),PackPoint(scrollX,browser.Height-5));
+            SendMessage(browser.Handle,0x202,IntPtr.Zero,PackPoint(scrollX,browser.Height-5));Pump(40);
+            int dragOffset=browser.ScrollOffset;remember("scroll-thumb-drag-bottom");
+            check(wheelOffset>0&&homeOffset==0&&endOffset>=wheelOffset&&dragOffset==endOffset&&main.Activity.SessionId==initialSession&&main.Activity.Status==PlaybackActivityStatus.Stopped&&!main.Activity.Origin.HasValue,"Native wheel Home End and scrollbar drag reach the compact catalog boundaries without starting music");
+            click(browser.Width*3/4,browser.Height-40);remember("bottom-card-click");
+            bool selectedBottom=main.Activity.SessionId!=initialSession&&main.Activity.Status==PlaybackActivityStatus.Playing&&main.Activity.Origin==NavigationSection.MidiCatalog&&main.Activity.CompositionName=="Blinding Lights";
+            FindButton(main,"StopPlaybackButton").PerformClick();key(Keys.Home);remember("stop-and-home");
+            main.SetEmpty(false);main.SetGameManual();main.ActiveControl=null;Pump(50);
+            check(selectedBottom&&browser.ScrollOffset==0&&main.SelectedSection==NavigationSection.Studio&&main.Activity.Status==PlaybackActivityStatus.Stopped&&!main.Activity.Origin.HasValue,"Clicking the visible bottom catalog card selects its matching composition and Stop Home restores the idle Studio");
+            remember("restored-studio");
+        }
+        private static IntPtr PackPoint(int x,int y){return new IntPtr((x&0xffff)|((y&0xffff)<<16));}
         private static string CaptureSequenceFrame(Rectangle area,Rectangle navigationArea,string path)
         {using(var bitmap=new Bitmap(area.Width,area.Height,PixelFormat.Format32bppArgb)){using(var g=Graphics.FromImage(bitmap))g.CopyFromScreen(area.Location,Point.Empty,area.Size,CopyPixelOperation.SourceCopy);bitmap.Save(path,ImageFormat.Png);using(var crop=bitmap.Clone(navigationArea,PixelFormat.Format32bppArgb))using(var stream=new MemoryStream())using(var sha=SHA256.Create()){crop.Save(stream,ImageFormat.Png);return Hex(sha.ComputeHash(stream.ToArray()));}}}
         private static string Hex(byte[] value){return BitConverter.ToString(value).Replace("-","").ToLowerInvariant();}
@@ -327,6 +371,7 @@ namespace Pianino.DesignReview
         private static void Pump(int milliseconds)
         {var watch=Stopwatch.StartNew();do{Application.DoEvents();Thread.Sleep(10);}while(watch.ElapsedMilliseconds<milliseconds);}
         [DllImport("user32.dll")]private static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll",EntryPoint="SendMessageW")]private static extern IntPtr SendMessage(IntPtr hwnd,uint message,IntPtr wParam,IntPtr lParam);
         [DllImport("user32.dll",EntryPoint="GetWindowLongW")]private static extern int GetWindowLong(IntPtr hwnd,int index);
         [DllImport("dwmapi.dll")]private static extern int DwmFlush();
     }
