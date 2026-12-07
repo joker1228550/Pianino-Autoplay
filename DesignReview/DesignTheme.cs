@@ -1,25 +1,40 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Text;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace Pianino.DesignReview
 {
     public static class DesignTheme
     {
-        public static readonly Color Background = Color.FromArgb(17, 24, 32);
-        public static readonly Color Panel = Color.FromArgb(24, 34, 45);
-        public static readonly Color Elevated = Color.FromArgb(29, 42, 54);
-        public static readonly Color Accent = Color.FromArgb(88, 214, 204);
-        public static readonly Color Text = Color.FromArgb(232, 239, 245);
-        public static readonly Color Muted = Color.FromArgb(161, 176, 191);
-        public static readonly Color Border = Color.FromArgb(41, 58, 71);
-        public static readonly Color Danger = Color.FromArgb(242, 84, 99);
-        public static Font Regular(float px) { return new Font("Segoe UI", px, FontStyle.Regular, GraphicsUnit.Pixel); }
-        public static Font Bold(float px) { return new Font("Segoe UI", px, FontStyle.Bold, GraphicsUnit.Pixel); }
+        public static readonly Color Background = Color.FromArgb(8, 13, 25);
+        public static readonly Color Panel = Color.FromArgb(17, 26, 45);
+        public static readonly Color Elevated = Color.FromArgb(25, 38, 62);
+        public static readonly Color Accent = Color.FromArgb(88, 245, 245);
+        public static readonly Color AccentSecondary = Color.FromArgb(169, 139, 255);
+        public static readonly Color Violet = AccentSecondary;
+        public static readonly Color Text = Color.FromArgb(244, 247, 255);
+        public static readonly Color Muted = Color.FromArgb(161, 178, 205);
+        public static readonly Color Border = Color.FromArgb(47, 65, 92);
+        public static readonly Color Danger = Color.FromArgb(255, 91, 126);
+        public static readonly Color Warning = Color.FromArgb(255, 208, 119);
+        public static readonly Color Success = Color.FromArgb(99, 230, 176);
+        public static string UiFontFamilyName { get { return ReviewFonts.RegularFamily; } }
+        public static string DisplayFontFamilyName { get { return ReviewFonts.DisplayFamily; } }
+        public static bool EmbeddedFontsReady { get { return ReviewFonts.Ready; } }
+        public static string FontLoadingReport { get { return ReviewFonts.Report; } }
+        public static Font Regular(float px) { return ReviewFonts.Create("Manrope-Regular.ttf", px, FontStyle.Regular); }
+        public static Font Medium(float px) { return ReviewFonts.Create("Manrope-SemiBold.ttf", px, FontStyle.Regular); }
+        public static Font Bold(float px) { return ReviewFonts.Create("Manrope-Bold.ttf", px, FontStyle.Bold); }
+        public static Font Display(float px) { return ReviewFonts.Create("Unbounded-Medium.ttf", px, FontStyle.Regular); }
         public static Button Button(string text, int width = 120, bool primary = false)
-        { return new ReviewButton { Text = text, Width = width, Height = 40, Primary = primary }; }
-        public static Label Label(string text, float px = 14, bool muted = false)
+        { return new ReviewButton { Text = text, Width = width, Height = 42, Primary = primary }; }
+        public static Label Label(string text, float px = 15, bool muted = false)
         { return new Label { Text = text, Font = Regular(px), ForeColor = muted ? Muted : Text, BackColor = Color.Transparent, AutoSize = true }; }
         public static GraphicsPath Round(RectangleF r, float radius)
         {
@@ -29,6 +44,19 @@ namespace Pianino.DesignReview
         }
         public static void FillRound(Graphics g, Color color, RectangleF r, float radius = 8)
         { using (var p = Round(r, radius)) using (var b = new SolidBrush(color)) g.FillPath(b, p); }
+        public static Color Mix(Color a, Color b, float t)
+        { t = Math.Max(0, Math.Min(1, t)); return Color.FromArgb((int)(a.R+(b.R-a.R)*t),(int)(a.G+(b.G-a.G)*t),(int)(a.B+(b.B-a.B)*t)); }
+        public static void FillGradient(Graphics g, RectangleF r, Color top, Color bottom, float radius = 10, float angle = 90)
+        { if(r.Width<=0 || r.Height<=0)return; using(var p=Round(r,radius))using(var b=new LinearGradientBrush(r,top,bottom,angle))g.FillPath(b,p); }
+        public static void NeonOutline(Graphics g, RectangleF r, float radius, Color left, Color right, bool glow = true)
+        {
+            if(r.Width<=0 || r.Height<=0)return;
+            using(var path=Round(r,radius))
+            {
+                if(glow)for(int w=7;w>=3;w-=2)using(var pen=new Pen(Color.FromArgb(12,left),w))g.DrawPath(pen,path);
+                using(var brush=new LinearGradientBrush(r,left,right,8))using(var pen=new Pen(brush,1.05f))g.DrawPath(pen,path);
+            }
+        }
         public static void TextAt(Graphics g, string text, Font font, Color color, Rectangle bounds, TextFormatFlags flags = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis)
         { TextRenderer.DrawText(g, text, font, bounds, color, flags); }
     }
@@ -38,24 +66,35 @@ namespace Pianino.DesignReview
         public bool Primary { get; set; }
         public bool Destructive { get; set; }
         public string Glyph { get; set; }
-        private bool hot;
+        private bool hot, pressed;
         public ReviewButton()
         {
             FlatStyle = FlatStyle.Flat; FlatAppearance.BorderSize = 0;
-            Font = DesignTheme.Regular(14); Cursor = Cursors.Hand; Height = 40;
+            Font = DesignTheme.Medium(14); Cursor = Cursors.Hand; Height = 42;
             BackColor = DesignTheme.Elevated; ForeColor = DesignTheme.Text;
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
         }
         protected override void OnMouseEnter(EventArgs e) { hot = true; Invalidate(); base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { hot = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseLeave(EventArgs e) { hot = false; pressed=false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseDown(MouseEventArgs e) { pressed=e.Button==MouseButtons.Left;Invalidate();base.OnMouseDown(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { pressed=false;Invalidate();base.OnMouseUp(e); }
+        protected override void OnEnabledChanged(EventArgs e) { Invalidate();base.OnEnabledChanged(e); }
         protected override void OnPaint(PaintEventArgs e)
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias; e.Graphics.Clear(Parent == null ? DesignTheme.Panel : Parent.BackColor);
-            Color fill = Primary ? DesignTheme.Accent : Destructive ? Color.FromArgb(53, 35, 44) : DesignTheme.Elevated;
-            if (hot && Enabled) fill = ControlPaint.Light(fill, .12f);
-            DesignTheme.FillRound(e.Graphics, fill, new RectangleF(.5f, .5f, Width - 1, Height - 1), 8);
-            Color ink = !Enabled ? Color.FromArgb(94, 112, 127) : Primary ? DesignTheme.Background : Destructive ? DesignTheme.Danger : DesignTheme.Text;
-            Rectangle text = new Rectangle(8, 0, Width - 16, Height);
+            RectangleF r=new RectangleF(3,3,Width-6,Height-6);
+            Color a=Primary?Color.FromArgb(91,246,242):Destructive?Color.FromArgb(48,24,44):Color.FromArgb(29,43,68);
+            Color b=Primary?Color.FromArgb(92,184,239):Destructive?Color.FromArgb(30,18,34):Color.FromArgb(18,28,48);
+            if(!Enabled){a=Color.FromArgb(22,31,49);b=Color.FromArgb(16,24,39);}
+            else if(pressed){a=DesignTheme.Mix(a,DesignTheme.Background,.16f);b=DesignTheme.Mix(b,DesignTheme.Background,.12f);}
+            else if(hot){a=DesignTheme.Mix(a,Color.White,.09f);b=DesignTheme.Mix(b,DesignTheme.AccentSecondary,.10f);}
+            DesignTheme.FillGradient(e.Graphics,r,a,b,10,Primary?8:90);
+            Color line=!Enabled?DesignTheme.Border:Destructive?DesignTheme.Danger:Primary||hot||Focused?DesignTheme.Accent:Color.FromArgb(74,108,143);
+            Color end=Primary||hot||Focused?DesignTheme.AccentSecondary:Color.FromArgb(57,73,104);
+            DesignTheme.NeonOutline(e.Graphics,r,10,line,end,Enabled&&(Primary||hot||Focused));
+            using(var shine=new Pen(Color.FromArgb(Primary?65:18,Color.White)))e.Graphics.DrawLine(shine,14,5,Width-14,5);
+            Color ink = !Enabled ? Color.FromArgb(101,118,144) : Primary ? Color.FromArgb(5,24,39) : Destructive ? DesignTheme.Danger : DesignTheme.Text;
+            Rectangle text = new Rectangle(11, pressed?1:0, Width - 22, Height);
             if (!string.IsNullOrEmpty(Glyph))
             {
                 using (Font icon = new Font("Segoe MDL2 Assets", 15, GraphicsUnit.Pixel))
@@ -63,7 +102,7 @@ namespace Pianino.DesignReview
                 text = new Rectangle(39, 0, Width - 48, Height);
             }
             DesignTheme.TextAt(e.Graphics, Text, Font, ink, text, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
-            if (Focused) { using (var p = DesignTheme.Round(new RectangleF(2, 2, Width - 5, Height - 5), 7)) using (var pen = new Pen(DesignTheme.Accent)) e.Graphics.DrawPath(pen, p); }
+            if (Focused&&ShowFocusCues) { using (var p = DesignTheme.Round(new RectangleF(6,6,Width-12,Height-12),7)) using (var pen = new Pen(Primary?DesignTheme.Background:DesignTheme.Accent){DashStyle=DashStyle.Dot}) e.Graphics.DrawPath(pen,p); }
         }
     }
 
@@ -74,7 +113,7 @@ namespace Pianino.DesignReview
         public event EventHandler SelectionChanged;
         public SegmentControl(params string[] labels)
         {
-            Items = labels; Height = 40; Font = DesignTheme.Regular(14); Cursor = Cursors.Hand; TabStop = true;
+            Items = labels; Height = 42; Font = DesignTheme.Medium(13); Cursor = Cursors.Hand; TabStop = true;
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
         }
         public void SelectItem(int index)
@@ -85,12 +124,12 @@ namespace Pianino.DesignReview
         protected override void OnPaint(PaintEventArgs e)
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias; e.Graphics.Clear(Parent == null ? DesignTheme.Panel : Parent.BackColor);
-            DesignTheme.FillRound(e.Graphics, DesignTheme.Background, ClientRectangle, 8);
-            float w = (Width - 6f) / Items.Length;
+            DesignTheme.FillRound(e.Graphics, DesignTheme.Background, ClientRectangle, 10);
+            float w = (Width - 8f) / Items.Length;
             for (int i = 0; i < Items.Length; i++)
             {
-                Rectangle r = new Rectangle((int)(3 + i * w), 3, (int)w, Height - 6);
-                if (i == SelectedIndex) DesignTheme.FillRound(e.Graphics, Color.FromArgb(36, 62, 70), r, 6);
+                Rectangle r = new Rectangle((int)(4 + i * w), 4, (int)w, Height - 8);
+                if (i == SelectedIndex) {DesignTheme.FillGradient(e.Graphics,r,Color.FromArgb(26,65,79),Color.FromArgb(33,38,72),8,12);DesignTheme.NeonOutline(e.Graphics,r,8,Color.FromArgb(110,DesignTheme.Accent),Color.FromArgb(90,DesignTheme.AccentSecondary),Enabled);}
                 DesignTheme.TextAt(e.Graphics, Items[i], Font, i == SelectedIndex ? DesignTheme.Accent : DesignTheme.Muted, r, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
             }
         }
@@ -98,8 +137,14 @@ namespace Pianino.DesignReview
 
     public class SurfacePanel : Panel
     {
-        public SurfacePanel() { BackColor = DesignTheme.Panel; DoubleBuffered = true; }
+        public SurfacePanel() { BackColor = DesignTheme.Panel; DoubleBuffered = true; SetStyle(ControlStyles.ResizeRedraw,true); }
         protected override void OnPaint(PaintEventArgs e)
-        { base.OnPaint(e); using (var pen = new Pen(DesignTheme.Border)) e.Graphics.DrawLine(pen, 0, 0, Width, 0); }
+        {
+            base.OnPaint(e);if(Width<3||Height<3)return;e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
+            using(var path=DesignTheme.Round(new RectangleF(.6f,.6f,Width-1.3f,Height-1.3f),13))
+            using(var gradient=new LinearGradientBrush(ClientRectangle,Color.FromArgb(70,DesignTheme.Accent),Color.FromArgb(58,DesignTheme.AccentSecondary),8))
+            using(var pen=new Pen(gradient,1))e.Graphics.DrawPath(pen,path);
+            using(var pen=new Pen(Color.FromArgb(24,DesignTheme.Accent),3))e.Graphics.DrawLine(pen,20,1,Math.Max(20,Width*.35f),1);
+        }
     }
 }

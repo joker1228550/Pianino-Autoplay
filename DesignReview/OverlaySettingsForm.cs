@@ -61,11 +61,11 @@ namespace Pianino.DesignReview
         {
             Name = "OverlaySettingsForm";
             Text = "Оверлей нот";
-            BackColor = DesignTheme.Border;
+            BackColor = DesignTheme.AccentSecondary;
             FormBorderStyle = FormBorderStyle.None;
             Padding = new Padding(1);
             ForeColor = DesignTheme.Text;
-            Font = DesignTheme.Regular(14);
+            Font = DesignTheme.Regular(15);
             AutoScaleMode = AutoScaleMode.Dpi;
             AutoScaleDimensions = new SizeF(96, 96);
             ClientSize = new Size(816, 650);
@@ -92,7 +92,7 @@ namespace Pianino.DesignReview
 
             var heading = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
             var title = DesignTheme.Label("Оверлей нот", 27);
-            title.Font = DesignTheme.Bold(27);
+            title.Font = DesignTheme.Display(23);
             title.AutoSize = false;
             title.Bounds = new Rectangle(0, 0, 680, 36);
             title.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
@@ -122,7 +122,7 @@ namespace Pianino.DesignReview
             AttachHeaderDrag(subtitle);
             shell.Controls.Add(heading, 0, 0);
 
-            var body = new Panel { Dock = DockStyle.Fill, AutoScroll = true, Margin = Padding.Empty, BackColor = DesignTheme.Panel };
+            var body = new SurfacePanel { Dock = DockStyle.Fill, AutoScroll = true, Margin = Padding.Empty, BackColor = DesignTheme.Panel };
             var content = new TableLayoutPanel
             {
                 Dock = DockStyle.Top,
@@ -138,7 +138,7 @@ namespace Pianino.DesignReview
             shell.Controls.Add(body, 0, 1);
 
             var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = true, Margin = Padding.Empty };
-            showButton = DesignTheme.Button("Показать оверлей", 190, true);
+            showButton = DesignTheme.Button("Показать оверлей", 204, true);
             showButton.Name = "ShowOverlayButton";
             showButton.Height = 38;
             showButton.Margin = new Padding(0, 0, 10, 6);
@@ -155,7 +155,7 @@ namespace Pianino.DesignReview
                     if (ShowOverlayRequested != null) ShowOverlayRequested(this, EventArgs.Empty);
                 }
             };
-            var customize = DesignTheme.Button("Настроить на экране", 214);
+            var customize = DesignTheme.Button("Настроить на экране", 228);
             customize.Name = "CustomizeOverlayButton";
             customize.Height = 38;
             customize.Margin = new Padding(0, 0, 0, 6);
@@ -178,14 +178,14 @@ namespace Pianino.DesignReview
             content.Controls.Add(visibilityLabel, 0, 1);
             content.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
 
-            automatic = new CheckBox
+            automatic = new ReviewCheckBox
             {
                 Name = "AutoShowOverlayCheckBox",
                 Text = "Показывать при ручной игре",
                 Checked = true,
                 AutoSize = true,
                 ForeColor = DesignTheme.Text,
-                Font = DesignTheme.Regular(14),
+                Font = DesignTheme.Medium(14),
                 Margin = new Padding(0, 0, 0, 8),
                 UseVisualStyleBackColor = false
             };
@@ -217,7 +217,7 @@ namespace Pianino.DesignReview
                 FlatStyle = FlatStyle.Flat,
                 BackColor = DesignTheme.Elevated,
                 ForeColor = DesignTheme.Text,
-                Font = DesignTheme.Regular(14),
+                Font = DesignTheme.Medium(14),
                 Dock = DockStyle.Fill,
                 Margin = new Padding(0, 3, 0, 0)
             };
@@ -272,12 +272,15 @@ namespace Pianino.DesignReview
             panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 46));
             panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 12));
             var caption = DesignTheme.Label(text, 14);
+            caption.Font = DesignTheme.Medium(14);
             caption.AutoSize = false;
             caption.TextAlign = ContentAlignment.MiddleLeft;
             caption.Dock = DockStyle.Fill;
             slider.Dock = DockStyle.Fill;
             slider.Margin = new Padding(0, 0, 8, 0);
             var value = DesignTheme.Label(format(slider.Value), 14);
+            value.Font = DesignTheme.Bold(14);
+            value.ForeColor = DesignTheme.Accent;
             value.AutoSize = false;
             value.Dock = DockStyle.Fill;
             value.TextAlign = ContentAlignment.MiddleRight;
@@ -338,8 +341,30 @@ namespace Pianino.DesignReview
             base.WndProc(ref m);
             if (m.Msg != 0x000F || !IsHandleCreated || IsDisposed) return;
             using (var graphics = Graphics.FromHwnd(Handle))
-            using (var pen = new Pen(DesignTheme.Border, 2))
-                graphics.DrawRectangle(pen, 1, 1, Math.Max(1, Width - 3), Math.Max(1, Height - 3));
+            {
+                graphics.SmoothingMode=SmoothingMode.AntiAlias;
+                var button=new Rectangle(Width-25,1,24,Math.Max(1,Height-2));
+                using(var brush=new SolidBrush(DesignTheme.Elevated))graphics.FillRectangle(brush,button);
+                float x=Width-13,y=Height/2f;
+                using(var pen=new Pen(DesignTheme.Accent,1.8f)){graphics.DrawLine(pen,x-4,y-2,x,y+2);graphics.DrawLine(pen,x,y+2,x+4,y-2);}
+                using(var pen=new Pen(Focused?DesignTheme.Accent:Color.FromArgb(86,108,151),1))graphics.DrawRectangle(pen,0,0,Math.Max(1,Width-1),Math.Max(1,Height-1));
+            }
+        }
+    }
+
+    internal sealed class ReviewCheckBox : CheckBox
+    {
+        public ReviewCheckBox(){SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer,true);Cursor=Cursors.Hand;}
+        public override Size GetPreferredSize(Size proposedSize){Size s=TextRenderer.MeasureText(Text,Font);return new Size(s.Width+34,Math.Max(28,s.Height+6));}
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.Clear(Parent==null?DesignTheme.Panel:Parent.BackColor);
+            RectangleF r=new RectangleF(3,(Height-19)/2f,19,19);
+            DesignTheme.FillGradient(g,r,Checked?Color.FromArgb(31,83,98):DesignTheme.Elevated,DesignTheme.Background,5);
+            DesignTheme.NeonOutline(g,r,5,Checked?DesignTheme.Accent:DesignTheme.Border,Checked?DesignTheme.AccentSecondary:DesignTheme.Border,Checked);
+            if(Checked)using(var pen=new Pen(DesignTheme.Accent,2.2f){StartCap=LineCap.Round,EndCap=LineCap.Round}){g.DrawLine(pen,r.X+4,r.Y+10,r.X+8,r.Y+14);g.DrawLine(pen,r.X+8,r.Y+14,r.X+15,r.Y+5);}
+            DesignTheme.TextAt(g,Text,Font,Enabled?DesignTheme.Text:DesignTheme.Muted,new Rectangle(32,0,Math.Max(1,Width-34),Height));
+            if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,new Rectangle(29,1,Math.Max(1,Width-31),Height-3),DesignTheme.Accent,BackColor);
         }
     }
 
@@ -378,8 +403,12 @@ namespace Pianino.DesignReview
             float left = 9, right = Math.Max(10, Width - 9), y = Height / 2f;
             float knob = left + (right - left) * (current - minimum) / Math.Max(1f, maximum - minimum);
             using (var track = new Pen(DesignTheme.Border, 4) { StartCap = LineCap.Round, EndCap = LineCap.Round }) e.Graphics.DrawLine(track, left, y, right, y);
-            using (var active = new Pen(DesignTheme.Accent, 4) { StartCap = LineCap.Round, EndCap = LineCap.Round }) e.Graphics.DrawLine(active, left, y, knob, y);
-            using (var fill = new SolidBrush(DesignTheme.Accent)) e.Graphics.FillEllipse(fill, knob - 6, y - 6, 12, 12);
+            for(int w=10;w>=6;w-=2)using(var glow=new Pen(Color.FromArgb(12,DesignTheme.Accent),w){StartCap=LineCap.Round,EndCap=LineCap.Round})e.Graphics.DrawLine(glow,left,y,knob,y);
+            using(var gradient=new LinearGradientBrush(new RectangleF(left,0,Math.Max(1,right-left),Height),DesignTheme.Accent,DesignTheme.AccentSecondary,0))
+            using (var active = new Pen(gradient, 4) { StartCap = LineCap.Round, EndCap = LineCap.Round }) e.Graphics.DrawLine(active, left, y, knob, y);
+            using(var halo=new SolidBrush(Color.FromArgb(35,DesignTheme.Accent)))e.Graphics.FillEllipse(halo,knob-10,y-10,20,20);
+            using (var fill = new SolidBrush(DesignTheme.Text)) e.Graphics.FillEllipse(fill, knob - 5, y - 5, 10, 10);
+            using(var rim=new Pen(DesignTheme.Accent,1.5f))e.Graphics.DrawEllipse(rim,knob-6.5f,y-6.5f,13,13);
             if (Focused) ControlPaint.DrawFocusRectangle(e.Graphics, new Rectangle(1, 1, Width - 2, Height - 2), DesignTheme.Muted, BackColor);
         }
         protected override void OnMouseDown(MouseEventArgs e)

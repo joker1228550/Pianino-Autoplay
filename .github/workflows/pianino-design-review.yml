@@ -1,8 +1,8 @@
-name: Pianino native design review — approval preview only
+name: Pianino neon activity review — approval preview only
 
 on:
   push:
-    branches: [design/overlay-notes-20261207]
+    branches: [design/neon-activity-20261207]
     paths:
       - '.github/workflows/pianino-design-review.yml'
       - 'DesignReview/**'
@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pianino-design-review-${{ github.ref }}
+  group: pianino-neon-review-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -39,7 +39,7 @@ jobs:
         timeout-minutes: 3
         run: |
           $ErrorActionPreference = 'Stop'
-          $reviewRoot = Join-Path $env:RUNNER_TEMP 'pianino-design-review'
+          $reviewRoot = Join-Path $env:RUNNER_TEMP 'pianino-neon-review'
           & DesignReviewCi/WindowsEnvironment3170.ps1 -OutputDirectory (Join-Path $reviewRoot 'Environment') -Width 1920 -Height 1080
 
       - name: Compile local WinForms source and capture review screens
@@ -47,21 +47,22 @@ jobs:
         timeout-minutes: 6
         run: |
           $ErrorActionPreference = 'Stop'
-          & DesignReviewCi/build-and-capture.ps1 -RepositoryRoot $env:GITHUB_WORKSPACE -OutputDirectory (Join-Path $env:RUNNER_TEMP 'pianino-design-review')
+          & DesignReviewCi/build-and-capture.ps1 -RepositoryRoot $env:GITHUB_WORKSPACE -OutputDirectory (Join-Path $env:RUNNER_TEMP 'pianino-neon-review')
 
       - name: Preserve exact native preview and evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pianino-design-review-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pianino-neon-review-${{ github.run_id }}-${{ github.run_attempt }}
           retention-days: 14
           if-no-files-found: error
           path: |
-            ${{ runner.temp }}/pianino-design-review/**/*.png
-            ${{ runner.temp }}/pianino-design-review/**/*.json
-            ${{ runner.temp }}/pianino-design-review/**/*.log
-            ${{ runner.temp }}/pianino-design-review/DesignReview.exe
-            ${{ runner.temp }}/pianino-design-review/DesignReview.exe.config
-            ${{ runner.temp }}/pianino-design-review/csc.rsp
-            ${{ runner.temp }}/pianino-design-review/source-files.sha256
+            ${{ runner.temp }}/pianino-neon-review/**/*.png
+            ${{ runner.temp }}/pianino-neon-review/**/*.json
+            ${{ runner.temp }}/pianino-neon-review/**/*.log
+            ${{ runner.temp }}/pianino-neon-review/FontLicenses/*.txt
+            ${{ runner.temp }}/pianino-neon-review/DesignReview.exe
+            ${{ runner.temp }}/pianino-neon-review/DesignReview.exe.config
+            ${{ runner.temp }}/pianino-neon-review/csc.rsp
+            ${{ runner.temp }}/pianino-neon-review/source-files.sha256
 

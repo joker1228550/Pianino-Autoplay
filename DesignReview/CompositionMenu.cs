@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 
 namespace Pianino.DesignReview
@@ -111,16 +112,19 @@ namespace Pianino.DesignReview
         }
 
         private static ContextMenuStrip NewMenu(string name)
+        { return NewStyledMenu(name); }
+
+        public static ContextMenuStrip NewStyledMenu(string name = "ActionsMenu")
         {
             return new ContextMenuStrip
             {
                 Name = name,
-                Font = DesignTheme.Regular(14),
+                Font = DesignTheme.Medium(14),
                 ForeColor = DesignTheme.Text,
                 BackColor = DesignTheme.Panel,
                 ShowImageMargin = false,
                 ShowCheckMargin = false,
-                Padding = new Padding(6),
+                Padding = new Padding(8),
                 Renderer = new ReviewMenuRenderer()
             };
         }
@@ -131,7 +135,7 @@ namespace Pianino.DesignReview
             {
                 Name = id,
                 Tag = id,
-                Padding = new Padding(12, 9, 18, 9),
+                Padding = new Padding(36, 10, 22, 10),
                 ForeColor = DesignTheme.Text,
                 AccessibleName = title
             };
@@ -145,8 +149,8 @@ namespace Pianino.DesignReview
             item.DropDownItems.AddRange(children);
             item.DropDown.BackColor = DesignTheme.Panel;
             item.DropDown.ForeColor = DesignTheme.Text;
-            item.DropDown.Font = DesignTheme.Regular(14);
-            item.DropDown.Padding = new Padding(6);
+            item.DropDown.Font = DesignTheme.Medium(14);
+            item.DropDown.Padding = new Padding(8);
             item.DropDown.Renderer = new ReviewMenuRenderer();
             var dropdown = item.DropDown as ToolStripDropDownMenu;
             if (dropdown != null) { dropdown.ShowImageMargin = false; dropdown.ShowCheckMargin = false; }
@@ -156,18 +160,28 @@ namespace Pianino.DesignReview
         private sealed class ReviewMenuRenderer : ToolStripProfessionalRenderer
         {
             public ReviewMenuRenderer() : base(new ReviewMenuColors()) { RoundedEdges = false; }
+            protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+            { if(e.ToolStrip.Width<2||e.ToolStrip.Height<2)return;using(var b=new LinearGradientBrush(e.ToolStrip.ClientRectangle,Color.FromArgb(21,31,53),Color.FromArgb(10,17,32),90))e.Graphics.FillRectangle(b,e.ToolStrip.ClientRectangle); }
+            protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
+            { e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;DesignTheme.NeonOutline(e.Graphics,new RectangleF(.6f,.6f,e.ToolStrip.Width-1.3f,e.ToolStrip.Height-1.3f),2,Color.FromArgb(120,DesignTheme.Accent),Color.FromArgb(120,DesignTheme.AccentSecondary),false); }
             protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
             {
                 if (!e.Item.Selected || !e.Item.Enabled) return;
-                using (var background = new SolidBrush(DesignTheme.Elevated)) e.Graphics.FillRectangle(background, new Rectangle(Point.Empty, e.Item.Size));
-                using (var stripe = new SolidBrush(DesignTheme.Accent)) e.Graphics.FillRectangle(stripe, new Rectangle(0, 5, 2, Math.Max(1, e.Item.Height - 10)));
+                e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
+                RectangleF r=new RectangleF(1,1,e.Item.Width-2,e.Item.Height-2);
+                DesignTheme.FillGradient(e.Graphics,r,Color.FromArgb(22,58,77),Color.FromArgb(37,34,72),8,0);
+                DesignTheme.NeonOutline(e.Graphics,r,8,Color.FromArgb(130,DesignTheme.Accent),Color.FromArgb(100,DesignTheme.AccentSecondary),false);
+                using (var stripe = new SolidBrush(DesignTheme.Accent)) e.Graphics.FillRectangle(stripe, new Rectangle(2, 10, 2, Math.Max(1, e.Item.Height - 20)));
             }
             protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
             {
                 e.TextColor = e.Item.Enabled ? e.Item.ForeColor : DesignTheme.Muted;
                 base.OnRenderItemText(e);
+                string id=e.Item.Name??"";string glyph=id.Contains("remove")||id.Contains("clear")?"\uE74D":id.Contains("favourite")?"\uE734":id.Contains("queue")?"\uE8FD":id.Contains("play")||id.Contains("listen")?"\uE768":id.Contains("edit")||id.Contains("rename")?"\uE70F":id.Contains("relocate")?"\uE8B7":id.Contains("open")?"\uE8E5":"\uE10C";
+                using(var icon=new Font("Segoe MDL2 Assets",14,GraphicsUnit.Pixel))
+                    DesignTheme.TextAt(e.Graphics,glyph,icon,e.Item.Enabled?(e.Item.ForeColor==DesignTheme.Danger?DesignTheme.Danger:DesignTheme.Accent):DesignTheme.Border,new Rectangle(11,0,20,e.Item.Height),TextFormatFlags.VerticalCenter|TextFormatFlags.HorizontalCenter|TextFormatFlags.NoPadding);
             }
-            protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e) { e.ArrowColor = e.Item.Enabled ? DesignTheme.Muted : DesignTheme.Border; base.OnRenderArrow(e); }
+            protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e) { e.ArrowColor = e.Item.Enabled ? DesignTheme.AccentSecondary : DesignTheme.Border; base.OnRenderArrow(e); }
             protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
             {
                 using (var pen = new Pen(DesignTheme.Border)) e.Graphics.DrawLine(pen, 12, e.Item.Height / 2, e.Item.Width - 12, e.Item.Height / 2);

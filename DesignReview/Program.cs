@@ -6,6 +6,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -46,8 +47,12 @@ namespace Pianino.DesignReview
         private static void CaptureReview(StudioReviewForm main,OverlayReviewController overlays,string output)
         {
             Directory.CreateDirectory(output);var checks=new List<object>();var captures=new List<object>();
-            Action<bool,string> check=(ok,name)=>{checks.Add(new{check=name,passed=ok});if(!ok)throw new InvalidOperationException(name);};
+            Action<bool,string> check=(ok,name)=>{checks.Add(new{check=name,passed=ok});WriteJson(Path.Combine(output,"checks-progress.json"),new{checks=checks});if(!ok)throw new InvalidOperationException(name);};
             check(Screen.PrimaryScreen.Bounds.Width>=1920&&Screen.PrimaryScreen.Bounds.Height>=1080,"Native desktop supports the requested 1920 x 1080 capture");
+            var fonts=CaptureFontEvidence(output);
+            check(fonts.embedded_ready&&fonts.ui_family.IndexOf("Manrope",StringComparison.OrdinalIgnoreCase)>=0&&fonts.display_family.IndexOf("Unbounded",StringComparison.OrdinalIgnoreCase)>=0,"The running application loaded the reviewed embedded Manrope and Unbounded families without fallback");
+            check(fonts.actual_regular_family.IndexOf("Manrope",StringComparison.OrdinalIgnoreCase)>=0&&fonts.actual_bold_family.IndexOf("Manrope",StringComparison.OrdinalIgnoreCase)>=0,"Actual UI Font instances use embedded Manrope for regular and bold text");
+            check(fonts.resources.Count==4,"All four reviewed static TTF files are embedded in the native executable");
             Cursor.Position=new Point(1913,1073);
             main.Bounds=new Rectangle(0,0,1920,1080);main.ApplyLayout();main.Activate();Pump(240);
             Capture(main.Bounds,Path.Combine(output,"01_main1920.png"),captures,"native desktop screenshot");
@@ -141,9 +146,161 @@ namespace Pianino.DesignReview
             Capture(main.Bounds,Path.Combine(output,"08_previewmanual.png"),captures,"native desktop screenshot of the local-manual preview layout");
             main.SetGameManual();main.SetEmpty(true);Pump(120);
             Capture(main.Bounds,Path.Combine(output,"09_empty_studio.png"),captures,"native desktop screenshot of the first-use state");
-            var receipt=new{schema="pianino-native-design-review-v1",status="PASS_NATIVE_REVIEW_CAPTURE",native_windows=true,scope="Approval prototype, not a released application",date_utc=DateTime.UtcNow.ToString("o"),dpi=main.DeviceDpi,screens=captures,checks=checks,backend_connected=false,game_started=false,input_injection=false,update_channel_changed=false,notes="Native WinForms and native GDI+ renderer. Game-background illustrations, if later produced locally, are separately labelled composites; they are not CI game screenshots."};
-            File.WriteAllText(Path.Combine(output,"design-review.json"),new JavaScriptSerializer{MaxJsonLength=8000000}.Serialize(receipt),new UTF8Encoding(false));
+            CaptureNavigationActivity(main,output,captures,check);
+            var receipt=new{schema="pianino-native-neon-review-v2",status="PASS_NATIVE_REVIEW_CAPTURE",native_windows=true,scope="Approval prototype, not a released application",date_utc=DateTime.UtcNow.ToString("o"),dpi=main.DeviceDpi,screens=captures,checks=checks,fonts=fonts,animation_receipt="animation-sequence.json",backend_connected=false,game_started=false,input_injection=false,update_channel_changed=false,notes="Native WinForms and native GDI+ renderer. Navigation sequence consists of actual desktop crops after application state updates; no generated or reconstructed frames. Game-background illustrations, if later produced locally, are separately labelled composites; they are not CI game screenshots."};
+            WriteJson(Path.Combine(output,"design-review.json"),receipt);
             Console.WriteLine("Native design review captured: "+captures.Count+" images, "+checks.Count+" checks.");
+        }
+
+        private static FontEvidence CaptureFontEvidence(string output)
+        {
+            var evidence=new FontEvidence{embedded_ready=DesignTheme.EmbeddedFontsReady,ui_family=DesignTheme.UiFontFamilyName,display_family=DesignTheme.DisplayFontFamilyName,loading_report=DesignTheme.FontLoadingReport};
+            using(var regular=DesignTheme.Regular(14))using(var bold=DesignTheme.Bold(14))
+            {evidence.actual_regular_family=regular.FontFamily.Name;evidence.actual_bold_family=bold.FontFamily.Name;}
+            var assembly=Assembly.GetExecutingAssembly();
+            foreach(var name in assembly.GetManifestResourceNames().Where(n=>n.EndsWith(".ttf",StringComparison.OrdinalIgnoreCase)).OrderBy(n=>n))
+            using(var stream=assembly.GetManifestResourceStream(name))using(var sha=SHA256.Create())
+            {if(stream==null)throw new InvalidOperationException("Missing embedded font: "+name);evidence.resources.Add(new{name=name,bytes=stream.Length,sha256=Hex(sha.ComputeHash(stream))});}
+            WriteJson(Path.Combine(output,"embedded-fonts.json"),evidence);return evidence;
+        }
+
+        private static void CaptureNavigationActivity(StudioReviewForm main,string output,List<object> captures,Action<bool,string> check)
+        {
+            var states=new List<object>();
+            Action<string> remember=name=>{states.Add(new{step=name,state=main.CaptureNavigationSnapshot()});WriteJson(Path.Combine(output,"navigation-state-review.json"),new{snapshots=states});};
+            main.SetEmpty(false);main.SetGameManual();main.Bounds=new Rectangle(0,0,1920,1080);main.ApplyLayout();main.Show();main.Activate();main.ReducedMotion=false;
+            main.SelectSection(NavigationSection.MidiCatalog);
+            var first=main.BeginDemoPlayback(NavigationSection.MidiCatalog,"Interstellar");main.AnimationPhase=.22;Pump(160);
+            check(main.Activity.SessionId==first&&main.Activity.Status==PlaybackActivityStatus.Playing&&main.Activity.Origin==NavigationSection.MidiCatalog,"Beginning catalog playback records its session and source section");
+            remember("catalog-playing");
+            Capture(main.Bounds,Path.Combine(output,"15_catalog_playing.png"),captures,"native desktop screenshot of playback initiated in the MIDI catalog");
+            var navigationBounds=main.NavigationCaptureBounds;var itemBounds=NavigationGeometry(main);
+            main.SelectSection(NavigationSection.Studio);Pump(130);
+            check(main.SelectedSection==NavigationSection.Studio&&main.Activity.SessionId==first&&main.Activity.Origin==NavigationSection.MidiCatalog&&main.Activity.Status==PlaybackActivityStatus.Playing,"Navigation to Studio preserves the original catalog playback session and source badge");
+            check(main.PlaybackSourceText.IndexOf("Каталог MIDI",StringComparison.OrdinalIgnoreCase)>=0&&main.PlaybackSourceText.IndexOf("Interstellar",StringComparison.OrdinalIgnoreCase)>=0,"The persistent playback source caption identifies both the catalog and composition");
+            remember("studio-with-catalog-origin");
+            Capture(main.Bounds,Path.Combine(output,"16_main_playing_from_catalog.png"),captures,"native desktop screenshot after navigating away from the playback source");
+            main.SetDemoBackgroundTask(NavigationSection.YouTubeMidi,"Анализ",42);Pump(120);
+            check(main.Activity.SessionId==first&&main.Activity.Origin==NavigationSection.MidiCatalog&&main.Activity.Status==PlaybackActivityStatus.Playing&&main.CaptureNavigationSnapshot().Rows.Single(row=>row.Section==NavigationSection.YouTubeMidi.ToString()).BackgroundTaskVisible,"A separate background-status example does not alter the music session source or status");
+            remember("independent-background-status");
+            Capture(main.Bounds,Path.Combine(output,"21_background_status.png"),captures,"native desktop screenshot of the independent visual background-status example; no conversion backend is connected");
+            main.ClearDemoBackgroundTask(NavigationSection.YouTubeMidi);
+            check(main.Activity.SessionId==first&&main.Activity.Origin==NavigationSection.MidiCatalog&&main.Activity.Status==PlaybackActivityStatus.Playing&&main.CaptureNavigationSnapshot().Rows.All(row=>!row.BackgroundTaskVisible),"Clearing a background-status example leaves the MIDI playback session active");
+            bool allRoutesRetainSource=true;
+            foreach(NavigationSection destination in Enum.GetValues(typeof(NavigationSection)))
+            {
+                main.SelectSection(destination);var snapshot=main.CaptureNavigationSnapshot();
+                allRoutesRetainSource=allRoutesRetainSource&&main.SelectedSection==destination&&main.Activity.SessionId==first&&main.Activity.Origin==NavigationSection.MidiCatalog&&main.Activity.Status==PlaybackActivityStatus.Playing&&snapshot.Rows.Count(row=>row.PlaybackBadgeVisible)==1&&snapshot.Rows.Single(row=>row.PlaybackBadgeVisible).Section==NavigationSection.MidiCatalog.ToString();
+                remember("navigate-"+destination);
+            }
+            check(allRoutesRetainSource,"All eight navigation destinations preserve one source badge and the same playback session");
+            main.SelectSection(NavigationSection.Studio);
+            main.AnimationPhase=null;double movingFrom=main.DisplayedAnimationPhase;Pump(240);
+            check(main.NavigationAnimationRunning&&PhaseDistance(movingFrom,main.DisplayedAnimationPhase)>.02,"The live native navigation timer advances the playing activity phase");
+            check(main.SetDemoPlaybackStatus(first,PlaybackActivityStatus.Paused),"The current playback session accepts pause");
+            double pausedAt=main.DisplayedAnimationPhase;Pump(240);
+            check(!main.NavigationAnimationRunning&&PhaseDistance(pausedAt,main.DisplayedAnimationPhase)<.00001&&main.Activity.Status==PlaybackActivityStatus.Paused,"Pause freezes the animation phase while retaining the current session");
+            remember("paused");
+            Capture(main.Bounds,Path.Combine(output,"17_main_paused.png"),captures,"native desktop screenshot of a paused source activity");
+            check(main.SetDemoPlaybackStatus(first,PlaybackActivityStatus.Playing),"The same current session resumes after pause");
+            Pump(220);check(main.NavigationAnimationRunning&&PhaseDistance(pausedAt,main.DisplayedAnimationPhase)>.02,"Resuming playback restarts the live native animation");
+            var second=main.BeginDemoPlayback(NavigationSection.NotesCatalog,"Experience");
+            bool rejectedOld=!main.SetDemoPlaybackStatus(first,PlaybackActivityStatus.Paused)&&!main.SetDemoPlaybackStatus(first,PlaybackActivityStatus.Error,"Позднее событие старого сеанса")&&!main.SetDemoPlaybackStatus(first,PlaybackActivityStatus.Stopped);
+            check(rejectedOld&&main.Activity.SessionId==second&&main.Activity.Origin==NavigationSection.NotesCatalog&&main.Activity.CompositionName=="Experience"&&main.Activity.Status==PlaybackActivityStatus.Playing,"Late pause error and stop events from the previous session cannot alter the new source activity");
+            remember("stale-events-rejected");
+            check(main.SetDemoPlaybackStatus(second,PlaybackActivityStatus.Stopped),"The current source session accepts an explicit stop");
+            check(main.Activity.Status==PlaybackActivityStatus.Stopped&&!main.Activity.IsActive&&!main.Activity.Origin.HasValue&&!main.NavigationAnimationRunning,"Stopping clears the source badge and animation");
+            check(!main.SetDemoPlaybackStatus(second,PlaybackActivityStatus.Playing)&&main.Activity.Status==PlaybackActivityStatus.Stopped,"A late playing event cannot resurrect a stopped session");
+            remember("stopped");
+            var failed=main.BeginDemoPlayback(NavigationSection.MidiCatalog,"Interstellar");
+            check(main.SetDemoPlaybackStatus(failed,PlaybackActivityStatus.Error,"MIDI-файл недоступен. Выберите его заново."),"The current source session accepts an explicit error state");
+            Pump(140);
+            check(main.Activity.Status==PlaybackActivityStatus.Error&&!main.NavigationAnimationRunning&&!string.IsNullOrEmpty(main.Activity.ErrorText)&&main.Activity.Origin==NavigationSection.MidiCatalog,"An error retains its source and explanation without a playing animation");
+            remember("error");
+            Capture(main.Bounds,Path.Combine(output,"18_main_error.png"),captures,"native desktop screenshot of the explicit source error state");
+            check(!main.SetDemoPlaybackStatus(failed,PlaybackActivityStatus.Playing),"A terminal error requires a new playback session before playing again");
+            main.SetDemoPlaybackStatus(failed,PlaybackActivityStatus.Stopped);
+            var reduced=main.BeginDemoPlayback(NavigationSection.MidiCatalog,"Interstellar");main.AnimationPhase=null;main.ReducedMotion=true;
+            double reducedAt=main.DisplayedAnimationPhase;Pump(240);
+            check(main.Activity.SessionId==reduced&&main.Activity.Status==PlaybackActivityStatus.Playing&&main.Activity.Origin==NavigationSection.MidiCatalog&&!main.NavigationAnimationRunning&&PhaseDistance(reducedAt,main.DisplayedAnimationPhase)<.00001,"Reduced motion removes animation without losing the playing session or source status");
+            remember("reduced-motion");
+            Capture(main.Bounds,Path.Combine(output,"19_main_reduced_motion.png"),captures,"native desktop screenshot of playing status with reduced motion enabled");
+            main.ReducedMotion=false;Pump(220);
+            check(main.NavigationAnimationRunning&&main.Activity.SessionId==reduced&&PhaseDistance(reducedAt,main.DisplayedAnimationPhase)>.02,"Disabling reduced motion resumes animation without replacing the session");
+            main.SelectSection(NavigationSection.MidiCatalog);main.SetDemoPlaybackStatus(reduced,PlaybackActivityStatus.WaitingForInput);double waitingAt=main.DisplayedAnimationPhase;Pump(220);
+            check(main.Activity.Status==PlaybackActivityStatus.WaitingForInput&&main.Activity.Origin==NavigationSection.MidiCatalog&&!main.NavigationAnimationRunning&&PhaseDistance(waitingAt,main.DisplayedAnimationPhase)<.00001,"Waiting for manual input preserves the source and freezes the activity motion");
+            remember("waiting-for-input");
+            Capture(main.Bounds,Path.Combine(output,"20_catalog_waiting.png"),captures,"native desktop screenshot of the manual input waiting state");
+            check(main.NavigationCaptureBounds==navigationBounds&&NavigationGeometry(main)==itemBounds,"Playing paused stopped error and waiting states retain the same navigation hit-target positions");
+            CaptureNavigationSequence(main,output,check);
+            main.SetDemoPlaybackStatus(main.Activity.SessionId,PlaybackActivityStatus.Stopped);main.AnimationPhase=null;main.ReducedMotion=false;
+        }
+
+        private static void CaptureNavigationSequence(StudioReviewForm main,string output,Action<bool,string> check)
+        {
+            const int count=72,fps=12;var frames=new List<NavigationFrame>();
+            string directory=Path.Combine(output,"Frames");Directory.CreateDirectory(directory);
+            main.Bounds=new Rectangle(0,0,1366,768);main.ApplyLayout();main.Activate();Pump(160);
+            main.SelectSection(NavigationSection.MidiCatalog);main.ReducedMotion=false;
+            var session=main.BeginDemoPlayback(NavigationSection.MidiCatalog,"Interstellar");main.AnimationPhase=0;
+            var expectedBounds=main.NavigationCaptureBounds;string geometry=NavigationGeometry(main);bool stableGeometry=true;
+            var watch=Stopwatch.StartNew();Exception failure=null;bool done=false;int index=0;
+            using(var timer=new System.Windows.Forms.Timer{Interval=1})
+            {
+                timer.Tick+=(sender,args)=>
+                {
+                    timer.Stop();
+                    try
+                    {
+                        if(index==18)main.SelectSection(NavigationSection.Studio);
+                        if(index==48)main.SetDemoPlaybackStatus(session,PlaybackActivityStatus.Paused);
+                        if(index==60)main.SetDemoPlaybackStatus(session,PlaybackActivityStatus.Stopped);
+                        if(index<48)main.AnimationPhase=(index/(fps*1.2))%1.0;
+                        main.Refresh();main.Update();Application.DoEvents();DwmFlush();
+                        var local=main.NavigationCaptureBounds;var area=main.Bounds;
+                        stableGeometry=stableGeometry&&local==expectedBounds&&NavigationGeometry(main)==geometry;
+                        string name="Frames/frame-"+index.ToString("D3")+".png",path=Path.Combine(output,name.Replace('/',Path.DirectorySeparatorChar));
+                        string navigationHash=CaptureSequenceFrame(area,local,path);
+                        frames.Add(new NavigationFrame{index=index,file=name,sha256=FileHash(path),navigation_sha256=navigationHash,width=area.Width,height=area.Height,nominal_time_ms=(int)Math.Round(index*1000.0/fps),captured_elapsed_ms=watch.ElapsedMilliseconds,phase=main.DisplayedAnimationPhase,selected_section=main.SelectedSection.ToString(),status=main.Activity.Status.ToString(),source_section=main.Activity.Origin.HasValue?main.Activity.Origin.Value.ToString():null,session_id=main.Activity.SessionId.ToString(),source_rectangle=new{area.X,area.Y,area.Width,area.Height},navigation_rectangle=new{local.X,local.Y,local.Width,local.Height},state=main.CaptureNavigationSnapshot()});
+                        index++;if(index>=count)done=true;else{timer.Interval=Math.Max(1,(int)Math.Round(index*1000.0/fps-watch.ElapsedMilliseconds));timer.Start();}
+                    }
+                    catch(Exception ex){failure=ex;done=true;}
+                };
+                timer.Start();while(!done&&watch.ElapsedMilliseconds<20000)Pump(10);timer.Stop();
+            }
+            if(failure!=null)throw new InvalidOperationException("Native navigation frame capture failed.",failure);
+            check(done&&frames.Count==count,"The UI timer captured all 72 real application frames");
+            check(stableGeometry&&frames.All(f=>f.width==1366&&f.height==768),"Animation and source-status changes do not move navigation rows or their hit targets");
+            check(frames.Take(18).Select(f=>f.navigation_sha256).Distinct().Count()>=6,"Playing animation changes actual captured navigation pixels across fixed phases");
+            check(frames.Skip(48).Take(12).All(f=>f.status==PlaybackActivityStatus.Paused.ToString())&&frames.Skip(48).Take(12).Select(f=>f.navigation_sha256).Distinct().Count()==1,"The twelve paused native navigation crops are pixel-identical");
+            check(frames.Take(60).All(f=>f.source_section==NavigationSection.MidiCatalog.ToString()&&f.session_id==session.ToString())&&frames.Take(18).All(f=>f.selected_section==NavigationSection.MidiCatalog.ToString())&&frames.Skip(18).All(f=>f.selected_section==NavigationSection.Studio.ToString()),"The actual animation sequence keeps the catalog source through navigation and pause");
+            check(frames.Skip(60).All(f=>f.status==PlaybackActivityStatus.Stopped.ToString()&&f.source_section==null)&&frames.Skip(60).Select(f=>f.navigation_sha256).Distinct().Count()==1,"The actual stop action clears the source badge and leaves the navigation static");
+            WriteJson(Path.Combine(output,"animation-sequence.json"),new{schema="pianino-native-navigation-sequence-v2",status="PASS_NATIVE_NAVIGATION_SEQUENCE",nominal_fps=fps,duration_ms=count*1000/fps,frames=frames,capture_method="Graphics.CopyFromScreen of the complete actual 1366 x 768 native application after UI timer state updates and DwmFlush",navigation_hash_method="SHA256 of a PNG crop from the same captured bitmap; no control redrawing",phase_driver="Application AnimationPhase review override; the same navigation paint path and controls as interactive playback",generated_or_reconstructed_frames=false,private_inputs_used=false,segments=new[]{new{first=0,last=17,meaning="Catalog playing"},new{first=18,last=47,meaning="Studio selected; catalog remains playback source"},new{first=48,last=59,meaning="Paused; source badge is static"},new{first=60,last=71,meaning="Stopped; source badge cleared"}}});
+            Console.WriteLine("Native navigation sequence captured: "+frames.Count+" complete application screenshots at "+fps+" nominal fps.");
+        }
+
+        private static string NavigationGeometry(StudioReviewForm main)
+        {
+            return string.Join(";",Descendants(main).OfType<NavItem>().Select(c=>{var p=main.PointToClient(c.PointToScreen(Point.Empty));return c.Text+":"+p.X+","+p.Y+","+c.Width+","+c.Height;}).OrderBy(s=>s));
+        }
+        private static IEnumerable<Control> Descendants(Control root)
+        {foreach(Control child in root.Controls){yield return child;foreach(var nested in Descendants(child))yield return nested;}}
+        private static double PhaseDistance(double left,double right)
+        {double distance=Math.Abs(left-right)%1.0;return Math.Min(distance,1.0-distance);}
+        private static string CaptureSequenceFrame(Rectangle area,Rectangle navigationArea,string path)
+        {using(var bitmap=new Bitmap(area.Width,area.Height,PixelFormat.Format32bppArgb)){using(var g=Graphics.FromImage(bitmap))g.CopyFromScreen(area.Location,Point.Empty,area.Size,CopyPixelOperation.SourceCopy);bitmap.Save(path,ImageFormat.Png);using(var crop=bitmap.Clone(navigationArea,PixelFormat.Format32bppArgb))using(var stream=new MemoryStream())using(var sha=SHA256.Create()){crop.Save(stream,ImageFormat.Png);return Hex(sha.ComputeHash(stream.ToArray()));}}}
+        private static string Hex(byte[] value){return BitConverter.ToString(value).Replace("-","").ToLowerInvariant();}
+        private static string FileHash(string path){using(var sha=SHA256.Create())return Hex(sha.ComputeHash(File.ReadAllBytes(path)));}
+        private static void WriteJson(string path,object value){File.WriteAllText(path,new JavaScriptSerializer{MaxJsonLength=8000000}.Serialize(value),new UTF8Encoding(false));}
+
+        private sealed class FontEvidence
+        {
+            public bool embedded_ready{get;set;}public string ui_family{get;set;}public string display_family{get;set;}public string actual_regular_family{get;set;}public string actual_bold_family{get;set;}public object loading_report{get;set;}
+            public List<object> resources{get;set;}=new List<object>();
+        }
+        private sealed class NavigationFrame
+        {
+            public int index{get;set;}public string file{get;set;}public string sha256{get;set;}public string navigation_sha256{get;set;}public int width{get;set;}public int height{get;set;}public int nominal_time_ms{get;set;}public long captured_elapsed_ms{get;set;}public double phase{get;set;}public string selected_section{get;set;}public string status{get;set;}public string source_section{get;set;}public string session_id{get;set;}public object source_rectangle{get;set;}public object navigation_rectangle{get;set;}public object state{get;set;}
         }
 
         private static void CheckMainLayout(StudioReviewForm form,Action<bool,string> check)
@@ -171,6 +328,7 @@ namespace Pianino.DesignReview
         {var watch=Stopwatch.StartNew();do{Application.DoEvents();Thread.Sleep(10);}while(watch.ElapsedMilliseconds<milliseconds);}
         [DllImport("user32.dll")]private static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll",EntryPoint="GetWindowLongW")]private static extern int GetWindowLong(IntPtr hwnd,int index);
+        [DllImport("dwmapi.dll")]private static extern int DwmFlush();
     }
 
     // Implements the review's explicit Show/Hide/Configure lifecycle without touching a profile.

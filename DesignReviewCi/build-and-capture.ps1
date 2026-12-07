@@ -10,6 +10,7 @@ Set-StrictMode -Version Latest
 $reviewRepo = [IO.Path]::GetFullPath($RepositoryRoot)
 $reviewOutput = [IO.Path]::GetFullPath($OutputDirectory)
 $reviewSource = Join-Path $reviewRepo 'DesignReview'
+$reviewAssets = Join-Path $reviewSource 'Assets'
 $reviewCi = Join-Path $reviewRepo 'DesignReviewCi'
 $reviewCaptures = Join-Path $reviewOutput 'Captures'
 New-Item -ItemType Directory -Force -Path $reviewOutput,$reviewCaptures | Out-Null
@@ -24,7 +25,7 @@ function Get-ReviewHash([string] $Path) {
 }
 
 $reviewReceipt = [ordered]@{
-    schema = 'pianino-design-review-native-v1'
+    schema = 'pianino-neon-review-native-v2'
     status = 'STARTED'
     scope = 'STANDALONE_NATIVE_DESIGN_PREVIEW_FOR_APPROVAL'
     application_release = $false
@@ -41,10 +42,13 @@ $reviewReceipt = [ordered]@{
     compiler_file_version = $null
     references_sha256 = [ordered]@{}
     exe_sha256 = $null
+    embedded_fonts = @()
     capture_exit_code = $null
     captures = @()
     all_required_captures_present = $false
     transparent_overlay_buffers_verified = $false
+    animation = $null
+    semantic_checks_passed = $false
     started_utc = [DateTime]::UtcNow.ToString('o')
     completed_utc = $null
     error = $null
@@ -62,7 +66,10 @@ try {
 
     $reviewFiles = @(Get-ChildItem -LiteralPath $reviewSource -Filter '*.cs' -File -Recurse | Sort-Object FullName)
     if ($reviewFiles.Count -lt 1) { throw 'No design review C# source was found.' }
-    $reviewInputs = @($reviewFiles) + @(Get-ChildItem -LiteralPath $reviewCi -File -Recurse | Sort-Object FullName) + @(Get-Item -LiteralPath (Join-Path $reviewRepo '.github/workflows/pianino-design-review.yml'))
+    $reviewAssetFiles = @(Get-ChildItem -LiteralPath $reviewAssets -File -Recurse | Sort-Object FullName)
+    $reviewFonts = @($reviewAssetFiles | Where-Object Extension -eq '.ttf')
+    if ($reviewFonts.Count -ne 4) { throw 'The preview requires the four reviewed embedded static TTF files.' }
+    $reviewInputs = @($reviewFiles) + @($reviewAssetFiles) + @(Get-ChildItem -LiteralPath $reviewCi -File -Recurse | Sort-Object FullName) + @(Get-Item -LiteralPath (Join-Path $reviewRepo '.github/workflows/pianino-design-review.yml'))
     $reviewInventory = @()
     foreach ($reviewInput in $reviewInputs) {
         $relative = $reviewInput.FullName.Substring($reviewRepo.Length).TrimStart('\','/').Replace('\','/')
@@ -88,6 +95,19 @@ try {
         if (-not (Test-Path -LiteralPath $reviewReference)) { throw ('Missing local .NET Framework 4.8 reference: ' + $reviewReferenceName) }
         $reviewReceipt.references_sha256[$reviewReferenceName] = Get-ReviewHash $reviewReference
         $reviewRsp += '/reference:"' + $reviewReference + '"'
+    }
+    foreach ($reviewFont in $reviewFonts) {
+        if ($reviewFont.Name -notmatch '^[A-Za-z0-9_.-]+\.ttf$') { throw ('Unsupported embedded font filename: ' + $reviewFont.Name) }
+        $reviewResource = 'Pianino.DesignReview.Assets.' + $reviewFont.Name
+        $reviewRsp += '/resource:"' + $reviewFont.FullName + '",' + $reviewResource
+        $reviewReceipt.embedded_fonts += [ordered]@{ resource = $reviewResource; bytes = $reviewFont.Length; sha256 = (Get-ReviewHash $reviewFont.FullName) }
+    }
+    $reviewLicenseDirectory = Join-Path $reviewOutput 'FontLicenses'
+    New-Item -ItemType Directory -Force -Path $reviewLicenseDirectory | Out-Null
+    foreach ($reviewLicenseName in @('Manrope-OFL.txt','Unbounded-OFL.txt','font-provenance.json')) {
+        $reviewLicenseSource = Join-Path $reviewAssets $reviewLicenseName
+        if (-not (Test-Path -LiteralPath $reviewLicenseSource)) { throw ('Embedded font license/provenance is missing: ' + $reviewLicenseName) }
+        Copy-Item -LiteralPath $reviewLicenseSource -Destination (Join-Path $reviewLicenseDirectory $reviewLicenseName)
     }
     foreach ($reviewFile in $reviewFiles) { $reviewRsp += '"' + $reviewFile.FullName + '"' }
     $reviewRspPath = Join-Path $reviewOutput 'csc.rsp'
@@ -129,7 +149,7 @@ try {
     } finally { $reviewProcess.Dispose() }
 
     Add-Type -AssemblyName System.Drawing
-    $reviewExpected = @('01_main1920.png','02_main1366.png','03_menu.png','04_overlaysettings.png','05_overlayQ-P744x337.png','06_overlay61.png','07_overlayconfigure.png','08_previewmanual.png')
+    $reviewExpected = @('01_main1920.png','02_main1366.png','03_menu.png','04_overlaysettings.png','05_overlayQ-P744x337.png','05b_overlay854x387.png','05c_overlay608x275.png','06_overlay61.png','07_overlayconfigure.png','07b_overlay_configure854x387.png','08_previewmanual.png','09_empty_studio.png','10_menu_edit.png','11_collection_menu.png','12_settings_visible.png','13_overlay_paused.png','14_overlay_waiting.png','15_catalog_playing.png','16_main_playing_from_catalog.png','17_main_paused.png','18_main_error.png','19_main_reduced_motion.png','20_catalog_waiting.png','21_background_status.png')
     $reviewTransparent = @('05_overlayQ-P744x337.png','06_overlay61.png')
     $reviewImages = @()
     foreach ($reviewName in $reviewExpected) {
@@ -158,6 +178,25 @@ try {
     $reviewReceipt.captures = $reviewImages
     $reviewReceipt.all_required_captures_present = $true
     $reviewReceipt.transparent_overlay_buffers_verified = $true
+    $reviewDesignPath = Join-Path $reviewCaptures 'design-review.json'
+    $reviewDesign = Get-Content -LiteralPath $reviewDesignPath -Raw | ConvertFrom-Json
+    if ($reviewDesign.status -ne 'PASS_NATIVE_REVIEW_CAPTURE' -or @($reviewDesign.checks | Where-Object { -not $_.passed }).Count -ne 0) { throw 'Native semantic review checks did not pass.' }
+    if (@($reviewDesign.checks).Count -lt 40) { throw 'The expected baseline and navigation-state review checks are incomplete.' }
+    if (-not $reviewDesign.fonts.embedded_ready -or $reviewDesign.fonts.ui_family -notlike '*Manrope*' -or $reviewDesign.fonts.display_family -notlike '*Unbounded*') { throw 'The embedded fonts were not proven inside the running native application.' }
+    foreach ($reviewEmbeddedFont in $reviewReceipt.embedded_fonts) {
+        $reviewRuntimeFont = @($reviewDesign.fonts.resources | Where-Object name -eq $reviewEmbeddedFont.resource)
+        if ($reviewRuntimeFont.Count -ne 1 -or $reviewRuntimeFont[0].sha256 -ne $reviewEmbeddedFont.sha256 -or $reviewRuntimeFont[0].bytes -ne $reviewEmbeddedFont.bytes) { throw ('The runtime embedded font differs from the reviewed source binary: ' + $reviewEmbeddedFont.resource) }
+    }
+    $reviewReceipt.semantic_checks_passed = $true
+    $reviewSequencePath = Join-Path $reviewCaptures 'animation-sequence.json'
+    $reviewSequence = Get-Content -LiteralPath $reviewSequencePath -Raw | ConvertFrom-Json
+    if ($reviewSequence.status -ne 'PASS_NATIVE_NAVIGATION_SEQUENCE' -or @($reviewSequence.frames).Count -ne 72) { throw 'The 72-frame native animation sequence is incomplete.' }
+    foreach ($reviewFrame in $reviewSequence.frames) {
+        if ($reviewFrame.file -notmatch '^Frames/frame-[0-9]{3}\.png$') { throw 'Unexpected animation frame path.' }
+        $reviewFramePath = Join-Path $reviewCaptures $reviewFrame.file
+        if (-not (Test-Path -LiteralPath $reviewFramePath) -or (Get-ReviewHash $reviewFramePath) -ne $reviewFrame.sha256) { throw ('Animation frame is missing or differs from its capture receipt: ' + $reviewFrame.file) }
+    }
+    $reviewReceipt.animation = [ordered]@{ frame_count = @($reviewSequence.frames).Count; nominal_fps = $reviewSequence.nominal_fps; receipt_sha256 = (Get-ReviewHash $reviewSequencePath); native_desktop_screenshots = $true; reconstructed_frames = $false }
     $reviewReceipt.status = 'PASS_NATIVE_DESIGN_CAPTURE'
     Write-Host 'Native design preview captured. This is an approval prototype; no application release or update-channel action was performed.'
 } catch {
