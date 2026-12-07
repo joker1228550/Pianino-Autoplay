@@ -1,4 +1,4 @@
-name: Pianino neon activity review — approval preview only
+name: Pianino neon review — 24 screens and 72 native frames
 
 on:
   workflow_dispatch:
