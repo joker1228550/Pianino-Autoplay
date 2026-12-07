@@ -66,14 +66,17 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             RefreshPreviewIdleState();
         }
 
-        private async Task StartLocalPreviewAsync()
+        private Task StartLocalPreviewAsync()
+        { return StartLocalPreviewWithOrder3180Async(studioShortcutOrder3123.CaptureStart()); }
+
+        private async Task StartLocalPreviewWithOrder3180Async(long acceptedStartEpoch)
         {
+            if (isClosing || IsDisposed || !studioShortcutOrder3123.IsCurrent(acceptedStartEpoch)) return;
             bool fromStudio = studioPreviewRequest3130;
             studioPreviewRequest3130 = false;
             if (IsLocalPreviewActive && !localPreviewFromCatalog)
             { await ToggleLocalPreviewPauseAsync(); return; }
             if (IsDocumentBusy() || localPreviewEditorRequest3163 != null) return;
-            long acceptedStartEpoch = studioShortcutOrder3123.CaptureStart();
             long sourceRevision = Autoplayer.CurrentDocumentRevision;
             int sourceGeneration = documentGeneration;
             string sourceText = GetNotationViewSource(NoteTextBox);
@@ -128,6 +131,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 previewTimeLabel.Text = "Подготовка…";
                 SetPreviewStatus("Подготовка звукового предпросмотра… Кнопка «Стоп» — отмена.", false);
                 SetDocumentBusyControls();
+                if (!studioShortcutOrder3123.IsCurrent(acceptedStartEpoch)) cancellation.Cancel();
                 running = localPreviewTask = RunLocalPreviewAsync(snapshot, cancellation);
             }
             finally

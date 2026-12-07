@@ -472,12 +472,16 @@ def focused(root):
 def neon(root):
     require(os.name == 'nt', 'Neon acceptance requires native Windows')
     results = [
-        run_gate(root, 'neon-ui3180', ('--neon-ui3180',), 35, gui=True,
-                 required_pngs=('main3180-1920.png', 'main3180-1366.png')),
+        run_gate(root, 'neon-ui3180', ('--neon-ui3180',), 65, gui=True,
+                 required_pngs=('main3180-1920.png', 'main3180-1366.png', 'main3180-1366-125.png',
+                                'main3180-1024-100.png', 'main3180-1024-125.png', 'manual3180-1366-125-scrolled.png',
+                                'manual3180-1024-100-scrolled.png', 'manual3180-1024-125-scrolled.png',
+                                'composition-menu3180.png', 'collection-menu3180.png', 'settings3180.png', 'preview3180.png')),
         run_gate(root, 'neon-overlay3180', ('--neon-overlay3180',), 39, gui=True,
                  required_pngs=('neon-real-partial-chord.png',)),
-        run_gate(root, 'neon-catalog3180', ('--neon-catalog3180',), 19, gui=True,
-                 required_pngs=('catalog3180.png', 'catalog3180-scrolled-end.png', 'catalog3180-playing-from-main.png')),
+        run_gate(root, 'neon-catalog3180', ('--neon-catalog3180',), 25, gui=True,
+                 required_pngs=('catalog3180.png', 'catalog3180-scrolled-end.png', 'catalog3180-playing-from-main.png',
+                                'catalog3180-menu.png', 'catalog3180-details.png', 'catalog3180-compact-1366.png')),
     ]
     report = {'schema': 'pianino-neon-production3180-v1', 'passed': all(item['passed'] for item in results),
               'version': CONFIG['candidate_version'], 'gates': results,

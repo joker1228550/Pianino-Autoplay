@@ -85,6 +85,7 @@ internal static class NeonCatalog3180GuiRegressionTests
             check(source.CardsActive3180 && !source.Visible && cards.ContextMenuStrip == source.ContextMenuStrip
                 && Enumerable.Range(0, 30).All(i => cards.ItemId3180(i) == ((OnlineSequencerCatalogItem)source.Items[i].Tag).Id),
                 "native MIDI cards render canonical OnlineSequencer item identities and retain the real command menu");
+            CheckCompactPresentation3180(form, cards, source, check);
 
             int nearEnd = 0;
             source.NearEnd += (sender, args) => nearEnd++;
@@ -181,16 +182,27 @@ internal static class NeonCatalog3180GuiRegressionTests
 
             tabs.SelectedTab = catalog; Key(cards, Keys.Home); PumpMessages(20);
             ClickCard(cards, 0); PumpMessages(20);
-            int loadClicks = 0;
-            Field<Button>(form, "onlineLoad").Click += (sender, args) => loadClicks++;
+            int openRequests = 0;
+            cards.OpenRequested3180 += (sender, args) => openRequests++;
             string loadTitle = ((OnlineSequencerCatalogItem)source.SelectedItems[0].Tag).Title;
             DoubleClickCard(cards, 0);
-            Wait(() => loadClicks == 1 && !Field<bool>(form, "importBusy") && Autoplayer.HasPlayableSong,
-                "double-click real catalog-to-studio import");
+            try
+            {
+                Wait(() => openRequests == 1 && !Field<bool>(form, "importBusy") && Autoplayer.HasPlayableSong,
+                    "double-click real catalog-to-studio import");
+            }
+            catch (TimeoutException)
+            {
+                Console.WriteLine("CATALOG_IMPORT_DIAGNOSTIC open_requests=" + openRequests + " authored_http=" + authoredRequests
+                    + " import_busy=" + Field<bool>(form, "importBusy") + " playable=" + Autoplayer.HasPlayableSong
+                    + " load_enabled=" + Field<Button>(form, "onlineLoad").Enabled
+                    + " status=" + Field<string>(form, "onlineFullStatus"));
+                throw;
+            }
             Pump(Field<Task>(form, "onlineCatalogReadTask"));
-            check(loadClicks == 1 && authoredRequests == 2 && Autoplayer.CaptureDocument().TimedNotes.Count == 2
+            check(openRequests == 1 && authoredRequests == 2 && Autoplayer.CaptureDocument().TimedNotes.Count == 2
                 && Field<string>(form, "lastLoadedSongTitle") == loadTitle,
-                "native card double-click reaches the unchanged onlineLoad handler and imports the authored sequence into Studio");
+                "native card double-click invokes the real catalog import controller once and imports the authored sequence into Studio");
             check(keyboard.Calls == 0 && midi.Calls == 0,
                 "catalog browsing, audition and import never emit game keys or open a MIDI output device");
         }
@@ -213,6 +225,89 @@ internal static class NeonCatalog3180GuiRegressionTests
             Environment.SetEnvironmentVariable("PIANINO_OFFLINE_METADATA", oldOffline);
             try { if (Directory.Exists(directory)) Directory.Delete(directory, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
+    }
+
+    private static void CheckCompactPresentation3180(GraphicalUserInterface form, StudioCatalogCards3180 cards,
+        CatalogSongListView source, Action<bool, string> check)
+    {
+        var root = Field<Panel>(form, "onlineCompactRoot3180");
+        var header = Field<Panel>(form, "onlineCompactHeader3180");
+        var body = Field<Panel>(form, "onlineCompactBody3180");
+        var footer = Field<Panel>(form, "onlineCompactFooter3180");
+        var search = Field<Control>(form, "onlineSearch");
+        var find = Field<Button>(form, "onlineSearchButton");
+        var more = Field<Button>(form, "onlineCompactMore3180");
+        var filter = Field<Button>(form, "onlineCompactFilters3180");
+        var back = Field<Button>(form, "onlineCompactBack3180");
+        ListViewItem first = source.Items[0];
+        check(root.Visible && header.Contains(search) && find.Visible && body.Contains(cards)
+            && footer.Contains(Field<Label>(form, "onlineStatus")) && !Field<Control>(form, "onlinePlayerBar312").Visible
+            && header.Bottom <= body.Top && body.Bottom <= footer.Top && footer.Bottom <= root.ClientSize.Height,
+            "compact catalog uses its real search/cards/status and one shared player with no overlapping content rows");
+
+        MouseClick(more, new Point(more.Width / 2, more.Height / 2));
+        var actions = Field<ContextMenuStrip>(form, "onlineCompactMoreMenu3180");
+        var selection = actions.Items["catalog.selection.actions"] as ToolStripMenuItem;
+        check(actions.Visible && selection != null && selection.DropDownItems.OfType<ToolStripMenuItem>().Count() == 7
+            && actions.Items["catalog.import"] != null && actions.Items["catalog.downloads"] != null
+            && actions.Items["catalog.preview.version"] != null && actions.Items["catalog.loaded.order"] != null
+            && actions.Items["catalog.recovery"] != null && source.ContextMenuStrip.Items["catalog.site"] != null,
+            "the compact native More menu retains all seven selection actions, import, queue, sound version, sort and recovery");
+        Capture(form, "catalog3180-menu.png");
+        actions.Close();
+        MouseClick(filter, new Point(filter.Width / 2, filter.Height / 2));
+        var filters = Field<ContextMenuStrip>(form, "onlineCompactFilterMenu3180");
+        var sort = (ToolStripMenuItem)filters.Items["catalog.filter.sort"];
+        var period = (ToolStripMenuItem)filters.Items["catalog.filter.period"];
+        var authors = (ToolStripMenuItem)filters.Items["catalog.filter.authors"];
+        check(filters.Visible && ((ToolStripMenuItem)sort.DropDownItems[Field<ComboBox>(form, "onlineSort").SelectedIndex]).Checked
+            && ((ToolStripMenuItem)period.DropDownItems[Field<ComboBox>(form, "onlinePeriod").SelectedIndex]).Checked
+            && ((ToolStripMenuItem)authors.DropDownItems[Field<ComboBox>(form, "onlineFilter").SelectedIndex]).Checked
+            && filters.Items["catalog.search.history"] != null && filters.Items["catalog.filter.reset"] != null
+            && filters.Items["catalog.pages.append"] != null,
+            "compact filter submenus reflect the canonical query controls and preserve history/reset/page-append access");
+        filters.Close();
+
+        MouseClick(more, new Point(more.Width / 2, more.Height / 2));
+        actions.Items["catalog.details"].PerformClick(); actions.Close(); PumpMessages(30);
+        var details = Field<Control>(form, "onlineCard");
+        check(details.Visible && back.Visible && !cards.Visible
+            && details.Contains(Field<Button>(form, "onlineLoad")) && Field<Button>(form, "onlineCardPreviewButton").Visible
+            && Field<Button>(form, "onlineAddToPlaylist").Visible && ReferenceEquals(source.Items[0], first),
+            "expanded details reuse the real metadata/actions while preserving canonical catalog rows");
+        Capture(form, "catalog3180-details.png");
+        MouseClick(back, new Point(back.Width / 2, back.Height / 2));
+        MouseClick(more, new Point(more.Width / 2, more.Height / 2));
+        actions.Items["catalog.import"].PerformClick(); actions.Close(); PumpMessages(30);
+        bool importReachable = Field<Control>(form, "onlineCompactImport3180").Visible
+            && Field<Control>(form, "onlineUrl").Visible && Field<Button>(form, "onlineOpenFile").Visible;
+        MouseClick(back, new Point(back.Width / 2, back.Height / 2)); PumpMessages(30);
+        check(importReachable && cards.Visible && !back.Visible && ReferenceEquals(source.Items[0], first)
+            && source.Items.Count == 30,
+            "expanded import exposes the original URL/file controls and Back restores all existing cards without reloading");
+
+        Size priorSize = form.Size;
+        form.Size = new Size(1366, 768); PumpMessages(60);
+        Rectangle firstCard = cards.GetCardBounds3180(0);
+        check(root.Visible && find.Visible && more.Visible && filter.Visible && search.Visible
+            && cards.ClientRectangle.Contains(firstCard) && header.Bottom <= body.Top && body.Bottom <= footer.Top
+            && footer.Bottom <= root.ClientSize.Height && header.ClientRectangle.Contains(more.Bounds)
+            && CompactIconsFit3180(find, more, Field<Button>(form, "onlinePrevious"), Field<Button>(form, "onlineNext"), Field<Button>(form, "onlineCancel")),
+            "at 1366x768 the compact catalog keeps search/actions/footer, real icon bounds and at least one complete actual card visible");
+        Capture(form, "catalog3180-compact-1366.png");
+        form.Size = priorSize; PumpMessages(40); cards.Focus();
+    }
+
+    private static bool CompactIconsFit3180(params Button[] buttons)
+    {
+        foreach (var button in buttons.Cast<StudioButton>())
+            using (Graphics graphics = button.CreateGraphics())
+            {
+                var content = button.GetContentLayout3151(graphics);
+                if (content.IconBounds.Width < 16 || content.IconBounds.Height < 16
+                    || !button.ClientRectangle.Contains(content.IconBounds)) return false;
+            }
+        return true;
     }
 
     private static OnlineSequencerCatalogPage Page(int page, int first, int count)

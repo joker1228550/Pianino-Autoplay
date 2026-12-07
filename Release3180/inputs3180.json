@@ -19,5 +19,5 @@
   "repository": "joker1228550/Pianino-Autoplay",
   "candidate_branch": "implementation/neon-studio-20261207",
   "observed_main_sha": "07b118361ad5ad20e103348a24e6b9233be5b060",
-  "validation_scope": "early"
+  "validation_scope": "full"
 }

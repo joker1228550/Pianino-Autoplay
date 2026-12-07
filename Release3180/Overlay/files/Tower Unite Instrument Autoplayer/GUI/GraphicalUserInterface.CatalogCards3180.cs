@@ -25,7 +25,10 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     && (!IsOnlinePreviewActive || localPreviewCancellation == null || !localPreviewCancellation.IsCancellationRequested)
             };
             onlineCards3180.PreviewRequested3180 += async (sender, args) => await StartSelectedOnlinePreviewAsync();
-            onlineCards3180.OpenRequested3180 += (sender, args) => onlineLoad.PerformClick();
+            // WinForms intentionally ignores PerformClick on a hidden button.
+            // The card is the visible command surface, so invoke its real
+            // controller directly while retaining the same import transaction.
+            onlineCards3180.OpenRequested3180 += async (sender, args) => await LoadOnlineSelectionAsync();
             Control results = onlineSongs.Parent;
             results.SuspendLayout();
             try
@@ -43,6 +46,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             AddCatalogCardSortMenu3180(source);
             onlineStatus.TextChanged += (sender, args) => RefreshOnlineCatalogCardsActivity3180(0);
             onlinePreviewButton.TextChanged += (sender, args) => RefreshOnlineCatalogCardsActivity3180(0);
+            InitializeCompactOnlineCatalog3180();
             RefreshOnlineCatalogCardsActivity3180(0);
         }
 

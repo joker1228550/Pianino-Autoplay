@@ -238,7 +238,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private void RefreshKeyboardTargetControls()
         {
             if (!studioTransportReady || IsDisposed) return;
-            selectGameWindowButton.Enabled = !IsDocumentBusy() && tabControl1.SelectedTab == MainTabPage;
+            selectGameWindowButton.Enabled = !isClosing && !IsDocumentBusy()
+                && (tabControl1.SelectedTab == MainTabPage || NeonShellReady3180 && tabControl1.SelectedTab == MidiFilesTabPage);
             string title = IsSelectedKeyboardTargetValid() ? PlaybackWindows.GetTitle(selectedKeyboardTarget) : null;
             keyboardTargetLabel.Text = title != null
                 ? "Окно: " + (string.IsNullOrWhiteSpace(title) ? "выбрано" : title)
@@ -261,6 +262,17 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
 
         private async Task ChooseKeyboardTargetAsync()
         {
+            if (!Enabled || isClosing || IsDisposed || IsDocumentBusy()) return;
+            if (NeonShellReady3180 && tabControl1.SelectedTab == MidiFilesTabPage)
+            {
+                // The shared catalog hero is an intentional route into the same
+                // Main picker. Do not broaden any transport-start surface or
+                // continue a delayed click after Stop retired its request.
+                long accepted = studioShortcutOrder3123.CaptureStart();
+                tabControl1.SelectedTab = MainTabPage;
+                await studioTabTransitionTask;
+                if (!studioShortcutOrder3123.IsCurrent(accepted) || isClosing || IsDisposed) return;
+            }
             if (!Enabled || tabControl1.SelectedTab != MainTabPage || IsDocumentBusy()) return;
             var catalog = PlaybackWindows as IPlaybackWindowCatalog;
             if (catalog == null) { await SelectKeyboardTargetAsync(); return; }

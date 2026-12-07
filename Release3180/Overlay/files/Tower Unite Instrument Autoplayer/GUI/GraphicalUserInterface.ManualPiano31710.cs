@@ -105,11 +105,17 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private bool IsManualPianoStartPage31710(bool local)
         { return tabControl1.SelectedTab == MainTabPage || local && tabControl1.SelectedTab == PianoOnlineTabPage; }
 
-        private async Task StartManualPiano31710Async(bool local)
+        private Task StartManualPiano31710Async(bool local)
+        { return StartManualPianoWithOrder3180Async(local, studioShortcutOrder3123.CaptureStart()); }
+
+        // A parent transport may already have accepted this start before an
+        // editor flush or route change. Keep that epoch through the hand-off;
+        // an F4 on the native hook thread must not become a fresh Play here.
+        private async Task StartManualPianoWithOrder3180Async(bool local, long acceptedStart)
         {
-            if (isClosing || IsDisposed || !Enabled || IsDocumentBusy() || localPreviewEditorRequest3163 != null
+            if (!studioShortcutOrder3123.IsCurrent(acceptedStart)
+                || isClosing || IsDisposed || !Enabled || IsDocumentBusy() || localPreviewEditorRequest3163 != null
                 || !IsManualPianoStartPage31710(local)) return;
-            long acceptedStart = studioShortcutOrder3123.CaptureStart();
             if (!await FlushEditorAsync() || !studioShortcutOrder3123.IsCurrent(acceptedStart) || IsDocumentBusy()
                 || isClosing || IsDisposed || !IsManualPianoStartPage31710(local)) return;
             if (!Autoplayer.HasPlayableSong) return;
@@ -128,6 +134,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             manualPianoCompletion31710 = "Ручная игра завершена.";
             songRecognitionQueue3170?.SetPlaybackBusy(true);
             SetDocumentBusyControls(); PublishStudioShortcutSnapshot();
+            // Publish the owner first so a later physical Stop can cancel it;
+            // this check closes the interval before the snapshot was visible.
+            if (!studioShortcutOrder3123.IsCurrent(acceptedStart)) owner.Cancel();
             manualPianoTask31710 = RunManualPiano31710Async(snapshot, revision, title, local, owner);
             await manualPianoTask31710;
         }

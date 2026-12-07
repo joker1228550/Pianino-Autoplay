@@ -57,6 +57,30 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             int[] collectionIndices = { 0, 1, 2, 3, 5, 6, 7, 9, 10, 11, 12 };
             for (int i = 0; i < collectionIndices.Length; i++) PreserveNeonCommand3180(28 + i, c[collectionIndices[i]]);
             PreserveNeonCommand3180(39, playlistAddMenu.Items[0]); PreserveNeonCommand3180(40, playlistAddMenu.Items[1]);
+            var openScore = new ToolStripMenuItem("Открыть MIDI или композицию…");
+            openScore.Click += async (sender, args) => await ChooseCompositionFile3180Async();
+            StudioMenuRenderer3150.SetGlyph3180(openScore, StudioIcon3150.Open);
+            var enterNotes = new ToolStripMenuItem("Ввести ноты вручную");
+            enterNotes.Click += async (sender, args) =>
+            {
+                if (IsDocumentBusy() || isClosing || IsDisposed) return;
+                long revision = Autoplayer.CurrentDocumentRevision;
+                tabControl1.SelectedTab = MainTabPage;
+                await studioTabTransitionTask;
+                if (IsDocumentBusy() || isClosing || IsDisposed || Autoplayer.CurrentDocumentRevision != revision) return;
+                if (Autoplayer.IsTimedSong) ToggleManualNotation(); else BeginStudioManualEntry39();
+            };
+            var findMusic = new ToolStripMenuItem("Найти в каталоге MIDI");
+            findMusic.Click += (sender, args) => tabControl1.SelectedTab = MidiFilesTabPage;
+            playlistAddMenu.Items[0].Text = "Добавить файлы в список…";
+            playlistAddMenu.Items[1].Text = "Добавить папку в список…";
+            playlistAddMenu.Items.Insert(0, new ToolStripSeparator());
+            playlistAddMenu.Items.Insert(0, findMusic); playlistAddMenu.Items.Insert(0, enterNotes); playlistAddMenu.Items.Insert(0, openScore);
+            playlistAddMenu.Opening += (sender, args) =>
+            {
+                openScore.Enabled = enterNotes.Enabled = !IsDocumentBusy();
+                enterNotes.Text = Autoplayer.IsTimedSong ? "Открыть MIDI как текст…" : "Ввести ноты вручную";
+            };
             playlistActionsMenu.Items.Clear(); playlistCollectionsMenu.Items.Clear();
             p[2].Text = "Найти исходный файл…"; moveUp.Text = "Переместить выше в списке"; moveDown.Text = "Переместить ниже в списке";
             neonListenSelected3180 = new ToolStripMenuItem("Прослушать");
@@ -97,8 +121,10 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             var scope = new ToolStripMenuItem("Исполнение и повтор…"); scope.Click += (s, e) => studioPlaybackOptions3150.ContextMenuStrip.Show(neonPartActions3180, new Point(0, neonPartActions3180.Height));
             var prepare = new ToolStripMenuItem("Подготовить к игре…");
             prepare.Click += async (s, e) => await PrepareStableGameInput3161Async();
+            var parameters = new ToolStripMenuItem("Параметры композиции…");
+            parameters.Click += async (s, e) => await GuardWorkbenchAsync(OpenCompositionSettings311Async);
             neonPartMenu3180.Items.AddRange(new ToolStripItem[] { saveLibrary, saveFile, asText, new ToolStripSeparator(),
-                restoreStudioDraftItem, playlistRestoreSessionItem, scope, prepare, new ToolStripSeparator(), clear });
+                restoreStudioDraftItem, playlistRestoreSessionItem, parameters, scope, prepare, new ToolStripSeparator(), clear });
             neonPartMenu3180.Opening += (s, e) =>
             {
                 RefreshPlaylistActionMenu();
@@ -106,6 +132,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 asText.Text = isExactMidiDocument ? "Открыть как текст…" : "Вернуть MIDI";
                 asText.Enabled = ManualNotationButton.Enabled && (isExactMidiDocument || manualConversionBackup != null);
                 clear.Enabled = ClearNotesButton.Enabled; scope.Enabled = studioExecutionScope.Enabled; prepare.Enabled = studioPrepareGameButton3175.Enabled;
+                parameters.Enabled = compositionSettingsButton311.Enabled;
             };
             neonPartActions3180.Click += (s, e) => neonPartMenu3180.Show(neonPartActions3180, new Point(0, neonPartActions3180.Height));
             // These command objects remain owned for command-search consumers;
@@ -156,11 +183,13 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             var entry = SelectedPlaylistEntry;
             if (entry == null || IsDocumentBusy() || playlistQueryPending311) return;
-            await OpenPlaylistEntry3180Async(entry);
-            if (IsDocumentBusy() || !IsPlaylistRowOpened(entry)) return;
+            long acceptedStartEpoch = studioShortcutOrder3123.CaptureStart();
+            bool opened = await OpenPlaylistEntry3180Async(entry);
+            if (!opened || isClosing || IsDisposed || !studioShortcutOrder3123.IsCurrent(acceptedStartEpoch)
+                || IsDocumentBusy() || !IsPlaylistRowOpened(entry)) return;
             tabControl1.SelectedTab = MainTabPage;
             neonDestination3180.SelectItem(local ? 1 : 0); neonMode3180.SelectItem(manual ? 1 : 0);
-            await StartNeonPlayback3180Async();
+            await StartNeonPlaybackWithOrder3180Async(acceptedStartEpoch, IntPtr.Zero);
         }
 
         private void InitializeNeonQueue3180()
@@ -195,8 +224,12 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
 
         private async Task SelectNeonLibraryTab3180Async()
         {
-            if (neonLibraryTabs3180.SelectedIndex != 2 && playlistWorkspace != null && !IsDocumentBusy() && !playlistQueryPending311)
-                await ChangePlaylistViewAsync(playlistViewChangeTask, ActiveCollectionId, neonLibraryTabs3180.SelectedIndex == 1 ? "favourite" : "all");
+            if (neonLibraryTabs3180.SelectedIndex != 2 && playlistWorkspace != null && playlistCollectionChoice.Enabled)
+            {
+                Task previous = playlistViewChangeTask;
+                playlistViewChangeTask = ChangePlaylistViewAsync(previous, ActiveCollectionId, neonLibraryTabs3180.SelectedIndex == 1 ? "favourite" : "all");
+                await playlistViewChangeTask;
+            }
             bool queue = neonLibraryTabs3180.SelectedIndex == 2;
             neonListHost3180.Visible = !queue; neonQueueList3180.Visible = queue;
             if (queue) { neonQueueDisplay3180 = null; RefreshNeonQueue3180(); neonQueueList3180.BringToFront(); }

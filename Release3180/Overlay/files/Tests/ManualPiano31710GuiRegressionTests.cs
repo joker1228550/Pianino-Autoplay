@@ -53,6 +53,20 @@ internal static class ManualPiano31710GuiRegressionTests
             var preview = Field<PianoKeyboardControl>(form, "PianoKeyboardPreview");
             var mainKeys = Field<PianoKeyboardControl>(form, "manualStudioKeyboard31710");
             form.MinimumSize = Size.Empty;
+            // Simulate Stop between the global transport's accepted intent and
+            // the child manual starter. This is the real production entry point,
+            // not a reimplementation of its epoch comparison.
+            var order = Field<StudioShortcutOrder3123>(form, "studioShortcutOrder3123");
+            foreach (bool local in new[] { true, false })
+            {
+                tabs.SelectedTab = Field<TabPage>(form, "MainTabPage");
+                long acceptedStart = order.CaptureStart(); order.RecordStop();
+                int audioBefore = audio.Count;
+                Pump((Task)Call(form, "StartManualPianoWithOrder3180Async", local, acceptedStart));
+                check(Session(form) == null && Field<CancellationTokenSource>(form, "manualPianoCancellation31710") == null
+                    && audio.Count == audioBefore && sink.Calls == 0,
+                    "3180 stale accepted " + (local ? "local" : "game") + " manual start cannot recapture a new epoch after Stop or create audio/input owners");
+            }
             foreach (int percent in new[] { 100, 125 })
             {
                 StudioTheme.SetTextScale(percent); StudioTheme.Compact = false; StudioTheme.Apply(form);
@@ -71,6 +85,7 @@ internal static class ManualPiano31710GuiRegressionTests
                     percent + "%: real GUI input path shows a red physical chord with latched Shift and no autorepeat attacks");
                 CheckPanel(Field<ManualPianoPanel31710>(form, "manualPreviewPanel31710"), check, percent + "% preview");
                 CheckPreviewGeometry31710(form, check, percent + "% preview");
+                CheckKeyboardMaterial3180(preview, new[] { 36, 39, 53 }, check, percent + "% preview held", "keyboard-preview-" + percent + "-held.png");
                 SaveScreenshot(form, "manual-preview-" + percent + "-red.png");
                 var volume = Field<TrackBar>(form, "previewVolume"); volume.Value = 23;
                 check(Math.Abs(player.Volume - .23f) < .00001 && audio.Last() == player,
@@ -143,6 +158,7 @@ internal static class ManualPiano31710GuiRegressionTests
                     percent + "%: main Studio displays actual user-down keys in red while all physical keys pass through unchanged");
                 CheckPanel(Field<ManualPianoPanel31710>(form, "manualStudioPanel31710"), check, percent + "% main");
                 CheckGuideShortcuts31710(form, check, percent + "% main");
+                CheckKeyboardMaterial3180(mainKeys, new[] { 36, 39, 53 }, check, percent + "% main held", "keyboard-main-" + percent + "-held.png");
                 SaveScreenshot(form, "manual-main-" + percent + "-red.png");
                 windows.ForegroundWindow = windows.Main; Call(form, "RefreshManualPianoClock31710");
                 check(session.IsPaused && session.ActiveCount == 0 && ReferenceEquals(session, Session(form)),
@@ -270,6 +286,7 @@ internal static class ManualPiano31710GuiRegressionTests
         check(Low(keys).Count == 0 && High(keys).Count == 0 && CompletedLow31710(keys).SetEquals(new[] { '1' })
             && session.CaptureStepState().IsWaiting && caption.Text.Contains("сыграно 1 из 4"),
             label + ": an accepted pitch remains red after KeyUp, separately from physically held keys");
+        CheckKeyboardMaterial3180(keys, new[] { 36 }, check, label + " accepted", "keyboard-" + (local ? "preview" : "main") + "-" + percent + "-accepted.png");
         Tap(platform, Keys.F3); Wait(() => session.IsPaused);
         Tap(platform, Keys.Q); Application.DoEvents();
         check(!session.CaptureStepState().IsWaiting && session.CaptureStepState().CompletedPitches.Length == 1
@@ -410,6 +427,46 @@ internal static class ManualPiano31710GuiRegressionTests
         form.PerformLayout(); Application.DoEvents(); Directory.CreateDirectory(directory);
         using (var bitmap = new Bitmap(form.Width, form.Height))
         { form.DrawToBitmap(bitmap, new Rectangle(0, 0, bitmap.Width, bitmap.Height)); bitmap.Save(Path.Combine(directory, name)); }
+    }
+    private static void CheckKeyboardMaterial3180(PianoKeyboardControl keyboard, int[] redPitches,
+        Action<bool, string> check, string label, string name)
+    {
+        // Capture the real shown production control. Colors check visual meaning;
+        // the earlier assertions independently verify its physical-input state.
+        using (var image = new Bitmap(Math.Max(1, keyboard.Width), Math.Max(1, keyboard.Height)))
+        {
+            keyboard.DrawToBitmap(image, new Rectangle(Point.Empty, image.Size));
+            float white = image.Width / 36f, height = image.Height - 1;
+            Func<int, bool> red = pitch =>
+            {
+                int index = -1; bool black = false;
+                for (int i = 0; i < 36; i++)
+                {
+                    int natural = 36 + i / 7 * 12 + new[] { 0, 2, 4, 5, 7, 9, 11 }[i % 7];
+                    if (pitch == natural) { index = i; break; }
+                    if (i < 35 && i % 7 != 2 && i % 7 != 6 && pitch == natural + 1) { index = i; black = true; break; }
+                }
+                if (index < 0) return false;
+                var bounds = black
+                    ? new RectangleF((index + 1) * white - white * .26f, height * .08f, white * .52f, height * .43f)
+                    : new RectangleF(index * white + white * .13f, height * .64f, white * .7f, height * .2f);
+                return PixelsMatch3180(image, bounds, color => color.R > color.G + 45 && color.R > color.B + 20) >= 3;
+            };
+            var idle = new RectangleF(35 * white + white * .13f, height * .64f, white * .7f, height * .2f);
+            bool blueMaterial = PixelsMatch3180(image, idle, color => color.B > color.R + 22 && color.G > color.R + 10) >= 3;
+            check(keyboard.Visible && keyboard.PhysicalKeyLabels31710 && redPitches.All(red) && blueMaterial,
+                label + ": native R2 keyboard pixels retain red held/accepted notes and the overlay's blue key material through the shared 61-note mapping");
+            string directory = Environment.GetEnvironmentVariable("PIANINO_MANUAL31710_SCREENSHOTS");
+            if (!string.IsNullOrWhiteSpace(directory)) { Directory.CreateDirectory(directory); image.Save(Path.Combine(directory, name)); }
+        }
+    }
+    private static int PixelsMatch3180(Bitmap image, RectangleF region, Func<Color, bool> predicate)
+    {
+        Rectangle bounds = Rectangle.Intersect(Rectangle.Ceiling(region), new Rectangle(Point.Empty, image.Size));
+        int count = 0;
+        for (int y = bounds.Top; y < bounds.Bottom; y++) for (int x = bounds.Left; x < bounds.Right; x++)
+            if (predicate(image.GetPixel(x, y))) count++;
+        return count;
     }
     private sealed class Audio : IManualPianoAudio31710
     {

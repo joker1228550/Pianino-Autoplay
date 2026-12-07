@@ -93,9 +93,26 @@ jobs:
           }
           if ($LASTEXITCODE -ne 0) { throw 'Integrated native interface or initial regression failed.' }
 
+      - name: Preserve interface feedback while the full regression set continues
+        if: ${{ !cancelled() && steps.scope.outputs.mode == 'full' && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-interface3180-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/pianino3180/Evidence/source-identity.json
+            ${{ runner.temp }}/pianino3180/Evidence/neon-report.json
+            ${{ runner.temp }}/pianino3180/Evidence/Build/*.json
+            ${{ runner.temp }}/pianino3180/Evidence/Windows/*.json
+            ${{ runner.temp }}/pianino3180/Evidence/Gates/neon-*/identity.json
+            ${{ runner.temp }}/pianino3180/Evidence/Gates/neon-*/run.log
+            ${{ runner.temp }}/pianino3180/Evidence/Gates/neon-*/artifacts/*.png
+            ${{ runner.temp }}/pianino3180/Evidence/Gates/neon-*/artifacts/*.json
+
       - name: Recheck pause manual input overlay and prior compact layouts
         id: focused
-        if: ${{ steps.scope.outputs.mode == 'full' && steps.neon.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.scope.outputs.mode == 'full' && steps.build.outcome == 'success' }}
         continue-on-error: true
         shell: powershell
         timeout-minutes: 12
@@ -106,7 +123,7 @@ jobs:
 
       - name: Run the complete retained functional regression set
         id: tests
-        if: ${{ steps.scope.outputs.mode == 'full' && steps.focused.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.scope.outputs.mode == 'full' && steps.build.outcome == 'success' }}
         continue-on-error: true
         shell: powershell
         timeout-minutes: 40

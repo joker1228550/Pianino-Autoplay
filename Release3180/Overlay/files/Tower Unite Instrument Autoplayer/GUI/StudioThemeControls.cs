@@ -18,10 +18,12 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         public static readonly Color Border = Color.FromArgb(47, 65, 92);
         public static readonly Color Accent = Color.FromArgb(88, 245, 245);
         public static readonly Color AccentSecondary = Color.FromArgb(169, 139, 255);
-        public static readonly Color Focus = AccentSecondary;
+        // Focus/error text retain the established 6:1 control contrast gate.
+        // Decorative violet and manual pressed-key red remain the R2 tokens.
+        public static readonly Color Focus = Color.FromArgb(176, 148, 255);
         public static readonly Color SubtleBorder = Color.FromArgb(31, 46, 70);
-        public static readonly Color Error = Color.FromArgb(255, 91, 126);
-        public static readonly Color Danger = Error;
+        public static readonly Color Error = Color.FromArgb(255, 103, 136);
+        public static readonly Color Danger = Color.FromArgb(255, 91, 126);
         public static readonly Color Warning = Color.FromArgb(255, 208, 119);
         public static readonly Color Success = Color.FromArgb(99, 230, 176);
         public static readonly Color Selection = Color.FromArgb(27, 43, 66);

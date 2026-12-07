@@ -56,6 +56,21 @@ internal static class NeonProduction3180GuiRegressionTests
         public void SendBatch(IReadOnlyList<KeyboardInput> inputs) { Interlocked.Add(ref Calls, inputs.Count); }
     }
 
+    private sealed class ManualAudio : IManualPianoAudio31710
+    {
+        private readonly TaskCompletionSource<bool> ended = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        private CancellationTokenRegistration registration;
+        internal bool Started, Disposed;
+        public Task Ready { get { return Task.CompletedTask; } }
+        public float Volume { get; set; }
+        public Task RunAsync(CancellationToken cancellation)
+        { Started = true; registration = cancellation.Register(() => ended.TrySetResult(true)); return ended.Task; }
+        public void NoteOn(int key, int pitch) { }
+        public void NoteOff(int key) { }
+        public void Silence() { }
+        public void Dispose() { Disposed = true; registration.Dispose(); ended.TrySetResult(true); }
+    }
+
     private static readonly List<object> Captures = new List<object>();
     private static readonly List<object> Observations = new List<object>();
     private static string output;
@@ -76,6 +91,7 @@ internal static class NeonProduction3180GuiRegressionTests
             .Where(p => p.CanRead && p.CanWrite && p.GetIndexParameters().Length == 0).ToDictionary(p => p, p => p.GetValue(settings, null));
         var savedDocument = Autoplayer.CaptureDocument(); var savedSink = Autoplayer.KeyboardSink;
         bool savedLoop = Autoplayer.Loop, savedAutomatic = Autoplayer.AutoTuneKeyboard; var savedMode = Autoplayer.KeyboardMode;
+        int savedTextScale = StudioTheme.TextScalePercent; bool savedCompact = StudioTheme.Compact;
         var keyboard = new Keyboard(); var sessions = new List<Preview>(); GraphicalUserInterface form = null;
         bool completed = false;
         settings.DraftNotation = ""; settings.LastSongTitle = ""; settings.StartHotkey = "F2"; settings.PauseHotkey = "F3"; settings.StopHotkey = "F4";
@@ -123,6 +139,7 @@ internal static class NeonProduction3180GuiRegressionTests
             destination.SelectItem(1); method.SelectItem(0); Application.DoEvents();
             Resize(form, 1920, 1080); VerifyTransportBounds(form, verify); Save(form, "main3180-1920.png");
             Resize(form, 1366, 768); VerifyTransportBounds(form, verify); Save(form, "main3180-1366.png");
+            CaptureOwnedMenus(form);
             verify(start.Enabled && !pause.Enabled && !stop.Enabled && destination.Enabled && method.Enabled,
                 "a prepared idle score exposes one start action, editable mode and inactive pause/stop");
             start.PerformClick(); Wait(() => sessions.Count == 1 && sessions[0].Started && Activity(form) == StudioNavigationActivity3180.Playing);
@@ -149,6 +166,8 @@ internal static class NeonProduction3180GuiRegressionTests
                     && Property<int>(form, "NeonPlaybackOrigin3180") == 0 && Property<string>(form, "NeonPlaybackTitle3180") == firstTitle
                     && Activity(form) == StudioNavigationActivity3180.Playing && sessions.Count == 1 && !first.Disposed,
                     "navigation to section " + index + " keeps the actual accepted audio session, origin and title");
+                if (index == 1) Save(form, "settings3180.png");
+                if (index == 7) Save(form, "preview3180.png");
             }
             Save(form, "main3180-playing.png");
             double position = first.PositionMs;
@@ -211,6 +230,24 @@ internal static class NeonProduction3180GuiRegressionTests
             verify(!sessions[2].Disposed && sessions[2].Pauses == 0,
                 "an explicit new start after an error creates a fresh active owner");
             stop.PerformClick(); Wait(() => sessions[2].Disposed && Activity(form) == StudioNavigationActivity3180.None);
+            // Preserve the accepted request across a later Stop, as an awaited
+            // composition import would. The production wrapper must reject it
+            // before switching pages or allocating any playback controller.
+            navigation[1].PerformClick(); Pump(Field<Task>(form, "studioTabTransitionTask"));
+            var order = Field<StudioShortcutOrder3123>(form, "studioShortcutOrder3123");
+            long obsoleteStart = order.CaptureStart(); order.RecordStop();
+            int selectedBefore = tabs.SelectedIndex, destinationBefore = destination.SelectedIndex, methodBefore = method.SelectedIndex;
+            IntPtr targetBefore = Field<IntPtr>(form, "selectedKeyboardTarget");
+            int sessionsBefore = sessions.Count; string notationBefore = Autoplayer.CurrentNotation;
+            Pump((Task)Call(form, "StartNeonPlaybackWithOrder3180Async", obsoleteStart, form.Handle));
+            verify(sessions.Count == sessionsBefore && Field<CancellationTokenSource>(form, "localPreviewCancellation") == null
+                && Field<CancellationTokenSource>(form, "manualPianoCancellation31710") == null
+                && Field<CancellationTokenSource>(form, "playbackCancellation") == null
+                && !Field<bool>(form, "neonStartPending3180") && Activity(form) == StudioNavigationActivity3180.None
+                && tabs.SelectedIndex == selectedBefore && destination.SelectedIndex == destinationBefore && method.SelectedIndex == methodBefore
+                && Field<IntPtr>(form, "selectedKeyboardTarget") == targetBefore && Autoplayer.CurrentNotation == notationBefore && keyboard.Calls == 0,
+                "a captured start invalidated by a later Stop cannot allocate playback, change route/target or replace the score");
+            VerifyResponsiveViewports(form, verify);
             form.NeonReducedMotion3180 = true;
             string preference = Property<string>(form, "NeonPreferencePath3180");
             var savedPreference = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(preference));
@@ -233,13 +270,14 @@ internal static class NeonProduction3180GuiRegressionTests
             Autoplayer.FocusValidator = null; Autoplayer.PauseForOwnerFocus31710 = null;
             Autoplayer.KeyboardSink = savedSink; Autoplayer.RestoreDocument(savedDocument); Autoplayer.Loop = savedLoop;
             Autoplayer.KeyboardMode = savedMode; Autoplayer.AutoTuneKeyboard = savedAutomatic;
+            StudioTheme.SetTextScale(savedTextScale); StudioTheme.Compact = savedCompact;
             foreach (var setting in savedSettings) setting.Key.SetValue(settings, setting.Value, null);
             var report = new { schema = "pianino-neon-production-ui3180-v1", passed = completed && failed == 0,
                 checks = assertions, failures = failed, native_windows = true, actual_application_form = true,
                 application_sha256 = HashFile(typeof(GraphicalUserInterface).Assembly.Location),
                 application_version = typeof(GraphicalUserInterface).Assembly.GetName().Version.ToString(),
-                capture_method = "owned native HWND desktop CopyFromScreen", audio_boundary = "owned ILocalPreviewTransport fixture",
-                real_game = false, real_audio_device = false, real_keyboard_output = false,
+                capture_method = "owned native HWND desktop CopyFromScreen", audio_boundary = "owned ILocalPreviewTransport and IManualPianoAudio31710 fixtures",
+                real_game = false, real_audio_device = false, real_keyboard_output = false, composition_data = "owned synthetic acceptance fixture",
                 fonts = StudioFonts3180.Report, captures = Captures, observations = Observations };
             File.WriteAllText(Path.Combine(output, "neon-production-ui3180.json"), new JavaScriptSerializer().Serialize(report), new UTF8Encoding(false));
         }
@@ -275,11 +313,128 @@ internal static class NeonProduction3180GuiRegressionTests
         var controls = names.Select(name => Named<Control>(form, name)).ToArray();
         Rectangle client = form.RectangleToScreen(form.ClientRectangle);
         check(controls.All(control => control.Visible && control.Width > 0 && control.Height > 0
-            && client.Contains(control.RectangleToScreen(control.ClientRectangle))),
+            && client.Contains(control.RectangleToScreen(control.ClientRectangle))
+            && VisibleRectangle(control) == control.RectangleToScreen(control.ClientRectangle)),
             "all primary transport hit targets stay inside the native client at " + form.Width + "×" + form.Height);
         var buttons = controls.Take(3).Select(c => c.RectangleToScreen(c.ClientRectangle)).ToArray();
         check(!buttons[0].IntersectsWith(buttons[1]) && !buttons[1].IntersectsWith(buttons[2]) && !buttons[0].IntersectsWith(buttons[2]),
             "Start/Pause/Stop remain distinct reachable targets at " + form.Width + "×" + form.Height);
+        Control library = Named<Control>(form, "NeonLibrary3180");
+        bool restoreHidden = !library.Visible;
+        if (restoreHidden) Named<Button>(form, "NeonLibraryToggle3180").PerformClick();
+        Application.DoEvents();
+        var part = Named<StudioButton>(form, "NeonPartActions3180"); var collection = Named<StudioButton>(form, "NeonCollection3180");
+        using (var partGraphics = part.CreateGraphics())
+        using (var collectionGraphics = collection.CreateGraphics())
+        {
+            var first = part.GetContentLayout3151(partGraphics); var second = collection.GetContentLayout3151(collectionGraphics);
+            check(part.Visible && collection.Visible && first.HasIcon && second.HasIcon
+                && part.ClientRectangle.Contains(first.IconBounds) && collection.ClientRectangle.Contains(second.IconBounds),
+                "both icon-only More actions retain an actual drawable icon at " + form.Width + "×" + form.Height + "/" + StudioTheme.TextScalePercent + "%");
+        }
+        if (restoreHidden) Named<Button>(form, "NeonLibraryToggle3180").PerformClick();
+        Application.DoEvents();
+    }
+
+    private static void CaptureOwnedMenus(GraphicalUserInterface form)
+    {
+        var library = Field<PlaylistLibrary>(form, "playlistLibrary");
+        var entry = library.AddDocument(Autoplayer.CaptureDocument(), "Приёмочная композиция 3.18.0", "", "Ноты", null, CancellationToken.None);
+        Call(form, "RefreshPlaylistSongsList"); Pump(form.PendingPlaylistView311);
+        Call(form, "SelectPlaylistId", entry.Id); Pump(form.PendingPlaylistView311);
+        var list = Field<ListBox>(form, "PlaylistSongsListBox");
+        if (list.SelectedIndex < 0) throw new InvalidOperationException("The owned composition fixture is not selected for native menu capture.");
+        var composition = Field<ContextMenuStrip>(form, "playlistActionsMenu");
+        Rectangle row = list.GetItemRectangle(list.SelectedIndex);
+        composition.Show(list, new Point(Math.Min(25, Math.Max(0, list.Width - 1)), row.Bottom));
+        Wait(() => composition.Visible); PumpMilliseconds(80);
+        SaveRectangle(Rectangle.Union(form.Bounds, composition.Bounds), "composition-menu3180.png"); composition.Close();
+        Named<Button>(form, "NeonCollection3180").PerformClick();
+        var collection = Field<ContextMenuStrip>(form, "playlistCollectionsMenu");
+        Wait(() => collection.Visible); PumpMilliseconds(80);
+        SaveRectangle(Rectangle.Union(form.Bounds, collection.Bounds), "collection-menu3180.png"); collection.Close();
+        Application.DoEvents();
+    }
+
+    private static void VerifyResponsiveViewports(GraphicalUserInterface form, Action<bool, string> check)
+    {
+        var tabs = Field<TabControl>(form, "tabControl1");
+        var destination = Named<StudioSegment3180>(form, "NeonDestination3180");
+        var method = Named<StudioSegment3180>(form, "NeonMode3180");
+        var start = Named<Button>(form, "NeonStart3180"); var stop = Named<Button>(form, "NeonStop3180");
+        var audio = new List<ManualAudio>();
+        var platform = new KeyboardHookTestPlatform();
+        using (var hook = new GlobalKeyboardHook(platform))
+        {
+            Set(form, "gkh", hook);
+            form.ManualPianoAudioFactory31710 = () => { var value = new ManualAudio(); audio.Add(value); return value; };
+            foreach (var profile in new[] { new[] { 1366, 768, 125 }, new[] { 1024, 640, 100 }, new[] { 1024, 640, 125 } })
+            {
+                int width = profile[0], height = profile[1], percent = profile[2];
+                Call(form, "OpenSettingsSection311", "interface"); Pump(Field<Task>(form, "studioTabTransitionTask"));
+                Field<ComboBox>(form, "settingsTextSize311").SelectedIndex = percent == 125 ? 2 : 0;
+                var apply = Field<Button>(form, "settingsApply311");
+                if (apply.Enabled) apply.PerformClick();
+                Wait(() => StudioTheme.TextScalePercent == percent && !Field<bool>(form, "settingsSaving311"));
+                check(StudioTheme.TextScalePercent == percent
+                    && Field<StudioLayoutPreference>(form, "studioLayoutPreference").TextScalePercent == percent,
+                    "the real interface settings action applies and saves " + percent + "% text scale");
+                tabs.SelectedTab = Field<TabPage>(form, "MainTabPage"); Pump(Field<Task>(form, "studioTabTransitionTask"));
+                Resize(form, width, height); VerifyTransportBounds(form, check);
+                Control transport = Named<Control>(form, "NeonGlobalTransport3180");
+                Rectangle content = tabs.RectangleToScreen(tabs.ClientRectangle);
+                Rectangle player = transport.RectangleToScreen(transport.ClientRectangle);
+                check(content.Bottom <= player.Top && !content.IntersectsWith(player)
+                    && form.RectangleToScreen(form.ClientRectangle).Contains(player),
+                    "the real score/page viewport ends above the pinned player at " + width + "×" + height + "/" + percent + "%");
+                Control library = Named<Control>(form, "NeonLibrary3180");
+                var toggle = Named<Button>(form, "NeonLibraryToggle3180");
+                bool drawer = toggle.Visible;
+                if (!library.Visible) toggle.PerformClick();
+                Application.DoEvents(); object libraryParent = library.Parent;
+                Rectangle mainLibrary = library.RectangleToScreen(library.ClientRectangle);
+                tabs.SelectedTab = Field<TabPage>(form, "MidiFilesTabPage"); Pump(Field<Task>(form, "studioTabTransitionTask"));
+                Application.DoEvents();
+                check(library.Visible && ReferenceEquals(library.Parent, libraryParent)
+                    && mainLibrary == library.RectangleToScreen(library.ClientRectangle)
+                    && !library.RectangleToScreen(library.ClientRectangle).IntersectsWith(player),
+                    "Studio and MIDI share the same real music library while its drawer/column leaves playback controls accessible");
+                tabs.SelectedTab = Field<TabPage>(form, "MainTabPage"); Pump(Field<Task>(form, "studioTabTransitionTask"));
+                if (drawer && library.Visible) toggle.PerformClick();
+                Save(form, "main3180-" + width + "-" + percent + ".png");
+
+                destination.SelectItem(1); method.SelectItem(1); form.Activate(); SetForegroundWindow(form.Handle);
+                start.PerformClick();
+                Wait(() => Field<ManualPianoSession31710>(form, "manualPianoSession31710") != null && audio.LastOrDefault()?.Started == true);
+                object owner = Field<CancellationTokenSource>(form, "manualPianoCancellation31710");
+                var keyboard = Field<PianoKeyboardControl>(form, "manualStudioKeyboard31710");
+                check(owner != null && keyboard.Visible && Property<int>(form, "NeonPlaybackOrigin3180") == 0,
+                    "the genuine local manual controller exposes its physical keyboard in the small viewport");
+                var score = Named<ScrollableControl>(form, "NeonScore3180");
+                SendMessage(score.Handle, 0x115, (IntPtr)7, IntPtr.Zero); // WM_VSCROLL / SB_BOTTOM on our own HWND.
+                PumpMilliseconds(80);
+                Rectangle keys = keyboard.RectangleToScreen(keyboard.ClientRectangle);
+                check(keyboard.Width > 0 && keyboard.Height >= 24 && VisibleRectangle(keyboard) == keys
+                    && !keys.IntersectsWith(transport.RectangleToScreen(transport.ClientRectangle))
+                    && ReferenceEquals(owner, Field<CancellationTokenSource>(form, "manualPianoCancellation31710")),
+                    "native score scrolling reveals the whole real keyboard without the fixed player covering it or replacing its session");
+                Save(form, "manual3180-" + width + "-" + percent + "-scrolled.png");
+                var currentAudio = audio.Last(); stop.PerformClick();
+                Wait(() => currentAudio.Disposed && Field<CancellationTokenSource>(form, "manualPianoCancellation31710") == null && start.Enabled);
+                check(Activity(form) == StudioNavigationActivity3180.None && !Property<bool>(form, "NeonNavigationAnimationRunning3180"),
+                    "the small-screen manual session stops and releases its owned audio/animation state");
+                method.SelectItem(0);
+            }
+        }
+        Resize(form, 1366, 768);
+    }
+
+    private static Rectangle VisibleRectangle(Control control)
+    {
+        Rectangle result = control.RectangleToScreen(control.ClientRectangle);
+        for (Control parent = control.Parent; parent != null; parent = parent.Parent)
+            result.Intersect(parent.RectangleToScreen(parent.ClientRectangle));
+        return result;
     }
 
     private static void Resize(Form form, int width, int height)

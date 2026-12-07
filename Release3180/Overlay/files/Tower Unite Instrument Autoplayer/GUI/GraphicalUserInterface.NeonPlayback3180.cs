@@ -18,6 +18,10 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private readonly System.Windows.Forms.Timer neonAnimationTimer3180 = new System.Windows.Forms.Timer { Interval = 40 };
         private readonly Stopwatch neonAnimationClock3180 = new Stopwatch();
         private double neonAnimationPhase3180;
+        private double neonPreparedDuration3180;
+        private long neonPreparedDurationRevision3180 = -1;
+        private double PreparedNeonDocumentDuration3180
+        { get { return neonPreparedDurationRevision3180 == Autoplayer.CurrentDocumentRevision ? neonPreparedDuration3180 : 0; } }
         internal int NeonPlaybackOrigin3180 { get { return neonPlaybackOrigin3180; } }
         internal string NeonPlaybackTitle3180 { get { return neonPlaybackTitle3180; } }
         internal StudioNavigationActivity3180 NeonPlaybackActivity3180 { get { return neonPlaybackActivity3180; } }
@@ -98,14 +102,20 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             neonTime3180 = NeonLabel3180("NeonPlaybackTime3180", "0:00 / 0:00", true);
             neonTransport3180.Controls.AddRange(new Control[] { neonNowPlaying3180, neonWhere3180, neonHow3180, neonDestination3180, neonMode3180,
                 neonInstruction3180, neonPrevious3180, neonStart3180, neonPause3180, neonStop3180, neonNext3180, neonVolumeLabel3180, neonVolume3180, neonSeek3180, neonTime3180 });
-            neonTransport3180.Paint += (s, e) => { using (var pen = new Pen(Color.FromArgb(65, StudioTheme.Border))) e.Graphics.DrawLine(pen, 18, (int)(53 * StudioDpiScale39), neonTransport3180.Width - 18, (int)(53 * StudioDpiScale39)); };
+            neonTransport3180.Paint += (s, e) =>
+            {
+                float scale = StudioDpiScale39;
+                using (var pen = new Pen(Color.FromArgb(65, StudioTheme.Border)))
+                    e.Graphics.DrawLine(pen, 18 * scale, (neonLowHeight3180 ? 42 : neonShortLayout3180 ? 47 : 53) * scale,
+                        neonTransport3180.Width - 18 * scale, (neonLowHeight3180 ? 42 : neonShortLayout3180 ? 47 : 53) * scale);
+            };
             neonStart3180.Click += async (s, e) => await StartNeonPlayback3180Async();
             neonPause3180.Click += async (s, e) =>
             { try { await ToggleActivePause31710Async(CapturePauseOwner31710()); } catch (Exception error) { SetPlaylistStatus(error.Message, true); } finally { RefreshNeonPlayback3180(); } };
             neonStop3180.Click += async (s, e) =>
             { try { await StopManagedPlaybackAsync(); } catch (Exception error) { SetPlaylistStatus(error.Message, true); } finally { RefreshNeonPlayback3180(); } };
-            neonPrevious3180.Click += async (s, e) => await NavigatePlaylistAsync(-1);
-            neonNext3180.Click += async (s, e) => await NavigatePlaylistAsync(1);
+            neonPrevious3180.Click += async (s, e) => await NavigateNeonPlaylist3180Async(-1);
+            neonNext3180.Click += async (s, e) => await NavigateNeonPlaylist3180Async(1);
             EventHandler volume = (s, e) =>
             {
                 if (isClosing) return;
@@ -145,11 +155,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             RefreshNeonVolume3180();
         }
 
-        internal async Task StartNeonPlayback3180Async()
+        internal Task StartNeonPlayback3180Async()
+        { return StartNeonPlaybackWithOrder3180Async(studioShortcutOrder3123.CaptureStart(), IntPtr.Zero); }
+
+        private async Task StartNeonPlaybackWithOrder3180Async(long acceptedStartEpoch, IntPtr requestedTarget)
         {
-            if (neonDestination3180 == null || isClosing || IsDisposed || !Enabled || neonStartPending3180 || IsAnythingPlaying() || IsDocumentBusy()) return;
+            if (neonDestination3180 == null || isClosing || IsDisposed || !Enabled || neonStartPending3180 || IsAnythingPlaying() || IsDocumentBusy()
+                || !studioShortcutOrder3123.IsCurrent(acceptedStartEpoch)) return;
             bool local = neonDestination3180.SelectedIndex == 1, manual = neonMode3180.SelectedIndex == 1;
-            long acceptedStartEpoch = studioShortcutOrder3123.CaptureStart();
             neonStartPending3180 = true;
             try
             {
@@ -160,13 +173,13 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 if (!await FlushEditorAsync() || !studioShortcutOrder3123.IsCurrent(acceptedStartEpoch)
                     || isClosing || !Autoplayer.HasPlayableSong) return;
                 RefreshNeonPlayback3180();
-                if (manual) await StartManualPiano31710Async(local);
+                if (manual) await StartManualPianoWithOrder3180Async(local, acceptedStartEpoch);
                 else if (local)
                 {
-                    if (tabControl1.SelectedTab == MainTabPage) await StartStudioPreview3130Async();
-                    else await StartLocalPreviewAsync();
+                    if (tabControl1.SelectedTab == MainTabPage) await StartStudioPreviewWithOrder3180Async(acceptedStartEpoch);
+                    else await StartLocalPreviewWithOrder3180Async(acceptedStartEpoch);
                 }
-                else await HandlePlayCommandWithOrder3123Async(IntPtr.Zero, acceptedStartEpoch);
+                else await HandlePlayCommandWithOrder3123Async(requestedTarget, acceptedStartEpoch);
             }
             catch (Exception error) { if (!isClosing && !IsDisposed) SetPlaylistStatus("Не удалось начать: " + error.Message, true); }
             finally { neonStartPending3180 = false; if (!IsDisposed) RefreshNeonPlayback3180(); }
@@ -176,8 +189,21 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             if (neonVolume3180 == null || IsDisposed) return;
             if (!neonVolume3180.IsScrubbing) neonVolume3180.Value = previewVolume.Value;
-            neonVolumeLabel3180.Text = "Громкость  " + previewVolume.Value + "%";
+            neonVolumeLabel3180.Text = (neonLowHeight3180 && neonTransport3180.Width < 640 * StudioDpiScale39 ? "Звук " : "Громкость  ") + previewVolume.Value + "%";
             neonVolume3180.AccessibleDescription = previewVolume.Value + "%";
+        }
+
+        private async Task NavigateNeonPlaylist3180Async(int direction)
+        {
+            object owner = CurrentNeonPlaybackOwner3180();
+            if (isClosing || IsDisposed) return;
+            if (tabControl1.SelectedTab != MainTabPage)
+            {
+                tabControl1.SelectedTab = MainTabPage;
+                await studioTabTransitionTask;
+            }
+            if (isClosing || IsDisposed || !ReferenceEquals(owner, CurrentNeonPlaybackOwner3180())) return;
+            await NavigatePlaylistAsync(direction);
         }
 
         private void RefreshNeonPlayback3180(object sender, EventArgs args) { RefreshNeonPlayback3180(); }
@@ -222,6 +248,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             }
             else if (!active && !neonPlaybackTerminal3180 && neonPlaybackOwner3180 != null)
             { neonPlaybackTerminal3180 = true; neonPlaybackActivity3180 = StudioNavigationActivity3180.None; }
+            if (!active) duration = PreparedNeonDocumentDuration3180;
             string status = paused ? "Пауза" : waiting ? "Ждём ноты" : preparing ? "Подготовка…"
                 : neonPlaybackActivity3180 == StudioNavigationActivity3180.Error ? "Ошибка" : active && !neonPlaybackTerminal3180 ? "Играет" : "Готово к воспроизведению";
             bool hasBadge = active && !neonPlaybackTerminal3180 || neonPlaybackActivity3180 == StudioNavigationActivity3180.Error;
@@ -229,7 +256,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             {
                 studioStateLabel.Text = "●  " + status;
                 studioStateLabel.ForeColor = neonPlaybackActivity3180 == StudioNavigationActivity3180.Error ? StudioTheme.Error
-                    : paused || waiting ? StudioTheme.Warning : StudioTheme.Accent;
+                    : paused ? StudioTheme.Warning : waiting ? StudioTheme.AccentSecondary : StudioTheme.Accent;
             }
             string[] hints = { "Ваша композиция", "Звук и управление", "Клавиши и ритм", "Файлы и записи", "Нотные записи", "Источники и помощь", "Найдите композицию", "Звук и клавиши", "Распознавание музыки" };
             for (int i = 0; i < studioNavigation.Length; i++)
@@ -262,9 +289,11 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             neonDestination3180.Enabled = neonMode3180.Enabled = !active && !neonStartPending3180;
             toolTip1.SetToolTip(neonDestination3180, active ? "Сначала остановите исполнение" : "Выберите, где будут звучать ноты");
             toolTip1.SetToolTip(neonMode3180, active ? "Сначала остановите исполнение" : "Автоматическое или самостоятельное исполнение");
-            neonPrevious3180.Enabled = neonNext3180.Enabled = !isClosing && (isPlaylistPlaying || !active && !IsDocumentBusy() && SelectedPlaylistEntry != null);
+            neonPrevious3180.Enabled = !isClosing && playlistPreviousButton.Enabled && (isPlaylistPlaying || !active);
+            neonNext3180.Enabled = !isClosing && playlistNextButton.Enabled && (isPlaylistPlaying || !active);
             bool local = active ? neonPlaybackLocal3180 : neonDestination3180.SelectedIndex == 1;
-            neonTargetCaption3180.Visible = neonGame3180.Visible = selectGameWindowButton.Visible = !local;
+            neonTargetCaption3180.Visible = neonGame3180.Visible = !local && !neonLowHeight3180;
+            selectGameWindowButton.Visible = !local;
             if (paused) neonInstruction3180.Text = !string.IsNullOrWhiteSpace(ManualOverlayReadabilityHint31710)
                 ? ManualOverlayReadabilityHint31710 : "Пауза. Продолжить с этой позиции — " + pauseKey + ".";
             else if (waiting && ManualPianoPlaybackSnapshot31710 != null)
@@ -274,6 +303,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             else neonInstruction3180.Text = manual ? "Играйте подсвеченные ноты. Композиция подождёт вас."
                 : local ? "Прослушивание на компьютере. Громкость регулируется справа." : "Выберите окно игры и начните исполнение.";
             toolTip1.SetToolTip(neonInstruction3180, neonInstruction3180.Text);
+            toolTip1.SetToolTip(neonNowPlaying3180, neonInstruction3180.Text);
+            toolTip1.SetToolTip(neonStart3180, neonInstruction3180.Text);
             duration = Math.Max(0, duration); position = Math.Max(0, Math.Min(duration, position));
             neonSeek3180.Enabled = active && !manual && !neonPlaybackTerminal3180 &&
                 (ReferenceEquals(owner, localPreviewCancellation) && LocalPreviewTransport != null && !localPreviewTransportBusy
@@ -298,29 +329,63 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 if (studioNavigation != null) foreach (var button in studioNavigation) button.AnimationPhase3180 = .15; }
         }
 
+        private int NeonTransportHeight3180(int width, float scale, bool shortLayout)
+        {
+            if (neonLowHeight3180 && width >= 560 * scale) return (int)Math.Round(150 * scale);
+            if (width < 530 * scale) return (int)Math.Round((shortLayout ? 272 : 320) * scale);
+            if (width < 760 * scale) return (int)Math.Round((shortLayout ? 226 : 274) * scale);
+            return (int)Math.Round((shortLayout ? 180 : 220) * scale);
+        }
+
         private void ArrangeNeonTransport3180(float scale)
         {
             Func<int, int> px = n => (int)Math.Round(n * scale);
             int width = neonTransport3180.Width, height = neonTransport3180.Height;
-            bool narrow = width < px(740), small = width < px(530);
+            bool narrow = width < px(760), small = width < px(530), shortLayout = neonShortLayout3180;
+            bool compact = neonShell3180.Width < px(1500);
             neonNowPlaying3180.Bounds = new Rectangle(px(17), px(8), Math.Max(1, width - px(34)), px(39));
-            int destinationWidth = Math.Min(px(274), Math.Max(px(145), (width - px(48)) * 45 / 100));
+            int destinationWidth = Math.Min(px(compact ? 242 : 274), Math.Max(px(145), (width - px(48)) * 45 / 100));
+            int modeWidth = Math.Min(px(compact ? 302 : 316), Math.Max(1, width - destinationWidth - px(48)));
+            neonWhere3180.Visible = neonHow3180.Visible = neonInstruction3180.Visible = !shortLayout;
             neonWhere3180.Bounds = new Rectangle(px(18), px(58), destinationWidth, px(18));
-            neonHow3180.Bounds = new Rectangle(destinationWidth + px(36), px(58), width - destinationWidth - px(54), px(18));
-            neonDestination3180.Bounds = new Rectangle(px(16), px(78), destinationWidth, px(34));
-            neonMode3180.Bounds = new Rectangle(destinationWidth + px(32), px(78), Math.Max(1, width - destinationWidth - px(48)), px(34));
+            neonHow3180.Bounds = new Rectangle(destinationWidth + px(36), px(58), modeWidth, px(18));
+            int segmentY = px(shortLayout ? 52 : 78);
+            neonDestination3180.Bounds = new Rectangle(px(16), segmentY, destinationWidth, px(34));
+            neonMode3180.Bounds = new Rectangle(destinationWidth + px(32), segmentY, modeWidth, px(34));
+            neonDestination3180.SetItemText(1, small ? "На ПК" : "На компьютере");
+            neonMode3180.SetItemText(0, small ? "Авто" : "Автоматически");
+            neonMode3180.SetItemText(1, small ? "Вручную" : "Самостоятельно");
             neonInstruction3180.Bounds = new Rectangle(px(18), px(118), width - px(36), px(27));
+            toolTip1.SetToolTip(neonNowPlaying3180, neonInstruction3180.Text);
+            int actionY = px(shortLayout ? 96 : 151);
             int startWidth = px(small ? 126 : 148), pauseWidth = px(small ? 140 : 152), stopWidth = px(small ? 104 : 112);
-            neonPrevious3180.Bounds = new Rectangle(px(16), px(151), px(36), px(40));
-            neonStart3180.Bounds = new Rectangle(px(60), px(151), startWidth, px(40));
-            neonPause3180.Bounds = new Rectangle(neonStart3180.Right + px(8), px(151), pauseWidth, px(40));
-            neonStop3180.Bounds = new Rectangle(small ? px(60) : neonPause3180.Right + px(8), px(small ? 199 : 151), stopWidth, px(40));
-            neonNext3180.Bounds = new Rectangle(small ? neonStop3180.Right + px(8) : neonStop3180.Right + px(8), px(small ? 199 : 151), px(36), px(40));
-            int volumeX = narrow ? px(18) : width - px(220), volumeY = px(small ? 250 : narrow ? 204 : 149);
+            neonPrevious3180.Bounds = new Rectangle(px(16), actionY, px(36), px(40));
+            neonStart3180.Bounds = new Rectangle(px(60), actionY, startWidth, px(40));
+            neonPause3180.Bounds = new Rectangle(neonStart3180.Right + px(8), actionY, pauseWidth, px(40));
+            neonStop3180.Bounds = new Rectangle(small ? px(60) : neonPause3180.Right + px(8), small ? actionY + px(48) : actionY, stopWidth, px(40));
+            neonNext3180.Bounds = new Rectangle(neonStop3180.Right + px(8), neonStop3180.Top, px(36), px(40));
+            int volumeX = narrow ? px(18) : width - px(220);
+            int volumeY = px(shortLayout ? small ? 197 : narrow ? 151 : 95 : small ? 250 : narrow ? 204 : 149);
             neonVolumeLabel3180.Bounds = new Rectangle(volumeX + px(7), volumeY, narrow ? width - px(50) : px(204), px(19));
             neonVolume3180.Bounds = new Rectangle(volumeX, volumeY + px(19), narrow ? width - px(36) : px(204), px(24));
             neonSeek3180.Bounds = new Rectangle(px(10), height - px(29), Math.Max(px(40), width - px(145)), px(24));
             neonTime3180.Bounds = new Rectangle(width - px(122), height - px(28), px(112), px(24));
+            if (neonLowHeight3180 && width >= px(560))
+            {
+                neonNowPlaying3180.Bounds = new Rectangle(px(17), px(3), width - px(128), px(36));
+                neonPrevious3180.Bounds = new Rectangle(width - px(86), px(6), px(32), px(32));
+                neonNext3180.Bounds = new Rectangle(width - px(46), px(6), px(32), px(32));
+                neonDestination3180.Top = neonMode3180.Top = px(44);
+                neonDestination3180.Height = neonMode3180.Height = px(30);
+                neonStart3180.Bounds = new Rectangle(px(16), px(84), px(148), px(36));
+                neonPause3180.Bounds = new Rectangle(px(172), px(84), px(152), px(36));
+                neonStop3180.Bounds = new Rectangle(px(332), px(84), px(112), px(36));
+                neonVolumeLabel3180.Bounds = new Rectangle(px(466), px(82), width - px(482), px(19));
+                neonVolume3180.Bounds = new Rectangle(px(460), px(101), width - px(476), px(24));
+                neonSeek3180.Bounds = new Rectangle(px(10), px(126), width - px(145), px(24));
+                neonTime3180.Bounds = new Rectangle(width - px(122), px(128), px(112), px(22));
+            }
+            RefreshNeonVolume3180();
         }
     }
 }

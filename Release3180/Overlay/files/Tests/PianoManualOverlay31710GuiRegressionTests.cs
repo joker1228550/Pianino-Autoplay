@@ -72,10 +72,13 @@ internal static class PianoManualOverlay31710GuiRegressionTests
             using (var image = PianoManualOverlayRenderer31710.CreateBitmap(bounds.Size, still))
             {
                 var accepted = layout.FindKey(60);
+                // Approved R2 keeps accepted members of the current chord red on
+                // the keyboard after release, distinct from the Held collection.
                 check(HasRed(image, new RectangleF(accepted.CenterX - layout.NoteHeadWidth(60) / 2,
                         layout.StrikeY - 30 * layout.Scale, layout.NoteHeadWidth(60), 29 * layout.Scale))
-                    && !HasRed(image, accepted.Bounds) && HasRed(image, layout.FindKey(65).Bounds),
-                    "released accepted note stays red on the strike line, while keyboard red shows only actual held input at " + size);
+                    && HasRed(image, accepted.Bounds) && !still.Held.Contains(60) && still.Completed.Contains(60)
+                    && HasRed(image, layout.FindKey(65).Bounds) && still.Held.Contains(65),
+                    "3180 released accepted current-chord note remains red with an independent completed state, while a wrong held pitch is red only in Held at " + size);
                 if (output != null) SaveComposite(size, bounds, image, .9,
                     Path.Combine(output, "overlay-" + size.Width + "x" + size.Height + "-waiting.png"));
             }

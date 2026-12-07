@@ -512,7 +512,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     }
                     else if (studioShortcutOrder3123.IsCurrent(acceptedStartEpoch) && !IsDocumentBusy())
                     {
-                        await StartNeonPlayback3180Async();
+                        await StartNeonPlaybackWithOrder3180Async(acceptedStartEpoch, requestedTarget);
                     }
                 }
                 catch (Exception error)
@@ -1374,6 +1374,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         /// This is called when we click the LoadButton
         /// </summary>
         private async void LoadButton_Click(object sender, EventArgs e)
+        { await ChooseCompositionFile3180Async(); }
+
+        private async Task ChooseCompositionFile3180Async()
         {
             if (IsDocumentBusy()) return;
             using (OpenFileDialog dialog = new OpenFileDialog
@@ -1394,6 +1397,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     await ImportMidiFileAsync(file, false);
                     return;
                 }
+                bool opened = false;
                 await RunImportActionAsync(async token =>
                 {
                     await LoadPreparedSongFileAsync(file, token);
@@ -1408,7 +1412,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     documentGeneration++;
                     Task unused = UpdateMainSongCoverAsync(lastLoadedSongTitle, "");
                     SetPlaylistStatus("Загружено: " + lastLoadedSongTitle, false);
+                    opened = true;
                 }, SetPlaylistStatus);
+                if (opened && !isClosing && !IsDisposed) tabControl1.SelectedTab = MainTabPage;
             }
         }
 

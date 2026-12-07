@@ -20,19 +20,19 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
 
     public partial class GraphicalUserInterface
     {
-        private Panel neonShell3180, neonHeader3180, neonNavigation3180, neonHome3180, neonLegacy3180;
+        private Panel neonShell3180, neonHeader3180, neonNavigation3180, neonHome3180, neonHero3180, neonLegacy3180;
         private StudioNeonSurface3180 neonScore3180, neonLibrary3180, neonTransport3180;
         private Control neonScoreHost3180, neonListHost3180;
         private StudioSegment3180 neonDestination3180, neonMode3180, neonLibraryTabs3180, neonScoreView3180;
         private StudioButton neonStart3180, neonPause3180, neonStop3180, neonPrevious3180, neonNext3180;
-        private StudioButton neonOverlay3180, neonPartActions3180, neonAdd3180, neonCollection3180;
+        private StudioButton neonOverlay3180, neonPartActions3180, neonAdd3180, neonCollection3180, neonLibraryToggle3180;
         private StudioNeonNowPlaying3180 neonNowPlaying3180;
         private StudioSeekBar315 neonSeek3180, neonVolume3180;
         private Label neonEyebrow3180, neonTitle3180, neonMetadata3180, neonTargetCaption3180, neonGame3180,
             neonLibraryTitle3180, neonCount3180, neonScoreCaption3180, neonWhere3180, neonHow3180,
             neonInstruction3180, neonTime3180, neonVolumeLabel3180, neonFooter3180, neonBrand3180, neonBrandSub3180;
         private Label neonMusicGroup3180, neonToolsGroup3180, neonNavigationFooter3180;
-        private bool neonArranging3180, neonStartPending3180, neonUpdatingSelection3180, neonManualVisible3180;
+        private bool neonArranging3180, neonStartPending3180, neonUpdatingSelection3180, neonManualVisible3180, neonLibraryOpen3180, neonShortLayout3180, neonLowHeight3180;
         private NeonUiPreference3180 neonPreference3180 = new NeonUiPreference3180();
         private readonly List<Font> neonOwnedFonts3180 = new List<Font>();
         private float neonFontScale3180 = -1;
@@ -49,7 +49,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             ForeColor = muted ? StudioTheme.Muted : StudioTheme.Text, TextAlign = ContentAlignment.MiddleLeft, Margin = Padding.Empty }; }
         private StudioButton NeonButton3180(string name, string text, StudioIcon3150 glyph = StudioIcon3150.None)
         { return new StudioButton { Name = name, Text = text, Glyph3150 = glyph, AccessibleName = text,
-            AutoSize = false, Margin = Padding.Empty, Padding = new Padding(8, 0, 8, 0), Font = StudioTheme.ButtonFont }; }
+            AutoSize = false, Margin = Padding.Empty, Padding = new Padding(string.IsNullOrEmpty(text) ? 4 : 8, 0,
+                string.IsNullOrEmpty(text) ? 4 : 8, 0), Font = StudioTheme.ButtonFont }; }
         private static void NeonAdopt3180(Control parent, Control child)
         { child.Dock = DockStyle.None; child.Anchor = AnchorStyles.Top | AnchorStyles.Left; child.Margin = Padding.Empty; parent.Controls.Add(child); }
 
@@ -72,12 +73,13 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 neonHeader3180 = new Panel { Name = "NeonHeader3180", BackColor = StudioTheme.Background };
                 neonNavigation3180 = new StudioBufferedPanel3163 { Name = "NeonNavigation3180", BackColor = StudioTheme.Background, AutoScroll = true };
                 neonHome3180 = new StudioBufferedPanel3163 { Name = "NeonHome3180", Dock = DockStyle.Fill, BackColor = StudioTheme.Background };
+                neonHero3180 = new StudioBufferedPanel3163 { Name = "NeonCompositionHeader3180", BackColor = StudioTheme.Background };
                 neonScore3180 = new StudioNeonSurface3180 { Name = "NeonScore3180" };
                 neonLibrary3180 = new StudioNeonSurface3180 { Name = "NeonLibrary3180" };
                 neonTransport3180 = new StudioNeonSurface3180 { Name = "NeonGlobalTransport3180" };
                 Controls.Add(neonShell3180); neonShell3180.BringToFront();
                 NeonAdopt3180(neonShell3180, tabControl1);
-                neonShell3180.Controls.AddRange(new Control[] { neonNavigation3180, neonHeader3180, neonTransport3180 });
+                neonShell3180.Controls.AddRange(new Control[] { neonNavigation3180, neonHeader3180, neonHero3180, neonTransport3180, neonLibrary3180 });
                 neonShell3180.Paint += (sender, args) =>
                 {
                     float scale = StudioDpiScale39;
@@ -92,11 +94,12 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 };
                 foreach (Control old in MainTabPage.Controls.Cast<Control>().ToArray()) NeonAdopt3180(neonLegacy3180, old);
                 MainTabPage.Padding = Padding.Empty; MainTabPage.AutoScroll = false; MainTabPage.Controls.Add(neonHome3180);
-                neonHome3180.Controls.AddRange(new Control[] { neonScore3180, neonLibrary3180 });
+                neonHome3180.Controls.Add(neonScore3180);
                 neonScoreHost3180 = FindNeonControl3180(studioHomeGrid, "StudioScoreHost");
                 if (neonScoreHost3180 == null) throw new InvalidOperationException("Не найдено действующее представление партитуры.");
                 NeonAdopt3180(neonScore3180, neonScoreHost3180);
                 NeonAdopt3180(neonScore3180, manualStudioPanel31710); manualStudioPanel31710.Visible = false;
+                manualStudioPanel31710.MeasuredHeightChanged += (sender, args) => ArrangeNeonStudio3180();
                 neonListHost3180 = PlaylistSongsListBox.Parent;
                 NeonAdopt3180(neonLibrary3180, neonListHost3180);
 
@@ -108,16 +111,25 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 neonNavigation3180.Controls.AddRange(new Control[] { neonBrand3180, neonBrandSub3180, neonMusicGroup3180, neonToolsGroup3180, neonNavigationFooter3180 });
                 neonNavigation3180.Paint += (sender, args) =>
                 {
-                    float scale = StudioDpiScale39; var bounds = new RectangleF(23 * scale, 30 * scale, 34 * scale, 36 * scale);
+                    float scale = StudioDpiScale39; int offset = neonNavigation3180.AutoScrollPosition.Y;
+                    var bounds = new RectangleF(23 * scale, offset + 30 * scale, 34 * scale, 36 * scale);
                     args.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
                     StudioNeonVisuals3180.Gradient(args.Graphics, bounds, Color.FromArgb(18, 40, 56), Color.FromArgb(18, 40, 56), 9 * scale);
                     StudioNeonVisuals3180.Outline(args.Graphics, bounds, 9 * scale, StudioTheme.Accent, StudioTheme.AccentSecondary, false, scale);
-                    StudioIcons3150.Draw(args.Graphics, new Rectangle((int)(29 * scale), (int)(37 * scale), (int)(22 * scale), (int)(22 * scale)), StudioIcon3150.Piano, StudioTheme.Accent);
+                    StudioIcons3150.Draw(args.Graphics, new Rectangle((int)(29 * scale), offset + (int)(37 * scale), (int)(22 * scale), (int)(22 * scale)), StudioIcon3150.Piano, StudioTheme.Accent);
                 };
                 foreach (int i in new[] { 0, 6, 4, 3, 8, 7, 1, 5 }) NeonAdopt3180(neonNavigation3180, studioNavigation[i]);
                 studioNavigation[5].Text = "Помощь"; studioNavigation[7].Text = "Предосмотр";
                 NeonAdopt3180(neonHeader3180, studioSectionLabel); NeonAdopt3180(neonHeader3180, studioStateLabel);
                 NeonAdopt3180(neonHeader3180, workbenchMenuButton);
+                neonLibraryToggle3180 = NeonButton3180("NeonLibraryToggle3180", "Моя музыка", StudioIcon3150.Catalog);
+                neonLibraryToggle3180.Click += (sender, args) =>
+                {
+                    neonLibraryOpen3180 = !neonLibraryOpen3180; ArrangeNeonStudio3180();
+                    if (neonLibraryOpen3180 && neonLibrary3180.AutoScroll)
+                        neonLibrary3180.ScrollControlIntoView(neonLibraryTabs3180.SelectedIndex == 2 ? neonQueueList3180 : neonListHost3180);
+                };
+                neonHeader3180.Controls.Add(neonLibraryToggle3180);
                 neonEyebrow3180 = NeonLabel3180("NeonEyebrow3180", "ВАШЕ МУЗЫКАЛЬНОЕ ПРОСТРАНСТВО", true); neonHeader3180.Controls.Add(neonEyebrow3180);
                 neonTitle3180 = NeonLabel3180("NeonSongTitle3180", MainSongMetaLabel.Text);
                 neonTitle3180.ContextMenuStrip = studioMetadataMenu;
@@ -127,12 +139,12 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 neonOverlay3180 = NeonButton3180("NeonOverlay3180", "Оверлей нот", StudioIcon3150.Window);
                 neonOverlay3180.Click += (s, e) => ShowManualOverlaySettings31710();
                 toolTip1.SetToolTip(neonOverlay3180, "Показать оверлей без композиции и настроить положение, размер и прозрачность.");
-                neonHome3180.Controls.AddRange(new Control[] { neonTitle3180, neonMetadata3180, neonTargetCaption3180, neonGame3180, neonOverlay3180 });
-                NeonAdopt3180(neonHome3180, MainSongCoverPictureBox); MainSongCoverPictureBox.SizeMode = PictureBoxSizeMode.Zoom;
+                neonHero3180.Controls.AddRange(new Control[] { neonTitle3180, neonMetadata3180, neonTargetCaption3180, neonGame3180, neonOverlay3180 });
+                NeonAdopt3180(neonHero3180, MainSongCoverPictureBox); MainSongCoverPictureBox.SizeMode = PictureBoxSizeMode.Zoom;
                 MainSongCoverPictureBox.Paint += (sender, args) =>
                 {
-                    if (MainSongCoverPictureBox.Image != null || MainSongCoverPictureBox.Width < 30) return;
-                    var g = args.Graphics; float scale = StudioDpiScale39; g.Clear(StudioTheme.Background); g.SmoothingMode = SmoothingMode.AntiAlias;
+                    if (MainSongCoverPictureBox.Image != null && tabControl1.SelectedTab != MidiFilesTabPage || MainSongCoverPictureBox.Width < 30) return;
+                    var g = args.Graphics; float scale = MainSongCoverPictureBox.Width / 68f; g.Clear(StudioTheme.Background); g.SmoothingMode = SmoothingMode.AntiAlias;
                     var bounds = new RectangleF(1, 1, MainSongCoverPictureBox.Width - 2, MainSongCoverPictureBox.Height - 2);
                     StudioNeonVisuals3180.Gradient(g, bounds, Color.FromArgb(25, 62, 78), Color.FromArgb(47, 28, 83), 16 * scale, 45);
                     StudioNeonVisuals3180.Outline(g, bounds, 16 * scale, Color.FromArgb(120, StudioTheme.AccentSecondary), Color.FromArgb(120, StudioTheme.AccentSecondary), false, scale);
@@ -140,13 +152,13 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     using (var pen = new Pen(StudioTheme.Accent, 1.4f * scale)) g.DrawEllipse(pen, 15 * scale, 15 * scale, MainSongCoverPictureBox.Width - 30 * scale, MainSongCoverPictureBox.Height - 30 * scale);
                     StudioNeonVisuals3180.Activity(g, new RectangleF(23 * scale, 21 * scale, 25 * scale, 25 * scale), StudioNavigationActivity3180.Playing, .15);
                 };
-                NeonAdopt3180(neonHome3180, selectGameWindowButton); selectGameWindowButton.Text = "Выбрать окно";
-                NeonAdopt3180(neonHome3180, compositionSettingsButton311); compositionSettingsButton311.Text = "Параметры"; compositionSettingsButton311.Visible = true;
+                NeonAdopt3180(neonHero3180, selectGameWindowButton); selectGameWindowButton.Text = "Выбрать окно";
+                NeonAdopt3180(neonHero3180, compositionSettingsButton311); compositionSettingsButton311.Text = "Параметры"; compositionSettingsButton311.Visible = true;
                 neonScoreCaption3180 = NeonLabel3180("NeonScoreCaption3180", "Партитура");
                 neonScoreView3180 = new StudioSegment3180("Ноты", "Клавиши") { Name = "NeonScoreView3180", AccessibleName = "Вид партитуры" };
                 neonScoreView3180.SelectItem(studioLayoutPreference.MusicalOverview ? 0 : 1, false);
                 neonScoreView3180.SelectionChanged += async (s, e) =>
-                { await SelectStudioNotationViewAsync(neonScoreView3180.SelectedIndex == 0); };
+                { await SelectStudioNotationViewAsync(neonScoreView3180.SelectedIndex == 0); RefreshNeonDocument3180(); };
                 neonPartActions3180 = NeonButton3180("NeonPartActions3180", "", StudioIcon3150.More); neonPartActions3180.AccessibleName = "Действия с партией";
                 neonScore3180.Controls.AddRange(new Control[] { neonScoreCaption3180, neonScoreView3180, neonPartActions3180 });
                 NeonAdopt3180(neonScore3180, musicWorkspaceButton); musicWorkspaceButton.Text = "Дорожки";
@@ -173,7 +185,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 ErrorLabel.VisibleChanged += (s, e) => RefreshNeonFooter3180();
                 PlaylistSongsListBox.FontChanged += (s, e) => UpdateNeonPlaylistMetrics3180();
                 studioStateTimer.Tick += (s, e) => { if (!isClosing && Visible && WindowState != FormWindowState.Minimized) { RefreshNeonDocument3180(); RefreshNeonPlayback3180(); RefreshNeonQueue3180(); } };
-                tabControl1.SelectedIndexChanged += (s, e) => { ArrangeNeonStudio3180(); RefreshNeonPlayback3180(); };
+                tabControl1.SelectedIndexChanged += (s, e) =>
+                { ArrangeNeonStudio3180(); RefreshNeonDocument3180(); MainSongCoverPictureBox.Invalidate(); RefreshNeonPlayback3180(); };
                 neonShell3180.SizeChanged += (s, e) => ArrangeNeonStudio3180();
                 Shown += (s, e) => { ArrangeNeonStudio3180(); RefreshNeonDocument3180(); RefreshNeonPlayback3180(); };
                 FontChanged += (s, e) => { neonFontScale3180 = -1; ArrangeNeonStudio3180(); };
@@ -204,6 +217,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             foreach (var label in new[] { neonMetadata3180, neonGame3180 }) font(label, 14, false);
             foreach (var label in new[] { neonInstruction3180, neonFooter3180, neonVolumeLabel3180, neonTime3180, neonCount3180 }) font(label, 12, false);
             font(neonScoreCaption3180, 16, false); font(neonLibraryTitle3180, 17, false);
+            if (studioContinueHeading3180 != null) font(studioContinueHeading3180, 23, true);
+            if (studioContinueHint3130 != null) font(studioContinueHint3130, 14, false);
             foreach (var segment in new[] { neonDestination3180, neonMode3180, neonLibraryTabs3180, neonScoreView3180 }) font(segment, 13, false);
             foreach (var value in old) value.Dispose();
         }
@@ -216,92 +231,147 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             {
                 float scale = StudioDpiScale39; Func<int, int> px = n => Math.Max(0, (int)Math.Round(n * scale));
                 ApplyNeonFonts3180(scale);
-                bool compact = neonShell3180.Width < px(1500), main = tabControl1.SelectedTab == MainTabPage;
-                int nav = px(compact ? 212 : 240), pad = px(compact ? 20 : 28), gap = px(20), header = px(84), footer = px(34);
-                int width = Math.Max(px(540), neonShell3180.Width - nav - pad * 2), height = Math.Max(px(500), neonShell3180.Height);
-                int listWidth = px(compact ? 304 : 360), center = width - listWidth - gap;
-                bool veryNarrow = center < px(530);
-                if (veryNarrow) { listWidth = Math.Max(px(250), Math.Min(listWidth, width / 3)); center = width - listWidth - gap; }
-                int transportWidth = main ? center : width;
-                bool narrowTransport = transportWidth < px(740);
-                int transportHeight = px(narrowTransport ? 274 : 220);
-                if (transportWidth < px(530)) transportHeight = px(320);
+                bool compact = neonShell3180.Width < px(1500), musicPage = tabControl1.SelectedTab == MainTabPage || tabControl1.SelectedTab == MidiFilesTabPage;
+                bool reducedColumns = neonShell3180.Width < px(1320), iconNavigation = neonShell3180.Width < px(900);
+                neonShortLayout3180 = neonShell3180.Height < px(700);
+                neonLowHeight3180 = neonShell3180.Height < px(560);
+                int nav = px(iconNavigation ? 72 : reducedColumns ? 188 : compact ? 212 : 240);
+                int pad = px(reducedColumns ? 16 : compact ? 20 : 28), gap = px(reducedColumns ? 16 : 20);
+                int header = px(neonLowHeight3180 ? 48 : neonShortLayout3180 ? 64 : 84), footer = px(neonShortLayout3180 ? 28 : 34);
+                int width = Math.Max(1, neonShell3180.Width - nav - pad * 2), height = Math.Max(1, neonShell3180.Height);
+                int listWidth = px(reducedColumns ? 260 : compact ? 304 : 360), center = width - listWidth - gap;
+                bool libraryDrawer = center < px(530);
+                if (libraryDrawer) center = width;
+                int transportWidth = musicPage ? center : width;
+                int transportHeight = NeonTransportHeight3180(transportWidth, scale, neonShortLayout3180);
+                int hero = musicPage ? px(neonLowHeight3180 ? 64 : neonShortLayout3180 ? 84 : 142) : 0;
+                int contentTop = header + hero, playerTop = Math.Max(header, height - footer - transportHeight);
+                int scoreHeight = Math.Max(px(40), playerTop - px(neonLowHeight3180 ? 12 : 16) - contentTop);
                 neonNavigation3180.Bounds = new Rectangle(0, 0, nav, height);
-                neonHeader3180.Bounds = new Rectangle(nav, 0, neonShell3180.Width - nav, header);
-                neonEyebrow3180.Bounds = new Rectangle(pad, px(13), Math.Max(px(150), width - px(300)), px(16));
-                studioSectionLabel.Bounds = new Rectangle(pad, px(34), Math.Max(px(180), width - px(310)), px(37)); studioSectionLabel.Margin = Padding.Empty;
-                workbenchMenuButton.Bounds = new Rectangle(neonHeader3180.Width - pad - px(154), px(25), px(154), px(38));
-                studioStateLabel.Bounds = new Rectangle(workbenchMenuButton.Left - px(138), px(27), px(126), px(34));
-                neonBrand3180.Bounds = new Rectangle(px(66), px(24), nav - px(78), px(31));
-                neonBrandSub3180.Bounds = new Rectangle(px(67), px(55), nav - px(79), px(20));
-                neonMusicGroup3180.Bounds = new Rectangle(px(26), px(108), nav - px(40), px(20));
-                neonToolsGroup3180.Bounds = new Rectangle(px(26), px(336), nav - px(40), px(20));
-                int[] indexes = { 0, 6, 4, 3, 8, 7, 1, 5 }, tops = { 136, 198, 260, 364, 426, 488, 565, 627 };
-                for (int i = 0; i < indexes.Length; i++) studioNavigation[indexes[i]].Bounds = new Rectangle(px(12), px(tops[i]), nav - px(24), px(56));
-                neonNavigationFooter3180.Bounds = new Rectangle(px(26), Math.Max(px(706), height - px(30)), nav - px(42), px(18));
-                neonNavigation3180.AutoScrollMinSize = new Size(0, px(730));
-                tabControl1.Bounds = new Rectangle(nav + pad, header, width, Math.Max(px(180), height - header - footer - (main ? 0 : transportHeight + px(16))));
+                neonHeader3180.Bounds = new Rectangle(nav, 0, Math.Max(1, neonShell3180.Width - nav), header);
+                neonEyebrow3180.Visible = !neonShortLayout3180;
+                neonEyebrow3180.Bounds = new Rectangle(pad, px(13), Math.Max(px(100), width - px(300)), px(16));
+                studioSectionLabel.Bounds = new Rectangle(pad, px(neonLowHeight3180 ? 3 : neonShortLayout3180 ? 13 : 34), Math.Max(px(100), width - px(libraryDrawer ? 320 : 310)), px(37));
+                studioSectionLabel.Margin = Padding.Empty;
+                workbenchMenuButton.Bounds = new Rectangle(neonHeader3180.Width - pad - px(154), px(neonLowHeight3180 ? 5 : neonShortLayout3180 ? 12 : 25), px(154), px(neonLowHeight3180 ? 34 : 38));
+                neonLibraryToggle3180.Visible = musicPage && libraryDrawer;
+                neonLibraryToggle3180.Bounds = new Rectangle(workbenchMenuButton.Left - px(146), workbenchMenuButton.Top, px(134), px(38));
+                neonLibraryToggle3180.Text = neonLibraryOpen3180 ? "Закрыть список" : "Моя музыка";
+                studioStateLabel.Visible = !neonLibraryToggle3180.Visible && width >= px(570);
+                studioStateLabel.Bounds = new Rectangle(workbenchMenuButton.Left - px(138), workbenchMenuButton.Top + px(2), px(126), px(34));
+                neonBrand3180.Visible = neonBrandSub3180.Visible = neonMusicGroup3180.Visible = neonToolsGroup3180.Visible = !iconNavigation;
+                neonNavigationFooter3180.Visible = !iconNavigation && height >= px(738);
+                int navigationHeight = px(iconNavigation ? 574 : neonShortLayout3180 ? 580 : 700);
+                neonNavigation3180.AutoScroll = height < navigationHeight;
+                neonNavigation3180.AutoScrollMinSize = neonNavigation3180.AutoScroll ? new Size(0, navigationHeight) : Size.Empty;
+                int navigationWidth = neonNavigation3180.ClientSize.Width, navigationOffset = neonNavigation3180.AutoScrollPosition.Y;
+                neonBrand3180.Bounds = new Rectangle(px(66), navigationOffset + px(24), Math.Max(1, navigationWidth - px(78)), px(31));
+                neonBrandSub3180.Bounds = new Rectangle(px(67), navigationOffset + px(55), Math.Max(1, navigationWidth - px(79)), px(20));
+                neonMusicGroup3180.Bounds = new Rectangle(px(26), navigationOffset + px(neonShortLayout3180 ? 80 : 108), Math.Max(1, navigationWidth - px(40)), px(20));
+                neonToolsGroup3180.Bounds = new Rectangle(px(26), navigationOffset + px(neonShortLayout3180 ? 270 : 336), Math.Max(1, navigationWidth - px(40)), px(20));
+                int[] indexes = { 0, 6, 4, 3, 8, 7, 1, 5 }, tops = neonShortLayout3180
+                    ? new[] { 102, 156, 210, 298, 352, 406, 466, 520 } : new[] { 136, 198, 260, 364, 426, 488, 565, 627 };
+                for (int i = 0; i < indexes.Length; i++) studioNavigation[indexes[i]].Bounds = new Rectangle(px(iconNavigation ? 8 : 12), navigationOffset + px(iconNavigation ? 98 + 58 * i : tops[i]), navigationWidth - px(iconNavigation ? 16 : 24), px(neonShortLayout3180 ? 52 : 56));
+                neonNavigationFooter3180.Bounds = new Rectangle(px(26), navigationOffset + Math.Max(px(706), height - px(30)), Math.Max(1, navigationWidth - px(42)), px(18));
+                tabControl1.Bounds = new Rectangle(nav + pad, contentTop, musicPage ? center : width, scoreHeight);
                 MainTabPage.Padding = Padding.Empty;
-                int homeWidth = neonHome3180.ClientSize.Width, homeHeight = neonHome3180.ClientSize.Height;
-                int hero = px(142), bottom = Math.Max(px(240), homeHeight), scoreHeight = Math.Max(px(110), bottom - hero - transportHeight - px(16));
-                center = homeWidth - listWidth - gap;
-                MainSongCoverPictureBox.Bounds = new Rectangle(0, px(21), px(68), px(68));
-                neonTitle3180.Bounds = new Rectangle(px(84), px(18), Math.Max(px(100), homeWidth - px(414)), px(43));
-                neonMetadata3180.Bounds = new Rectangle(px(85), px(62), Math.Max(px(100), homeWidth - px(414)), px(24));
-                neonOverlay3180.Bounds = new Rectangle(homeWidth - px(170), px(29), px(170), px(42));
-                compositionSettingsButton311.Bounds = new Rectangle(homeWidth - px(314), px(29), px(132), px(42));
-                compositionSettingsButton311.Visible = true;
-                neonTargetCaption3180.Bounds = new Rectangle(px(84), px(99), px(91), px(24));
-                neonGame3180.Bounds = new Rectangle(px(179), px(95), Math.Max(px(80), Math.Min(px(205), center - px(304))), px(30));
-                selectGameWindowButton.Bounds = new Rectangle(Math.Min(center - px(140), px(392)), px(93), px(140), px(32));
-                neonScore3180.Bounds = new Rectangle(0, hero, center, scoreHeight);
-                neonLibrary3180.Bounds = new Rectangle(center + gap, hero, listWidth, Math.Max(px(200), bottom - hero));
-                neonTransport3180.Bounds = new Rectangle(nav + pad, height - footer - transportHeight,
-                    main ? center : width, transportHeight);
+                neonHero3180.Visible = musicPage;
+                neonHero3180.Bounds = new Rectangle(nav + pad, header, width, hero);
+                int titleX = px(neonLowHeight3180 ? 54 : neonShortLayout3180 ? 72 : 84);
+                MainSongCoverPictureBox.Bounds = new Rectangle(0, px(neonShortLayout3180 ? 4 : 21), px(neonShortLayout3180 ? 58 : 68), px(neonShortLayout3180 ? 58 : 68));
+                if (neonLowHeight3180) MainSongCoverPictureBox.Size = new Size(px(44), px(44));
+                neonTitle3180.Bounds = new Rectangle(titleX, px(neonShortLayout3180 ? 0 : 18), Math.Max(px(100), width - px(neonShortLayout3180 ? 400 : 414)), px(neonShortLayout3180 ? 36 : 43));
+                neonMetadata3180.Bounds = new Rectangle(titleX + px(1), px(neonShortLayout3180 ? 37 : 62), Math.Max(px(100), width - px(neonShortLayout3180 ? 400 : 414)), px(24));
+                neonOverlay3180.Bounds = new Rectangle(width - px(170), px(neonShortLayout3180 ? 4 : 29), px(170), px(42));
+                compositionSettingsButton311.Bounds = new Rectangle(width - px(314), neonOverlay3180.Top, px(132), px(42));
+                compositionSettingsButton311.Visible = !neonLowHeight3180;
+                neonTargetCaption3180.Bounds = new Rectangle(titleX, px(neonShortLayout3180 ? 61 : 99), px(91), px(24));
+                neonGame3180.Bounds = new Rectangle(titleX + px(95), px(neonShortLayout3180 ? 58 : 95), Math.Max(px(80), Math.Min(px(205), center - px(304))), px(30));
+                selectGameWindowButton.Bounds = new Rectangle(Math.Min(center - px(140), px(392)), px(neonShortLayout3180 ? 56 : 93), px(140), px(neonShortLayout3180 ? 28 : 32));
+                if (neonLowHeight3180) selectGameWindowButton.Bounds = new Rectangle(width - px(322), px(7), px(140), px(36));
+                neonScore3180.Bounds = new Rectangle(0, 0, Math.Max(1, neonHome3180.ClientSize.Width), Math.Max(1, neonHome3180.ClientSize.Height));
+                neonLibrary3180.Visible = musicPage && (!libraryDrawer || neonLibraryOpen3180);
+                int shownListWidth = libraryDrawer ? Math.Min(px(330), width) : listWidth;
+                neonLibrary3180.Bounds = new Rectangle(nav + pad + width - shownListWidth, contentTop, shownListWidth,
+                    libraryDrawer ? scoreHeight : Math.Max(1, height - footer - contentTop));
+                neonTransport3180.Bounds = new Rectangle(nav + pad, playerTop, transportWidth, transportHeight);
                 neonTransport3180.BringToFront();
-                neonFooter3180.Bounds = new Rectangle(nav + pad, height - px(27), width, px(22));
-                neonScoreCaption3180.Bounds = new Rectangle(px(20), px(12), px(112), px(36));
-                neonScoreView3180.Bounds = new Rectangle(px(136), px(12), Math.Max(px(100), Math.Min(px(192), center - px(320))), px(36));
-                musicWorkspaceButton.Bounds = new Rectangle(center - px(164), px(12), px(108), px(36));
-                neonPartActions3180.Bounds = new Rectangle(center - px(48), px(12), px(34), px(36));
-                if (center < px(480)) { neonScoreCaption3180.Visible = false; neonScoreView3180.Left = px(12); neonScoreView3180.Width = Math.Max(px(110), center - px(190)); }
-                else neonScoreCaption3180.Visible = true;
-                int scoreBodyHeight = Math.Max(px(45), scoreHeight - px(80));
-                int manualHeight = neonManualVisible3180 ? Math.Min(scoreBodyHeight, manualStudioPanel31710.GetPreferredSize(new Size(Math.Max(1, center - px(32)), 0)).Height) : 0;
-                manualStudioPanel31710.Visible = neonManualVisible3180;
-                manualStudioPanel31710.Bounds = new Rectangle(px(16), px(65) + scoreBodyHeight - manualHeight, Math.Max(1, center - px(32)), manualHeight);
-                int rollHeight = neonManualVisible3180 ? scoreBodyHeight - manualHeight - px(12) : scoreBodyHeight;
-                neonScoreHost3180.Visible = !neonManualVisible3180 || rollHeight >= px(64);
-                neonScoreHost3180.Bounds = new Rectangle(px(16), px(65), Math.Max(1, center - px(32)), Math.Max(1, rollHeight));
-                neonLibraryTitle3180.Bounds = new Rectangle(px(19), px(14), listWidth - px(80), px(33));
-                neonCount3180.Bounds = new Rectangle(listWidth - px(60), px(18), px(44), px(28));
-                neonAdd3180.Bounds = new Rectangle(px(18), px(59), listWidth - px(77), px(38));
-                neonCollection3180.Bounds = new Rectangle(listWidth - px(49), px(59), px(33), px(38));
-                neonLibraryTabs3180.Bounds = new Rectangle(px(15), px(110), listWidth - px(30), px(36));
-                playlistSearchHost3140.Bounds = new Rectangle(px(16), px(158), listWidth - px(32), px(38));
-                playlistSearch.Bounds = new Rectangle(px(12), px(8), Math.Max(px(20), playlistSearchHost3140.Width - px(45)), px(24));
-                playlistSearchReset3140.Bounds = new Rectangle(playlistSearchHost3140.Width - px(29), px(6), px(23), px(24));
-                neonListHost3180.Bounds = new Rectangle(px(8), px(211), listWidth - px(16), Math.Max(px(30), neonLibrary3180.Height - px(221)));
-                if (neonQueueList3180 != null) neonQueueList3180.Bounds = neonListHost3180.Bounds;
+                if (neonLibrary3180.Visible) neonLibrary3180.BringToFront();
+                neonHeader3180.BringToFront();
+                neonFooter3180.Bounds = new Rectangle(nav + pad, height - px(neonShortLayout3180 ? 25 : 27), width, px(22));
+                ArrangeNeonScore3180(scale);
+                ArrangeNeonLibrary3180(scale, shownListWidth, neonShortLayout3180 || libraryDrawer);
                 ArrangeNeonTransport3180(scale);
             }
             finally { neonArranging3180 = false; }
         }
 
+        private void ArrangeNeonScore3180(float scale)
+        {
+            Func<int, int> px = n => Math.Max(0, (int)Math.Round(n * scale));
+            int center = neonScore3180.ClientSize.Width, header = px(neonShortLayout3180 ? 52 : 65);
+            // In a short viewport the physical monitor remains a real, scrollable
+            // control at its readable size; the pinned transport never covers it.
+            int manualHeight = neonManualVisible3180 ? manualStudioPanel31710.GetPreferredSize(new Size(Math.Max(1, center - px(32)), 0)).Height : 0;
+            int minimumBody = neonManualVisible3180 ? manualHeight : px(90);
+            int contentHeight = Math.Max(neonScore3180.ClientSize.Height, header + minimumBody + px(16));
+            neonScore3180.AutoScroll = true;
+            neonScore3180.AutoScrollMinSize = new Size(0, contentHeight);
+            center = Math.Max(1, neonScore3180.ClientSize.Width);
+            Point scroll = neonScore3180.AutoScrollPosition;
+            neonScoreCaption3180.Bounds = new Rectangle(px(20), scroll.Y + px(neonShortLayout3180 ? 6 : 12), px(112), px(36));
+            neonScoreView3180.Bounds = new Rectangle(px(136), neonScoreCaption3180.Top, Math.Max(px(100), Math.Min(px(192), center - px(320))), px(36));
+            musicWorkspaceButton.Bounds = new Rectangle(center - px(164), neonScoreCaption3180.Top, px(108), px(36));
+            neonPartActions3180.Bounds = new Rectangle(center - px(48), neonScoreCaption3180.Top, px(34), px(36));
+            neonScoreCaption3180.Visible = center >= px(480);
+            if (!neonScoreCaption3180.Visible) { neonScoreView3180.Left = px(12); neonScoreView3180.Width = Math.Max(px(110), center - px(190)); }
+            int bodyHeight = Math.Max(1, contentHeight - header - px(16));
+            int rollHeight = neonManualVisible3180 ? bodyHeight - manualHeight - px(12) : bodyHeight;
+            manualStudioPanel31710.Visible = neonManualVisible3180;
+            manualStudioPanel31710.Bounds = new Rectangle(px(16), scroll.Y + header + bodyHeight - manualHeight, Math.Max(1, center - px(32)), manualHeight);
+            neonScoreHost3180.Visible = !neonManualVisible3180 || rollHeight >= px(64);
+            neonScoreHost3180.Bounds = new Rectangle(px(16), scroll.Y + header, Math.Max(1, center - px(32)), Math.Max(1, rollHeight));
+        }
+
+        private void ArrangeNeonLibrary3180(float scale, int width, bool shortLayout)
+        {
+            Func<int, int> px = n => Math.Max(0, (int)Math.Round(n * scale));
+            int listTop = px(shortLayout ? 168 : 211);
+            int contentHeight = Math.Max(neonLibrary3180.Height, listTop + px(106));
+            neonLibrary3180.AutoScroll = contentHeight > neonLibrary3180.Height;
+            neonLibrary3180.AutoScrollMinSize = neonLibrary3180.AutoScroll ? new Size(0, contentHeight) : Size.Empty;
+            width = Math.Max(1, neonLibrary3180.ClientSize.Width);
+            int offset = neonLibrary3180.AutoScrollPosition.Y;
+            neonLibraryTitle3180.Bounds = new Rectangle(px(19), offset + px(shortLayout ? 7 : 14), width - px(80), px(33));
+            neonCount3180.Bounds = new Rectangle(width - px(60), offset + px(shortLayout ? 9 : 18), px(44), px(28));
+            neonAdd3180.Bounds = new Rectangle(px(18), offset + px(shortLayout ? 44 : 59), width - px(77), px(shortLayout ? 32 : 38));
+            neonCollection3180.Bounds = new Rectangle(width - px(49), neonAdd3180.Top, px(33), neonAdd3180.Height);
+            neonLibraryTabs3180.Bounds = new Rectangle(px(15), offset + px(shortLayout ? 84 : 110), width - px(30), px(shortLayout ? 32 : 36));
+            playlistSearchHost3140.Bounds = new Rectangle(px(16), offset + px(shortLayout ? 124 : 158), width - px(32), px(shortLayout ? 34 : 38));
+            playlistSearch.Bounds = new Rectangle(px(12), px(shortLayout ? 5 : 8), Math.Max(px(20), playlistSearchHost3140.Width - px(45)), px(24));
+            playlistSearchReset3140.Bounds = new Rectangle(playlistSearchHost3140.Width - px(29), px(shortLayout ? 4 : 6), px(23), px(24));
+            neonListHost3180.Bounds = new Rectangle(px(8), offset + listTop, width - px(16), Math.Max(1, contentHeight - listTop - px(10)));
+            if (neonQueueList3180 != null) neonQueueList3180.Bounds = neonListHost3180.Bounds;
+        }
+
         private void RefreshNeonDocument3180()
         {
             if (neonTitle3180 == null || IsDisposed) return;
-            string title = Autoplayer.HasPlayableSong ? lastLoadedSongTitle ?? MainSongMetaLabel.Text : "Ваша музыка начинается здесь";
+            bool catalog = tabControl1.SelectedTab == MidiFilesTabPage;
+            string title = catalog ? "Каталог MIDI" : Autoplayer.HasPlayableSong ? lastLoadedSongTitle ?? MainSongMetaLabel.Text : "Ваша музыка начинается здесь";
             neonTitle3180.Text = title; toolTip1.SetToolTip(neonTitle3180, title);
             var entry = CurrentPlaylistAssociation39();
-            string duration = entry != null && entry.HasMetadata ? DurationText(entry) : "";
-            neonMetadata3180.Text = !Autoplayer.HasPlayableSong ? "Добавьте первую композицию" :
+            string duration = PreparedNeonDocumentDuration3180 > 0 ? FormatPreviewTime(PreparedNeonDocumentDuration3180)
+                : entry != null && entry.HasMetadata ? DurationText(entry) : "";
+            neonMetadata3180.Text = catalog ? "Найдите мелодию. Послушайте. Откройте в студии." : !Autoplayer.HasPlayableSong ? "Добавьте MIDI или композицию из каталога" :
                 (Autoplayer.IsTimedSong ? "MIDI" : "Ноты") + (duration.Length > 0 ? "   ·   " + duration : "")
                 + "   ·   " + (editorPreparationPending ? "Подготовка…" : editorHasError ? "Проверьте ноты" : "Готова к игре");
             neonGame3180.Text = IsSelectedKeyboardTargetValid() ? keyboardTargetLabel.Text : "Выберите окно игры";
             toolTip1.SetToolTip(neonGame3180, keyboardTargetLabel.Text);
             neonCount3180.Text = playlistVisibleCount.ToString();
-            neonScoreView3180.SelectItem(studioLayoutPreference.MusicalOverview ? 0 : 1, false);
+            neonScoreView3180.SelectItem(Autoplayer.IsTimedSong && studioLayoutPreference.MusicalOverview ? 0 : 1, false);
+            neonAdd3180.Enabled = playlistAddButton.Enabled;
+            neonLibraryTabs3180.Enabled = playlistWorkspace != null && !isClosing && !importBusy;
             neonLibraryTabs3180.SelectItem(neonLibraryTabs3180.SelectedIndex == 2 ? 2 : (playlistWorkspace?.Snapshot.SmartFilter == "favourite" ? 1 : 0), false);
             RefreshNeonFooter3180();
         }

@@ -282,7 +282,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             Keys key = keyData & Keys.KeyCode;
             return key == Keys.Left || key == Keys.Right || key == Keys.Up || key == Keys.Down
-                || key == Keys.PageUp || key == Keys.PageDown || key == Keys.Home || key == Keys.End || base.IsInputKey(keyData);
+                || key == Keys.PageUp || key == Keys.PageDown || key == Keys.Home || key == Keys.End
+                || key == Keys.Enter || key == Keys.Space || base.IsInputKey(keyData);
         }
         protected override void OnKeyDown(KeyEventArgs e)
         {
@@ -330,6 +331,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             int lines = SystemInformation.MouseWheelScrollLines;
             int distance = lines < 0 ? Math.Max(S(48), Height - S(28)) : Math.Max(1, lines) * S(16);
             ScrollTo3180(scrollOffset - (int)((long)e.Delta * distance / 120), true);
+            var handled = e as HandledMouseEventArgs;
+            if (handled != null) handled.Handled = true;
         }
         protected override void OnMouseDown(MouseEventArgs e)
         {

@@ -876,9 +876,10 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             await OpenPlaylistEntry3180Async(SelectedPlaylistEntry);
         }
-        private async Task OpenPlaylistEntry3180Async(PlaylistEntry entry)
+        private async Task<bool> OpenPlaylistEntry3180Async(PlaylistEntry entry)
         {
-            if (entry == null || IsDocumentBusy() || playlistQueryPending311) return;
+            if (entry == null || IsDocumentBusy() || playlistQueryPending311) return false;
+            bool opened = false;
             await RunImportActionAsync(async token =>
             {
                 try
@@ -889,6 +890,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     await Task.Run(() => playlistLibrary.SetMetadata(entry.Id, Autoplayer.CaptureDocument()), token);
                     RefreshPlaylistSongsList(); SelectPlaylistId(entry.Id);
                     SetPlaylistStatus("Открыто: " + entry.Title + ". Нажмите «Играть» для исполнения в игре.", false);
+                    opened = true;
                 }
                 catch (OperationCanceledException) { throw; }
                 catch (Exception error)
@@ -897,6 +899,13 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     RefreshPlaylistSongsList(); throw;
                 }
             }, SetPlaylistStatus);
+            if (opened && neonShell3180 != null && !isClosing && !IsDisposed && IsPlaylistRowOpened(entry))
+            {
+                neonLibraryOpen3180 = false;
+                tabControl1.SelectedTab = MainTabPage;
+                ArrangeNeonStudio3180();
+            }
+            return opened;
         }
         private void AdoptPlaylistEntry(PlaylistEntry entry)
         {
@@ -1419,6 +1428,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         public override Size GetPreferredSize(Size proposedSize)
         {
             int width = proposedSize.Width > 0 ? proposedSize.Width : Math.Max(1, ClientSize.Width);
+            if (searchHost != null && (searchHost.Parent != this || sort == null || sort.Parent != this)) return new Size(width, 0);
             return new Size(width, searchHost == null ? Px(52) : Plan(width).Height);
         }
 
@@ -1427,7 +1437,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         protected override void OnLayout(LayoutEventArgs e)
         {
             if (arranging) return;
-            if (searchHost == null) { base.OnLayout(e); return; }
+            if (searchHost == null || searchHost.Parent != this || sort == null || sort.Parent != this) { base.OnLayout(e); return; }
             arranging = true;
             try
             {

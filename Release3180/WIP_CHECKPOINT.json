@@ -1,36 +1,41 @@
 {
   "schema": "pianino-implementation-wip-checkpoint-v1",
-  "status": "PENDING_EARLY_NATIVE_BUILD_NOT_RELEASE_READY",
+  "status": "PENDING_FULL_NATIVE_REGRESSION_NOT_RELEASE_READY",
   "candidate_version": "3.18.0.0",
   "branch": "implementation/neon-studio-20261207",
-  "parent_commit": "aff7fe396653444ba234f80caa311be6b5c548ff",
+  "parent_commit": "77f6ba814246460b7afcaefd1f7cae2029071a28",
   "baseline_commit": "6d050d5d34844d68d1b199573d1e0a379d25dc64",
-  "frozen_utc": "2026-12-07T21:11:25.532738+00:00",
+  "frozen_utc": "2026-12-07T21:37:05.771512+00:00",
   "baseline_source_drive_id": "1arQQTaBP_NQmYsrmDlwjUZMfRMKffPJY",
   "baseline_source_archive_sha256": "b1fd0839d72642d3e9b6fa765818d775c87f3c7494ce54c3a8a2cc80f6d8dda1",
-  "candidate_tree_sha256": "6030b64df3540557fe5d03e07cce9b04013e6cf59ebd7bd369a3a9867297565f",
-  "candidate_file_count": 995,
-  "changed_source_files": 57,
-  "source_overlay_manifest_sha256": "d9cd2664a746138154e594b4e960b7c94ee2149104d814644297930a36fa03a8",
+  "candidate_tree_sha256": "cd9fb0dcffc7f7f1347118706b53909d3f2afb3ecab28211e9948bf3fe9fb940",
+  "candidate_file_count": 996,
+  "changed_source_files": 67,
+  "source_overlay_manifest_sha256": "642969fd739d647e438ad44df799d069dd43abaad4ba40572ff2d579f25fc727",
   "workflow_location": ".github/workflows/pianino-windows3180.yml",
   "workflow_installed": true,
-  "validation_scope": "early",
+  "validation_scope": "full",
   "expected_new_check_callbacks": {
-    "neon-ui3180": 35,
+    "neon-ui3180": 65,
     "neon-overlay3180": 39,
-    "neon-catalog3180": 19
+    "neon-catalog3180": 25
   },
   "stable_channel_modified": false,
   "release_ready": false,
   "notes": [
-    "Actual production integration candidate. New tests invoke the real Form, owned native windows, original handlers and controlled audio/import boundaries.",
-    "The first application compile found one framework API error; that source is corrected. Compilation, functional acceptance and visual review of this candidate have not yet passed.",
-    "After early native feedback, the complete retained regression set, functional fixes, release packaging, signed staged update, real upgrade and rollback remain mandatory."
+    "Actual production source, native controls and original controllers; no standalone design-program substitution.",
+    "Native02 compiled twice and passed main35/overlay39. Concrete catalog hidden-button and contrast failures are corrected in this candidate; new compact layout and accepted-epoch paths require native execution.",
+    "Full retained regression inventory runs independently after build; early interface evidence does not imply full acceptance.",
+    "Menu, Settings, Preview, scaled keyboard and compact catalog captures use owned synthetic fixtures, not user data.",
+    "Signed staged update, genuine 3.17.10 to 3.18.0 update/rollback and final visual review remain mandatory before publication."
   ],
   "prior_run": {
-    "id": 47918776668,
+    "id": 47920299182,
     "conclusion": "failure",
-    "stage": "production_application_compile",
-    "fix": "ToolStripArrowRenderEventArgs uses Item.Owner on .NET Framework 4.8; owned test lambda shadowing also corrected before first test compile."
+    "app_and_tests_compiled": true,
+    "fixes": [
+      "Visible catalog Open invokes the actual async import controller rather than a hidden button.",
+      "Focus/error text retains the existing >=6 contrast gate."
+    ]
   }
 }
