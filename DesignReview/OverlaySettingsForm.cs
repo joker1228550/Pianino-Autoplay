@@ -61,7 +61,9 @@ namespace Pianino.DesignReview
         {
             Name = "OverlaySettingsForm";
             Text = "Оверлей нот";
-            BackColor = DesignTheme.Background;
+            BackColor = DesignTheme.Border;
+            FormBorderStyle = FormBorderStyle.None;
+            Padding = new Padding(1);
             ForeColor = DesignTheme.Text;
             Font = DesignTheme.Regular(14);
             AutoScaleMode = AutoScaleMode.Dpi;
@@ -100,6 +102,24 @@ namespace Pianino.DesignReview
             subtitle.Anchor = title.Anchor;
             heading.Controls.Add(title);
             heading.Controls.Add(subtitle);
+            var close = DesignTheme.Button("×", 36);
+            close.Name = "OverlaySettingsCloseButton";
+            close.Height = 36;
+            close.Font = DesignTheme.Regular(23);
+            close.AccessibleName = "Закрыть настройки оверлея";
+            close.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            close.Click += delegate { Close(); };
+            heading.Controls.Add(close);
+            heading.SizeChanged += delegate
+            {
+                close.Location = new Point(Math.Max(0, heading.ClientSize.Width - close.Width), 0);
+                title.Width = Math.Max(1, heading.ClientSize.Width - 48);
+                subtitle.Width = title.Width;
+                close.BringToFront();
+            };
+            AttachHeaderDrag(heading);
+            AttachHeaderDrag(title);
+            AttachHeaderDrag(subtitle);
             shell.Controls.Add(heading, 0, 0);
 
             var body = new Panel { Dock = DockStyle.Fill, AutoScroll = true, Margin = Padding.Empty, BackColor = DesignTheme.Panel };
@@ -190,7 +210,7 @@ namespace Pianino.DesignReview
             var rangeLabel = DesignTheme.Label("Клавиатура", 14);
             rangeLabel.Dock = DockStyle.Fill;
             rangeLabel.TextAlign = ContentAlignment.MiddleLeft;
-            range = new ComboBox
+            range = new ReviewComboBox
             {
                 Name = "OverlayRangeChoice",
                 DropDownStyle = ComboBoxStyle.DropDownList,
@@ -272,6 +292,54 @@ namespace Pianino.DesignReview
         private void OnAppearanceChanged()
         {
             if (!updatingAppearance && AppearanceChanged != null) AppearanceChanged(this, EventArgs.Empty);
+        }
+
+        private void AttachHeaderDrag(Control region)
+        {
+            bool moving = false;
+            Point pointerOrigin = Point.Empty, windowOrigin = Point.Empty;
+            region.MouseDown += delegate(object sender, MouseEventArgs e)
+            {
+                if (e.Button != MouseButtons.Left) return;
+                moving = true;
+                pointerOrigin = Cursor.Position;
+                windowOrigin = Location;
+                region.Capture = true;
+            };
+            region.MouseMove += delegate
+            {
+                if (!moving) return;
+                Point point = Cursor.Position;
+                Location = new Point(windowOrigin.X + point.X - pointerOrigin.X, windowOrigin.Y + point.Y - pointerOrigin.Y);
+            };
+            region.MouseUp += delegate(object sender, MouseEventArgs e)
+            {
+                if (e.Button != MouseButtons.Left) return;
+                moving = false;
+                region.Capture = false;
+            };
+            region.MouseCaptureChanged += delegate { if (!region.Capture) moving = false; };
+        }
+    }
+
+    internal sealed class ReviewComboBox : ComboBox
+    {
+        public ReviewComboBox() { DrawMode = DrawMode.OwnerDrawFixed; ItemHeight = 24; }
+        protected override void OnDrawItem(DrawItemEventArgs e)
+        {
+            Color fill = (e.State & DrawItemState.Selected) != 0 ? DesignTheme.Elevated : DesignTheme.Panel;
+            using (var brush = new SolidBrush(fill)) e.Graphics.FillRectangle(brush, e.Bounds);
+            string text = e.Index >= 0 && e.Index < Items.Count ? Convert.ToString(Items[e.Index]) : Text;
+            TextRenderer.DrawText(e.Graphics, text, Font, new Rectangle(e.Bounds.X + 5, e.Bounds.Y, Math.Max(0, e.Bounds.Width - 10), e.Bounds.Height), DesignTheme.Text,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+        }
+        protected override void WndProc(ref Message m)
+        {
+            base.WndProc(ref m);
+            if (m.Msg != 0x000F || !IsHandleCreated || IsDisposed) return;
+            using (var graphics = Graphics.FromHwnd(Handle))
+            using (var pen = new Pen(DesignTheme.Border, 2))
+                graphics.DrawRectangle(pen, 1, 1, Math.Max(1, Width - 3), Math.Max(1, Height - 3));
         }
     }
 

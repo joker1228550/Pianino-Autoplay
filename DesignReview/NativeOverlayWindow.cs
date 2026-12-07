@@ -20,8 +20,14 @@ namespace Pianino.DesignReview
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
             ShowInTaskbar = false;
-            TopMost = true;
+            // Do not set Form.TopMost: its managed show/handle lifecycle may activate
+            // the form despite ShowWithoutActivation. The native TOPMOST style and
+            // explicit SWP_NOACTIVATE calls below supply stacking without activation.
             AutoScaleMode = AutoScaleMode.None;
+            MaximizeBox = false;
+            MinimizeBox = false;
+            TabStop = false;
+            SetStyle(ControlStyles.Selectable, false);
             Size = new Size(854, 387);
             MinimumSize = new Size(500, 227);
             ready = true;
@@ -50,6 +56,9 @@ namespace Pianino.DesignReview
             SetState(viewState);
             Bounds = bounds;
             if (!Visible) Show();
+            Rectangle actual = Bounds; // Preserve the full-keyboard minimum applied by WinForms.
+            if (!Native.SetWindowPos(Handle, new IntPtr(-1), actual.X, actual.Y, actual.Width, actual.Height, 0x0010 | 0x0040))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
             RefreshLayeredSurface();
         }
 
@@ -70,7 +79,7 @@ namespace Pianino.DesignReview
             get
             {
                 CreateParams p = base.CreateParams;
-                p.ExStyle |= 0x00080000 | 0x00000080 | 0x08000000; // LAYERED, TOOLWINDOW, NOACTIVATE
+                p.ExStyle |= 0x00080000 | 0x00000080 | 0x08000000 | 0x00000008; // LAYERED, TOOLWINDOW, NOACTIVATE, TOPMOST
                 if (!state.Configuring) p.ExStyle |= 0x00000020; // TRANSPARENT: forward clicks
                 return p;
             }
@@ -113,6 +122,9 @@ namespace Pianino.DesignReview
             base.OnShown(e);
             RefreshLayeredSurface();
         }
+
+        protected override void OnPaintBackground(PaintEventArgs e) { }
+        protected override void OnPaint(PaintEventArgs e) { }
 
         protected override void OnSizeChanged(EventArgs e)
         {

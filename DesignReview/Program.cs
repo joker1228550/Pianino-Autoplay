@@ -83,10 +83,16 @@ namespace Pianino.DesignReview
             check(FindButton(settings,"ShowOverlayButton").Text=="Скрыть оверлей","Show action becomes Hide after opening");
             settings.TopMost=true;settings.BringToFront();Pump(120);
             Capture(settings.Bounds,Path.Combine(output,"12_settings_visible.png"),captures,"native desktop screenshot after pressing Show");
+            ((ReviewSlider)settings.Controls.Find("OverlayOpacitySlider",true)[0]).Value=65;
+            ((ReviewSlider)settings.Controls.Find("OverlayLookAheadSlider",true)[0]).Value=6;
+            ((ComboBox)settings.Controls.Find("OverlayRangeChoice",true)[0]).SelectedIndex=1;
             settings.Close();Pump(120);
             check(overlays.Visible&&overlays.Pinned,"Closing settings does not remove a manually opened overlay");
             overlays.SetSessionActive(false);Pump(80);
             check(overlays.Visible&&overlays.Pinned,"No active composition does not remove the manually pinned overlay");
+            settings=overlays.OpenSettings();Pump(80);
+            check(Math.Abs(settings.PanelOpacity-.65f)<.001f&&settings.LookAheadSeconds==6&&settings.SelectedRange=="Все 61 нота","Reopening settings preserves the current appearance values");
+            settings.Close();Pump(80);
             overlays.HidePinned();check(!overlays.Visible&&!overlays.Pinned,"Explicit Hide closes the idle overlay");
             var state=new OverlayViewState{Opacity=.78f};
             SaveRendered(new Size(744,337),state,Path.Combine(output,"05_overlayQ-P744x337.png"),captures);
@@ -112,8 +118,15 @@ namespace Pianino.DesignReview
                 var previous=GetForegroundWindow();
                 using(var window=new NativeOverlayWindow())
                 {
-                    window.Present(state,new Rectangle(441,92,854,387));Pump(180);
-                    check(GetForegroundWindow()==previous,"Presenting the real overlay does not activate or steal keyboard focus");
+                    var afterConstruction=GetForegroundWindow();
+                    window.Present(state,new Rectangle(441,92,854,387));var afterPresent=GetForegroundWindow();Pump(180);
+                    var afterPump=GetForegroundWindow();
+                    File.WriteAllText(Path.Combine(output,"native-focus.json"),new JavaScriptSerializer().Serialize(new{
+                        previous=previous.ToInt64(),after_constructor=afterConstruction.ToInt64(),after_present=afterPresent.ToInt64(),after_pump=afterPump.ToInt64(),
+                        owned_surface=surface.Handle.ToInt64(),owned_overlay=window.Handle.ToInt64(),owned_main=main.Handle.ToInt64(),
+                        overlay_ex_style=GetWindowLong(window.Handle,-20),overlay_visible=window.Visible,editing=window.Editing,
+                        scope="Owned test windows only; no external process access"}),new UTF8Encoding(false));
+                    check(afterPump==previous,"Presenting the real overlay does not activate or steal keyboard focus");
                     int style=GetWindowLong(window.Handle,-20);
                     check((style&0x80000)!=0&&(style&0x8000000)!=0,"Native HWND has layered and no-activate styles");
                     check((style&0x20)==0,"Only editing mode accepts pointer interaction");
@@ -165,21 +178,22 @@ namespace Pianino.DesignReview
     {
         private readonly Form owner;private OverlaySettingsForm settings;private NativeOverlayWindow window;
         private bool pinned,sessionActive;private Rectangle bounds=new Rectangle(441,92,854,387);
+        private int sizePercent=100,lookAheadSeconds=4;private bool autoShow=true;
         private OverlayViewState state=new OverlayViewState{ShowNotes=false,Opacity=.78f,ModeText="ОЖИДАНИЕ КОМПОЗИЦИИ",PositionMs=0,DurationMs=0};
         public bool Pinned{get{return pinned;}}public bool Visible{get{return window!=null&&window.Visible;}}public bool Editing{get{return window!=null&&window.Editing;}}public NativeOverlayWindow Window{get{return window;}}
         public OverlayReviewController(Form owner){this.owner=owner;}
         public OverlaySettingsForm OpenSettings()
         {
             if(settings!=null&&!settings.IsDisposed){settings.Show(owner);settings.Activate();return settings;}
-            settings=new OverlaySettingsForm();settings.IsOverlayShown=pinned;settings.ShowOverlayRequested+=(s,e)=>ShowPinned(false);settings.HideOverlayRequested+=(s,e)=>HidePinned();
+            settings=new OverlaySettingsForm();settings.SetAppearance(sizePercent,state.Opacity,lookAheadSeconds,state.AllKeys?"Все 61 нота":"Диапазон композиции",autoShow);settings.IsOverlayShown=pinned;settings.ShowOverlayRequested+=(s,e)=>ShowPinned(false);settings.HideOverlayRequested+=(s,e)=>HidePinned();
             settings.CustomizeRequested+=(s,e)=>{ShowPinned(true);settings.Hide();};settings.ResetRequested+=(s,e)=>{bounds=new Rectangle(441,92,854,387);if(Visible)window.Present(state,bounds);};
-            settings.AppearanceChanged+=(s,e)=>{state.Opacity=settings.PanelOpacity;state.AllKeys=settings.SelectedRange=="Все 61 нота";int width=state.AllKeys?1600:854;float scale=settings.SizePercent/100f;bounds.Size=new Size((int)(width*scale),(int)(387*scale));var screen=Screen.FromControl(owner).WorkingArea;bounds.Width=Math.Min(bounds.Width,screen.Width-24);bounds.Height=Math.Min(bounds.Height,screen.Height-24);bounds.X=Math.Max(screen.Left+12,Math.Min(bounds.X,screen.Right-bounds.Width-12));bounds.Y=Math.Max(screen.Top+12,Math.Min(bounds.Y,screen.Bottom-bounds.Height-12));if(Visible)window.Present(state,bounds);};
+            settings.AppearanceChanged+=(s,e)=>{sizePercent=settings.SizePercent;lookAheadSeconds=settings.LookAheadSeconds;autoShow=settings.AutoShowWhenManual;state.Opacity=settings.PanelOpacity;state.AllKeys=settings.SelectedRange=="Все 61 нота";int width=state.AllKeys?1600:854;float scale=settings.SizePercent/100f;bounds.Size=new Size((int)(width*scale),(int)(387*scale));var screen=Screen.FromControl(owner).WorkingArea;bounds.Width=Math.Min(bounds.Width,screen.Width-24);bounds.Height=Math.Min(bounds.Height,screen.Height-24);bounds.X=Math.Max(screen.Left+12,Math.Min(bounds.X,screen.Right-bounds.Width-12));bounds.Y=Math.Max(screen.Top+12,Math.Min(bounds.Y,screen.Bottom-bounds.Height-12));if(Visible)window.Present(state,bounds);};
             settings.Show(owner);return settings;
         }
         public void ShowPinned(bool edit)
         {
             pinned=true;state.Configuring=edit;state.ShowNotes=sessionActive;state.ModeText=edit?"НАСТРОЙКА ПОЛОЖЕНИЯ":sessionActive?"РУЧНОЙ РЕЖИМ":"ОЖИДАНИЕ КОМПОЗИЦИИ";
-            if(window==null||window.IsDisposed){window=new NativeOverlayWindow();window.LayoutChanged+=(s,e)=>bounds=window.Bounds;window.EditCompleted+=(s,e)=>{state.Configuring=false;state.ModeText="ОЖИДАНИЕ КОМПОЗИЦИИ";if(settings!=null&&!settings.IsDisposed){settings.Show(owner);settings.TopMost=true;settings.Activate();}};}
+            if(window==null||window.IsDisposed){window=new NativeOverlayWindow();window.LayoutChanged+=(s,e)=>bounds=window.Bounds;window.EditCompleted+=(s,e)=>{state.Configuring=false;state.ModeText="ОЖИДАНИЕ КОМПОЗИЦИИ";window.SetState(state);if(settings!=null&&!settings.IsDisposed){settings.Show(owner);settings.TopMost=true;settings.Activate();}};}
             window.Present(state,bounds);if(settings!=null&&!settings.IsDisposed)settings.IsOverlayShown=true;
         }
         public void HidePinned(){pinned=false;if(window!=null)window.HideOverlay();if(settings!=null&&!settings.IsDisposed)settings.IsOverlayShown=false;}

@@ -176,13 +176,12 @@ namespace Pianino.DesignReview
 
         private static void DrawHeader(Graphics g, float width, OverlayViewState state)
         {
-            DrawText(g, "PIANINO", 20f, FontStyle.Bold, TextColor,
-                new RectangleF(22, 8, 118, 29), StringAlignment.Near, StringAlignment.Center);
+            DrawBrand(g);
             using (Pen p = new Pen(Color.FromArgb(221, 78, 227, 233), 1.3f)) g.DrawLine(p, 141, 13, 141, 28);
             string mode = state.ModeText;
             if (string.IsNullOrWhiteSpace(mode)) mode = state.Configuring ? "НАСТРОЙКА ОВЕРЛЕЯ" : "РУЧНОЙ РЕЖИМ";
-            DrawText(g, mode, 15.1f, FontStyle.Regular, TextColor,
-                new RectangleF(165, 8, Math.Max(100, width - 315), 28), StringAlignment.Near, StringAlignment.Center);
+            DrawText(g, mode, 16f, FontStyle.Regular, TextColor,
+                new RectangleF(165, 8, Math.Max(100, width - 315), 28), StringAlignment.Near, StringAlignment.Center, "Arial");
             if (state.Configuring)
             {
                 RectangleF button = new RectangleF(width - 116, 10, 93, 26);
@@ -193,8 +192,8 @@ namespace Pianino.DesignReview
             else
             {
                 string time = FormatTime(state.PositionMs) + " / " + FormatTime(state.DurationMs);
-                DrawText(g, time, 15.1f, FontStyle.Regular, TextColor,
-                    new RectangleF(width - 153, 8, 130, 28), StringAlignment.Far, StringAlignment.Center);
+                DrawText(g, time, 16f, FontStyle.Regular, TextColor,
+                    new RectangleF(width - 153, 8, 130, 28), StringAlignment.Far, StringAlignment.Center, "Arial");
             }
 
             float left = 23, right = width - 22;
@@ -253,7 +252,7 @@ namespace Pianino.DesignReview
             }
 
             // This bright horizon intentionally crosses in front of the keyboard.
-            GlowLine(g, 23, top, width - 22, top, Color.FromArgb(117, 252, 255), 3f, 12);
+            GlowLine(g, 23, top, width - 22, top, Color.FromArgb(117, 252, 255), 3f, 8);
         }
 
         private static void DrawDemoNotes(Graphics g, float left, float step, int first, int count)
@@ -365,7 +364,7 @@ namespace Pianino.DesignReview
                 new RectangleF(stopX + 42, 301, 60, 27), StringAlignment.Near, StringAlignment.Center);
 
             string status = state.Configuring ? "Перетащите окно или его угол" : state.Paused ? "На паузе" : state.Waiting ? "Ожидает клавишу O" : "Нажатые клавиши";
-            float statusWidth = state.Configuring ? 255 : state.Waiting ? 182 : 152;
+            float statusWidth = state.Configuring ? 255 : state.Waiting ? 182 : 136;
             float statusX = width - 23 - statusWidth;
             Color indicator = state.Configuring ? Color.FromArgb(105, 227, 232) : state.Paused ? Color.FromArgb(235, 195, 106) : state.Waiting ? Cyan : Red;
             if (!state.Configuring)
@@ -376,8 +375,8 @@ namespace Pianino.DesignReview
                 }
                 using (SolidBrush dot = new SolidBrush(indicator)) g.FillEllipse(dot, statusX - 20, 309, 11, 11);
             }
-            DrawText(g, status, 14f, FontStyle.Regular, TextColor,
-                new RectangleF(statusX, 301, statusWidth, 27), StringAlignment.Near, StringAlignment.Center);
+            DrawText(g, status, 14.5f, FontStyle.Regular, TextColor,
+                new RectangleF(statusX, 301, statusWidth, 27), StringAlignment.Near, StringAlignment.Center, "Arial");
         }
 
         private static void DrawKeycap(Graphics g, string text, RectangleF rect)
@@ -395,6 +394,24 @@ namespace Pianino.DesignReview
         {
             using (Pen p = new Pen(Color.FromArgb(190, 133, 201, 210), 1.2f))
                 for (int i = 0; i < 3; i++) g.DrawLine(p, width - 15 + i * 4, 329, width - 8, 322 + i * 4);
+        }
+
+        private static void DrawBrand(Graphics g)
+        {
+            using (Font font = new Font("Segoe UI", 20f, FontStyle.Bold, GraphicsUnit.Pixel))
+            using (SolidBrush brush = new SolidBrush(TextColor))
+            using (StringFormat format = new StringFormat(StringFormat.GenericTypographic))
+            {
+                format.FormatFlags |= StringFormatFlags.NoWrap;
+                format.LineAlignment = StringAlignment.Center;
+                float x = 22;
+                foreach (char letter in "PIANINO")
+                {
+                    string glyph = letter.ToString();
+                    g.DrawString(glyph, font, brush, new RectangleF(x, 4, 30, 29), format);
+                    x += g.MeasureString(glyph, font, PointF.Empty, format).Width + 1.15f;
+                }
+            }
         }
 
         private static void DrawText(Graphics g, string text, float pixels, FontStyle style, Color color, RectangleF rect,
@@ -416,7 +433,7 @@ namespace Pianino.DesignReview
         {
             for (int i = spread; i >= 2; i -= 2)
             {
-                using (Pen glow = new Pen(Color.FromArgb(11, color), core + i))
+                using (Pen glow = new Pen(Color.FromArgb(5, color), core + i))
                 {
                     glow.StartCap = LineCap.Round;
                     glow.EndCap = LineCap.Round;
@@ -425,8 +442,8 @@ namespace Pianino.DesignReview
             }
             using (Pen line = new Pen(color, core))
             {
-                line.StartCap = LineCap.Round;
-                line.EndCap = LineCap.Round;
+                line.StartCap = LineCap.Flat;
+                line.EndCap = LineCap.Flat;
                 g.DrawLine(line, x1, y1, x2, y2);
             }
             using (Pen center = new Pen(Color.FromArgb(160, 224, 255, 255), .7f)) g.DrawLine(center, x1, y1, x2, y2);

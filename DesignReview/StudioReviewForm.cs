@@ -31,6 +31,8 @@ namespace Pianino.DesignReview
         private readonly Button overlayButton = DesignTheme.Button("Оверлей нот", 158);
         private readonly Button parameters = DesignTheme.Button("Параметры", 126);
         private readonly Button start = DesignTheme.Button("Начать · F2", 146, true);
+        private readonly Button previous = DesignTheme.Button("‹", 36);
+        private readonly Button next = DesignTheme.Button("›", 36);
         private readonly Button pause = DesignTheme.Button("Пауза · F3", 126);
         private readonly Button stop = DesignTheme.Button("Стоп · F4", 118);
         private readonly Button tracks = DesignTheme.Button("Дорожки", 100);
@@ -38,7 +40,7 @@ namespace Pianino.DesignReview
         private readonly SegmentControl place = new SegmentControl("В игре", "На компьютере");
         private readonly SegmentControl method = new SegmentControl("Автоматически", "Самостоятельно");
         private readonly SegmentControl scoreView = new SegmentControl("Ноты", "Клавиши");
-        private readonly TrackBar volume = new TrackBar();
+        private readonly ReviewSlider volume = new ReviewSlider(0, 100, 70);
         private readonly ReviewSeekBar seek = new ReviewSeekBar();
         private readonly PianoRollCanvas piano = new PianoRollCanvas();
         private readonly SongListControl songs = new SongListControl();
@@ -76,7 +78,7 @@ namespace Pianino.DesignReview
             title.Font = DesignTheme.Bold(28);
             overlayButton.Click += (s,e) => { if (OverlayRequested != null) OverlayRequested(this, EventArgs.Empty); };
             selectTarget.Click += (s,e) => { gameTarget.Text = "Выберите окно игры…"; SetAction("Выбор окна игры"); };
-            parameters.Click += (s,e) => CompositionMenu.Create(SetAction).Show(parameters,new Point(0,parameters.Height));
+            parameters.Click += (s,e) => SetAction("Параметры открытой партии");
             score.Controls.AddRange(new Control[] { scoreLabel, scoreView, tracks, notationMenu, piano, emptyTitle, emptyHelp, emptyImport });
             emptyTitle.Font = DesignTheme.Bold(25); emptyTitle.Visible = emptyHelp.Visible = emptyImport.Visible = false;
             scoreView.SelectionChanged += (s,e)=> { piano.KeyboardMode = scoreView.SelectedIndex == 1; piano.Invalidate(); };
@@ -92,10 +94,14 @@ namespace Pianino.DesignReview
             add.Click += (s,e)=> {var m=new ContextMenuStrip();m.Items.Add("Открыть MIDI…",null,(ss,ee)=>SetAction("Открыть MIDI"));m.Items.Add("Добавить ноты…",null,(ss,ee)=>SetAction("Добавить ноты"));m.Show(add,new Point(0,add.Height));};
             collectionMenu.Click += (s,e)=>CompositionMenu.CreateCollection(SetAction).Show(collectionMenu,new Point(0,collectionMenu.Height));
             libraryTabs.SelectionChanged += (s,e)=> { songs.Tab=libraryTabs.SelectedIndex; songs.Invalidate(); };
-            transport.Controls.AddRange(new Control[] { locationLabel,methodLabel,place,method,instruction,start,pause,stop,volumeLabel,volume,seek,timer });
+            transport.Controls.AddRange(new Control[] { locationLabel,methodLabel,place,method,instruction,previous,start,pause,stop,next,volumeLabel,volume,seek,timer });
+            previous.Font=DesignTheme.Regular(24);next.Font=DesignTheme.Regular(24);
+            previous.AccessibleName="Предыдущая композиция";next.AccessibleName="Следующая композиция";
+            var tips=new ToolTip();tips.SetToolTip(previous,"Предыдущая композиция");tips.SetToolTip(next,"Следующая композиция");
+            previous.Click+=(s,e)=>songs.MoveSelection(-1);next.Click+=(s,e)=>songs.MoveSelection(1);
             method.SelectItem(1);
             place.SelectionChanged += (s,e)=>UpdateTransport(); method.SelectionChanged += (s,e)=>UpdateTransport();
-            volume.Minimum=0;volume.Maximum=100;volume.Value=70;volume.TickStyle=TickStyle.None;volume.AutoSize=false;volume.Height=26;volume.BackColor=DesignTheme.Panel;
+            volume.Height=26;volume.BackColor=DesignTheme.Panel;
             volume.ValueChanged+=(s,e)=>volumeLabel.Text="Прослушивание  "+volume.Value+"%";
             start.Click+=(s,e)=> {active=true;isPaused=false;UpdateTransport();};
             pause.Click+=(s,e)=> {if(active){isPaused=!isPaused;UpdateTransport();}};
@@ -123,7 +129,7 @@ namespace Pianino.DesignReview
         {
             bool local=place.SelectedIndex==1, manual=method.SelectedIndex==1;
             gameTarget.Visible=targetLabel.Visible=selectTarget.Visible=!local;
-            pause.Enabled=stop.Enabled=active;start.Enabled=!empty;start.Text=active?(isPaused?"Продолжить · F3":"Играем"):(manual?"Начать · F2":"Играть · F2");
+            pause.Enabled=stop.Enabled=active;start.Enabled=!empty;previous.Enabled=next.Enabled=!empty&&!active;place.Enabled=method.Enabled=!active;start.Text=active?(isPaused?"Продолжить · F3":"Играем"):(manual?"Начать · F2":"Играть · F2");
             pause.Text=isPaused?"Продолжить · F3":"Пауза · F3";
             instruction.Text=isPaused?"Пауза. Продолжим с той же ноты.":active&&manual?"Ждём E + O. Уже сыгранная часть аккорда сохранена.":manual?"Играйте подсвеченные ноты. Композиция подождёт вас.":local?"Прослушайте композицию на компьютере.":"Приложение исполнит композицию в выбранном окне игры.";
             footer.Text=local?"Звук воспроизводится в Pianino Studio.":"Громкость прослушивания меняет звук приложения. Звук игры настраивается в игре.";
@@ -155,7 +161,7 @@ namespace Pianino.DesignReview
             int modesY=32;locationLabel.Location=new Point(16,12);methodLabel.Location=new Point(compact?262:298,12);
             place.Bounds=new Rectangle(14,modesY,compact?232:266,38);method.Bounds=new Rectangle(compact?258:294,modesY,compact?286:304,38);
             instruction.Location=new Point(17,80);instruction.MaximumSize=new Size(centerW-34,20);
-            start.Bounds=new Rectangle(16,108,146,40);pause.Bounds=new Rectangle(170,108,126,40);stop.Bounds=new Rectangle(304,108,118,40);
+            previous.Bounds=new Rectangle(16,108,36,40);start.Bounds=new Rectangle(60,108,146,40);pause.Bounds=new Rectangle(214,108,126,40);stop.Bounds=new Rectangle(348,108,118,40);next.Bounds=new Rectangle(474,108,36,40);
             volumeLabel.Location=new Point(Math.Max(440,centerW-202),108);volume.Bounds=new Rectangle(Math.Max(433,centerW-211),127,192,24);
             seek.Bounds=new Rectangle(18,transportH-17,Math.Max(130,centerW-150),10);timer.Location=new Point(centerW-112,transportH-26);
             if(compact){seek.Top=transportH-20;timer.Top=transportH-29;}
@@ -190,6 +196,7 @@ namespace Pianino.DesignReview
         public event EventHandler Selected;public event MouseEventHandler MenuRequested;
         public string SelectedTitle{get{return names[selected];}}public string SelectedDuration{get{return durations[selected];}}
         public SongListControl(){DoubleBuffered=true;Cursor=Cursors.Hand;Font=DesignTheme.Regular(14);}
+        public void MoveSelection(int delta){if(Empty)return;selected=Math.Max(0,Math.Min(names.Length-1,selected+delta));Invalidate();if(Selected!=null)Selected(this,EventArgs.Empty);}
         private int[] VisibleItems(){return Enumerable.Range(0,names.Length).Where(i=>(string.IsNullOrEmpty(Filter)||names[i].IndexOf(Filter,StringComparison.OrdinalIgnoreCase)>=0)&&(Tab==0||Tab==1&&i<3||Tab==2&&i<3)).ToArray();}
         protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);if(Empty)return;int row=e.Y/62;var items=VisibleItems();if(row>=items.Length)return;selected=items[row];Invalidate();if(Selected!=null)Selected(this,EventArgs.Empty);if(e.Button==MouseButtons.Right&&MenuRequested!=null)MenuRequested(this,e);}
         protected override void OnPaint(PaintEventArgs e)
