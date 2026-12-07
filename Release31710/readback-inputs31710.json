@@ -1,11 +1,11 @@
 {
-  "application_sha256": "PENDING_FINAL_WINDOWS_APPLICATION_SHA256",
+  "application_sha256": "80e3880574b5f0fd10538723b477ed0b98eff85823e5d8f8dc32af176a9827b0",
   "baseline_version": "3.17.9.0",
-  "candidate_native_report_sha256": "PENDING_FINAL_WINDOWS_NATIVE_REPORT_SHA256",
-  "candidate_source_tree_sha256": "PENDING_FINAL_WINDOWS_CANDIDATE_SOURCE_TREE_SHA256",
+  "candidate_native_report_sha256": "b86251efae463dd44fc04b1073e3ce9d71fe759e9a0262b017aaa8bd7d53b90e",
+  "candidate_source_tree_sha256": "875b842b861d264658a6648c9bb513b5a507f596fd756cb601c371871085ef94",
   "feed": {
-    "bytes": 0,
-    "sha256": "PENDING_EXACT_SIGNED_FEED_SHA256",
+    "bytes": 3666,
+    "sha256": "cf7f08c046fc8123dc3dc83c475be7279cd762bcc2d8e43ad6697f11523311e6",
     "url": "https://drive.google.com/uc?export=download&id=10koSxg68qmzfcyArJFM3Q4iw6K9b8unb"
   },
   "harness_files_sha256": {
@@ -18,14 +18,14 @@
     "upgrade_contract31710.py": "66d92d27ea6aa9b2309ff0642bd9d2c52dc79a7a858a7c83642684b9e6e17904"
   },
   "package": {
-    "bytes": 0,
-    "sha256": "PENDING_EXACT_UPDATE_PACKAGE_SHA256",
-    "url": "PENDING_PUBLIC_CANDIDATE_UPDATE_PACKAGE_URL"
+    "bytes": 24466487,
+    "sha256": "81aa6d897070606ea3a469d08e7e3d5ee8dbfaf5c15d8678ec3ec9dc84e45f5b",
+    "url": "https://drive.google.com/uc?export=download&id=1YWPAyd7_fVw0r89nyYUKoMTXSHIlSehU"
   },
-  "package_identity_sha256": "PENDING_EXACT_RELEASE_PACKAGE_IDENTITY_SHA256",
+  "package_identity_sha256": "08f3d4868cdf5ac8701a95d115bcf7fb37c74fe2e93e275d093ecbb6389fbe61",
   "private_key_included": false,
   "publication_performed": false,
   "schema": "pianino-permanent-readback-inputs31710-v1",
-  "signing_receipt_sha256": "PENDING_ACTUAL_STAGED_SIGNING_RECEIPT_SHA256",
+  "signing_receipt_sha256": "b966bf57feca27c9864ef5313de65fe4c37c41499a21e5a1df4cae6e5a74b900",
   "version": "3.17.10.0"
 }
