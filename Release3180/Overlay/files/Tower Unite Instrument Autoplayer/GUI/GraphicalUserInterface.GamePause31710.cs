@@ -90,6 +90,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 gamePauseTooltipKey31710 = pauseKey;
                 toolTip1.SetToolTip(studioPauseButton31710, pauseKey + " — пауза / продолжение. «Стоп» завершает исполнение.");
             }
+            // The visible global transport and navigation status must reflect the
+            // acknowledged F3 owner immediately, without waiting for the shell timer.
+            RefreshNeonPlayback3180();
         }
     }
 }

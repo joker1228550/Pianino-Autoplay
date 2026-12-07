@@ -108,12 +108,30 @@ internal static class ManualPiano31710GuiRegressionTests
                 Pump(Field<Task>(form, "studioTabTransitionTask"));
                 check(ReferenceEquals(session, Session(form)) && !player.Disposed && session.AttackCount == beforeTyping,
                     percent + "%: switching pages preserves the local manual score and session identity");
+                var search = Field<TextBox>(form, "playlistSearch");
+                bool searchFocused = search.Focus();
+                var beforeSearch = session.CaptureStepState();
+                Tap(platform, Keys.Q); Application.DoEvents();
+                check(searchFocused && search.Focused && session.AttackCount == beforeTyping
+                    && ReferenceEquals(session, Session(form)) && session.CaptureStepState().GroupIndex == beforeSearch.GroupIndex
+                    && session.CaptureStepState().CompletedPitches.SequenceEqual(beforeSearch.CompletedPitches),
+                    percent + "%: real playlist search typing after navigation cannot attack or satisfy the retained manual chord");
+                bool mainFocused = mainKeys.Focus();
+                Send(platform, Keys.A, true); Wait(() => session.ActiveCount == 1);
+                check(mainFocused && mainKeys.Focused && mainKeys.Visible && Low(mainKeys).Contains('a')
+                    && Field<int>(form, "neonPlaybackOrigin3180") == 7 && ReferenceEquals(session, Session(form))
+                    && Field<Label>(form, "manualStudioCaption31710").Text == Field<Label>(form, "manualPreviewCaption31710").Text
+                    && Field<Label>(form, "manualStudioClock31710").Text == Field<Label>(form, "manualPreviewClock31710").Text,
+                    percent + "%: the real Main keyboard accepts local input from a Preview-owned session with synchronized progress and unchanged origin");
+                Send(platform, Keys.A, false); Application.DoEvents();
                 Pump((Task)Call(form, "StopManualPiano31710Async")); Pump(local);
                 check(player.Disposed && session.IsEnded && Low(preview).Count == 0 && High(preview).Count == 0,
                     percent + "%: explicit Stop after navigation retires the captured manual owner and releases all keys");
+                check(Field<bool>(form, "neonPlaybackTerminal3180") && Field<string>(form, "neonPlaybackOutcome3180") == "Исполнение остановлено",
+                    percent + "%: an explicit manual Stop publishes the stopped outcome for its exact global transport owner");
 
                 tabs.SelectedTab = Field<TabPage>(form, "MainTabPage");
-                Field<Button>(form, "manualStudioButton31710").Focus(); Call(form, "RememberKeyboardTarget", windows.Game);
+                Field<Button>(form, "neonStart3180").Focus(); Call(form, "RememberKeyboardTarget", windows.Game);
                 windows.ForegroundWindow = windows.Game;
                 Task game = (Task)Call(form, "StartManualPiano31710Async", false);
                 Wait(() => Session(form) != null); session = Session(form);
@@ -124,7 +142,6 @@ internal static class ManualPiano31710GuiRegressionTests
                 check(Low(mainKeys).SetEquals(new[] { '1', 'q' }) && High(mainKeys).SetEquals(new[] { '2' }) && sink.Calls == 0,
                     percent + "%: main Studio displays actual user-down keys in red while all physical keys pass through unchanged");
                 CheckPanel(Field<ManualPianoPanel31710>(form, "manualStudioPanel31710"), check, percent + "% main");
-                CheckPanel(Field<Button>(form, "manualStudioButton31710").Parent, check, percent + "% shared manual/pause actions");
                 CheckGuideShortcuts31710(form, check, percent + "% main");
                 SaveScreenshot(form, "manual-main-" + percent + "-red.png");
                 windows.ForegroundWindow = windows.Main; Call(form, "RefreshManualPianoClock31710");
@@ -151,6 +168,17 @@ internal static class ManualPiano31710GuiRegressionTests
                 RunWaitingPractice31710(form, platform, windows, audio, sink, percent, true, check);
                 RunWaitingPractice31710(form, platform, windows, audio, sink, percent, false, check);
             }
+            Restore(form, WaitingSong31710());
+            tabs.SelectedTab = Field<TabPage>(form, "MainTabPage"); windows.ForegroundWindow = windows.Main;
+            Task mainLocal = (Task)Call(form, "StartManualPiano31710Async", true);
+            Wait(() => Session(form) != null);
+            var mainLocalSession = Session(form);
+            check(mainKeys.Visible && mainKeys.Focused && Field<int>(form, "neonPlaybackOrigin3180") == 0,
+                "3180 local manual start on Main focuses the actual visible keyboard only after the panel has been laid out");
+            Tap(platform, Keys.D1); Wait(() => mainLocalSession.CaptureStepState().CompletedPitches.Length == 1);
+            check(CompletedLow31710(mainKeys).SetEquals(new[] { '1' }) && mainLocalSession.CaptureStepState().IsWaiting,
+                "3180 the focused Main keyboard accepts a fresh physical note into the real waiting manual session");
+            Pump((Task)Call(form, "StopManualPiano31710Async")); Pump(mainLocal);
             Restore(form, FixtureSong());
             tabs.SelectedTab = Field<TabPage>(form, "PianoOnlineTabPage");
             Task shifted = (Task)Call(form, "StartManualPiano31710Async", true);
@@ -208,7 +236,7 @@ internal static class ManualPiano31710GuiRegressionTests
         windows.ForegroundWindow = windows.Main;
         if (!local)
         {
-            Field<Button>(form, "manualStudioButton31710").Focus();
+            Field<Button>(form, "neonStart3180").Focus();
             Call(form, "RememberKeyboardTarget", windows.Game);
             windows.ForegroundWindow = windows.Game;
             form.StudioCountdownDelay = (milliseconds, token) =>
@@ -282,6 +310,8 @@ internal static class ManualPiano31710GuiRegressionTests
             && CompletedLow31710(keys).Count == 0 && CompletedHigh31710(keys).Count == 0 && sink.Calls == 0
             && (local ? player.Disposed && player.Held.Count == 0 && player.OnCount > 0 : audio.Count == audioBefore),
             label + ": only the fresh correct final note releases completion; preview uses local sound and main sends no simulated input");
+        check(Field<bool>(form, "neonPlaybackTerminal3180") && Field<string>(form, "neonPlaybackOutcome3180") == "Композиция сыграна",
+            label + ": musical completion is captured before End and reaches the same global transport owner as a completed outcome");
         windows.ForegroundWindow = windows.Main;
     }
 
@@ -329,8 +359,8 @@ internal static class ManualPiano31710GuiRegressionTests
         for (int left = 0; left < controls.Length; left++) for (int right = left + 1; right < controls.Length; right++)
             separate &= !controls[left].Bounds.IntersectsWith(controls[right].Bounds);
         bool buttonsFit = controls.OfType<Button>().All(button => button.Width >= button.GetPreferredSize(Size.Empty).Width);
-        check(contained && separate && buttonsFit && panel.Height >= panel.GetPreferredSize(new Size(panel.Width, 0)).Height,
-            label + ": manual action, HUD button, caption, clock and physical keyboard have separate contained bounds at 1008×601"
+        check(panel.Visible && controls.Length > 0 && contained && separate && buttonsFit && panel.Height >= panel.GetPreferredSize(new Size(panel.Width, 0)).Height,
+            label + ": the visible manual panel, caption, clock and physical keyboard have separate contained bounds at 1008×601"
             + (contained && separate && buttonsFit ? "" : "; " + string.Join("; ", controls.Select(control => control.Name + "=" + control.Bounds))));
     }
     private static void CheckPreviewGeometry31710(GraphicalUserInterface form, Action<bool, string> check, string label)
@@ -355,19 +385,23 @@ internal static class ManualPiano31710GuiRegressionTests
     }
     private static void CheckGuideShortcuts31710(GraphicalUserInterface form, Action<bool, string> check, string label)
     {
-        var hint = Field<Label>(form, "studioGuidePlayHint39");
-        Size text = TextRenderer.MeasureText(hint.Text, hint.Font, Size.Empty,
-            TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
-        Rectangle visible = hint.RectangleToScreen(hint.ClientRectangle);
-        for (Control parent = hint.Parent; parent != null; parent = parent.Parent)
-            visible.Intersect(parent.RectangleToScreen(parent.ClientRectangle));
-        Point origin = hint.PointToScreen(Point.Empty);
-        var ink = new Rectangle(origin, text);
-        bool fits = hint.Visible && hint.Text.Contains("F2") && hint.Text.Contains("F3") && hint.Text.Contains("F4")
-            && text.Width <= hint.ClientSize.Width && text.Height <= hint.ClientSize.Height && visible.Contains(ink);
-        check(fits, label + ": expanded guide shows the complete play/pause/stop shortcut caption without wrapping or viewport clipping"
-            + (fits ? "" : "; caption=" + hint.Text + ", measured=" + text + ", hint=" + hint.Bounds
-                + ", visible=" + visible + ", ink=" + ink));
+        // Approved R2 replaces the hidden legacy guide with one persistent transport.
+        var buttons = new[] { Field<Button>(form, "neonStart3180"), Field<Button>(form, "neonPause3180"), Field<Button>(form, "neonStop3180") };
+        bool fits = true;
+        foreach (Button button in buttons)
+        {
+            Rectangle whole = button.RectangleToScreen(button.ClientRectangle), visible = whole;
+            for (Control parent = button.Parent; parent != null; parent = parent.Parent)
+                visible.Intersect(parent.RectangleToScreen(parent.ClientRectangle));
+            Size text = TextRenderer.MeasureText(button.Text, button.Font, Size.Empty,
+                TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+            fits &= button.Visible && visible.Contains(whole) && text.Width <= button.ClientSize.Width && text.Height <= button.ClientSize.Height;
+        }
+        fits &= (buttons[0].Text.Contains("F2") || !buttons[0].Enabled && buttons[0].Text == "Ждём ноты")
+            && buttons[1].Text.Contains("F3") && buttons[2].Text.Contains("F4")
+            && buttons[1].Enabled && buttons[2].Enabled;
+        check(fits, label + ": the actual single play/pause/stop transport keeps its captions and active shortcuts inside the viewport"
+            + (fits ? "" : "; " + string.Join("; ", buttons.Select(button => button.Name + "=" + button.Bounds + " / " + button.Text))));
     }
     private static void SaveScreenshot(Form form, string name)
     {

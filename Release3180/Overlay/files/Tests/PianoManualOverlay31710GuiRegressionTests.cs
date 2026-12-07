@@ -12,6 +12,7 @@ using System.Threading;
 using System.Windows.Forms;
 using Tower_Unite_Instrument_Autoplayer.Core;
 using Tower_Unite_Instrument_Autoplayer.GUI;
+using Utilities;
 using WindowsInput.Native;
 
 internal static class PianoManualOverlay31710GuiRegressionTests
@@ -237,11 +238,15 @@ internal static class PianoManualOverlay31710GuiRegressionTests
         Autoplayer.KeyboardSink = sink;
         try
         {
+            using (var platform = new KeyboardHookTestPlatform())
+            using (var observer = new GlobalKeyboardHook(platform))
+            using (var owner = new CancellationTokenSource())
             using (var form = new GraphicalUserInterface())
             using (var target = CreateTarget("Pianino manual-session target"))
             using (var foreign = CreateTarget("Unrelated foreground test window"))
             {
                 Field<IDisposable>(form, "gkh").Dispose();
+                Set(form, "gkh", observer);
                 form.Show(); target.Show(); target.Activate(); SetForegroundWindow(target.Handle); Pump(50);
                 double clock = 0;
                 var timeline = PianoManualOverlay31710RegressionTests.CompleteTimeline();
@@ -256,8 +261,10 @@ internal static class PianoManualOverlay31710GuiRegressionTests
                     "main HUD prebuild enables a three-second intro, while disabling the HUD never adds an invisible countdown");
                 settings.Enabled = true;
                 var session = new ManualPianoSession31710(timeline, "HUD integration", 901, "fixture", () => clock, leadIn);
+                Set(form, "manualPianoCancellation31710", owner);
                 Set(form, "manualPianoSession31710", session); Set(form, "manualPianoTarget31710", target.Handle);
                 Set(form, "manualPianoLocal31710", false);
+                form.NeonSessionStarted3180(owner, 0, session.SongName, false, true);
                 Call(form, "ManualOverlayStateChanged31710", form, EventArgs.Empty);
                 WaitFor(() => Field<object>(form, "manualOverlayScore31710") != null || Field<bool>(form, "manualOverlayFaulted31710"), 5000);
                 Call(form, "ManualOverlayTick31710", form, EventArgs.Empty);
@@ -279,6 +286,25 @@ internal static class PianoManualOverlay31710GuiRegressionTests
                 var paused = (PianoManualOverlayFrame31710)Call(form, "CaptureManualOverlayFrame31710", session);
                 check(paused.Paused && paused.PositionMs == 1000 && paused.Held.Count == 0 && paused.Played.Count(value => value) == 1,
                     "the real HUD snapshot shares the paused playhead and retains played history without held-key drift");
+                Size originalSize = target.ClientSize;
+                session.SetPaused(false); target.ClientSize = new Size(500, 300);
+                Call(form, "ManualOverlayTick31710", form, EventArgs.Empty);
+                var tooSmall = session.CaptureStepState();
+                check(session.IsPaused && Field<bool>(form, "manualOverlayReadabilityBlocked31710") && !window.Visible
+                    && !Field<bool>(form, "manualOverlayFaulted31710") && tooSmall.GuidePositionMs == 1000
+                    && tooSmall.CompletedPitches.SequenceEqual(new[] { 60 }),
+                    "3180 shrinking the actual target pauses once and hides unreadable lanes while retaining the exact partial chord");
+                bool resumeBlocked = false;
+                try { Call(form, "ValidateManualOverlayForTarget31710", target.Handle, timeline); }
+                catch (TargetInvocationException error) { resumeBlocked = error.InnerException is InvalidOperationException; }
+                clock += 600000;
+                for (int tick = 0; tick < 10; tick++) Call(form, "ManualOverlayTick31710", form, EventArgs.Empty);
+                target.ClientSize = originalSize; Call(form, "ManualOverlayTick31710", form, EventArgs.Empty);
+                var restored = session.CaptureStepState();
+                check(resumeBlocked && session.IsPaused && !Field<bool>(form, "manualOverlayReadabilityBlocked31710")
+                    && window.Visible && restored.GuidePositionMs == tooSmall.GuidePositionMs
+                    && restored.CompletedPitches.SequenceEqual(tooSmall.CompletedPitches),
+                    "3180 resize recovery redraws the same paused chord, discards wall-time debt and never resumes automatically");
                 foreign.Show(); foreign.Activate(); SetForegroundWindow(foreign.Handle); Pump(30);
                 Call(form, "ManualOverlayTick31710", form, EventArgs.Empty);
                 check(window != null && !window.Visible, "an unrelated real foreground window immediately hides the main-form HUD");
@@ -307,8 +333,8 @@ internal static class PianoManualOverlay31710GuiRegressionTests
                     "3180 Escape cancellation restores the previous placement and click-through while pin remains visible");
                 Call(form, "HideManualOverlay31710"); Call(form, "ManualOverlayTick31710", form, EventArgs.Empty);
                 check(!pinned.Visible, "3180 explicit Hide remains hidden on the next frame");
-                check(form.Controls.Find("ManualOverlaySettings31710", true).Length == 1 && sink.Calls == 0,
-                    "the actual main layout contains exactly one HUD settings entry and sends no keys throughout the test");
+                check(form.Controls.Find("NeonOverlay3180", true).Count(control => control.Visible) == 1 && sink.Calls == 0,
+                    "the actual main layout contains exactly one visible R2 Overlay Notes settings entry and sends no keys throughout the test");
                 form.Dispose();
                 check(Field<bool>(form, "manualOverlayDisposed31710"), "owner disposal runs the overlay cleanup hook wired by the main constructor");
             }

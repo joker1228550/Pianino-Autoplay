@@ -149,6 +149,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             if (neonDestination3180 == null || isClosing || IsDisposed || !Enabled || neonStartPending3180 || IsAnythingPlaying() || IsDocumentBusy()) return;
             bool local = neonDestination3180.SelectedIndex == 1, manual = neonMode3180.SelectedIndex == 1;
+            long acceptedStartEpoch = studioShortcutOrder3123.CaptureStart();
             neonStartPending3180 = true;
             try
             {
@@ -156,7 +157,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 // Merely browsing another page never takes this path.
                 if (tabControl1.SelectedTab != MainTabPage && tabControl1.SelectedTab != PianoOnlineTabPage) tabControl1.SelectedTab = MainTabPage;
                 if (!local && tabControl1.SelectedTab != MainTabPage) tabControl1.SelectedTab = MainTabPage;
-                if (!await FlushEditorAsync() || isClosing || !Autoplayer.HasPlayableSong) return;
+                if (!await FlushEditorAsync() || !studioShortcutOrder3123.IsCurrent(acceptedStartEpoch)
+                    || isClosing || !Autoplayer.HasPlayableSong) return;
                 RefreshNeonPlayback3180();
                 if (manual) await StartManualPiano31710Async(local);
                 else if (local)
@@ -164,7 +166,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     if (tabControl1.SelectedTab == MainTabPage) await StartStudioPreview3130Async();
                     else await StartLocalPreviewAsync();
                 }
-                else await HandlePlayCommandAsync(IntPtr.Zero);
+                else await HandlePlayCommandWithOrder3123Async(IntPtr.Zero, acceptedStartEpoch);
             }
             catch (Exception error) { if (!isClosing && !IsDisposed) SetPlaylistStatus("Не удалось начать: " + error.Message, true); }
             finally { neonStartPending3180 = false; if (!IsDisposed) RefreshNeonPlayback3180(); }
@@ -185,12 +187,15 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (neonNowPlaying3180 == null || IsDisposed || isClosing) return;
             object owner = CurrentNeonPlaybackOwner3180();
             bool active = owner != null;
+            bool manualVisible = ManualPianoSessionIdentity31710 != null;
+            if (neonManualVisible3180 != manualVisible)
+            { neonManualVisible3180 = manualVisible; ArrangeNeonStudio3180(); }
             if (active && !ReferenceEquals(owner, neonPlaybackOwner3180))
             {
                 int source = ReferenceEquals(owner, songRecognitionPreviewCancellation3170) ? 8 : localPreviewFromCatalog ? 6
                     : localPreviewStartedInStudio3130 ? 0 : ReferenceEquals(owner, localPreviewCancellation) ? 7 : 0;
                 string title = source == 6 ? onlinePreviewTitle.Text : manualPianoSession31710?.SongName ?? lastLoadedSongTitle ?? MainSongMetaLabel.Text;
-                NeonSessionStarted3180(owner, source, title, source == 6 || source == 7 || source == 8 || manualPianoLocal31710,
+                NeonSessionStarted3180(owner, source, title, source == 6 || source == 7 || source == 8 || ReferenceEquals(owner, ManualPianoSessionIdentity31710) && manualPianoLocal31710,
                     ReferenceEquals(owner, ManualPianoSessionIdentity31710)); return;
             }
             bool paused = false, waiting = false, preparing = false;
@@ -220,6 +225,12 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             string status = paused ? "Пауза" : waiting ? "Ждём ноты" : preparing ? "Подготовка…"
                 : neonPlaybackActivity3180 == StudioNavigationActivity3180.Error ? "Ошибка" : active && !neonPlaybackTerminal3180 ? "Играет" : "Готово к воспроизведению";
             bool hasBadge = active && !neonPlaybackTerminal3180 || neonPlaybackActivity3180 == StudioNavigationActivity3180.Error;
+            if (hasBadge)
+            {
+                studioStateLabel.Text = "●  " + status;
+                studioStateLabel.ForeColor = neonPlaybackActivity3180 == StudioNavigationActivity3180.Error ? StudioTheme.Error
+                    : paused || waiting ? StudioTheme.Warning : StudioTheme.Accent;
+            }
             string[] hints = { "Ваша композиция", "Звук и управление", "Клавиши и ритм", "Файлы и записи", "Нотные записи", "Источники и помощь", "Найдите композицию", "Звук и клавиши", "Распознавание музыки" };
             for (int i = 0; i < studioNavigation.Length; i++)
             {
@@ -254,7 +265,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             neonPrevious3180.Enabled = neonNext3180.Enabled = !isClosing && (isPlaylistPlaying || !active && !IsDocumentBusy() && SelectedPlaylistEntry != null);
             bool local = active ? neonPlaybackLocal3180 : neonDestination3180.SelectedIndex == 1;
             neonTargetCaption3180.Visible = neonGame3180.Visible = selectGameWindowButton.Visible = !local;
-            if (paused) neonInstruction3180.Text = "Пауза. Продолжить с этой позиции — " + pauseKey + ".";
+            if (paused) neonInstruction3180.Text = !string.IsNullOrWhiteSpace(ManualOverlayReadabilityHint31710)
+                ? ManualOverlayReadabilityHint31710 : "Пауза. Продолжить с этой позиции — " + pauseKey + ".";
             else if (waiting && ManualPianoPlaybackSnapshot31710 != null)
                 neonInstruction3180.Text = "Осталось нажать: " + string.Join(", ", ManualPianoPlaybackSnapshot31710.RemainingPitches.Select(ManualPianoPitchLabel31710));
             else if (preparing) neonInstruction3180.Text = "Готовим композицию. Остановить — " + stopKey + ".";

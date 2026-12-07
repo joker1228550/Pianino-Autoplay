@@ -70,21 +70,28 @@ internal static class PlaybackPause31710GuiRegressionTests
             form.PlaybackWindows = windows;
             form.ShortcutNativeState = new ShortcutTestNativeState { Owner = form.Handle, Focus = form.Handle };
             form.PreviewSessionFactory = () => { var preview = new Preview(); sessions.Add(preview); return preview; };
-            var pause = Field<Button>(form, "studioPauseButton31710");
+            // R2 exposes the single production transport; hidden legacy controls are
+            // deliberately not actionable test proxies for the visible UI.
+            var pause = Field<Button>(form, "neonPause3180");
+            var start = Field<Button>(form, "neonStart3180");
+            var stop = Field<Button>(form, "neonStop3180");
+            var destination = Field<StudioSegment3180>(form, "neonDestination3180");
+            var method = Field<StudioSegment3180>(form, "neonMode3180");
             var tabs = Field<TabControl>(form, "tabControl1");
             tabs.SelectedTab = Field<TabPage>(form, "MainTabPage");
-            check(Field<Keys>(form, "pauseKey") == Keys.F3 && Field<Keys>(form, "stopKey") == Keys.F4 && pause.Parent != null,
+            check(Field<Keys>(form, "pauseKey") == Keys.F3 && Field<Keys>(form, "stopKey") == Keys.F4 && pause.Visible && stop.Visible && pause.Parent != null,
                 "31710 the ordinary existing installation exposes main Pause with F3 and separate F4 Stop");
             Press(form, Keys.F3); Application.DoEvents();
             check(!Autoplayer.IsPlaying && sessions.Count == 0 && !pause.Enabled,
                 "31710 F3 while idle neither starts a song nor creates a preview session");
 
             Autoplayer.RestoreDocument(new SongDocument { Notes = "123" }); form.UpdateEverything();
-            Field<Button>(form, "studioListenButton3130").PerformClick();
+            destination.SelectItem(1, true); method.SelectItem(0, true);
+            Call(form, "RefreshNeonPlayback3180"); start.PerformClick();
             Wait(() => sessions.Count == 1 && sessions[0].Started);
             var first = sessions[0];
             first.PositionMs = 1234;
-            Press(form, Keys.F3); Wait(() => first.IsPaused && pause.Text == "Продолжить");
+            Press(form, Keys.F3); Wait(() => first.IsPaused && pause.Text == "Продолжить · F3");
             check(first.Pauses == 1 && first.PositionMs == 1234 && keyboard.Calls == 0,
                 "31710 F3 pauses the active main local preview at its existing position without game input");
             pause.PerformClick(); Wait(() => !first.IsPaused);
@@ -93,11 +100,13 @@ internal static class PlaybackPause31710GuiRegressionTests
 
             tabs.SelectedTab = Field<TabPage>(form, "PianoOnlineTabPage");
             Pump(Field<Task>(form, "studioTabTransitionTask"));
+            pause.Focus();
             Press(form, Keys.F3); Wait(() => first.IsPaused);
             check(first.Pauses == 2 && ReferenceEquals(first, Field<ILocalPreviewSession>(form, "localPreviewSession")),
                 "3180 switching to Preview keeps the same active owner and F3 pauses it");
             tabs.SelectedTab = Field<TabPage>(form, "SettingsTabPage");
             Pump(Field<Task>(form, "studioTabTransitionTask"));
+            pause.Focus();
             Press(form, Keys.F3); Wait(() => !first.IsPaused);
             Press(form, Keys.F3); Wait(() => first.IsPaused);
             check(first.Pauses == 3 && first.PositionMs == 1234,
@@ -110,12 +119,13 @@ internal static class PlaybackPause31710GuiRegressionTests
             object oldOwner = Call(form, "CapturePauseOwner31710");
             Pump((Task)Call(form, "StopManagedPlaybackAsync"));
             Wait(() => first.Disposed);
-            Field<Button>(form, "studioListenButton3130").PerformClick();
+            destination.SelectItem(1, true); method.SelectItem(0, true);
+            Call(form, "RefreshNeonPlayback3180"); start.PerformClick();
             Wait(() => sessions.Count == 2 && sessions[1].Started);
             Pump((Task)Call(form, "ToggleActivePause31710Async", oldOwner));
             check(!sessions[1].IsPaused && sessions[1].Pauses == 0,
                 "31710 a queued pause for an earlier local session cannot pause its replacement");
-            Field<Button>(form, "StopButton").PerformClick(); Wait(() => sessions[1].Disposed);
+            stop.PerformClick(); Wait(() => sessions[1].Disposed);
 
             var notes = new List<TimedNoteEvent>();
             for (int i = 0; i < 3; i++)
@@ -127,7 +137,8 @@ internal static class PlaybackPause31710GuiRegressionTests
             int countdown = 0;
             form.StudioCountdownDelay = (milliseconds, token) =>
             { token.ThrowIfCancellationRequested(); if (++countdown % 3 == 0) windows.ForegroundWindow = windows.Game; return Task.CompletedTask; };
-            Field<Button>(form, "PlayButton").PerformClick();
+            destination.SelectItem(0, true); method.SelectItem(0, true);
+            Call(form, "RefreshNeonPlayback3180"); start.PerformClick();
             Wait(() => Autoplayer.ActiveTransport31710 != null && keyboard.Calls > 0);
             PlaybackEngine engine = Autoplayer.ActiveTransport31710;
             Press(form, Keys.F3); Wait(() => engine.IsPauseAcknowledged31710);
@@ -138,7 +149,7 @@ internal static class PlaybackPause31710GuiRegressionTests
             check(engine.PositionMs >= position && ReferenceEquals(engine, Autoplayer.ActiveTransport31710),
                 "31710 a second physical F3 resumes the same game transport");
             windows.ForegroundWindow = windows.Main;
-            Wait(() => engine.IsPauseAcknowledged31710 && pause.Text == "Продолжить");
+            Wait(() => engine.IsPauseAcknowledged31710 && pause.Text == "Продолжить · F3");
             check(keyboard.Held == 0, "31710 returning to Pianino safely releases game input for the main Pause control");
             SaveScreenshot(form, "main-pause31710.png");
             int beforeCountdown = countdown;

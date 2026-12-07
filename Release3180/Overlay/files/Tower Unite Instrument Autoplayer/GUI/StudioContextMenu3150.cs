@@ -171,7 +171,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
 
         protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e)
         {
-            float scale = StudioTheme.DpiScale(e.ToolStrip);
+            float scale = StudioTheme.DpiScale(e.Item.Owner);
             int size = StudioVisuals312.Scale(18, scale);
             var bounds = new Rectangle(e.Item.Width - StudioVisuals312.Scale(24, scale), (e.Item.Height - size) / 2, size, size);
             StudioIcons3150.Draw(e.Graphics, bounds,

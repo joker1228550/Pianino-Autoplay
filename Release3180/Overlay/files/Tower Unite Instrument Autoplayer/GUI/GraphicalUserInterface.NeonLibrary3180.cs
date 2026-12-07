@@ -14,7 +14,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private readonly Dictionary<int, ToolStripItem> neonCommandMap3180 = new Dictionary<int, ToolStripItem>();
         private ContextMenuStrip neonPartMenu3180, neonTransportCommands3180;
         private ListBox neonQueueList3180;
-        private long neonQueueRevision3180 = -1;
+        private PlaylistQueueDisplay3140 neonQueueDisplay3180;
         private string neonQueueCacheKey3180 = "";
         private ToolStripMenuItem neonCollectionChoice3180, neonSortChoice3180, neonListenSelected3180, neonManualSelected3180;
         internal int NeonPreservedCommandCount3180 { get { return neonCommandMap3180.Count; } }
@@ -170,9 +170,24 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 AccessibleName = "Очередь композиций: двойной щелчок открывает в студии" };
             neonLibrary3180.Controls.Add(neonQueueList3180);
             neonQueueList3180.DrawItem += (s, e) =>
-            { if (e.Index >= 0 && e.Index < neonQueueList3180.Items.Count) DrawNeonPlaylistRow3180(e, neonQueueList3180.Items[e.Index] as PlaylistEntry, neonQueueList3180.Font); };
+            {
+                if (e.Index < 0 || e.Index >= neonQueueList3180.Items.Count) return;
+                var row = neonQueueList3180.Items[e.Index] as PlaylistQueueDisplayRow3140;
+                PlaylistEntry entry;
+                if (row != null && playlistQueueEntries3140 != null && playlistQueueEntries3140.TryGetValue(row.Row.Id, out entry))
+                    DrawNeonPlaylistRow3180(e, entry, neonQueueList3180.Font);
+                else
+                {
+                    using (var fill = new SolidBrush(StudioTheme.Panel)) e.Graphics.FillRectangle(fill, e.Bounds);
+                    TextRenderer.DrawText(e.Graphics, row?.Title ?? "Недоступная композиция", neonQueueList3180.Font,
+                        Rectangle.Inflate(e.Bounds, -10, -5), StudioTheme.Error, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+                }
+            };
             neonQueueList3180.DoubleClick += async (s, e) =>
-            { var entry = neonQueueList3180.SelectedItem as PlaylistEntry; if (entry != null) await OpenPlaylistEntry3180Async(entry); };
+            {
+                var row = neonQueueList3180.SelectedItem as PlaylistQueueDisplayRow3140; PlaylistEntry entry;
+                if (row != null && playlistQueueEntries3140 != null && playlistQueueEntries3140.TryGetValue(row.Row.Id, out entry)) await OpenPlaylistEntry3180Async(entry);
+            };
             var queueMenu = new StudioContextMenu3150();
             queueMenu.Items.Add("Очередь и длительность…", null, async (s, e) => await ShowPlaylistQueueAsync());
             neonQueueList3180.ContextMenuStrip = queueMenu; Disposed += (s, e) => queueMenu.Dispose();
@@ -184,36 +199,33 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 await ChangePlaylistViewAsync(playlistViewChangeTask, ActiveCollectionId, neonLibraryTabs3180.SelectedIndex == 1 ? "favourite" : "all");
             bool queue = neonLibraryTabs3180.SelectedIndex == 2;
             neonListHost3180.Visible = !queue; neonQueueList3180.Visible = queue;
-            if (queue) { neonQueueRevision3180 = -1; RefreshNeonQueue3180(); neonQueueList3180.BringToFront(); }
+            if (queue) { neonQueueDisplay3180 = null; RefreshNeonQueue3180(); neonQueueList3180.BringToFront(); }
         }
 
         private void RefreshNeonQueue3180()
         {
             if (neonQueueList3180 == null || playlistWorkspace == null || playlistLibrary == null) return;
-            var pending = playlistWorkspace.PendingQueue3140;
-            int count = pending.Next.Length + pending.AtEnd.Length;
+            var display = CapturePlaylistQueueDisplay3140();
+            int count = display.Rows.Length;
             neonLibraryTabs3180.SetItemText(2, count > 0 ? "Очередь · " + count : "Очередь");
             if (neonLibraryTabs3180.SelectedIndex != 2) return;
-            string key = playlistSearch.Text + "|" + playlistPlayingId + "|" + playlistLibrary.Entries.Length;
-            long revision = playlistWorkspace.PendingQueueRevision3140;
-            if (neonQueueRevision3180 == revision && key == neonQueueCacheKey3180) return;
-            neonQueueRevision3180 = revision; neonQueueCacheKey3180 = key;
-            string selected = (neonQueueList3180.SelectedItem as PlaylistEntry)?.Id;
-            var entries = playlistLibrary.Entries.ToDictionary(entry => entry.Id, StringComparer.Ordinal);
-            var ids = pending.Next.Concat(pending.AtEnd).Distinct(StringComparer.Ordinal);
+            neonCount3180.Text = count.ToString();
             string search = playlistSearch.Text.Trim();
+            if (ReferenceEquals(neonQueueDisplay3180, display) && search == neonQueueCacheKey3180) return;
+            neonQueueDisplay3180 = display; neonQueueCacheKey3180 = search;
+            string selected = (neonQueueList3180.SelectedItem as PlaylistQueueDisplayRow3140)?.Row.Key;
             neonQueueList3180.BeginUpdate();
             try
             {
                 neonQueueList3180.Items.Clear();
-                foreach (string id in ids)
+                foreach (var row in display.Rows)
                 {
-                    PlaylistEntry entry;
-                    if (!entries.TryGetValue(id, out entry) || search.Length > 0 && (entry.Title ?? "").IndexOf(search, StringComparison.CurrentCultureIgnoreCase) < 0) continue;
-                    int index = neonQueueList3180.Items.Add(entry); if (entry.Id == selected) neonQueueList3180.SelectedIndex = index;
+                    if (search.Length > 0 && (row.Title ?? "").IndexOf(search, StringComparison.CurrentCultureIgnoreCase) < 0) continue;
+                    int index = neonQueueList3180.Items.Add(row); if (row.Row.Key == selected) neonQueueList3180.SelectedIndex = index;
                 }
             }
             finally { neonQueueList3180.EndUpdate(); }
+            toolTip1.SetToolTip(neonQueueList3180, display.Heading + ". " + display.Summary + " " + display.Hint);
         }
 
         private void UpdateNeonPlaylistMetrics3180()

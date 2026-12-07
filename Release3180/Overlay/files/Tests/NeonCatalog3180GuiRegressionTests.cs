@@ -63,7 +63,7 @@ internal static class NeonCatalog3180GuiRegressionTests
                     "<html><title>Authored native regression</title><script src='/app/api/get_proto.php?v=2&amp;id=" + id + "'></script></html>") };
             }));
             Set(form, "onlineClient", authoredClient);
-            form.PreviewSessionFactory = () => { var session = new ControlledTransport(); sessions.Add(session); return session; };
+            form.PreviewSessionFactory = () => { var createdSession = new ControlledTransport(); sessions.Add(createdSession); return createdSession; };
             int previewImports = 0; Uri previewAddress = null;
             Set(form, "onlinePreviewImporter", new Func<Uri, string, CancellationToken, Task<VirtualPianoImportResult>>((uri, title, token) =>
             {

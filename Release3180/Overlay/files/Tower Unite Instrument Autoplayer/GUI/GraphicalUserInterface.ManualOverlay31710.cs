@@ -27,6 +27,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private bool[] manualOverlayPlayed31710 = new bool[0];
         private int manualOverlayGeneration31710, manualOverlayVisualRevision31710;
         private bool manualOverlayDisposed31710, manualOverlayFaulted31710, manualOverlayPreparing31710;
+        private bool manualOverlayReadabilityBlocked31710;
         private Form manualOverlaySettingsDialog31710;
         private CancellationTokenSource manualOverlayPreparationCancellation31710;
         private PlaybackTimeline manualOverlayPreparedTimeline31710;
@@ -37,6 +38,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private bool ManualOverlayVisible31710 { get { return manualOverlayWindow31710 != null && !manualOverlayWindow31710.IsDisposed && manualOverlayWindow31710.Visible; } }
         private bool ManualOverlayPinned31710 { get { return manualOverlayIntent31710.Pinned; } }
         private bool ManualOverlayEditing31710 { get { return manualOverlayIntent31710.Editing; } }
+        private string ManualOverlayReadabilityHint31710 { get { return manualOverlayReadabilityBlocked31710
+            ? "Увеличьте окно игры или размер в «Оверлей нот», затем продолжите с " + pauseKey + "." : ""; } }
 
         private void InitializeManualOverlay31710()
         {
@@ -69,10 +72,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private void ValidateManualOverlayForTarget31710(IntPtr target, PlaybackTimeline timeline)
         {
             if (manualOverlaySettings31710 == null || (!manualOverlaySettings31710.Enabled && !manualOverlayIntent31710.Pinned)) return;
+            if (manualOverlaySession31710 != null && ReferenceEquals(timeline, manualOverlaySession31710.Timeline)
+                && manualOverlayIntent31710.HiddenForSession && !manualOverlayIntent31710.Pinned) return;
             var state = PianoManualOverlayNative31710.ReadTarget(new PianoManualOverlayTarget31710(target));
             var range = manualOverlaySettings31710.AllKeys ? PianoManualOverlayRange31710.Complete
                 : ReferenceEquals(timeline, manualOverlayPreparedTimeline31710) && manualOverlayPreparedScore31710 != null
-                    ? manualOverlayPreparedScore31710.CompositionRange : PianoManualOverlayRange31710.Complete;
+                    ? manualOverlayPreparedScore31710.CompositionRange
+                    : manualOverlaySession31710 != null && ReferenceEquals(timeline, manualOverlaySession31710.Timeline)
+                        && manualOverlayScore31710 != null ? manualOverlayScore31710.CompositionRange : PianoManualOverlayRange31710.Complete;
             // The existing transport owns target loss. A window closed between capture
             // and this read is retired by that policy, not replaced with desktop geometry.
             if (!state.Exists) return;
@@ -133,6 +140,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private void HideManualOverlay31710()
         {
             manualOverlayIntent31710.Hide(manualOverlaySession31710 != null && !manualOverlaySession31710.IsEnded);
+            manualOverlayReadabilityBlocked31710 = false;
             manualOverlayEditOrigin31710 = null; manualOverlayLastPaint31710 = null;
             if (manualOverlayWindow31710 != null) manualOverlayWindow31710.HideOverlay();
             if (manualOverlaySession31710 == null) manualOverlayTimer31710.Stop();
@@ -190,6 +198,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     manualOverlayGeneration31710++; CancelManualOverlayPreparation31710();
                     manualOverlaySession31710 = null; manualOverlayScore31710 = null; manualOverlayTarget31710 = null;
                     manualOverlayPlayed31710 = new bool[0]; manualOverlayPreparing31710 = false;
+                    manualOverlayReadabilityBlocked31710 = false;
                     manualOverlayPreparedTimeline31710 = null; manualOverlayPreparedScore31710 = null; manualOverlayVisualRevision31710++;
                 }
                 if (!manualOverlayIntent31710.Pinned && !manualOverlayIntent31710.Editing)
@@ -206,6 +215,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     manualOverlayPreparedTimeline31710 = null; manualOverlayPreparedScore31710 = null;
                     manualOverlayPlayed31710 = new bool[manualOverlayScore31710 == null ? 0 : manualOverlayScore31710.Count];
                     manualOverlayFaulted31710 = false; manualOverlayPreparing31710 = false; manualOverlayVisualRevision31710++;
+                    manualOverlayReadabilityBlocked31710 = false;
                 }
                 if (manualOverlayScore31710 != null) manualOverlayScore31710.RestoreProgress(session, manualOverlayPlayed31710);
                 if (manualOverlayScore31710 == null && !manualOverlayPreparing31710)
@@ -251,6 +261,32 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 var session = manualOverlaySession31710;
                 bool active = session != null && !session.IsEnded && ReferenceEquals(session, manualPianoSession31710);
                 var target = PianoManualOverlayNative31710.ReadTarget(manualOverlayTarget31710);
+                // A live resize must never turn the complete score into tiny unreadable
+                // lanes. Preserve the current chord, pause once and wait for an explicit
+                // F3 after the user restores sufficient space. Do this before the normal
+                // minimum-window visibility check, which would otherwise merely hide it.
+                bool wantsOverlay = manualOverlayIntent31710.ShouldShow(manualOverlaySettings31710.Enabled, true, true);
+                bool watchSize = active && !manualPianoLocal31710 && target.Exists && target.Visible && !target.Minimized && wantsOverlay;
+                var sessionRange = CurrentManualOverlayRange31710;
+                bool tooSmall = watchSize && !PianoManualOverlayLayout31710.IsReadable(
+                    PianoManualOverlayLayout31710.Place(target.Client, manualOverlaySettings31710, sessionRange), sessionRange);
+                if (tooSmall)
+                {
+                    bool changed = !manualOverlayReadabilityBlocked31710;
+                    manualOverlayReadabilityBlocked31710 = true;
+                    if (!session.IsPaused) ToggleManualPianoPause31710();
+                    if (changed) ShowManualPianoStatus31710(false, "Ручная игра на паузе. " + ManualOverlayReadabilityHint31710, false);
+                    manualOverlayWindow31710?.HideOverlay(); manualOverlayLastPaint31710 = null;
+                    manualOverlayTimer31710.Interval = 100; RefreshManualOverlaySettings31710(); return;
+                }
+                if (manualOverlayReadabilityBlocked31710 && (watchSize || !wantsOverlay))
+                {
+                    manualOverlayReadabilityBlocked31710 = false;
+                    // Geometry recovery is not consent to resume the music.
+                    RefreshManualPianoClock31710();
+                    if (session != null && session.IsPaused) ShowManualPianoStatus31710(false,
+                        "Размер оверлея восстановлен. Нажмите " + pauseKey + ", чтобы продолжить с сохранённой позиции.", false);
+                }
                 bool available = !manualPianoLocal31710 && target.Exists && target.Visible && !target.Minimized
                     && target.Foreground == manualPianoTarget31710 && target.Client.Width >= 320 && target.Client.Height >= 240;
                 if (!manualOverlayIntent31710.ShouldShow(manualOverlaySettings31710.Enabled, active, available))

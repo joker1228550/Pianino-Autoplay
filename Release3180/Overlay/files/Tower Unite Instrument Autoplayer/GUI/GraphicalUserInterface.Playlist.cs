@@ -342,7 +342,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             if (IsDisposed || Disposing || PlaylistSongsListBox.IsDisposed) return;
             Font previous = playlistTitleFont;
-            playlistTitleFont = new Font(PlaylistSongsListBox.Font, FontStyle.Bold);
+            playlistTitleFont = StudioFonts3180.Bold(14 * StudioDpiScale39);
             previous?.Dispose();
             int line = PlaylistSongsListBox.Font.Height;
             PlaylistSongsListBox.ItemHeight = Math.Max(36, line * (playlistCompactLayout ? 2 : 3) + Math.Max(8, line / 2));

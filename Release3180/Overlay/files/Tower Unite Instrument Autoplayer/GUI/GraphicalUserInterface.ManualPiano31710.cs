@@ -27,7 +27,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private Task manualPianoTask31710 = Task.FromResult(0);
         private ManualPianoSession31710 manualPianoSession31710;
         private IManualPianoAudio31710 manualPianoAudio31710;
-        private bool manualPianoLocal31710, manualPianoControlsReady31710;
+        private bool manualPianoLocal31710, manualPianoControlsReady31710, manualPianoCompleted31710;
         private IntPtr manualPianoTarget31710;
         private string manualPianoCompletion31710;
         private int manualPianoHighlightedMarker31710 = -2;
@@ -124,7 +124,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             var owner = CancellationTokenSource.CreateLinkedTokenSource(lifetimeCancellation.Token);
             manualPianoCancellation31710 = owner;
             NeonSessionStarted3180(owner, local && tabControl1.SelectedTab == PianoOnlineTabPage ? 7 : 0, title, local, true);
-            manualPianoLocal31710 = local;
+            manualPianoLocal31710 = local; manualPianoCompleted31710 = false;
             manualPianoCompletion31710 = "Ручная игра завершена.";
             songRecognitionQueue3170?.SetPlaybackBusy(true);
             SetDocumentBusyControls(); PublishStudioShortcutSnapshot();
@@ -169,9 +169,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     target = Handle;
                     PianoKeyboardPreview.PhysicalKeyLabels31710 = true;
                     PianoKeyboardPreview.SetManualInputFocus31710(true);
-                    if (tabControl1.SelectedTab == MainTabPage)
-                    { manualStudioKeyboard31710.SetManualInputFocus31710(true); manualStudioKeyboard31710.Focus(); }
-                    else PianoKeyboardPreview.Focus();
+                    // Both real keyboards remain valid focus targets after a page change.
+                    // Navigation itself does not seize focus from search or an editor.
+                    manualStudioKeyboard31710.SetManualInputFocus31710(true);
                 }
                 else target = await CapturePlaybackTargetAsync(IsSelectedKeyboardTargetValid() ? selectedKeyboardTarget : IntPtr.Zero, token);
                 token.ThrowIfCancellationRequested();
@@ -190,6 +190,11 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     ? "Ручное пианино ждёт ноту или аккорд: 1–0, Q–M; Shift — чёрная клавиша. Сыгранные ноты текущего аккорда остаются красными."
                     : "Ручная игра ждёт правильные ноты в выбранном окне. Красным — ваши нажатия и сыгранные ноты текущего аккорда; это не подтверждение игры.", false);
                 ManualPianoStateChanged31710?.Invoke(this, EventArgs.Empty);
+                // The main keyboard becomes visible only after the accepted session
+                // has updated the shell layout. Focus it after that layout, not while
+                // its old inactive panel is still hidden.
+                if (local && tabControl1.SelectedTab == MainTabPage) manualStudioKeyboard31710.Focus();
+                else if (local && tabControl1.SelectedTab == PianoOnlineTabPage) PianoKeyboardPreview.Focus();
                 if (audioTask != null) await audioTask;
                 else await Task.Delay(Timeout.Infinite, token);
             }
@@ -211,6 +216,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 {
                     manualPianoTimer31710.Stop();
                     manualPianoSession31710?.End(); manualPianoSession31710 = null;
+                    NeonSessionEnded3180(owner, manualPianoCompleted31710, failed, manualPianoCompletion31710);
                     manualPianoAudio31710 = null; manualPianoCancellation31710 = null; manualPianoTarget31710 = IntPtr.Zero;
                     PianoKeyboardPreview.SetManualInputFocus31710(false);
                     manualStudioKeyboard31710.SetManualInputFocus31710(false);
@@ -375,12 +381,17 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 : step.AllCompleted ? "Все ноты сыграны · завершение композиции"
                 : (step.IsWaiting ? "Ожидание" : step.GuidePositionMs < 0 ? "Приготовьтесь" : "Далее")
                     + " · " + count + (remaining.Length == 0 ? "" : " · " + remaining);
-            Label label = manualPianoLocal31710 ? manualPreviewCaption31710 : manualStudioCaption31710;
-            if (label.Text != caption) label.Text = caption;
+            if (session.IsPaused && manualOverlayReadabilityBlocked31710)
+                caption = "Пауза · увеличьте окно игры · " + count;
             string detail = caption + ". Красным — удерживаемые клавиши и сыгранные ноты текущего аккорда."
                 + (remaining.Length == 0 ? "" : " Осталось нажать: " + remaining + ".");
-            if (label.AccessibleDescription != detail)
-            { label.AccessibleDescription = detail; toolTip1.SetToolTip(label, detail); }
+            // These are two views of one immutable session, independent of its origin page.
+            foreach (Label label in new[] { manualStudioCaption31710, manualPreviewCaption31710 })
+            {
+                if (label.Text != caption) label.Text = caption;
+                if (label.AccessibleDescription != detail)
+                { label.AccessibleDescription = detail; toolTip1.SetToolTip(label, detail); }
+            }
         }
 
         private void RefreshManualPianoClock31710()
@@ -404,8 +415,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             string clock = session == null ? "—" : position < 0
                 ? (session.IsPaused ? "Пауза · начало через " : "Начало через ") + Math.Max(1, (int)Math.Ceiling(-position / 1000))
                 : FormatPreviewTime(Math.Max(0, position)) + " / " + FormatPreviewTime(session.DurationMs);
-            Label label = manualPianoLocal31710 ? manualPreviewClock31710 : manualStudioClock31710;
-            if (label.Text != clock) label.Text = clock;
+            if (manualStudioClock31710.Text != clock) manualStudioClock31710.Text = clock;
+            if (manualPreviewClock31710.Text != clock) manualPreviewClock31710.Text = clock;
             if (session != null && session.Timeline != null)
             {
                 RefreshManualPianoStepCaption31710(session, step);
@@ -464,6 +475,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (!session.IsPaused || manualPianoLocal31710) { ToggleManualPianoPause31710(); return; }
             var routing = Volatile.Read(ref manualPianoRouting31710);
             if (routing == null || !ReferenceEquals(routing.Owner, owner)) return;
+            ValidateManualOverlayForTarget31710(routing.Target, session.Timeline);
             gamePauseResumePending31710 = true; RefreshGamePauseControls31710();
             try
             {
@@ -485,6 +497,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             Interlocked.Increment(ref manualPianoInputGeneration31710);
             manualPianoCompletion31710 = message;
             Volatile.Write(ref manualPianoRouting31710, null);
+            // End intentionally makes IsComplete false, so record the actual musical
+            // outcome once, before any cancellation, disposal or repeated Stop can end it.
+            if (manualPianoSession31710 != null && manualPianoSession31710.IsComplete) manualPianoCompleted31710 = true;
             manualPianoSession31710?.End(); manualPianoAudio31710?.Silence();
             manualStudioKeyboard31710.ClearManualActiveKeys31710(); PianoKeyboardPreview.ClearManualActiveKeys31710();
             manualStudioKeyboard31710.SetManualCompletedPitches31710(null); PianoKeyboardPreview.SetManualCompletedPitches31710(null);

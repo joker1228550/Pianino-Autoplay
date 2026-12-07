@@ -152,7 +152,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 if (!(list is CheckedListBox))
                 {
                     list.DrawItem -= DrawListItem;
-                    if (list.Name != "PlaylistSongsListBox" && list.Name != "QueueRows3140" && !(list is QuickActionList3140))
+                    if (list.Name != "PlaylistSongsListBox" && list.Name != "QueueRows3140"
+                        && list.Name != "NeonQueueList3180" && !(list is QuickActionList3140))
                     {
                         list.DrawMode = DrawMode.OwnerDrawFixed;
                         list.ItemHeight = Math.Max(StudioVisuals312.Scale(RowHeight, DpiScale(list)), list.Font.Height + 12);
