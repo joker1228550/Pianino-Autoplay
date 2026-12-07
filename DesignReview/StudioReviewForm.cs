@@ -124,7 +124,7 @@ namespace Pianino.DesignReview
         public void SetAction(string text) { LastAction=text;footer.Text=text+" — пример расположения команды в дизайн-сборке"; }
         public void SetLocalManual() { place.SelectItem(1);method.SelectItem(1);section.Text="Предпросмотр";UpdateTransport(); }
         public void SetGameManual() { place.SelectItem(0);method.SelectItem(1);section.Text="Студия";UpdateTransport(); }
-        public void SetEmpty(bool value) {empty=value;title.Text=value?"Ваша музыка начинается здесь":"Interstellar";detail.Text=value?"Добавьте MIDI или композицию из каталога":"MIDI   ·   4:21   ·   Готова к игре";piano.Visible=!value;scoreLabel.Visible=scoreView.Visible=tracks.Visible=notationMenu.Visible=!value;emptyTitle.Visible=emptyHelp.Visible=emptyImport.Visible=value;songs.Empty=value;songs.Invalidate();UpdateTransport();}
+        public void SetEmpty(bool value) {empty=value;if(value){active=false;isPaused=false;}title.Text=value?"Ваша музыка начинается здесь":"Interstellar";detail.Text=value?"Добавьте MIDI или композицию из каталога":"MIDI   ·   4:21   ·   Готова к игре";count.Text=value?"0":"128";timer.Text=value?"0:00 / 0:00":"0:00 / 4:21";parameters.Enabled=!value;piano.Visible=!value;scoreLabel.Visible=scoreView.Visible=tracks.Visible=notationMenu.Visible=!value;emptyTitle.Visible=emptyHelp.Visible=emptyImport.Visible=value;songs.Empty=value;songs.Invalidate();UpdateTransport();}
         private void UpdateTransport()
         {
             bool local=place.SelectedIndex==1, manual=method.SelectedIndex==1;
@@ -133,7 +133,7 @@ namespace Pianino.DesignReview
             gameTarget.Visible=targetLabel.Visible=selectTarget.Visible=!local;
             pause.Enabled=stop.Enabled=active;start.Enabled=!empty;previous.Enabled=next.Enabled=!empty&&!active;place.Enabled=method.Enabled=!active;start.Text=active?(isPaused?"Продолжить · F3":"Играем"):(manual?"Начать · F2":"Играть · F2");
             pause.Text=isPaused?"Продолжить · F3":"Пауза · F3";
-            instruction.Text=isPaused?"Пауза. Продолжим с той же ноты.":active&&manual?"Ждём E + O. Уже сыгранная часть аккорда сохранена.":manual?"Играйте подсвеченные ноты. Композиция подождёт вас.":local?"Прослушайте композицию на компьютере.":"Приложение исполнит композицию в выбранном окне игры.";
+            instruction.Text=empty?"Добавьте композицию, чтобы начать.":isPaused?"Пауза. Продолжим с той же ноты.":active&&manual?"Ждём E + O. Уже сыгранная часть аккорда сохранена.":manual?"Играйте подсвеченные ноты. Композиция подождёт вас.":local?"Прослушайте композицию на компьютере.":"Приложение исполнит композицию в выбранном окне игры.";
             footer.Text=local?"Звук воспроизводится в Pianino Studio.":"Громкость прослушивания меняет звук приложения. Звук игры настраивается в игре.";
             piano.ManualMode=manual;piano.Invalidate();
         }
