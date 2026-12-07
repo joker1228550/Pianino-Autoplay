@@ -86,7 +86,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             tabControl1.SelectedIndexChanged += (sender, args) =>
             {
                 // Navigation is a view change, never a new score or a new input owner.
-                if (IsManualPianoActive31710 && manualPianoLocal31710) SilenceManualPianoInput31710();
+                if (IsManualPianoActive31710)
+                { Interlocked.Increment(ref manualPianoInputGeneration31710); if (manualPianoLocal31710) SilenceManualPianoInput31710(); }
             };
             toolTip1.SetToolTip(manualStudioButton31710,
                 "Сыграть выбранную композицию своими клавишами в выбранном окне. На каждой ноте или аккорде движение ждёт правильных клавиш; автоматические нажатия не отправляются.");
@@ -122,6 +123,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             string title = string.IsNullOrWhiteSpace(lastLoadedSongTitle) ? "Текущая композиция" : lastLoadedSongTitle;
             var owner = CancellationTokenSource.CreateLinkedTokenSource(lifetimeCancellation.Token);
             manualPianoCancellation31710 = owner;
+            NeonSessionStarted3180(owner, local && tabControl1.SelectedTab == PianoOnlineTabPage ? 7 : 0, title, local, true);
             manualPianoLocal31710 = local;
             manualPianoCompletion31710 = "Ручная игра завершена.";
             songRecognitionQueue3170?.SetPlaybackBusy(true);
@@ -451,7 +453,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private void PauseManualPianoForOwnerFocus31710(ManualPianoRouting31710 routing)
         {
             if (routing == null || routing.Local || manualPianoSession31710 == null || manualPianoSession31710.IsPaused
-                || PlaybackWindows.ForegroundWindow != Handle) return;
+                || (PlaybackWindows.ForegroundWindow != Handle && !IsManualOwnedSurface31710(PlaybackWindows.ForegroundWindow))) return;
             ToggleManualPianoPause31710();
         }
 

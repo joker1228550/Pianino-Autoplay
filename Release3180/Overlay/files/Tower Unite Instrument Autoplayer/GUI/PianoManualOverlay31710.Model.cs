@@ -49,8 +49,21 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             try
             {
                 if (!File.Exists(path) || new FileInfo(path).Length > 16384) return new PianoManualOverlaySettings31710();
-                return (new JavaScriptSerializer { MaxJsonLength = 16384 }.Deserialize<PianoManualOverlaySettings31710>(
-                    File.ReadAllText(path)) ?? new PianoManualOverlaySettings31710()).ValidatedCopy();
+                string json = File.ReadAllText(path);
+                var serializer = new JavaScriptSerializer { MaxJsonLength = 16384 };
+                var result = serializer.Deserialize<PianoManualOverlaySettings31710>(json) ?? new PianoManualOverlaySettings31710();
+                var fields = serializer.Deserialize<Dictionary<string, object>>(json);
+                if (fields != null && !fields.ContainsKey("Version"))
+                {
+                    // Only previous factory defaults migrate to the approved R2 placement/material.
+                    // A user's custom anchor, dimensions, auto-show choice and opacity survive.
+                    if (result.CenterX == .45) result.CenterX = DefaultCenterX;
+                    if (result.Top == .085) result.Top = DefaultTop;
+                    if (result.Width == .45) result.Width = DefaultWidth;
+                    if (result.Height == .36) result.Height = DefaultHeight;
+                    if (result.Opacity == .9) result.Opacity = .78;
+                }
+                return result.ValidatedCopy();
             }
             catch (Exception error) when (error is IOException || error is UnauthorizedAccessException
                 || error is ArgumentException || error is InvalidOperationException)
@@ -178,7 +191,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             double shrink = Math.Min(1, Math.Min(Math.Min(viewport.Width * .9, viewport.Width - 2 * margin) / Math.Max(1, width),
                 (viewport.Height - 2 * margin) / Math.Max(1, height)));
             int w = Math.Max(1, (int)Math.Round(width * shrink)), h = Math.Max(1, (int)Math.Round(height * shrink));
-            int x = viewport.Left + (int)Math.Round(viewport.Width * settings.CenterX - w / 2.0);
+            int x = viewport.Left + (int)Math.Round(viewport.Width * settings.CenterX - width * shrink / 2.0);
             int y = viewport.Top + (int)Math.Round(viewport.Height * settings.Top);
             x = Math.Max(viewport.Left + margin, Math.Min(viewport.Right - w - margin, x));
             y = Math.Max(viewport.Top + margin, Math.Min(viewport.Bottom - h - margin, y));

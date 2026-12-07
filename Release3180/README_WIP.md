@@ -1,9 +1,9 @@
-# Pianino Studio 3.18.0 production integration — WIP checkpoint
+# Pianino Studio 3.18.0 production integration — native candidate
 
-This branch preserves implementation work against the exact released 3.17.10 baseline. It is not a release and has not been compiled or functionally accepted. The root developer is still changing the production layout.
+This isolated branch contains a frozen overlay over the exact released 3.17.10 Source archive and an active Windows native feedback workflow. Read `WIP_CHECKPOINT.json` for the current source identity and declared gate scope. This remains a candidate, not a release.
 
-Read `WIP_CHECKPOINT.json` and `Overlay/manifest.json` before recovery. The overlay requires the pinned complete 3.17.10 Source archive from `inputs3180.json`; it is not a standalone source distribution. `prepare_overlay3180.py` verifies both trees before freezing changed files.
+The parent recovery checkpoint is e44b389e91acebc730dffe4cac65780324e54426. The current source is reconstructed only from the pinned archive in `inputs3180.json` and `Overlay/files`, with complete baseline and candidate tree checks.
 
-The proposed Windows validation workflow is stored as `Release3180/pianino-windows3180.yml`, not installed under `.github/workflows`, to avoid running incomplete acceptance code. Once owners freeze source and the production `--neon-ui3180` suite exists, install that workflow and run early native validation, then the full retained regression suite and new acceptance.
+The early scope compiles the actual production solution twice, verifies deterministic outputs, runs 35 main UI/session checks, 39 overlay checks and 19 native MIDI-card checks, then retained core/manual/pause/overlay regressions. Native screenshots come from the actual production Form and owned native windows. Controlled audio/import boundaries do not establish audible output or live game compatibility.
 
-Publication remains gated on actual production screenshots, complete functional acceptance, exact package identities, signed staged update verification and a native 3.17.10 → 3.18.0 upgrade/rollback test preserving user data. The stable channel, default branch and release distribution remain unchanged.
+A successful early run is not release acceptance. Complete retained regression and functional review, exact package identity, local signing, staged signed-feed verification and real 3.17.10 → 3.18.0 update/rollback preserving user data are still required. This workflow does not sign, publish or modify the stable channel.

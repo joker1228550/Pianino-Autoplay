@@ -237,6 +237,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
 
         private void ArrangeStudioShell312()
         {
+            if (neonShell3180 != null) { ArrangeNeonStudio3180(); return; }
             if (arrangingStudioShell312 || studioFrame == null || studioHeader == null || studioNavigation == null
                 || studioNavigationPanel == null || IsDisposed) return;
             arrangingStudioShell312 = true;
@@ -438,7 +439,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             bool arrangingWorkspace = false;
             Action arrangeWorkspace = () =>
             {
-                if (arrangingWorkspace || workspace.IsDisposed) return;
+                if (neonShell3180 != null || arrangingWorkspace || workspace.IsDisposed) return;
                 arrangingWorkspace = true;
                 bool wasRestoringPane = restoringPane; restoringPane = true;
                 try

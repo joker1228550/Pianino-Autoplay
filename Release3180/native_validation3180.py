@@ -471,13 +471,19 @@ def focused(root):
 
 def neon(root):
     require(os.name == 'nt', 'Neon acceptance requires native Windows')
-    result = run_gate(root, 'neon-ui3180', ('--neon-ui3180',), 1, gui=True,
-                      required_pngs=('main3180-1920.png', 'main3180-1366.png'))
-    write_new(root / 'Evidence/neon-report.json', {
-        'schema': 'pianino-neon-production3180-v1', 'passed': result['passed'],
-        'version': CONFIG['candidate_version'], 'gate': result,
-        'scope': 'Actual production GUI and owned playback fixtures; no standalone design form or real game claim.'})
-    return result
+    results = [
+        run_gate(root, 'neon-ui3180', ('--neon-ui3180',), 35, gui=True,
+                 required_pngs=('main3180-1920.png', 'main3180-1366.png')),
+        run_gate(root, 'neon-overlay3180', ('--neon-overlay3180',), 39, gui=True,
+                 required_pngs=('neon-real-partial-chord.png',)),
+        run_gate(root, 'neon-catalog3180', ('--neon-catalog3180',), 19, gui=True,
+                 required_pngs=('catalog3180.png', 'catalog3180-scrolled-end.png', 'catalog3180-playing-from-main.png')),
+    ]
+    report = {'schema': 'pianino-neon-production3180-v1', 'passed': all(item['passed'] for item in results),
+              'version': CONFIG['candidate_version'], 'gates': results,
+              'scope': 'Actual production GUI, native overlay and owned playback fixtures; no standalone design form or real game claim.'}
+    write_new(root / 'Evidence/neon-report.json', report)
+    return report
 
 
 def early(root):

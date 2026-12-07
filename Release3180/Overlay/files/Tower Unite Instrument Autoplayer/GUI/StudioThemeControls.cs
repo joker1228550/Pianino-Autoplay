@@ -78,9 +78,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             TextStyle style;
             int role = textStyles.TryGetValue(control, out style) ? style.Role : 0;
             var text = control as TextBoxBase;
-            var button = control as StudioButton;
+            var button = control as Button;
             Font font = role != 6 && (control is NotationEditor || text is RichTextBox || (text != null && text.Multiline)) ? NoteFont
-                : button != null ? ButtonFont
+                : control is StudioNavigationButton ? StrongFont : button != null ? ButtonFont
                 : role == 1 ? StrongFont : role == 2 ? TitleFont : role == 4 ? CaptionFont : role == 5 ? BrandFont : BodyFont;
             // Apply the final role once. Body -> Note/Strong -> Body oscillation
             // on an unchanged theme raises FontChanged and native text layout.
@@ -99,7 +99,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             if (control == null) return 1f;
             if (Environment.OSVersion.Platform == PlatformID.Win32NT) return Math.Max(1f, NativeDpi(control) / 96f) * (TextScalePercent / 100f);
-            return Math.Max(1f, control.Font.SizeInPoints / 9.5f);
+            return Math.Max(1f, control.Font.SizeInPoints / 11.25f);
         }
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static int NativeDpi(Control control) { return control.DeviceDpi; }
@@ -125,8 +125,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 button.FlatStyle = FlatStyle.Flat;
                 button.FlatAppearance.BorderColor = Border;
                 button.FlatAppearance.BorderSize = 0;
-                button.FlatAppearance.MouseOverBackColor = Color.FromArgb(39, 58, 74);
-                button.FlatAppearance.MouseDownBackColor = Color.FromArgb(45, 69, 84);
+                button.FlatAppearance.MouseOverBackColor = Color.FromArgb(36, 54, 82);
+                button.FlatAppearance.MouseDownBackColor = Color.FromArgb(28, 43, 67);
                 button.UseVisualStyleBackColor = false;
                 button.BackColor = DarkUI.Config.Colors.LightBackground;
                 button.Cursor = Cursors.Hand;
@@ -155,7 +155,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     if (list.Name != "PlaylistSongsListBox" && list.Name != "QueueRows3140" && !(list is QuickActionList3140))
                     {
                         list.DrawMode = DrawMode.OwnerDrawFixed;
-                        list.ItemHeight = RowHeight;
+                        list.ItemHeight = Math.Max(StudioVisuals312.Scale(RowHeight, DpiScale(list)), list.Font.Height + 12);
                         list.DrawItem += DrawListItem;
                     }
                     else list.HorizontalScrollbar = false;
@@ -171,7 +171,21 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (check != null)
             {
                 check.UseVisualStyleBackColor = false;
+                check.FlatStyle = FlatStyle.Flat;
+                check.FlatAppearance.BorderColor = Border;
+                check.FlatAppearance.CheckedBackColor = Selection;
+                check.FlatAppearance.MouseOverBackColor = Raised;
+                check.FlatAppearance.MouseDownBackColor = Selection;
                 check.AutoSize = !(check.Parent is StudioActionRow3122);
+            }
+            var radio = root as RadioButton;
+            if (radio != null)
+            {
+                radio.UseVisualStyleBackColor = false;
+                radio.FlatStyle = FlatStyle.Flat;
+                radio.FlatAppearance.BorderColor = Border;
+                radio.FlatAppearance.CheckedBackColor = Selection;
+                radio.FlatAppearance.MouseOverBackColor = Raised;
             }
             var group = root as GroupBox;
             var darkGroup = group as DarkUI.Controls.DarkGroupBox;
@@ -213,16 +227,16 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             button.ForeColor = Background;
             if (!Equals(button.Font, ButtonFont)) button.Font = ButtonFont;
             button.FlatAppearance.BorderColor = Accent;
-            button.FlatAppearance.MouseOverBackColor = Color.FromArgb(121, 230, 220);
-            button.FlatAppearance.MouseDownBackColor = Color.FromArgb(67, 187, 180);
+            button.FlatAppearance.MouseOverBackColor = Color.FromArgb(112, 248, 245);
+            button.FlatAppearance.MouseDownBackColor = Color.FromArgb(70, 205, 218);
         }
 
         public static void Stop(Button button)
         {
             var ready = button as StudioButton; if (ready != null) ready.Role = StudioButtonRole.Stop;
-            button.BackColor = Color.FromArgb(56, 38, 48);
+            button.BackColor = Color.FromArgb(48, 24, 44);
             button.ForeColor = Error;
-            button.FlatAppearance.BorderColor = Color.FromArgb(112, 58, 72);
+            button.FlatAppearance.BorderColor = Color.FromArgb(138, 57, 83);
         }
 
         private static void DrawDisabledButton(object sender, PaintEventArgs args)

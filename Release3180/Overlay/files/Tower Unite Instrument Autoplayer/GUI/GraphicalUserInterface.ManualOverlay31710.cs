@@ -141,7 +141,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private void CompleteManualOverlayEdit31710(bool cancel)
         {
             if (!manualOverlayIntent31710.Editing) return;
-            if (cancel && manualOverlayEditOrigin31710 != null) manualOverlaySettings31710 = manualOverlayEditOrigin31710;
+            if (cancel && manualOverlayEditOrigin31710 != null)
+            {
+                manualOverlaySettings31710.CenterX = manualOverlayEditOrigin31710.CenterX;
+                manualOverlaySettings31710.Top = manualOverlayEditOrigin31710.Top;
+                manualOverlaySettings31710.Width = manualOverlayEditOrigin31710.Width;
+                manualOverlaySettings31710.Height = manualOverlayEditOrigin31710.Height;
+                manualOverlaySettings31710.Scale = manualOverlayEditOrigin31710.Scale;
+            }
             manualOverlayIntent31710.CompleteEdit(); manualOverlayEditOrigin31710 = null;
             manualOverlayWindow31710?.SetEditing(false); manualOverlayVisualRevision31710++;
             if (!cancel) SaveManualOverlaySettings31710();

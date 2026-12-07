@@ -78,6 +78,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                         memory = PianoManualOverlayNative31710.CreateCompatibleDC(screen);
                         if (memory == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error());
                         bitmap = surface.GetHbitmap(Color.FromArgb(0)); previous = PianoManualOverlayNative31710.SelectObject(memory, bitmap);
+                        if (previous == IntPtr.Zero || previous == new IntPtr(-1)) throw new Win32Exception(Marshal.GetLastWin32Error());
                         var destination = new PianoManualOverlayNative31710.NativePoint(bounds.X, bounds.Y);
                         var origin = new PianoManualOverlayNative31710.NativePoint(0, 0);
                         var size = new PianoManualOverlayNative31710.NativeSize(bounds.Width, bounds.Height);
@@ -93,7 +94,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     }
                     finally
                     {
-                        if (previous != IntPtr.Zero && memory != IntPtr.Zero) PianoManualOverlayNative31710.SelectObject(memory, previous);
+                        if (previous != IntPtr.Zero && previous != new IntPtr(-1) && memory != IntPtr.Zero) PianoManualOverlayNative31710.SelectObject(memory, previous);
                         if (bitmap != IntPtr.Zero) PianoManualOverlayNative31710.DeleteObject(bitmap);
                         if (memory != IntPtr.Zero) PianoManualOverlayNative31710.DeleteDC(memory);
                         if (screen != IntPtr.Zero) PianoManualOverlayNative31710.ReleaseDC(IntPtr.Zero, screen);

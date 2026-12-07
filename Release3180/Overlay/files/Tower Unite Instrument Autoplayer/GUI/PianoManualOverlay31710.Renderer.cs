@@ -15,7 +15,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         public const int ReferenceHeight = 337;
         // Exact physical-key order from the released Core/PianoKeyboardLayout.cs.
         public const string WhiteKeys = "1234567890qwertyuiopasdfghjklzxcvbnm";
-        private static readonly int[] NaturalSemitones = { 0, 2, 4, 5, 7, 9, 11 };
+        [ThreadStatic] private static Dictionary<string, Font> frameFonts;
         private static readonly Color TextColor = PianoManualOverlayStyle3180.Text;
         internal static readonly Color Cyan = PianoManualOverlayStyle3180.Accent;
         private static readonly Color Violet = PianoManualOverlayStyle3180.AccentSecondary;
@@ -30,6 +30,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         internal static void Draw(Graphics graphics, Size size, PianoManualOverlayFrame31710 frame)
         {
             if (graphics == null) throw new ArgumentNullException(nameof(graphics));
+            if (frame == null) throw new ArgumentNullException(nameof(frame));
+            if (size.Width < 120 || size.Height < 100) throw new ArgumentOutOfRangeException(nameof(size));
             graphics.Clear(Color.Transparent);
             graphics.CompositingMode = CompositingMode.SourceOver;
             graphics.CompositingQuality = CompositingQuality.HighQuality;
@@ -38,6 +40,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
             graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
             var saved = graphics.Save();
+            var previousFonts = frameFonts; frameFonts = new Dictionary<string, Font>();
             try
             {
                 float scale = size.Height / (float)ReferenceHeight, width = size.Width / scale;
@@ -46,7 +49,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 DrawKeyboardAndNotes(graphics, width, frame); DrawFooter(graphics, width, frame);
                 if (frame.Configuring) DrawResizeGrip(graphics, width);
             }
-            finally { graphics.Restore(saved); }
+            finally { graphics.Restore(saved); foreach (var font in frameFonts.Values) font.Dispose(); frameFonts = previousFonts; }
         }
 
         public static Bitmap Render(Size size, PianoManualOverlayFrame31710 state)
@@ -159,6 +162,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 if (state.WaitingForInput && state.Remaining.Contains(key.MidiNote)) DrawExpected(g, key.Bounds);
             }
             GlowLineGradient(g, 23, 210, width - 22, 210, Cyan, Mix(Cyan, Violet, .55f), 3f, 8);
+            if (state.Dense && !state.WaitingForInput)
+                DrawText(g, "Плотная партия", 12f, FontStyle.Regular, PianoManualOverlayStyle3180.Muted,
+                    new RectangleF(33, 47, 200, 23), StringAlignment.Near, StringAlignment.Center);
             if (state.Loading)
                 DrawText(g, "Подготовка композиции…", 14f, FontStyle.Regular, TextColor,
                     new RectangleF(40, 64, width - 80, 30), StringAlignment.Center, StringAlignment.Center);
@@ -216,14 +222,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 float w = Math.Min(sustained ? 25 : 50, step * (sustained ? .42f : .735f));
                 if (note.High || occupied.Contains(note.MidiNote - 1) || occupied.Contains(note.MidiNote + 1))
                     w = Math.Min(w, layout.NoteHeadWidth(note.MidiNote));
-                DrawNoteMaterial(g, new RectangleF(key.CenterX - w / 2, top, w, bottom - top), sustained, played);
+                DrawNoteMaterial(g, new RectangleF(key.CenterX - w / 2, top, w, bottom - top), sustained, played, state.Notes.Length <= 512);
             }
         }
-        private static void DrawNoteMaterial(Graphics g, RectangleF rect, bool sustained, bool played)
+        private static void DrawNoteMaterial(Graphics g, RectangleF rect, bool sustained, bool played, bool glow)
         {
             float radius = Math.Min(rect.Width / 2, sustained ? 12 : 9);
             Color first = played ? Red : Cyan, second = played ? Color.FromArgb(247, 83, 112) : Violet;
-            GlowRound(g, rect, radius, second, 14, 3); GlowRound(g, rect, radius, first, 10, 9);
+            if (glow) { GlowRound(g, rect, radius, second, 14, 3); GlowRound(g, rect, radius, first, 10, 9); }
             using (GraphicsPath shape = RoundPath(rect, radius))
             using (LinearGradientBrush fill = new LinearGradientBrush(rect,
                 sustained ? Mix(first, PianoManualOverlayStyle3180.Panel, .48f) : Mix(first, second, .08f),
@@ -355,8 +361,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private static void DrawText(Graphics g, string text, float pixels, FontStyle style, Color color, RectangleF rect,
             StringAlignment horizontal, StringAlignment vertical, string family = null)
         {
-            using (Font font = family == "Segoe UI Symbol" ? new Font(family, pixels, style, GraphicsUnit.Pixel)
-                : (style & FontStyle.Bold) != 0 ? PianoManualOverlayStyle3180.Bold(pixels) : PianoManualOverlayStyle3180.Medium(pixels))
+            string key = (family ?? "Manrope") + ":" + pixels.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ":" + style;
+            Font font;
+            if (!frameFonts.TryGetValue(key, out font))
+            {
+                font = family == "Segoe UI Symbol" ? new Font(family, pixels, style, GraphicsUnit.Pixel)
+                    : (style & FontStyle.Bold) != 0 ? PianoManualOverlayStyle3180.Bold(pixels) : PianoManualOverlayStyle3180.Medium(pixels);
+                frameFonts.Add(key, font);
+            }
             using (SolidBrush brush = new SolidBrush(color))
             using (StringFormat format = new StringFormat(StringFormat.GenericTypographic))
             {

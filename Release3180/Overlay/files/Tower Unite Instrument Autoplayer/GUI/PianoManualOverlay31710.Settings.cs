@@ -34,8 +34,20 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         { details.SetToolTip(visibilityLabel, hint); visibilityLabel.AccessibleDescription = hint; if (overlayShown && !string.IsNullOrEmpty(hint)) visibilityLabel.Text = hint; }
         protected override void Dispose(bool disposing)
         {
-            if (disposing) details.Dispose();
+            var fonts = new System.Collections.Generic.List<Font>();
+            if (disposing)
+            {
+                var pending = new System.Collections.Generic.Stack<Control>(); pending.Push(this);
+                while (pending.Count > 0)
+                {
+                    Control control = pending.Pop(); Font font = control.Font;
+                    if (font != null && font.Unit == GraphicsUnit.Pixel && !fonts.Any(item => ReferenceEquals(item, font))) fonts.Add(font);
+                    foreach (Control child in control.Controls) pending.Push(child);
+                }
+                details.Dispose();
+            }
             base.Dispose(disposing);
+            foreach (var font in fonts) font.Dispose();
         }
         private bool updatingAppearance;
 
@@ -115,6 +127,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
 
             var heading = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
             var title = PianoManualOverlayStyle3180.Label("Оверлей нот", 27);
+            if (title.Font.Unit == GraphicsUnit.Pixel) title.Font.Dispose();
             title.Font = PianoManualOverlayStyle3180.Display(23);
             title.AutoSize = false;
             title.Bounds = new Rectangle(0, 0, 680, 36);
@@ -128,6 +141,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             var close = PianoManualOverlayStyle3180.Button("×", 36);
             close.Name = "OverlaySettingsCloseButton";
             close.Height = 36;
+            if (close.Font.Unit == GraphicsUnit.Pixel) close.Font.Dispose();
             close.Font = PianoManualOverlayStyle3180.Regular(23);
             close.AccessibleName = "Закрыть настройки оверлея";
             close.Anchor = AnchorStyles.Top | AnchorStyles.Right;
@@ -299,6 +313,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 46));
             panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 12));
             var caption = PianoManualOverlayStyle3180.Label(text, 14);
+            if (caption.Font.Unit == GraphicsUnit.Pixel) caption.Font.Dispose();
             caption.Font = PianoManualOverlayStyle3180.Medium(14);
             caption.AutoSize = false;
             caption.TextAlign = ContentAlignment.MiddleLeft;
@@ -307,6 +322,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             slider.Dock = DockStyle.Fill;
             slider.Margin = new Padding(0, 0, 8, 0);
             var value = PianoManualOverlayStyle3180.Label(format(slider.Value), 14);
+            if (value.Font.Unit == GraphicsUnit.Pixel) value.Font.Dispose();
             value.Font = PianoManualOverlayStyle3180.Bold(14);
             value.ForeColor = PianoManualOverlayStyle3180.Accent;
             value.AutoSize = false;

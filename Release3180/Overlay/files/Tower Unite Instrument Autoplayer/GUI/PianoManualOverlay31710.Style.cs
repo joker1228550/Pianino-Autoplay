@@ -24,8 +24,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         public static Font Display(float px) { return StudioFonts3180.Display(px); }
         public static Button Button(string text, int width = 120, bool primary = false)
         {
-            var button = new StudioButton { Text = text, Width = width, Height = 42, Font = Medium(14) };
+            var button = new StudioButton { Text = text, Width = width, Height = 42 };
             if (primary) StudioTheme.Primary(button);
+            button.Font = Medium(14);
             return button;
         }
         public static Label Label(string text, float px = 15, bool muted = false)
