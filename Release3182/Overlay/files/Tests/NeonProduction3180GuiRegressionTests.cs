@@ -492,6 +492,58 @@ internal static class NeonProduction3180GuiRegressionTests
             && VisibleRectangle(cover) == cover.RectangleToScreen(cover.ClientRectangle),
             "the real Tracks command and cover remain visible in their current owners after native size/font refresh at "
                 + form.Width + "×" + form.Height + "/" + StudioTheme.TextScalePercent + "%");
+        VerifyHeroOwner3182(form, check);
+    }
+
+    private static IEnumerable<StudioActionRow3122> ActionRows3182(Control root)
+    {
+        foreach (Control child in root.Controls)
+        {
+            var row = child as StudioActionRow3122;
+            if (row != null) yield return row;
+            foreach (var nested in ActionRows3182(child)) yield return nested;
+        }
+    }
+
+    private static void VerifyHeroOwner3182(GraphicalUserInterface form, Action<bool, string> check)
+    {
+        var hero = Named<Control>(form, "NeonCompositionHeader3180");
+        var cover = Field<PictureBox>(form, "MainSongCoverPictureBox");
+        var title = Named<Label>(form, "NeonSongTitle3180");
+        var metadata = Named<Label>(form, "NeonSongMetadata3180");
+        var prepare = Named<Button>(form, "StudioPrepareGame3175");
+        var parameters = Named<Button>(form, "CompositionSettingsButton");
+        var overlay = Named<Button>(form, "NeonOverlay3180");
+        var select = Field<Button>(form, "selectGameWindowButton");
+        var row = ActionRows3182(form).SingleOrDefault(r => Field<Control[]>(r, "items").Contains(prepare));
+        check(row != null && prepare.Parent == hero && !ReferenceEquals(row, prepare.Parent),
+            "3182 preparation command is adopted from the retained transport row");
+        if (row == null) return;
+        var owned = new Control[] { cover, title, metadata, prepare, parameters, overlay, select }.Where(c => c.Visible).ToArray();
+        var original = owned.Select(c => c.Bounds).ToArray();
+        // Force exactly the old late layout pass that used to reposition the
+        // adopted preparation button at the left of the hero during playback.
+        row.PerformLayout();
+        bool unchanged = owned.Select(c => c.Bounds).SequenceEqual(original);
+        string previousCaption = prepare.Text;
+        try
+        {
+            prepare.Text = "Подготовить к игре";
+            row.PerformLayout();
+            prepare.Text = previousCaption + " ";
+            row.PerformLayout();
+            unchanged &= owned.Select(c => c.Bounds).SequenceEqual(original);
+        }
+        finally { prepare.Text = previousCaption; }
+        row.PerformLayout();
+        unchanged &= owned.Select(c => c.Bounds).SequenceEqual(original);
+        check(unchanged, "3182 legacy action-row layout and changed command captions cannot move adopted hero controls");
+        check(owned.All(c => c.Parent == hero && hero.ClientRectangle.Contains(c.Bounds))
+            && owned.SelectMany((a, i) => owned.Skip(i + 1).Select(b => !a.Bounds.IntersectsWith(b.Bounds))).All(x => x),
+            "3182 cover, title, metadata and visible actions occupy disjoint contained rectangles after late layout at "
+                + form.Width + "×" + form.Height + "/" + StudioTheme.TextScalePercent + "%: "
+                + string.Join("; ", owned.Select(c => c.Name + "=" + c.Bounds)));
+        Save(form, "hero3182-" + form.Width + "-" + form.Height + "-" + StudioTheme.TextScalePercent + ".png");
     }
 
     private static void VerifyRepeatedThemeRoles(GraphicalUserInterface form, Action<bool, string> check)

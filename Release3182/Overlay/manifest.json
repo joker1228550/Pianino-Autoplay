@@ -42,7 +42,7 @@
     },
     "Tests/NeonProduction3180GuiRegressionTests.cs": {
       "before_sha256": "82dacc5b882e42cd8ceba9ea0609b82fe4f3118a738ee1ce564497bb8fea80a1",
-      "after_git_blob_sha1": "83f8e66f47f9cc8bdc9fd13b4368acedff6c0ea4"
+      "after_git_blob_sha1": "0c45d4e8454cf1cd5a0a34e6680912a082fcd131"
     },
     "Tower Unite Instrument Autoplayer/Properties/AssemblyInfo.cs": {
       "before_sha256": "04f80eaff3426f347b207f3995f25781c1130b728af96e093d2800e86ccfa18a",
@@ -55,6 +55,10 @@
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.NeonPlayback3180.cs": {
       "before_sha256": "a87802574861d4f4048bba720b0d24dc5dde3e0d454b42bf947f2920287f5977",
       "after_git_blob_sha1": "303df76ae9a325ea84b0a7ad0b4b29df8a675f7f"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/StudioActionRow3122.cs": {
+      "before_sha256": "f31429b5e88a42f0d2f905a0a77691216e2a64bac950daf80acfcf31425dd81c",
+      "after_git_blob_sha1": "c0178618af0fe840ee147cdaf8b3ec7b4da7db21"
     }
   }
 }

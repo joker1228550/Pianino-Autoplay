@@ -39,7 +39,7 @@ def prepare(root):
             and patch["baseline_tree_sha256"]==BASE_TREE and patch["version"]==VERSION,
             "Hotfix identity differs")
     patchdir=HERE/"Overlay/files"
-    require(set(inventory(patchdir))==set(patch["files"]) and len(patch["files"])==13,"Patch closure differs")
+    require(set(inventory(patchdir))==set(patch["files"]) and len(patch["files"])==14,"Patch closure differs")
     expected=dict(old["source_files_sha256"])
     changes={}
     for name,pin in patch["files"].items():
