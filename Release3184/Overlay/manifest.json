@@ -1,0 +1,234 @@
+{
+  "schema": "pianino-hotfix3184-anchored-v1",
+  "baseline_version": "3.18.3.0",
+  "baseline_tree_sha256": "9dbc317192f92e93b465cb78b4bef1c108fe0073ff08adbe2bb3e6fec328d2a1",
+  "version": "3.18.4.0",
+  "files": {
+    "Tower Unite Instrument Autoplayer/GUI/MusicWorkspaceForm.cs": {
+      "before_sha256": "4fc08717d047263b8c628e74784cd450bbc68d68e3fb93879ee1e8ad3aad6afe",
+      "edits": [
+        [
+          "        private readonly DataGridView tracks = new DataGridView { Name = \"MusicTracks\", Dock = DockStyle.Fill,",
+          "        // Track cells are command surfaces; opening an editor must not commit an option.\n        private sealed class TrackGrid3184 : DataGridView\n        {\n            internal Func<int, int, bool> ActivateCell;\n            private bool TryActivate(Keys key)\n            {\n                return (key == Keys.Enter || key == Keys.Space) && CurrentCell != null\n                    && ActivateCell != null && ActivateCell(CurrentCell.RowIndex, CurrentCell.ColumnIndex);\n            }\n            protected override bool ProcessDialogKey(Keys keyData)\n            { return TryActivate(keyData) || base.ProcessDialogKey(keyData); }\n            protected override bool ProcessDataGridViewKey(KeyEventArgs e)\n            { return TryActivate(e.KeyData) || base.ProcessDataGridViewKey(e); }\n        }\n        private readonly TrackGrid3184 tracks = new TrackGrid3184 { Name = \"MusicTracks\", Dock = DockStyle.Fill,\n            ReadOnly = true, EditMode = DataGridViewEditMode.EditProgrammatically,"
+        ],
+        [
+          "        private ContextMenuStrip trackPresetMenu;",
+          "        private ContextMenuStrip trackPresetMenu;\n        private readonly ContextMenuStrip octaveMenu3184 = new StudioContextMenu3150 { Name = \"MusicOctaveMenu3184\", AutoClose = true };\n        private DataGridViewRow octaveMenuRow3184;\n        private bool rollRefreshPending3184;"
+        ],
+        [
+          "            from.Maximum = to.Maximum = (decimal)Math.Max(1, Math.Ceiling(durationMs / 1000));",
+          "            from.Maximum = to.Maximum = (decimal)Math.Max(0.001, Math.Ceiling(durationMs) / 1000);"
+        ],
+        [
+          "            tracks.DefaultCellStyle.SelectionBackColor = StudioTheme.Accent;\n            tracks.DefaultCellStyle.SelectionForeColor = StudioTheme.Background;",
+          "            tracks.DefaultCellStyle.SelectionBackColor = StudioTheme.Selection;\n            tracks.DefaultCellStyle.SelectionForeColor = StudioTheme.Text;"
+        ],
+        [
+          "            tracks.CellValueChanged += (s, e) => { if (!initializing) { changedTracks = true; editGeneration++; } };\n            tracks.CurrentCellDirtyStateChanged += (s, e) => { if (tracks.IsCurrentCellDirty) tracks.CommitEdit(DataGridViewDataErrorContexts.Commit); };\n            tracks.DataError += (s, e) => { e.ThrowException = false; SetStatus(\"Октава должна быть целым числом от −3 до 3.\", true); };",
+          "            tracks.CellValueChanged += (s, e) =>\n            {\n                if (initializing || e.RowIndex < 0 || (e.ColumnIndex != 0 && e.ColumnIndex != 5)) return;\n                changedTracks = true; editGeneration++; rollRefreshPending3184 = showRoll.Checked;\n            };\n            tracks.CellFormatting += FormatTrackOctave3184;\n            tracks.ActivateCell = ActivateTrackCell3184;\n            tracks.CellMouseClick += (s, e) =>\n            { if (e.Button == MouseButtons.Left) ActivateTrackCell3184(e.RowIndex, e.ColumnIndex); };\n            tracks.CellMouseMove += (s, e) =>\n            { tracks.Cursor = IsEditableTrackCell3184(e.RowIndex, e.ColumnIndex) ? Cursors.Hand : Cursors.Default; };\n            tracks.MouseLeave += (s, e) => tracks.Cursor = Cursors.Default;\n            octaveMenu3184.Closed += (s, e) => octaveMenuRow3184 = null;\n            tracks.DataError += (s, e) => { e.ThrowException = false; SetStatus(\"Не удалось отобразить значение дорожки.\", true); };"
+        ],
+        [
+          "            close.Click += (s, e) => Close();",
+          "            close.Click += (s, e) => Close();\n            CancelButton = close;"
+        ],
+        [
+          "            tracks.Columns.Add(new DataGridViewComboBoxColumn { Name = \"Octave\", HeaderText = \"Октава\", FillWeight = 10,\n                DataSource = new[] { -3, -2, -1, 0, 1, 2, 3 } });",
+          "            tracks.Columns.Add(new DataGridViewButtonColumn { Name = \"Octave\", HeaderText = \"Октава\", FillWeight = 10,\n                FlatStyle = FlatStyle.Flat, UseColumnTextForButtonValue = false, ValueType = typeof(int),\n                ToolTipText = \"Один щелчок — выбрать октаву от −3 до +3. 0 — без сдвига.\" });"
+        ],
+        [
+          "                if (description.Percussion) { tracks.Rows[row].Cells[0].ReadOnly = true; tracks.Rows[row].Cells[5].ReadOnly = true; }",
+          "                if (description.Percussion)\n                {\n                    tracks.Rows[row].Cells[0].Value = false;\n                    tracks.Rows[row].Cells[5].Value = 0;\n                    tracks.Rows[row].Cells[5].ToolTipText = \"Ударные не транспонируются.\";\n                }"
+        ],
+        [
+          "        private MusicWorkspaceState CaptureSettings()\n        {\n            tracks.EndEdit();\n            MusicWorkspaceState state = MusicWorkspaceState.CopyValidated(original.MusicWorkspace);\n            var byId = state.Tracks.ToDictionary(track => track.Id);\n            foreach (DataGridViewRow row in tracks.Rows)\n            {\n                MusicTrackSettings track = byId[(int)row.Tag];\n                track.Enabled = Convert.ToBoolean(row.Cells[0].Value, CultureInfo.InvariantCulture);\n                track.OctaveOffset = Convert.ToInt32(row.Cells[5].Value, CultureInfo.InvariantCulture);\n            }\n            state.PositionMs = Math.Min(state.SourceDurationMs, positionMs / tempoScale);\n            state.RangeStartMs = Math.Min(state.SourceDurationMs, (double)from.Value * 1000 / tempoScale);\n            state.RangeEndMs = Math.Min(state.SourceDurationMs, (double)to.Value * 1000 / tempoScale);",
+          "        private bool IsEditableTrackCell3184(int rowIndex, int columnIndex)\n        {\n            if (closing || !tracks.Enabled || rowIndex < 0 || rowIndex >= tracks.Rows.Count\n                || (columnIndex != 0 && columnIndex != 5)) return false;\n            return tracks.Rows[rowIndex].Tag is int id && descriptions.TryGetValue(id, out var description)\n                && !description.Percussion;\n        }\n\n        private void FormatTrackOctave3184(object sender, DataGridViewCellFormattingEventArgs e)\n        {\n            if (e.RowIndex < 0 || e.ColumnIndex != 5 || e.RowIndex >= tracks.Rows.Count) return;\n            if (!(tracks.Rows[e.RowIndex].Tag is int id) || !descriptions.TryGetValue(id, out var description)) return;\n            int value = e.Value is int offset ? offset : 0;\n            e.Value = description.Percussion ? \"—\" : MusicWorkspaceService.FormatOctaveValue3184(value) + \" ▾\";\n            e.FormattingApplied = true;\n            if (description.Percussion)\n            { e.CellStyle.ForeColor = StudioTheme.Muted; e.CellStyle.SelectionForeColor = StudioTheme.Muted; }\n            else if (value != 0)\n            { e.CellStyle.ForeColor = StudioTheme.Accent; e.CellStyle.SelectionForeColor = StudioTheme.Accent; }\n            e.CellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;\n        }\n\n        private bool ActivateTrackCell3184(int rowIndex, int columnIndex)\n        {\n            if (!IsEditableTrackCell3184(rowIndex, columnIndex)) return false;\n            var row = tracks.Rows[rowIndex];\n            if (columnIndex == 0)\n            {\n                octaveMenu3184.Close();\n                row.Cells[0].Value = !(row.Cells[0].Value is bool enabled && enabled);\n                return true;\n            }\n            if (octaveMenu3184.Visible && ReferenceEquals(octaveMenuRow3184, row))\n            { octaveMenu3184.Close(); return true; }\n            octaveMenu3184.Close();\n            var oldItems = octaveMenu3184.Items.Cast<ToolStripItem>().ToArray();\n            octaveMenu3184.Items.Clear();\n            foreach (ToolStripItem oldItem in oldItems) oldItem.Dispose();\n            int current = row.Cells[5].Value is int value ? value : 0;\n            for (int n = -3; n <= 3; n++)\n            {\n                int choice = n;\n                string label = MusicWorkspaceService.FormatOctaveValue3184(choice);\n                var item = new ToolStripMenuItem((choice == current ? \"✓  \" : \"    \") + label + (choice == 0 ? \" · Без сдвига\" : \"\"))\n                { Name = \"MusicOctaveOption\" + choice.ToString(CultureInfo.InvariantCulture), Tag = choice };\n                item.Click += (s, e) =>\n                {\n                    if (row.DataGridView == tracks && IsEditableTrackCell3184(row.Index, 5))\n                    {\n                        row.Cells[5].Value = choice;\n                        SetStatus(\"Дорожка: \" + Convert.ToString(row.Cells[1].Value, CultureInfo.InvariantCulture) + \". Октава: \" + label\n                            + \". Прослушайте «Версию для игры» или примените изменения.\", false);\n                    }\n                    octaveMenu3184.Close(ToolStripDropDownCloseReason.ItemClicked);\n                };\n                octaveMenu3184.Items.Add(item);\n            }\n            octaveMenuRow3184 = row;\n            Rectangle bounds = tracks.GetCellDisplayRectangle(5, rowIndex, true);\n            octaveMenu3184.Show(tracks, new Point(bounds.Left, bounds.Bottom));\n            return true;\n        }\n\n        private MusicWorkspaceState CaptureTrackSettings3184()\n        {\n            MusicWorkspaceState state = MusicWorkspaceState.CopyValidated(original.MusicWorkspace);\n            var byId = state.Tracks.ToDictionary(track => track.Id);\n            foreach (DataGridViewRow row in tracks.Rows)\n            {\n                MusicTrackSettings track = byId[(int)row.Tag];\n                bool percussion = descriptions[(int)row.Tag].Percussion;\n                track.Enabled = !percussion && row.Cells[0].Value is bool enabled && enabled;\n                int value = row.Cells[5].Value is int offset ? offset : 0;\n                if (value < -3 || value > 3) throw new InvalidOperationException(\"Октава должна быть от −3 до +3.\");\n                track.OctaveOffset = percussion ? 0 : value;\n            }\n            return state;\n        }\n\n        private bool TryFragment3184(out double start, out double end)\n        {\n            start = Math.Max(0, Math.Min(durationMs, (double)from.Value * 1000));\n            end = Math.Max(0, Math.Min(durationMs, (double)to.Value * 1000));\n            if (end > start) return true;\n            SetStatus(\"Конец фрагмента должен быть позже начала и находиться внутри композиции.\", true);\n            return false;\n        }\n\n        private MusicWorkspaceState CaptureSettings()\n        {\n            MusicWorkspaceState state = CaptureTrackSettings3184();\n            if (!TryFragment3184(out double start, out double end))\n                throw new InvalidOperationException(\"Выберите непустой фрагмент внутри композиции.\");\n            state.PositionMs = Math.Min(state.SourceDurationMs, positionMs / tempoScale);\n            state.RangeStartMs = Math.Min(state.SourceDurationMs, start / tempoScale);\n            state.RangeEndMs = Math.Min(state.SourceDurationMs, end / tempoScale);"
+        ],
+        [
+          "            if (closing || operationCancellation != null || previewCancellation != null || previewTransportBusy) return;\n            int request = ++transportGeneration;",
+          "            if (closing || operationCancellation != null || previewCancellation != null || previewTransportBusy) return;\n            octaveMenu3184.Close();\n            if (!TryFragment3184(out _, out _)) return;\n            int request = ++transportGeneration;"
+        ],
+        [
+          "                double first = (double)from.Value * 1000, end = Math.Min(durationMs, (double)to.Value * 1000);\n                if (end <= first) throw new InvalidOperationException(\"Конец фрагмента должен быть позже начала.\");",
+          "                if (!TryFragment3184(out double first, out double end))\n                    throw new InvalidOperationException(\"Конец фрагмента должен быть позже начала.\");"
+        ],
+        [
+          "            if (closing || previewCancellation != null || operationCancellation != null) return;\n            await RunOperationAsync(async token =>\n            {\n                MusicPreviewMode selectedMode",
+          "            if (closing || previewCancellation != null || operationCancellation != null) return;\n            if (!TryFragment3184(out _, out _)) return;\n            rollRefreshPending3184 = false;\n            await RunOperationAsync(async token =>\n            {\n                MusicPreviewMode selectedMode"
+        ],
+        [
+          "                if (found) row.Cells[5].Value = track.OctaveOffset;",
+          "                if (found && !descriptions[(int)row.Tag].Percussion) row.Cells[5].Value = track.OctaveOffset;"
+        ],
+        [
+          "                var settings = CaptureSettings();\n                trackPresets.RemoveAll",
+          "                var settings = CaptureTrackSettings3184();\n                trackPresets.RemoveAll"
+        ],
+        [
+          "            if (!allowApply || operationCancellation != null) return;\n            transportGeneration++;",
+          "            if (!allowApply || operationCancellation != null || closing) return;\n            octaveMenu3184.Close();\n            if (!TryFragment3184(out double start, out double end)) return;\n            transportGeneration++;"
+        ],
+        [
+          "                    double start = (double)from.Value * 1000, end = (double)to.Value * 1000;\n                    segment = await Task.Run",
+          "                    segment = await Task.Run"
+        ],
+        [
+          "            if (lifetime.IsCancellationRequested) { Close(); return; }\n            if (session == null || !Visible || WindowState == FormWindowState.Minimized) return;",
+          "            if (lifetime.IsCancellationRequested) { Close(); return; }\n            if (!Visible || WindowState == FormWindowState.Minimized) return;\n            if (rollRefreshPending3184 && showRoll.Checked && !octaveMenu3184.Visible\n                && previewCancellation == null && operationCancellation == null)\n            {\n                rollRefreshPending3184 = false;\n                _ = RefreshRollAsync();\n            }\n            if (session == null) return;"
+        ],
+        [
+          "            if (canClose) { timer.Stop(); return; }\n            args.Cancel = true;\n            if (closing) return;\n            closing = true; transportGeneration++; lifetime.Cancel(); operationCancellation?.Cancel(); previewCancellation?.Cancel(); timer.Stop();\n            try { await Task.WhenAll(operationTask, previewTask); }\n            finally { canClose = true; Close(); }",
+          "            if (canClose) { timer.Stop(); return; }\n            if (closing) { args.Cancel = true; return; }\n            octaveMenu3184.Close();\n            closing = true; transportGeneration++; timer.Stop();\n            if (operationTask.IsCompleted && previewTask.IsCompleted\n                && operationCancellation == null && previewCancellation == null)\n            { canClose = true; lifetime.Cancel(); return; }\n            args.Cancel = true;\n            lifetime.Cancel(); operationCancellation?.Cancel(); previewCancellation?.Cancel();\n            SetAvailability();\n            try { await Task.Yield(); await Task.WhenAll(operationTask, previewTask); }\n            finally { canClose = true; if (!IsDisposed) Close(); }"
+        ],
+        [
+          "if (disposing && !resourcesDisposed) { resourcesDisposed = true; lifetime.Cancel(); timer.Dispose(); lifetime.Dispose(); trackPresetMenu?.Dispose(); }",
+          "if (disposing && !resourcesDisposed) { resourcesDisposed = true; lifetime.Cancel(); timer.Dispose(); lifetime.Dispose(); trackPresetMenu?.Dispose(); octaveMenu3184.Dispose(); }"
+        ]
+      ]
+    },
+    "Tower Unite Instrument Autoplayer/Core/MusicWorkspace.cs": {
+      "before_sha256": "c0eda4b5330e72cfa0f566aed8c9dc83a2a58cacc2325b32a07f2b65b9190283",
+      "edits": [
+        [
+          "        internal static int TrackOctaveOffset(SongDocument document, TimedMidiEvent onset)",
+          "        // Optional compact metadata: one bit per enabled track octave from -3 to +3.\n        internal static int TrackOctaveMask3184(MusicWorkspaceState state)\n        {\n            int mask = 0;\n            if (state?.Tracks != null)\n                foreach (var track in state.Tracks)\n                    if (track != null && track.Enabled && track.OctaveOffset >= -3 && track.OctaveOffset <= 3)\n                        mask |= 1 << (track.OctaveOffset + 3);\n            return mask;\n        }\n\n        internal static string FormatOctaveValue3184(int value)\n        {\n            return (value > 0 ? \"+\" : value < 0 ? \"−\" : \"\") +\n                Math.Abs(value).ToString(System.Globalization.CultureInfo.InvariantCulture);\n        }\n\n        internal static string FormatTrackOctaves3184(int mask)\n        {\n            if ((mask & 119) == 0) return \"\";\n            int[] offsets = Enumerable.Range(-3, 7).Where(value => (mask & (1 << (value + 3))) != 0).ToArray();\n            if (offsets.Length == 1)\n                return FormatOctaveValue3184(offsets[0]) + (Math.Abs(offsets[0]) == 1 ? \" октава\" : \" октавы\");\n            return \"Октавы: \" + string.Join(\" / \", offsets.Select(FormatOctaveValue3184));\n        }\n\n        internal static int TrackOctaveOffset(SongDocument document, TimedMidiEvent onset)"
+        ]
+      ]
+    },
+    "Tower Unite Instrument Autoplayer/Core/PlaylistLibrary.cs": {
+      "before_sha256": "771f97cc8a6704c9eb1e16d43765ce1e57b68def783bd1d28fcb31261aeb8ecf",
+      "edits": [
+        [
+          "        public int MetadataVersion { get; set; }",
+          "        public int MetadataVersion { get; set; }\n        public int? TrackOctaveMask3184 { get; set; }"
+        ],
+        [
+          "                    && entry.Notes == next.Notes && entry.OriginalMidiSha256 == next.OriginalMidiSha256 && string.IsNullOrEmpty(entry.LastError)) return;",
+          "                    && entry.Notes == next.Notes && entry.OriginalMidiSha256 == next.OriginalMidiSha256\n                    && entry.TrackOctaveMask3184 == next.TrackOctaveMask3184 && string.IsNullOrEmpty(entry.LastError)) return;"
+        ],
+        [
+          "            entry.OriginalMidiSha256 = document.MusicWorkspace?.OriginalMidiSha256 ?? \"\";",
+          "            entry.OriginalMidiSha256 = document.MusicWorkspace?.OriginalMidiSha256 ?? \"\";\n            entry.TrackOctaveMask3184 = MusicWorkspaceService.TrackOctaveMask3184(document.MusicWorkspace);"
+        ],
+        [
+          "                    || (entry.Tags ?? new string[0]).Length > 24",
+          "                    || (entry.TrackOctaveMask3184.HasValue && (entry.TrackOctaveMask3184.Value < 0 || entry.TrackOctaveMask3184.Value > 127))\n                    || (entry.Tags ?? new string[0]).Length > 24"
+        ]
+      ]
+    },
+    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.MusicWorkspace.cs": {
+      "before_sha256": "a2c9c2a9bcebbc3c3c3247cb3bd6d6aee6f47454014fc8abbb8a773fbddb0b13",
+      "edits": [
+        [
+          "        private MusicPositionSnapshot temporaryMusicPosition;",
+          "        private MusicPositionSnapshot temporaryMusicPosition;\n        private string pendingOctaveEntryId3184;\n        private long pendingOctaveRevision3184 = -1;\n        private int pendingOctaveMask3184;\n\n        private string PlaylistOctaveText3184(PlaylistEntry entry)\n        {\n            if (entry == null) return \"\";\n            int saved = entry.TrackOctaveMask3184 ?? 0;\n            bool pending = entry.Id == pendingOctaveEntryId3184\n                && pendingOctaveRevision3184 == Autoplayer.CurrentDocumentRevision\n                && saved != pendingOctaveMask3184;\n            if (!pending) return MusicWorkspaceService.FormatTrackOctaves3184(saved);\n            string current = MusicWorkspaceService.FormatTrackOctaves3184(pendingOctaveMask3184);\n            return (string.IsNullOrEmpty(current) ? \"Без сдвига\" : current) + \" · черновик\";\n        }"
+        ],
+        [
+          "                    RememberMusicPosition(dialog.LastPositionMs, Autoplayer.CurrentDocumentRevision);\n                    SetPlaylistStatus(\"Настройки дорожек, метки и фрагмент применены. Исходный MIDI сохранён для сравнения и возврата.\", false);",
+          "                    RememberMusicPosition(dialog.LastPositionMs, Autoplayer.CurrentDocumentRevision);\n                    pendingOctaveEntryId3184 = CurrentPlaylistAssociation39()?.Id;\n                    pendingOctaveRevision3184 = Autoplayer.CurrentDocumentRevision;\n                    pendingOctaveMask3184 = MusicWorkspaceService.TrackOctaveMask3184(prepared.Document.MusicWorkspace);\n                    PlaylistSongsListBox.Invalidate();\n                    SetPlaylistStatus(\"Настройки дорожек, метки и фрагмент применены. Исходный MIDI сохранён. Сохраните композицию, чтобы закрепить изменения в списке.\", false);"
+        ]
+      ]
+    },
+    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.Playlist.cs": {
+      "before_sha256": "ecec196472a4cf233e0b87e70918381ced3ce7d43c26f66ce10cffdbd52c838f",
+      "edits": [
+        [
+          "return prefix + Entry.Title + \"  ·  \" + PlaylistRowMetadata(Entry) + \"  ·  \" + Owner.PlaylistRowState(Entry);",
+          "return prefix + Entry.Title + \"  ·  \" + Owner.PlaylistRowMetadata(Entry) + \"  ·  \" + Owner.PlaylistRowState(Entry);"
+        ],
+        [
+          "        private static string PlaylistRowMetadata(PlaylistEntry entry)",
+          "        private string PlaylistRowMetadata(PlaylistEntry entry)"
+        ],
+        [
+          "            return DurationText(entry) + \"  ·  \" + count + (string.IsNullOrEmpty(entry.Kind) ? \"\" : \"  ·  \" + entry.Kind);",
+          "            string octave = PlaylistOctaveText3184(entry);\n            return DurationText(entry) + \"  ·  \" + count + (string.IsNullOrEmpty(entry.Kind) ? \"\" : \"  ·  \" + entry.Kind)\n                + (string.IsNullOrEmpty(octave) ? \"\" : \"  ·  \" + octave);"
+        ],
+        [
+          "            if (!string.IsNullOrEmpty(row.Entry.Kind)) rowDetails += \" · \" + row.Entry.Kind;",
+          "            if (!string.IsNullOrEmpty(row.Entry.Kind)) rowDetails += \" · \" + row.Entry.Kind;\n            string octave = PlaylistOctaveText3184(row.Entry);\n            if (!string.IsNullOrEmpty(octave)) rowDetails = octave + \" · \" + rowDetails;"
+        ],
+        [
+          "                    + (string.IsNullOrEmpty(entry.ExecutionProfileName) ? \"\" : \"\\nПрофиль исполнения: \" + entry.ExecutionProfileName)",
+          "                    + (string.IsNullOrEmpty(PlaylistOctaveText3184(entry)) ? \"\" : \"\\n\" + PlaylistOctaveText3184(entry))\n                    + (string.IsNullOrEmpty(entry.ExecutionProfileName) ? \"\" : \"\\nПрофиль исполнения: \" + entry.ExecutionProfileName)"
+        ],
+        [
+          "(!e.HasMetadata || e.MetadataVersion < 2) && string.IsNullOrEmpty(e.LastError)",
+          "(!e.HasMetadata || e.MetadataVersion < 2 || !e.TrackOctaveMask3184.HasValue) && string.IsNullOrEmpty(e.LastError)"
+        ]
+      ]
+    },
+    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.NeonLibrary3180.cs": {
+      "before_sha256": "ecc34596f57504fa04e3729449b8cf3541f109456ed2068b997033b617f27681",
+      "edits": [
+        [
+          "            TextRenderer.DrawText(e.Graphics, detail, font, new Rectangle(titleLeft, e.Bounds.Top + px(36), Math.Max(1, e.Bounds.Right - titleLeft - px(12)), Math.Max(px(18), font.Height)),\n                important && state != \"Проверка…\" ? StudioTheme.Error : StudioTheme.Muted,\n                TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);",
+          "            var detailBounds = new Rectangle(titleLeft, e.Bounds.Top + px(36), Math.Max(1, e.Bounds.Right - titleLeft - px(12)), Math.Max(px(18), font.Height));\n            var detailFlags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;\n            string octave = PlaylistOctaveText3184(entry);\n            if (!important && !string.IsNullOrEmpty(octave))\n            {\n                int width = Math.Min(detailBounds.Width, TextRenderer.MeasureText(e.Graphics, octave, font, Size.Empty,\n                    TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width);\n                TextRenderer.DrawText(e.Graphics, octave, font, new Rectangle(detailBounds.X, detailBounds.Y, width, detailBounds.Height),\n                    StudioTheme.Accent, detailFlags);\n                int advance = Math.Min(detailBounds.Width, width + px(9));\n                detailBounds.X += advance; detailBounds.Width -= advance;\n            }\n            if (detailBounds.Width > 0)\n                TextRenderer.DrawText(e.Graphics, detail, font, detailBounds,\n                    important && state != \"Проверка…\" ? StudioTheme.Error : StudioTheme.Muted, detailFlags);"
+        ]
+      ]
+    },
+    "Tests/MusicWorkspaceGuiRegressionTests.cs": {
+      "before_sha256": "c40b41b958714f89198045fe8db05053dacd315e36808d8b7400c06c92b132bf",
+      "edits": [
+        [
+          "using System.Diagnostics;",
+          "using System.Diagnostics;\nusing System.Drawing;\nusing System.Runtime.InteropServices;"
+        ],
+        [
+          "                play.PerformClick(); stop.PerformClick();",
+          "                var octaveMenu = (ContextMenuStrip)typeof(MusicWorkspaceForm)\n                    .GetField(\"octaveMenu3184\", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(dialog);\n                foreach (int choice in new[] { -1, 2, -3, 3, -2, 1, 0 })\n                {\n                    int prior = (int)tracks.Rows[1].Cells[5].Value;\n                    tracks.CurrentCell = tracks.Rows[0].Cells[1];\n                    ClickCell3184(tracks, 1, 5);\n                    Pump(() => octaveMenu.Visible);\n                    check((int)tracks.Rows[1].Cells[5].Value == prior,\n                        \"3184 opening octave selector never commits its first option\");\n                    ToolStripItem item = octaveMenu.Items[\"MusicOctaveOption\" + choice.ToString(System.Globalization.CultureInfo.InvariantCulture)];\n                    check(item != null, \"3184 octave choice is present: \" + choice);\n                    if (item == null) throw new InvalidOperationException(\"Missing octave choice\");\n                    Click3184(octaveMenu, new Point(item.Bounds.Left + item.Bounds.Width / 2, item.Bounds.Top + item.Bounds.Height / 2));\n                    Pump(() => !octaveMenu.Visible);\n                    check((int)tracks.Rows[1].Cells[5].Value == choice && (int)tracks.Rows[0].Cells[5].Value == 0,\n                        \"3184 one selection stores the exact signed octave on the intended track: \" + choice);\n                }\n                tracks.CurrentCell = tracks.Rows[1].Cells[1];\n                bool wasEnabled = (bool)tracks.Rows[0].Cells[0].Value;\n                ClickCell3184(tracks, 0, 0);\n                check((bool)tracks.Rows[0].Cells[0].Value != wasEnabled, \"3184 first click toggles a nonfocused track once\");\n                ClickCell3184(tracks, 0, 0);\n                check((bool)tracks.Rows[0].Cells[0].Value == wasEnabled, \"3184 second click restores enabled track\");\n                ClickCell3184(tracks, 1, 5); Pump(() => octaveMenu.Visible);\n                octaveMenu.Close(ToolStripDropDownCloseReason.AppClicked); Pump(() => !octaveMenu.Visible);\n                check((int)tracks.Rows[1].Cells[5].Value == 0, \"3184 dismissing octave selector never changes the selected value\");\n                var start3184 = Find<NumericUpDown>(dialog, \"MusicRangeFrom\");\n                var end3184 = Find<NumericUpDown>(dialog, \"MusicRangeTo\");\n                decimal originalStart3184 = start3184.Value, originalEnd3184 = end3184.Value;\n                start3184.Value = end3184.Value;\n                play.PerformClick(); Application.DoEvents();\n                check(previews.Count == 0 && dialog.ActivePreviewTask.IsCompleted && dialog.ResultDocument == null,\n                    \"3184 invalid zero-length range is rejected before creating a preview\");\n                Find<Button>(dialog, \"MusicApply\").PerformClick(); Application.DoEvents();\n                check(dialog.Visible && dialog.ResultDocument == null, \"3184 Apply rejects an empty range without closing or changing Studio\");\n                start3184.Value = originalStart3184; end3184.Value = originalEnd3184;\n                play.PerformClick(); stop.PerformClick();"
+        ],
+        [
+          "            previews.Clear();\n            using (var dialog = new MusicWorkspaceForm(MusicWorkspaceData.Prepare(fixture, CancellationToken.None), factory, false, CancellationToken.None))",
+          "            using (var dialog = new MusicWorkspaceForm(MusicWorkspaceData.Prepare(fixture, CancellationToken.None), factory, true, CancellationToken.None))\n            {\n                dialog.Show(); Pump(() => dialog.Visible);\n                var close = Find<Button>(dialog, \"MusicClose\");\n                Click3184(close, new Point(close.Width / 2, close.Height / 2));\n                Pump(() => dialog.IsDisposed || !dialog.Visible);\n                check(dialog.ResultDocument == null, \"3184 one idle Close click dismisses the window without committing\");\n            }\n\n            previews.Clear();\n            using (var dialog = new MusicWorkspaceForm(MusicWorkspaceData.Prepare(fixture, CancellationToken.None), factory, false, CancellationToken.None))"
+        ],
+        [
+          "    private static T Find<T>(Control parent, string name) where T : Control",
+          "    private static void ClickCell3184(DataGridView grid, int row, int column)\n    {\n        Rectangle r = grid.GetCellDisplayRectangle(column, row, true);\n        Click3184(grid, new Point(r.Left + r.Width / 2, r.Top + r.Height / 2));\n    }\n\n    private static void Click3184(Control control, Point p)\n    {\n        Cursor.Position = control.PointToScreen(p);\n        Application.DoEvents();\n        IntPtr packed = new IntPtr((p.Y << 16) | (p.X & 0xffff));\n        SendMessage3184(control.Handle, 0x0201, new IntPtr(1), packed);\n        SendMessage3184(control.Handle, 0x0202, IntPtr.Zero, packed);\n        Application.DoEvents();\n    }\n\n    [DllImport(\"user32.dll\", EntryPoint = \"SendMessageW\")]\n    private static extern IntPtr SendMessage3184(IntPtr handle, uint message, IntPtr wparam, IntPtr lparam);\n\n    private static T Find<T>(Control parent, string name) where T : Control"
+        ]
+      ]
+    },
+    "Tests/PlaylistRegressionTests.cs": {
+      "before_sha256": "5ba8034df5ead4dc8fb9b1bc5c7fd3da0e2f6c625cabc11eb1b11e308b8e2971",
+      "edits": [
+        [
+          "            CheckLibrary(root, check);",
+          "            CheckLibrary(root, check);\n            CheckTrackOctaves3184(root, check);"
+        ],
+        [
+          "    private static void CheckRecovery(string root, Action<bool, string> check)",
+          "    private static void CheckTrackOctaves3184(string root, Action<bool, string> check)\n    {\n        string profile = Path.Combine(root, \"track-octaves\");\n        var library = new PlaylistLibrary(profile);\n        var source = MusicWorkspaceRegressionTests.Fixture();\n        var state = MusicWorkspaceState.CopyValidated(source.MusicWorkspace);\n        state.Tracks[0].Enabled = false; state.Tracks[0].OctaveOffset = 3;\n        state.Tracks[1].Enabled = true; state.Tracks[1].OctaveOffset = -1;\n        var shifted = MusicWorkspaceService.ApplyTracks(source, state);\n        var entry = library.AddDocument(shifted, \"Неизменяемое название\", \"\", \"MIDI\", null, CancellationToken.None);\n        var reloaded = new PlaylistLibrary(profile).Find(entry.Id);\n        check(reloaded.TrackOctaveMask3184 == (1 << 2)\n            && MusicWorkspaceService.FormatTrackOctaves3184(reloaded.TrackOctaveMask3184.Value) == \"−1 октава\"\n            && reloaded.Title == entry.Title, \"3184 library persists negative octave without renaming or showing disabled track offsets\");\n        state.Tracks[0].Enabled = true; state.Tracks[0].OctaveOffset = 1;\n        var mixed = MusicWorkspaceService.ApplyTracks(source, state);\n        var replacement = library.AddDocument(mixed, entry.Title, \"\", \"MIDI\", null, CancellationToken.None, entry.Id);\n        check(replacement.Id == entry.Id && MusicWorkspaceService.FormatTrackOctaves3184(replacement.TrackOctaveMask3184.Value) == \"Октавы: −1 / +1\",\n            \"3184 mixed track offsets are represented individually in the same saved row\");\n        state.Tracks.ForEach(track => track.OctaveOffset = 0);\n        var reset = MusicWorkspaceService.ApplyTracks(source, state);\n        library.AddDocument(reset, entry.Title, \"\", \"MIDI\", null, CancellationToken.None, entry.Id);\n        var final = new PlaylistLibrary(profile).Find(entry.Id);\n        check(final.TrackOctaveMask3184 == 8 && MusicWorkspaceService.FormatTrackOctaves3184(final.TrackOctaveMask3184.Value) == \"\",\n            \"3184 reset to zero clears the persisted octave indicator\");\n    }\n\n    private static void CheckRecovery(string root, Action<bool, string> check)"
+        ]
+      ]
+    },
+    "Tower Unite Instrument Autoplayer/Properties/AssemblyInfo.cs": {
+      "before_sha256": "f3b7736bc698a001685bc10ae07d721e8d805513bc099aea869109236fb36d62",
+      "edits": [
+        [
+          "[assembly: AssemblyVersion(\"3.18.3.0\")]",
+          "[assembly: AssemblyVersion(\"3.18.4.0\")]"
+        ],
+        [
+          "[assembly: AssemblyFileVersion(\"3.18.3.0\")]",
+          "[assembly: AssemblyFileVersion(\"3.18.4.0\")]"
+        ]
+      ]
+    },
+    "Updater/Pianino.Updater.csproj": {
+      "before_sha256": "7902a67013c59be0aa5b4200054a844518e40bd7514af642010b964098e812af",
+      "edits": [
+        [
+          "<Version>3.18.3</Version>",
+          "<Version>3.18.4</Version>"
+        ],
+        [
+          "<AssemblyVersion>3.18.3.0</AssemblyVersion>",
+          "<AssemblyVersion>3.18.4.0</AssemblyVersion>"
+        ],
+        [
+          "<FileVersion>3.18.3.0</FileVersion>",
+          "<FileVersion>3.18.4.0</FileVersion>"
+        ]
+      ]
+    }
+  }
+}
