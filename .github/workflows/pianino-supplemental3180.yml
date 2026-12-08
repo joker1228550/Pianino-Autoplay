@@ -1,0 +1,49 @@
+name: Piano Studio 3.18.0 supplemental release acceptance
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - 'Release3180Supplemental/**'
+      - '.github/workflows/pianino-supplemental3180.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-supplemental3180-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 22
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Prepare native Windows desktop
+        shell: powershell
+        run: |
+          & Release3180Upgrade/WindowsEnvironment3180.ps1 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'supplemental3180-environment') | Out-Null
+      - name: Audit the signed candidate and ten-minute real idle overlay
+        shell: powershell
+        run: |
+          python Release3180Supplemental/run.py --root (Join-Path $env:RUNNER_TEMP 'supplemental3180-owned') --output (Join-Path $env:RUNNER_TEMP 'supplemental3180-reports')
+          if ($LASTEXITCODE -ne 0) { throw 'SUPPLEMENTAL_ACCEPTANCE_FAILED' }
+      - name: Preserve only public aggregate and per-document counts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-supplemental3180-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/supplemental3180-reports/corpus.json
+            ${{ runner.temp }}/supplemental3180-reports/idle.json
+          retention-days: 14
+          if-no-files-found: warn
