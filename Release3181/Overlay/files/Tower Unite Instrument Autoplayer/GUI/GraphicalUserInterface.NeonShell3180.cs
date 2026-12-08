@@ -223,6 +223,10 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 FontChanged += (s, e) => { neonFontScale3180 = -1; ArrangeNeonStudio3180(); };
                 Disposed += (s, e) => { foreach (var font in neonOwnedFonts3180) font.Dispose(); neonOwnedFonts3180.Clear(); neonOwnedFontTargets3180.Clear(); };
                 UpdateNeonPlaylistMetrics3180(); RefreshNeonDocument3180(); RefreshNeonPlayback3180(); ArrangeNeonStudio3180();
+                StudioScrollChrome3181.AttachTree(neonShell3180);
+                StudioScrollChrome3181.Attach(neonNavigation3180, true);
+                StudioScrollChrome3181.Attach(neonScore3180, true);
+                StudioScrollChrome3181.Attach(neonLibrary3180, true);
             }
             finally { ResumeLayout(true); }
         }

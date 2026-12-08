@@ -26,7 +26,7 @@
     },
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.NeonShell3180.cs": {
       "before_sha256": "d62b209474e69118b6077e8937a38935b32da2a4c6a1e7688d3fdb8e1fbefc03",
-      "after_git_blob_sha1": "f31a6578b762935efa6c93896d1bd5ca2b356154"
+      "after_git_blob_sha1": "4321ce97fc3b89b093c517728c7bc84474521cf0"
     },
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.StudioFlow3130.cs": {
       "before_sha256": "2176930c82642cb2362fb8c7673c7a7bb8e11f9f4513bb4e4da8564342fbaa0e",
@@ -34,11 +34,11 @@
     },
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.Queue3140.cs": {
       "before_sha256": "a131cf36a27562ec6e3f69fffea39e3d2caae92c59049f0126d265f54e9bba11",
-      "after_git_blob_sha1": "1e757401bc03e732ffbe2e7094d6569c3aaabbce"
+      "after_git_blob_sha1": "b54eb39d2ae5516549b2b2255586457df432ade1"
     },
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.Playlist.cs": {
       "before_sha256": "42222e5da6631f366b5ff45516f8097e07909dee6c124a6d3785e2d020bc2ee5",
-      "after_git_blob_sha1": "9f6d1498d50d0a309781e59f4e97fc7f08b0e8ec"
+      "after_git_blob_sha1": "b7e7cfe6aa224fc4446c0bfb3e3afa95119d5985"
     },
     "Tests/NeonOverlay3180RegressionTests.cs": {
       "before_sha256": "d79b8b5ba0af6fdabe99da5dda641b340578bfbedb350630716bc033aeb91bb0",
@@ -50,7 +50,7 @@
     },
     "Tests/NeonProduction3180GuiRegressionTests.cs": {
       "before_sha256": "3b79ccba9e5285f16dc16c9f6381c629e68157b33de40e5fc1a2d09636cb8bb3",
-      "after_git_blob_sha1": "f9cb797456ffc1f203dead815312e1fd5275866b"
+      "after_git_blob_sha1": "245275955ec379424705830c9075d4f699cc98c4"
     },
     "Tests/PlaylistGuiRegressionTests.cs": {
       "before_sha256": "aea192777106ec0dd1058afc416c165833ff6fb0aea72ff465e9c56200adcb33",
@@ -63,6 +63,26 @@
     "Updater/Pianino.Updater.csproj": {
       "before_sha256": "8d32f554443e9f4faaaeed98ee2e9c5787113e4bd39b5f3281f71d8b66a709f3",
       "after_git_blob_sha1": "9f3c999b7ba784d0bdc54ef09910207992cbb28d"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/StudioThemeControls.cs": {
+      "before_sha256": "5d9def8b6f6264678c8c5f2a3a82ea3c286835afd5aec50237eddf25aff6a4cb",
+      "after_git_blob_sha1": "ceb431bd7631d665acd1bc258d1eed6b22ec5229"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/TemplateControls.cs": {
+      "before_sha256": "e18c8d2a395dcbf9e059cbcf6fb3fdf2c99005aafa371a00d7ec486570f1e42d",
+      "after_git_blob_sha1": "8ab8bfdf90f4bea037104ce0f62ec74330dad651"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/StudioNeonShellControls3180.cs": {
+      "before_sha256": "f9bc8592c3aa8031ba2a575bb80d68bb779486c9ace2a36c94dd63ae95d00dd8",
+      "after_git_blob_sha1": "7c539ceedba610103023ca05b5e287dce9712df2"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/StudioSeekBar315.cs": {
+      "before_sha256": "edbe60df82a851e5e1478e5dea397ea40d810eff94f4ea557778271c476364ee",
+      "after_git_blob_sha1": "b67f42f4a159dde81c60740bc667a9d1313b176a"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.NeonLibrary3180.cs": {
+      "before_sha256": "88aae4e8bae0d25e75722dba1b2f83587f189d3201d3ce9c1fbb6af9e7ad2214",
+      "after_git_blob_sha1": "83354a2c9978e56210169dfa59d3d7c488442742"
     }
   }
 }

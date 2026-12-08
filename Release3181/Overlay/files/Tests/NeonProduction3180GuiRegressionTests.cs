@@ -141,6 +141,7 @@ internal static class NeonProduction3180GuiRegressionTests
             Resize(form, 1920, 1080); VerifyTransportBounds(form, verify); Save(form, "main3180-1920.png");
             Resize(form, 1366, 768); VerifyTransportBounds(form, verify); Save(form, "main3180-1366.png");
             CaptureOwnedMenus(form);
+            VerifyScrollAndFocus3181(form, verify);
             verify(start.Enabled && !pause.Enabled && !stop.Enabled && destination.Enabled && method.Enabled,
                 "a prepared idle score exposes one start action, editable mode and inactive pause/stop");
             start.PerformClick(); Wait(() => sessions.Count == 1 && sessions[0].Started && Activity(form) == StudioNavigationActivity3180.Playing);
@@ -330,6 +331,81 @@ internal static class NeonProduction3180GuiRegressionTests
         Autoplayer.RestoreDocument(new SongDocument { Notes = SongDocumentCodec.BuildTimedNotation(notes), TimedNotes = notes,
             DurationMs = 32000, TimingReferenceNormalMs = 200, MidiSourceName = title });
         Set(form, "lastLoadedSongTitle", title); form.UpdateEverything(); Application.DoEvents();
+    }
+
+    private static void VerifyScrollAndFocus3181(GraphicalUserInterface form, Action<bool, string> check)
+    {
+        using (var fixture = new Form { Text = "Neon 3.18.1 native scroll fixture",
+            StartPosition = FormStartPosition.Manual, Location = new Point(60, 60), ClientSize = new Size(460, 240) })
+        using (var viewport = new Panel { AutoScroll = true, Bounds = new Rectangle(10, 10, 210, 210) })
+        using (var list = new ListBox { Bounds = new Rectangle(240, 10, 210, 210), IntegralHeight = false })
+        {
+            viewport.Controls.Add(new Label { Text = "Native scrolling", Location = new Point(0, 0), AutoSize = true });
+            viewport.Controls.Add(new Label { Text = "Far end", Location = new Point(340, 580), AutoSize = true });
+            viewport.AutoScrollMinSize = new Size(410, 650);
+            for (int i = 0; i < 80; i++) list.Items.Add("Owned composition " + i);
+            fixture.Controls.Add(viewport); fixture.Controls.Add(list);
+            StudioTheme.Apply(fixture);
+            fixture.Show(form); fixture.Activate(); Application.DoEvents(); PumpMilliseconds(100);
+            Rectangle v, h, l;
+            bool verticalBar = StudioScrollChrome3181.TryGetScreenBounds(viewport, true, out v);
+            bool horizontalBar = StudioScrollChrome3181.TryGetScreenBounds(viewport, false, out h);
+            bool nativeBars = verticalBar && horizontalBar;
+            bool listBar = StudioScrollChrome3181.TryGetScreenBounds(list, true, out l);
+            check(nativeBars && listBar && fixture.Bounds.Contains(v) && fixture.Bounds.Contains(h) && fixture.Bounds.Contains(l),
+                "3181 scroll skin uses the three existing native scrollbar rectangles");
+            SendMessage(viewport.Handle, 0x115, (IntPtr)1, IntPtr.Zero);
+            SendMessage(viewport.Handle, 0x114, (IntPtr)1, IntPtr.Zero);
+            list.TopIndex = 12; list.SelectedIndex = 13;
+            PressOwnedKey(list, Keys.Down);
+            Application.DoEvents(); PumpMilliseconds(60);
+            check(viewport.AutoScrollPosition.X < 0 && viewport.AutoScrollPosition.Y < 0
+                && list.TopIndex >= 12 && list.SelectedIndex == 14 && list.Focused,
+                "3181 original native horizontal/vertical scroll and keyboard selection remain functional");
+            // Repaint through the native non-client route, then sample the actual
+            // desktop. A standard white Windows scrollbar fails this assertion.
+            SendMessage(viewport.Handle, 0x85, (IntPtr)1, IntPtr.Zero);
+            SendMessage(list.Handle, 0x85, (IntPtr)1, IntPtr.Zero);
+            Application.DoEvents(); DwmFlush();
+            bool DarkRail(Rectangle rect)
+            {
+                if (rect.IsEmpty) return false;
+                using (var image = new Bitmap(rect.Width, rect.Height))
+                using (var g = Graphics.FromImage(image))
+                {
+                    g.CopyFromScreen(rect.Location, Point.Empty, rect.Size);
+                    int dark = 0, color = 0;
+                    for (int y = 0; y < rect.Height; y++)
+                        for (int x = 0; x < rect.Width; x++)
+                        {
+                            var pixel = image.GetPixel(x, y);
+                            if (pixel.R < 145 && pixel.G < 190 && pixel.B < 210) dark++;
+                            if (pixel.G > 75 && pixel.B > 100 && pixel.B > pixel.R + 15) color++;
+                        }
+                    return dark > rect.Width * rect.Height * .80 && color > 8;
+                }
+            }
+            check(nativeBars && listBar && DarkRail(v) && DarkRail(h) && DarkRail(l),
+                "3181 live native scrollbars have dark rails and colored thumbs after scrolling");
+            using (var image = new Bitmap(220, 48))
+            using (var g = Graphics.FromImage(image))
+            {
+                g.Clear(StudioTheme.Panel);
+                StudioFocus3181.DrawItem(new DrawItemEventArgs(g, StudioTheme.BodyFont, new Rectangle(0, 0, 220, 48),
+                    0, DrawItemState.Focus | DrawItemState.Selected));
+                int continuous = 0;
+                for (int x = 20; x < 200; x++)
+                {
+                    bool bright = false;
+                    for (int y = 0; y < 5; y++) { var p = image.GetPixel(x, y); bright |= p.B > 100 && p.R > 70; }
+                    if (bright) continuous++;
+                }
+                check(continuous >= 174, "3181 keyboard-focus outline has a continuous accent rather than a dotted XOR pattern");
+            }
+            SaveRectangle(fixture.Bounds, "scroll-focus3181-native.png");
+            fixture.Close();
+        }
+        form.Activate(); SetForegroundWindow(form.Handle); Application.DoEvents();
     }
 
     private static void VerifyTransportBounds(GraphicalUserInterface form, Action<bool, string> check)

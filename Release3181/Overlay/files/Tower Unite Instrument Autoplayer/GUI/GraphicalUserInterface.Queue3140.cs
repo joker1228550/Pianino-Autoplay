@@ -362,7 +362,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             TextRenderer.DrawText(e.Graphics, row.Detail, list.Font, detail, selected ? StudioTheme.Text : StudioTheme.Muted, flags);
             if (row.Row.Part == PlaylistQueuePart3140.Current)
                 using (var accent = new SolidBrush(StudioTheme.Accent)) e.Graphics.FillRectangle(accent, e.Bounds.Left, e.Bounds.Top + 3, 3, e.Bounds.Height - 6);
-            e.DrawFocusRectangle();
+            StudioFocus3181.DrawItem(e);
         }
 
         protected override void Dispose(bool disposing)

@@ -483,7 +483,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             TextRenderer.DrawText(e.Graphics, rowDetails, PlaylistSongsListBox.Font,
                 new Rectangle(titleLeft, detailTop, Math.Max(1, availableWidth - stateWidth - padding), textHeight + 1), detail,
                 TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
-            if ((e.State & DrawItemState.Focus) != 0) e.DrawFocusRectangle();
+            StudioFocus3181.DrawItem(e);
         }
         private void ShowPlaylistRowTooltip(object sender, MouseEventArgs e)
         {

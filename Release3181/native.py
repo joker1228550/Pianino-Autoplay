@@ -32,7 +32,7 @@ def prepare(root):
             and patch["baseline_tree_sha256"]==BASE_TREE and patch["version"]==VERSION,
             "Hotfix identity differs")
     patchdir=HERE/"Overlay/files"
-    require(set(inventory(patchdir))==set(patch["files"]) and len(patch["files"])==15,"Patch closure differs")
+    require(set(inventory(patchdir))==set(patch["files"]) and len(patch["files"])==20,"Patch closure differs")
     expected=dict(old["source_files_sha256"])
     new_changes={}
     for name,pin in patch["files"].items():
@@ -82,6 +82,9 @@ def main():
     require(receipt["candidate_version"]==VERSION and receipt["predecessor_source_tree_sha256"]==BASE_TREE
             and receipt["hotfix_manifest_sha256"]==sha(HERE/"Overlay/manifest.json"),"Hotfix receipt differs")
     native.CONFIG["candidate_version"]=VERSION
+    # Keep every coverage/hash/identity assertion, but expect the version built by this hotfix.
+    from functools import partial
+    native.verify_usability_coverage = partial(native.verify_usability_coverage, version=VERSION)
     if args.stage=="build":
         native.build(root)
         (root/"Delivery/Pianino_Studio_3.18.0_Native_Candidate_Runtime.zip").rename(root/"Delivery/Pianino_Studio_3.18.1_Native_Candidate_Runtime.zip")
