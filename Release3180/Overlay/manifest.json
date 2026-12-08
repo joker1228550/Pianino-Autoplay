@@ -2,7 +2,7 @@
   "baseline_archive_sha256": "b1fd0839d72642d3e9b6fa765818d775c87f3c7494ce54c3a8a2cc80f6d8dda1",
   "baseline_tree_sha256": "875b842b861d264658a6648c9bb513b5a507f596fd756cb601c371871085ef94",
   "candidate_file_count": 1001,
-  "candidate_tree_sha256": "453b3b591b0323e8c4a716a3a8941ebca7b89e091418bb9b36cff90b44472b2c",
+  "candidate_tree_sha256": "19c3a0bd8e3bd1aacd21194df8a22070e5271f67a76c4f5c3eb6bff428e80f58",
   "candidate_version": "3.18.0.0",
   "files": {
     "CHANGELOG_3.18.0.md": {
@@ -70,7 +70,7 @@
       "before_sha256": "d33c410933ec8a47028f6d01424cc3b64fc4b227dcd691a83b5929bcd4e5f555"
     },
     "Tests/NativeGuiTestHost3170.cs": {
-      "after_sha256": "227949f313e914a68634a72f339637b0d424aa04ce0643ad4e9004ff4c0dc384",
+      "after_sha256": "66fe42392626becad8d3c35bb47e0e1769c03066786dcd2fffd2af925ad66e07",
       "before_sha256": "2fc1cc7344863b5e0bc1478c0a601f46c093d9f474bc2d8ae612332b8e056f16"
     },
     "Tests/NeonCatalog3180GuiRegressionTests.cs": {

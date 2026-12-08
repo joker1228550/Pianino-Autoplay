@@ -40,6 +40,8 @@ internal static class NativeGuiTestHost3170
             case "--button-text3151":
             case "--offline-smoke3150":
             case "--usability3140":
+            case "--studio-playback-layout3124":
+            case "--layout-visible3122":
             case "--studio-convenience3130":
             case "--catalog-startup3121":
             case "--midi-track-picker3123":
