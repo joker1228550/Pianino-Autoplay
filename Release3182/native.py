@@ -39,15 +39,27 @@ def prepare(root):
             and patch["baseline_tree_sha256"]==BASE_TREE and patch["version"]==VERSION,
             "Hotfix identity differs")
     patchdir=HERE/"Overlay/files"
-    require(set(inventory(patchdir))==set(patch["files"]) and len(patch["files"])==14,"Patch closure differs")
+    require(set(inventory(patchdir))=={name for name,pin in patch["files"].items() if "edits" not in pin}
+            and len(patch["files"])==24,"Patch closure differs")
     expected=dict(old["source_files_sha256"])
     changes={}
+    patch_bytes={}
     for name,pin in patch["files"].items():
         safe_name(name)
         require(name in expected and not name.startswith("SongRecognitionWorker/") and
                 expected[name]==pin["before_sha256"],"Exact 3.18.1 predecessor differs: "+name)
-        source=patchdir/name
-        data=source.read_bytes()
+        if "edits" in pin:
+            # Apply reviewed unique-anchor changes only to the exact predecessor.
+            data=(root/"CandidateA"/name).read_bytes()
+            require(hashlib.sha256(data).hexdigest()==pin["before_sha256"],"Metadata predecessor differs: "+name)
+            value=data.decode("utf-8")
+            for before,after in pin["edits"]:
+                require(value.count(before)==1,"Metadata anchor differs: "+name)
+                value=value.replace(before,after)
+            data=value.encode("utf-8")
+        else:
+            data=(patchdir/name).read_bytes()
+        patch_bytes[name]=data
         require(gitblob(data)==pin["after_git_blob_sha1"],"Reviewed patch bytes differ: "+name)
         expected[name]=hashlib.sha256(data).hexdigest()
         changes[name]={"before_sha256":pin["before_sha256"],"after_sha256":expected[name]}
@@ -57,7 +69,7 @@ def prepare(root):
         for name,pin in changes.items():
             dest=directory/name
             require(sha(dest)==pin["before_sha256"],"Predecessor changed")
-            shutil.copyfile(patchdir/name,dest)
+            dest.write_bytes(patch_bytes[name])
         require(inventory(directory)==expected,"Unexpected source changes")
     saved=root/"Evidence/source-identity3181-predecessor.json"
     shutil.copyfile(receipt_path,saved)
@@ -108,6 +120,8 @@ def main():
     elif args.stage=="neon":
         require(native.neon(root)["passed"],"Hotfix native GUI acceptance failed")
         require((root/"Evidence/Gates/neon-ui3180/artifacts/scroll-drag3182-native.png").is_file(),"Missing active-drag native screenshot")
+        for profile in ("1920-100","1366-100","1366-125","1024-125"):
+            require((root/"Evidence/Gates/neon-catalog3180/artifacts"/("catalog-metrics3182-"+profile+".png")).is_file(),"Missing catalog metrics screenshot: "+profile)
     elif args.stage=="focused":
         native.focused(root)
         require_new_audio(root)

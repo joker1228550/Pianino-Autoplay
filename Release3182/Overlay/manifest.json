@@ -59,6 +59,166 @@
     "Tower Unite Instrument Autoplayer/GUI/StudioActionRow3122.cs": {
       "before_sha256": "f31429b5e88a42f0d2f905a0a77691216e2a64bac950daf80acfcf31425dd81c",
       "after_git_blob_sha1": "c0178618af0fe840ee147cdaf8b3ec7b4da7db21"
+    },
+    "Tower Unite Instrument Autoplayer/Core/OnlineSequencerCatalog.cs": {
+      "before_sha256": "b3b0448ef1b8f915e1c10e5d185344501718c8b66fbf4cc50a7d6687cb9ecf45",
+      "after_git_blob_sha1": "4fcb77fe375d669fa0291f1431fdf97d7451291d",
+      "edits": [
+        [
+          "private int notes, plays;",
+          "private int notes, plays, downloads;"
+        ],
+        [
+          "internal int Plays { get { return plays; } set { plays = value; HasPlays = true; } }",
+          "internal int Plays { get { return plays; } set { plays = value; HasPlays = true; } }\n        internal int Downloads { get { return downloads; } set { downloads = value; HasDownloads = true; } }"
+        ],
+        [
+          "internal bool HasPlays { get; set; }",
+          "internal bool HasPlays { get; set; }\n        internal bool HasDownloads { get; set; }"
+        ],
+        [
+          "else if (kind == \"Plays\" && !item.HasPlays && TryNumber(value, out number)) item.Plays = number;",
+          "else if (kind == \"Plays\" && !item.HasPlays && TryNumber(value, out number)) item.Plays = number;\n                else if (kind == \"Downloads\" && !item.HasDownloads && TryNumber(value, out number)) item.Downloads = number;"
+        ],
+        [
+          "foreach (string kind in new[] { \"Duration\", \"Notes\", \"Plays\", \"Comments\" })",
+          "if (label.Equals(\"Download count\", StringComparison.OrdinalIgnoreCase)) return \"Downloads\";\n                foreach (string kind in new[] { \"Duration\", \"Notes\", \"Plays\", \"Downloads\", \"Comments\" })"
+        ]
+      ]
+    },
+    "Tower Unite Instrument Autoplayer/Core/OnlineCatalogDiskStore.cs": {
+      "before_sha256": "8926705997f0abc54ceca76add9448add57add13e6b1d63b509ac6a9cecea649",
+      "after_git_blob_sha1": "c591da08ca8b96758a4ef587618850086347afcf",
+      "edits": [
+        [
+          "public int Plays { get; set; }",
+          "public int Plays { get; set; }\n        public int Downloads { get; set; }"
+        ],
+        [
+          "public bool HasPlays { get; set; }",
+          "public bool HasPlays { get; set; }\n        public bool HasDownloads { get; set; }"
+        ],
+        [
+          "Plays = item.Plays,",
+          "Plays = item.Plays, Downloads = item.Downloads,"
+        ],
+        [
+          "HasPlays = item.HasPlays };",
+          "HasPlays = item.HasPlays, HasDownloads = item.HasDownloads };"
+        ],
+        [
+          "Plays = Plays,",
+          "Plays = Plays, Downloads = Downloads,"
+        ],
+        [
+          "HasPlays = HasPlays };",
+          "HasPlays = HasPlays, HasDownloads = HasDownloads };"
+        ],
+        [
+          "item.Notes < 0 || item.Plays < 0",
+          "item.Notes < 0 || item.Plays < 0 || item.Downloads < 0"
+        ]
+      ]
+    },
+    "Tower Unite Instrument Autoplayer/Core/OnlineCatalogPageCache.cs": {
+      "before_sha256": "efa9502bebb65105388d8c5c8c3e3b7ed983009c3055a4089411511e17fc9851",
+      "after_git_blob_sha1": "3d5179c4ef518790849196f7e8cfab99c942a2f4",
+      "edits": [
+        [
+          "Notes = item.Notes, Plays = item.Plays,",
+          "Notes = item.Notes, Plays = item.Plays, Downloads = item.Downloads,"
+        ],
+        [
+          "HasPlays = item.HasPlays\n",
+          "HasPlays = item.HasPlays, HasDownloads = item.HasDownloads\n"
+        ]
+      ]
+    },
+    "Tower Unite Instrument Autoplayer/GUI/CatalogBrowserRequest.cs": {
+      "before_sha256": "c8177d9d552d8d31a91c3d4675ee90980a479f1552772dabcf397254cf813ca2",
+      "after_git_blob_sha1": "4695fc661eb270c1eb9ced009002261b6a0dd656",
+      "edits": [
+        [
+          "            var scope=list||document.querySelector('main')||document.body,seen={},cards=[];",
+          "            // Downloads are never inferred from plays or a download action icon.\n            function downloadCount(card){\n                var nodes=card.querySelectorAll('.sequence-details-item,[title],[aria-label],[data-original-title],[data-bs-original-title],[data-tooltip],[data-tippy-content]');\n                var attrs=['title','aria-label','data-original-title','data-bs-original-title','data-tooltip','data-tippy-content'];\n                for(var j=0;j<nodes.length;j++){\n                    var el=nodes[j],label=attrs.some(function(a){var v=clean(el.getAttribute(a)).toLowerCase();return v==='downloads'||v==='download count';});\n                    var v=typeof el.nativeTooltip==='string'?clean(el.nativeTooltip).toLowerCase():'';\n                    if(label||v==='downloads'||v==='download count'){\n                        var number=count(clean(el.textContent));\n                        if(number!==null&&number<=2147483647)return number;\n                    }\n                }\n                return null;\n            }\n            var scope=list||document.querySelector('main')||document.body,seen={},cards=[];"
+        ],
+        [
+          "var img=card.querySelector('img'),cover=img&&(img.currentSrc||img.src)||'';",
+          "var downloads=downloadCount(card);\n                var img=card.querySelector('img'),cover=img&&(img.currentSrc||img.src)||'';"
+        ],
+        [
+          "Plays:plays===null?0:plays,HasPlays:plays!==null&&plays<=2147483647});",
+          "Plays:plays===null?0:plays,HasPlays:plays!==null&&plays<=2147483647,\n                    Downloads:downloads===null?0:downloads,HasDownloads:downloads!==null});"
+        ],
+        [
+          "if (card.HasPlays && card.Plays >= 0) AppendMetric(html, \"Plays\", card.Plays.ToString(CultureInfo.InvariantCulture));",
+          "if (card.HasPlays && card.Plays >= 0) AppendMetric(html, \"Plays\", card.Plays.ToString(CultureInfo.InvariantCulture));\n                if (card.HasDownloads && card.Downloads >= 0) AppendMetric(html, \"Downloads\", card.Downloads.ToString(CultureInfo.InvariantCulture));"
+        ],
+        [
+          ".Append(':').Append(item.HasDuration).Append(':').Append(item.HasNotes).Append(':').Append(item.HasPlays);",
+          ".Append(':').Append(item.HasDuration).Append(':').Append(item.HasNotes).Append(':').Append(item.HasPlays)\n                    .Append(':').Append(item.Downloads.ToString(CultureInfo.InvariantCulture)).Append(':').Append(item.HasDownloads);"
+        ]
+      ]
+    },
+    "Tests/OnlineSequencerMetadataRegressionTests.cs": {
+      "before_sha256": "079935823b3266b7be8f7604e98f2352f99bd0d5bc2cbff9c702377e001ec714",
+      "after_git_blob_sha1": "f5df8d182a2a91f23f03df88a7daeb497b4cbb41",
+      "edits": [
+        [
+          "        string footer = Wrap(Card(11, \"Anonymous\", \"\", \"\"))",
+          "        var knownDownloads = One(Metrics(\"1:00\", \"1,234\", \"567\") + \"<div class='sequence-details-item' title='Downloads'>42</div>\");\n        var zeroDownloads = One(\"<div class='sequence-details-item' data-tooltip='Download count'>0</div>\");\n        var missingDownloads = One(Metrics(\"1:00\", \"2\", \"99\") + \"<div class='sequence-details-item'><i class='fa fa-download'></i>777</div>\");\n        var invalidDownloads = One(\"<div title='Downloads'>2147483648</div>\");\n        check(knownDownloads.HasDownloads && knownDownloads.Downloads == 42 && knownDownloads.Notes == 1234 && knownDownloads.Plays == 567,\n            \"3182 downloads are distinct from source notes and plays\");\n        check(zeroDownloads.HasDownloads && zeroDownloads.Downloads == 0 && !missingDownloads.HasDownloads && !invalidDownloads.HasDownloads,\n            \"3182 explicit zero, unknown, action icon and overflow are kept distinct\");\n        var separateDownloads = OnlineSequencerCatalog.Parse(Wrap(Card(11, \"Unknown\", \"\", Metrics(\"1:00\", \"2\", \"99\"))\n            + Card(12, \"Known\", \"\", \"<div title='Downloads'>1,234</div>\")), 1);\n        check(!separateDownloads.Items[0].HasDownloads && separateDownloads.Items[1].HasDownloads && separateDownloads.Items[1].Downloads == 1234,\n            \"3182 download counts cannot leak across adjacent cards\");\n\n        string footer = Wrap(Card(11, \"Anonymous\", \"\", \"\"))"
+        ]
+      ]
+    },
+    "Tests/OnlineCatalogCacheRegressionTests.cs": {
+      "before_sha256": "4279196204c0d328214e424244e8648c7ea8592f0105cc8e7e4053a424388f20",
+      "after_git_blob_sha1": "09432f4689504f9f7e2921802d93e5c7837df630",
+      "edits": [
+        [
+          "        cache.Store(query, page);",
+          "        page.Items[0].Downloads = 0;\n        cache.Store(query, page);"
+        ],
+        [
+          "        restored.Items[0].Title = \"Returned mutation\";",
+          "        check(restored.Items[0].HasDownloads && restored.Items[0].Downloads == 0 && !restored.Items[1].HasDownloads,\n            \"3182 memory cache preserves zero downloads and unknown downloads separately\");\n        restored.Items[0].Title = \"Returned mutation\";"
+        ]
+      ]
+    },
+    "Tests/CollectionCatalog38RegressionTests.cs": {
+      "before_sha256": "ff96bf7acceecd811428125d5dc9777f3a8e462f9accb985780dd9b02cbaa4f2",
+      "after_git_blob_sha1": "135f796aca44d44af040c546f10f65bd7bd313f0",
+      "edits": [
+        [
+          "var page = Page(); store.StorePage(Query(), page, CancellationToken.None); page.Items.Clear();",
+          "var page = Page(); page.Items[0].Downloads = 42; store.StorePage(Query(), page, CancellationToken.None); page.Items.Clear();"
+        ],
+        [
+          "        restored.Items.Clear(); clock = clock.AddDays(20);",
+          "        check(restored.Items[0].HasDownloads && restored.Items[0].Downloads == 42 && !restored.Items[1].HasDownloads,\n            \"3182 persisted catalog retains explicit download count without turning unknown into zero\");\n        restored.Items.Clear(); clock = clock.AddDays(20);"
+        ]
+      ]
+    },
+    "Tests/Catalog39RegressionTests.cs": {
+      "before_sha256": "8757bc61241c322fd88f8795c5183c965fcaa37a3f38f4621b38eecef202dd42",
+      "after_git_blob_sha1": "a5fe4581c4a5e68c82a72faae60c99bc967eda2c",
+      "edits": [
+        [
+          "CoverUrl = \"https://onlinesequencer.net/t/77/cover.gif\" } } };",
+          "CoverUrl = \"https://onlinesequencer.net/t/77/cover.gif\", HasDownloads = true, Downloads = 42 } } };"
+        ],
+        [
+          "        payload.Html = \"<title>Just a moment...</title>\";",
+          "        check(normalizedPage.Items[0].HasDownloads && normalizedPage.Items[0].Downloads == 42 && !normalizedPage.Items[0].HasPlays,\n            \"3182 structured browser snapshots retain explicit downloads without synthesizing plays\");\n        payload.Html = \"<title>Just a moment...</title>\";"
+        ]
+      ]
+    },
+    "Tower Unite Instrument Autoplayer/GUI/StudioCatalogCards3180.cs": {
+      "before_sha256": "8887dd5762f8ad2cf99e0c1959babbe3156941e1d4cd3f1b0c5b6d3cfdf9f563",
+      "after_git_blob_sha1": "0a9f97800ce3d8394958b78f8728d39c004b8edb"
+    },
+    "Tests/NeonCatalog3180GuiRegressionTests.cs": {
+      "before_sha256": "2607edf80acc096b4f32cbecde6aa534ddc6839b4864a6ff10a42a1cf9d21aff",
+      "after_git_blob_sha1": "4464485841cd685f4120187473a29b45a1b7ace9"
     }
   }
 }
