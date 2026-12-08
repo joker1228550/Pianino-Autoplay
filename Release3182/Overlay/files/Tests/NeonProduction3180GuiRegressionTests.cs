@@ -646,6 +646,16 @@ internal static class NeonProduction3180GuiRegressionTests
                 tabs.SelectedTab = Field<TabPage>(form, "MainTabPage"); Pump(Field<Task>(form, "studioTabTransitionTask"));
                 if (drawer && library.Visible) toggle.PerformClick();
                 Save(form, "main3180-" + width + "-" + percent + ".png");
+                if (width == 1024 && percent == 125)
+                {
+                    var navigationPanel = Named<ScrollableControl>(form, "NeonNavigation3180");
+                    VerifyRealPanelRail3182(navigationPanel, check, "navigation");
+                    tabs.SelectedTab = Field<TabPage>(form, "PianoOnlineTabPage");
+                    Pump(Field<Task>(form, "studioTabTransitionTask")); PumpMilliseconds(100);
+                    VerifyRealPanelRail3182(tabs.SelectedTab, check, "preview");
+                    tabs.SelectedTab = Field<TabPage>(form, "MainTabPage");
+                    Pump(Field<Task>(form, "studioTabTransitionTask")); Application.DoEvents();
+                }
 
                 if (width == 1024 && percent == 125)
                 {
@@ -691,6 +701,50 @@ internal static class NeonProduction3180GuiRegressionTests
             }
         }
         Resize(form, 1366, 768);
+    }
+
+    private static void VerifyRealPanelRail3182(ScrollableControl panel, Action<bool, string> check, string label)
+    {
+        PumpMilliseconds(100);
+        var rail = StudioScrollChrome3181.FindOwnedPanelRail3182(panel, true);
+        bool hasScroll = panel.VerticalScroll.Visible && panel.VerticalScroll.Maximum - panel.VerticalScroll.LargeChange + 1 > 0;
+        check(hasScroll && rail != null && rail.Visible && StudioScrollChrome3181.IsNativePanelBarClipped3182(panel, true),
+            "3182 actual " + label + " panel has its native scrollbar physically clipped");
+        if (!hasScroll || rail == null || !rail.Visible) return;
+        bool DarkPixels()
+        {
+            Application.DoEvents(); DwmFlush();
+            using (var image = new Bitmap(rail.Width, rail.Height))
+            using (var g = Graphics.FromImage(image))
+            {
+                g.CopyFromScreen(rail.PointToScreen(Point.Empty), Point.Empty, rail.Size);
+                int dark = 0, white = 0, chromatic = 0;
+                for (int y = 0; y < image.Height; y++)
+                    for (int x = 0; x < image.Width; x++)
+                    {
+                        Color c = image.GetPixel(x, y);
+                        if (c.R < 145 && c.G < 190 && c.B < 210) dark++;
+                        if (c.R > 205 && c.G > 205 && c.B > 205) white++;
+                        if (c.B > c.R + 15 && c.G > 75 && c.B > 100) chromatic++;
+                    }
+                return dark > image.Width * image.Height * .65 && white < image.Width * image.Height * .01 && chromatic > 5;
+            }
+        }
+        panel.AutoScrollPosition = Point.Empty; PumpMilliseconds(50);
+        var thumb = Property<Rectangle>(rail, "Thumb");
+        int x = thumb.Left + thumb.Width / 2, y = thumb.Top + thumb.Height / 2;
+        int down = (y << 16) | (x & 0xffff), move = ((rail.Height - Math.Max(5, thumb.Height / 2)) << 16) | (x & 0xffff);
+        check(DarkPixels(), "3182 actual " + label + " bar is dark before interaction");
+        SendMessage(rail.Handle, 0x201, (IntPtr)1, (IntPtr)down);
+        SendMessage(rail.Handle, 0x200, (IntPtr)1, (IntPtr)move);
+        PumpMilliseconds(50);
+        check(rail.Capture && panel.AutoScrollPosition.Y < 0 && DarkPixels()
+            && StudioScrollChrome3181.IsNativePanelBarClipped3182(panel, true),
+            "3182 actual " + label + " rail scrolls live content and stays dark throughout a captured drag");
+        SaveRectangle(rail.RectangleToScreen(rail.ClientRectangle), "owned-panel-" + label + "-drag3182.png");
+        SendMessage(rail.Handle, 0x202, IntPtr.Zero, (IntPtr)move);
+        panel.AutoScrollPosition = Point.Empty; PumpMilliseconds(60);
+        check(!rail.Capture && DarkPixels(), "3182 actual " + label + " rail remains dark after release");
     }
 
     private static Rectangle VisibleRectangle(Control control)

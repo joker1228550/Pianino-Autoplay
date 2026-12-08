@@ -582,6 +582,51 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             new ConditionalWeakTable<Control, StudioScrollChrome3181>();
         private readonly Control owner;
         private bool painting, disposed;
+        private bool ownedPanels3182, queued3182, synchronizing3182, clipped3182;
+        private Rectangle clip3182;
+        private OwnedPanelRail3182 vertical3182, horizontal3182;
+        private Control railAnchor3182;
+
+        // Outer page/navigation scrollbars have the same native repaint problem
+        // as a ListBox. Retain the actual ScrollableControl's layout and range,
+        // but physically exclude the non-client scrollbar pixels and put a
+        // separately owned, double-buffered rail into the containing window.
+        internal static void OwnPanel3182(ScrollableControl control)
+        {
+            if (control == null || control.IsDisposed || Environment.OSVersion.Platform != PlatformID.Win32NT) return;
+            Attach(control, true);
+            StudioScrollChrome3181 item;
+            if (Attached.TryGetValue(control, out item)) item.EnableOwnedPanels3182();
+        }
+        internal static void RefreshPanel3182(ScrollableControl control)
+        {
+            StudioScrollChrome3181 item;
+            if (control != null && Attached.TryGetValue(control, out item)) item.ScheduleOwnedPanels3182();
+        }
+        internal static Control FindOwnedPanelRail3182(ScrollableControl control, bool vertical)
+        {
+            StudioScrollChrome3181 item;
+            if (control == null || !Attached.TryGetValue(control, out item)) return null;
+            return vertical ? item.vertical3182 : item.horizontal3182;
+        }
+        internal static bool IsNativePanelBarClipped3182(ScrollableControl control, bool vertical)
+        {
+            StudioScrollChrome3181 item;
+            if (control == null || !Attached.TryGetValue(control, out item) || !item.clipped3182 || !control.IsHandleCreated) return false;
+            var rail = vertical ? item.vertical3182 : item.horizontal3182;
+            if (rail == null || !rail.Visible) return false;
+            NativeRect native;
+            if (!GetWindowRect(control.Handle, out native)) return false;
+            Rectangle screen = rail.RectangleToScreen(rail.ClientRectangle);
+            IntPtr region = CreateRectRgn(0, 0, 0, 0);
+            if (region == IntPtr.Zero) return false;
+            try
+            {
+                return GetWindowRgn(control.Handle, region) != 0
+                    && !PtInRegion(region, screen.Left + screen.Width / 2 - native.Left, screen.Top + screen.Height / 2 - native.Top);
+            }
+            finally { DeleteRegion3182(region); }
+        }
 
         internal static void Attach(Control control, bool dynamicScroll = false)
         {
@@ -616,14 +661,40 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             owner.Disposed += Disposed;
             if (owner.IsHandleCreated) Created(owner, EventArgs.Empty);
         }
+        private void EnableOwnedPanels3182()
+        {
+            if (ownedPanels3182 || !(owner is ScrollableControl)) return;
+            ownedPanels3182 = true;
+            owner.VisibleChanged += OwnedPanelChanged3182;
+            owner.LocationChanged += OwnedPanelChanged3182;
+            owner.SizeChanged += OwnedPanelChanged3182;
+            owner.ParentChanged += OwnedPanelChanged3182;
+            ((ScrollableControl)owner).Scroll += OwnedPanelScrolled3182;
+            ScheduleOwnedPanels3182();
+        }
+        private void OwnedPanelChanged3182(object sender, EventArgs args) { ScheduleOwnedPanels3182(); }
+        private void OwnedPanelScrolled3182(object sender, ScrollEventArgs args) { ScheduleOwnedPanels3182(); }
+        private void ScheduleOwnedPanels3182()
+        {
+            if (!ownedPanels3182 || disposed || synchronizing3182 || queued3182 || owner.IsDisposed || !owner.IsHandleCreated) return;
+            queued3182 = true;
+            try { owner.BeginInvoke((MethodInvoker)(() => { queued3182 = false; SyncOwnedPanels3182(); })); }
+            catch (InvalidOperationException) { queued3182 = false; }
+        }
         private void Created(object sender, EventArgs args)
         {
             if (disposed || !owner.IsHandleCreated) return;
             if (Handle != IntPtr.Zero) ReleaseHandle();
             AssignHandle(owner.Handle);
+            ScheduleOwnedPanels3182();
         }
         private void Destroyed(object sender, EventArgs args)
-        { if (Handle != IntPtr.Zero) ReleaseHandle(); }
+        {
+            clipped3182 = false; clip3182 = Rectangle.Empty;
+            if (vertical3182 != null) vertical3182.Visible = false;
+            if (horizontal3182 != null) horizontal3182.Visible = false;
+            if (Handle != IntPtr.Zero) ReleaseHandle();
+        }
         private void Disposed(object sender, EventArgs args)
         {
             if (disposed) return;
@@ -631,6 +702,16 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             owner.HandleCreated -= Created;
             owner.HandleDestroyed -= Destroyed;
             owner.Disposed -= Disposed;
+            if (ownedPanels3182)
+            {
+                owner.VisibleChanged -= OwnedPanelChanged3182; owner.LocationChanged -= OwnedPanelChanged3182;
+                owner.SizeChanged -= OwnedPanelChanged3182; owner.ParentChanged -= OwnedPanelChanged3182;
+                ((ScrollableControl)owner).Scroll -= OwnedPanelScrolled3182;
+                if (railAnchor3182 != null && railAnchor3182 != owner)
+                { railAnchor3182.LocationChanged -= OwnedPanelChanged3182; railAnchor3182.SizeChanged -= OwnedPanelChanged3182; railAnchor3182.VisibleChanged -= OwnedPanelChanged3182; }
+                ResetRegion3182();
+                vertical3182?.Dispose(); horizontal3182?.Dispose();
+            }
             if (Handle != IntPtr.Zero) ReleaseHandle();
             Attached.Remove(owner);
         }
@@ -701,6 +782,11 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         }
         private void PaintBars()
         {
+            if (ownedPanels3182)
+            {
+                ScheduleOwnedPanels3182();
+                return;
+            }
             if (painting || disposed || Handle == IntPtr.Zero || owner.IsDisposed || !owner.Visible || SystemInformation.HighContrast) return;
             BarInfo vertical, horizontal;
             bool v = TryBar(owner, true, out vertical), h = TryBar(owner, false, out horizontal);
@@ -730,6 +816,206 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             catch (ArgumentException) { /* Native geometry may disappear during handle recreation. */ }
             finally { painting = false; ReleaseDC(hwnd, dc); }
         }
+
+        [DllImport("gdi32.dll")] private static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
+        [DllImport("gdi32.dll", EntryPoint = "DeleteObject")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool DeleteRegion3182(IntPtr region);
+        [DllImport("gdi32.dll")] [return: MarshalAs(UnmanagedType.Bool)] private static extern bool PtInRegion(IntPtr region, int x, int y);
+        [DllImport("user32.dll")] private static extern int SetWindowRgn(IntPtr hwnd, IntPtr region, bool redraw);
+        [DllImport("user32.dll")] private static extern int GetWindowRgn(IntPtr hwnd, IntPtr region);
+
+        private void ResetRegion3182()
+        {
+            if (clipped3182 && Handle != IntPtr.Zero && owner.IsHandleCreated && !owner.IsDisposed)
+                SetWindowRgn(Handle, IntPtr.Zero, true);
+            clipped3182 = false; clip3182 = Rectangle.Empty;
+        }
+        private bool ClipNative3182(Rectangle windowRelative)
+        {
+            if (clipped3182 && clip3182 == windowRelative) return true;
+            IntPtr region = CreateRectRgn(windowRelative.Left, windowRelative.Top, windowRelative.Right, windowRelative.Bottom);
+            if (region == IntPtr.Zero) return false;
+            // Windows takes ownership of a successful window region.
+            if (SetWindowRgn(Handle, region, true) == 0) { DeleteRegion3182(region); return false; }
+            clipped3182 = true; clip3182 = windowRelative; return true;
+        }
+
+        private void SyncOwnedPanels3182()
+        {
+            if (disposed || synchronizing3182 || owner.IsDisposed || Handle == IntPtr.Zero) return;
+            synchronizing3182 = true;
+            try
+            {
+                var scroll = (ScrollableControl)owner;
+                Control anchor = owner is TabPage ? owner.Parent : owner;
+                Control host = anchor?.Parent;
+                if (anchor != railAnchor3182)
+                {
+                    if (railAnchor3182 != null && railAnchor3182 != owner)
+                    { railAnchor3182.LocationChanged -= OwnedPanelChanged3182; railAnchor3182.SizeChanged -= OwnedPanelChanged3182; railAnchor3182.VisibleChanged -= OwnedPanelChanged3182; }
+                    railAnchor3182 = anchor;
+                    if (anchor != null && anchor != owner)
+                    { anchor.LocationChanged += OwnedPanelChanged3182; anchor.SizeChanged += OwnedPanelChanged3182; anchor.VisibleChanged += OwnedPanelChanged3182; }
+                }
+                if (!owner.Visible || host == null || host.IsDisposed || !host.Visible || SystemInformation.HighContrast || owner.Region != null)
+                {
+                    if (vertical3182 != null) vertical3182.Visible = false;
+                    if (horizontal3182 != null) horizontal3182.Visible = false;
+                    ResetRegion3182(); return;
+                }
+                NativeRect window;
+                if (!GetWindowRect(Handle, out window)) return;
+                Rectangle wr = window.Rectangle, cr = owner.RectangleToScreen(owner.ClientRectangle);
+                if (wr.Width < 2 || wr.Height < 2) return;
+                // Do not depend on STATE_SYSTEM_OFFSCREEN after clipping the
+                // native bar; its style and the native client inset are stable.
+                int style = GetWindowLong(Handle, -16);
+                bool hasV = (style & VerticalStyle) != 0 && scroll.VerticalScroll.Visible && wr.Right > cr.Right + 3;
+                bool hasH = (style & HorizontalStyle) != 0 && scroll.HorizontalScroll.Visible && wr.Bottom > cr.Bottom + 3;
+                if (!hasV && !hasH)
+                {
+                    if (vertical3182 != null) vertical3182.Visible = false;
+                    if (horizontal3182 != null) horizontal3182.Visible = false;
+                    ResetRegion3182(); return;
+                }
+                int cutX = hasV ? Math.Max(1, Math.Min(wr.Width, cr.Right - wr.Left)) : wr.Width;
+                int cutY = hasH ? Math.Max(1, Math.Min(wr.Height, cr.Bottom - wr.Top)) : wr.Height;
+                if (!ClipNative3182(new Rectangle(0, 0, cutX, cutY))) return;
+                // Use the entire removed gutter, including its non-client border,
+                // to avoid a residual bright line. The intersection belongs to
+                // the horizontal rail when both are present.
+                Rectangle vr = hasV ? Rectangle.FromLTRB(cr.Right, wr.Top, wr.Right, hasH ? cr.Bottom : wr.Bottom) : Rectangle.Empty;
+                Rectangle hr = hasH ? Rectangle.FromLTRB(wr.Left, cr.Bottom, wr.Right, wr.Bottom) : Rectangle.Empty;
+                SetPanelRail3182(ref vertical3182, host, anchor, scroll, true, vr);
+                SetPanelRail3182(ref horizontal3182, host, anchor, scroll, false, hr);
+            }
+            finally { synchronizing3182 = false; }
+        }
+        private static void SetPanelRail3182(ref OwnedPanelRail3182 rail, Control host, Control anchor,
+            ScrollableControl owner, bool vertical, Rectangle screen)
+        {
+            if (screen.Width <= 0 || screen.Height <= 0)
+            { if (rail != null) rail.Visible = false; return; }
+            if (rail == null || rail.IsDisposed)
+                rail = new OwnedPanelRail3182(owner, vertical);
+            if (rail.Parent != host) host.Controls.Add(rail);
+            Rectangle bounds = new Rectangle(host.PointToClient(screen.Location), screen.Size);
+            if (rail.Bounds != bounds) rail.Bounds = bounds;
+            rail.UpdateRange();
+            int anchorIndex = host.Controls.GetChildIndex(anchor), currentIndex = host.Controls.GetChildIndex(rail);
+            if (currentIndex > anchorIndex) host.Controls.SetChildIndex(rail, anchorIndex);
+            if (!rail.Visible) rail.Visible = true;
+        }
+
+        private sealed class OwnedPanelRail3182 : Control
+        {
+            private readonly ScrollableControl owner;
+            private readonly bool vertical;
+            private int minimum, maximum, page, position, dragOffset;
+            private bool dragging, hot;
+            internal OwnedPanelRail3182(ScrollableControl owner, bool vertical)
+            {
+                this.owner = owner; this.vertical = vertical;
+                Name = owner.Name + (vertical ? "OwnedVertical3182" : "OwnedHorizontal3182");
+                TabStop = false; AccessibleRole = AccessibleRole.ScrollBar;
+                AccessibleName = vertical ? "Вертикальная прокрутка" : "Горизонтальная прокрутка";
+                Visible = false; BackColor = StudioTheme.Input; Cursor = Cursors.Hand;
+                SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+                    ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            }
+            internal void UpdateRange()
+            {
+                ScrollProperties props = vertical ? (ScrollProperties)owner.VerticalScroll : owner.HorizontalScroll;
+                int p = Math.Max(1, props.LargeChange), min = props.Minimum;
+                int max = Math.Max(min, props.Maximum - p + 1);
+                int pos = Math.Max(min, Math.Min(max, props.Value));
+                if (minimum == min && maximum == max && page == p && position == pos) return;
+                minimum = min; maximum = max; page = p; position = pos; Invalidate();
+            }
+            private int AxisLength { get { return vertical ? Height : Width; } }
+            private int CrossLength { get { return vertical ? Width : Height; } }
+            private int Arrow { get { return Math.Min(Math.Max(0, CrossLength), Math.Max(0, AxisLength / 5)); } }
+            private Rectangle Slice(int start, int length, int inset, int cross)
+            { return vertical ? new Rectangle(inset, start, cross, length) : new Rectangle(start, inset, length, cross); }
+            internal Rectangle Thumb
+            {
+                get
+                {
+                    int travelLength = Math.Max(1, AxisLength - Arrow * 2);
+                    int range = Math.Max(0, maximum - minimum);
+                    int size = range == 0 ? travelLength : Math.Min(travelLength, Math.Max(20, (int)Math.Round(travelLength * (double)page / (range + (double)page))));
+                    int start = Arrow + (range == 0 ? 0 : (int)Math.Round((travelLength - size) * (position - minimum) / (double)range));
+                    int cross = Math.Max(2, CrossLength - Math.Max(4, CrossLength / 3));
+                    return Slice(start, size, Math.Max(0, (CrossLength - cross) / 2), cross);
+                }
+            }
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                e.Graphics.Clear(StudioTheme.Input);
+                if (Width < 2 || Height < 2) return;
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                int trackWidth = Math.Max(1, Math.Min(3, CrossLength / 4));
+                using (var fill = new SolidBrush(StudioTheme.Border))
+                    e.Graphics.FillRectangle(fill, Slice(Arrow, Math.Max(1, AxisLength - Arrow * 2), (CrossLength - trackWidth) / 2, trackWidth));
+                var thumb = Thumb;
+                Color c1 = StudioNeonVisuals3180.Mix(StudioTheme.Border, StudioTheme.Accent, hot || dragging ? .90f : .65f);
+                Color c2 = StudioNeonVisuals3180.Mix(StudioTheme.Border, StudioTheme.AccentSecondary, hot || dragging ? .90f : .65f);
+                StudioNeonVisuals3180.Gradient(e.Graphics, thumb, c1, c2, Math.Max(1, Math.Min(thumb.Width, thumb.Height) / 2f - .5f), vertical ? 90 : 0);
+                if (Arrow > 0)
+                {
+                    DrawArrow(e.Graphics, Slice(0, Arrow, 0, CrossLength), vertical, false, position <= minimum ? Unavailable : 0);
+                    DrawArrow(e.Graphics, Slice(AxisLength - Arrow, Arrow, 0, CrossLength), vertical, true, position >= maximum ? Unavailable : 0);
+                }
+            }
+            private void ScrollTo(int target)
+            {
+                if (owner.IsDisposed || !owner.IsHandleCreated) return;
+                int next = Math.Max(minimum, Math.Min(maximum, target));
+                Point current = owner.AutoScrollPosition;
+                owner.AutoScrollPosition = vertical ? new Point(-current.X, next) : new Point(next, -current.Y);
+                UpdateRange();
+                owner.Invalidate();
+                StudioScrollChrome3181.RefreshPanel3182(owner);
+            }
+            private int Axis(Point point) { return vertical ? point.Y : point.X; }
+            private int ThumbStart { get { return vertical ? Thumb.Top : Thumb.Left; } }
+            private int ThumbLength { get { return vertical ? Thumb.Height : Thumb.Width; } }
+            protected override void OnMouseDown(MouseEventArgs e)
+            {
+                base.OnMouseDown(e);
+                if (e.Button != MouseButtons.Left || maximum <= minimum) return;
+                int at = Axis(e.Location);
+                int small = Math.Max(1, vertical ? owner.VerticalScroll.SmallChange : owner.HorizontalScroll.SmallChange);
+                if (Thumb.Contains(e.Location)) { dragging = true; dragOffset = at - ThumbStart; Capture = true; Invalidate(); }
+                else if (at < Arrow) ScrollTo(position - small);
+                else if (at >= AxisLength - Arrow) ScrollTo(position + small);
+                else ScrollTo(position + (at < ThumbStart ? -page : page));
+            }
+            protected override void OnMouseMove(MouseEventArgs e)
+            {
+                base.OnMouseMove(e);
+                bool next = Thumb.Contains(e.Location);
+                if (next != hot) { hot = next; Invalidate(); }
+                if (!dragging || !Capture) return;
+                int travel = Math.Max(1, AxisLength - Arrow * 2 - ThumbLength);
+                double fraction = (Axis(e.Location) - dragOffset - Arrow) / (double)travel;
+                ScrollTo(minimum + (int)Math.Round(Math.Max(0, Math.Min(1, fraction)) * (maximum - (double)minimum)));
+            }
+            protected override void OnMouseUp(MouseEventArgs e)
+            { base.OnMouseUp(e); if (e.Button == MouseButtons.Left && dragging) { dragging = false; Capture = false; Invalidate(); } }
+            protected override void OnMouseCaptureChanged(EventArgs e)
+            { base.OnMouseCaptureChanged(e); if (!Capture && dragging) { dragging = false; Invalidate(); } }
+            protected override void OnMouseLeave(EventArgs e)
+            { base.OnMouseLeave(e); hot = false; Invalidate(); }
+            protected override void OnMouseWheel(MouseEventArgs e)
+            {
+                base.OnMouseWheel(e);
+                int lines = SystemInformation.MouseWheelScrollLines;
+                if (lines == 0) return;
+                int step = Math.Max(1, vertical ? owner.VerticalScroll.SmallChange : owner.HorizontalScroll.SmallChange);
+                ScrollTo(position - e.Delta / Math.Max(1, SystemInformation.MouseWheelScrollDelta) * (lines < 0 ? page : step * lines));
+            }
+        }
+
         private static void DrawBar(Graphics graphics, BarInfo info, NativeRect window, bool vertical)
         {
             var bounds = info.Bounds.Rectangle;

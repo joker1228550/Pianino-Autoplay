@@ -225,9 +225,10 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 Disposed += (s, e) => { foreach (var font in neonOwnedFonts3180) font.Dispose(); neonOwnedFonts3180.Clear(); neonOwnedFontTargets3180.Clear(); };
                 UpdateNeonPlaylistMetrics3180(); RefreshNeonDocument3180(); RefreshNeonPlayback3180(); ArrangeNeonStudio3180();
                 StudioScrollChrome3181.AttachTree(neonShell3180);
-                StudioScrollChrome3181.Attach(neonNavigation3180, true);
-                StudioScrollChrome3181.Attach(neonScore3180, true);
-                StudioScrollChrome3181.Attach(neonLibrary3180, true);
+                StudioScrollChrome3181.OwnPanel3182(neonNavigation3180);
+                StudioScrollChrome3181.OwnPanel3182(neonScore3180);
+                StudioScrollChrome3181.OwnPanel3182(neonLibrary3180);
+                foreach (TabPage page in tabControl1.TabPages) StudioScrollChrome3181.OwnPanel3182(page);
             }
             finally { ResumeLayout(true); }
         }
@@ -429,6 +430,10 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 ArrangeNeonScore3180(scale);
                 ArrangeNeonLibrary3180(scale, shownListWidth, neonShortLayout3180 || libraryDrawer);
                 ArrangeNeonTransport3180(scale);
+                StudioScrollChrome3181.RefreshPanel3182(neonNavigation3180);
+                StudioScrollChrome3181.RefreshPanel3182(neonScore3180);
+                StudioScrollChrome3181.RefreshPanel3182(neonLibrary3180);
+                foreach (TabPage page in tabControl1.TabPages) StudioScrollChrome3181.RefreshPanel3182(page);
             }
             finally { neonArranging3180 = false; }
         }
