@@ -23,7 +23,7 @@
     "VerifyNativeUpgrade3181.cs": "cc83e2764d66c9a0371178312d1a7f071cff5911061e60266168958cdbc3f313",
     "download_public3181.py": "229b881a2122606ffa937f548dbbb674e20df0aeba75f2eb60aaeb2e71c181fe",
     "WindowsEnvironment3181.ps1": "684f522429a2206ac1bc6cd3244a5bea909a2e7f8de163bf283e70544d98f218",
-    "pianino-private-upgrade3181.yml": "2f0d6c987997f9643b624df551a502baab97572c1c7d8ebd6c01129749382b2a"
+    "pianino-private-upgrade3181.yml": "4ee2c8af626d2a086c055cce2686977a2721174404f2cab2bfc9f8ad2f983f77"
   },
   "private_key_included": false,
   "publication_performed": false

@@ -13,7 +13,7 @@ def main():
     args=parser.parse_args()
     args.root.mkdir(parents=True,exist_ok=False)
     record={"schema":"pianino3181-public-preflight-v1","version":VERSION,"passed":False,"signed_feed_verified":False,
-            "upgrade_rollback_verified":False,"stable_feed_written":False,"application_sha256":APP_SHA,"status":"FAIL"}
+            "upgrade_rollback_verified":False,"stable_feed_written":False,"application_sha256":APP_SHA,"status":"FAIL","failure_stage":"PUBLIC_BASELINE"}
     try:
         paths={}
         for role,pin in (("baseline",BASELINE),("candidate",PACKAGE),("old-feed",PREVIOUS_FEED),("old-package",PREVIOUS_PACKAGE)):
@@ -30,15 +30,23 @@ def main():
             "candidate_files":len(candidate),"status":"READY_AWAITING_SIGNED_FEED"})
         inputs=HERE/"upgrade-inputs3181.json"
         if inputs.is_file():
+            record['failure_stage']='HARNESS_IDENTITY'
+            raw=read(inputs,65536)
+            record['helper_hash_mismatches']=[name for name,expected in raw.get('harness_files_sha256',{}).items() if name in __import__('upgrade_contract3181').HARNESS_FILES and sha(HERE/name)!=expected]
             pins=validate_inputs(inputs,HERE)
+            record['failure_stage']='RELEASE_PINS'
             require(all(pins[k]==v for k,v in PINS.items()),"Release pins changed")
             p=args.root/"signed-feed.json"
             row=pins["feed"]
+            record["failure_stage"]="SIGNED_FEED_DOWNLOAD"
             download(row["url"],row["sha256"],row["bytes"],p,args.root/"signed-feed-receipt.json","json",200000)
+            record['failure_stage']='SIGNED_FEED_SHAPE'
             verify_feed_shape(p,pins)
+            record['failure_stage']='SIGNED_FEED_SIGNATURE'
             verify_signature(baseline["update-channel.json"],p,VERSION,PACKAGE)
             record.update({"signed_feed_verified":True,"signed_feed_sha256":sha(p),"status":"SIGNED_FEED_VERIFIED_NATIVE_UPGRADE_REQUIRED"})
         record["passed"]=True
+        record["failure_stage"]="NONE"
     except Exception as error:
         record["error_type"]=type(error).__name__
     finally:

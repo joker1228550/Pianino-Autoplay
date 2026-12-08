@@ -19,6 +19,14 @@ jobs:
   preflight:
     runs-on: windows-2022
     timeout-minutes: 10
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
     outputs:
       signed_ready: ${{ steps.check.outputs.signed_ready }}
     steps:
