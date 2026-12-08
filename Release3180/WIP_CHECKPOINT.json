@@ -4,7 +4,7 @@
   "baseline_source_drive_id": "1arQQTaBP_NQmYsrmDlwjUZMfRMKffPJY",
   "branch": "implementation/neon-studio-20261207",
   "candidate_file_count": 1001,
-  "candidate_tree_sha256": "24a247a6b6c7d24d15eb4c92b26e647c00053a362104f282130b9f016deb921d",
+  "candidate_tree_sha256": "94f298cb396681864b18ad563775ade860acc5adcdc7f5c03db52102c16099be",
   "candidate_version": "3.18.0.0",
   "changed_source_files": 111,
   "expected_new_check_callbacks": {
@@ -14,29 +14,27 @@
     "settings-preview": 53
   },
   "expected_painting_callbacks": 1643,
-  "frozen_utc": "2026-12-08T00:19:54.011397+00:00",
+  "frozen_utc": "2026-12-08T00:29:50.045515+00:00",
   "notes": [
     "Actual production source and existing controllers; no standalone design-program substitution.",
-    "Native05 compiled deterministically. This batch addresses the observed terminal-cache race, visible Preview/browser test routes, shared popup sizing within screen bounds, catalog scrolling that respects focus and the isolated negative native font probe.",
-    "All original backend and ownership guards remain. Main adds 3 terminal scenarios; Settings adds 2 long-menu containment scenarios; painting adds 4 focus/scroll scenarios; FullWorkflow adds 1 actual visible route check.",
-    "Usability retains all 1643 named markers and 1653 required records; exactly 2 queue caption prefixes now match the native wording at requested.",
+    "Native07 differs from native06 production source only by an explicit (Control) cast in the owned-menu screen selection ternary. Language version, geometry, application behavior and all test sources are unchanged.",
+    "All native06 checks remain mandatory: 84 main, 42 overlay, 27 MIDI-card and 53 Settings/preview minimums, plus the complete retained inventory. Usability keeps 1643 markers and 1653 required records.",
+    "Native06 stopped during CandidateA compilation with one CS8957 error. No product gate ran in that attempt; native07 must complete actual Windows execution.",
     "Full native and visual acceptance plus two independent default/custom signed upgrade/rollback scenarios remain mandatory.",
-    "This workflow never signs, publishes or modifies the stable channel. Release3180Upgrade and Release3180Readback preparation is not part of this checkpoint."
+    "This workflow never signs, publishes or modifies the stable channel. Release3180Upgrade and Release3180Readback preparation is excluded."
   ],
-  "parent_commit": "17581b526cca49b38060363c82603dc9197a32c4",
+  "parent_commit": "1903aed794efba5f6c0c4c9f00c259905d63b12b",
   "prior_run": {
-    "checks": 32583,
-    "commit": "17581b526cca49b38060363c82603dc9197a32c4",
-    "failures": 38,
-    "gates_failed": 10,
-    "gates_passed": 54,
-    "id": 47945955811,
-    "notes": "Original failed evidence retained; some failed gates share a cause. Native06 still requires actual execution.",
-    "status": "FAIL_NATIVE_CANDIDATE"
+    "commit": "1903aed794efba5f6c0c4c9f00c259905d63b12b",
+    "compiler_errors_unique": 1,
+    "id": 47953115229,
+    "notes": "Original compile-failure evidence retained. Native07 adds only the explicit common Control cast needed by the unchanged C# 7.3 compiler.",
+    "product_gates_executed": 0,
+    "status": "FAIL_COMPILE_CS8957"
   },
   "release_ready": false,
   "schema": "pianino-implementation-wip-checkpoint-v1",
-  "source_overlay_manifest_sha256": "5940b68b9bb8405783348826f248d7dcdce894baa4608c6172c2335eb10d4957",
+  "source_overlay_manifest_sha256": "a0a32398ac5b28597871ea7a57a7cf9ae9d616f06756c94c1a01147b2bfe4622",
   "stable_channel_modified": false,
   "status": "PENDING_FULL_NATIVE_REGRESSION_NOT_RELEASE_READY",
   "usability_required_named_markers": 1643,

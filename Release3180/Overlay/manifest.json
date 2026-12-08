@@ -2,7 +2,7 @@
   "baseline_archive_sha256": "b1fd0839d72642d3e9b6fa765818d775c87f3c7494ce54c3a8a2cc80f6d8dda1",
   "baseline_tree_sha256": "875b842b861d264658a6648c9bb513b5a507f596fd756cb601c371871085ef94",
   "candidate_file_count": 1001,
-  "candidate_tree_sha256": "24a247a6b6c7d24d15eb4c92b26e647c00053a362104f282130b9f016deb921d",
+  "candidate_tree_sha256": "94f298cb396681864b18ad563775ade860acc5adcdc7f5c03db52102c16099be",
   "candidate_version": "3.18.0.0",
   "files": {
     "CHANGELOG_3.18.0.md": {
@@ -382,7 +382,7 @@
       "before_sha256": null
     },
     "Tower Unite Instrument Autoplayer/GUI/StudioContextMenu3150.cs": {
-      "after_sha256": "6b0adcd61426bca20588d2fe508418fceb17b01acda0977d3e66e2c14b09b35a",
+      "after_sha256": "dca4ae5399deefe094adef1f7b8b3c6a847ab71ed6f6a9849f1501d5030ecf4b",
       "before_sha256": "cbe8eb565c096081a636ddcdcf4f6529b318b35e609e09d23216b917ccc800a5"
     },
     "Tower Unite Instrument Autoplayer/GUI/StudioFonts3180.cs": {

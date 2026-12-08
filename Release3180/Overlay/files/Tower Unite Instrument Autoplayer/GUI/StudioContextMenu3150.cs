@@ -118,7 +118,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             var context = root as ContextMenuStrip;
             Control source = context == null ? null : context.SourceControl;
             if (source == null || source.IsDisposed || !source.IsHandleCreated)
-                source = root != null && !(root is ToolStripDropDown) && root.IsHandleCreated ? root : Form.ActiveForm;
+                source = root != null && !(root is ToolStripDropDown) && root.IsHandleCreated ? (Control)root : Form.ActiveForm;
             Rectangle area = source != null && !source.IsDisposed && source.IsHandleCreated
                 ? Screen.FromControl(source).WorkingArea
                 : owner != null && owner.IsHandleCreated ? Screen.FromControl(owner).WorkingArea
