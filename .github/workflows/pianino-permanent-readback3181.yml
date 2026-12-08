@@ -1,0 +1,40 @@
+name: Piano Studio 3.18.1 permanent feed readback
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - 'Release3181Readback/**'
+      - '.github/workflows/pianino-permanent-readback3181.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  readback:
+    runs-on: windows-2022
+    timeout-minutes: 14
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Verify the permanent public feed with the original 3.18.0 client
+        shell: powershell
+        run: |
+          python Release3181Readback/run.py --root (Join-Path $env:RUNNER_TEMP 'readback3181-private') --output (Join-Path $env:RUNNER_TEMP 'readback3181-safe/readback.json')
+          if ($LASTEXITCODE -ne 0) { throw 'PERMANENT_READBACK_FAILED' }
+      - name: Preserve only public verification booleans and exact hashes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-permanent-readback3181-${{ github.run_id }}
+          path: ${{ runner.temp }}/readback3181-safe/readback.json
+          retention-days: 14
+          if-no-files-found: error
