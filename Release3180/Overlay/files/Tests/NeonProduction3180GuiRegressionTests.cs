@@ -589,7 +589,15 @@ internal static class NeonProduction3180GuiRegressionTests
     private static T Property<T>(object target, string name)
     { return (T)target.GetType().GetProperty(name, BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance).GetValue(target, null); }
     private static object Call(object target, string name, params object[] arguments)
-    { return target.GetType().GetMethod(name, BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance).Invoke(target, arguments); }
+    {
+        const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
+        // RefreshNeonPlayback3180 also has the ordinary (object, EventArgs)
+        // event-handler overload. A no-argument fixture call must select ().
+        MethodInfo method = arguments.Length == 0
+            ? target.GetType().GetMethod(name, flags, null, Type.EmptyTypes, null)
+            : target.GetType().GetMethod(name, flags);
+        return method.Invoke(target, arguments);
+    }
     private static void Pump(Task task) { if (task != null) { Wait(() => task.IsCompleted); task.GetAwaiter().GetResult(); } }
     private static void Wait(Func<bool> predicate)
     {

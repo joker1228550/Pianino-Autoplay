@@ -257,13 +257,21 @@ internal static class StudioPainting3163GuiRegressionTests
                     var search = Field<TextBox>(form, "onlineSearch");
                     bool searchFocused = search.Focus(); Settle(form);
                     bool searchRevealed = NeonUiTestRoutes3180.FullyVisible(search);
-                    CatalogUi3180Fixture.ScrollToEnd(root); Settle(form);
+                    CatalogUi3180Fixture.ScrollToEnd(root);
+                    Point bottomImmediately = root.AutoScrollPosition;
+                    Control capturedFocus = Field<Control>(root, "focusAtUserScroll3180");
+                    Control capturedActive = Field<Control>(root, "activeAtUserScroll3180");
+                    Settle(form);
                     bool footerPreserved = root.AutoScrollPosition == outerScrollBefore
                         && footer.RectangleToScreen(footer.ClientRectangle) == fixedBefore
                         && NeonUiTestRoutes3180.FullyVisible(footer);
                     Console.WriteLine("CATALOG_FOCUS_SCROLL " + scenario + " content_focus=" + contentFocused
                         + " search_focus=" + searchFocused + " search_visible=" + searchRevealed
-                        + " bottom=" + root.AutoScrollPosition + " footer=" + footer.RectangleToScreen(footer.ClientRectangle));
+                        + " captured_focus=" + (capturedFocus == null ? "<none>" : capturedFocus.Name + ":" + capturedFocus.GetType().Name)
+                        + " captured_active=" + (capturedActive == null ? "<none>" : capturedActive.Name + ":" + capturedActive.GetType().Name)
+                        + " bottom_immediate=" + bottomImmediately + " bottom=" + root.AutoScrollPosition
+                        + " footer=" + footer.RectangleToScreen(footer.ClientRectangle));
+                    if (!footerPreserved) CaptureCatalogFooter3180(form, percent, compact, width, import, "focus-after");
                     check(contentFocused && searchFocused && searchRevealed && footerPreserved,
                         scenario + ": a new input focus reveals Search while a subsequent explicit native scroll keeps the complete footer through layout");
                 }

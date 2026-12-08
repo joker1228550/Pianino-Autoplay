@@ -2,7 +2,7 @@
   "baseline_archive_sha256": "b1fd0839d72642d3e9b6fa765818d775c87f3c7494ce54c3a8a2cc80f6d8dda1",
   "baseline_tree_sha256": "875b842b861d264658a6648c9bb513b5a507f596fd756cb601c371871085ef94",
   "candidate_file_count": 1001,
-  "candidate_tree_sha256": "94f298cb396681864b18ad563775ade860acc5adcdc7f5c03db52102c16099be",
+  "candidate_tree_sha256": "bd7c04a68f336f9f0ae132fa1577bf706833360f4c3eb7aa70adfde038ee8960",
   "candidate_version": "3.18.0.0",
   "files": {
     "CHANGELOG_3.18.0.md": {
@@ -82,7 +82,7 @@
       "before_sha256": null
     },
     "Tests/NeonProduction3180GuiRegressionTests.cs": {
-      "after_sha256": "f760a6f1b54193ef8984899e3c3a9620939ffd71b8fb62a9e9f54cc588828961",
+      "after_sha256": "3b79ccba9e5285f16dc16c9f6381c629e68157b33de40e5fc1a2d09636cb8bb3",
       "before_sha256": null
     },
     "Tests/NeonUiTestRoutes3180.cs": {
@@ -129,6 +129,10 @@
       "after_sha256": "3a9515dbb0df86409293e8653b420c82f9470b58ae2cab07fc9faaf79f156262",
       "before_sha256": "fcec62e3e1d23d4855a70599977f9d1f6f41f489814826b3601bfbd4f5995567"
     },
+    "Tests/SettingsSheets3122GuiRegressionTests.cs": {
+      "after_sha256": "76521453da8738146f346da0c121117aea34a5fc9cee4051615167542f79a9a8",
+      "before_sha256": "061f481cd0f7feb506f63c51c4098a96189a1063ee07c83baed791965bffbd27"
+    },
     "Tests/SongRecognition3170GuiRegressionTests.cs": {
       "after_sha256": "8b687359cb3b2b59752828fbdf3895ff2fc336b10e2641fbeb2ec078eeee2719",
       "before_sha256": "999833b00871efd3baed16d7a700cb96b201ee61d57b60bc1ceb2e5f7bb0ebd6"
@@ -154,7 +158,7 @@
       "before_sha256": "2ac08ee0d37fe3158d0ac2d9b2cf1ff1802b8bd36e89b0b63e42ec5ae7dace80"
     },
     "Tests/StudioHotkeyRegressionTests.cs": {
-      "after_sha256": "6e1f411e870b673024299a3edacbbb87e6e9a28daca3fa479b50455b130e0140",
+      "after_sha256": "52b6f7b91f656762e5f20c49e18af685edece2d0ad744f90421bfcb1b72991f1",
       "before_sha256": "3ebc2b459d97d1be60c8b7aaa6971c2ea61563a003fb7d375d0dd4d5511f26cc"
     },
     "Tests/StudioLibrary3140GuiRegressionTests.cs": {
@@ -162,7 +166,7 @@
       "before_sha256": "d93560be20c3405647d479dc7ab25f6940f48ce8bc8bd9a5aab6d427a09846a3"
     },
     "Tests/StudioPainting3163GuiRegressionTests.cs": {
-      "after_sha256": "7bbd96b36b0d3ac04b3c14d379d818f6ffd0c5e993416584ef42a4d13e87e63e",
+      "after_sha256": "5057975ef18b0e28496c308ed40abbacc4a0d6fde5c5c244ec1e2d7f0688febf",
       "before_sha256": "0135a82d71432ecf89be4c0910c13252f1f1cba8806ffeccd57e4cb3bb3522c6"
     },
     "Tests/StudioPlaybackLayout3124GuiRegressionTests.cs": {
@@ -246,7 +250,7 @@
       "before_sha256": "cd27b5f2d189325b631e3bf8ebbfcefbe45b19881c061a1835c6a1f8296cfbdb"
     },
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.CatalogPresentation3180.cs": {
-      "after_sha256": "0f2ff602d06bfb1b389e13c00169d4c548f24b61579ed573a7823748730f7d3e",
+      "after_sha256": "9aa9d6c3984ef00f962869031a2c5710d6b9dfd44f6101bdcb2f2594991710cf",
       "before_sha256": null
     },
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.CatalogViews39.cs": {
@@ -376,6 +380,10 @@
     "Tower Unite Instrument Autoplayer/GUI/PianoManualOverlay31710.Style.cs": {
       "after_sha256": "a77b1b911d933be32487970c754300a3258f144c276194e85bdf167e4f11ff48",
       "before_sha256": null
+    },
+    "Tower Unite Instrument Autoplayer/GUI/SettingsSectionPanel31710.cs": {
+      "after_sha256": "8c987b76beabed18ab777180ba36005cee8f4b4b3a5e4e0d837c1056dd1ac595",
+      "before_sha256": "4bb73c588d7dfffcefcdb677790dbf52f11ece991f66b1d80e86c01190a5bf50"
     },
     "Tower Unite Instrument Autoplayer/GUI/StudioCatalogCards3180.cs": {
       "after_sha256": "8887dd5762f8ad2cf99e0c1959babbe3156941e1d4cd3f1b0c5b6d3cfdf9f563",

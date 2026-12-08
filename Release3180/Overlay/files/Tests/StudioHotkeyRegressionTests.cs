@@ -351,6 +351,23 @@ internal static class StudioHotkeyRegressionTests
         CancellationToken transfer = CancellationToken.None;
         var tabs = Field<TabControl>(form, "tabControl1");
         string document = Autoplayer.CurrentNotation;
+        // The preceding selected-target scenario leaves its real terminal
+        // playback error. Canceling a separate catalog read must restore that
+        // exact state, not erase it to manufacture a generic Ready label.
+        Call(form, "SetDocumentBusyControls");
+        object playbackIdentity = Field<object>(form, "neonPlaybackOwner3180");
+        var playbackActivity = form.NeonPlaybackActivity3180;
+        int playbackOrigin = form.NeonPlaybackOrigin3180;
+        string playbackTitle = form.NeonPlaybackTitle3180;
+        bool playbackTerminal = Field<bool>(form, "neonPlaybackTerminal3180");
+        string playbackOutcome = Field<string>(form, "neonPlaybackOutcome3180");
+        string priorHeader = Field<Label>(form, "studioStateLabel").Text;
+        bool baselineIdle = form.NeonActivePlaybackOwner3180 == null && !Field<bool>(form, "importBusy")
+            && Field<CancellationTokenSource>(form, "onlineCatalogReadCancellation") == null
+            && !Field<bool>(form, "onlineAutomaticPending") && !Field<System.Windows.Forms.Timer>(form, "onlineDebounce").Enabled
+            && (playbackActivity == StudioNavigationActivity3180.Error
+                ? playbackTerminal && priorHeader.Contains("Ошибка")
+                : playbackActivity == StudioNavigationActivity3180.None && priorHeader.Contains("Готово"));
         try
         {
             Set(form, "onlineCatalogSessionReady", (Func<bool>)(() => true));
@@ -378,10 +395,35 @@ internal static class StudioHotkeyRegressionTests
             response.TrySetResult("<html><body>late canceled response</body></html>"); Pump(loading);
             var timer = Stopwatch.StartNew();
             while (timer.ElapsedMilliseconds < 650) { Application.DoEvents(); Thread.Sleep(1); }
-            check(requests == 1 && !Field<bool>(form, "importBusy") && !Field<bool>(form, "onlineAutomaticPending")
-                && !cancel.Visible && Field<Label>(form, "studioStateLabel").Text.Contains("Готово")
-                && Autoplayer.CurrentNotation == document,
-                "a late read followed by the debounce interval cannot restart a globally canceled search or modify Studio, and clears the global loading state");
+            bool importCleared = !Field<bool>(form, "importBusy");
+            bool pendingCleared = !Field<bool>(form, "onlineAutomaticPending");
+            bool debounceStopped = !Field<System.Windows.Forms.Timer>(form, "onlineDebounce").Enabled;
+            bool readRetired = Field<CancellationTokenSource>(form, "onlineCatalogReadCancellation") == null;
+            bool cancelHidden = !cancel.Visible, documentUnchanged = Autoplayer.CurrentNotation == document;
+            bool noPlaybackOwner = form.NeonActivePlaybackOwner3180 == null;
+            bool identityUnchanged = ReferenceEquals(playbackIdentity, Field<object>(form, "neonPlaybackOwner3180"));
+            bool activityUnchanged = form.NeonPlaybackActivity3180 == playbackActivity;
+            bool originUnchanged = form.NeonPlaybackOrigin3180 == playbackOrigin;
+            bool titleUnchanged = form.NeonPlaybackTitle3180 == playbackTitle;
+            bool terminalUnchanged = Field<bool>(form, "neonPlaybackTerminal3180") == playbackTerminal;
+            bool outcomeUnchanged = Field<string>(form, "neonPlaybackOutcome3180") == playbackOutcome;
+            string restoredHeader = Field<Label>(form, "studioStateLabel").Text;
+            bool headerRestored = restoredHeader == priorHeader;
+            Console.WriteLine("CATALOG CANCEL DIAGNOSTIC baselineIdle=" + baselineIdle + "; requests=" + requests
+                + "; importCleared=" + importCleared + "; pendingCleared=" + pendingCleared
+                + "; debounceStopped=" + debounceStopped + "; readRetired=" + readRetired
+                + "; loadingCompleted=" + loading.IsCompleted + "; cancelHidden=" + cancelHidden
+                + "; documentUnchanged=" + documentUnchanged + "; noPlaybackOwner=" + noPlaybackOwner
+                + "; identityUnchanged=" + identityUnchanged + "; activityUnchanged=" + activityUnchanged
+                + "; activityBefore=" + playbackActivity + "; activityAfter=" + form.NeonPlaybackActivity3180
+                + "; originUnchanged=" + originUnchanged + "; titleUnchanged=" + titleUnchanged
+                + "; terminalUnchanged=" + terminalUnchanged + "; outcomeUnchanged=" + outcomeUnchanged
+                + "; headerRestored=" + headerRestored + "; headerBefore=" + priorHeader + "; headerAfter=" + restoredHeader);
+            check(baselineIdle && requests == 1 && importCleared && pendingCleared && debounceStopped
+                && readRetired && loading.IsCompleted && cancelHidden && documentUnchanged && noPlaybackOwner
+                && identityUnchanged && activityUnchanged && originUnchanged && titleUnchanged
+                && terminalUnchanged && outcomeUnchanged && headerRestored,
+                "a late read followed by the debounce interval cannot restart a globally canceled search or modify Studio, and restores the exact independent playback state after clearing global loading");
         }
         finally
         {

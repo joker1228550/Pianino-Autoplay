@@ -552,18 +552,19 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
 
             protected override Point ScrollToControl(Control activeControl)
             {
-                // A Form layout walks the focused-control ancestors and tries
-                // to reveal the whole section panel again. In a short viewport
-                // that undoes a deliberate scroll to the page/status footer.
-                // Keep the user's position while focus is unchanged. A new
-                // Tab/click target, resize, or explicit reveal of a particular
-                // leaf input still follows native behavior. Compare both the
-                // logical ActiveControl and HWND focus: Tab can update the
-                // former before Windows has delivered WM_SETFOCUS.
+                // Form layout can ask every scrolling ancestor to reveal the
+                // same deeply nested focused input, not just its section panel.
+                // Preserve an explicit scroll while that captured focus path
+                // is unchanged. A different requested control, new Tab/click
+                // target or resize still follows native behavior. An explicit
+                // reveal of the same focused input uses this identical API and
+                // therefore also preserves the user's scroll position.
+                // Compare model and HWND focus: Tab can update ActiveControl
+                // before Windows has delivered WM_SETFOCUS.
+                Control capturedFocus = focusAtUserScroll3180 ?? activeAtUserScroll3180;
                 if (preserveUserScroll3180 && activeControl != null
-                    && activeControl.Parent == this && activeControl.HasChildren
-                    && !ReferenceEquals(activeControl, focusAtUserScroll3180)
-                    && (focusAtUserScroll3180 == null || activeControl.Contains(focusAtUserScroll3180))
+                    && Contains(activeControl) && capturedFocus != null
+                    && (ReferenceEquals(activeControl, capturedFocus) || activeControl.Contains(capturedFocus))
                     && ReferenceEquals(activeAtUserScroll3180, ActiveLeaf3180())
                     && ReferenceEquals(focusAtUserScroll3180, FocusedLeaf3180()))
                     return AutoScrollPosition;
