@@ -1,0 +1,41 @@
+name: Piano Studio 3.18.0 package preparation
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - 'Release3180Package/**'
+      - '.github/workflows/pianino-package3180.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Assemble verified runtime and exact release documentation
+        shell: powershell
+        run: |
+          python Release3180Package/assemble.py --root (Join-Path $env:RUNNER_TEMP 'package3180-input') --output (Join-Path $env:RUNNER_TEMP 'package3180-output')
+          if ($LASTEXITCODE -ne 0) { throw 'PACKAGE_PREPARATION_FAILED' }
+      - name: Preserve complete release candidate and package receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-package3180-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/package3180-output/Pianino_Studio_3.18.0_Neon_Full_RC.zip
+            ${{ runner.temp }}/package3180-output/package-receipt.json
+          retention-days: 14
+          if-no-files-found: error
