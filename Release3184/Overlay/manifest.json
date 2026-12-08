@@ -150,10 +150,6 @@
         [
           "                    + (string.IsNullOrEmpty(entry.ExecutionProfileName) ? \"\" : \"\\nПрофиль исполнения: \" + entry.ExecutionProfileName)",
           "                    + (string.IsNullOrEmpty(PlaylistOctaveText3184(entry)) ? \"\" : \"\\n\" + PlaylistOctaveText3184(entry))\n                    + (string.IsNullOrEmpty(entry.ExecutionProfileName) ? \"\" : \"\\nПрофиль исполнения: \" + entry.ExecutionProfileName)"
-        ],
-        [
-          "(!e.HasMetadata || e.MetadataVersion < 2) && string.IsNullOrEmpty(e.LastError)",
-          "(!e.HasMetadata || e.MetadataVersion < 2 || !e.TrackOctaveMask3184.HasValue) && string.IsNullOrEmpty(e.LastError)"
         ]
       ]
     },
@@ -227,6 +223,15 @@
         [
           "<FileVersion>3.18.3.0</FileVersion>",
           "<FileVersion>3.18.4.0</FileVersion>"
+        ]
+      ]
+    },
+    "Tests/PlaylistView311GuiRegressionTests.cs": {
+      "before_sha256": "ddc560555cbfb2fb3e9e6c19ab12832b24a2963c1de3c8afc652d0f0ae0d3cf3",
+      "edits": [
+        [
+          "            var library = Field<PlaylistLibrary>(form, \"playlistLibrary\");\n            var list = Field<ListBox>(form, \"PlaylistSongsListBox\"); var search = Field<TextBox>(form, \"playlistSearch\");",
+          "            var library = Field<PlaylistLibrary>(form, \"playlistLibrary\");\n            check(Field<Task>(form, \"playlistMetadataTask\").IsCompleted\n                && library.Entries.All(entry => entry.HasMetadata && entry.MetadataVersion == 2\n                    && !entry.TrackOctaveMask3184.HasValue && string.IsNullOrEmpty(entry.LastError)),\n                \"3184 optional octave labels must not trigger background re-reading or invalidate a fully indexed legacy collection\");\n            var list = Field<ListBox>(form, \"PlaylistSongsListBox\"); var search = Field<TextBox>(form, \"playlistSearch\");"
         ]
       ]
     }
