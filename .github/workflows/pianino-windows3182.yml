@@ -1,0 +1,235 @@
+name: Pianino 3.18.2 Neon hotfix native acceptance
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - ".github/workflows/pianino-windows3182.yml"
+      - "Release3182/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-native3182-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 120
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+    steps:
+      - name: Check out the isolated implementation inputs
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Select the explicit reviewed validation scope
+        id: scope
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $configuration = Get-Content -LiteralPath 'Release3180/inputs3180.json' -Raw | ConvertFrom-Json
+          $scope = [string]$configuration.validation_scope
+          if ($scope -ne 'full') { throw 'The release hotfix requires the complete native suite.' }
+          "mode=$scope" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          Write-Output "Validation scope: $scope. This workflow never signs or publishes an update."
+
+      - name: Install the pinned production build SDK
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '11.0.100'
+
+      - name: Restore exact released 3.18.1 source and apply reviewed 3.18.2 hotfix
+        id: inputs
+        shell: powershell
+        timeout-minutes: 8
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3182'
+          python Release3182/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Exact source/overlay preparation failed.' }
+
+      - name: Prove the native Windows desktop
+        id: desktop
+        shell: powershell
+        timeout-minutes: 5
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3182'
+          & (Join-Path $root 'CandidateA/Release3170/WindowsEnvironment3170.ps1') -OutputDirectory (Join-Path $root 'Evidence/Windows')
+
+      - name: Compile the actual production solution twice
+        id: build
+        shell: powershell
+        timeout-minutes: 15
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3182'
+          python Release3182/native.py build --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Native deterministic production build failed.' }
+
+      - name: Verify the integrated interface and preserve real application screenshots
+        id: neon
+        continue-on-error: true
+        shell: powershell
+        timeout-minutes: 12
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3182'
+          if ('${{ steps.scope.outputs.mode }}' -eq 'early') {
+            python Release3182/native.py early --root $root
+          } else {
+            python Release3182/native.py neon --root $root
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Integrated native interface or initial regression failed.' }
+
+      - name: Preserve interface feedback while the full regression set continues
+        if: ${{ !cancelled() && steps.scope.outputs.mode == 'full' && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-interface3182-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/pianino3182/Evidence/source-identity.json
+            ${{ runner.temp }}/pianino3182/Evidence/neon-report.json
+            ${{ runner.temp }}/pianino3182/Evidence/Build/*.json
+            ${{ runner.temp }}/pianino3182/Evidence/Windows/*.json
+            ${{ runner.temp }}/pianino3182/Evidence/Gates/neon-*/identity.json
+            ${{ runner.temp }}/pianino3182/Evidence/Gates/neon-*/run.log
+            ${{ runner.temp }}/pianino3182/Evidence/Gates/neon-*/artifacts/*.png
+            ${{ runner.temp }}/pianino3182/Evidence/Gates/neon-*/artifacts/*.json
+
+      - name: Recheck pause manual input overlay and prior compact layouts
+        id: focused
+        if: ${{ !cancelled() && steps.scope.outputs.mode == 'full' && steps.build.outcome == 'success' }}
+        continue-on-error: true
+        shell: powershell
+        timeout-minutes: 12
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3182'
+          python Release3182/native.py focused --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Focused production regressions failed.' }
+
+      - name: Preserve focused feedback before the retained regression sweep
+        if: ${{ !cancelled() && steps.scope.outputs.mode == 'full' && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-focused3182-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/pianino3182/Evidence/source-identity.json
+            ${{ runner.temp }}/pianino3182/Evidence/focused-report.json
+            ${{ runner.temp }}/pianino3182/Evidence/Build/*.json
+            ${{ runner.temp }}/pianino3182/Evidence/Gates/focused-*/identity.json
+            ${{ runner.temp }}/pianino3182/Evidence/Gates/focused-*/run.log
+            ${{ runner.temp }}/pianino3182/Evidence/Gates/focused-*/artifacts/*.png
+            ${{ runner.temp }}/pianino3182/Evidence/Gates/focused-*/artifacts/*.json
+            ${{ runner.temp }}/pianino3182/Evidence/Gates/focused-*/artifacts/manual-audio3182.wav
+
+      - name: Run the complete retained functional regression set
+        id: tests
+        if: ${{ !cancelled() && steps.scope.outputs.mode == 'full' && steps.build.outcome == 'success' }}
+        continue-on-error: true
+        shell: powershell
+        timeout-minutes: 40
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3182'
+          python Release3182/native.py test --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Complete production regression failed.' }
+
+      - name: Verify retained native model and owned capture integrations
+        id: integrations
+        if: ${{ !cancelled() && steps.scope.outputs.mode == 'full' && steps.tests.outcome == 'success' }}
+        shell: powershell
+        timeout-minutes: 12
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3182'
+          $audioServices = @()
+          foreach ($serviceName in @('AudioEndpointBuilder', 'Audiosrv')) {
+            $entry = [ordered]@{ name = $serviceName; found = $false; initial_status = $null; final_status = $null; enabled_for_owned_test = $false; error_type = $null }
+            try {
+              $service = Get-Service -Name $serviceName -ErrorAction Stop
+              $entry.found = $true
+              $entry.initial_status = $service.Status.ToString()
+              if ($service.StartType -eq 'Disabled') {
+                Set-Service -Name $serviceName -StartupType Manual -ErrorAction Stop
+                $entry.enabled_for_owned_test = $true
+              }
+              if ($service.Status -ne 'Running') { Start-Service -Name $serviceName -ErrorAction Stop }
+              $service.WaitForStatus([System.ServiceProcess.ServiceControllerStatus]::Running, [TimeSpan]::FromSeconds(20))
+              $service.Refresh()
+              $entry.final_status = $service.Status.ToString()
+            } catch { $entry.error_type = $_.Exception.GetType().FullName }
+            $audioServices += [pscustomobject]$entry
+          }
+          $audioServices | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'Evidence/Windows/audio-services3180.json') -Encoding UTF8
+          python Release3182/native.py integrations --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Retained production model/capture integration failed.' }
+
+      - name: Verify the retained compact recognition runtime
+        id: compact_runtime
+        if: ${{ !cancelled() && steps.scope.outputs.mode == 'full' && steps.tests.outcome == 'success' }}
+        shell: powershell
+        timeout-minutes: 25
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3182'
+          python Release3180/verify_dettato_runtime3175.py --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Compact recognition runtime failed.' }
+
+      - name: Preserve exact production evidence and unsigned candidate
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-native3182-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/pianino3182/Evidence/*.json
+            ${{ runner.temp }}/pianino3182/Evidence/download-*.log
+            ${{ runner.temp }}/pianino3182/Evidence/Build/*.json
+            ${{ runner.temp }}/pianino3182/Evidence/Build/*.log
+            ${{ runner.temp }}/pianino3182/Evidence/Windows/*.json
+            ${{ runner.temp }}/pianino3182/Evidence/Windows/*.png
+            ${{ runner.temp }}/pianino3182/Evidence/Gates/*/identity.json
+            ${{ runner.temp }}/pianino3182/Evidence/Gates/*/run.log
+            ${{ runner.temp }}/pianino3182/Evidence/Gates/*/artifacts/*.png
+            ${{ runner.temp }}/pianino3182/Evidence/Gates/*/artifacts/*.json
+            ${{ runner.temp }}/pianino3182/Evidence/Gates/*/artifacts/*.txt
+            ${{ runner.temp }}/pianino3182/Evidence/Gates/*/artifacts/manual-audio3182.wav
+            ${{ runner.temp }}/pianino3182/Evidence/Integrations/*/identity.json
+            ${{ runner.temp }}/pianino3182/Evidence/Integrations/*/run.log
+            ${{ runner.temp }}/pianino3182/Evidence/Integrations/*/artifacts/*.json
+            ${{ runner.temp }}/pianino3182/Evidence/Integrations/model3173/artifacts/synthetic-piano3173.wav
+            ${{ runner.temp }}/pianino3182/Evidence/Integrations/model3173/artifacts/recognized3173.mid
+            ${{ runner.temp }}/pianino3182/Evidence/Integrations/dettato-runtime3175/*.json
+            ${{ runner.temp }}/pianino3182/Evidence/Integrations/dettato-runtime3175/*.log
+            ${{ runner.temp }}/pianino3182/Evidence/Integrations/dettato-runtime3175/*.wav
+            ${{ runner.temp }}/pianino3182/Evidence/Integrations/dettato-runtime3175/*.mid
+            ${{ runner.temp }}/pianino3182/Evidence/Integrations/dettato-runtime3175/ui-response/*.json
+            ${{ runner.temp }}/pianino3182/Delivery/*.zip
+            ${{ runner.temp }}/pianino3182/Delivery/*.json
+
+      - name: Require the selected stages without claiming publication
+        if: always()
+        shell: powershell
+        run: |
+          if ('${{ steps.inputs.outcome }}' -ne 'success' -or '${{ steps.desktop.outcome }}' -ne 'success' -or '${{ steps.build.outcome }}' -ne 'success' -or '${{ steps.neon.outcome }}' -ne 'success') { throw 'Production candidate feedback is incomplete.' }
+          if ('${{ steps.scope.outputs.mode }}' -eq 'full') {
+            if ('${{ steps.focused.outcome }}' -ne 'success' -or '${{ steps.tests.outcome }}' -ne 'success' -or '${{ steps.integrations.outcome }}' -ne 'success' -or '${{ steps.compact_runtime.outcome }}' -ne 'success') { throw 'Full production acceptance is incomplete.' }
+            Write-Output 'FULL_NATIVE_CANDIDATE_PASSED_UPGRADE_AND_RELEASE_GATES_STILL_REQUIRED'
+          } else {
+            Write-Output 'EARLY_NATIVE_FEEDBACK_PASSED_NOT_RELEASE_ACCEPTANCE'
+          }
