@@ -137,21 +137,28 @@ internal static class StudioVisual312GuiRegressionTests
             && owner.ClientRectangle.Contains(search.Bounds) && owner.ClientRectangle.Contains(reset.Bounds)
             && !search.Bounds.IntersectsWith(reset.Bounds)
             && NeonUiTestRoutes3180.FullyVisible(search) && NeonUiTestRoutes3180.FullyVisible(reset);
+        string popupGeometry = "";
         if (inspectMenu)
         {
             var menu = NeonUiTestRoutes3180.OpenLibraryMenu(form);
             var group = menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Name == "NeonSortLibrary3180");
-            group.ShowDropDown(); Application.DoEvents();
+            group.Select(); group.ShowDropDown(); Application.DoEvents();
             var choices = group.DropDownItems.OfType<ToolStripMenuItem>().ToArray();
-            fits &= group.DropDown.Visible && choices.Length == sort.Items.Count
+            bool menuFits = group.DropDown.Visible && choices.Length == sort.Items.Count
                 && choices.Select(item => item.Text).SequenceEqual(sort.Items.Cast<object>().Select(sort.GetItemText))
                 && choices.All(item => item.Visible && group.DropDown.ClientRectangle.Contains(item.Bounds)
                     && TextRenderer.MeasureText(item.Text, item.Font, Size.Empty, TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix).Width <= item.Width - 24)
                 && choices.Count(item => item.Checked) == 1 && choices[sort.SelectedIndex].Checked;
+            fits &= menuFits;
+            popupGeometry = "; sort popup=" + group.DropDown.Bounds + "/client=" + group.DropDown.ClientRectangle
+                + "/visible=" + group.DropDown.Visible + "/choices=" + choices.Length;
+            if (!menuFits)
+                CatalogUi3180Fixture.RecordPopup(group.DropDown, "library-sort-" + StudioTheme.TextScalePercent
+                    + "-" + (StudioTheme.Compact ? "compact" : "comfortable") + "-" + form.ClientSize.Width);
             group.HideDropDown(); menu.Close();
         }
         diagnostic = "; owner=" + owner.Bounds + ", search=" + search.Bounds + "/min=" + minimumSearch
-            + ", reset=" + reset.Bounds + ", sort index=" + sort.SelectedIndex;
+            + ", reset=" + reset.Bounds + ", sort index=" + sort.SelectedIndex + popupGeometry;
         return fits;
     }
 
@@ -194,7 +201,7 @@ internal static class StudioVisual312GuiRegressionTests
             bool reachesMenu = ReachByTab(form, reset, collection);
             var menu = NeonUiTestRoutes3180.OpenLibraryMenu(form);
             var sortGroup = menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Name == "NeonSortLibrary3180");
-            sortGroup.ShowDropDown(); Application.DoEvents();
+            sortGroup.Select(); sortGroup.ShowDropDown(); Application.DoEvents();
             check(nextReset && reachesMenu && sortGroup.DropDown.Visible && sortGroup.DropDownItems.Count == sort.Items.Count,
                 "the library keeps native Tab access from search to reset and the real sort-menu entry point");
             sortGroup.HideDropDown(); menu.Close();

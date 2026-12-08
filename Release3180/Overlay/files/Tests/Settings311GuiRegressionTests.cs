@@ -313,6 +313,49 @@ internal static class Settings311GuiRegressionTests
                     + "; user openings=" + openings + "; palette hooks=" + string.Join(",", hooks));
             Save(form, output, production ? "nested-menu-studio" : "nested-menu"); menu.Close();
         }
+        LongStudioMenuFits3180(form, check);
+    }
+
+    private static void LongStudioMenuFits3180(Form form, Action<bool, string> check)
+    {
+        int priorScale = StudioTheme.TextScalePercent;
+        string title = string.Concat(Enumerable.Repeat("Название пользовательской подборки с длинным описанием ", 24)) + "конец";
+        try
+        {
+            foreach (int percent in new[] { 100, 125 })
+            {
+                StudioTheme.SetTextScale(percent);
+                using (var menu = new StudioContextMenu3150())
+                {
+                    var group = new ToolStripMenuItem("Показать подборку");
+                    ToolStripMenuItem choice = null;
+                    group.DropDownOpening += (sender, args) => {
+                        if (choice != null) return;
+                        choice = new ToolStripMenuItem(title) { Checked = true };
+                        group.DropDownItems.Add(choice);
+                    };
+                    // Keep one initial row so the native menu can be opened;
+                    // the long user title itself is added by Opening.
+                    group.DropDownItems.Add(new ToolStripMenuItem("Вся коллекция"));
+                    menu.Items.Add(group);
+                    menu.Show(form, new Point(250, 140));
+                    group.Select(); group.ShowDropDown(); Application.DoEvents();
+                    Rectangle area = Screen.FromControl(form).WorkingArea;
+                    bool fits = choice != null && group.DropDown.Visible && choice.Visible
+                        && area.Contains(group.DropDown.Bounds)
+                        && group.DropDown.ClientRectangle.Contains(choice.Bounds)
+                        && TextRenderer.MeasureText(title, choice.Font, Size.Empty,
+                            TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width > area.Width
+                        && choice.Text == title && choice.AccessibilityObject.Name == title && choice.Checked;
+                    check(fits, "production Studio context menu at " + percent
+                        + "%: a lazy long collection name keeps its full accessible title and checked state while its row and popup fit the monitor working area"
+                        + "; popup=" + group.DropDown.Bounds + "; area=" + area + "; item=" + (choice == null ? "missing" : choice.Bounds.ToString()));
+                    CatalogUi3180Fixture.RecordPopup(group.DropDown, "long-collection-" + percent);
+                    group.HideDropDown(); menu.Close();
+                }
+            }
+        }
+        finally { StudioTheme.SetTextScale(priorScale); }
     }
 
     private static int ThemeOpeningHandlerCount3163(ToolStripItem item)

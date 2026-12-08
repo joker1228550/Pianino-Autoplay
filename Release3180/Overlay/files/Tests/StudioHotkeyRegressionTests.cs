@@ -240,10 +240,20 @@ internal static class StudioHotkeyRegressionTests
         form.Activate();
         Call(form, "BeginStudioManualEntry39");
         var editor = Field<NotationEditor>(form, "NoteTextBox");
+        var nativeEditor = Field<RichTextBox>(editor, "editor");
         bool editorFocused = editor.Visible && editor.Enabled && !editor.ReadOnly && editor.Focus();
         Application.DoEvents();
-        check(editorFocused && editor.Focused && !editor.ReadOnly
-            && !CanRoute(form, Keys.A, windows.Main) && !CanRoute(form, Keys.B, windows.Main),
+        // NotationEditor is a UserControl whose Focus() delegates to this
+        // real RichTextBox. Wrapper.Focused is false during valid text input.
+        bool startRoutedWhileTyping = CanRoute(form, Keys.A, windows.Main);
+        bool stopRoutedWhileTyping = CanRoute(form, Keys.B, windows.Main);
+        bool typingProtected = editorFocused && editor.ContainsFocus && nativeEditor.Focused
+            && nativeEditor.Handle == editor.TextHandle && !editor.ReadOnly && !nativeEditor.ReadOnly
+            && !startRoutedWhileTyping && !stopRoutedWhileTyping;
+        if (!typingProtected) Console.WriteLine("TYPING DIAGNOSTIC visible=" + editor.Visible + "; enabled=" + editor.Enabled
+            + "; focusAccepted=" + editorFocused + "; containsFocus=" + editor.ContainsFocus + "; nativeFocused=" + nativeEditor.Focused
+            + "; readOnly=" + nativeEditor.ReadOnly + "; startRouted=" + startRoutedWhileTyping + "; stopRouted=" + stopRoutedWhileTyping);
+        check(typingProtected,
             "custom letter shortcuts do not consume normal typing in the editable Studio score");
         Set(form, "startKey", Keys.F2); Set(form, "stopKey", Keys.F4); Call(form, "UpdateHotkeyCaptions");
         windows.GameProcess++;
@@ -306,10 +316,21 @@ internal static class StudioHotkeyRegressionTests
             KeyEventArgs play = Press(form, Keys.F2);
             WaitFor(() => steps == 3 && !Field<bool>(form, "neonStartPending3180")
                 && Field<CancellationTokenSource>(form, "playbackCancellation") == null, "selected-target F2 countdown");
-            check(play.Handled && Field<IntPtr>(form, "selectedKeyboardTarget") == windows.Game
+            var issue = Field<UserFacingIssue3130>(form, "studioIssue3130");
+            var footer = Field<Label>(form, "neonFooter3180");
+            // Errors keep a concise visible summary and their exact diagnostic
+            // in the existing issue model; raw details are not the label text.
+            bool selectedTargetRetained = play.Handled && Field<IntPtr>(form, "selectedKeyboardTarget") == windows.Game
                 && Field<uint>(form, "selectedKeyboardTargetProcess") == windows.GameProcess
-                && Field<Label>(form, "PlaylistStatusLabel").Text.Contains("выбранная цель сохранена")
-                && order.IsCurrent(acceptedEpoch) && keyboard.Calls == 0 && !Autoplayer.IsPlaying,
+                && issue != null && issue.Details.Contains("выбранная цель сохранена")
+                && (issue.Actions & UserFacingIssueActions3130.SelectGame) != 0
+                && footer.Visible && footer.Text == issue.DisplayText
+                && order.IsCurrent(acceptedEpoch) && keyboard.Calls == 0 && !Autoplayer.IsPlaying;
+            if (!selectedTargetRetained) Console.WriteLine("F2 TARGET DIAGNOSTIC handled=" + play.Handled
+                + "; target=" + Field<IntPtr>(form, "selectedKeyboardTarget") + "; process=" + Field<uint>(form, "selectedKeyboardTargetProcess")
+                + "; epochCurrent=" + order.IsCurrent(acceptedEpoch) + "; keys=" + keyboard.Calls + "; playing=" + Autoplayer.IsPlaying
+                + "; footerVisible=" + footer.Visible + "; footer=" + footer.Text + "; details=" + (issue == null ? "<none>" : issue.Details));
+            check(selectedTargetRetained,
                 "3180 F2 from Studio retains the exact selected HWND/process and accepted epoch; another window after the countdown cannot receive input");
         }
         finally

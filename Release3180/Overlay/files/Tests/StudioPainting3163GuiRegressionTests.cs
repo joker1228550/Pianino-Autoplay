@@ -248,6 +248,25 @@ internal static class StudioPainting3163GuiRegressionTests
                     && (!import || inner.AutoScrollMinSize.Height <= inner.ClientSize.Height
                         || inner.VerticalScroll.Visible && inner.AutoScrollPosition.Y < 0),
                     scenario + ": scrolling expanded import content preserves the independent compact status footer");
+                if (captureScroll)
+                {
+                    // A user-owned scroll position must not disable native
+                    // focus reveal when the user moves to another input.
+                    Control contentInput = import ? Field<Control>(form, "onlineUrl") : Field<Control>(form, "onlineCards3180");
+                    bool contentFocused = contentInput.Focus(); Settle(form);
+                    var search = Field<TextBox>(form, "onlineSearch");
+                    bool searchFocused = search.Focus(); Settle(form);
+                    bool searchRevealed = NeonUiTestRoutes3180.FullyVisible(search);
+                    CatalogUi3180Fixture.ScrollToEnd(root); Settle(form);
+                    bool footerPreserved = root.AutoScrollPosition == outerScrollBefore
+                        && footer.RectangleToScreen(footer.ClientRectangle) == fixedBefore
+                        && NeonUiTestRoutes3180.FullyVisible(footer);
+                    Console.WriteLine("CATALOG_FOCUS_SCROLL " + scenario + " content_focus=" + contentFocused
+                        + " search_focus=" + searchFocused + " search_visible=" + searchRevealed
+                        + " bottom=" + root.AutoScrollPosition + " footer=" + footer.RectangleToScreen(footer.ClientRectangle));
+                    check(contentFocused && searchFocused && searchRevealed && footerPreserved,
+                        scenario + ": a new input focus reveals Search while a subsequent explicit native scroll keeps the complete footer through layout");
+                }
             }
         }
         finally

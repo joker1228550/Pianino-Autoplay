@@ -115,8 +115,8 @@ def required_markers():
         'no-result library search exposes an actionable empty state and a clear button',
         'resetting local search restores library rows without replacing the accepted playback queue',
         'Escape in local search clears the query without navigating away from Studio',
-        'visible queue rows and action buttons remain within their layout at 560×440',
-        'visible queue rows and action buttons remain within their layout at 760×600',
+        'visible queue rows and action buttons remain within their layout at requested 560×440',
+        'visible queue rows and action buttons remain within their layout at requested 760×600',
         'library search and queue inspection/removal do not change the document, output route, or start playback'):
         add('3140 ' + text)
     add('update-dialog layout fixtures preserve the document and do not start playback')

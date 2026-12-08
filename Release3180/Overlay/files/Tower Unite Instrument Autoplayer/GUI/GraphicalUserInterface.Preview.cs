@@ -82,6 +82,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             string sourceText = GetNotationViewSource(NoteTextBox);
             bool commitsEditor = editorDirty || editorHasError;
             var request = new object(); localPreviewEditorRequest3163 = request;
+            // A direct Preview command has its own accepted parser intent;
+            // retiring a prior result here cannot race this request's cleanup.
+            if (neonPlaybackTerminal3180) ClearNeonTerminalProgress3180();
             Task running;
             try
             {

@@ -53,7 +53,11 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             int size = StudioVisuals312.Scale(20, scale);
             strip.ImageScalingSize = new Size(size, size);
             var dropdown = strip as ToolStripDropDownMenu;
-            if (dropdown != null) { dropdown.ShowImageMargin = true; dropdown.ShowCheckMargin = false; }
+            if (dropdown != null)
+            {
+                dropdown.ShowImageMargin = true; dropdown.ShowCheckMargin = false;
+                PreparePopupMinimum3180(dropdown);
+            }
         }
 
         protected override void Initialize(ToolStrip toolStrip)
@@ -76,19 +80,73 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (menu != null)
             {
                 float scale = StudioTheme.DpiScale(item.Owner);
-                string shortcut = Shortcut3180(menu);
-                int titleWidth = Measure3180(menu.Text, menu.Font, false);
-                int shortcutWidth = string.IsNullOrEmpty(shortcut) ? 0
-                    : Measure3180(shortcut, menu.Font, true) + StudioVisuals312.Scale(20, scale);
-                int width = Math.Max(StudioVisuals312.Scale(248, scale),
-                    titleWidth + shortcutWidth + StudioVisuals312.Scale(76, scale));
-                int height = Math.Max(StudioVisuals312.Scale(42, scale), menu.Font.Height + StudioVisuals312.Scale(16, scale));
-                menu.AutoSize = false;
-                menu.Padding = Padding.Empty;
-                menu.Margin = Padding.Empty;
-                menu.Size = new Size(width, height);
+                Size size = MenuSize3180(menu, scale);
+                if (menu.AutoSize) menu.AutoSize = false;
+                if (menu.Padding != Padding.Empty) menu.Padding = Padding.Empty;
+                if (menu.Margin != Padding.Empty) menu.Margin = Padding.Empty;
+                if (menu.Size != size) menu.Size = size;
+                PreparePopupMinimum3180(item.Owner as ToolStripDropDownMenu);
                 if (menu.HasDropDownItems) Prepare3180(menu.DropDown);
             }
+        }
+
+        private static Size MenuSize3180(ToolStripMenuItem menu, float scale)
+        {
+            Font font = StudioTheme.MenuFont;
+            string shortcut = Shortcut3180(menu);
+            int titleWidth = Measure3180(menu.Text, font, false);
+            int shortcutWidth = string.IsNullOrEmpty(shortcut) ? 0
+                : Measure3180(shortcut, font, true) + StudioVisuals312.Scale(20, scale);
+            int width = Math.Max(StudioVisuals312.Scale(248, scale),
+                titleWidth + shortcutWidth + StudioVisuals312.Scale(76, scale));
+            return new Size(Math.Min(width, MenuWidthLimit3180(menu.Owner, scale)),
+                Math.Max(StudioVisuals312.Scale(42, scale), font.Height + StudioVisuals312.Scale(16, scale)));
+        }
+
+        private static int MenuWidthLimit3180(ToolStrip owner, float scale)
+        {
+            // Resolve the source of a nested popup before it has a handle.
+            // A user collection name can be arbitrarily long; retain its full
+            // Text/accessibility value and let the existing renderer ellipsize.
+            ToolStrip root = owner;
+            while (root is ToolStripDropDown)
+            {
+                var dropdown = (ToolStripDropDown)root;
+                if (dropdown.OwnerItem == null || dropdown.OwnerItem.Owner == null) break;
+                root = dropdown.OwnerItem.Owner;
+            }
+            var context = root as ContextMenuStrip;
+            Control source = context == null ? null : context.SourceControl;
+            if (source == null || source.IsDisposed || !source.IsHandleCreated)
+                source = root != null && !(root is ToolStripDropDown) && root.IsHandleCreated ? root : Form.ActiveForm;
+            Rectangle area = source != null && !source.IsDisposed && source.IsHandleCreated
+                ? Screen.FromControl(source).WorkingArea
+                : owner != null && owner.IsHandleCreated ? Screen.FromControl(owner).WorkingArea
+                : Screen.PrimaryScreen.WorkingArea;
+            return Math.Max(1, area.Width - StudioVisuals312.Scale(16, scale));
+        }
+
+        private static void PreparePopupMinimum3180(ToolStripDropDownMenu popup)
+        {
+            if (popup == null || popup.IsDisposed) return;
+            // The native menu layout derives its preferred width from its own
+            // text/image columns, even when our rows have AutoSize=false.
+            // Keep that native layout and screen positioning, but give the
+            // popup the same minimum width as the rows it must contain.
+            // ToolStripMenuItem.SetBounds removes the native left padding,
+            // so the row starts at X=0; adding it again would leave a gutter.
+            // The row metric is capped to the source monitor's working area.
+            // This also runs for lazy items initialized during Opening.
+            float scale = StudioTheme.DpiScale(popup);
+            int width = 0;
+            foreach (ToolStripItem item in popup.Items)
+            {
+                var menu = item as ToolStripMenuItem;
+                if (menu != null && menu.Available)
+                    width = Math.Max(width, MenuSize3180(menu, scale).Width);
+            }
+            var minimum = new Size(width, popup.MinimumSize.Height);
+            if (popup.MinimumSize != minimum) popup.MinimumSize = minimum;
         }
 
         private static int Measure3180(string text, Font font, bool noPrefix)

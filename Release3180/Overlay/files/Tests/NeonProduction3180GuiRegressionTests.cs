@@ -44,6 +44,7 @@ internal static class NeonProduction3180GuiRegressionTests
         public Task PauseAsync() { Pauses++; IsPaused = true; return Task.CompletedTask; }
         public Task ResumeAsync() { Resumes++; IsPaused = false; return Task.CompletedTask; }
         public Task SeekAsync(double position) { PositionMs = position; return Task.CompletedTask; }
+        internal void Complete() { PositionMs = DurationMs; completion.TrySetResult(true); }
         internal void Fail() { completion.TrySetException(new IOException("Приёмочная ошибка звукового устройства")); }
         public void Dispose() { Disposed = true; registration.Dispose(); }
     }
@@ -223,13 +224,38 @@ internal static class NeonProduction3180GuiRegressionTests
                 "callbacks from a disposed previous CTS can neither relabel nor end a replacement session");
             sessions[1].Fail(); Wait(() => sessions[1].Disposed && Activity(form) == StudioNavigationActivity3180.Error && start.Enabled);
             verify(!Property<bool>(form, "NeonNavigationAnimationRunning3180") && Property<int>(form, "NeonPlaybackOrigin3180") == 0
-                && Field<CancellationTokenSource>(form, "localPreviewCancellation") == null,
+                && Field<CancellationTokenSource>(form, "localPreviewCancellation") == null
+                && !Field<bool>(form, "neonStartPending3180"),
                 "a real owned preview failure terminates audio and leaves a static error at its original source");
+            navigation[1].PerformClick(); Pump(Field<Task>(form, "studioTabTransitionTask"));
+            navigation[0].PerformClick(); Pump(Field<Task>(form, "studioTabTransitionTask"));
+            Call(form, "RefreshNeonPlayback3180");
+            verify(Activity(form) == StudioNavigationActivity3180.Error && start.Enabled && sessions.Count == 2
+                && Property<int>(form, "NeonPlaybackOrigin3180") == 0 && Property<string>(form, "NeonPlaybackTitle3180") == nextTitle
+                && Named<Control>(form, "NeonNowPlaying3180").AccessibleName.Contains(nextTitle)
+                && Named<StudioSeekBar315>(form, "NeonSeek3180").Value == 0,
+                "the completed shared Start finally and later page refreshes preserve the real source error until a new intent");
             Save(form, "main3180-error.png");
             start.PerformClick(); Wait(() => sessions.Count == 3 && sessions[2].Started && Activity(form) == StudioNavigationActivity3180.Playing);
             verify(!sessions[2].Disposed && sessions[2].Pauses == 0,
                 "an explicit new start after an error creates a fresh active owner");
-            stop.PerformClick(); Wait(() => sessions[2].Disposed && Activity(form) == StudioNavigationActivity3180.None);
+            object completingOwner = Field<CancellationTokenSource>(form, "localPreviewCancellation");
+            string completingTitle = Property<string>(form, "NeonPlaybackTitle3180");
+            sessions[2].Complete();
+            Wait(() => sessions[2].Disposed && Field<CancellationTokenSource>(form, "localPreviewCancellation") == null
+                && !Field<bool>(form, "neonStartPending3180") && start.Enabled);
+            Call(form, "RefreshNeonPlayback3180");
+            verify(Activity(form) == StudioNavigationActivity3180.None && !stop.Enabled && !pause.Enabled
+                && Named<StudioSeekBar315>(form, "NeonSeek3180").Value == 1000
+                && Named<Label>(form, "NeonPlaybackTime3180").Text == "0:32 / 0:32"
+                && Named<Control>(form, "NeonNowPlaying3180").AccessibleName.Contains(completingTitle),
+                "natural completion through the actual shared Start preserves the disposed session's full 32-second result after its finally");
+            start.PerformClick(); Wait(() => sessions.Count == 4 && sessions[3].Started && Activity(form) == StudioNavigationActivity3180.Playing);
+            verify(!ReferenceEquals(completingOwner, Field<CancellationTokenSource>(form, "localPreviewCancellation"))
+                && !sessions[3].Disposed && Named<StudioSeekBar315>(form, "NeonSeek3180").Value < 1000
+                && Named<Label>(form, "NeonPlaybackTime3180").Text != "0:32 / 0:32",
+                "a new accepted shared Start retires the previous full terminal snapshot and displays its own live position");
+            stop.PerformClick(); Wait(() => sessions[3].Disposed && Activity(form) == StudioNavigationActivity3180.None);
             // Preserve the accepted request across a later Stop, as an awaited
             // composition import would. The production wrapper must reject it
             // before switching pages or allocating any playback controller.

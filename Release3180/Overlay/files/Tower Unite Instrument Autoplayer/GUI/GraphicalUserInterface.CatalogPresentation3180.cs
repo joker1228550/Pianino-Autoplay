@@ -28,7 +28,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             try
             {
                 onlineCompactResults3180 = onlineCards3180.Parent;
-                onlineCompactRoot3180 = new StudioBufferedPanel3163 { Name = "OnlineCatalogCompact3180",
+                onlineCompactRoot3180 = new CompactCatalogViewport3180 { Name = "OnlineCatalogCompact3180",
                     Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = StudioTheme.Background };
                 onlineCompactHeader3180 = new StudioBufferedPanel3163 { Name = "OnlineCatalogSearchHeader3180" };
                 onlineCompactBody3180 = new StudioBufferedPanel3163 { Name = "OnlineCatalogBody3180" };
@@ -527,6 +527,102 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (retry != null && !IsCatalogBrowsingBlocked() && onlineCatalogReadCancellation == null) await retry();
             else if (onlineViewMode == 2) await ShowLocalOnlineSongsAsync();
             else await LoadOnlineCatalogWithPolicyAsync(CurrentOnlineQuery(onlinePage), true);
+        }
+
+        private sealed class CompactCatalogViewport3180 : StudioBufferedPanel3163
+        {
+            private Control focusAtUserScroll3180;
+            private Control activeAtUserScroll3180;
+            private bool preserveUserScroll3180;
+
+            protected override void OnScroll(ScrollEventArgs e)
+            {
+                RememberUserScroll3180();
+                base.OnScroll(e);
+            }
+
+            protected override void OnMouseWheel(MouseEventArgs e)
+            {
+                Point before = AutoScrollPosition;
+                base.OnMouseWheel(e);
+                // ScrollableControl moves its display rectangle directly for
+                // a wheel gesture; that route need not raise the Scroll event.
+                if (AutoScrollPosition != before) RememberUserScroll3180();
+            }
+
+            protected override Point ScrollToControl(Control activeControl)
+            {
+                // A Form layout walks the focused-control ancestors and tries
+                // to reveal the whole section panel again. In a short viewport
+                // that undoes a deliberate scroll to the page/status footer.
+                // Keep the user's position while focus is unchanged. A new
+                // Tab/click target, resize, or explicit reveal of a particular
+                // leaf input still follows native behavior. Compare both the
+                // logical ActiveControl and HWND focus: Tab can update the
+                // former before Windows has delivered WM_SETFOCUS.
+                if (preserveUserScroll3180 && activeControl != null
+                    && activeControl.Parent == this && activeControl.HasChildren
+                    && !ReferenceEquals(activeControl, focusAtUserScroll3180)
+                    && (focusAtUserScroll3180 == null || activeControl.Contains(focusAtUserScroll3180))
+                    && ReferenceEquals(activeAtUserScroll3180, ActiveLeaf3180())
+                    && ReferenceEquals(focusAtUserScroll3180, FocusedLeaf3180()))
+                    return AutoScrollPosition;
+                preserveUserScroll3180 = false;
+                return base.ScrollToControl(activeControl);
+            }
+
+            protected override void OnSizeChanged(EventArgs e)
+            {
+                preserveUserScroll3180 = false;
+                base.OnSizeChanged(e);
+            }
+
+            protected override void OnFontChanged(EventArgs e)
+            {
+                preserveUserScroll3180 = false;
+                base.OnFontChanged(e);
+            }
+
+            protected override void OnLeave(EventArgs e)
+            {
+                preserveUserScroll3180 = false;
+                base.OnLeave(e);
+            }
+
+            private void RememberUserScroll3180()
+            {
+                focusAtUserScroll3180 = FocusedLeaf3180();
+                activeAtUserScroll3180 = ActiveLeaf3180();
+                preserveUserScroll3180 = true;
+            }
+
+            private Control ActiveLeaf3180()
+            {
+                Control current = FindForm();
+                var container = current as ContainerControl;
+                while (container != null && container.ActiveControl != null
+                    && !ReferenceEquals(container.ActiveControl, current))
+                {
+                    current = container.ActiveControl;
+                    container = current as ContainerControl;
+                }
+                return current;
+            }
+
+            private Control FocusedLeaf3180()
+            {
+                Control current = this;
+                while (current.ContainsFocus)
+                {
+                    if (current.Focused) return current;
+                    Control next = null;
+                    foreach (Control child in current.Controls)
+                        if (child.ContainsFocus) { next = child; break; }
+                    if (next == null) return current;
+                    current = next;
+                }
+                return null;
+            }
         }
     }
 }

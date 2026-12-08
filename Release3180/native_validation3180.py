@@ -434,7 +434,7 @@ def test(root):
         ('sources-ui', ('--sources-ui3170',), 1, True, ()),
         ('sources-core', ('--sources3170',), 1, False, ()),
         ('painting', ('--painting3163',), 1, True, ()),
-        ('settings-preview', ('--settings-preview311', '{output}'), 51, True, ()),
+        ('settings-preview', ('--settings-preview311', '{output}'), 53, True, ()),
         ('playlist-view', ('--playlist-view311', '{output}'), 1, True, ()),
         ('usability', ('--usability3140', '{output}'), 1, True, ()),
     ])
@@ -484,7 +484,7 @@ def focused(root):
 def neon(root):
     require(os.name == 'nt', 'Neon acceptance requires native Windows')
     results = [
-        run_gate(root, 'neon-ui3180', ('--neon-ui3180',), 81, gui=True,
+        run_gate(root, 'neon-ui3180', ('--neon-ui3180',), 84, gui=True,
                  required_pngs=('main3180-1920.png', 'main3180-1366.png', 'main3180-1366-125.png',
                                 'main3180-1024-100.png', 'main3180-1024-125.png', 'manual3180-1366-125-scrolled.png',
                                 'manual3180-1024-100-scrolled.png', 'manual3180-1024-125-scrolled.png',

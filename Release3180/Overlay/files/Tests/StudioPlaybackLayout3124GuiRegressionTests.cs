@@ -232,22 +232,44 @@ internal static class StudioPlaybackLayout3124GuiRegressionTests
                             prefix + ": native text and selected note glyphs keep the note font across page transitions and highlight updates");
                         check(highlights && pages && view.Text == source.ToString(),
                             prefix + ": actual native highlights and bounded pages update while the complete source text remains intact");
-                        view.Select(5, 2); bool rejectsFallback;
-                        try
+                        view.Select(5, 2);
+                        bool acceptsExpected = false, injectedFallback = false, rejectsFallback = false;
+                        NativeCharacterFont3180 probeExpected = default(NativeCharacterFont3180);
+                        NativeCharacterFont3180 probeFallback = default(NativeCharacterFont3180);
+                        // Exercise the oracle against a real native selection,
+                        // without injecting a test-only font mutation into the
+                        // production editor whose stable rendering we measure.
+                        using (var probe = new RichTextBox { Font = StudioTheme.NoteFont, Text = "[tI]",
+                            Bounds = new Rectangle(8, Math.Max(0, form.ClientSize.Height - 72), 140, 28), TabStop = false })
                         {
-                            native.SelectionFont = SystemFonts.DefaultFont;
+                            form.Controls.Add(probe);
+                            IntPtr probeHandle = probe.Handle;
+                            probe.SelectAll();
+                            probeExpected = ReadNativeCharacterFont3180(probe);
                             string ignored;
-                            rejectsFallback = !SameRasterFont(native, ReadNativeCharacterFont3180(native), StudioTheme.NoteFont, out ignored);
+                            acceptsExpected = probeHandle != IntPtr.Zero && probe.DeviceDpi == native.DeviceDpi
+                                && (probeExpected.Mask & 0xB800000F) == 0xB800000F
+                                && SameRasterFont(probe, probeExpected, StudioTheme.NoteFont, out ignored);
+                            probe.SelectionFont = SystemFonts.DefaultFont;
+                            probeFallback = ReadNativeCharacterFont3180(probe);
+                            injectedFallback = (probeFallback.Mask & 0x20000000) != 0
+                                && string.Equals(probeFallback.FaceName, SystemFonts.DefaultFont.Name, StringComparison.OrdinalIgnoreCase)
+                                && !string.Equals(probeFallback.FaceName, probeExpected.FaceName, StringComparison.OrdinalIgnoreCase);
+                            rejectsFallback = !SameRasterFont(probe, probeFallback, StudioTheme.NoteFont, out ignored);
                         }
-                        finally
-                        {
-                            var restore = nativeBaseline; restore.Mask = 0xB800000F;
-                            CharacterFormatMessage3180(native.Handle, 0x0444 /* EM_SETCHARFORMAT */,
-                                new IntPtr(1) /* SCF_SELECTION */, ref restore);
-                        }
-                        check(rejectsFallback && SameNativeCharacterFont3180(ReadNativeCharacterFont3180(native), nativeBaseline)
-                            && view.Text == source.ToString() && events == 0,
-                            prefix + ": native font oracle rejects a real fallback selection and restores the exact embedded note format without font events or text loss");
+                        Application.DoEvents();
+                        NativeCharacterFont3180 unchanged = ReadNativeCharacterFont3180(native);
+                        bool editorUnchanged = SameNativeCharacterFont3180(unchanged, nativeBaseline)
+                            && view.Text == source.ToString() && events == 0;
+                        if (!acceptsExpected || !injectedFallback || !rejectsFallback || !editorUnchanged)
+                            Console.WriteLine("NATIVE_NOTATION_ORACLE scale=" + scale + " acceptsExpected=" + acceptsExpected
+                                + " injectedFallback=" + injectedFallback + " rejectsFallback=" + rejectsFallback
+                                + " editorUnchanged=" + editorUnchanged + " events=" + events
+                                + " expectedProbe=" + DescribeNativeFont3180(probeExpected)
+                                + " fallbackProbe=" + DescribeNativeFont3180(probeFallback)
+                                + " baseline=" + DescribeNativeFont3180(nativeBaseline) + " current=" + DescribeNativeFont3180(unchanged));
+                        check(acceptsExpected && injectedFallback && rejectsFallback && editorUnchanged,
+                            prefix + ": native font oracle accepts the embedded face and rejects an actual fallback selection while the production editor's exact font, text and zero events stay unchanged");
                         if (!string.IsNullOrWhiteSpace(output))
                         {
                             form.Activate(); form.Refresh(); Application.DoEvents();
@@ -358,6 +380,13 @@ internal static class StudioPlaybackLayout3124GuiRegressionTests
         return font == null ? "null" : font.Name + "/original=" + font.OriginalFontName + "/size=" + font.SizeInPoints
             + "/unit=" + font.Unit + "/style=" + font.Style + "/charset=" + font.GdiCharSet
             + "/vertical=" + font.GdiVerticalFont + "/height=" + font.Height;
+    }
+
+    private static string DescribeNativeFont3180(NativeCharacterFont3180 font)
+    {
+        return font.FaceName + "/mask=" + font.Mask.ToString("X8") + "/twips=" + font.HeightTwips
+            + "/offset=" + font.OffsetTwips + "/charset=" + font.CharSet + "/pitch=" + font.PitchAndFamily
+            + "/effects=" + font.Effects.ToString("X8");
     }
 
     private static void Settle(Form form, TableLayoutPanel root)

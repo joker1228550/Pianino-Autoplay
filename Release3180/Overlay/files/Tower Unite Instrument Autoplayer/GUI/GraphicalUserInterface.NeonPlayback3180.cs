@@ -247,6 +247,10 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (neonDestination3180 == null || isClosing || IsDisposed || !Enabled || neonStartPending3180 || IsAnythingPlaying() || IsDocumentBusy()
                 || !studioShortcutOrder3123.IsCurrent(acceptedStartEpoch)) return;
             bool local = neonDestination3180.SelectedIndex == 1, manual = neonMode3180.SelectedIndex == 1;
+            // Only a newly accepted request retires the previous result. This
+            // wrapper may await the whole song, so its pending flag can still
+            // be true while that same song publishes its terminal snapshot.
+            if (neonPlaybackTerminal3180) ClearNeonTerminalProgress3180();
             neonStartEpoch3180 = acceptedStartEpoch; neonStartPending3180 = true;
             RefreshNeonPlayback3180();
             try
@@ -313,7 +317,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             object owner = CurrentNeonPlaybackOwner3180();
             bool active = owner != null;
             if (!active && neonPlaybackTerminal3180 && (neonPlaybackDocumentRevision3180 != Autoplayer.CurrentDocumentRevision
-                || neonPlaybackDocumentGeneration3180 != documentGeneration || neonStartPending3180 || localPreviewEditorRequest3163 != null))
+                || neonPlaybackDocumentGeneration3180 != documentGeneration))
                 ClearNeonTerminalProgress3180();
             bool manualVisible = ManualPianoSessionIdentity31710 != null;
             if (neonManualVisible3180 != manualVisible)
@@ -326,7 +330,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 NeonSessionStarted3180(owner, source, title, source == 6 || source == 7 || source == 8 || ReferenceEquals(owner, ManualPianoSessionIdentity31710) && manualPianoLocal31710,
                     ReferenceEquals(owner, ManualPianoSessionIdentity31710)); return;
             }
-            bool paused = false, waiting = false, preparing = !active && (neonStartPending3180 || localPreviewEditorRequest3163 != null);
+            bool paused = false, waiting = false, preparing = !active && !neonPlaybackTerminal3180
+                && (neonStartPending3180 || localPreviewEditorRequest3163 != null);
             double position = 0, duration = 0;
             if (active && !neonPlaybackTerminal3180)
             {
