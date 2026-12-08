@@ -293,7 +293,7 @@ def baseline_files(archive_path, playlist_path=None):
     prefix = 'Pianino_Studio_3.17.10/App/'
     with zipfile.ZipFile(archive_path) as archive:
         items = archive.infolist()
-        require(len(items) == 184 and len({i.filename.casefold() for i in items}) == len(items)
+        require(len(items) == 187 and len({i.filename.casefold() for i in items}) == len(items)
                 and all(safe(i.filename) and not i.is_dir() and not i.flag_bits & 1
                         and not stat.S_ISLNK(i.external_attr >> 16) and i.file_size <= 64 * 1024 * 1024 for i in items)
                 and sum(i.file_size for i in items) <= 160 * 1024 * 1024 and archive.testzip() is None,
