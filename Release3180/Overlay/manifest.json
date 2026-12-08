@@ -2,7 +2,7 @@
   "baseline_archive_sha256": "b1fd0839d72642d3e9b6fa765818d775c87f3c7494ce54c3a8a2cc80f6d8dda1",
   "baseline_tree_sha256": "875b842b861d264658a6648c9bb513b5a507f596fd756cb601c371871085ef94",
   "candidate_file_count": 1001,
-  "candidate_tree_sha256": "bd7c04a68f336f9f0ae132fa1577bf706833360f4c3eb7aa70adfde038ee8960",
+  "candidate_tree_sha256": "b96fb7c522451e3f0148e8e2b3d001fae0957304e52d439a43e98d854c830502",
   "candidate_version": "3.18.0.0",
   "files": {
     "CHANGELOG_3.18.0.md": {
@@ -58,7 +58,7 @@
       "before_sha256": "b26e95c267e8cdc68264037eb74f9040cc803a191f600a7a30b6a062ccf6a0a4"
     },
     "Tests/KeyboardArrangement3175GuiRegressionTests.cs": {
-      "after_sha256": "9ec8dc9265727a33f330a55f38a4da54bdfb4c7815bf6b0435c8af593a449258",
+      "after_sha256": "33d106714b20a753bf796ade3295394aed8f3936a8bcf2bff48d40b2efa6087c",
       "before_sha256": "dad631d98fec7a279e5036694544e4e2f9a8f1935c32a6ba05542b2037ba1834"
     },
     "Tests/ManualPiano31710GuiRegressionTests.cs": {

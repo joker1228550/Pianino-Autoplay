@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -6,6 +7,8 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
@@ -268,13 +271,20 @@ internal static class KeyboardArrangement3175GuiRegressionTests
                     EffectiveTempoPercent = 100, AutomaticTempoScale = 1, PlaybackMode = KeyboardPlaybackMode.PreserveTempo })));
             string original = Json(Autoplayer.CaptureDocument()); long revision = Autoplayer.CurrentDocumentRevision;
             var history = (DraftHistory)Call(main, "GetStudioDraftHistory");
-            RunPreparationWithChoice(main, "Keep", dialog => check(Json(Autoplayer.CaptureDocument()) == original
+            ExactDocument3178(main, "3175-before-Keep-diagnostic", original, Autoplayer.CaptureDocument());
+            RunPreparationWithChoice(main, "Keep", dialog => check(ExactDocument3178(main, "3175-Keep-review", original, Autoplayer.CaptureDocument())
                 && !history.HasDraft && !analysisCancellation.IsCancellationRequested && !prepare.Enabled,
                 "3175 opening the review through actual preparation leaves the source and history unchanged while analysis continues"));
-            check(Json(Autoplayer.CaptureDocument()) == original && Autoplayer.CurrentDocumentRevision == revision && !history.HasDraft && prepare.Enabled,
+            check(ExactDocument3178(main, "3175-Keep-current", original, Autoplayer.CaptureDocument())
+                && Autoplayer.CurrentDocumentRevision == revision && !history.HasDraft && prepare.Enabled,
                 "3175 explicit Keep preserves every serialized document byte and creates no replacement draft");
-            RunPreparationWithChoice(main, "Apply", dialog => check(Find<Button>(dialog, "KeyboardArrangementApply3175").Enabled,
-                "3175 only a feasible candidate exposes its explicit Apply action"));
+            ExactDocument3178(main, "3175-before-Apply-diagnostic", original, Autoplayer.CaptureDocument());
+            RunPreparationWithChoice(main, "Apply", dialog =>
+            {
+                ExactDocument3178(main, "3175-Apply-review-diagnostic", original, Autoplayer.CaptureDocument());
+                check(Find<Button>(dialog, "KeyboardArrangementApply3175").Enabled,
+                    "3175 only a feasible candidate exposes its explicit Apply action");
+            });
             var applied = Autoplayer.CaptureDocument(); var originalDocument = new JavaScriptSerializer { MaxJsonLength = 64 * 1024 * 1024 }.Deserialize<SongDocument>(original);
             check(applied.TimedNotes.Count == originalDocument.TimedNotes.Count - 1 && applied.ExecutionProfile.MinimumHoldMs >= 20
                 && applied.ExecutionProfile.MinimumKeyGapMs >= 8 && !applied.ExecutionProfile.HasGameConfirmation
@@ -285,10 +295,14 @@ internal static class KeyboardArrangement3175GuiRegressionTests
                 && applied.TimingReferenceNormalMs == originalDocument.TimingReferenceNormalMs
                 && Autoplayer.KeyboardMode == KeyboardPlaybackMode.PreserveTempo,
                 "3175 actual preparation preserves original MIDI/workspace, duration and chosen tempo policy");
-            check(history.HasDraft && Json(history.Load().Document) == original,
+            Console.WriteLine("PREPARATION_HISTORY3178 stage=3175-Apply; hasDraft=" + history.HasDraft);
+            check(history.HasDraft && ExactDocument3178(main, "3175-Apply-history", original, history.Load().Document, history),
                 "3175 actual Apply stores the complete previous song in the existing recoverable history");
             Pump((Task)Call(main, "RestoreStudioDraftAsync"));
-            check(Json(Autoplayer.CaptureDocument()) == original && Json(history.Load().Document) == Json(applied),
+            bool originalRestored = ExactDocument3178(main, "3175-Undo-current", original, Autoplayer.CaptureDocument());
+            bool appliedRetained = originalRestored && ExactDocument3178(main, "3175-Undo-history", Json(applied), history.Load().Document, history);
+            if (!originalRestored) TraceStoredHistory3178("3175-Undo-history-diagnostic", Json(applied), null, history);
+            check(originalRestored && appliedRetained,
                 "3175 the existing Undo/history path restores the exact original and retains the applied variant for recovery");
             Set(main, "stableGameInputAnalyzer3161", (Func<CancellationToken, Task<KeyboardTimingAnalysis>>)
                 (token => Autoplayer.AnalyzeKeyboardTimingAsync(token)));
@@ -298,6 +312,8 @@ internal static class KeyboardArrangement3175GuiRegressionTests
                 Autoplayer.AutoTuneKeyboard = automatic; Autoplayer.KeyboardMode = KeyboardPlaybackMode.PreserveTempo;
                 main.UpdateEverything(); Set(main, "editorDirty", false); Set(main, "editorHasError", false);
                 string denseOriginal = Json(Autoplayer.CaptureDocument());
+                string denseMode = automatic ? "automatic" : "manual";
+                ExactDocument3178(main, "3178-" + denseMode + "-before-Keep-diagnostic", denseOriginal, Autoplayer.CaptureDocument());
                 RunPreparationWithChoice(main, "Keep", dialog =>
                 {
                     check(Find<Button>(dialog, "KeyboardArrangementApply3175").Enabled
@@ -307,18 +323,25 @@ internal static class KeyboardArrangement3175GuiRegressionTests
                         "3178 an overloaded " + (automatic ? "automatic" : "manual") + " score exposes a feasible tempo proposal before any mutation");
                     Capture(dialog, "keyboard-overload3179-main-" + (automatic ? "automatic" : "manual"));
                 });
-                check(Json(Autoplayer.CaptureDocument()) == denseOriginal && Autoplayer.AutoTuneKeyboard == automatic,
+                check(ExactDocument3178(main, "3178-" + denseMode + "-Keep-current", denseOriginal, Autoplayer.CaptureDocument())
+                    && Autoplayer.AutoTuneKeyboard == automatic,
                     "3178 Keep leaves the dense score, current tempo and selected timing policy unchanged");
-                RunPreparationWithChoice(main, "Apply", dialog => { });
+                ExactDocument3178(main, "3178-" + denseMode + "-before-Apply-diagnostic", denseOriginal, Autoplayer.CaptureDocument());
+                RunPreparationWithChoice(main, "Apply", dialog =>
+                    ExactDocument3178(main, "3178-" + denseMode + "-Apply-review-diagnostic", denseOriginal, Autoplayer.CaptureDocument()));
                 var accepted = Autoplayer.CaptureDocument();
                 var playable = Autoplayer.AnalyzeKeyboardTiming();
                 check(!playable.IsOverloaded && accepted.TimedNotes.Count == 21 && accepted.NormalDelayMs > 200
                     && Autoplayer.AutoTuneKeyboard == automatic && Autoplayer.KeyboardMode == KeyboardPlaybackMode.PreserveTempo,
                     "3178 Apply commits the reviewed playable tempo without dropping attacks or changing automatic/manual policy");
-                check(Json(history.Load().Document) == denseOriginal,
+                check(ExactDocument3178(main, "3178-" + denseMode + "-Apply-history", denseOriginal, history.Load().Document, history),
                     "3178 the dense score's original tempo and complete MIDI are retained by the existing history");
                 Pump((Task)Call(main, "RestoreStudioDraftAsync"));
-                check(Json(Autoplayer.CaptureDocument()) == denseOriginal && Autoplayer.AutoTuneKeyboard == automatic,
+                bool denseRestored = ExactDocument3178(main, "3178-" + denseMode + "-Undo-current", denseOriginal, Autoplayer.CaptureDocument());
+                // Inspect persisted bytes without another Load(), state mutation,
+                // or assertion in this scenario's original Undo contract.
+                TraceStoredHistory3178("3178-" + denseMode + "-Undo-history-diagnostic", Json(accepted), null, history);
+                check(denseRestored && Autoplayer.AutoTuneKeyboard == automatic,
                     "3178 Undo restores the exact dense score and original tempo after applying the recovery");
             }
             Autoplayer.RestoreDocument(MajesticSustain3178RegressionTests.LongFixture()); Autoplayer.AutoTuneKeyboard = true;
@@ -424,6 +447,142 @@ internal static class KeyboardArrangement3175GuiRegressionTests
         Console.WriteLine("GUI_CAPTURE method=shown-native-form.DrawToBitmap; file=" + name + ".png");
     }
     private static string Json(object value) { return new JavaScriptSerializer { MaxJsonLength = 64 * 1024 * 1024 }.Serialize(value); }
+
+    // Native-only evidence for an intermittent exact-document failure. The
+    // result is still the original serialized-string equality: diagnostics must
+    // never normalize values, pump UI messages, or change the test's outcome.
+    private static bool ExactDocument3178(GraphicalUserInterface main, string stage, string expectedJson,
+        SongDocument actual, DraftHistory history = null)
+    {
+        string actualJson = Json(actual);
+        bool equal = actualJson == expectedJson;
+        TracePreparationState3178(main, stage);
+        try { TraceJsonDifference3178(stage, expectedJson, actualJson); }
+        catch (Exception error) { Console.WriteLine("PREPARATION_DIAGNOSTIC3178 stage=" + stage + "; error=" + error.GetType().Name); }
+        if (history != null) TraceStoredHistory3178(stage, expectedJson, actualJson, history);
+        return equal;
+    }
+
+    private static void TracePreparationState3178(GraphicalUserInterface main, string stage)
+    {
+        try
+        {
+            var fields = new Dictionary<string, object>();
+            foreach (string name in new[] { "documentGeneration", "editorPreparationGeneration", "editorDirty", "editorHasError",
+                "editorPreparationPending", "isLoading", "preparingStableGameInput3161", "playbackOptionsReady", "updatingPlaybackOptions",
+                "neonStartPending3180", "manualHoldMs", "manualModifierLeadMs", "manualBurstSize", "manualBurstGapMs",
+                "AutoTuneKeyboardCheckBox", "KeyboardModeComboBox", "NormalDelayBox", "FastDelayBox", "SingleKeyHoldBox",
+                "ChordDelayBox", "MaxNotesBox", "BurstGapBox", "editorParseTimer" })
+            {
+                var field = main.GetType().GetField(name, Private);
+                object value = field == null ? "<missing-field>" : field.GetValue(main);
+                var numeric = value as NumericUpDown; var checkbox = value as CheckBox;
+                var combo = value as ComboBox; var timer = value as System.Windows.Forms.Timer;
+                fields[name] = numeric != null ? (object)numeric.Value : checkbox != null ? (object)checkbox.Checked
+                    : combo != null ? (object)combo.SelectedIndex : timer != null ? (object)timer.Enabled : value;
+            }
+            Console.WriteLine("PREPARATION_STATE3178 " + Json(new { stage,
+                revision = Autoplayer.CurrentDocumentRevision, autoTune = Autoplayer.AutoTuneKeyboard,
+                keyboardMode = Autoplayer.KeyboardMode.ToString(), normalMs = Autoplayer.DelayAtNormalSpeed,
+                fastMs = Autoplayer.DelayAtFastSpeed, holdMs = Autoplayer.SingleKeyHoldMs,
+                chordMs = Autoplayer.ChordInternalDelayMs, burstSize = Autoplayer.MaxNotesPerBurst,
+                burstGapMs = Autoplayer.BurstGapMs, fields }));
+        }
+        catch (Exception error) { Console.WriteLine("PREPARATION_STATE3178 stage=" + stage + "; error=" + error.GetType().Name); }
+    }
+
+    private static void TraceStoredHistory3178(string stage, string expectedJson, string loadedJson, DraftHistory history)
+    {
+        // Read the envelope directly: calling Load here would run validation and
+        // could update DraftHistory's recovery flag. Never print profile paths.
+        foreach (string suffix in new[] { "", ".bak" })
+        {
+            string slot = suffix.Length == 0 ? "primary" : "backup";
+            try
+            {
+                string path = history.FilePath + suffix;
+                if (!File.Exists(path))
+                { Console.WriteLine("PREPARATION_HISTORY3178 stage=" + stage + "; slot=" + slot + "; exists=false"); continue; }
+                byte[] bytes = File.ReadAllBytes(path);
+                var serializer = new JavaScriptSerializer { MaxJsonLength = 128 * 1024 * 1024, RecursionLimit = 64 };
+                var envelope = serializer.Deserialize<DraftEnvelope>(Encoding.UTF8.GetString(bytes));
+                var snapshot = (IDictionary<string, object>)serializer.DeserializeObject(envelope.Snapshot);
+                string storedJson = Json(snapshot["Document"]);
+                Console.WriteLine("PREPARATION_HISTORY3178 " + Json(new { stage, slot, bytes = bytes.Length,
+                    fileSha256 = Hash3178(bytes), version = envelope.Version,
+                    snapshotSha256 = Hash3178(Encoding.UTF8.GetBytes(envelope.Snapshot)), envelopeSha256 = envelope.Sha256,
+                    recoveredFromBackup = !string.IsNullOrEmpty(history.Warning) }));
+                TraceJsonDifference3178(stage + "-" + slot + "-expected-vs-stored", expectedJson, storedJson);
+                if (loadedJson != null && suffix.Length == 0)
+                    TraceJsonDifference3178(stage + "-primary-stored-vs-loaded", storedJson, loadedJson);
+            }
+            catch (Exception error)
+            { Console.WriteLine("PREPARATION_HISTORY3178 stage=" + stage + "; slot=" + slot + "; error=" + error.GetType().Name); }
+        }
+    }
+
+    private static string Hash3178(byte[] bytes)
+    { using (var hash = SHA256.Create()) return BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant(); }
+
+    private static void TraceJsonDifference3178(string stage, string expectedJson, string actualJson)
+    {
+        Console.WriteLine("PREPARATION_DOCUMENT3178 " + Json(new { stage, equal = expectedJson == actualJson,
+            expectedLength = expectedJson.Length, actualLength = actualJson.Length,
+            expectedSha256 = Hash3178(Encoding.UTF8.GetBytes(expectedJson)), actualSha256 = Hash3178(Encoding.UTF8.GetBytes(actualJson)) }));
+        if (expectedJson == actualJson) return;
+        var serializer = new JavaScriptSerializer { MaxJsonLength = 64 * 1024 * 1024 };
+        var differences = new List<string>(); int differenceCount = 0;
+        CollectJsonDifferences3178("$", serializer.DeserializeObject(expectedJson), serializer.DeserializeObject(actualJson), differences, ref differenceCount);
+        foreach (string difference in differences) Console.WriteLine("PREPARATION_DELTA3178 stage=" + stage + "; " + difference);
+        int firstCharacter = 0;
+        while (firstCharacter < Math.Min(expectedJson.Length, actualJson.Length) && expectedJson[firstCharacter] == actualJson[firstCharacter]) firstCharacter++;
+        Console.WriteLine("PREPARATION_DELTA3178 stage=" + stage + "; propertyDifferences=" + differenceCount
+            + "; emitted=" + differences.Count + "; firstDifferentCharacter=" + firstCharacter);
+        if (differenceCount == 0)
+        {
+            int start = Math.Max(0, firstCharacter - 60);
+            Console.WriteLine("PREPARATION_SERIALIZATION3178 " + Json(new { stage, start,
+                expected = expectedJson.Substring(start, Math.Min(180, expectedJson.Length - start)),
+                actual = actualJson.Substring(start, Math.Min(180, actualJson.Length - start)) }));
+        }
+    }
+
+    private static void CollectJsonDifferences3178(string path, object expected, object actual, List<string> differences, ref int count)
+    {
+        var leftObject = expected as IDictionary<string, object>; var rightObject = actual as IDictionary<string, object>;
+        if (leftObject != null && rightObject != null)
+        {
+            foreach (string key in leftObject.Keys.Union(rightObject.Keys).OrderBy(key => key, StringComparer.Ordinal))
+            {
+                object left, right; bool hasLeft = leftObject.TryGetValue(key, out left), hasRight = rightObject.TryGetValue(key, out right);
+                if (!hasLeft || !hasRight)
+                    AddJsonDifference3178(path + "." + key, hasLeft ? Json(left) : "<missing-property>", hasRight ? Json(right) : "<missing-property>", differences, ref count);
+                else CollectJsonDifferences3178(path + "." + key, left, right, differences, ref count);
+            }
+            return;
+        }
+        var leftArray = expected as IList; var rightArray = actual as IList;
+        if (leftArray != null && rightArray != null)
+        {
+            if (leftArray.Count != rightArray.Count)
+                AddJsonDifference3178(path + ".length", Json(leftArray.Count), Json(rightArray.Count), differences, ref count);
+            for (int index = 0; index < Math.Min(leftArray.Count, rightArray.Count); index++)
+                CollectJsonDifferences3178(path + "[" + index + "]", leftArray[index], rightArray[index], differences, ref count);
+            return;
+        }
+        string expectedValue = Json(expected), actualValue = Json(actual);
+        if (expectedValue != actualValue) AddJsonDifference3178(path, expectedValue, actualValue, differences, ref count);
+    }
+
+    private static void AddJsonDifference3178(string path, string expected, string actual, List<string> differences, ref int count)
+    {
+        count++;
+        if (differences.Count >= 24) return;
+        const int limit = 240;
+        differences.Add("path=" + path + "; expected=" + (expected.Length > limit ? expected.Substring(0, limit) + "..." : expected)
+            + "; actual=" + (actual.Length > limit ? actual.Substring(0, limit) + "..." : actual));
+    }
+
     private static T Find<T>(Control window, string name) where T : Control { return window.Controls.Find(name, true).OfType<T>().Single(); }
     private static T Field<T>(object target, string name) { return (T)target.GetType().GetField(name, Private).GetValue(target); }
     private static void Set(object target, string name, object value) { target.GetType().GetField(name, Private).SetValue(target, value); }
