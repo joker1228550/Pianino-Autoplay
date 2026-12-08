@@ -1,0 +1,30 @@
+{
+  "schema": "pianino-upgrade-inputs3182-v1",
+  "version": "3.18.2.0",
+  "baseline_version": "3.18.1.0",
+  "candidate_source_tree_sha256": "b1dc14ff83489a4636581bcf369d2bc0576650f91e4fe4ef1c27ce37f5c7aed6",
+  "candidate_native_report_sha256": "a5a2172d52eb51bff1d9d89aa2ac6f9b9a4142769c3c24ce45b916ca671bf9bc",
+  "candidate_build_identity_sha256": "f9a15605bd295966e6db77b853ce4b45af0deec8f5f5e8ac4feae55b3bae21ce",
+  "application_sha256": "61a07d3b051d349b198951234fc131a4905adbc9dd51e5f3c2d6139d1e69ad75",
+  "feed": {
+    "url": "https://drive.google.com/uc?export=download&id=1PFlLKug8uMWswcrV2Y1_lDE2Z7nHp2A-",
+    "sha256": "f2790ce06bb838462648fb3e162298e875a08a7d24c948b8425f3e1f1267aeee",
+    "bytes": 3130
+  },
+  "package": {
+    "url": "https://drive.google.com/uc?export=download&id=1o1DQqoW_A02RBTSTSFUv0i8Td2ppG2zS",
+    "sha256": "e1f6d8104c37bbb5cefa5a667aff30cbce9a649d2516a5f88d2839eafe47a143",
+    "bytes": 24932607
+  },
+  "private_key_included": false,
+  "publication_performed": false,
+  "harness_files_sha256": {
+    "upgrade_contract3182.py": "7c9622fd05b0c4e4be24a19067fa14cbb530729b7cd43ebdf15cb806787743c9",
+    "run_upgrade3182.py": "774bd581e4c03831ddeacdeb00628515bb78348aa256978d5c2fb04e747523c0",
+    "export_upgrade3182.py": "c8b55ab311030256807bcc57a830ae94a33de21c90d47b6f2a94b66323fa9a61",
+    "VerifyNativeUpgrade3182.cs": "48cc7db169b9e712fd7c0d9dc5a14a8f72316234542470ba75dfc3f9002bcdad",
+    "download_public3182.py": "229b881a2122606ffa937f548dbbb674e20df0aeba75f2eb60aaeb2e71c181fe",
+    "WindowsEnvironment3182.ps1": "684f522429a2206ac1bc6cd3244a5bea909a2e7f8de163bf283e70544d98f218",
+    "pianino-private-upgrade3182.yml": "4df8894ea110c3b77996e7d57ea39230a12599a12c608d6b634c02f4ec912b44"
+  }
+}
