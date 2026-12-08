@@ -4,7 +4,7 @@
   "baseline_source_drive_id": "1arQQTaBP_NQmYsrmDlwjUZMfRMKffPJY",
   "branch": "implementation/neon-studio-20261207",
   "candidate_file_count": 1001,
-  "candidate_tree_sha256": "b96fb7c522451e3f0148e8e2b3d001fae0957304e52d439a43e98d854c830502",
+  "candidate_tree_sha256": "a56cb796a2a3c7a8f4f1916b9ef37dc120bad4f1b90c14433a99ed69d3b4b634",
   "candidate_version": "3.18.0.0",
   "changed_source_files": 113,
   "expected_new_check_callbacks": {
@@ -14,27 +14,27 @@
     "settings-preview": 53
   },
   "expected_painting_callbacks": 1643,
-  "frozen_utc": "2026-12-08T01:27:46.468394+00:00",
+  "frozen_utc": "2026-12-08T02:03:53.111523+00:00",
   "notes": [
     "Actual production source and existing controllers; no standalone design substitution.",
-    "Native09 adds exact saved-document diagnostics without changing history equality assertions and restores the existing missing compact-runtime cleanup helper.",
+    "Native10 reconciles native Settings scrollbar extents after flow layout and reads raw numeric backing fields in preparation diagnostics without validating pending edits.",
     "All native gates, strict backend/ownership/geometry assertions and usability coverage requirements remain unchanged.",
     "Full native and visual acceptance plus both default/custom signed upgrade/rollback chains remain mandatory.",
     "This workflow never signs, publishes or modifies the stable channel. Separate upgrade/readback drafts and private data are excluded."
   ],
-  "parent_commit": "9643c7a0aaa6c1964692c68efd152634bf446dcb",
+  "parent_commit": "f41b7bbed1482b8ddc1588ef2cdb0a600c477670",
   "prior_run": {
     "checks": 32654,
-    "commit": "9643c7a0aaa6c1964692c68efd152634bf446dcb",
-    "failures": 5,
+    "commit": "4800d1f452ba3699ad8f83f5921b16304fa85e75",
+    "failures": 1,
     "gates_failed": 1,
     "gates_passed": 63,
-    "id": 47959004861,
+    "id": 47962917333,
     "status": "FAIL_NATIVE_CANDIDATE"
   },
   "release_ready": false,
   "schema": "pianino-implementation-wip-checkpoint-v1",
-  "source_overlay_manifest_sha256": "d28d143af6a550322a6b604b9a490def49af62f91765b6f2a7f1aa3d85a4c478",
+  "source_overlay_manifest_sha256": "7220208de92e041163999f8335abe2d1b63f121f098beedb96474cb10572a3a7",
   "stable_channel_modified": false,
   "status": "PENDING_FULL_NATIVE_REGRESSION_NOT_RELEASE_READY",
   "usability_required_named_markers": 1643,

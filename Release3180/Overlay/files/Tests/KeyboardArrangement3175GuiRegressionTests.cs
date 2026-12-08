@@ -478,7 +478,14 @@ internal static class KeyboardArrangement3175GuiRegressionTests
                 object value = field == null ? "<missing-field>" : field.GetValue(main);
                 var numeric = value as NumericUpDown; var checkbox = value as CheckBox;
                 var combo = value as ComboBox; var timer = value as System.Windows.Forms.Timer;
-                fields[name] = numeric != null ? (object)numeric.Value : checkbox != null ? (object)checkbox.Checked
+                if (numeric != null)
+                {
+                    // Value.get may validate pending text and raise ValueChanged.
+                    // Observe backing fields only; never fall back to that getter.
+                    fields[name] = RawDiagnosticField3178(numeric, "currentValue", "_currentValue");
+                    fields[name + ".rawUserEdit"] = RawDiagnosticField3178(numeric, "userEdit", "_userEdit");
+                }
+                else fields[name] = checkbox != null ? (object)checkbox.Checked
                     : combo != null ? (object)combo.SelectedIndex : timer != null ? (object)timer.Enabled : value;
             }
             Console.WriteLine("PREPARATION_STATE3178 " + Json(new { stage,
@@ -489,6 +496,17 @@ internal static class KeyboardArrangement3175GuiRegressionTests
                 burstGapMs = Autoplayer.BurstGapMs, fields }));
         }
         catch (Exception error) { Console.WriteLine("PREPARATION_STATE3178 stage=" + stage + "; error=" + error.GetType().Name); }
+    }
+
+    private static object RawDiagnosticField3178(object target, params string[] names)
+    {
+        for (Type type = target.GetType(); type != null; type = type.BaseType)
+            foreach (string name in names)
+            {
+                var field = type.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+                if (field != null) return field.GetValue(target);
+            }
+        return "<diagnostic-unavailable:" + string.Join("/", names) + ">";
     }
 
     private static void TraceStoredHistory3178(string stage, string expectedJson, string loadedJson, DraftHistory history)
