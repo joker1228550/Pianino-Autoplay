@@ -289,6 +289,11 @@ internal static class ManualPiano31710GuiRegressionTests
             && Field<HashSet<char>>(keys, "manualExpectedLowKeys3182").SetEquals(new[] { '1', '2', 'q' })
             && Field<HashSet<char>>(keys, "manualExpectedHighKeys3182").SetEquals(new[] { '2' }),
             label + ": exact chord is visible as large keycaps and cyan pending physical keys");
+        var fixedCue = Field<ManualNextKeys3182>(form, "neonManualNext3182");
+        check(NeonUiTestRoutes3180.FullyVisible(fixedCue) && fixedCue.Height >= StudioVisuals312.Scale(39, StudioTheme.DpiScale(form))
+            && fixedCue.RemainingLabels3182.SequenceEqual(guide.RemainingLabels3182)
+            && !fixedCue.Bounds.IntersectsWith(Field<StudioNeonNowPlaying3180>(form, "neonNowPlaying3180").Bounds),
+            label + ": the large next-key cue stays visible inside the fixed player even when preview content scrolls");
 
         Send(platform, Keys.W, true); Wait(() => session.ActiveCount == 1); PumpFor31710(100);
         waiting = session.CaptureStepState();
@@ -303,6 +308,8 @@ internal static class ManualPiano31710GuiRegressionTests
             label + ": an accepted pitch remains red after KeyUp, separately from physically held keys");
         check(!guide.RemainingLabels3182.Contains("1") && !Field<HashSet<char>>(keys, "manualExpectedLowKeys3182").Contains('1'),
             label + ": accepted notes are removed from the large next-key guide");
+        check(NeonUiTestRoutes3180.FullyVisible(fixedCue) && fixedCue.RemainingLabels3182.SequenceEqual(guide.RemainingLabels3182),
+            label + ": fixed cue follows the same current chord without needing to scroll");
         CheckKeyboardMaterial3180(keys, new[] { 36 }, check, label + " accepted", "keyboard-" + (local ? "preview" : "main") + "-" + percent + "-accepted.png");
         Tap(platform, Keys.F3); Wait(() => session.IsPaused);
         Tap(platform, Keys.Q); Application.DoEvents();
@@ -347,6 +354,7 @@ internal static class ManualPiano31710GuiRegressionTests
         check(!guide.Visible && Field<HashSet<char>>(keys, "manualExpectedLowKeys3182").Count == 0
             && Field<HashSet<char>>(keys, "manualExpectedHighKeys3182").Count == 0,
             label + ": stopping clears both pending-key material and large guide");
+        check(!fixedCue.Visible, label + ": fixed cue disappears at session end");
         check(Field<bool>(form, "neonPlaybackTerminal3180") && Field<string>(form, "neonPlaybackOutcome3180") == "Композиция сыграна",
             label + ": musical completion is captured before End and reaches the same global transport owner as a completed outcome");
         windows.ForegroundWindow = windows.Main;

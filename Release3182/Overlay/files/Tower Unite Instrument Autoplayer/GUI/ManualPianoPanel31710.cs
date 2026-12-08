@@ -187,4 +187,82 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 }
         }
     }
+
+    // The preview may scroll on a compact desktop. This second, fixed cue is
+    // drawn in the existing player header, without increasing its height or
+    // replacing any transport action. The full chord remains in the main guide.
+    internal sealed class ManualNextKeys3182 : Control
+    {
+        private string[] keys = new string[0];
+        private bool active, paused;
+        internal bool Active3182 { get { return active; } }
+        internal string[] RemainingLabels3182 { get { return (string[])keys.Clone(); } }
+        internal ManualNextKeys3182()
+        {
+            Name = "NeonFixedManualCue3182"; TabStop = false;
+            AccessibleRole = AccessibleRole.StaticText;
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+                ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            BackColor = StudioTheme.Panel; Visible = false;
+        }
+        internal bool SetState(string[] remaining, bool isPaused)
+        {
+            bool nextActive = remaining != null && remaining.Length > 0;
+            string[] next = remaining ?? new string[0];
+            bool relayout = active != nextActive;
+            if (relayout || paused != isPaused || !keys.SequenceEqual(next))
+            {
+                active = nextActive; paused = isPaused; keys = (string[])next.Clone();
+                AccessibleName = (paused ? "Пауза. Осталось нажать: " : "Нажмите: ") + string.Join(", ", keys);
+                AccessibleDescription = AccessibleName;
+                Invalidate();
+            }
+            return relayout;
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            e.Graphics.Clear(StudioTheme.Panel);
+            if (!active || Width < 4 || Height < 4) return;
+            float s = StudioTheme.DpiScale(this);
+            Func<int, int> px = n => Math.Max(1, (int)Math.Round(n * s));
+            using (var title = StudioFonts3180.Bold(11 * s))
+                TextRenderer.DrawText(e.Graphics, paused ? "ПАУЗА · ДАЛЕЕ" : "НАЖМИТЕ КЛАВИШИ", title,
+                    new Rectangle(0, 0, Width, px(13)), paused ? StudioTheme.AccentSecondary : StudioTheme.Accent,
+                    TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+            int y = px(14), h = Math.Max(1, Height - y - px(2)), gap = px(4), x = 0;
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            using (Font font = StudioFonts3180.Bold(18 * s))
+            {
+                int countReserve = TextRenderer.MeasureText("+" + keys.Length, font, Size.Empty,
+                    TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width + px(8);
+                int shown = 0;
+                foreach (string key in keys)
+                {
+                    int wanted = Math.Max(px(27), TextRenderer.MeasureText(key, font, Size.Empty,
+                        TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width + px(10));
+                    int room = Width - x;
+                    int reserve = shown + 1 < keys.Length ? countReserve + gap : 0;
+                    if (shown > 0 && wanted + reserve > room) break;
+                    int w = Math.Min(wanted, Math.Max(1, room - reserve));
+                    if (shown == 0 && wanted + reserve > room)
+                    {
+                        // Preserve at least one complete actionable key. The
+                        // ordinary layout reserves enough room for Shift+M.
+                        w = Math.Min(wanted, room);
+                    }
+                    if (w <= 1) break;
+                    var rect = new Rectangle(x, y, w, h);
+                    StudioNeonVisuals3180.Gradient(e.Graphics, rect, Color.FromArgb(19, 62, 78), Color.FromArgb(27, 38, 71), 5 * s, 0);
+                    StudioNeonVisuals3180.Outline(e.Graphics, rect, 5 * s, StudioTheme.Accent, StudioTheme.AccentSecondary, false, s);
+                    TextRenderer.DrawText(e.Graphics, key, font, rect, StudioTheme.Text,
+                        TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+                    shown++; x += w + gap;
+                }
+                if (shown < keys.Length && Width - x > px(14))
+                    TextRenderer.DrawText(e.Graphics, "+" + (keys.Length - shown), font,
+                        new Rectangle(x, y, Width - x, h), StudioTheme.AccentSecondary,
+                        TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+            }
+        }
+    }
 }

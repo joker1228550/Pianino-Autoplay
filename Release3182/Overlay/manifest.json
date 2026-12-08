@@ -26,7 +26,7 @@
     },
     "Tower Unite Instrument Autoplayer/GUI/ManualPianoPanel31710.cs": {
       "before_sha256": "093867783f9e0c0233c3e49d9e0e7059188b93bce4f348450f94b04da0368738",
-      "after_git_blob_sha1": "35d9fa2e2b14423d3732af53e39c4a7a64eb95e2"
+      "after_git_blob_sha1": "3420ea25750f60a323db3429a6343a4fdf0e604b"
     },
     "Tower Unite Instrument Autoplayer/Core/ManualPianoAudio31710.cs": {
       "before_sha256": "ed6a3579e7ab76b66d7d3ba4090902520a47559e85e111c9971e49da91834583",
@@ -38,7 +38,7 @@
     },
     "Tests/ManualPiano31710GuiRegressionTests.cs": {
       "before_sha256": "4667a5b44eea02ef349f74a3ffa7c8b0d8085133201c9ef50f31c73c4d23a455",
-      "after_git_blob_sha1": "56ca3f635acf04d955dd31dcc1bceb79daa1d09f"
+      "after_git_blob_sha1": "62f8ba3e4b77b162e36380d9719edaef3394ed14"
     },
     "Tests/NeonProduction3180GuiRegressionTests.cs": {
       "before_sha256": "82dacc5b882e42cd8ceba9ea0609b82fe4f3118a738ee1ce564497bb8fea80a1",
@@ -51,6 +51,10 @@
     "Updater/Pianino.Updater.csproj": {
       "before_sha256": "4cb2de0d3f975d041255ec2eb055b697531d9fd21be3ba0a851b28ae115a0418",
       "after_git_blob_sha1": "6469b08a25ca7431724f54ae95780876a20adac2"
+    },
+    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.NeonPlayback3180.cs": {
+      "before_sha256": "a87802574861d4f4048bba720b0d24dc5dde3e0d454b42bf947f2920287f5977",
+      "after_git_blob_sha1": "303df76ae9a325ea84b0a7ad0b4b29df8a675f7f"
     }
   }
 }
