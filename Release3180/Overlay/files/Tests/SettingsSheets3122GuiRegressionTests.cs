@@ -116,12 +116,16 @@ internal static class SettingsSheets3122GuiRegressionTests
                     check(!overlaps, scenario + ": " + sectionId + " / " + row.Name + " label, input and help do not overlap");
                 }
                 bool fits = !content.HorizontalScroll.Visible && content.Controls.Cast<Control>().All(c => c.Right <= content.ClientSize.Width);
-                if (!fits) Console.WriteLine("SETTINGS_HORIZONTAL_CLIP scenario=" + scenario + " section=" + sectionId
-                    + " client=" + content.ClientRectangle + " horizontal=" + content.HorizontalScroll.Visible
-                    + " vertical=" + content.VerticalScroll.Visible + " display=" + content.DisplayRectangle
-                    + " autoMinimum=" + content.AutoScrollMinSize + " position=" + content.AutoScrollPosition
-                    + " children=" + string.Join(";", content.Controls.Cast<Control>().Select(c => c.Name + ":" + c.Bounds
-                        + "/auto=" + c.AutoSize + "/max=" + c.MaximumSize + "/preferred=" + c.GetPreferredSize(new Size(c.Width, 0)))));
+                if (!fits)
+                {
+                    WriteSettingsRawLayout31710(content, scenario, sectionId);
+                    Console.WriteLine("SETTINGS_HORIZONTAL_CLIP scenario=" + scenario + " section=" + sectionId
+                        + " client=" + content.ClientRectangle + " horizontal=" + content.HorizontalScroll.Visible
+                        + " vertical=" + content.VerticalScroll.Visible + " display=" + content.DisplayRectangle
+                        + " autoMinimum=" + content.AutoScrollMinSize + " position=" + content.AutoScrollPosition
+                        + " children=" + string.Join(";", content.Controls.Cast<Control>().Select(c => c.Name + ":" + c.Bounds
+                            + "/auto=" + c.AutoSize + "/max=" + c.MaximumSize + "/preferred=" + c.GetPreferredSize(new Size(c.Width, 0)))));
+                }
                 check(fits,
                     scenario + ": " + sectionId + " uses vertical scrolling without horizontal clipping");
             }
@@ -163,6 +167,54 @@ internal static class SettingsSheets3122GuiRegressionTests
             tabs.SelectedTab = beforeTab;
             form.PerformLayout(); Application.DoEvents();
         }
+    }
+
+    private static void WriteSettingsRawLayout31710(FlowLayoutPanel content, string scenario, string sectionId)
+    {
+        // Capture cached layout state before the existing preferred-size
+        // diagnostic. These readers never request layout, measure or validate
+        // a control value; unavailable framework internals remain explicit.
+        Console.WriteLine("SETTINGS_RAW_LAYOUT scenario=" + scenario + " section=" + sectionId
+            + " layoutBounds=" + ReadSettingsLayoutCache31710(content, "GetLayoutBounds")
+            + " suspend=" + ReadSettingsRawField31710(content, "layoutSuspendCount", "_layoutSuspendCount", "<LayoutSuspendCount>k__BackingField")
+            + " visible=" + content.Visible
+            + " flags=" + string.Join(",", new[] { "arranging", "constraining", "settlePending", "settleQueued" }
+                .Select(name => name + "=" + ReadSettingsRawField31710(content, name)))
+            + " children=" + string.Join(";", content.Controls.Cast<Control>().Select(child => child.Name
+                + ":bounds=" + child.Bounds + "/specified=" + ReadSettingsLayoutCache31710(child, "GetSpecifiedBounds")
+                + "/suspend=" + ReadSettingsRawField31710(child, "layoutSuspendCount", "_layoutSuspendCount", "<LayoutSuspendCount>k__BackingField")
+                + "/visible=" + child.Visible + "/arranging=" + ReadSettingsRawField31710(child, "arranging"))));
+    }
+
+    private static string ReadSettingsLayoutCache31710(Control control, string name)
+    {
+        try
+        {
+            Type common = typeof(Control).Assembly.GetType("System.Windows.Forms.Layout.CommonProperties", false);
+            MethodInfo method = common == null ? null : common.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+                .SingleOrDefault(candidate => candidate.Name == name && candidate.GetParameters().Length == 1);
+            if (method == null) return "unavailable";
+            object value = method.Invoke(null, new object[] { control });
+            return value == null ? "null" : value.ToString();
+        }
+        catch (Exception error) { return "unavailable:" + error.GetType().Name; }
+    }
+
+    private static string ReadSettingsRawField31710(object target, params string[] names)
+    {
+        try
+        {
+            for (Type type = target.GetType(); type != null; type = type.BaseType)
+                foreach (string name in names)
+                {
+                    FieldInfo field = type.GetField(name, Private | BindingFlags.Public | BindingFlags.DeclaredOnly);
+                    if (field == null) continue;
+                    object value = field.GetValue(target);
+                    return value == null ? "null" : value.ToString();
+                }
+            return "unavailable";
+        }
+        catch (Exception error) { return "unavailable:" + error.GetType().Name; }
     }
 
     private static bool Within(Control child, Control parent)

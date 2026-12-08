@@ -365,6 +365,12 @@ internal static class KeyboardArrangement3175GuiRegressionTests
             check(input.Calls == 0 && previewFactories == 0 && !analysis.Task.IsCompleted && !analysisCancellation.IsCancellationRequested
                 && ReferenceEquals(Field<Task>(main, "gameAudioOperation3173"), analysis.Task),
                 "3175 prepare, Keep, Apply and Undo send no input, start no unsolicited preview and do not restart or cancel an ongoing analysis");
+            // Keep the original 142 checks and their execution order intact.
+            // The controlled rebind cases run afterwards in this same owned form.
+            CheckTimingRebind3180(main, check);
+            check(input.Calls == 0 && previewFactories == 0 && !analysis.Task.IsCompleted && !analysisCancellation.IsCancellationRequested
+                && ReferenceEquals(Field<Task>(main, "gameAudioOperation3173"), analysis.Task),
+                "3180 timing rebind and ordinary timing edits send no input, start no preview and leave the independent analysis running");
         }
         finally
         {
@@ -384,6 +390,109 @@ internal static class KeyboardArrangement3175GuiRegressionTests
             foreach (var value in environment) Environment.SetEnvironmentVariable(value.Key, value.Value);
             try { Directory.Delete(root, true); } catch (IOException) { }
         }
+    }
+
+    private static void CheckTimingRebind3180(GraphicalUserInterface main, Action<bool, string> check)
+    {
+        var hold = Field<NumericUpDown>(main, "SingleKeyHoldBox");
+        var chord = Field<NumericUpDown>(main, "ChordDelayBox");
+        var holdEdit = hold.Controls.OfType<TextBox>().Single();
+        var chordEdit = chord.Controls.OfType<TextBox>().Single();
+        var automatic = Field<CheckBox>(main, "AutoTuneKeyboardCheckBox");
+        foreach (bool updateAll in new[] { true, false })
+        foreach (bool pending in new[] { false, true })
+        {
+            automatic.Checked = true;
+            Autoplayer.RestoreDocument(Fixture()); Autoplayer.AutoTuneKeyboard = true;
+            main.UpdateEverything();
+            int[] manualBefore = ManualTimingCache3180(main);
+            if (pending) { holdEdit.Text = "025"; chordEdit.Text = "08"; }
+            // Child text stages a real native pending edit without validating it.
+            // Restore changes the model only; the critical refresh is still ahead.
+            Autoplayer.RestoreDocument(KeyboardPreparation3178RegressionTests.DenseFixture());
+            string before = Json(Autoplayer.CaptureDocument());
+            long revision = Autoplayer.CurrentDocumentRevision;
+            string path = updateAll ? "UpdateEverything" : "RefreshDeviceTimingFields";
+            string scenario = path + (pending ? " pending edit" : " control");
+            bool staged = automatic.Checked && Autoplayer.AutoTuneKeyboard && !Field<bool>(main, "isLoading")
+                && Autoplayer.SingleKeyHoldMs == 20 && Autoplayer.ChordInternalDelayMs == 2
+                && NumericTimingState3180(hold, 25, pending ? "025" : "25", pending)
+                && NumericTimingState3180(chord, 8, pending ? "08" : "8", pending);
+            check(staged, "3180 " + scenario + " starts with model 20/2 and independently verified native raw UI 25/8");
+
+            // Exactly one real production refresh, without pumping, sleeping,
+            // reading NumericUpDown.Value, reloading history or retrying.
+            if (updateAll) main.UpdateEverything();
+            else Call(main, "RefreshDeviceTimingFields");
+            string after = Json(Autoplayer.CaptureDocument());
+            long afterRevision = Autoplayer.CurrentDocumentRevision;
+            check(staged && before == after && revision == afterRevision,
+                "3180 " + scenario + " preserves the complete serialized document and its revision");
+            check(NumericTimingState3180(hold, 20, 20m.ToString(System.Globalization.CultureInfo.CurrentCulture), false)
+                && NumericTimingState3180(chord, 2, 2m.ToString(System.Globalization.CultureInfo.CurrentCulture), false)
+                && !Field<bool>(main, "isLoading"),
+                "3180 " + scenario + " converges native values and text to 20/2 with no pending edit");
+            check(ManualTimingCache3180(main).SequenceEqual(manualBefore) && automatic.Checked && Autoplayer.AutoTuneKeyboard,
+                "3180 " + scenario + " keeps the user's saved manual timing profile and automatic choice intact");
+            Console.WriteLine("TIMING_REBIND3180 " + Json(new { path, pending, staged,
+                beforeSha256 = Hash3178(Encoding.UTF8.GetBytes(before)), afterSha256 = Hash3178(Encoding.UTF8.GetBytes(after)),
+                revision, afterRevision, hold = RawDiagnosticField3178(hold, "currentValue", "_currentValue"),
+                chord = RawDiagnosticField3178(chord, "currentValue", "_currentValue"),
+                holdUserEdit = RawDiagnosticField3178(hold, "userEdit", "_userEdit"),
+                chordUserEdit = RawDiagnosticField3178(chord, "userEdit", "_userEdit") }));
+            if (before != after) TraceJsonDifference3178("3180-" + scenario, before, after);
+        }
+
+        int[] cached = ManualTimingCache3180(main);
+        automatic.Checked = false;
+        check(!Autoplayer.AutoTuneKeyboard && Autoplayer.SingleKeyHoldMs == cached[0]
+            && Autoplayer.ChordInternalDelayMs == cached[1] && Autoplayer.MaxNotesPerBurst == cached[2]
+            && Autoplayer.BurstGapMs == cached[3],
+            "3180 explicitly selecting manual timings still applies all four saved manual settings to the document");
+        var expectedEdit = Autoplayer.CaptureDocument();
+        string beforeEdit = Json(expectedEdit);
+        holdEdit.Text = "030"; chordEdit.Text = "06";
+        check(Json(Autoplayer.CaptureDocument()) == beforeEdit && hold.Increment == 1 && chord.Increment == 1
+            && NumericTimingState3180(hold, cached[0], "030", true) && NumericTimingState3180(chord, cached[1], "06", true),
+            "3180 ordinary child-text edits remain pending until native numeric validation outside a document rebind");
+        // The native spinner validates the typed number and applies its normal
+        // +1 step. Do not call a production event handler or assign private fields.
+        hold.UpButton(); chord.UpButton();
+        expectedEdit.SingleKeyHoldMs = 31; expectedEdit.ChordInternalDelayMs = 7;
+        check(Json(Autoplayer.CaptureDocument()) == Json(expectedEdit)
+            && ManualTimingCache3180(main).SequenceEqual(new[] { 31, 7, cached[2], cached[3] }),
+            "3180 ordinary native timing edits still update exactly their document fields and the saved manual profile");
+        check(NumericTimingState3180(hold, 31, 31m.ToString(System.Globalization.CultureInfo.CurrentCulture), false)
+            && NumericTimingState3180(chord, 7, 7m.ToString(System.Globalization.CultureInfo.CurrentCulture), false),
+            "3180 validated user timing edits retain their normal displayed values and clear native pending state");
+        string manualDocument = Json(Autoplayer.CaptureDocument());
+        automatic.Checked = true;
+        Autoplayer.SingleKeyHoldMs = 20; Autoplayer.ChordInternalDelayMs = 2;
+        Call(main, "RefreshDeviceTimingFields");
+        check(Autoplayer.AutoTuneKeyboard && Autoplayer.SingleKeyHoldMs == 20 && Autoplayer.ChordInternalDelayMs == 2
+            && ManualTimingCache3180(main).SequenceEqual(new[] { 31, 7, cached[2], cached[3] })
+            && NumericTimingState3180(hold, 20, 20m.ToString(System.Globalization.CultureInfo.CurrentCulture), false)
+            && NumericTimingState3180(chord, 2, 2m.ToString(System.Globalization.CultureInfo.CurrentCulture), false),
+            "3180 refreshing automatic timings leaves the user's distinct manual timing choices available");
+        automatic.Checked = false;
+        check(Json(Autoplayer.CaptureDocument()) == manualDocument
+            && NumericTimingState3180(hold, 31, 31m.ToString(System.Globalization.CultureInfo.CurrentCulture), false)
+            && NumericTimingState3180(chord, 7, 7m.ToString(System.Globalization.CultureInfo.CurrentCulture), false),
+            "3180 switching back to manual timings restores the complete user-edited timing document and UI");
+    }
+
+    private static int[] ManualTimingCache3180(GraphicalUserInterface main)
+    {
+        return new[] { Field<int>(main, "manualHoldMs"), Field<int>(main, "manualModifierLeadMs"),
+            Field<int>(main, "manualBurstSize"), Field<int>(main, "manualBurstGapMs") };
+    }
+
+    private static bool NumericTimingState3180(NumericUpDown box, int value, string text, bool pending)
+    {
+        object rawValue = RawDiagnosticField3178(box, "currentValue", "_currentValue");
+        return rawValue is decimal && (decimal)rawValue == value
+            && object.Equals(RawDiagnosticField3178(box, "userEdit", "_userEdit"), pending)
+            && box.Controls.OfType<TextBox>().Single().Text == text;
     }
 
     private static void RunPreparationWithChoice(GraphicalUserInterface main, string choice, Action<KeyboardArrangementForm3175> inspect)

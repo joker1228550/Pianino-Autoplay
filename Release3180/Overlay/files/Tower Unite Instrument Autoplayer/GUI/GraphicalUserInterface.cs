@@ -546,12 +546,12 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 UpdateNoteBox();
                 UpdateDelayListBox();
                 UpdateCustomNoteListBox();
-                NormalDelayBox.Value = ClampToNumericRange(Autoplayer.DelayAtNormalSpeed, NormalDelayBox);
-                FastDelayBox.Value = ClampToNumericRange(Autoplayer.DelayAtFastSpeed, FastDelayBox);
-                SingleKeyHoldBox.Value = ClampToNumericRange(Autoplayer.SingleKeyHoldMs, SingleKeyHoldBox);
-                ChordDelayBox.Value = ClampToNumericRange(Autoplayer.ChordInternalDelayMs, ChordDelayBox);
-                MaxNotesBox.Value = ClampToNumericRange(Autoplayer.MaxNotesPerBurst, MaxNotesBox);
-                BurstGapBox.Value = ClampToNumericRange(Autoplayer.BurstGapMs, BurstGapBox);
+                BindTimingNumeric3180(NormalDelayBox, Autoplayer.DelayAtNormalSpeed);
+                BindTimingNumeric3180(FastDelayBox, Autoplayer.DelayAtFastSpeed);
+                BindTimingNumeric3180(SingleKeyHoldBox, Autoplayer.SingleKeyHoldMs);
+                BindTimingNumeric3180(ChordDelayBox, Autoplayer.ChordInternalDelayMs);
+                BindTimingNumeric3180(MaxNotesBox, Autoplayer.MaxNotesPerBurst);
+                BindTimingNumeric3180(BurstGapBox, Autoplayer.BurstGapMs);
                 editorHasError = false;
             }
             finally { isLoading = previousLoading; }
@@ -2409,6 +2409,19 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         /// configured Minimum/Maximum (this can't normally happen from the Settings tab itself,
         /// but a hand-edited or older save file could contain anything).
         /// </summary>
+        private void BindTimingNumeric3180(NumericUpDown box, int value)
+        {
+            decimal target = ClampToNumericRange(value, box);
+            // Value assignment can raise ValueChanged before it replaces pending
+            // edit text. The existing handlers read Value and would then parse
+            // that old text back into the document. Publish the authoritative
+            // text first, so native validation and those same handlers agree.
+            // Keep normal ValueChanged/manual-profile behavior; isLoading alone
+            // cannot prevent NumericUpDown itself from parsing stale text.
+            box.Text = target.ToString(System.Globalization.CultureInfo.CurrentCulture);
+            box.Value = target;
+        }
+
         private decimal ClampToNumericRange(int value, NumericUpDown box)
         {
             if (value < box.Minimum) return box.Minimum;
