@@ -1,0 +1,23 @@
+{
+  "branch": "implementation/neon-studio-20261207",
+  "cases": [
+    "A",
+    "B"
+  ],
+  "critical_updates_per_case": 1,
+  "history02_run_id": "47966650741",
+  "history02_workflow_commit": "f41b7bbed1482b8ddc1588ef2cdb0a600c477670",
+  "history_helper_files_sha256": {
+    "NativeNumericGetterProbe3180.cs": "563ffc8274ad1f651729d852d5e514eb7a7117507e00f5ee0b8b49e2f6e934c9",
+    "README_RU.md": "833a8e53ca987200c0fe73bee740f77e52198a9c5c80a551ec58dcf73635bbaf",
+    "history-inputs3180.json": "81c5e1b053860bd1ed988c8fe1bc4bacc72a6fe73cf7a71b614c8ba2d3e95281",
+    "pianino-history-repeat3180.yml": "22f1237975fcbd54c04d306796f03a0e9283a6afc4388354ad0e0a6dc6d944db",
+    "run_history_repeat3180.py": "f218640586979a88a48fd877f1968c2e561471116b039cdd8bafaf7bf1d9f60d"
+  },
+  "pinned_candidate_commit": "9643c7a0aaa6c1964692c68efd152634bf446dcb",
+  "probe_source_sha256": "f6c5639304d36eebad772ebbc2a19abdd9ce0de752acf0c839686cfa4d27cbee",
+  "process_timeout_seconds": 90,
+  "repository": "joker1228550/Pianino-Autoplay",
+  "schema": "pianino-numeric-rebind-inputs3180-v1",
+  "scope": "One controlled real-GUI rebind experiment only. Reuse unchanged History02 preparation/build under its required fresh runner root; no original24 repetition, production mutation, signing or publication."
+}
