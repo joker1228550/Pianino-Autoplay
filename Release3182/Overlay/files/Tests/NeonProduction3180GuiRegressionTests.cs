@@ -738,13 +738,21 @@ internal static class NeonProduction3180GuiRegressionTests
         int dragX = thumb.Left + thumb.Width / 2, dragY = thumb.Top + thumb.Height / 2;
         int down = (dragY << 16) | (dragX & 0xffff), move = ((rail.Height - Math.Max(5, thumb.Height / 2)) << 16) | (dragX & 0xffff);
         check(DarkPixels(), "3182 actual " + label + " bar is dark before interaction");
+        // Keep the real desktop cursor at the tested point as well. Capturing
+        // a native window can queue WM_MOUSEMOVE from the actual cursor;
+        // it must not drag our synthetic message back to the old position.
+        Cursor.Position = rail.PointToScreen(new Point(dragX, dragY));
+        Application.DoEvents();
         SendMessage(rail.Handle, 0x201, (IntPtr)1, (IntPtr)down);
+        int targetY = rail.Height - Math.Max(5, thumb.Height / 2);
+        Cursor.Position = rail.PointToScreen(new Point(dragX, targetY));
         SendMessage(rail.Handle, 0x200, (IntPtr)1, (IntPtr)move);
+        Point immediate = panel.AutoScrollPosition;
         PumpMilliseconds(50);
         bool stillCaptured = rail.Capture, skin = DarkPixels(), clipped = StudioScrollChrome3181.IsNativePanelBarClipped3182(panel, true);
         check(stillCaptured && panel.AutoScrollPosition.Y < 0 && skin && clipped,
             "3182 actual " + label + " rail scrolls live content and stays dark throughout a captured drag"
-            + "; capture=" + stillCaptured + "; scroll=" + panel.AutoScrollPosition + "; range="
+            + "; capture=" + stillCaptured + "; immediate=" + immediate + "; scroll=" + panel.AutoScrollPosition + "; range="
             + panel.VerticalScroll.Minimum + "/" + panel.VerticalScroll.Value + "/" + panel.VerticalScroll.Maximum
             + "; page=" + panel.VerticalScroll.LargeChange + "; thumb=" + Property<Rectangle>(rail, "Thumb")
             + "; dark=" + skin + "; clipped=" + clipped);
