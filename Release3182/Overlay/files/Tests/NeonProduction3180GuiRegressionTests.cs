@@ -732,8 +732,8 @@ internal static class NeonProduction3180GuiRegressionTests
         }
         panel.AutoScrollPosition = Point.Empty; PumpMilliseconds(50);
         var thumb = Property<Rectangle>(rail, "Thumb");
-        int x = thumb.Left + thumb.Width / 2, y = thumb.Top + thumb.Height / 2;
-        int down = (y << 16) | (x & 0xffff), move = ((rail.Height - Math.Max(5, thumb.Height / 2)) << 16) | (x & 0xffff);
+        int dragX = thumb.Left + thumb.Width / 2, dragY = thumb.Top + thumb.Height / 2;
+        int down = (dragY << 16) | (dragX & 0xffff), move = ((rail.Height - Math.Max(5, thumb.Height / 2)) << 16) | (dragX & 0xffff);
         check(DarkPixels(), "3182 actual " + label + " bar is dark before interaction");
         SendMessage(rail.Handle, 0x201, (IntPtr)1, (IntPtr)down);
         SendMessage(rail.Handle, 0x200, (IntPtr)1, (IntPtr)move);
