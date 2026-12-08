@@ -347,11 +347,22 @@ internal static class NeonProduction3180GuiRegressionTests
         var parameters = Named<Button>(form, "CompositionSettingsButton");
         var overlay = Named<Button>(form, "NeonOverlay3180");
         var selectGame = Field<Button>(form, "selectGameWindowButton");
-        var heroActions = new[] { prepare, parameters, overlay, selectGame };
-        check(heroActions.All(c => c.Visible && VisibleRectangle(c) == c.RectangleToScreen(c.ClientRectangle))
-            && heroActions.SelectMany((a, i) => heroActions.Skip(i + 1).Select(b => !a.Bounds.IntersectsWith(b.Bounds))).All(x => x)
-            && prepare.Parent == parameters.Parent && prepare.Right <= parameters.Left,
-            "3181 original Prepare action remains visible next to Parameters without overlapping any other hero action");
+        var destination = Named<StudioSegment3180>(form, "NeonDestination3180");
+        int originalDestination = destination.SelectedIndex;
+        bool validHero = true; string diagnostic = "";
+        foreach (int route in new[] { 0, 1 })
+        {
+            destination.SelectItem(route); Application.DoEvents();
+            var heroActions = route == 0 ? new[] { prepare, parameters, overlay, selectGame } : new[] { prepare, parameters, overlay };
+            validHero &= selectGame.Visible == (route == 0)
+                && heroActions.All(c => c.Visible && VisibleRectangle(c) == c.RectangleToScreen(c.ClientRectangle))
+                && heroActions.SelectMany((a, i) => heroActions.Skip(i + 1).Select(b => !a.Bounds.IntersectsWith(b.Bounds))).All(x => x)
+                && prepare.Parent == parameters.Parent && prepare.Right <= parameters.Left
+                && heroActions.All(CatalogUi3180Fixture.CaptionFits);
+            diagnostic += "; route=" + route + " " + string.Join(" | ", heroActions.Select(c => c.Name + " " + c.Bounds + "/visible=" + c.Visible));
+        }
+        destination.SelectItem(originalDestination); Application.DoEvents();
+        check(validHero, "3181 Prepare stays next to Parameters; all game and local route actions fit without overlap" + diagnostic);
         var buttons = controls.Take(3).Select(c => c.RectangleToScreen(c.ClientRectangle)).ToArray();
         check(!buttons[0].IntersectsWith(buttons[1]) && !buttons[1].IntersectsWith(buttons[2]) && !buttons[0].IntersectsWith(buttons[2]),
             "Start/Pause/Stop remain distinct reachable targets at " + form.Width + "×" + form.Height);

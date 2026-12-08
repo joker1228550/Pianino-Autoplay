@@ -201,6 +201,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 InitializeNeonPreviewPresentation3180();
                 neonFooter3180 = NeonLabel3180("NeonFooter3180", "", true); neonShell3180.Controls.Add(neonFooter3180);
                 neonRestoreRemoval3181 = NeonButton3180("NeonRestoreRemoval3181", "Восстановить");
+                neonRestoreRemoval3181.MinimumSize = Size.Empty;
                 neonRestoreRemoval3181.Visible = false;
                 neonRestoreRemoval3181.Click += async (s, e) => await UndoCapturedPlaylistRemoval3130Async(playlistUndoReceipt3130);
                 neonShell3180.Controls.Add(neonRestoreRemoval3181);
@@ -327,8 +328,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 if (libraryDrawer) center = width;
                 int transportWidth = musicPage ? center : width;
                 int transportHeight = NeonTransportHeight3180(transportWidth, scale, neonShortLayout3180);
-                bool compactHero3181 = neonShortLayout3180 || width < px(940);
-                int hero = musicPage ? px(compactHero3181 ? 108 : 142) : 0;
+                bool compactHero3181 = neonLowHeight3180 || width < px(940);
+                int hero = musicPage ? px(neonLowHeight3180 ? 64 : neonShortLayout3180 ? 84 : 142) : 0;
                 int contentTop = header + hero, playerTop = Math.Max(header, height - footer - transportHeight);
                 int scoreHeight = Math.Max(px(40), playerTop - px(neonLowHeight3180 ? 12 : 16) - contentTop);
                 neonNavigation3180.Bounds = new Rectangle(0, 0, nav, neonShell3180.Height);
@@ -372,24 +373,40 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 MainTabPage.Padding = Padding.Empty;
                 neonHero3180.Visible = musicPage;
                 neonHero3180.Bounds = new Rectangle(nav + pad, header, width, hero);
-                int titleX = px(compactHero3181 ? 62 : 84);
-                MainSongCoverPictureBox.Bounds = new Rectangle(0, px(compactHero3181 ? 4 : 21), px(compactHero3181 ? 52 : 68), px(compactHero3181 ? 52 : 68));
-                int actionY = px(compactHero3181 ? 64 : 29), actionHeight = px(compactHero3181 ? 36 : 42);
-                int overlayWidth = px(compactHero3181 ? 146 : 170), parametersWidth = px(compactHero3181 ? 116 : 132);
-                int prepareWidth = px(compactHero3181 ? 178 : 194), actionGap = px(compactHero3181 ? 8 : 12);
-                neonOverlay3180.Bounds = new Rectangle(width - overlayWidth, actionY, overlayWidth, actionHeight);
-                compositionSettingsButton311.Bounds = new Rectangle(neonOverlay3180.Left - actionGap - parametersWidth, actionY, parametersWidth, actionHeight);
-                studioPrepareGameButton3175.Bounds = new Rectangle(compositionSettingsButton311.Left - actionGap - prepareWidth, actionY, prepareWidth, actionHeight);
+                int titleX = px(neonLowHeight3180 ? 54 : neonShortLayout3180 ? 72 : 84);
+                MainSongCoverPictureBox.Bounds = new Rectangle(0, px(neonShortLayout3180 ? 4 : 21), px(neonShortLayout3180 ? 58 : 68), px(neonShortLayout3180 ? 58 : 68));
+                if (neonLowHeight3180) MainSongCoverPictureBox.Size = new Size(px(44), px(44));
+                int titleRight;
+                if (compactHero3181)
+                {
+                    // Preserve the approved score viewport height. Two action rows
+                    // fit inside the original hero even at 125% text on a short screen.
+                    int gap3181 = px(8), columnWidth = Math.Min(px(320), Math.Max(px(282), width - px(200)));
+                    int actionsLeft = width - columnWidth;
+                    int firstWidth = px(178), secondWidth = columnWidth - firstWidth - gap3181;
+                    int rowHeight = px(neonLowHeight3180 ? 28 : 34), top = px(neonLowHeight3180 ? 1 : neonShortLayout3180 ? 4 : 20);
+                    int bottom = top + rowHeight + px(neonLowHeight3180 ? 4 : 6);
+                    studioPrepareGameButton3175.Bounds = new Rectangle(actionsLeft, top, firstWidth, rowHeight);
+                    compositionSettingsButton311.Bounds = new Rectangle(actionsLeft + firstWidth + gap3181, top, secondWidth, rowHeight);
+                    neonOverlay3180.Bounds = new Rectangle(actionsLeft, bottom, firstWidth, rowHeight);
+                    selectGameWindowButton.Bounds = new Rectangle(actionsLeft + firstWidth + gap3181, bottom, secondWidth, rowHeight);
+                    titleRight = actionsLeft - gap3181;
+                }
+                else
+                {
+                    neonOverlay3180.Bounds = new Rectangle(width - px(170), px(neonShortLayout3180 ? 4 : 29), px(170), px(42));
+                    compositionSettingsButton311.Bounds = new Rectangle(neonOverlay3180.Left - px(144), neonOverlay3180.Top, px(132), px(42));
+                    studioPrepareGameButton3175.Bounds = new Rectangle(compositionSettingsButton311.Left - px(206), neonOverlay3180.Top, px(194), px(42));
+                    titleRight = studioPrepareGameButton3175.Left - px(12);
+                    selectGameWindowButton.Bounds = new Rectangle(Math.Min(center - px(140), px(392)), px(neonShortLayout3180 ? 56 : 93), px(140), px(neonShortLayout3180 ? 28 : 32));
+                }
                 compositionSettingsButton311.Visible = studioPrepareGameButton3175.Visible = true;
-                int titleRight = compactHero3181 ? width : studioPrepareGameButton3175.Left - actionGap;
-                neonTitle3180.Bounds = new Rectangle(titleX, px(compactHero3181 ? 0 : 18), Math.Max(1, titleRight - titleX), px(compactHero3181 ? 33 : 43));
-                neonMetadata3180.Bounds = new Rectangle(titleX + px(1), px(compactHero3181 ? 35 : 62), Math.Max(1, titleRight - titleX - px(1)), px(24));
-                neonTargetCaption3180.Visible = neonGame3180.Visible = !compactHero3181;
-                neonTargetCaption3180.Bounds = new Rectangle(titleX, px(99), px(91), px(24));
-                neonGame3180.Bounds = new Rectangle(titleX + px(95), px(95), Math.Max(px(80), Math.Min(px(205), center - px(304))), px(30));
-                selectGameWindowButton.Bounds = compactHero3181
-                    ? new Rectangle(0, actionY, Math.Max(1, Math.Min(px(132), studioPrepareGameButton3175.Left - actionGap)), actionHeight)
-                    : new Rectangle(Math.Min(center - px(140), px(392)), px(93), px(140), px(32));
+                neonTitle3180.Bounds = new Rectangle(titleX, px(neonShortLayout3180 ? 0 : 18), Math.Max(1, titleRight - titleX), px(neonShortLayout3180 ? 36 : 43));
+                neonMetadata3180.Bounds = new Rectangle(titleX + px(1), px(neonShortLayout3180 ? 37 : 62), Math.Max(1, titleRight - titleX - px(1)), px(24));
+                neonTargetCaption3180.Bounds = new Rectangle(titleX, px(neonShortLayout3180 ? 61 : 99), px(91), px(24));
+                int gameLeft = titleX + px(95);
+                neonGame3180.Bounds = new Rectangle(gameLeft, px(neonShortLayout3180 ? 58 : 95),
+                    Math.Max(1, Math.Min(px(205), (compactHero3181 ? titleRight : Math.Min(center, px(392))) - gameLeft - px(4))), px(30));
                 neonScore3180.Bounds = new Rectangle(0, 0, Math.Max(1, neonHome3180.ClientSize.Width), Math.Max(1, neonHome3180.ClientSize.Height));
                 neonLibrary3180.Visible = musicPage && (!libraryDrawer || neonLibraryOpen3180);
                 int shownListWidth = libraryDrawer ? Math.Min(px(330), width) : listWidth;
@@ -401,7 +418,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 neonHeader3180.BringToFront();
                 int saveWidth = Math.Min(px(196), width / 3), footerY = height - px(neonShortLayout3180 ? 25 : 27);
                 int restoreWidth = CanUndoReceipt3130(playlistUndoReceipt3130) ? px(140) : 0;
-                neonRestoreRemoval3181.Bounds = new Rectangle(nav + pad + width - saveWidth - px(8) - restoreWidth, height - px(27), restoreWidth, px(26));
+                neonRestoreRemoval3181.Bounds = new Rectangle(nav + pad + width - saveWidth - px(8) - restoreWidth, height - footer, restoreWidth, footer);
                 neonFooter3180.Bounds = new Rectangle(nav + pad, footerY, Math.Max(1, width - saveWidth - px(16) - restoreWidth), px(22));
                 studioSaveStatus3130.Bounds = new Rectangle(nav + pad + width - saveWidth, footerY, saveWidth, px(22));
                 ArrangeNeonScore3180(scale);

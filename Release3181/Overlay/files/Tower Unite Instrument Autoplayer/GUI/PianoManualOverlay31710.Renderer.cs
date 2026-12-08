@@ -34,6 +34,11 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             internal readonly Dictionary<string, Font> Fonts = new Dictionary<string, Font>();
             private Size geometry;
             private Bitmap glass, keys;
+            private readonly Dictionary<string, Bitmap> noteSprites = new Dictionary<string, Bitmap>();
+            private readonly Queue<string> noteSpriteOrder = new Queue<string>();
+            private long noteSpriteBytes;
+            internal int NoteSpriteBuilds { get; private set; }
+            private const long NoteSpriteLimit = 12L * 1024 * 1024;
             private double opacity = -1;
             private string keyState;
             internal int LayerBuilds { get; private set; }
@@ -55,6 +60,49 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 keys?.Dispose(); keys = null; keyState = state;
                 keys = Layer(g => DrawKeys(g, layout, range, frame, step)); return keys;
             }
+            // Material is rasterized once per physical size/state, then moved by
+            // integer pixels. The native cache uses the same R2 gradient, stroke,
+            // glow and pressed colors as the reference renderer.
+            internal void Note(Graphics target, RectangleF rect, bool sustained, bool played, bool glow)
+            {
+                float scale = geometry.Height / (float)ReferenceHeight;
+                int x = (int)Math.Round(rect.Left * scale), y = (int)Math.Round(rect.Top * scale);
+                int w = Math.Max(1, (int)Math.Round(rect.Width * scale)), h = Math.Max(1, (int)Math.Round(rect.Height * scale));
+                int pad = Math.Max(2, (int)Math.Ceiling(18 * scale));
+                string key = w + ":" + h + ":" + sustained + ":" + played + ":" + glow;
+                Bitmap image;
+                if (!noteSprites.TryGetValue(key, out image))
+                {
+                    int sw = checked(w + 2 * pad), sh = checked(h + 2 * pad);
+                    long bytes = 4L * sw * sh;
+                    if (bytes > NoteSpriteLimit)
+                    {
+                        var saved = target.Save();
+                        try { target.ScaleTransform(scale, scale); DrawNoteMaterial(target, rect, sustained, played, glow); }
+                        finally { target.Restore(saved); }
+                        return;
+                    }
+                    while (noteSpriteOrder.Count > 0 && (noteSprites.Count >= 256 || noteSpriteBytes + bytes > NoteSpriteLimit))
+                    {
+                        string oldest = noteSpriteOrder.Dequeue();
+                        var retired = noteSprites[oldest];
+                        noteSpriteBytes -= 4L * retired.Width * retired.Height;
+                        noteSprites.Remove(oldest); retired.Dispose();
+                    }
+                    image = new Bitmap(sw, sh, PixelFormat.Format32bppPArgb);
+                    try
+                    {
+                        using (var g = Graphics.FromImage(image))
+                        {
+                            PrepareGraphics(g); g.Clear(Color.Transparent); g.ScaleTransform(scale, scale);
+                            DrawNoteMaterial(g, new RectangleF(pad / scale, pad / scale, w / scale, h / scale), sustained, played, glow);
+                        }
+                        noteSprites.Add(key, image); noteSpriteOrder.Enqueue(key); noteSpriteBytes += bytes; NoteSpriteBuilds++;
+                    }
+                    catch { image.Dispose(); throw; }
+                }
+                target.DrawImageUnscaled(image, x - pad, y - pad);
+            }
             private Bitmap Layer(Action<Graphics> draw)
             {
                 var bitmap = new Bitmap(geometry.Width, geometry.Height, PixelFormat.Format32bppPArgb);
@@ -74,6 +122,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             {
                 glass?.Dispose(); keys?.Dispose(); glass = keys = null;
                 keyState = null; opacity = -1; geometry = Size.Empty;
+                foreach (var sprite in noteSprites.Values) sprite.Dispose();
+                noteSprites.Clear(); noteSpriteOrder.Clear(); noteSpriteBytes = 0;
                 foreach (var font in Fonts.Values) font.Dispose(); Fonts.Clear();
             }
             public void Dispose() { Reset(); }
@@ -94,6 +144,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             {
                 graphics.ResetTransform();
                 graphics.CompositingMode = replace ? CompositingMode.SourceCopy : CompositingMode.SourceOver;
+                graphics.CompositingQuality = CompositingQuality.HighSpeed;
+                graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
                 graphics.DrawImageUnscaled(layer, 0, 0);
             }
             finally { graphics.Restore(state); }
@@ -218,9 +270,18 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (!state.Idle)
             {
                 var saved = g.Save();
-                g.SetClip(new RectangleF(23, 45, width - 45, 165));
-                DrawNotes(g, layout, state, step);
-                g.Restore(saved);
+                if (cache == null) g.SetClip(new RectangleF(23, 45, width - 45, 165));
+                else
+                {
+                    float scale;
+                    using (var transform = g.Transform) scale = transform.Elements[0];
+                    g.ResetTransform();
+                    g.SetClip(new RectangleF(23 * scale, 45 * scale, (width - 45) * scale, 165 * scale));
+                    g.CompositingQuality = CompositingQuality.HighSpeed;
+                    g.InterpolationMode = InterpolationMode.NearestNeighbor;
+                }
+                try { DrawNotes(g, layout, state, step, cache); }
+                finally { g.Restore(saved); }
             }
             if (cache == null) DrawKeys(g, layout, range, state, step);
             else CompositeLayer(g, cache.Keys(layout, range, state, step), false);
@@ -284,7 +345,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 using (var brush = new SolidBrush(TextColor)) g.DrawString(text, font, brush, area, format);
             }
         }
-        private static void DrawNotes(Graphics g, PianoManualOverlayLayout31710 layout, PianoManualOverlayFrame31710 state, float step)
+        private static void DrawNotes(Graphics g, PianoManualOverlayLayout31710 layout, PianoManualOverlayFrame31710 state, float step, FrameCache3181 cache)
         {
             var occupied = new HashSet<int>(state.Notes.Select(note => note.MidiNote));
             foreach (var note in state.Notes)
@@ -302,7 +363,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 float w = Math.Min(sustained ? 25 : 50, step * (sustained ? .42f : .735f));
                 if (note.High || occupied.Contains(note.MidiNote - 1) || occupied.Contains(note.MidiNote + 1))
                     w = Math.Min(w, layout.NoteHeadWidth(note.MidiNote));
-                DrawNoteMaterial(g, new RectangleF(key.CenterX - w / 2, top, w, bottom - top), sustained, played, state.Notes.Length <= 512);
+                var bounds = new RectangleF(key.CenterX - w / 2, top, w, bottom - top);
+                if (cache == null) DrawNoteMaterial(g, bounds, sustained, played, state.Notes.Length <= 512);
+                else cache.Note(g, bounds, sustained, played, state.Notes.Length <= 512);
             }
         }
         private static void DrawNoteMaterial(Graphics g, RectangleF rect, bool sustained, bool played, bool glow)

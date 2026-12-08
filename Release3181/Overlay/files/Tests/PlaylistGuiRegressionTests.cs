@@ -76,7 +76,8 @@ internal static class PlaylistGuiRegressionTests
                 "3181 queue drops deleted IDs without losing valid queued songs");
             var restore = NeonUiTestRoutes3180.Named<Button>(form, "NeonRestoreRemoval3181");
             check(NeonUiTestRoutes3180.FullyVisible(restore) && restore.Enabled,
-                "3181 footer displays an actionable Restore button for the captured deletion");
+                "3181 footer displays an actionable Restore button for the captured deletion: bounds=" + restore.Bounds
+                    + "; parent=" + restore.Parent.ClientRectangle + "; visible=" + restore.Visible + "; enabled=" + restore.Enabled);
             restore.PerformClick(); Pump(Field<Task>(form, "importTask")); Application.DoEvents();
             check(list.Items.Count == 3 && library.Find(b.Id) != null && !restore.Visible,
                 "3181 real footer Restore returns the exact removed entry and clears the notice");

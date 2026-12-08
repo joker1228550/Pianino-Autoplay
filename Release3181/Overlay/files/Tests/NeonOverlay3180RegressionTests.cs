@@ -214,10 +214,58 @@ internal static class NeonOverlay3180RegressionTests
             var dimensions = new Rectangle(80, 70, 1200, 337);
             window.Present(frame, dimensions, .78);
             int allocations = window.SurfaceAllocations3181, layers = window.StaticLayerBuilds3181;
-            var timing = System.Diagnostics.Stopwatch.StartNew();
+            // Compare equivalent reference and cache rendering with the same
+            // full-range 48-note fixture. Measure native presentation separately.
+            using (var reference = new Bitmap(dimensions.Width, dimensions.Height, PixelFormat.Format32bppPArgb))
+            using (var cached = new Bitmap(dimensions.Width, dimensions.Height, PixelFormat.Format32bppPArgb))
+            using (var rg = Graphics.FromImage(reference))
+            using (var cg = Graphics.FromImage(cached))
+            using (var cache = new PianoManualOverlayRenderer31710.FrameCache3181())
+            {
+                frame.PositionMs = 0;
+                PianoManualOverlayRenderer31710.Draw(rg, reference.Size, frame);
+                PianoManualOverlayRenderer31710.Draw(cg, cached.Size, frame, cache);
+                // Visual output is independently exercised through real native
+                // captures; these pixel checks reject a cache that loses the notes.
+                int directCyan = 0, cachedCyan = 0;
+                for (int y = 55; y < 200; y += 2)
+                    for (int x = 33; x < dimensions.Width - 23; x += 2)
+                    {
+                        Color a = reference.GetPixel(x, y), b = cached.GetPixel(x, y);
+                        if (a.G > 160 && a.B > 145 && a.G > a.R + 35) directCyan++;
+                        if (b.G > 160 && b.B > 145 && b.G > b.R + 35) cachedCyan++;
+                    }
+                check(directCyan > 0 && cachedCyan >= directCyan * .75 && cachedCyan <= directCyan * 1.25,
+                    "3181 cached rendering retains visible cyan note material: " + cachedCyan + "/" + directCyan);
+                var directClock = System.Diagnostics.Stopwatch.StartNew();
+                for (int i = 0; i < 20; i++) { frame.PositionMs = i * 16; PianoManualOverlayRenderer31710.Draw(rg, reference.Size, frame); }
+                directClock.Stop();
+                for (int i = 0; i < 20; i++) { frame.PositionMs = i * 16; PianoManualOverlayRenderer31710.Draw(cg, cached.Size, frame, cache); }
+                int warmSprites = cache.NoteSpriteBuilds;
+                var cachedClock = System.Diagnostics.Stopwatch.StartNew();
+                for (int i = 0; i < 20; i++) { frame.PositionMs = i * 16; PianoManualOverlayRenderer31710.Draw(cg, cached.Size, frame, cache); }
+                cachedClock.Stop();
+                check(cache.NoteSpriteBuilds == warmSprites && cachedClock.ElapsedTicks < directClock.ElapsedTicks,
+                    "3181 warmed note-material cache speeds equivalent full-range rasterization: "
+                    + cachedClock.ElapsedMilliseconds + " ms versus " + directClock.ElapsedMilliseconds + " ms");
+            }
             for (int i = 0; i < 80; i++) { frame.PositionMs = i * 16; window.Present(frame, dimensions, .78); }
+            int warmNativeSprites = window.NoteSpriteBuilds3181;
+            var timing = System.Diagnostics.Stopwatch.StartNew();
+            var frameMs = new List<double>();
+            for (int i = 0; i < 80; i++)
+            {
+                frame.PositionMs = i * 16;
+                long begin = System.Diagnostics.Stopwatch.GetTimestamp();
+                window.Present(frame, dimensions, .78);
+                frameMs.Add((System.Diagnostics.Stopwatch.GetTimestamp() - begin) * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
+            }
             timing.Stop();
-            Console.WriteLine("3181 native overlay 80 full-range moving frames: " + timing.ElapsedMilliseconds + " ms");
+            frameMs.Sort();
+            Console.WriteLine("3181 native overlay 80 warm full-range moving frames: " + timing.ElapsedMilliseconds
+                + " ms; median=" + frameMs[40].ToString("F2") + " ms; p95=" + frameMs[75].ToString("F2") + " ms");
+            check(window.NoteSpriteBuilds3181 == warmNativeSprites,
+                "3181 repeated moving frames allocate no new note-material bitmaps");
             check(window.SurfaceAllocations3181 == allocations && window.StaticLayerBuilds3181 == layers
                 && window.Visible, "3181 moving notes reuse the same DIB, DC and unchanged static keyboard/glass layers");
             frame.Held.Add(60); window.Present(frame, dimensions, .78);

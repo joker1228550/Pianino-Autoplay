@@ -17,6 +17,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private readonly PianoManualOverlayRenderer31710.FrameCache3181 frameCache = new PianoManualOverlayRenderer31710.FrameCache3181();
         internal int SurfaceAllocations3181 { get; private set; }
         internal int StaticLayerBuilds3181 { get { return frameCache.LayerBuilds; } }
+        internal int NoteSpriteBuilds3181 { get { return frameCache.NoteSpriteBuilds; } }
         private Rectangle presentedBounds;
         private PianoManualOverlayFrame31710 lastFrame;
         private bool presenting, editing, ready;
