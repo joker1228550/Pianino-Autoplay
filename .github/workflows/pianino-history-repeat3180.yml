@@ -1,0 +1,128 @@
+name: Pianino unmodified native08 history investigation
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - ".github/workflows/pianino-history-repeat3180.yml"
+      - "Release3180History/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-history3180-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  history:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+    steps:
+      - name: Check out the actual investigation workflow commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: harness
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Check out the exact unmodified native08 candidate separately
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 9643c7a0aaa6c1964692c68efd152634bf446dcb
+          path: candidate
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Install the same pinned production build SDK
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '11.0.100'
+
+      - name: Verify pinned inputs and reconstruct the exact native08 source
+        id: inputs
+        shell: powershell
+        timeout-minutes: 8
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pianinoHistoryRoot = Join-Path $env:RUNNER_TEMP 'pianino3180-history'
+          python harness/Release3180History/run_history_repeat3180.py prepare --root $pianinoHistoryRoot --pinned-checkout candidate --workflow-checkout harness
+          if ($LASTEXITCODE -ne 0) { throw 'Exact native08 source binding failed.' }
+
+      - name: Prove the native Windows desktop with the frozen candidate helper
+        id: desktop
+        shell: powershell
+        timeout-minutes: 5
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pianinoHistoryRoot = Join-Path $env:RUNNER_TEMP 'pianino3180-history'
+          & (Join-Path $pianinoHistoryRoot 'CandidateA/Release3170/WindowsEnvironment3170.ps1') -OutputDirectory (Join-Path $pianinoHistoryRoot 'Evidence/Windows')
+
+      - name: Build twice and require the exact native08 app and test bytes
+        id: build
+        shell: powershell
+        timeout-minutes: 15
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pianinoHistoryRoot = Join-Path $env:RUNNER_TEMP 'pianino3180-history'
+          python harness/Release3180History/run_history_repeat3180.py build --root $pianinoHistoryRoot --pinned-checkout candidate --workflow-checkout harness
+          if ($LASTEXITCODE -ne 0) { throw 'Unmodified native08 runtime identity failed.' }
+
+      - name: Observe NumericUpDown getter behavior in a separate optional probe
+        id: getter_probe
+        continue-on-error: true
+        shell: powershell
+        timeout-minutes: 2
+        run: |
+          $pianinoHistoryRoot = Join-Path $env:RUNNER_TEMP 'pianino3180-history'
+          python harness/Release3180History/run_history_repeat3180.py probe --root $pianinoHistoryRoot --pinned-checkout candidate --workflow-checkout harness
+          if ($LASTEXITCODE -ne 0) { throw 'Optional getter probe unavailable; history investigation must still run.' }
+
+      - name: Repeat the original142-check gate in up to24 fresh owned processes
+        id: repeat
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: powershell
+        timeout-minutes: 18
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pianinoHistoryRoot = Join-Path $env:RUNNER_TEMP 'pianino3180-history'
+          python harness/Release3180History/run_history_repeat3180.py repeat --root $pianinoHistoryRoot --pinned-checkout candidate --workflow-checkout harness
+          if ($LASTEXITCODE -ne 0) { throw 'Observed failure or incomplete repetition; all prior outcomes are retained.' }
+
+      - name: Export bounded public evidence without fixture profiles
+        id: export
+        if: always()
+        shell: powershell
+        timeout-minutes: 3
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pianinoHistoryRoot = Join-Path $env:RUNNER_TEMP 'pianino3180-history'
+          python harness/Release3180History/run_history_repeat3180.py export --root $pianinoHistoryRoot --pinned-checkout candidate --workflow-checkout harness
+          if ($LASTEXITCODE -ne 0) { throw 'Bounded evidence export failed.' }
+
+      - name: Preserve every attempted outcome including the first failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-history3180-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: ${{ runner.temp }}/pianino3180-history/SafeExport/**
+
+      - name: Require completed investigation without claiming a product fix
+        if: always()
+        shell: powershell
+        run: |
+          if ('${{ steps.inputs.outcome }}' -ne 'success' -or '${{ steps.desktop.outcome }}' -ne 'success' -or '${{ steps.build.outcome }}' -ne 'success' -or '${{ steps.repeat.outcome }}' -ne 'success' -or '${{ steps.export.outcome }}' -ne 'success') { throw 'History investigation contains a failure or incomplete evidence.' }
+          Write-Output 'ALL_24_UNMODIFIED_NATIVE08_REPETITIONS_PASSED_CAUSE_STILL_UNPROVEN_NOT_RELEASE_ACCEPTANCE'
