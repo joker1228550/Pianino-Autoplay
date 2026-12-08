@@ -727,7 +727,10 @@ internal static class NeonProduction3180GuiRegressionTests
                         if (c.R > 205 && c.G > 205 && c.B > 205) white++;
                         if (c.B > c.R + 15 && c.G > 75 && c.B > 100) chromatic++;
                     }
-                return dark > image.Width * image.Height * .65 && white < image.Width * image.Height * .01 && chromatic > 5;
+                // A bright cyan thumb is intentionally not dark while held.
+                // Count its chromatic material as well, but never accept white.
+                return dark > image.Width * image.Height * .18 && dark + chromatic > image.Width * image.Height * .92
+                    && white < image.Width * image.Height * .01 && chromatic > 5;
             }
         }
         panel.AutoScrollPosition = Point.Empty; PumpMilliseconds(50);
@@ -738,9 +741,13 @@ internal static class NeonProduction3180GuiRegressionTests
         SendMessage(rail.Handle, 0x201, (IntPtr)1, (IntPtr)down);
         SendMessage(rail.Handle, 0x200, (IntPtr)1, (IntPtr)move);
         PumpMilliseconds(50);
-        check(rail.Capture && panel.AutoScrollPosition.Y < 0 && DarkPixels()
-            && StudioScrollChrome3181.IsNativePanelBarClipped3182(panel, true),
-            "3182 actual " + label + " rail scrolls live content and stays dark throughout a captured drag");
+        bool stillCaptured = rail.Capture, skin = DarkPixels(), clipped = StudioScrollChrome3181.IsNativePanelBarClipped3182(panel, true);
+        check(stillCaptured && panel.AutoScrollPosition.Y < 0 && skin && clipped,
+            "3182 actual " + label + " rail scrolls live content and stays dark throughout a captured drag"
+            + "; capture=" + stillCaptured + "; scroll=" + panel.AutoScrollPosition + "; range="
+            + panel.VerticalScroll.Minimum + "/" + panel.VerticalScroll.Value + "/" + panel.VerticalScroll.Maximum
+            + "; page=" + panel.VerticalScroll.LargeChange + "; thumb=" + Property<Rectangle>(rail, "Thumb")
+            + "; dark=" + skin + "; clipped=" + clipped);
         SaveRectangle(rail.RectangleToScreen(rail.ClientRectangle), "owned-panel-" + label + "-drag3182.png");
         SendMessage(rail.Handle, 0x202, IntPtr.Zero, (IntPtr)move);
         panel.AutoScrollPosition = Point.Empty; PumpMilliseconds(60);

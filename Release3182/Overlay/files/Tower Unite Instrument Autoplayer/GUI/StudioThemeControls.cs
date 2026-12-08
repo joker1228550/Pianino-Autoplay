@@ -927,7 +927,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 ScrollProperties props = vertical ? (ScrollProperties)owner.VerticalScroll : owner.HorizontalScroll;
                 int p = Math.Max(1, props.LargeChange), min = props.Minimum;
                 int max = Math.Max(min, props.Maximum - p + 1);
-                int pos = Math.Max(min, Math.Min(max, props.Value));
+                Point origin = owner.AutoScrollPosition;
+                int pos = Math.Max(min, Math.Min(max, vertical ? -origin.Y : -origin.X));
                 if (minimum == min && maximum == max && page == p && position == pos) return;
                 minimum = min; maximum = max; page = p; position = pos; Invalidate();
             }
@@ -971,6 +972,10 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 if (owner.IsDisposed || !owner.IsHandleCreated) return;
                 int next = Math.Max(minimum, Math.Min(maximum, target));
                 Point current = owner.AutoScrollPosition;
+                ScrollProperties props = vertical ? (ScrollProperties)owner.VerticalScroll : owner.HorizontalScroll;
+                // ScrollProperties.Value also synchronizes the real WinForms
+                // display rectangle, including a panel in a TabPage.
+                if (props.Value != next) props.Value = next;
                 owner.AutoScrollPosition = vertical ? new Point(-current.X, next) : new Point(next, -current.Y);
                 UpdateRange();
                 owner.Invalidate();
