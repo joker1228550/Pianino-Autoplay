@@ -151,6 +151,15 @@ jobs:
                   global source
                   require(source.count(a)==1,"probe adaptation anchor")
                   source=source.replace(a,b)
+              # The released client keeps these implementation types internal.
+              # Read the identical persisted JSON contract in the external probe.
+              # Retain every format, identity, release, value and byte-preservation assertion.
+              snapshot_type="Tower_Unite_Instrument_Autoplayer.Properties.UserSettingsSnapshot"
+              section_name="Tower_Unite_Instrument_Autoplayer.Properties.UserSettingsMigration.SectionName"
+              require(source.count(snapshot_type)==4 and source.count(section_name)==3,"settings contract adaptation anchors")
+              source=source.replace(snapshot_type,"NativeProbeSettingsSnapshot").replace(section_name,'"Tower_Unite_Instrument_Autoplayer.Properties.Settings"')
+              replace_one("internal static class VerifyNativeUpgrade3182",
+                  "public sealed class NativeProbeSettingsSnapshot { public int Format { get; set; } public string Application { get; set; } public string Release { get; set; } public Dictionary<string, string> Values { get; set; } }\ninternal static class VerifyNativeUpgrade3182")
               replace_one("var channel = AutomaticUpdateSettings.CreateOfficial(AutomaticUpdateMode.Automatic);",
                   'var channel = AutomaticUpdateSettings.ImportChannel(Path.Combine(Path.GetDirectoryName(feedPath), "neon-v2-test-channel.json"), AutomaticUpdateMode.Automatic);')
               replace_one('result["original_feed_transport_executed"] = true;',
