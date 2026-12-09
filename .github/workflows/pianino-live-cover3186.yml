@@ -30,15 +30,15 @@ jobs:
           from pathlib import Path, PurePosixPath
           root = Path(os.environ["RUNNER_TEMP"]) / "pianino-live3186"
           with (root/"evidence.zip").open("xb") as f:
-              subprocess.run(["gh","api","repos/joker1228550/Pianino-Autoplay/actions/artifacts/16328958140/zip"],stdout=f,stderr=subprocess.DEVNULL,check=True,timeout=120)
+              subprocess.run(["gh","api","repos/joker1228550/Pianino-Autoplay/actions/artifacts/16337146744/zip"],stdout=f,stderr=subprocess.DEVNULL,check=True,timeout=120)
           data=(root/"evidence.zip").read_bytes()
           def require(b):
               if not b: raise ValueError("Pinned artifact identity differs")
           def sha(b): return hashlib.sha256(b).hexdigest()
-          require(sha(data)=="c42d8b64875cc8f321f8985d3f93a32ee177756237ef030cb9d3cb3734531a58")
+          require(sha(data)=="472be2ad1498eb1e6087155fafd226ecfe73a0036eb08cdb953d2c6d5d05865d")
           with zipfile.ZipFile(io.BytesIO(data)) as z:
               data=z.read("Delivery/Pianino_Studio_3.18.6_Native_Candidate_Runtime.zip")
-          require(sha(data)=="f66b09a407e7829314e03ad73ac10c84b147021939ef6ae3a6352df05fd16957")
+          require(sha(data)=="37e4808b536833b9db995c321f78121bacc813298c5313ebde18c8d49163d90d")
           with zipfile.ZipFile(io.BytesIO(data)) as z:
               names=z.namelist()
               require(z.testzip() is None and len(names)==26 and len({n.casefold() for n in names})==26)
@@ -49,7 +49,7 @@ jobs:
                   dest=root.joinpath(*p.parts)
                   dest.parent.mkdir(parents=True,exist_ok=True)
                   dest.write_bytes(z.read(n))
-          require(sha((root/"Runtime/Tower Unite Instrument Autoplayer.exe").read_bytes())=="2cb9809d4b01095f0a27e19476d634b7b0b693696497adfd4bddc0aa390e7468")
+          require(sha((root/"Runtime/Tower Unite Instrument Autoplayer.exe").read_bytes())=="679470510de0139268044c57635b756753258172698b0e6e6ea3c8d4eea4c435")
           require(sha((root/"Runtime/Pianino.Updater.exe").read_bytes())=="4634235bed608f79c614bd198fab1abbd91fa1be41fcf29004870303f4cb355f")
           print("Pinned runtime and exact application and updater identities verified")
           '@ | Set-Content -LiteralPath (Join-Path $root 'prepare.py') -Encoding UTF8
@@ -107,7 +107,7 @@ jobs:
               private static void Geometry(Form form, string name)
               {
                   string[] names = {"CoverSearchTitle3186","CoverSearchArtist3186","CoverSearchAlbum3186","CoverSearch3186",
-                      "CoverResults3186","CoverPreview3186","CoverFile3186","CoverClipboard3186","CoverSourceImage3186",
+                      "CoverResults3186","CoverPreview3186","CoverSource3186","CoverFile3186","CoverClipboard3186","CoverSourceImage3186",
                       "CoverHide3186","CoverAuto3186","CoverReset3186","CoverDirectUrl3186","CoverLoadUrl3186",
                       "CoverStatus3186","CoverApply3186","CoverCancel3186"};
                   var outer = form.RectangleToScreen(form.ClientRectangle);
