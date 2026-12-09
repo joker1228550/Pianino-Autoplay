@@ -151,15 +151,6 @@ jobs:
                   global source
                   require(source.count(a)==1,"probe adaptation anchor")
                   source=source.replace(a,b)
-              # The released client keeps these implementation types internal.
-              # Read the identical persisted JSON contract in the external probe.
-              # Retain every format, identity, release, value and byte-preservation assertion.
-              snapshot_type="Tower_Unite_Instrument_Autoplayer.Properties.UserSettingsSnapshot"
-              section_name="Tower_Unite_Instrument_Autoplayer.Properties.UserSettingsMigration.SectionName"
-              require(source.count(snapshot_type)==4 and source.count(section_name)==3,"settings contract adaptation anchors")
-              source=source.replace(snapshot_type,"NativeProbeSettingsSnapshot").replace(section_name,'"Tower_Unite_Instrument_Autoplayer.Properties.Settings"')
-              replace_one("internal static class VerifyNativeUpgrade3182",
-                  "public sealed class NativeProbeSettingsSnapshot { public int Format { get; set; } public string Application { get; set; } public string Release { get; set; } public Dictionary<string, string> Values { get; set; } }\ninternal static class VerifyNativeUpgrade3182")
               replace_one("var channel = AutomaticUpdateSettings.CreateOfficial(AutomaticUpdateMode.Automatic);",
                   'var channel = AutomaticUpdateSettings.ImportChannel(Path.Combine(Path.GetDirectoryName(feedPath), "neon-v2-test-channel.json"), AutomaticUpdateMode.Automatic);')
               replace_one('result["original_feed_transport_executed"] = true;',
@@ -174,7 +165,9 @@ jobs:
               runtime_dir=root/"baseline-runtime";runtime_dir.mkdir()
               for n,b in runtime.items():
                   p=runtime_dir/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b)
-              driver=runtime_dir/"VerifyNativeUpgrade3185.exe"
+              # Match the friend assembly identity used by the already-passed 3.18.2 harness.
+              driver=runtime_dir/"Pianino.RegressionTests.exe"
+              require(not driver.exists() and not (runtime_dir/(driver.name+".config")).exists(),"test runner must not replace original client files")
               shutil.copyfile(runtime_dir/(APP+".config"),runtime_dir/(driver.name+".config"))
               compiler=Path(os.environ["WINDIR"])/"Microsoft.NET/Framework64/v4.0.30319/csc.exe"
               report["phase"]="COMPILE_ORIGINAL_CLIENT_PROBE"
