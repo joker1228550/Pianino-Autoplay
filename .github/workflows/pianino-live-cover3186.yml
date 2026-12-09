@@ -1,0 +1,225 @@
+name: Pianino 3.18.6 exact runtime live cover and visual evidence
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-live-cover3186.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pianino-live-cover3186
+  cancel-in-progress: false
+jobs:
+  cover:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - name: Fetch and verify the previously accepted exact runtime
+        shell: powershell
+        env:
+          GH_TOKEN: '${{ github.token }}'
+          PYTHONUTF8: '1'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino-live3186'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          @'
+          import hashlib, io, os, subprocess, zipfile
+          from pathlib import Path, PurePosixPath
+          root = Path(os.environ["RUNNER_TEMP"]) / "pianino-live3186"
+          with (root/"evidence.zip").open("xb") as f:
+              subprocess.run(["gh","api","repos/joker1228550/Pianino-Autoplay/actions/artifacts/16328958140/zip"],stdout=f,stderr=subprocess.DEVNULL,check=True,timeout=120)
+          data=(root/"evidence.zip").read_bytes()
+          def require(b):
+              if not b: raise ValueError("Pinned artifact identity differs")
+          def sha(b): return hashlib.sha256(b).hexdigest()
+          require(sha(data)=="c42d8b64875cc8f321f8985d3f93a32ee177756237ef030cb9d3cb3734531a58")
+          with zipfile.ZipFile(io.BytesIO(data)) as z:
+              data=z.read("Delivery/Pianino_Studio_3.18.6_Native_Candidate_Runtime.zip")
+          require(sha(data)=="f66b09a407e7829314e03ad73ac10c84b147021939ef6ae3a6352df05fd16957")
+          with zipfile.ZipFile(io.BytesIO(data)) as z:
+              names=z.namelist()
+              require(z.testzip() is None and len(names)==26 and len({n.casefold() for n in names})==26)
+              for n in names:
+                  p=PurePosixPath(n)
+                  require(p.parts[0]=="Runtime" and not p.is_absolute() and ".." not in p.parts and "\\" not in n and ":" not in n)
+                  if n in ("Runtime/Pianino.RegressionTests.exe","Runtime/Pianino.RegressionTests.exe.config","Runtime/Pianino.RegressionTests.pdb"): continue
+                  dest=root.joinpath(*p.parts)
+                  dest.parent.mkdir(parents=True,exist_ok=True)
+                  dest.write_bytes(z.read(n))
+          require(sha((root/"Runtime/Tower Unite Instrument Autoplayer.exe").read_bytes())=="2cb9809d4b01095f0a27e19476d634b7b0b693696497adfd4bddc0aa390e7468")
+          require(sha((root/"Runtime/Pianino.Updater.exe").read_bytes())=="4634235bed608f79c614bd198fab1abbd91fa1be41fcf29004870303f4cb355f")
+          print("Pinned runtime and exact application and updater identities verified")
+          '@ | Set-Content -LiteralPath (Join-Path $root 'prepare.py') -Encoding UTF8
+          python (Join-Path $root 'prepare.py')
+          if ($LASTEXITCODE -ne 0) { throw 'EXACT_RUNTIME_REQUIRED' }
+      - name: Test real MusicBrainz and Cover Art Archive using the actual Windows cover picker
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino-live3186'
+          $runtime = Join-Path $root 'Runtime'
+          $out = Join-Path $root 'Safe'
+          New-Item -ItemType Directory -Path $out | Out-Null
+          @'
+          using System;
+          using System.Collections.Generic;
+          using System.Diagnostics;
+          using System.Drawing;
+          using System.Drawing.Imaging;
+          using System.IO;
+          using System.Linq;
+          using System.Threading;
+          using System.Windows.Forms;
+          using System.Web.Script.Serialization;
+          using Tower_Unite_Instrument_Autoplayer.Core;
+          using Tower_Unite_Instrument_Autoplayer.GUI;
+
+          internal static class LiveCover3186
+          {
+              private static readonly Dictionary<string, object> Facts = new Dictionary<string, object>();
+              private static string output;
+              private static int checks;
+              private static void Check(bool good, string name)
+              {
+                  if (!good) { Facts["failed_check"] = name; throw new InvalidOperationException(name); }
+                  checks++; Facts[name] = true;
+              }
+              private static T Named<T>(Control parent, string name) where T : Control
+              { return parent.Controls.Find(name,true).OfType<T>().Single(); }
+              private static bool Wait(Func<bool> ready, int ms)
+              {
+                  var clock = Stopwatch.StartNew();
+                  do { Application.DoEvents(); if (ready()) return true; Thread.Sleep(30); } while (clock.ElapsedMilliseconds < ms);
+                  Application.DoEvents(); return ready();
+              }
+              private static void Capture(Form form, string name)
+              {
+                  form.BringToFront(); form.Activate(); Wait(() => false, 250);
+                  var bounds = form.Bounds;
+                  Check(Screen.PrimaryScreen.Bounds.Contains(bounds) && bounds.Width > 400 && bounds.Height > 300, name+"_onscreen");
+                  using (var bitmap = new Bitmap(bounds.Width,bounds.Height))
+                  using (var graphics = Graphics.FromImage(bitmap))
+                  { graphics.CopyFromScreen(bounds.Location,Point.Empty,bounds.Size); bitmap.Save(Path.Combine(output,name+".png"),ImageFormat.Png); }
+              }
+              private static void Geometry(Form form, string name)
+              {
+                  string[] names = {"CoverSearchTitle3186","CoverSearchArtist3186","CoverSearchAlbum3186","CoverSearch3186",
+                      "CoverResults3186","CoverPreview3186","CoverFile3186","CoverClipboard3186","CoverSourceImage3186",
+                      "CoverHide3186","CoverAuto3186","CoverReset3186","CoverDirectUrl3186","CoverLoadUrl3186",
+                      "CoverStatus3186","CoverApply3186","CoverCancel3186"};
+                  var outer = form.RectangleToScreen(form.ClientRectangle);
+                  foreach (var n in names)
+                  {
+                      var c = Named<Control>(form,n);
+                      var rect = c.RectangleToScreen(c.ClientRectangle);
+                      Check(c.Visible && rect.Width >= 24 && rect.Height >= 16 && outer.Contains(rect), name+"_"+n);
+                      if (c is Button) Check(TextRenderer.MeasureText(c.Text,c.Font).Width <= c.ClientSize.Width, name+"_"+n+"_caption");
+                  }
+              }
+              [STAThread]
+              private static int Main(string[] args)
+              {
+                  output = args[0]; Facts["schema"] = "pianino-live-cover3186-v1"; Facts["passed"] = false;
+                  string folder = Path.Combine(Path.GetTempPath(),"pianino-live-cover-"+Guid.NewGuid().ToString("N"));
+                  try
+                  {
+                      Directory.CreateDirectory(folder);
+                      Check(Environment.OSVersion.Platform==PlatformID.Win32NT && Environment.UserInteractive && Type.GetType("Mono.Runtime")==null,"native_interactive_windows");
+                      var app = typeof(GraphicalUserInterface).Assembly.Location;
+                      Check(FileVersionInfo.GetVersionInfo(app).FileVersion=="3.18.6.0","exact_target_version");
+                      Environment.SetEnvironmentVariable("PIANINO_SETTINGS_PROFILE",Path.Combine(folder,"settings"));
+                      Environment.SetEnvironmentVariable("PIANINO_PLAYLIST_PROFILE",Path.Combine(folder,"playlist"));
+                      Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
+                      var request = new SongMetadataRequest { Title="Enjoy the Silence", Artist="Depeche Mode", Source="https://onlinesequencer.net/318601" };
+                      var store = new SongMetadataStore(Path.Combine(folder,"metadata"));
+                      var before=store.Read(request);
+                      Check(!before.HasCover,"fresh_isolated_store");
+                      Environment.SetEnvironmentVariable("PIANINO_OFFLINE_METADATA","1");
+                      using (var form = new GraphicalUserInterface.CoverPicker3186(request,before,CancellationToken.None,true))
+                      {
+                          form.StartPosition=FormStartPosition.CenterScreen;
+                          form.Show(); Application.DoEvents();
+                          Geometry(form,"offline_normal"); Capture(form,"offline-normal");
+                          form.Size=form.MinimumSize; form.Location=new Point(Screen.PrimaryScreen.WorkingArea.Left+8,Screen.PrimaryScreen.WorkingArea.Top+8);
+                          Application.DoEvents(); Geometry(form,"offline_minimum"); Capture(form,"offline-minimum");
+                          var apply=Named<Button>(form,"CoverApply3186");
+                          Check(!apply.Enabled && !Named<Button>(form,"CoverSearch3186").Enabled,"offline_disabled_network_and_apply");
+                          using(var b=new Bitmap(96,96))
+                          using(var g=Graphics.FromImage(b))
+                          { g.Clear(Color.Teal); Clipboard.SetImage(b); }
+                          Named<Button>(form,"CoverClipboard3186").PerformClick();
+                          Check(Wait(()=>apply.Enabled,4000) && form.ResultMode3186==1 && SongMetadataStore.ValidCover(form.ResultBytes3186),"real_clipboard_preview");
+                          Check(store.Read(request).Revision==before.Revision,"clipboard_preview_does_not_save");
+                          Capture(form,"offline-clipboard");
+                          Named<Button>(form,"CoverReset3186").PerformClick();
+                          Check(!apply.Enabled && form.ResultMode3186==0,"reset_discards_unconfirmed_selection");
+                          form.Close();
+                      }
+                      Clipboard.Clear();
+                      Environment.SetEnvironmentVariable("PIANINO_OFFLINE_METADATA",null);
+                      byte[] confirmed = null; string origin = null;
+                      using (var form = new GraphicalUserInterface.CoverPicker3186(request,before,CancellationToken.None,false))
+                      {
+                          form.StartPosition=FormStartPosition.CenterScreen;
+                          Named<TextBox>(form,"CoverSearchAlbum3186").Text="Violator";
+                          form.Show(); Application.DoEvents();
+                          var results=Named<ListBox>(form,"CoverResults3186");
+                          var apply=Named<Button>(form,"CoverApply3186");
+                          Check(Wait(()=>results.Items.Count>0,20000),"real_musicbrainz_results");
+                          var candidates=results.Items.Cast<object>().Select((o,i)=>new { candidate=o as AlbumArtClient.CoverCandidate3186,index=i })
+                              .Where(x=>x.candidate!=null && x.candidate.ExactTitle && x.candidate.ExactArtist && x.candidate.Official).ToArray();
+                          Facts["live_candidates"]=results.Items.Count;
+                          Facts["exact_official_candidates"]=candidates.Length;
+                          Check(candidates.Length>0,"real_musicbrainz_exact_artist_recording_release");
+                          foreach (var item in candidates.Take(3))
+                          {
+                              results.SelectedIndex=item.index;
+                              if (Wait(()=>apply.Enabled,15000) && form.ResultMode3186==1 && SongMetadataStore.ValidCover(form.ResultBytes3186))
+                              {
+                                  Check(form.ResultOrigin3186!=null && form.ResultOrigin3186.Contains(item.candidate.ReleaseId),"real_cover_release_provenance");
+                                  confirmed=(byte[])form.ResultBytes3186.Clone(); origin=form.ResultOrigin3186; break;
+                              }
+                          }
+                          Check(confirmed!=null,"real_cover_art_archive_decodable_front_image");
+                          Facts["cover_bytes"]=confirmed.Length;
+                          Check(store.Read(request).Revision==before.Revision,"live_preview_does_not_save");
+                          Geometry(form,"live_normal"); Capture(form,"live-results-preview");
+                          apply.PerformClick(); Application.DoEvents();
+                          Check(form.DialogResult==DialogResult.OK,"explicit_apply");
+                      }
+                      var saved=store.SetUserCover3186(request,confirmed,origin);
+                      var reloaded=new SongMetadataStore(Path.Combine(folder,"metadata")).Read(request);
+                      Check(saved.HasCover && reloaded.IsUserCover && reloaded.CoverBytes.SequenceEqual(confirmed) && reloaded.CoverOrigin==origin && reloaded.Title==request.Title,"live_cover_and_provenance_preserved_after_reload");
+                      Facts["passed"]=true;
+                      return 0;
+                  }
+                  catch(Exception e) { Facts["failure_type"]=e.GetType().Name; return 1; }
+                  finally
+                  {
+                      Facts["checks_count"]=checks;
+                      File.WriteAllText(Path.Combine(output,"acceptance.json"),new JavaScriptSerializer().Serialize(Facts));
+                      try { Directory.Delete(folder,true); } catch { }
+                  }
+              }
+          }
+          '@ | Set-Content -LiteralPath (Join-Path $root 'LiveCover3186.cs') -Encoding UTF8
+          $app = Join-Path $runtime 'Tower Unite Instrument Autoplayer.exe'
+          $driver = Join-Path $runtime 'Pianino.RegressionTests.exe'
+          $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+          Copy-Item -LiteralPath "$app.config" -Destination "$driver.config"
+          & $compiler /nologo /langversion:5 /platform:anycpu /target:exe /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Configuration.dll /r:System.Web.Extensions.dll /r:System.Net.Http.dll "/r:$app" "/r:$runtime/DarkUI.dll" "/out:$driver" (Join-Path $root 'LiveCover3186.cs')
+          if ($LASTEXITCODE -ne 0) { throw 'LIVE_COVER_PROBE_COMPILE_FAILED' }
+          Push-Location $runtime
+          try { & $driver $out; if ($LASTEXITCODE -ne 0) { throw 'LIVE_COVER_OR_VISUAL_GATE_FAILED' } }
+          finally { Pop-Location }
+      - name: Export only native screenshot evidence and acceptance facts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino3186-live-cover-${{ github.run_id }}
+          path: '${{ runner.temp }}/pianino-live3186/Safe/*'
+          retention-days: 14
+          if-no-files-found: warn
