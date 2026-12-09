@@ -47,7 +47,7 @@ def prepare(root):
         require(isinstance(items,dict) and not (set(files)&set(items)),"Repeated source in patch parts")
         files.update(items)
     patch["files"]=files
-    require(len(files)==12,"Incomplete reviewed cover patch")
+    require(len(files)==13,"Incomplete reviewed cover patch")
     expected=dict(old["source_files_sha256"])
     changes={}
     patch_bytes={}

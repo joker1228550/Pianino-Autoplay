@@ -50,5 +50,14 @@
         "<FileVersion>3.18.6.0</FileVersion>"
       ]
     ]
+  },
+  "Tests/NeonCatalog3180GuiRegressionTests.cs": {
+    "before_sha256": "6ae9b3c4ed7b889a6a8cf23c263f082418164a06ce29997b9d99a7c216878dc1",
+    "edits": [
+      [
+        "        check(actions.Visible && selection != null && selection.DropDownItems.OfType<ToolStripMenuItem>().Count() == 7\n            && actions.Items[\"catalog.import\"] != null && actions.Items[\"catalog.downloads\"] != null\n            && actions.Items[\"catalog.preview.version\"] != null && actions.Items[\"catalog.loaded.order\"] != null\n            && actions.Items[\"catalog.recovery\"] != null && source.ContextMenuStrip.Items[\"catalog.site\"] != null,\n            \"the compact native More menu retains all seven selection actions, import, queue, sound version, sort and recovery\");",
+        "        string[] selectionActionNames3186 = { \"catalog.selection.open\", \"catalog.selection.listen\",\n            \"catalog.selection.library\", \"catalog.selection.queue\", \"catalog.selection.cover3186\",\n            \"catalog.selection.metadata\", \"catalog.selection.refresh\", \"catalog.selection.workspace\" };\n        check(actions.Visible && selection != null\n            && selection.DropDownItems.OfType<ToolStripMenuItem>().Select(item => item.Name).SequenceEqual(selectionActionNames3186)\n            && actions.Items[\"catalog.import\"] != null && actions.Items[\"catalog.downloads\"] != null\n            && actions.Items[\"catalog.preview.version\"] != null && actions.Items[\"catalog.loaded.order\"] != null\n            && actions.Items[\"catalog.recovery\"] != null && source.ContextMenuStrip.Items[\"catalog.site\"] != null\n            && source.ContextMenuStrip.Items[\"catalog.cover3186\"] != null,\n            \"the compact native More menu retains all seven previous actions and the new cover picker in both menu routes, import, queue, sound version, sort and recovery\");"
+      ]
+    ]
   }
 }
