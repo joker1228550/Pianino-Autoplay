@@ -171,6 +171,19 @@ jobs:
               report["phase"]="COMPILE_ORIGINAL_CLIENT_PROBE"
               with (root/"compile-private.log").open("xb") as log:
                   proc=subprocess.run([str(compiler),"/nologo","/langversion:5","/platform:anycpu","/target:exe","/r:System.Core.dll","/r:System.Web.Extensions.dll","/r:System.Net.Http.dll","/r:System.Drawing.dll","/r:System.Configuration.dll","/r:"+str(runtime_dir/APP),"/out:"+str(driver),str(source_path)],stdout=log,stderr=subprocess.STDOUT,timeout=60)
+              report["compile_exit_code"]=proc.returncode
+              if proc.returncode!=0:
+                  # Export only compiler codes and line/column in generated source.
+                  # Never export compiler messages, paths, private logs, source, or credentials.
+                  diagnostic=[]
+                  for line in (root/"compile-private.log").read_text(encoding="utf-8",errors="replace").splitlines():
+                      match=re.search(r"\((\d+),(\d+)\)\s*:\s*(?:fatal\s+)?error\s+(CS\d{4})\b",line)
+                      if match:
+                          diagnostic.append({"line":int(match.group(1)),"column":int(match.group(2)),"code":match.group(3)})
+                      else:
+                          match=re.search(r"(?:fatal\s+)?error\s+(CS\d{4})\b",line)
+                          if match: diagnostic.append({"code":match.group(1)})
+                  report["compiler_diagnostics"]=diagnostic[:50]
               require(proc.returncode==0,"compile failed")
               inventory=lambda:{str(p.relative_to(runtime_dir)):digest(p) for p in runtime_dir.rglob("*") if p.is_file()}
               before=inventory()
