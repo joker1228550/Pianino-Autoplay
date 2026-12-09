@@ -1,0 +1,12 @@
+{
+  "schema": "pianino-hotfix3186-anchored-v1",
+  "baseline_version": "3.18.5.0",
+  "baseline_tree_sha256": "5984b4440cc634d0cc4174d85911094b99e813c26b2b58cf3ec31ae27a403720",
+  "version": "3.18.6.0",
+  "parts": [
+    "core.json",
+    "picker.json",
+    "catalog.json",
+    "tests.json"
+  ]
+}

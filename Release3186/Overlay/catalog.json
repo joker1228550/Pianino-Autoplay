@@ -1,0 +1,95 @@
+{
+  "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.CatalogCards3180.cs": {
+    "before_sha256": "04e4ea1d0449f1e0a4bb508582c48343f280a37f13162aed6bc989f17f5c29df",
+    "edits": [
+      [
+        "using System;\nusing System.Drawing;\nusing System.Windows.Forms;",
+        "using System;\nusing System.Collections.Generic;\nusing System.Diagnostics;\nusing System.Drawing;\nusing System.Drawing.Drawing2D;\nusing System.IO;\nusing System.Linq;\nusing System.Threading;\nusing System.Threading.Tasks;\nusing System.Windows.Forms;\nusing Tower_Unite_Instrument_Autoplayer.Core;"
+      ],
+      [
+        "        // Call once after the existing catalog/workbench/theme constructors.",
+        "\n        // One bounded, shared cache for the actual visible rows. Painting never\n        // downloads or decodes data. A new identity cannot reuse another image.\n        private sealed class CoverThumb3186\n        {\n            internal Image Image;\n            internal DateTime Until, Used;\n        }\n        private readonly Dictionary<string, CoverThumb3186> coverThumbs3186 = new Dictionary<string, CoverThumb3186>(StringComparer.Ordinal);\n        private System.Windows.Forms.Timer coverThumbTimer3186;\n        private CancellationTokenSource coverThumbCancellation3186;\n        private long coverThumbGeneration3186;\n        private bool coverThumbBusy3186;\n\n        private void InitializeCoverThumbs3186()\n        {\n            coverThumbTimer3186 = new System.Windows.Forms.Timer { Interval = 350 };\n            coverThumbTimer3186.Tick += async (s, e) => await RefreshVisibleCoverThumbs3186Async();\n            MetadataChanged39 += InvalidateCoverThumb3186;\n            tabControl1.SelectedIndexChanged += (s, e) => coverThumbCancellation3186?.Cancel();\n            Shown += (s, e) => { if (!isClosing) coverThumbTimer3186.Start(); };\n            Disposed += (s, e) =>\n            {\n                coverThumbCancellation3186?.Cancel(); coverThumbTimer3186.Stop(); coverThumbTimer3186.Dispose();\n                MetadataChanged39 -= InvalidateCoverThumb3186;\n                foreach (var value in coverThumbs3186.Values) value.Image?.Dispose();\n                coverThumbs3186.Clear();\n            };\n        }\n        private void InvalidateCoverThumb3186(string identity)\n        {\n            if (IsDisposed || isClosing || string.IsNullOrEmpty(identity)) return;\n            if (InvokeRequired) { PostToUi(() => InvalidateCoverThumb3186(identity)); return; }\n            coverThumbGeneration3186++;\n            RemoveCoverThumb3186(identity);\n            onlineCards3180?.Invalidate(); PlaylistSongsListBox?.Invalidate();\n        }\n        private void RemoveCoverThumb3186(string identity)\n        {\n            CoverThumb3186 value;\n            if (coverThumbs3186.TryGetValue(identity, out value))\n            { coverThumbs3186.Remove(identity); value.Image?.Dispose(); }\n        }\n        private Image GetCoverThumb3186(string identity)\n        {\n            CoverThumb3186 value;\n            if (string.IsNullOrEmpty(identity) || !coverThumbs3186.TryGetValue(identity, out value)) return null;\n            value.Used = DateTime.UtcNow; return value.Image;\n        }\n        private Image GetCatalogCoverThumb3186(OnlineSequencerCatalogItem item)\n        {\n            try { return item == null ? null : GetCoverThumb3186(OnlineMetadataRequest(item).Identity); }\n            catch (ArgumentException) { return null; }\n        }\n        private Image GetLibraryCoverThumb3186(PlaylistEntry entry)\n        {\n            try { return entry == null || playlistLibrary == null ? null : GetCoverThumb3186(PlaylistMetadataRequest(entry).Identity); }\n            catch (ArgumentException) { return null; }\n            catch (InvalidDataException) { return null; }\n        }\n        private static Image DecodeThumbnail3186(byte[] bytes)\n        {\n            if (bytes == null || bytes.Length == 0) return null;\n            using (var stream = new MemoryStream(bytes))\n            using (var source = Image.FromStream(stream, true, true))\n            {\n                double scale = Math.Min(1, 96.0 / Math.Max(source.Width, source.Height));\n                var thumb = new Bitmap(Math.Max(1, (int)(source.Width * scale)), Math.Max(1, (int)(source.Height * scale)));\n                try\n                {\n                    using (var graphics = Graphics.FromImage(thumb))\n                    { graphics.InterpolationMode = InterpolationMode.HighQualityBicubic; graphics.DrawImage(source, new Rectangle(Point.Empty, thumb.Size)); }\n                    return thumb;\n                }\n                catch { thumb.Dispose(); throw; }\n            }\n        }\n        internal static void DrawCoverThumb3186(Graphics graphics, Image image, Rectangle bounds)\n        {\n            if (image == null || bounds.Width <= 0 || bounds.Height <= 0) return;\n            double scale = Math.Min(bounds.Width / (double)image.Width, bounds.Height / (double)image.Height);\n            int w = Math.Max(1, (int)(image.Width * scale)), h = Math.Max(1, (int)(image.Height * scale));\n            graphics.DrawImage(image, new Rectangle(bounds.X + (bounds.Width - w) / 2, bounds.Y + (bounds.Height - h) / 2, w, h));\n        }\n        private async Task RefreshVisibleCoverThumbs3186Async()\n        {\n            if (coverThumbBusy3186 || isClosing || IsDisposed || !Visible || WindowState == FormWindowState.Minimized) return;\n            var requests = new List<SongMetadataRequest>();\n            try\n            {\n                if (onlineCards3180 != null && onlineCards3180.Visible && tabControl1.SelectedTab == MidiFilesTabPage)\n                    requests.AddRange(onlineCards3180.VisibleSongs3186().Select(OnlineMetadataRequest));\n                if (playlistLibrary != null && PlaylistSongsListBox.Visible && PlaylistSongsListBox.Items.Count > 0 && PlaylistSongsListBox.ItemHeight > 0)\n                {\n                    int first = Math.Max(0, PlaylistSongsListBox.TopIndex);\n                    int last = Math.Min(PlaylistSongsListBox.Items.Count, first + Math.Min(16, 2 + PlaylistSongsListBox.ClientSize.Height / PlaylistSongsListBox.ItemHeight));\n                    for (int i = first; i < last; i++)\n                    { var row = PlaylistSongsListBox.Items[i] as PlaylistRow; if (row != null) requests.Add(PlaylistMetadataRequest(row.Entry)); }\n                }\n                var now = DateTime.UtcNow;\n                requests = requests.GroupBy(r => r.Identity, StringComparer.Ordinal).Select(g => g.First()).Where(r =>\n                {\n                    CoverThumb3186 hit;\n                    return !coverThumbs3186.TryGetValue(r.Identity, out hit) || hit.Until <= now;\n                }).Take(3).ToList();\n            }\n            catch (Exception error) { if (!isClosing) Trace.TraceWarning(\"Подготовка миниатюр: \" + error.Message); return; }\n            if (requests.Count == 0) return;\n            coverThumbBusy3186 = true;\n            var cancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetimeCancellation.Token); coverThumbCancellation3186 = cancellation;\n            var token = cancellation.Token; bool online = Environment.GetEnvironmentVariable(\"PIANINO_OFFLINE_METADATA\") != \"1\";\n            try\n            {\n                foreach (var request in requests)\n                {\n                    token.ThrowIfCancellationRequested();\n                    long generation = coverThumbGeneration3186;\n                    var record = await MetadataService.ReadVisibleCover3186Async(request, online, token);\n                    Image thumb = null;\n                    try { if (record.HasCover) thumb = await Task.Run(() => DecodeThumbnail3186(record.CoverBytes), token); }\n                    catch (ArgumentException) { }\n                    if (token.IsCancellationRequested || isClosing || IsDisposed || generation != coverThumbGeneration3186)\n                    { thumb?.Dispose(); if (token.IsCancellationRequested) break; continue; }\n                    string identity = request.Identity;\n                    RemoveCoverThumb3186(identity);\n                    while (coverThumbs3186.Count >= 96) RemoveCoverThumb3186(coverThumbs3186.OrderBy(pair => pair.Value.Used).First().Key);\n                    coverThumbs3186[identity] = new CoverThumb3186 { Image = thumb, Used = DateTime.UtcNow,\n                        Until = DateTime.UtcNow.AddMinutes(thumb == null ? 2 : 20) };\n                    onlineCards3180?.Invalidate(); PlaylistSongsListBox?.Invalidate();\n                }\n            }\n            catch (OperationCanceledException) { }\n            catch (Exception error) { if (!isClosing) Trace.TraceWarning(\"Миниатюры обложек: \" + error.Message); }\n            finally { if (ReferenceEquals(coverThumbCancellation3186, cancellation)) coverThumbCancellation3186 = null; cancellation.Dispose(); coverThumbBusy3186 = false; }\n        }\n\n        // Call once after the existing catalog/workbench/theme constructors."
+      ],
+      [
+        "            onlineCards3180.PreviewRequested3180 += async (sender, args) => await StartSelectedOnlinePreviewAsync();",
+        "            onlineCards3180.CoverImage3186 = GetCatalogCoverThumb3186;\n            onlineCards3180.CoverRequested3186 += async (sender, args) => await OpenOnlineCoverPicker3186Async();\n            onlineCards3180.PreviewRequested3180 += async (sender, args) => await StartSelectedOnlinePreviewAsync();"
+      ],
+      [
+        "            menu.Items.Add(new ToolStripSeparator());\n            menu.Items.Add(sorting);",
+        "            var cover = new ToolStripMenuItem(\"Найти и выбрать обложку…\") { Name = \"catalog.cover3186\" };\n            cover.Click += async (sender, args) => await OpenOnlineCoverPicker3186Async();\n            menu.Items.Add(cover);\n            menu.Opening += (sender, args) => cover.Enabled = onlineSongs.SelectedItems.Count == 1 && !IsDocumentBusy();\n            menu.Items.Add(new ToolStripSeparator());\n            menu.Items.Add(sorting);"
+      ]
+    ]
+  },
+  "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.CatalogPresentation3180.cs": {
+    "before_sha256": "3d0f104a1eb8b3da16f0a3b1975be389369d8fd8d234d6ad54bdf8d8585429b7",
+    "edits": [
+      [
+        "            song.DropDownItems.Add(CompactCatalogCommand3180(\"Обновить сведения\", \"catalog.selection.metadata\", StudioIcon3150.Info,",
+        "            song.DropDownItems.Add(CompactCatalogCommand3180(\"Найти и выбрать обложку…\", \"catalog.selection.cover3186\", StudioIcon3150.Info,\n                async (s, e) => await OpenOnlineCoverPicker3186Async(), onlineSongs.SelectedItems.Count == 1 && !IsDocumentBusy()));\n            song.DropDownItems.Add(CompactCatalogCommand3180(\"Обновить сведения\", \"catalog.selection.metadata\", StudioIcon3150.Info,"
+      ]
+    ]
+  },
+  "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.CatalogViews39.cs": {
+    "before_sha256": "2c837f96d4a7656185df640c0bb012920327b745d0525b8ad18bed5e1e942171",
+    "edits": [
+      [
+        "            if (metadata.CoverBytes == null || metadata.CoverBytes.Length == 0)",
+        "            toolTip1.SetToolTip(onlineSelectedCover, \"Щелчок — выбрать обложку.\" +\n                (string.IsNullOrEmpty(metadata.CoverOrigin) ? \"\" : \"\\n\" + metadata.CoverOrigin));\n            if (metadata.CoverBytes == null || metadata.CoverBytes.Length == 0)"
+      ]
+    ]
+  },
+  "Tower Unite Instrument Autoplayer/GUI/StudioCatalogCards3180.cs": {
+    "before_sha256": "9f64513492853d05dd353540364eec66f2cc73b9ceeeff803552ca6c7f486b9b",
+    "edits": [
+      [
+        "        internal event EventHandler PreviewRequested3180;",
+        "        private int pressedCover3186 = -1;\n        internal event EventHandler CoverRequested3186;\n        internal Func<OnlineSequencerCatalogItem, Image> CoverImage3186 { get; set; }\n        internal event EventHandler PreviewRequested3180;"
+      ],
+      [
+        "        private Rectangle ActivityBounds3180(int index)",
+        "        internal OnlineSequencerCatalogItem[] VisibleSongs3186()\n        {\n            if (!Visible || rows.Length == 0) return new OnlineSequencerCatalogItem[0];\n            int first = Math.Max(0, scrollOffset / Math.Max(1, CardHeight3180 + S(14)) * Columns3180);\n            return rows.Skip(first).Take(Math.Min(18, (Height / Math.Max(1, CardHeight3180 + S(14)) + 2) * Columns3180))\n                .Select(row => (OnlineSequencerCatalogItem)row.Tag).ToArray();\n        }\n        internal Rectangle CoverBounds3186(int index)\n        {\n            Rectangle card = GetCardBounds3180(index);\n            return card.IsEmpty ? Rectangle.Empty : new Rectangle(card.X + S(14), card.Y + S(7), S(36), S(36));\n        }\n\n        private Rectangle ActivityBounds3180(int index)"
+      ],
+      [
+        "                hovered = pressedPlay = -1;",
+        "                hovered = pressedPlay = pressedCover3186 = -1;"
+      ],
+      [
+        "            if (!Enabled || e.Button != MouseButtons.Left && e.Button != MouseButtons.Right) return;\n            Focus();",
+        "            if (!Enabled || e.Button != MouseButtons.Left && e.Button != MouseButtons.Right) return;\n            pressedCover3186 = -1;\n            Focus();"
+      ],
+      [
+        "            pressedPlay = play ? index : -1;",
+        "            pressedPlay = play ? index : -1;\n            if (!play && e.Button == MouseButtons.Left && (ModifierKeys & (Keys.Control | Keys.Shift)) == Keys.None\n                && CoverBounds3186(index).Contains(e.Location)) pressedCover3186 = index;"
+      ],
+      [
+        "            int play = pressedPlay; pressedPlay = -1;\n            if (!wasDragging && play >= 0",
+        "            int play = pressedPlay; pressedPlay = -1;\n            int cover = pressedCover3186; pressedCover3186 = -1;\n            if (!wasDragging && cover >= 0 && cover < rows.Length && CoverBounds3186(cover).Contains(e.Location))\n            { CoverRequested3186?.Invoke(this, EventArgs.Empty); return; }\n            if (!wasDragging && play >= 0"
+      ],
+      [
+        "if (e.Button == MouseButtons.Left && index >= 0 && !GetPlayBounds3180(index).Contains(e.Location)) Open3180(index);",
+        "if (e.Button == MouseButtons.Left && index >= 0 && !GetPlayBounds3180(index).Contains(e.Location)\n                && !CoverBounds3186(index).Contains(e.Location)) Open3180(index);"
+      ],
+      [
+        "                else StudioIcons3150.Draw(g, icon, StudioIcon3150.Notes, Enabled ? accent : StudioTheme.Disabled);",
+        "                else\n                {\n                    Image cover = CoverImage3186?.Invoke(song);\n                    if (cover != null) GraphicalUserInterface.DrawCoverThumb3186(g, cover, CoverBounds3186(i));\n                    else StudioIcons3150.Draw(g, icon, StudioIcon3150.Notes, Enabled ? accent : StudioTheme.Disabled);\n                }"
+      ],
+      [
+        "\\nПробел — слушать · Enter — открыть в студии · Ctrl / Shift — выбрать несколько",
+        "\\nОбложка — один щелчок для выбора · Пробел — слушать · Enter — открыть в студии · Ctrl / Shift — выбрать несколько"
+      ]
+    ]
+  },
+  "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.NeonLibrary3180.cs": {
+    "before_sha256": "a1c576d901cd1cc943685ca8949e691e429702b14ae47a962d603f400022d318",
+    "edits": [
+      [
+        "            playlistActionsMenu.Opening += (s, e) => RefreshNeonMenus3180();",
+        "            var cover3186 = new ToolStripMenuItem(\"Найти и выбрать обложку…\") { Name = \"NeonLibraryCover3186\" };\n            cover3186.Click += async (s, e) => await OpenLibraryCoverPicker3186Async();\n            edit.DropDownItems.Add(cover3186);\n            edit.DropDownOpening += (s, e) => cover3186.Enabled = SelectedPlaylistEntries39().Length == 1 && !IsDocumentBusy();\n            playlistActionsMenu.Opening += (s, e) => RefreshNeonMenus3180();"
+      ],
+      [
+        "            int rank = px(29), left = e.Bounds.Left + px(12), titleLeft = left + rank + px(9), durationWidth = px(46);",
+        "            int rank = px(29), left = e.Bounds.Left + px(12), titleLeft = left + rank + px(9), durationWidth = px(46);\n            // Reserve the thumbnail slot independently of arrival or failure.\n            if (e.Bounds.Width >= px(240))\n            {\n                Rectangle thumb = new Rectangle(titleLeft, e.Bounds.Top + px(11), px(31), px(31));\n                Image image = GetLibraryCoverThumb3186(entry);\n                if (image != null) DrawCoverThumb3186(e.Graphics, image, thumb);\n                else StudioIcons3150.Draw(e.Graphics, Rectangle.Inflate(thumb, -px(5), -px(5)), StudioIcon3150.Notes, StudioTheme.Muted);\n                titleLeft += px(39);\n            }"
+      ]
+    ]
+  }
+}

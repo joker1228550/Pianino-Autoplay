@@ -1,0 +1,54 @@
+{
+  "Tests/MetadataCollections39RegressionTests.cs": {
+    "before_sha256": "c5f690831b131b871abd408eb0e449cd46e6580e43fae4d24de4919a542f68c5",
+    "edits": [
+      [
+        "            Providers(check);\n            SourceHttpBoundaries",
+        "            Providers(check);\n            ExactCoverSearch3186(folder, check);\n            SourceHttpBoundaries"
+      ],
+      [
+        "    private static void Titles(string folder, Action<bool, string> check)",
+        "\n    private static void ExactCoverSearch3186(string folder, Action<bool, string> check)\n    {\n        const string a = \"11111111-1111-1111-1111-111111111111\";\n        const string b = \"22222222-2222-2222-2222-222222222222\";\n        const string c = \"33333333-3333-3333-3333-333333333333\";\n        const string d = \"44444444-4444-4444-4444-444444444444\";\n        const string e = \"55555555-5555-5555-5555-555555555555\";\n        var serializer = new System.Web.Script.Serialization.JavaScriptSerializer();\n        Func<string, string, string, string, string, object> row = (id, name, artist, release, group) =>\n            new Dictionary<string, object> { [\"id\"] = id, [\"title\"] = name, [\"artist-credit\"] = new[] { new { name = artist } },\n                [\"releases\"] = new[] { new Dictionary<string, object> { [\"id\"] = release, [\"title\"] = \"Album\",\n                    [\"status\"] = \"Official\", [\"date\"] = \"2020\", [\"release-group\"] = new { id = group } } } };\n        string json = serializer.Serialize(new { count = 3, recordings = new[] {\n            row(a, \"Theme\", \"Artist\", b, c), row(d, \"Theme\", \"Other Artist\", e, e),\n            row(e, \"Theme (Remix)\", \"Artist\", d, d) } });\n        var match = AlbumArtClient.ParseMusicBrainz3186(json, \"Theme\", \"Artist\", \"\");\n        check(match.Candidates.Count == 3 && AlbumArtClient.UniqueAutomaticCover3186(match)?.RecordingId == a,\n            \"3186 exact recording and credited artist match excludes same-title artists and remixes\");\n        var unknown = AlbumArtClient.ParseMusicBrainz3186(json, \"Theme\", \"\", \"\");\n        check(unknown.Candidates.Count == 3 && AlbumArtClient.UniqueAutomaticCover3186(unknown) == null,\n            \"3186 title-only lookup offers candidates but never assigns an arbitrary cover\");\n        var incomplete = AlbumArtClient.ParseMusicBrainz3186(json.Replace(\"\\\"count\\\":3\", \"\\\"count\\\":100\"), \"Theme\", \"Artist\", \"\");\n        check(!incomplete.Complete && AlbumArtClient.UniqueAutomaticCover3186(incomplete) == null,\n            \"3186 incomplete search cannot prove an automatic match\");\n        var ambiguous = AlbumArtClient.ParseMusicBrainz3186(serializer.Serialize(new { count = 2, recordings = new[] {\n            row(a, \"Theme\", \"Artist\", b, c), row(d, \"Theme\", \"Artist\", e, e) } }), \"Theme\", \"Artist\", \"\");\n        check(AlbumArtClient.UniqueAutomaticCover3186(ambiguous) == null, \"3186 two recordings with identical names require explicit choice\");\n        var malformed = AlbumArtClient.ParseMusicBrainz3186(serializer.Serialize(new { count = 1, recordings = new[] {\n            row(a, \"Theme\", \"Artist\", \"../unsafe\", c) } }), \"Theme\", \"Artist\", \"\");\n        check(malformed.Candidates.Count == 0, \"3186 only validated release UUIDs become cover download addresses\");\n        check(AlbumArtClient.MusicBrainzQuery3186(\"A \\\"B\\\"\", \"Artist\", \"Album\").Contains(\"A \\\\\\\"B\\\\\\\"\")\n            && !AlbumArtClient.IsPublicCoverUri3186(new Uri(\"http://example.org/a.png\"))\n            && !AlbumArtClient.IsPublicCoverUri3186(new Uri(\"https://127.0.0.1/a.png\"))\n            && !AlbumArtClient.IsPublicCoverUri3186(new Uri(\"https://example.local/a.png\"))\n            && !AlbumArtClient.IsPublicCoverAddress3186(System.Net.IPAddress.Parse(\"192.168.1.1\"))\n            && !AlbumArtClient.IsPublicCoverAddress3186(System.Net.IPAddress.Parse(\"::ffff:127.0.0.1\"))\n            && AlbumArtClient.IsPublicCoverUri3186(new Uri(\"https://example.org/a.png\")),\n            \"3186 quoted queries, HTTPS-only direct images and local-address rejection\");\n        var store = new SongMetadataStore(Path.Combine(folder, \"cover3186\"));\n        var request = new SongMetadataRequest { Source = \"https://onlinesequencer.net/318601\", Title = \"Не менять название\" };\n        var chosen = store.SetUserCover3186(request, Cover(Color.Green), \"MusicBrainz / Cover Art Archive · Artist · Album\");\n        var late = store.Remember(request, null, new SongMetadata { CoverBytes = Cover(Color.Red), CoverOrigin = \"Другой источник\" }, true);\n        check(chosen.HasCover && late.IsUserCover && late.CoverOrigin == chosen.CoverOrigin\n            && late.Title == request.Title && late.CoverBytes.SequenceEqual(chosen.CoverBytes),\n            \"3186 confirmed cover, origin and original title survive a later automatic result\");\n        var reload = new SongMetadataStore(Path.Combine(folder, \"cover3186\")).Read(request);\n        check(reload.HasCover && reload.CoverOrigin == chosen.CoverOrigin\n            && reload.CoverBytes.SequenceEqual(chosen.CoverBytes), \"3186 confirmed image and provenance survive restart\");\n        check(!store.Read(new SongMetadataRequest { Source = \"https://onlinesequencer.net/318602\", Title = request.Title }).HasCover,\n            \"3186 same-title unrelated records cannot inherit a confirmed cover\");\n        store.SetCoverHidden(request, true);\n        var hidden = new SongMetadataStore(Path.Combine(folder, \"cover3186\")).Read(request);\n        check(hidden.CoverHidden && !hidden.HasCover, \"3186 hidden artwork stays hidden after restart\");\n    }\n\n    private static void Titles(string folder, Action<bool, string> check)"
+      ]
+    ]
+  },
+  "Tests/MetadataCollections39GuiRegressionTests.cs": {
+    "before_sha256": "4c82d410191119355ecf30c371ed5bac79649f6f05f9576951921c33d1a5cf87",
+    "edits": [
+      [
+        "            CheckLateStudioResult(form, folder, library, first, second, check);",
+        "            CheckLateStudioResult(form, folder, library, first, second, check);\n            var coverRequest3186 = new SongMetadataRequest { Source = second.Source, Title = second.Title };\n            byte[] cover3186 = Cover(Color.Teal);\n            var prior3186 = form.MetadataService.ReadAsync(coverRequest3186, CancellationToken.None);\n            Pump(prior3186);\n            var coverBounds3186 = Field<PictureBox>(form, \"MainSongCoverPictureBox\").Bounds;\n            using (var picker = new GraphicalUserInterface.CoverPicker3186(coverRequest3186, prior3186.Result, CancellationToken.None, true))\n            {\n                picker.Show(form); Application.DoEvents();\n                var apply = picker.Controls.Find(\"CoverApply3186\", true).OfType<Button>().Single();\n                var search = picker.Controls.Find(\"CoverSearch3186\", true).OfType<Button>().Single();\n                check(!search.Enabled && !apply.Enabled && picker.Controls.Find(\"CoverFile3186\", true).Length == 1\n                    && picker.Controls.Find(\"CoverClipboard3186\", true).Length == 1,\n                    \"3186 unified Neon picker retains offline file and clipboard options\");\n                picker.OfferCover3186(cover3186, \"Приёмочный выбор\");\n                check(apply.Enabled && picker.ResultMode3186 == 1 && picker.ResultBytes3186.SequenceEqual(cover3186)\n                    && Field<PictureBox>(form, \"MainSongCoverPictureBox\").Bounds == coverBounds3186,\n                    \"3186 previewing a choice does not modify the main cover geometry\");\n                var unchanged = form.MetadataService.ReadAsync(coverRequest3186, CancellationToken.None); Pump(unchanged);\n                check(unchanged.Result.Revision == prior3186.Result.Revision, \"3186 preview does not persist until confirmed\");\n                apply.PerformClick(); Application.DoEvents();\n                check(picker.DialogResult == DialogResult.OK, \"3186 explicit apply confirms a prepared cover\");\n            }"
+      ]
+    ]
+  },
+  "Tower Unite Instrument Autoplayer/Properties/AssemblyInfo.cs": {
+    "before_sha256": "d633e723c8e93d18bf53ad4446a54050b968e2816f8556ff6c082e6b7b6f83df",
+    "edits": [
+      [
+        "[assembly: AssemblyVersion(\"3.18.5.0\")]",
+        "[assembly: AssemblyVersion(\"3.18.6.0\")]"
+      ],
+      [
+        "[assembly: AssemblyFileVersion(\"3.18.5.0\")]",
+        "[assembly: AssemblyFileVersion(\"3.18.6.0\")]"
+      ]
+    ]
+  },
+  "Updater/Pianino.Updater.csproj": {
+    "before_sha256": "e02264d24cc88b1b4bb9aae74d848de516330b8e020890b50e8d4007e6519751",
+    "edits": [
+      [
+        "<Version>3.18.5</Version>",
+        "<Version>3.18.6</Version>"
+      ],
+      [
+        "<AssemblyVersion>3.18.5.0</AssemblyVersion>",
+        "<AssemblyVersion>3.18.6.0</AssemblyVersion>"
+      ],
+      [
+        "<FileVersion>3.18.5.0</FileVersion>",
+        "<FileVersion>3.18.6.0</FileVersion>"
+      ]
+    ]
+  }
+}
