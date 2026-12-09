@@ -1,0 +1,212 @@
+name: Pianino 3.18.5 signed Neon v2 native upgrade and permanent readback
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-private-upgrade3185.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-private-upgrade3185
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 50
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: adb5879bb5020ee00c59506547ebc7e88a13750e
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Prove the hosted Windows desktop in private
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3185-private'
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          & Release3182Upgrade/WindowsEnvironment3182.ps1 -OutputDirectory (Join-Path $root 'Windows') *> (Join-Path $root 'desktop-private.log')
+          if ($LASTEXITCODE -ne 0) { throw 'WINDOWS_ENVIRONMENT_FAILED' }
+      - name: Verify the exact signed packages, original 3.18.4 client, preserved settings and actual rollback
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $script = Join-Path $env:RUNNER_TEMP 'pianino3185-acceptance.py'
+          @'
+          import base64, hashlib, json, os, re, shutil, subprocess, sys, zipfile
+          from pathlib import Path, PurePosixPath
+          import xml.etree.ElementTree as ET
+          root=Path(os.environ["RUNNER_TEMP"])/"pianino3185-private"
+          safe=Path(os.environ["RUNNER_TEMP"])/"pianino3185-safe"
+          safe.mkdir(exist_ok=True)
+          root.mkdir(exist_ok=True)
+          out=safe/"acceptance.json"
+          report={"schema":"pianino-neon-native-upgrade3185-v1","baseline_version":"3.18.4.0","target_version":"3.18.5.0","passed":False,"phase":"INIT","scenarios":[]}
+          APP="Tower Unite Instrument Autoplayer.exe"
+          OLD_APP="41439c7cce848509b4f7c18fdbcc1846ad5c17a6c312103c4673cfd3511082f1"
+          OLD_HELPER="b8232b0c2e7e69f9d0b1764e71c2cd19c7ff73340bbf19a74dd1153643b72501"
+          NEW_APP="7e4d5c50e00a24b87ee0b0290320ca31c692fc1ac6363b1098e2f6022e8ac773"
+          NEW_HELPER="195b536afe5a2b2868d2665b387e72ce898a981861f89d2df410453ffc41e3e0"
+          CHANNEL_SHA="0a6350b29a44c6885c5c59aaf215a2fcbc0c361e5148a6d3b604eb4705cf6bc9"
+          def require(v, msg):
+              if not v: raise ValueError(msg)
+          def sha(b): return hashlib.sha256(b).hexdigest()
+          def digest(p): return sha(p.read_bytes())
+          def read(p): return json.loads(p.read_bytes().decode("utf-8-sig"))
+          def url(id): return "https://drive.google.com/uc?export=download&id="+id
+          pins={
+           "baseline":("1xyCYtTBrpuEvNodaEEP08Vg7htckiR4m","1263c6598da9ab0297422c6f70bf2db81475f4b11c467978051aff44254c6385",28362297,"zip"),
+           "old-package":("1RX9zVbqa4fINDLrNKbgDuVB0X7o5LsJQ","bdd9d714b2e40e2e173c39b1912d0aa76b5beebd364328fc60b76a0690f4f930",24950164,"zip"),
+           "old-feed":("1ARqD4BboUAPH9Rlzw4F1vAG-gLJavfzc","fab038b4fd46081ed7b5c9b6a07fb3111236499faf7d06f191a758d4706e7d84",5442,"json"),
+           "candidate":("10UUomEYrltW6JBdLUeFb9wwRZOSsQkJI","b813be761bd8899aa0cf380475a8b5fb595cc288087d24d7a05438acf4195ad7",24956045,"zip"),
+           "full":("1JwXNenPl3yMq3-fCNqVJmKdCULZ38nX_","4c1911f7e661ed6da3758f6bb1f6d2a17967e4a7d4b6884a60c11c719d978d9e",28371210,"zip"),
+           "staged":("1soXISPeLFjNKyiq24k5wGDoC15VWkDjd","82a3e579c1c1d5d2328e436b428fcaa47d9a6343b6049f959c1f2a998bd64387",3730,"json"),
+           "permanent":("17nH0L7jaLQwpOeMUFy121yC6oX8fObqR","82a3e579c1c1d5d2328e436b428fcaa47d9a6343b6049f959c1f2a998bd64387",3730,"json"),
+           "neon-v2-test-channel":("1_J1-U740nQRAZ-cZjiU2DSMFUy8n0XVj","1f78e19811b3703bc75658e409e40c4056cda573229799fd94b34423b57dc41d",825,"json")
+          }
+          def verify_feed(path, version, package, config):
+              envelope=read(path)
+              require(set(envelope)=={"Algorithm","Payload","Signature","SchemaVersion"} and envelope["Algorithm"]=="RSA-SHA256" and envelope["SchemaVersion"]==1,"feed envelope")
+              public=ET.fromstring(config["PublicKeyXml"])
+              n=int.from_bytes(base64.b64decode(public.findtext("Modulus"),validate=True),"big")
+              e=int.from_bytes(base64.b64decode(public.findtext("Exponent"),validate=True),"big")
+              require(n.bit_length()==3072,"key size")
+              raw=base64.b64decode(envelope["Payload"],validate=True)
+              sig=base64.b64decode(envelope["Signature"],validate=True)
+              k=(n.bit_length()+7)//8
+              require(len(sig)==k and int.from_bytes(sig,"big")<n,"signature size")
+              info=bytes.fromhex("3031300d060960864801650304020105000420")+hashlib.sha256(raw).digest()
+              encoded=b"\x00\x01"+b"\xff"*(k-len(info)-3)+b"\x00"+info
+              require(pow(int.from_bytes(sig,"big"),e,n).to_bytes(k,"big")==encoded,"signature")
+              payload=json.loads(raw)
+              require(payload["Version"]==version and payload["Product"]=="PianinoStudio" and payload["SchemaVersion"]==1 and payload["Sha256"]==pins[package][1] and payload["Length"]==pins[package][2] and payload["PackageUrl"]==url(pins[package][0]),"signed identity")
+          def entries(path):
+              with zipfile.ZipFile(path) as z:
+                  require(z.testzip() is None,"zip crc")
+                  names=z.namelist()
+                  require(len(names)==len(set(n.casefold() for n in names)),"duplicate zip paths")
+                  for n in names:
+                      p=PurePosixPath(n)
+                      require(not p.is_absolute() and ".." not in p.parts and "\\" not in n and ":" not in n,"unsafe zip path")
+                  return {n:z.read(n) for n in names if not n.endswith("/")}
+          def update(path,version,app,helper):
+              data=entries(path); m=json.loads(data.pop("update-manifest.json"))
+              require(m["Version"]==version and m["Product"]=="PianinoStudio" and m["EntryPoint"]==APP and m["SchemaVersion"]==1,"manifest")
+              expected={f["Path"].replace("\\","/"):f for f in m["Files"]}
+              require(len(m["Files"])==len(expected)==24 and set(data)=={"App/"+n for n in expected},"manifest membership")
+              for n,f in expected.items():
+                  b=data["App/"+n]
+                  require(len(b)==f["Length"] and sha(b)==f["Sha256"],"manifest hash")
+              require(sha(data["App/"+APP])==app and sha(data["App/Pianino.Updater.exe"])==helper and sha(data["App/update-channel.json"])==CHANNEL_SHA,"runtime identity")
+              return {n[4:]:b for n,b in data.items()}
+          try:
+              report["phase"]="NATIVE_DESKTOP"
+              env=read(root/"Windows"/"environment.json")
+              require(sys.platform=="win32" and env["native_windows"] is True and env["interactive"] is True and env["mono"] is False and env["is_mono"] is False and env["framework_release"]>=528040 and env["status"]=="PASS_ENVIRONMENT_ONLY","native windows required")
+              require(all(digest(Path(n))==h for n,h in env["host_files"].items()),"host identity")
+              report["phase"]="PUBLIC_DOWNLOADS"
+              helpers=Path.cwd()/"Release3182Upgrade"
+              require(digest(helpers/"download_public3182.py")=="229b881a2122606ffa937f548dbbb674e20df0aeba75f2eb60aaeb2e71c181fe","downloader identity")
+              sys.path.insert(0,str(helpers))
+              from download_public3182 import download
+              paths={}
+              for role,(id,h,size,kind) in pins.items():
+                  report["phase"]="DOWNLOAD_"+role.upper()
+                  p=root/(role+"."+kind)
+                  download(url(id),h,size,p,root/(role+"-receipt.json"),kind,200000 if kind=="json" else 64*1024*1024)
+                  paths[role]=p
+              report["phase"]="SIGNED_FEED_AND_PACKAGES"
+              config=read(paths["neon-v2-test-channel"])
+              require(config["FeedUrl"]==url(pins["permanent"][0]),"unchanged stable URL")
+              verify_feed(paths["old-feed"],"3.18.4.0","old-package",config)
+              verify_feed(paths["staged"],"3.18.5.0","candidate",config)
+              verify_feed(paths["permanent"],"3.18.5.0","candidate",config)
+              require(paths["staged"].read_bytes()==paths["permanent"].read_bytes(),"permanent staged equality")
+              old=update(paths["old-package"],"3.18.4.0",OLD_APP,OLD_HELPER)
+              new=update(paths["candidate"],"3.18.5.0",NEW_APP,NEW_HELPER)
+              full=entries(paths["full"]); original=entries(paths["baseline"])
+              op="Pianino_Studio_3.18.4_Neon/App/"; np="Pianino_Studio_3.18.5_Neon/App/"
+              runtime={n[len(op):]:b for n,b in original.items() if n.startswith(op)}
+              require(all(runtime[n]==b for n,b in old.items()),"old full matches signed update")
+              require(all(full[np+n]==b for n,b in new.items()),"new full matches signed update")
+              require(runtime["portable.mode"]==b"" and len([n for n in runtime if n.startswith("playlist/")])==128,"old playlist and portable marker")
+              require(all(n not in new for n in runtime if n.startswith("playlist/")),"playlist not replaced")
+              report["package_hashes_verified"]=True
+              report["rsa3072_and_both_feeds_verified"]=True
+              report["phase"]="PREPARE_EXACT_NATIVE_PROBE"
+              probe=helpers/"VerifyNativeUpgrade3182.cs"
+              require(digest(probe)=="48cc7db169b9e712fd7c0d9dc5a14a8f72316234542470ba75dfc3f9002bcdad","original acceptance harness identity")
+              # Keep every existing assertion, adapting only baseline/target identity and the custom channel.
+              source=probe.read_text(encoding="utf-8-sig").replace("3.18.1","3.18.4").replace("3.18.2","3.18.5").replace("cf7c24598e343221a03ef3621e57c436d914393953939360b2c443f2bd56489f",OLD_APP).replace("4a4309d45ebf4d569704975a59cc1de21879f86d145f721df266343e89223b8f",OLD_HELPER)
+              def replace_one(a,b):
+                  global source
+                  require(source.count(a)==1,"probe adaptation anchor")
+                  source=source.replace(a,b)
+              replace_one("var channel = AutomaticUpdateSettings.CreateOfficial(AutomaticUpdateMode.Automatic);",
+                  'var channel = AutomaticUpdateSettings.ImportChannel(Path.Combine(Path.GetDirectoryName(feedPath), "neon-v2-test-channel.json"), AutomaticUpdateMode.Automatic);')
+              replace_one('result["original_feed_transport_executed"] = true;',
+                  'var permanent = UpdateClient.CheckSignedAsync(channel.FeedUrl, channel.PublicKeyXml, CancellationToken.None).GetAwaiter().GetResult();\n'
+                  '            Check("original_client_reads_permanent_neon_v2", permanent.SchemaVersion == signed.SchemaVersion && permanent.Algorithm == signed.Algorithm && permanent.Payload == signed.Payload && permanent.Signature == signed.Signature);\n'
+                  '            result["original_permanent_feed_transport_executed"] = true;\n            result["original_feed_transport_executed"] = true;')
+              for anchor, name in [('Check("original_channel_retained", Hash(Path.Combine(target, "update-channel.json")) == ChannelSha);',"after_install"),('RunNativeRollback(target, output, localWork, recognitionFixture, preservationFixture, sentinels, originalPlaylist, migrationFixture, result);',"after_rollback")]:
+                  replace_one(anchor,anchor+'\n            var retained_'+name+' = AutomaticUpdateSettings.Load(target, work);\n            Check("custom_neon_v2_retained_'+name+'", retained_'+name+'.FeedUrl == channel.FeedUrl && retained_'+name+'.PublicKeyXml == channel.PublicKeyXml && retained_'+name+'.Mode == channel.Mode && retained_'+name+'.ChannelOrigin == channel.ChannelOrigin);')
+              require(source.count('Check("')>=probe.read_text(encoding="utf-8-sig").count('Check("')+3,"assertions retained")
+              report["all_previous_assertions_retained"]=True
+              source_path=root/"VerifyNativeUpgrade3185.cs";source_path.write_text(source,encoding="utf-8-sig")
+              runtime_dir=root/"baseline-runtime";runtime_dir.mkdir()
+              for n,b in runtime.items():
+                  p=runtime_dir/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b)
+              driver=runtime_dir/"VerifyNativeUpgrade3185.exe"
+              shutil.copyfile(runtime_dir/(APP+".config"),runtime_dir/(driver.name+".config"))
+              compiler=Path(os.environ["WINDIR"])/"Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+              report["phase"]="COMPILE_ORIGINAL_CLIENT_PROBE"
+              with (root/"compile-private.log").open("xb") as log:
+                  proc=subprocess.run([str(compiler),"/nologo","/langversion:5","/platform:anycpu","/target:exe","/r:System.Core.dll","/r:System.Web.Extensions.dll","/r:System.Net.Http.dll","/r:System.Drawing.dll","/r:System.Configuration.dll","/r:"+str(runtime_dir/APP),"/out:"+str(driver),str(source_path)],stdout=log,stderr=subprocess.STDOUT,timeout=60)
+              require(proc.returncode==0,"compile failed")
+              inventory=lambda:{str(p.relative_to(runtime_dir)):digest(p) for p in runtime_dir.rglob("*") if p.is_file()}
+              before=inventory()
+              for scenario in ("default","custom"):
+                  report["phase"]="NATIVE_"+scenario.upper()
+                  dest=root/("native-"+scenario)
+                  with (root/(scenario+"-private.log")).open("xb") as log:
+                      proc=subprocess.Popen([str(driver),str(runtime_dir),str(paths["staged"]),str(paths["candidate"]),str(dest),NEW_APP,url(pins["staged"][0]),scenario],cwd=runtime_dir,stdout=log,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
+                      try: code=proc.wait(timeout=720)
+                      except subprocess.TimeoutExpired:
+                          subprocess.run(["taskkill","/PID",str(proc.pid),"/T","/F"],stdout=log,stderr=subprocess.STDOUT,timeout=20)
+                          code=-1
+                  row={"scenario":scenario,"exit_code":code,"passed":False}
+                  report["scenarios"].append(row)
+                  detail=read(dest/"native-upgrade3182.json")
+                  checks=detail["checks"]
+                  row.update({"checks_count":len(checks),"failed_checks":[c["name"] for c in checks if c["passed"] is not True and re.fullmatch(r"[a-z0-9_]+",c["name"])],"failure_stage":detail.get("failure_stage") if re.fullmatch(r"[A-Z0-9_]+",str(detail.get("failure_stage"))) else "UNKNOWN","passed":detail["passed"] is True})
+                  require(code==0 and detail["passed"] is True and detail["native_windows"] is True and detail["owned_processes_retired"] is True and detail["original_feed_transport_executed"] is True and detail["original_permanent_feed_transport_executed"] is True and detail["original_package_transport_executed"] is True and detail["new_app_health_acknowledged"] is True and detail["user_data_preserved"] is True and detail["native_rollback_process"]=="PASS_ACTUAL_HELPER_AND_RESTORED_MAIN_WINDOW" and all(c["passed"] is True for c in checks),"native acceptance failed")
+                  require(inventory()==before,"original runtime changed")
+                  row["native_upgrade_rollback_and_user_data_verified"]=True
+              require(all(digest(paths[role])==pin[1] for role,pin in pins.items()),"public input closure")
+              report.update({"passed":True,"phase":"PASS","native_windows":True,"old_client_permanent_readback":True})
+          except Exception as error:
+              report["failure_type"]=type(error).__name__
+          finally:
+              out.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
+              print("Pianino 3.18.5 native acceptance: "+("PASS" if report["passed"] else "FAIL")+"; phase="+report["phase"])
+          sys.exit(0 if report["passed"] else 1)
+          '@ | Set-Content -LiteralPath $script -Encoding UTF8
+          python $script
+          if ($LASTEXITCODE -ne 0) { throw 'NATIVE_UPGRADE_ACCEPTANCE_FAILED' }
+      - name: Export only fixed non-private acceptance summary
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino3185-signed-upgrade-acceptance-${{ github.run_id }}
+          path: ${{ runner.temp }}/pianino3185-safe/acceptance.json
+          retention-days: 14
+          if-no-files-found: error
