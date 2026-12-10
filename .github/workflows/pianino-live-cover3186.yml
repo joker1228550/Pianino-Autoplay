@@ -30,16 +30,16 @@ jobs:
           from pathlib import Path, PurePosixPath
           root = Path(os.environ["RUNNER_TEMP"]) / "pianino-live3186"
           with (root/"evidence.zip").open("xb") as f:
-              subprocess.run(["gh","api","repos/joker1228550/Pianino-Autoplay/actions/artifacts/16360674200/zip"],stdout=f,stderr=subprocess.DEVNULL,check=True,timeout=120)
+              subprocess.run(["gh","api","repos/joker1228550/Pianino-Autoplay/actions/artifacts/16375038367/zip"],stdout=f,stderr=subprocess.DEVNULL,check=True,timeout=120)
           data=(root/"evidence.zip").read_bytes()
           def require(b):
               if not b: raise ValueError("Pinned artifact identity differs")
           def sha(b): return hashlib.sha256(b).hexdigest()
-          require(sha(data)=="4cb89e8cebb975d9049cb6f1e3f157f520717dc8e9348d5f352ed6ccf53e3b65")
+          require(sha(data)=="cfafb426f9d120c974507a19ecbe629e6ee7233a246130210235772a254a0341")
           with zipfile.ZipFile(io.BytesIO(data)) as z:
               identity=json.loads(z.read("Delivery/runtime-archive-identity.json"))
               data=z.read("Delivery/Pianino_Studio_3.18.6_Native_Candidate_Runtime.zip")
-          require(sha(data)=="20dbec0dc188389602e7b3467aa59ff30df5fe08ae73623b61b94ac80ef3af77")
+          require(sha(data)=="50baedb75279eeade80ca1899c239880b8939cef0a8c1421e827e98a0ebdf6a4")
           require(identity["sha256"]==sha(data) and identity["bytes"]==len(data) and len(identity["files"])==26)
           with zipfile.ZipFile(io.BytesIO(data)) as z:
               names=z.namelist()
@@ -52,7 +52,7 @@ jobs:
                   dest=root.joinpath(*p.parts)
                   dest.parent.mkdir(parents=True,exist_ok=True)
                   dest.write_bytes(z.read(n))
-          require(sha((root/"Runtime/Tower Unite Instrument Autoplayer.exe").read_bytes())=="f8bd5c124ac53b22fe2fa12b415e246957042fa1448121fe6d4293debaf4144a")
+          require(sha((root/"Runtime/Tower Unite Instrument Autoplayer.exe").read_bytes())=="706c5bc593980bcba7b4f47b2771e11ad33e211bed45bb9ee5c8a6aea9b7b0d1")
           require(sha((root/"Runtime/Pianino.Updater.exe").read_bytes())=="4634235bed608f79c614bd198fab1abbd91fa1be41fcf29004870303f4cb355f")
           print("Pinned runtime and exact application and updater identities verified")
           '@ | Set-Content -LiteralPath (Join-Path $root 'prepare.py') -Encoding UTF8
@@ -216,7 +216,8 @@ jobs:
                   string[] names = {"CoverSearchTitle3186","CoverSearchArtist3186","CoverSearchAlbum3186","CoverSearch3186",
                       "CoverResults3186","CoverPreview3186","CoverSource3186","CoverFile3186","CoverClipboard3186","CoverSourceImage3186",
                       "CoverHide3186","CoverAuto3186","CoverReset3186","CoverDirectUrl3186","CoverLoadUrl3186",
-                      "CoverStatus3186","CoverApply3186","CoverCancel3186"};
+                      "CoverStatus3186","CoverApply3186","CoverCancel3186",
+                      "CoverSearchTitle3186Label","CoverSearchArtist3186Label","CoverSearchAlbum3186Label","CoverDirectUrl3186Label"};
                   var controls = names.Select(n => Named<Control>(form,n)).ToArray();
                   var outer = form.RectangleToScreen(form.ClientRectangle);
                   var footerApply = Named<Button>(form,"CoverApply3186");
@@ -283,6 +284,31 @@ jobs:
                           Check(extent.Width <= c.ClientSize.Width, name+"_"+n+"_caption");
                           Check(extent.Height <= c.ClientSize.Height, name+"_"+n+"_caption_height");
                       }
+                  }
+                  // Static field captions must fit at the actual window DPI.
+                  // They are not dynamic status text and must not rely on ellipsis.
+                  string[] fieldNames = {"CoverSearchTitle3186","CoverSearchArtist3186","CoverSearchAlbum3186","CoverDirectUrl3186"};
+                  string[] fieldTexts = {"\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435","\u0418\u0441\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u044c","\u0410\u043b\u044c\u0431\u043e\u043c","HTTPS-\u0441\u0441\u044b\u043b\u043a\u0430"};
+                  for (int i=0;i<fieldNames.Length;i++)
+                  {
+                      string fieldName = fieldNames[i];
+                      var fieldLabel = Named<Label>(form,fieldName+"Label");
+                      var input = Named<Control>(form,fieldName);
+                      Check(String.Equals(fieldLabel.Text,fieldTexts[i],StringComparison.Ordinal),name+"_"+fieldName+"_static_label_text");
+                      Size required;
+                      using (var graphics = fieldLabel.CreateGraphics())
+                      {
+                          required = TextRenderer.MeasureText(graphics,fieldLabel.Text,fieldLabel.Font,new Size(Int32.MaxValue,Int32.MaxValue),TextFormatFlags.SingleLine);
+                      }
+                      var preferred = fieldLabel.GetPreferredSize(Size.Empty);
+                      int width = fieldLabel.ClientSize.Width-fieldLabel.Padding.Horizontal;
+                      int height = fieldLabel.ClientSize.Height-fieldLabel.Padding.Vertical;
+                      Facts[name+"_"+fieldName+"_label_metrics"] = new { text=fieldLabel.Text, actual_width=width, actual_height=height, measured_width=required.Width, measured_height=required.Height, preferred_width=preferred.Width, preferred_height=preferred.Height };
+                      Check(width>=required.Width && fieldLabel.ClientSize.Width>=preferred.Width,name+"_"+fieldName+"_static_label_width");
+                      Check(height>=required.Height && fieldLabel.ClientSize.Height>=preferred.Height,name+"_"+fieldName+"_static_label_height");
+                      var labelBounds=FullBounds(fieldLabel);
+                      var inputBounds=FullBounds(input);
+                      Check(labelBounds.Right<=inputBounds.Left,name+"_"+fieldName+"_static_label_before_input");
                   }
                   var scroll = ScrollParent(caption);
                   Facts[name+"_scroll_required"] = scroll != null;
