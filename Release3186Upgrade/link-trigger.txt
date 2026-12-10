@@ -1,0 +1,1 @@
+Run the owner-approved two-link native release acceptance for the exact 3.18.6 candidate after owner access setup. No publication side effects.
