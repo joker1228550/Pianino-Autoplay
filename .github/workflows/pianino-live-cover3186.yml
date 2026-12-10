@@ -26,21 +26,24 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'pianino-live3186'
           New-Item -ItemType Directory -Path $root | Out-Null
           @'
-          import hashlib, io, os, subprocess, zipfile
+          import hashlib, io, json, os, subprocess, zipfile
           from pathlib import Path, PurePosixPath
           root = Path(os.environ["RUNNER_TEMP"]) / "pianino-live3186"
           with (root/"evidence.zip").open("xb") as f:
-              subprocess.run(["gh","api","repos/joker1228550/Pianino-Autoplay/actions/artifacts/16337146744/zip"],stdout=f,stderr=subprocess.DEVNULL,check=True,timeout=120)
+              subprocess.run(["gh","api","repos/joker1228550/Pianino-Autoplay/actions/artifacts/16360674200/zip"],stdout=f,stderr=subprocess.DEVNULL,check=True,timeout=120)
           data=(root/"evidence.zip").read_bytes()
           def require(b):
               if not b: raise ValueError("Pinned artifact identity differs")
           def sha(b): return hashlib.sha256(b).hexdigest()
-          require(sha(data)=="472be2ad1498eb1e6087155fafd226ecfe73a0036eb08cdb953d2c6d5d05865d")
+          require(sha(data)=="4cb89e8cebb975d9049cb6f1e3f157f520717dc8e9348d5f352ed6ccf53e3b65")
           with zipfile.ZipFile(io.BytesIO(data)) as z:
+              identity=json.loads(z.read("Delivery/runtime-archive-identity.json"))
               data=z.read("Delivery/Pianino_Studio_3.18.6_Native_Candidate_Runtime.zip")
-          require(sha(data)=="37e4808b536833b9db995c321f78121bacc813298c5313ebde18c8d49163d90d")
+          require(sha(data)=="20dbec0dc188389602e7b3467aa59ff30df5fe08ae73623b61b94ac80ef3af77")
+          require(identity["sha256"]==sha(data) and identity["bytes"]==len(data) and len(identity["files"])==26)
           with zipfile.ZipFile(io.BytesIO(data)) as z:
               names=z.namelist()
+              require({n:sha(z.read("Runtime/"+n)) for n in identity["files"]}==identity["files"])
               require(z.testzip() is None and len(names)==26 and len({n.casefold() for n in names})==26)
               for n in names:
                   p=PurePosixPath(n)
@@ -49,7 +52,7 @@ jobs:
                   dest=root.joinpath(*p.parts)
                   dest.parent.mkdir(parents=True,exist_ok=True)
                   dest.write_bytes(z.read(n))
-          require(sha((root/"Runtime/Tower Unite Instrument Autoplayer.exe").read_bytes())=="679470510de0139268044c57635b756753258172698b0e6e6ea3c8d4eea4c435")
+          require(sha((root/"Runtime/Tower Unite Instrument Autoplayer.exe").read_bytes())=="f8bd5c124ac53b22fe2fa12b415e246957042fa1448121fe6d4293debaf4144a")
           require(sha((root/"Runtime/Pianino.Updater.exe").read_bytes())=="4634235bed608f79c614bd198fab1abbd91fa1be41fcf29004870303f4cb355f")
           print("Pinned runtime and exact application and updater identities verified")
           '@ | Set-Content -LiteralPath (Join-Path $root 'prepare.py') -Encoding UTF8
@@ -104,19 +107,130 @@ jobs:
                   using (var graphics = Graphics.FromImage(bitmap))
                   { graphics.CopyFromScreen(bounds.Location,Point.Empty,bounds.Size); bitmap.Save(Path.Combine(output,name+".png"),ImageFormat.Png); }
               }
+              private static Rectangle FullBounds(Control c)
+              {
+                  return c.Parent.RectangleToScreen(c.Bounds);
+              }
+              private static Rectangle VisibleBounds(Control c)
+              {
+                  Rectangle r = FullBounds(c);
+                  for (Control p = c.Parent; p != null; p = p.Parent)
+                      r = Rectangle.Intersect(r, p.RectangleToScreen(p.ClientRectangle));
+                  return r;
+              }
+              private static ScrollableControl ScrollParent(Control c)
+              {
+                  for (Control p = c.Parent; p != null; p = p.Parent)
+                  {
+                      var sc = p as ScrollableControl;
+                      if (sc != null && sc.AutoScroll && (sc.VerticalScroll.Visible || sc.HorizontalScroll.Visible)) return sc;
+                  }
+                  return null;
+              }
+              private static bool FixedFooter(Control c)
+              {
+                  return c.Name == "CoverApply3186" || c.Name == "CoverCancel3186";
+              }
+              private static void RequireAncestors(Control c, string name)
+              {
+                  var rect = FullBounds(c);
+                  for (Control p = c.Parent; p != null; p = p.Parent)
+                      Check(p.RectangleToScreen(p.ClientRectangle).Contains(rect), name+"_inside_"+p.GetType().Name+"_"+p.Name);
+              }
+              private static void PreviewReady(Form form, string name)
+              {
+                  var apply = Named<Button>(form,"CoverApply3186");
+                  var status = Named<Label>(form,"CoverStatus3186");
+                  var preview = Named<PictureBox>(form,"CoverPreview3186");
+                  Check(apply.Enabled && status.Text == "Проверьте изображение и нажмите «Применить».", name+"_ready_status_before_apply");
+                  Check(preview.Image != null && preview.Image.Width > 0 && preview.Image.Height > 0, name+"_actual_decoded_preview");
+              }
               private static void Geometry(Form form, string name)
               {
                   string[] names = {"CoverSearchTitle3186","CoverSearchArtist3186","CoverSearchAlbum3186","CoverSearch3186",
                       "CoverResults3186","CoverPreview3186","CoverSource3186","CoverFile3186","CoverClipboard3186","CoverSourceImage3186",
                       "CoverHide3186","CoverAuto3186","CoverReset3186","CoverDirectUrl3186","CoverLoadUrl3186",
                       "CoverStatus3186","CoverApply3186","CoverCancel3186"};
+                  var controls = names.Select(n => Named<Control>(form,n)).ToArray();
                   var outer = form.RectangleToScreen(form.ClientRectangle);
-                  foreach (var n in names)
+                  var footerApply = Named<Button>(form,"CoverApply3186");
+                  var footerCancel = Named<Button>(form,"CoverCancel3186");
+                  var footerA = FullBounds(footerApply);
+                  var footerB = FullBounds(footerCancel);
+                  Check(ScrollParent(footerApply)==null && ScrollParent(footerCancel)==null, name+"_footer_outside_scroll");
+                  RequireAncestors(footerApply,name+"_fixed_apply");
+                  RequireAncestors(footerCancel,name+"_fixed_cancel");
+                  using(var g = form.CreateGraphics()) Facts[name+"_observed_dpi"] = g.DpiX;
+                  var caption = Named<Label>(form,"CoverSource3186");
+                  var preview = Named<PictureBox>(form,"CoverPreview3186");
+                  Check(caption.ClientSize.Height >= 2*caption.Font.Height, name+"_provenance_two_lines");
+                  Check(preview.ClientSize.Height >= 96 && preview.ClientSize.Width >= 96, name+"_preview_minimum_96px");
+                  for(int i=0;i<controls.Length;i++)
+                  for(int j=i+1;j<controls.Length;j++)
                   {
-                      var c = Named<Control>(form,n);
-                      var rect = c.RectangleToScreen(c.ClientRectangle);
-                      Check(c.Visible && rect.Width >= 24 && rect.Height >= 16 && outer.Contains(rect), name+"_"+n);
-                      if (c is Button) Check(TextRenderer.MeasureText(c.Text,c.Font).Width <= c.ClientSize.Width, name+"_"+n+"_caption");
+                      var a = controls[i]; var b = controls[j];
+                      var overlap = Rectangle.Intersect(VisibleBounds(a),VisibleBounds(b));
+                      Check(overlap.Width <= 0 || overlap.Height <= 0,name+"_no_visible_overlap_"+a.Name+"_"+b.Name);
+                      if (!FixedFooter(a) && !FixedFooter(b))
+                      {
+                          overlap = Rectangle.Intersect(FullBounds(a),FullBounds(b));
+                          Check(overlap.Width <= 0 || overlap.Height <= 0,name+"_no_content_overlap_"+a.Name+"_"+b.Name);
+                      }
+                  }
+                  foreach (var c in controls)
+                  {
+                      var n = c.Name;
+                      var sc = ScrollParent(c);
+                      if (sc != null && !sc.RectangleToScreen(sc.ClientRectangle).Contains(FullBounds(c)))
+                      {
+                          var origin = sc.AutoScrollPosition;
+                          sc.ScrollControlIntoView(c);
+                          Application.DoEvents();
+                          var r = FullBounds(c);
+                          var clip = sc.RectangleToScreen(sc.ClientRectangle);
+                          if (!clip.Contains(r))
+                          {
+                              var position = sc.AutoScrollPosition;
+                              int dy = r.Top < clip.Top ? r.Top-clip.Top : r.Bottom > clip.Bottom ? r.Bottom-clip.Bottom : 0;
+                              int dx = r.Left < clip.Left ? r.Left-clip.Left : r.Right > clip.Right ? r.Right-clip.Right : 0;
+                              sc.AutoScrollPosition = new Point(Math.Max(0,-position.X+dx),Math.Max(0,-position.Y+dy));
+                              Application.DoEvents();
+                          }
+                          var rect = c.RectangleToScreen(c.ClientRectangle);
+                          Check(c.Visible && rect.Width >= 24 && rect.Height >= 16 && outer.Contains(rect), name+"_"+n);
+                          RequireAncestors(c,name+"_"+n);
+                          Check(FullBounds(footerApply)==footerA && FullBounds(footerCancel)==footerB,name+"_footer_fixed_"+n);
+                          RequireAncestors(footerApply,name+"_apply_after_scroll_"+n);
+                          RequireAncestors(footerCancel,name+"_cancel_after_scroll_"+n);
+                          sc.AutoScrollPosition = new Point(-origin.X,-origin.Y);
+                          Application.DoEvents();
+                      }
+                      else
+                      {
+                          var rect = c.RectangleToScreen(c.ClientRectangle);
+                          Check(c.Visible && rect.Width >= 24 && rect.Height >= 16 && outer.Contains(rect), name+"_"+n);
+                          RequireAncestors(c,name+"_"+n);
+                      }
+                      if (c is Button)
+                      {
+                          var extent = TextRenderer.MeasureText(c.Text,c.Font);
+                          Check(extent.Width <= c.ClientSize.Width, name+"_"+n+"_caption");
+                          Check(extent.Height <= c.ClientSize.Height, name+"_"+n+"_caption_height");
+                      }
+                  }
+                  var scroll = ScrollParent(caption);
+                  Facts[name+"_scroll_required"] = scroll != null;
+                  if (scroll != null && scroll.VerticalScroll.Visible)
+                  {
+                      var origin = scroll.AutoScrollPosition;
+                      scroll.AutoScrollPosition = new Point(-origin.X,scroll.VerticalScroll.Maximum);
+                      Application.DoEvents();
+                      Check(FullBounds(footerApply)==footerA && FullBounds(footerCancel)==footerB,name+"_footer_fixed_at_scroll_bottom");
+                      RequireAncestors(footerApply,name+"_apply_at_scroll_bottom");
+                      RequireAncestors(footerCancel,name+"_cancel_at_scroll_bottom");
+                      Capture(form,name+"-scrolled-bottom");
+                      scroll.AutoScrollPosition = new Point(-origin.X,-origin.Y);
+                      Application.DoEvents();
                   }
               }
               [STAThread]
@@ -153,6 +267,8 @@ jobs:
                           Named<Button>(form,"CoverClipboard3186").PerformClick();
                           Check(Wait(()=>apply.Enabled,4000) && form.ResultMode3186==1 && SongMetadataStore.ValidCover(form.ResultBytes3186),"real_clipboard_preview");
                           Check(store.Read(request).Revision==before.Revision,"clipboard_preview_does_not_save");
+                          PreviewReady(form,"clipboard");
+                          Geometry(form,"offline_clipboard");
                           Capture(form,"offline-clipboard");
                           Named<Button>(form,"CoverReset3186").PerformClick();
                           Check(!apply.Enabled && form.ResultMode3186==0,"reset_discards_unconfirmed_selection");
@@ -186,6 +302,7 @@ jobs:
                           Check(confirmed!=null,"real_cover_art_archive_decodable_front_image");
                           Facts["cover_bytes"]=confirmed.Length;
                           Check(store.Read(request).Revision==before.Revision,"live_preview_does_not_save");
+                          PreviewReady(form,"live");
                           Geometry(form,"live_normal"); Capture(form,"live-results-preview");
                           apply.PerformClick(); Application.DoEvents();
                           Check(form.DialogResult==DialogResult.OK,"explicit_apply");
