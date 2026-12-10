@@ -26,7 +26,7 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'pianino-dpi1253186'
           New-Item -ItemType Directory -Path $root | Out-Null
           @'
-          import hashlib, io, json, os, subprocess, zipfile
+          import hashlib, io, json, os, re, subprocess, zipfile
           from pathlib import Path, PurePosixPath
           root = Path(os.environ["RUNNER_TEMP"]) / "pianino-dpi1253186"
           with (root/"evidence.zip").open("xb") as f:
@@ -54,7 +54,17 @@ jobs:
                   dest.write_bytes(z.read(n))
           require(sha((root/"Runtime/Tower Unite Instrument Autoplayer.exe").read_bytes())=="f8bd5c124ac53b22fe2fa12b415e246957042fa1448121fe6d4293debaf4144a")
           require(sha((root/"Runtime/Pianino.Updater.exe").read_bytes())=="4634235bed608f79c614bd198fab1abbd91fa1be41fcf29004870303f4cb355f")
-          print("Pinned runtime and exact application and updater identities verified")
+          # Match the production .NET Framework 4.8 PerMonitorV2 activation prerequisites.
+          # The default csc test executable has no supportedOS declaration, unlike the actual application.
+          # Copy only the exact manifest from the already hash-verified production PE; no runtime edit.
+          app=root/"Runtime/Tower Unite Instrument Autoplayer.exe"
+          config=root/"Runtime/Tower Unite Instrument Autoplayer.exe.config"
+          require(sha(config.read_bytes())=="6dc7674281a2a8da7c8d71bfda77448db70c3fcca9c19d2d85dc8c479c25b710")
+          manifests=re.findall(rb"<assembly[\s>][\s\S]{1,16000}?</assembly>",app.read_bytes())
+          require(len(manifests)==1 and sha(manifests[0])=="786a5e79d8ce51eddfbc4be5f7124164254d943f34f6bf4c1fff56c0809b6a53")
+          require(b"8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a" in manifests[0])
+          (root/"exact-application.manifest").write_bytes(manifests[0])
+          print("Pinned runtime, exact application and updater identities, and production manifest verified")
           '@ | Set-Content -LiteralPath (Join-Path $root 'prepare.py') -Encoding UTF8
           python (Join-Path $root 'prepare.py')
           if ($LASTEXITCODE -ne 0) { throw 'EXACT_RUNTIME_REQUIRED' }
@@ -443,8 +453,21 @@ jobs:
           $driver = Join-Path $runtime 'Pianino.RegressionTests.exe'
           $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
           Copy-Item -LiteralPath "$app.config" -Destination "$driver.config"
-          & $compiler /nologo /langversion:5 /platform:anycpu /target:exe /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Configuration.dll /r:System.Web.Extensions.dll /r:System.Net.Http.dll "/r:$app" "/r:$runtime/DarkUI.dll" "/out:$driver" (Join-Path $root 'LiveCover3186.cs')
+          & $compiler /nologo /langversion:5 /platform:anycpu /target:exe /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Configuration.dll /r:System.Web.Extensions.dll /r:System.Net.Http.dll "/r:$app" "/r:$runtime/DarkUI.dll" "/win32manifest:$(Join-Path $root 'exact-application.manifest')" "/out:$driver" (Join-Path $root 'LiveCover3186.cs')
           if ($LASTEXITCODE -ne 0) { throw 'DPI125_PROBE_COMPILE_FAILED' }
+          @'
+          import hashlib, os
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])/"pianino-dpi1253186"
+          runtime=root/"Runtime"
+          manifest=(root/"exact-application.manifest").read_bytes()
+          if manifest not in (runtime/"Pianino.RegressionTests.exe").read_bytes():
+              raise ValueError("Exact production manifest not embedded in probe")
+          if hashlib.sha256((runtime/"Pianino.RegressionTests.exe.config").read_bytes()).hexdigest()!="6dc7674281a2a8da7c8d71bfda77448db70c3fcca9c19d2d85dc8c479c25b710":
+              raise ValueError("Production DPI configuration not retained")
+          '@ | Set-Content -LiteralPath (Join-Path $root 'check-probe-manifest.py') -Encoding UTF8
+          python (Join-Path $root 'check-probe-manifest.py')
+          if ($LASTEXITCODE -ne 0) { throw 'EXACT_PRODUCTION_DPI_MANIFEST_REQUIRED' }
           Push-Location $runtime
           try { & $driver $out; if ($LASTEXITCODE -ne 0) { throw 'DPI125_OFFLINE_VISUAL_GATE_FAILED' } }
           finally { Pop-Location }
