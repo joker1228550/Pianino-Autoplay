@@ -218,6 +218,7 @@ jobs:
           using Tower_Unite_Instrument_Autoplayer.Core;
           using Tower_Unite_Instrument_Autoplayer.GUI;
 
+          [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName=".NET Framework 4.8")]
           internal static class LiveCover3186
           {
               private static readonly Dictionary<string, object> Facts = new Dictionary<string, object>();
@@ -393,6 +394,8 @@ jobs:
               [STAThread]
               private static int Main(string[] args)
               {
+                  Application.EnableVisualStyles();
+                  Application.SetCompatibleTextRenderingDefault(false);
                   output = args[0]; Facts["schema"] = "pianino-offline-dpi1253186-v1"; Facts["passed"] = false;
                   string folder = Path.Combine(Path.GetTempPath(),"pianino-live-cover-"+Guid.NewGuid().ToString("N"));
                   try
@@ -403,7 +406,10 @@ jobs:
                       Check(FileVersionInfo.GetVersionInfo(app).FileVersion=="3.18.6.0","exact_target_version");
                       Environment.SetEnvironmentVariable("PIANINO_SETTINGS_PROFILE",Path.Combine(folder,"settings"));
                       Environment.SetEnvironmentVariable("PIANINO_PLAYLIST_PROFILE",Path.Combine(folder,"playlist"));
-                      Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
+                      Facts["actual_driver_target_framework"] = AppDomain.CurrentDomain.SetupInformation.TargetFrameworkName;
+                      var targetFramework = typeof(GraphicalUserInterface).Assembly.GetCustomAttributes(typeof(System.Runtime.Versioning.TargetFrameworkAttribute),false).Cast<System.Runtime.Versioning.TargetFrameworkAttribute>().Single().FrameworkName;
+                      Facts["actual_application_target_framework"] = targetFramework;
+                      Check(targetFramework==".NETFramework,Version=v4.8" && (string)Facts["actual_driver_target_framework"]==targetFramework,"same_target_framework_as_application");
                       var request = new SongMetadataRequest { Title="Enjoy the Silence", Artist="Depeche Mode", Source="https://onlinesequencer.net/318601" };
                       var store = new SongMetadataStore(Path.Combine(folder,"metadata"));
                       var before=store.Read(request);
