@@ -74,6 +74,7 @@ jobs:
           using System.Drawing.Imaging;
           using System.IO;
           using System.Linq;
+          using System.Net.Http;
           using System.Threading;
           using System.Windows.Forms;
           using System.Web.Script.Serialization;
@@ -136,6 +137,55 @@ jobs:
                   var rect = FullBounds(c);
                   for (Control p = c.Parent; p != null; p = p.Parent)
                       Check(p.RectangleToScreen(p.ClientRectangle).Contains(rect), name+"_inside_"+p.GetType().Name+"_"+p.Name);
+              }
+              // Failure-only evidence: preserve the same 20-second success gate,
+              // never substitute the independent HTTP probe for the actual picker.
+              private static void RecordSearchFailure(Form form)
+              {
+                  var status = Named<Label>(form,"CoverStatus3186");
+                  var title = Named<TextBox>(form,"CoverSearchTitle3186");
+                  var artist = Named<TextBox>(form,"CoverSearchArtist3186");
+                  var album = Named<TextBox>(form,"CoverSearchAlbum3186");
+                  Facts["musicbrainz_picker_status"] = status.Text;
+                  Facts["musicbrainz_picker_search_enabled"] = Named<Button>(form,"CoverSearch3186").Enabled;
+                  Facts["musicbrainz_picker_results"] = Named<ListBox>(form,"CoverResults3186").Items.Count;
+                  Facts["musicbrainz_picker_title"] = title.Text;
+                  Facts["musicbrainz_picker_artist"] = artist.Text;
+                  Facts["musicbrainz_picker_album"] = album.Text;
+                  try { Capture(form,"live-search-failed"); }
+                  catch (Exception e) { Facts["musicbrainz_failure_capture_type"] = e.GetType().Name; }
+                  // Only the synthetic fixture is allowed in the additional request.
+                  // No credentials, cookies, or response bodies are recorded.
+                  if (title.Text != "Enjoy the Silence" || artist.Text != "Depeche Mode" || album.Text != "Violator") return;
+                  // Avoid additional requests if the actual picker reports rate limiting.
+                  string message = status.Text ?? "";
+                  if (message.Contains("429") || message.Contains("503")) { Facts["musicbrainz_probe_skipped"] = "service_rate_limit_or_unavailable"; return; }
+                  Thread.Sleep(1500);
+                  var clock = Stopwatch.StartNew();
+                  try
+                  {
+                      using (var handler = new HttpClientHandler { UseCookies = false, UseDefaultCredentials = false, AllowAutoRedirect = false })
+                      using (var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(8) })
+                      {
+                          client.DefaultRequestHeaders.UserAgent.ParseAdd("PianinoStudio/3.18.6 (+https://github.com/joker1228550/Pianino-Autoplay)");
+                          string q = AlbumArtClient.MusicBrainzQuery3186(title.Text,artist.Text,album.Text);
+                          var uri = new Uri("https://musicbrainz.org/ws/2/recording?fmt=json&limit=30&query="+Uri.EscapeDataString(q));
+                          using (var response = client.GetAsync(uri,HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult())
+                          {
+                              Facts["musicbrainz_probe_http_status"] = (int)response.StatusCode;
+                              Facts["musicbrainz_probe_content_type"] = response.Content.Headers.ContentType == null ? "" : response.Content.Headers.ContentType.MediaType;
+                              Facts["musicbrainz_probe_retry_after"] = response.Headers.RetryAfter == null ? "" : response.Headers.RetryAfter.ToString();
+                          }
+                      }
+                  }
+                  catch (Exception e)
+                  {
+                      Facts["musicbrainz_probe_exception"] = e.GetType().FullName;
+                      Facts["musicbrainz_probe_inner_type"] = e.InnerException == null ? "" : e.InnerException.GetType().FullName;
+                      var webError = e.InnerException as System.Net.WebException;
+                      if (webError != null) Facts["musicbrainz_probe_web_status"] = webError.Status.ToString();
+                  }
+                  finally { Facts["musicbrainz_probe_elapsed_ms"] = clock.ElapsedMilliseconds; }
               }
               private static void PreviewReady(Form form, string name)
               {
@@ -300,7 +350,9 @@ jobs:
                           form.Show(); Application.DoEvents();
                           var results=Named<ListBox>(form,"CoverResults3186");
                           var apply=Named<Button>(form,"CoverApply3186");
-                          Check(Wait(()=>results.Items.Count>0,20000),"real_musicbrainz_results");
+                          bool liveResults = Wait(()=>results.Items.Count>0,20000);
+                          if (!liveResults) RecordSearchFailure(form);
+                          Check(liveResults,"real_musicbrainz_results");
                           var candidates=results.Items.Cast<object>().Select((o,i)=>new { candidate=o as AlbumArtClient.CoverCandidate3186,index=i })
                               .Where(x=>x.candidate!=null && x.candidate.ExactTitle && x.candidate.ExactArtist && x.candidate.Official).ToArray();
                           Facts["live_candidates"]=results.Items.Count;
