@@ -142,8 +142,24 @@ jobs:
                   var apply = Named<Button>(form,"CoverApply3186");
                   var status = Named<Label>(form,"CoverStatus3186");
                   var preview = Named<PictureBox>(form,"CoverPreview3186");
-                  Check(apply.Enabled && status.Text == "Проверьте изображение и нажмите «Применить».", name+"_ready_status_before_apply");
-                  Check(preview.Image != null && preview.Image.Width > 0 && preview.Image.Height > 0, name+"_actual_decoded_preview");
+                  const string expectedStatus = "\u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435 \u0438 \u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u00ab\u041f\u0440\u0438\u043c\u0435\u043d\u0438\u0442\u044c\u00bb.";
+                  string observedStatus = status.Text;
+                  bool enabled = apply.Enabled;
+                  bool exactStatus = String.Equals(observedStatus, expectedStatus, StringComparison.Ordinal);
+                  bool decoded = preview.Image != null && preview.Image.Width > 0 && preview.Image.Height > 0;
+                  Facts[name+"_observed_status"] = observedStatus;
+                  Facts[name+"_observed_status_utf16"] = String.Join(" ", observedStatus.Select(ch => ((int)ch).ToString("X4")));
+                  Facts[name+"_expected_status_utf16"] = String.Join(" ", expectedStatus.Select(ch => ((int)ch).ToString("X4")));
+                  Facts[name+"_observed_apply_enabled"] = enabled;
+                  Facts[name+"_observed_decoded_preview"] = decoded;
+                  if (!enabled || !exactStatus || !decoded)
+                  {
+                      try { Capture(form,name+"-ready-failure"); }
+                      catch (Exception e) { Facts[name+"_failure_capture_error"] = e.GetType().Name; }
+                  }
+                  Check(enabled, name+"_ready_apply_enabled");
+                  Check(exactStatus, name+"_ready_status_before_apply");
+                  Check(decoded, name+"_actual_decoded_preview");
               }
               private static void Geometry(Form form, string name)
               {
