@@ -1,0 +1,412 @@
+name: Pianino 3.18.6 isolated actual 125 percent DPI offline probe
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-offline-dpi1253186.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pianino-offline-dpi1253186
+  cancel-in-progress: false
+jobs:
+  cover:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - name: Fetch and verify the previously accepted exact runtime
+        shell: powershell
+        env:
+          GH_TOKEN: '${{ github.token }}'
+          PYTHONUTF8: '1'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino-dpi1253186'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          @'
+          import hashlib, io, json, os, subprocess, zipfile
+          from pathlib import Path, PurePosixPath
+          root = Path(os.environ["RUNNER_TEMP"]) / "pianino-dpi1253186"
+          with (root/"evidence.zip").open("xb") as f:
+              subprocess.run(["gh","api","repos/joker1228550/Pianino-Autoplay/actions/artifacts/16360674200/zip"],stdout=f,stderr=subprocess.DEVNULL,check=True,timeout=120)
+          data=(root/"evidence.zip").read_bytes()
+          def require(b):
+              if not b: raise ValueError("Pinned artifact identity differs")
+          def sha(b): return hashlib.sha256(b).hexdigest()
+          require(sha(data)=="4cb89e8cebb975d9049cb6f1e3f157f520717dc8e9348d5f352ed6ccf53e3b65")
+          with zipfile.ZipFile(io.BytesIO(data)) as z:
+              identity=json.loads(z.read("Delivery/runtime-archive-identity.json"))
+              data=z.read("Delivery/Pianino_Studio_3.18.6_Native_Candidate_Runtime.zip")
+          require(sha(data)=="20dbec0dc188389602e7b3467aa59ff30df5fe08ae73623b61b94ac80ef3af77")
+          require(identity["sha256"]==sha(data) and identity["bytes"]==len(data) and len(identity["files"])==26)
+          with zipfile.ZipFile(io.BytesIO(data)) as z:
+              names=z.namelist()
+              require({n:sha(z.read("Runtime/"+n)) for n in identity["files"]}==identity["files"])
+              require(z.testzip() is None and len(names)==26 and len({n.casefold() for n in names})==26)
+              for n in names:
+                  p=PurePosixPath(n)
+                  require(p.parts[0]=="Runtime" and not p.is_absolute() and ".." not in p.parts and "\\" not in n and ":" not in n)
+                  if n in ("Runtime/Pianino.RegressionTests.exe","Runtime/Pianino.RegressionTests.exe.config","Runtime/Pianino.RegressionTests.pdb"): continue
+                  dest=root.joinpath(*p.parts)
+                  dest.parent.mkdir(parents=True,exist_ok=True)
+                  dest.write_bytes(z.read(n))
+          require(sha((root/"Runtime/Tower Unite Instrument Autoplayer.exe").read_bytes())=="f8bd5c124ac53b22fe2fa12b415e246957042fa1448121fe6d4293debaf4144a")
+          require(sha((root/"Runtime/Pianino.Updater.exe").read_bytes())=="4634235bed608f79c614bd198fab1abbd91fa1be41fcf29004870303f4cb355f")
+          print("Pinned runtime and exact application and updater identities verified")
+          '@ | Set-Content -LiteralPath (Join-Path $root 'prepare.py') -Encoding UTF8
+          python (Join-Path $root 'prepare.py')
+          if ($LASTEXITCODE -ne 0) { throw 'EXACT_RUNTIME_REQUIRED' }
+      - name: Attempt actual Windows display scaling in this disposable hosted session
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino-dpi1253186'
+          $out = Join-Path $root 'Safe'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $facts = [ordered]@{ requested_dpi = 120; observed_system_dpi_before = 0; observed_system_dpi_after = 0; selected_scale = $false; host_125_available = $false; method = 'Windows Settings UI Automation'; phase = 'INIT'; release_acceptance_verified = $false }
+          try {
+            Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class PianinoDpiHostProbe {
+            [DllImport("user32.dll")] private static extern IntPtr SetThreadDpiAwarenessContext(IntPtr value);
+            [DllImport("user32.dll")] private static extern uint GetDpiForSystem();
+            public static uint Measure() {
+              IntPtr previous = SetThreadDpiAwarenessContext(new IntPtr(-4));
+              if (previous == IntPtr.Zero) throw new InvalidOperationException();
+              try { return GetDpiForSystem(); }
+              finally { SetThreadDpiAwarenessContext(previous); }
+            }
+          }
+          '@
+            $facts.phase = 'MEASURE_BEFORE'
+            $facts.observed_system_dpi_before = [PianinoDpiHostProbe]::Measure()
+            if ($facts.observed_system_dpi_before -ne 120) {
+              $facts.phase = 'FIND_DISPLAY_SCALE_CONTROL'
+              Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+              Start-Process 'ms-settings:display'
+              $desktop = [System.Windows.Automation.AutomationElement]::RootElement
+              $scope = [System.Windows.Automation.TreeScope]::Descendants
+              $children = [System.Windows.Automation.TreeScope]::Children
+              $combo = $null
+              for ($i=0; $i -lt 12 -and $null -eq $combo; $i++) {
+                Start-Sleep -Seconds 1
+                $p = @(Get-Process SystemSettings -ErrorAction SilentlyContinue)
+                if ($p.Count -eq 0) { continue }
+                $condition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::ComboBox)
+                foreach ($window in $desktop.FindAll($children,[System.Windows.Automation.Condition]::TrueCondition)) {
+                  if (($p.Id -notcontains $window.Current.ProcessId) -and $window.Current.Name -ne 'Settings') { continue }
+                  foreach ($c in $window.FindAll($scope,$condition)) {
+                    if ($c.Current.IsEnabled -and $c.Current.Name -match '(?i)^Scale$|change the size of text, apps|^Scale \(') {
+                      $combo = $c
+                      break
+                    }
+                  }
+                  if ($null -ne $combo) { break }
+                }
+              }
+              if ($null -ne $combo) {
+                $facts.phase = 'FIND_EXACT_125_PERCENT'
+                $expand = $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
+                $expand.Expand()
+                Start-Sleep -Milliseconds 500
+                $condition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::ListItem)
+                foreach ($item in $combo.FindAll($scope,$condition)) {
+                  if ($item.Current.IsEnabled -and $item.Current.Name -match '^125%\s*(\(Recommended\))?$') {
+                    $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+                    $facts.selected_scale = $true
+                    break
+                  }
+                }
+              }
+            }
+            $facts.phase = 'MEASURE_AFTER'
+            for ($i=0; $i -lt 10; $i++) {
+              $facts.observed_system_dpi_after = [PianinoDpiHostProbe]::Measure()
+              if ($facts.observed_system_dpi_after -eq 120) { break }
+              Start-Sleep -Milliseconds 500
+            }
+            $facts.host_125_available = ($facts.observed_system_dpi_after -eq 120)
+            $facts.phase = if ($facts.host_125_available) { 'SYSTEM_DPI_120_OBSERVED' } else { 'HOST_SCALE_NOT_AVAILABLE' }
+          } catch {
+            $facts.failure_type = $_.Exception.GetType().Name
+            $facts.host_125_available = $false
+          } finally {
+            $facts | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $out 'scale-host.json') -Encoding UTF8
+            Write-Host ('Actual DPI probe phase: ' + $facts.phase)
+          }
+      - name: Verify the exact offline picker only at measured 120 DPI
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino-dpi1253186'
+          $runtime = Join-Path $root 'Runtime'
+          $out = Join-Path $root 'Safe'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $hostScale = Get-Content -LiteralPath (Join-Path $out 'scale-host.json') -Raw | ConvertFrom-Json
+          if (-not $hostScale.host_125_available) { throw 'ACTUAL_125_PERCENT_HOST_SCALE_UNAVAILABLE' }
+          @'
+          using System;
+          using System.Collections.Generic;
+          using System.Diagnostics;
+          using System.Drawing;
+          using System.Drawing.Imaging;
+          using System.IO;
+          using System.Linq;
+          using System.Runtime.InteropServices;
+          using System.Threading;
+          using System.Windows.Forms;
+          using System.Web.Script.Serialization;
+          using Tower_Unite_Instrument_Autoplayer.Core;
+          using Tower_Unite_Instrument_Autoplayer.GUI;
+
+          internal static class LiveCover3186
+          {
+              private static readonly Dictionary<string, object> Facts = new Dictionary<string, object>();
+              private static string output;
+              private static int checks;
+              [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr hwnd);
+              private static void Check(bool good, string name)
+              {
+                  if (!good) { Facts["failed_check"] = name; throw new InvalidOperationException(name); }
+                  checks++; Facts[name] = true;
+              }
+              private static T Named<T>(Control parent, string name) where T : Control
+              { return parent.Controls.Find(name,true).OfType<T>().Single(); }
+              private static bool Wait(Func<bool> ready, int ms)
+              {
+                  var clock = Stopwatch.StartNew();
+                  do { Application.DoEvents(); if (ready()) return true; Thread.Sleep(30); } while (clock.ElapsedMilliseconds < ms);
+                  Application.DoEvents(); return ready();
+              }
+              private static void Capture(Form form, string name)
+              {
+                  form.BringToFront(); form.Activate(); Wait(() => false, 250);
+                  var bounds = form.Bounds;
+                  Check(Screen.PrimaryScreen.Bounds.Contains(bounds) && bounds.Width > 400 && bounds.Height > 300, name+"_onscreen");
+                  using (var bitmap = new Bitmap(bounds.Width,bounds.Height))
+                  using (var graphics = Graphics.FromImage(bitmap))
+                  { graphics.CopyFromScreen(bounds.Location,Point.Empty,bounds.Size); bitmap.Save(Path.Combine(output,name+".png"),ImageFormat.Png); }
+              }
+              private static Rectangle FullBounds(Control c)
+              {
+                  return c.Parent.RectangleToScreen(c.Bounds);
+              }
+              private static Rectangle VisibleBounds(Control c)
+              {
+                  Rectangle r = FullBounds(c);
+                  for (Control p = c.Parent; p != null; p = p.Parent)
+                      r = Rectangle.Intersect(r, p.RectangleToScreen(p.ClientRectangle));
+                  return r;
+              }
+              private static ScrollableControl ScrollParent(Control c)
+              {
+                  for (Control p = c.Parent; p != null; p = p.Parent)
+                  {
+                      var sc = p as ScrollableControl;
+                      if (sc != null && sc.AutoScroll && (sc.VerticalScroll.Visible || sc.HorizontalScroll.Visible)) return sc;
+                  }
+                  return null;
+              }
+              private static bool FixedFooter(Control c)
+              {
+                  return c.Name == "CoverApply3186" || c.Name == "CoverCancel3186";
+              }
+              private static void RequireAncestors(Control c, string name)
+              {
+                  var rect = FullBounds(c);
+                  for (Control p = c.Parent; p != null; p = p.Parent)
+                      Check(p.RectangleToScreen(p.ClientRectangle).Contains(rect), name+"_inside_"+p.GetType().Name+"_"+p.Name);
+              }
+              private static void PreviewReady(Form form, string name)
+              {
+                  var apply = Named<Button>(form,"CoverApply3186");
+                  var status = Named<Label>(form,"CoverStatus3186");
+                  var preview = Named<PictureBox>(form,"CoverPreview3186");
+                  const string expectedStatus = "\u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435 \u0438 \u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u00ab\u041f\u0440\u0438\u043c\u0435\u043d\u0438\u0442\u044c\u00bb.";
+                  string observedStatus = status.Text;
+                  bool enabled = apply.Enabled;
+                  bool exactStatus = String.Equals(observedStatus, expectedStatus, StringComparison.Ordinal);
+                  bool decoded = preview.Image != null && preview.Image.Width > 0 && preview.Image.Height > 0;
+                  Facts[name+"_observed_status"] = observedStatus;
+                  Facts[name+"_observed_status_utf16"] = String.Join(" ", observedStatus.Select(ch => ((int)ch).ToString("X4")));
+                  Facts[name+"_expected_status_utf16"] = String.Join(" ", expectedStatus.Select(ch => ((int)ch).ToString("X4")));
+                  Facts[name+"_observed_apply_enabled"] = enabled;
+                  Facts[name+"_observed_decoded_preview"] = decoded;
+                  if (!enabled || !exactStatus || !decoded)
+                  {
+                      try { Capture(form,name+"-ready-failure"); }
+                      catch (Exception e) { Facts[name+"_failure_capture_error"] = e.GetType().Name; }
+                  }
+                  Check(enabled, name+"_ready_apply_enabled");
+                  Check(exactStatus, name+"_ready_status_before_apply");
+                  Check(decoded, name+"_actual_decoded_preview");
+              }
+              private static void Geometry(Form form, string name)
+              {
+                  string[] names = {"CoverSearchTitle3186","CoverSearchArtist3186","CoverSearchAlbum3186","CoverSearch3186",
+                      "CoverResults3186","CoverPreview3186","CoverSource3186","CoverFile3186","CoverClipboard3186","CoverSourceImage3186",
+                      "CoverHide3186","CoverAuto3186","CoverReset3186","CoverDirectUrl3186","CoverLoadUrl3186",
+                      "CoverStatus3186","CoverApply3186","CoverCancel3186"};
+                  var controls = names.Select(n => Named<Control>(form,n)).ToArray();
+                  var outer = form.RectangleToScreen(form.ClientRectangle);
+                  var footerApply = Named<Button>(form,"CoverApply3186");
+                  var footerCancel = Named<Button>(form,"CoverCancel3186");
+                  var footerA = FullBounds(footerApply);
+                  var footerB = FullBounds(footerCancel);
+                  Check(ScrollParent(footerApply)==null && ScrollParent(footerCancel)==null, name+"_footer_outside_scroll");
+                  RequireAncestors(footerApply,name+"_fixed_apply");
+                  RequireAncestors(footerCancel,name+"_fixed_cancel");
+                  using(var g = form.CreateGraphics()) Facts[name+"_observed_dpi"] = g.DpiX;
+                  Facts[name+"_window_dpi"] = GetDpiForWindow(form.Handle);
+                  Check(Convert.ToDouble(Facts[name+"_observed_dpi"]) == 120.0 && Convert.ToUInt32(Facts[name+"_window_dpi"]) == 120, name+"_actual_dpi_120");
+                  var caption = Named<Label>(form,"CoverSource3186");
+                  var preview = Named<PictureBox>(form,"CoverPreview3186");
+                  Check(caption.ClientSize.Height >= 2*caption.Font.Height, name+"_provenance_two_lines");
+                  Check(preview.ClientSize.Height >= 96 && preview.ClientSize.Width >= 96, name+"_preview_minimum_96px");
+                  for(int i=0;i<controls.Length;i++)
+                  for(int j=i+1;j<controls.Length;j++)
+                  {
+                      var a = controls[i]; var b = controls[j];
+                      var overlap = Rectangle.Intersect(VisibleBounds(a),VisibleBounds(b));
+                      Check(overlap.Width <= 0 || overlap.Height <= 0,name+"_no_visible_overlap_"+a.Name+"_"+b.Name);
+                      if (!FixedFooter(a) && !FixedFooter(b))
+                      {
+                          overlap = Rectangle.Intersect(FullBounds(a),FullBounds(b));
+                          Check(overlap.Width <= 0 || overlap.Height <= 0,name+"_no_content_overlap_"+a.Name+"_"+b.Name);
+                      }
+                  }
+                  foreach (var c in controls)
+                  {
+                      var n = c.Name;
+                      var sc = ScrollParent(c);
+                      if (sc != null && !sc.RectangleToScreen(sc.ClientRectangle).Contains(FullBounds(c)))
+                      {
+                          var origin = sc.AutoScrollPosition;
+                          sc.ScrollControlIntoView(c);
+                          Application.DoEvents();
+                          var r = FullBounds(c);
+                          var clip = sc.RectangleToScreen(sc.ClientRectangle);
+                          if (!clip.Contains(r))
+                          {
+                              var position = sc.AutoScrollPosition;
+                              int dy = r.Top < clip.Top ? r.Top-clip.Top : r.Bottom > clip.Bottom ? r.Bottom-clip.Bottom : 0;
+                              int dx = r.Left < clip.Left ? r.Left-clip.Left : r.Right > clip.Right ? r.Right-clip.Right : 0;
+                              sc.AutoScrollPosition = new Point(Math.Max(0,-position.X+dx),Math.Max(0,-position.Y+dy));
+                              Application.DoEvents();
+                          }
+                          var rect = c.RectangleToScreen(c.ClientRectangle);
+                          Check(c.Visible && rect.Width >= 24 && rect.Height >= 16 && outer.Contains(rect), name+"_"+n);
+                          RequireAncestors(c,name+"_"+n);
+                          Check(FullBounds(footerApply)==footerA && FullBounds(footerCancel)==footerB,name+"_footer_fixed_"+n);
+                          RequireAncestors(footerApply,name+"_apply_after_scroll_"+n);
+                          RequireAncestors(footerCancel,name+"_cancel_after_scroll_"+n);
+                          sc.AutoScrollPosition = new Point(-origin.X,-origin.Y);
+                          Application.DoEvents();
+                      }
+                      else
+                      {
+                          var rect = c.RectangleToScreen(c.ClientRectangle);
+                          Check(c.Visible && rect.Width >= 24 && rect.Height >= 16 && outer.Contains(rect), name+"_"+n);
+                          RequireAncestors(c,name+"_"+n);
+                      }
+                      if (c is Button)
+                      {
+                          var extent = TextRenderer.MeasureText(c.Text,c.Font);
+                          Check(extent.Width <= c.ClientSize.Width, name+"_"+n+"_caption");
+                          Check(extent.Height <= c.ClientSize.Height, name+"_"+n+"_caption_height");
+                      }
+                  }
+                  var scroll = ScrollParent(caption);
+                  Facts[name+"_scroll_required"] = scroll != null;
+                  if (scroll != null && scroll.VerticalScroll.Visible)
+                  {
+                      var origin = scroll.AutoScrollPosition;
+                      scroll.AutoScrollPosition = new Point(-origin.X,scroll.VerticalScroll.Maximum);
+                      Application.DoEvents();
+                      Check(FullBounds(footerApply)==footerA && FullBounds(footerCancel)==footerB,name+"_footer_fixed_at_scroll_bottom");
+                      RequireAncestors(footerApply,name+"_apply_at_scroll_bottom");
+                      RequireAncestors(footerCancel,name+"_cancel_at_scroll_bottom");
+                      Capture(form,name+"-scrolled-bottom");
+                      scroll.AutoScrollPosition = new Point(-origin.X,-origin.Y);
+                      Application.DoEvents();
+                  }
+              }
+              [STAThread]
+              private static int Main(string[] args)
+              {
+                  output = args[0]; Facts["schema"] = "pianino-offline-dpi1253186-v1"; Facts["passed"] = false;
+                  string folder = Path.Combine(Path.GetTempPath(),"pianino-live-cover-"+Guid.NewGuid().ToString("N"));
+                  try
+                  {
+                      Directory.CreateDirectory(folder);
+                      Check(Environment.OSVersion.Platform==PlatformID.Win32NT && Environment.UserInteractive && Type.GetType("Mono.Runtime")==null,"native_interactive_windows");
+                      var app = typeof(GraphicalUserInterface).Assembly.Location;
+                      Check(FileVersionInfo.GetVersionInfo(app).FileVersion=="3.18.6.0","exact_target_version");
+                      Environment.SetEnvironmentVariable("PIANINO_SETTINGS_PROFILE",Path.Combine(folder,"settings"));
+                      Environment.SetEnvironmentVariable("PIANINO_PLAYLIST_PROFILE",Path.Combine(folder,"playlist"));
+                      Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
+                      var request = new SongMetadataRequest { Title="Enjoy the Silence", Artist="Depeche Mode", Source="https://onlinesequencer.net/318601" };
+                      var store = new SongMetadataStore(Path.Combine(folder,"metadata"));
+                      var before=store.Read(request);
+                      Check(!before.HasCover,"fresh_isolated_store");
+                      Environment.SetEnvironmentVariable("PIANINO_OFFLINE_METADATA","1");
+                      using (var form = new GraphicalUserInterface.CoverPicker3186(request,before,CancellationToken.None,true))
+                      {
+                          form.StartPosition=FormStartPosition.CenterScreen;
+                          form.Show(); Application.DoEvents();
+                          Geometry(form,"offline_normal"); Capture(form,"offline-normal");
+                          form.Size=form.MinimumSize; form.Location=new Point(Screen.PrimaryScreen.WorkingArea.Left+8,Screen.PrimaryScreen.WorkingArea.Top+8);
+                          Application.DoEvents(); Geometry(form,"offline_minimum"); Capture(form,"offline-minimum");
+                          var apply=Named<Button>(form,"CoverApply3186");
+                          Check(!apply.Enabled && !Named<Button>(form,"CoverSearch3186").Enabled,"offline_disabled_network_and_apply");
+                          using(var b=new Bitmap(96,96))
+                          using(var g=Graphics.FromImage(b))
+                          { g.Clear(Color.Teal); Clipboard.SetImage(b); }
+                          Named<Button>(form,"CoverClipboard3186").PerformClick();
+                          Check(Wait(()=>apply.Enabled,4000) && form.ResultMode3186==1 && SongMetadataStore.ValidCover(form.ResultBytes3186),"real_clipboard_preview");
+                          Check(store.Read(request).Revision==before.Revision,"clipboard_preview_does_not_save");
+                          PreviewReady(form,"clipboard");
+                          Geometry(form,"offline_clipboard");
+                          Capture(form,"offline-clipboard");
+                          Named<Button>(form,"CoverReset3186").PerformClick();
+                          Check(!apply.Enabled && form.ResultMode3186==0,"reset_discards_unconfirmed_selection");
+                          form.Close();
+                      }
+                      Clipboard.Clear();
+                      Facts["actual_125_percent_picker_verified"]=true;
+                      Facts["live_gate_repeated"]=false;
+                      Facts["native_upgrade_verified"]=false;
+                      Facts["publication_ready"]=false;
+                      Facts["passed"]=true;
+                      return 0;
+                  }
+                  catch(Exception e) { Facts["failure_type"]=e.GetType().Name; return 1; }
+                  finally
+                  {
+                      Facts["checks_count"]=checks;
+                      File.WriteAllText(Path.Combine(output,"acceptance.json"),new JavaScriptSerializer().Serialize(Facts));
+                      try { Directory.Delete(folder,true); } catch { }
+                  }
+              }
+          }
+          '@ | Set-Content -LiteralPath (Join-Path $root 'LiveCover3186.cs') -Encoding UTF8
+          $app = Join-Path $runtime 'Tower Unite Instrument Autoplayer.exe'
+          $driver = Join-Path $runtime 'Pianino.RegressionTests.exe'
+          $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+          Copy-Item -LiteralPath "$app.config" -Destination "$driver.config"
+          & $compiler /nologo /langversion:5 /platform:anycpu /target:exe /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Configuration.dll /r:System.Web.Extensions.dll /r:System.Net.Http.dll "/r:$app" "/r:$runtime/DarkUI.dll" "/out:$driver" (Join-Path $root 'LiveCover3186.cs')
+          if ($LASTEXITCODE -ne 0) { throw 'DPI125_PROBE_COMPILE_FAILED' }
+          Push-Location $runtime
+          try { & $driver $out; if ($LASTEXITCODE -ne 0) { throw 'DPI125_OFFLINE_VISUAL_GATE_FAILED' } }
+          finally { Pop-Location }
+      - name: Export only native screenshot evidence and acceptance facts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino3186-offline-dpi125-${{ github.run_id }}
+          path: '${{ runner.temp }}/pianino-dpi1253186/Safe/*'
+          retention-days: 14
+          if-no-files-found: warn
