@@ -1,0 +1,45 @@
+name: Pianino 3.18.6 published Neon v2 native readback
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-published-readback3186.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-3186-native-release-gate
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.repository == 'joker1228550/Pianino-Autoplay' && github.ref == 'refs/heads/implementation/neon-studio-20261207'
+    runs-on: windows-2022
+    timeout-minutes: 58
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Confirm the published permanent channel with both original Windows clients and real update and rollback
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python Release3186Upgrade/run_published.py
+          if ($LASTEXITCODE -ne 0) { throw 'PUBLISHED_NATIVE_READBACK_FAILED' }
+      - name: Export only sanitized acceptance facts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino3186-published-native-${{ github.run_id }}
+          path: ${{ runner.temp }}/pianino3186-published-safe/acceptance.json
+          retention-days: 14
+          if-no-files-found: error
