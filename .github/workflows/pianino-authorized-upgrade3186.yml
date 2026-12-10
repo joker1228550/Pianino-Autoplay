@@ -12,7 +12,40 @@ concurrency:
   group: pianino-authorized-upgrade3186
   cancel-in-progress: false
 jobs:
+  compile_transport:
+    if: github.repository == 'joker1228550/Pianino-Autoplay' && github.ref == 'refs/heads/implementation/neon-studio-20261207'
+    runs-on: windows-2022
+    timeout-minutes: 12
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Compile the new authorized adapter against both exact old binaries and reject unauthorized requests
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python Release3186Upgrade/compile_transport.py
+          if ($LASTEXITCODE -ne 0) { throw 'TRANSPORT_COMPILE_FAILED' }
+      - name: Export only non-private adapter compile facts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino3186-transport-compile-${{ github.run_id }}
+          path: ${{ runner.temp }}/pianino3186-transport-compile-safe/transport-preflight.json
+          retention-days: 14
+          if-no-files-found: error
   native:
+    needs: compile_transport
     if: github.repository == 'joker1228550/Pianino-Autoplay' && github.ref == 'refs/heads/implementation/neon-studio-20261207'
     runs-on: windows-2022
     environment: pianino-stage-read
