@@ -20,7 +20,7 @@ from prepare_overlay3180 import inventory,require,safe_name,sha,tree_hash,write_
 VERSION="3.18.7.0"
 BASE_TREE="e891561c8d86f8bfa36eacbf51dcd4cf2b9ae5b30d126ccf055ecb886f2fa9df"
 
-ADDITIONS=("Tower Unite Instrument Autoplayer/Core/Performance3187.cs", "Tower Unite Instrument Autoplayer/Core/PerformanceTraining3187.cs", "Tower Unite Instrument Autoplayer/Core/PerformanceTimeline3187.cs", "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.Performance3187.cs", "Tower Unite Instrument Autoplayer/Core/AssistLocalTransport3187.cs", "Tower Unite Instrument Autoplayer/GUI/PerformancePlayForm3187.cs", "Tower Unite Instrument Autoplayer/Core/PerformanceHistory3187.cs", "Tower Unite Instrument Autoplayer/GUI/PerformanceHistoryForm3187.cs", "Tower Unite Instrument Autoplayer/Core/AdaptivePerformancePlan3187.cs", "Tests/Performance3187GuiRegressionTests.cs",)
+ADDITIONS=("Tower Unite Instrument Autoplayer/Core/Performance3187.cs", "Tower Unite Instrument Autoplayer/Core/PerformanceTraining3187.cs", "Tower Unite Instrument Autoplayer/Core/PerformanceTimeline3187.cs", "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.Performance3187.cs", "Tower Unite Instrument Autoplayer/Core/AssistLocalTransport3187.cs", "Tower Unite Instrument Autoplayer/GUI/PerformancePlayForm3187.cs", "Tower Unite Instrument Autoplayer/Core/PerformanceHistory3187.cs", "Tower Unite Instrument Autoplayer/GUI/PerformanceHistoryForm3187.cs", "Tower Unite Instrument Autoplayer/Core/AdaptivePerformancePlan3187.cs", "Tests/Performance3187GuiRegressionTests.cs", "Tower Unite Instrument Autoplayer/Core/GameAssistKeyboardPlan3187.cs",)
 
 def patch_identity(path):
     digest=hashlib.sha256()
@@ -86,7 +86,7 @@ def prepare(root):
                    source_files_sha256=expected,candidate_file_count=len(expected),
                    predecessor_source_tree_sha256=BASE_TREE,predecessor_source_identity_sha256=sha(saved),
                    hotfix_manifest_sha256=patch_identity(patch_path),hotfix_files=changes,
-                   scope="3.18.6 source plus notification/library fixes, adaptive local assist, stable MIDI serialization, fixed-chart history and native performance GUI; unsigned development candidate.")
+                   scope="3.18.6 source plus notification policy, adaptive local assist, stable MIDI serialization, fixed-chart history, native GUI and static game keyboard preflight; unsigned development candidate.")
     combined=dict(old["changes"])
     for name,pin in changes.items():
         combined[name]={"before_sha256":combined.get(name,{}).get("before_sha256",pin["before_sha256"]),
@@ -131,7 +131,8 @@ def main():
         for profile in ("1920-100","1366-100","1366-125","1024-125"):
             require((root/"Evidence/Gates/neon-catalog3180/artifacts"/("catalog-metrics3182-"+profile+".png")).is_file(),"Missing catalog metrics screenshot: "+profile)
     elif args.stage=="performance-ui":
-        images=("performance3187-main-100.png","performance3187-main-125.png","performance3187-setup.png")+tuple(
+        images=("performance3187-main-100.png","performance3187-main-125.png","performance3187-setup.png",
+                "performance3187-game-analysis.png","performance3187-notices-100.png","performance3187-notices-125.png")+tuple(
             "performance3187-"+kind+"-"+str(percent)+".png"
             for percent in (100,125) for kind in ("calibration","live","paused","result","history"))
         result=native.run_gate(root,"performance-ui3187",("--performance-ui3187",),35,gui=True,required_pngs=images)

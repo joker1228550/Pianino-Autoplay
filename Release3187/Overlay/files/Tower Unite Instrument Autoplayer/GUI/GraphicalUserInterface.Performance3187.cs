@@ -51,11 +51,23 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 " мс · разброс: " + record.TimingSpreadMs.ToString("0") + " мс.\r\nПри смене клавиатуры или раскладки пройдите тест снова.";
         }
 
+        private static string GamePlanText3187(GameAssistKeyboardPlan3187 plan)
+        {
+            if(plan==null)return "Игровой план: для адаптивного исполнения ещё требуется проверка всех вариантов.";
+            if(plan.TooLarge)return "Игровой план: превышен предел предварительной проверки; локальное исполнение не ограничено этим пределом.";
+            if(plan.Ready)return "Игровой план: статическая проверка пройдена, переходов автоматики "+plan.Edges.Length+
+                ". Фактический приём игрой и безопасная отправка ещё не проверены.";
+            return "Игровой план: несовместим с консервативной клавиатурной схемой. Недоступные ноты "+
+                plan.Unsupported+" · слишком короткие удержания "+plan.ShortHolds+" · конфликты клавиш "+plan.KeyConflicts+
+                " · конфликты Shift "+plan.ShiftConflicts+"."+
+                (plan.UserNotes==0||plan.ProgramNotes==0?" Требуются обе партии.":"");
+        }
+
         private bool performanceSetupOpening3187;
         private Task ShowPerformanceSetup3187Async()
         { return ShowPerformanceSetupForOrder3187Async(studioShortcutOrder3123.CaptureStart()); }
 
-        private async Task ShowPerformanceSetupForOrder3187Async(long acceptedStart)
+        private async Task ShowPerformanceSetupForOrder3187Async(long acceptedStart,bool gameAnalysisOnly=false)
         {
             if (performanceSetupOpening3187 || isClosing || IsDisposed || !Enabled || IsAnythingPlaying() ||
                 IsDocumentBusy() || !studioShortcutOrder3123.IsCurrent(acceptedStart) || PlaybackWindows.ForegroundWindow != Handle) return;
@@ -64,19 +76,19 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             {
                 if (!await FlushEditorAsync() || isClosing || IsDisposed || !Enabled || IsAnythingPlaying() ||
                     IsDocumentBusy() || !studioShortcutOrder3123.IsCurrent(acceptedStart) || PlaybackWindows.ForegroundWindow != Handle) return;
-                await OpenPerformanceSetup3187Async(acceptedStart);
+                await OpenPerformanceSetup3187Async(acceptedStart,gameAnalysisOnly);
             }
             finally { performanceSetupOpening3187 = false; if (!IsDisposed && !isClosing) RefreshNeonPlayback3180(); }
         }
 
         // The analyzed plan, not an ordinary automatic player, owns this local
         // rehearsal. A Stop overtaking editor preparation invalidates the start.
-        private async Task OpenPerformanceSetup3187Async(long acceptedStart)
+        private async Task OpenPerformanceSetup3187Async(long acceptedStart,bool gameAnalysisOnly)
         {
             SongDocument snapshot = null; long revision = -1;
             if (Autoplayer.HasPlayableSong) snapshot = Autoplayer.CaptureImportSnapshot(out revision);
             var record = ReadPerformanceProfile3187();
-            using (var dialog = new Form { Name = "PerformanceSetup3187", Text = "Neon Assist · профиль и анализ",
+            using (var dialog = new Form { Name = "PerformanceSetup3187", Text = gameAnalysisOnly ? "Neon Assist · анализ для игры" : "Neon Assist · профиль и анализ",
                 StartPosition = FormStartPosition.CenterParent, ShowInTaskbar = false, MinimizeBox = false,
                 MaximizeBox = false, AutoScaleMode = AutoScaleMode.Font, Font = Font,
                 ClientSize = new Size(630, 460), MinimumSize = new Size(450, 340) })
@@ -98,7 +110,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 var detail = new TextBox { Name = "PerformanceAnalysis3187", Dock = DockStyle.Fill, Multiline = true,
                     WordWrap = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical };
                 var close = NeonButton3180("PerformanceClose3187","Закрыть"); close.AutoSize = true; close.DialogResult = DialogResult.Cancel;
-                var play = NeonButton3180("PerformancePlayLocal3187","Совместная игра · на ПК"); play.AutoSize = true; play.Enabled = false;
+                var play = NeonButton3180("PerformancePlayLocal3187",gameAnalysisOnly ? "Игровой вывод недоступен" : "Совместная игра · на ПК"); play.AutoSize = true; play.Enabled = false;
                 var history = NeonButton3180("PerformanceHistoryOpen3187","Результаты"); history.AutoSize = true;
                 var historyStore = new PerformanceHistoryStore3187(WorkbenchFolder);
                 var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, WrapContents = true };
@@ -155,7 +167,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                             int unavailable = assignment.Length-user-program;
                             var identity = selected != PerformanceLevel3187.Adaptive && user>0 && program>0 && unavailable==0
                                 ? PerformanceChartIdentity3187.Create(assignment,(int)selected,currentProfile.TimingOffsetMs,token) : null;
-                            return new { Difficulty = difficulty, Assignment = assignment, Identity = identity, Adaptive = adaptivePlan, User = user, Program = program, Unavailable = unavailable };
+                            var gamePlan = adaptivePlan==null ? GameAssistKeyboardPlan3187.Build(assignment,currentProfile.TimingOffsetMs,token) : null;
+                            return new { Difficulty = difficulty, Assignment = assignment, Identity = identity, Adaptive = adaptivePlan, Game = gamePlan, User = user, Program = program, Unavailable = unavailable };
                         },token);
                         if (token.IsCancellationRequested || dialog.IsDisposed || current != generation) return;
                         if (Autoplayer.CurrentDocumentRevision != revision)
@@ -163,7 +176,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                         notes = local;
                         acceptedChart = report.Assignment; acceptedProfile = currentProfile; acceptedIdentity = report.Identity; acceptedLevel = (int)selected;
                         acceptedAdaptive=report.Adaptive;
-                        play.Enabled = acceptedIdentity != null || acceptedAdaptive!=null&&report.User>0&&report.Program>0&&report.Unavailable==0;
+                        play.Enabled = !gameAnalysisOnly && (acceptedIdentity != null || acceptedAdaptive!=null&&report.User>0&&report.Program>0&&report.Unavailable==0);
                         detail.Text = "Подготовленная клавиатурная партия\r\n" +
                             "Всего нот: " + report.Difficulty.NoteCount + " · пик: " + report.Difficulty.PeakPerSecond +
                             " нот/с · аккорд: " + report.Difficulty.PeakChord + "\r\nБыстрые повторы: " + report.Difficulty.FastRepeats +
@@ -171,7 +184,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                             " · автоматическая: " + report.Program + " · недоступно: " + report.Unavailable +
                             "\r\nДоля вашей партии: " + (report.Difficulty.NoteCount == 0 ? 0 : 100.0 * report.User / report.Difficulty.NoteCount).ToString("0.#") +
                             "%\r\n\r\nНот, исключённых исходным клавиатурным преобразованием MIDI: " + snapshot.KeyboardSkippedNoteCount +
-                            ".\r\nДоступна локальная совместная игра с записанным пианино. Вывод в игру пока не включён." +
+                            ".\r\n" + GamePlanText3187(report.Game) +
+                            "\r\n"+(gameAnalysisOnly ? "Это анализ без игрового ввода. Для репетиции выберите «На ПК»." : "Доступна локальная совместная игра. Вывод в игру пока не включён.") +
                             (report.Adaptive==null ? "" : "\r\nАдаптивный: старт со среднего уровня, безопасных фраз "+report.Adaptive.Phrases.Length+
                                 ". Показанные ноты не меняются. Доли выше — стартовый план; результат без рейтинга."+
                                 (report.Adaptive.Phrases.Length==1 ? " Нет достаточных пауз для смены сложности: партия остаётся фиксированной в этом сеансе." : "")) +
@@ -196,7 +210,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 };
                 play.Click += (s,e) =>
                 {
-                    if (acceptedChart == null || acceptedProfile == null || (acceptedIdentity == null && acceptedAdaptive==null) || acceptedLevel != level.SelectedIndex ||
+                    if (gameAnalysisOnly || acceptedChart == null || acceptedProfile == null || (acceptedIdentity == null && acceptedAdaptive==null) || acceptedLevel != level.SelectedIndex ||
                         !gkh.IsInstalled || !studioShortcutOrder3123.IsCurrent(acceptedStart) ||
                         isClosing || IsDisposed || IsAnythingPlaying() || Autoplayer.CurrentDocumentRevision != revision) return;
                     if (snapshot.KeyboardSkippedNoteCount > 0 &&

@@ -226,6 +226,47 @@ internal static class Performance3187Tests
         Check(harder.Count(x=>x.Owner==NoteOwner3187.User)>p1.Count(x=>x.Owner==NoteOwner3187.User),"future harder phrase respects measured profile");
         bad=false;try{PerformanceHistoryEntry3187.FromCompleted(PerformanceChartIdentity3187.Create(adaptivePlan.InitialChart,2,0),"Adaptive",adaptiveFinal,DateTime.UtcNow);}catch(ArgumentException){bad=true;}
         Check(bad,"adaptive result never enters fixed-chart record history");
+        // Static keyboard preflight for the GAME destination. No Windows
+        // input is sent by this gate; never silently drop impossible notes.
+        Func<long,double,int,int,double,NoteOwner3187,PerformanceAssignment3187> keyboard=(id,at,key,modifier,length,owner)=>
+            new PerformanceAssignment3187(new PerformanceNote3187(id,60+key%12,key,modifier,key-48,at,length,1),owner);
+        var userKey=keyboard(20001,1000,65,0,100,NoteOwner3187.User);
+        var autoKey=keyboard(20002,1000,66,0,150,NoteOwner3187.Program);
+        var blackOne=keyboard(20003,2000,67,1,100,NoteOwner3187.Program);
+        var blackTwo=keyboard(20004,2040,68,1,160,NoteOwner3187.Program);
+        var legal=new[]{userKey,autoKey,blackOne,blackTwo};
+        var gamePlan=GameAssistKeyboardPlan3187.Build(legal,0);
+        Check(gamePlan.Ready&&gamePlan.Edges.Length==8&&gamePlan.UserNotes==1&&gamePlan.ProgramNotes==3,
+            "game plan keeps distinct simultaneous natural keys and merges only automatic Shift");
+        Check(gamePlan.Edges.Count(e=>!e.Modifier&&e.Down)==3&&gamePlan.Edges.Count(e=>!e.Modifier&&!e.Down)==3&&
+            gamePlan.Edges.All(e=>e.Modifier||e.NoteId!=userKey.Note.Id),"no physical-user key is emitted in automatic schedule");
+        var shiftDown=gamePlan.Edges.Single(e=>e.Modifier&&e.Down);
+        var shiftUp=gamePlan.Edges.Single(e=>e.Modifier&&!e.Down);
+        Check(shiftDown.TimeMs==1992&&shiftUp.TimeMs==2208,"automatic Shift leads and follows overlapping black attacks");
+        var inverse=GameAssistKeyboardPlan3187.Build(legal.Reverse().ToArray(),0);
+        Func<GameAssistKeyEdge3187,string> edgeText=e=>e.TimeMs+":"+e.Key+":"+e.Down+":"+e.Modifier+":"+e.NoteId;
+        Check(inverse.Edges.Select(edgeText).SequenceEqual(gamePlan.Edges.Select(edgeText)),"game schedule is deterministic");
+        var same=GameAssistKeyboardPlan3187.Build(new[]{userKey,keyboard(20005,1250,65,0,100,NoteOwner3187.Program)},0);
+        Check(!same.Ready&&same.KeyConflicts>0&&same.Edges.Length==0,"human timing and release reserve blocks same physical key even after nominal hold");
+        var different=GameAssistKeyboardPlan3187.Build(new[]{userKey,keyboard(20006,1000,67,1,80,NoteOwner3187.Program)},0);
+        Check(!different.Ready&&different.ShiftConflicts>0&&different.Edges.Length==0,"automatic Shift cannot alter concurrent human natural note");
+        var humanBlack=keyboard(20007,1000,65,1,100,NoteOwner3187.User);
+        var sharedShift=GameAssistKeyboardPlan3187.Build(new[]{humanBlack,keyboard(20008,1000,67,1,80,NoteOwner3187.Program)},0);
+        Check(!sharedShift.Ready&&sharedShift.ShiftConflicts>0,"physical and synthetic Shift ownership never shared");
+        var autoMixed=GameAssistKeyboardPlan3187.Build(new[]{userKey,autoKey,keyboard(20009,1050,67,1,100,NoteOwner3187.Program)},0);
+        Check(!autoMixed.Ready&&autoMixed.ShiftConflicts>0,"mixed automatic modifiers are not silently serialized out of rhythm");
+        var repeatAuto=GameAssistKeyboardPlan3187.Build(new[]{userKey,autoKey,keyboard(20010,1155,66,0,100,NoteOwner3187.Program)},0);
+        Check(!repeatAuto.Ready&&repeatAuto.KeyConflicts>0,"automatic repeat requires release reserve");
+        var shortAuto=GameAssistKeyboardPlan3187.Build(new[]{userKey,keyboard(20011,1000,66,0,2,NoteOwner3187.Program)},0);
+        Check(!shortAuto.Ready&&shortAuto.ShortHolds==1,"unrealistically short automatic hold rejected");
+        var unmapped=GameAssistKeyboardPlan3187.Build(new[]{userKey,keyboard(20012,1000,0,0,100,NoteOwner3187.Program)},0);
+        Check(!unmapped.Ready&&unmapped.Unsupported==1&&unmapped.Edges.Length==0,"unmapped notes cannot generate output");
+        Check(!GameAssistKeyboardPlan3187.Build(new[]{userKey,userKey,autoKey},0).Ready,"duplicate source identities rejected");
+        Check(!GameAssistKeyboardPlan3187.Build(new[]{userKey},0).Ready,"game assist requires both musical parties");
+        Check(GameAssistKeyboardPlan3187.Build(new PerformanceAssignment3187[GameAssistKeyboardPlan3187.MaximumNotes+1],0).TooLarge,
+            "game preflight stays bounded on very large charts");
+        bad=false;using(var cancelled=new CancellationTokenSource()){cancelled.Cancel();try{GameAssistKeyboardPlan3187.Build(legal,0,cancelled.Token);}catch(OperationCanceledException){bad=true;}}
+        Check(bad,"game compatibility analysis honors cancellation");
         Console.WriteLine("PERFORMANCE3187_CORE_PASS "+checks);return 0;
     }
 }

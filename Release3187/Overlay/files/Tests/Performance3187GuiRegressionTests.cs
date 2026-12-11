@@ -158,9 +158,9 @@ internal static class Performance3187GuiRegressionTests
             var mode=Named<StudioSegment3180>(form,"NeonMode3180");
             destination.SelectItem(0);mode.SelectItem(2);
             check(mode.SelectedIndex==2&&mode.AccessibleDescription=="Assist","third transport choice is a real selection");
-            Pump(form.StartNeonPlayback3180Async());
+            InspectSetup(form,true,check);
             check(form.NeonActivePlaybackOwner3180==null&&Application.OpenForms.Cast<Form>().Count(f=>f.Name=="PerformanceSetup3187")==0,
-                "game selection cannot silently fall back to ordinary automatic playback");
+                "game analysis cannot silently fall back to ordinary automatic playback");
             destination.SelectItem(1);
             foreach(int percent in new[]{100,125})
             {
@@ -169,37 +169,141 @@ internal static class Performance3187GuiRegressionTests
                 check(!mode.Bounds.IntersectsWith(destination.Bounds),"three-way method selector does not overlap destination");
                 Capture(form,"performance3187-main-"+percent+".png");
             }
-            // Drive the real owned modal, not a copied form. It must open from
-            // the normal transport button and analyze the actual loaded score.
-            Form setup=null;Exception modalError=null;bool analyzed=false;
-            using(var close=new System.Windows.Forms.Timer{Interval=50})
-            {
-                var limit=Stopwatch.StartNew();
-                close.Tick+=(s,e)=>
-                {
-                    try
-                    {
-                        setup=Application.OpenForms.Cast<Form>().FirstOrDefault(f=>f.Name=="PerformanceSetup3187");
-                        if(setup==null){if(limit.ElapsedMilliseconds>15000)close.Stop();return;}
-                        var detail=Named<TextBox>(setup,"PerformanceAnalysis3187");
-                        if(!detail.Text.Contains("Ваша партия:")&&limit.ElapsedMilliseconds<15000)return;
-                        analyzed=detail.Text.Contains("Ваша партия:");
-                        Fit(setup,630,460);
-                        Contained(Named<Button>(setup,"PerformancePlayLocal3187"),check,"setup local start");
-                        Contained(Named<ComboBox>(setup,"PerformanceLevel3187"),check,"setup difficulty");
-                        Capture(setup,"performance3187-setup.png");
-                        close.Stop();setup.Close();
-                    }
-                    catch(Exception error){modalError=error;close.Stop();if(setup!=null)setup.Close();}
-                };
-                close.Start();
-                Pump(form.StartNeonPlayback3180Async());
-                close.Stop();
-            }
-            if(modalError!=null)throw modalError;
-            check(analyzed&&setup!=null&&form.NeonActivePlaybackOwner3180==null,"owned configuration opened, analyzed score and returned without starting autoplay");
+            InspectSetup(form,false,check);
+            NotificationPolicy(form,check);
             form.Close();Settle();
         }
+    }
+
+    private static void InspectSetup(GraphicalUserInterface form,bool game,Action<bool,string> check)
+    {
+        // A modal watcher may pump WinForms messages to capture evidence.
+        // Stop it BEFORE entering any nested message loop, and close the
+        // exact owned dialog in finally. No repeated successful assertions
+        // from reentrant Tick callbacks.
+        Form setup=null;Exception modalError=null;bool analyzed=false;int inspections=0;
+        using(var close=new System.Windows.Forms.Timer{Interval=50})
+        {
+            var limit=Stopwatch.StartNew();
+            close.Tick+=(s,e)=>
+            {
+                try
+                {
+                    setup=Application.OpenForms.Cast<Form>().FirstOrDefault(f=>f.Name=="PerformanceSetup3187");
+                    if(setup==null){if(limit.ElapsedMilliseconds>15000)close.Stop();return;}
+                    var detail=Named<TextBox>(setup,"PerformanceAnalysis3187");
+                    if(!detail.Text.Contains("Ваша партия:")&&limit.ElapsedMilliseconds<15000)return;
+                    close.Stop();inspections++;
+                    try
+                    {
+                        analyzed=detail.Text.Contains("Ваша партия:")&&detail.Text.Contains("Игровой план:");
+                        Fit(setup,630,460);
+                        var play=Named<Button>(setup,"PerformancePlayLocal3187");
+                        Contained(play,check,"setup local start");
+                        Contained(Named<ComboBox>(setup,"PerformanceLevel3187"),check,"setup difficulty");
+                        check(!game||!play.Enabled,"read-only game analysis cannot launch either automatic or local output");
+                        Capture(setup,game?"performance3187-game-analysis.png":"performance3187-setup.png");
+                    }
+                    finally{setup.Close();}
+                }
+                catch(Exception error){modalError=error;close.Stop();if(setup!=null&&!setup.IsDisposed)setup.Close();}
+            };
+            close.Start();
+            Pump(form.StartNeonPlayback3180Async());
+            close.Stop();
+        }
+        if(modalError!=null)throw modalError;
+        check(inspections==1&&analyzed&&setup!=null&&form.NeonActivePlaybackOwner3180==null,
+            "owned configuration analyzed exactly once and returned without starting autoplay");
+    }
+
+    private static void NotificationPolicy(GraphicalUserInterface form,Action<bool,string> check)
+    {
+        var pref=Field<NeonUiPreference3180>(form,"neonPreference3180");
+        var toast=Named<Control>(form,"NeonToast3185");
+        var center=Named<Control>(form,"NeonNotificationCenter3185");
+        var bell=Named<Button>(form,"NeonNotifications3185");
+        var close=Named<Button>(form,"NeonNotificationClose3185");
+        var list=Named<ListBox>(form,"NeonNotificationList3185");
+        var transport=Named<Control>(form,"NeonGlobalTransport3180");
+        var header=Named<Control>(form,"NeonHeader3180");
+        var shell=Field<Panel>(form,"neonShell3180");
+        var fixedBounds=new[]{transport.Bounds,header.Bounds,bell.Bounds};
+        Set(form,"neonActiveToast3185",null);Call(form,"RefreshNeonToastVisibility3185");
+        for(int i=0;i<50;i++)
+        {
+            Call(form,"RecordNeonNotification3185","Студия","Загружена композиция "+i,false,false);
+            Call(form,"RecordNeonNotification3185","Студия","Выбрана композиция "+i,false,false);
+        }
+        check(Field<object>(form,"neonActiveToast3185")==null&&!toast.Visible,"50 load/switch cycles produce no default routine toast");
+        bell.PerformClick();Settle();
+        check(!list.Items.Cast<object>().Any(x=>x.ToString().Contains("композиция ")),
+            "routine composition status is not copied into default history");
+        if(center.Visible)close.PerformClick();
+        // Open the actual settings form using the real bell menu. This watcher
+        // stops before pumping just like the setup fixture.
+        for(int percent=100;percent<=125;percent+=25)
+        {
+            StudioTheme.SetTextScale(percent);StudioTheme.Apply(form);Call(form,"ApplyStudioDensity39");Settle();
+            Form dialog=null;Exception error=null;int count=0;
+            using(var timer=new System.Windows.Forms.Timer{Interval=50})
+            {
+                timer.Tick+=(s,e)=>
+                {
+                    dialog=Application.OpenForms.Cast<Form>().FirstOrDefault(f=>f.Name=="NeonNotificationSettings3187");
+                    if(dialog==null)return;
+                    timer.Stop();count++;
+                    try
+                    {
+                        Fit(dialog,540,490);
+                        Contained(Named<Button>(dialog,"NoticeSave3187"),check,percent+"% notice settings save");
+                        Contained(Named<ComboBox>(dialog,"NoticeCorner3187"),check,percent+"% notice position");
+                        check(!Named<CheckBox>(dialog,"NoticeHistory3187_1").Enabled,"active update history cannot be disabled");
+                        Capture(dialog,"performance3187-notices-"+percent+".png");
+                        Named<CheckBox>(dialog,"NoticePopup3187_3").Checked=true;
+                        Named<CheckBox>(dialog,"NoticeHistory3187_3").Checked=false;
+                        Named<ComboBox>(dialog,"NoticeCorner3187").SelectedIndex=percent==100?0:3;
+                        Named<NumericUpDown>(dialog,"NoticeSeconds3187").Value=9;
+                        Named<Button>(dialog,"NoticeSave3187").PerformClick();
+                    }
+                    catch(Exception failure){error=failure;dialog.Close();}
+                };
+                timer.Start();
+                bell.ContextMenuStrip.Items[0].PerformClick();
+                timer.Stop();
+            }
+            if(error!=null)throw error;
+            check(count==1&&(pref.NoticePopupMask3187&8)!=0&&(pref.NoticeHistoryMask3187&8)==0&&pref.NoticeSeconds3187==9,
+                "notification preferences applied by real controls");
+        }
+        string savedPath=(string)form.GetType().GetProperty("NeonPreferencePath3180",Private).GetValue(form,null);
+        var persisted=new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<NeonUiPreference3180>(File.ReadAllText(savedPath));
+        check(persisted.NoticeCorner3187==3&&persisted.NoticeSeconds3187==9&&(persisted.NoticePopupMask3187&8)!=0,
+            "notification settings persist in the existing preference file");
+        fixedBounds=new[]{transport.Bounds,header.Bounds,bell.Bounds};
+        for(int corner=0;corner<4;corner++)
+        {
+            pref.NoticeCorner3187=corner;Call(form,"ArrangeNeonNotifications3185");
+            var r=toast.Bounds;
+            bool vertical=corner<2?r.Top>=header.Bottom:r.Bottom<=transport.Top;
+            bool horizontal=(corner&1)==0?r.Right>shell.ClientSize.Width/2:r.Left<shell.ClientSize.Width/2;
+            check(vertical&&horizontal&&shell.ClientRectangle.Contains(r)&&!r.IntersectsWith(transport.Bounds),
+                "notification corner "+corner+" is contained above the pinned transport");
+        }
+        pref.NoticeCorner3187=0;Call(form,"ArrangeNeonNotifications3185");
+        Set(form,"neonActiveToast3185",null);
+        Call(form,"RecordNeonNotification3185","Студия","Загружена композиция · всплывающее только",false,false);
+        var first=Field<object>(form,"neonActiveToast3185");
+        Call(form,"RecordNeonNotification3185","Студия","Загружена композиция · всплывающее только",false,false);
+        check(first!=null&&ReferenceEquals(first,Field<object>(form,"neonActiveToast3185")),
+            "popup-only duplicate does not create a replacement toast");
+        check(fixedBounds.SequenceEqual(new[]{transport.Bounds,header.Bounds,bell.Bounds}),"toast policy does not move player or header");
+        bell.PerformClick();Settle();
+        check(!list.Items.Cast<object>().Any(x=>x.ToString().Contains("всплывающее только")),"popup-only event never enters history");
+        if(center.Visible)close.PerformClick();
+        // Restore default masks for remaining independent fixtures.
+        pref.NoticePopupMask3187=7;pref.NoticeHistoryMask3187=135;pref.NoticeCorner3187=0;pref.NoticeSeconds3187=5;
+        Call(form,"SaveNeonPreference3180");Call(form,"ArrangeNeonNotifications3185");
     }
 
     private static void Calibration(GlobalKeyboardHook hook,KeyboardHookTestPlatform platform,Font font,int percent,Action<bool,string> check)
