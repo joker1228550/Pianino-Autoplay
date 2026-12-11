@@ -16,12 +16,12 @@ import zipfile
 
 VERSION = "3.18.7.0"
 REPO = "joker1228550/Pianino-Autoplay"
-COMMIT = "a6977f2fe3f1019d614d5085b8adc3ee04a2ec49"
-RUN = 48871426979
-ARTIFACT = 16568388405
-EVIDENCE_SHA = "37db236a8b7346ae65cef2f2c38b568a4553838b97ce54ed092143cf2660f2eb"
-EVIDENCE_SIZE = 57839468
-TREE = "521aae4857fc9bac6543ece595c578bb7146c4a0a302957d21edd7d2167c5c6c"
+COMMIT = "f7ecca91c717f003b5c0638248eb210764de7540"
+RUN = 48888743154
+ARTIFACT = 16579116123
+EVIDENCE_SHA = "2ce7ffb4e5f12fb402bd33a31384d8321aacdb5000b105316451fd48426aef21"
+EVIDENCE_SIZE = 58484140
+TREE = "0a8b1616f51b79963863b196d41e4084b274f76728786f52c0f69063b36b0909"
 PREDECESSOR_TREE = "e891561c8d86f8bfa36eacbf51dcd4cf2b9ae5b30d126ccf055ecb886f2fa9df"
 BASE_FULL_URL = "https://drive.google.com/uc?export=download&id=1jR-jTCelUInvaJo9OUTS3duIxOvyGM68"
 BASE_FULL_SHA = "aa25b6fc747239fd2d80e59cf3b6782c5746bd342a48ceeab7c8f4ae0a685811"
@@ -204,14 +204,26 @@ def verified_runtime(evidence):
         results[name]=gate["checks"]
     require(len(GATES)==65 and sum(results[n] for n in RETAINED)==20148
             and sum(results[n] for n in FOCUSED)==14010 and sum(results[n] for n in NEON)==222
-            and results["performance-ui3187"]==132,"Pinned regression check totals differ")
+            and results["performance-ui3187"]==178,"Pinned regression check totals differ")
+    performance=read(evidence["Evidence/Gates/performance-ui3187/identity.json"])
+    ui=read(evidence["Evidence/performance-ui-report.json"])
+    require(ui["passed"] is True and ui["version"]==VERSION and ui["gates"]==[performance]
+            and len(performance["screenshots_sha256"])==28 and ui["physical_ui"] is True
+            and ui["controlled_hook_delivery"] is True and ui["controlled_monotonic_clock"] is True,
+            "Performance window tests do not match the pinned evidence")
+    compact_data=evidence["Evidence/Integrations/dettato-runtime3175/identity.json"]
+    compact=read(compact_data)
+    require(compact["passed"] is True and compact["native_windows"] is True
+            and compact["isolated_fresh_runtime"] is True and compact["installed_cleanup_verified"] is True
+            and compact["note_count"]>0 and candidate["production_model_fixture_verified"] is True,
+            "Native recognition runtime evidence missing")
     core=evidence["Evidence/performance3187.log"]
     # Windows PowerShell 5.1 Tee-Object emits BOM-marked UTF-16LE.
     # Preserve the original evidence bytes and strictly decode their actual format.
     encoding="utf-16" if core.startswith((b"\xff\xfe",b"\xfe\xff")) else "utf-8-sig"
     log=core.decode(encoding).splitlines()
-    require(sum(line.startswith("PASS ") for line in log)==179
-            and [line for line in log if line.startswith("PERFORMANCE3187_CORE_PASS ")]==["PERFORMANCE3187_CORE_PASS 179"],
+    require(sum(line.startswith("PASS ") for line in log)==187
+            and [line for line in log if line.startswith("PERFORMANCE3187_CORE_PASS ")]==["PERFORMANCE3187_CORE_PASS 187"],
             "Standalone core evidence incomplete")
     integrations={i["name"]:i for i in candidate["integrations"]}
     require(set(integrations)=={"model3173","capture3173"} and integrations["model3173"]["status"]=="PASS"
@@ -219,7 +231,9 @@ def verified_runtime(evidence):
     return {n:raw["Runtime/"+n] for n in RUNTIME-TESTS}, {
         "runtime_archive_sha256":sha(bundle),"source_identity_sha256":sha(source_data),
         "build_identity_sha256":sha(build_data),"runtime_identity_sha256":sha(runtime_data),
-        "gates":results,"core_assertions":179,"capture_status":integrations["capture3173"]["status"],
+        "performance_screenshots":len(performance["screenshots_sha256"]),
+        "compact_runtime_identity_sha256":sha(compact_data),"compact_fixture_notes":compact["note_count"],
+        "gates":results,"core_assertions":187,"capture_status":integrations["capture3173"]["status"],
     }
 
 
@@ -291,9 +305,9 @@ def assemble(root,out):
     require("README_3.18.7_RU.md" not in files,"Release notes collision")
     files["README_3.18.7_RU.md"]=notes
     files["README_RU.txt"]=("Pianino Studio 3.18.7 — Neon Performance Edition\r\n"
-        "НЕПОДПИСАННЫЙ КАНДИДАТ. Не является опубликованным релизом.\r\n"
+        "Тестовая сборка без цифровой подписи. Для проверки используйте отдельную папку.\r\n"
         "Смотрите README_3.18.7_RU.md. Старые версионные документы оставлены как архив.\r\n"
-        "Обновление, откат, физическая клавиатура и визуальная приёмка ещё не подтверждены.\r\n").encode("utf-8-sig")
+        "Обновление и откат с подписью, физическая клавиатура и работа в игре требуют отдельной проверки.\r\n").encode("utf-8-sig")
     require(all(files[n]==b for n,b in old.items()
                 if n not in {"App/"+p for p in PRODUCTION}|{"README_RU.txt"}),"Inherited files changed")
     require(all(files["App/"+n]==b for n,b in runtime.items())
