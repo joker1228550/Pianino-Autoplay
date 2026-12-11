@@ -1,0 +1,92 @@
+name: Pianino 3.18.7 measured Windows 125% Performance UI
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - ".github/workflows/pianino-performance-dpi3187.yml"
+      - "Release3187Dpi/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-dpi3187-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  measured:
+    if: github.repository == 'joker1228550/Pianino-Autoplay' && github.ref == 'refs/heads/implementation/neon-studio-20261207'
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+    steps:
+      - name: Check out the isolated implementation inputs
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Install the pinned production build SDK
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '11.0.100'
+
+      - name: Restore exact tested 3.18.6 source and apply reviewed initial 3.18.7 patches
+        id: inputs
+        shell: powershell
+        timeout-minutes: 8
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3187'
+          python Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Exact source/overlay preparation failed.' }
+
+      - name: Prove the native Windows desktop
+        id: desktop
+        shell: powershell
+        timeout-minutes: 5
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3187'
+          & (Join-Path $root 'CandidateA/Release3170/WindowsEnvironment3170.ps1') -OutputDirectory (Join-Path $root 'Evidence/Windows')
+
+      - name: Compile the actual production solution twice
+        id: build
+        shell: powershell
+        timeout-minutes: 15
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3187'
+          python Release3187/native.py build --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Native deterministic production build failed.' }
+
+      - name: Select 125 percent in this disposable Windows session
+        shell: powershell
+        env:
+          HOST_KIND: ${{ runner.environment }}
+        run: .\Release3187Dpi\scale-host.ps1
+      - name: Run the original Performance suite with the production DPI manifest
+        shell: powershell
+        timeout-minutes: 6
+        run: |
+          python Release3187Dpi/measure.py
+          if ($LASTEXITCODE -ne 0) { throw 'MEASURED_PERFORMANCE_UI_FAILED' }
+      - name: Publish only test windows and measured facts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-dpi1253187-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/pianino3187/Safe/*.json
+            ${{ runner.temp }}/pianino3187/Safe/performance3187-*.png
