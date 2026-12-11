@@ -1,0 +1,128 @@
+{
+  "schema": "pianino.m1.offline.v1",
+  "os": "Linux",
+  "arch": "x86_64",
+  "block_frames": 512,
+  "rate_hz": 44100,
+  "channels": 1,
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "executable_sha256": {
+    "before": "e922a3793616da53e2063fc332a1ec6dc3d41117a27b975b3bf3ddd7c1bf9092",
+    "after": "e8e79c9b92cf884fe16803588222424740d7d8288cf69a27636f2afe5a43d5fb"
+  },
+  "identical_outputs": {
+    "dettato": {
+      "sha256": "a1b9d92fa7dc0025c65e20bdb157f8d88f6c4dc2e550c2e0c84f6b1c6855edbf",
+      "midi_sha256": "66d5eef9f42a2da89b4b01d69caf3fffbd00c263f1a3f24be804ce3213ff8f1b",
+      "notes": 12,
+      "frames": 352800,
+      "peak": 18848
+    },
+    "basic-pitch": {
+      "sha256": "bb0ba38c8db74b11c49d0f19960948f18f6762fc562cc98093f9d43332f664f3",
+      "midi_sha256": "fc021ba6f8b6264947354e51c5481eca1f5d768438e152d6be33d7ab2f364ed1",
+      "notes": 15,
+      "frames": 465034,
+      "peak": 16489
+    },
+    "neon-etude": {
+      "sha256": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65",
+      "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+      "notes": 83,
+      "frames": 843633,
+      "peak": 20194
+    }
+  },
+  "negative_tests": [
+    "no_overwrite",
+    "truncated_smf",
+    "wrong_bank"
+  ],
+  "neon_etude_mix_us": {
+    "before": {
+      "median": 29842.0,
+      "p95": 32168,
+      "p99": 56507,
+      "max": 56507,
+      "series": [
+        31674,
+        30520,
+        28889,
+        30115,
+        29765,
+        56507,
+        29523,
+        29152,
+        29372,
+        32168,
+        30152,
+        31029,
+        29474,
+        29378,
+        29021,
+        29951,
+        28909,
+        29235,
+        29919,
+        31518,
+        29275,
+        28830,
+        29205,
+        30176,
+        30487,
+        30426,
+        29690,
+        29049,
+        31016,
+        30834
+      ]
+    },
+    "after": {
+      "median": 20351.5,
+      "p95": 23550,
+      "p99": 33035,
+      "max": 33035,
+      "series": [
+        20436,
+        20359,
+        20711,
+        20663,
+        19825,
+        20144,
+        21821,
+        20118,
+        19907,
+        20306,
+        33035,
+        23550,
+        20333,
+        20424,
+        20755,
+        20344,
+        20220,
+        20402,
+        19974,
+        19816,
+        20396,
+        19707,
+        20195,
+        19741,
+        19660,
+        20008,
+        20822,
+        20377,
+        20408,
+        22450
+      ]
+    }
+  },
+  "inputs": {
+    "before": "3611a651412fc76c167ad58b255ef27cdd7e5d30",
+    "after": "a180f23bdbe381a3aaf1c51118807c5253d36755",
+    "machine": "AMD EPYC 9V45 (virtualized Linux x86_64)",
+    "warmups_per_version": 2,
+    "paired_runs": 30,
+    "order": "alternating AB, BA",
+    "scope": "Mix only. Excludes file IO, bank decoding and audio devices."
+  }
+}

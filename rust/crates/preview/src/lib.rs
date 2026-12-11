@@ -187,7 +187,10 @@ impl<'a> Preview<'a> {
                     *sum += e.voice.sample(t - e.start) * env * env;
                 }
             }
-            for (dst, &sum) in output[offset..offset + count].iter_mut().zip(samples.iter()) {
+            for (dst, &sum) in output[offset..offset + count]
+                .iter_mut()
+                .zip(samples.iter())
+            {
                 let pcm = (sum * 0.65 * 32767.0).round();
                 if !(-32768.0..=32767.0).contains(&pcm) {
                     self.clipped += 1;
