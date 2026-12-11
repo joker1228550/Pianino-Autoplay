@@ -44,7 +44,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         }
         private static string SkillText3187(PerformanceSkillRecord3187 record)
         {
-            return record == null ? "Профиль не измерен. Для анализа используется осторожный начальный профиль. Пройдите тест."
+            return record == null ? "Пока используется начальный профиль. Пройдите тест, чтобы уточнить сложность."
                 : "Измеренный профиль: " + record.NotesPerSecond.ToString("0.#") + " нот/с · до " + record.ChordKeys +
                 " клавиш в проверенных сочетаниях.\r\nПопадания: " + record.Correct + "/" + record.Total +
                 " · лишних: " + record.Wrong + " · смещение: " + record.TimingOffsetMs.ToString("+0;-0;0") +
@@ -56,6 +56,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if(source==null||!source.Available)return "Исходный MIDI-поток отсутствует. Анализируется сохранённая клавиатурная партия.";
             var n=source.Overall;
             var text=new System.Text.StringBuilder("Сохранённый MIDI-поток до клавиатурной проекции\r\n");
+            if(overview)
+                return text.Append("Атак: ").Append(n.Attacks).Append(" · Дорожки/каналы: ").Append(source.Parts.Length)
+                    .Append(" · ноты вне диапазона: ").Append(n.OutsideRange).Append(" · канал 10: ").Append(source.ChannelTenAttacks).ToString();
             text.Append("Атак: ").Append(n.Attacks).Append(" · пик/с: ").Append(n.PeakRate)
                 .Append(" · группа (12 мс): ").Append(n.PeakGroup).Append(" · одновременно незакрытых атак: ").Append(n.PeakOpen)
                 .Append("\r\nДорожки/каналы: ").Append(source.Parts.Length).Append(" · ноты вне диапазона: ").Append(n.OutsideRange)
@@ -64,7 +67,6 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 .Append("\r\nРазрывы атак ≥1,2 с: ").Append(n.AttackBreaks).Append(" · сообщения педали CC64: ").Append(source.PedalMessages);
             if(source.UnmatchedReleases!=0||n.Unclosed!=0)
                 text.Append("\r\nНепарные отпускания: ").Append(source.UnmatchedReleases).Append(" · незакрытые атаки: ").Append(n.Unclosed);
-            if(overview)return text.ToString();
             foreach(var part in source.Parts.Take(6))
             {
                 text.Append("\r\n  Дорожка ").Append(part.Track<0?"без номера":part.Track.ToString())
@@ -150,7 +152,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 level.Items.AddRange(new object[] {"Новичок","Лёгкий","Средний","Сложный","Эксперт","Адаптивный"});
                 level.SelectedIndex = 2; select.Controls.Add(level);
                 int[] tempos = {100,85,70,50};
-                var tempo = new StudioComboBox { Name = "PerformanceTrainingTempo3187", DropDownStyle = ComboBoxStyle.DropDownList, Width = 105 };
+                var tempo = gameAnalysisOnly ? null : new StudioComboBox { Name = "PerformanceTrainingTempo3187", DropDownStyle = ComboBoxStyle.DropDownList, Width = 120 };
                 if(!gameAnalysisOnly)
                 {
                     select.Controls.Add(new Label { Text = "Темп", AutoSize = true, Margin = new Padding(4,9,4,4) });
@@ -198,9 +200,13 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 {
                     int width=Math.Max(120,root.ClientSize.Width-root.Padding.Horizontal-12);
                     title.MaximumSize=new Size(width,0);profile.MaximumSize=new Size(width,0);
+                    // The title bar already identifies the dialog on a short screen.
+                    title.Visible=root.ClientSize.Height>=StudioVisuals312.Scale(430,StudioTheme.DpiScale(root));
                 };
                 root.ClientSizeChanged+=(s,e)=>fitProfile();fitProfile();
                 StudioTheme.Apply(dialog); StudioTheme.Primary(play);
+                PerformanceDialog3187.FitChoice(level);
+                if(!gameAnalysisOnly)PerformanceDialog3187.FitChoice(tempo);
                 PerformanceDialog3187.FitToScreen(dialog,this);
                 reportTabs.Height=Math.Max(38,StudioVisuals312.Scale(38,StudioTheme.DpiScale(dialog)));
                 int generation = 0;
@@ -267,7 +273,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                         string destination = gameAnalysisOnly ? (gameTarget==IntPtr.Zero
                             ? "Сначала выберите окно игры в главной панели."
                             : "Цель зафиксирована. После открытия сеанса перейдите в выбранное окно и нажмите "+pauseKey+".")
-                            : "Локальная совместная игра с записанным пианино.";
+                            : "Игра на ПК.";
                         string adaptiveText=report.Adaptive==null ? "" : "\r\nАдаптивный: старт со среднего уровня, безопасных фраз "+report.Adaptive.Phrases.Length+
                             ". Показанные ноты не меняются. Доли — стартовый план; результат без рейтинга."+
                             (report.Adaptive.Phrases.Length==1 ? " Нет достаточных пауз для смены сложности." : "");
@@ -279,12 +285,12 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                                 ?"проверка пройдена.":"см. условия запуска.")
                             : "Тренировка только на ПК.";
                         pages=new[]{
-                            "ВАША ПАРТИЯ И СОПРОВОЖДЕНИЕ\r\n\r\nВаша партия: "+report.User+"  ·  Автоматическая: "+report.Program+"  ·  Недоступно: "+report.Unavailable+
-                            "\r\nДоля вашей партии: "+(report.Difficulty.NoteCount==0?0:100.0*report.User/report.Difficulty.NoteCount).ToString("0.#")+"%"+
+                            "Ваша партия: "+report.User+"  ·  Программа: "+report.Program+"  ·  Недоступно: "+report.Unavailable+
+                            "  ·  Ваша доля: "+(report.Difficulty.NoteCount==0?0:100.0*report.User/report.Difficulty.NoteCount).ToString("0.#")+"%"+
                             "\r\nТемп исполнения: "+selectedTempo+"%"+(selectedTempo==100?"":" · тренировка без рейтинга")+
                             "\r\nВсего нот: "+report.Difficulty.NoteCount+" · пик: "+report.Difficulty.PeakPerSecond+" нот/с · аккорд: "+report.Difficulty.PeakChord+
                             "\r\nБыстрые повторы: "+report.Difficulty.FastRepeats+" · смены модификаторов: "+report.Difficulty.ModifierTransitions+
-                            "\r\n\r\n"+MidiSourceText3187(analysis.Source,true)+"\r\n\r\n"+compatibility+" "+destination+warning,
+                            "\r\n"+compatibility+" "+destination+warning+"\r\n\r\n"+MidiSourceText3187(analysis.Source,true),
                             MidiSourceText3187(analysis.Source)+"\r\n\r\nПодготовленная партия: "+report.Difficulty.NoteCount+
                             " нот; исключено при исходном преобразовании: "+snapshot.KeyboardSkippedNoteCount+".",
                             "УСЛОВИЯ ЗАПУСКА\r\n\r\n"+launchPlan+"\r\n\r\n"+destination+adaptiveText+warning+
@@ -401,6 +407,26 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
 
     internal static class PerformanceDialog3187
     {
+        // StudioComboBox reserves an arrow and three insets when painting.
+        // Measure after theme application, including the longest unselected value.
+        internal static void FitChoice(StudioComboBox box)
+        {
+            Action measure=()=>
+            {
+                float scale=StudioTheme.DpiScale(box);
+                int chrome=StudioVisuals312.Scale(20,scale)+3*StudioVisuals312.Scale(6,scale);
+                int text=box.Items.Cast<object>().Max(item=>TextRenderer.MeasureText(box.GetItemText(item),box.Font,
+                    new Size(int.MaxValue,int.MaxValue),TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix).Width);
+                int desired=chrome+text+StudioVisuals312.Scale(10,scale);
+                box.MinimumSize=new Size(desired,0);
+                box.Width=Math.Max(box.Width,desired);
+                box.DropDownWidth=box.Width;
+            };
+            box.FontChanged+=(sender,args)=>measure();
+            box.HandleCreated+=(sender,args)=>measure();
+            measure();
+        }
+
         internal static void FitToScreen(Form form,Control owner)
         {
             if(owner!=null&&owner is Form)form.Icon=((Form)owner).Icon;

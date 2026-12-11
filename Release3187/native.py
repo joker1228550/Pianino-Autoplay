@@ -134,10 +134,11 @@ def main():
     elif args.stage=="performance-ui":
         images=("performance3187-main-100.png","performance3187-main-125.png","performance3187-setup.png",
                 "performance3187-game-analysis.png","performance3187-notices-100.png","performance3187-notices-125.png","performance3187-game-overlay.png","performance3187-game-adaptive.png","performance3187-practice-setup.png",
+                "performance3187-setup-compact.png","performance3187-midi.png","performance3187-launch.png",
                 "performance3187-practice-100.png","performance3187-practice-125.png")+tuple(
             "performance3187-"+kind+"-"+str(percent)+".png"
-            for percent in (100,125) for kind in ("calibration","live","paused","result","history"))
-        result=native.run_gate(root,"performance-ui3187",("--performance-ui3187",),35,gui=True,required_pngs=images)
+            for percent in (100,125) for kind in ("calibration","live","paused","result","history","records","notices-compact"))
+        result=native.run_gate(root,"performance-ui3187",("--performance-ui3187",),150,gui=True,required_pngs=images)
         write_new(root/"Evidence/performance-ui-report.json",{"schema":"pianino-performance-native-ui3187-v1",
             "passed":result["passed"],"version":VERSION,"gates":[result],"actual_audio_endpoint":False,
             "actual_game":False,"controlled_hook_delivery":True,"controlled_monotonic_clock":True,"physical_ui":True})

@@ -78,6 +78,26 @@ internal static class Performance3187GuiRegressionTests
                 string.Join(" | ",Ancestors(control).Select(c=>c.Name+":"+c.Bounds+":"+c.ClientSize)));
         check(fits,name+" inside native client area");
     }
+    private static void ChoiceFits(ComboBox combo,Action<bool,string> check,string name)
+    {
+        float scale=StudioTheme.DpiScale(combo);
+        int arrow=Math.Min(combo.Height,StudioVisuals312.Scale(20,scale));
+        int available=combo.ClientSize.Width-arrow-3*StudioVisuals312.Scale(6,scale);
+        using(var dc=combo.CreateGraphics())
+        {
+            int needed=combo.Items.Cast<object>().Max(item=>TextRenderer.MeasureText(dc,combo.GetItemText(item),combo.Font,
+                new Size(int.MaxValue,int.MaxValue),TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix).Width);
+            check(needed<=available,name+" longest item fits before chevron ("+needed+" / "+available+")");
+        }
+    }
+    private static void NoticeRows(Form dialog,Action<bool,string> check,string name)
+    {
+        var corner=Named<ComboBox>(dialog,"NoticeCorner3187");
+        var duration=Named<NumericUpDown>(dialog,"NoticeSeconds3187");
+        check(corner.Parent==duration.Parent&&duration.Top>=corner.Bottom+3,
+            name+" position and seconds are separated by "+(duration.Top-corner.Bottom)+" pixels");
+        ChoiceFits(corner,check,name+" position");
+    }
     private static IEnumerable<Control> Ancestors(Control control)
     {for(Control c=control;c!=null;c=c.Parent)yield return c;}
     private static void Capture(Form form,string name)
@@ -236,12 +256,15 @@ internal static class Performance3187GuiRegressionTests
                         var reportTabs=Named<StudioSegment3180>(setup,"PerformanceReportTabs3187");
                         Contained(reportTabs,check,"report tabs contained");Contained(detail,check,"report surface contained");
                         check(Named<ComboBox>(setup,"PerformanceLevel3187") is StudioComboBox,"difficulty uses the shared Neon combo");
+                        ChoiceFits(Named<ComboBox>(setup,"PerformanceLevel3187"),check,"setup difficulty");
                         Capture(setup,game?"performance3187-game-analysis.png":"performance3187-setup.png");
                         reportTabs.SelectItem(1);Settle();
                         check(detail.Text.Contains("Сохранённый MIDI-поток до клавиатурной проекции")&&detail.Text.Contains("Дорожка 0 / канал 1"),
                             "MIDI page shows original track details, not just overview");
+                        if(!game)Capture(setup,"performance3187-midi.png");
                         reportTabs.SelectItem(2);Settle();
                         check(detail.Text.Contains("УСЛОВИЯ ЗАПУСКА")&&detail.Text.Contains("Игровой план:"),"launch constraints have their own visible page");
+                        if(!game)Capture(setup,"performance3187-launch.png");
                         reportTabs.SelectItem(0);Settle();
                         check(detail.Text.Contains("Ваша партия:"),"overview restored through real segment");
                         var tempos=setup.Controls.Find("PerformanceTrainingTempo3187",true).OfType<ComboBox>().ToArray();
@@ -251,6 +274,7 @@ internal static class Performance3187GuiRegressionTests
                             var tempo=tempos.Single();
                             check(tempo.SelectedIndex==0&&tempo.Items.Count==4,"local tempo defaults to unchanged 100 percent");
                             Contained(tempo,check,"local tempo selector");
+                            ChoiceFits(tempo,check,"all local tempos including 100%");
                             tempo.SelectedIndex=3;
                             Wait(()=>detail.Text.Contains("Темп исполнения: 50%"));
                             check(detail.Text.Contains("тренировка без рейтинга")&&detail.Text.Contains("Атак: 33")&&
@@ -261,6 +285,8 @@ internal static class Performance3187GuiRegressionTests
                             Fit(setup,660,460);Contained(tempo,check,"narrow local tempo selector");
                             Contained(play,check,"narrow local play action");
                             tempo.SelectedIndex=0;Wait(()=>detail.Text.Contains("Темп исполнения: 100%"));
+                            ChoiceFits(tempo,check,"narrow 100% tempo");
+                            Capture(setup,"performance3187-setup-compact.png");
                             check(detail.Text.Contains("Игровой план:")&&!detail.Text.Contains("тренировка без рейтинга"),
                                 "100 percent restores original report without stale practice result");
                         }
@@ -324,7 +350,13 @@ internal static class Performance3187GuiRegressionTests
                             "notification choices use the shared Neon controls");
                         Contained(Named<CheckBox>(dialog,"NoticeHistory3187_7"),check,percent+"% final category visible without scrolling");
                         Contained(Named<NumericUpDown>(dialog,"NoticeSeconds3187"),check,percent+"% notice duration visible");
+                        NoticeRows(dialog,check,percent+"% normal");
                         Capture(dialog,"performance3187-notices-"+percent+".png");
+                        Fit(dialog,560,490);
+                        NoticeRows(dialog,check,percent+"% compact");
+                        Contained(Named<Button>(dialog,"NoticeSave3187"),check,percent+"% compact save stays pinned");
+                        Capture(dialog,"performance3187-notices-compact-"+percent+".png");
+                        Fit(dialog,800,620);
                         Named<CheckBox>(dialog,"NoticePopup3187_3").Checked=true;
                         Named<CheckBox>(dialog,"NoticeHistory3187_3").Checked=false;
                         Named<ComboBox>(dialog,"NoticeCorner3187").SelectedIndex=percent==100?0:3;
@@ -516,6 +548,8 @@ internal static class Performance3187GuiRegressionTests
             history.Show();Fit(history,780,480);
             var list=Named<DataGridView>(history,"PerformanceRecent3187");
             check(list.Rows.Count==1&&Convert.ToInt64(list.Rows[0].Cells[4].Value)==200,"native history uses persisted result");
+            check(list.Rows[0].Cells[0].ToolTipText.Contains(":")&&list.Columns[1].DefaultCellStyle.WrapMode==DataGridViewTriState.True&&
+                list.Rows[0].Height>=2*(list.DefaultCellStyle.Font??list.Font).Height,percent+"% history retains date and time with wrapped titles");
             Contained(list,check,percent+"% results list");
             Contained(Named<Button>(history,"PerformanceExport3187"),check,percent+"% history export");
             Contained(Named<Button>(history,"PerformanceHistoryClose3187"),check,percent+"% history close");
@@ -526,6 +560,8 @@ internal static class Performance3187GuiRegressionTests
             Capture(history,"performance3187-history-"+percent+".png");
             Named<StudioSegment3180>(history,"PerformanceHistoryTabs3187").SelectItem(1);Settle();
             check(Named<DataGridView>(history,"PerformanceRecords3187").Rows.Count==1,"native personal-record tab");
+            Fit(history,1100,600);
+            Capture(history,"performance3187-records-"+percent+".png");
             history.Close();Settle();
         }
     }

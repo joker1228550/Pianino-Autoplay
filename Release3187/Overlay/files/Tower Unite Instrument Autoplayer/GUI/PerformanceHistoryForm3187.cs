@@ -18,14 +18,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             data=value??throw new ArgumentNullException(nameof(value));
             Name="PerformanceHistory3187";Text="Neon Assist · результаты и рекорды";
             Font=font;StartPosition=FormStartPosition.CenterParent;AutoScaleMode=AutoScaleMode.Font;
-            ShowInTaskbar=false;MinimizeBox=false;MaximizeBox=false;
+            ShowInTaskbar=false;MinimizeBox=false;MaximizeBox=true;
             ClientSize=new Size(1100,600);MinimumSize=new Size(490,320);
             var root=new TableLayoutPanel{Dock=DockStyle.Fill,AutoSize=false,GrowStyle=TableLayoutPanelGrowStyle.FixedSize,ColumnCount=1,RowCount=4,Padding=new Padding(16)};
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             root.RowStyles.Add(new RowStyle(SizeType.Percent,100));root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             var info=new Label{AutoSize=true,MaximumSize=new Size(730,0),Text=
-                "Фиксированная совместная игра на ПК · "+data.Recent.Length+" последних результатов · "+data.Records.Length+" рекордов.\r\n"+
+                "Фиксированная партия на ПК · Результаты — "+data.Recent.Length+" · Рекорды — "+data.Records.Length+"\r\n"+
                 "Рекорды сравниваются только для одной карты нот, сложности и калибровки."+
                 (data.Recovered?" Восстановлена резервная копия.":"")};
             tabs=new StudioSegment3180("Последние результаты","Личные рекорды")
@@ -60,17 +60,44 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 grid.DefaultCellStyle.SelectionBackColor=StudioTheme.Selection;grid.DefaultCellStyle.SelectionForeColor=StudioTheme.Text;
                 grid.ColumnHeadersHeightSizeMode=DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
                 grid.ColumnHeadersHeight=Math.Max(26,grid.Font.Height+12);
-                grid.RowTemplate.Height=Math.Max(28,grid.Font.Height+10);
-                foreach(DataGridViewRow row in grid.Rows)row.Height=grid.RowTemplate.Height;
-                foreach(DataGridViewColumn col in grid.Columns)
-                {
-                    int header=TextRenderer.MeasureText(col.HeaderText,grid.Font).Width+14;
-                    col.MinimumWidth=Math.Max(48,header);col.Width=Math.Max(col.Width,col.MinimumWidth);
-                }
-                // Use extra space for song titles instead of a fixed, truncated column.
-                grid.Columns[1].AutoSizeMode=DataGridViewAutoSizeColumnMode.Fill;
-                grid.Columns[1].MinimumWidth=Math.Max(grid.Columns[1].MinimumWidth,145);
+                FitColumns(grid);
             }
+        }
+        private static void FitColumns(DataGridView grid)
+        {
+            // Measure once after the theme has selected the actual fonts. Keep dates and
+            // numbers intact even when the viewport requires horizontal scrolling.
+            Font headerFont=grid.ColumnHeadersDefaultCellStyle.Font??grid.Font;
+            Font bodyFont=grid.DefaultCellStyle.Font??grid.Font;
+            grid.RowTemplate.Height=2*bodyFont.Height+10;
+            grid.Columns[0].DefaultCellStyle.WrapMode=DataGridViewTriState.True;
+            grid.Columns[1].DefaultCellStyle.WrapMode=DataGridViewTriState.True;
+            int[] widths=new int[grid.Columns.Count];
+            foreach(DataGridViewColumn col in grid.Columns)
+            {
+                widths[col.Index]=TextRenderer.MeasureText(col.HeaderText,headerFont).Width+10;
+                if(col.Index<3)continue;
+                col.DefaultCellStyle.Alignment=DataGridViewContentAlignment.MiddleCenter;
+                col.HeaderCell.Style.Alignment=DataGridViewContentAlignment.MiddleCenter;
+            }
+            foreach(DataGridViewRow row in grid.Rows)
+            {
+                row.Height=grid.RowTemplate.Height;
+                foreach(DataGridViewCell cell in row.Cells)
+                {
+                    if(cell.ColumnIndex==1)continue;
+                    string value=Convert.ToString(cell.Value,CultureInfo.CurrentCulture);
+                    widths[cell.ColumnIndex]=Math.Max(widths[cell.ColumnIndex],TextRenderer.MeasureText(value,bodyFont).Width+10);
+                    cell.ToolTipText=value.Replace("\r\n"," ");
+                }
+            }
+            widths[1]=Math.Max(widths[1],9*bodyFont.Height);
+            foreach(DataGridViewColumn col in grid.Columns)
+            {
+                col.MinimumWidth=widths[col.Index];
+                col.Width=col.MinimumWidth;
+            }
+            grid.Columns[1].AutoSizeMode=DataGridViewAutoSizeColumnMode.Fill;
         }
         private static string Date(PerformanceHistoryEntry3187 e)
         {return DateTime.ParseExact(e.CompletedUtc,"o",CultureInfo.InvariantCulture,DateTimeStyles.RoundtripKind).ToLocalTime().ToString("dd.MM.yyyy HH:mm");}
@@ -81,11 +108,11 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=false,ScrollBars=ScrollBars.Both,
                 AutoSizeRowsMode=DataGridViewAutoSizeRowsMode.None,Margin=Padding.Empty,MinimumSize=Size.Empty};
             string[] columns={"Дата","Композиция","Уровень","Ранг","Очки","Точность","Комбо","Свои / все"};
-            int[] widths={125,220,95,52,84,78,66,100};
-            for(int i=0;i<columns.Length;i++)grid.Columns.Add(new DataGridViewTextBoxColumn{HeaderText=columns[i],Width=widths[i],SortMode=DataGridViewColumnSortMode.NotSortable});
+            foreach(string title in columns)grid.Columns.Add(new DataGridViewTextBoxColumn{HeaderText=title,SortMode=DataGridViewColumnSortMode.NotSortable});
+            grid.Columns[7].ToolTipText="Ноты вашей партии / все ноты";
             foreach(var e in entries)
             {
-                int row=grid.Rows.Add(Date(e),e.Song,e.LevelName(),e.Rank(),e.Score,
+                int row=grid.Rows.Add(Date(e).Replace(" ","\r\n"),e.Song,e.LevelName(),e.Rank(),e.Score,
                     (e.Accuracy()*100).ToString("0.#")+"%",e.BestCombo,e.UserNotes+" / "+(e.UserNotes+e.ProgramNotes));
                 grid.Rows[row].Cells[1].ToolTipText=e.Song+"\r\nPerfect "+e.Perfect+" · Great "+e.Great+" · Good "+e.Good+
                     " · Miss "+e.Miss+" · лишних "+e.Wrong;
