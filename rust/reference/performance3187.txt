@@ -1,0 +1,188 @@
+PASS 100 percent uses original cached projection
+PASS 50 percent scales note positions and holds without changing mapping or identity
+PASS practice does not mutate base chart
+PASS practice analysis uses actual reduced density
+PASS 85 percent preserves fractional timing
+PASS 70 percent scales sustain
+PASS invalid tempo rejected
+PASS practice projection respects cancellation
+PASS preserve all note identities
+PASS difficulty adapts capacity
+PASS deterministic partition
+PASS one-second density bound
+PASS same-key and overlapping shared modifier conflicts delegated
+PASS unsupported note never hidden
+PASS blocked physical pair excluded
+PASS repeat gap
+PASS difficulty metrics
+PASS duplicate ID rejected
+PASS cancel analysis
+PASS step unison dedup and combo tiers
+PASS wrong resets step combo
+PASS animation starts from quiet actual score
+PASS actual hit drives score and combo pulse
+PASS unchanged score decays without restarting pulse
+PASS animation settles without persistent work
+PASS real multiplier milestone triggers accent
+PASS combo loss animates without adding score
+PASS reduced motion or pause clears pulses without replay on resume
+PASS new session resets animation
+PASS manual summary uses actual completed attacks, errors and best streak
+PASS step summary never labels note acceptance as measured rhythm accuracy
+PASS step summary rejects missing and rhythm-rated snapshots
+PASS injected attack ignored
+PASS calibrated rhythm timing
+PASS repeat ignored
+PASS pause does not advance expiry
+PASS great timing grade
+PASS program notes excluded and missed user note counted
+PASS calibration median
+PASS insufficient calibration not accepted
+PASS unsafe timing correction rejected
+PASS large dense chart retains every note
+PASS calibration produces profile only after complete exercise
+PASS measured density timing and repeated exact chord
+PASS observed chord permitted
+PASS unknown chord remains automatic
+PASS profile bound to layout
+PASS aborted profile never saved
+PASS empty physical test cannot certify skill
+PASS narrow repetition deadline expires chronologically
+PASS automatic voice alone never earns points
+PASS human and automatic voices share clock but not ownership
+PASS repeat and injected inputs cannot retrigger or score
+PASS human release cannot stop automatic voice
+PASS focus loss silences both parties
+PASS focus return does not resume or charge misses
+PASS explicit focused resume restores only active automatic sustain
+PASS automatic note off at preserved song position
+PASS worker stall pauses without a catch-up burst
+PASS resume after stall
+PASS second expected note uses preserved clock
+PASS only physical user grades are exposed
+PASS stop leaves incomplete result without synthetic misses
+PASS natural completion counts only remaining user misses
+PASS chart identity stable under input enumeration
+PASS difficulty separates records
+PASS calibration separates records
+PASS actual timing separates records
+PASS completed local chart saved with rank
+PASS history fixture actual user hit
+PASS higher result becomes record
+PASS history and record survive restart
+PASS duplicate session never recorded twice
+PASS same title with different level gets separate record
+PASS stopped session cannot enter history
+PASS corrupt primary recovers verified backup
+PASS save after recovery retains valid record
+PASS unrecoverable history is never silently replaced
+PASS adaptive phrases split only at real rests
+PASS continuous score remains one immutable phrase
+PASS first phrase committed at start
+PASS future phrase not assigned prematurely
+PASS second phrase committed beyond display horizon without premature difficulty change
+PASS two poor completed phrases reduce difficulty
+PASS difficulty change does not alter uncommitted owners until horizon
+PASS next unseen phrase receives easier assignment
+PASS already displayed and completed note ownership never changes
+PASS pause freezes adaptive timeline and commitments
+PASS adaptive natural finish retains every note and scores only committed user attacks
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS adaptive perfect phrase attack
+PASS two high-quality phrases increase next difficulty
+PASS future harder phrase respects measured profile
+PASS adaptive result never enters fixed-chart record history
+PASS game plan keeps distinct simultaneous natural keys and merges only automatic Shift
+PASS no physical-user key is emitted in automatic schedule
+PASS automatic Shift leads and follows overlapping black attacks
+PASS game schedule is deterministic
+PASS human timing and release reserve blocks same physical key even after nominal hold
+PASS automatic Shift cannot alter concurrent human natural note
+PASS physical and synthetic Shift ownership never shared
+PASS mixed automatic modifiers are not silently serialized out of rhythm
+PASS automatic repeat requires release reserve
+PASS unrealistically short automatic hold rejected
+PASS unmapped notes cannot generate output
+PASS duplicate source identities rejected
+PASS game assist requires both musical parties
+PASS game preflight stays bounded on very large charts
+PASS game compatibility analysis honors cancellation
+PASS game worker sends only automatic due note, never auto score
+PASS game runtime ignores injected edge
+PASS game physical attack shares automatic timeline
+PASS game repeat cannot add another hit
+PASS focus loss freezes clock and does not send releases to another app
+PASS same target return performs only owned cleanup, no auto resume
+PASS explicit resume restores only active automatic sustain
+PASS automatic release follows preserved timeline
+PASS natural finish never injects or releases human key
+PASS physical collision stops and does not release a physically held auto key
+PASS collision cleanup after human release is terminal, no resumed attacks
+PASS ambiguous key-down is tracked and safely cleaned without a retry attack
+PASS reused HWND with changed process never receives cleanup or further attacks
+PASS terminal cleanup only for original target
+PASS game clock stall never bursts overdue attacks
+PASS explicit resume after game clock stall
+PASS resumed clock emits intended attack once
+PASS explicit stop releases only owned keys without invented misses
+PASS black accompaniment owns its Shift before its note
+PASS human attack during synthetic Shift aborts and releases only automatic keys, modifier last
+PASS startup with physical piano key held is rejected
+PASS source MIDI preserves all channel attacks and zero velocity release
+PASS source rate, attack groups and open-note count are separate
+PASS source channel pitch FIFO attributes releases to original attack track
+PASS source out-of-range and conventional channel-ten attacks remain visible
+PASS source pedal, program, repeats and attack breaks counted independently
+PASS cross-track release retains exact FIFO hold duration
+PASS unpaired source notes and unknown track disclosed without fabricated endings
+PASS text-only composition does not invent an original MIDI stream
+PASS monophonic track is a descriptive melody candidate
+PASS large source stream analyzed without losing note identities
+PASS unordered MIDI is rejected instead of silently reordering simultaneous events
+PASS source analysis honors cancellation
+PASS all five tiers of each adaptive game phrase are prevalidated
+PASS single-owner separated phrase is legal without becoming a standalone game session
+PASS an incompatible future variant blocks adaptive game startup before output
+PASS eight-second HUD horizon commits future ownership before any note can appear
+PASS adaptive keyboard validation is cancellable
+PASS adaptive runtime rejects a different accepted chart identity
+PASS game runtime initially commits only the visible first phrase
+PASS game runtime commits second phrase before its display horizon
+PASS game score feedback lowers only the next uncommitted tier
+PASS adaptive game keeps committed user and program ownership immutable
+PASS game focus loss freezes adaptive selection without sending to a foreign window
+PASS explicit game resume retains the adaptive phrase cursor
+PASS adaptive game completes all notes and scores only committed human attacks
+PASS adaptive output exactly matches the committed automatic chart, with no rewritten or replayed attacks
+PASS first physical game attack recorded
+PASS game resume after a physical release outside target
+PASS a fresh physical attack after focus resume is not suppressed by stale logical key ownership
+PERFORMANCE3187_CORE_PASS 187
