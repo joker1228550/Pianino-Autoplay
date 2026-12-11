@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.mid -text
+*.png -text
+*.wav -text
+*.bin -text

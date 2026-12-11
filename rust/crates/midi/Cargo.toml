@@ -1,0 +1,10 @@
+[package]
+name = "pianino-midi"
+version = "3.18.7"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+description = "Bounded SMF 0/1 reader and exact PPQ timeline for Pianino Studio"
+
+[lib]
+path = "src/lib.rs"

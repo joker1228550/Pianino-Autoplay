@@ -1,0 +1,73 @@
+name: Pianino 3.18.7 Rust development checks
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - ".github/workflows/pianino-rust3187.yml"
+      - "rust/**"
+      - "!rust/progress/**"
+      - "!rust/README.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: rust
+        shell: bash
+    env:
+      CARGO_TERM_COLOR: never
+      RUST_BACKTRACE: short
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Check pinned toolchain and offline dependency graph
+        run: |
+          rustup show active-toolchain
+          rustc -Vv
+          cargo -V
+          cargo tree --workspace --frozen
+      - name: Run unit, integration and doc tests
+        run: cargo test --workspace --frozen
+      - name: Build independent release profile
+        run: |
+          cargo build --workspace --release --frozen
+          cargo test --workspace --release --frozen
+      - name: Lint all targets
+        if: always()
+        run: cargo clippy --workspace --all-targets --frozen -- -D warnings
+      - name: Verify formatting and keep proposed formatting on failure
+        if: always()
+        run: |
+          cargo fmt --all
+          git diff --exit-code --stat -- '*.rs'
+      - name: Collect test outputs
+        if: always()
+        run: |
+          mkdir -p evidence
+          rustc -Vv > evidence/rustc.txt
+          git rev-parse HEAD > evidence/commit.txt
+          for f in target/release/pianino-probe target/release/pianino-probe.exe; do
+            if [[ -f "$f" ]]; then cp "$f" evidence/; fi
+          done
+      - name: Keep evidence and internal test executable
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-rust-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: |
+            rust/evidence/
+            rust/crates/**/*.rs

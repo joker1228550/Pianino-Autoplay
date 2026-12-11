@@ -1,0 +1,22 @@
+#![forbid(unsafe_code)]
+//! Pure decisions for one performance. No clocks, files, UI, playback or OS input.
+//! The caller owns the immutable song plan, device state and session lifetime.
+
+mod adaptive;
+mod feedback;
+mod score;
+
+pub use adaptive::*;
+pub use feedback::*;
+pub use score::*;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Error {
+    InvalidTime,
+    InvalidProfile,
+    InvalidNote,
+    InvalidOrder,
+    InvalidLevel,
+    Overflow,
+    Finished,
+}

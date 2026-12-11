@@ -1,0 +1,6 @@
+[workspace]
+members = ["crates/midi", "crates/assist"]
+resolver = "3"
+
+[profile.release]
+overflow-checks = true
