@@ -155,9 +155,10 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 var tempo = gameAnalysisOnly ? null : new StudioComboBox { Name = "PerformanceTrainingTempo3187", DropDownStyle = ComboBoxStyle.DropDownList, Width = 120 };
                 if(!gameAnalysisOnly)
                 {
-                    select.Controls.Add(new Label { Text = "Темп", AutoSize = true, Margin = new Padding(4,9,4,4) });
+                    var tempoGroup=new FlowLayoutPanel {AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,WrapContents=false,Margin=Padding.Empty};
+                    tempoGroup.Controls.Add(new Label { Text = "Темп", AutoSize = true, Margin = new Padding(4,9,4,4) });
                     tempo.Items.AddRange(tempos.Select(p=>(object)(p+"%")).ToArray());
-                    tempo.SelectedIndex=0;select.Controls.Add(tempo);
+                    tempo.SelectedIndex=0;tempoGroup.Controls.Add(tempo);select.Controls.Add(tempoGroup);
                 }
                 Func<int> currentTempo=()=>gameAnalysisOnly?100:tempos[Math.Max(0,tempo.SelectedIndex)];
                 var refresh = NeonButton3180("PerformanceAnalyze3187","Пересчитать"); refresh.AutoSize = true; select.Controls.Add(refresh);
@@ -192,7 +193,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     { if (!dialog.IsDisposed) MessageBox.Show(dialog,error.Message,"Результаты",MessageBoxButtons.OK,MessageBoxIcon.Warning); }
                     finally { if (!dialog.IsDisposed) history.Enabled = true; }
                 };
-                root.Controls.Add(title,0,0); root.Controls.Add(profile,0,1); root.Controls.Add(test,0,2);
+                var profileActions=new FlowLayoutPanel {AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Dock=DockStyle.Fill,Margin=Padding.Empty};
+                profileActions.Controls.Add(test);
+                root.Controls.Add(title,0,0); root.Controls.Add(profile,0,1); root.Controls.Add(profileActions,0,2);
                 root.Controls.Add(select,0,3); root.Controls.Add(reportTabs,0,4);
                 root.Controls.Add(reportSurface,0,5); root.Controls.Add(footer,0,6);
                 dialog.Controls.Add(root); dialog.CancelButton = close;
@@ -201,7 +204,13 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     int width=Math.Max(120,root.ClientSize.Width-root.Padding.Horizontal-12);
                     title.MaximumSize=new Size(width,0);profile.MaximumSize=new Size(width,0);
                     // The title bar already identifies the dialog on a short screen.
-                    title.Visible=root.ClientSize.Height>=StudioVisuals312.Scale(430,StudioTheme.DpiScale(root));
+                    float scale=StudioTheme.DpiScale(root);
+                    bool compact=root.ClientSize.Height<StudioVisuals312.Scale(375,scale);
+                    title.Visible=root.ClientSize.Height>=StudioVisuals312.Scale(430,scale);
+                    profile.Visible=!compact;
+                    // Group both actions on a single row when space is constrained.
+                    var targetRow=compact?profileActions:select;
+                    if(refresh.Parent!=targetRow)targetRow.Controls.Add(refresh);
                 };
                 root.ClientSizeChanged+=(s,e)=>fitProfile();fitProfile();
                 StudioTheme.Apply(dialog); StudioTheme.Primary(play);
@@ -294,7 +303,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                             MidiSourceText3187(analysis.Source)+"\r\n\r\nПодготовленная партия: "+report.Difficulty.NoteCount+
                             " нот; исключено при исходном преобразовании: "+snapshot.KeyboardSkippedNoteCount+".",
                             "УСЛОВИЯ ЗАПУСКА\r\n\r\n"+launchPlan+"\r\n\r\n"+destination+adaptiveText+warning+
-                            "\r\n\r\nПодготовленная клавиатурная партия. Исходный MIDI остаётся неизменным."
+                            "\r\n\r\n"+SkillText3187(record)+"\r\n\r\nИсходный MIDI остаётся неизменным."
                         };
                         showPage();
                     }
@@ -419,8 +428,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     new Size(int.MaxValue,int.MaxValue),TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix).Width);
                 int desired=chrome+text+StudioVisuals312.Scale(10,scale);
                 box.MinimumSize=new Size(desired,0);
-                box.Width=Math.Max(box.Width,desired);
-                box.DropDownWidth=box.Width;
+                if(box.Dock==DockStyle.None)box.Width=Math.Max(box.Width,desired);
+                box.DropDownWidth=desired;
             };
             box.FontChanged+=(sender,args)=>measure();
             box.HandleCreated+=(sender,args)=>measure();

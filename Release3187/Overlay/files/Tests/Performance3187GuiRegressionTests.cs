@@ -286,6 +286,8 @@ internal static class Performance3187GuiRegressionTests
                             Contained(play,check,"narrow local play action");
                             tempo.SelectedIndex=0;Wait(()=>detail.Text.Contains("Темп исполнения: 100%"));
                             ChoiceFits(tempo,check,"narrow 100% tempo");
+                            Contained(detail,check,"compact analysis surface");
+                            check(detail.ClientSize.Height>=2*detail.Font.Height,"compact report shows at least two full lines");
                             Capture(setup,"performance3187-setup-compact.png");
                             check(detail.Text.Contains("Игровой план:")&&!detail.Text.Contains("тренировка без рейтинга"),
                                 "100 percent restores original report without stale practice result");
@@ -355,7 +357,13 @@ internal static class Performance3187GuiRegressionTests
                         Fit(dialog,560,490);
                         NoticeRows(dialog,check,percent+"% compact");
                         Contained(Named<Button>(dialog,"NoticeSave3187"),check,percent+"% compact save stays pinned");
+                        var seconds=Named<NumericUpDown>(dialog,"NoticeSeconds3187");
+                        var panel=(Panel)seconds.Parent.Parent;
+                        panel.ScrollControlIntoView(seconds);Settle();
+                        Contained(seconds,check,percent+"% compact duration reachable");
+                        Contained(Named<ComboBox>(dialog,"NoticeCorner3187"),check,percent+"% compact position reachable");
                         Capture(dialog,"performance3187-notices-compact-"+percent+".png");
+                        panel.AutoScrollPosition=Point.Empty;Settle();
                         Fit(dialog,800,620);
                         Named<CheckBox>(dialog,"NoticePopup3187_3").Checked=true;
                         Named<CheckBox>(dialog,"NoticeHistory3187_3").Checked=false;
@@ -520,6 +528,7 @@ internal static class Performance3187GuiRegressionTests
             Send(platform,Keys.D1,true);Send(platform,Keys.D1,true);
             Wait(()=>summary.Text.Contains("SCORE 100"));
             check(transport.Capture().Points.Hits==1&&a.HeldCount==2,"human and automatic voices use one transport; repeat earns no points");
+            check(Named<Control>(form,"PerformanceLiveOverlay3187").Height>=160,percent+"% visible performance roll at 950x490");
             Capture(form,"performance3187-live-"+percent+".png");
             var show=Field<CheckBox>(form,"showProgram");show.Checked=false;Settle();
             var frame=Field<PianoManualOverlayFrame31710>(Named<Control>(form,"PerformanceLiveOverlay3187"),"frame");

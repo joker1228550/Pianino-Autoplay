@@ -91,7 +91,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     cell.ToolTipText=value.Replace("\r\n"," ");
                 }
             }
-            widths[1]=Math.Max(widths[1],9*bodyFont.Height);
+            widths[1]=Math.Max(widths[1],7*bodyFont.Height);
             foreach(DataGridViewColumn col in grid.Columns)
             {
                 col.MinimumWidth=widths[col.Index];
@@ -107,7 +107,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 AllowUserToResizeRows=false,RowHeadersVisible=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.None,
                 SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=false,ScrollBars=ScrollBars.Both,
                 AutoSizeRowsMode=DataGridViewAutoSizeRowsMode.None,Margin=Padding.Empty,MinimumSize=Size.Empty};
-            string[] columns={"Дата","Композиция","Уровень","Ранг","Очки","Точность","Комбо","Свои / все"};
+            string[] columns={"Дата","Композиция","Уровень","Ранг","Очки","Точность","Комбо","Ноты"};
             foreach(string title in columns)grid.Columns.Add(new DataGridViewTextBoxColumn{HeaderText=title,SortMode=DataGridViewColumnSortMode.NotSortable});
             grid.Columns[7].ToolTipText="Ноты вашей партии / все ноты";
             foreach(var e in entries)

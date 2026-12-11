@@ -76,7 +76,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize)); root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             root.RowStyles.Add(new RowStyle(SizeType.Percent,100));root.RowStyles.Add(new RowStyle(SizeType.AutoSize));root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            var title = new Label { Text = song + " · " + level + (trainingPercent==100?"":" · темп "+trainingPercent+"% · без рейтинга"), AutoSize = true, MaximumSize = new Size(900,0) };
+            var title = new Label { Text = song + " · " + level + (trainingPercent==100?"":" · темп "+trainingPercent+"% · без рейтинга"), Dock=DockStyle.Fill, AutoSize=false, AutoEllipsis=true, UseMnemonic=false, TextAlign=ContentAlignment.MiddleLeft };
             summary = new Label { Name = "PerformanceLiveScore3187", AutoSize = true,
                 Text = "SCORE 0    COMBO 0    ×1    Точность —    Лучшее комбо 0" };
             var host = new Panel { Dock = DockStyle.Fill, AutoSize = false, Margin = new Padding(3), MinimumSize = Size.Empty };
@@ -89,7 +89,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             start = new StudioButton { Name = "PerformanceLiveStart3187",Text = "Начать",AutoSize = true };
             pause = new StudioButton { Name = "PerformanceLivePause3187",Text = "Пауза · F3",AutoSize = true,Enabled = false };
             stop = new StudioButton { Name = "PerformanceLiveStop3187",Text = "Стоп · F4",AutoSize = true,Enabled = false };
-            showProgram = new NeonToggle3187 { Text = "Показывать партию программы",Checked = true,AutoSize = true,Margin = new Padding(8,9,4,4) };
+            showProgram = new NeonToggle3187 { Text = "Партия программы",AccessibleName="Показывать партию программы",Checked = true,AutoSize = true,Margin = new Padding(8,9,4,4) };
             var close = new StudioButton { Text = "Закрыть",AutoSize = true };
             close.Click += (s,e) => Close();
             actions.Controls.AddRange(new Control[] { start,pause,stop,showProgram,close });
@@ -99,10 +99,13 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             Action fit = () =>
             {
                 int width=Math.Max(160,root.ClientSize.Width-root.Padding.Horizontal-12);
-                title.MaximumSize=new Size(width,0);hint.MaximumSize=new Size(width,0);summary.MaximumSize=new Size(width,0);
+                hint.MaximumSize=new Size(width,0);summary.MaximumSize=new Size(width,0);
+                root.RowStyles[0].SizeType=SizeType.Absolute;
+                root.RowStyles[0].Height=title.Font.Height+title.Margin.Vertical+6;
             };
             root.ClientSizeChanged+=(s,e)=>fit();fit();
-            StudioTheme.Heading(title,true);StudioTheme.Apply(this);StudioTheme.Primary(start);
+            StudioTheme.Heading(title);StudioTheme.Apply(this);StudioTheme.Primary(start);
+            title.FontChanged+=(s,e)=>fit();fit();
             PerformanceDialog3187.FitToScreen(this,null);
             start.Click += async (s,e) => await StartRun();
             pause.Click += (s,e) => TogglePause();
