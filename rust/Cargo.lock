@@ -9,3 +9,10 @@ version = "3.18.7"
 [[package]]
 name = "pianino-midi"
 version = "3.18.7"
+
+[[package]]
+name = "pianino-preview"
+version = "3.18.7"
+dependencies = [
+ "pianino-midi",
+]

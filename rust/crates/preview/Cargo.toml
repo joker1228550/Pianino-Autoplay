@@ -1,0 +1,13 @@
+[package]
+name = "pianino-preview"
+version = "3.18.7"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+
+[dependencies]
+pianino-midi = { path = "../midi" }
+
+[[bin]]
+name = "pianino-probe"
+path = "src/main.rs"

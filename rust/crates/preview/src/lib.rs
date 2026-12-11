@@ -1,0 +1,247 @@
+#![forbid(unsafe_code)]
+//! Deterministic, piano-only preview. The plan borrows the decoded bank.
+//! No device access, input hooks, network, or file operations in the mixer.
+
+pub mod bank;
+
+use bank::{Bank, Voice};
+use pianino_midi::Song;
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
+
+pub const RATE: u32 = 44_100;
+pub const RELEASE: u64 = 26_460;
+pub const MAX_VOICES: usize = 96;
+const SONG_LIMIT: u64 = RATE as u64 * 60 * 60 * 4;
+
+struct Event<'a> {
+    start: u64,
+    off: u64,
+    voice: Voice<'a>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum State {
+    Ready,
+    Playing,
+    Paused,
+    Stopped,
+    Finished,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Status {
+    pub state: State,
+    pub position: u64,
+    pub duration: u64,
+    pub active: usize,
+}
+
+pub struct Preview<'a> {
+    plan: Vec<Event<'a>>,
+    active: Vec<usize>,
+    next: usize,
+    duration: u64,
+    position: u64,
+    state: State,
+    clipped: u64,
+}
+
+impl<'a> Preview<'a> {
+    /// Foreground preparation. Charge release tails against the voice budget.
+    pub fn prepare(song: &Song, bank: &'a Bank) -> Result<Self, &'static str> {
+        let frame = |tick| {
+            song.tempo_map.tick_to_frame(tick, RATE)
+                .filter(|v| *v <= SONG_LIMIT)
+                .ok_or("preview exceeds four hours")
+        };
+        let mut duration = frame(song.duration_ticks)?;
+        if song.notes.is_empty() || song.notes.len() > pianino_midi::MAX_NOTES {
+            return Err("invalid note count");
+        }
+        let mut plan = Vec::with_capacity(song.notes.len());
+        let mut busy = BinaryHeap::new();
+        let mut previous = 0;
+        for n in &song.notes {
+            if n.channel == 9 {
+                return Err("percussion is not supported by the piano preview");
+            }
+            let start = frame(n.start_tick)?;
+            let off = frame(n.end_tick)?;
+            if off <= start || start < previous || n.end_tick > song.duration_ticks {
+                return Err("invalid or sub-frame note");
+            }
+            previous = start;
+            while busy.peek().is_some_and(|&Reverse(end)| end <= start) {
+                busy.pop();
+            }
+            if busy.len() == MAX_VOICES {
+                return Err("more than 96 simultaneous voices including release tails");
+            }
+            busy.push(Reverse(off + RELEASE));
+            duration = duration.max(off + RELEASE);
+            let voice = bank.voice(n.pitch, n.velocity).ok_or("invalid piano note")?;
+            plan.push(Event { start, off, voice });
+        }
+        Ok(Self {
+            plan, active: Vec::with_capacity(MAX_VOICES), next: 0,
+            duration, position: 0, state: State::Ready, clipped: 0,
+        })
+    }
+
+    pub fn status(&self) -> Status {
+        Status { state: self.state, position: self.position,
+            duration: self.duration, active: self.active.len() }
+    }
+
+    pub fn clipped(&self) -> u64 { self.clipped }
+
+    pub fn play(&mut self) {
+        if self.state == State::Finished {
+            self.stop();
+        }
+        self.state = State::Playing;
+    }
+
+    pub fn pause(&mut self) {
+        if self.state == State::Playing {
+            self.state = State::Paused;
+        }
+    }
+
+    pub fn stop(&mut self) {
+        self.active.clear();
+        self.position = 0;
+        self.next = 0;
+        self.state = State::Stopped;
+    }
+
+    /// Control thread only. No modification at all on an invalid seek.
+    /// At the exact boundary, new attacks are consumed in render, once.
+    pub fn seek(&mut self, frame: u64) -> Result<(), &'static str> {
+        if frame >= self.duration {
+            return Err("frame outside preview");
+        }
+        self.position = frame;
+        self.next = self.plan.partition_point(|e| e.start < frame);
+        self.active.clear();
+        for (index, e) in self.plan[..self.next].iter().enumerate() {
+            if e.off + RELEASE > frame {
+                self.active.push(index);
+            }
+        }
+        if self.state != State::Playing {
+            self.state = State::Paused;
+        }
+        Ok(())
+    }
+
+    /// Fill mono PCM and return the number of advancing song frames.
+    /// Pending attacks and post-release voices are half-open intervals.
+    pub fn render(&mut self, output: &mut [i16]) -> usize {
+        if self.state != State::Playing {
+            output.fill(0);
+            return 0;
+        }
+        let n = (self.duration - self.position).min(output.len() as u64) as usize;
+        for dst in &mut output[..n] {
+            let at = self.position;
+            self.active.retain(|i| self.plan[*i].off + RELEASE > at);
+            while self.next < self.plan.len() && self.plan[self.next].start == at {
+                self.active.push(self.next);
+                self.next += 1;
+            }
+            let mut sum = 0.0;
+            for &id in &self.active {
+                let e = &self.plan[id];
+                let left = RELEASE - at.saturating_sub(e.off);
+                let env = left as f32 / RELEASE as f32;
+                sum += e.voice.sample(at - e.start) * env * env;
+            }
+            let pcm = (sum * 0.65 * 32767.0).round();
+            if !(-32768.0..=32767.0).contains(&pcm) {
+                self.clipped += 1;
+            }
+            *dst = pcm as i16;
+            self.position += 1;
+        }
+        output[n..].fill(0);
+        if self.position == self.duration {
+            self.active.clear();
+            self.state = State::Finished;
+        }
+        n
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn example() -> Song {
+        pianino_midi::parse(include_bytes!("../../../fixtures/dettato.mid")).unwrap()
+    }
+
+    #[test]
+    fn pause_resume_seek_stop_and_natural_finish_are_sample_exact() {
+        let bank = bank::test_bank();
+        let song = example();
+        let mut preview = Preview::prepare(&song, &bank).unwrap();
+        let mut full = vec![0; preview.duration as usize];
+        preview.play();
+        assert_eq!(preview.render(&mut full), full.len());
+        assert_eq!(preview.status().state, State::Finished);
+        assert!(full[..22_215].iter().all(|&n| n == 0));
+        assert_ne!(full[22_215], 0);
+        let mut block = [9; 123];
+        assert_eq!(preview.render(&mut block), 0);
+        assert_eq!(block, [0; 123]);
+        preview.play();
+        let mut split = vec![0; full.len()];
+        for part in split.chunks_mut(997) {
+            if preview.position == 22_931 {
+                preview.pause();
+                let paused = preview.status();
+                assert!(paused.active > 0);
+                assert_eq!(preview.render(&mut block), 0);
+                assert_eq!(block, [0; 123]);
+                assert_eq!(preview.status(), paused);
+                preview.play();
+            }
+            assert_eq!(preview.render(part), part.len());
+        }
+        assert_eq!(split, full);
+        for pos in [22_215, 26_999, 45_000, 122_334, 300_002] {
+            preview.seek(pos).unwrap();
+            let before = preview.status();
+            assert!(preview.seek(u64::MAX).is_err());
+            assert_eq!(before, preview.status());
+            preview.play();
+            preview.render(&mut block);
+            let start = pos as usize;
+            assert_eq!(block, full[start..start + block.len()]);
+            preview.stop();
+            assert_eq!(preview.status().active, 0);
+            assert_eq!(preview.status().position, 0);
+            assert_eq!(preview.render(&mut block), 0);
+            assert_eq!(block, [0; 123]);
+        }
+    }
+
+    #[test]
+    fn rejects_invalid_and_overfull_charts_before_start() {
+        let bank = bank::test_bank();
+        let mut song = example();
+        let note = song.notes[0].clone();
+        song.notes = vec![note; MAX_VOICES];
+        assert!(Preview::prepare(&song, &bank).is_ok());
+        song.notes.push(song.notes[0].clone());
+        assert!(Preview::prepare(&song, &bank).is_err());
+        song.notes.truncate(1);
+        song.notes[0].channel = 9;
+        assert!(Preview::prepare(&song, &bank).is_err());
+        song.notes[0].channel = 0;
+        song.notes[0].end_tick = song.notes[0].start_tick;
+        assert!(Preview::prepare(&song, &bank).is_err());
+    }
+}

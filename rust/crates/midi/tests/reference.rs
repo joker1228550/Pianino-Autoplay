@@ -23,3 +23,14 @@ fn basic_pitch_reference() {
     assert_eq!(frame(song.notes[0].start_tick), 24_576);
     assert_eq!(frame(song.notes[14].end_tick), 438_574);
 }
+
+#[test]
+fn neon_etude_three_tracks_with_changing_tempo() {
+    let song = parse(include_bytes!("../../../fixtures/neon-etude.mid")).unwrap();
+    assert_eq!((song.track_count, song.notes.len()), (3, 83));
+    assert_eq!(song.duration_us, 19_130_000);
+    let frame = |tick| song.tempo_map.tick_to_frame(tick, 44_100).unwrap();
+    assert_eq!(frame(song.duration_ticks), 843_633);
+    let last = song.notes.iter().map(|n| n.end_tick).max().unwrap();
+    assert_eq!(frame(last), 787_446);
+}
