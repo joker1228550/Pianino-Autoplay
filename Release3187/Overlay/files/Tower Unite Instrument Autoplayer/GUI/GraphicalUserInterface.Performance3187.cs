@@ -51,12 +51,28 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 " мс · разброс: " + record.TimingSpreadMs.ToString("0") + " мс.\r\nПри смене клавиатуры или раскладки пройдите тест снова.";
         }
 
-        // The local rehearsal uses the exact analyzed chart. Game routing and
-        // dynamic difficulty stay disabled until their separate safety gates pass.
-        private async Task ShowPerformanceSetup3187Async()
+        private bool performanceSetupOpening3187;
+        private Task ShowPerformanceSetup3187Async()
+        { return ShowPerformanceSetupForOrder3187Async(studioShortcutOrder3123.CaptureStart()); }
+
+        private async Task ShowPerformanceSetupForOrder3187Async(long acceptedStart)
         {
-            if (isClosing || IsDisposed || IsAnythingPlaying() || IsDocumentBusy()) return;
-            if (!await FlushEditorAsync() || isClosing || IsDisposed || IsAnythingPlaying() || IsDocumentBusy()) return;
+            if (performanceSetupOpening3187 || isClosing || IsDisposed || !Enabled || IsAnythingPlaying() ||
+                IsDocumentBusy() || !studioShortcutOrder3123.IsCurrent(acceptedStart) || PlaybackWindows.ForegroundWindow != Handle) return;
+            performanceSetupOpening3187 = true;
+            try
+            {
+                if (!await FlushEditorAsync() || isClosing || IsDisposed || !Enabled || IsAnythingPlaying() ||
+                    IsDocumentBusy() || !studioShortcutOrder3123.IsCurrent(acceptedStart) || PlaybackWindows.ForegroundWindow != Handle) return;
+                await OpenPerformanceSetup3187Async(acceptedStart);
+            }
+            finally { performanceSetupOpening3187 = false; if (!IsDisposed && !isClosing) RefreshNeonPlayback3180(); }
+        }
+
+        // The analyzed plan, not an ordinary automatic player, owns this local
+        // rehearsal. A Stop overtaking editor preparation invalidates the start.
+        private async Task OpenPerformanceSetup3187Async(long acceptedStart)
+        {
             SongDocument snapshot = null; long revision = -1;
             if (Autoplayer.HasPlayableSong) snapshot = Autoplayer.CaptureImportSnapshot(out revision);
             var record = ReadPerformanceProfile3187();
@@ -181,7 +197,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 play.Click += (s,e) =>
                 {
                     if (acceptedChart == null || acceptedProfile == null || (acceptedIdentity == null && acceptedAdaptive==null) || acceptedLevel != level.SelectedIndex ||
-                        !gkh.IsInstalled ||
+                        !gkh.IsInstalled || !studioShortcutOrder3123.IsCurrent(acceptedStart) ||
                         isClosing || IsDisposed || IsAnythingPlaying() || Autoplayer.CurrentDocumentRevision != revision) return;
                     if (snapshot.KeyboardSkippedNoteCount > 0 &&
                         MessageBox.Show(dialog,"При исходном преобразовании MIDI были исключены ноты: " + snapshot.KeyboardSkippedNoteCount +
@@ -203,6 +219,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 dialog.Shown += async (s,e) => await analyze();
                 dialog.FormClosed += (s,e) => { ++generation; lifetime.Cancel(); pending?.Cancel(); };
                 dialog.ShowDialog(this);
+                await Task.CompletedTask;
             }
         }
     }
@@ -214,6 +231,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
     {
         private readonly GlobalKeyboardHook hook;
         private readonly Func<IntPtr> foreground;
+        private readonly Func<long> timestamp;
         private IntPtr testTarget;
         private readonly TrainingGroup3187[] exercise = PerformanceTimeline3187.Exercise();
         private readonly System.Windows.Forms.Timer tick = new System.Windows.Forms.Timer { Interval = 16 };
@@ -226,10 +244,11 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private int subscribed;
         internal PerformanceSkillRecord3187 Result { get; private set; }
 
-        internal PerformanceCalibrationForm3187(GlobalKeyboardHook hook,Font font,Func<IntPtr> foreground)
+        internal PerformanceCalibrationForm3187(GlobalKeyboardHook hook,Font font,Func<IntPtr> foreground,Func<long> timestamp=null)
         {
             this.hook = hook ?? throw new ArgumentNullException(nameof(hook));
             this.foreground = foreground ?? throw new ArgumentNullException(nameof(foreground));
+            this.timestamp = timestamp ?? Stopwatch.GetTimestamp;
             Name = "PerformanceCalibration3187"; Text = "Neon Assist · тест навыков";
             Font = font; StartPosition = FormStartPosition.CenterParent; AutoScaleMode = AutoScaleMode.Font;
             ShowInTaskbar = false; MinimizeBox = false; MaximizeBox = false;
@@ -248,6 +267,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             actions.Controls.AddRange(new Control[] {save,cancel,start});
             root.Controls.Add(info,0,0);root.Controls.Add(cue,0,1);root.Controls.Add(progress,0,2);root.Controls.Add(actions,0,3);
             Controls.Add(root);CancelButton = cancel;
+            Action fit = () => info.MaximumSize = new Size(Math.Max(160,root.ClientSize.Width-root.Padding.Horizontal-12),0);
+            root.SizeChanged += (s,e) => fit();fit();
             StudioTheme.Apply(this);StudioTheme.Primary(start);
             start.Click += (s,e) => BeginRun();
             tick.Tick += (s,e) => UpdateRun();
@@ -264,7 +285,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (!hook.IsInstalled) { progress.Text = "Физическая клавиатура недоступна.";return; }
             testTarget = Handle;
             run = new CalibrationRun3187(exercise); running = true; start.Enabled = false;
-            Interlocked.Exchange(ref origin, Stopwatch.GetTimestamp() + 2 * Stopwatch.Frequency);
+            Interlocked.Exchange(ref origin, timestamp() + 2 * Stopwatch.Frequency);
             Interlocked.Increment(ref generation);
             hook.PhysicalKeyChanged31710 += PhysicalEdge; Interlocked.Exchange(ref subscribed,1);
             tick.Start();UpdateRun();
@@ -283,7 +304,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             long captured = Interlocked.Read(ref generation);
             long startAt = Interlocked.Read(ref origin);
-            double time = Milliseconds(Stopwatch.GetTimestamp() - startAt);
+            double time = Milliseconds(timestamp() - startAt);
             if (Volatile.Read(ref subscribed) == 0 || !IsHandleCreated || IsDisposed) return;
             // Do not observe typing in any other window, even if a queued UI
             // callback executes after focus changes back to the test.
@@ -307,7 +328,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (!running) return;
             if (!hook.IsInstalled) { AbortRun("Наблюдение за клавиатурой отключилось. Повторите тест.");return; }
             if (foreground() != testTarget) { AbortRun("Фокус потерян. Повторите тест.");return; }
-            double now = Milliseconds(Stopwatch.GetTimestamp()-Interlocked.Read(ref origin));
+            double now = Milliseconds(timestamp()-Interlocked.Read(ref origin));
             cue.UpdateCues(run.Upcoming(now,5),now);
             if (now < 0) progress.Text = "Начало через " + Math.Max(1,(int)Math.Ceiling(-now/1000));
             else progress.Text = "Попадания: " + run.Correct + "/" + run.Count + " · лишних: " + run.Wrong +

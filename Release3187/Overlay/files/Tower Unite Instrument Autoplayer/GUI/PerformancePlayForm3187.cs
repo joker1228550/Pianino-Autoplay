@@ -19,6 +19,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
     {
         private readonly GlobalKeyboardHook hook;
         private readonly Func<IntPtr> foreground;
+        private readonly Func<double> clockMilliseconds;
         private readonly Func<IManualPianoAudio31710> createAudio;
         private readonly PerformanceAssignment3187[] chart;
         private readonly double offset;
@@ -45,12 +46,13 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         internal PerformancePlayForm3187(GlobalKeyboardHook hook,Font font,Func<IntPtr> foreground,
             Func<IManualPianoAudio31710> createAudio,PerformanceAssignment3187[] chart,double offset,
             string song,string level,float volume,CancellationToken ownerToken,
-            PerformanceHistoryStore3187 historyStore,PerformanceChartIdentity3187 chartIdentity,AdaptivePerformancePlan3187 adaptivePlan=null)
+            PerformanceHistoryStore3187 historyStore,PerformanceChartIdentity3187 chartIdentity,AdaptivePerformancePlan3187 adaptivePlan=null,Func<double> clockMilliseconds=null)
         {
             if (hook == null || foreground == null || createAudio == null || chart == null || chart.Length == 0 ||
                 chart.Any(a => a == null || a.Note == null || a.Owner == NoteOwner3187.Unavailable))
                 throw new ArgumentException("Партия недоступна.");
             this.hook = hook; this.foreground = foreground; this.createAudio = createAudio; this.chart = chart;
+            this.clockMilliseconds=clockMilliseconds??ClockMs;
             this.offset = offset; this.song = song; this.level = level; this.volume = volume; this.ownerToken = ownerToken;
             this.historyStore = historyStore ?? throw new ArgumentNullException(nameof(historyStore));
             if(chartIdentity==null&&adaptivePlan==null)throw new ArgumentException("No fixed or adaptive chart identity");
@@ -86,7 +88,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             actions.Controls.AddRange(new Control[] { start,pause,stop,showProgram,close });
             root.Controls.Add(title,0,0);root.Controls.Add(summary,0,1);root.Controls.Add(host,0,2);
             root.Controls.Add(hint,0,3);root.Controls.Add(actions,0,4);
-            Controls.Add(root);StudioTheme.Apply(this);StudioTheme.Primary(start);
+            Controls.Add(root);
+            Action fit = () =>
+            {
+                int width=Math.Max(160,root.ClientSize.Width-root.Padding.Horizontal-12);
+                title.MaximumSize=new Size(width,0);hint.MaximumSize=new Size(width,0);summary.MaximumSize=new Size(width,0);
+            };
+            root.SizeChanged+=(s,e)=>fit();fit();
+            StudioTheme.Apply(this);StudioTheme.Primary(start);
             start.Click += async (s,e) => await StartRun();
             pause.Click += (s,e) => TogglePause();
             stop.Click += (s,e) => CancelRun();
@@ -120,7 +129,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private async Task StartRun()
         {
             if (running || closed || ownerToken.IsCancellationRequested || !hook.IsInstalled || !Foreground()) return;
+            Volatile.Write(ref transport,null);
             running = true; start.Enabled = false; pause.Enabled = false; stop.Enabled = true;
+            summary.Text="SCORE 0    COMBO 0    ×1    Точность —    Лучшее комбо 0"; RefreshFrame();
             closeRequested = false; hint.Text = "Подготовка локального пианино…";
             var tokenSource = CancellationTokenSource.CreateLinkedTokenSource(ownerToken);
             cancellation = tokenSource;
@@ -136,7 +147,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 audioTask = audio.RunAsync(token);
                 await audio.Ready;
                 token.ThrowIfCancellationRequested();
-                active = new AssistLocalTransport3187(chart,offset,ClockMs,audio.NoteOn,audio.NoteOff,audio.Silence,3000,adaptivePlan);
+                active = new AssistLocalTransport3187(chart,offset,clockMilliseconds,audio.NoteOn,audio.NoteOff,audio.Silence,3000,adaptivePlan);
                 Volatile.Write(ref transport,active);
                 if (!Foreground()) active.Pause("Фокус изменился. Продолжите вручную.");
                 hook.PhysicalKeyChanged31710 += PhysicalEdge;Interlocked.Exchange(ref subscribed,1);
@@ -235,8 +246,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         }
         protected override bool ProcessCmdKey(ref Message msg,Keys keyData)
         {
-            if (keyData == Keys.F3 && running) { TogglePause();return true; }
-            if (keyData == Keys.F4 && running) { CancelRun();return true; }
+            bool repeat = (msg.LParam.ToInt64() & (1L << 30)) != 0;
+            if (keyData == Keys.F3 && running) { if (!repeat) TogglePause();return true; }
+            if (keyData == Keys.F4 && running) { if (!repeat) CancelRun();return true; }
             return base.ProcessCmdKey(ref msg,keyData);
         }
         private void PhysicalEdge(object sender,GlobalKeyboardHook.PhysicalKeyEventArgs31710 args)

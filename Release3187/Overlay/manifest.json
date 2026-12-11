@@ -250,6 +250,57 @@
           "    internal static string Json(object value) { return SongDocumentCodec.CreateStableWriter3187(128 * 1024 * 1024).Serialize(value); }"
         ]
       ]
+    },
+    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.NeonPlayback3180.cs": {
+      "before_sha256": "5337f8cd40bbf4af37d44fc63415b664cab5e98b4cafbf015d0d48581bd5c188",
+      "edits": [
+        [
+          "new StudioSegment3180(\"Автоматически\", \"Самостоятельно\") { Name = \"NeonMode3180\", AccessibleName = \"Как играть\" }",
+          "new StudioSegment3180(\"Авто\", \"Вручную\", \"Assist\") { Name = \"NeonMode3180\", AccessibleName = \"Как играть: автоматически, вручную, совместно (Neon Assist)\" }"
+        ],
+        [
+          "            bool local = neonDestination3180.SelectedIndex == 1, manual = neonMode3180.SelectedIndex == 1;",
+          "            // The third mode never falls through to automatic or manual output.\n            // A background/game shortcut cannot open a new local modal session.\n            if (neonMode3180.SelectedIndex == 2)\n            {\n                if (PlaybackWindows.ForegroundWindow != Handle) return;\n                if (neonDestination3180.SelectedIndex != 1)\n                {\n                    SetPlaylistStatus(\"Neon Assist пока доступен только на ПК. Выберите «На ПК».\", false);\n                    return;\n                }\n                await ShowPerformanceSetupForOrder3187Async(acceptedStartEpoch);\n                return;\n            }\n            bool local = neonDestination3180.SelectedIndex == 1, manual = neonMode3180.SelectedIndex == 1;"
+        ],
+        [
+          "            neonStart3180.Text = (waiting ? \"Ждём ноты\" : (manual ? \"Начать\" : \"Играть\") + \" · \" + startKey);",
+          "            bool assist3187 = !active && neonMode3180.SelectedIndex == 2;\n            neonStart3180.Text = (waiting ? \"Ждём ноты\" : (assist3187 ? \"Настроить\" : manual ? \"Начать\" : \"Играть\") + \" · \" + startKey);"
+        ],
+        [
+          "                && !IsDocumentBusy() && Autoplayer.HasPlayableSong && !editorHasError;\n            neonPause3180.Text",
+          "                && !IsDocumentBusy() && (assist3187 || Autoplayer.HasPlayableSong) && !editorHasError;\n            neonPause3180.Text"
+        ],
+        [
+          "toolTip1.SetToolTip(neonMode3180, active ? \"Сначала остановите исполнение\" : \"Автоматическое или самостоятельное исполнение\");",
+          "toolTip1.SetToolTip(neonMode3180, active ? \"Сначала остановите исполнение\" : \"Автоматически, самостоятельно или совместно с программой (Neon Assist)\");"
+        ],
+        [
+          "            else if (!Autoplayer.HasPlayableSong && !active) neonInstruction3180.Text = \"Добавьте композицию, чтобы начать\";",
+          "            else if (assist3187) neonInstruction3180.Text = local ? \"Neon Assist: тест навыков, сложность и совместная игра на ПК.\" : \"Neon Assist пока доступен на ПК. Выберите «На ПК».\";\n            else if (!Autoplayer.HasPlayableSong && !active) neonInstruction3180.Text = \"Добавьте композицию, чтобы начать\";"
+        ],
+        [
+          "            neonMode3180.SetItemText(0, small ? \"Авто\" : \"Автоматически\");\n            neonMode3180.SetItemText(1, small ? \"Вручную\" : \"Самостоятельно\");",
+          "            neonMode3180.SetItemText(0, \"Авто\");\n            neonMode3180.SetItemText(1, \"Вручную\");\n            neonMode3180.SetItemText(2, \"Assist\");"
+        ]
+      ]
+    },
+    "Tests/Program.cs": {
+      "before_sha256": "930450af5379429eb2515684b9094b73b6eb3877583ff6ddd4fb91ed5e087e03",
+      "edits": [
+        [
+          "        if (args.Length > 0 && args[0] == \"--neon-ui3180\")",
+          "        if (args.Length > 0 && args[0] == \"--performance-ui3187\")\n        {\n            NativeGuiTestHost3170.Initialize();\n            RunSuite(\"Native Neon Assist dialogs, owned hook and playback lifecycle 3.18.7\", \"Performance3187GuiRegressionTests\");\n            Console.WriteLine(\"RESULT: \" + checks + \" checks, \" + failures + \" failures.\");\n            return failures == 0 ? 0 : 1;\n        }\n        if (args.Length > 0 && args[0] == \"--neon-ui3180\")"
+        ]
+      ]
+    },
+    "Tests/NativeGuiTestHost3170.cs": {
+      "before_sha256": "66fe42392626becad8d3c35bb47e0e1769c03066786dcd2fffd2af925ad66e07",
+      "edits": [
+        [
+          "            case \"--neon-ui3180\":",
+          "            case \"--performance-ui3187\":\n            case \"--neon-ui3180\":"
+        ]
+      ]
     }
   },
   "additions": [
@@ -261,6 +312,7 @@
     "Tower Unite Instrument Autoplayer/GUI/PerformancePlayForm3187.cs",
     "Tower Unite Instrument Autoplayer/Core/PerformanceHistory3187.cs",
     "Tower Unite Instrument Autoplayer/GUI/PerformanceHistoryForm3187.cs",
-    "Tower Unite Instrument Autoplayer/Core/AdaptivePerformancePlan3187.cs"
+    "Tower Unite Instrument Autoplayer/Core/AdaptivePerformancePlan3187.cs",
+    "Tests/Performance3187GuiRegressionTests.cs"
   ]
 }

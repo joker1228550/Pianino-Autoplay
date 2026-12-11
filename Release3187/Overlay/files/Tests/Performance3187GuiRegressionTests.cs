@@ -1,0 +1,313 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Tower_Unite_Instrument_Autoplayer.Core;
+using Tower_Unite_Instrument_Autoplayer.GUI;
+using Utilities;
+using WindowsInput.Native;
+
+internal static class Performance3187GuiRegressionTests
+{
+    private const BindingFlags Private=BindingFlags.Instance|BindingFlags.NonPublic;
+    private static string output;
+    private sealed class Audio:IManualPianoAudio31710
+    {
+        private readonly object sync=new object();
+        private readonly Dictionary<int,int> held=new Dictionary<int,int>();
+        private readonly TaskCompletionSource<bool> done=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        private CancellationTokenRegistration registration;
+        private int onCount,disposed;
+        internal int HeldCount {get{lock(sync)return held.Count;}}
+        internal int OnCount {get{return Volatile.Read(ref onCount);}}
+        internal bool Disposed {get{return Volatile.Read(ref disposed)!=0;}}
+        public Task Ready {get{return Task.CompletedTask;}}
+        public float Volume {get;set;}
+        public Task RunAsync(CancellationToken token){registration=token.Register(()=>done.TrySetCanceled());return done.Task;}
+        public void NoteOn(int key,int pitch){lock(sync){held.Add(key,pitch);Interlocked.Increment(ref onCount);}}
+        public void NoteOff(int key){lock(sync)held.Remove(key);}
+        public void Silence(){lock(sync)held.Clear();}
+        public void Dispose(){registration.Dispose();Interlocked.Exchange(ref disposed,1);}
+    }
+    private sealed class RejectInput:IKeyboardSink
+    {
+        internal int Calls;
+        public void KeyDown(VirtualKeyCode key){Calls++;throw new InvalidOperationException("Neon Assist local fixture must not inject input");}
+        public void KeyUp(VirtualKeyCode key){Calls++;throw new InvalidOperationException("Neon Assist local fixture must not inject input");}
+    }
+    private static T Field<T>(object target,string name){return (T)target.GetType().GetField(name,Private).GetValue(target);}
+    private static void Set(object target,string name,object value){target.GetType().GetField(name,Private).SetValue(target,value);}
+    private static object Call(object target,string name,params object[] args)
+    {try{return target.GetType().GetMethod(name,Private).Invoke(target,args);}catch(TargetInvocationException e){throw e.InnerException??e;}}
+    private static T Named<T>(Control parent,string name) where T:Control
+    {return parent.Controls.Find(name,true).OfType<T>().Single();}
+    private static void Wait(Func<bool> ready,int timeout=15000)
+    {
+        var clock=Stopwatch.StartNew();
+        while(!ready()){Application.DoEvents();Thread.Sleep(2);if(clock.ElapsedMilliseconds>timeout)throw new TimeoutException("Neon Assist GUI gate timed out");}
+        Application.DoEvents();
+    }
+    private static void Pump(Task task){Wait(()=>task.IsCompleted);task.GetAwaiter().GetResult();}
+    private static void Settle(int ms=60)
+    {var c=Stopwatch.StartNew();while(c.ElapsedMilliseconds<ms){Application.DoEvents();Thread.Sleep(2);}Application.DoEvents();}
+    private static void Send(KeyboardHookTestPlatform platform,Keys key,bool down,uint flags=0)
+    {platform.Send(down?0x100:0x101,key,flags).GetAwaiter().GetResult();Application.DoEvents();}
+    private static void Fit(Form form,int width,int height)
+    {
+        var area=Screen.PrimaryScreen.WorkingArea;
+        form.ClientSize=new Size(Math.Min(width,area.Width-40),Math.Min(height,area.Height-70));
+        form.Location=new Point(area.Left+Math.Max(0,(area.Width-form.Width)/2),area.Top+Math.Max(0,(area.Height-form.Height)/2));
+        Settle();
+    }
+    private static void Contained(Control control,Action<bool,string> check,string name)
+    {
+        var rect=control.RectangleToScreen(control.ClientRectangle);
+        var visible=rect;
+        for(Control parent=control.Parent;parent!=null;parent=parent.Parent)
+            visible.Intersect(parent.RectangleToScreen(parent.ClientRectangle));
+        check(control.Visible&&rect.Width>0&&rect.Height>0&&visible==rect,name+" inside native client area");
+    }
+    private static void Capture(Form form,string name)
+    {
+        Settle(120);
+        var area=Rectangle.Intersect(form.Bounds,Screen.FromControl(form).Bounds);
+        if(area!=form.Bounds)throw new InvalidOperationException("Screenshot would be clipped: "+name);
+        using(var image=new Bitmap(area.Width,area.Height,PixelFormat.Format32bppArgb))
+        using(var graphics=Graphics.FromImage(image))
+        {graphics.CopyFromScreen(area.Location,Point.Empty,area.Size);image.Save(Path.Combine(output,name),ImageFormat.Png);}
+    }
+    private static SongDocument Song()
+    {
+        var notes=new List<TimedNoteEvent>();
+        int[] pitches={36,40,43,48,52,55,60,64};
+        for(int i=0;i<32;i++)
+        {
+            int pitch=pitches[i%pitches.Length];char key;PianoKeyboardLayout.TryGetCharacter(pitch,out key);
+            notes.Add(new TimedNoteEvent{StartMs=i*300,DurationMs=100,Character=key,MidiNoteNumber=pitch,Velocity=100});
+        }
+        return new SongDocument{Notes=SongDocumentCodec.BuildTimedNotation(notes),TimedNotes=notes,DurationMs=10000};
+    }
+
+    internal static void Run(Action<bool,string> check)
+    {
+        if(Environment.OSVersion.Platform!=PlatformID.Win32NT||Type.GetType("Mono.Runtime")!=null)
+            throw new InvalidOperationException("Native Windows is required");
+        output=Environment.GetEnvironmentVariable("PIANINO_NEON3180_SCREENSHOTS");
+        if(string.IsNullOrWhiteSpace(output))throw new InvalidOperationException("Missing native evidence directory");
+        Directory.CreateDirectory(output);
+        int scale=StudioTheme.TextScalePercent;bool cross=Control.CheckForIllegalCrossThreadCalls;
+        var settings=Tower_Unite_Instrument_Autoplayer.Properties.Settings.Default;
+        var savedSettings=settings.GetType().GetProperties(BindingFlags.Instance|BindingFlags.Public|BindingFlags.DeclaredOnly)
+            .Where(p=>p.CanRead&&p.CanWrite&&p.GetIndexParameters().Length==0).ToDictionary(p=>p,p=>p.GetValue(settings,null));
+        var oldDocument=Autoplayer.CaptureDocument();var oldSink=Autoplayer.KeyboardSink;
+        var reject=new RejectInput();Autoplayer.KeyboardSink=reject;
+        string folder=Path.Combine(Environment.GetEnvironmentVariable("PIANINO_SETTINGS_PROFILE"),"performance-gui3187-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            Control.CheckForIllegalCrossThreadCalls=true;settings.DraftNotation="";
+            settings.StartHotkey="F2";settings.PauseHotkey="F3";settings.StopHotkey="F4";
+            GraphicalUserInterface.BackgroundPrefetchDefault=false;GraphicalUserInterface.CatalogPersistenceDefault=false;
+            StudioTheme.SetTextScale(100);
+            MainSelector(check);
+            using(var platform=new KeyboardHookTestPlatform())
+            using(var hook=new GlobalKeyboardHook(platform))
+            {
+                check(hook.IsInstalled,"production hook path on controlled delivery platform");
+                foreach(int percent in new[]{100,125})
+                {
+                    StudioTheme.SetTextScale(percent);
+                    using(var font=new Font("Segoe UI",10f*percent/100f))
+                    {
+                        Calibration(hook,platform,font,percent,check);
+                        Player(hook,platform,font,percent,folder,check);
+                    }
+                }
+            }
+            check(reject.Calls==0,"all new local GUI operations sent zero Windows keyboard events");
+        }
+        finally
+        {
+            foreach(Form f in Application.OpenForms.Cast<Form>().ToArray()){f.Close();f.Dispose();}
+            Application.DoEvents();Autoplayer.RestoreDocument(oldDocument);Autoplayer.KeyboardSink=oldSink;
+            foreach(var pair in savedSettings)pair.Key.SetValue(settings,pair.Value,null);
+            StudioTheme.SetTextScale(scale);Control.CheckForIllegalCrossThreadCalls=cross;
+            if(Directory.Exists(folder))Directory.Delete(folder,true);
+        }
+    }
+
+    private static void MainSelector(Action<bool,string> check)
+    {
+        using(var form=new GraphicalUserInterface())
+        {
+            Set(form,"onlineAutomaticEnabled",false);
+            Field<GlobalKeyboardHook>(form,"gkh").Dispose();
+            form.Show();Fit(form,1008,601);
+            var windows=new ShortcutTestWindows{Main=form.Handle,ForegroundWindow=form.Handle};
+            form.PlaybackWindows=windows;
+            Autoplayer.RestoreDocument(Song());Set(form,"documentGeneration",Field<int>(form,"documentGeneration")+1);
+            form.UpdateEverything();Call(form,"SetDocumentBusyControls");Settle();
+            var destination=Named<StudioSegment3180>(form,"NeonDestination3180");
+            var mode=Named<StudioSegment3180>(form,"NeonMode3180");
+            destination.SelectItem(0);mode.SelectItem(2);
+            check(mode.SelectedIndex==2&&mode.AccessibleDescription=="Assist","third transport choice is a real selection");
+            Pump(form.StartNeonPlayback3180Async());
+            check(form.NeonActivePlaybackOwner3180==null&&Application.OpenForms.Cast<Form>().Count(f=>f.Name=="PerformanceSetup3187")==0,
+                "game selection cannot silently fall back to ordinary automatic playback");
+            destination.SelectItem(1);
+            foreach(int percent in new[]{100,125})
+            {
+                StudioTheme.SetTextScale(percent);StudioTheme.Apply(form);Call(form,"ApplyStudioDensity39");Settle();
+                Contained(mode,check,percent+"% main Assist segment");
+                check(!mode.Bounds.IntersectsWith(destination.Bounds),"three-way method selector does not overlap destination");
+                Capture(form,"performance3187-main-"+percent+".png");
+            }
+            // Drive the real owned modal, not a copied form. It must open from
+            // the normal transport button and analyze the actual loaded score.
+            Form setup=null;Exception modalError=null;bool analyzed=false;
+            using(var close=new System.Windows.Forms.Timer{Interval=50})
+            {
+                var limit=Stopwatch.StartNew();
+                close.Tick+=(s,e)=>
+                {
+                    try
+                    {
+                        setup=Application.OpenForms.Cast<Form>().FirstOrDefault(f=>f.Name=="PerformanceSetup3187");
+                        if(setup==null){if(limit.ElapsedMilliseconds>15000)close.Stop();return;}
+                        var detail=Named<TextBox>(setup,"PerformanceAnalysis3187");
+                        if(!detail.Text.Contains("Ваша партия:")&&limit.ElapsedMilliseconds<15000)return;
+                        analyzed=detail.Text.Contains("Ваша партия:");
+                        Fit(setup,630,460);
+                        Contained(Named<Button>(setup,"PerformancePlayLocal3187"),check,"setup local start");
+                        Contained(Named<ComboBox>(setup,"PerformanceLevel3187"),check,"setup difficulty");
+                        Capture(setup,"performance3187-setup.png");
+                        close.Stop();setup.Close();
+                    }
+                    catch(Exception error){modalError=error;close.Stop();if(setup!=null)setup.Close();}
+                };
+                close.Start();
+                Pump(form.StartNeonPlayback3180Async());
+                close.Stop();
+            }
+            if(modalError!=null)throw modalError;
+            check(analyzed&&setup!=null&&form.NeonActivePlaybackOwner3180==null,"owned configuration opened, analyzed score and returned without starting autoplay");
+            form.Close();Settle();
+        }
+    }
+
+    private static void Calibration(GlobalKeyboardHook hook,KeyboardHookTestPlatform platform,Font font,int percent,Action<bool,string> check)
+    {
+        long ticks=Stopwatch.Frequency*100;IntPtr target=IntPtr.Zero;
+        using(var form=new PerformanceCalibrationForm3187(hook,font,()=>target,()=>Interlocked.Read(ref ticks)))
+        {
+            form.Show();target=form.Handle;Fit(form,680,390);
+            var start=Named<Button>(form,"PerformanceCalibrationStart3187");
+            var save=Named<Button>(form,"PerformanceCalibrationSave3187");
+            Contained(start,check,percent+"% calibration start");Contained(save,check,percent+"% calibration save");
+            check(!save.Enabled,"no profile can be accepted before test");
+            start.PerformClick();Settle();
+            long origin=Field<long>(form,"origin");
+            var groups=PerformanceTimeline3187.Exercise();
+            for(int i=0;i<groups.Length;i++)
+            {
+                var group=groups[i];
+                Interlocked.Exchange(ref ticks,origin+(long)((group.Time+20)*Stopwatch.Frequency/1000.0));
+                if(group.Notes[0].Modifier==1)Send(platform,Keys.LShiftKey,true);
+                foreach(var n in group.Notes)Send(platform,(Keys)n.Key,true);
+                foreach(var n in group.Notes)Send(platform,(Keys)n.Key,false);
+                if(group.Notes[0].Modifier==1)Send(platform,Keys.LShiftKey,false);
+                if(i==2){Settle();Capture(form,"performance3187-calibration-"+percent+".png");}
+            }
+            var run=Field<CalibrationRun3187>(form,"run");
+            Interlocked.Exchange(ref ticks,origin+(long)((run.EndMs+500)*Stopwatch.Frequency/1000.0));
+            Wait(()=>save.Enabled);
+            var record=form.Result;
+            check(record!=null&&record.Correct==record.Total&&record.NotesPerSecond==8&&record.ChordKeys>=2,
+                percent+"% full GUI calibration receives real hook edge route with exact test clock");
+            check(Math.Abs(record.TimingOffsetMs-20)<1,"calibration offset comes from delivered physical edges");
+            start.PerformClick();Settle();target=IntPtr.Zero;
+            Wait(()=>start.Enabled&&!save.Enabled);
+            check(form.Result==null,"retest losing foreground cannot replace profile");
+            form.Close();Settle();
+        }
+    }
+
+    private static PerformanceAssignment3187[] Chart()
+    {
+        return new[]{
+            new PerformanceAssignment3187(new PerformanceNote3187(1,36,(int)Keys.D1,0,0,100,100,1),NoteOwner3187.User),
+            new PerformanceAssignment3187(new PerformanceNote3187(2,40,(int)Keys.D3,0,2,100,400,1),NoteOwner3187.Program),
+            new PerformanceAssignment3187(new PerformanceNote3187(3,38,(int)Keys.D2,0,1,700,70,1),NoteOwner3187.User)};
+    }
+    private static void Player(GlobalKeyboardHook hook,KeyboardHookTestPlatform platform,Font font,int percent,string folder,Action<bool,string> check)
+    {
+        long wall=0;IntPtr target=IntPtr.Zero;var chart=Chart();var audio=new List<Audio>();
+        var store=new PerformanceHistoryStore3187(Path.Combine(folder,percent.ToString()));
+        var identity=PerformanceChartIdentity3187.Create(chart,2,0);
+        using(var form=new PerformancePlayForm3187(hook,font,()=>target,()=>{var a=new Audio();audio.Add(a);return a;},
+            chart,0,"Тестовая композиция · Neon Assist","Средний",.5f,CancellationToken.None,store,identity,null,()=>Interlocked.Read(ref wall)))
+        {
+            form.Show();target=form.Handle;Fit(form,950,490);
+            var start=Named<Button>(form,"PerformanceLiveStart3187");var pause=Named<Button>(form,"PerformanceLivePause3187");
+            var stop=Named<Button>(form,"PerformanceLiveStop3187");var summary=Named<Label>(form,"PerformanceLiveScore3187");
+            Contained(start,check,percent+"% local start");Contained(pause,check,percent+"% local pause");Contained(stop,check,percent+"% local stop");
+            Contained(Named<Control>(form,"PerformanceLiveOverlay3187"),check,percent+"% live overlay");
+            start.PerformClick();Wait(()=>pause.Enabled);
+            var transport=Field<AssistLocalTransport3187>(form,"transport");
+            Action<long> advance=delta=>
+            {
+                double position=transport.Capture().Position;
+                Interlocked.Add(ref wall,delta);
+                Wait(()=>transport.Capture().Position>=Math.Min(transport.Capture().Duration,position+delta)-.01);
+            };
+            for(int i=0;i<31;i++)advance(100);
+            var a=audio.Last();
+            check(a.HeldCount==1&&transport.Capture().Points.Score==0,"automatic accompaniment sounds without earning points");
+            Send(platform,Keys.D1,true,0x10);Send(platform,Keys.D1,false,0x10);
+            check(transport.Capture().Points.Score==0,"injected hook events do not score");
+            Send(platform,Keys.D1,true);Send(platform,Keys.D1,true);
+            Wait(()=>summary.Text.Contains("SCORE 100"));
+            check(transport.Capture().Points.Hits==1&&a.HeldCount==2,"human and automatic voices use one transport; repeat earns no points");
+            Capture(form,"performance3187-live-"+percent+".png");
+            var show=Field<CheckBox>(form,"showProgram");show.Checked=false;Settle();
+            var frame=Field<PianoManualOverlayFrame31710>(Named<Control>(form,"PerformanceLiveOverlay3187"),"frame");
+            check(!frame.Notes.Any(n=>frame.ProgramNotes3187.Contains(n.SourceId)),"auto-note visibility control filters real frame");
+            Send(platform,Keys.D1,false);
+            target=IntPtr.Zero;Wait(()=>transport.Capture().Paused);
+            double frozen=transport.Capture().Position;Interlocked.Add(ref wall,2000);target=form.Handle;Settle();
+            check(transport.Capture().Paused&&transport.Capture().Position==frozen&&a.HeldCount==0,"focus return cannot auto-resume or retain sound");
+            Capture(form,"performance3187-paused-"+percent+".png");
+            pause.PerformClick();Wait(()=>!transport.Capture().Paused);
+            for(int i=0;i<6;i++)advance(100);
+            Send(platform,Keys.D2,true);Send(platform,Keys.D2,false);
+            Wait(()=>summary.Text.Contains("SCORE 200"));
+            for(int i=0;i<10&&!transport.Capture().Completed;i++)advance(100);
+            Wait(()=>start.Enabled);
+            var result=store.Load();
+            check(result.Recent.Length==1&&result.Records.Length==1&&result.Recent[0].Score==200&&a.Disposed&&a.HeldCount==0,
+                "natural finish closes audio and persists actual performance");
+            Capture(form,"performance3187-result-"+percent+".png");
+            start.PerformClick();Wait(()=>pause.Enabled);stop.PerformClick();Wait(()=>start.Enabled);
+            check(store.Load().Recent.Length==1&&audio.Last().Disposed,"stopped retry does not create record");
+            form.Close();Settle();
+        }
+        using(var history=new PerformanceHistoryForm3187(store.Load(),font))
+        {
+            history.Show();Fit(history,780,480);
+            var list=Named<DataGridView>(history,"PerformanceRecent3187");
+            check(list.Rows.Count==1&&Convert.ToInt64(list.Rows[0].Cells[4].Value)==200,"native history uses persisted result");
+            Contained(list,check,percent+"% results list");
+            Capture(history,"performance3187-history-"+percent+".png");
+            Named<TabControl>(history,"PerformanceHistoryTabs3187").SelectedIndex=1;Settle();
+            check(Named<DataGridView>(history,"PerformanceRecords3187").Rows.Count==1,"native personal-record tab");
+            history.Close();Settle();
+        }
+    }
+}

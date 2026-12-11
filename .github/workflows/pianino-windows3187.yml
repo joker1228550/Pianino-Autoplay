@@ -100,6 +100,16 @@ jobs:
           & $probe | Tee-Object -FilePath (Join-Path $root 'Evidence/performance3187.log')
           if ($LASTEXITCODE -ne 0) { throw 'PERFORMANCE_CORE_TEST_FAILED' }
 
+      - name: Verify actual Neon Assist forms, main method selection, calibration and session cleanup
+        id: performance_ui
+        continue-on-error: true
+        shell: powershell
+        timeout-minutes: 10
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'pianino3187'
+          python Release3187/native.py performance-ui --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'PERFORMANCE_NATIVE_GUI_FAILED' }
+
       - name: Verify the integrated interface and preserve real application screenshots
         id: neon
         continue-on-error: true
@@ -248,7 +258,7 @@ jobs:
         if: always()
         shell: powershell
         run: |
-          if ('${{ steps.performance.outcome }}' -ne 'success' -or '${{ steps.inputs.outcome }}' -ne 'success' -or '${{ steps.desktop.outcome }}' -ne 'success' -or '${{ steps.build.outcome }}' -ne 'success' -or '${{ steps.neon.outcome }}' -ne 'success') { throw 'Production candidate feedback is incomplete.' }
+          if ('${{ steps.performance_ui.outcome }}' -ne 'success' -or '${{ steps.performance.outcome }}' -ne 'success' -or '${{ steps.inputs.outcome }}' -ne 'success' -or '${{ steps.desktop.outcome }}' -ne 'success' -or '${{ steps.build.outcome }}' -ne 'success' -or '${{ steps.neon.outcome }}' -ne 'success') { throw 'Production candidate feedback is incomplete.' }
           if ('${{ steps.scope.outputs.mode }}' -eq 'full') {
             if ('${{ steps.focused.outcome }}' -ne 'success' -or '${{ steps.tests.outcome }}' -ne 'success' -or '${{ steps.integrations.outcome }}' -ne 'success' -or '${{ steps.compact_runtime.outcome }}' -ne 'success') { throw 'Full production acceptance is incomplete.' }
             Write-Output 'FULL_NATIVE_CANDIDATE_PASSED_UPGRADE_AND_RELEASE_GATES_STILL_REQUIRED'
