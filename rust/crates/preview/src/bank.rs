@@ -28,7 +28,9 @@ impl Reader<'_> {
         let (bytes, rest) = self.0.split_at_checked(count).ok_or("truncated PCM")?;
         self.0 = rest;
         let mut samples = Vec::new();
-        samples.try_reserve_exact(frames).map_err(|_| "PCM allocation failed")?;
+        samples
+            .try_reserve_exact(frames)
+            .map_err(|_| "PCM allocation failed")?;
         for pair in bytes.chunks_exact(2) {
             samples.push(i16::from_le_bytes([pair[0], pair[1]]));
         }
@@ -268,17 +270,29 @@ mod tests {
         assert!(Bank::decode(&extra).is_err());
         // Region one spans keys 21..22; the next begins at byte 84.
         for (offset, value) in [
-            (0, 0), (8, 48_000), (12, 65), (24, 20), (28, 21), (28, 23),
-            (32, 90), (36, 2), (40, 81), (44, -1), (48, 7), (48, 1),
-            (52, 0), (52, i32::MAX), (84, 22),
+            (0, 0),
+            (8, 48_000),
+            (12, 65),
+            (24, 20),
+            (28, 21),
+            (28, 23),
+            (32, 90),
+            (36, 2),
+            (40, 81),
+            (44, -1),
+            (48, 7),
+            (48, 1),
+            (52, 0),
+            (52, i32::MAX),
+            (84, 22),
         ] {
             let mut broken = exact.clone();
-            broken[offset..offset+4].copy_from_slice(&value.to_le_bytes());
+            broken[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
             assert!(Bank::decode(&broken).is_err(), "offset {offset}");
         }
         for offset in [16, 56, 64] {
             let mut broken = exact.clone();
-            broken[offset..offset+8].copy_from_slice(&f64::NAN.to_le_bytes());
+            broken[offset..offset + 8].copy_from_slice(&f64::NAN.to_le_bytes());
             assert!(Bank::decode(&broken).is_err());
         }
     }

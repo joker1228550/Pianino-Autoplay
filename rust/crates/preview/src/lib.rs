@@ -51,7 +51,8 @@ impl<'a> Preview<'a> {
     /// Foreground preparation. Charge release tails against the voice budget.
     pub fn prepare(song: &Song, bank: &'a Bank) -> Result<Self, &'static str> {
         let frame = |tick| {
-            song.tempo_map.tick_to_frame(tick, RATE)
+            song.tempo_map
+                .tick_to_frame(tick, RATE)
                 .filter(|v| *v <= SONG_LIMIT)
                 .ok_or("preview exceeds four hours")
         };
@@ -80,21 +81,34 @@ impl<'a> Preview<'a> {
             }
             busy.push(Reverse(off + RELEASE));
             duration = duration.max(off + RELEASE);
-            let voice = bank.voice(n.pitch, n.velocity).ok_or("invalid piano note")?;
+            let voice = bank
+                .voice(n.pitch, n.velocity)
+                .ok_or("invalid piano note")?;
             plan.push(Event { start, off, voice });
         }
         Ok(Self {
-            plan, active: Vec::with_capacity(MAX_VOICES), next: 0,
-            duration, position: 0, state: State::Ready, clipped: 0,
+            plan,
+            active: Vec::with_capacity(MAX_VOICES),
+            next: 0,
+            duration,
+            position: 0,
+            state: State::Ready,
+            clipped: 0,
         })
     }
 
     pub fn status(&self) -> Status {
-        Status { state: self.state, position: self.position,
-            duration: self.duration, active: self.active.len() }
+        Status {
+            state: self.state,
+            position: self.position,
+            duration: self.duration,
+            active: self.active.len(),
+        }
     }
 
-    pub fn clipped(&self) -> u64 { self.clipped }
+    pub fn clipped(&self) -> u64 {
+        self.clipped
+    }
 
     pub fn play(&mut self) {
         if self.state == State::Finished {
@@ -144,26 +158,44 @@ impl<'a> Preview<'a> {
             return 0;
         }
         let n = (self.duration - self.position).min(output.len() as u64) as usize;
-        for dst in &mut output[..n] {
+        // Keep voice order stable and update the active set only at boundaries.
+        // No allocation or per-frame scan of the pending event queue.
+        let mut scratch = [0.0f32; 512];
+        let mut offset = 0;
+        while offset < n {
             let at = self.position;
             self.active.retain(|i| self.plan[*i].off + RELEASE > at);
             while self.next < self.plan.len() && self.plan[self.next].start == at {
                 self.active.push(self.next);
                 self.next += 1;
             }
-            let mut sum = 0.0;
+            let mut end = at + (n - offset).min(scratch.len()) as u64;
+            if let Some(event) = self.plan.get(self.next) {
+                end = end.min(event.start);
+            }
+            for &id in &self.active {
+                end = end.min(self.plan[id].off + RELEASE);
+            }
+            let count = (end - at) as usize;
+            let samples = &mut scratch[..count];
+            samples.fill(0.0);
             for &id in &self.active {
                 let e = &self.plan[id];
-                let left = RELEASE - at.saturating_sub(e.off);
-                let env = left as f32 / RELEASE as f32;
-                sum += e.voice.sample(at - e.start) * env * env;
+                for (i, sum) in samples.iter_mut().enumerate() {
+                    let t = at + i as u64;
+                    let env = (RELEASE - t.saturating_sub(e.off)) as f32 / RELEASE as f32;
+                    *sum += e.voice.sample(t - e.start) * env * env;
+                }
             }
-            let pcm = (sum * 0.65 * 32767.0).round();
-            if !(-32768.0..=32767.0).contains(&pcm) {
-                self.clipped += 1;
+            for (dst, &sum) in output[offset..offset + count].iter_mut().zip(samples.iter()) {
+                let pcm = (sum * 0.65 * 32767.0).round();
+                if !(-32768.0..=32767.0).contains(&pcm) {
+                    self.clipped += 1;
+                }
+                *dst = pcm as i16;
             }
-            *dst = pcm as i16;
-            self.position += 1;
+            self.position = end;
+            offset += count;
         }
         output[n..].fill(0);
         if self.position == self.duration {
