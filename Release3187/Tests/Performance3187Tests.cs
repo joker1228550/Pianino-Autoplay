@@ -12,6 +12,30 @@ internal static class Performance3187Tests
     private static PerformanceNote3187 N(long id, double time, int key, int mod = 0, double duration = 20, double weight = 1, bool supported = true)
     { return new PerformanceNote3187(id, 48 + key % 36, key, mod, key, time, duration, weight, supported); }
     private static PerformanceAssignment3187 User(PerformanceNote3187 n) { return new PerformanceAssignment3187(n, NoteOwner3187.User); }
+    private sealed class TestGameOutput3187:IGameAssistOutput3187
+    {
+        internal long Window=123;
+        internal uint Process=321;
+        internal bool Valid=true,Foreground=true,Known=true;
+        internal readonly HashSet<int> Physical=new HashSet<int>();
+        internal readonly HashSet<int> Active=new HashSet<int>();
+        internal readonly List<Tuple<int,bool>> Sent=new List<Tuple<int,bool>>();
+        internal GameAssistSendResult3187 Next=GameAssistSendResult3187.Sent;
+        public GameAssistTargetState3187 Read()
+        {return new GameAssistTargetState3187(Window,Process,Valid,Foreground,Known,Physical);}
+        public GameAssistSendResult3187 Send(long window,uint process,int key,bool down)
+        {
+            if(window!=Window||process!=Process||!Valid||!Foreground||!Known||Physical.Contains(key))
+                throw new InvalidOperationException("Unsafe target or human release reached output seam");
+            var result=Next;Next=GameAssistSendResult3187.Sent;
+            if(result!=GameAssistSendResult3187.Rejected)
+            {
+                Sent.Add(Tuple.Create(key,down));
+                if(down)Active.Add(key);else Active.Remove(key);
+            }
+            return result;
+        }
+    }
     private static int Main()
     {
         var profile = new PerformanceProfile3187(8, 3, 90, 20, 0);
@@ -229,7 +253,7 @@ internal static class Performance3187Tests
         // Static keyboard preflight for the GAME destination. No Windows
         // input is sent by this gate; never silently drop impossible notes.
         Func<long,double,int,int,double,NoteOwner3187,PerformanceAssignment3187> keyboard=(id,at,key,modifier,length,owner)=>
-            new PerformanceAssignment3187(new PerformanceNote3187(id,60+key%12,key,modifier,key-48,at,length,1),owner);
+            new PerformanceAssignment3187(new PerformanceNote3187(id,60+key%12,key,modifier,key==0?-1:Math.Max(-1,key-48),at,length,1),owner);
         var userKey=keyboard(20001,1000,65,0,100,NoteOwner3187.User);
         var autoKey=keyboard(20002,1000,66,0,150,NoteOwner3187.Program);
         var blackOne=keyboard(20003,2000,67,1,100,NoteOwner3187.Program);
@@ -267,6 +291,78 @@ internal static class Performance3187Tests
             "game preflight stays bounded on very large charts");
         bad=false;using(var cancelled=new CancellationTokenSource()){cancelled.Cancel();try{GameAssistKeyboardPlan3187.Build(legal,0,cancelled.Token);}catch(OperationCanceledException){bad=true;}}
         Check(bad,"game compatibility analysis honors cancellation");
+        // Exercise the fixed keyboard transport through a strict output seam.
+        // No real Windows keys or game receipt are claimed by this test.
+        var fixedGame=new[]{userKey,autoKey};
+        var outputGame=new TestGameOutput3187();double gameClock=0;
+        var gameRuntime=new GameAssistRuntime3187(fixedGame,0,outputGame,123,321,()=>gameClock,0);
+        Action<int> tickGame=ms=>{gameClock+=ms;gameRuntime.Tick();};
+        for(int i=0;i<10;i++)tickGame(100);
+        Check(outputGame.Active.SetEquals(new[]{66})&&gameRuntime.Capture().Points.Score==0,
+            "game worker sends only automatic due note, never auto score");
+        outputGame.Physical.Add(65);
+        Check(gameRuntime.Observe(65,userKey.Note.Pitch,true,true)==HitGrade3187.Ignored,"game runtime ignores injected edge");
+        Check(gameRuntime.Observe(65,userKey.Note.Pitch,true)==HitGrade3187.Perfect,"game physical attack shares automatic timeline");
+        Check(gameRuntime.Observe(65,userKey.Note.Pitch,true,false,true)==HitGrade3187.Ignored&&gameRuntime.Capture().Points.Hits==1,
+            "game repeat cannot add another hit");
+        outputGame.Physical.Remove(65);gameRuntime.Observe(65,userKey.Note.Pitch,false);
+        tickGame(25);double gameFrozen=gameRuntime.Capture().Position;
+        int sentCount=outputGame.Sent.Count;outputGame.Foreground=false;tickGame(25);
+        Check(gameRuntime.Capture().Paused&&gameRuntime.Capture().CleanupPending&&outputGame.Sent.Count==sentCount,
+            "focus loss freezes clock and does not send releases to another app");
+        outputGame.Foreground=true;tickGame(500);
+        Check(gameRuntime.Capture().Paused&&gameRuntime.Capture().Position==gameFrozen&&outputGame.Active.Count==0&&
+            outputGame.Sent.Last().Equals(Tuple.Create(66,false)),"same target return performs only owned cleanup, no auto resume");
+        Check(gameRuntime.Resume()&&outputGame.Active.SetEquals(new[]{66}),"explicit resume restores only active automatic sustain");
+        tickGame(100);tickGame(25);
+        Check(outputGame.Active.Count==0&&!gameRuntime.Capture().Paused,"automatic release follows preserved timeline");
+        for(int i=0;i<5;i++)tickGame(100);
+        Check(gameRuntime.Capture().Completed&&gameRuntime.Capture().Points.Hits==1&&gameRuntime.Capture().Points.Miss==0&&
+            outputGame.Sent.All(e=>e.Item1!=65),"natural finish never injects or releases human key");
+        outputGame=new TestGameOutput3187();gameClock=0;
+        gameRuntime=new GameAssistRuntime3187(fixedGame,0,outputGame,123,321,()=>gameClock,0);
+        for(int i=0;i<10;i++)tickGame(100);
+        outputGame.Physical.Add(66);sentCount=outputGame.Sent.Count;tickGame(1);
+        Check(gameRuntime.Capture().Stopped&&gameRuntime.Capture().CleanupPending&&outputGame.Sent.Count==sentCount,
+            "physical collision stops and does not release a physically held auto key");
+        outputGame.Physical.Remove(66);tickGame(1);
+        Check(!gameRuntime.Capture().CleanupPending&&outputGame.Active.Count==0&&!gameRuntime.Resume(),
+            "collision cleanup after human release is terminal, no resumed attacks");
+        outputGame=new TestGameOutput3187();gameClock=0;
+        gameRuntime=new GameAssistRuntime3187(fixedGame,0,outputGame,123,321,()=>gameClock,0);
+        for(int i=0;i<9;i++)tickGame(100);
+        outputGame.Next=GameAssistSendResult3187.Unknown;tickGame(100);
+        Check(gameRuntime.Capture().Stopped&&!gameRuntime.Capture().Completed&&outputGame.Active.Count==0&&
+            outputGame.Sent.SequenceEqual(new[]{Tuple.Create(66,true),Tuple.Create(66,false)}),"ambiguous key-down is tracked and safely cleaned without a retry attack");
+        outputGame=new TestGameOutput3187();gameClock=0;
+        gameRuntime=new GameAssistRuntime3187(fixedGame,0,outputGame,123,321,()=>gameClock,0);
+        for(int i=0;i<10;i++)tickGame(100);
+        sentCount=outputGame.Sent.Count;outputGame.Process=999;tickGame(1);
+        Check(gameRuntime.Capture().Stopped&&gameRuntime.Capture().CleanupPending&&outputGame.Sent.Count==sentCount,
+            "reused HWND with changed process never receives cleanup or further attacks");
+        outputGame.Process=321;tickGame(1);
+        Check(!gameRuntime.Capture().CleanupPending&&outputGame.Active.Count==0,"terminal cleanup only for original target");
+        outputGame=new TestGameOutput3187();gameClock=0;
+        gameRuntime=new GameAssistRuntime3187(fixedGame,0,outputGame,123,321,()=>gameClock,0);
+        for(int i=0;i<9;i++)tickGame(100);
+        tickGame(200);
+        Check(gameRuntime.Capture().Paused&&outputGame.Sent.Count==0&&gameRuntime.Capture().Position==900,
+            "game clock stall never bursts overdue attacks");
+        Check(gameRuntime.Resume(),"explicit resume after game clock stall");tickGame(100);
+        Check(outputGame.Active.Count==1,"resumed clock emits intended attack once");
+        gameRuntime.Stop();
+        Check(gameRuntime.Capture().Stopped&&outputGame.Active.Count==0&&gameRuntime.Capture().Points.Miss==0,
+            "explicit stop releases only owned keys without invented misses");
+        outputGame=new TestGameOutput3187();gameClock=0;
+        gameRuntime=new GameAssistRuntime3187(legal,0,outputGame,123,321,()=>gameClock,0);
+        for(int i=0;i<20;i++)tickGame(100);
+        Check(outputGame.Active.SetEquals(new[]{67,GameAssistKeyboardPlan3187.ShiftKey}),"black accompaniment owns its Shift before its note");
+        outputGame.Physical.Add(65);tickGame(1);
+        Check(gameRuntime.Capture().Stopped&&outputGame.Active.Count==0&&outputGame.Sent.Last().Equals(Tuple.Create(GameAssistKeyboardPlan3187.ShiftKey,false))&&
+            outputGame.Sent.All(e=>e.Item1!=65),"human attack during synthetic Shift aborts and releases only automatic keys, modifier last");
+        outputGame=new TestGameOutput3187();outputGame.Physical.Add(65);gameClock=0;
+        bad=false;try{new GameAssistRuntime3187(fixedGame,0,outputGame,123,321,()=>gameClock,0);}catch(InvalidOperationException){bad=true;}
+        Check(bad&&outputGame.Sent.Count==0,"startup with physical piano key held is rejected");
         Console.WriteLine("PERFORMANCE3187_CORE_PASS "+checks);return 0;
     }
 }

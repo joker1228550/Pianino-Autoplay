@@ -94,7 +94,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 ClientSize = new Size(630, 460), MinimumSize = new Size(450, 340) })
             using (var lifetime = CancellationTokenSource.CreateLinkedTokenSource(lifetimeCancellation.Token))
             {
-                var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Padding = new Padding(12) };
+                var root = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = false, GrowStyle = TableLayoutPanelGrowStyle.FixedSize, ColumnCount = 1, RowCount = 6, Padding = new Padding(12) };
+                root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
                 root.RowStyles.Add(new RowStyle(SizeType.AutoSize)); root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
                 root.RowStyles.Add(new RowStyle(SizeType.AutoSize)); root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
                 root.RowStyles.Add(new RowStyle(SizeType.Percent,100)); root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -113,8 +114,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 var play = NeonButton3180("PerformancePlayLocal3187",gameAnalysisOnly ? "Игровой вывод недоступен" : "Совместная игра · на ПК"); play.AutoSize = true; play.Enabled = false;
                 var history = NeonButton3180("PerformanceHistoryOpen3187","Результаты"); history.AutoSize = true;
                 var historyStore = new PerformanceHistoryStore3187(WorkbenchFolder);
-                var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, WrapContents = true };
-                footer.Controls.AddRange(new Control[] { close,play,history });
+                var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, FlowDirection = FlowDirection.LeftToRight, WrapContents = true };
+                footer.Controls.AddRange(new Control[] { play,history,close });
                 history.Click += async (s,e) =>
                 {
                     history.Enabled = false;
@@ -132,6 +133,12 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 root.Controls.Add(title,0,0); root.Controls.Add(profile,0,1); root.Controls.Add(test,0,2);
                 root.Controls.Add(select,0,3); root.Controls.Add(detail,0,4); root.Controls.Add(footer,0,5);
                 dialog.Controls.Add(root); dialog.CancelButton = close;
+                Action fitProfile = () =>
+                {
+                    int width=Math.Max(120,root.ClientSize.Width-root.Padding.Horizontal-12);
+                    title.MaximumSize=new Size(width,0);profile.MaximumSize=new Size(width,0);
+                };
+                root.ClientSizeChanged+=(s,e)=>fitProfile();fitProfile();
                 StudioTheme.Apply(dialog); StudioTheme.Primary(test);
                 int generation = 0;
                 PerformanceNote3187[] notes = null;
@@ -266,23 +273,28 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             Name = "PerformanceCalibration3187"; Text = "Neon Assist · тест навыков";
             Font = font; StartPosition = FormStartPosition.CenterParent; AutoScaleMode = AutoScaleMode.Font;
             ShowInTaskbar = false; MinimizeBox = false; MaximizeBox = false;
-            ClientSize = new Size(680,390); MinimumSize = new Size(480,320);
-            var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Padding = new Padding(12) };
+            ClientSize = new Size(680,390); MinimumSize = new Size(480,360);
+            var root = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = false, GrowStyle = TableLayoutPanelGrowStyle.FixedSize, ColumnCount = 1, RowCount = 4, Padding = new Padding(12) };
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize)); root.RowStyles.Add(new RowStyle(SizeType.Percent,100));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize)); root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             info = new Label { AutoSize = true, MaximumSize = new Size(640,0), Text =
                 "Нажимайте показанные клавиши, когда метка достигает линии. Для чёрных нот удерживайте Shift. Тест визуальный, задержку физического аудио он не измеряет." };
             cue = new Cue3187 { Name = "PerformanceCue3187", Dock = DockStyle.Fill };
             progress = new Label { Name = "PerformanceCalibrationProgress3187", AutoSize = true, Text = "Готов к тесту. Нажмите «Начать»." };
-            var actions = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = true };
+            var actions = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = true };
             var cancel = new StudioButton { Text = "Отмена", AutoSize = true, DialogResult = DialogResult.Cancel };
             save = new StudioButton { Name = "PerformanceCalibrationSave3187", Text = "Сохранить профиль", AutoSize = true, Enabled = false, DialogResult = DialogResult.OK };
             start = new StudioButton { Name = "PerformanceCalibrationStart3187", Text = "Начать", AutoSize = true };
-            actions.Controls.AddRange(new Control[] {save,cancel,start});
+            actions.Controls.AddRange(new Control[] {start,save,cancel});
             root.Controls.Add(info,0,0);root.Controls.Add(cue,0,1);root.Controls.Add(progress,0,2);root.Controls.Add(actions,0,3);
             Controls.Add(root);CancelButton = cancel;
-            Action fit = () => info.MaximumSize = new Size(Math.Max(160,root.ClientSize.Width-root.Padding.Horizontal-12),0);
-            root.SizeChanged += (s,e) => fit();fit();
+            Action fit = () =>
+            {
+                int width=Math.Max(120,root.ClientSize.Width-root.Padding.Horizontal-12);
+                info.MaximumSize=new Size(width,0);progress.MaximumSize=new Size(width,0);
+            };
+            root.ClientSizeChanged += (s,e) => fit();fit();
             StudioTheme.Apply(this);StudioTheme.Primary(start);
             start.Click += (s,e) => BeginRun();
             tick.Tick += (s,e) => UpdateRun();
@@ -386,7 +398,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     string label = string.Join(" + ",item.Notes.Select(n => (n.Modifier == 1 ? "Shift+" : "")+((char)n.Key).ToString()));
                     int y = top+4+i*height;
                     var size = TextRenderer.MeasureText(g,label,Font);
-                    var box = new Rectangle(Math.Max(left,Math.Min(x,right-Math.Min(size.Width+12,right-left))),y,
+                    var box = new Rectangle(Math.Max(left,Math.Min(x-Math.Min(size.Width+12,right-left)/2,right-Math.Min(size.Width+12,right-left))),y,
                         Math.Min(size.Width+12,right-left),Math.Max(20,height-4));
                     using (var brush = new SolidBrush(Math.Abs(delta)<=item.Window ? StudioTheme.Accent : StudioTheme.Input)) g.FillRectangle(brush,box);
                     TextRenderer.DrawText(g,label,Font,box,Math.Abs(delta)<=item.Window ? StudioTheme.Panel : StudioTheme.Text,

@@ -72,8 +72,14 @@ internal static class Performance3187GuiRegressionTests
         var visible=rect;
         for(Control parent=control.Parent;parent!=null;parent=parent.Parent)
             visible.Intersect(parent.RectangleToScreen(parent.ClientRectangle));
-        check(control.Visible&&rect.Width>0&&rect.Height>0&&visible==rect,name+" inside native client area");
+        bool fits=control.Visible&&rect.Width>0&&rect.Height>0&&visible==rect;
+        if(!fits)
+            Console.WriteLine("GEOMETRY3187 "+name+" bounds="+rect+" visible="+visible+" ancestors="+
+                string.Join(" | ",Ancestors(control).Select(c=>c.Name+":"+c.Bounds+":"+c.ClientSize)));
+        check(fits,name+" inside native client area");
     }
+    private static IEnumerable<Control> Ancestors(Control control)
+    {for(Control c=control;c!=null;c=c.Parent)yield return c;}
     private static void Capture(Form form,string name)
     {
         Settle(120);
@@ -315,6 +321,8 @@ internal static class Performance3187GuiRegressionTests
             var start=Named<Button>(form,"PerformanceCalibrationStart3187");
             var save=Named<Button>(form,"PerformanceCalibrationSave3187");
             Contained(start,check,percent+"% calibration start");Contained(save,check,percent+"% calibration save");
+            Fit(form,500,355);Contained(start,check,percent+"% narrow calibration start");Contained(save,check,percent+"% narrow calibration save");
+            Fit(form,680,390);
             check(!save.Enabled,"no profile can be accepted before test");
             start.PerformClick();Settle();
             long origin=Field<long>(form,"origin");
@@ -363,6 +371,8 @@ internal static class Performance3187GuiRegressionTests
             var stop=Named<Button>(form,"PerformanceLiveStop3187");var summary=Named<Label>(form,"PerformanceLiveScore3187");
             Contained(start,check,percent+"% local start");Contained(pause,check,percent+"% local pause");Contained(stop,check,percent+"% local stop");
             Contained(Named<Control>(form,"PerformanceLiveOverlay3187"),check,percent+"% live overlay");
+            Fit(form,740,420);Contained(Named<Control>(form,"PerformanceLiveOverlay3187"),check,percent+"% narrow live overlay");
+            Contained(stop,check,percent+"% narrow live stop");Fit(form,950,490);
             start.PerformClick();Wait(()=>pause.Enabled);
             var transport=Field<AssistLocalTransport3187>(form,"transport");
             Action<long> advance=delta=>
@@ -408,6 +418,12 @@ internal static class Performance3187GuiRegressionTests
             var list=Named<DataGridView>(history,"PerformanceRecent3187");
             check(list.Rows.Count==1&&Convert.ToInt64(list.Rows[0].Cells[4].Value)==200,"native history uses persisted result");
             Contained(list,check,percent+"% results list");
+            Contained(Named<Button>(history,"PerformanceExport3187"),check,percent+"% history export");
+            Contained(Named<Button>(history,"PerformanceHistoryClose3187"),check,percent+"% history close");
+            Fit(history,520,350);Contained(list,check,percent+"% narrow results list");
+            Contained(Named<Button>(history,"PerformanceExport3187"),check,percent+"% narrow history export");
+            Contained(Named<Button>(history,"PerformanceHistoryClose3187"),check,percent+"% narrow history close");
+            Fit(history,780,480);
             Capture(history,"performance3187-history-"+percent+".png");
             Named<TabControl>(history,"PerformanceHistoryTabs3187").SelectedIndex=1;Settle();
             check(Named<DataGridView>(history,"PerformanceRecords3187").Rows.Count==1,"native personal-record tab");

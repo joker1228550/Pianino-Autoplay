@@ -322,6 +322,7 @@
     "Tower Unite Instrument Autoplayer/GUI/PerformanceHistoryForm3187.cs",
     "Tower Unite Instrument Autoplayer/Core/AdaptivePerformancePlan3187.cs",
     "Tests/Performance3187GuiRegressionTests.cs",
-    "Tower Unite Instrument Autoplayer/Core/GameAssistKeyboardPlan3187.cs"
+    "Tower Unite Instrument Autoplayer/Core/GameAssistKeyboardPlan3187.cs",
+    "Tower Unite Instrument Autoplayer/Core/GameAssistRuntime3187.cs"
   ]
 }

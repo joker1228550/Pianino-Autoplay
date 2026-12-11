@@ -30,6 +30,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private readonly PerformanceChartIdentity3187 chartIdentity;
         private readonly AdaptivePerformancePlan3187 adaptivePlan;
         private readonly PianoManualOverlayScore31710 roll;
+        private readonly double chartDuration;
         private readonly HashSet<int> programIds;
         private readonly System.Windows.Forms.Timer redraw = new System.Windows.Forms.Timer { Interval = 33 };
         private readonly Label summary, hint;
@@ -57,6 +58,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             this.historyStore = historyStore ?? throw new ArgumentNullException(nameof(historyStore));
             if(chartIdentity==null&&adaptivePlan==null)throw new ArgumentException("No fixed or adaptive chart identity");
             this.chartIdentity=chartIdentity;this.adaptivePlan=adaptivePlan;
+            chartDuration=chart.Max(a=>a.Note.End)+400;
             programIds = new HashSet<int>(chart.Where(a => a.Owner == NoteOwner3187.Program).Select(a => checked((int)a.Note.Id)));
             // The interval-tree note view and renderer are the existing overlay,
             // not a second unrelated visual piano implementation.
@@ -64,21 +66,22 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 checked((int)a.Note.Id),a.Note.Pitch,a.Note.Start,a.Note.Duration,(char)a.Note.Key,a.Note.Modifier == 1)));
             Name = "PerformancePlayLocal3187"; Text = "Neon Assist · совместная игра на ПК";
             StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = false; MinimizeBox = false;
-            Font = font; AutoScaleMode = AutoScaleMode.Font; ClientSize = new Size(950,490); MinimumSize = new Size(720,365);
+            Font = font; AutoScaleMode = AutoScaleMode.Font; ClientSize = new Size(950,490); MinimumSize = new Size(720,420);
             KeyPreview = true;
-            var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, Padding = new Padding(12) };
+            var root = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = false, GrowStyle = TableLayoutPanelGrowStyle.FixedSize, ColumnCount = 1, RowCount = 5, Padding = new Padding(12) };
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize)); root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             root.RowStyles.Add(new RowStyle(SizeType.Percent,100));root.RowStyles.Add(new RowStyle(SizeType.AutoSize));root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             var title = new Label { Text = song + " · " + level, AutoSize = true, MaximumSize = new Size(900,0) };
             summary = new Label { Name = "PerformanceLiveScore3187", AutoSize = true,
                 Text = "SCORE 0    COMBO 0    ×1    Точность —    Лучшее комбо 0" };
-            var host = new Panel { Dock = DockStyle.Fill };
+            var host = new Panel { Dock = DockStyle.Fill, AutoSize = false, Margin = new Padding(3), MinimumSize = Size.Empty };
             view = new Roll3187 { Name = "PerformanceLiveOverlay3187" };
             host.Controls.Add(view);
-            host.Resize += (s,e) => PlaceRoll(host);
+            host.ClientSizeChanged += (s,e) => PlaceRoll(host);
             hint = new Label { Name = "PerformanceLiveStatus3187", AutoSize = true, MaximumSize = new Size(900,0),
                 Text = "Голубые ноты — ваши, фиолетовые — программы. Нажмите «Начать». Звук воспроизводится только на ПК." };
-            var actions = new FlowLayoutPanel { Dock = DockStyle.Fill,AutoSize = true, WrapContents = true };
+            var actions = new FlowLayoutPanel { Dock = DockStyle.Fill,AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true };
             start = new StudioButton { Name = "PerformanceLiveStart3187",Text = "Начать",AutoSize = true };
             pause = new StudioButton { Name = "PerformanceLivePause3187",Text = "Пауза · F3",AutoSize = true,Enabled = false };
             stop = new StudioButton { Name = "PerformanceLiveStop3187",Text = "Стоп · F4",AutoSize = true,Enabled = false };
@@ -94,7 +97,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 int width=Math.Max(160,root.ClientSize.Width-root.Padding.Horizontal-12);
                 title.MaximumSize=new Size(width,0);hint.MaximumSize=new Size(width,0);summary.MaximumSize=new Size(width,0);
             };
-            root.SizeChanged+=(s,e)=>fit();fit();
+            root.ClientSizeChanged+=(s,e)=>fit();fit();
             StudioTheme.Apply(this);StudioTheme.Primary(start);
             start.Click += async (s,e) => await StartRun();
             pause.Click += (s,e) => TogglePause();
@@ -115,9 +118,10 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             // Reserve the reference aspect ratio. At minimum width the renderer
             // still has a wide logical header and a full keyboard, no overlap.
-            int width = Math.Max(1,host.ClientSize.Width);
-            int height = Math.Min(host.ClientSize.Height,Math.Max(1,(int)(width*334.0/900)));
-            view.Bounds = new Rectangle(0,Math.Max(0,(host.ClientSize.Height-height)/2),width,height);
+            int width = Math.Max(0,host.ClientSize.Width);
+            int height = Math.Min(Math.Max(0,host.ClientSize.Height),Math.Max(0,(int)(width*334.0/900)));
+            var bounds = new Rectangle(0,Math.Max(0,(host.ClientSize.Height-height)/2),width,height);
+            if(view.Bounds!=bounds)view.Bounds=bounds;
         }
         private static double ClockMs()
         { return Stopwatch.GetTimestamp()*1000.0/Stopwatch.Frequency; }
@@ -289,7 +293,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (!showProgram.Checked) notes = notes.Where(n => !visibleProgram.Contains(n.SourceId)).ToArray();
             var frame = new PianoManualOverlayFrame31710
             {
-                SongName = song,PositionMs = position,DurationMs = state == null ? chart.Max(a=>a.Note.End)+400 : state.Duration,
+                SongName = song,PositionMs = position,DurationMs = state == null ? chartDuration : state.Duration,
                 Range = roll.CompositionRange,Notes = notes,PanelOpacity = 1,
                 LookAheadMs = 4000,Paused = state != null && state.Paused,Idle = state == null,
                 Dense = dense,PauseKey = "F3",StopKey = "F4",Assist3187 = true,
