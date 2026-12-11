@@ -1,0 +1,54 @@
+name: Pianino 3.18.7 exact unsigned Full and Update staging
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - 'Release3187Package/**'
+      - '.github/workflows/pianino-package3187.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: pianino-package3187
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.repository == 'joker1228550/Pianino-Autoplay' && github.ref == 'refs/heads/implementation/neon-studio-20261207'
+    runs-on: windows-2022
+    timeout-minutes: 18
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Verify native evidence and assemble exact unsigned staging packages
+        shell: powershell
+        env:
+          GH_TOKEN: '${{ github.token }}'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python Release3187Package/assemble.py
+          if ($LASTEXITCODE -ne 0) { throw 'UNSIGNED_PACKAGE_VERIFICATION_FAILED' }
+      - name: Preserve only fully verified unsigned development packages
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-3187-unsigned-full-update-${{ github.run_id }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/pianino-package3187/Pianino_Studio_3.18.7_Neon_Update_UNSIGNED.zip
+            ${{ runner.temp }}/pianino-package3187/Pianino_Studio_3.18.7_Neon_Full_UNSIGNED.zip
+            ${{ runner.temp }}/pianino-package3187/package-receipt3187.json
