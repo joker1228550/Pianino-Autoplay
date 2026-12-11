@@ -219,7 +219,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         }
         // Supply only actual physical edge events from the existing observer.
         // This method is for the serialized worker, not the native hook thread.
-        internal HitGrade3187 Observe(int key,int pitch,bool down,bool injected=false,bool repeat=false,bool eligible=true)
+        internal HitGrade3187 Observe(int key,int pitch,bool down,bool injected=false,bool repeat=false,bool eligible=true,bool capturedPhysicalEdge=false)
         {
             lock(sync)
             {
@@ -230,9 +230,20 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                 if(stopped||paused||completed||!eligible||!Piano(key)||pitch<0||pitch>127||position<-130+offset)
                     return HitGrade3187.Ignored;
                 var state=Read();
-                if(!Focused(state)||!Held(state,key))return HitGrade3187.Ignored;
+                // The worker may see a very short, already released physical tap.
+                // Accept it only from the same captured hook/target route.
+                if(!Focused(state)||!capturedPhysicalEdge&&!Held(state,key))return HitGrade3187.Ignored;
                 if(Collision(state)){StopLocked("Physical and automatic keyboard ownership collided");return HitGrade3187.Ignored;}
                 return rhythm.Attack(pitch,position,false,false);
+            }
+        }
+        internal Dictionary<int,HitGrade3187> Grades(IEnumerable<int> ids)
+        {
+            lock(sync)
+            {
+                var grades=new Dictionary<int,HitGrade3187>();
+                foreach(int id in ids){HitGrade3187 grade;if(rhythm.TryGrade(id,out grade))grades[id]=grade;}
+                return grades;
             }
         }
         internal void Stop()

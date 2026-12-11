@@ -207,7 +207,7 @@ internal static class Performance3187GuiRegressionTests
                         var play=Named<Button>(setup,"PerformancePlayLocal3187");
                         Contained(play,check,"setup local start");
                         Contained(Named<ComboBox>(setup,"PerformanceLevel3187"),check,"setup difficulty");
-                        check(!game||!play.Enabled,"read-only game analysis cannot launch either automatic or local output");
+                        check(!game||!play.Enabled,"game analysis without a selected external target cannot launch either automatic or local output");
                         Capture(setup,game?"performance3187-game-analysis.png":"performance3187-setup.png");
                     }
                     finally{setup.Close();}

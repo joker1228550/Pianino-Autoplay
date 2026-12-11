@@ -297,7 +297,7 @@
       "edits": [
         [
           "        if (args.Length > 0 && args[0] == \"--neon-ui3180\")",
-          "        if (args.Length > 0 && args[0] == \"--performance-ui3187\")\n        {\n            NativeGuiTestHost3170.Initialize();\n            RunSuite(\"Native Neon Assist dialogs, owned hook and playback lifecycle 3.18.7\", \"Performance3187GuiRegressionTests\");\n            Console.WriteLine(\"RESULT: \" + checks + \" checks, \" + failures + \" failures.\");\n            return failures == 0 ? 0 : 1;\n        }\n        if (args.Length > 0 && args[0] == \"--neon-ui3180\")"
+          "        if (args.Length > 0 && args[0] == \"--performance-ui3187\")\n        {\n            NativeGuiTestHost3170.Initialize();\n            RunSuite(\"Native Neon Assist dialogs, owned hook and playback lifecycle 3.18.7\", \"Performance3187GuiRegressionTests\");\n            RunSuite(\"Native game-assist sender and owned target overlay 3.18.7\", \"GameAssistWindows3187GuiRegressionTests\");\n            Console.WriteLine(\"RESULT: \" + checks + \" checks, \" + failures + \" failures.\");\n            return failures == 0 ? 0 : 1;\n        }\n        if (args.Length > 0 && args[0] == \"--neon-ui3180\")"
         ]
       ]
     },
@@ -307,6 +307,40 @@
         [
           "            case \"--neon-ui3180\":",
           "            case \"--performance-ui3187\":\n            case \"--neon-ui3180\":"
+        ]
+      ]
+    },
+    "Tower Unite Instrument Autoplayer/Imported/GlobalKeyboardHook.cs": {
+      "before_sha256": "bba8f5fe6a2302f5c5fec28aa5c73ab76d44d2015b286466843370edfa11ac5e",
+      "edits": [
+        [
+          "        private int physicalOtherModifiersHeld31710;",
+          "        private int physicalOtherModifiersHeld31710;\n        // Published only by the existing hook owner. No independent listener,\n        // no injected key state and no logging of physical input.\n        private int[] physicalKeys3187;\n        private int physicalEpoch3187;\n        internal int PhysicalEpoch3187 { get { return Volatile.Read(ref physicalEpoch3187); } }\n        internal int[] CapturePhysicalKeys3187(int epoch)\n        {\n            var keys=Volatile.Read(ref physicalKeys3187);\n            return IsInstalled && epoch!=0 && epoch==PhysicalEpoch3187 && keys!=null ? keys : null;\n        }\n        private static bool PianoKey3187(Keys key)\n        {\n            int k=(int)key;return k>=0x30&&k<=0x39||k>=0x41&&k<=0x5A;\n        }\n        private void PublishPhysicalKeys3187()\n        { Volatile.Write(ref physicalKeys3187,heldKeys.Where(k=>PianoKey3187(k)||IsModifierKey(k)).Select(k=>(int)k).ToArray()); }"
+        ],
+        [
+          "                foreach (Keys key in platform.ReadInitialModifiers())\n                    if (IsModifierKey(key)) heldKeys.Add(key);\n                PublishPhysicalModifiers();",
+          "                foreach (Keys key in platform.ReadInitialModifiers())\n                    if (IsModifierKey(key)||PianoKey3187(key)) heldKeys.Add(key);\n                PublishPhysicalModifiers();\n                Interlocked.Increment(ref physicalEpoch3187);PublishPhysicalKeys3187();"
+        ],
+        [
+          "                heldKeys.Clear(); swallowedKeys.Clear();",
+          "                heldKeys.Clear(); swallowedKeys.Clear();\n                Volatile.Write(ref physicalKeys3187,null);Interlocked.Increment(ref physicalEpoch3187);"
+        ],
+        [
+          "            if (IsModifierKey(physicalKey)) PublishPhysicalModifiers();\n            if (firstDown || up)",
+          "            if (IsModifierKey(physicalKey)) PublishPhysicalModifiers();\n            if ((firstDown||up)&&(PianoKey3187(physicalKey)||IsModifierKey(physicalKey))) PublishPhysicalKeys3187();\n            if (firstDown || up)"
+        ],
+        [
+          "return new[] { Keys.LShiftKey, Keys.RShiftKey, Keys.LControlKey, Keys.RControlKey, Keys.LMenu, Keys.RMenu, Keys.LWin, Keys.RWin }\n                    .Where(key => (GetAsyncKeyState((int)key) & 0x8000) != 0).ToArray();",
+          "return new[] { Keys.LShiftKey, Keys.RShiftKey, Keys.LControlKey, Keys.RControlKey, Keys.LMenu, Keys.RMenu, Keys.LWin, Keys.RWin }\n                    .Concat(Enumerable.Range(0x30,10).Concat(Enumerable.Range(0x41,26)).Select(k=>(Keys)k))\n                    .Where(key => (GetAsyncKeyState((int)key) & 0x8000) != 0).ToArray();"
+        ]
+      ]
+    },
+    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.cs": {
+      "before_sha256": "8dfd1b02ff9f4d50336f68805f64a74d3832021434320a0d4df6a8fbe90e2e0e",
+      "edits": [
+        [
+          "return playbackCancellation != null || targetSelectionCancellation != null || Autoplayer.IsPlaying || IsLocalPreviewActive || IsSongRecognitionPreviewActive3170 || IsManualPianoActive31710;",
+          "return performanceGameModal3187 || playbackCancellation != null || targetSelectionCancellation != null || Autoplayer.IsPlaying || IsLocalPreviewActive || IsSongRecognitionPreviewActive3170 || IsManualPianoActive31710;"
         ]
       ]
     }
@@ -323,6 +357,9 @@
     "Tower Unite Instrument Autoplayer/Core/AdaptivePerformancePlan3187.cs",
     "Tests/Performance3187GuiRegressionTests.cs",
     "Tower Unite Instrument Autoplayer/Core/GameAssistKeyboardPlan3187.cs",
-    "Tower Unite Instrument Autoplayer/Core/GameAssistRuntime3187.cs"
+    "Tower Unite Instrument Autoplayer/Core/GameAssistRuntime3187.cs",
+    "Tower Unite Instrument Autoplayer/GUI/GameAssistWindowsOutput3187.cs",
+    "Tower Unite Instrument Autoplayer/GUI/PerformanceGameForm3187.cs",
+    "Tests/GameAssistWindows3187GuiRegressionTests.cs"
   ]
 }
