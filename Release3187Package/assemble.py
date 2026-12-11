@@ -206,7 +206,10 @@ def verified_runtime(evidence):
             and sum(results[n] for n in FOCUSED)==14010 and sum(results[n] for n in NEON)==222
             and results["performance-ui3187"]==132,"Pinned regression check totals differ")
     core=evidence["Evidence/performance3187.log"]
-    log=core.decode("utf-8-sig").splitlines()
+    # Windows PowerShell 5.1 Tee-Object emits BOM-marked UTF-16LE.
+    # Preserve the original evidence bytes and strictly decode their actual format.
+    encoding="utf-16" if core.startswith((b"\xff\xfe",b"\xfe\xff")) else "utf-8-sig"
+    log=core.decode(encoding).splitlines()
     require(sum(line.startswith("PASS ") for line in log)==179
             and [line for line in log if line.startswith("PERFORMANCE3187_CORE_PASS ")]==["PERFORMANCE3187_CORE_PASS 179"],
             "Standalone core evidence incomplete")
