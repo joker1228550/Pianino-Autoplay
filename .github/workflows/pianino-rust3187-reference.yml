@@ -1,0 +1,57 @@
+name: Pianino Rust M0 source recovery and Windows render
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - ".github/workflows/pianino-rust3187-reference.yml"
+      - "rust/baseline/tools/reference_render.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Restore the pinned 3.18.7 source without starting legacy binaries
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw "Legacy source recovery failed" }
+          python rust/baseline/tools/verify.py --spec RUST_MIGRATION_3.18.7_RU.md --sources "$root/CandidateA"
+          if ($LASTEXITCODE -ne 0) { throw "Source map mismatch" }
+      - name: Build only the Rust preview in release mode
+        working-directory: rust
+        run: cargo build --frozen --release --bin pianino-probe
+      - name: Compare three renders using the verified stock piano
+        shell: pwsh
+        working-directory: rust
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python baseline/tools/reference_render.py "$root/CandidateA" target/release/pianino-probe.exe "$root/proof"
+          if ($LASTEXITCODE -ne 0) { throw "Reference render failed" }
+      - name: Save only the test receipt and the original miniature
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-piano-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/reference3187/proof/receipt.json
+            ${{ runner.temp }}/reference3187/proof/neon-etude.wav
