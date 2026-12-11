@@ -1,0 +1,176 @@
+{
+  "schema": "pianino-hotfix3187-anchored-v1",
+  "baseline_version": "3.18.6.0",
+  "baseline_tree_sha256": "e891561c8d86f8bfa36eacbf51dcd4cf2b9ae5b30d126ccf055ecb886f2fa9df",
+  "version": "3.18.7.0",
+  "files": {
+    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.CatalogCards3180.cs": {
+      "before_sha256": "34fe507ea246054148e887b230a5dbd655009c36459201994944e7f0db52f0ba",
+      "edits": [
+        [
+          "            internal DateTime Until, Used;",
+          "            internal DateTime Until, Used;\n            internal string ContentHash3187;"
+        ],
+        [
+          "            coverThumbGeneration3186++;\n            RemoveCoverThumb3186(identity);\n            onlineCards3180?.Invalidate(); PlaylistSongsListBox?.Invalidate();",
+          "            coverThumbGeneration3186++;\n            // Keep the last good picture until the bounded refresh confirms changed bytes.\n            CoverThumb3186 old;\n            if (coverThumbs3186.TryGetValue(identity, out old)) old.Until = DateTime.MinValue;"
+        ],
+        [
+          "        private void RemoveCoverThumb3186(string identity)",
+          "        private void InvalidateCoverRows3187(string identity)\n        {\n            // Invalidate only the visible cover/row; never refresh Items, selection or scroll.\n            if (onlineCards3180 != null && onlineCards3180.Visible)\n                onlineCards3180.InvalidateMatchingCovers3187(item =>\n                {\n                    try { return OnlineMetadataRequest(item).Identity == identity; }\n                    catch (ArgumentException) { return false; }\n                });\n            if (playlistLibrary == null || PlaylistSongsListBox == null || !PlaylistSongsListBox.Visible ||\n                PlaylistSongsListBox.Items.Count == 0 || PlaylistSongsListBox.ItemHeight <= 0) return;\n            int first = Math.Max(0, PlaylistSongsListBox.TopIndex);\n            int last = Math.Min(PlaylistSongsListBox.Items.Count, first + 2 + PlaylistSongsListBox.ClientSize.Height / PlaylistSongsListBox.ItemHeight);\n            for (int i = first; i < last; i++)\n            {\n                var row = PlaylistSongsListBox.Items[i] as PlaylistRow;\n                if (row == null) continue;\n                try\n                {\n                    if (PlaylistMetadataRequest(row.Entry).Identity != identity) continue;\n                    Rectangle bounds = Rectangle.Intersect(PlaylistSongsListBox.ClientRectangle, PlaylistSongsListBox.GetItemRectangle(i));\n                    if (!bounds.IsEmpty) PlaylistSongsListBox.Invalidate(bounds, false);\n                }\n                catch (ArgumentException) { }\n                catch (InvalidDataException) { }\n            }\n        }\n        private void RemoveCoverThumb3186(string identity)"
+        ],
+        [
+          "                    Image thumb = null;\n                    try { if (record.HasCover) thumb = await Task.Run(() => DecodeThumbnail3186(record.CoverBytes), token); }\n                    catch (ArgumentException) { }\n                    if (token.IsCancellationRequested || isClosing || IsDisposed || generation != coverThumbGeneration3186)\n                    { thumb?.Dispose(); if (token.IsCancellationRequested) break; continue; }\n                    string identity = request.Identity;\n                    RemoveCoverThumb3186(identity);\n                    while (coverThumbs3186.Count >= 96) RemoveCoverThumb3186(coverThumbs3186.OrderBy(pair => pair.Value.Used).First().Key);\n                    coverThumbs3186[identity] = new CoverThumb3186 { Image = thumb, Used = DateTime.UtcNow,\n                        Until = DateTime.UtcNow.AddMinutes(thumb == null ? 2 : 20) };\n                    onlineCards3180?.Invalidate(); PlaylistSongsListBox?.Invalidate();",
+          "                    if (token.IsCancellationRequested || isClosing || IsDisposed || generation != coverThumbGeneration3186)\n                    { if (token.IsCancellationRequested) break; continue; }\n                    string identity = request.Identity;\n                    byte[] content = record.HasCover ? record.CoverBytes : null;\n                    string fingerprint = content == null || content.Length == 0 ? \"\" : await Task.Run(() =>\n                    {\n                        using (var hash = System.Security.Cryptography.SHA256.Create())\n                            return Convert.ToBase64String(hash.ComputeHash(content));\n                    }, token);\n                    if (token.IsCancellationRequested || isClosing || IsDisposed || generation != coverThumbGeneration3186)\n                    { if (token.IsCancellationRequested) break; continue; }\n                    CoverThumb3186 cached;\n                    if (coverThumbs3186.TryGetValue(identity, out cached) && cached.ContentHash3187 == fingerprint)\n                    {\n                        cached.Used = DateTime.UtcNow;\n                        cached.Until = cached.Used.AddMinutes(cached.Image == null ? 2 : 20);\n                        continue; // Unchanged data: no decode and no repaint.\n                    }\n                    Image thumb = null;\n                    try { if (fingerprint.Length > 0) thumb = await Task.Run(() => DecodeThumbnail3186(content), token); }\n                    catch (ArgumentException) { }\n                    if (token.IsCancellationRequested || isClosing || IsDisposed || generation != coverThumbGeneration3186)\n                    { thumb?.Dispose(); if (token.IsCancellationRequested) break; continue; }\n                    coverThumbs3186.TryGetValue(identity, out cached);\n                    // A decode failure must not discard a last-good cached image.\n                    if (fingerprint.Length > 0 && thumb == null && cached != null)\n                    { cached.Until = DateTime.UtcNow.AddMinutes(2); continue; }\n                    bool changed = thumb != null || cached != null && cached.Image != null;\n                    RemoveCoverThumb3186(identity);\n                    while (coverThumbs3186.Count >= 96)\n                    {\n                        string evicted = coverThumbs3186.OrderBy(pair => pair.Value.Used).First().Key;\n                        bool hadImage = coverThumbs3186[evicted].Image != null;\n                        RemoveCoverThumb3186(evicted);\n                        if (hadImage) InvalidateCoverRows3187(evicted);\n                    }\n                    coverThumbs3186[identity] = new CoverThumb3186 { Image = thumb, ContentHash3187 = fingerprint,\n                        Used = DateTime.UtcNow, Until = DateTime.UtcNow.AddMinutes(thumb == null ? 2 : 20) };\n                    if (changed) InvalidateCoverRows3187(identity);"
+        ]
+      ]
+    },
+    "Tower Unite Instrument Autoplayer/GUI/StudioCatalogCards3180.cs": {
+      "before_sha256": "bacdec5c9a93dbad5d0f86bf02f44f4a49470dce1daa0d9a31965940ac4158ca",
+      "edits": [
+        [
+          "        internal Rectangle CoverBounds3186(int index)",
+          "        internal void InvalidateMatchingCovers3187(Func<OnlineSequencerCatalogItem, bool> matches)\n        {\n            if (matches == null || IsDisposed || !Visible || rows.Length == 0) return;\n            int first = Math.Max(0, scrollOffset / Math.Max(1, CardHeight3180 + S(14)) * Columns3180);\n            int end = Math.Min(rows.Length, first + (Height / Math.Max(1, CardHeight3180 + S(14)) + 2) * Columns3180);\n            for (int i = first; i < end; i++)\n            {\n                var item = rows[i].Tag as OnlineSequencerCatalogItem;\n                if (item == null || !matches(item)) continue;\n                Rectangle bounds = Rectangle.Intersect(ClientRectangle, GetCardBounds3180(i));\n                if (!bounds.IsEmpty) Invalidate(bounds, false);\n            }\n        }\n        internal Rectangle CoverBounds3186(int index)"
+        ]
+      ]
+    },
+    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.NeonShell3180.cs": {
+      "before_sha256": "444e414aea26a3d08d7cacb56b7628074659dcf595be688ef6df79809f3f36c2",
+      "edits": [
+        [
+          "        public int Method { get; set; }",
+          "        public int Method { get; set; }\n        public int NoticePopupMask3187 { get; set; } = 7;\n        public int NoticeHistoryMask3187 { get; set; } = 135;\n        public int NoticeCorner3187 { get; set; }\n        public int NoticeSeconds3187 { get; set; } = 5;\n        public bool NoticeSound3187 { get; set; }\n        public bool NoticeQuietDuringPlayback3187 { get; set; } = true;"
+        ],
+        [
+          "            internal int Kind, Count = 1;",
+          "            internal int Kind, Count = 1, Category3187;"
+        ],
+        [
+          "            neonHeader3180.Controls.Add(neonNoticeButton3185);",
+          "            neonHeader3180.Controls.Add(neonNoticeButton3185);\n            var noticeMenu3187 = new ContextMenuStrip();\n            noticeMenu3187.Items.Add(\"Настройки уведомлений…\", null, (s, e) => ShowNotificationSettings3187());\n            neonNoticeButton3185.ContextMenuStrip = noticeMenu3187;\n            Disposed += (s, e) => noticeMenu3187.Dispose();"
+        ],
+        [
+          "            int kind = update ? (error ? 3 : 5) : NeonNoticeKind3185(text, error);",
+          "            int kind = update ? (error ? 3 : 5) : NeonNoticeKind3185(text, error);\n            int category3187 = NoticeCategory3187(source, text, error, update, kind);\n            bool retain3187 = update || (neonPreference3180.NoticeHistoryMask3187 & category3187) != 0;\n            bool popup3187 = kind != 4 && PopupAllowed3187(category3187);\n            if (!retain3187 && !popup3187) return;"
+        ],
+        [
+          "item = new NeonNotice3185 { Source = source, Key = key, Message = text, Kind = kind, TimeUtc = now };\n                neonNotices3185.Insert(0, item);",
+          "item = new NeonNotice3185 { Source = source, Key = key, Message = text, Kind = kind, TimeUtc = now, Category3187 = category3187 };\n                if (retain3187) neonNotices3185.Insert(0, item);"
+        ],
+        [
+          "                item.Message = text; item.Kind = kind; item.TimeUtc = now;",
+          "                item.Message = text; item.Kind = kind; item.TimeUtc = now; item.Category3187 = category3187;"
+        ],
+        [
+          "                if (kind != 4 && !neonNoticeCenter3185.Visible",
+          "                if (popup3187 && !neonNoticeCenter3185.Visible"
+        ],
+        [
+          "                    neonToastDeadline3185 = kind == 3 ? DateTime.MaxValue : now.AddSeconds(kind == 1 ? 3 : kind == 2 ? 8 : 5);",
+          "                    neonToastDeadline3185 = now.AddSeconds(Math.Max(2, Math.Min(15, neonPreference3180.NoticeSeconds3187)));\n                    if (neonPreference3180.NoticeSound3187) System.Media.SystemSounds.Asterisk.Play();"
+        ],
+        [
+          "                && Form.ActiveForm == this && !neonNoticeCenter3185.Visible && neonToast3185.Height >= 60;",
+          "                && Form.ActiveForm == this && !neonNoticeCenter3185.Visible && neonToast3185.Height >= 60\n                && PopupAllowed3187(neonActiveToast3185.Category3187);"
+        ],
+        [
+          "            neonToast3185.Bounds = new Rectangle(right - width, bottom - toastHeight, width, toastHeight);",
+          "            int corner3187 = Math.Max(0, Math.Min(3, neonPreference3180.NoticeCorner3187));\n            int left3187 = Math.Max(px(8), neonHeader3180.Left + px(8));\n            neonToast3185.Bounds = new Rectangle((corner3187 & 1) == 0 ? right - width : left3187,\n                corner3187 < 2 ? top : bottom - toastHeight, width, toastHeight);"
+        ],
+        [
+          "        private void ArrangeNeonNotifications3185()",
+          "        private static int NoticeCategory3187(string source, string text, bool error, bool update, int kind)\n        {\n            if (error) return 1;\n            if (update) return 2;\n            string message = (text ?? \"\").ToLowerInvariant();\n            if (message.Contains(\"обложк\") || message.Contains(\"метаданн\") || message.Contains(\"распознаван\")) return 32;\n            if (message.Contains(\"пауза\") || message.Contains(\"воспроизвед\") || message.Contains(\"останов\") || message.Contains(\"продолж\")) return 16;\n            if (message.Contains(\"композици\") || message.Contains(\"загруж\") || message.Contains(\"выбран\")) return 8;\n            if (source == \"Настройки\") return 64;\n            if (source == \"Результат исполнения\") return 128;\n            return kind == 2 ? 4 : 8;\n        }\n        private bool PopupAllowed3187(int category)\n        {\n            return (neonPreference3180.NoticePopupMask3187 & category) != 0 &&\n                (!neonPreference3180.NoticeQuietDuringPlayback3187 || category == 1 || CurrentNeonPlaybackOwner3180() == null);\n        }\n        private void ShowNotificationSettings3187()\n        {\n            if (isClosing || IsDisposed) return;\n            CloseNeonNotifications3185(false);\n            using (var dialog = new Form { Name = \"NeonNotificationSettings3187\", Text = \"Настройки · Уведомления\",\n                StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.Sizable,\n                ShowInTaskbar = false, MinimizeBox = false, MaximizeBox = false, AutoScaleMode = AutoScaleMode.Font,\n                ClientSize = new Size(540, 490), MinimumSize = new Size(440, 340), Font = Font })\n            {\n                var shell = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Padding = new Padding(12) };\n                shell.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); shell.RowStyles.Add(new RowStyle(SizeType.AutoSize));\n                var body = new Panel { Dock = DockStyle.Fill, AutoScroll = true };\n                var grid = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 3, Padding = new Padding(4) };\n                grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 56));\n                grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 24));\n                grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20));\n                grid.Controls.Add(new Label { Text = \"Категория\", AutoSize = true }, 0, 0);\n                grid.Controls.Add(new Label { Text = \"Всплывающие\", AutoSize = true }, 1, 0);\n                grid.Controls.Add(new Label { Text = \"История\", AutoSize = true }, 2, 0);\n                string[] titles = { \"Ошибки\", \"Обновления\", \"Предупреждения\", \"Загрузка и выбор\", \"Игра и пауза\", \"Обложки и метаданные\", \"Сохранение настроек\", \"Результаты\" };\n                var popup = new CheckBox[titles.Length]; var history = new CheckBox[titles.Length];\n                for (int i = 0; i < titles.Length; i++)\n                {\n                    int bit = 1 << i, row = i + 1;\n                    grid.Controls.Add(new Label { Text = titles[i], AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(3, 5, 3, 5) }, 0, row);\n                    popup[i] = new CheckBox { Name = \"NoticePopup3187_\" + i, AutoSize = true, Checked = (neonPreference3180.NoticePopupMask3187 & bit) != 0 };\n                    history[i] = new CheckBox { Name = \"NoticeHistory3187_\" + i, AutoSize = true, Checked = (neonPreference3180.NoticeHistoryMask3187 & bit) != 0 || bit == 2, Enabled = bit != 2 };\n                    grid.Controls.Add(popup[i], 1, row); grid.Controls.Add(history[i], 2, row);\n                }\n                var corners = new ComboBox { Name = \"NoticeCorner3187\", DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Top };\n                corners.Items.AddRange(new object[] { \"Справа сверху\", \"Слева сверху\", \"Справа снизу\", \"Слева снизу\" });\n                corners.SelectedIndex = Math.Max(0, Math.Min(3, neonPreference3180.NoticeCorner3187));\n                var seconds = new NumericUpDown { Name = \"NoticeSeconds3187\", Minimum = 2, Maximum = 15, Value = Math.Max(2, Math.Min(15, neonPreference3180.NoticeSeconds3187)), Dock = DockStyle.Top };\n                var sound = new CheckBox { Text = \"Звук всплывающих сообщений\", AutoSize = true, Checked = neonPreference3180.NoticeSound3187 };\n                var quiet = new CheckBox { Text = \"Не беспокоить во время игры (кроме ошибок)\", AutoSize = true, Checked = neonPreference3180.NoticeQuietDuringPlayback3187 };\n                int next = titles.Length + 1;\n                grid.Controls.Add(new Label { Text = \"Положение\", AutoSize = true }, 0, next);\n                grid.Controls.Add(corners, 1, next); grid.SetColumnSpan(corners, 2);\n                grid.Controls.Add(new Label { Text = \"Время показа, сек.\", AutoSize = true }, 0, ++next);\n                grid.Controls.Add(seconds, 1, next);\n                grid.Controls.Add(sound, 0, ++next); grid.SetColumnSpan(sound, 3);\n                grid.Controls.Add(quiet, 0, ++next); grid.SetColumnSpan(quiet, 3);\n                var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = false, FlowDirection = FlowDirection.RightToLeft };\n                var ok = NeonButton3180(\"NoticeSave3187\", \"Сохранить\"); ok.AutoSize = true; ok.DialogResult = DialogResult.OK;\n                var cancel = NeonButton3180(\"NoticeCancel3187\", \"Отмена\"); cancel.AutoSize = true; cancel.DialogResult = DialogResult.Cancel;\n                var defaults = NeonButton3180(\"NoticeDefaults3187\", \"По умолчанию\"); defaults.AutoSize = true;\n                defaults.Click += (s, e) =>\n                {\n                    for (int i = 0; i < titles.Length; i++) { popup[i].Checked = i < 3; history[i].Checked = i < 3 || i == 7; }\n                    corners.SelectedIndex = 0; seconds.Value = 5; sound.Checked = false; quiet.Checked = true;\n                };\n                actions.Controls.AddRange(new Control[] { ok, cancel, defaults });\n                body.Controls.Add(grid); shell.Controls.Add(body, 0, 0); shell.Controls.Add(actions, 0, 1);\n                dialog.Controls.Add(shell); dialog.AcceptButton = ok; dialog.CancelButton = cancel;\n                StudioTheme.Apply(dialog); StudioTheme.Primary(ok);\n                if (dialog.ShowDialog(this) != DialogResult.OK) return;\n                int pm = 0, hm = 2;\n                for (int i = 0; i < titles.Length; i++) { if (popup[i].Checked) pm |= 1 << i; if (history[i].Checked) hm |= 1 << i; }\n                neonPreference3180.NoticePopupMask3187 = pm; neonPreference3180.NoticeHistoryMask3187 = hm;\n                neonPreference3180.NoticeCorner3187 = corners.SelectedIndex; neonPreference3180.NoticeSeconds3187 = (int)seconds.Value;\n                neonPreference3180.NoticeSound3187 = sound.Checked; neonPreference3180.NoticeQuietDuringPlayback3187 = quiet.Checked;\n                neonActiveToast3185 = null; neonToast3185.Visible = false;\n                neonNotices3185.RemoveAll(n => n.Key != \"updates\" && (hm & n.Category3187) == 0);\n                SaveNeonPreference3180(); ArrangeNeonNotifications3185(); RefreshNeonNotifications3185();\n            }\n        }\n\n        private void ArrangeNeonNotifications3185()"
+        ],
+        [
+          "            menu.Items.Add(\"Ноты и паузы\", null, (s, e) => tabControl1.SelectedIndex = 2);",
+          "            menu.Items.Add(\"Уведомления…\", null, (s, e) => ShowNotificationSettings3187());\n            menu.Items.Add(\"Ноты и паузы\", null, (s, e) => tabControl1.SelectedIndex = 2);"
+        ]
+      ]
+    },
+    "Tower Unite Instrument Autoplayer/Properties/AssemblyInfo.cs": {
+      "before_sha256": "462f46563be33f8f4ca6cf8f4120d38335a89fba3dadaef32d3955bdc54e06e6",
+      "edits": [
+        [
+          "[assembly: AssemblyVersion(\"3.18.6.0\")]",
+          "[assembly: AssemblyVersion(\"3.18.7.0\")]"
+        ],
+        [
+          "[assembly: AssemblyFileVersion(\"3.18.6.0\")]",
+          "[assembly: AssemblyFileVersion(\"3.18.7.0\")]"
+        ]
+      ]
+    },
+    "Updater/Pianino.Updater.csproj": {
+      "before_sha256": "bbc852955d1ea17808abe80da03cf3b6e145c8f202038b472c684faa2316be0a",
+      "edits": [
+        [
+          "<Version>3.18.6</Version>",
+          "<Version>3.18.7</Version>"
+        ],
+        [
+          "<AssemblyVersion>3.18.6.0</AssemblyVersion>",
+          "<AssemblyVersion>3.18.7.0</AssemblyVersion>"
+        ],
+        [
+          "<FileVersion>3.18.6.0</FileVersion>",
+          "<FileVersion>3.18.7.0</FileVersion>"
+        ]
+      ]
+    },
+    "Tests/NeonProduction3180GuiRegressionTests.cs": {
+      "before_sha256": "ee807dd9910f79bd834fc6b1c41ec062013380654e6ab2c64b84c97fd378d227",
+      "edits": [
+        [
+          "                        Call(form, \"RecordNeonNotification3185\", \"Проверка\", \"Композиция сохранена\", false, false);\n                        Application.DoEvents();",
+          "                        Call(form, \"RecordNeonNotification3185\", \"Проверка\", \"Композиция сохранена\", false, false);\n                        Application.DoEvents();\n                        check(!toast.Visible, \"3187 routine composition events do not display a toast by default\");\n                        check(toast.Top >= Named<Control>(form, \"NeonHeader3180\").Bottom &&\n                            toast.Top < center.Bottom, \"3187 default toast is anchored under header, not middle or transport\");\n                        check(bell.ContextMenuStrip != null && bell.ContextMenuStrip.Items.Count > 0,\n                            \"3187 notification preferences are reachable from the bell\");"
+        ]
+      ]
+    },
+    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.ManualOverlay31710.cs": {
+      "before_sha256": "b656ce9175c2f8cbd8dc0993939699b9fd1cf97358e0b60883cba1d069658d5d",
+      "edits": [
+        [
+          "        private void ManualOverlayStateChanged31710(object sender, EventArgs args)",
+          "        private StepPerformance3187 stepPerformance3187;\n        private void ManualOverlayStateChanged31710(object sender, EventArgs args)"
+        ],
+        [
+          "                    manualOverlaySession31710 = session;",
+          "                    manualOverlaySession31710 = session; stepPerformance3187 = new StepPerformance3187();"
+        ],
+        [
+          "                    manualOverlaySession31710 = null; manualOverlayScore31710 = null; manualOverlayTarget31710 = null;",
+          "                    manualOverlaySession31710 = null; manualOverlayScore31710 = null; manualOverlayTarget31710 = null; stepPerformance3187 = null;"
+        ],
+        [
+          "            if (manualOverlayScore31710 != null && args.AcceptedStartMs.HasValue)",
+          "            stepPerformance3187?.Attack(args.Key.MidiNote, args.AcceptedStartMs);\n            manualOverlayVisualRevision31710++;\n            if (manualOverlayScore31710 != null && args.AcceptedStartMs.HasValue)"
+        ],
+        [
+          "            var step = session.CaptureStepState(); bool dense = false;",
+          "            var step = session.CaptureStepState(); bool dense = false;\n            frame.Performance3187 = stepPerformance3187?.Snapshot();"
+        ]
+      ]
+    },
+    "Tower Unite Instrument Autoplayer/GUI/PianoManualOverlay31710.Model.cs": {
+      "before_sha256": "f3872f623f6954154e991b1ecd887010fb48fd477d7ab29670f732bf169f9012",
+      "edits": [
+        [
+          "        internal string SongName = \"Ручной режим\", PauseKey = \"F3\", StopKey = \"F4\";",
+          "        internal PerformanceSnapshot3187 Performance3187;\n        internal string SongName = \"Ручной режим\", PauseKey = \"F3\", StopKey = \"F4\";"
+        ]
+      ]
+    },
+    "Tower Unite Instrument Autoplayer/GUI/PianoManualOverlay31710.Renderer.cs": {
+      "before_sha256": "84997df0ce2a62743f9463a8a942cbc429dc02b842d9ecfb37a53699345bbc76",
+      "edits": [
+        [
+          "            DrawText(g, mode, 15.2f, FontStyle.Regular, TextColor,\n                new RectangleF(165, 8, Math.Max(100, width - 315), 28), StringAlignment.Near, StringAlignment.Center);",
+          "            if (!state.Configuring && !state.Idle && state.Performance3187 != null && width >= 580)\n            {\n                float room = Math.Max(1, width - 335);\n                DrawText(g, mode + \" · ПОШАГОВЫЙ\", 11.5f, FontStyle.Regular, TextColor,\n                    new RectangleF(165, 4, room, 16), StringAlignment.Near, StringAlignment.Center);\n                var performance = state.Performance3187;\n                DrawText(g, \"SCORE \" + performance.Score + \"   COMBO \" + performance.Combo + \"   ×\" + performance.Multiplier,\n                    room >= 300 ? 14f : 11f, FontStyle.Bold, Cyan,\n                    new RectangleF(165, 20, room, 19), StringAlignment.Near, StringAlignment.Center);\n            }\n            else DrawText(g, mode, 15.2f, FontStyle.Regular, TextColor,\n                new RectangleF(165, 8, Math.Max(100, width - 315), 28), StringAlignment.Near, StringAlignment.Center);"
+        ]
+      ]
+    }
+  },
+  "additions": [
+    "Tower Unite Instrument Autoplayer/Core/Performance3187.cs"
+  ]
+}
