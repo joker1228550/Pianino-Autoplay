@@ -42,7 +42,7 @@ def prepare(root):
             and patch["baseline_tree_sha256"]==BASE_TREE and patch["version"]==VERSION,
             "Hotfix identity differs")
     require(patch["additions"]==list(ADDITIONS),"Reviewed additions differ")
-    require(len(patch["files"])==24,"Incomplete reviewed performance, guarded game interface and catalog stability patch")
+    require(len(patch["files"])==26,"Incomplete reviewed performance, guarded game interface and catalog stability patch")
     expected=dict(old["source_files_sha256"])
     changes={}
     patch_bytes={}

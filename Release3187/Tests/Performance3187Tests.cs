@@ -43,9 +43,11 @@ internal static class Performance3187Tests
         var slow=PerformanceTrainingTempo3187.Scale(melody,50,CancellationToken.None);
         Check(ReferenceEquals(melody,PerformanceTrainingTempo3187.Scale(melody,100,CancellationToken.None)),
             "100 percent uses original cached projection");
-        Check(!ReferenceEquals(melody,slow)&&slow.Length==melody.Length&&slow.Zip(melody,(a,b)=>
-            a.Id==b.Id&&a.Pitch==b.Pitch&&a.Key==b.Key&&a.Modifier==b.Modifier&&a.KeyPosition==b.KeyPosition&&
-            a.AutoSupported==b.AutoSupported&&a.MelodyWeight==b.MelodyWeight&&a.Start==2*b.Start&&a.Duration==2*b.Duration).All(x=>x),
+        Check(!ReferenceEquals(melody,slow)&&slow.Length==melody.Length&&slow.Zip(melody,(scaledNote,baseNote)=>
+            scaledNote.Id==baseNote.Id&&scaledNote.Pitch==baseNote.Pitch&&scaledNote.Key==baseNote.Key&&
+            scaledNote.Modifier==baseNote.Modifier&&scaledNote.KeyPosition==baseNote.KeyPosition&&
+            scaledNote.AutoSupported==baseNote.AutoSupported&&scaledNote.MelodyWeight==baseNote.MelodyWeight&&
+            scaledNote.Start==2*baseNote.Start&&scaledNote.Duration==2*baseNote.Duration).All(x=>x),
             "50 percent scales note positions and holds without changing mapping or identity");
         Check(melody[1].Start==120&&melody[1].Duration==20,"practice does not mutate base chart");
         Check(PerformancePlanner3187.Analyze(slow).PeakPerSecond<PerformancePlanner3187.Analyze(melody).PeakPerSecond,
@@ -88,6 +90,14 @@ internal static class Performance3187Tests
         var snap=step.Snapshot();
         Check(snap.Combo==50&&snap.BestCombo==50&&snap.Multiplier==4&&snap.Hits==50&&!snap.TimingRated,"step unison dedup and combo tiers");
         step.Attack(61,null);Check(step.Snapshot().Combo==0&&step.Snapshot().Wrong==1,"wrong resets step combo");
+        var manualSummary=StepPerformance3187.Summary(step.Snapshot());
+        Check(manualSummary.Contains("Верных: 50")&&manualSummary.Contains("Ошибок: 1")&&
+            manualSummary.Contains("Серия: 50")&&manualSummary.Contains("Очки: "+step.Snapshot().Score),
+            "manual summary uses actual completed attacks, errors and best streak");
+        Check(!manualSummary.Contains("%")&&!manualSummary.Contains("Perfect")&&!manualSummary.Contains("Miss"),
+            "step summary never labels note acceptance as measured rhythm accuracy");
+        Check(StepPerformance3187.Summary(null)==""&&StepPerformance3187.Summary(new PerformancePoints3187(true).Snapshot())=="",
+            "step summary rejects missing and rhythm-rated snapshots");
         var a=N(1,1000,1);var b=N(2,1500,2);var auto=N(3,1800,3);var missed=N(4,2200,4);
         var rhythm=new RhythmPerformance3187(new[]{User(a),User(b),new PerformanceAssignment3187(auto,NoteOwner3187.Program),User(missed)},20);
         Check(rhythm.Attack(a.Pitch,1020,true,false)==HitGrade3187.Ignored,"injected attack ignored");

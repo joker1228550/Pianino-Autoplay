@@ -272,6 +272,11 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             if (accepted.Add(Tuple.Create(acceptedOnset.Value, pitch))) points.Apply(HitGrade3187.Perfect);
         }
         internal PerformanceSnapshot3187 Snapshot() { return points.Snapshot(); }
+        internal static string Summary(PerformanceSnapshot3187 value)
+        {
+            if(value==null||value.TimingRated)return "";
+            return "Очки: "+value.Score+" · Верных: "+value.Hits+" · Ошибок: "+value.Wrong+" · Серия: "+value.BestCombo;
+        }
     }
 
     internal sealed class RhythmPerformance3187
