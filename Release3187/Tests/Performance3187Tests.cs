@@ -176,6 +176,56 @@ internal static class Performance3187Tests
             Check(bad&&File.ReadAllText(store.FilePath)=="{broken","unrecoverable history is never silently replaced");
         }
         finally{if(Directory.Exists(historyRoot))Directory.Delete(historyRoot,true);}
+        // Adaptive phrases must be real rests and may only be committed once,
+        // outside the already displayed four-second note horizon.
+        var phraseNotes=new List<PerformanceNote3187>();long phraseId=10000;
+        for(int phrase=0;phrase<5;phrase++)
+            for(int i=0;i<25;i++)
+                phraseNotes.Add(new PerformanceNote3187(++phraseId,60+i%6,65+i%6,0,i%6,
+                    phrase*10000+i*120,35,1));
+        var adaptivePlan=AdaptivePerformancePlan3187.Create(phraseNotes,profile);
+        Check(adaptivePlan.Phrases.Length==5&&adaptivePlan.InitialChart.Length==phraseNotes.Count,"adaptive phrases split only at real rests");
+        var continuous=AdaptivePerformancePlan3187.Create(phraseNotes.Take(25),profile);
+        Check(continuous.Phrases.Length==1,"continuous score remains one immutable phrase");
+        double aw=0;
+        var adaptiveRun=new AssistLocalTransport3187(adaptivePlan.InitialChart,0,()=>aw,on,off,silence,0,adaptivePlan);
+        Check(adaptiveRun.Capture().Adaptive&&adaptiveRun.Capture().CommittedPhrases==1,"first phrase committed at start");
+        var firstIds=phraseNotes.Take(25).Select(n=>(int)n.Id).ToArray();
+        var originalOwnership=adaptiveRun.Owners(firstIds);
+        var secondIds=phraseNotes.Skip(25).Take(25).Select(n=>(int)n.Id).ToArray();
+        var thirdIds=phraseNotes.Skip(50).Take(25).Select(n=>(int)n.Id).ToArray();
+        Check(adaptiveRun.Owners(secondIds).Count==0,"future phrase not assigned prematurely");
+        while(aw<5760){aw+=20;adaptiveRun.Tick(true);}
+        Check(adaptiveRun.Capture().CommittedPhrases==2&&adaptiveRun.Capture().NextTier==2,"second phrase committed beyond display horizon without premature difficulty change");
+        var secondOwnership=adaptiveRun.Owners(secondIds);
+        while(aw<14000){aw+=20;adaptiveRun.Tick(true);}
+        Check(adaptiveRun.Capture().NextTier==1&&adaptiveRun.Capture().DifficultyChanges==1,"two poor completed phrases reduce difficulty");
+        Check(adaptiveRun.Owners(thirdIds).Count==0,"difficulty change does not alter uncommitted owners until horizon");
+        while(aw<15760){aw+=20;adaptiveRun.Tick(true);}
+        var thirdOwnership=adaptiveRun.Owners(thirdIds);
+        Check(thirdOwnership.Count==25&&thirdOwnership.Count(p=>p.Value==NoteOwner3187.User)<secondOwnership.Count(p=>p.Value==NoteOwner3187.User),
+            "next unseen phrase receives easier assignment");
+        Check(originalOwnership.All(p=>adaptiveRun.Owners(new[]{p.Key})[p.Key]==p.Value)&&
+            secondOwnership.All(p=>adaptiveRun.Owners(new[]{p.Key})[p.Key]==p.Value),"already displayed and completed note ownership never changes");
+        double beforePause=adaptiveRun.Capture().Position;
+        adaptiveRun.Tick(false);aw+=2000;adaptiveRun.Tick(true);
+        Check(adaptiveRun.Capture().Position==beforePause&&adaptiveRun.Capture().CommittedPhrases==3,"pause freezes adaptive timeline and commitments");
+        adaptiveRun.Resume(true);
+        for(int i=0;i<2200&&!adaptiveRun.Capture().Completed;i++){aw+=20;adaptiveRun.Tick(true);}
+        var adaptiveFinal=adaptiveRun.Capture();
+        Check(adaptiveFinal.Completed&&adaptiveFinal.CommittedPhrases==5&&adaptiveFinal.UserNotes+adaptiveFinal.ProgramNotes==phraseNotes.Count&&
+            adaptiveFinal.Points.Hits==0&&adaptiveFinal.Points.Miss==adaptiveFinal.UserNotes,"adaptive natural finish retains every note and scores only committed user attacks");
+        var policy=new AdaptivePerformanceState3187(adaptivePlan);
+        var p0=policy.TakeDue(0);var p1=policy.TakeDue(6000);
+        var graded=new RhythmPerformance3187(p0.Concat(p1),0);
+        foreach(var n in p0.Concat(p1).Where(x=>x.Owner==NoteOwner3187.User).Select(x=>x.Note).OrderBy(n=>n.Start).ThenBy(n=>n.Id))
+            Check(graded.Attack(n.Pitch,n.Start,false,false)==HitGrade3187.Perfect,"adaptive perfect phrase attack");
+        graded.Advance(14000);policy.Evaluate(14000,graded);
+        Check(policy.Tier==3&&policy.Changes==1,"two high-quality phrases increase next difficulty");
+        var harder=policy.TakeDue(15760);
+        Check(harder.Count(x=>x.Owner==NoteOwner3187.User)>p1.Count(x=>x.Owner==NoteOwner3187.User),"future harder phrase respects measured profile");
+        bad=false;try{PerformanceHistoryEntry3187.FromCompleted(PerformanceChartIdentity3187.Create(adaptivePlan.InitialChart,2,0),"Adaptive",adaptiveFinal,DateTime.UtcNow);}catch(ArgumentException){bad=true;}
+        Check(bad,"adaptive result never enters fixed-chart record history");
         Console.WriteLine("PERFORMANCE3187_CORE_PASS "+checks);return 0;
     }
 }

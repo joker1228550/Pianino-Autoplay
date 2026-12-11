@@ -255,10 +255,10 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             internal HitGrade3187 Grade;
             internal double Window;
         }
-        private readonly Expected[] expected;
-        private readonly Expected[] deadlines;
-        private readonly Dictionary<long, Expected> byId;
-        private readonly Dictionary<int, Expected[]> lanes;
+        private readonly List<Expected> expected = new List<Expected>();
+        private readonly List<Expected> deadlines = new List<Expected>();
+        private readonly Dictionary<long, Expected> byId = new Dictionary<long, Expected>();
+        private readonly Dictionary<int, List<Expected>> lanes = new Dictionary<int, List<Expected>>();
         private readonly PerformancePoints3187 points = new PerformancePoints3187(true);
         private readonly double offset;
         private int expiry;
@@ -268,20 +268,38 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         {
             if (chart == null || !PerformanceNote3187.Finite(timingOffsetMs) || Math.Abs(timingOffsetMs) > 250) throw new ArgumentException("chart");
             offset = timingOffsetMs;
-            // Collapse simultaneous unisons; program-only notes never enter the expected score.
-            expected = chart.Where(a => a.Owner == NoteOwner3187.User).Select(a => a.Note)
+            AppendSeparatedPhrase(chart);
+        }
+        // The fixed chart uses this exactly once. Adaptive playback appends a
+        // new, separated future phrase without touching any existing grade,
+        // timing window, expiry cursor, score or combo.
+        internal void AppendSeparatedPhrase(IEnumerable<PerformanceAssignment3187> chart)
+        {
+            if (chart == null || ended) throw new ArgumentException("chart");
+            var fresh = chart.Where(a => a.Owner == NoteOwner3187.User).Select(a => a.Note)
                 .GroupBy(n => Tuple.Create(n.Start, n.Pitch)).Select(g => g.OrderBy(n => n.Id).First())
                 .OrderBy(n => n.Start).ThenBy(n => n.Id).Select(n => new Expected { Note = n, Window = 130 }).ToArray();
-            lanes = expected.GroupBy(e => e.Note.Pitch).ToDictionary(g => g.Key, g => g.ToArray());
-            byId = expected.ToDictionary(e => e.Note.Id);
-            foreach (var lane in lanes.Values)
+            if (fresh.Length == 0) return;
+            if (fresh[0].Note.Start - 130 + offset <= position ||
+                expected.Count > 0 && fresh[0].Note.Start - expected[expected.Count-1].Note.Start <= 260 ||
+                fresh.Select(e=>e.Note.Id).Distinct().Count()!=fresh.Length || fresh.Any(e=>byId.ContainsKey(e.Note.Id)))
+                throw new InvalidOperationException("Adaptive phrase would alter a committed timing window");
+            foreach (var group in fresh.GroupBy(e => e.Note.Pitch))
+            {
+                var lane = group.ToArray();
                 for (int i = 0; i < lane.Length; i++)
                 {
                     double before = i == 0 ? Double.MaxValue : lane[i].Note.Start - lane[i - 1].Note.Start;
                     double after = i == lane.Length - 1 ? Double.MaxValue : lane[i + 1].Note.Start - lane[i].Note.Start;
                     lane[i].Window = Math.Min(130, Math.Min(before, after) * .49);
                 }
-            deadlines = expected.OrderBy(e => e.Note.Start + e.Window).ThenBy(e => e.Note.Id).ToArray();
+                List<Expected> existing;
+                if(!lanes.TryGetValue(group.Key,out existing)){existing=new List<Expected>();lanes.Add(group.Key,existing);}
+                existing.AddRange(lane);
+            }
+            expected.AddRange(fresh);
+            foreach(var e in fresh)byId.Add(e.Note.Id,e);
+            deadlines.AddRange(fresh.OrderBy(e => e.Note.Start + e.Window).ThenBy(e => e.Note.Id));
         }
         internal void SetPaused(bool value) { paused = value; }
         internal bool TryGrade(long noteId, out HitGrade3187 grade)
@@ -297,7 +315,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             position = songMs;
             // Exact per-note deadline ordering keeps combo breaks chronological,
             // including closely spaced repetitions with narrower matching windows.
-            while (expiry < deadlines.Length && deadlines[expiry].Note.Start + deadlines[expiry].Window + offset < songMs)
+            while (expiry < deadlines.Count && deadlines[expiry].Note.Start + deadlines[expiry].Window + offset < songMs)
             {
                 var e = deadlines[expiry++];
                 if (!e.Done) { e.Done = true; e.Grade = HitGrade3187.Miss; points.Apply(HitGrade3187.Miss); }
@@ -307,12 +325,12 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         {
             if (paused || ended || injected || repeat) return HitGrade3187.Ignored;
             Advance(songMs);
-            Expected[] lane; Expected best = null; double bestError = Double.MaxValue;
+            List<Expected> lane; Expected best = null; double bestError = Double.MaxValue;
             if (lanes.TryGetValue(pitch, out lane))
             {
-                int lo = 0, hi = lane.Length; double corrected = songMs - offset;
+                int lo = 0, hi = lane.Count; double corrected = songMs - offset;
                 while (lo < hi) { int m = lo + (hi - lo) / 2; if (lane[m].Note.Start < corrected - 130) lo = m + 1; else hi = m; }
-                for (int i = lo; i < lane.Length && lane[i].Note.Start <= corrected + 130; i++)
+                for (int i = lo; i < lane.Count && lane[i].Note.Start <= corrected + 130; i++)
                 {
                     var e = lane[i]; double error = Math.Abs(corrected - e.Note.Start);
                     if (!e.Done && error <= e.Window && error < bestError) { best = e; bestError = error; }

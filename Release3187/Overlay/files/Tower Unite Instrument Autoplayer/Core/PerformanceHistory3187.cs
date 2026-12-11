@@ -86,7 +86,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         {return new[]{"Новичок","Лёгкий","Средний","Сложный","Эксперт"}[Level];}
         internal static PerformanceHistoryEntry3187 FromCompleted(PerformanceChartIdentity3187 chart,string title,AssistSnapshot3187 final,DateTime utc)
         {
-            if(chart==null||final==null||!final.Completed||final.Stopped||final.Points==null||!final.Points.TimingRated||
+            if(chart==null||final==null||!final.Completed||final.Stopped||final.Adaptive||final.Points==null||!final.Points.TimingRated||
                 final.UserNotes!=chart.UserNotes||final.ProgramNotes!=chart.ProgramNotes)
                 throw new ArgumentException("Only a completed fixed local session can be ranked");
             var p=final.Points;

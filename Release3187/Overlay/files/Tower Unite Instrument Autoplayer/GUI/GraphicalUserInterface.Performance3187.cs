@@ -76,7 +76,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 var select = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = true };
                 select.Controls.Add(new Label { Text = "Сложность", AutoSize = true, Margin = new Padding(4,9,4,4) });
                 var level = new ComboBox { Name = "PerformanceLevel3187", DropDownStyle = ComboBoxStyle.DropDownList, Width = 180 };
-                level.Items.AddRange(new object[] {"Новичок","Лёгкий","Средний","Сложный","Эксперт","Адаптивный (план)"});
+                level.Items.AddRange(new object[] {"Новичок","Лёгкий","Средний","Сложный","Эксперт","Адаптивный"});
                 level.SelectedIndex = 2; select.Controls.Add(level);
                 var refresh = NeonButton3180("PerformanceAnalyze3187","Пересчитать"); refresh.AutoSize = true; select.Controls.Add(refresh);
                 var detail = new TextBox { Name = "PerformanceAnalysis3187", Dock = DockStyle.Fill, Multiline = true,
@@ -110,13 +110,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 PerformanceAssignment3187[] acceptedChart = null;
                 PerformanceProfile3187 acceptedProfile = null;
                 PerformanceChartIdentity3187 acceptedIdentity = null;
+                AdaptivePerformancePlan3187 acceptedAdaptive = null;
                 int acceptedLevel = -1;
                 CancellationTokenSource pending = null;
                 Func<Task> analyze = async () =>
                 {
                     int current = ++generation;
                     pending?.Cancel();
-                    acceptedChart = null; acceptedProfile = null; acceptedIdentity = null; acceptedLevel = -1; play.Enabled = false;
+                    acceptedChart = null; acceptedProfile = null; acceptedIdentity = null; acceptedAdaptive = null; acceptedLevel = -1; play.Enabled = false;
                     if (snapshot == null) { detail.Text = "Загрузите композицию, чтобы увидеть распределение партии. Тест навыков доступен без композиции."; return; }
                     var cancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
                     pending = cancellation; CancellationToken token = cancellation.Token;
@@ -131,19 +132,22 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                         var report = await Task.Run(() =>
                         {
                             var difficulty = PerformancePlanner3187.Analyze(local,token);
-                            var assignment = PerformancePlanner3187.Plan(local,currentProfile,selected,token);
+                            var adaptivePlan = selected==PerformanceLevel3187.Adaptive
+                                ? AdaptivePerformancePlan3187.Create(local,currentProfile,token) : null;
+                            var assignment = adaptivePlan==null ? PerformancePlanner3187.Plan(local,currentProfile,selected,token) : adaptivePlan.InitialChart;
                             int user = assignment.Count(a => a.Owner == NoteOwner3187.User), program = assignment.Count(a => a.Owner == NoteOwner3187.Program);
                             int unavailable = assignment.Length-user-program;
                             var identity = selected != PerformanceLevel3187.Adaptive && user>0 && program>0 && unavailable==0
                                 ? PerformanceChartIdentity3187.Create(assignment,(int)selected,currentProfile.TimingOffsetMs,token) : null;
-                            return new { Difficulty = difficulty, Assignment = assignment, Identity = identity, User = user, Program = program, Unavailable = unavailable };
+                            return new { Difficulty = difficulty, Assignment = assignment, Identity = identity, Adaptive = adaptivePlan, User = user, Program = program, Unavailable = unavailable };
                         },token);
                         if (token.IsCancellationRequested || dialog.IsDisposed || current != generation) return;
                         if (Autoplayer.CurrentDocumentRevision != revision)
                         { detail.Text = "Композиция изменилась. Откройте анализ снова."; return; }
                         notes = local;
                         acceptedChart = report.Assignment; acceptedProfile = currentProfile; acceptedIdentity = report.Identity; acceptedLevel = (int)selected;
-                        play.Enabled = acceptedIdentity != null;
+                        acceptedAdaptive=report.Adaptive;
+                        play.Enabled = acceptedIdentity != null || acceptedAdaptive!=null&&report.User>0&&report.Program>0&&report.Unavailable==0;
                         detail.Text = "Подготовленная клавиатурная партия\r\n" +
                             "Всего нот: " + report.Difficulty.NoteCount + " · пик: " + report.Difficulty.PeakPerSecond +
                             " нот/с · аккорд: " + report.Difficulty.PeakChord + "\r\nБыстрые повторы: " + report.Difficulty.FastRepeats +
@@ -151,7 +155,10 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                             " · автоматическая: " + report.Program + " · недоступно: " + report.Unavailable +
                             "\r\nДоля вашей партии: " + (report.Difficulty.NoteCount == 0 ? 0 : 100.0 * report.User / report.Difficulty.NoteCount).ToString("0.#") +
                             "%\r\n\r\nНот, исключённых исходным клавиатурным преобразованием MIDI: " + snapshot.KeyboardSkippedNoteCount +
-                            ".\r\nДоступна локальная совместная игра с записанным пианино. Вывод в игру и адаптивное изменение партии пока не включены." +
+                            ".\r\nДоступна локальная совместная игра с записанным пианино. Вывод в игру пока не включён." +
+                            (report.Adaptive==null ? "" : "\r\nАдаптивный: старт со среднего уровня, безопасных фраз "+report.Adaptive.Phrases.Length+
+                                ". Показанные ноты не меняются. Доли выше — стартовый план; результат без рейтинга."+
+                                (report.Adaptive.Phrases.Length==1 ? " Нет достаточных пауз для смены сложности: партия остаётся фиксированной в этом сеансе." : "")) +
                             (report.User == 0 || report.Program == 0 ? "\r\nДля совместной игры нужны обе партии: выберите другую сложность или композицию." : "") +
                             (report.Unavailable > 0 ? "\r\nЕсть недоступные ноты: запуск заблокирован." : "");
                     }
@@ -173,8 +180,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 };
                 play.Click += (s,e) =>
                 {
-                    if (acceptedChart == null || acceptedProfile == null || acceptedIdentity == null || acceptedLevel != level.SelectedIndex ||
-                        acceptedLevel == (int)PerformanceLevel3187.Adaptive || !gkh.IsInstalled ||
+                    if (acceptedChart == null || acceptedProfile == null || (acceptedIdentity == null && acceptedAdaptive==null) || acceptedLevel != level.SelectedIndex ||
+                        !gkh.IsInstalled ||
                         isClosing || IsDisposed || IsAnythingPlaying() || Autoplayer.CurrentDocumentRevision != revision) return;
                     if (snapshot.KeyboardSkippedNoteCount > 0 &&
                         MessageBox.Show(dialog,"При исходном преобразовании MIDI были исключены ноты: " + snapshot.KeyboardSkippedNoteCount +
@@ -185,7 +192,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                         using (var player = new PerformancePlayForm3187(gkh,Font,() => PlaybackWindows.ForegroundWindow,
                             ManualPianoAudioFactory31710,acceptedChart,acceptedProfile.TimingOffsetMs,
                             string.IsNullOrWhiteSpace(lastLoadedSongTitle) ? "Текущая композиция" : lastLoadedSongTitle,
-                            level.SelectedItem.ToString(),previewVolume.Value / 100f,lifetime.Token,historyStore,acceptedIdentity))
+                            level.SelectedItem.ToString(),previewVolume.Value / 100f,lifetime.Token,historyStore,acceptedIdentity,acceptedAdaptive))
                             player.ShowDialog(dialog);
                     }
                     catch (Exception error) when (error is ArgumentException || error is InvalidOperationException)

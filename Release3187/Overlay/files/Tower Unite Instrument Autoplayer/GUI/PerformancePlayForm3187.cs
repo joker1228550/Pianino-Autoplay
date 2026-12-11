@@ -27,6 +27,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private readonly CancellationToken ownerToken;
         private readonly PerformanceHistoryStore3187 historyStore;
         private readonly PerformanceChartIdentity3187 chartIdentity;
+        private readonly AdaptivePerformancePlan3187 adaptivePlan;
         private readonly PianoManualOverlayScore31710 roll;
         private readonly HashSet<int> programIds;
         private readonly System.Windows.Forms.Timer redraw = new System.Windows.Forms.Timer { Interval = 33 };
@@ -44,7 +45,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         internal PerformancePlayForm3187(GlobalKeyboardHook hook,Font font,Func<IntPtr> foreground,
             Func<IManualPianoAudio31710> createAudio,PerformanceAssignment3187[] chart,double offset,
             string song,string level,float volume,CancellationToken ownerToken,
-            PerformanceHistoryStore3187 historyStore,PerformanceChartIdentity3187 chartIdentity)
+            PerformanceHistoryStore3187 historyStore,PerformanceChartIdentity3187 chartIdentity,AdaptivePerformancePlan3187 adaptivePlan=null)
         {
             if (hook == null || foreground == null || createAudio == null || chart == null || chart.Length == 0 ||
                 chart.Any(a => a == null || a.Note == null || a.Owner == NoteOwner3187.Unavailable))
@@ -52,7 +53,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             this.hook = hook; this.foreground = foreground; this.createAudio = createAudio; this.chart = chart;
             this.offset = offset; this.song = song; this.level = level; this.volume = volume; this.ownerToken = ownerToken;
             this.historyStore = historyStore ?? throw new ArgumentNullException(nameof(historyStore));
-            this.chartIdentity = chartIdentity ?? throw new ArgumentNullException(nameof(chartIdentity));
+            if(chartIdentity==null&&adaptivePlan==null)throw new ArgumentException("No fixed or adaptive chart identity");
+            this.chartIdentity=chartIdentity;this.adaptivePlan=adaptivePlan;
             programIds = new HashSet<int>(chart.Where(a => a.Owner == NoteOwner3187.Program).Select(a => checked((int)a.Note.Id)));
             // The interval-tree note view and renderer are the existing overlay,
             // not a second unrelated visual piano implementation.
@@ -134,7 +136,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 audioTask = audio.RunAsync(token);
                 await audio.Ready;
                 token.ThrowIfCancellationRequested();
-                active = new AssistLocalTransport3187(chart,offset,ClockMs,audio.NoteOn,audio.NoteOff,audio.Silence);
+                active = new AssistLocalTransport3187(chart,offset,ClockMs,audio.NoteOn,audio.NoteOff,audio.Silence,3000,adaptivePlan);
                 Volatile.Write(ref transport,active);
                 if (!Foreground()) active.Pause("Фокус изменился. Продолжите вручную.");
                 hook.PhysicalKeyChanged31710 += PhysicalEdge;Interlocked.Exchange(ref subscribed,1);
@@ -188,7 +190,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 // Persist only after the actual session and audio worker have
                 // finished, never from a preview, cancellation or partial result.
                 redraw.Stop();
-                if (failure == null && final != null && final.Completed && !final.Stopped)
+                if (failure == null && final != null && final.Completed && !final.Stopped && adaptivePlan==null)
                 {
                     pause.Enabled = false; stop.Enabled = false;
                     hint.Text = "Сохранение результата…";
@@ -207,6 +209,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 {
                     RefreshFrame();start.Enabled = true;start.Text = "Повторить";
                     pause.Enabled = false;stop.Enabled = false;
+                    if(final!=null&&final.Completed&&adaptivePlan!=null)resultNotice=" · Адаптивный сеанс: без рейтинга · смен уровня "+final.DifficultyChanges;
                     if (failure != null) hint.Text = "Совместная игра остановлена: " + failure;
                     else if (final != null && final.Completed)
                         hint.Text = "Композиция завершена · Perfect " + final.Points.Perfect + " · Great " + final.Points.Great +
@@ -263,14 +266,22 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             double position = state == null ? -3000 : state.Position;
             bool dense;
             var notes = roll.Visible(position,4000,512,out dense);
-            if (!showProgram.Checked) notes = notes.Where(n => !programIds.Contains(n.SourceId)).ToArray();
+            var visibleProgram=programIds;
+            if(active!=null&&adaptivePlan!=null)
+            {
+                var selected=active.Owners(notes.Select(n=>n.SourceId));
+                // No provisional or not-yet-committed notes on screen.
+                notes=notes.Where(n=>selected.ContainsKey(n.SourceId)).ToArray();
+                visibleProgram=new HashSet<int>(selected.Where(p=>p.Value==NoteOwner3187.Program).Select(p=>p.Key));
+            }
+            if (!showProgram.Checked) notes = notes.Where(n => !visibleProgram.Contains(n.SourceId)).ToArray();
             var frame = new PianoManualOverlayFrame31710
             {
                 SongName = song,PositionMs = position,DurationMs = state == null ? chart.Max(a=>a.Note.End)+400 : state.Duration,
                 Range = roll.CompositionRange,Notes = notes,PanelOpacity = 1,
                 LookAheadMs = 4000,Paused = state != null && state.Paused,Idle = state == null,
                 Dense = dense,PauseKey = "F3",StopKey = "F4",Assist3187 = true,
-                Performance3187 = state?.Points,ProgramNotes3187 = programIds,
+                Performance3187 = state?.Points,ProgramNotes3187 = visibleProgram,
                 Grades3187 = active == null ? new Dictionary<int,HitGrade3187>() : active.Grades(notes.Select(n=>n.SourceId)),
                 Held = new HashSet<int>(state == null ? new int[0] : state.HeldPitches)
             };
@@ -282,6 +293,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (summary.Text != metrics) summary.Text = metrics;
             pause.Text = state.Paused ? "Продолжить · F3" : "Пауза · F3";
             if (running) hint.Text = state.Paused ? state.PauseReason :
+                (state.Adaptive ? "Назначено фраз "+state.CommittedPhrases+"/"+state.TotalPhrases+" · следующий уровень: "+
+                    new[]{"Новичок","Лёгкий","Средний","Сложный","Эксперт"}[state.NextTier]+" · без рейтинга · " : "")+
                 "Ваша партия: " + state.UserNotes + " · программа: " + state.ProgramNotes +
                 " · голубые — ваши, фиолетовые — программа · золотые/зелёные — попадания, красные — пропуски";
         }

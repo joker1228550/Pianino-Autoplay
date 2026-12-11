@@ -260,6 +260,7 @@
     "Tower Unite Instrument Autoplayer/Core/AssistLocalTransport3187.cs",
     "Tower Unite Instrument Autoplayer/GUI/PerformancePlayForm3187.cs",
     "Tower Unite Instrument Autoplayer/Core/PerformanceHistory3187.cs",
-    "Tower Unite Instrument Autoplayer/GUI/PerformanceHistoryForm3187.cs"
+    "Tower Unite Instrument Autoplayer/GUI/PerformanceHistoryForm3187.cs",
+    "Tower Unite Instrument Autoplayer/Core/AdaptivePerformancePlan3187.cs"
   ]
 }
