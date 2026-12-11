@@ -144,7 +144,7 @@
       "edits": [
         [
           "        internal string SongName = \"Ручной режим\", PauseKey = \"F3\", StopKey = \"F4\";",
-          "        internal PerformanceSnapshot3187 Performance3187;\n        internal string SongName = \"Ручной режим\", PauseKey = \"F3\", StopKey = \"F4\";"
+          "        internal PerformanceSnapshot3187 Performance3187;\n        internal bool Assist3187;\n        internal HashSet<int> ProgramNotes3187 = new HashSet<int>();\n        internal Dictionary<int,HitGrade3187> Grades3187 = new Dictionary<int,HitGrade3187>();\n        internal string SongName = \"Ручной режим\", PauseKey = \"F3\", StopKey = \"F4\";"
         ]
       ]
     },
@@ -153,7 +153,35 @@
       "edits": [
         [
           "            DrawText(g, mode, 15.2f, FontStyle.Regular, TextColor,\n                new RectangleF(165, 8, Math.Max(100, width - 315), 28), StringAlignment.Near, StringAlignment.Center);",
-          "            if (!state.Configuring && !state.Idle && state.Performance3187 != null && width >= 580)\n            {\n                float room = Math.Max(1, width - 335);\n                DrawText(g, mode + \" · ПОШАГОВЫЙ\", 11.5f, FontStyle.Regular, TextColor,\n                    new RectangleF(165, 4, room, 16), StringAlignment.Near, StringAlignment.Center);\n                var performance = state.Performance3187;\n                DrawText(g, \"SCORE \" + performance.Score + \"   COMBO \" + performance.Combo + \"   ×\" + performance.Multiplier,\n                    room >= 300 ? 14f : 11f, FontStyle.Bold, Cyan,\n                    new RectangleF(165, 20, room, 19), StringAlignment.Near, StringAlignment.Center);\n            }\n            else DrawText(g, mode, 15.2f, FontStyle.Regular, TextColor,\n                new RectangleF(165, 8, Math.Max(100, width - 315), 28), StringAlignment.Near, StringAlignment.Center);"
+          "            if (!state.Configuring && !state.Idle && state.Performance3187 != null && width >= 580)\n            {\n                float room = Math.Max(1, width - 335);\n                DrawText(g, state.Assist3187 ? \"NEON ASSIST · СОВМЕСТНО\" : mode + \" · ПОШАГОВЫЙ\", 11.5f, FontStyle.Regular, TextColor,\n                    new RectangleF(165, 4, room, 16), StringAlignment.Near, StringAlignment.Center);\n                var performance = state.Performance3187;\n                DrawText(g, \"SCORE \" + performance.Score + \"   COMBO \" + performance.Combo + \"   ×\" + performance.Multiplier,\n                    room >= 300 ? 14f : 11f, FontStyle.Bold, Cyan,\n                    new RectangleF(165, 20, room, 19), StringAlignment.Near, StringAlignment.Center);\n            }\n            else DrawText(g, mode, 15.2f, FontStyle.Regular, TextColor,\n                new RectangleF(165, 8, Math.Max(100, width - 315), 28), StringAlignment.Near, StringAlignment.Center);"
+        ],
+        [
+          "        private static void DrawNoteMaterial(Graphics g, RectangleF rect, bool sustained, bool played, bool glow)",
+          "        private static void DrawNoteMaterial(Graphics g, RectangleF rect, bool sustained, bool played, bool glow, int performanceMaterial = 0)"
+        ],
+        [
+          "            Color first = played ? Red : Cyan, second = played ? Color.FromArgb(247, 83, 112) : Violet;",
+          "            Color first = played ? Red : Cyan, second = played ? Color.FromArgb(247, 83, 112) : Violet;\n            if (performanceMaterial == 1) { first = Color.FromArgb(125,94,180); second = Violet; glow = false; }\n            else if (performanceMaterial == 2) { first = Color.FromArgb(255,215,95); second = Color.FromArgb(255,175,70); }\n            else if (performanceMaterial == 3) { first = Color.FromArgb(90,240,155); second = Color.FromArgb(40,190,126); }\n            else if (performanceMaterial == 4) { first = Red; second = Color.FromArgb(247,83,112); }"
+        ],
+        [
+          "            internal void Note(Graphics target, RectangleF rect, bool sustained, bool played, bool glow)",
+          "            internal void Note(Graphics target, RectangleF rect, bool sustained, bool played, bool glow, int performanceMaterial = 0)"
+        ],
+        [
+          "                string key = w + \":\" + h + \":\" + sustained + \":\" + played + \":\" + glow;",
+          "                string key = w + \":\" + h + \":\" + sustained + \":\" + played + \":\" + glow + \":\" + performanceMaterial;"
+        ],
+        [
+          "DrawNoteMaterial(target, rect, sustained, played, glow);",
+          "DrawNoteMaterial(target, rect, sustained, played, glow, performanceMaterial);"
+        ],
+        [
+          "DrawNoteMaterial(g, new RectangleF(pad / scale, pad / scale, w / scale, h / scale), sustained, played, glow);",
+          "DrawNoteMaterial(g, new RectangleF(pad / scale, pad / scale, w / scale, h / scale), sustained, played, glow, performanceMaterial);"
+        ],
+        [
+          "                if (cache == null) DrawNoteMaterial(g, bounds, sustained, played, state.Notes.Length <= 512);\n                else cache.Note(g, bounds, sustained, played, state.Notes.Length <= 512);",
+          "                int material = 0;\n                if (state.Assist3187)\n                {\n                    HitGrade3187 grade;\n                    if (state.ProgramNotes3187.Contains(note.SourceId)) material = 1;\n                    else if (state.Grades3187.TryGetValue(note.SourceId,out grade))\n                        material = grade == HitGrade3187.Perfect ? 2 : grade == HitGrade3187.Miss ? 4 : 3;\n                }\n                if (cache == null) DrawNoteMaterial(g, bounds, sustained, played, state.Notes.Length <= 512,material);\n                else cache.Note(g, bounds, sustained, played, state.Notes.Length <= 512,material);"
         ]
       ]
     },
@@ -175,6 +203,8 @@
     "Tower Unite Instrument Autoplayer/Core/Performance3187.cs",
     "Tower Unite Instrument Autoplayer/Core/PerformanceTraining3187.cs",
     "Tower Unite Instrument Autoplayer/Core/PerformanceTimeline3187.cs",
-    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.Performance3187.cs"
+    "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.Performance3187.cs",
+    "Tower Unite Instrument Autoplayer/Core/AssistLocalTransport3187.cs",
+    "Tower Unite Instrument Autoplayer/GUI/PerformancePlayForm3187.cs"
   ]
 }

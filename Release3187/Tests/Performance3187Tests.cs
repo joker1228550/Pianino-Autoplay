@@ -100,6 +100,42 @@ internal static class Performance3187Tests
         var repeatChart = new RhythmPerformance3187(new[]{User(N(1,1000,1)),User(N(2,1050,1))},0);
         repeatChart.Advance(1030);
         Check(repeatChart.Snapshot().Miss==1,"narrow repetition deadline expires chronologically");
+        // One clock and local audio sink: no injected Windows keys, no auto score.
+        double wall=0;
+        var sounding=new Dictionary<int,int>();int starts=0,stops=0,silences=0;
+        Action<int,int> on=(key,pitch)=>{sounding.Add(key,pitch);starts++;};
+        Action<int> off=key=>{sounding.Remove(key);stops++;};
+        Action silence=()=>{sounding.Clear();silences++;};
+        var own=new PerformanceNote3187(501,60,65,0,10,100,100,1);
+        var accompaniment=new PerformanceNote3187(502,64,70,0,14,100,400,1);
+        var next=new PerformanceNote3187(503,62,68,0,12,700,30,1);
+        var assist=new AssistLocalTransport3187(new[]{User(own),new PerformanceAssignment3187(accompaniment,NoteOwner3187.Program),User(next)},0,()=>wall,on,off,silence,0);
+        wall=100;assist.Tick(true);
+        Check(sounding.Count==1&&sounding.Keys.Single()<0&&assist.Capture().Points.Score==0,"automatic voice alone never earns points");
+        Check(assist.Observe(65,60,true,true,true)==HitGrade3187.Perfect&&sounding.Count==2,"human and automatic voices share clock but not ownership");
+        int attacks=starts;
+        assist.Observe(65,60,true,true,true);assist.Observe(68,62,true,true,true,true);
+        Check(starts==attacks&&assist.Capture().Points.Hits==1,"repeat and injected inputs cannot retrigger or score");
+        wall=120;assist.Observe(65,60,false,true,true);
+        Check(sounding.Count==1&&sounding.Keys.Single()<0,"human release cannot stop automatic voice");
+        assist.Tick(false);double frozen=assist.Capture().Position;
+        Check(assist.Capture().Paused&&sounding.Count==0&&silences==1,"focus loss silences both parties");
+        wall=800;assist.Tick(true);
+        Check(assist.Capture().Position==frozen&&assist.Capture().Paused,"focus return does not resume or charge misses");
+        Check(!assist.Resume(false)&&assist.Resume(true)&&sounding.Keys.Single()<0,"explicit focused resume restores only active automatic sustain");
+        for(int i=0;i<4;i++){wall+=95;assist.Tick(true);}
+        Check(sounding.Count==0&&stops>=2,"automatic note off at preserved song position");
+        wall+=250;assist.Tick(true);
+        Check(assist.Capture().Paused&&assist.Capture().Position==500,"worker stall pauses without a catch-up burst");
+        Check(assist.Resume(true),"resume after stall");
+        wall+=100;assist.Tick(true);wall+=100;assist.Tick(true);
+        Check(assist.Observe(68,62,true,true,true)==HitGrade3187.Perfect,"second expected note uses preserved clock");
+        Check(assist.Grades(new[]{501,502,503}).Count==2,"only physical user grades are exposed");
+        assist.Stop();
+        Check(sounding.Count==0&&assist.Capture().Stopped&&!assist.Capture().Completed&&assist.Capture().Points.Miss==0,"stop leaves incomplete result without synthetic misses");
+        var finish=new AssistLocalTransport3187(new[]{User(own),new PerformanceAssignment3187(accompaniment,NoteOwner3187.Program)},0,()=>wall,on,off,silence,0);
+        for(int i=0;i<11;i++){wall+=90;finish.Tick(true);}
+        Check(finish.Capture().Completed&&finish.Capture().Points.Miss==1&&sounding.Count==0,"natural completion counts only remaining user misses");
         Console.WriteLine("PERFORMANCE3187_CORE_PASS "+checks);return 0;
     }
 }

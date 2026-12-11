@@ -20,7 +20,7 @@ from prepare_overlay3180 import inventory,require,safe_name,sha,tree_hash,write_
 VERSION="3.18.7.0"
 BASE_TREE="e891561c8d86f8bfa36eacbf51dcd4cf2b9ae5b30d126ccf055ecb886f2fa9df"
 
-ADDITIONS=("Tower Unite Instrument Autoplayer/Core/Performance3187.cs", "Tower Unite Instrument Autoplayer/Core/PerformanceTraining3187.cs", "Tower Unite Instrument Autoplayer/Core/PerformanceTimeline3187.cs", "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.Performance3187.cs",)
+ADDITIONS=("Tower Unite Instrument Autoplayer/Core/Performance3187.cs", "Tower Unite Instrument Autoplayer/Core/PerformanceTraining3187.cs", "Tower Unite Instrument Autoplayer/Core/PerformanceTimeline3187.cs", "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.Performance3187.cs", "Tower Unite Instrument Autoplayer/Core/AssistLocalTransport3187.cs", "Tower Unite Instrument Autoplayer/GUI/PerformancePlayForm3187.cs",)
 
 def patch_identity(path):
     digest=hashlib.sha256()
@@ -86,7 +86,7 @@ def prepare(root):
                    source_files_sha256=expected,candidate_file_count=len(expected),
                    predecessor_source_tree_sha256=BASE_TREE,predecessor_source_identity_sha256=sha(saved),
                    hotfix_manifest_sha256=patch_identity(patch_path),hotfix_files=changes,
-                   scope="3.18.6 source plus notification/library fixes, session scoring and local calibration/analysis; unsigned development candidate.")
+                   scope="3.18.6 source plus notification/library fixes, measured skill, shared-clock local assist and scored overlay; unsigned development candidate.")
     combined=dict(old["changes"])
     for name,pin in changes.items():
         combined[name]={"before_sha256":combined.get(name,{}).get("before_sha256",pin["before_sha256"]),

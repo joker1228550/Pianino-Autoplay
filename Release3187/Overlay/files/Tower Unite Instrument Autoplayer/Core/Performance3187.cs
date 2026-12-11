@@ -168,19 +168,23 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                 double at = notes[first].Start;
                 while (recent.Count > 0 && recent.Peek() <= at - 1012) recent.Dequeue();
                 held.RemoveAll(n => n.End <= at);
+                // Simultaneous verified chords use measured chord feasibility,
+                // not the distance limit between consecutive attacks.
+                int previousGroupPosition = previousPosition;
+                bool acceptedInGroup = false;
                 // Favor the melody, then smooth physical transitions, stable ID ties.
                 foreach (int i in Enumerable.Range(first, end - first).OrderByDescending(i => notes[i].MelodyWeight)
                     .ThenBy(i => previousPosition < 0 ? 0 : Math.Abs(notes[i].KeyPosition - previousPosition)).ThenBy(i => notes[i].Id))
                 {
                     var n = notes[i]; double last;
                     if (recent.Count >= cap || held.Count >= chordCap || conflict[i] || n.Key == 0 || n.KeyPosition < 0 ||
-                        previousPosition >= 0 && Math.Abs(n.KeyPosition - previousPosition) > profile.MaxTravel ||
+                        !acceptedInGroup && previousGroupPosition >= 0 && Math.Abs(n.KeyPosition - previousGroupPosition) > profile.MaxTravel ||
                         lastAttack.TryGetValue(n.Key, out last) && n.Start - last < repeat ||
                         held.Any(h => h.Modifier != n.Modifier || !profile.PairAllowed(h.Key, n.Key)) ||
                         !profile.ChordAllowed(held.Concat(new[] { n }))) continue;
                     owner[i] = NoteOwner3187.User; held.Add(n);
                     // Group anchor makes the rolling budget deterministic despite same-group priority ordering.
-                    recent.Enqueue(at); lastAttack[n.Key] = n.Start; previousPosition = n.KeyPosition;
+                    recent.Enqueue(at); lastAttack[n.Key] = n.Start; previousPosition = n.KeyPosition; acceptedInGroup = true;
                 }
                 first = end;
             }
@@ -248,10 +252,12 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         {
             internal PerformanceNote3187 Note;
             internal bool Done;
+            internal HitGrade3187 Grade;
             internal double Window;
         }
         private readonly Expected[] expected;
         private readonly Expected[] deadlines;
+        private readonly Dictionary<long, Expected> byId;
         private readonly Dictionary<int, Expected[]> lanes;
         private readonly PerformancePoints3187 points = new PerformancePoints3187(true);
         private readonly double offset;
@@ -267,6 +273,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                 .GroupBy(n => Tuple.Create(n.Start, n.Pitch)).Select(g => g.OrderBy(n => n.Id).First())
                 .OrderBy(n => n.Start).ThenBy(n => n.Id).Select(n => new Expected { Note = n, Window = 130 }).ToArray();
             lanes = expected.GroupBy(e => e.Note.Pitch).ToDictionary(g => g.Key, g => g.ToArray());
+            byId = expected.ToDictionary(e => e.Note.Id);
             foreach (var lane in lanes.Values)
                 for (int i = 0; i < lane.Length; i++)
                 {
@@ -277,6 +284,12 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             deadlines = expected.OrderBy(e => e.Note.Start + e.Window).ThenBy(e => e.Note.Id).ToArray();
         }
         internal void SetPaused(bool value) { paused = value; }
+        internal bool TryGrade(long noteId, out HitGrade3187 grade)
+        {
+            Expected item;
+            if (byId.TryGetValue(noteId, out item) && item.Done) { grade = item.Grade; return true; }
+            grade = HitGrade3187.Ignored; return false;
+        }
         internal void Advance(double songMs)
         {
             if (paused || ended) return;
@@ -287,7 +300,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             while (expiry < deadlines.Length && deadlines[expiry].Note.Start + deadlines[expiry].Window + offset < songMs)
             {
                 var e = deadlines[expiry++];
-                if (!e.Done) { e.Done = true; points.Apply(HitGrade3187.Miss); }
+                if (!e.Done) { e.Done = true; e.Grade = HitGrade3187.Miss; points.Apply(HitGrade3187.Miss); }
             }
         }
         internal HitGrade3187 Attack(int pitch, double songMs, bool injected, bool repeat)
@@ -309,11 +322,11 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             best.Done = true;
             var grade = bestError <= Math.Min(40, best.Window) ? HitGrade3187.Perfect :
                 bestError <= Math.Min(85, best.Window) ? HitGrade3187.Great : HitGrade3187.Good;
-            points.Apply(grade); return grade;
+            best.Grade = grade; points.Apply(grade); return grade;
         }
         internal PerformanceSnapshot3187 Finish()
         {
-            if (!ended) { foreach (var e in expected) if (!e.Done) { e.Done = true; points.Apply(HitGrade3187.Miss); } ended = true; }
+            if (!ended) { foreach (var e in expected) if (!e.Done) { e.Done = true; e.Grade = HitGrade3187.Miss; points.Apply(HitGrade3187.Miss); } ended = true; }
             return points.Snapshot();
         }
         internal PerformanceSnapshot3187 Snapshot() { return points.Snapshot(); }

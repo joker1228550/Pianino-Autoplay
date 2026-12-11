@@ -51,8 +51,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 " мс · разброс: " + record.TimingSpreadMs.ToString("0") + " мс.\r\nПри смене клавиатуры или раскладки пройдите тест снова.";
         }
 
-        // Separate setup entry while the game transport is being integrated.
-        // No misleading Start button that would silently run ordinary autoplay.
+        // The local rehearsal uses the exact analyzed chart. Game routing and
+        // dynamic difficulty stay disabled until their separate safety gates pass.
         private async Task ShowPerformanceSetup3187Async()
         {
             if (isClosing || IsDisposed || IsAnythingPlaying() || IsDocumentBusy()) return;
@@ -82,17 +82,24 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 var detail = new TextBox { Name = "PerformanceAnalysis3187", Dock = DockStyle.Fill, Multiline = true,
                     WordWrap = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical };
                 var close = NeonButton3180("PerformanceClose3187","Закрыть"); close.AutoSize = true; close.DialogResult = DialogResult.Cancel;
+                var play = NeonButton3180("PerformancePlayLocal3187","Совместная игра · на ПК"); play.AutoSize = true; play.Enabled = false;
+                var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, WrapContents = true };
+                footer.Controls.AddRange(new Control[] { close,play });
                 root.Controls.Add(title,0,0); root.Controls.Add(profile,0,1); root.Controls.Add(test,0,2);
-                root.Controls.Add(select,0,3); root.Controls.Add(detail,0,4); root.Controls.Add(close,0,5);
+                root.Controls.Add(select,0,3); root.Controls.Add(detail,0,4); root.Controls.Add(footer,0,5);
                 dialog.Controls.Add(root); dialog.CancelButton = close;
                 StudioTheme.Apply(dialog); StudioTheme.Primary(test);
                 int generation = 0;
                 PerformanceNote3187[] notes = null;
+                PerformanceAssignment3187[] acceptedChart = null;
+                PerformanceProfile3187 acceptedProfile = null;
+                int acceptedLevel = -1;
                 CancellationTokenSource pending = null;
                 Func<Task> analyze = async () =>
                 {
                     int current = ++generation;
                     pending?.Cancel();
+                    acceptedChart = null; acceptedProfile = null; acceptedLevel = -1; play.Enabled = false;
                     if (snapshot == null) { detail.Text = "Загрузите композицию, чтобы увидеть распределение партии. Тест навыков доступен без композиции."; return; }
                     var cancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
                     pending = cancellation; CancellationToken token = cancellation.Token;
@@ -108,13 +115,15 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                         {
                             var difficulty = PerformancePlanner3187.Analyze(local,token);
                             var assignment = PerformancePlanner3187.Plan(local,currentProfile,selected,token);
-                            return new { Difficulty = difficulty, User = assignment.Count(a => a.Owner == NoteOwner3187.User),
+                            return new { Difficulty = difficulty, Assignment = assignment, User = assignment.Count(a => a.Owner == NoteOwner3187.User),
                                 Program = assignment.Count(a => a.Owner == NoteOwner3187.Program), Unavailable = assignment.Count(a => a.Owner == NoteOwner3187.Unavailable) };
                         },token);
                         if (token.IsCancellationRequested || dialog.IsDisposed || current != generation) return;
                         if (Autoplayer.CurrentDocumentRevision != revision)
                         { detail.Text = "Композиция изменилась. Откройте анализ снова."; return; }
                         notes = local;
+                        acceptedChart = report.Assignment; acceptedProfile = currentProfile; acceptedLevel = (int)selected;
+                        play.Enabled = selected != PerformanceLevel3187.Adaptive && report.User > 0 && report.Program > 0 && report.Unavailable == 0;
                         detail.Text = "Подготовленная клавиатурная партия\r\n" +
                             "Всего нот: " + report.Difficulty.NoteCount + " · пик: " + report.Difficulty.PeakPerSecond +
                             " нот/с · аккорд: " + report.Difficulty.PeakChord + "\r\nБыстрые повторы: " + report.Difficulty.FastRepeats +
@@ -122,7 +131,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                             " · автоматическая: " + report.Program + " · недоступно: " + report.Unavailable +
                             "\r\nДоля вашей партии: " + (report.Difficulty.NoteCount == 0 ? 0 : 100.0 * report.User / report.Difficulty.NoteCount).ToString("0.#") +
                             "%\r\n\r\nНот, исключённых исходным клавиатурным преобразованием MIDI: " + snapshot.KeyboardSkippedNoteCount +
-                            ".\r\nЭто прогноз, не подтверждение возможности исполнения игрой. Адаптивный уровень пока рассчитывает стартовый план.";
+                            ".\r\nДоступна локальная совместная игра с записанным пианино. Вывод в игру и адаптивное изменение партии пока не включены." +
+                            (report.User == 0 || report.Program == 0 ? "\r\nДля совместной игры нужны обе партии: выберите другую сложность или композицию." : "") +
+                            (report.Unavailable > 0 ? "\r\nЕсть недоступные ноты: запуск заблокирован." : "");
                     }
                     catch (OperationCanceledException) { }
                     catch (Exception error)
@@ -132,13 +143,33 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 test.Click += async (s,e) =>
                 {
                     if (!gkh.IsInstalled) { MessageBox.Show(dialog,"Физическая клавиатура недоступна для измерения.","Neon Assist",MessageBoxButtons.OK,MessageBoxIcon.Warning); return; }
-                    using (var calibration = new PerformanceCalibrationForm3187(gkh,Font))
+                    using (var calibration = new PerformanceCalibrationForm3187(gkh,Font,() => PlaybackWindows.ForegroundWindow))
                     {
                         if (calibration.ShowDialog(dialog) != DialogResult.OK || calibration.Result == null) return;
                         try { WritePerformanceProfile3187(calibration.Result); record = calibration.Result; profile.Text = SkillText3187(record); test.Text = "Повторить тест навыков"; await analyze(); }
                         catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is ArgumentException)
                         { MessageBox.Show(dialog,"Профиль не сохранён. Предыдущий профиль оставлен без изменений.\r\n" + error.Message,"Neon Assist",MessageBoxButtons.OK,MessageBoxIcon.Warning); }
                     }
+                };
+                play.Click += (s,e) =>
+                {
+                    if (acceptedChart == null || acceptedProfile == null || acceptedLevel != level.SelectedIndex ||
+                        acceptedLevel == (int)PerformanceLevel3187.Adaptive || !gkh.IsInstalled ||
+                        isClosing || IsDisposed || IsAnythingPlaying() || Autoplayer.CurrentDocumentRevision != revision) return;
+                    if (snapshot.KeyboardSkippedNoteCount > 0 &&
+                        MessageBox.Show(dialog,"При исходном преобразовании MIDI были исключены ноты: " + snapshot.KeyboardSkippedNoteCount +
+                            ". Играть только подготовленную партию? Исходный MIDI не изменится.","Neon Assist",
+                            MessageBoxButtons.YesNo,MessageBoxIcon.Warning) != DialogResult.Yes) return;
+                    try
+                    {
+                        using (var player = new PerformancePlayForm3187(gkh,Font,() => PlaybackWindows.ForegroundWindow,
+                            ManualPianoAudioFactory31710,acceptedChart,acceptedProfile.TimingOffsetMs,
+                            string.IsNullOrWhiteSpace(lastLoadedSongTitle) ? "Текущая композиция" : lastLoadedSongTitle,
+                            level.SelectedItem.ToString(),previewVolume.Value / 100f,lifetime.Token))
+                            player.ShowDialog(dialog);
+                    }
+                    catch (Exception error) when (error is ArgumentException || error is InvalidOperationException)
+                    { MessageBox.Show(dialog,error.Message,"Neon Assist",MessageBoxButtons.OK,MessageBoxIcon.Warning); }
                 };
                 level.SelectedIndexChanged += async (s,e) => await analyze();
                 refresh.Click += async (s,e) => await analyze();
@@ -155,6 +186,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
     internal sealed class PerformanceCalibrationForm3187 : Form
     {
         private readonly GlobalKeyboardHook hook;
+        private readonly Func<IntPtr> foreground;
+        private IntPtr testTarget;
         private readonly TrainingGroup3187[] exercise = PerformanceTimeline3187.Exercise();
         private readonly System.Windows.Forms.Timer tick = new System.Windows.Forms.Timer { Interval = 16 };
         private readonly Label info, progress;
@@ -166,9 +199,10 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private int subscribed;
         internal PerformanceSkillRecord3187 Result { get; private set; }
 
-        internal PerformanceCalibrationForm3187(GlobalKeyboardHook hook,Font font)
+        internal PerformanceCalibrationForm3187(GlobalKeyboardHook hook,Font font,Func<IntPtr> foreground)
         {
             this.hook = hook ?? throw new ArgumentNullException(nameof(hook));
+            this.foreground = foreground ?? throw new ArgumentNullException(nameof(foreground));
             Name = "PerformanceCalibration3187"; Text = "Neon Assist · тест навыков";
             Font = font; StartPosition = FormStartPosition.CenterParent; AutoScaleMode = AutoScaleMode.Font;
             ShowInTaskbar = false; MinimizeBox = false; MaximizeBox = false;
@@ -201,6 +235,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             EndRun(); Result = null; save.Enabled = false;
             if (!hook.IsInstalled) { progress.Text = "Физическая клавиатура недоступна.";return; }
+            testTarget = Handle;
             run = new CalibrationRun3187(exercise); running = true; start.Enabled = false;
             Interlocked.Exchange(ref origin, Stopwatch.GetTimestamp() + 2 * Stopwatch.Frequency);
             Interlocked.Increment(ref generation);
@@ -225,8 +260,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if (Volatile.Read(ref subscribed) == 0 || !IsHandleCreated || IsDisposed) return;
             // Do not observe typing in any other window, even if a queued UI
             // callback executes after focus changes back to the test.
-            IntPtr target = Handle;
-            if (PlaybackWindows.ForegroundWindow != target) return;
+            IntPtr target = testTarget;
+            if (foreground() != target) return;
             int key = (int)args.Key, pitch;
             bool valid = PerformanceTimeline3187.TryPitch(key,args.Shift,out pitch);
             if (args.IsDown && (!valid || args.OtherModifier)) return;
@@ -234,7 +269,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             {
                 BeginInvoke((MethodInvoker)(() =>
                 {
-                    if (!running || captured != Interlocked.Read(ref generation) || IsDisposed || PlaybackWindows.ForegroundWindow != target) return;
+                    if (!running || captured != Interlocked.Read(ref generation) || IsDisposed || foreground() != target) return;
                     run.Observe(key,pitch,args.IsDown,time);
                 }));
             }
@@ -244,7 +279,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             if (!running) return;
             if (!hook.IsInstalled) { AbortRun("Наблюдение за клавиатурой отключилось. Повторите тест.");return; }
-            if (PlaybackWindows.ForegroundWindow != Handle) { AbortRun("Фокус потерян. Повторите тест.");return; }
+            if (foreground() != testTarget) { AbortRun("Фокус потерян. Повторите тест.");return; }
             double now = Milliseconds(Stopwatch.GetTimestamp()-Interlocked.Read(ref origin));
             cue.UpdateCues(run.Upcoming(now,5),now);
             if (now < 0) progress.Text = "Начало через " + Math.Max(1,(int)Math.Ceiling(-now/1000));
