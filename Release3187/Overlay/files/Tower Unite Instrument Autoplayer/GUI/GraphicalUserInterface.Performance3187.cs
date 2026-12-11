@@ -83,8 +83,24 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     WordWrap = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical };
                 var close = NeonButton3180("PerformanceClose3187","Закрыть"); close.AutoSize = true; close.DialogResult = DialogResult.Cancel;
                 var play = NeonButton3180("PerformancePlayLocal3187","Совместная игра · на ПК"); play.AutoSize = true; play.Enabled = false;
+                var history = NeonButton3180("PerformanceHistoryOpen3187","Результаты"); history.AutoSize = true;
+                var historyStore = new PerformanceHistoryStore3187(WorkbenchFolder);
                 var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, WrapContents = true };
-                footer.Controls.AddRange(new Control[] { close,play });
+                footer.Controls.AddRange(new Control[] { close,play,history });
+                history.Click += async (s,e) =>
+                {
+                    history.Enabled = false;
+                    try
+                    {
+                        var saved = await Task.Run(() => historyStore.Load(),lifetime.Token);
+                        if (!dialog.IsDisposed && !lifetime.IsCancellationRequested)
+                            using (var results = new PerformanceHistoryForm3187(saved,Font)) results.ShowDialog(dialog);
+                    }
+                    catch (OperationCanceledException) { }
+                    catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is InvalidDataException)
+                    { if (!dialog.IsDisposed) MessageBox.Show(dialog,error.Message,"Результаты",MessageBoxButtons.OK,MessageBoxIcon.Warning); }
+                    finally { if (!dialog.IsDisposed) history.Enabled = true; }
+                };
                 root.Controls.Add(title,0,0); root.Controls.Add(profile,0,1); root.Controls.Add(test,0,2);
                 root.Controls.Add(select,0,3); root.Controls.Add(detail,0,4); root.Controls.Add(footer,0,5);
                 dialog.Controls.Add(root); dialog.CancelButton = close;
@@ -93,13 +109,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 PerformanceNote3187[] notes = null;
                 PerformanceAssignment3187[] acceptedChart = null;
                 PerformanceProfile3187 acceptedProfile = null;
+                PerformanceChartIdentity3187 acceptedIdentity = null;
                 int acceptedLevel = -1;
                 CancellationTokenSource pending = null;
                 Func<Task> analyze = async () =>
                 {
                     int current = ++generation;
                     pending?.Cancel();
-                    acceptedChart = null; acceptedProfile = null; acceptedLevel = -1; play.Enabled = false;
+                    acceptedChart = null; acceptedProfile = null; acceptedIdentity = null; acceptedLevel = -1; play.Enabled = false;
                     if (snapshot == null) { detail.Text = "Загрузите композицию, чтобы увидеть распределение партии. Тест навыков доступен без композиции."; return; }
                     var cancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
                     pending = cancellation; CancellationToken token = cancellation.Token;
@@ -115,15 +132,18 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                         {
                             var difficulty = PerformancePlanner3187.Analyze(local,token);
                             var assignment = PerformancePlanner3187.Plan(local,currentProfile,selected,token);
-                            return new { Difficulty = difficulty, Assignment = assignment, User = assignment.Count(a => a.Owner == NoteOwner3187.User),
-                                Program = assignment.Count(a => a.Owner == NoteOwner3187.Program), Unavailable = assignment.Count(a => a.Owner == NoteOwner3187.Unavailable) };
+                            int user = assignment.Count(a => a.Owner == NoteOwner3187.User), program = assignment.Count(a => a.Owner == NoteOwner3187.Program);
+                            int unavailable = assignment.Length-user-program;
+                            var identity = selected != PerformanceLevel3187.Adaptive && user>0 && program>0 && unavailable==0
+                                ? PerformanceChartIdentity3187.Create(assignment,(int)selected,currentProfile.TimingOffsetMs,token) : null;
+                            return new { Difficulty = difficulty, Assignment = assignment, Identity = identity, User = user, Program = program, Unavailable = unavailable };
                         },token);
                         if (token.IsCancellationRequested || dialog.IsDisposed || current != generation) return;
                         if (Autoplayer.CurrentDocumentRevision != revision)
                         { detail.Text = "Композиция изменилась. Откройте анализ снова."; return; }
                         notes = local;
-                        acceptedChart = report.Assignment; acceptedProfile = currentProfile; acceptedLevel = (int)selected;
-                        play.Enabled = selected != PerformanceLevel3187.Adaptive && report.User > 0 && report.Program > 0 && report.Unavailable == 0;
+                        acceptedChart = report.Assignment; acceptedProfile = currentProfile; acceptedIdentity = report.Identity; acceptedLevel = (int)selected;
+                        play.Enabled = acceptedIdentity != null;
                         detail.Text = "Подготовленная клавиатурная партия\r\n" +
                             "Всего нот: " + report.Difficulty.NoteCount + " · пик: " + report.Difficulty.PeakPerSecond +
                             " нот/с · аккорд: " + report.Difficulty.PeakChord + "\r\nБыстрые повторы: " + report.Difficulty.FastRepeats +
@@ -153,7 +173,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 };
                 play.Click += (s,e) =>
                 {
-                    if (acceptedChart == null || acceptedProfile == null || acceptedLevel != level.SelectedIndex ||
+                    if (acceptedChart == null || acceptedProfile == null || acceptedIdentity == null || acceptedLevel != level.SelectedIndex ||
                         acceptedLevel == (int)PerformanceLevel3187.Adaptive || !gkh.IsInstalled ||
                         isClosing || IsDisposed || IsAnythingPlaying() || Autoplayer.CurrentDocumentRevision != revision) return;
                     if (snapshot.KeyboardSkippedNoteCount > 0 &&
@@ -165,7 +185,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                         using (var player = new PerformancePlayForm3187(gkh,Font,() => PlaybackWindows.ForegroundWindow,
                             ManualPianoAudioFactory31710,acceptedChart,acceptedProfile.TimingOffsetMs,
                             string.IsNullOrWhiteSpace(lastLoadedSongTitle) ? "Текущая композиция" : lastLoadedSongTitle,
-                            level.SelectedItem.ToString(),previewVolume.Value / 100f,lifetime.Token))
+                            level.SelectedItem.ToString(),previewVolume.Value / 100f,lifetime.Token,historyStore,acceptedIdentity))
                             player.ShowDialog(dialog);
                     }
                     catch (Exception error) when (error is ArgumentException || error is InvalidOperationException)

@@ -197,6 +197,59 @@
           "            double? accepted = AcceptExpectedPitch(pitch, position);\n            if (stepGuide != null) stepPerformance3187.Attack(pitch, accepted);\n            var note = new ManualPianoKey31710(virtualKey, character, shift, pitch, position, accepted);"
         ]
       ]
+    },
+    "Tower Unite Instrument Autoplayer/Core/SongDocumentCodec.cs": {
+      "before_sha256": "3a6e3e546afb67347b2988decb5f592118c94405fcde9b5aaa500c0bee40ca48",
+      "edits": [
+        [
+          "        private static JavaScriptSerializer NewSerializer() { return new JavaScriptSerializer { MaxJsonLength = MaximumFileBytes, RecursionLimit = 64 }; }",
+          "        private static JavaScriptSerializer NewSerializer() { return new JavaScriptSerializer { MaxJsonLength = MaximumFileBytes, RecursionLimit = 64 }; }\n\n        // CLR reflection enumeration is not a serialization contract. On native\n        // .NET Framework it has reordered Character within TimedNotes during\n        // the same process, causing false document changes and fingerprints.\n        // Write the complete note/message DTOs with explicit ordinal member\n        // order. Arrays remain in their exact original order. Legacy readers,\n        // validation, schema and raw draft-envelope integrity stay unchanged.\n        internal static JavaScriptSerializer CreateStableWriter3187(int maximum, int recursion = 64)\n        {\n            var serializer = new JavaScriptSerializer { MaxJsonLength = maximum, RecursionLimit = recursion };\n            serializer.RegisterConverters(new JavaScriptConverter[] { new TimedEventWriter3187() });\n            return serializer;\n        }\n\n        private sealed class TimedEventWriter3187 : JavaScriptConverter\n        {\n            public override IEnumerable<Type> SupportedTypes\n            { get { return new[] { typeof(TimedNoteEvent), typeof(TimedMidiEvent) }; } }\n            public override IDictionary<string, object> Serialize(object obj, JavaScriptSerializer serializer)\n            {\n                var fields = new SortedDictionary<string, object>(StringComparer.Ordinal);\n                var note = obj as TimedNoteEvent;\n                if (note != null)\n                {\n                    fields.Add(\"Character\", note.Character);\n                    fields.Add(\"DurationMs\", note.DurationMs);\n                    fields.Add(\"MidiNoteNumber\", note.MidiNoteNumber);\n                    fields.Add(\"StartMs\", note.StartMs);\n                    fields.Add(\"Velocity\", note.Velocity);\n                }\n                else\n                {\n                    var message = obj as TimedMidiEvent;\n                    if (message == null) throw new ArgumentException(\"Unsupported timed event\");\n                    fields.Add(\"Data1\", message.Data1);\n                    fields.Add(\"Data2\", message.Data2);\n                    fields.Add(\"Status\", message.Status);\n                    fields.Add(\"TimeMs\", message.TimeMs);\n                    fields.Add(\"TrackIndex\", message.TrackIndex);\n                }\n                return fields;\n            }\n            public override object Deserialize(IDictionary<string, object> dictionary, Type type, JavaScriptSerializer serializer)\n            { throw new NotSupportedException(\"The deterministic timed-event converter is write-only.\"); }\n        }"
+        ],
+        [
+          "string payload = \"Version: 3.2\\n\" + NewSerializer().Serialize(document) + \"\\n\";",
+          "string payload = \"Version: 3.2\\n\" + CreateStableWriter3187(MaximumFileBytes).Serialize(document) + \"\\n\";"
+        ]
+      ]
+    },
+    "Tower Unite Instrument Autoplayer/Core/DraftHistory.cs": {
+      "before_sha256": "406cd1f750c40044f62075295fba8bf3f1b6352ff5d454150f4075a46ec962d4",
+      "edits": [
+        [
+          "            var serializer = Serializer();\n            string snapshot = serializer.Serialize(validated.Draft);",
+          "            var serializer = SongDocumentCodec.CreateStableWriter3187(MaximumBytes);\n            string snapshot = serializer.Serialize(validated.Draft);"
+        ]
+      ]
+    },
+    "Tower Unite Instrument Autoplayer/Core/StudioSaveState3130.cs": {
+      "before_sha256": "6a3fd2a401c89d77f8ef3b185e67b1f37a2ad502d7584bd939d6a3482eab5adc",
+      "edits": [
+        [
+          "            var serializer = new JavaScriptSerializer { MaxJsonLength = 128 * 1024 * 1024, RecursionLimit = 128 };",
+          "            var serializer = SongDocumentCodec.CreateStableWriter3187(128 * 1024 * 1024, 128);"
+        ]
+      ]
+    },
+    "Tests/KeyboardArrangement3175GuiRegressionTests.cs": {
+      "before_sha256": "62b066ed6bc3793a82f012e5e6c272e8abc58fc8098500ec85b1776ea22a27f6",
+      "edits": [
+        [
+          "    private static string Json(object value) { return new JavaScriptSerializer { MaxJsonLength = 64 * 1024 * 1024 }.Serialize(value); }",
+          "    private static string Json(object value) { return SongDocumentCodec.CreateStableWriter3187(64 * 1024 * 1024).Serialize(value); }"
+        ]
+      ]
+    },
+    "Tests/DraftHistoryRegressionTests.cs": {
+      "before_sha256": "186a501ad135bec1b79bb3ba3727b5afccae583a64b8d4e892d5dec492780cd6",
+      "edits": [
+        [
+          "            original.Document.MidiEvents[1].Data2 = 1;",
+          "            // Keep the byte equality assertions, now using the production\n            // deterministic writer. Independently inspect stored payload and\n            // exercise legacy member ordering; no semantic-only comparison.\n            var rawReader = new JavaScriptSerializer { MaxJsonLength = 128 * 1024 * 1024 };\n            var envelope3187 = rawReader.Deserialize<DraftEnvelope>(File.ReadAllText(history.FilePath));\n            var stored3187 = (Dictionary<string, object>)rawReader.DeserializeObject(envelope3187.Snapshot);\n            var storedDoc3187 = (Dictionary<string, object>)stored3187[\"Document\"];\n            check(Json(rawReader.ConvertToType<SongDocument>(storedDoc3187)) == document,\n                \"3187 stored draft contains the full deterministic document\");\n            var stable3187 = SongDocumentCodec.CreateStableWriter3187(128 * 1024 * 1024);\n            var legacyNote3187 = rawReader.Deserialize<TimedNoteEvent>(\"{\\\"Velocity\\\":87,\\\"MidiNoteNumber\\\":60,\\\"StartMs\\\":123.5,\\\"Character\\\":\\\"t\\\",\\\"DurationMs\\\":333.25}\");\n            check(stable3187.Serialize(legacyNote3187) == \"{\\\"Character\\\":\\\"t\\\",\\\"DurationMs\\\":333.25,\\\"MidiNoteNumber\\\":60,\\\"StartMs\\\":123.5,\\\"Velocity\\\":87}\",\n                \"3187 legacy note member order has a fixed lossless writer representation\");\n            var noteFields3187 = (Dictionary<string, object>)rawReader.DeserializeObject(stable3187.Serialize(legacyNote3187));\n            check(noteFields3187.Keys.OrderBy(k => k,StringComparer.Ordinal).SequenceEqual(typeof(TimedNoteEvent).GetProperties().Select(p => p.Name).OrderBy(k => k,StringComparer.Ordinal)),\n                \"3187 all public timed-note fields are retained by the stable writer\");\n            var midiFields3187 = (Dictionary<string, object>)rawReader.DeserializeObject(stable3187.Serialize(original.Document.MidiEvents[1]));\n            check(midiFields3187.Keys.OrderBy(k => k,StringComparer.Ordinal).SequenceEqual(typeof(TimedMidiEvent).GetProperties().Select(p => p.Name).OrderBy(k => k,StringComparer.Ordinal)),\n                \"3187 all public timed-message fields are retained by the stable writer\");\n            string oldNote3187 = stable3187.Serialize(legacyNote3187);\n            legacyNote3187.StartMs += .125;\n            check(stable3187.Serialize(legacyNote3187) != oldNote3187,\n                \"3187 fractional timing mutation still fails exact comparison\");\n            legacyNote3187.StartMs -= .125;\n            legacyNote3187.Velocity--;\n            check(stable3187.Serialize(legacyNote3187) != oldNote3187,\n                \"3187 velocity mutation still fails exact comparison\");\n            string ordered3187 = stable3187.Serialize(original.Document.MidiEvents);\n            var reversed3187 = original.Document.MidiEvents.AsEnumerable().Reverse().ToArray();\n            check(stable3187.Serialize(reversed3187) != ordered3187,\n                \"3187 original MIDI message sequence is never sorted or normalized\");\n            string saved3187 = Path.Combine(root,\"roundtrip3187.autoplay\");\n            SongDocumentCodec.SaveAtomic(saved3187,original.Document);\n            check(Json(SongDocumentCodec.Load(saved3187)) == document,\n                \"3187 actual saved composition round-trips the complete stable document\");\n            // An old envelope's original raw hash must remain valid. Read with\n            // the unchanged parser; no migration writes until the next save.\n            string oldSnapshot3187 = rawReader.Serialize(rawReader.Deserialize<StudioDraft>(envelope3187.Snapshot));\n            string oldHash3187;\n            using (var hash3187 = System.Security.Cryptography.SHA256.Create())\n                oldHash3187 = BitConverter.ToString(hash3187.ComputeHash(System.Text.Encoding.UTF8.GetBytes(oldSnapshot3187))).Replace(\"-\",\"\").ToLowerInvariant();\n            string legacyFolder3187 = Path.Combine(root,\"legacy-member-order\");\n            Directory.CreateDirectory(legacyFolder3187);\n            var legacyHistory3187 = new DraftHistory(legacyFolder3187);\n            File.WriteAllText(legacyHistory3187.FilePath,rawReader.Serialize(new DraftEnvelope { Version=1,Snapshot=oldSnapshot3187,Sha256=oldHash3187 }));\n            string legacyHash3187 = PlaylistLibrary.HashFile(legacyHistory3187.FilePath);\n            check(Json(legacyHistory3187.Load().Document) == document && PlaylistLibrary.HashFile(legacyHistory3187.FilePath) == legacyHash3187,\n                \"3187 legacy raw envelope hash and read-only recovery remain compatible\");\n            original.Document.MidiEvents[1].Data2 = 1;"
+        ],
+        [
+          "    internal static string Json(object value) { return new JavaScriptSerializer { MaxJsonLength = 128 * 1024 * 1024 }.Serialize(value); }",
+          "    internal static string Json(object value) { return SongDocumentCodec.CreateStableWriter3187(128 * 1024 * 1024).Serialize(value); }"
+        ]
+      ]
     }
   },
   "additions": [
@@ -205,6 +258,8 @@
     "Tower Unite Instrument Autoplayer/Core/PerformanceTimeline3187.cs",
     "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.Performance3187.cs",
     "Tower Unite Instrument Autoplayer/Core/AssistLocalTransport3187.cs",
-    "Tower Unite Instrument Autoplayer/GUI/PerformancePlayForm3187.cs"
+    "Tower Unite Instrument Autoplayer/GUI/PerformancePlayForm3187.cs",
+    "Tower Unite Instrument Autoplayer/Core/PerformanceHistory3187.cs",
+    "Tower Unite Instrument Autoplayer/GUI/PerformanceHistoryForm3187.cs"
   ]
 }

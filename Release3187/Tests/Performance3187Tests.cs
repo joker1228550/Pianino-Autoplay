@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using System.Threading;
 using Tower_Unite_Instrument_Autoplayer.Core;
 
@@ -136,6 +137,45 @@ internal static class Performance3187Tests
         var finish=new AssistLocalTransport3187(new[]{User(own),new PerformanceAssignment3187(accompaniment,NoteOwner3187.Program)},0,()=>wall,on,off,silence,0);
         for(int i=0;i<11;i++){wall+=90;finish.Tick(true);}
         Check(finish.Capture().Completed&&finish.Capture().Points.Miss==1&&sounding.Count==0,"natural completion counts only remaining user misses");
+        // Durable fixed-chart results, independent record and recent history,
+        // exact mapping/tempo/level identity and no incomplete-session ranking.
+        string historyRoot=Path.Combine(Path.GetTempPath(),"pianino3187-history-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            var pair=new[]{User(own),new PerformanceAssignment3187(accompaniment,NoteOwner3187.Program)};
+            var chartIdentity=PerformanceChartIdentity3187.Create(pair,2,0);
+            Check(chartIdentity.Hash==PerformanceChartIdentity3187.Create(pair.Reverse().ToArray(),2,0).Hash,"chart identity stable under input enumeration");
+            Check(chartIdentity.Hash!=PerformanceChartIdentity3187.Create(pair,3,0).Hash,"difficulty separates records");
+            Check(chartIdentity.Hash!=PerformanceChartIdentity3187.Create(pair,2,20).Hash,"calibration separates records");
+            var slowPair=new[]{User(new PerformanceNote3187(501,60,65,0,10,120,100,1)),pair[1]};
+            Check(chartIdentity.Hash!=PerformanceChartIdentity3187.Create(slowPair,2,0).Hash,"actual timing separates records");
+            var store=new PerformanceHistoryStore3187(historyRoot);
+            var zero=PerformanceHistoryEntry3187.FromCompleted(chartIdentity,"Тестовая мелодия",finish.Capture(),DateTime.UtcNow);
+            Check(zero.Rank()=="D"&&store.Append(zero),"completed local chart saved with rank");
+            var betterSession=new AssistLocalTransport3187(pair,0,()=>wall,on,off,silence,0);
+            wall+=100;betterSession.Tick(true);
+            Check(betterSession.Observe(65,60,true,true,true)==HitGrade3187.Perfect,"history fixture actual user hit");
+            wall+=20;betterSession.Observe(65,60,false,true,true);
+            for(int i=0;i<10;i++){wall+=90;betterSession.Tick(true);}
+            var best=PerformanceHistoryEntry3187.FromCompleted(chartIdentity,"Тестовая мелодия",betterSession.Capture(),DateTime.UtcNow);
+            Check(best.Rank()=="S"&&store.Append(best),"higher result becomes record");
+            var restart=new PerformanceHistoryStore3187(historyRoot).Load();
+            Check(restart.Recent.Length==2&&restart.Records.Length==1&&restart.Records[0].Id==best.Id,"history and record survive restart");
+            Check(!store.Append(best)&&store.Load().Recent.Length==2,"duplicate session never recorded twice");
+            var another=PerformanceHistoryEntry3187.FromCompleted(PerformanceChartIdentity3187.Create(pair,3,0),"Тестовая мелодия",betterSession.Capture(),DateTime.UtcNow);
+            Check(store.Append(another)&&store.Load().Records.Length==2,"same title with different level gets separate record");
+            bad=false;try{PerformanceHistoryEntry3187.FromCompleted(chartIdentity,"Незавершённый",assist.Capture(),DateTime.UtcNow);}catch(ArgumentException){bad=true;}
+            Check(bad,"stopped session cannot enter history");
+            File.WriteAllText(store.FilePath,"{broken");
+            var recovered=store.Load();
+            Check(recovered.Recovered&&recovered.Recent.Length==2&&recovered.Records.Single().Id==best.Id,"corrupt primary recovers verified backup");
+            Check(store.Append(another)&&store.Load().Records.Length==2,"save after recovery retains valid record");
+            File.WriteAllText(store.FilePath,"{broken");
+            File.WriteAllText(store.FilePath+".bak","{broken too");
+            bad=false;try{store.Append(zero);}catch(IOException){bad=true;}
+            Check(bad&&File.ReadAllText(store.FilePath)=="{broken","unrecoverable history is never silently replaced");
+        }
+        finally{if(Directory.Exists(historyRoot))Directory.Delete(historyRoot,true);}
         Console.WriteLine("PERFORMANCE3187_CORE_PASS "+checks);return 0;
     }
 }

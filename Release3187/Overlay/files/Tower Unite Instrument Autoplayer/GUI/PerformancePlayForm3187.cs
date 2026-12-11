@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -24,6 +25,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private readonly string song, level;
         private readonly float volume;
         private readonly CancellationToken ownerToken;
+        private readonly PerformanceHistoryStore3187 historyStore;
+        private readonly PerformanceChartIdentity3187 chartIdentity;
         private readonly PianoManualOverlayScore31710 roll;
         private readonly HashSet<int> programIds;
         private readonly System.Windows.Forms.Timer redraw = new System.Windows.Forms.Timer { Interval = 33 };
@@ -40,13 +43,16 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
 
         internal PerformancePlayForm3187(GlobalKeyboardHook hook,Font font,Func<IntPtr> foreground,
             Func<IManualPianoAudio31710> createAudio,PerformanceAssignment3187[] chart,double offset,
-            string song,string level,float volume,CancellationToken ownerToken)
+            string song,string level,float volume,CancellationToken ownerToken,
+            PerformanceHistoryStore3187 historyStore,PerformanceChartIdentity3187 chartIdentity)
         {
             if (hook == null || foreground == null || createAudio == null || chart == null || chart.Length == 0 ||
                 chart.Any(a => a == null || a.Note == null || a.Owner == NoteOwner3187.Unavailable))
                 throw new ArgumentException("Партия недоступна.");
             this.hook = hook; this.foreground = foreground; this.createAudio = createAudio; this.chart = chart;
             this.offset = offset; this.song = song; this.level = level; this.volume = volume; this.ownerToken = ownerToken;
+            this.historyStore = historyStore ?? throw new ArgumentNullException(nameof(historyStore));
+            this.chartIdentity = chartIdentity ?? throw new ArgumentNullException(nameof(chartIdentity));
             programIds = new HashSet<int>(chart.Where(a => a.Owner == NoteOwner3187.Program).Select(a => checked((int)a.Note.Id)));
             // The interval-tree note view and renderer are the existing overlay,
             // not a second unrelated visual piano implementation.
@@ -118,7 +124,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             cancellation = tokenSource;
             IManualPianoAudio31710 audio = null; Task audioTask = null, worker = null;
             AssistLocalTransport3187 active = null;
-            string failure = null; AssistSnapshot3187 final = null;
+            string failure = null, resultNotice = ""; AssistSnapshot3187 final = null;
             try
             {
                 audio = createAudio();
@@ -179,8 +185,24 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     catch (Exception error) { failure = failure ?? error.Message; }
                 }
                 try { audio?.Dispose(); } catch (Exception error) { failure = failure ?? error.Message; }
-                cancellation = null;sessionTask = null;tokenSource.Dispose();running = false;
+                // Persist only after the actual session and audio worker have
+                // finished, never from a preview, cancellation or partial result.
                 redraw.Stop();
+                if (failure == null && final != null && final.Completed && !final.Stopped)
+                {
+                    pause.Enabled = false; stop.Enabled = false;
+                    hint.Text = "Сохранение результата…";
+                    try
+                    {
+                        var result = PerformanceHistoryEntry3187.FromCompleted(chartIdentity,song,final,DateTime.UtcNow);
+                        bool best = await Task.Run(() => historyStore.Append(result));
+                        resultNotice = " · Ранг " + result.Rank() + (best ? " · Новый личный рекорд!" : " · Результат сохранён");
+                    }
+                    catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is InvalidDataException ||
+                        error is ArgumentException || error is InvalidOperationException)
+                    { resultNotice = " · Не удалось сохранить результат: " + error.Message; }
+                }
+                cancellation = null;sessionTask = null;tokenSource.Dispose();running = false;
                 if (!closed && !IsDisposed)
                 {
                     RefreshFrame();start.Enabled = true;start.Text = "Повторить";
@@ -188,7 +210,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     if (failure != null) hint.Text = "Совместная игра остановлена: " + failure;
                     else if (final != null && final.Completed)
                         hint.Text = "Композиция завершена · Perfect " + final.Points.Perfect + " · Great " + final.Points.Great +
-                            " · Good " + final.Points.Good + " · Miss " + final.Points.Miss + " · лишних " + final.Points.Wrong;
+                            " · Good " + final.Points.Good + " · Miss " + final.Points.Miss + " · лишних " + final.Points.Wrong + resultNotice;
                     else hint.Text = "Исполнение остановлено. Незавершённый результат не является рекордом.";
                     if (closeRequested) Close();
                 }

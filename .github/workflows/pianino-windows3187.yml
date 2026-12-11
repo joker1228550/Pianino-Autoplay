@@ -91,9 +91,10 @@ jobs:
           $probe = Join-Path $root 'Performance3187Tests.exe'
           $training = Join-Path $root 'CandidateA/Tower Unite Instrument Autoplayer/Core/PerformanceTraining3187.cs'
           $transport = Join-Path $root 'CandidateA/Tower Unite Instrument Autoplayer/Core/AssistLocalTransport3187.cs'
+          $history = Join-Path $root 'CandidateA/Tower Unite Instrument Autoplayer/Core/PerformanceHistory3187.cs'
           $tests = (Resolve-Path -LiteralPath 'Release3187/Tests/Performance3187Tests.cs').Path
-          if (!(Test-Path -LiteralPath $source) -or !(Test-Path -LiteralPath $training) -or !(Test-Path -LiteralPath $transport) -or !(Test-Path -LiteralPath $tests)) { throw 'PERFORMANCE_TEST_INPUT_MISSING' }
-          & $compiler /nologo /target:exe /langversion:5 /r:System.Core.dll "/out:$probe" $source $training $transport $tests
+          if (!(Test-Path -LiteralPath $source) -or !(Test-Path -LiteralPath $training) -or !(Test-Path -LiteralPath $transport) -or !(Test-Path -LiteralPath $history) -or !(Test-Path -LiteralPath $tests)) { throw 'PERFORMANCE_TEST_INPUT_MISSING' }
+          & $compiler /nologo /target:exe /langversion:5 /r:System.Core.dll /r:System.Web.Extensions.dll "/out:$probe" $source $training $transport $history $tests
           if ($LASTEXITCODE -ne 0) { throw 'PERFORMANCE_CORE_COMPILE_FAILED' }
           & $probe | Tee-Object -FilePath (Join-Path $root 'Evidence/performance3187.log')
           if ($LASTEXITCODE -ne 0) { throw 'PERFORMANCE_CORE_TEST_FAILED' }
