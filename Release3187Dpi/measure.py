@@ -8,8 +8,8 @@ import subprocess
 
 HERE = Path(__file__).resolve().parent
 APP = "Tower Unite Instrument Autoplayer.exe"
-TREE = "d8ee1d711459a60058c0e4cf146bac524b195b1a8603c52de94de3fd5d7c3378"
-RUNTIME_SET = "6b8cdb6bbe7b5fc2cdfc1ebe985bcdd4d47f37202762a52af24d3829a3887849"
+TREE = "626b22b281f45403a6f9b6cfe652e9d298faa209f9df7149c14bf156a8058e12"
+RUNTIME_SET = "301073f5ebef6ac6e5daebbfb27508dad5b61ee460e00893578c3332c21ced33"
 MANIFEST = "786a5e79d8ce51eddfbc4be5f7124164254d943f34f6bf4c1fff56c0809b6a53"
 CONFIG = "6dc7674281a2a8da7c8d71bfda77448db70c3fcca9c19d2d85dc8c479c25b710"
 WINDOWS = {"PerformanceSetup3187", "NeonNotificationSettings3187", "PerformanceCalibration3187",
@@ -92,7 +92,7 @@ def run():
                                             for m in measurements)
     images = {p.name: sha(p.read_bytes()) for p in sorted(safe.glob("performance3187-*.png"))}
     checks = int(results[0][0]) if len(results) == 1 else 0
-    passed = (process.returncode == 0 and checks >= 150 and results[0][1] == "0" and valid_dpi and len(images) == 28)
+    passed = (process.returncode == 0 and checks >= 174 and results[0][1] == "0" and valid_dpi and len(images) == 28)
     report = dict(schema="pianino-performance-dpi3187-v1", passed=passed, measured_120=valid_dpi,
                   source_tree_sha256=TREE, runtime_files=files, screenshots_sha256=images,
                   results=results, exit_code=process.returncode, live_game=False, physical_input=False,
