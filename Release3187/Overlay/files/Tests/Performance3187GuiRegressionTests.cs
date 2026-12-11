@@ -98,7 +98,20 @@ internal static class Performance3187GuiRegressionTests
             int pitch=pitches[i%pitches.Length];char key;PianoKeyboardLayout.TryGetCharacter(pitch,out key);
             notes.Add(new TimedNoteEvent{StartMs=i*300,DurationMs=100,Character=key,MidiNoteNumber=pitch,Velocity=100});
         }
-        return new SongDocument{Notes=SongDocumentCodec.BuildTimedNotation(notes),TimedNotes=notes,DurationMs=10000};
+        // Keep a valid retained source stream independent of the prepared
+        // keyboard chart, including two source channels/tracks and one
+        // out-of-range percussion attack. This is a read-only analysis fixture.
+        var messages=new List<TimedMidiEvent>();
+        for(int i=0;i<notes.Count;i++)
+        {
+            var n=notes[i];int channel=i%2;
+            messages.Add(new TimedMidiEvent{TimeMs=n.StartMs,Status=0x90|channel,Data1=n.MidiNoteNumber,Data2=n.Velocity,TrackIndex=channel});
+            messages.Add(new TimedMidiEvent{TimeMs=n.StartMs+n.DurationMs,Status=0x80|channel,Data1=n.MidiNoteNumber,Data2=0,TrackIndex=channel});
+        }
+        messages.Add(new TimedMidiEvent{TimeMs=50,Status=0x99,Data1=20,Data2=100,TrackIndex=2});
+        messages.Add(new TimedMidiEvent{TimeMs=75,Status=0x89,Data1=20,Data2=0,TrackIndex=2});
+        return new SongDocument{Notes=SongDocumentCodec.BuildTimedNotation(notes),TimedNotes=notes,
+            MidiEvents=messages.OrderBy(m=>m.TimeMs).ToList(),DurationMs=10000,KeyboardAdaptationVersion=1};
     }
 
     internal static void Run(Action<bool,string> check)
@@ -203,6 +216,17 @@ internal static class Performance3187GuiRegressionTests
                     try
                     {
                         analyzed=detail.Text.Contains("Ваша партия:")&&detail.Text.Contains("Игровой план:");
+                        check(detail.Text.Contains("Сохранённый MIDI-поток до клавиатурной проекции")&&
+                            detail.Text.Contains("Атак: 33")&&detail.Text.Contains("Дорожки/каналы: 3")&&
+                            detail.Text.Contains("ноты вне диапазона: 1")&&detail.Text.Contains("канал 10: 1"),
+                            "3187 native setup shows actual retained MIDI separately from prepared keyboard projection");
+                        var analysis=Field<PerformanceSongAnalysis3187>(form,"performanceAnalysisCache3187");
+                        check(analysis!=null&&analysis.Revision==Autoplayer.CurrentDocumentRevision&&
+                            analysis.Source.Overall.Attacks==33&&analysis.Notes.Length==32,
+                            "3187 read-only source report and projected chart retain independent counts");
+                        var sourceBefore=Autoplayer.CaptureDocument().MidiEvents;
+                        check(sourceBefore.Count==66&&sourceBefore.Count(m=>(m.Status&0xf0)==0x90&&m.Data2>0)==33,
+                            "3187 original channel messages remain intact after analysis");
                         Fit(setup,630,460);
                         var play=Named<Button>(setup,"PerformancePlayLocal3187");
                         Contained(play,check,"setup local start");
