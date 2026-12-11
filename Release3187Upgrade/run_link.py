@@ -16,16 +16,16 @@ OLD_APP="41439c7cce848509b4f7c18fdbcc1846ad5c17a6c312103c4673cfd3511082f1"
 OLD_HELPER="b8232b0c2e7e69f9d0b1764e71c2cd19c7ff73340bbf19a74dd1153643b72501"
 BASE5_APP="7e4d5c50e00a24b87ee0b0290320ca31c692fc1ac6363b1098e2f6022e8ac773"
 BASE5_HELPER="195b536afe5a2b2868d2665b387e72ce898a981861f89d2df410453ffc41e3e0"
-NEW_APP="80484544b3c9df1cbb534e0373d271e762882157368a99ee2f6f98fd991e619b"
+NEW_APP="f86e37566deddcb6c5605f01c64834c26fdee4dd4bb579a89373cc9b2113ca29"
 NEW_HELPER="add199f18ca8b37d940a10905c86d2af348b8a7ae482b1dc2f23757dc6bc2203"
 CHANNEL_SHA="0a6350b29a44c6885c5c59aaf215a2fcbc0c361e5148a6d3b604eb4705cf6bc9"
 VERSION="3.18.7.0"
 BASE6_APP="706c5bc593980bcba7b4f47b2771e11ad33e211bed45bb9ee5c8a6aea9b7b0d1"
 BASE6_HELPER="4634235bed608f79c614bd198fab1abbd91fa1be41fcf29004870303f4cb355f"
-UPDATE_SHA="88b6aedda1ba4d76d0f896d1af69cd243d1dce1912e9831064bc34ae26344e4c"
-UPDATE_BYTES=25053095
-FULL_SHA="454549d8fcc4e439da385dedcfa5b9a7633b8435a3eb041847b9579c1665b64f"
-PACKAGING_ARTIFACT=16568399567
+UPDATE_SHA="acb1b46c45a3e36c56f8559e30b38d30c4552a739c7e1efc096995f40417f4e7"
+UPDATE_BYTES=25058203
+FULL_SHA="3c532b2b9b9389c502b44921d883938f0dd7cabeb89c25cf06d22156179000a5"
+PACKAGING_ARTIFACT=16579261314
 COMPILE_ONLY=sys.argv[1:]==["--compile-only"]
 require_args=COMPILE_ONLY or not sys.argv[1:]
 report.update(version=VERSION,candidate_update_sha256=UPDATE_SHA,candidate_full_sha256=FULL_SHA,
@@ -130,7 +130,7 @@ def adapt_probe(original,version,app,helper,feed_sha):
         '            Environment.SetEnvironmentVariable("PIANINO_STAGE_FEED_URL", null);\n'
         '            Check("temporary_stage_link_not_in_child_environment", Environment.GetEnvironmentVariable("PIANINO_STAGE_FEED_URL") == null);\n'
         '            Check("temporary_stage_link_present", !String.IsNullOrEmpty(stageUrl) && stageUrl.StartsWith("https://drive.google.com/uc?export=download&id=", StringComparison.Ordinal));\n'
-        '            Check("exact_staged_feed_and_package_identity", Hash(feedPath) == "'+feed_sha+'" && feed.Length == 25053095L && feed.Sha256 == "88b6aedda1ba4d76d0f896d1af69cd243d1dce1912e9831064bc34ae26344e4c" && String.IsNullOrEmpty(feed.GoogleDriveFileId));\n'
+        '            Check("exact_staged_feed_and_package_identity", Hash(feedPath) == "'+feed_sha+'" && feed.Length == '+str(UPDATE_BYTES)+'L && feed.Sha256 == "'+UPDATE_SHA+'" && String.IsNullOrEmpty(feed.GoogleDriveFileId));\n'
         '            var remotelyReceived = UpdateClient.CheckSignedAsync(stageUrl, channel.PublicKeyXml, CancellationToken.None).GetAwaiter().GetResult();\n'
         '            stageUrl = null;')
     replace_one('result["original_feed_transport_executed"] = true; result["staged_feed_url"] = args[5]; result["signed_package_url"] = feed.PackageUrl;',

@@ -16,12 +16,12 @@ import sys
 import zipfile
 
 VERSION="3.18.7.0"
-UPDATE_SHA="88b6aedda1ba4d76d0f896d1af69cd243d1dce1912e9831064bc34ae26344e4c"
-UPDATE_BYTES=25053095
-FULL_SHA="454549d8fcc4e439da385dedcfa5b9a7633b8435a3eb041847b9579c1665b64f"
-FULL_BYTES=28261612
+UPDATE_SHA="acb1b46c45a3e36c56f8559e30b38d30c4552a739c7e1efc096995f40417f4e7"
+UPDATE_BYTES=25058203
+FULL_SHA="3c532b2b9b9389c502b44921d883938f0dd7cabeb89c25cf06d22156179000a5"
+FULL_BYTES=28267933
 APP="Tower Unite Instrument Autoplayer.exe"
-APP_SHA="80484544b3c9df1cbb534e0373d271e762882157368a99ee2f6f98fd991e619b"
+APP_SHA="f86e37566deddcb6c5605f01c64834c26fdee4dd4bb579a89373cc9b2113ca29"
 UPDATER_SHA="add199f18ca8b37d940a10905c86d2af348b8a7ae482b1dc2f23757dc6bc2203"
 OFFICIAL_CHANNEL_SHA="0a6350b29a44c6885c5c59aaf215a2fcbc0c361e5148a6d3b604eb4705cf6bc9"
 NEON_CHANNEL_SHA="1f78e19811b3703bc75658e409e40c4056cda573229799fd94b34423b57dc41d"
@@ -58,12 +58,12 @@ def write_new(path, value):
 def verify_packages(update, full, receipt):
     update_data=exact(update,UPDATE_SHA,UPDATE_BYTES)
     full_data=exact(full,FULL_SHA,FULL_BYTES)
-    report=read(receipt.read_bytes())
+    report=read(exact(receipt,"8a222882edea2597f745f667e120cde2e8ef74ebe05ac143d748902036bca3ea"))
     require(report["schema"]=="pianino-package3187-unsigned-v1" and report["version"]==VERSION and
         report["passed"] is True and report["signed"] is False and report["published"] is False and
         report["publication_ready"] is False and report["update_sha256"]==UPDATE_SHA and
-        report["full_sha256"]==FULL_SHA and report["native_run_id"]==48871426979 and
-        report["native_artifact_id"]==16568388405,"Unsigned package acceptance receipt differs")
+        report["full_sha256"]==FULL_SHA and report["native_run_id"]==48888743154 and
+        report["native_artifact_id"]==16579116123,"Unsigned package acceptance receipt differs")
     with zipfile.ZipFile(io.BytesIO(update_data)) as z, zipfile.ZipFile(io.BytesIO(full_data)) as f:
         require(len(z.namelist())==25 and len(f.namelist())==197 and z.testzip() is None and f.testzip() is None,
                 "Archive membership or CRC differs")
@@ -87,6 +87,7 @@ def verify_packages(update, full, receipt):
             len(info["files_sha256"])==196 and sum(n.startswith(prefix+"App/playlist/") for n in f.namelist())==128,
             "Full archive membership differs")
         require(all(sha(f.read(prefix+n))==h for n,h in info["files_sha256"].items()),"Full member hashes differ")
+        return f.read(prefix+"README_3.18.7_RU.md").decode("utf-8-sig")
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -97,7 +98,7 @@ def main():
         parser.add_argument("--"+name,type=Path)
     parser.add_argument("--package-url")
     a=parser.parse_args()
-    verify_packages(a.update,a.full,a.receipt)
+    notes=verify_packages(a.update,a.full,a.receipt)
     if a.verify_only:
         require(all(getattr(a,n) is None for n in ("channel","previous_feed","private_key","publisher_source","output","package_url")),
             "Verify-only must not receive signing material")
@@ -133,7 +134,6 @@ def main():
     old=read(old_payload)
     require(old["Version"]=="3.18.6.0" and old["Product"]=="PianinoStudio" and old["Sha256"]==PREVIOUS_UPDATE_SHA,
         "Previous signed production feed differs")
-    notes=(ROOT/"Release3187Package/RELEASE_NOTES_RU.md").read_text(encoding="utf-8")
     envelope,feed=create_envelope(a.update.resolve(strict=True),a.package_url,key,notes)
     require(set(envelope)=={"Algorithm","Payload","Signature","SchemaVersion"} and envelope["Algorithm"]=="RSA-SHA256" and
         envelope["SchemaVersion"]==1,"Unexpected signed envelope")
