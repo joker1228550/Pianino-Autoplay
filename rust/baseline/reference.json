@@ -1,0 +1,2679 @@
+{
+  "actual_upgrade_scenarios": 0,
+  "archives": {
+    "dpi.zip": "d3c3127854d5d02d2e2c81b6436b1fa62f6825a6ff8182567f2a3bbb1e6e9709",
+    "native2.zip": "2ce7ffb4e5f12fb402bd33a31384d8321aacdb5000b105316451fd48426aef21",
+    "packages.zip": "811f25eb162281917741074eee83ea27ca451cda56876cf4c5d6a2a1f8777a7b",
+    "preflight.zip": "702c87afeb1240f73c6f5c7c63a72a2f9cc21a0c47e5265dc34295d19bb75d19"
+  },
+  "base_archive": "b1fd0839d72642d3e9b6fa765818d775c87f3c7494ce54c3a8a2cc80f6d8dda1",
+  "capture": "UNAVAILABLE",
+  "compile_only": [
+    "3.18.4",
+    "3.18.5",
+    "3.18.6"
+  ],
+  "dpi120_checks": 178,
+  "dpi120_screenshots": {
+    "performance3187-calibration-100.png": "7b5c000e4bb38add90f2e265bd6573de45654e45e557f6d06a3bbf953bcfd734",
+    "performance3187-calibration-125.png": "ffe55f53322344d3099302c72433a08df6bf59dc1a6de43033e1d3e7b4056e93",
+    "performance3187-game-adaptive.png": "c3afc94b69149bef987f297f13234c277b1fb9b0700e1ac4c1b343b3de4aed37",
+    "performance3187-game-analysis.png": "8aeeb30182ea57b928d19d36bc28ee686628dc565f049e84b57f83a8367bafbd",
+    "performance3187-game-overlay.png": "4ee0498f92d298dc8dd8a6563b18c5fe563ba1ad954357a5f631e2d77e09d406",
+    "performance3187-history-100.png": "d849375d7567d6d902fbe4e31cc1072ae150a6e48e9831f1bc722da04780d7a0",
+    "performance3187-history-125.png": "5429640e6e88d26f424386cf36ef72ab04f7b3c49345ce2a775b293aaf9e413f",
+    "performance3187-launch.png": "f70848a44188012baed567f9c0a9d1139a1e6de71a45425e6c0d4ec6c7182cf4",
+    "performance3187-live-100.png": "5455a72e7097563715961cd7885ab8628abfdc146239fde7379bb7d883880695",
+    "performance3187-live-125.png": "6b7028c7168a0c89e8fe80eef38383780d14494b565f61ec6a029bf9b37509ac",
+    "performance3187-main-100.png": "447d9d8493a035a8249165d215b4384d0cd3db2747e72e6391c427a5e2132517",
+    "performance3187-main-125.png": "70beec9f6c3fc94ac95d09f1d7c491a7f3f65612bcefff1fe5de2ae39cf1dd31",
+    "performance3187-midi.png": "0f200c3536041fd15a7ebb1272a41d145cdb5d78fde3d48bac7bc19329139198",
+    "performance3187-notices-100.png": "2193694ba5e87176b153fe532c403056660654e6ea44d31531018df57ae1c240",
+    "performance3187-notices-125.png": "cee66b90c53782bd1ac0b3b975b84962bf1fd7e52f2092bfb70af06cf83aa56c",
+    "performance3187-notices-compact-100.png": "d400e38d574dc119afd364bc7caba21838f12253f4caa70a6ea801e5a6744ea9",
+    "performance3187-notices-compact-125.png": "ade4148bdc11e9aa8afbe8658d2141e075b1a9b99c6885189fce13ea9e33c86a",
+    "performance3187-paused-100.png": "1f2e8bbff331ad4b0aec8367190b506e3940406ac709006839b1800a10b5c1cd",
+    "performance3187-paused-125.png": "8fe24382c4147c6acfb3e3e5ae79bec4b112e9e7c944817dc7b24c31d3472cb5",
+    "performance3187-practice-100.png": "a53d5ef27bfe3446d47e018f80d486d8e08d808c494cf80035997f12121e1f7a",
+    "performance3187-practice-125.png": "bec1d236eef32008da69701bd9ec5dde8f8841cecc861eeb6bf8ac8555bf3f54",
+    "performance3187-practice-setup.png": "8088dbe7c9a489f2c1447e71ada9146b5f79478d671483808b1f93db7b85571a",
+    "performance3187-records-100.png": "5cec281b1a3c4ec37f18aa9ad423c197b5afb106e8918b2cd1e1391cf90e3368",
+    "performance3187-records-125.png": "bef81e45cb2b7ec4c17006c0ce3f2b48b016c95f505a7e2696c4e3a1c00a365f",
+    "performance3187-result-100.png": "4abe819ba19cfba42ba6b8dd81f49a04b40a5dbb24003f1cd536a67a248896f5",
+    "performance3187-result-125.png": "b1fe1815fc0d0d1d877e9cbb8cc1b4e42dad74d1335e086b7a822fe987d915c0",
+    "performance3187-setup-compact.png": "43f16ce07ae8c1e419d25d3512eb83e4bb84ace705c59abfd1c06263b3011102",
+    "performance3187-setup.png": "88c7a17d4fbfb0478939e6c6526d84127536ea4a2126bd9b50c1487c090f977f"
+  },
+  "dpi120_windows": [
+    "NeonNotificationSettings3187",
+    "PerformanceCalibration3187",
+    "PerformanceHistory3187",
+    "PerformancePlayLocal3187",
+    "PerformanceSetup3187"
+  ],
+  "fixtures": {
+    "Evidence/Gates/core/artifacts/manual-audio3182.wav": "90f6144dc973c1bc3b65688312076f7fe8c174ac3a9b72111928650b83353b7d",
+    "Evidence/Gates/focused-manual31710/artifacts/manual-audio3182.wav": "90f6144dc973c1bc3b65688312076f7fe8c174ac3a9b72111928650b83353b7d",
+    "Evidence/Integrations/dettato-runtime3175/recognized.mid": "66d5eef9f42a2da89b4b01d69caf3fffbd00c263f1a3f24be804ce3213ff8f1b",
+    "Evidence/Integrations/dettato-runtime3175/synthetic-piano.wav": "c489a0f7057f08b6d28e7c644c7634457929a17ba37bfc4feecddf89763c5ac6",
+    "Evidence/Integrations/model3173/artifacts/recognized3173.mid": "fc021ba6f8b6264947354e51c5481eca1f5d768438e152d6be33d7ab2f364ed1",
+    "Evidence/Integrations/model3173/artifacts/synthetic-piano3173.wav": "996f6f4a327e031af2dd39cfd4120f45e4457a81055f10eb7510414e7a4e6cc0"
+  },
+  "full_sha256": "3c532b2b9b9389c502b44921d883938f0dd7cabeb89c25cf06d22156179000a5",
+  "legacy_commit": "f7ecca91c717f003b5c0638248eb210764de7540",
+  "licenses_sha256": {
+    "Licenses/DarkUI-resource-dependencies/system.buffers.4.5.1/LICENSE.TXT": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
+    "Licenses/DarkUI-resource-dependencies/system.buffers.4.5.1/THIRD-PARTY-NOTICES.TXT": "7864a01e2fdef7e8fdf81b906efb1466f083206affea7ba7e6dadea429754765",
+    "Licenses/DarkUI-resource-dependencies/system.memory.4.5.4/LICENSE.TXT": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
+    "Licenses/DarkUI-resource-dependencies/system.memory.4.5.4/THIRD-PARTY-NOTICES.TXT": "7864a01e2fdef7e8fdf81b906efb1466f083206affea7ba7e6dadea429754765",
+    "Licenses/DarkUI-resource-dependencies/system.numerics.vectors.4.5.0/LICENSE.TXT": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
+    "Licenses/DarkUI-resource-dependencies/system.numerics.vectors.4.5.0/THIRD-PARTY-NOTICES.TXT": "7864a01e2fdef7e8fdf81b906efb1466f083206affea7ba7e6dadea429754765",
+    "Licenses/DarkUI-resource-dependencies/system.resources.extensions.4.7.1/LICENSE.TXT": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
+    "Licenses/DarkUI-resource-dependencies/system.resources.extensions.4.7.1/THIRD-PARTY-NOTICES.TXT": "388c07f579998286e5df706a2e68bf6e01100187ccb0ff0310e26c3383f7b2b2",
+    "Licenses/DarkUI-resource-dependencies/system.runtime.compilerservices.unsafe.4.5.3/LICENSE.TXT": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
+    "Licenses/DarkUI-resource-dependencies/system.runtime.compilerservices.unsafe.4.5.3/THIRD-PARTY-NOTICES.TXT": "7864a01e2fdef7e8fdf81b906efb1466f083206affea7ba7e6dadea429754765",
+    "Licenses/DarkUI/LICENSE": "292034fa76a3f199215b01227cf3522865878348af6bc298f2a8573f591b683b",
+    "Licenses/Fonts3180/Manrope-OFL.txt": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b",
+    "Licenses/Fonts3180/Unbounded-OFL.txt": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23",
+    "Licenses/Fonts3180/font-provenance.json": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a",
+    "Licenses/LICENSE": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
+    "Licenses/SongRecognition/BasicPitch-Apache-2.0.txt": "929c910bae2152fa87199a5d0660e09263419b7eee6d4b301d05ee2aaf211c37",
+    "Licenses/SongRecognition/Deno-MIT.txt": "f62497fffecc0852960c8d3e6934b9db86d16396e9b604072e923892cae3a588",
+    "Licenses/SongRecognition/Dettato-Apache-2.0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "Licenses/SongRecognition/Dettato-NOTICE.txt": "29c3755aadce82fbc1b927bc469135c91f37eb91370822164f69ecf8753906bb",
+    "Licenses/SongRecognition/FFmpeg-GPL-3.0.txt": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+    "Licenses/SongRecognition/THIRD_PARTY_NOTICES.md": "a04ff353b0537f87e909c80f18b460ea4a955c75de6f366145b1fe846c40aaa1",
+    "Licenses/SongRecognition/yt-dlp-THIRD_PARTY_LICENSES.txt": "510233b06ab5222b087d3384ac82ee3f369fde9991fb71e08175d88b72383584",
+    "Licenses/SongRecognition/yt-dlp-Unlicense.txt": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+    "Licenses/Sources_3.17.9.txt": "d61a3f74f637bce49669a52461eeba8523a9f5020ab4ae3abc4683d4e0271f03",
+    "Licenses/Template_attribution_RU.md": "e21fd47201a3705da1fb75864c2d4d0f0535f6be833638f4db17efbbc44fb26c",
+    "Licenses/UprightPianoKW/AUTHOR_README.txt": "a052efa44607e7f1f35e0959f8b837cfa1ebe204428f350073b5f80ffcf73190",
+    "Licenses/UprightPianoKW/LICENSE_CC0.txt": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+    "Licenses/UprightPianoKW/README_RU.md": "ecf6278c50e86d4c7da26f359d822ca89c5c0c9e7e9f6d55b49c5594c7de251f",
+    "Licenses/UprightPianoKW/piano-bank-provenance.json": "694aac45d4cfbe4c3252e453e3c92fd2aef44a2ebd25ff32533bef54595a0d94",
+    "Licenses/WebView2/LICENSE.txt": "0af8f1b807512aae39c2ac1aa4d0cae65cabecb6fd554b8439a5162a0d6eca55",
+    "Licenses/WebView2/NOTICE.txt": "106423785c5b7eba0a8e61d1837f2132e9c828e20ad530f565d981c1df60dd90"
+  },
+  "native_gates": {
+    "audio-core3173": {
+      "checks": 113,
+      "elapsed_s": 4.172,
+      "legacy_args": [
+        "--audio-core3173"
+      ],
+      "log_sha256": "6ec3a7bb938bcabeefca3ba11e7fa3578957f2f20da7bcc6b3f8d6d9dc20c221",
+      "screenshots": 0
+    },
+    "audio-ui3173": {
+      "checks": 28,
+      "elapsed_s": 7.891,
+      "legacy_args": [
+        "--audio-ui3173"
+      ],
+      "log_sha256": "50ac90d8f846bcb3536efbc6f592430ea93f2fbf8654b79eeefe54650c6d886f",
+      "screenshots": 4
+    },
+    "button-text3151": {
+      "checks": 167,
+      "elapsed_s": 78.468,
+      "legacy_args": [
+        "--button-text3151",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\button-text3151\\artifacts"
+      ],
+      "log_sha256": "5282f0e2060d39d211d7e3570172cf85b9c508b3e0a5dce47ebf5dbe2b807757",
+      "screenshots": 41
+    },
+    "core": {
+      "checks": 2924,
+      "elapsed_s": 111.89,
+      "legacy_args": [],
+      "log_sha256": "a40a526c274e4e27ff966fb7edf77de84a0ee136783ab65041779d170435aff1",
+      "screenshots": 0
+    },
+    "core3161": {
+      "checks": 102,
+      "elapsed_s": 0.546,
+      "legacy_args": [
+        "--core3161"
+      ],
+      "log_sha256": "bac63a2130fc7f404f40b4f81255e4f1ef1ef62fc34db99f1a4c5a39956e3b35",
+      "screenshots": 0
+    },
+    "core3162": {
+      "checks": 45,
+      "elapsed_s": 0.313,
+      "legacy_args": [
+        "--core3162"
+      ],
+      "log_sha256": "bf51777fff0f64f21bb0647d5d89a8f092761201501285390b75b9eb64b2c72e",
+      "screenshots": 0
+    },
+    "diagnostics-ui": {
+      "checks": 12,
+      "elapsed_s": 8.937,
+      "legacy_args": [
+        "--ui-suite3163",
+        "AudioDiagnostics39GuiRegressionTests",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\diagnostics-ui\\artifacts"
+      ],
+      "log_sha256": "8d6f0b2ed8835a18e41edb15cce155850137986fa55219b28b10233b47960a91",
+      "screenshots": 0
+    },
+    "diagnostics-ui3174": {
+      "checks": 64,
+      "elapsed_s": 9.875,
+      "legacy_args": [
+        "--diagnostics-ui3174"
+      ],
+      "log_sha256": "00b38162dcdc54a19355135fa8d74618f1220bb23e372ade44aa75833eaf46aa",
+      "screenshots": 10
+    },
+    "focused-compact-startup": {
+      "checks": 34,
+      "elapsed_s": 9.328,
+      "legacy_args": [
+        "--visual3150",
+        "--output",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\focused-compact-startup\\artifacts"
+      ],
+      "log_sha256": "b02966d95aa4d6218f009cea16c529c06c250531e64187da6b824ab4deccebf3",
+      "screenshots": 5
+    },
+    "focused-manual-ui31710": {
+      "checks": 149,
+      "elapsed_s": 25.156,
+      "legacy_args": [
+        "--manual-ui31710"
+      ],
+      "log_sha256": "a0ca9dab889547a27b9abfacc4108a5659f1de6efb3cd7437158fd3d11feed8d",
+      "screenshots": 24
+    },
+    "focused-manual31710": {
+      "checks": 95,
+      "elapsed_s": 0.61,
+      "legacy_args": [
+        "--manual31710"
+      ],
+      "log_sha256": "300cc9b8510b719a4c241751d9915ab322ef5f70abff02155a95eab00dc99a7c",
+      "screenshots": 0
+    },
+    "focused-overlay-ui31710": {
+      "checks": 56,
+      "elapsed_s": 11.407,
+      "legacy_args": [
+        "--overlay-ui31710"
+      ],
+      "log_sha256": "91f082690d5bfa542bf1c10ad293658c9ec3886bc9c2f9e829d60a27440dd555",
+      "screenshots": 15
+    },
+    "focused-overlay31710": {
+      "checks": 102,
+      "elapsed_s": 0.187,
+      "legacy_args": [
+        "--overlay31710"
+      ],
+      "log_sha256": "71746a2c7454658e0ed6c89297e0d4c6df17cf9ed30ac014e78d8f475c73c5b0",
+      "screenshots": 0
+    },
+    "focused-pause-ui31710": {
+      "checks": 99,
+      "elapsed_s": 19.172,
+      "legacy_args": [
+        "--pause-ui31710"
+      ],
+      "log_sha256": "4379c014ae77c72114d422768cfccfa444ffd99e566816701d066985c000269e",
+      "screenshots": 1
+    },
+    "focused-pause31710": {
+      "checks": 73,
+      "elapsed_s": 1.469,
+      "legacy_args": [
+        "--pause31710"
+      ],
+      "log_sha256": "0705ff4270a6e127ec01efedd216d8616b8ed3ecbdbe476a5d6316440d7a44e5",
+      "screenshots": 0
+    },
+    "focused-playback": {
+      "checks": 177,
+      "elapsed_s": 3.953,
+      "legacy_args": [
+        "--playback-fixes3175"
+      ],
+      "log_sha256": "25ecafff2ac8559c322947f1c69a6f1eeb4049a6788d09cca4473f0cf61de251",
+      "screenshots": 0
+    },
+    "focused-preparation-ui": {
+      "checks": 165,
+      "elapsed_s": 16.219,
+      "legacy_args": [
+        "--playback-ui3175"
+      ],
+      "log_sha256": "7287b31d0657639daf44873345f38e35eea36ba6b055c32689ebe4e05efa46f5",
+      "screenshots": 14
+    },
+    "focused-preview-volume": {
+      "checks": 6334,
+      "elapsed_s": 67.797,
+      "legacy_args": [
+        "--studio-convenience3130",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\focused-preview-volume\\artifacts"
+      ],
+      "log_sha256": "0ccd6e217e128ecd4047c12fd8554215b1534d24afac3fa9a6be47d9af1a6de2",
+      "screenshots": 20
+    },
+    "focused-tempo-consent": {
+      "checks": 51,
+      "elapsed_s": 12.563,
+      "legacy_args": [
+        "--tempo-ui3162"
+      ],
+      "log_sha256": "058027cb92df9ffd6711fa05189e09c0ba07b7f290ad6a1e3e59465e97455aa1",
+      "screenshots": 0
+    },
+    "focused-usability": {
+      "checks": 6675,
+      "elapsed_s": 45.656,
+      "legacy_args": [
+        "--usability3140",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\focused-usability\\artifacts"
+      ],
+      "log_sha256": "cb28a82bab2fb90ea218eda1cbc9c86eb705dbf9b2d254930bd108b4208e2bc7",
+      "screenshots": 27
+    },
+    "full-ui-CatalogAutomationGuiRegressionTests": {
+      "checks": 32,
+      "elapsed_s": 14.391,
+      "legacy_args": [
+        "--ui-suite3163",
+        "CatalogAutomationGuiRegressionTests",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\full-ui-CatalogAutomationGuiRegressionTests\\artifacts"
+      ],
+      "log_sha256": "e06969d9fb5cf4587deae1027d578c48646fe3eee170c8c3a0fdf9f3018d7669",
+      "screenshots": 3
+    },
+    "full-ui-CatalogBrowsing310GuiRegressionTests": {
+      "checks": 9,
+      "elapsed_s": 6.204,
+      "legacy_args": [
+        "--ui-suite3163",
+        "CatalogBrowsing310GuiRegressionTests",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\full-ui-CatalogBrowsing310GuiRegressionTests\\artifacts"
+      ],
+      "log_sha256": "9dd4228f36939ca36928fcf80d9519a991a68c38cea006c880607d7af6185ac2",
+      "screenshots": 0
+    },
+    "full-ui-CollectionCatalog38GuiRegressionTests": {
+      "checks": 23,
+      "elapsed_s": 7.907,
+      "legacy_args": [
+        "--ui-suite3163",
+        "CollectionCatalog38GuiRegressionTests",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\full-ui-CollectionCatalog38GuiRegressionTests\\artifacts"
+      ],
+      "log_sha256": "1a12db646c545dcbcffaf44e77cadead5aaf4dad630972b02f039c5d49cb57da",
+      "screenshots": 0
+    },
+    "full-ui-DraftHistoryGuiRegressionTests": {
+      "checks": 19,
+      "elapsed_s": 11.453,
+      "legacy_args": [
+        "--ui-suite3163",
+        "DraftHistoryGuiRegressionTests",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\full-ui-DraftHistoryGuiRegressionTests\\artifacts"
+      ],
+      "log_sha256": "59c3de605faa6c79213e801ccf79c82cc3c527084aec19ba00b2257cf38507be",
+      "screenshots": 0
+    },
+    "full-ui-FullWorkflowRegressionTests": {
+      "checks": 19,
+      "elapsed_s": 6.625,
+      "legacy_args": [
+        "--ui-suite3163",
+        "FullWorkflowRegressionTests",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\full-ui-FullWorkflowRegressionTests\\artifacts"
+      ],
+      "log_sha256": "4991cd1aac98aa823cb7da9b190937f6aab313ff4e6b348d57c61523a722b2bd",
+      "screenshots": 0
+    },
+    "full-ui-InterfaceAuditRegressionTests": {
+      "checks": 278,
+      "elapsed_s": 28.75,
+      "legacy_args": [
+        "--ui-suite3163",
+        "InterfaceAuditRegressionTests",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\full-ui-InterfaceAuditRegressionTests\\artifacts"
+      ],
+      "log_sha256": "36b9562de5007e2978c43e6b39a0b2a597122a92dd98f61f2f445cb8825a2a10",
+      "screenshots": 12
+    },
+    "full-ui-MetadataCollections39GuiRegressionTests": {
+      "checks": 21,
+      "elapsed_s": 8.688,
+      "legacy_args": [
+        "--ui-suite3163",
+        "MetadataCollections39GuiRegressionTests",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\full-ui-MetadataCollections39GuiRegressionTests\\artifacts"
+      ],
+      "log_sha256": "8a305eece9414ffbd06d0bf5d6378a013b92ee8b17749a56adc8760585d9365d",
+      "screenshots": 0
+    },
+    "full-ui-MusicWorkspaceGuiRegressionTests": {
+      "checks": 48,
+      "elapsed_s": 9.25,
+      "legacy_args": [
+        "--ui-suite3163",
+        "MusicWorkspaceGuiRegressionTests",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\full-ui-MusicWorkspaceGuiRegressionTests\\artifacts"
+      ],
+      "log_sha256": "390dc9ab70660f85713f30a158bb5496f5a0b05a550b94111247e9ff00652906",
+      "screenshots": 0
+    },
+    "full-ui-NotationEditorGuiRegressionTests": {
+      "checks": 35,
+      "elapsed_s": 0.609,
+      "legacy_args": [
+        "--ui-suite3163",
+        "NotationEditorGuiRegressionTests",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\full-ui-NotationEditorGuiRegressionTests\\artifacts"
+      ],
+      "log_sha256": "6a6a710888438fa37259dde1b3b2f9b3caab219592c235515ed05643504de6a0",
+      "screenshots": 0
+    },
+    "full-ui-OnlineCatalogGuiRegressionTests": {
+      "checks": 40,
+      "elapsed_s": 7.844,
+      "legacy_args": [
+        "--ui-suite3163",
+        "OnlineCatalogGuiRegressionTests",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\full-ui-OnlineCatalogGuiRegressionTests\\artifacts"
+      ],
+      "log_sha256": "3746318ddbc53496c41d4a3af5d8dff9243c23bbce954c61968fbecf14fdba8a",
+      "screenshots": 0
+    },
+    "full-ui-OnlineCatalogPreviewRegressionTests": {
+      "checks": 41,
+      "elapsed_s": 26.734,
+      "legacy_args": [
+        "--ui-suite3163",
+        "OnlineCatalogPreviewRegressionTests",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\full-ui-OnlineCatalogPreviewRegressionTests\\artifacts"
+      ],
+      "log_sha256": "73cdffbd5064dd61d890bf9fde9e497ff1df2af6f3efcba52d19e410f4c49895",
+      "screenshots": 0
+    },
+    "full-ui-PlaybackUiRegressionTests": {
+      "checks": 11,
+      "elapsed_s": 8.266,
+      "legacy_args": [
+        "--ui-suite3163",
+        "PlaybackUiRegressionTests",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\full-ui-PlaybackUiRegressionTests\\artifacts"
+      ],
+      "log_sha256": "c7295d7db8bd63a6e6116d2cd529b72aea8e65e6df8d54bcd4a8982282389500",
+      "screenshots": 0
+    },
+    "full-ui-PlaylistGuiRegressionTests": {
+      "checks": 27,
+      "elapsed_s": 7.453,
+      "legacy_args": [
+        "--ui-suite3163",
+        "PlaylistGuiRegressionTests",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\full-ui-PlaylistGuiRegressionTests\\artifacts"
+      ],
+      "log_sha256": "1ab778c6b7568036c1c19507f805f3b1a6cd64b16a8ab48947ce0e74f53f70b3",
+      "screenshots": 0
+    },
+    "full-ui-StudioBackgroundHotkeyRegressionTests": {
+      "checks": 34,
+      "elapsed_s": 6.422,
+      "legacy_args": [
+        "--ui-suite3163",
+        "StudioBackgroundHotkeyRegressionTests",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\full-ui-StudioBackgroundHotkeyRegressionTests\\artifacts"
+      ],
+      "log_sha256": "59c3c515f563311fb1bc87f5e6bb327a44002101511d681598d5651c7c44a3fb",
+      "screenshots": 0
+    },
+    "full-ui-StudioDocumentTransitionGuiRegressionTests": {
+      "checks": 13,
+      "elapsed_s": 6.36,
+      "legacy_args": [
+        "--ui-suite3163",
+        "StudioDocumentTransitionGuiRegressionTests",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\full-ui-StudioDocumentTransitionGuiRegressionTests\\artifacts"
+      ],
+      "log_sha256": "1c2c1099c1346febf7e650bb86ab68bd7c6f6f1e9ee4f0efc075b5db523a9f3d",
+      "screenshots": 0
+    },
+    "full-ui-StudioGuide39GuiRegressionTests": {
+      "checks": 19,
+      "elapsed_s": 11.063,
+      "legacy_args": [
+        "--ui-suite3163",
+        "StudioGuide39GuiRegressionTests",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\full-ui-StudioGuide39GuiRegressionTests\\artifacts"
+      ],
+      "log_sha256": "ad151b8a4b29b54057dd8fe589ad4ca03229a6d2528b6c7eaae8451312575c53",
+      "screenshots": 4
+    },
+    "full-ui-StudioHotkeyRegressionTests": {
+      "checks": 47,
+      "elapsed_s": 8.75,
+      "legacy_args": [
+        "--ui-suite3163",
+        "StudioHotkeyRegressionTests",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\full-ui-StudioHotkeyRegressionTests\\artifacts"
+      ],
+      "log_sha256": "f5f1503cd41681b4d9ea5574551c961e5bcc80ff68eb4c5543ad07a13d788777",
+      "screenshots": 0
+    },
+    "full-ui-StudioResponsivenessGuiRegressionTests": {
+      "checks": 12,
+      "elapsed_s": 5.734,
+      "legacy_args": [
+        "--ui-suite3163",
+        "StudioResponsivenessGuiRegressionTests",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\full-ui-StudioResponsivenessGuiRegressionTests\\artifacts"
+      ],
+      "log_sha256": "aa833270d7aaad37113d9dc01645d7c7dbea5b25fc40684d0a28acac291a93e8",
+      "screenshots": 0
+    },
+    "full-ui-Workbench38GuiRegressionTests": {
+      "checks": 21,
+      "elapsed_s": 9.609,
+      "legacy_args": [
+        "--ui-suite3163",
+        "Workbench38GuiRegressionTests",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\full-ui-Workbench38GuiRegressionTests\\artifacts"
+      ],
+      "log_sha256": "c63233719ace2447c3b5684161b38a2de6dd82eb7e35d882466a43a0aa71c04b",
+      "screenshots": 0
+    },
+    "game-ui": {
+      "checks": 51,
+      "elapsed_s": 12.563,
+      "legacy_args": [
+        "--game-ui3161"
+      ],
+      "log_sha256": "4fc95cc3ffb6ecc4e608fed2784257edb7ddcb9b67cf4ad28128190730f02e4d",
+      "screenshots": 0
+    },
+    "neon-catalog3180": {
+      "checks": 41,
+      "elapsed_s": 14.797,
+      "legacy_args": [
+        "--neon-catalog3180"
+      ],
+      "log_sha256": "507a1dbc9582e1aedfc26a5603897d5e35ebe86f94b65b9c9cf83aace9678ac3",
+      "screenshots": 13
+    },
+    "neon-overlay3180": {
+      "checks": 49,
+      "elapsed_s": 4.984,
+      "legacy_args": [
+        "--neon-overlay3180"
+      ],
+      "log_sha256": "8e860ed1680e5509c502f7c463dd30734906d86a0399a7473020dfb425ec3d4c",
+      "screenshots": 1
+    },
+    "neon-ui3180": {
+      "checks": 132,
+      "elapsed_s": 28.188,
+      "legacy_args": [
+        "--neon-ui3180"
+      ],
+      "log_sha256": "4874af2847581cc87ff4a763d00674b3593a0bea0842b7a21a7a79bf08034bb4",
+      "screenshots": 34
+    },
+    "painting": {
+      "checks": 1643,
+      "elapsed_s": 56.031,
+      "legacy_args": [
+        "--painting3163"
+      ],
+      "log_sha256": "699e7f6eb9b6c7614de1c5cb24fa1d11b9636db96971878d7885d3a404b959ce",
+      "screenshots": 8
+    },
+    "performance-ui3187": {
+      "checks": 178,
+      "elapsed_s": 41.313,
+      "legacy_args": [
+        "--performance-ui3187"
+      ],
+      "log_sha256": "fb0d72865a18e3b363619c3387f87ace87fbb5f15dbc8e1d6c673aaa0a1fca7b",
+      "screenshots": 28
+    },
+    "playback-fixes3175": {
+      "checks": 177,
+      "elapsed_s": 3.953,
+      "legacy_args": [
+        "--playback-fixes3175"
+      ],
+      "log_sha256": "25ecafff2ac8559c322947f1c69a6f1eeb4049a6788d09cca4473f0cf61de251",
+      "screenshots": 0
+    },
+    "playback-ui3175": {
+      "checks": 165,
+      "elapsed_s": 16.235,
+      "legacy_args": [
+        "--playback-ui3175"
+      ],
+      "log_sha256": "153c7f089e0b9da48557cce88baa629faa9b05b36b76a096df681c676a5320dd",
+      "screenshots": 14
+    },
+    "playlist-view": {
+      "checks": 22,
+      "elapsed_s": 12.031,
+      "legacy_args": [
+        "--playlist-view311",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\playlist-view\\artifacts"
+      ],
+      "log_sha256": "c1f3b87c31c17b05794e779b11bbdf41e2fc2af7c89b95d27dd8254d7abea688",
+      "screenshots": 6
+    },
+    "preview-concurrency-repeat3172": {
+      "checks": 106,
+      "elapsed_s": 25.891,
+      "legacy_args": [
+        "--song-ui3170"
+      ],
+      "log_sha256": "d6bc5e80d7a6d0e88e42a2a2c9c6f2f42ac777a32e1b39e3b3bd39946bdcccfc",
+      "screenshots": 19
+    },
+    "queue-maintenance3175": {
+      "checks": 49,
+      "elapsed_s": 2.156,
+      "legacy_args": [
+        "--queue-maintenance3175"
+      ],
+      "log_sha256": "1aa488b6fa7b74b308c17f3b06ddf73ec1837bc2c0fec460dc1864e2e2b6fc64",
+      "screenshots": 0
+    },
+    "queue-ui3175": {
+      "checks": 43,
+      "elapsed_s": 8.235,
+      "legacy_args": [
+        "--queue-ui3175"
+      ],
+      "log_sha256": "26e434d600dee7250f5dcd4ab63f55c5ad85de06c0259d41ddb388fc9168167e",
+      "screenshots": 3
+    },
+    "recognition": {
+      "checks": 188,
+      "elapsed_s": 5.86,
+      "legacy_args": [
+        "--recognition3170"
+      ],
+      "log_sha256": "f5a7252dc87390fb2da84ac6cd3f2a80a11752bf63a83aee430da2c8a3066831",
+      "screenshots": 0
+    },
+    "recognition-storage3175": {
+      "checks": 31,
+      "elapsed_s": 1.188,
+      "legacy_args": [
+        "--recognition-storage3175"
+      ],
+      "log_sha256": "dec6ccea7f7f1d05c5242c8fc1f7a2a5433191a8d40a216e84f46115ed3c5b36",
+      "screenshots": 0
+    },
+    "runtime-maintenance3176": {
+      "checks": 39,
+      "elapsed_s": 0.687,
+      "legacy_args": [
+        "--runtime-maintenance3176"
+      ],
+      "log_sha256": "87fc56418700ca9ecefb48a28c866fda76aa24256d980b3ea6738ffe22fb5b48",
+      "screenshots": 0
+    },
+    "runtime-size3175": {
+      "checks": 11,
+      "elapsed_s": 0.109,
+      "legacy_args": [
+        "--runtime-size3175"
+      ],
+      "log_sha256": "5996e16104279fa01dd1f4e157e75afe38cb90d6cbf391e6aa73197727bbd4b9",
+      "screenshots": 0
+    },
+    "settings-preview": {
+      "checks": 53,
+      "elapsed_s": 11.485,
+      "legacy_args": [
+        "--settings-preview311",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\settings-preview\\artifacts"
+      ],
+      "log_sha256": "ca728ba3bd654444f4b41af2b75297f741f4e6f8038c3e145125a86a08c34c5b",
+      "screenshots": 14
+    },
+    "song-ui": {
+      "checks": 106,
+      "elapsed_s": 25.547,
+      "legacy_args": [
+        "--song-ui3170"
+      ],
+      "log_sha256": "f0ce0158fcd3c6c346a854f6f03a5b45df4806a104515b0acd17ecfaef98c07d",
+      "screenshots": 19
+    },
+    "sources-core": {
+      "checks": 11,
+      "elapsed_s": 0.047,
+      "legacy_args": [
+        "--sources3170"
+      ],
+      "log_sha256": "d5635ee3c366fd0067ad2cf946f669a2ff41481e5857304aff29ed44323459f8",
+      "screenshots": 0
+    },
+    "sources-ui": {
+      "checks": 60,
+      "elapsed_s": 12.578,
+      "legacy_args": [
+        "--sources-ui3170"
+      ],
+      "log_sha256": "b462320f3106b0d17c08688c501459e594cc644b4cd05396d975db887d6c8058",
+      "screenshots": 0
+    },
+    "startup-ui": {
+      "checks": 40,
+      "elapsed_s": 5.36,
+      "legacy_args": [
+        "--ui-suite3163",
+        "GuiRegressionTests",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\startup-ui\\artifacts"
+      ],
+      "log_sha256": "12b6a7e33c57af0e6d193d467290498f16587e8b3df43fbd78e8b7a6e932c833",
+      "screenshots": 0
+    },
+    "storage-core3174": {
+      "checks": 105,
+      "elapsed_s": 7.235,
+      "legacy_args": [
+        "--storage-core3174"
+      ],
+      "log_sha256": "841193e7f04581ce89e7b95930d703c0ebe4533e765efb9393dbc161a953ed46",
+      "screenshots": 0
+    },
+    "studio-layout-stability3124": {
+      "checks": 6284,
+      "elapsed_s": 81.813,
+      "legacy_args": [
+        "--studio-playback-layout3124",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\studio-layout-stability3124\\artifacts"
+      ],
+      "log_sha256": "b35cd5068ea5ad5b02a98ad3dd083ee24a5794a22545d727c8de1c41c625f388",
+      "screenshots": 37
+    },
+    "tempo-ui": {
+      "checks": 51,
+      "elapsed_s": 12.609,
+      "legacy_args": [
+        "--tempo-ui3162"
+      ],
+      "log_sha256": "058027cb92df9ffd6711fa05189e09c0ba07b7f290ad6a1e3e59465e97455aa1",
+      "screenshots": 0
+    },
+    "usability": {
+      "checks": 6675,
+      "elapsed_s": 44.469,
+      "legacy_args": [
+        "--usability3140",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\usability\\artifacts"
+      ],
+      "log_sha256": "21bb91872a4c51a3617427400887b2f48d688dd4f29b0c17a27288ad8bfd0983",
+      "screenshots": 27
+    },
+    "visible-startup3150": {
+      "checks": 34,
+      "elapsed_s": 9.328,
+      "legacy_args": [
+        "--visual3150",
+        "--output",
+        "D:\\a\\_temp\\pianino3187\\Evidence\\Gates\\visible-startup3150\\artifacts"
+      ],
+      "log_sha256": "b02966d95aa4d6218f009cea16c529c06c250531e64187da6b824ab4deccebf3",
+      "screenshots": 5
+    }
+  },
+  "native_screenshots": {
+    "Evidence/Gates/audio-ui3173/artifacts/game-audio-options3173-100.png": "ffc7e70c1f43cd84535a1a9d28527dc2cb5f90b57e1555ee9e41357e452586ca",
+    "Evidence/Gates/audio-ui3173/artifacts/game-audio-options3173-150.png": "48c1b9cc7a9c95c6e279943e9d22bf6556aa3255520656bae4bac8eceea20130",
+    "Evidence/Gates/audio-ui3173/artifacts/game-audio-report3173-100.png": "eaadb36def125af8cad749922c1ca2fd35685832697ad2cf2d46c89cad7fcd70",
+    "Evidence/Gates/audio-ui3173/artifacts/game-audio-report3173-150.png": "66a290b09932233df006a5ff55fd0781a8958c5af126d24aba6fa786bbcf8737",
+    "Evidence/Gates/button-text3151/artifacts/app-100-1008-page0.png": "44ea0a0203b0b5474617ad9e810d719c5b15f1eb4d3d1e86a8ade6d2a44f56fd",
+    "Evidence/Gates/button-text3151/artifacts/app-100-1180-page0.png": "fa382b4a4e79958c69ee82ff1f06540f2a73ff05590fbda6019cef2d24d438a3",
+    "Evidence/Gates/button-text3151/artifacts/app-110-1008-page0.png": "e39c3d1fc2722b0c77d4d7e018e76675f8a49d001aa1d1782dd3323c4ff35148",
+    "Evidence/Gates/button-text3151/artifacts/app-110-1180-page0.png": "ec161109d2d1c6905e270f9468c1cacb5ec0df39bb5d471f6a5691fd95891811",
+    "Evidence/Gates/button-text3151/artifacts/app-125-1008-page0.png": "c4e73a1b33aec97e86c80923bbe013a67dc5770c29529f6d54b46726646613b3",
+    "Evidence/Gates/button-text3151/artifacts/app-125-1008-page1-SettingsNav_connections.png": "bc75fda686e54e61951a0d448ca4dd10008b0eaaba4ef16e258a2cf750e98894",
+    "Evidence/Gates/button-text3151/artifacts/app-125-1008-page1-SettingsNav_execution.png": "b8e48a16da2515da0504cf2f1038a789e1eaa01c34975b2369840f26b82af0ce",
+    "Evidence/Gates/button-text3151/artifacts/app-125-1008-page1-SettingsNav_interface.png": "159202fd3a898c753344dc34e0e23238b0271ac8e39a5911fa861c9d2e04e06c",
+    "Evidence/Gates/button-text3151/artifacts/app-125-1008-page1-SettingsNav_library.png": "17290bc74d5aebb67e8d408c5ca4252dc363350520878d7ad0b3a7b51b20600e",
+    "Evidence/Gates/button-text3151/artifacts/app-125-1008-page1-SettingsNav_preview.png": "1f37fdb4f4596ceb453752f0a3ef8c49215700dfb3aa08867d98d579a76b6b0d",
+    "Evidence/Gates/button-text3151/artifacts/app-125-1008-page1-SettingsNav_storage.png": "ab51e81ee14005d6ff0b52c298b94811a4743a7558a5c5f292be75a0b4039d35",
+    "Evidence/Gates/button-text3151/artifacts/app-125-1008-page1-SettingsNav_updates.png": "f6def8fba5fe39ba1faf9876e8e1c488f873010d2e7482f800ece33c73b1782c",
+    "Evidence/Gates/button-text3151/artifacts/app-125-1180-page0.png": "b1333b95d7700ddad1749da3647cfba5db80ab22e27df5c75c34732c8d8d6406",
+    "Evidence/Gates/button-text3151/artifacts/app-125-1180-page1.png": "1f26028fa068878d1d8bd72622e8cb21403500bc78e6ae707971ae0b9646ab31",
+    "Evidence/Gates/button-text3151/artifacts/app-125-1180-page2.png": "d941c0a9a5c69f1a66d20842d78a2f5ce2387cbb8cfcea02df11493617025804",
+    "Evidence/Gates/button-text3151/artifacts/app-125-1180-page3.png": "599aae049996dff8c2d9edc23d72bda98e9e8636ec661965661ea33cf4dce1e9",
+    "Evidence/Gates/button-text3151/artifacts/app-125-1180-page4.png": "43db51b98cf72616b30947652d196f15db62a6ef4c38899c6581dedb26581458",
+    "Evidence/Gates/button-text3151/artifacts/app-125-1180-page5.png": "1dd4bea4cdfbdd7e9b58f36e44cd10a178a931d8b24a2db5736cdccd997c226d",
+    "Evidence/Gates/button-text3151/artifacts/app-125-1180-page6.png": "e8fb16e9b485719fbc268ab53bc4e0647c021a313de8f6b5991f24fc6b6c71d3",
+    "Evidence/Gates/button-text3151/artifacts/app-125-1180-page7.png": "8bd246bb9c9076b243caf02ef9be0272799a0920f7251a5f6e842b26c11773b6",
+    "Evidence/Gates/button-text3151/artifacts/app-125-1180-page8.png": "6e1a454061eb21754e90b4e20edd1dc35e83eef4cca20461720f2bbc4add47c8",
+    "Evidence/Gates/button-text3151/artifacts/caption-matrix-100.png": "db310dd6894efd413c3e9dc5aa74f022c3f7380b441f16b59eaa25f217a3eb80",
+    "Evidence/Gates/button-text3151/artifacts/caption-matrix-110.png": "a442b56dc99ed750e4d968b7785e98ebc0b1b28573bd781623e020829a7aeedf",
+    "Evidence/Gates/button-text3151/artifacts/caption-matrix-125.png": "a9c6f6048d262cc86020d877590cfb0861b6df66a6395e402b5eed0b25d26b4f",
+    "Evidence/Gates/button-text3151/artifacts/caption-matrix-150.png": "067edaddafb28b1ad55cf492fd36d4f1153ca32cdacfd896c7eeb2a135435ed8",
+    "Evidence/Gates/button-text3151/artifacts/caption-matrix-200.png": "60270280843967c4de7bd6c0e237481c31aebbe73ea2da0b4d81942bc1d0b767",
+    "Evidence/Gates/button-text3151/artifacts/manual-100-1008.png": "a066f287bc407e88c413e29e7aca16ea19b135dd66d170af6745d5bf94efb8f1",
+    "Evidence/Gates/button-text3151/artifacts/manual-100-compact-studio.png": "c6c701c069a81c729d904aacd733a268a804aaf30b01847b807ea48af70b80f2",
+    "Evidence/Gates/button-text3151/artifacts/manual-110-1008.png": "002f0e45786a2532747996a0512d38a53b5a99fe3e8cc4fde0279dfd4cabaf16",
+    "Evidence/Gates/button-text3151/artifacts/manual-110-compact-studio.png": "3ccb46cc43f034a367b0208f0e69cf18070ed6cb7052299722633949bab8163b",
+    "Evidence/Gates/button-text3151/artifacts/manual-125-1008.png": "df4f0af29e23c16db5c8e0a23d2f0f2723a113b564504b3cd3d642af31583428",
+    "Evidence/Gates/button-text3151/artifacts/manual-125-compact-studio.png": "ceab0814932cae6d226f49a575d409c24ace27b9d722288d4f8e5deb90dffb86",
+    "Evidence/Gates/button-text3151/artifacts/midi-100-1008.png": "8065321a9e7a0ca215e114ba5dbf705e85d5c57e8d90b4687d6e98bf237144ba",
+    "Evidence/Gates/button-text3151/artifacts/midi-100-compact-studio.png": "018eb683b71a6612ccac0bee7fd086615578f4dd16836d637158e6e604501cd6",
+    "Evidence/Gates/button-text3151/artifacts/midi-110-1008.png": "00634afb1be4d403cc51c748b03b651b4ef83f2fb3e868552125753ef7944000",
+    "Evidence/Gates/button-text3151/artifacts/midi-110-compact-studio.png": "2e889f0340c99d298d37123eafd7eba226b5e9cd5673093bc197658345a16ff7",
+    "Evidence/Gates/button-text3151/artifacts/midi-125-1008.png": "b283deb16fbc55bc85f821e3e109c4a55a72a5fddcbf41a947365bb1986d3d8f",
+    "Evidence/Gates/button-text3151/artifacts/midi-125-compact-studio.png": "f1e28eb369eb9b4673ee50ba2bb3dd73ad48a212e2662596a9051fdfe78aba70",
+    "Evidence/Gates/button-text3151/artifacts/playlist-responsive-pane-100.png": "8537b765c10a966853794119edae9633acb27392f03005f3c61313caabc3ee52",
+    "Evidence/Gates/button-text3151/artifacts/playlist-responsive-pane-110.png": "1a4d3d5b8cda6f0c903567417b471e5d9c739ba867bb25e7dd74c70644ae90d4",
+    "Evidence/Gates/button-text3151/artifacts/playlist-responsive-pane-125.png": "886aa7a4b1ac128a9e6738b4ed6fe18ce4bf55a0be778532443323e84396c45b",
+    "Evidence/Gates/diagnostics-ui3174/artifacts/audio-options3174-100-narrow.png": "c2eb7d13a5aac7eee2b339c0b432248566255d1e465b69a27913227b03d2cb4d",
+    "Evidence/Gates/diagnostics-ui3174/artifacts/audio-options3174-125-narrow.png": "c5397819ec127c3fffb7bc2ed7ce21629500cc0803d80dbd63e846211d17bce8",
+    "Evidence/Gates/diagnostics-ui3174/artifacts/audio-result3174-100-narrow.png": "258e4c935033eb3f3be993ad74a8d3a6904c081f27d3bef7d89478bdf00df8fb",
+    "Evidence/Gates/diagnostics-ui3174/artifacts/audio-result3174-125-narrow.png": "12ba8c04da0be737aee19b32e7f18517ad3e06156929ba01330163e6463ea90d",
+    "Evidence/Gates/diagnostics-ui3174/artifacts/cache3174-100-narrow.png": "550f6dd8331d956b4e931bb0b83c27e2fe19bd98c5aaf186134889d596402a49",
+    "Evidence/Gates/diagnostics-ui3174/artifacts/cache3174-125-narrow.png": "9d2e2fb1a48d96afb80f8876d301e566fe9db91c4a58858fa93098f81730658e",
+    "Evidence/Gates/diagnostics-ui3174/artifacts/diagnostics-hub3174-100-expanded.png": "9556836836182fce6f4679b3352447abd51a48dbd156ee363cc79703ae1bafc0",
+    "Evidence/Gates/diagnostics-ui3174/artifacts/diagnostics-hub3174-100-narrow.png": "aa3c0bae9c661c1a82832dbc9b22ea5540c8a956add7fde8d89b7165ce79ff6e",
+    "Evidence/Gates/diagnostics-ui3174/artifacts/diagnostics-hub3174-125-expanded.png": "f691d09e6dee6f19e90447c12f2f0e3e0d95957fd16f2f1047c99d73688d63fe",
+    "Evidence/Gates/diagnostics-ui3174/artifacts/diagnostics-hub3174-125-narrow.png": "c6821c7111d768139bfa3576415665bc18efcd0dca77b13adc950b0d97de21a3",
+    "Evidence/Gates/focused-compact-startup/artifacts/startup-restored.png": "c90ca401f29b021f9cab8c8d48ec068f649ef04c64692d3f106e22e57ec0ce32",
+    "Evidence/Gates/focused-compact-startup/artifacts/studio-1008x601-text125.png": "9f180d00be429728e9218a641629905de6aa56f387a0bcd9245012bdaa001cf8",
+    "Evidence/Gates/focused-compact-startup/artifacts/studio-1008x601.png": "af4093bdb6e8b23eba968317d60ad480a9c1d1230059bbb9960520609d8736ae",
+    "Evidence/Gates/focused-compact-startup/artifacts/studio-1180x760-guide-collapsed.png": "86c424a44a27186787e847f5f0c096b0793ca8ff2c309c0e0ca4fa28810017ae",
+    "Evidence/Gates/focused-compact-startup/artifacts/studio-1180x760.png": "7857e806bfff3d90d8ac72d4c3a38a1bce3388a4aa916072d4f1af9a04ef0f12",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/keyboard-main-100-accepted.png": "9414291cc42fcbad11d314b6d37ffcda7034b72dd66563933bf5a44450feb21c",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/keyboard-main-100-held.png": "07bd0819a50070cd32f0c3fed636445a8d28c3b60a577d2ef41a33c5a5d94efc",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/keyboard-main-125-accepted.png": "3f76d7c138edee3a7e296a2e97e8f0d57d7f2ded653019155ea2d69f10c6a316",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/keyboard-main-125-held.png": "1b4f03c7cd8a9101f285e475d9918b3edfe87113b346fa1e615d484ca7926cbe",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/keyboard-preview-100-accepted.png": "b11a1b9476262aa9a8fc5879d3d1a9b1b8350a8c720d2a7e7410bcc91d700ddf",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/keyboard-preview-100-held.png": "e8e38029732034cff59c86a6409c02b87fe587c217c5c27e9820c190d6b3ef64",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/keyboard-preview-125-accepted.png": "ccb8b0131c8e1dffdcd5058f4aecdac0f637c6f170b4a77d0ad90978b32822df",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/keyboard-preview-125-held.png": "7e3f529bc863acc1ce9c8223a5fb00ec1204e8246b997c6b736bcaf7e8e150f5",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/manual-main-100-paused.png": "38d312379fa69a8d728ffffbaf64607b392d8bd1d4b15dc99bf13a843329cc4b",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/manual-main-100-red.png": "6d535d08f7bee842b084fcbc60e3a9e3a239389e373dce1aa32b1e32ae8c0734",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/manual-main-125-paused.png": "369511a438dba36a71a996548b4570c107d44c3c408ad9aa7128283349e9459c",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/manual-main-125-red.png": "fd6dbfcb7027ea0ba76cfd485345d6d9c57fffbd5d79c987ac73e2601568c5b8",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/manual-preview-100-paused.png": "30639cb6b41f54d1be341832f9e9e16748cf29ace61727f20bf824fde806f041",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/manual-preview-100-red.png": "cecac2b6e9acb175a1f95fb5cbe33cb0da183ced016a283c975e9f2fe42db0d3",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/manual-preview-125-paused.png": "77676f9c2138a1c00f4297f77f02e16583c336c2ed68803d9e04908dc915730a",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/manual-preview-125-red.png": "908647162264ed3ee7679115d59ac13a3ee384b8efcf3d9a738a3369258640ba",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/manual-wait-main-100-partial.png": "4c463208631d3ae9443c74c7019f857d41002f1031a02347525bc1799fbb9ecf",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/manual-wait-main-100-paused.png": "42996cacb74c89ecf1eed5b1259c8f67d5ac8e22f099043f9f1b554fc5fb26a8",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/manual-wait-main-125-partial.png": "2480975e6a3dda65943df3fa7987bda014172e68f58a866ebde76d3d8878349e",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/manual-wait-main-125-paused.png": "badf601ad286972c3414561eb9ecb6b6ad25cbba5cce3cc84c8021668b140322",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/manual-wait-preview-100-partial.png": "a767a33ac7340e4187b4aa3dce3a6be3057e23a12b50030711bcbdb87ee1fdd6",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/manual-wait-preview-100-paused.png": "f7df472348eb75af99c9b5ef11b9e94f8a67eb44364b9e5c6ee5cdbbcffbf5f1",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/manual-wait-preview-125-partial.png": "70543343e0574a32278579cf78362f972124e0638e82bd38d3b0c629ceb56e68",
+    "Evidence/Gates/focused-manual-ui31710/artifacts/manual-wait-preview-125-paused.png": "de02ea35c9784c8f4ce075201a408fa674081956357947be5229da18c8d2d899",
+    "Evidence/Gates/focused-overlay-ui31710/artifacts/overlay-1366x768-all-61.png": "60d9e25bc0897f6b9d26f3f3a748e1d288a0f386128d970a76364a3843e31f54",
+    "Evidence/Gates/focused-overlay-ui31710/artifacts/overlay-1366x768-intro.png": "10949f53e2943797a19709a553a04cacd5681cfab78f113b84355e86548e7a62",
+    "Evidence/Gates/focused-overlay-ui31710/artifacts/overlay-1366x768-paused.png": "d150868a3dffa61bb98e2d7a1cc6bf9dffabafbb0404f3b2d6b7ffdcb222561c",
+    "Evidence/Gates/focused-overlay-ui31710/artifacts/overlay-1366x768-waiting.png": "3cef521015a51c26e833a0b940e3865967c1485d70a61d68be2607b2edce4c2b",
+    "Evidence/Gates/focused-overlay-ui31710/artifacts/overlay-1920x1080-all-61.png": "58da251f1d2021624afbb4cecacf0aed8894412762bec63d5cfef6fabf41a637",
+    "Evidence/Gates/focused-overlay-ui31710/artifacts/overlay-1920x1080-intro.png": "5e24e7a7ad0833fc4dfd888d66a5e91d5ef850a1d293d98b2fb2225fd7823f97",
+    "Evidence/Gates/focused-overlay-ui31710/artifacts/overlay-1920x1080-paused.png": "cece83ba0ae43f979a64faf6b50078c4c758a5bd614652947c1d6cc115d03262",
+    "Evidence/Gates/focused-overlay-ui31710/artifacts/overlay-1920x1080-waiting.png": "877665fd75198eaf8e18cbbd5349169934fee83e1ebf8b151bb692ac7f84064d",
+    "Evidence/Gates/focused-overlay-ui31710/artifacts/overlay-2560x1440-all-61.png": "9995cca65b3bb4b095e4d0ce6ac8e0b184c93d1700827e9e82f1e0207e142bf9",
+    "Evidence/Gates/focused-overlay-ui31710/artifacts/overlay-2560x1440-paused.png": "f5da9b77ce08e45d50d1943ed18bea4745a9cd36a727aa2fdf006cb2cadcd76c",
+    "Evidence/Gates/focused-overlay-ui31710/artifacts/overlay-3840x2160-all-61.png": "2958471958d8eedfa0a944aa7f7209f35c1f56914e76695cf7168bbbea15a8c9",
+    "Evidence/Gates/focused-overlay-ui31710/artifacts/overlay-3840x2160-paused.png": "cbc00525c9d8351daebe7c76e56c352fb4d6ccdb05c967799b302e1697b01a26",
+    "Evidence/Gates/focused-overlay-ui31710/artifacts/overlay-detail-mixed-notes.png": "689bc6f59359669fd7bfda7f529e8a50146df64c1b3079f4543952ac6b682dc7",
+    "Evidence/Gates/focused-overlay-ui31710/artifacts/overlay-native-layered-window.png": "8c1e67db511cd4f5dfdab0a5791d8008ce9f7178e38f64b21a0a49b695c7dd16",
+    "Evidence/Gates/focused-overlay-ui31710/artifacts/overlay-settings-window.png": "119c08aa1139c7c6214d94ec5ab16a963c71269bd58dfa8a937887de1ffbc42d",
+    "Evidence/Gates/focused-pause-ui31710/artifacts/main-pause31710.png": "6052503f5f674e67fa162f55b5ee1ef642dd889de5fa8593a917609686570d41",
+    "Evidence/Gates/focused-preparation-ui/artifacts/keyboard-arrangement3175-100-narrow.png": "3171cbd367868faba1c80ee7d0a510aea5ac2b6e833f7aabff1d301110ca634b",
+    "Evidence/Gates/focused-preparation-ui/artifacts/keyboard-arrangement3175-110-narrow.png": "b921285811f427fd90612cc01c4fba438f9a10eab81fd5026a25d51c92fb614f",
+    "Evidence/Gates/focused-preparation-ui/artifacts/keyboard-arrangement3175-125-narrow.png": "d73e0c5616ce174d4fc9bdd846e639ac30d98979ed6d2dd98f230d56975ad081",
+    "Evidence/Gates/focused-preparation-ui/artifacts/keyboard-overload3179-100-narrow.png": "7480a3a9987374f01f03c2b652024590aaf980273e34a881f64dbebe7d6da940",
+    "Evidence/Gates/focused-preparation-ui/artifacts/keyboard-overload3179-110-narrow.png": "28163828121222f32534722a5e9afdc741f93f1fa44d3c90a62c4418d2fc7e33",
+    "Evidence/Gates/focused-preparation-ui/artifacts/keyboard-overload3179-125-narrow.png": "866d236b5d65850b76a9cf7b72a6beea22b8c1f29be9eae312373fb1caa56055",
+    "Evidence/Gates/focused-preparation-ui/artifacts/keyboard-overload3179-main-automatic.png": "ffeb170595a24e247830f7fe83442cd09ddd26d14667e19d0971af39455fb461",
+    "Evidence/Gates/focused-preparation-ui/artifacts/keyboard-overload3179-main-manual.png": "8253f4051547c5c7225189658163b04d6b91ee908cce97626a598538ba02ed75",
+    "Evidence/Gates/focused-preparation-ui/artifacts/keyboard-sustain3179-100-narrow.png": "406820bc072a799b98a8415bdd362476e39a9e5b879254e0f5615f779be8fc91",
+    "Evidence/Gates/focused-preparation-ui/artifacts/keyboard-sustain3179-110-narrow.png": "30aa1ab06129cd02d2c06237ae03da695ec17bf2415556aacdf923b9da06814e",
+    "Evidence/Gates/focused-preparation-ui/artifacts/keyboard-sustain3179-125-narrow.png": "5d40ee6f8fbd7094b32eec30260eda1e1b381206b2e1d030baabe87824b86ef6",
+    "Evidence/Gates/focused-preparation-ui/artifacts/studio-prepare3175-100-narrow.png": "749400b85a00d14c425f6d0bd4b89623dfb96edf77de281a4d7b757c7d6acbd6",
+    "Evidence/Gates/focused-preparation-ui/artifacts/studio-prepare3175-110-narrow.png": "14d7e93922e4586057742e5a5d5f619eecad94768eae5d7238507bb83dd301f4",
+    "Evidence/Gates/focused-preparation-ui/artifacts/studio-prepare3175-125-narrow.png": "a4c5216620eee7291659af8e2672e781d2726453b9303647cb60101c661887e3",
+    "Evidence/Gates/focused-preview-volume/artifacts/browser-layout-fixture-1008x660-text125-comfortable.png": "a71e3269f946a587ff1d1dbddcc1afbf549f33560a69acaa017fa9b21325ac8f",
+    "Evidence/Gates/focused-preview-volume/artifacts/page0-1008x660-text100-comfortable.png": "3e50c9171755dc94879a43ba959b32ee1dc3d912599203d6b8e8a948e83ec6be",
+    "Evidence/Gates/focused-preview-volume/artifacts/page0-1008x660-text125-comfortable.png": "58b7c3b3ad58b5f8ffa39bd89311c20c552d44ea328d10c6d2d2d856d2ff216b",
+    "Evidence/Gates/focused-preview-volume/artifacts/page1-1008x660-text100-comfortable.png": "3c7699ac32c1d12645019ac1db5bd2d38c390fba37b683a4e3aaea30744a66f6",
+    "Evidence/Gates/focused-preview-volume/artifacts/page1-1008x660-text125-comfortable.png": "d8736491bb7ebf94473f13e080e220a148a79c5f529fc8b5f30bfffa490b29d2",
+    "Evidence/Gates/focused-preview-volume/artifacts/page2-1008x660-text100-comfortable.png": "ab7af3e9386f197f1037bfd6321ff75b1e0df8534084685937b90bad1d20b245",
+    "Evidence/Gates/focused-preview-volume/artifacts/page2-1008x660-text125-comfortable.png": "9bab71b4a183ced25faf3e647284e191a145db0015374bc0c1c639cffb22c91a",
+    "Evidence/Gates/focused-preview-volume/artifacts/page3-1008x660-text100-comfortable.png": "2e0a33d37033b7b4994578087bb5056ab82c2a6d08f667f51a65fc5568c7a3f0",
+    "Evidence/Gates/focused-preview-volume/artifacts/page3-1008x660-text125-comfortable.png": "9a9f71dae9088e5e259d4fd62a9ccaa0ef120df71ca8be54807377bb9a4b89bc",
+    "Evidence/Gates/focused-preview-volume/artifacts/page4-1008x660-text100-comfortable.png": "1191602a49468151218f8d5c04a6effc6e934d98eb1c7a94e06d10054def7dd4",
+    "Evidence/Gates/focused-preview-volume/artifacts/page4-1008x660-text125-comfortable.png": "a6299953972dd9afba951648ed73fd6e12844c87db55238c09cbdbd5a02cd948",
+    "Evidence/Gates/focused-preview-volume/artifacts/page5-1008x660-text100-comfortable.png": "8ecf3817a3735ba689914f29e342bcbe71cd7531c8b53a3a1b0a804e2d95f06e",
+    "Evidence/Gates/focused-preview-volume/artifacts/page5-1008x660-text125-comfortable.png": "9cb7b023a1eb95596dbb04af1c30ad27ae6de926524613790d84d160705d141f",
+    "Evidence/Gates/focused-preview-volume/artifacts/page6-1008x660-text100-comfortable.png": "65bf07fe3162899319b5ff3609d7af316713b297086744f77a143c0afc7f8224",
+    "Evidence/Gates/focused-preview-volume/artifacts/page6-1008x660-text125-comfortable.png": "b42ce387aeba6e72206e4a571110d0d0668218a70ae98da390cff689585d5e87",
+    "Evidence/Gates/focused-preview-volume/artifacts/page7-1008x660-text100-comfortable.png": "812c07c2f7588f935b7170a66a44c682ddaa4d8e153bdb9f0cbab7d2e3189d29",
+    "Evidence/Gates/focused-preview-volume/artifacts/page7-1008x660-text125-comfortable.png": "20ad0ef769a3e178cd58ae61f47b47bd581678978cd5a2ce0cb27ac73018e8d0",
+    "Evidence/Gates/focused-preview-volume/artifacts/page8-1008x660-text100-comfortable.png": "6c25322ffb8409150dcd29c1b89bcc17574319ee8934a6247f1c9ad9a2d83e6d",
+    "Evidence/Gates/focused-preview-volume/artifacts/page8-1008x660-text125-comfortable.png": "73b46609429f0f8afb5d037855edb8baab52e86c241db3a269ea93cf482aa7e6",
+    "Evidence/Gates/focused-preview-volume/artifacts/update-dialog-layout-fixture-text125-advanced.png": "3813cbc5abba2b54959f117c6b4307998a266e636cd53d218caf8afaaa9277e4",
+    "Evidence/Gates/focused-usability/artifacts/browser-layout-fixture-1008x660-text125-comfortable.png": "a71e3269f946a587ff1d1dbddcc1afbf549f33560a69acaa017fa9b21325ac8f",
+    "Evidence/Gates/focused-usability/artifacts/continue-card-1008x660-text100-compact-native.png": "56319f84d954ece81f832463b4b2d9670a0aac78d11b047153648b1e5e64573b",
+    "Evidence/Gates/focused-usability/artifacts/page0-1008x660-text100-comfortable.png": "f2849e586d977fe0602cfaa6698db8404df5f63791265f517431e56036623068",
+    "Evidence/Gates/focused-usability/artifacts/page0-1008x660-text125-comfortable.png": "053abb3a9ae6ead4316ed6e04a65c42b6806ed1e0174bc35893f99f9d60a3b49",
+    "Evidence/Gates/focused-usability/artifacts/page1-1008x660-text100-comfortable.png": "3c7699ac32c1d12645019ac1db5bd2d38c390fba37b683a4e3aaea30744a66f6",
+    "Evidence/Gates/focused-usability/artifacts/page1-1008x660-text125-comfortable.png": "d8736491bb7ebf94473f13e080e220a148a79c5f529fc8b5f30bfffa490b29d2",
+    "Evidence/Gates/focused-usability/artifacts/page2-1008x660-text100-comfortable.png": "ab7af3e9386f197f1037bfd6321ff75b1e0df8534084685937b90bad1d20b245",
+    "Evidence/Gates/focused-usability/artifacts/page2-1008x660-text125-comfortable.png": "9bab71b4a183ced25faf3e647284e191a145db0015374bc0c1c639cffb22c91a",
+    "Evidence/Gates/focused-usability/artifacts/page3-1008x660-text100-comfortable.png": "2e0a33d37033b7b4994578087bb5056ab82c2a6d08f667f51a65fc5568c7a3f0",
+    "Evidence/Gates/focused-usability/artifacts/page3-1008x660-text125-comfortable.png": "9a9f71dae9088e5e259d4fd62a9ccaa0ef120df71ca8be54807377bb9a4b89bc",
+    "Evidence/Gates/focused-usability/artifacts/page4-1008x660-text100-comfortable.png": "1191602a49468151218f8d5c04a6effc6e934d98eb1c7a94e06d10054def7dd4",
+    "Evidence/Gates/focused-usability/artifacts/page4-1008x660-text125-comfortable.png": "a6299953972dd9afba951648ed73fd6e12844c87db55238c09cbdbd5a02cd948",
+    "Evidence/Gates/focused-usability/artifacts/page5-1008x660-text100-comfortable.png": "8ecf3817a3735ba689914f29e342bcbe71cd7531c8b53a3a1b0a804e2d95f06e",
+    "Evidence/Gates/focused-usability/artifacts/page5-1008x660-text125-comfortable.png": "9cb7b023a1eb95596dbb04af1c30ad27ae6de926524613790d84d160705d141f",
+    "Evidence/Gates/focused-usability/artifacts/page6-1008x660-text100-comfortable.png": "65bf07fe3162899319b5ff3609d7af316713b297086744f77a143c0afc7f8224",
+    "Evidence/Gates/focused-usability/artifacts/page6-1008x660-text125-comfortable.png": "b42ce387aeba6e72206e4a571110d0d0668218a70ae98da390cff689585d5e87",
+    "Evidence/Gates/focused-usability/artifacts/page7-1008x660-text100-comfortable.png": "812c07c2f7588f935b7170a66a44c682ddaa4d8e153bdb9f0cbab7d2e3189d29",
+    "Evidence/Gates/focused-usability/artifacts/page7-1008x660-text125-comfortable.png": "20ad0ef769a3e178cd58ae61f47b47bd581678978cd5a2ce0cb27ac73018e8d0",
+    "Evidence/Gates/focused-usability/artifacts/page8-1008x660-text100-comfortable.png": "6c25322ffb8409150dcd29c1b89bcc17574319ee8934a6247f1c9ad9a2d83e6d",
+    "Evidence/Gates/focused-usability/artifacts/page8-1008x660-text125-comfortable.png": "73b46609429f0f8afb5d037855edb8baab52e86c241db3a269ea93cf482aa7e6",
+    "Evidence/Gates/focused-usability/artifacts/playlist-empty-1008x601-text100.png": "594ed85c79a1accf2faca5f9f0978ae6252e3fe4c2849c9d3464d3387f9327d5",
+    "Evidence/Gates/focused-usability/artifacts/playlist-empty-1008x601-text125.png": "94f9a299486e037d36bf5fe6615ee82f6e1d0600163a3aa2337e9cac70563624",
+    "Evidence/Gates/focused-usability/artifacts/playlist-empty-1180x720-text100.png": "23c56750709d266883df3695a9427366192a7817e39e3050785ba99c3376befb",
+    "Evidence/Gates/focused-usability/artifacts/playlist-empty-1180x720-text125.png": "112752d36416b0a6874a552fb30b684227b0a81dd4fa0c3d2c9ffd196d41e714",
+    "Evidence/Gates/focused-usability/artifacts/playlist-queue-request560x440-native.png": "7824ba3d5a4ca00936b487419318215a763cc3aacddb818b514f4c97456ceabf",
+    "Evidence/Gates/focused-usability/artifacts/playlist-queue-request760x600-native.png": "9184469afb14972c9585cd6a97becf4d9421a2d33cabefe15d8058aefa577216",
+    "Evidence/Gates/focused-usability/artifacts/update-dialog-layout-fixture-text125-advanced.png": "3813cbc5abba2b54959f117c6b4307998a266e636cd53d218caf8afaaa9277e4",
+    "Evidence/Gates/full-ui-CatalogAutomationGuiRegressionTests/artifacts/catalog-1008x601.png": "4322fa655866a44c93a832966adc173f3393c090714b4efc00ab8a07e47002d7",
+    "Evidence/Gates/full-ui-CatalogAutomationGuiRegressionTests/artifacts/catalog-popup-sort-1008x601-100.png": "2767e4b515b7d808f037b8484d6dca87ee08aa8b6cfe3bfb82a45b5b1528d1ad",
+    "Evidence/Gates/full-ui-CatalogAutomationGuiRegressionTests/artifacts/catalog-popup-sort-1180x720-100.png": "2767e4b515b7d808f037b8484d6dca87ee08aa8b6cfe3bfb82a45b5b1528d1ad",
+    "Evidence/Gates/full-ui-InterfaceAuditRegressionTests/artifacts/catalog-popup-filter-100-1008-0.png": "7b4d5a25a8cba8c61b1e019671a421b6341393560af2ecf911af5d6009d52023",
+    "Evidence/Gates/full-ui-InterfaceAuditRegressionTests/artifacts/catalog-popup-filter-100-1008-1.png": "2296d5cd82b1291e0da58646c0813c6a3b9631b554f0d3fd9944bccdfd2f5d18",
+    "Evidence/Gates/full-ui-InterfaceAuditRegressionTests/artifacts/catalog-popup-filter-100-1008-2.png": "d0c85f957c1b4f33b24a27947c3fdd6a7b71ee9c7a2358ea15092cd58e6aeed8",
+    "Evidence/Gates/full-ui-InterfaceAuditRegressionTests/artifacts/catalog-popup-filter-100-1180-0.png": "c39ca9ecdc4a03cc6c1d2a41c16c19b37e2b708c13069bb73c9d55157a764380",
+    "Evidence/Gates/full-ui-InterfaceAuditRegressionTests/artifacts/catalog-popup-filter-100-1180-1.png": "42eb1f95e63c133615f28907440120a85dbe8690098976fc02eb08832b9ee529",
+    "Evidence/Gates/full-ui-InterfaceAuditRegressionTests/artifacts/catalog-popup-filter-100-1180-2.png": "2631d5e31fa29d5a94d0c56ba7bd9a297d0764b89f934260cc4f25cfd6d30bf5",
+    "Evidence/Gates/full-ui-InterfaceAuditRegressionTests/artifacts/catalog-popup-filter-125-1008-0.png": "8ef0bb542dd9e3726d4745aa2fe11e3175e933fd2ba048cb3b2e79f7836964b8",
+    "Evidence/Gates/full-ui-InterfaceAuditRegressionTests/artifacts/catalog-popup-filter-125-1008-1.png": "24415891dd5187f6498fdb64acc98d9db7fe034e4f282c39b7e33dfb64799575",
+    "Evidence/Gates/full-ui-InterfaceAuditRegressionTests/artifacts/catalog-popup-filter-125-1008-2.png": "57d4e378013c8ee1baf5564164b1089ea4ebd0067a9de8571241aac32e815c4a",
+    "Evidence/Gates/full-ui-InterfaceAuditRegressionTests/artifacts/catalog-popup-filter-125-1180-0.png": "8722fa3c190be7e8ff09fbc957f2548c54db7fc3f87a4f2e6610f0ace39a5ffc",
+    "Evidence/Gates/full-ui-InterfaceAuditRegressionTests/artifacts/catalog-popup-filter-125-1180-1.png": "9a9229c75d046de193e8b9d1c2fde65b43e124b3c80de403a4ec29a45d2736e0",
+    "Evidence/Gates/full-ui-InterfaceAuditRegressionTests/artifacts/catalog-popup-filter-125-1180-2.png": "8c63fa36724d7d7ed4284509449257059e7b715199596983e862ed82bcece58a",
+    "Evidence/Gates/full-ui-StudioGuide39GuiRegressionTests/artifacts/studio-first-start.png": "87a4886e4c8cd776f975b9138c243b126635176fd13014cca62ac67c379e7d13",
+    "Evidence/Gates/full-ui-StudioGuide39GuiRegressionTests/artifacts/studio-guide-comfortable.png": "4338845406693b69997a8eaf29561bd7dc2b7f465c71ff0bea621830e9ca6141",
+    "Evidence/Gates/full-ui-StudioGuide39GuiRegressionTests/artifacts/studio-guide-compact.png": "2f72897ca82ad4a2b02c39794ad4e46ff8326349e46a450cdc4230747737a3c5",
+    "Evidence/Gates/full-ui-StudioGuide39GuiRegressionTests/artifacts/studio-guide-opened.png": "f85f676353cef4aed760196c5b512879f47aa1aa04d40f89ec96c7488db42283",
+    "Evidence/Gates/neon-catalog3180/artifacts/catalog-metrics3182-1024-125.png": "481c8f558a5aa24ab72dc23b7fa241384b0883bf15653c21b789c3e80681a50a",
+    "Evidence/Gates/neon-catalog3180/artifacts/catalog-metrics3182-1366-100.png": "b1d5a7ace87421a68736a79381ea458a538168606cd01261f0eb2e08edc9c0f0",
+    "Evidence/Gates/neon-catalog3180/artifacts/catalog-metrics3182-1366-125.png": "9250edaf6415adc5a36d4f75d1c95049e802c824ec58cff750b084437a37134d",
+    "Evidence/Gates/neon-catalog3180/artifacts/catalog-metrics3182-1920-100.png": "4413464fd48c9fd500ffb12327f8f69d3e809cf3e2f1d60987d70f09863f0ed2",
+    "Evidence/Gates/neon-catalog3180/artifacts/catalog3180-compact-1366.png": "d1fe62eba536b2f776166ad02457d3ad0eec31b3a41835a23b0ab6f27296e7fb",
+    "Evidence/Gates/neon-catalog3180/artifacts/catalog3180-details.png": "006917d95da0c0109a2bd4054bc9573574f76596cc0467377da223bebbb3c677",
+    "Evidence/Gates/neon-catalog3180/artifacts/catalog3180-history-menu.png": "ee415e3f730be4ebe184e744154277542849815ccdcd072679cfa7c4cfde6f69",
+    "Evidence/Gates/neon-catalog3180/artifacts/catalog3180-menu.png": "1ae81b6a8bee127aa18d53fd64a9f6eb1e6c2aa92964d913c6483cf1547bbbbf",
+    "Evidence/Gates/neon-catalog3180/artifacts/catalog3180-playing-from-main.png": "267f866c7aee90cbe4a08da194565ad9566ab278af77f0d0ff3b77552595715d",
+    "Evidence/Gates/neon-catalog3180/artifacts/catalog3180-scrolled-end.png": "055eff60eb96a3517e72f9cdd56758d518a65177aef7cec38e92e26eb8be75d9",
+    "Evidence/Gates/neon-catalog3180/artifacts/catalog3180-tiny-scroll.png": "64f10a80ee336083bad50abeacd9fcfa0d444d6d9032b4209a750053a4df7a8b",
+    "Evidence/Gates/neon-catalog3180/artifacts/catalog3180.png": "27ba2bf38d75750eff030bcfe70e55c88fb1ed07a7babc121f365dbc2ec4b958",
+    "Evidence/Gates/neon-catalog3180/artifacts/catalog3187-targeted-cover.png": "6da27cfeaf539e521622ac5cc1cb476c0570f74e246f8ef21bf2756673d31a26",
+    "Evidence/Gates/neon-overlay3180/artifacts/neon-real-partial-chord.png": "bd6bf96018979509df739652ce4db8f10b630ba5cf08d156ad27f063dadf79be",
+    "Evidence/Gates/neon-ui3180/artifacts/collection-menu3180.png": "fac803dabfbaf1653d15ce8687ec91d2e3c3b0f1536f38945511912c9e46d52f",
+    "Evidence/Gates/neon-ui3180/artifacts/composition-menu3180.png": "a5bd95be30118189b077e5e1cc2e930b3a8be6fbd91bdba568fc31b0149a1c30",
+    "Evidence/Gates/neon-ui3180/artifacts/hero3182-1024-640-100.png": "6fdb29712c58d9aa65b3747d693828fda3ddc2873c4b6a1dedc7053cf084428b",
+    "Evidence/Gates/neon-ui3180/artifacts/hero3182-1024-640-125.png": "81d9ccfb27260a247735b49d734af8f11d4e5d6b3117202e4b52e2f0de49eadb",
+    "Evidence/Gates/neon-ui3180/artifacts/hero3182-1366-768-100.png": "2a8487696d2aabca5a37ece1cc643ab115bd03ed20e8a5c1fbc1faed7e222cbb",
+    "Evidence/Gates/neon-ui3180/artifacts/hero3182-1366-768-125.png": "e468cc084c36ce3c109578a489dae28a8a806f5eb35a1e1b5193872b69a31711",
+    "Evidence/Gates/neon-ui3180/artifacts/hero3182-1920-1080-100.png": "79d19dc1b83951371acefbbb4e81f89472b166f95e161a2c022037d2df931e29",
+    "Evidence/Gates/neon-ui3180/artifacts/main3180-1024-100.png": "6fdb29712c58d9aa65b3747d693828fda3ddc2873c4b6a1dedc7053cf084428b",
+    "Evidence/Gates/neon-ui3180/artifacts/main3180-1024-125-update-notice.png": "e00ac2a58f5928b64a8b6ed0b62ea41e9a764bfcf8eff2469b6eafb004bec407",
+    "Evidence/Gates/neon-ui3180/artifacts/main3180-1024-125.png": "81d9ccfb27260a247735b49d734af8f11d4e5d6b3117202e4b52e2f0de49eadb",
+    "Evidence/Gates/neon-ui3180/artifacts/main3180-1366-125.png": "e468cc084c36ce3c109578a489dae28a8a806f5eb35a1e1b5193872b69a31711",
+    "Evidence/Gates/neon-ui3180/artifacts/main3180-1366.png": "2a8487696d2aabca5a37ece1cc643ab115bd03ed20e8a5c1fbc1faed7e222cbb",
+    "Evidence/Gates/neon-ui3180/artifacts/main3180-1920.png": "79d19dc1b83951371acefbbb4e81f89472b166f95e161a2c022037d2df931e29",
+    "Evidence/Gates/neon-ui3180/artifacts/main3180-empty.png": "6900876176d561ac72c824f185014323e833d1504fd963e59468693457ccc910",
+    "Evidence/Gates/neon-ui3180/artifacts/main3180-error.png": "c83817e7a3bd3c4b0f51615d6bf6be1ce958a9aecd955f336b9681643894feff",
+    "Evidence/Gates/neon-ui3180/artifacts/main3180-paused.png": "4ab3c1b26cd25ba4ea6303aafecae528346d1b99eee3d1fcc6a0aa7ba1ae2629",
+    "Evidence/Gates/neon-ui3180/artifacts/main3180-playing.png": "54026e9a80d138b10abc4cd1422238f05849ab0d5c2bd2c670800b95cc82eda6",
+    "Evidence/Gates/neon-ui3180/artifacts/main3180-reduced-motion.png": "eee98b0004e3fe61dacfbd6536ec12a0ab023fe75fd525668742ebcab01ff577",
+    "Evidence/Gates/neon-ui3180/artifacts/main3185-1024-125-notification-center.png": "e00ac2a58f5928b64a8b6ed0b62ea41e9a764bfcf8eff2469b6eafb004bec407",
+    "Evidence/Gates/neon-ui3180/artifacts/manual3180-1024-100-scrolled.png": "0654b5a992ff759b27fd60ee81c0201c64e64cb2b6fa2e026fc561232b2b4d8c",
+    "Evidence/Gates/neon-ui3180/artifacts/manual3180-1024-125-scrolled.png": "3c098a3a951089e0cb3545b6556f027a43a40e3e6eb0ee800d749c7f3c2dced5",
+    "Evidence/Gates/neon-ui3180/artifacts/manual3180-1366-125-scrolled.png": "d9039c4032f6f186026bed69552e130a222d20cca3ee798e54a891c29cd8532b",
+    "Evidence/Gates/neon-ui3180/artifacts/navigation3180-paused-a.png": "eb5b91e5246a568c7a78c9071e4be613fb1dff2bad017ea267e3de0e1a34a0a1",
+    "Evidence/Gates/neon-ui3180/artifacts/navigation3180-paused-b.png": "eb5b91e5246a568c7a78c9071e4be613fb1dff2bad017ea267e3de0e1a34a0a1",
+    "Evidence/Gates/neon-ui3180/artifacts/navigation3180-playing-a.png": "60b1ae0ab86500fa32acef3222daa3ab2deca2b3119750ea621b3afe987e4eed",
+    "Evidence/Gates/neon-ui3180/artifacts/navigation3180-playing-b.png": "b03cef9b3affd869e2e0c911402330bd85b539ad7b314d6611715b2f05476f8b",
+    "Evidence/Gates/neon-ui3180/artifacts/navigation3180-reduced-a.png": "9afd66b3bc06b3e2eadc2207d4d4a3a9d26dc23d7f64d33e51c92776bcd787e0",
+    "Evidence/Gates/neon-ui3180/artifacts/navigation3180-reduced-b.png": "9afd66b3bc06b3e2eadc2207d4d4a3a9d26dc23d7f64d33e51c92776bcd787e0",
+    "Evidence/Gates/neon-ui3180/artifacts/owned-panel-navigation-drag3182.png": "9028d498ff7f4fc03e91aa047ce39f6b8a403eaf0374a2a0bfa1bbe82a6c9525",
+    "Evidence/Gates/neon-ui3180/artifacts/owned-panel-preview-drag3182.png": "ba033b7d4ccbf3fcc664625b586c3b7e6e606a0d96dc427c309d8199a3cf9591",
+    "Evidence/Gates/neon-ui3180/artifacts/preview3180.png": "88405898f186c0d6b39b19f49b0ff4ab6def359fafad97578f094570cf9bc492",
+    "Evidence/Gates/neon-ui3180/artifacts/scroll-drag3182-native.png": "d44345ed73d400a3232b75ee288ed62e76dc4e8070bdd298b0a4cb89013b5390",
+    "Evidence/Gates/neon-ui3180/artifacts/scroll-focus3181-native.png": "74cf4c2c9e3e12b1e6bc6247553ca5b35342998b8d9c17bad08dbf107751ce2e",
+    "Evidence/Gates/neon-ui3180/artifacts/settings3180.png": "176a9219f4e7144f1ee615df4828bd9ff6b7622bf5a611d171f1eae923a86499",
+    "Evidence/Gates/painting/artifacts/catalog-footer-100-1180-compact-cards-after.png": "21828f780f42a443c8b01e3fab0320726e55049c31ff6cfaa5f7e112300a0f5c",
+    "Evidence/Gates/painting/artifacts/catalog-footer-100-1180-compact-cards-before.png": "d30776d1cb94f16f6bc8cfed79e6f2bae115ebbe2d536f126bbe17ce40ec9ee2",
+    "Evidence/Gates/painting/artifacts/catalog-footer-100-1180-compact-import-after.png": "8623f5fe128a96272a245754c0ca1dec247707660a72856eba9a9500be811892",
+    "Evidence/Gates/painting/artifacts/catalog-footer-100-1180-compact-import-before.png": "716c054b4503a1b8120ef373196132a7e5d7546a871e5e56f82f8f5f663910e4",
+    "Evidence/Gates/painting/artifacts/catalog-footer-100-1180-normal-cards-after.png": "b4291612fb252e962d2167f7748e7b8a86873aedf51556b7b9d793f714047fae",
+    "Evidence/Gates/painting/artifacts/catalog-footer-100-1180-normal-cards-before.png": "a8534eb41cf24963f22f10f55399feebf8ca8ae6cb9a9e5ab1897c0d8c5cf2f5",
+    "Evidence/Gates/painting/artifacts/catalog-footer-100-1180-normal-import-after.png": "ef1c72b9d086b9700ace17f8fef9405f5a30fefa15f193f745696f1ec8467dc0",
+    "Evidence/Gates/painting/artifacts/catalog-footer-100-1180-normal-import-before.png": "7194bd848bae5e31bdbdcb0c40fb806e96dba07f57e130c3650993cbfb61b0a9",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-calibration-100.png": "2a8f660d53cf505c85739895a9fce0044f1b6b8d07dcd2dc6c72b42fe7b944a7",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-calibration-125.png": "3b9b1230a8cb6b5abb0d56ffd3a3d76e64efaf2fe247d29d924cc50e1a18d490",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-game-adaptive.png": "ce4deb38151a3223fe7ca27065ebefeb22a0b0730b6559a09e31036f351200aa",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-game-analysis.png": "b1e2e228417e1ca7db4d0ebb5c5c5097f60947c7bef0e12ab531be224feaf634",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-game-overlay.png": "04be664debf98e11042ddde4565d30d389d0337d78a75133e03ff8292eb633d5",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-history-100.png": "6a2f25108931949f56b274f4a5f3813cdee0467f609eb96783d9028f7af07bc0",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-history-125.png": "07740eb4f769915e0b99d4102a4cfe47d71bebff1072d32d585253cfa9c1d1e3",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-launch.png": "5daa52d69562d8577ff13e89d90d6897a4c21a8105a9928215ba5bea4958ed0a",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-live-100.png": "0469d8a40f70fda803741e0765d52f9bdf3e4eb112f6eb47e646bb65d35ebaa8",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-live-125.png": "50cf60f7ae6799cfa72709866d8314fbccf2ec406b48b441cbe714ea7c6fdeec",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-main-100.png": "074eae776e02cb3604d04d1954f508628452357ab68f84aa8218719d3816b9d7",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-main-125.png": "4dd9654b97c3903812c1b29877a697e9894e7875066a122d4f9452751fc92d4d",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-midi.png": "df51eb60a0ae0b6c1ccf52a95209be9966c176bf95be1f184b538186d977997c",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-notices-100.png": "40af9efb96c00d4ec7adccb86345cfb035f5048eeebf5466d66f9665e05f3ee5",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-notices-125.png": "7a9081fa167954a42948b77dc84c20ad0b4b7cf5929da09b5f8ef87eb09d431a",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-notices-compact-100.png": "04a4fe37e28ca095a728369c8aa92feb9f2c407275bc8eae765b1bc1848e452c",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-notices-compact-125.png": "6b9587c6395f12b50ec3c3bd09d1c13b0065bc2be7aefa238225e50358f5f22b",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-paused-100.png": "b9a2fe37cce5ffa3958b5b55db674b1af736899179ab20437b2e9358d3158f8c",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-paused-125.png": "f271a14c6089323ea40647f7685b72f757832ab2362e23bad412abdba054f233",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-practice-100.png": "076eb0ab3ed5697fb56b27bf65dfa3aba26a6ebf06e2e2272c01b1a3dea62eb9",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-practice-125.png": "23a5e31e8874c6b886ee1d3d8671430345601915e54f743e1e12863ce5b6184e",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-practice-setup.png": "1d8c9e2f7d9efbdc825e4f73a40da66b8181573cee7a7f945a506a4bcee73fc2",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-records-100.png": "2338a91ff1221d05155f6b9c0bbb4adf306f1bb2e5e89a78d8a9b9e3e8d80ac5",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-records-125.png": "918df542e81c0c98eb9432ac3b4422ec7774144c07d02257d008ebb0047d00a3",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-result-100.png": "e5131898a1b8e1b4d91fdf1edd1c3ce15c9b0c2aec3e404b665119d284ad0eee",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-result-125.png": "6694facda77cd51032d8ee45a53e158d78e0a357a4eb1688028fe40c727b2249",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-setup-compact.png": "5052222740374aff9bfde1876f77446876ccee2e7a6447757af9c795dcbfba8b",
+    "Evidence/Gates/performance-ui3187/artifacts/performance3187-setup.png": "bb3e0802da82e936e201c88a88dd1f095c6ae4d373d219cb5fd308f9912a71ce",
+    "Evidence/Gates/playback-ui3175/artifacts/keyboard-arrangement3175-100-narrow.png": "3171cbd367868faba1c80ee7d0a510aea5ac2b6e833f7aabff1d301110ca634b",
+    "Evidence/Gates/playback-ui3175/artifacts/keyboard-arrangement3175-110-narrow.png": "b921285811f427fd90612cc01c4fba438f9a10eab81fd5026a25d51c92fb614f",
+    "Evidence/Gates/playback-ui3175/artifacts/keyboard-arrangement3175-125-narrow.png": "d73e0c5616ce174d4fc9bdd846e639ac30d98979ed6d2dd98f230d56975ad081",
+    "Evidence/Gates/playback-ui3175/artifacts/keyboard-overload3179-100-narrow.png": "7480a3a9987374f01f03c2b652024590aaf980273e34a881f64dbebe7d6da940",
+    "Evidence/Gates/playback-ui3175/artifacts/keyboard-overload3179-110-narrow.png": "28163828121222f32534722a5e9afdc741f93f1fa44d3c90a62c4418d2fc7e33",
+    "Evidence/Gates/playback-ui3175/artifacts/keyboard-overload3179-125-narrow.png": "866d236b5d65850b76a9cf7b72a6beea22b8c1f29be9eae312373fb1caa56055",
+    "Evidence/Gates/playback-ui3175/artifacts/keyboard-overload3179-main-automatic.png": "ffeb170595a24e247830f7fe83442cd09ddd26d14667e19d0971af39455fb461",
+    "Evidence/Gates/playback-ui3175/artifacts/keyboard-overload3179-main-manual.png": "8253f4051547c5c7225189658163b04d6b91ee908cce97626a598538ba02ed75",
+    "Evidence/Gates/playback-ui3175/artifacts/keyboard-sustain3179-100-narrow.png": "406820bc072a799b98a8415bdd362476e39a9e5b879254e0f5615f779be8fc91",
+    "Evidence/Gates/playback-ui3175/artifacts/keyboard-sustain3179-110-narrow.png": "30aa1ab06129cd02d2c06237ae03da695ec17bf2415556aacdf923b9da06814e",
+    "Evidence/Gates/playback-ui3175/artifacts/keyboard-sustain3179-125-narrow.png": "5d40ee6f8fbd7094b32eec30260eda1e1b381206b2e1d030baabe87824b86ef6",
+    "Evidence/Gates/playback-ui3175/artifacts/studio-prepare3175-100-narrow.png": "749400b85a00d14c425f6d0bd4b89623dfb96edf77de281a4d7b757c7d6acbd6",
+    "Evidence/Gates/playback-ui3175/artifacts/studio-prepare3175-110-narrow.png": "14d7e93922e4586057742e5a5d5f619eecad94768eae5d7238507bb83dd301f4",
+    "Evidence/Gates/playback-ui3175/artifacts/studio-prepare3175-125-narrow.png": "a4c5216620eee7291659af8e2672e781d2726453b9303647cb60101c661887e3",
+    "Evidence/Gates/playlist-view/artifacts/continue-work.png": "382c320fc78e4443dec285eecd6faee044d5bdbbbbabca7e8614aabd3f80c2c1",
+    "Evidence/Gates/playlist-view/artifacts/keyboard-adaptation.png": "3da6f2e74e87e05cfdc52794a981c4ae4d75be519e9fd42d440d406e59edf8ae",
+    "Evidence/Gates/playlist-view/artifacts/library-import-report.png": "0fb0e6995ac6c749a9ea0dc551de0f873e7227bb71430af5127a19ae32659e51",
+    "Evidence/Gates/playlist-view/artifacts/playlist-newest-query.png": "5c67b2b16f1b3a775c71c5e5679001d2968e6755c8ee7c88270b626c64345611",
+    "Evidence/Gates/playlist-view/artifacts/playlist-query-failure-restored.png": "dddffe69883e2e415934f8aa06e3d251df3c909e0544831ac6fa4c84bcce602b",
+    "Evidence/Gates/playlist-view/artifacts/playlist-query-retried.png": "27f1b9a2155ead1a6ce57eb68b6408fff53e9301aac230cd9e415ed92db3f017",
+    "Evidence/Gates/preview-concurrency-repeat3172/artifacts/song-recognition3170-empty.png": "931a364589207226beeb617a6ad4341cf33c1eb955ffb6dd78da42fcd5e3babe",
+    "Evidence/Gates/preview-concurrency-repeat3172/artifacts/song-recognition3170-focused-selected.png": "aa548d18d3386e2c47a1eac2b0cfd3190d66c1aac8110c125e5705eac52cd178",
+    "Evidence/Gates/preview-concurrency-repeat3172/artifacts/song-recognition3170-hovered.png": "b62407a06cf981ef2a633cd39f7c968b1136a1c8ae7870cbbec31b7c160e40e9",
+    "Evidence/Gates/preview-concurrency-repeat3172/artifacts/song-recognition3170-parameters-100.png": "0de7d4d5118c689644b8989063173edd58514b4769a6b3f0d9e1e89a3c0efbf7",
+    "Evidence/Gates/preview-concurrency-repeat3172/artifacts/song-recognition3170-parameters-125.png": "211a25dee0007a7dcfd5f4281f0f8e83b8b19661e7c13b1dc9c6fa784f832fd0",
+    "Evidence/Gates/preview-concurrency-repeat3172/artifacts/song-recognition3170-unfocused-selected.png": "576263c9b14b1f376d0d7fe043b7bbfa2c66553a5c53ab9fa331ceeb6c374f35",
+    "Evidence/Gates/preview-concurrency-repeat3172/artifacts/song-recognition3170-volume-first-100.png": "b5eb8085829834d4bc60fde439ccea3a8fdf8afc86d4a74a1f5fe62cddfc9c50",
+    "Evidence/Gates/preview-concurrency-repeat3172/artifacts/song-recognition3170-volume-first-125.png": "b638b205f96b128745b3df0f7806035d09247ba70f1cf8a42723ee810d16ddf4",
+    "Evidence/Gates/preview-concurrency-repeat3172/artifacts/song-recognition3170-volume-visible-100.png": "88d131acf9b82f9acec021d73e761a17bf1c31328bdc1474b1ebc245d98142d9",
+    "Evidence/Gates/preview-concurrency-repeat3172/artifacts/song-recognition3170-volume-visible-125.png": "a8b08ee6d1ea384058800d6de7a74822f9357e0adf15364202d249816d0521f1",
+    "Evidence/Gates/preview-concurrency-repeat3172/artifacts/song-recognition3170.png": "83bb777d56c63a8c2b98e0f5538b6b2c90c1fd760bf507c89f2ac79b91a2ccd8",
+    "Evidence/Gates/preview-concurrency-repeat3172/artifacts/song-recognition3172-after-stop-125.png": "4afa590b585bb50b06b2e411fa7bfc245583835754bf6c4343c738c6cfacfe83",
+    "Evidence/Gates/preview-concurrency-repeat3172/artifacts/song-recognition3172-analysis-result-125.png": "2d11bcfaa33748239dffb137e80182aef6c01c7b92bb1e3c738dae8245784c96",
+    "Evidence/Gates/preview-concurrency-repeat3172/artifacts/song-recognition3172-analysis-studio-100.png": "d5215e240d038a5b03cf5bf9e867b3dc97f94266cdaff4abefee8e91692d314c",
+    "Evidence/Gates/preview-concurrency-repeat3172/artifacts/song-recognition3172-transport-pending-125.png": "457eea79427de6c4dc743abc3e74ab0dc2c38327f25204b9b46544fbe9d2a326",
+    "Evidence/Gates/preview-concurrency-repeat3172/artifacts/youtube-midi3171-input.png": "8cd3c72e5ea59a0f3e014e6682a7a4912414d96099a936a62474dc95c5e4329b",
+    "Evidence/Gates/preview-concurrency-repeat3172/artifacts/youtube-midi3171-ready.png": "ea8f62f9c5d35ec0a552cc2f19efff7af7f272849083f28c39088a827ca43325",
+    "Evidence/Gates/preview-concurrency-repeat3172/artifacts/youtube-midi3171-studio.png": "ba8b7fdd5b7e9bc288f4400925533f8d953017e501e6b87a5f931f9a2dcd0b00",
+    "Evidence/Gates/preview-concurrency-repeat3172/artifacts/youtube-midi3171-working.png": "f7e6af55edd4e8e06b4f2a51759d746ecc2061370684e6ff63e5e69db215c403",
+    "Evidence/Gates/queue-ui3175/artifacts/catalog39-error-details.png": "dce8b7607ed7040ac78adb57d4052ca1597a0c5185026ed95afe68bde2c4cc75",
+    "Evidence/Gates/queue-ui3175/artifacts/catalog39-long-title-error-minimum.png": "e29267426dec50b289dcd34cb0af88dfce8d10e72ba0427b52b4b8cfbac797a8",
+    "Evidence/Gates/queue-ui3175/artifacts/catalog39-long-title-error-wide.png": "d2b08cd7c2a46769ebc5158b6ae7974b4efc8db31291c4f4dd9533f5d0942007",
+    "Evidence/Gates/settings-preview/artifacts/catalog-popup-long-collection-100.png": "509aaef8e693af7ac3da40407ec9e18509ac7b7fcccbce161c4dffe71047a603",
+    "Evidence/Gates/settings-preview/artifacts/catalog-popup-long-collection-125.png": "f325a096e4da9ec758c1c31a710a843b81e0c77a3b9eb0e9ffbe80045bd3c53f",
+    "Evidence/Gates/settings-preview/artifacts/combo-disabled.png": "71628fe0fff678c5d5f5a2270abab5a556d7ab8f6abf8e2274884a1af284b697",
+    "Evidence/Gates/settings-preview/artifacts/combo-focused.png": "42758d4ace4fbd5ae20bd57d9317a0d791bea8e95c09ba560597d5279d6a9499",
+    "Evidence/Gates/settings-preview/artifacts/combo-popup-selected.png": "64b77e7b05574c8ea0e55fd12618d2eedee167e3bfb537c7c46aeb28b66838c6",
+    "Evidence/Gates/settings-preview/artifacts/nested-menu-studio.png": "6f6df50ef64f169853e1d248f88367aa44ef85b07e6472402a3837d2195478b9",
+    "Evidence/Gates/settings-preview/artifacts/nested-menu.png": "43503cf7016bf5e9a7d60eafec358eeb3c88fe7d590613f6e3b6256d51651e8d",
+    "Evidence/Gates/settings-preview/artifacts/settings-interface-125-minimum.png": "0f8c77764958026c1e810bc28d70a4d2d7d4c011c824b417aec598fa5767a2c2",
+    "Evidence/Gates/settings-preview/artifacts/settings-preview.png": "66eb5c0540f9f261f762ca57572ff7bdc0dde758cbb01bfa7e320e6613d35cab",
+    "Evidence/Gates/settings-preview/artifacts/sheet-music-card-narrow.png": "cec57022b73521c5af07b75a215fb35fa84de2804f6182f119e48ad2be3a15a2",
+    "Evidence/Gates/settings-preview/artifacts/sheet-music-cover.png": "690640e384a4d6415d6ce1201007a555cac0319dbc41ab9770ed858e724d312c",
+    "Evidence/Gates/settings-preview/artifacts/sheet-music-empty.png": "40cfa685a8818daaa2d2b474ed999617aded0cee2623fb73c0b7a7bd86fe99cb",
+    "Evidence/Gates/settings-preview/artifacts/storage-browser-in-use.png": "0628e0608bff20d5c48a36ec51459a625409d94d61ff0f883abb0200dc4c8f02",
+    "Evidence/Gates/settings-preview/artifacts/storage-cleaned-minimum.png": "0e0b57e0acff59f7f07ab41097ecc086cea097aadbfea399e9a5d840c9d9bdf0",
+    "Evidence/Gates/song-ui/artifacts/song-recognition3170-empty.png": "931a364589207226beeb617a6ad4341cf33c1eb955ffb6dd78da42fcd5e3babe",
+    "Evidence/Gates/song-ui/artifacts/song-recognition3170-focused-selected.png": "1919250f6da1792571a562dc98ae18e153e5f66e2e91f99a337ac81578b4559c",
+    "Evidence/Gates/song-ui/artifacts/song-recognition3170-hovered.png": "b62407a06cf981ef2a633cd39f7c968b1136a1c8ae7870cbbec31b7c160e40e9",
+    "Evidence/Gates/song-ui/artifacts/song-recognition3170-parameters-100.png": "0de7d4d5118c689644b8989063173edd58514b4769a6b3f0d9e1e89a3c0efbf7",
+    "Evidence/Gates/song-ui/artifacts/song-recognition3170-parameters-125.png": "211a25dee0007a7dcfd5f4281f0f8e83b8b19661e7c13b1dc9c6fa784f832fd0",
+    "Evidence/Gates/song-ui/artifacts/song-recognition3170-unfocused-selected.png": "83bb777d56c63a8c2b98e0f5538b6b2c90c1fd760bf507c89f2ac79b91a2ccd8",
+    "Evidence/Gates/song-ui/artifacts/song-recognition3170-volume-first-100.png": "b5eb8085829834d4bc60fde439ccea3a8fdf8afc86d4a74a1f5fe62cddfc9c50",
+    "Evidence/Gates/song-ui/artifacts/song-recognition3170-volume-first-125.png": "b638b205f96b128745b3df0f7806035d09247ba70f1cf8a42723ee810d16ddf4",
+    "Evidence/Gates/song-ui/artifacts/song-recognition3170-volume-visible-100.png": "88d131acf9b82f9acec021d73e761a17bf1c31328bdc1474b1ebc245d98142d9",
+    "Evidence/Gates/song-ui/artifacts/song-recognition3170-volume-visible-125.png": "a8b08ee6d1ea384058800d6de7a74822f9357e0adf15364202d249816d0521f1",
+    "Evidence/Gates/song-ui/artifacts/song-recognition3170.png": "83bb777d56c63a8c2b98e0f5538b6b2c90c1fd760bf507c89f2ac79b91a2ccd8",
+    "Evidence/Gates/song-ui/artifacts/song-recognition3172-after-stop-125.png": "64106cf6341c49af1d2274cc863d467a67f3f6cdba52e8c05dd65ea2fbb45692",
+    "Evidence/Gates/song-ui/artifacts/song-recognition3172-analysis-result-125.png": "04032d244e854a1c19334490e2164bd86b8cf4c2423900f426e36c491cee10a0",
+    "Evidence/Gates/song-ui/artifacts/song-recognition3172-analysis-studio-100.png": "2489c1e638535419e70a714fd8b8f396b5071fec15706bff2165826abc05e0dd",
+    "Evidence/Gates/song-ui/artifacts/song-recognition3172-transport-pending-125.png": "610d50021eef002eee488c287d61286885a2f2789d00b4052db8b7f48b9dc709",
+    "Evidence/Gates/song-ui/artifacts/youtube-midi3171-input.png": "8cd3c72e5ea59a0f3e014e6682a7a4912414d96099a936a62474dc95c5e4329b",
+    "Evidence/Gates/song-ui/artifacts/youtube-midi3171-ready.png": "ea8f62f9c5d35ec0a552cc2f19efff7af7f272849083f28c39088a827ca43325",
+    "Evidence/Gates/song-ui/artifacts/youtube-midi3171-studio.png": "ba8b7fdd5b7e9bc288f4400925533f8d953017e501e6b87a5f931f9a2dcd0b00",
+    "Evidence/Gates/song-ui/artifacts/youtube-midi3171-working.png": "f7e6af55edd4e8e06b4f2a51759d746ecc2061370684e6ff63e5e69db215c403",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/browser-layout-fixture-1008x660-text125-comfortable.png": "a71e3269f946a587ff1d1dbddcc1afbf549f33560a69acaa017fa9b21325ac8f",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/notation-font3180-text100.png": "cdf0bfcb2ac48da144c5f1a805a6ff8f1733861f7f778ccc5d3d20e343be5101",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/notation-font3180-text110.png": "1e30aab9028066203b3ee71d725866b07e2dbfd14c45428849538a96cec50997",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/notation-font3180-text125.png": "babd03565a25a33c025191ea9df2d22a41b7e47fcde2a50b46cb94ab8ed45167",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/page0-1008x660-text100-comfortable.png": "3e50c9171755dc94879a43ba959b32ee1dc3d912599203d6b8e8a948e83ec6be",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/page0-1008x660-text125-comfortable.png": "58b7c3b3ad58b5f8ffa39bd89311c20c552d44ea328d10c6d2d2d856d2ff216b",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/page1-1008x660-text100-comfortable.png": "3c7699ac32c1d12645019ac1db5bd2d38c390fba37b683a4e3aaea30744a66f6",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/page1-1008x660-text125-comfortable.png": "d8736491bb7ebf94473f13e080e220a148a79c5f529fc8b5f30bfffa490b29d2",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/page2-1008x660-text100-comfortable.png": "ab7af3e9386f197f1037bfd6321ff75b1e0df8534084685937b90bad1d20b245",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/page2-1008x660-text125-comfortable.png": "9bab71b4a183ced25faf3e647284e191a145db0015374bc0c1c639cffb22c91a",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/page3-1008x660-text100-comfortable.png": "2e0a33d37033b7b4994578087bb5056ab82c2a6d08f667f51a65fc5568c7a3f0",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/page3-1008x660-text125-comfortable.png": "9a9f71dae9088e5e259d4fd62a9ccaa0ef120df71ca8be54807377bb9a4b89bc",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/page4-1008x660-text100-comfortable.png": "1191602a49468151218f8d5c04a6effc6e934d98eb1c7a94e06d10054def7dd4",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/page4-1008x660-text125-comfortable.png": "a6299953972dd9afba951648ed73fd6e12844c87db55238c09cbdbd5a02cd948",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/page5-1008x660-text100-comfortable.png": "8ecf3817a3735ba689914f29e342bcbe71cd7531c8b53a3a1b0a804e2d95f06e",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/page5-1008x660-text125-comfortable.png": "9cb7b023a1eb95596dbb04af1c30ad27ae6de926524613790d84d160705d141f",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/page6-1008x660-text100-comfortable.png": "65bf07fe3162899319b5ff3609d7af316713b297086744f77a143c0afc7f8224",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/page6-1008x660-text125-comfortable.png": "b42ce387aeba6e72206e4a571110d0d0668218a70ae98da390cff689585d5e87",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/page7-1008x660-text100-comfortable.png": "812c07c2f7588f935b7170a66a44c682ddaa4d8e153bdb9f0cbab7d2e3189d29",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/page7-1008x660-text125-comfortable.png": "20ad0ef769a3e178cd58ae61f47b47bd581678978cd5a2ce0cb27ac73018e8d0",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/page8-1008x660-text100-comfortable.png": "6c25322ffb8409150dcd29c1b89bcc17574319ee8934a6247f1c9ad9a2d83e6d",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/page8-1008x660-text125-comfortable.png": "73b46609429f0f8afb5d037855edb8baab52e86c241db3a269ea93cf482aa7e6",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/settings-section31710-connections-1008x660-text100-compact.png": "de5701132664cfae561a734ca73cb1be215a7be6a993d2ad5b68ad8663526f64",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/settings-section31710-connections-1008x660-text110.png": "cc356fb2bac08b8666abacecb8b2deadc34a4dacf45193c39e6170d2a60eca73",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/settings-section31710-execution-1008x660-text100-compact.png": "117d35f7bcc0228c8371005769a3839c90967c9526ebd35b8a4780052064ea7d",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/settings-section31710-execution-1008x660-text110.png": "2cfe11e84b2b083546d7c93097896669911a6404e227d72145d7e4cbe4d66ef1",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/settings-section31710-interface-1008x660-text100-compact.png": "9d5daf979bd4ad7a762cf24273fa9afdd443601e4182aed1ec9cdb785f852041",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/settings-section31710-interface-1008x660-text110.png": "361c8ba7e7ddd8d112d77e76727231539fb1bcf05c0de9e3f401c1c5012beb9d",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/settings-section31710-library-1008x660-text100-compact.png": "6b25761b67e7a214baac96a514beacfc951d6470a310cab7075b5201c213ae05",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/settings-section31710-library-1008x660-text110.png": "dde6b27727e4a834718b9b6bd5b99c3d4e0bece97b96157063b4f8bd0c55cf32",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/settings-section31710-preview-1008x660-text100-compact.png": "6c04c8955b74765ad4d431eb6f2204b18c884e7d89864227fd20ccae0bc6d2cd",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/settings-section31710-preview-1008x660-text110.png": "83cb03bb5514eb203df5b4543fc0eded9df0b235a0bf8bd3f06282a47b25d307",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/settings-section31710-storage-1008x660-text100-compact.png": "a9bee5152d08193cea38d3b6b48a099ffb52e3c6c1ad602b535799f140f72f0c",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/settings-section31710-storage-1008x660-text110.png": "a263a7db05331a427fbece146a053d26783d86617a1d1eba8479cc1044ad4b24",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/settings-section31710-updates-1008x660-text100-compact.png": "96758195ef8f1ef2d8a6b0f7fb0d1ab58f749b9c1778538d91ad2711107251d4",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/settings-section31710-updates-1008x660-text110.png": "543fe7593cfb5978a3d3b80d774445c18c8c060260cddace99950641d2490adf",
+    "Evidence/Gates/studio-layout-stability3124/artifacts/update-dialog-layout-fixture-text125-advanced.png": "3813cbc5abba2b54959f117c6b4307998a266e636cd53d218caf8afaaa9277e4",
+    "Evidence/Gates/usability/artifacts/browser-layout-fixture-1008x660-text125-comfortable.png": "a71e3269f946a587ff1d1dbddcc1afbf549f33560a69acaa017fa9b21325ac8f",
+    "Evidence/Gates/usability/artifacts/continue-card-1008x660-text100-compact-native.png": "56319f84d954ece81f832463b4b2d9670a0aac78d11b047153648b1e5e64573b",
+    "Evidence/Gates/usability/artifacts/page0-1008x660-text100-comfortable.png": "f2849e586d977fe0602cfaa6698db8404df5f63791265f517431e56036623068",
+    "Evidence/Gates/usability/artifacts/page0-1008x660-text125-comfortable.png": "053abb3a9ae6ead4316ed6e04a65c42b6806ed1e0174bc35893f99f9d60a3b49",
+    "Evidence/Gates/usability/artifacts/page1-1008x660-text100-comfortable.png": "3c7699ac32c1d12645019ac1db5bd2d38c390fba37b683a4e3aaea30744a66f6",
+    "Evidence/Gates/usability/artifacts/page1-1008x660-text125-comfortable.png": "d8736491bb7ebf94473f13e080e220a148a79c5f529fc8b5f30bfffa490b29d2",
+    "Evidence/Gates/usability/artifacts/page2-1008x660-text100-comfortable.png": "ab7af3e9386f197f1037bfd6321ff75b1e0df8534084685937b90bad1d20b245",
+    "Evidence/Gates/usability/artifacts/page2-1008x660-text125-comfortable.png": "9bab71b4a183ced25faf3e647284e191a145db0015374bc0c1c639cffb22c91a",
+    "Evidence/Gates/usability/artifacts/page3-1008x660-text100-comfortable.png": "2e0a33d37033b7b4994578087bb5056ab82c2a6d08f667f51a65fc5568c7a3f0",
+    "Evidence/Gates/usability/artifacts/page3-1008x660-text125-comfortable.png": "9a9f71dae9088e5e259d4fd62a9ccaa0ef120df71ca8be54807377bb9a4b89bc",
+    "Evidence/Gates/usability/artifacts/page4-1008x660-text100-comfortable.png": "1191602a49468151218f8d5c04a6effc6e934d98eb1c7a94e06d10054def7dd4",
+    "Evidence/Gates/usability/artifacts/page4-1008x660-text125-comfortable.png": "a6299953972dd9afba951648ed73fd6e12844c87db55238c09cbdbd5a02cd948",
+    "Evidence/Gates/usability/artifacts/page5-1008x660-text100-comfortable.png": "8ecf3817a3735ba689914f29e342bcbe71cd7531c8b53a3a1b0a804e2d95f06e",
+    "Evidence/Gates/usability/artifacts/page5-1008x660-text125-comfortable.png": "9cb7b023a1eb95596dbb04af1c30ad27ae6de926524613790d84d160705d141f",
+    "Evidence/Gates/usability/artifacts/page6-1008x660-text100-comfortable.png": "65bf07fe3162899319b5ff3609d7af316713b297086744f77a143c0afc7f8224",
+    "Evidence/Gates/usability/artifacts/page6-1008x660-text125-comfortable.png": "b42ce387aeba6e72206e4a571110d0d0668218a70ae98da390cff689585d5e87",
+    "Evidence/Gates/usability/artifacts/page7-1008x660-text100-comfortable.png": "812c07c2f7588f935b7170a66a44c682ddaa4d8e153bdb9f0cbab7d2e3189d29",
+    "Evidence/Gates/usability/artifacts/page7-1008x660-text125-comfortable.png": "20ad0ef769a3e178cd58ae61f47b47bd581678978cd5a2ce0cb27ac73018e8d0",
+    "Evidence/Gates/usability/artifacts/page8-1008x660-text100-comfortable.png": "6c25322ffb8409150dcd29c1b89bcc17574319ee8934a6247f1c9ad9a2d83e6d",
+    "Evidence/Gates/usability/artifacts/page8-1008x660-text125-comfortable.png": "73b46609429f0f8afb5d037855edb8baab52e86c241db3a269ea93cf482aa7e6",
+    "Evidence/Gates/usability/artifacts/playlist-empty-1008x601-text100.png": "594ed85c79a1accf2faca5f9f0978ae6252e3fe4c2849c9d3464d3387f9327d5",
+    "Evidence/Gates/usability/artifacts/playlist-empty-1008x601-text125.png": "94f9a299486e037d36bf5fe6615ee82f6e1d0600163a3aa2337e9cac70563624",
+    "Evidence/Gates/usability/artifacts/playlist-empty-1180x720-text100.png": "23c56750709d266883df3695a9427366192a7817e39e3050785ba99c3376befb",
+    "Evidence/Gates/usability/artifacts/playlist-empty-1180x720-text125.png": "112752d36416b0a6874a552fb30b684227b0a81dd4fa0c3d2c9ffd196d41e714",
+    "Evidence/Gates/usability/artifacts/playlist-queue-request560x440-native.png": "92c11991254939f6184038762f7c30ab383d943e5ba160f6009adce65cbda820",
+    "Evidence/Gates/usability/artifacts/playlist-queue-request760x600-native.png": "9184469afb14972c9585cd6a97becf4d9421a2d33cabefe15d8058aefa577216",
+    "Evidence/Gates/usability/artifacts/update-dialog-layout-fixture-text125-advanced.png": "3813cbc5abba2b54959f117c6b4307998a266e636cd53d218caf8afaaa9277e4",
+    "Evidence/Gates/visible-startup3150/artifacts/startup-restored.png": "c90ca401f29b021f9cab8c8d48ec068f649ef04c64692d3f106e22e57ec0ce32",
+    "Evidence/Gates/visible-startup3150/artifacts/studio-1008x601-text125.png": "9f180d00be429728e9218a641629905de6aa56f387a0bcd9245012bdaa001cf8",
+    "Evidence/Gates/visible-startup3150/artifacts/studio-1008x601.png": "af4093bdb6e8b23eba968317d60ad480a9c1d1230059bbb9960520609d8736ae",
+    "Evidence/Gates/visible-startup3150/artifacts/studio-1180x760-guide-collapsed.png": "86c424a44a27186787e847f5f0c096b0793ca8ff2c309c0e0ca4fa28810017ae",
+    "Evidence/Gates/visible-startup3150/artifacts/studio-1180x760.png": "7857e806bfff3d90d8ac72d4c3a38a1bce3388a4aa916072d4f1af9a04ef0f12"
+  },
+  "performance_core": 187,
+  "published": false,
+  "receipt_sha256": "8a222882edea2597f745f667e120cde2e8ef74ebe05ac143d748902036bca3ea",
+  "runtime_sha256": {
+    "DarkUI.dll": "713a2b84770b3b8569ff2960261f4d50462cf03a931835a05d9fe6744595e84e",
+    "DarkUI.pdb": "bae4871a5fa767935d90055fff1f73d84d5a64030586c82cd91950f39680cc51",
+    "Melanchall.DryWetMidi.dll": "4f208df5601a711fc0399c5aaf6a15b7368f41dfe9b6bc11fedae098afd00a5a",
+    "Melanchall_DryWetMidi_Native32.dll": "c4d0f4e8931f0fcd552f4b69b46bc67d56300bf04b32432331e0d8150287f2e0",
+    "Melanchall_DryWetMidi_Native64.dll": "4874b552b508c056c325cb3cc55c35dfb99f1b87e91ed2f0ab81bb54c0686e43",
+    "Microsoft.Web.WebView2.Core.dll": "acdd517b951829f763d1255f32df1e6a936cb8623a7ebff6b8b24172dede6bd6",
+    "Microsoft.Web.WebView2.WinForms.dll": "c66437f80886aecf074804b61af4cc10ad90a95310c8e0a717f31ea377c26b03",
+    "Microsoft.Web.WebView2.Wpf.dll": "baafa0a595c2cefb3be8f18288c3db76f52e3966c8b99957d5e56caf1b137bc1",
+    "Pianino.RegressionTests.exe": "3b3629e117545d87ba2e70da9a7a0c698444c9747973076e42a84c891aa41033",
+    "Pianino.RegressionTests.exe.config": "6dc7674281a2a8da7c8d71bfda77448db70c3fcca9c19d2d85dc8c479c25b710",
+    "Pianino.RegressionTests.pdb": "90a760262181be3e8d3a91edbb8d9742e9e614944b854755149e97280bb55511",
+    "Pianino.Updater.exe": "add199f18ca8b37d940a10905c86d2af348b8a7ae482b1dc2f23757dc6bc2203",
+    "Pianino.Updater.exe.config": "051099983b896673909e01a1f631b6652abb88da95c9f06f3efef4be033091fa",
+    "Pianino.Updater.pdb": "2409f83ea3783d8bcd1800b19aaeac0a3537e4203975a6283edaeaf3d7e70153",
+    "System.Buffers.dll": "accccfbe45d9f08ffeed9916e37b33e98c65be012cfff6e7fa7b67210ce1fefb",
+    "System.Memory.dll": "8e76318e8b06692abf7dab1169d27d15557f7f0a34d36af6463eff0fe21213c7",
+    "System.Numerics.Vectors.dll": "1d3ef8698281e7cf7371d1554afef5872b39f96c26da772210a33da041ba1183",
+    "System.Resources.Extensions.dll": "32f968d6bc2b47f4bc1ea47e75011d0d84580fef49538b47feef13658e943647",
+    "System.Runtime.CompilerServices.Unsafe.dll": "66409f670315afe8610f17a4d3a1ee52d72b6a46c544cec97544e8385f90ad74",
+    "Tower Unite Instrument Autoplayer.exe": "f86e37566deddcb6c5605f01c64834c26fdee4dd4bb579a89373cc9b2113ca29",
+    "Tower Unite Instrument Autoplayer.exe.config": "6dc7674281a2a8da7c8d71bfda77448db70c3fcca9c19d2d85dc8c479c25b710",
+    "Tower Unite Instrument Autoplayer.pdb": "aa17b942b7f08ba7a5a8998dd33e1447f0906b5a681f0fed51c174ada7363e83",
+    "WindowsInput.dll": "aa0c1983aa95d6ef88d5fd56ef9e4fdb497b336f6b5fca54328e66164700a143",
+    "runtimes/win-arm64/native/WebView2Loader.dll": "05429881d918fd64a3fe4955155c1af79e66d7b7d944034467874f420bc2265a",
+    "runtimes/win-x64/native/WebView2Loader.dll": "d3fce90bdeecb08596e377dea6a316354dd8949e32ff09b89d51be00c14e21b6",
+    "runtimes/win-x86/native/WebView2Loader.dll": "1d348d3c0a5cb0d985389b68a0fd9bf966c2aed65f5e44bbc0233739b7a57f9e"
+  },
+  "schema": "pianino-m0-reference-v1",
+  "sdk": "11.0.100",
+  "signed": false,
+  "songs": [
+    {
+      "bom": false,
+      "bytes": 350374,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/(Drive 2011) A Real Hero - College, Electric Youth [538fc8a2].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 4728,
+      "sha256": "0743436e0defd4921afa3ed26b66e850820f0dbc5be2698bfcd6e7f42fe897d0",
+      "timed_notes": 855
+    },
+    {
+      "bom": false,
+      "bytes": 775595,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/28 Days Later - In the house - In a heartbeat (5) [MIDIfind.com] [b9412797].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 8319,
+      "sha256": "aec0aaa4e9762327a863d0d10a7b29c8cf255976dcb7e0a2475366f8f1d4afb6",
+      "timed_notes": 3844
+    },
+    {
+      "bom": false,
+      "bytes": 1320750,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/After Dark (2nd Remake) [f8841ad2].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 14146,
+      "sha256": "6d82b9ee64a59f8f6bbc3717f8c0c038d051d8e377be82950043f286c84d5101",
+      "timed_notes": 4944
+    },
+    {
+      "bom": false,
+      "bytes": 7501,
+      "crlf": 16,
+      "file": "App/playlist/After Dark (2nd Remake).txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "cd2ee7b9f8e1c75d06ad0658d2a338afb1d6680aa94d4240c65e9160225f092f"
+    },
+    {
+      "bom": false,
+      "bytes": 1067662,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/After Dark - Mr. Kitty [a3405a1f].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 10326,
+      "sha256": "b93c10035a44f33aca3bfe30d3c523c7a4727acb812ec19917ec215d517b77ae",
+      "timed_notes": 4587
+    },
+    {
+      "bom": false,
+      "bytes": 1064,
+      "crlf": 16,
+      "file": "App/playlist/Ancient Stones (The Elder Scrolls V Skyrim) - Jeremy Soule.txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "795d4d143eb410c8d74f5f297e0fec58e4116b1595451e57ce6d8cb28e80c71f"
+    },
+    {
+      "bom": false,
+      "bytes": 205350,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Assassin's Creed - Ezio's Family (2) [MIDIfind.com] [eb54903e].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1904,
+      "sha256": "e6f5da4a40a765a25960e13c93f329d79f675e682ee48d4f386def930371c6c8",
+      "timed_notes": 923
+    },
+    {
+      "bom": false,
+      "bytes": 105062,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Assassin's Creed - Ezio's Family [MIDIfind.com] [20da3f8e].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1133,
+      "sha256": "50e339613bf0b3d81b465dc2ab03527fec2f8a181c764ad7b4791c382e866398",
+      "timed_notes": 522
+    },
+    {
+      "bom": false,
+      "bytes": 1126,
+      "crlf": 16,
+      "file": "App/playlist/Assassin's Creed - Ezio's Family [MIDIfind.com].txt",
+      "format": "2.2c",
+      "lf": 0,
+      "sha256": "532c6fea3a8dfe7be8f1592b8a23b17ea2a0f4a79caa8bf61ca18ebc2a1a3e6d"
+    },
+    {
+      "bom": false,
+      "bytes": 54796,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Avicii - Levels [36a63933].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 569,
+      "sha256": "3402e8db8929a21993c583f059f382c183e565e458b98818aa57d93fda072f2e",
+      "timed_notes": 220
+    },
+    {
+      "bom": false,
+      "bytes": 1870990,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/B.TYLER.HoldinG out for hero K [a40a0aab].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 19626,
+      "sha256": "eab383e66bb576d069fbfabe9bec41c22ea84dfaf36a2b3bcec0347723403180",
+      "timed_notes": 7440
+    },
+    {
+      "bom": false,
+      "bytes": 247442,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Battlefield 1942 - Theme [c065d756].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2289,
+      "sha256": "a2602e68bd65aae3d85d3fa482b4c3ce0902574fde36443edfd4f94dc51c417a",
+      "timed_notes": 1141
+    },
+    {
+      "bom": false,
+      "bytes": 2050,
+      "crlf": 16,
+      "file": "App/playlist/Battlefield 1942 - Theme.txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "dc67ac7bfb29569afb842065bc5653fa2018244eacb863741fe846fda795f1f3"
+    },
+    {
+      "bom": false,
+      "bytes": 967083,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Bonnie Tyler - Holding Out for A Hero [60b4f4fd].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 9732,
+      "sha256": "48bb3aa39d1ec0ff60fa6767cd13dbf723fbdeb51fe2ae90d9027519221c2f32",
+      "timed_notes": 3968
+    },
+    {
+      "bom": false,
+      "bytes": 239455,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Brothers In Arms - Mad Max Fury Road [Very rough translation] [3d7e43ae].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2447,
+      "sha256": "230da28b9bb68e0dee1c6a85127cb83d8453f810e966bf33a7536ac1de92b0fe",
+      "timed_notes": 1199
+    },
+    {
+      "bom": false,
+      "bytes": 158974,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Call of duty_ Modern Warfare 3 Main Theme [c980d32d].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1712,
+      "sha256": "b85fc120161d4478330883bac8a9547f4979f71679ebaa615804c7b5c6f3e8d7",
+      "timed_notes": 771
+    },
+    {
+      "bom": false,
+      "bytes": 839984,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Coolio _ Gangsta's Paradise (gangster's paradise) (redone) [9199349b].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 9575,
+      "sha256": "9dc2dffe7c1e4985ee80d4d6dcd41a8aa300038beb9b806f44e8e7346ad4269a",
+      "timed_notes": 2916
+    },
+    {
+      "bom": false,
+      "bytes": 2146,
+      "crlf": 16,
+      "file": "App/playlist/Cyberpunk 2077 - Never Fade Away.txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "2135c06ea8904feee03769ec3501f4c5b7604ae8dbaa045ea083646b6f829891"
+    },
+    {
+      "bom": false,
+      "bytes": 448779,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Cyberpunk 2077 - The Rebel Path1 [110769b4].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 5547,
+      "sha256": "df54c372d7e185536d7954e554649a4fb870028fc824de4016126a150b50120b",
+      "timed_notes": 1264
+    },
+    {
+      "bom": false,
+      "bytes": 675934,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Cyberpunk 2077 OST - Let's Eat Grandma - I Really Want To Stay At Your House (1) [3bcd9c3d].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 8784,
+      "sha256": "d2d86860ea2480e876a78bb32cd21e18f3a799154ff93a426a4918fcd107c404",
+      "timed_notes": 2584
+    },
+    {
+      "bom": false,
+      "bytes": 1702497,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Cyberpunk 2077 OST - Let's Eat Grandma - I Really Want To Stay At Your House WIP edit by R [24fe9a25].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 18097,
+      "sha256": "599b57fca78dbdbc6fcf69597bc2795a6844a81a28ff0456e9d1c1af33d79c1e",
+      "timed_notes": 6533
+    },
+    {
+      "bom": false,
+      "bytes": 406948,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Cyberpunk 2077_ I Really Want to Stay at Your House - Rosa Walton, Hallie Coggins (Cover) [116aca78].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 4898,
+      "sha256": "b3b8918dbfb8fc1b835a91b228b37c61465d1511a1df80dc80c6b3c540ced0fc",
+      "timed_notes": 1714
+    },
+    {
+      "bom": false,
+      "bytes": 212021,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Damned (Call of Duty Black Ops Zombies OST) [a929af06].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1965,
+      "sha256": "0864245659fc8329566e05dedd8ea8798cd8336eb3e5858ec0f2052fe4227751",
+      "timed_notes": 967
+    },
+    {
+      "bom": false,
+      "bytes": 80852,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Davy Jones's theme - Hans Zimmer - By Sonic (2026-02-28) [d523cf73].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1013,
+      "sha256": "7e07fd9a5a1badfb936d65836bafba4621eff62641205a97a0e3d9f81d404051",
+      "timed_notes": 233
+    },
+    {
+      "bom": false,
+      "bytes": 536,
+      "crlf": 16,
+      "file": "App/playlist/Davy Jones's theme - Hans Zimmer - By Sonic (2026-02-28).txt",
+      "format": "2.2c",
+      "lf": 0,
+      "sha256": "2062791189ac7f66e4be87bc75b6eef8e1941c4bc75597c98ba85058e75f539f"
+    },
+    {
+      "bom": false,
+      "bytes": 77135,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Dead By Daylight Theme [d7f779d2].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 879,
+      "sha256": "d63e133f4e98127a581ff939301ac2eaaf82f68c6dd311dee2e0cf3c710e28b7",
+      "timed_notes": 264
+    },
+    {
+      "bom": false,
+      "bytes": 126984,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Detroit _ Become Human opening theme [aa90fbe1].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1173,
+      "sha256": "8fab7689d33a4805e34cda997e401986150c3c672480f2e7b92b5ee03efeff14",
+      "timed_notes": 586
+    },
+    {
+      "bom": false,
+      "bytes": 1396,
+      "crlf": 16,
+      "file": "App/playlist/Detroit _ Become Human opening theme.txt",
+      "format": "2.2c",
+      "lf": 0,
+      "sha256": "6eed27809123849ceb1a718ff75e1b96ecdfb724c2367912f9776c4eff045ee9"
+    },
+    {
+      "bom": false,
+      "bytes": 245580,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Detroit_ Become Human - Kara Theme [514a3a8a].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2553,
+      "sha256": "bf58637e79d64810ef9d40fb2bfabc9e9cc711845099c152caf81d582a50eb1e",
+      "timed_notes": 998
+    },
+    {
+      "bom": false,
+      "bytes": 478301,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Du Hast - Rammstein - Sensucht (1997) [9e9baf0c].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 4339,
+      "sha256": "d1fb6d1b548f985f68296c7ce301b78c1b363f5449fd01d9433b401657fb98e4",
+      "timed_notes": 2168
+    },
+    {
+      "bom": false,
+      "bytes": 156392,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Edge Of Darkness [57298262].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1436,
+      "sha256": "8377d0d43730417db790915b01c38ea91ba57c505258b77d73b6e674796e9b3f",
+      "timed_notes": 717
+    },
+    {
+      "bom": false,
+      "bytes": 1673,
+      "crlf": 16,
+      "file": "App/playlist/Edge Of Darkness.txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "2ffddbdbde58d446ac9805765fdef2284b13ca7c64ea9ce1e71768bf9f5793eb"
+    },
+    {
+      "bom": false,
+      "bytes": 204120,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Ezio's Family [50c1ff6f].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2377,
+      "sha256": "86779160ddc1afb6e02dcccc071396e15f5b98d74d014d1630e6ba5b82465207",
+      "timed_notes": 898
+    },
+    {
+      "bom": false,
+      "bytes": 203378,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Ezio's Family [87a8db8e].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2119,
+      "sha256": "f7423050382418ed820aa2b4962cc99cc901568cac0f0485c8573cf4ca5926bb",
+      "timed_notes": 1059
+    },
+    {
+      "bom": false,
+      "bytes": 466527,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Far Cry 3 - Theme from the Game [MIDIfind.com] [3a113ff4].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 5581,
+      "sha256": "5bb30dcbc61e48bc6babe851b4cc5a2ac6abe56a6cc81b98044c550011569155",
+      "timed_notes": 1966
+    },
+    {
+      "bom": false,
+      "bytes": 1041,
+      "crlf": 16,
+      "file": "App/playlist/Foils (from Tenet) - Various.txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "14260e1dd677ff5d57f5299421858b353465c7748db3c516922d20bc1a844e85"
+    },
+    {
+      "bom": false,
+      "bytes": 255731,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Game of Thrones - Main Theme (Metal Cover) [MIDIfind.com] [4a3afc34].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2448,
+      "sha256": "9628140b2c8b2fa54ed8dd5e0bbd6bd4c744057409d9898625d22ad06bc1893a",
+      "timed_notes": 1130
+    },
+    {
+      "bom": false,
+      "bytes": 857988,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Gangsta's-Paradise-1 [1301529c].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 9801,
+      "sha256": "02ef1a70553cdbebe133c778893a9e56baabd4c4253ab08cb09726c5b0505e89",
+      "timed_notes": 2919
+    },
+    {
+      "bom": false,
+      "bytes": 30932,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Grand Theft Auto_ San Andreas - Intro [MIDIfind.com] [649ad569].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 278,
+      "sha256": "2199011b6e3000c766fdc68ea089283e9226898a553b8578d12f1a05560646a5",
+      "timed_notes": 138
+    },
+    {
+      "bom": false,
+      "bytes": 11172,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Hans-Zimmer-Modern-Warfare-3-theme-Intricacy-20200909140545-nonstop2k.com [a53f8efe].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 98,
+      "sha256": "e795932cfd864711232b182f414e72901148a71dda43e10b92c3369ccfaf2b11",
+      "timed_notes": 49
+    },
+    {
+      "bom": false,
+      "bytes": 44745,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Harry Potter - Main Theme (2) [MIDIfind.com] [25f17866].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 477,
+      "sha256": "05b5ee5bcba200c4fb6bd51905dc5a4686cbc975b43d5c11756d816491bab4e4",
+      "timed_notes": 221
+    },
+    {
+      "bom": false,
+      "bytes": 552896,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/I Really Want To Stay At Your House (Updated) [f17756f4].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 5155,
+      "sha256": "25ec5a068ba4b8b766464900fbf90b5348cefb87a33e6ef121bb9cc8fe6ad9f0",
+      "timed_notes": 2532
+    },
+    {
+      "bom": false,
+      "bytes": 4959,
+      "crlf": 16,
+      "file": "App/playlist/I Really Want To Stay At Your House (Updated).txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "ad33eac93abf34e56d28844caf52805df2f285e53488806ac629d0b7654b7fae"
+    },
+    {
+      "bom": false,
+      "bytes": 277209,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Imagine dragons - Radioactive [d94eeaf4].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2617,
+      "sha256": "78f470d700e466d940df6b23adeafdec9d756e107967d74025cfd93d9b56cf42",
+      "timed_notes": 1306
+    },
+    {
+      "bom": false,
+      "bytes": 2731,
+      "crlf": 16,
+      "file": "App/playlist/Imagine dragons - Radioactive.txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "022c166fe8483d6fd359541d84d4485fbd1d865157134d88efae0da94455d421"
+    },
+    {
+      "bom": false,
+      "bytes": 269603,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Johan Skugge - Solomon's Theme (Battlefield 3) [d5d71686].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2534,
+      "sha256": "2c476979cf7ab3e9bfc5673cc6226c7af647b35745422d6d02ffd9bb8ef5b3f6",
+      "timed_notes": 1209
+    },
+    {
+      "bom": false,
+      "bytes": 1722,
+      "crlf": 16,
+      "file": "App/playlist/Johan Skugge - Solomon's Theme (Battlefield 3).txt",
+      "format": "2.2c",
+      "lf": 0,
+      "sha256": "2a23236ec3f3e944dbe0a0f2bc32bbc7a10d637a9d2e71df24c77604ce098133"
+    },
+    {
+      "bom": false,
+      "bytes": 169624,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/John Wick (Nostalghia) [9a0b41bb].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1619,
+      "sha256": "7bd4fd63cc875f8a414d167a0862cc0e12f2312197776ee1fbb63f4e6abc54f9",
+      "timed_notes": 752
+    },
+    {
+      "bom": false,
+      "bytes": 592128,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/John Wick 3 - Excommunicado [a564336c].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 7762,
+      "sha256": "c89a4907d413ab2bf07adc92897f8b41ca5bbb352f8d38f9c64af1c2d94b5089",
+      "timed_notes": 1548
+    },
+    {
+      "bom": false,
+      "bytes": 498422,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Katana ZERO OST - Silhouette [Full] [657d08d4].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 5054,
+      "sha256": "913846a4c38caf5464c9c772d7165f3b07c00c5ef3c9f7048b92e0886bfa9233",
+      "timed_notes": 2015
+    },
+    {
+      "bom": false,
+      "bytes": 4098,
+      "crlf": 16,
+      "file": "App/playlist/Katana ZERO OST - Silhouette [Full].txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "6610d190ed2e2331adb9569d2da38507cc772c72389310da69bf55ab5d19344b"
+    },
+    {
+      "bom": false,
+      "bytes": 128432,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Kerosene Piano Duet [ffc228b3].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1601,
+      "sha256": "9af1da3bc282d3d2ad751cb26574ba4ea8a1edfd2de7f9c3bb391c49d9b1feb8",
+      "timed_notes": 522
+    },
+    {
+      "bom": false,
+      "bytes": 218491,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Let You Down - Dawid Podsiado [f05ed884].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2039,
+      "sha256": "8756c15ca9f65b9b7fdf22d6818b09256934ad0b12864cf7491a4a029837e5ba",
+      "timed_notes": 980
+    },
+    {
+      "bom": false,
+      "bytes": 320265,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Linkin Park — Numb (Piano Version) [MIDIfind.com] [936e6047].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2954,
+      "sha256": "2921690838dfa3e4fe681ed1a5fdae4ab2a78ec1ea460103e610516d8fa14122",
+      "timed_notes": 1450
+    },
+    {
+      "bom": false,
+      "bytes": 2896,
+      "crlf": 16,
+      "file": "App/playlist/Linkin Park — Numb (Piano Version) [MIDIfind.com].txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "327837e3cb8f2e17c3e700e2cefcc669f4a5b3327b60a3c0aebea03706d5f544"
+    },
+    {
+      "bom": false,
+      "bytes": 2766,
+      "crlf": 16,
+      "file": "App/playlist/Main Theme (Interstellar) - Hans Zimmer.txt",
+      "format": "2.2c",
+      "lf": 0,
+      "sha256": "46ad516ef46529bc5d7e34983efef9d154c3559a116bcbd05bb5e392800ea98d"
+    },
+    {
+      "bom": false,
+      "bytes": 30005,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Metro 2033 - Last Light Main Theme [MIDIfind.com] [0f74e794].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 273,
+      "sha256": "ffa85d90d538915d0feb354f6c4c9590c68fd375e7cfc9ef6739d23174834428",
+      "timed_notes": 136
+    },
+    {
+      "bom": false,
+      "bytes": 96584,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Metro 2033 - Main Theme (Guitar Cover) [MIDIfind.com] [cc21304a].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1005,
+      "sha256": "367fef3391321e1e1589c9831c6f373b21c94e2670a71340f5fee92d20e029d0",
+      "timed_notes": 502
+    },
+    {
+      "bom": false,
+      "bytes": 193813,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Modern Warfare Main Theme (Piano Cover) - MIDI [ef93a60e].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1911,
+      "sha256": "0800a53a2a81f48b62639e8c2a15494c876fb919ed8478fce448347d3c9f9979",
+      "timed_notes": 953
+    },
+    {
+      "bom": false,
+      "bytes": 5282,
+      "crlf": 16,
+      "file": "App/playlist/New Divide - LINKIN PARK - Transformers Revenge of the Fallen The Album (2009).txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "330cb787de618ea7279fded31a496214d6b3962d84d008e2c3359e486ddf599c"
+    },
+    {
+      "bom": false,
+      "bytes": 802331,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/New Divide - LINKIN PARK - Transformers_ Revenge of the Fallen_ The Album (2009) [ec322d26].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 8477,
+      "sha256": "19becc3fcbe2eeaf270d7066830c9e566d35942a63cbd16d28c06dbb53119bf7",
+      "timed_notes": 3008
+    },
+    {
+      "bom": false,
+      "bytes": 664218,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/New Divide Linkin Park [5224af18].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 7078,
+      "sha256": "63ccc3cd32db9b4f0ce3c9b95b59128fb179c25ec0134024aa10a444d0a486fa",
+      "timed_notes": 3076
+    },
+    {
+      "bom": false,
+      "bytes": 280889,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Outlast - Main Theme from the Game [MIDIfind.com] [1aff32f3].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2864,
+      "sha256": "c5b5fb5235845f8ce22e9e4bd36e11467a17c19bd473370575c378babc23bbbc",
+      "timed_notes": 1148
+    },
+    {
+      "bom": false,
+      "bytes": 478964,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Paint It Black - MIDI [5073b95b].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 4416,
+      "sha256": "32a3a34a0ed2454af8d9473d7f19a00c36b250ca3a683b5a4f8402619685a279",
+      "timed_notes": 2200
+    },
+    {
+      "bom": false,
+      "bytes": 4149,
+      "crlf": 16,
+      "file": "App/playlist/Paint It Black - MIDI.txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "577882caf7a9d1151a7a27c3f49aad683fd07e1cc4a5cb30cccde771d4f37be0"
+    },
+    {
+      "bom": false,
+      "bytes": 45671,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Pirates Of The Caribbean - Davy Jones [a95d58ad].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 520,
+      "sha256": "8caa63ffd4ac3f25dd0fb51d5e1965084e87a62f2b460734d7d8c24e7b41e933",
+      "timed_notes": 174
+    },
+    {
+      "bom": false,
+      "bytes": 86122,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Pirates of the Caribbean - Davy Jones [MIDIfind.com] [eb047a31].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1007,
+      "sha256": "97f4fb5a2f9ec649a23812d6d7c6a764d067be977491a9a411e5a8c392c918c8",
+      "timed_notes": 372
+    },
+    {
+      "bom": false,
+      "bytes": 259790,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Pirates of the Caribbean - He's a Pirate (1) [e455507e].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2908,
+      "sha256": "69caae4e3c0a6e73c79d2285797da5cd30c4d4ef36060efe57016604b761a868",
+      "timed_notes": 1265
+    },
+    {
+      "bom": false,
+      "bytes": 1165,
+      "crlf": 16,
+      "file": "App/playlist/Pirates of the Caribbean - He's a Pirate (1).mid.txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "0704e7179fe5364c3c5a61306f143a0598a5e3b9f3c8cc07350b7a8c6dbdb357"
+    },
+    {
+      "bom": false,
+      "bytes": 187082,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Pirates of the Caribbean - The Medallion Calls [MIDIfind.com] [f9be4731].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2112,
+      "sha256": "cbe2e5b04f88b5274d0befa5a28895c20196b5eb3a642a8dbca2f0d56df4cec5",
+      "timed_notes": 650
+    },
+    {
+      "bom": false,
+      "bytes": 1203,
+      "crlf": 16,
+      "file": "App/playlist/Pirates of the Caribbean - The Medallion Calls [MIDIfind.com].txt",
+      "format": "2.2c",
+      "lf": 0,
+      "sha256": "eaf67a2ca10514cf7df2db34baa9a8d803c68abb692724ef70729deccaedf287"
+    },
+    {
+      "bom": false,
+      "bytes": 200692,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Pixies - Where is my mind  (Piano Cover) [df22141d].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1859,
+      "sha256": "f43339748402d74ebb2b5b05a16b95a200c11a370f6da041035f2ba4a1ce15e6",
+      "timed_notes": 929
+    },
+    {
+      "bom": false,
+      "bytes": 169372,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Plastic Heart- John Wick  (1) [7c2d177c].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1616,
+      "sha256": "1b8e8b8c4b2c40b7e8b6ebd5a9bbc3600c8892ccde9f15b0edefe50a35626237",
+      "timed_notes": 751
+    },
+    {
+      "bom": false,
+      "bytes": 1465,
+      "crlf": 16,
+      "file": "App/playlist/Plastic Heart- John Wick (1).txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "abe0fe835c9d847b262390cf381fdb715d2e6d7abd291c543ad6a0563163d666"
+    },
+    {
+      "bom": false,
+      "bytes": 169739,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Plastic Heart- John Wick [e73477f7].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1623,
+      "sha256": "cdd3bf8310616b0b637a5970762eaaab9580cbd0f302583a7b27d82397bfdc85",
+      "timed_notes": 758
+    },
+    {
+      "bom": false,
+      "bytes": 990308,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Plenka - Nightmare [c48aee04].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 10292,
+      "sha256": "77742c12dc9a6e6bf1a563eed26794f10e46d4d033b32676547788ab1874b015",
+      "timed_notes": 3926
+    },
+    {
+      "bom": false,
+      "bytes": 1017362,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Rammstein - Deutschland [e19c4a40].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 10866,
+      "sha256": "2ebb881a6d44f976b7a61607970d775824fee6ae251ff81fe9bc645a75d9a4ae",
+      "timed_notes": 3862
+    },
+    {
+      "bom": false,
+      "bytes": 8366,
+      "crlf": 16,
+      "file": "App/playlist/Rammstein - Deutschland.txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "6e8d235eff8f24a31cef2e91c37d7c49adc7d5b26b56a75887908711e245514c"
+    },
+    {
+      "bom": false,
+      "bytes": 582842,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Rammstein - Sonne [e1c7d06f].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 7250,
+      "sha256": "f836618b41d32e0259f4207e8b92079c751a9ebef622d6eb62917ed41c4ff214",
+      "timed_notes": 1717
+    },
+    {
+      "bom": false,
+      "bytes": 90812,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Rammstein — Engel [MIDIfind.com] [914b64a9].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 912,
+      "sha256": "d57ba7bb23f0fc9e0b86f6202787dfad747c8991e237fbead5b7e8cde41c3ae0",
+      "timed_notes": 454
+    },
+    {
+      "bom": false,
+      "bytes": 265126,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Rammstein — Mutter [MIDIfind.com] [d8fb340f].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2632,
+      "sha256": "72cd5d73e607d45159b3221c1ee20d45b5ae99c0c28f4ad4e0ae9be192ca4b65",
+      "timed_notes": 1100
+    },
+    {
+      "bom": false,
+      "bytes": 421416,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Red Alert — Soviet March Piano Version [MIDIfind.com] [0ea4722a].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 3906,
+      "sha256": "6849f9aaca678a722e60b4b59dc24a4f4c19e0d962066e7a18beece4934ae5d3",
+      "timed_notes": 1903
+    },
+    {
+      "bom": false,
+      "bytes": 3662,
+      "crlf": 16,
+      "file": "App/playlist/Red Alert — Soviet March Piano Version [MIDIfind.com].txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "c429d21ea9d46158444eb8449b67f1ef02edc6a8e270c945f0562922ed193fac"
+    },
+    {
+      "bom": false,
+      "bytes": 116142,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Resident Evil - Main Theme [66a2976a].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1243,
+      "sha256": "d020602e2b6789d909e2ebc699b59c5c395a11f974ead7509cb63cf53bfdff5f",
+      "timed_notes": 596
+    },
+    {
+      "bom": false,
+      "bytes": 1217,
+      "crlf": 16,
+      "file": "App/playlist/Resident Evil - Main Theme.txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "2996a66bbe4420ed882cbf4a058b3612afa5f03ecc21b23ada0a2a2d1d88286f"
+    },
+    {
+      "bom": false,
+      "bytes": 185806,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Resident Evil - Main theme from the game [MIDIfind.com] [d0a7c132].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1993,
+      "sha256": "fd9ef7ad9e436700292ec3c1b3ebe380c04dc0f882a465d692813bb476e9eb06",
+      "timed_notes": 938
+    },
+    {
+      "bom": false,
+      "bytes": 312112,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Resident-Evil-Theme [aadac05f].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2899,
+      "sha256": "18929336b73c35c81fb59b627b40c06bb39c4fb6d80136478237c568646c6988",
+      "timed_notes": 1419
+    },
+    {
+      "bom": false,
+      "bytes": 465086,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Rosa Walton - I Really Want To Stay At Your House [abba51a9].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 4315,
+      "sha256": "585925f27aae06369c58bbe1925528feccb334dbf1cf4c5dad90b03f8e748f13",
+      "timed_notes": 2110
+    },
+    {
+      "bom": false,
+      "bytes": 143961,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Runaway - Kanye West, Pusha T [76725ec9].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1533,
+      "sha256": "ec52b8be0df46e9c1cc9d822d19370fb923a49273719cff77c8661d8809f0e85",
+      "timed_notes": 565
+    },
+    {
+      "bom": false,
+      "bytes": 3834960,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Rush E (исправленный MIDI) [db9817fd].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 38089,
+      "sha256": "6c64a4be1c38068576da665e824d06e90b7794bd68970899e6bffd7a131c6ee4",
+      "timed_notes": 16019
+    },
+    {
+      "bom": false,
+      "bytes": 472065,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Rush E [a1adb38e].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 4579,
+      "sha256": "4c513825403dc48dce49b2b9b8745635bb7b695303d62f330d08689cea339a68",
+      "timed_notes": 2049
+    },
+    {
+      "bom": false,
+      "bytes": 283456,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Saw Theme (myuuji Arrangement) [1-TRACK] [456af0a3].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2689,
+      "sha256": "19894716c3895354092669fb6461f6aab04ef98fab56b6cc009d59f279959c9f",
+      "timed_notes": 1262
+    },
+    {
+      "bom": false,
+      "bytes": 684,
+      "crlf": 16,
+      "file": "App/playlist/Shrek (Fairytale) - Harry Gregson-Williams.txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "10d8210bc3474214ecad42308c76b52aadbe67b7010db594b1efb327724f15f8"
+    },
+    {
+      "bom": false,
+      "bytes": 80894,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Shrek Fairytale - Harry Gregson Williams PIANO - Rinerion [464d3e86].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 746,
+      "sha256": "6571e49c147c3d8c4fa7297b9bd99d43a6e38bff334b63b2b748f143ddfa62d4",
+      "timed_notes": 370
+    },
+    {
+      "bom": false,
+      "bytes": 239619,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Stalker - Bandit Radio (Cheeki Breeki) [0111152a].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2526,
+      "sha256": "cc4310e5dd2003366f02cd0276569f1dfedf4747a5e7d3889e40676bd7f854b8",
+      "timed_notes": 1250
+    },
+    {
+      "bom": false,
+      "bytes": 73612,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Star Spangled Banner [89915e74].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 679,
+      "sha256": "d9ca8c6b055d9ef77baf2018af45c00fbdf3094b0f9fa6411342712ee3a77b55",
+      "timed_notes": 339
+    },
+    {
+      "bom": false,
+      "bytes": 1700750,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Star Wars - The Imperial March [MIDIfind.com] [0c759e9d].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 16649,
+      "sha256": "1fc5b0ce1000b9d4f6a06800d24fdb6d7d3fad00b66b1ce9e0bbb3013d226eef",
+      "timed_notes": 7189
+    },
+    {
+      "bom": false,
+      "bytes": 79691,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Star-Wars-Theme-(From-'Star-Wars') [d0392932].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 878,
+      "sha256": "7efb3b96d1d67ba8ccd6d9887840d32f199b077ea85462c75ed1f3b18fa2f210",
+      "timed_notes": 381
+    },
+    {
+      "bom": false,
+      "bytes": 125346,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Tarkov - Desolated [e899cc12].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1145,
+      "sha256": "b748bbee5ab59a2e596cd512d6229465f4f0be89fee218237dfa04a797630924",
+      "timed_notes": 571
+    },
+    {
+      "bom": false,
+      "bytes": 1241,
+      "crlf": 16,
+      "file": "App/playlist/Tarkov - Desolated.txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "24fa9646663426b4a5ea71ba88698bacd7177efdbf01470b3bd23a79bc018622"
+    },
+    {
+      "bom": false,
+      "bytes": 255205,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Terminator Theme (1984) [7fc618af].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2442,
+      "sha256": "c2ce6b46934eae16bb27d8f278789de1a21f73515b3331c7cb23e335f03f3912",
+      "timed_notes": 1091
+    },
+    {
+      "bom": false,
+      "bytes": 75602,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/The Last of Us - Main Theme [MIDIfind.com] [7af6dd25].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 789,
+      "sha256": "176e2805928984d4b1b73c23823d6d137add869d79f3da4d8b84cd96b7c31274",
+      "timed_notes": 392
+    },
+    {
+      "bom": false,
+      "bytes": 127828,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/The Star Spangled Banner [881ba216].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1177,
+      "sha256": "511c9975d9149aa8bb2549f3a2c45bc5555b3baa21bf991100aae059a24cda67",
+      "timed_notes": 588
+    },
+    {
+      "bom": false,
+      "bytes": 218335,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/The Weeknd - Blinding Lights (Full Instrumental - Best on OS) [30841b7a].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2255,
+      "sha256": "3d262235cabc0657354e87bc20a648b78f0c680d5ae7a413a4cf273bc134548b",
+      "timed_notes": 858
+    },
+    {
+      "bom": false,
+      "bytes": 4326633,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/The Weeknd - Blinding Lights [e9d28cbb].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 40111,
+      "sha256": "8513d795fb9cf268d2b8351f4c09fa1585dbeeab0dfaad7f3040618f460b07b8",
+      "timed_notes": 19562
+    },
+    {
+      "bom": false,
+      "bytes": 478847,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/The Witcher 3 - Hunt or Be Hunted [a2cc5c83].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 4455,
+      "sha256": "45961f83da9610b21fc388d06f19fcc489308967774e3b8da5268271acbdbd12",
+      "timed_notes": 2165
+    },
+    {
+      "bom": false,
+      "bytes": 470922,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/The Witcher 3 - Hunt or Be Hunted [b5164289].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 4363,
+      "sha256": "3674562b1f09c59c5606e1bde4aa783fd021f2505781a7015b4971f799cb0c6e",
+      "timed_notes": 2151
+    },
+    {
+      "bom": false,
+      "bytes": 4668,
+      "crlf": 16,
+      "file": "App/playlist/The Witcher 3 - Hunt or Be Hunted.txt",
+      "format": "2.2c",
+      "lf": 0,
+      "sha256": "a9064c5880cf2e1054d32b89cd40e004098b855efdd8206d0f4583cc6a66fd1a"
+    },
+    {
+      "bom": false,
+      "bytes": 408057,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/VØJ & Narvent - Memory Reboot Piano [3b1ee1e8].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 5181,
+      "sha256": "150337dd8f4ea06a7a406d4ff5faddfee8c8e6ffe436d22e88a1a1aa1b9bf9be",
+      "timed_notes": 1146
+    },
+    {
+      "bom": false,
+      "bytes": 2055,
+      "crlf": 16,
+      "file": "App/playlist/VØJ & Narvent - Memory Reboot Piano.txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "c2ab6907cfb02db4a03fb450dc793c9b29b96eb44bb20370654152257b34eed5"
+    },
+    {
+      "bom": false,
+      "bytes": 1115,
+      "crlf": 16,
+      "file": "App/playlist/Warframe Lullaby Of The Manifold (WIP).txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "8f4dd61428da1c0f9335b46c5ffa14840f807d557306c6661ccfd2293dca69af"
+    },
+    {
+      "bom": false,
+      "bytes": 109020,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Warframe_ Lullaby Of The Manifold (WIP) [1b9ef033].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1188,
+      "sha256": "2357c83069daf703d84d9693b7dfc7dc52e9d420ce451748c0be1fdd2530e064",
+      "timed_notes": 535
+    },
+    {
+      "bom": false,
+      "bytes": 319559,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/We All Lift Together (WARFRAME_ Fortuna) (WIP) [bc51bdcb].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 3486,
+      "sha256": "d51438ef1a558c8bf891560ca0a319004c495dded3bf1d8e7b898d5f1c00e289",
+      "timed_notes": 1619
+    },
+    {
+      "bom": false,
+      "bytes": 85077,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Zimmer Hans — Interstellar (Main Theme) [MIDIfind.com] [2da42f73].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 887,
+      "sha256": "c809f1f1121d22bd05b083b9dfee59c9092d4806cfc3f24cd23c3342e34abe6a",
+      "timed_notes": 439
+    },
+    {
+      "bom": false,
+      "bytes": 21593,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/[Preview] The Punisher [092516b3].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 248,
+      "sha256": "7c847fd92315cb5da3bccda5fb6f29cb790f1180eb090bd9c9157dfe85ac1e62",
+      "timed_notes": 71
+    },
+    {
+      "bom": false,
+      "bytes": 504338,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/[battlefield V] legacy theme [eb7fa961].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 5289,
+      "sha256": "bca6e941d9f963abc24b5530d1f6459c2486f893bd64f58802e66369b3f48c42",
+      "timed_notes": 1974
+    },
+    {
+      "bom": false,
+      "bytes": 151251,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/assasins 2 [5fd92d16].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1777,
+      "sha256": "4a2062c3d4204985ee35dcfdd1cf53ac79fff9f9884329281b8006bcce0afe05",
+      "timed_notes": 693
+    },
+    {
+      "bom": false,
+      "bytes": 148145,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/daft-punk-julian-casablancas-instant-crush-20231020180044-nonstop2k.com [da6bf015].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1573,
+      "sha256": "c81e088d66865880f8d16082eaed6a11a9f94071e1afdd472c63e325bb3bda0c",
+      "timed_notes": 573
+    },
+    {
+      "bom": false,
+      "bytes": 30209,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/geneburn -  prepare for escape (escape from tarkov) [807532fc].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 275,
+      "sha256": "173d52d95eea5a802d39ccacd597bfbd1b6d30322814f93438a99484a2710118",
+      "timed_notes": 133
+    },
+    {
+      "bom": false,
+      "bytes": 101604,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/i really want to stay at your house - cyberpunk 2077 [2f171490].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1071,
+      "sha256": "ea8bc7689735ac941e49f5392cc52f16c866a1d687c03e77ae3ba5a2e1b75e6c",
+      "timed_notes": 518
+    },
+    {
+      "bom": false,
+      "bytes": 215124,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/modern-warfare-2019-main-theme [f5df0774].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2029,
+      "sha256": "4d8f51c998093e61d940785dea2e4bada59e17eb26ea45d466e7c2caa220cbb2",
+      "timed_notes": 1007
+    },
+    {
+      "bom": false,
+      "bytes": 2264,
+      "crlf": 16,
+      "file": "App/playlist/modern-warfare-2019-main-theme.txt",
+      "format": "2.2c",
+      "lf": 0,
+      "sha256": "e6761d3fbba82a3de5583043d03b6f051b56c5344d70f163a37f922166a78484"
+    },
+    {
+      "bom": false,
+      "bytes": 206306,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/payback hallowen  ya its kinda loud [e6b21e36].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2072,
+      "sha256": "282690eb5f99f54f198d8c8edd421763068cbbc4b83bdf0f35ec5f9166aaa60a",
+      "timed_notes": 852
+    },
+    {
+      "bom": false,
+      "bytes": 1807,
+      "crlf": 16,
+      "file": "App/playlist/payback hallowen ya its kinda loud.txt",
+      "format": "3.0",
+      "lf": 0,
+      "sha256": "153782b034be9cc7c9572822318f347e4afe3bc4b4a8bd50321efa72bbc6677d"
+    },
+    {
+      "bom": false,
+      "bytes": 113860,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/piano Call of Duty Black Ops 2_ Main Theme [4f146dc3].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 1111,
+      "sha256": "395dce7740771f9260ec3779afef4c47662fa904143fb5684fbf8e4c115b6726",
+      "timed_notes": 492
+    },
+    {
+      "bom": false,
+      "bytes": 745770,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/titanic-3 [0ecf6453].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 8950,
+      "sha256": "bd21b761d44f03459557384fbed26f0f00a368e84594ecbb4330ad5446e1abae",
+      "timed_notes": 2299
+    },
+    {
+      "bom": false,
+      "bytes": 266069,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Кино - Кукушка (2) [MIDIfind.com] [11845589].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 2751,
+      "sha256": "c88c17b54b1ef0b82782061be6a37eadf06458e46bd4fdc04a0c837f43c7e6d6",
+      "timed_notes": 1374
+    },
+    {
+      "bom": false,
+      "bytes": 317780,
+      "crlf": 0,
+      "fields": 23,
+      "file": "App/playlist/Кино - Кукушка [MIDIfind.com] [6e754ecb].txt",
+      "format": "3.2",
+      "lf": 2,
+      "midi_events": 3043,
+      "sha256": "d4f920e6deb23632918dbb87ab9854a81df31c50b24b9beb4d4ed358b2b2c9d4",
+      "timed_notes": 1398
+    }
+  ],
+  "source_count": 1017,
+  "source_tree": "0a8b1616f51b79963863b196d41e4084b274f76728786f52c0f69063b36b0909",
+  "synthetic_benchmark": {
+    "backend": {
+      "contextSeconds": 4,
+      "dettatoVersion": "2.0.1",
+      "device": "CPU",
+      "id": "dettato-cpu",
+      "modelHashes": {
+        "dettato-drums/config.json": "99e1e546a015c9527cde1e58d52e0a6f00ba41f375c685604abd54dd4a0b61e2",
+        "dettato-drums/model.safetensors": "fbdf6243f721dc2e445270671a9361104028d331b6b9d4641ce24102cdef9613",
+        "dettato-evidence/config.json": "5052292c6442556ffc86a849842b227f8a78a31580caa69b63057b2462c769cd",
+        "dettato-evidence/model.safetensors": "25f06767a6ad72a9d409701b11ae500bd54622b3d7ddde8dd51152a148a3833a",
+        "dettato-grouper/config.json": "025e37426753b3b6b648d905d004bad94d4bce49f81511d7125fc37dd468e667",
+        "dettato-grouper/model.safetensors": "4d46f18dc59201d4392b5ee31a3e0640ea89268cf1fa7b8b087dcd910193e07c",
+        "dettato/config.json": "d56621d0485d9372c96a5a49279217bed7848b3a6c0290af44caf9f63facb0ff",
+        "dettato/model.safetensors": "696d22c5341c6e3df1bdb5670cb7945b65aa36f06811dfa5dfe73dc06cd53be5"
+      },
+      "ownedChunkSeconds": 16,
+      "quantized": false,
+      "sourceCommit": "097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a",
+      "threads": 2,
+      "timing": "source-samples",
+      "torchVersion": "2.5.1+cpu",
+      "trackIdentity": "gm-program",
+      "workerVersion": "1.0.0"
+    },
+    "fixture_sha256": "c489a0f7057f08b6d28e7c644c7634457929a17ba37bfc4feecddf89763c5ac6",
+    "inference_seconds": 46.71900000000005,
+    "install_seconds": 20.313000000000102,
+    "note_count": 12,
+    "ui_responsiveness": {
+      "analysis": {
+        "above_100ms": 0,
+        "above_250ms": 0,
+        "maximum_ms": 1.0064,
+        "mean_ms": 0.2145410427807487,
+        "p95_ms": 0.4923,
+        "samples": 748
+      },
+      "baseline": {
+        "above_100ms": 0,
+        "above_250ms": 0,
+        "maximum_ms": 9.8242,
+        "mean_ms": 0.5129363636363636,
+        "p95_ms": 0.6461,
+        "samples": 33
+      }
+    }
+  },
+  "update_sha256": "acb1b46c45a3e36c56f8559e30b38d30c4552a739c7e1efc096995f40417f4e7",
+  "version": "3.18.7.0"
+}

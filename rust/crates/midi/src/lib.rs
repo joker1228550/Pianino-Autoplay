@@ -113,7 +113,11 @@ impl TempoMap {
                 return;
             }
         }
-        self.segments.push(Segment { tick, numerator, us_per_quarter });
+        self.segments.push(Segment {
+            tick,
+            numerator,
+            us_per_quarter,
+        });
     }
 
     pub fn us_per_quarter_at(&self, tick: u64) -> u32 {
@@ -167,12 +171,16 @@ pub fn parse(bytes: &[u8]) -> Result<Song, Error> {
     let mut active: BTreeMap<Key, VecDeque<(usize, usize)>> = BTreeMap::new();
 
     for event in input.events {
-        let at = tempo_map.tick_to_us(event.tick)
+        let at = tempo_map
+            .tick_to_us(event.tick)
             .ok_or_else(|| Error::at(event.offset, "timestamp overflow"))?;
         match event.message {
             Message::Tempo(value) => tempo_map.change(event.tick, value),
             Message::Attack(key, velocity) => {
-                active.entry(key).or_default().push_back((notes.len(), event.offset));
+                active
+                    .entry(key)
+                    .or_default()
+                    .push_back((notes.len(), event.offset));
                 notes.push(Note {
                     pitch: key.pitch,
                     velocity,
@@ -187,9 +195,11 @@ pub fn parse(bytes: &[u8]) -> Result<Song, Error> {
                 });
             }
             Message::Release(key, velocity) => {
-                let queue = active.get_mut(&key)
+                let queue = active
+                    .get_mut(&key)
                     .ok_or_else(|| Error::at(event.offset, "note off without note on"))?;
-                let (index, _) = queue.pop_front()
+                let (index, _) = queue
+                    .pop_front()
                     .ok_or_else(|| Error::at(event.offset, "note off without note on"))?;
                 notes[index].release_velocity = velocity;
                 notes[index].end_tick = event.tick;
@@ -203,7 +213,8 @@ pub fn parse(bytes: &[u8]) -> Result<Song, Error> {
     if let Some(offset) = active.values().filter_map(|q| q.front().map(|v| v.1)).min() {
         return Err(Error::at(offset, "unterminated note"));
     }
-    let duration_us = tempo_map.tick_to_us(input.end_tick)
+    let duration_us = tempo_map
+        .tick_to_us(input.end_tick)
         .ok_or_else(|| Error::at(bytes.len(), "duration overflow"))?;
     Ok(Song {
         format: input.format,

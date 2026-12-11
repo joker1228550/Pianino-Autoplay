@@ -26,23 +26,33 @@ pub struct Attempt {
 
 impl Attempt {
     fn valid(self) -> bool {
-        self.outcome == Outcome::Completed && self.results.expected() > 0
+        self.outcome == Outcome::Completed
+            && self.results.expected() > 0
             && matches!(self.tempo_percent, 50 | 70 | 85 | 100)
     }
 
     fn comparable(self, previous: Self) -> bool {
-        previous.valid() && self.valid() && previous.id < self.id && self.material == previous.material
+        previous.valid()
+            && self.valid()
+            && previous.id < self.id
+            && self.material == previous.material
             && self.results.expected() == previous.results.expected()
     }
 
     /// Only for short or legato pieces lacking two independent phrases. A UI
     /// should offer the returned preview once, after both complete attempts.
     pub fn short_piece_offer(self, previous: Self, next_plan: Transition) -> Option<Level> {
-        if self.comparable(previous) && self.tempo_percent == previous.tempo_percent
-            && !self.material.simplified && next_plan == Transition::Safe
-            && self.results.strength() == Strength::Strong && previous.results.strength() == Strength::Strong {
+        if self.comparable(previous)
+            && self.tempo_percent == previous.tempo_percent
+            && !self.material.simplified
+            && next_plan == Transition::Safe
+            && self.results.strength() == Strength::Strong
+            && previous.results.strength() == Strength::Strong
+        {
             self.material.level.next()
-        } else { None }
+        } else {
+            None
+        }
     }
 }
 
@@ -61,9 +71,16 @@ impl Fact {
     /// Resolve localized text outside the audio and input callbacks.
     pub fn message(self) -> String {
         match self {
-            Self::MoreHits { added, hits, total } => format!("На {added} больше. Уже {hits} из {total}"),
-            Self::Faster { hits, tempo_percent } => format!("Те же {hits} из {hits} уже на скорости {tempo_percent}%"),
-            Self::SimplifiedComplete { hits } => format!("Облегчённая партия — все {hits} из {hits}"),
+            Self::MoreHits { added, hits, total } => {
+                format!("На {added} больше. Уже {hits} из {total}")
+            }
+            Self::Faster {
+                hits,
+                tempo_percent,
+            } => format!("Те же {hits} из {hits} уже на скорости {tempo_percent}%"),
+            Self::SimplifiedComplete { hits } => {
+                format!("Облегчённая партия — все {hits} из {hits}")
+            }
             Self::PartialChord { hits, total } => format!("Аккорд — сыграно {hits} из {total}"),
             Self::BothRepeats => "Оба повтора получились".into(),
             Self::FirstHit => "Первое попадание в этом фрагменте".into(),
@@ -73,7 +90,11 @@ impl Fact {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Exercise { Phrase, Chord, RepeatedPair }
+pub enum Exercise {
+    Phrase,
+    Chord,
+    RepeatedPair,
+}
 
 /// One instance per practice series. IDs increase across the series, including
 /// changes of material. The caller must use a fresh series when importing a
@@ -88,7 +109,9 @@ pub struct Feedback {
 impl Feedback {
     /// A hidden result still advances the comparison baseline, never the score.
     pub fn record(&mut self, attempt: Attempt, exercise: Exercise, hints: bool) -> Option<Fact> {
-        if self.last_id.is_some_and(|id| attempt.id <= id) { return None; }
+        if self.last_id.is_some_and(|id| attempt.id <= id) {
+            return None;
+        }
         self.last_id = Some(attempt.id);
         if !attempt.valid() {
             self.previous = None;
@@ -100,7 +123,9 @@ impl Feedback {
         let hits = attempt.results.hits();
         let total = attempt.results.expected();
         let pair = exercise == Exercise::RepeatedPair && total == 2;
-        if !pair || same_speed.is_none() { self.failed_pairs = 0; }
+        if !pair || same_speed.is_none() {
+            self.failed_pairs = 0;
+        }
         let fact = if hits == 0 {
             Some(Fact::Practice)
         } else if pair && hits == 2 && self.failed_pairs >= 2 {
@@ -108,15 +133,30 @@ impl Feedback {
         } else if exercise == Exercise::Chord && hits < total {
             Some(Fact::PartialChord { hits, total })
         } else if let Some(p) = same_speed.filter(|p| hits > p.results.hits()) {
-            Some(Fact::MoreHits { added: hits - p.results.hits(), hits, total })
-        } else if previous.is_some_and(|p| p.tempo_percent < attempt.tempo_percent && p.results.hits() == total && hits == total) {
-            Some(Fact::Faster { hits, tempo_percent: attempt.tempo_percent })
+            Some(Fact::MoreHits {
+                added: hits - p.results.hits(),
+                hits,
+                total,
+            })
+        } else if previous.is_some_and(|p| {
+            p.tempo_percent < attempt.tempo_percent && p.results.hits() == total && hits == total
+        }) {
+            Some(Fact::Faster {
+                hits,
+                tempo_percent: attempt.tempo_percent,
+            })
         } else if attempt.material.simplified && hits == total {
             Some(Fact::SimplifiedComplete { hits })
         } else if previous.is_none() && !attempt.material.simplified && hits == 1 {
             Some(Fact::FirstHit)
-        } else { None };
-        self.failed_pairs = if pair && hits < 2 { (self.failed_pairs + 1).min(2) } else { 0 };
+        } else {
+            None
+        };
+        self.failed_pairs = if pair && hits < 2 {
+            (self.failed_pairs + 1).min(2)
+        } else {
+            0
+        };
         self.previous = Some(attempt);
         if hints { fact } else { None }
     }

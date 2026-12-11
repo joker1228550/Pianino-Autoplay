@@ -31,7 +31,13 @@ pub struct Results {
 
 impl Results {
     pub const fn new(perfect: u32, great: u32, good: u32, miss: u32, wrong: u32) -> Self {
-        Self { perfect, great, good, miss, wrong }
+        Self {
+            perfect,
+            great,
+            good,
+            miss,
+            wrong,
+        }
     }
 
     pub fn hits(self) -> u64 {
@@ -64,11 +70,17 @@ impl Results {
         }
         let weight = self.weight();
         let total = self.total();
-        Some(if weight >= 95 * total { Rank::S }
-        else if weight >= 90 * total { Rank::A }
-        else if weight >= 80 * total { Rank::B }
-        else if weight >= 65 * total { Rank::C }
-        else { Rank::D })
+        Some(if weight >= 95 * total {
+            Rank::S
+        } else if weight >= 90 * total {
+            Rank::A
+        } else if weight >= 80 * total {
+            Rank::B
+        } else if weight >= 65 * total {
+            Rank::C
+        } else {
+            Rank::D
+        })
     }
 }
 
@@ -101,9 +113,16 @@ impl Score {
             Grade::Wrong => (&mut next.results.wrong, 0),
         };
         *count = count.checked_add(1).ok_or(Error::Overflow)?;
-        next.combo = if base == 0 { 0 } else { self.combo.checked_add(1).ok_or(Error::Overflow)? };
+        next.combo = if base == 0 {
+            0
+        } else {
+            self.combo.checked_add(1).ok_or(Error::Overflow)?
+        };
         next.best_combo = self.best_combo.max(next.combo);
-        next.points = self.points.checked_add(base * multiplier(next.combo)).ok_or(Error::Overflow)?;
+        next.points = self
+            .points
+            .checked_add(base * multiplier(next.combo))
+            .ok_or(Error::Overflow)?;
         *self = next;
         Ok(())
     }
@@ -152,7 +171,11 @@ impl Rhythm {
         if !offset_ms.is_finite() || offset_ms.abs() > 250.0 {
             return Err(Error::InvalidProfile);
         }
-        if attacks.len() > 2_000_000 || attacks.iter().any(|a| a.pitch > 127 || !a.time_ms.is_finite() || a.time_ms < 0.0) {
+        if attacks.len() > 2_000_000
+            || attacks
+                .iter()
+                .any(|a| a.pitch > 127 || !a.time_ms.is_finite() || a.time_ms < 0.0)
+        {
             return Err(Error::InvalidNote);
         }
         attacks.sort_unstable_by_key(|a| a.id);
@@ -160,42 +183,79 @@ impl Rhythm {
             return Err(Error::InvalidNote);
         }
         for a in &mut attacks {
-            if a.time_ms == 0.0 { a.time_ms = 0.0; }
+            if a.time_ms == 0.0 {
+                a.time_ms = 0.0;
+            }
         }
-        attacks.sort_unstable_by(|a,b| a.time_ms.total_cmp(&b.time_ms).then(a.pitch.cmp(&b.pitch)).then(a.id.cmp(&b.id)));
-        attacks.dedup_by(|a,b| a.pitch == b.pitch && a.time_ms == b.time_ms);
-        let mut targets: Vec<_> = attacks.into_iter().map(|attack| Target { attack, window: 130.0, done: false }).collect();
+        attacks.sort_unstable_by(|a, b| {
+            a.time_ms
+                .total_cmp(&b.time_ms)
+                .then(a.pitch.cmp(&b.pitch))
+                .then(a.id.cmp(&b.id))
+        });
+        attacks.dedup_by(|a, b| a.pitch == b.pitch && a.time_ms == b.time_ms);
+        let mut targets: Vec<_> = attacks
+            .into_iter()
+            .map(|attack| Target {
+                attack,
+                window: 130.0,
+                done: false,
+            })
+            .collect();
         let mut lanes: [Vec<usize>; 128] = std::array::from_fn(|_| Vec::new());
         for (i, t) in targets.iter().enumerate() {
             lanes[t.attack.pitch as usize].push(i);
         }
         for lane in &lanes {
             for pair in lane.windows(2) {
-                let (a,b) = (pair[0],pair[1]);
+                let (a, b) = (pair[0], pair[1]);
                 let window = (targets[b].attack.time_ms - targets[a].attack.time_ms) * 0.49;
                 targets[a].window = targets[a].window.min(window);
                 targets[b].window = targets[b].window.min(window);
             }
         }
         let mut deadlines: Vec<_> = (0..targets.len()).collect();
-        deadlines.sort_unstable_by(|&a,&b| {
+        deadlines.sort_unstable_by(|&a, &b| {
             let end = |i: usize| targets[i].attack.time_ms + targets[i].window;
             end(a).total_cmp(&end(b)).then(a.cmp(&b))
         });
-        Ok(Self { targets, lanes, deadlines, expired: 0, offset: offset_ms, now: f64::NEG_INFINITY, last_input: None, score: Score::default(), paused: false, finished: false })
+        Ok(Self {
+            targets,
+            lanes,
+            deadlines,
+            expired: 0,
+            offset: offset_ms,
+            now: f64::NEG_INFINITY,
+            last_input: None,
+            score: Score::default(),
+            paused: false,
+            finished: false,
+        })
     }
 
-    pub fn snapshot(&self) -> Score { self.score }
-    pub fn set_paused(&mut self, paused: bool) { self.paused = paused; }
+    pub fn snapshot(&self) -> Score {
+        self.score
+    }
+    pub fn set_paused(&mut self, paused: bool) {
+        self.paused = paused;
+    }
 
     pub fn advance(&mut self, song_ms: f64) -> Result<(), Error> {
-        if self.finished { return Err(Error::Finished); }
-        if self.paused { return Ok(()); }
-        if !song_ms.is_finite() || song_ms < self.now { return Err(Error::InvalidTime); }
+        if self.finished {
+            return Err(Error::Finished);
+        }
+        if self.paused {
+            return Ok(());
+        }
+        if !song_ms.is_finite() || song_ms < self.now {
+            return Err(Error::InvalidTime);
+        }
         self.now = song_ms;
         while let Some(&i) = self.deadlines.get(self.expired) {
             let t = &mut self.targets[i];
-            if song_ms - self.offset <= t.attack.time_ms + t.window { break; }
+            if song_ms - self.offset <= t.attack.time_ms + t.window {
+                break;
+            }
             if !t.done {
                 self.score.apply(Grade::Miss)?;
                 t.done = true;
@@ -207,29 +267,59 @@ impl Rhythm {
 
     /// Set physical_edge only for a fresh human note-on, never for synthetic,
     /// held, repeated or program events. Input delivery never restarts the clock.
-    pub fn observe(&mut self, input_id: u64, pitch: u8, song_ms: f64, physical_edge: bool) -> Result<Option<Match>, Error> {
+    pub fn observe(
+        &mut self,
+        input_id: u64,
+        pitch: u8,
+        song_ms: f64,
+        physical_edge: bool,
+    ) -> Result<Option<Match>, Error> {
         if !physical_edge || self.finished || self.last_input.is_some_and(|id| input_id <= id) {
             return Ok(None);
         }
-        if pitch > 127 { return Err(Error::InvalidNote); }
-        if self.paused { self.last_input = Some(input_id); return Ok(None); }
+        if pitch > 127 {
+            return Err(Error::InvalidNote);
+        }
+        if self.paused {
+            self.last_input = Some(input_id);
+            return Ok(None);
+        }
         self.advance(song_ms)?;
         self.last_input = Some(input_id);
         let corrected = song_ms - self.offset;
         let lane = &self.lanes[pitch as usize];
         // Adjacent windows never intersect: each occupies at most 49% of the gap.
         let index = lane.partition_point(|&i| self.targets[i].attack.time_ms < corrected);
-        let found = lane[index.saturating_sub(1)..(index+1).min(lane.len())].iter().copied().find(|&i| {
-            let t = &self.targets[i];
-            !t.done && (corrected - t.attack.time_ms).abs() <= t.window
-        });
+        let found = lane[index.saturating_sub(1)..(index + 1).min(lane.len())]
+            .iter()
+            .copied()
+            .find(|&i| {
+                let t = &self.targets[i];
+                !t.done && (corrected - t.attack.time_ms).abs() <= t.window
+            });
         let result = if let Some(i) = found {
             let t = &mut self.targets[i];
             let delta = corrected - t.attack.time_ms;
-            let grade = if delta.abs() <= 40.0 { Grade::Perfect } else if delta.abs() <= 85.0 { Grade::Great } else { Grade::Good };
+            let grade = if delta.abs() <= 40.0 {
+                Grade::Perfect
+            } else if delta.abs() <= 85.0 {
+                Grade::Great
+            } else {
+                Grade::Good
+            };
             t.done = true;
-            Match { attack_id: Some(t.attack.id), error_ms: Some(delta), grade }
-        } else { Match { attack_id: None, error_ms: None, grade: Grade::Wrong } };
+            Match {
+                attack_id: Some(t.attack.id),
+                error_ms: Some(delta),
+                grade,
+            }
+        } else {
+            Match {
+                attack_id: None,
+                error_ms: None,
+                grade: Grade::Wrong,
+            }
+        };
         self.score.apply(result.grade)?;
         Ok(Some(result))
     }
@@ -237,9 +327,14 @@ impl Rhythm {
     /// Only natural completion closes the remaining notes as misses. Drop
     /// a stopped/failed session or read snapshot() without calling finish().
     pub fn finish(&mut self) -> Result<Score, Error> {
-        if self.paused && !self.finished { return Err(Error::InvalidOrder); }
+        if self.paused && !self.finished {
+            return Err(Error::InvalidOrder);
+        }
         for t in &mut self.targets {
-            if !t.done { self.score.apply(Grade::Miss)?; t.done = true; }
+            if !t.done {
+                self.score.apply(Grade::Miss)?;
+                t.done = true;
+            }
         }
         self.finished = true;
         Ok(self.score)

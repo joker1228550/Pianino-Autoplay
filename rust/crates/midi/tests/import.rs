@@ -1,4 +1,4 @@
-use pianino_midi::{parse, MAX_NOTES, MAX_TEMPO_EVENTS, MAX_TRACKS};
+use pianino_midi::{MAX_NOTES, MAX_TEMPO_EVENTS, MAX_TRACKS, parse};
 
 const END: [u8; 4] = [0, 0xff, 0x2f, 0];
 
@@ -77,19 +77,32 @@ fn overlapping_unisons_are_fifo_and_port_aware() {
         0, 0xff, 0x21, 1, 3, 0, 0x90, 60, 42, 0, 60, 0, 0, 0xff, 0x2f, 0,
     ];
     let song = parse(&smf(1, 480, &[&a, &b, &c])).unwrap();
-    let actual: Vec<_> = song.notes.iter().map(|n| {
-        (n.velocity, n.track, n.port, n.start_tick, n.end_tick, n.release_velocity)
-    }).collect();
-    assert_eq!(actual, [(1, 0, 0, 0, 2, 6), (42, 2, 3, 0, 0, 0), (2, 0, 0, 1, 3, 7)]);
+    let actual: Vec<_> = song
+        .notes
+        .iter()
+        .map(|n| {
+            (
+                n.velocity,
+                n.track,
+                n.port,
+                n.start_tick,
+                n.end_tick,
+                n.release_velocity,
+            )
+        })
+        .collect();
+    assert_eq!(
+        actual,
+        [(1, 0, 0, 0, 2, 6), (42, 2, 3, 0, 0, 0), (2, 0, 0, 1, 3, 7)]
+    );
 }
 
 #[test]
 fn control_messages_and_length_delimited_data_keep_alignment() {
     let track = [
         0, 0xc1, 9, 0, 11, 0, 0xd1, 12, 0, 13, // one-byte and running statuses
-        0, 0xa1, 60, 15, 0, 0xb1, 64, 127, 0, 0xe1, 0, 64,
-        0, 0xf0, 3, 1, 2, 0xf7, 0, 0xf7, 1, 0xf8,
-        0, 0xff, 3, 2, b'H', b'i', 1, 0x99, 36, 40, 1, 36, 0, 0, 0xff, 0x2f, 0,
+        0, 0xa1, 60, 15, 0, 0xb1, 64, 127, 0, 0xe1, 0, 64, 0, 0xf0, 3, 1, 2, 0xf7, 0, 0xf7, 1,
+        0xf8, 0, 0xff, 3, 2, b'H', b'i', 1, 0x99, 36, 40, 1, 36, 0, 0, 0xff, 0x2f, 0,
     ];
     let song = parse(&single(&track)).unwrap();
     assert_eq!(song.notes.len(), 1);
@@ -100,9 +113,14 @@ fn control_messages_and_length_delimited_data_keep_alignment() {
 #[test]
 fn malformed_events_fail_inside_their_track() {
     let broken: &[&[u8]] = &[
-        &[], &[0, 0xff, 0x2f, 0, 1], &[0, 0xff, 0x2f, 1, 1],
-        &[0, 0xff, 0x51, 3, 0, 0, 0], &[0, 0xff, 0x51, 2, 0, 1],
-        &[0, 60, 1], &[0, 0x90, 60, 128], &[0, 0x80, 60, 0],
+        &[],
+        &[0, 0xff, 0x2f, 0, 1],
+        &[0, 0xff, 0x2f, 1, 1],
+        &[0, 0xff, 0x51, 3, 0, 0, 0],
+        &[0, 0xff, 0x51, 2, 0, 1],
+        &[0, 60, 1],
+        &[0, 0x90, 60, 128],
+        &[0, 0x80, 60, 0],
         &[0, 0x90, 48, 1, 0, 0xff, 0x2f, 0],
         &[0x80, 0x80, 0x80, 0x80, 0, 0xff, 0x2f, 0],
         &[0, 0xff, 1, 0xff, 0xff, 0xff, 0x7f],
@@ -141,8 +159,14 @@ fn invalid_headers_sizes_and_every_truncated_prefix_are_rejected() {
 fn excessive_note_and_tempo_counts_fail_before_pairing() {
     let mut notes = [0, 0x90, 60, 1].repeat(MAX_NOTES + 1);
     notes.extend(END);
-    assert_eq!(parse(&single(&notes)).unwrap_err().reason, "note count limit");
+    assert_eq!(
+        parse(&single(&notes)).unwrap_err().reason,
+        "note count limit"
+    );
     let mut tempi = [0, 0xff, 0x51, 3, 0, 0, 1].repeat(MAX_TEMPO_EVENTS + 1);
     tempi.extend(END);
-    assert_eq!(parse(&single(&tempi)).unwrap_err().reason, "tempo event limit");
+    assert_eq!(
+        parse(&single(&tempi)).unwrap_err().reason,
+        "tempo event limit"
+    );
 }

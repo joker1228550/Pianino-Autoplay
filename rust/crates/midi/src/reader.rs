@@ -1,5 +1,5 @@
 use super::{
-    Error, Event, Key, Message, MAX_EVENTS, MAX_FILE_BYTES, MAX_NOTES, MAX_TEMPO_EVENTS, MAX_TRACKS,
+    Error, Event, Key, MAX_EVENTS, MAX_FILE_BYTES, MAX_NOTES, MAX_TEMPO_EVENTS, MAX_TRACKS, Message,
 };
 
 pub(super) struct Input {
@@ -54,7 +54,10 @@ impl<'a> Cursor<'a> {
         let length = u32::from_be_bytes([b[0], b[1], b[2], b[3]]);
         let offset = self.offset;
         let n = usize::try_from(length).map_err(|_| Error::at(offset, "chunk length overflow"))?;
-        Ok(Cursor { rest: self.take(n)?, offset })
+        Ok(Cursor {
+            rest: self.take(n)?,
+            offset,
+        })
     }
 
     fn vlq(&mut self) -> Result<u32, Error> {
@@ -80,7 +83,10 @@ pub(super) fn read(bytes: &[u8]) -> Result<Input, Error> {
     if bytes.len() > MAX_FILE_BYTES {
         return Err(Error::at(0, "file size limit"));
     }
-    let mut file = Cursor { rest: bytes, offset: 0 };
+    let mut file = Cursor {
+        rest: bytes,
+        offset: 0,
+    };
     if file.take(4)? != b"MThd" {
         return Err(Error::at(0, "missing MThd header"));
     }
@@ -98,8 +104,14 @@ pub(super) fn read(bytes: &[u8]) -> Result<Input, Error> {
         return Err(Error::at(12, "expected nonzero PPQ (SMPTE unsupported)"));
     }
     let mut input = Input {
-        format, track_count, ppq,
-        end_tick: 0, events: Vec::new(), attacks: 0, tempos: 0, total: 0,
+        format,
+        track_count,
+        ppq,
+        end_tick: 0,
+        events: Vec::new(),
+        attacks: 0,
+        tempos: 0,
+        total: 0,
     };
     let mut track = 0;
     while !file.rest.is_empty() {
@@ -134,7 +146,8 @@ fn read_track(mut c: Cursor<'_>, track: u16, input: &mut Input) -> Result<(), Er
         if input.total > MAX_EVENTS {
             return Err(Error::at(offset, "event count limit"));
         }
-        tick = tick.checked_add(u64::from(c.vlq()?))
+        tick = tick
+            .checked_add(u64::from(c.vlq()?))
             .ok_or_else(|| Error::at(offset, "tick overflow"))?;
         let first = c.byte()?;
         let message = match first {
@@ -184,7 +197,10 @@ fn read_track(mut c: Cursor<'_>, track: u16, input: &mut Input) -> Result<(), Er
             }
             _ => {
                 let (status, data1) = if first < 128 {
-                    (running.ok_or_else(|| Error::at(offset, "missing running status"))?, first)
+                    (
+                        running.ok_or_else(|| Error::at(offset, "missing running status"))?,
+                        first,
+                    )
                 } else {
                     running = Some(first);
                     (first, c.data()?)
@@ -194,7 +210,11 @@ fn read_track(mut c: Cursor<'_>, track: u16, input: &mut Input) -> Result<(), Er
                     continue; // Program change and channel pressure have one data byte.
                 }
                 let data2 = c.data()?;
-                let key = Key { channel: status & 15, pitch: data1, port };
+                let key = Key {
+                    channel: status & 15,
+                    pitch: data1,
+                    port,
+                };
                 match kind {
                     0x90 if data2 != 0 => {
                         input.attacks += 1;
@@ -208,7 +228,12 @@ fn read_track(mut c: Cursor<'_>, track: u16, input: &mut Input) -> Result<(), Er
                 }
             }
         };
-        input.events.push(Event { tick, offset, track, message });
+        input.events.push(Event {
+            tick,
+            offset,
+            track,
+            message,
+        });
     }
     Err(Error::at(c.offset, "missing End of Track"))
 }

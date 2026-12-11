@@ -1,0 +1,296 @@
+{
+  "source": "Tower Unite Instrument Autoplayer/GUI/GraphicalUserInterface.NeonLibrary3180.cs",
+  "sha256": "d48384480228d79af0ca91dc3e745d8420bf11d7950b06d4d8d11ae1239712dd",
+  "method": "InitializeNeonMenus3180",
+  "ids": "NeonCommand3180_",
+  "legacy_test": "neon-ui3180",
+  "items": [
+    {
+      "id": 1,
+      "original": "p[0]",
+      "menu": "playlistActionsMenu",
+      "action_ru": "Открыть композицию",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 2,
+      "original": "p[1]",
+      "menu": "playlistActionsMenu",
+      "action_ru": "Переименовать композицию",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 3,
+      "original": "p[2]",
+      "menu": "playlistActionsMenu",
+      "action_ru": "Найти исходный файл",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 4,
+      "original": "p[4]",
+      "menu": "playlistActionsMenu",
+      "action_ru": "Удалить выбранное",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 5,
+      "original": "p[5]",
+      "menu": "playlistCollectionsMenu",
+      "action_ru": "Отменить удаление",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 6,
+      "original": "p[6]",
+      "menu": "playlistCollectionsMenu",
+      "action_ru": "Очистить список",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 7,
+      "original": "restoreStudioDraftItem",
+      "menu": "neonPartMenu3180",
+      "action_ru": "Восстановить черновик",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 8,
+      "original": "playlistPlayMenuItem",
+      "menu": "playlistActionsMenu",
+      "action_ru": "Играть автоматически",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 9,
+      "original": "playlistPreviousMenuItem",
+      "menu": "neonTransportCommands3180",
+      "action_ru": "Предыдущая композиция",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 10,
+      "original": "playlistNextMenuItem",
+      "menu": "neonTransportCommands3180",
+      "action_ru": "Следующая композиция",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 11,
+      "original": "playlistStopMenuItem",
+      "menu": "neonTransportCommands3180",
+      "action_ru": "Остановить",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 12,
+      "original": "moveUp",
+      "menu": "playlistActionsMenu",
+      "action_ru": "Переместить выше",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 13,
+      "original": "moveDown",
+      "menu": "playlistActionsMenu",
+      "action_ru": "Переместить ниже",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 14,
+      "original": "playlistQueueNextItem",
+      "menu": "playlistActionsMenu",
+      "action_ru": "Играть следующей",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 15,
+      "original": "playlistQueueLastItem",
+      "menu": "playlistActionsMenu",
+      "action_ru": "Добавить в конец очереди",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 16,
+      "original": "playlistQueueRemoveItem",
+      "menu": "playlistActionsMenu",
+      "action_ru": "Убрать из очереди",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 17,
+      "original": "playlistQueueViewItem",
+      "menu": "playlistActionsMenu",
+      "action_ru": "Открыть очередь и длительность",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 18,
+      "original": "playlistRestoreSessionItem",
+      "menu": "neonPartMenu3180",
+      "action_ru": "Восстановить открытую песню и позицию",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 19,
+      "original": "duplicates",
+      "menu": "playlistCollectionsMenu",
+      "action_ru": "Найти одинаковые клавиатурные партии",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 20,
+      "original": "playlistFavourite39",
+      "menu": "playlistActionsMenu",
+      "action_ru": "Изменить избранное",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 21,
+      "original": "playlistTags39",
+      "menu": "playlistActionsMenu",
+      "action_ru": "Изменить теги",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 22,
+      "original": "playlistVerified39",
+      "menu": "playlistActionsMenu",
+      "action_ru": "Изменить отметку проверки",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 23,
+      "original": "playlistMetadata39",
+      "menu": "playlistActionsMenu",
+      "action_ru": "Открыть метаданные",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 24,
+      "original": "playlistTransfer39",
+      "menu": "playlistActionsMenu",
+      "action_ru": "Перенести в подборку",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 25,
+      "original": "playlistBatchRename39",
+      "menu": "playlistActionsMenu",
+      "action_ru": "Переименовать несколько композиций",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 26,
+      "original": "selectAll",
+      "menu": "playlistCollectionsMenu",
+      "action_ru": "Выбрать все показанные",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 27,
+      "original": "reset",
+      "menu": "playlistCollectionsMenu",
+      "action_ru": "Сбросить поиск и фильтр",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 28,
+      "original": "c[0]",
+      "menu": "playlistCollectionsMenu",
+      "action_ru": "Создать пустую подборку",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 29,
+      "original": "c[1]",
+      "menu": "playlistCollectionsMenu",
+      "action_ru": "Сохранить показанные песни как подборку",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 30,
+      "original": "c[2]",
+      "menu": "playlistCollectionsMenu",
+      "action_ru": "Переименовать подборку",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 31,
+      "original": "c[3]",
+      "menu": "playlistCollectionsMenu",
+      "action_ru": "Удалить подборку",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 32,
+      "original": "c[5]",
+      "menu": "playlistCollectionsMenu",
+      "action_ru": "Добавить выбранные в подборку",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 33,
+      "original": "c[6]",
+      "menu": "playlistCollectionsMenu",
+      "action_ru": "Добавить показанные песни в подборку",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 34,
+      "original": "c[7]",
+      "menu": "playlistCollectionsMenu",
+      "action_ru": "Убрать выбранные из этой подборки",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 35,
+      "original": "c[9]",
+      "menu": "playlistCollectionsMenu",
+      "action_ru": "Экспортировать показанные композиции",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 36,
+      "original": "c[10]",
+      "menu": "playlistCollectionsMenu",
+      "action_ru": "Резервная копия всей библиотеки",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 37,
+      "original": "c[11]",
+      "menu": "playlistCollectionsMenu",
+      "action_ru": "Импортировать библиотеку из ZIP",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 38,
+      "original": "c[12]",
+      "menu": "playlistCollectionsMenu",
+      "action_ru": "Последний отчёт импорта",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 39,
+      "original": "playlistAddMenu.Items[0]",
+      "menu": "playlistAddMenu",
+      "action_ru": "Добавить файлы в список",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 40,
+      "original": "playlistAddMenu.Items[1]",
+      "menu": "playlistAddMenu",
+      "action_ru": "Добавить папку в список",
+      "rust_status": "unverified"
+    },
+    {
+      "id": 41,
+      "original": "SaveToPlaylistButton_Click",
+      "menu": "neonPartMenu3180",
+      "action_ru": "Сохранить в мою музыку",
+      "rust_status": "unverified"
+    }
+  ]
+}

@@ -33,6 +33,8 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: rust
+      - name: Verify legacy reference index
+        run: python -B baseline/tools/verify.py
       - name: Check pinned toolchain and offline dependency graph
         run: |
           rustup show active-toolchain
