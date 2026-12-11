@@ -86,6 +86,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
     internal sealed class AdaptivePerformanceState3187
     {
         private readonly AdaptivePerformancePlan3187 plan;
+        private readonly double commitAheadMs;
         private readonly PerformanceAssignment3187[][] committed;
         private readonly int[] wrong;
         private int chosen,evaluated,strong,weak;
@@ -93,15 +94,18 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         internal int Changes {get;private set;}
         internal int Committed {get{return chosen;}}
         internal int Total {get{return plan.Phrases.Length;}}
-        internal AdaptivePerformanceState3187(AdaptivePerformancePlan3187 plan)
+        internal AdaptivePerformanceState3187(AdaptivePerformancePlan3187 plan,double commitAheadMs=AdaptivePerformancePlan3187.CommitAheadMs)
         {
-            if(plan==null)throw new ArgumentNullException("plan");this.plan=plan;
+            if(plan==null)throw new ArgumentNullException("plan");
+            if(!PerformanceNote3187.Finite(commitAheadMs)||commitAheadMs<AdaptivePerformancePlan3187.CommitAheadMs||commitAheadMs>8500)
+                throw new ArgumentOutOfRangeException("commitAheadMs");
+            this.plan=plan;this.commitAheadMs=commitAheadMs;
             committed=new PerformanceAssignment3187[plan.Phrases.Length][];
             wrong=new int[plan.Phrases.Length];Tier=2;
         }
         internal PerformanceAssignment3187[] TakeDue(double position)
         {
-            if(chosen==Total||plan.Phrases[chosen].Start>position+AdaptivePerformancePlan3187.CommitAheadMs)return null;
+            if(chosen==Total||plan.Phrases[chosen].Start>position+commitAheadMs)return null;
             var chart=plan.Phrases[chosen].At(Tier);
             committed[chosen++]=chart;
             return chart;

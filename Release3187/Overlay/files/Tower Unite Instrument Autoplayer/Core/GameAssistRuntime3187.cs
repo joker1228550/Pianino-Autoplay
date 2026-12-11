@@ -37,13 +37,20 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         internal readonly string Reason;
         internal readonly int[] OwnedKeys;
         internal readonly PerformanceSnapshot3187 Points;
+        internal readonly bool Adaptive;
+        internal readonly int NextTier,CommittedPhrases,TotalPhrases,DifficultyChanges,UserNotes,ProgramNotes;
         internal bool CleanupPending {get{return OwnedKeys.Length!=0&&(Paused||Stopped||Completed);}}
         internal GameAssistRuntimeSnapshot3187(double position,double duration,bool paused,bool stopped,bool completed,
-            string reason,int[] owned,PerformanceSnapshot3187 points)
-        {Position=position;Duration=duration;Paused=paused;Stopped=stopped;Completed=completed;Reason=reason;OwnedKeys=owned;Points=points;}
+            string reason,int[] owned,PerformanceSnapshot3187 points,bool adaptive=false,int nextTier=2,
+            int committedPhrases=0,int totalPhrases=0,int difficultyChanges=0,int userNotes=0,int programNotes=0)
+        {
+            Position=position;Duration=duration;Paused=paused;Stopped=stopped;Completed=completed;Reason=reason;OwnedKeys=owned;Points=points;
+            Adaptive=adaptive;NextTier=nextTier;CommittedPhrases=committedPhrases;TotalPhrases=totalPhrases;
+            DifficultyChanges=difficultyChanges;UserNotes=userNotes;ProgramNotes=programNotes;
+        }
     }
 
-    // Worker-owned fixed-chart transport. UI and native hook must post
+    // Worker-owned fixed or prevalidated adaptive transport. UI and native hook must post
     // commands to one worker; never call an input sender from the hook
     // callback. The lock protects snapshots; callers must not synchronously
     // wait for a hook callback from inside the output adapter.
@@ -55,8 +62,12 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         private readonly Func<double> clock;
         private readonly long window;
         private readonly uint process;
-        private readonly GameAssistKeyEdge3187[] edges;
+        private readonly List<GameAssistKeyEdge3187> edges=new List<GameAssistKeyEdge3187>();
+        private readonly Dictionary<long,NoteOwner3187> owners=new Dictionary<long,NoteOwner3187>();
+        private readonly GameAssistAdaptivePlan3187 adaptivePlan;
+        private readonly AdaptivePerformanceState3187 adaptive;
         private readonly RhythmPerformance3187 rhythm;
+        private int userCount,programCount;
         private readonly HashSet<int> owned=new HashSet<int>();
         private readonly HashSet<int> planned=new HashSet<int>();
         private readonly HashSet<int> physicalDown=new HashSet<int>();
@@ -67,22 +78,56 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         private string reason="";
 
         internal GameAssistRuntime3187(PerformanceAssignment3187[] chart,double offset,IGameAssistOutput3187 output,
-            long window,uint process,Func<double> clock,double leadInMs=3000)
+            long window,uint process,Func<double> clock,double leadInMs=3000,
+            GameAssistAdaptivePlan3187 adaptivePlan=null,double commitAheadMs=AdaptivePerformancePlan3187.CommitAheadMs)
         {
             if(output==null||clock==null||window==0||process==0||
                 !PerformanceNote3187.Finite(leadInMs)||leadInMs<0||leadInMs>5000)
                 throw new ArgumentException("Invalid captured game target");
-            var plan=GameAssistKeyboardPlan3187.Build(chart,offset);
-            if(!plan.Ready)throw new ArgumentException("Game keyboard preflight rejected the chart");
+            if(chart==null||chart.Length==0)throw new ArgumentException("Empty game chart");
             this.output=output;this.clock=clock;this.window=window;this.process=process;this.offset=offset;
-            edges=(GameAssistKeyEdge3187[])plan.Edges.Clone();
-            position=-leadInMs;duration=Math.Max(chart.Max(a=>a.Note.End),edges.Last().TimeMs)+Math.Max(400,130+offset+50);
+            this.adaptivePlan=adaptivePlan;position=-leadInMs;
+            if(adaptivePlan!=null)
+            {
+                if(!adaptivePlan.Ready||!ReferenceEquals(chart,adaptivePlan.Source.InitialChart)||adaptivePlan.Offset!=offset)
+                    throw new ArgumentException("Adaptive game preflight differs from the accepted chart");
+                adaptive=new AdaptivePerformanceState3187(adaptivePlan.Source,commitAheadMs);
+                rhythm=new RhythmPerformance3187(new PerformanceAssignment3187[0],offset);
+                duration=chart.Max(a=>a.Note.End)+GameAssistKeyboardPlan3187.ShiftTailMs+Math.Max(400,130+offset+50);
+                CommitAhead();
+            }
+            else
+            {
+                var plan=GameAssistKeyboardPlan3187.Build(chart,offset);
+                if(!plan.Ready)throw new ArgumentException("Game keyboard preflight rejected the chart");
+                rhythm=new RhythmPerformance3187(chart,offset);
+                edges.AddRange(plan.Edges);userCount=plan.UserNotes;programCount=plan.ProgramNotes;
+                duration=Math.Max(chart.Max(a=>a.Note.End),edges.Last().TimeMs)+Math.Max(400,130+offset+50);
+            }
             lastWall=clock();
             if(!PerformanceNote3187.Finite(lastWall))throw new ArgumentException("Invalid clock");
-            rhythm=new RhythmPerformance3187(chart,offset);
             var state=Read();
             if(!Focused(state)||state.PhysicalKeys.Any(Reserved))
                 throw new InvalidOperationException("Release piano keys and modifiers in the selected window before starting");
+        }
+        private void CommitAhead()
+        {
+            if(adaptive==null)return;
+            while(adaptive.Committed<adaptive.Total)
+            {
+                int phrase=adaptive.Committed,tier=adaptive.Tier;
+                var chart=adaptive.TakeDue(position);
+                if(chart==null)return;
+                var prepared=adaptivePlan.At(phrase,tier);
+                if(!prepared.Compatible||chart.Any(a=>owners.ContainsKey(a.Note.Id))||
+                    prepared.Edges.Length>0&&(prepared.Edges[0].TimeMs<=position&&phrase>0||
+                    edges.Count>0&&prepared.Edges[0].TimeMs<edges[edges.Count-1].TimeMs))
+                    throw new InvalidOperationException("Adaptive game phrase overlaps committed input");
+                rhythm.AppendSeparatedPhrase(chart);
+                edges.AddRange(prepared.Edges);
+                foreach(var a in chart)owners.Add(a.Note.Id,a.Owner);
+                userCount+=prepared.UserNotes;programCount+=prepared.ProgramNotes;
+            }
         }
         private GameAssistTargetState3187 Read()
         {try{return output.Read();}catch(Exception){return null;}}
@@ -171,7 +216,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             double next=Math.Min(duration,position+delta);
             int limit=cursor;
             var newDown=new HashSet<int>();
-            while(limit<edges.Length&&edges[limit].TimeMs<=next)
+            while(limit<edges.Count&&edges[limit].TimeMs<=next)
             {
                 var e=edges[limit++];
                 // Reject a down/up pair in one tick rather than compress a
@@ -190,9 +235,14 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                 cursor++;
             }
             lastWall=now;position=next;rhythm.Advance(position);
+            if(adaptive!=null)
+            {
+                try{adaptive.Evaluate(position,rhythm);CommitAhead();}
+                catch(InvalidOperationException){StopLocked("Adaptive game phrase could not be committed safely");return;}
+            }
             if(position>=duration)
             {
-                if(owned.Count!=0||planned.Count!=0||cursor!=edges.Length)
+                if(owned.Count!=0||planned.Count!=0||cursor!=edges.Count||adaptive!=null&&adaptive.Committed!=adaptive.Total)
                 {StopLocked("Incomplete automatic cleanup");return;}
                 rhythm.Finish();completed=true;
             }
@@ -214,6 +264,9 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                 // explicit consent. No replay of earlier completed attacks.
                 foreach(int key in planned.OrderBy(k=>Shift(k)?0:1).ThenBy(k=>k))
                     if(!Down(key)){StopLocked("Resume transition rejected or uncertain");return false;}
+                // A physical release in a different window may not have
+                // reached this owner. Resume verified empty physical state.
+                physicalDown.Clear();
                 lastWall=now;paused=false;reason="";rhythm.SetPaused(false);return true;
             }
         }
@@ -234,7 +287,18 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                 // Accept it only from the same captured hook/target route.
                 if(!Focused(state)||!capturedPhysicalEdge&&!Held(state,key))return HitGrade3187.Ignored;
                 if(Collision(state)){StopLocked("Physical and automatic keyboard ownership collided");return HitGrade3187.Ignored;}
-                return rhythm.Attack(pitch,position,false,false);
+                var grade=rhythm.Attack(pitch,position,false,false);
+                if(grade==HitGrade3187.Wrong&&adaptive!=null)adaptive.Wrong(position);
+                return grade;
+            }
+        }
+        internal Dictionary<int,NoteOwner3187> Owners(IEnumerable<int> ids)
+        {
+            lock(sync)
+            {
+                var result=new Dictionary<int,NoteOwner3187>();
+                foreach(int id in ids){NoteOwner3187 owner;if(owners.TryGetValue(id,out owner))result[id]=owner;}
+                return result;
             }
         }
         internal Dictionary<int,HitGrade3187> Grades(IEnumerable<int> ids)
@@ -251,7 +315,8 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         internal GameAssistRuntimeSnapshot3187 Capture()
         {
             lock(sync)return new GameAssistRuntimeSnapshot3187(position,duration,paused,stopped,completed,reason,
-                owned.OrderBy(k=>k).ToArray(),rhythm.Snapshot());
+                owned.OrderBy(k=>k).ToArray(),rhythm.Snapshot(),adaptive!=null,adaptive==null?2:adaptive.Tier,
+                adaptive==null?0:adaptive.Committed,adaptive==null?0:adaptive.Total,adaptive==null?0:adaptive.Changes,userCount,programCount);
         }
     }
 }

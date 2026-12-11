@@ -29,8 +29,12 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         internal readonly int UserNotes,ProgramNotes,Unsupported,ShortHolds,KeyConflicts,ShiftConflicts;
         internal readonly bool TooLarge;
         internal readonly GameAssistKeyEdge3187[] Edges;
+        // A separated phrase may legitimately belong wholly to either party.
+        // The entire session, unlike a phrase, still requires both parties.
+        internal bool Compatible
+        {get{return !TooLarge&&UserNotes+ProgramNotes>0&&Unsupported==0&&ShortHolds==0&&KeyConflicts==0&&ShiftConflicts==0&&(ProgramNotes==0||Edges.Length>0);}}
         internal bool Ready
-        {get{return !TooLarge&&UserNotes>0&&ProgramNotes>0&&Unsupported==0&&ShortHolds==0&&KeyConflicts==0&&ShiftConflicts==0&&Edges.Length>0;}}
+        {get{return Compatible&&UserNotes>0&&ProgramNotes>0;}}
         private GameAssistKeyboardPlan3187(int users,int programs,int unsupported,int shortHolds,int keys,int shifts,bool tooLarge,GameAssistKeyEdge3187[] edges)
         {
             UserNotes=users;ProgramNotes=programs;Unsupported=unsupported;ShortHolds=shortHolds;
@@ -46,7 +50,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         private static bool MappedKey(int key)
         {return key>=0x30&&key<=0x39||key>=0x41&&key<=0x5A;}
 
-        internal static GameAssistKeyboardPlan3187 Build(PerformanceAssignment3187[] chart,double offset,CancellationToken token=default(CancellationToken))
+        internal static GameAssistKeyboardPlan3187 Build(PerformanceAssignment3187[] chart,double offset,CancellationToken token=default(CancellationToken),bool allowSingleOwner=false)
         {
             if(chart==null||!PerformanceNote3187.Finite(offset)||Math.Abs(offset)>250)throw new ArgumentException("Invalid keyboard chart");
             token.ThrowIfCancellationRequested();
@@ -101,7 +105,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                 keyEnd[n.Key,side]=Math.Max(keyEnd[n.Key,side],r.End);
                 modEnd[mod,side]=Math.Max(modEnd[mod,side],r.End);
             }
-            if(users==0||programs==0||unsupported>0||shortHolds>0||keyConflicts>0||shiftConflicts>0)
+            if((!allowSingleOwner&&(users==0||programs==0))||users+programs==0||unsupported>0||shortHolds>0||keyConflicts>0||shiftConflicts>0)
                 return new GameAssistKeyboardPlan3187(users,programs,unsupported,shortHolds,keyConflicts,shiftConflicts,false,empty);
 
             // One release for every automatic attack. Merge only the
@@ -133,6 +137,70 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             token.ThrowIfCancellationRequested();
             return new GameAssistKeyboardPlan3187(users,programs,0,0,0,0,false,
                 edges.OrderBy(e=>e.TimeMs).ThenBy(e=>e.Order).ThenBy(e=>e.Key).ThenBy(e=>e.NoteId).ToArray());
+        }
+    }
+
+    // Validate all possible assignments before arming an adaptive session.
+    // The local plan remains authoritative for note identities and times.
+    internal sealed class GameAssistAdaptivePlan3187
+    {
+        internal const int MaximumNotes=100000;
+        internal readonly AdaptivePerformancePlan3187 Source;
+        internal readonly double Offset;
+        internal readonly int CheckedVariants,FailedPhrase,FailedTier,MinimumUserNotes,MinimumProgramNotes;
+        internal readonly string Reason;
+        internal readonly GameAssistKeyboardPlan3187 Failure;
+        private readonly GameAssistKeyboardPlan3187[][] variants;
+        internal bool Ready {get{return variants!=null;}}
+        private GameAssistAdaptivePlan3187(AdaptivePerformancePlan3187 source,double offset,int checkedVariants,
+            int failedPhrase,int failedTier,int minUser,int minProgram,string reason,GameAssistKeyboardPlan3187 failure,
+            GameAssistKeyboardPlan3187[][] variants)
+        {
+            Source=source;Offset=offset;CheckedVariants=checkedVariants;FailedPhrase=failedPhrase;FailedTier=failedTier;
+            MinimumUserNotes=minUser;MinimumProgramNotes=minProgram;Reason=reason;Failure=failure;this.variants=variants;
+        }
+        internal GameAssistKeyboardPlan3187 At(int phrase,int tier)
+        {
+            if(!Ready||phrase<0||phrase>=variants.Length||tier<0||tier>4)
+                throw new InvalidOperationException("Adaptive game phrase has not passed preflight");
+            return variants[phrase][tier];
+        }
+        internal static GameAssistAdaptivePlan3187 Build(AdaptivePerformancePlan3187 source,double offset,
+            CancellationToken token=default(CancellationToken))
+        {
+            if(source==null||!PerformanceNote3187.Finite(offset)||Math.Abs(offset)>250)
+                throw new ArgumentException("Invalid adaptive game plan");
+            token.ThrowIfCancellationRequested();
+            if(source.InitialChart.Length>MaximumNotes)
+                return new GameAssistAdaptivePlan3187(source,offset,0,-1,-1,0,0,
+                    "Для адаптивной игры партия слишком велика; выберите фиксированный уровень.",null,null);
+            int checkedVariants=0,minUser=0,minProgram=0;
+            var variants=new GameAssistKeyboardPlan3187[source.Phrases.Length][];
+            for(int i=0;i<source.Phrases.Length;i++)
+            {
+                token.ThrowIfCancellationRequested();
+                if(i>0&&source.Phrases[i].Start-source.Phrases[i-1].End<1200)
+                    return new GameAssistAdaptivePlan3187(source,offset,checkedVariants,i,-1,0,0,
+                        "Недостаточная пауза между фразами.",null,null);
+                variants[i]=new GameAssistKeyboardPlan3187[5];
+                for(int tier=0;tier<5;tier++)
+                {
+                    var chart=source.Phrases[i].At(tier);
+                    var plan=GameAssistKeyboardPlan3187.Build(chart,offset,token,true);
+                    checkedVariants++;
+                    if(!plan.Compatible)
+                        return new GameAssistAdaptivePlan3187(source,offset,checkedVariants,i,tier,0,0,
+                            "Один из вариантов фразы несовместим с клавиатурным вводом.",plan,null);
+                    variants[i][tier]=plan;
+                }
+                minUser+=variants[i].Min(p=>p.UserNotes);
+                minProgram+=variants[i].Min(p=>p.ProgramNotes);
+            }
+            token.ThrowIfCancellationRequested();
+            if(minUser==0||minProgram==0)
+                return new GameAssistAdaptivePlan3187(source,offset,checkedVariants,-1,-1,minUser,minProgram,
+                    "Не при всех вариантах сохраняются обе партии. Выберите фиксированный уровень.",null,null);
+            return new GameAssistAdaptivePlan3187(source,offset,checkedVariants,-1,-1,minUser,minProgram,"",null,variants);
         }
     }
 }

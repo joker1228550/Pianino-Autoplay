@@ -413,6 +413,72 @@ internal static class Performance3187Tests
         Check(bad,"unordered MIDI is rejected instead of silently reordering simultaneous events");
         bad=false;using(var cancelledSource=new CancellationTokenSource()){cancelledSource.Cancel();try{MidiSourceAnalysis3187.Analyze(midi,36,96,cancelledSource.Token);}catch(OperationCanceledException){bad=true;}}
         Check(bad,"source analysis honors cancellation");
+        // All future variants must be compatible before adaptive execution.
+        var gameAdaptive=GameAssistAdaptivePlan3187.Build(adaptivePlan,0);
+        Check(gameAdaptive.Ready&&gameAdaptive.CheckedVariants==25&&gameAdaptive.MinimumUserNotes>0&&gameAdaptive.MinimumProgramNotes>0,
+            "all five tiers of each adaptive game phrase are prevalidated");
+        var userOnly=GameAssistKeyboardPlan3187.Build(new[]{userKey},0,CancellationToken.None,true);
+        Check(userOnly.Compatible&&!userOnly.Ready&&userOnly.Edges.Length==0,
+            "single-owner separated phrase is legal without becoming a standalone game session");
+        var badAdaptiveSource=AdaptivePerformancePlan3187.Create(phraseNotes.Concat(new[]{
+            new PerformanceNote3187(99999,60,0,0,-1,50000,35,1,true)}),profile);
+        var rejectedAdaptive=GameAssistAdaptivePlan3187.Build(badAdaptiveSource,0);
+        Check(!rejectedAdaptive.Ready&&rejectedAdaptive.FailedPhrase>=0&&rejectedAdaptive.Failure!=null&&rejectedAdaptive.Failure.Unsupported>0,
+            "an incompatible future variant blocks adaptive game startup before output");
+        var longHorizon=new AdaptivePerformanceState3187(adaptivePlan,8250);
+        Check(longHorizon.TakeDue(0)!=null&&longHorizon.TakeDue(1749)==null&&longHorizon.TakeDue(1750)!=null,
+            "eight-second HUD horizon commits future ownership before any note can appear");
+        bad=false;using(var cancelledGamePlan=new CancellationTokenSource()){cancelledGamePlan.Cancel();try{GameAssistAdaptivePlan3187.Build(adaptivePlan,0,cancelledGamePlan.Token);}catch(OperationCanceledException){bad=true;}}
+        Check(bad,"adaptive keyboard validation is cancellable");
+        outputGame=new TestGameOutput3187();gameClock=0;
+        bad=false;try{new GameAssistRuntime3187(adaptivePlan.InitialChart.ToArray(),0,outputGame,123,321,()=>gameClock,0,gameAdaptive);}catch(ArgumentException){bad=true;}
+        Check(bad&&outputGame.Sent.Count==0,"adaptive runtime rejects a different accepted chart identity");
+        gameRuntime=new GameAssistRuntime3187(adaptivePlan.InitialChart,0,outputGame,123,321,()=>gameClock,0,gameAdaptive);
+        var gameFirst=gameRuntime.Owners(firstIds);
+        Check(gameRuntime.Capture().Adaptive&&gameFirst.Count==25&&gameRuntime.Owners(secondIds).Count==0,
+            "game runtime initially commits only the visible first phrase");
+        while(gameClock<5760)tickGame(20);
+        var gameSecond=gameRuntime.Owners(secondIds);
+        Check(gameSecond.Count==25&&gameRuntime.Capture().CommittedPhrases==2&&!gameRuntime.Capture().Paused,
+            "game runtime commits second phrase before its display horizon");
+        while(gameClock<14000)tickGame(20);
+        Check(gameRuntime.Capture().NextTier==1&&gameRuntime.Capture().DifficultyChanges==1&&gameRuntime.Owners(thirdIds).Count==0,
+            "game score feedback lowers only the next uncommitted tier");
+        while(gameClock<15760)tickGame(20);
+        var gameThird=gameRuntime.Owners(thirdIds);
+        Check(gameThird.Count==25&&gameThird.Count(x=>x.Value==NoteOwner3187.User)<gameSecond.Count(x=>x.Value==NoteOwner3187.User)&&
+            gameFirst.All(x=>gameRuntime.Owners(new[]{x.Key})[x.Key]==x.Value)&&
+            gameSecond.All(x=>gameRuntime.Owners(new[]{x.Key})[x.Key]==x.Value),
+            "adaptive game keeps committed user and program ownership immutable");
+        gameFrozen=gameRuntime.Capture().Position;sentCount=outputGame.Sent.Count;
+        outputGame.Foreground=false;tickGame(20);outputGame.Foreground=true;tickGame(1000);
+        Check(gameRuntime.Capture().Paused&&gameRuntime.Capture().Position==gameFrozen&&gameRuntime.Capture().CommittedPhrases==3&&
+            outputGame.Sent.Count==sentCount,"game focus loss freezes adaptive selection without sending to a foreign window");
+        Check(gameRuntime.Resume(),"explicit game resume retains the adaptive phrase cursor");
+        for(int i=0;i<2500&&!gameRuntime.Capture().Completed&&!gameRuntime.Capture().Stopped;i++)tickGame(20);
+        var gameAdaptiveFinal=gameRuntime.Capture();
+        var finalOwners=gameRuntime.Owners(phraseNotes.Select(n=>(int)n.Id));
+        Check(gameAdaptiveFinal.Completed&&gameAdaptiveFinal.CommittedPhrases==5&&gameAdaptiveFinal.UserNotes+gameAdaptiveFinal.ProgramNotes==phraseNotes.Count&&
+            gameAdaptiveFinal.Points.Hits==0&&gameAdaptiveFinal.Points.Miss==gameAdaptiveFinal.UserNotes&&outputGame.Active.Count==0&&
+            finalOwners.Count==phraseNotes.Count,"adaptive game completes all notes and scores only committed human attacks");
+        var finalChart=phraseNotes.Select(n=>new PerformanceAssignment3187(n,finalOwners[(int)n.Id])).ToArray();
+        var finalKeyboard=GameAssistKeyboardPlan3187.Build(finalChart,0);
+        Check(finalKeyboard.Ready&&outputGame.Sent.SequenceEqual(finalKeyboard.Edges.Select(e=>Tuple.Create(e.Key,e.Down))),
+            "adaptive output exactly matches the committed automatic chart, with no rewritten or replayed attacks");
+        // Physical release in another window must not leave the same user key
+        // permanently deduplicated after an explicitly safe resume.
+        outputGame=new TestGameOutput3187();gameClock=0;
+        gameRuntime=new GameAssistRuntime3187(fixedGame,0,outputGame,123,321,()=>gameClock,0);
+        for(int i=0;i<10;i++)tickGame(100);
+        outputGame.Physical.Add(65);
+        Check(gameRuntime.Observe(65,userKey.Note.Pitch,true)==HitGrade3187.Perfect,"first physical game attack recorded");
+        outputGame.Foreground=false;tickGame(10);outputGame.Physical.Remove(65);
+        outputGame.Foreground=true;tickGame(20);
+        Check(gameRuntime.Resume(),"game resume after a physical release outside target");
+        outputGame.Physical.Add(65);
+        Check(gameRuntime.Observe(65,userKey.Note.Pitch,true)==HitGrade3187.Wrong,
+            "a fresh physical attack after focus resume is not suppressed by stale logical key ownership");
+        outputGame.Physical.Remove(65);gameRuntime.Observe(65,userKey.Note.Pitch,false);gameRuntime.Stop();
         Console.WriteLine("PERFORMANCE3187_CORE_PASS "+checks);return 0;
     }
 }

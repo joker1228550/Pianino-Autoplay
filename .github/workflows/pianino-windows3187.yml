@@ -106,7 +106,7 @@ jobs:
           $lines = @(Get-Content -LiteralPath $log)
           $marker = @($lines | Where-Object { $_ -match '^PERFORMANCE3187_CORE_PASS \d+$' })
           $count = @($lines | Where-Object { $_ -match '^PASS ' }).Count
-          if ($exit -ne 0 -or $marker.Count -ne 1 -or $marker[0] -ne "PERFORMANCE3187_CORE_PASS $count" -or $count -lt 151) { throw 'PERFORMANCE_CORE_TEST_FAILED_OR_INCOMPLETE' }
+          if ($exit -ne 0 -or $marker.Count -ne 1 -or $marker[0] -ne "PERFORMANCE3187_CORE_PASS $count" -or $count -lt 168) { throw 'PERFORMANCE_CORE_TEST_FAILED_OR_INCOMPLETE' }
 
       - name: Verify actual Neon Assist forms, main method selection, calibration and session cleanup
         id: performance_ui
