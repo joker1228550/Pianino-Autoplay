@@ -131,5 +131,91 @@ internal static class GameAssistWindows3187GuiRegressionTests
                 game.Close();Application.DoEvents();
             }
         }
+        AdaptiveController(check,evidence);
+    }
+
+    private static void AdaptiveController(Action<bool,string> check,string evidence)
+    {
+        using(var target=Target("Owned adaptive game session receiver"))
+        using(var platform=new KeyboardHookTestPlatform())
+        using(var hook=new GlobalKeyboardHook(platform))
+        {
+            hook.HookedKeys.Replace(new[]{Keys.F3,Keys.F4});
+            Focus(target);
+            var sink=new Sink();long wall=0;long id=0;
+            var notes=new List<PerformanceNote3187>();
+            for(int phrase=0;phrase<4;phrase++)
+                for(int i=0;i<25;i++)
+                {
+                    int key=(int)Keys.D1+i%8,pitch;
+                    if(!PerformanceTimeline3187.TryPitch(key,false,out pitch))throw new InvalidOperationException("Invalid fixture key");
+                    notes.Add(new PerformanceNote3187(++id,pitch,key,0,i%8,phrase*10000+i*120,35,1));
+                }
+            var plan=AdaptivePerformancePlan3187.Create(notes,new PerformanceProfile3187(8,3,90,20,0));
+            var safe=GameAssistAdaptivePlan3187.Build(plan,0);
+            check(safe.Ready&&safe.CheckedVariants==20,"native adaptive controller receives all prevalidated variants");
+            var settings=new PianoManualOverlaySettings31710{Width=.85,Height=.5,LookAheadMs=8000};
+            using(var game=new PerformanceGameForm3187(hook,sink,new PianoManualOverlayTarget31710(target.Handle),plan.InitialChart,0,
+                "Проверка адаптивного режима","Адаптивный",Keys.F3,Keys.F4,settings,SystemFonts.MessageBoxFont,
+                CancellationToken.None,()=>Interlocked.Read(ref wall),safe))
+            {
+                const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+                Func<GameAssistRuntime3187> active=()=> (GameAssistRuntime3187)game.GetType().GetField("runtime",flags).GetValue(game);
+                Func<PianoManualOverlayWindow31710> hud=()=> (PianoManualOverlayWindow31710)game.GetType().GetField("overlay",flags).GetValue(game);
+                Action<Keys,bool> edge=(key,down)=>{var task=platform.Send(down?0x100:0x101,key);Wait(()=>task.IsCompleted);task.GetAwaiter().GetResult();};
+                Action<Keys> tap=key=>{edge(key,true);edge(key,false);};
+                game.Show();Focus(target);Wait(()=>hud()!=null&&hud().Visible);
+                check(active()==null&&sink.Edges().Length==0,"adaptive game awaits explicit focused start");
+                tap(Keys.F3);Wait(()=>active()!=null);
+                var transport=active();
+                Action<double> advanceTo=goal=>
+                {
+                    while(transport.Capture().Position<goal-.01)
+                    {
+                        var state=transport.Capture();
+                        if(state.Stopped||state.Paused||state.Completed)throw new InvalidOperationException("Unexpected adaptive game state: "+state.Reason);
+                        long step=(long)Math.Min(20,Math.Max(1,Math.Ceiling(goal-state.Position)));
+                        Interlocked.Add(ref wall,step);
+                        Wait(()=>transport.Capture().Position>=Math.Min(goal,state.Position+step)-.01||
+                            transport.Capture().Stopped||transport.Capture().Paused);
+                    }
+                };
+                advanceTo(1760);
+                var secondIds=notes.Skip(25).Take(25).Select(n=>(int)n.Id).ToArray();
+                var second=transport.Owners(secondIds);
+                check(second.Count==25&&transport.Capture().CommittedPhrases==2,
+                    "eight-second native HUD uses extended commit horizon");
+                advanceTo(14000);
+                var thirdIds=notes.Skip(50).Take(25).Select(n=>(int)n.Id).ToArray();
+                var fourthIds=notes.Skip(75).Take(25).Select(n=>(int)n.Id).ToArray();
+                var third=transport.Owners(thirdIds);
+                check(transport.Capture().NextTier==1&&third.Count==25&&transport.Owners(fourthIds).Count==0,
+                    "future adaptive change does not rewrite an already visible eight-second phrase");
+                advanceTo(23100);
+                var fourth=transport.Owners(fourthIds);
+                check(fourth.Count==25&&fourth.Count(x=>x.Value==NoteOwner3187.User)<third.Count(x=>x.Value==NoteOwner3187.User),
+                    "next eligible native game phrase actually has an easier assignment");
+                Wait(()=>
+                {
+                    var frame=(PianoManualOverlayFrame31710)typeof(PianoManualOverlayWindow31710).GetField("lastFrame",flags).GetValue(hud());
+                    return frame!=null&&frame.PositionMs>=23100&&frame.Notes.Any(n=>fourth.ContainsKey(n.SourceId))&&
+                        frame.Notes.Where(n=>fourth.ContainsKey(n.SourceId)).All(n=>frame.ProgramNotes3187.Contains(n.SourceId)==(fourth[n.SourceId]==NoteOwner3187.Program))&&
+                        frame.PerformanceCaption3187.Contains("ЛЁГКИЙ");
+                });
+                check(true,"native adaptive HUD presents actual new ownership and next-tier caption");
+                using(var bitmap=new Bitmap(hud().Bounds.Width,hud().Bounds.Height,PixelFormat.Format32bppArgb))
+                using(var graphics=Graphics.FromImage(bitmap))
+                {graphics.CopyFromScreen(hud().Bounds.Location,Point.Empty,hud().Bounds.Size);bitmap.Save(Path.Combine(evidence,"performance3187-game-adaptive.png"),ImageFormat.Png);}
+                tap(Keys.F3);Wait(()=>transport.Capture().Paused&&!transport.Capture().CleanupPending);
+                var frozen=transport.Capture().Position;Interlocked.Add(ref wall,1000);
+                Application.DoEvents();
+                check(transport.Capture().Position==frozen&&transport.Capture().CommittedPhrases==4,
+                    "adaptive game pause preserves committed notes");
+                tap(Keys.F4);Wait(()=>transport.Capture().Stopped&&!transport.Capture().CleanupPending);
+                Wait(()=>!game.Controls.Find("PerformanceGameStop3187",true).Single().Enabled);
+                check(!hud().Visible&&transport.Capture().Points.Hits==0,"adaptive stop closes HUD without scoring automatic notes");
+                game.Close();Application.DoEvents();
+            }
+        }
     }
 }

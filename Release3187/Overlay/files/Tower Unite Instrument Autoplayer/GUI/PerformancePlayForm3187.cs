@@ -298,6 +298,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 LookAheadMs = 4000,Paused = state != null && state.Paused,Idle = state == null,
                 Dense = dense,PauseKey = "F3",StopKey = "F4",Assist3187 = true,
                 Performance3187 = state?.Points,ProgramNotes3187 = visibleProgram,
+                PerformanceCaption3187=adaptivePlan==null?"":"ASSIST · СЛЕД.: "+new[]{"НОВИЧОК","ЛЁГКИЙ","СРЕДНИЙ","СЛОЖНЫЙ","ЭКСПЕРТ"}[state==null?2:state.NextTier],
                 Grades3187 = active == null ? new Dictionary<int,HitGrade3187>() : active.Grades(notes.Select(n=>n.SourceId)),
                 Held = new HashSet<int>(state == null ? new int[0] : state.HeldPitches)
             };

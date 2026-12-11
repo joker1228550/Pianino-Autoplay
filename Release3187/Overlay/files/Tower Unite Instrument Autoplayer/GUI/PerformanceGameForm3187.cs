@@ -24,6 +24,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private readonly GlobalKeyboardHook hook;
         private readonly GameAssistWindowsOutput3187 output;
         private readonly PerformanceAssignment3187[] chart;
+        private readonly GameAssistAdaptivePlan3187 adaptivePlan;
         private readonly double offset,duration;
         private readonly Func<double> clock;
         private readonly CancellationToken ownerToken;
@@ -46,13 +47,15 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private string status="Перейдите в выбранное окно игры. Начало только по явной команде.";
         internal PerformanceGameForm3187(GlobalKeyboardHook hook,IKeyboardSink sink,PianoManualOverlayTarget31710 target,
             PerformanceAssignment3187[] chart,double offset,string song,string level,Keys pauseKey,Keys stopKey,
-            PianoManualOverlaySettings31710 settings,Font font,CancellationToken ownerToken,Func<double> clock=null)
+            PianoManualOverlaySettings31710 settings,Font font,CancellationToken ownerToken,Func<double> clock=null,
+            GameAssistAdaptivePlan3187 adaptivePlan=null)
         {
-            if(chart==null||!GameAssistKeyboardPlan3187.Build(chart,offset).Ready)
+            if(chart==null||(adaptivePlan==null?!GameAssistKeyboardPlan3187.Build(chart,offset).Ready:
+                !adaptivePlan.Ready||!ReferenceEquals(chart,adaptivePlan.Source.InitialChart)||adaptivePlan.Offset!=offset))
                 throw new ArgumentException("Клавиатурный план несовместим с игровым исполнением.");
             if(pauseKey<Keys.F1||pauseKey>Keys.F24||stopKey<Keys.F1||stopKey>Keys.F24||pauseKey==stopKey)
                 throw new ArgumentException("Для игровой совместной партии назначьте разные функциональные клавиши паузы и остановки.");
-            this.hook=hook;this.chart=chart;this.offset=offset;this.song=song;this.level=level;
+            this.hook=hook;this.chart=chart;this.offset=offset;this.song=song;this.level=level;this.adaptivePlan=adaptivePlan;
             this.pauseKey=pauseKey;this.stopKey=stopKey;this.ownerToken=ownerToken;
             this.clock=clock??(()=>Stopwatch.GetTimestamp()*1000.0/Stopwatch.Frequency);
             output=new GameAssistWindowsOutput3187(hook,sink,target);
@@ -165,8 +168,10 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private void Work()
         {
             GameAssistRuntime3187 active=null;
-            using(var wait=new MonotonicPlaybackClock())
+            try
             {
+                using(var wait=new MonotonicPlaybackClock())
+                {
                 wait.Restart();
                 while(true)
                 {
@@ -199,7 +204,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                             {
                                 try
                                 {
-                                    active=new GameAssistRuntime3187(chart,offset,output,output.Target.Handle.ToInt64(),output.Target.ProcessId,clock);
+                                    active=new GameAssistRuntime3187(chart,offset,output,output.Target.Handle.ToInt64(),output.Target.ProcessId,clock,3000,
+                                        adaptivePlan,Math.Max(AdaptivePerformancePlan3187.CommitAheadMs,placement.LookAheadMs+250));
                                     Volatile.Write(ref runtime,active);
                                 }
                                 catch(InvalidOperationException e){Volatile.Write(ref status,e.Message);}
@@ -217,14 +223,25 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     {
                         if(target.Foreground&&Volatile.Read(ref overlayReady)==0)active.Pause();
                         active.Tick();var state=active.Capture();
-                        if(state.Completed){Volatile.Write(ref status,"Композиция завершена. Игровые результаты пока не входят в локальные рекорды.");return;}
+                        if(state.Completed){Volatile.Write(ref status,"Композиция завершена. "+
+                            (state.Adaptive?"Адаптивный сеанс без рейтинга · смен уровня "+state.DifficultyChanges+". ":"")+
+                            "Игровые результаты пока не входят в локальные рекорды.");return;}
                         if(state.Stopped){RequestStop();Volatile.Write(ref status,"Исполнение остановлено: "+state.Reason);continue;}
                         Volatile.Write(ref status,state.Paused?"Пауза · "+pauseKey+" — продолжить в выбранном окне.":"Совместное исполнение · "+pauseKey+" — пауза · "+stopKey+" — стоп.");
                     }
                     wait.DelayPreciselyAsync(active==null?20:4,CancellationToken.None).GetAwaiter().GetResult();
                 }
+                }
+            }
+            finally
+            {
+                // An exception must not abandon an otherwise live owner.
+                // Stop itself only releases safely validated owned keys.
+                if(active!=null&&!active.Capture().Completed)active.Stop();
             }
         }
+        private static string TierText3187(int tier)
+        {return new[]{"Новичок","Лёгкий","Средний","Сложный","Эксперт"}[Math.Max(0,Math.Min(4,tier))];}
         private void HideOverlay()
         {Volatile.Write(ref overlayReady,0);overlay?.HideOverlay();}
         private void RefreshView()
@@ -236,7 +253,10 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             if(state!=null)
             {
                 var p=state.Points;
-                score.Text="SCORE "+p.Score+" · COMBO "+p.Combo+" · ×"+p.Multiplier+" · Точность "+(100*p.Accuracy).ToString("0.#")+"% · Лучшее "+p.BestCombo;
+                string metrics="SCORE "+p.Score+" · COMBO "+p.Combo+" · ×"+p.Multiplier+" · Точность "+(100*p.Accuracy).ToString("0.#")+"% · Лучшее "+p.BestCombo;
+                if(state.Adaptive)metrics+="\r\nФраз "+state.CommittedPhrases+"/"+state.TotalPhrases+" · следующий уровень: "+
+                    TierText3187(state.NextTier)+" · без рейтинга";
+                if(score.Text!=metrics)score.Text=metrics;
                 abandon.Visible=state.CleanupPending&&Volatile.Read(ref stopRequested)!=0&&!finished;
             }
             if(finished){HideOverlay();return;}
@@ -255,13 +275,21 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 {HideOverlay();info.Text="Недостаточно места для читаемого оверлея. Увеличьте окно игры.";return;}
                 double pos=state==null?-3000:state.Position;
                 bool dense;var notes=roll.Visible(pos,placement.LookAheadMs,512,out dense);
-                if(!showProgram.Checked)notes=notes.Where(n=>!programIds.Contains(n.SourceId)).ToArray();
+                var visibleProgram=programIds;
+                if(active!=null&&adaptivePlan!=null)
+                {
+                    var selected=active.Owners(notes.Select(n=>n.SourceId));
+                    notes=notes.Where(n=>selected.ContainsKey(n.SourceId)).ToArray();
+                    visibleProgram=new HashSet<int>(selected.Where(p=>p.Value==NoteOwner3187.Program).Select(p=>p.Key));
+                }
+                if(!showProgram.Checked)notes=notes.Where(n=>!visibleProgram.Contains(n.SourceId)).ToArray();
                 var frame=new PianoManualOverlayFrame31710
                 {
                     SongName=song,PositionMs=pos,DurationMs=state==null?duration:state.Duration,Range=range,
                     Notes=notes,PanelOpacity=placement.Opacity,LookAheadMs=placement.LookAheadMs,Paused=state==null||state.Paused||state.Stopped,
                     Dense=dense,PauseKey=pauseKey.ToString(),StopKey=stopKey.ToString(),Assist3187=true,
-                    ProgramNotes3187=programIds,Performance3187=state==null?new PerformancePoints3187(true).Snapshot():state.Points,
+                    ProgramNotes3187=visibleProgram,Performance3187=state==null?new PerformancePoints3187(true).Snapshot():state.Points,
+                    PerformanceCaption3187=adaptivePlan==null?"":"ASSIST · СЛЕД.: "+TierText3187(state==null?2:state.NextTier).ToUpperInvariant(),
                     Grades3187=active==null?new Dictionary<int,HitGrade3187>():active.Grades(notes.Select(n=>n.SourceId))
                 };
                 if(overlay==null)overlay=new PianoManualOverlayWindow31710();

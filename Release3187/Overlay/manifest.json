@@ -172,7 +172,7 @@
       "edits": [
         [
           "        internal string SongName = \"Ручной режим\", PauseKey = \"F3\", StopKey = \"F4\";",
-          "        internal PerformanceSnapshot3187 Performance3187;\n        internal bool Assist3187;\n        internal HashSet<int> ProgramNotes3187 = new HashSet<int>();\n        internal Dictionary<int,HitGrade3187> Grades3187 = new Dictionary<int,HitGrade3187>();\n        internal string SongName = \"Ручной режим\", PauseKey = \"F3\", StopKey = \"F4\";"
+          "        internal PerformanceSnapshot3187 Performance3187;\n        internal bool Assist3187;\n        internal string PerformanceCaption3187=\"\";\n        internal HashSet<int> ProgramNotes3187 = new HashSet<int>();\n        internal Dictionary<int,HitGrade3187> Grades3187 = new Dictionary<int,HitGrade3187>();\n        internal string SongName = \"Ручной режим\", PauseKey = \"F3\", StopKey = \"F4\";"
         ]
       ]
     },
@@ -181,7 +181,7 @@
       "edits": [
         [
           "            DrawText(g, mode, 15.2f, FontStyle.Regular, TextColor,\n                new RectangleF(165, 8, Math.Max(100, width - 315), 28), StringAlignment.Near, StringAlignment.Center);",
-          "            if (!state.Configuring && !state.Idle && state.Performance3187 != null && width >= 580)\n            {\n                float room = Math.Max(1, width - 335);\n                DrawText(g, state.Assist3187 ? \"NEON ASSIST · СОВМЕСТНО\" : mode + \" · ПОШАГОВЫЙ\", 11.5f, FontStyle.Regular, TextColor,\n                    new RectangleF(165, 4, room, 16), StringAlignment.Near, StringAlignment.Center);\n                var performance = state.Performance3187;\n                DrawText(g, \"SCORE \" + performance.Score + \"   COMBO \" + performance.Combo + \"   ×\" + performance.Multiplier,\n                    room >= 300 ? 14f : 11f, FontStyle.Bold, Cyan,\n                    new RectangleF(165, 20, room, 19), StringAlignment.Near, StringAlignment.Center);\n            }\n            else DrawText(g, mode, 15.2f, FontStyle.Regular, TextColor,\n                new RectangleF(165, 8, Math.Max(100, width - 315), 28), StringAlignment.Near, StringAlignment.Center);"
+          "            if (!state.Configuring && !state.Idle && state.Performance3187 != null && width >= 580)\n            {\n                float room = Math.Max(1, width - 335);\n                DrawText(g, state.Assist3187 ? (string.IsNullOrEmpty(state.PerformanceCaption3187)?\"NEON ASSIST · СОВМЕСТНО\":state.PerformanceCaption3187) : mode + \" · ПОШАГОВЫЙ\", 11.5f, FontStyle.Regular, TextColor,\n                    new RectangleF(165, 4, room, 16), StringAlignment.Near, StringAlignment.Center);\n                var performance = state.Performance3187;\n                DrawText(g, \"SCORE \" + performance.Score + \"   COMBO \" + performance.Combo + \"   ×\" + performance.Multiplier,\n                    room >= 300 ? 14f : 11f, FontStyle.Bold, Cyan,\n                    new RectangleF(165, 20, room, 19), StringAlignment.Near, StringAlignment.Center);\n            }\n            else DrawText(g, mode, 15.2f, FontStyle.Regular, TextColor,\n                new RectangleF(165, 8, Math.Max(100, width - 315), 28), StringAlignment.Near, StringAlignment.Center);"
         ],
         [
           "        private static void DrawNoteMaterial(Graphics g, RectangleF rect, bool sustained, bool played, bool glow)",

@@ -77,9 +77,18 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             return text.ToString();
         }
 
-        private static string GamePlanText3187(GameAssistKeyboardPlan3187 plan)
+        private static string GamePlanText3187(GameAssistKeyboardPlan3187 plan,GameAssistAdaptivePlan3187 adaptive=null)
         {
-            if(plan==null)return "Игровой план: для адаптивного исполнения ещё требуется проверка всех вариантов.";
+            if(adaptive!=null)
+            {
+                if(adaptive.Ready)return "Игровой план: все "+adaptive.CheckedVariants+" вариантов безопасных фраз прошли статическую проверку. "+
+                    "Гарантированные минимальные партии: ваши "+adaptive.MinimumUserNotes+", программы "+adaptive.MinimumProgramNotes+
+                    ". Смена только будущих фраз; приём конкретной игрой требует проверки.";
+                return "Игровой план: адаптивный запуск заблокирован. "+adaptive.Reason+
+                    (adaptive.Failure==null?"":" Фраза "+(adaptive.FailedPhrase+1)+", уровень "+(adaptive.FailedTier+1)+". "+
+                        GamePlanText3187(adaptive.Failure));
+            }
+            if(plan==null)return "Игровой план: адаптивная проверка не выполнена.";
             if(plan.TooLarge)return "Игровой план: превышен предел предварительной проверки; локальное исполнение не ограничено этим пределом.";
             if(plan.Ready)return "Игровой план: статическая проверка пройдена, переходов автоматики "+plan.Edges.Length+
                 ". Приём конкретной игрой требует отдельной проверки.";
@@ -177,13 +186,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 PerformanceChartIdentity3187 acceptedIdentity = null;
                 AdaptivePerformancePlan3187 acceptedAdaptive = null;
                 GameAssistKeyboardPlan3187 acceptedGame = null;
+                GameAssistAdaptivePlan3187 acceptedGameAdaptive = null;
                 int acceptedLevel = -1;
                 CancellationTokenSource pending = null;
                 Func<Task> analyze = async () =>
                 {
                     int current = ++generation;
                     pending?.Cancel();
-                    acceptedChart = null; acceptedProfile = null; acceptedIdentity = null; acceptedAdaptive = null; acceptedGame = null; acceptedLevel = -1; play.Enabled = false;
+                    acceptedChart = null; acceptedProfile = null; acceptedIdentity = null; acceptedAdaptive = null; acceptedGame = null; acceptedGameAdaptive = null; acceptedLevel = -1; play.Enabled = false;
                     if (snapshot == null) { detail.Text = "Загрузите композицию, чтобы увидеть распределение партии. Тест навыков доступен без композиции."; return; }
                     var cancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
                     pending = cancellation; CancellationToken token = cancellation.Token;
@@ -211,16 +221,19 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                             var identity = selected != PerformanceLevel3187.Adaptive && user>0 && program>0 && unavailable==0
                                 ? PerformanceChartIdentity3187.Create(assignment,(int)selected,currentProfile.TimingOffsetMs,token) : null;
                             var gamePlan = adaptivePlan==null ? GameAssistKeyboardPlan3187.Build(assignment,currentProfile.TimingOffsetMs,token) : null;
-                            return new { Difficulty = difficulty, Assignment = assignment, Identity = identity, Adaptive = adaptivePlan, Game = gamePlan, User = user, Program = program, Unavailable = unavailable };
+                            var adaptiveGame=adaptivePlan==null||!gameAnalysisOnly?null:
+                                GameAssistAdaptivePlan3187.Build(adaptivePlan,currentProfile.TimingOffsetMs,token);
+                            return new { Difficulty = difficulty, Assignment = assignment, Identity = identity, Adaptive = adaptivePlan, Game = gamePlan, AdaptiveGame=adaptiveGame, User = user, Program = program, Unavailable = unavailable };
                         },token);
                         if (token.IsCancellationRequested || dialog.IsDisposed || current != generation) return;
                         if (Autoplayer.CurrentDocumentRevision != revision)
                         { detail.Text = "Композиция изменилась. Откройте анализ снова."; return; }
                         acceptedChart = report.Assignment; acceptedProfile = currentProfile; acceptedIdentity = report.Identity; acceptedLevel = (int)selected;
                         acceptedAdaptive=report.Adaptive;
-                        acceptedGame=report.Game;
+                        acceptedGame=report.Game;acceptedGameAdaptive=report.AdaptiveGame;
                         play.Enabled=gameAnalysisOnly
-                            ? gameTarget!=IntPtr.Zero&&report.Game!=null&&report.Game.Ready&&gkh.IsInstalled
+                            ? gameTarget!=IntPtr.Zero&&gkh.IsInstalled&&
+                                (report.Game!=null&&report.Game.Ready||report.AdaptiveGame!=null&&report.AdaptiveGame.Ready)
                             : acceptedIdentity!=null||acceptedAdaptive!=null&&report.User>0&&report.Program>0&&report.Unavailable==0;
                         detail.Text = MidiSourceText3187(analysis.Source) + "\r\n\r\nПодготовленная клавиатурная партия\r\n" +
                             "Всего нот: " + report.Difficulty.NoteCount + " · пик: " + report.Difficulty.PeakPerSecond +
@@ -229,10 +242,10 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                             " · автоматическая: " + report.Program + " · недоступно: " + report.Unavailable +
                             "\r\nДоля вашей партии: " + (report.Difficulty.NoteCount == 0 ? 0 : 100.0 * report.User / report.Difficulty.NoteCount).ToString("0.#") +
                             "%\r\n\r\nНот, исключённых исходным клавиатурным преобразованием MIDI: " + snapshot.KeyboardSkippedNoteCount +
-                            ".\r\n" + GamePlanText3187(report.Game) +
+                            ".\r\n" + GamePlanText3187(report.Game,report.AdaptiveGame) +
                             "\r\n"+(gameAnalysisOnly ? (gameTarget==IntPtr.Zero
                                 ? "Сначала выберите окно игры в главной панели."
-                                : "Цель зафиксирована. Совместное исполнение возможно только для совместимой фиксированной партии. "+
+                                : "Цель зафиксирована. Совместное исполнение возможно только для проверенной клавиатурной партии. "+
                                     "После открытия сеанса перейдите в выбранное окно и нажмите "+pauseKey+".")
                                 : "Доступна локальная совместная игра с записанным пианино.") +
                             (report.Adaptive==null ? "" : "\r\nАдаптивный: старт со среднего уровня, безопасных фраз "+report.Adaptive.Phrases.Length+
@@ -268,7 +281,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                             MessageBoxButtons.YesNo,MessageBoxIcon.Warning) != DialogResult.Yes) return;
                     if(gameAnalysisOnly)
                     {
-                        if(acceptedGame==null||!acceptedGame.Ready||acceptedAdaptive!=null||
+                        if((acceptedAdaptive==null?(acceptedGame==null||!acceptedGame.Ready):
+                            (acceptedGameAdaptive==null||!acceptedGameAdaptive.Ready))||
                             gameTarget==IntPtr.Zero||!IsSelectedKeyboardTargetValid()||selectedKeyboardTarget!=gameTarget||
                             selectedKeyboardTargetProcess!=gameProcess||gameProcess==PlaybackWindows.CurrentProcessId)return;
                         var target=new PianoManualOverlayTarget31710(gameTarget);
@@ -278,7 +292,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                         {
                             using(var game=new PerformanceGameForm3187(gkh,Autoplayer.KeyboardSink,target,acceptedChart,
                                 acceptedProfile.TimingOffsetMs,string.IsNullOrWhiteSpace(lastLoadedSongTitle)?"Текущая композиция":lastLoadedSongTitle,
-                                level.SelectedItem.ToString(),pauseKey,stopKey,manualOverlaySettings31710,Font,lifetime.Token))
+                                level.SelectedItem.ToString(),pauseKey,stopKey,manualOverlaySettings31710,Font,lifetime.Token,null,acceptedGameAdaptive))
                                 game.ShowDialog(dialog);
                         }
                         catch(Exception error)when(error is ArgumentException||error is InvalidOperationException)
