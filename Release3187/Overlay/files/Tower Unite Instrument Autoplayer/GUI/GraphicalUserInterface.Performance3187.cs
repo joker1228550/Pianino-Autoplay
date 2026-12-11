@@ -474,19 +474,19 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             this.timestamp = timestamp ?? Stopwatch.GetTimestamp;
             Name = "PerformanceCalibration3187"; Text = "Neon Assist · тест навыков";
             Font = font; StartPosition = FormStartPosition.CenterParent; AutoScaleMode = AutoScaleMode.Font;
-            ShowInTaskbar = false; MinimizeBox = false; MaximizeBox = false;
+            ShowInTaskbar = false; MinimizeBox = false; MaximizeBox = true;
             ClientSize = new Size(860,490); MinimumSize = new Size(480,360);
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = false, GrowStyle = TableLayoutPanelGrowStyle.FixedSize, ColumnCount = 1, RowCount = 4, Padding = new Padding(12) };
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize)); root.RowStyles.Add(new RowStyle(SizeType.Percent,100));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize)); root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             info = new Label { AutoSize = true, MaximumSize = new Size(640,0), Text =
-                "Нажимайте показанные клавиши, когда метка достигает линии. Для чёрных нот удерживайте Shift. Тест визуальный, задержку физического аудио он не измеряет." };
+                "Нажмите клавишу, когда метка дойдёт до линии. Для чёрных нот удерживайте Shift. Тест не измеряет задержку звука." };
             cue = new Cue3187 { Name = "PerformanceCue3187", Dock = DockStyle.Fill };
             progress = new Label { Name = "PerformanceCalibrationProgress3187", AutoSize = true, Text = "Готов к тесту. Нажмите «Начать»." };
             var actions = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = true };
             var cancel = new StudioButton { Text = "Отмена", AutoSize = true, DialogResult = DialogResult.Cancel };
-            save = new StudioButton { Name = "PerformanceCalibrationSave3187", Text = "Сохранить профиль", AutoSize = true, Enabled = false, DialogResult = DialogResult.OK };
+            save = new StudioButton { Name = "PerformanceCalibrationSave3187", Text = "Сохранить", AccessibleName="Сохранить профиль", AutoSize = true, Enabled = false, DialogResult = DialogResult.OK };
             start = new StudioButton { Name = "PerformanceCalibrationStart3187", Text = "Начать", AutoSize = true };
             actions.Controls.AddRange(new Control[] {start,save,cancel});
             root.Controls.Add(info,0,0);root.Controls.Add(cue,0,1);root.Controls.Add(progress,0,2);root.Controls.Add(actions,0,3);
@@ -513,6 +513,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             EndRun(); Result = null; save.Enabled = false;
             if (!hook.IsInstalled) { progress.Text = "Физическая клавиатура недоступна.";return; }
             testTarget = Handle;
+            // Instructions stay available before and after a run. While playing,
+            // reserve vertical space for all five upcoming cue rows.
+            info.Visible=false;
             run = new CalibrationRun3187(exercise); running = true; start.Enabled = false;
             Interlocked.Exchange(ref origin, timestamp() + 2 * Stopwatch.Frequency);
             Interlocked.Increment(ref generation);
@@ -522,6 +525,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private void EndRun()
         {
             Interlocked.Increment(ref generation); running = false; tick.Stop();
+            if(!Disposing&&!IsDisposed&&!info.IsDisposed)info.Visible=true;
             if (Interlocked.Exchange(ref subscribed,0) != 0) hook.PhysicalKeyChanged31710 -= PhysicalEdge;
         }
         private void AbortRun(string message)
@@ -560,8 +564,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             double now = Milliseconds(timestamp()-Interlocked.Read(ref origin));
             cue.UpdateCues(run.Upcoming(now,5),now);
             if (now < 0) progress.Text = "Начало через " + Math.Max(1,(int)Math.Ceiling(-now/1000));
-            else progress.Text = "Попадания: " + run.Correct + "/" + run.Count + " · лишних: " + run.Wrong +
-                " · осталось " + Math.Max(0,(int)Math.Ceiling((run.EndMs-now)/1000)) + " сек.";
+            else progress.Text = "Попадания " + run.Correct + "/" + run.Count + " · лишних " + run.Wrong +
+                " · " + Math.Max(0,(int)Math.Ceiling((run.EndMs-now)/1000)) + " с";
             // Allow already captured physical edges to drain from the UI queue.
             if (now < run.EndMs + 300) return;
             PerformanceSkillRecord3187 result;
@@ -577,6 +581,28 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         {
             private TrainingGroup3187[] cues = new TrainingGroup3187[0];
             private double now;
+            // WinForms scales the font independently of this custom drawing surface.
+            // Only recompute the optional compact font when dimensions change.
+            private Font compact;
+            private Font CueFont { get { return compact??Font; } }
+            private int CaptionHeight { get { return CueFont.Height+8; } }
+            private int RowHeight { get { return Math.Max(1,(ClientSize.Height-CaptionHeight-6)/5); } }
+            internal bool LabelsFit3187 { get { return RowHeight-4>=CueFont.Height&&CaptionHeight>=CueFont.Height+4; } }
+            private void MeasureCues()
+            {
+                if(compact!=null){compact.Dispose();compact=null;}
+                if(IsDisposed||Disposing||ClientSize.Height<=0||LabelsFit3187)return;
+                int target=Math.Max(9,(ClientSize.Height-34)/6);
+                float points=Math.Max(5f,Font.SizeInPoints*(target-1)/Math.Max(1,Font.Height));
+                compact=new Font(Font.FontFamily,points,Font.Style,GraphicsUnit.Point);
+            }
+            protected override void OnResize(EventArgs e){base.OnResize(e);MeasureCues();}
+            protected override void OnFontChanged(EventArgs e){base.OnFontChanged(e);MeasureCues();}
+            protected override void Dispose(bool disposing)
+            {
+                if(disposing&&compact!=null){compact.Dispose();compact=null;}
+                base.Dispose(disposing);
+            }
             internal Cue3187()
             { SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true); }
             internal void UpdateCues(TrainingGroup3187[] value,double time)
@@ -587,25 +613,26 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 var g = e.Graphics;
                 g.Clear(StudioTheme.Panel);
                 int left = 20,right = Math.Max(left+1,ClientSize.Width-20), strike = left+(right-left)/4;
-                int top = 26, bottom = Math.Max(top+1,ClientSize.Height-24);
+                int top = CaptionHeight, bottom = Math.Max(top+1,ClientSize.Height-4);
+                var face=CueFont;
                 using (var rail = new Pen(StudioTheme.Accent,2)) g.DrawLine(rail,strike,top,strike,bottom);
-                TextRenderer.DrawText(g,"Линия попадания",Font,new Rectangle(left,4,right-left,22),StudioTheme.Text,TextFormatFlags.Left|TextFormatFlags.VerticalCenter);
+                TextRenderer.DrawText(g,"Линия попадания",face,new Rectangle(left,1,right-left,top-2),StudioTheme.Text,TextFormatFlags.Left|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter);
                 if (cues.Length == 0)
-                { TextRenderer.DrawText(g,"Готов к следующему тесту",Font,new Rectangle(left,top,right-left,bottom-top),StudioTheme.Muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);return; }
-                int height = Math.Max(22,Math.Min(40,(bottom-top-4)/5));
+                { TextRenderer.DrawText(g,"Готов к следующему тесту",face,new Rectangle(left,top,right-left,bottom-top),StudioTheme.Muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);return; }
+                int height = RowHeight;
                 for (int i=0;i<cues.Length;i++)
                 {
                     var item = cues[i];double delta = item.Time-now;
                     if (delta > 1800) continue;
                     int x = strike+(int)(delta/1800*(right-strike-5));
                     string label = string.Join(" + ",item.Notes.Select(n => (n.Modifier == 1 ? "Shift+" : "")+((char)n.Key).ToString()));
-                    int y = top+4+i*height;
-                    var size = TextRenderer.MeasureText(g,label,Font);
+                    int y = top+2+i*height;
+                    var size = TextRenderer.MeasureText(g,label,face);
                     var box = new Rectangle(Math.Max(left,Math.Min(x-Math.Min(size.Width+12,right-left)/2,right-Math.Min(size.Width+12,right-left))),y,
-                        Math.Min(size.Width+12,right-left),Math.Max(20,height-4));
+                        Math.Min(size.Width+12,right-left),Math.Max(1,height-4));
                     using (var brush = new SolidBrush(Math.Abs(delta)<=item.Window ? StudioTheme.Accent : StudioTheme.Input)) g.FillRectangle(brush,box);
-                    TextRenderer.DrawText(g,label,Font,box,Math.Abs(delta)<=item.Window ? StudioTheme.Panel : StudioTheme.Text,
-                        TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
+                    TextRenderer.DrawText(g,label,face,box,Math.Abs(delta)<=item.Window ? StudioTheme.Panel : StudioTheme.Text,
+                        TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
                 }
             }
         }

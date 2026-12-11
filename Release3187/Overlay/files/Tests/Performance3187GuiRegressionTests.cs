@@ -434,7 +434,17 @@ internal static class Performance3187GuiRegressionTests
                 foreach(var n in group.Notes)Send(platform,(Keys)n.Key,true);
                 foreach(var n in group.Notes)Send(platform,(Keys)n.Key,false);
                 if(group.Notes[0].Modifier==1)Send(platform,Keys.LShiftKey,false);
-                if(i==2){Settle();Capture(form,"performance3187-calibration-"+percent+".png");}
+                if(i==2)
+                {
+                    Settle();
+                    var cues=Named<Control>(form,"PerformanceCue3187");
+                    var measured=cues.GetType().GetProperty("LabelsFit3187",Private);
+                    check((bool)measured.GetValue(cues,null),percent+"% calibration title and all five rows fit their actual font");
+                    Capture(form,"performance3187-calibration-"+percent+".png");
+                    Fit(form,500,355);
+                    check((bool)measured.GetValue(cues,null),percent+"% compact calibration maintains full cue height");
+                    Fit(form,680,390);
+                }
             }
             var run=Field<CalibrationRun3187>(form,"run");
             Interlocked.Exchange(ref ticks,origin+(long)((run.EndMs+500)*Stopwatch.Frequency/1000.0));
