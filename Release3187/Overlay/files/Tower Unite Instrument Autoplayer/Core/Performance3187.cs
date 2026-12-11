@@ -239,6 +239,42 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         { Score = score; Combo = combo; BestCombo = best; Multiplier = multiplier; Perfect = perfect; Great = great; Good = good; Miss = miss; Wrong = wrong; TimingRated = timingRated; }
     }
 
+    // Presentation only; the displayed numbers always come from the scorer.
+    internal struct PerformancePulseFrame3187
+    {
+        internal readonly float Gain, Combo, Milestone, Break;
+        internal PerformancePulseFrame3187(float gain,float combo,float milestone,float broken)
+        {Gain=gain;Combo=combo;Milestone=milestone;Break=broken;}
+        internal int PaintKey
+        {get{return (int)(Gain*12)|((int)(Combo*12)<<4)|((int)(Milestone*12)<<8)|((int)(Break*12)<<12);}}
+    }
+
+    internal sealed class PerformancePulse3187
+    {
+        private PerformanceSnapshot3187 last;
+        private double gain=-10000,combo=-10000,milestone=-10000,broken=-10000,previousTime=-10000;
+        internal void Reset(){last=null;gain=combo=milestone=broken=previousTime=-10000;}
+        private static float Fade(double now,double start,double duration)
+        {return (float)Math.Max(0,Math.Min(1,1-(now-start)/duration));}
+        internal PerformancePulseFrame3187 Update(PerformanceSnapshot3187 value,double now,bool quiet)
+        {
+            if(value==null||!PerformanceNote3187.Finite(now)){Reset();return default(PerformancePulseFrame3187);}
+            if(last==null||now<previousTime||value.Score<last.Score)
+            {Reset();last=value;previousTime=now;return default(PerformancePulseFrame3187);}
+            if(quiet){gain=combo=milestone=broken=-10000;last=value;previousTime=now;return default(PerformancePulseFrame3187);}
+            if(value.Score>last.Score)gain=now;
+            if(value.Combo>last.Combo)
+            {
+                combo=now;broken=-10000;
+                if(value.Multiplier>last.Multiplier||value.Combo/10>last.Combo/10)milestone=now;
+            }
+            else if(value.Combo<last.Combo){broken=now;combo=milestone=-10000;}
+            last=value;previousTime=now;
+            return new PerformancePulseFrame3187(Fade(now,gain,280),Fade(now,combo,360),
+                Fade(now,milestone,620),Fade(now,broken,400));
+        }
+    }
+
     internal sealed class PerformancePoints3187
     {
         private long score; private int combo, best, perfect, great, good, miss, wrong;

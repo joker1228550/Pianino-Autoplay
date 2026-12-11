@@ -41,6 +41,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private readonly CheckBox showProgram;
         private PianoManualOverlayWindow31710 overlay;
         private GameAssistRuntime3187 runtime;
+        private readonly bool reducedMotion;
+        private readonly PerformancePulse3187 pulse3187=new PerformancePulse3187();
         private Task worker;
         private int stopRequested,abandonRequested,overlayReady,queued,collision,subscribed;
         private bool closingAfterWorker,finished,disposed;
@@ -48,14 +50,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         internal PerformanceGameForm3187(GlobalKeyboardHook hook,IKeyboardSink sink,PianoManualOverlayTarget31710 target,
             PerformanceAssignment3187[] chart,double offset,string song,string level,Keys pauseKey,Keys stopKey,
             PianoManualOverlaySettings31710 settings,Font font,CancellationToken ownerToken,Func<double> clock=null,
-            GameAssistAdaptivePlan3187 adaptivePlan=null)
+            GameAssistAdaptivePlan3187 adaptivePlan=null,bool reducedMotion=false)
         {
             if(chart==null||(adaptivePlan==null?!GameAssistKeyboardPlan3187.Build(chart,offset).Ready:
                 !adaptivePlan.Ready||!ReferenceEquals(chart,adaptivePlan.Source.InitialChart)||adaptivePlan.Offset!=offset))
                 throw new ArgumentException("Клавиатурный план несовместим с игровым исполнением.");
             if(pauseKey<Keys.F1||pauseKey>Keys.F24||stopKey<Keys.F1||stopKey>Keys.F24||pauseKey==stopKey)
                 throw new ArgumentException("Для игровой совместной партии назначьте разные функциональные клавиши паузы и остановки.");
-            this.hook=hook;this.chart=chart;this.offset=offset;this.song=song;this.level=level;this.adaptivePlan=adaptivePlan;
+            this.hook=hook;this.chart=chart;this.offset=offset;this.song=song;this.level=level;this.adaptivePlan=adaptivePlan;this.reducedMotion=reducedMotion;
             this.pauseKey=pauseKey;this.stopKey=stopKey;this.ownerToken=ownerToken;
             this.clock=clock??(()=>Stopwatch.GetTimestamp()*1000.0/Stopwatch.Frequency);
             output=new GameAssistWindowsOutput3187(hook,sink,target);
@@ -68,7 +70,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             duration=chart.Max(a=>a.Note.End)+400;
             Name="PerformancePlayGame3187";Text="Neon Assist · совместная игра в выбранном окне";
             Font=font;StartPosition=FormStartPosition.CenterParent;AutoScaleMode=AutoScaleMode.Font;
-            ShowInTaskbar=false;MinimizeBox=false;MaximizeBox=false;ClientSize=new Size(650,300);MinimumSize=new Size(490,300);
+            ShowInTaskbar=false;MinimizeBox=false;MaximizeBox=false;ClientSize=new Size(820,400);MinimumSize=new Size(490,300);
             var root=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=5,Padding=new Padding(12),GrowStyle=TableLayoutPanelGrowStyle.FixedSize};
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -76,7 +78,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             var title=new Label{AutoSize=true,Text=song+" · "+level};
             score=new Label{Name="PerformanceGameScore3187",AutoSize=true,Text="SCORE 0 · COMBO 0 · ×1"};
             info=new Label{Name="PerformanceGameStatus3187",Dock=DockStyle.Fill,Text=status+"\r\n"+pauseKey+" — начать/пауза/продолжить; "+stopKey+" — остановить."};
-            showProgram=new CheckBox{AutoSize=true,Checked=true,Text="Показывать партию программы"};
+            showProgram=new NeonToggle3187{AutoSize=true,Checked=true,Text="Показывать партию программы"};
             var actions=new FlowLayoutPanel{Dock=DockStyle.Fill,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,WrapContents=true};
             stop=new StudioButton{Name="PerformanceGameStop3187",Text="Остановить",AutoSize=true};
             close=new StudioButton{Name="PerformanceGameClose3187",Text="Закрыть",AutoSize=true};
@@ -85,7 +87,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             root.Controls.Add(title,0,0);root.Controls.Add(score,0,1);root.Controls.Add(info,0,2);root.Controls.Add(showProgram,0,3);root.Controls.Add(actions,0,4);
             Controls.Add(root);
             Action fit=()=>{int width=Math.Max(120,root.ClientSize.Width-root.Padding.Horizontal-12);title.MaximumSize=new Size(width,0);score.MaximumSize=new Size(width,0);};
-            root.ClientSizeChanged+=(s,e)=>fit();fit();StudioTheme.Apply(this);StudioTheme.Primary(stop);
+            root.ClientSizeChanged+=(s,e)=>fit();fit();StudioTheme.Heading(title,true);StudioTheme.Apply(this);StudioTheme.Stop(stop);
+            PerformanceDialog3187.FitToScreen(this,null);
             stop.Click+=(s,e)=>RequestStop();close.Click+=(s,e)=>Close();
             abandon.Click+=(s,e)=>
             {
@@ -289,6 +292,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     Notes=notes,PanelOpacity=placement.Opacity,LookAheadMs=placement.LookAheadMs,Paused=state==null||state.Paused||state.Stopped,
                     Dense=dense,PauseKey=pauseKey.ToString(),StopKey=stopKey.ToString(),Assist3187=true,
                     ProgramNotes3187=visibleProgram,Performance3187=state==null?new PerformancePoints3187(true).Snapshot():state.Points,
+                    Pulse3187=pulse3187.Update(state?.Points,Stopwatch.GetTimestamp()*1000.0/Stopwatch.Frequency,
+                        reducedMotion||state==null||state.Paused||state.Stopped||state.Completed),
                     PerformanceCaption3187=adaptivePlan==null?"":"ASSIST · СЛЕД.: "+TierText3187(state==null?2:state.NextTier).ToUpperInvariant(),
                     Grades3187=active==null?new Dictionary<int,HitGrade3187>():active.Grades(notes.Select(n=>n.SourceId))
                 };

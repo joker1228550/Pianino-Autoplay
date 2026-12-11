@@ -228,12 +228,22 @@ internal static class Performance3187GuiRegressionTests
                         var sourceBefore=Autoplayer.CaptureDocument().MidiEvents;
                         check(sourceBefore.Count==66&&sourceBefore.Count(m=>(m.Status&0xf0)==0x90&&m.Data2>0)==33,
                             "3187 original channel messages remain intact after analysis");
-                        Fit(setup,630,460);
+                        Fit(setup,980,620);
                         var play=Named<Button>(setup,"PerformancePlayLocal3187");
                         Contained(play,check,"setup local start");
                         Contained(Named<ComboBox>(setup,"PerformanceLevel3187"),check,"setup difficulty");
                         check(!game||!play.Enabled,"game analysis without a selected external target cannot launch either automatic or local output");
+                        var reportTabs=Named<StudioSegment3180>(setup,"PerformanceReportTabs3187");
+                        Contained(reportTabs,check,"report tabs contained");Contained(detail,check,"report surface contained");
+                        check(Named<ComboBox>(setup,"PerformanceLevel3187") is StudioComboBox,"difficulty uses the shared Neon combo");
                         Capture(setup,game?"performance3187-game-analysis.png":"performance3187-setup.png");
+                        reportTabs.SelectItem(1);Settle();
+                        check(detail.Text.Contains("Сохранённый MIDI-поток до клавиатурной проекции")&&detail.Text.Contains("Дорожка 0 / канал 1"),
+                            "MIDI page shows original track details, not just overview");
+                        reportTabs.SelectItem(2);Settle();
+                        check(detail.Text.Contains("УСЛОВИЯ ЗАПУСКА")&&detail.Text.Contains("Игровой план:"),"launch constraints have their own visible page");
+                        reportTabs.SelectItem(0);Settle();
+                        check(detail.Text.Contains("Ваша партия:"),"overview restored through real segment");
                         var tempos=setup.Controls.Find("PerformanceTrainingTempo3187",true).OfType<ComboBox>().ToArray();
                         check(game?tempos.Length==0:tempos.Length==1,"training tempo exists only in local setup");
                         if(!game)
@@ -248,7 +258,7 @@ internal static class Performance3187GuiRegressionTests
                             check(ReferenceEquals(analysis,Field<PerformanceSongAnalysis3187>(form,"performanceAnalysisCache3187")),
                                 "tempo changes reuse the unchanged base analysis cache");
                             Capture(setup,"performance3187-practice-setup.png");
-                            Fit(setup,460,340);Contained(tempo,check,"narrow local tempo selector");
+                            Fit(setup,660,460);Contained(tempo,check,"narrow local tempo selector");
                             Contained(play,check,"narrow local play action");
                             tempo.SelectedIndex=0;Wait(()=>detail.Text.Contains("Темп исполнения: 100%"));
                             check(detail.Text.Contains("Игровой план:")&&!detail.Text.Contains("тренировка без рейтинга"),
@@ -306,10 +316,14 @@ internal static class Performance3187GuiRegressionTests
                     timer.Stop();count++;
                     try
                     {
-                        Fit(dialog,540,490);
+                        Fit(dialog,800,620);
                         Contained(Named<Button>(dialog,"NoticeSave3187"),check,percent+"% notice settings save");
                         Contained(Named<ComboBox>(dialog,"NoticeCorner3187"),check,percent+"% notice position");
                         check(!Named<CheckBox>(dialog,"NoticeHistory3187_1").Enabled,"active update history cannot be disabled");
+                        check(Named<CheckBox>(dialog,"NoticePopup3187_3") is NeonToggle3187&&Named<ComboBox>(dialog,"NoticeCorner3187") is StudioComboBox,
+                            "notification choices use the shared Neon controls");
+                        Contained(Named<CheckBox>(dialog,"NoticeHistory3187_7"),check,percent+"% final category visible without scrolling");
+                        Contained(Named<NumericUpDown>(dialog,"NoticeSeconds3187"),check,percent+"% notice duration visible");
                         Capture(dialog,"performance3187-notices-"+percent+".png");
                         Named<CheckBox>(dialog,"NoticePopup3187_3").Checked=true;
                         Named<CheckBox>(dialog,"NoticeHistory3187_3").Checked=false;
@@ -510,7 +524,7 @@ internal static class Performance3187GuiRegressionTests
             Contained(Named<Button>(history,"PerformanceHistoryClose3187"),check,percent+"% narrow history close");
             Fit(history,780,480);
             Capture(history,"performance3187-history-"+percent+".png");
-            Named<TabControl>(history,"PerformanceHistoryTabs3187").SelectedIndex=1;Settle();
+            Named<StudioSegment3180>(history,"PerformanceHistoryTabs3187").SelectItem(1);Settle();
             check(Named<DataGridView>(history,"PerformanceRecords3187").Rows.Count==1,"native personal-record tab");
             history.Close();Settle();
         }

@@ -90,6 +90,23 @@ internal static class Performance3187Tests
         var snap=step.Snapshot();
         Check(snap.Combo==50&&snap.BestCombo==50&&snap.Multiplier==4&&snap.Hits==50&&!snap.TimingRated,"step unison dedup and combo tiers");
         step.Attack(61,null);Check(step.Snapshot().Combo==0&&step.Snapshot().Wrong==1,"wrong resets step combo");
+        var pulseTest=new PerformancePulse3187();
+        var pointsTest=new PerformancePoints3187(true);
+        Check(pulseTest.Update(pointsTest.Snapshot(),0,false).PaintKey==0,"animation starts from quiet actual score");
+        pointsTest.Apply(HitGrade3187.Perfect);
+        var pulseHit=pulseTest.Update(pointsTest.Snapshot(),10,false);
+        Check(pulseHit.Gain==1&&pulseHit.Combo==1&&pulseHit.Milestone==0,"actual hit drives score and combo pulse");
+        var pulseDecay=pulseTest.Update(pointsTest.Snapshot(),150,false);
+        Check(pulseDecay.Gain>0&&pulseDecay.Gain<1&&pulseDecay.Combo<1,"unchanged score decays without restarting pulse");
+        Check(pulseTest.Update(pointsTest.Snapshot(),700,false).PaintKey==0,"animation settles without persistent work");
+        for(int i=1;i<10;i++)pointsTest.Apply(HitGrade3187.Perfect);
+        Check(pulseTest.Update(pointsTest.Snapshot(),710,false).Milestone==1,"real multiplier milestone triggers accent");
+        pointsTest.Apply(HitGrade3187.Wrong);
+        Check(pulseTest.Update(pointsTest.Snapshot(),720,false).Break==1,"combo loss animates without adding score");
+        pointsTest.Apply(HitGrade3187.Perfect);
+        Check(pulseTest.Update(pointsTest.Snapshot(),730,true).PaintKey==0&&pulseTest.Update(pointsTest.Snapshot(),740,false).PaintKey==0,
+            "reduced motion or pause clears pulses without replay on resume");
+        Check(pulseTest.Update(new PerformancePoints3187(true).Snapshot(),750,false).PaintKey==0,"new session resets animation");
         var manualSummary=StepPerformance3187.Summary(step.Snapshot());
         Check(manualSummary.Contains("Верных: 50")&&manualSummary.Contains("Ошибок: 1")&&
             manualSummary.Contains("Серия: 50")&&manualSummary.Contains("Очки: "+step.Snapshot().Score),

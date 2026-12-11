@@ -51,7 +51,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 " мс · разброс: " + record.TimingSpreadMs.ToString("0") + " мс.\r\nПри смене клавиатуры или раскладки пройдите тест снова.";
         }
 
-        private static string MidiSourceText3187(MidiSourceReport3187 source)
+        private static string MidiSourceText3187(MidiSourceReport3187 source,bool overview=false)
         {
             if(source==null||!source.Available)return "Исходный MIDI-поток отсутствует. Анализируется сохранённая клавиатурная партия.";
             var n=source.Overall;
@@ -64,6 +64,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 .Append("\r\nРазрывы атак ≥1,2 с: ").Append(n.AttackBreaks).Append(" · сообщения педали CC64: ").Append(source.PedalMessages);
             if(source.UnmatchedReleases!=0||n.Unclosed!=0)
                 text.Append("\r\nНепарные отпускания: ").Append(source.UnmatchedReleases).Append(" · незакрытые атаки: ").Append(n.Unclosed);
+            if(overview)return text.ToString();
             foreach(var part in source.Parts.Take(6))
             {
                 text.Append("\r\n  Дорожка ").Append(part.Track<0?"без номера":part.Track.ToString())
@@ -129,25 +130,27 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             uint gameProcess=gameTarget==IntPtr.Zero?0:selectedKeyboardTargetProcess;
             using (var dialog = new Form { Name = "PerformanceSetup3187", Text = gameAnalysisOnly ? "Neon Assist · анализ для игры" : "Neon Assist · профиль и анализ",
                 StartPosition = FormStartPosition.CenterParent, ShowInTaskbar = false, MinimizeBox = false,
-                MaximizeBox = false, AutoScaleMode = AutoScaleMode.Font, Font = Font,
-                ClientSize = new Size(630, 460), MinimumSize = new Size(450, 340) })
+                MaximizeBox = true, AutoScaleMode = AutoScaleMode.Font, Font = Font,
+                ClientSize = new Size(980, 620), MinimumSize = new Size(620, 420), Icon = Icon })
             using (var lifetime = CancellationTokenSource.CreateLinkedTokenSource(lifetimeCancellation.Token))
             {
-                var root = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = false, GrowStyle = TableLayoutPanelGrowStyle.FixedSize, ColumnCount = 1, RowCount = 6, Padding = new Padding(12) };
+                var root = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = false, GrowStyle = TableLayoutPanelGrowStyle.FixedSize, ColumnCount = 1, RowCount = 7, Padding = new Padding(18) };
                 root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
                 root.RowStyles.Add(new RowStyle(SizeType.AutoSize)); root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
                 root.RowStyles.Add(new RowStyle(SizeType.AutoSize)); root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
                 root.RowStyles.Add(new RowStyle(SizeType.Percent,100)); root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-                var title = new Label { Text = "NEON ASSIST · ПРОФИЛЬ ИСПОЛНИТЕЛЯ", AutoSize = true, Margin = new Padding(4,4,4,8) };
+                var title = new Label { Text = "Neon Assist  /  Профиль и анализ", AutoSize = true, Margin = new Padding(4,4,4,8) };
+                StudioTheme.Heading(title,true);
                 var profile = new Label { Name = "PerformanceProfile3187", Text = SkillText3187(record), Dock = DockStyle.Fill, AutoSize = true, MaximumSize = new Size(590,0) };
                 var test = NeonButton3180("PerformanceRetest3187",record == null ? "Пройти тест навыков" : "Повторить тест навыков"); test.AutoSize = true;
                 var select = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = true };
                 select.Controls.Add(new Label { Text = "Сложность", AutoSize = true, Margin = new Padding(4,9,4,4) });
-                var level = new ComboBox { Name = "PerformanceLevel3187", DropDownStyle = ComboBoxStyle.DropDownList, Width = 180 };
+                var level = new StudioComboBox { Name = "PerformanceLevel3187", DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
                 level.Items.AddRange(new object[] {"Новичок","Лёгкий","Средний","Сложный","Эксперт","Адаптивный"});
                 level.SelectedIndex = 2; select.Controls.Add(level);
                 int[] tempos = {100,85,70,50};
-                var tempo = new ComboBox { Name = "PerformanceTrainingTempo3187", DropDownStyle = ComboBoxStyle.DropDownList, Width = 90 };
+                var tempo = new StudioComboBox { Name = "PerformanceTrainingTempo3187", DropDownStyle = ComboBoxStyle.DropDownList, Width = 105 };
                 if(!gameAnalysisOnly)
                 {
                     select.Controls.Add(new Label { Text = "Темп", AutoSize = true, Margin = new Padding(4,9,4,4) });
@@ -156,8 +159,17 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 }
                 Func<int> currentTempo=()=>gameAnalysisOnly?100:tempos[Math.Max(0,tempo.SelectedIndex)];
                 var refresh = NeonButton3180("PerformanceAnalyze3187","Пересчитать"); refresh.AutoSize = true; select.Controls.Add(refresh);
+                var reportTabs = new StudioSegment3180("Обзор","Исходный MIDI","Условия запуска")
+                {Name="PerformanceReportTabs3187",Dock=DockStyle.Fill,Height=44,Margin=new Padding(0,6,0,6),AccessibleName="Раздел отчёта Neon Assist"};
                 var detail = new TextBox { Name = "PerformanceAnalysis3187", Dock = DockStyle.Fill, Multiline = true,
-                    WordWrap = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical };
+                    WordWrap = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Margin=Padding.Empty };
+                StudioTheme.Prose(detail);
+                var reportSurface=new StudioNeonSurface3180{Dock=DockStyle.Fill,Padding=new Padding(14),Margin=new Padding(0,0,0,8)};
+                reportSurface.Controls.Add(detail);
+                string[] pages={"Подготовка анализа…","Подготовка анализа…","Подготовка анализа…"};
+                Action showPage=()=>{detail.Text=pages[reportTabs.SelectedIndex];detail.Select(0,0);detail.ScrollToCaret();};
+                Action<string> showStatus=message=>{pages=new[]{message,message,message};showPage();};
+                reportTabs.SelectionChanged+=(s,e)=>showPage();
                 var close = NeonButton3180("PerformanceClose3187","Закрыть"); close.AutoSize = true; close.DialogResult = DialogResult.Cancel;
                 var play = NeonButton3180("PerformancePlayLocal3187",gameAnalysisOnly ? "Совместная игра · в игре" : "Совместная игра · на ПК"); play.AutoSize = true; play.Enabled = false;
                 var history = NeonButton3180("PerformanceHistoryOpen3187","Результаты"); history.AutoSize = true;
@@ -179,7 +191,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     finally { if (!dialog.IsDisposed) history.Enabled = true; }
                 };
                 root.Controls.Add(title,0,0); root.Controls.Add(profile,0,1); root.Controls.Add(test,0,2);
-                root.Controls.Add(select,0,3); root.Controls.Add(detail,0,4); root.Controls.Add(footer,0,5);
+                root.Controls.Add(select,0,3); root.Controls.Add(reportTabs,0,4);
+                root.Controls.Add(reportSurface,0,5); root.Controls.Add(footer,0,6);
                 dialog.Controls.Add(root); dialog.CancelButton = close;
                 Action fitProfile = () =>
                 {
@@ -187,7 +200,9 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     title.MaximumSize=new Size(width,0);profile.MaximumSize=new Size(width,0);
                 };
                 root.ClientSizeChanged+=(s,e)=>fitProfile();fitProfile();
-                StudioTheme.Apply(dialog); StudioTheme.Primary(test);
+                StudioTheme.Apply(dialog); StudioTheme.Primary(play);
+                PerformanceDialog3187.FitToScreen(dialog,this);
+                reportTabs.Height=Math.Max(38,StudioVisuals312.Scale(38,StudioTheme.DpiScale(dialog)));
                 int generation = 0;
                 PerformanceSongAnalysis3187 localAnalysis = null;
                 PerformanceAssignment3187[] acceptedChart = null;
@@ -203,10 +218,10 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     int current = ++generation;
                     pending?.Cancel();
                     acceptedChart = null; acceptedProfile = null; acceptedIdentity = null; acceptedAdaptive = null; acceptedGame = null; acceptedGameAdaptive = null; acceptedLevel = -1; acceptedTempo = -1; play.Enabled = false;
-                    if (snapshot == null) { detail.Text = "Загрузите композицию, чтобы увидеть распределение партии. Тест навыков доступен без композиции."; return; }
+                    if (snapshot == null) { showStatus("Загрузите композицию, чтобы увидеть распределение партии. Тест навыков доступен без композиции."); return; }
                     var cancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
                     pending = cancellation; CancellationToken token = cancellation.Token;
-                    detail.Text = "Анализ подготовленной партии…";
+                    showStatus("Анализ подготовленной партии…");
                     var selected = (PerformanceLevel3187)Math.Max(0,level.SelectedIndex);
                     int selectedTempo = currentTempo();
                     var currentProfile = record == null ? PerformanceProfile3187.Conservative() : record.Build(PerformanceTimeline3187.LayoutIdentity);
@@ -217,7 +232,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                             analysis=await Task.Run(()=>PerformanceSongAnalysis3187.Build(snapshot,revision,token),token);
                         if(token.IsCancellationRequested||dialog.IsDisposed||current!=generation)return;
                         if(Autoplayer.CurrentDocumentRevision!=revision)
-                        {detail.Text="Композиция изменилась. Откройте анализ снова.";return;}
+                        {showStatus("Композиция изменилась. Откройте анализ снова.");return;}
                         localAnalysis=analysis;performanceAnalysisCache3187=analysis;
                         var report = await Task.Run(() =>
                         {
@@ -247,30 +262,39 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                             ? gameTarget!=IntPtr.Zero&&gkh.IsInstalled&&
                                 (report.Game!=null&&report.Game.Ready||report.AdaptiveGame!=null&&report.AdaptiveGame.Ready)
                             : acceptedIdentity!=null||acceptedAdaptive!=null&&report.User>0&&report.Program>0&&report.Unavailable==0;
-                        detail.Text = MidiSourceText3187(analysis.Source) + "\r\n\r\nПодготовленная клавиатурная партия\r\nТемп исполнения: "+selectedTempo+"%"+
-                            (selectedTempo==100?"":" · тренировка без рейтинга") + "\r\n" +
-                            "Всего нот: " + report.Difficulty.NoteCount + " · пик: " + report.Difficulty.PeakPerSecond +
-                            " нот/с · аккорд: " + report.Difficulty.PeakChord + "\r\nБыстрые повторы: " + report.Difficulty.FastRepeats +
-                            " · смены модификаторов: " + report.Difficulty.ModifierTransitions + "\r\n\r\nВаша партия: " + report.User +
-                            " · автоматическая: " + report.Program + " · недоступно: " + report.Unavailable +
-                            "\r\nДоля вашей партии: " + (report.Difficulty.NoteCount == 0 ? 0 : 100.0 * report.User / report.Difficulty.NoteCount).ToString("0.#") +
-                            "%\r\n\r\nНот, исключённых исходным клавиатурным преобразованием MIDI: " + snapshot.KeyboardSkippedNoteCount +
-                            ".\r\n" + (selectedTempo==100?GamePlanText3187(report.Game,report.AdaptiveGame):
-                            "Тренировочный темп применяется только к локальному пианино; игровой план не меняется.") +
-                            "\r\n"+(gameAnalysisOnly ? (gameTarget==IntPtr.Zero
-                                ? "Сначала выберите окно игры в главной панели."
-                                : "Цель зафиксирована. Совместное исполнение возможно только для проверенной клавиатурной партии. "+
-                                    "После открытия сеанса перейдите в выбранное окно и нажмите "+pauseKey+".")
-                                : "Доступна локальная совместная игра с записанным пианино.") +
-                            (report.Adaptive==null ? "" : "\r\nАдаптивный: старт со среднего уровня, безопасных фраз "+report.Adaptive.Phrases.Length+
-                                ". Показанные ноты не меняются. Доли выше — стартовый план; результат без рейтинга."+
-                                (report.Adaptive.Phrases.Length==1 ? " Нет достаточных пауз для смены сложности: партия остаётся фиксированной в этом сеансе." : "")) +
-                            (report.User == 0 || report.Program == 0 ? "\r\nДля совместной игры нужны обе партии: выберите другую сложность или композицию." : "") +
-                            (report.Unavailable > 0 ? "\r\nЕсть недоступные ноты: запуск заблокирован." : "");
+                        string launchPlan = selectedTempo==100?GamePlanText3187(report.Game,report.AdaptiveGame):
+                            "Тренировочный темп применяется только к локальному пианино; игровой план не меняется.";
+                        string destination = gameAnalysisOnly ? (gameTarget==IntPtr.Zero
+                            ? "Сначала выберите окно игры в главной панели."
+                            : "Цель зафиксирована. После открытия сеанса перейдите в выбранное окно и нажмите "+pauseKey+".")
+                            : "Локальная совместная игра с записанным пианино.";
+                        string adaptiveText=report.Adaptive==null ? "" : "\r\nАдаптивный: старт со среднего уровня, безопасных фраз "+report.Adaptive.Phrases.Length+
+                            ". Показанные ноты не меняются. Доли — стартовый план; результат без рейтинга."+
+                            (report.Adaptive.Phrases.Length==1 ? " Нет достаточных пауз для смены сложности." : "");
+                        string warning=(report.User==0||report.Program==0?"\r\nНужны обе партии: выберите другую сложность или композицию.":"")+
+                            (report.Unavailable>0?"\r\nЕсть недоступные ноты: запуск заблокирован.":"")+
+                            (snapshot.KeyboardSkippedNoteCount>0?"\r\nИсключено при исходном преобразовании MIDI: "+snapshot.KeyboardSkippedNoteCount+".":"");
+                        string compatibility=selectedTempo==100
+                            ? "Игровой план: "+((report.Game!=null&&report.Game.Ready||report.AdaptiveGame!=null&&report.AdaptiveGame.Ready)
+                                ?"проверка пройдена.":"см. условия запуска.")
+                            : "Тренировка только на ПК.";
+                        pages=new[]{
+                            "ВАША ПАРТИЯ И СОПРОВОЖДЕНИЕ\r\n\r\nВаша партия: "+report.User+"  ·  Автоматическая: "+report.Program+"  ·  Недоступно: "+report.Unavailable+
+                            "\r\nДоля вашей партии: "+(report.Difficulty.NoteCount==0?0:100.0*report.User/report.Difficulty.NoteCount).ToString("0.#")+"%"+
+                            "\r\nТемп исполнения: "+selectedTempo+"%"+(selectedTempo==100?"":" · тренировка без рейтинга")+
+                            "\r\nВсего нот: "+report.Difficulty.NoteCount+" · пик: "+report.Difficulty.PeakPerSecond+" нот/с · аккорд: "+report.Difficulty.PeakChord+
+                            "\r\nБыстрые повторы: "+report.Difficulty.FastRepeats+" · смены модификаторов: "+report.Difficulty.ModifierTransitions+
+                            "\r\n\r\n"+MidiSourceText3187(analysis.Source,true)+"\r\n\r\n"+compatibility+" "+destination+warning,
+                            MidiSourceText3187(analysis.Source)+"\r\n\r\nПодготовленная партия: "+report.Difficulty.NoteCount+
+                            " нот; исключено при исходном преобразовании: "+snapshot.KeyboardSkippedNoteCount+".",
+                            "УСЛОВИЯ ЗАПУСКА\r\n\r\n"+launchPlan+"\r\n\r\n"+destination+adaptiveText+warning+
+                            "\r\n\r\nПодготовленная клавиатурная партия. Исходный MIDI остаётся неизменным."
+                        };
+                        showPage();
                     }
                     catch (OperationCanceledException) { }
                     catch (Exception error)
-                    { if (!dialog.IsDisposed && current == generation) detail.Text = "Не удалось проанализировать партию: " + error.Message; }
+                    { if (!dialog.IsDisposed && current == generation) showStatus("Не удалось проанализировать партию: " + error.Message); }
                     finally { if (ReferenceEquals(pending,cancellation)) pending = null; cancellation.Dispose(); }
                 };
                 test.Click += async (s,e) =>
@@ -306,7 +330,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                         {
                             using(var game=new PerformanceGameForm3187(gkh,Autoplayer.KeyboardSink,target,acceptedChart,
                                 acceptedProfile.TimingOffsetMs,string.IsNullOrWhiteSpace(lastLoadedSongTitle)?"Текущая композиция":lastLoadedSongTitle,
-                                level.SelectedItem.ToString(),pauseKey,stopKey,manualOverlaySettings31710,Font,lifetime.Token,null,acceptedGameAdaptive))
+                                level.SelectedItem.ToString(),pauseKey,stopKey,manualOverlaySettings31710,Font,lifetime.Token,null,acceptedGameAdaptive,NeonReducedMotion3180))
                                 game.ShowDialog(dialog);
                         }
                         catch(Exception error)when(error is ArgumentException||error is InvalidOperationException)
@@ -319,7 +343,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                         using (var player = new PerformancePlayForm3187(gkh,Font,() => PlaybackWindows.ForegroundWindow,
                             ManualPianoAudioFactory31710,acceptedChart,acceptedProfile.TimingOffsetMs,
                             string.IsNullOrWhiteSpace(lastLoadedSongTitle) ? "Текущая композиция" : lastLoadedSongTitle,
-                            level.SelectedItem.ToString(),previewVolume.Value / 100f,lifetime.Token,historyStore,acceptedIdentity,acceptedAdaptive,trainingPercent:acceptedTempo))
+                            level.SelectedItem.ToString(),previewVolume.Value / 100f,lifetime.Token,historyStore,acceptedIdentity,acceptedAdaptive,trainingPercent:acceptedTempo,reducedMotion:NeonReducedMotion3180))
                             player.ShowDialog(dialog);
                     }
                     catch (Exception error) when (error is ArgumentException || error is InvalidOperationException)
@@ -333,6 +357,58 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 dialog.ShowDialog(this);
                 await Task.CompletedTask;
             }
+        }
+    }
+
+    // Shared presentation controls for the new Neon windows. Preserve the
+    // WinForms CheckBox contract (Checked, keyboard, accessibility and events).
+    internal sealed class NeonToggle3187 : CheckBox
+    {
+        internal NeonToggle3187()
+        {
+            AutoSize=true;Cursor=Cursors.Hand;AccessibleRole=AccessibleRole.CheckButton;
+            SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
+        }
+        public override Size GetPreferredSize(Size proposedSize)
+        {
+            float scale=StudioTheme.DpiScale(this);
+            int width=StudioVisuals312.Scale(38,scale),height=StudioVisuals312.Scale(23,scale);
+            return new Size(width+(string.IsNullOrEmpty(Text)?0:StudioVisuals312.Scale(8,scale)+TextRenderer.MeasureText(Text,Font).Width),
+                Math.Max(height,Font.Height+4));
+        }
+        protected override void OnCheckedChanged(EventArgs e){base.OnCheckedChanged(e);Invalidate();}
+        protected override void OnGotFocus(EventArgs e){base.OnGotFocus(e);Invalidate();}
+        protected override void OnLostFocus(EventArgs e){base.OnLostFocus(e);Invalidate();}
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g=e.Graphics;g.Clear(StudioVisuals312.BackgroundFor(Parent));
+            float scale=StudioTheme.DpiScale(this);
+            int w=Math.Min(Width,StudioVisuals312.Scale(36,scale)),h=Math.Min(Height,StudioVisuals312.Scale(19,scale));
+            if(w<6||h<6)return;
+            var bounds=new RectangleF(1,(Height-h)/2f,Math.Max(1,w-2),h-1);
+            g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            var active=Enabled?StudioTheme.Accent:StudioTheme.Disabled;
+            StudioNeonVisuals3180.Gradient(g,bounds,Checked?StudioTheme.Selection:StudioTheme.Input,Checked?StudioTheme.Raised:StudioTheme.Input,h/2f);
+            StudioNeonVisuals3180.Outline(g,bounds,h/2f,Checked?active:StudioTheme.Border,Checked?StudioTheme.AccentSecondary:StudioTheme.Border,false,scale);
+            float knob=Math.Max(3,h-6),x=Checked?bounds.Right-knob-3:bounds.Left+3;
+            using(var brush=new SolidBrush(Checked?active:StudioTheme.Muted))g.FillEllipse(brush,x,bounds.Top+3,knob,knob);
+            if(!string.IsNullOrEmpty(Text))
+                TextRenderer.DrawText(g,Text,Font,new Rectangle(w+6,0,Math.Max(0,Width-w-6),Height),
+                    Enabled?StudioTheme.Text:StudioTheme.Disabled,TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis);
+            if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(ClientRectangle,-1,-1),active,BackColor);
+        }
+    }
+
+    internal static class PerformanceDialog3187
+    {
+        internal static void FitToScreen(Form form,Control owner)
+        {
+            if(owner!=null&&owner is Form)form.Icon=((Form)owner).Icon;
+            else if(Form.ActiveForm!=null)form.Icon=Form.ActiveForm.Icon;
+            Rectangle area=(owner==null?Screen.FromPoint(Cursor.Position):Screen.FromControl(owner)).WorkingArea;
+            int width=Math.Max(320,area.Width-32),height=Math.Max(240,area.Height-32);
+            form.MinimumSize=new Size(Math.Min(form.MinimumSize.Width,width),Math.Min(form.MinimumSize.Height,height));
+            form.Size=new Size(Math.Min(form.Width,width),Math.Min(form.Height,height));
         }
     }
 
@@ -364,7 +440,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             Name = "PerformanceCalibration3187"; Text = "Neon Assist · тест навыков";
             Font = font; StartPosition = FormStartPosition.CenterParent; AutoScaleMode = AutoScaleMode.Font;
             ShowInTaskbar = false; MinimizeBox = false; MaximizeBox = false;
-            ClientSize = new Size(680,390); MinimumSize = new Size(480,360);
+            ClientSize = new Size(860,490); MinimumSize = new Size(480,360);
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = false, GrowStyle = TableLayoutPanelGrowStyle.FixedSize, ColumnCount = 1, RowCount = 4, Padding = new Padding(12) };
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize)); root.RowStyles.Add(new RowStyle(SizeType.Percent,100));
@@ -386,7 +462,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 info.MaximumSize=new Size(width,0);progress.MaximumSize=new Size(width,0);
             };
             root.ClientSizeChanged += (s,e) => fit();fit();
-            StudioTheme.Apply(this);StudioTheme.Primary(start);
+            StudioTheme.Apply(this);StudioTheme.Primary(start);StudioTheme.Secondary(info);
+            StudioTheme.Heading(progress);PerformanceDialog3187.FitToScreen(this,null);
             start.Click += (s,e) => BeginRun();
             tick.Tick += (s,e) => UpdateRun();
             Deactivate += (s,e) => { if (running) AbortRun("Фокус потерян. Начните тест заново; профиль не изменён."); };
