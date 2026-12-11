@@ -29,6 +29,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         private readonly PerformanceHistoryStore3187 historyStore;
         private readonly PerformanceChartIdentity3187 chartIdentity;
         private readonly AdaptivePerformancePlan3187 adaptivePlan;
+        private readonly int trainingPercent;
         private readonly PianoManualOverlayScore31710 roll;
         private readonly double chartDuration;
         private readonly HashSet<int> programIds;
@@ -47,7 +48,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
         internal PerformancePlayForm3187(GlobalKeyboardHook hook,Font font,Func<IntPtr> foreground,
             Func<IManualPianoAudio31710> createAudio,PerformanceAssignment3187[] chart,double offset,
             string song,string level,float volume,CancellationToken ownerToken,
-            PerformanceHistoryStore3187 historyStore,PerformanceChartIdentity3187 chartIdentity,AdaptivePerformancePlan3187 adaptivePlan=null,Func<double> clockMilliseconds=null)
+            PerformanceHistoryStore3187 historyStore,PerformanceChartIdentity3187 chartIdentity,AdaptivePerformancePlan3187 adaptivePlan=null,Func<double> clockMilliseconds=null,int trainingPercent=100)
         {
             if (hook == null || foreground == null || createAudio == null || chart == null || chart.Length == 0 ||
                 chart.Any(a => a == null || a.Note == null || a.Owner == NoteOwner3187.Unavailable))
@@ -57,7 +58,8 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             this.offset = offset; this.song = song; this.level = level; this.volume = volume; this.ownerToken = ownerToken;
             this.historyStore = historyStore ?? throw new ArgumentNullException(nameof(historyStore));
             if(chartIdentity==null&&adaptivePlan==null)throw new ArgumentException("No fixed or adaptive chart identity");
-            this.chartIdentity=chartIdentity;this.adaptivePlan=adaptivePlan;
+            if(!PerformanceTrainingTempo3187.IsSupported(trainingPercent))throw new ArgumentOutOfRangeException(nameof(trainingPercent));
+            this.chartIdentity=chartIdentity;this.adaptivePlan=adaptivePlan;this.trainingPercent=trainingPercent;
             chartDuration=chart.Max(a=>a.Note.End)+400;
             programIds = new HashSet<int>(chart.Where(a => a.Owner == NoteOwner3187.Program).Select(a => checked((int)a.Note.Id)));
             // The interval-tree note view and renderer are the existing overlay,
@@ -72,7 +74,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize)); root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             root.RowStyles.Add(new RowStyle(SizeType.Percent,100));root.RowStyles.Add(new RowStyle(SizeType.AutoSize));root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            var title = new Label { Text = song + " · " + level, AutoSize = true, MaximumSize = new Size(900,0) };
+            var title = new Label { Text = song + " · " + level + (trainingPercent==100?"":" · темп "+trainingPercent+"% · без рейтинга"), AutoSize = true, MaximumSize = new Size(900,0) };
             summary = new Label { Name = "PerformanceLiveScore3187", AutoSize = true,
                 Text = "SCORE 0    COMBO 0    ×1    Точность —    Лучшее комбо 0" };
             var host = new Panel { Dock = DockStyle.Fill, AutoSize = false, Margin = new Padding(3), MinimumSize = Size.Empty };
@@ -205,7 +207,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 // Persist only after the actual session and audio worker have
                 // finished, never from a preview, cancellation or partial result.
                 redraw.Stop();
-                if (failure == null && final != null && final.Completed && !final.Stopped && adaptivePlan==null)
+                if (failure == null && final != null && final.Completed && !final.Stopped && adaptivePlan==null && trainingPercent==100)
                 {
                     pause.Enabled = false; stop.Enabled = false;
                     hint.Text = "Сохранение результата…";
@@ -225,6 +227,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     RefreshFrame();start.Enabled = true;start.Text = "Повторить";
                     pause.Enabled = false;stop.Enabled = false;
                     if(final!=null&&final.Completed&&adaptivePlan!=null)resultNotice=" · Адаптивный сеанс: без рейтинга · смен уровня "+final.DifficultyChanges;
+                    if(final!=null&&final.Completed&&trainingPercent!=100)resultNotice+=" · Тренировка "+trainingPercent+"%: без рейтинга, результат не записан";
                     if (failure != null) hint.Text = "Совместная игра остановлена: " + failure;
                     else if (final != null && final.Completed)
                         hint.Text = "Композиция завершена · Perfect " + final.Points.Perfect + " · Great " + final.Points.Great +

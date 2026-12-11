@@ -28,6 +28,34 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         internal static bool Finite(double value) { return !Double.IsNaN(value) && !Double.IsInfinity(value); }
     }
 
+    // Practice uses an immutable time-scaled projection. No changes to the
+    // retained MIDI, document, physical calibration or global playback tempo.
+    internal static class PerformanceTrainingTempo3187
+    {
+        internal static bool IsSupported(int percent)
+        { return percent==100||percent==85||percent==70||percent==50; }
+
+        internal static PerformanceNote3187[] Scale(PerformanceNote3187[] notes,int percent,CancellationToken token)
+        {
+            if(notes==null)throw new ArgumentNullException("notes");
+            if(!IsSupported(percent)||notes.Length>2000000)throw new ArgumentOutOfRangeException("practice tempo");
+            token.ThrowIfCancellationRequested();
+            if(percent==100)return notes;
+            double multiplier=100.0/percent;
+            var result=new PerformanceNote3187[notes.Length];
+            for(int i=0;i<notes.Length;i++)
+            {
+                if((i&1023)==0)token.ThrowIfCancellationRequested();
+                var n=notes[i];
+                if(n==null)throw new ArgumentException("Invalid note in practice chart");
+                result[i]=new PerformanceNote3187(n.Id,n.Pitch,n.Key,n.Modifier,n.KeyPosition,
+                    n.Start*multiplier,n.Duration*multiplier,n.MelodyWeight,n.AutoSupported);
+            }
+            token.ThrowIfCancellationRequested();
+            return result;
+        }
+    }
+
     internal sealed class PerformanceProfile3187
     {
         internal readonly double NotesPerSecond, RepeatGapMs, TimingOffsetMs;

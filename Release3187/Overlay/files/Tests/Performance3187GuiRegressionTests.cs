@@ -147,6 +147,7 @@ internal static class Performance3187GuiRegressionTests
                     {
                         Calibration(hook,platform,font,percent,check);
                         Player(hook,platform,font,percent,folder,check);
+                        PracticePlayer(hook,platform,font,percent,folder,check);
                     }
                 }
             }
@@ -233,6 +234,26 @@ internal static class Performance3187GuiRegressionTests
                         Contained(Named<ComboBox>(setup,"PerformanceLevel3187"),check,"setup difficulty");
                         check(!game||!play.Enabled,"game analysis without a selected external target cannot launch either automatic or local output");
                         Capture(setup,game?"performance3187-game-analysis.png":"performance3187-setup.png");
+                        var tempos=setup.Controls.Find("PerformanceTrainingTempo3187",true).OfType<ComboBox>().ToArray();
+                        check(game?tempos.Length==0:tempos.Length==1,"training tempo exists only in local setup");
+                        if(!game)
+                        {
+                            var tempo=tempos.Single();
+                            check(tempo.SelectedIndex==0&&tempo.Items.Count==4,"local tempo defaults to unchanged 100 percent");
+                            Contained(tempo,check,"local tempo selector");
+                            tempo.SelectedIndex=3;
+                            Wait(()=>detail.Text.Contains("Темп исполнения: 50%"));
+                            check(detail.Text.Contains("тренировка без рейтинга")&&detail.Text.Contains("Атак: 33")&&
+                                !detail.Text.Contains("Игровой план:"),"50 percent recomputes local report and leaves original MIDI statistics intact");
+                            check(ReferenceEquals(analysis,Field<PerformanceSongAnalysis3187>(form,"performanceAnalysisCache3187")),
+                                "tempo changes reuse the unchanged base analysis cache");
+                            Capture(setup,"performance3187-practice-setup.png");
+                            Fit(setup,460,340);Contained(tempo,check,"narrow local tempo selector");
+                            Contained(play,check,"narrow local play action");
+                            tempo.SelectedIndex=0;Wait(()=>detail.Text.Contains("Темп исполнения: 100%"));
+                            check(detail.Text.Contains("Игровой план:")&&!detail.Text.Contains("тренировка без рейтинга"),
+                                "100 percent restores original report without stale practice result");
+                        }
                     }
                     finally{setup.Close();}
                 }
@@ -381,6 +402,46 @@ internal static class Performance3187GuiRegressionTests
             new PerformanceAssignment3187(new PerformanceNote3187(1,36,(int)Keys.D1,0,0,100,100,1),NoteOwner3187.User),
             new PerformanceAssignment3187(new PerformanceNote3187(2,40,(int)Keys.D3,0,2,100,400,1),NoteOwner3187.Program),
             new PerformanceAssignment3187(new PerformanceNote3187(3,38,(int)Keys.D2,0,1,700,70,1),NoteOwner3187.User)};
+    }
+    private static void PracticePlayer(GlobalKeyboardHook hook,KeyboardHookTestPlatform platform,Font font,int percent,string folder,Action<bool,string> check)
+    {
+        long wall=0;IntPtr target=IntPtr.Zero;var original=Chart();
+        var scaled=PerformanceTrainingTempo3187.Scale(original.Select(a=>a.Note).ToArray(),50,CancellationToken.None);
+        var chart=scaled.Select((n,i)=>new PerformanceAssignment3187(n,original[i].Owner)).ToArray();
+        var store=new PerformanceHistoryStore3187(Path.Combine(folder,"practice-"+percent));
+        var identity=PerformanceChartIdentity3187.Create(chart,2,0);
+        Audio audio=null;
+        using(var form=new PerformancePlayForm3187(hook,font,()=>target,()=>{audio=new Audio();return audio;},
+            chart,0,"Тренировочная композиция","Средний",.5f,CancellationToken.None,store,identity,null,()=>Interlocked.Read(ref wall),50))
+        {
+            form.Show();target=form.Handle;Fit(form,950,490);
+            var start=Named<Button>(form,"PerformanceLiveStart3187");
+            var pause=Named<Button>(form,"PerformanceLivePause3187");
+            var status=Named<Label>(form,"PerformanceLiveStatus3187");
+            var score=Named<Label>(form,"PerformanceLiveScore3187");
+            start.PerformClick();Wait(()=>pause.Enabled);
+            var transport=Field<AssistLocalTransport3187>(form,"transport");
+            Action<long> advance=delta=>
+            {
+                double position=transport.Capture().Position;
+                Interlocked.Add(ref wall,delta);
+                Wait(()=>transport.Capture().Position>=Math.Min(transport.Capture().Duration,position+delta)-.01);
+            };
+            for(int i=0;i<32;i++)advance(100);
+            check(audio.HeldCount==1&&transport.Capture().Points.Score==0,"50 percent automatic part uses scaled start");
+            Send(platform,Keys.D1,true);Send(platform,Keys.D1,false);
+            Wait(()=>score.Text.Contains("SCORE 100"));
+            for(int i=0;i<12;i++)advance(100);
+            Send(platform,Keys.D2,true);Send(platform,Keys.D2,false);
+            Wait(()=>score.Text.Contains("SCORE 200"));
+            for(int i=0;i<15&&!transport.Capture().Completed;i++)advance(100);
+            Wait(()=>start.Enabled);
+            check(status.Text.Contains("Тренировка 50%: без рейтинга")&&store.Load().Recent.Length==0&&store.Load().Records.Length==0,
+                "completed slower practice reports scores but cannot write ranked history");
+            check(audio.Disposed&&audio.HeldCount==0,"slower practice closes actual audio session");
+            Capture(form,"performance3187-practice-"+percent+".png");
+            form.Close();Settle();
+        }
     }
     private static void Player(GlobalKeyboardHook hook,KeyboardHookTestPlatform platform,Font font,int percent,string folder,Action<bool,string> check)
     {

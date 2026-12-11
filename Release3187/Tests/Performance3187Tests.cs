@@ -40,6 +40,28 @@ internal static class Performance3187Tests
     {
         var profile = new PerformanceProfile3187(8, 3, 90, 20, 0);
         var melody = Enumerable.Range(0, 80).Select(i => N(i, i * 120, i % 8 + 1, weight: 5)).ToArray();
+        var slow=PerformanceTrainingTempo3187.Scale(melody,50,CancellationToken.None);
+        Check(ReferenceEquals(melody,PerformanceTrainingTempo3187.Scale(melody,100,CancellationToken.None)),
+            "100 percent uses original cached projection");
+        Check(!ReferenceEquals(melody,slow)&&slow.Length==melody.Length&&slow.Zip(melody,(a,b)=>
+            a.Id==b.Id&&a.Pitch==b.Pitch&&a.Key==b.Key&&a.Modifier==b.Modifier&&a.KeyPosition==b.KeyPosition&&
+            a.AutoSupported==b.AutoSupported&&a.MelodyWeight==b.MelodyWeight&&a.Start==2*b.Start&&a.Duration==2*b.Duration).All(x=>x),
+            "50 percent scales note positions and holds without changing mapping or identity");
+        Check(melody[1].Start==120&&melody[1].Duration==20,"practice does not mutate base chart");
+        Check(PerformancePlanner3187.Analyze(slow).PeakPerSecond<PerformancePlanner3187.Analyze(melody).PeakPerSecond,
+            "practice analysis uses actual reduced density");
+        var practice85=PerformanceTrainingTempo3187.Scale(melody,85,CancellationToken.None);
+        Check(Math.Abs(practice85[1].Start-12000.0/85)<.00001,"85 percent preserves fractional timing");
+        var practice70=PerformanceTrainingTempo3187.Scale(melody,70,CancellationToken.None);
+        Check(Math.Abs(practice70[1].Duration-2000.0/70)<.00001,"70 percent scales sustain");
+        bool practiceRejected=false;try{PerformanceTrainingTempo3187.Scale(melody,0,CancellationToken.None);}catch(ArgumentOutOfRangeException){practiceRejected=true;}
+        Check(practiceRejected,"invalid tempo rejected");
+        using(var practiceCancel=new CancellationTokenSource())
+        {
+            practiceCancel.Cancel();practiceRejected=false;
+            try{PerformanceTrainingTempo3187.Scale(melody,50,practiceCancel.Token);}catch(OperationCanceledException){practiceRejected=true;}
+            Check(practiceRejected,"practice projection respects cancellation");
+        }
         var easy = PerformancePlanner3187.Plan(melody, profile, PerformanceLevel3187.Beginner);
         var expert = PerformancePlanner3187.Plan(melody, profile, PerformanceLevel3187.Expert);
         Check(easy.Length == melody.Length && easy.Select(x => x.Note.Id).Distinct().Count() == melody.Length, "preserve all note identities");

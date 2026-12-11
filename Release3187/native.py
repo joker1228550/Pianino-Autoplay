@@ -133,7 +133,8 @@ def main():
             require((root/"Evidence/Gates/neon-catalog3180/artifacts"/("catalog-metrics3182-"+profile+".png")).is_file(),"Missing catalog metrics screenshot: "+profile)
     elif args.stage=="performance-ui":
         images=("performance3187-main-100.png","performance3187-main-125.png","performance3187-setup.png",
-                "performance3187-game-analysis.png","performance3187-notices-100.png","performance3187-notices-125.png","performance3187-game-overlay.png","performance3187-game-adaptive.png")+tuple(
+                "performance3187-game-analysis.png","performance3187-notices-100.png","performance3187-notices-125.png","performance3187-game-overlay.png","performance3187-game-adaptive.png","performance3187-practice-setup.png",
+                "performance3187-practice-100.png","performance3187-practice-125.png")+tuple(
             "performance3187-"+kind+"-"+str(percent)+".png"
             for percent in (100,125) for kind in ("calibration","live","paused","result","history"))
         result=native.run_gate(root,"performance-ui3187",("--performance-ui3187",),35,gui=True,required_pngs=images)

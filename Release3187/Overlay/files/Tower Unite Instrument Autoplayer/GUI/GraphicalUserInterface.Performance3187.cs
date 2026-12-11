@@ -146,6 +146,15 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 var level = new ComboBox { Name = "PerformanceLevel3187", DropDownStyle = ComboBoxStyle.DropDownList, Width = 180 };
                 level.Items.AddRange(new object[] {"Новичок","Лёгкий","Средний","Сложный","Эксперт","Адаптивный"});
                 level.SelectedIndex = 2; select.Controls.Add(level);
+                int[] tempos = {100,85,70,50};
+                var tempo = new ComboBox { Name = "PerformanceTrainingTempo3187", DropDownStyle = ComboBoxStyle.DropDownList, Width = 90 };
+                if(!gameAnalysisOnly)
+                {
+                    select.Controls.Add(new Label { Text = "Темп", AutoSize = true, Margin = new Padding(4,9,4,4) });
+                    tempo.Items.AddRange(tempos.Select(p=>(object)(p+"%")).ToArray());
+                    tempo.SelectedIndex=0;select.Controls.Add(tempo);
+                }
+                Func<int> currentTempo=()=>gameAnalysisOnly?100:tempos[Math.Max(0,tempo.SelectedIndex)];
                 var refresh = NeonButton3180("PerformanceAnalyze3187","Пересчитать"); refresh.AutoSize = true; select.Controls.Add(refresh);
                 var detail = new TextBox { Name = "PerformanceAnalysis3187", Dock = DockStyle.Fill, Multiline = true,
                     WordWrap = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical };
@@ -187,18 +196,19 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 AdaptivePerformancePlan3187 acceptedAdaptive = null;
                 GameAssistKeyboardPlan3187 acceptedGame = null;
                 GameAssistAdaptivePlan3187 acceptedGameAdaptive = null;
-                int acceptedLevel = -1;
+                int acceptedLevel = -1, acceptedTempo = -1;
                 CancellationTokenSource pending = null;
                 Func<Task> analyze = async () =>
                 {
                     int current = ++generation;
                     pending?.Cancel();
-                    acceptedChart = null; acceptedProfile = null; acceptedIdentity = null; acceptedAdaptive = null; acceptedGame = null; acceptedGameAdaptive = null; acceptedLevel = -1; play.Enabled = false;
+                    acceptedChart = null; acceptedProfile = null; acceptedIdentity = null; acceptedAdaptive = null; acceptedGame = null; acceptedGameAdaptive = null; acceptedLevel = -1; acceptedTempo = -1; play.Enabled = false;
                     if (snapshot == null) { detail.Text = "Загрузите композицию, чтобы увидеть распределение партии. Тест навыков доступен без композиции."; return; }
                     var cancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
                     pending = cancellation; CancellationToken token = cancellation.Token;
                     detail.Text = "Анализ подготовленной партии…";
                     var selected = (PerformanceLevel3187)Math.Max(0,level.SelectedIndex);
+                    int selectedTempo = currentTempo();
                     var currentProfile = record == null ? PerformanceProfile3187.Conservative() : record.Build(PerformanceTimeline3187.LayoutIdentity);
                     try
                     {
@@ -209,10 +219,12 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                         if(Autoplayer.CurrentDocumentRevision!=revision)
                         {detail.Text="Композиция изменилась. Откройте анализ снова.";return;}
                         localAnalysis=analysis;performanceAnalysisCache3187=analysis;
-                        var local=analysis.Notes;
                         var report = await Task.Run(() =>
                         {
-                            var difficulty = analysis.Difficulty;
+                            // Recompute density and partition at the chosen real
+                            // practice time scale, not merely slow the display.
+                            var local=PerformanceTrainingTempo3187.Scale(analysis.Notes,selectedTempo,token);
+                            var difficulty = selectedTempo==100?analysis.Difficulty:PerformancePlanner3187.Analyze(local,token);
                             var adaptivePlan = selected==PerformanceLevel3187.Adaptive
                                 ? AdaptivePerformancePlan3187.Create(local,currentProfile,token) : null;
                             var assignment = adaptivePlan==null ? PerformancePlanner3187.Plan(local,currentProfile,selected,token) : adaptivePlan.InitialChart;
@@ -220,7 +232,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                             int unavailable = assignment.Length-user-program;
                             var identity = selected != PerformanceLevel3187.Adaptive && user>0 && program>0 && unavailable==0
                                 ? PerformanceChartIdentity3187.Create(assignment,(int)selected,currentProfile.TimingOffsetMs,token) : null;
-                            var gamePlan = adaptivePlan==null ? GameAssistKeyboardPlan3187.Build(assignment,currentProfile.TimingOffsetMs,token) : null;
+                            var gamePlan = adaptivePlan==null&&selectedTempo==100 ? GameAssistKeyboardPlan3187.Build(assignment,currentProfile.TimingOffsetMs,token) : null;
                             var adaptiveGame=adaptivePlan==null||!gameAnalysisOnly?null:
                                 GameAssistAdaptivePlan3187.Build(adaptivePlan,currentProfile.TimingOffsetMs,token);
                             return new { Difficulty = difficulty, Assignment = assignment, Identity = identity, Adaptive = adaptivePlan, Game = gamePlan, AdaptiveGame=adaptiveGame, User = user, Program = program, Unavailable = unavailable };
@@ -228,21 +240,23 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                         if (token.IsCancellationRequested || dialog.IsDisposed || current != generation) return;
                         if (Autoplayer.CurrentDocumentRevision != revision)
                         { detail.Text = "Композиция изменилась. Откройте анализ снова."; return; }
-                        acceptedChart = report.Assignment; acceptedProfile = currentProfile; acceptedIdentity = report.Identity; acceptedLevel = (int)selected;
+                        acceptedChart = report.Assignment; acceptedProfile = currentProfile; acceptedIdentity = report.Identity; acceptedLevel = (int)selected; acceptedTempo = selectedTempo;
                         acceptedAdaptive=report.Adaptive;
                         acceptedGame=report.Game;acceptedGameAdaptive=report.AdaptiveGame;
                         play.Enabled=gameAnalysisOnly
                             ? gameTarget!=IntPtr.Zero&&gkh.IsInstalled&&
                                 (report.Game!=null&&report.Game.Ready||report.AdaptiveGame!=null&&report.AdaptiveGame.Ready)
                             : acceptedIdentity!=null||acceptedAdaptive!=null&&report.User>0&&report.Program>0&&report.Unavailable==0;
-                        detail.Text = MidiSourceText3187(analysis.Source) + "\r\n\r\nПодготовленная клавиатурная партия\r\n" +
+                        detail.Text = MidiSourceText3187(analysis.Source) + "\r\n\r\nПодготовленная клавиатурная партия\r\nТемп исполнения: "+selectedTempo+"%"+
+                            (selectedTempo==100?"":" · тренировка без рейтинга") + "\r\n" +
                             "Всего нот: " + report.Difficulty.NoteCount + " · пик: " + report.Difficulty.PeakPerSecond +
                             " нот/с · аккорд: " + report.Difficulty.PeakChord + "\r\nБыстрые повторы: " + report.Difficulty.FastRepeats +
                             " · смены модификаторов: " + report.Difficulty.ModifierTransitions + "\r\n\r\nВаша партия: " + report.User +
                             " · автоматическая: " + report.Program + " · недоступно: " + report.Unavailable +
                             "\r\nДоля вашей партии: " + (report.Difficulty.NoteCount == 0 ? 0 : 100.0 * report.User / report.Difficulty.NoteCount).ToString("0.#") +
                             "%\r\n\r\nНот, исключённых исходным клавиатурным преобразованием MIDI: " + snapshot.KeyboardSkippedNoteCount +
-                            ".\r\n" + GamePlanText3187(report.Game,report.AdaptiveGame) +
+                            ".\r\n" + (selectedTempo==100?GamePlanText3187(report.Game,report.AdaptiveGame):
+                            "Тренировочный темп применяется только к локальному пианино; игровой план не меняется.") +
                             "\r\n"+(gameAnalysisOnly ? (gameTarget==IntPtr.Zero
                                 ? "Сначала выберите окно игры в главной панели."
                                 : "Цель зафиксирована. Совместное исполнение возможно только для проверенной клавиатурной партии. "+
@@ -272,7 +286,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 };
                 play.Click += (s,e) =>
                 {
-                    if (acceptedChart == null || acceptedProfile == null || (acceptedIdentity == null && acceptedAdaptive==null) || acceptedLevel != level.SelectedIndex ||
+                    if (acceptedChart == null || acceptedProfile == null || (acceptedIdentity == null && acceptedAdaptive==null) || acceptedLevel != level.SelectedIndex || acceptedTempo != currentTempo() ||
                         !gkh.IsInstalled || !studioShortcutOrder3123.IsCurrent(acceptedStart) ||
                         isClosing || IsDisposed || IsAnythingPlaying() || Autoplayer.CurrentDocumentRevision != revision) return;
                     if (snapshot.KeyboardSkippedNoteCount > 0 &&
@@ -305,13 +319,14 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                         using (var player = new PerformancePlayForm3187(gkh,Font,() => PlaybackWindows.ForegroundWindow,
                             ManualPianoAudioFactory31710,acceptedChart,acceptedProfile.TimingOffsetMs,
                             string.IsNullOrWhiteSpace(lastLoadedSongTitle) ? "Текущая композиция" : lastLoadedSongTitle,
-                            level.SelectedItem.ToString(),previewVolume.Value / 100f,lifetime.Token,historyStore,acceptedIdentity,acceptedAdaptive))
+                            level.SelectedItem.ToString(),previewVolume.Value / 100f,lifetime.Token,historyStore,acceptedIdentity,acceptedAdaptive,trainingPercent:acceptedTempo))
                             player.ShowDialog(dialog);
                     }
                     catch (Exception error) when (error is ArgumentException || error is InvalidOperationException)
                     { MessageBox.Show(dialog,error.Message,"Neon Assist",MessageBoxButtons.OK,MessageBoxIcon.Warning); }
                 };
                 level.SelectedIndexChanged += async (s,e) => await analyze();
+                if(!gameAnalysisOnly)tempo.SelectedIndexChanged += async (s,e) => await analyze();
                 refresh.Click += async (s,e) => await analyze();
                 dialog.Shown += async (s,e) => await analyze();
                 dialog.FormClosed += (s,e) => { ++generation; lifetime.Cancel(); pending?.Cancel(); };
