@@ -54,6 +54,52 @@ internal static class Performance3187Tests
         Check(!PerformanceCalibration3187.TryTimingOffset(Enumerable.Repeat(300.0,20),out offset,out spread),"unsafe timing correction rejected");
         var dense=Enumerable.Range(0,20000).Select(i=>N(i,i/50*30,i%50+1,i%2,40)).ToArray();
         Check(PerformancePlanner3187.Plan(dense,profile,PerformanceLevel3187.Medium).Length==dense.Length,"large dense chart retains every note");
+        // Deterministic simulated physical edges for calibration; hardware
+        // and actual foreground-dialog input remain separate native acceptance.
+        var groups = new List<TrainingGroup3187>(); long noteId = 1000;
+        for (int i=0;i<16;i++)
+        {
+            double at=1000+i*500;
+            groups.Add(new TrainingGroup3187(at,180,2,0,new[]{new PerformanceNote3187(++noteId,60,65,0,10,at,30,1)}));
+        }
+        for (int i=0;i<8;i++)
+        {
+            double at=10000+i*250;
+            groups.Add(new TrainingGroup3187(at,115,4,1,new[]{new PerformanceNote3187(++noteId,62,68,0,12,at,30,1)}));
+        }
+        for(int i=0;i<2;i++)
+        {
+            double at=13000+i*800;
+            groups.Add(new TrainingGroup3187(at,150,0,4,new[]{
+                new PerformanceNote3187(++noteId,60,65,0,10,at,30,1),new PerformanceNote3187(++noteId,64,70,0,14,at,30,1)}));
+        }
+        var training=new CalibrationRun3187(groups);
+        foreach(var group in groups)
+        {
+            double at=group.Time+28;
+            foreach(var n in group.Notes) {training.Observe(n.Key,n.Pitch,true,at); at+=5;}
+            foreach(var n in group.Notes) {training.Observe(n.Key,n.Pitch,false,at); at+=5;}
+        }
+        PerformanceSkillRecord3187 measured;
+        Check(training.TryComplete(training.EndMs+1,"test-layout",new DateTime(2026,12,11,0,0,0,DateTimeKind.Utc),out measured),
+            "calibration produces profile only after complete exercise");
+        Check(measured.NotesPerSecond==4 && measured.ChordKeys==2 && measured.TimingOffsetMs==28 && measured.Correct==groups.Count,
+            "measured density timing and repeated exact chord");
+        var mp=measured.Build("test-layout");
+        var verifiedChord=PerformancePlanner3187.Plan(new[]{
+            new PerformanceNote3187(1,60,65,0,10,0,40,1), new PerformanceNote3187(2,64,70,0,14,0,40,1)},mp,PerformanceLevel3187.Expert);
+        Check(verifiedChord.Count(x=>x.Owner==NoteOwner3187.User)==2,"observed chord permitted");
+        var unknownChord=PerformancePlanner3187.Plan(new[]{
+            new PerformanceNote3187(1,60,65,0,10,0,40,1), new PerformanceNote3187(2,65,71,0,14,0,40,1)},mp,PerformanceLevel3187.Expert);
+        Check(unknownChord.Count(x=>x.Owner==NoteOwner3187.User)==1,"unknown chord remains automatic");
+        bad=false;try{measured.Build("different-layout");}catch(ArgumentException){bad=true;}Check(bad,"profile bound to layout");
+        var aborted=new CalibrationRun3187(groups);aborted.Abort();
+        Check(!aborted.TryComplete(aborted.EndMs+1,"test-layout",DateTime.UtcNow,out measured),"aborted profile never saved");
+        var insufficient=new CalibrationRun3187(groups);
+        Check(!insufficient.TryComplete(insufficient.EndMs+1,"test-layout",DateTime.UtcNow,out measured),"empty physical test cannot certify skill");
+        var repeatChart = new RhythmPerformance3187(new[]{User(N(1,1000,1)),User(N(2,1050,1))},0);
+        repeatChart.Advance(1030);
+        Check(repeatChart.Snapshot().Miss==1,"narrow repetition deadline expires chronologically");
         Console.WriteLine("PERFORMANCE3187_CORE_PASS "+checks);return 0;
     }
 }

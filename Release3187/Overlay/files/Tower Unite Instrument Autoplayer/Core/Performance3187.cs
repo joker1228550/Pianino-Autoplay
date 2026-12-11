@@ -33,8 +33,10 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
         internal readonly double NotesPerSecond, RepeatGapMs, TimingOffsetMs;
         internal readonly int ChordKeys, MaxTravel;
         private readonly HashSet<long> blockedPairs;
+        private readonly string[] verifiedChords;
+        private readonly bool requireVerifiedChords;
         internal PerformanceProfile3187(double notesPerSecond, int chordKeys, double repeatGapMs,
-            int maxTravel, double timingOffsetMs, IEnumerable<long> blocked = null)
+            int maxTravel, double timingOffsetMs, IEnumerable<long> blocked = null, IEnumerable<string> verified = null)
         {
             if (!PerformanceNote3187.Finite(notesPerSecond) || !PerformanceNote3187.Finite(repeatGapMs) ||
                 !PerformanceNote3187.Finite(timingOffsetMs) || notesPerSecond <= 0 || notesPerSecond > 30 ||
@@ -44,12 +46,24 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             NotesPerSecond = notesPerSecond; ChordKeys = chordKeys; RepeatGapMs = repeatGapMs;
             MaxTravel = maxTravel; TimingOffsetMs = timingOffsetMs;
             blockedPairs = new HashSet<long>(blocked ?? Enumerable.Empty<long>());
+            requireVerifiedChords = verified != null;
+            verifiedChords = (verified ?? Enumerable.Empty<string>()).Distinct(StringComparer.Ordinal).ToArray();
+            if (verifiedChords.Length > 256 || verifiedChords.Any(x => !TrainingChord3187.IsCanonical(x)))
+                throw new ArgumentException("Invalid verified chord signatures");
         }
         internal static PerformanceProfile3187 Conservative()
-        { return new PerformanceProfile3187(3, 1, 200, 8, 0); }
+        { return new PerformanceProfile3187(3, 1, 200, 8, 0, null, new string[0]); }
         internal static long Pair(int a, int b)
         { return ((long)Math.Min(a, b) << 32) | (uint)Math.Max(a, b); }
         internal bool PairAllowed(int a, int b) { return a != b && !blockedPairs.Contains(Pair(a, b)); }
+        internal bool ChordAllowed(IEnumerable<PerformanceNote3187> notes)
+        {
+            var chord = notes.ToArray();
+            if (chord.Length <= 1) return true;
+            if (chord.Select(n => n.Modifier).Distinct().Count() != 1 || chord.Select(n => n.Key).Distinct().Count() != chord.Length) return false;
+            if (!requireVerifiedChords) return true;
+            return verifiedChords.Any(signature => TrainingChord3187.Covers(signature, chord[0].Modifier, chord.Select(n => n.Key)));
+        }
     }
 
     internal sealed class PerformanceDifficulty3187
@@ -152,7 +166,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                 int end = first + 1;
                 while (end < notes.Length && notes[end].Start - notes[first].Start <= 12) end++;
                 double at = notes[first].Start;
-                while (recent.Count > 0 && recent.Peek() <= at - 1000) recent.Dequeue();
+                while (recent.Count > 0 && recent.Peek() <= at - 1012) recent.Dequeue();
                 held.RemoveAll(n => n.End <= at);
                 // Favor the melody, then smooth physical transitions, stable ID ties.
                 foreach (int i in Enumerable.Range(first, end - first).OrderByDescending(i => notes[i].MelodyWeight)
@@ -162,7 +176,8 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                     if (recent.Count >= cap || held.Count >= chordCap || conflict[i] || n.Key == 0 || n.KeyPosition < 0 ||
                         previousPosition >= 0 && Math.Abs(n.KeyPosition - previousPosition) > profile.MaxTravel ||
                         lastAttack.TryGetValue(n.Key, out last) && n.Start - last < repeat ||
-                        held.Any(h => h.Modifier != n.Modifier || !profile.PairAllowed(h.Key, n.Key))) continue;
+                        held.Any(h => h.Modifier != n.Modifier || !profile.PairAllowed(h.Key, n.Key)) ||
+                        !profile.ChordAllowed(held.Concat(new[] { n }))) continue;
                     owner[i] = NoteOwner3187.User; held.Add(n);
                     // Group anchor makes the rolling budget deterministic despite same-group priority ordering.
                     recent.Enqueue(at); lastAttack[n.Key] = n.Start; previousPosition = n.KeyPosition;
@@ -236,6 +251,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             internal double Window;
         }
         private readonly Expected[] expected;
+        private readonly Expected[] deadlines;
         private readonly Dictionary<int, Expected[]> lanes;
         private readonly PerformancePoints3187 points = new PerformancePoints3187(true);
         private readonly double offset;
@@ -258,6 +274,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                     double after = i == lane.Length - 1 ? Double.MaxValue : lane[i + 1].Note.Start - lane[i].Note.Start;
                     lane[i].Window = Math.Min(130, Math.Min(before, after) * .49);
                 }
+            deadlines = expected.OrderBy(e => e.Note.Start + e.Window).ThenBy(e => e.Note.Id).ToArray();
         }
         internal void SetPaused(bool value) { paused = value; }
         internal void Advance(double songMs)
@@ -265,11 +282,11 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             if (paused || ended) return;
             if (!PerformanceNote3187.Finite(songMs) || songMs < position) throw new ArgumentException("Non-monotonic song clock; create a new unranked session after seek");
             position = songMs;
-            // A 130ms maximum gives a monotonic expiry cursor. Shorter local
-            // windows are honored at matching; the cursor never scans the full chart per frame.
-            while (expiry < expected.Length && expected[expiry].Note.Start + 130 + offset < songMs)
+            // Exact per-note deadline ordering keeps combo breaks chronological,
+            // including closely spaced repetitions with narrower matching windows.
+            while (expiry < deadlines.Length && deadlines[expiry].Note.Start + deadlines[expiry].Window + offset < songMs)
             {
-                var e = expected[expiry++];
+                var e = deadlines[expiry++];
                 if (!e.Done) { e.Done = true; points.Apply(HitGrade3187.Miss); }
             }
         }

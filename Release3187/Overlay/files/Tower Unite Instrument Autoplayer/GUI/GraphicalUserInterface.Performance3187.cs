@@ -1,0 +1,301 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using Tower_Unite_Instrument_Autoplayer.Core;
+using Utilities;
+
+namespace Tower_Unite_Instrument_Autoplayer.GUI
+{
+    public partial class GraphicalUserInterface
+    {
+        private string PerformanceProfilePath3187 { get { return Path.Combine(WorkbenchFolder, "neon-performance3187.json"); } }
+        private PerformanceSkillRecord3187 ReadPerformanceProfile3187()
+        {
+            try
+            {
+                string path = PerformanceProfilePath3187;
+                if (!File.Exists(path) || new FileInfo(path).Length > 128 * 1024) return null;
+                var record = new JavaScriptSerializer { MaxJsonLength = 128 * 1024 }.Deserialize<PerformanceSkillRecord3187>(File.ReadAllText(path));
+                if (record == null) return null;
+                record.Build(PerformanceTimeline3187.LayoutIdentity); return record;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException ||
+                e is InvalidOperationException || e is FormatException)
+            { return null; }
+        }
+        private void WritePerformanceProfile3187(PerformanceSkillRecord3187 record)
+        {
+            record.Build(PerformanceTimeline3187.LayoutIdentity);
+            string path = PerformanceProfilePath3187;
+            Directory.CreateDirectory(WorkbenchFolder);
+            string temporary = path + "." + Guid.NewGuid().ToString("N") + ".new";
+            try
+            {
+                File.WriteAllText(temporary, new JavaScriptSerializer().Serialize(record));
+                if (File.Exists(path)) File.Replace(temporary,path,null); else File.Move(temporary,path);
+            }
+            finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        }
+        private static string SkillText3187(PerformanceSkillRecord3187 record)
+        {
+            return record == null ? "Профиль не измерен. Для анализа используется осторожный начальный профиль. Пройдите тест."
+                : "Измеренный профиль: " + record.NotesPerSecond.ToString("0.#") + " нот/с · до " + record.ChordKeys +
+                " клавиш в проверенных сочетаниях.\r\nПопадания: " + record.Correct + "/" + record.Total +
+                " · лишних: " + record.Wrong + " · смещение: " + record.TimingOffsetMs.ToString("+0;-0;0") +
+                " мс · разброс: " + record.TimingSpreadMs.ToString("0") + " мс.\r\nПри смене клавиатуры или раскладки пройдите тест снова.";
+        }
+
+        // Separate setup entry while the game transport is being integrated.
+        // No misleading Start button that would silently run ordinary autoplay.
+        private async Task ShowPerformanceSetup3187Async()
+        {
+            if (isClosing || IsDisposed || IsAnythingPlaying() || IsDocumentBusy()) return;
+            if (!await FlushEditorAsync() || isClosing || IsDisposed || IsAnythingPlaying() || IsDocumentBusy()) return;
+            SongDocument snapshot = null; long revision = -1;
+            if (Autoplayer.HasPlayableSong) snapshot = Autoplayer.CaptureImportSnapshot(out revision);
+            var record = ReadPerformanceProfile3187();
+            using (var dialog = new Form { Name = "PerformanceSetup3187", Text = "Neon Assist · профиль и анализ",
+                StartPosition = FormStartPosition.CenterParent, ShowInTaskbar = false, MinimizeBox = false,
+                MaximizeBox = false, AutoScaleMode = AutoScaleMode.Font, Font = Font,
+                ClientSize = new Size(630, 460), MinimumSize = new Size(450, 340) })
+            using (var lifetime = CancellationTokenSource.CreateLinkedTokenSource(lifetimeCancellation.Token))
+            {
+                var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Padding = new Padding(12) };
+                root.RowStyles.Add(new RowStyle(SizeType.AutoSize)); root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                root.RowStyles.Add(new RowStyle(SizeType.AutoSize)); root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                root.RowStyles.Add(new RowStyle(SizeType.Percent,100)); root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                var title = new Label { Text = "NEON ASSIST · ПРОФИЛЬ ИСПОЛНИТЕЛЯ", AutoSize = true, Margin = new Padding(4,4,4,8) };
+                var profile = new Label { Name = "PerformanceProfile3187", Text = SkillText3187(record), Dock = DockStyle.Fill, AutoSize = true, MaximumSize = new Size(590,0) };
+                var test = NeonButton3180("PerformanceRetest3187",record == null ? "Пройти тест навыков" : "Повторить тест навыков"); test.AutoSize = true;
+                var select = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = true };
+                select.Controls.Add(new Label { Text = "Сложность", AutoSize = true, Margin = new Padding(4,9,4,4) });
+                var level = new ComboBox { Name = "PerformanceLevel3187", DropDownStyle = ComboBoxStyle.DropDownList, Width = 180 };
+                level.Items.AddRange(new object[] {"Новичок","Лёгкий","Средний","Сложный","Эксперт","Адаптивный (план)"});
+                level.SelectedIndex = 2; select.Controls.Add(level);
+                var refresh = NeonButton3180("PerformanceAnalyze3187","Пересчитать"); refresh.AutoSize = true; select.Controls.Add(refresh);
+                var detail = new TextBox { Name = "PerformanceAnalysis3187", Dock = DockStyle.Fill, Multiline = true,
+                    WordWrap = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical };
+                var close = NeonButton3180("PerformanceClose3187","Закрыть"); close.AutoSize = true; close.DialogResult = DialogResult.Cancel;
+                root.Controls.Add(title,0,0); root.Controls.Add(profile,0,1); root.Controls.Add(test,0,2);
+                root.Controls.Add(select,0,3); root.Controls.Add(detail,0,4); root.Controls.Add(close,0,5);
+                dialog.Controls.Add(root); dialog.CancelButton = close;
+                StudioTheme.Apply(dialog); StudioTheme.Primary(test);
+                int generation = 0;
+                PerformanceNote3187[] notes = null;
+                CancellationTokenSource pending = null;
+                Func<Task> analyze = async () =>
+                {
+                    int current = ++generation;
+                    pending?.Cancel();
+                    if (snapshot == null) { detail.Text = "Загрузите композицию, чтобы увидеть распределение партии. Тест навыков доступен без композиции."; return; }
+                    var cancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+                    pending = cancellation; CancellationToken token = cancellation.Token;
+                    detail.Text = "Анализ подготовленной партии…";
+                    var selected = (PerformanceLevel3187)Math.Max(0,level.SelectedIndex);
+                    var currentProfile = record == null ? PerformanceProfile3187.Conservative() : record.Build(PerformanceTimeline3187.LayoutIdentity);
+                    try
+                    {
+                        var local = notes;
+                        if (local == null)
+                            local = await Task.Run(() => PerformanceTimeline3187.Notes(PlaybackTimeline.Create(SongDocumentCodec.Prepare(snapshot), false, token),token),token);
+                        var report = await Task.Run(() =>
+                        {
+                            var difficulty = PerformancePlanner3187.Analyze(local,token);
+                            var assignment = PerformancePlanner3187.Plan(local,currentProfile,selected,token);
+                            return new { Difficulty = difficulty, User = assignment.Count(a => a.Owner == NoteOwner3187.User),
+                                Program = assignment.Count(a => a.Owner == NoteOwner3187.Program), Unavailable = assignment.Count(a => a.Owner == NoteOwner3187.Unavailable) };
+                        },token);
+                        if (token.IsCancellationRequested || dialog.IsDisposed || current != generation) return;
+                        if (Autoplayer.CurrentDocumentRevision != revision)
+                        { detail.Text = "Композиция изменилась. Откройте анализ снова."; return; }
+                        notes = local;
+                        detail.Text = "Подготовленная клавиатурная партия\r\n" +
+                            "Всего нот: " + report.Difficulty.NoteCount + " · пик: " + report.Difficulty.PeakPerSecond +
+                            " нот/с · аккорд: " + report.Difficulty.PeakChord + "\r\nБыстрые повторы: " + report.Difficulty.FastRepeats +
+                            " · смены модификаторов: " + report.Difficulty.ModifierTransitions + "\r\n\r\nВаша партия: " + report.User +
+                            " · автоматическая: " + report.Program + " · недоступно: " + report.Unavailable +
+                            "\r\nДоля вашей партии: " + (report.Difficulty.NoteCount == 0 ? 0 : 100.0 * report.User / report.Difficulty.NoteCount).ToString("0.#") +
+                            "%\r\n\r\nНот, исключённых исходным клавиатурным преобразованием MIDI: " + snapshot.KeyboardSkippedNoteCount +
+                            ".\r\nЭто прогноз, не подтверждение возможности исполнения игрой. Адаптивный уровень пока рассчитывает стартовый план.";
+                    }
+                    catch (OperationCanceledException) { }
+                    catch (Exception error)
+                    { if (!dialog.IsDisposed && current == generation) detail.Text = "Не удалось проанализировать партию: " + error.Message; }
+                    finally { if (ReferenceEquals(pending,cancellation)) pending = null; cancellation.Dispose(); }
+                };
+                test.Click += async (s,e) =>
+                {
+                    if (!gkh.IsInstalled) { MessageBox.Show(dialog,"Физическая клавиатура недоступна для измерения.","Neon Assist",MessageBoxButtons.OK,MessageBoxIcon.Warning); return; }
+                    using (var calibration = new PerformanceCalibrationForm3187(gkh,Font))
+                    {
+                        if (calibration.ShowDialog(dialog) != DialogResult.OK || calibration.Result == null) return;
+                        try { WritePerformanceProfile3187(calibration.Result); record = calibration.Result; profile.Text = SkillText3187(record); test.Text = "Повторить тест навыков"; await analyze(); }
+                        catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is ArgumentException)
+                        { MessageBox.Show(dialog,"Профиль не сохранён. Предыдущий профиль оставлен без изменений.\r\n" + error.Message,"Neon Assist",MessageBoxButtons.OK,MessageBoxIcon.Warning); }
+                    }
+                };
+                level.SelectedIndexChanged += async (s,e) => await analyze();
+                refresh.Click += async (s,e) => await analyze();
+                dialog.Shown += async (s,e) => await analyze();
+                dialog.FormClosed += (s,e) => { ++generation; lifetime.Cancel(); pending?.Cancel(); };
+                dialog.ShowDialog(this);
+            }
+        }
+    }
+
+    // Visual, local calibration. The low-level hook already rejects injected
+    // events and repeated downs. Every recorded edge is further gated by the
+    // exact foreground dialog and a fresh run generation.
+    internal sealed class PerformanceCalibrationForm3187 : Form
+    {
+        private readonly GlobalKeyboardHook hook;
+        private readonly TrainingGroup3187[] exercise = PerformanceTimeline3187.Exercise();
+        private readonly System.Windows.Forms.Timer tick = new System.Windows.Forms.Timer { Interval = 16 };
+        private readonly Label info, progress;
+        private readonly Cue3187 cue;
+        private readonly Button start, save;
+        private CalibrationRun3187 run;
+        private long origin, generation;
+        private bool running;
+        private int subscribed;
+        internal PerformanceSkillRecord3187 Result { get; private set; }
+
+        internal PerformanceCalibrationForm3187(GlobalKeyboardHook hook,Font font)
+        {
+            this.hook = hook ?? throw new ArgumentNullException(nameof(hook));
+            Name = "PerformanceCalibration3187"; Text = "Neon Assist · тест навыков";
+            Font = font; StartPosition = FormStartPosition.CenterParent; AutoScaleMode = AutoScaleMode.Font;
+            ShowInTaskbar = false; MinimizeBox = false; MaximizeBox = false;
+            ClientSize = new Size(680,390); MinimumSize = new Size(480,320);
+            var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Padding = new Padding(12) };
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize)); root.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize)); root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            info = new Label { AutoSize = true, MaximumSize = new Size(640,0), Text =
+                "Нажимайте показанные клавиши, когда метка достигает линии. Для чёрных нот удерживайте Shift. Тест визуальный, задержку физического аудио он не измеряет." };
+            cue = new Cue3187 { Name = "PerformanceCue3187", Dock = DockStyle.Fill };
+            progress = new Label { Name = "PerformanceCalibrationProgress3187", AutoSize = true, Text = "Готов к тесту. Нажмите «Начать»." };
+            var actions = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = true };
+            var cancel = new StudioButton { Text = "Отмена", AutoSize = true, DialogResult = DialogResult.Cancel };
+            save = new StudioButton { Name = "PerformanceCalibrationSave3187", Text = "Сохранить профиль", AutoSize = true, Enabled = false, DialogResult = DialogResult.OK };
+            start = new StudioButton { Name = "PerformanceCalibrationStart3187", Text = "Начать", AutoSize = true };
+            actions.Controls.AddRange(new Control[] {save,cancel,start});
+            root.Controls.Add(info,0,0);root.Controls.Add(cue,0,1);root.Controls.Add(progress,0,2);root.Controls.Add(actions,0,3);
+            Controls.Add(root);CancelButton = cancel;
+            StudioTheme.Apply(this);StudioTheme.Primary(start);
+            start.Click += (s,e) => BeginRun();
+            tick.Tick += (s,e) => UpdateRun();
+            Deactivate += (s,e) => { if (running) AbortRun("Фокус потерян. Начните тест заново; профиль не изменён."); };
+            FormClosed += (s,e) => EndRun();
+            Disposed += (s,e) => { EndRun();tick.Dispose(); };
+        }
+
+        private static double Milliseconds(long ticks)
+        { return ticks * 1000.0 / Stopwatch.Frequency; }
+        private void BeginRun()
+        {
+            EndRun(); Result = null; save.Enabled = false;
+            if (!hook.IsInstalled) { progress.Text = "Физическая клавиатура недоступна.";return; }
+            run = new CalibrationRun3187(exercise); running = true; start.Enabled = false;
+            Interlocked.Exchange(ref origin, Stopwatch.GetTimestamp() + 2 * Stopwatch.Frequency);
+            Interlocked.Increment(ref generation);
+            hook.PhysicalKeyChanged31710 += PhysicalEdge; Interlocked.Exchange(ref subscribed,1);
+            tick.Start();UpdateRun();
+        }
+        private void EndRun()
+        {
+            Interlocked.Increment(ref generation); running = false; tick.Stop();
+            if (Interlocked.Exchange(ref subscribed,0) != 0) hook.PhysicalKeyChanged31710 -= PhysicalEdge;
+        }
+        private void AbortRun(string message)
+        {
+            run?.Abort();EndRun();Result = null;save.Enabled = false;start.Enabled = true;start.Text = "Повторить";progress.Text = message;
+            cue.UpdateCues(new TrainingGroup3187[0],0);
+        }
+        private void PhysicalEdge(object sender,GlobalKeyboardHook.PhysicalKeyEventArgs31710 args)
+        {
+            long captured = Interlocked.Read(ref generation);
+            long startAt = Interlocked.Read(ref origin);
+            double time = Milliseconds(Stopwatch.GetTimestamp() - startAt);
+            if (Volatile.Read(ref subscribed) == 0 || !IsHandleCreated || IsDisposed) return;
+            // Do not observe typing in any other window, even if a queued UI
+            // callback executes after focus changes back to the test.
+            IntPtr target = Handle;
+            if (PlaybackWindows.ForegroundWindow != target) return;
+            int key = (int)args.Key, pitch;
+            bool valid = PerformanceTimeline3187.TryPitch(key,args.Shift,out pitch);
+            if (args.IsDown && (!valid || args.OtherModifier)) return;
+            try
+            {
+                BeginInvoke((MethodInvoker)(() =>
+                {
+                    if (!running || captured != Interlocked.Read(ref generation) || IsDisposed || PlaybackWindows.ForegroundWindow != target) return;
+                    run.Observe(key,pitch,args.IsDown,time);
+                }));
+            }
+            catch (InvalidOperationException) { }
+        }
+        private void UpdateRun()
+        {
+            if (!running) return;
+            if (!hook.IsInstalled) { AbortRun("Наблюдение за клавиатурой отключилось. Повторите тест.");return; }
+            if (PlaybackWindows.ForegroundWindow != Handle) { AbortRun("Фокус потерян. Повторите тест.");return; }
+            double now = Milliseconds(Stopwatch.GetTimestamp()-Interlocked.Read(ref origin));
+            cue.UpdateCues(run.Upcoming(now,5),now);
+            if (now < 0) progress.Text = "Начало через " + Math.Max(1,(int)Math.Ceiling(-now/1000));
+            else progress.Text = "Попадания: " + run.Correct + "/" + run.Count + " · лишних: " + run.Wrong +
+                " · осталось " + Math.Max(0,(int)Math.Ceiling((run.EndMs-now)/1000)) + " сек.";
+            // Allow already captured physical edges to drain from the UI queue.
+            if (now < run.EndMs + 300) return;
+            PerformanceSkillRecord3187 result;
+            bool ok = run.TryComplete(now,PerformanceTimeline3187.LayoutIdentity,DateTime.UtcNow,out result);
+            EndRun();start.Enabled = true;start.Text = "Повторить";cue.UpdateCues(new TrainingGroup3187[0],0);
+            if (!ok) { progress.Text = "Недостаточно устойчивых попаданий для профиля. Повторите тест.";return; }
+            Result = result;save.Enabled = true;
+            progress.Text = "Результат: " + result.NotesPerSecond.ToString("0.#") + " нот/с · аккорды до " + result.ChordKeys +
+                " · смещение " + result.TimingOffsetMs.ToString("+0;-0;0") + " мс. Сохраните или повторите тест.";
+        }
+
+        private sealed class Cue3187 : Control
+        {
+            private TrainingGroup3187[] cues = new TrainingGroup3187[0];
+            private double now;
+            internal Cue3187()
+            { SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true); }
+            internal void UpdateCues(TrainingGroup3187[] value,double time)
+            { cues = value;now = time;Invalidate(); }
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                base.OnPaint(e);
+                var g = e.Graphics;
+                g.Clear(StudioTheme.Panel);
+                int left = 20,right = Math.Max(left+1,ClientSize.Width-20), strike = left+(right-left)/4;
+                int top = 26, bottom = Math.Max(top+1,ClientSize.Height-24);
+                using (var rail = new Pen(StudioTheme.Accent,2)) g.DrawLine(rail,strike,top,strike,bottom);
+                TextRenderer.DrawText(g,"Линия попадания",Font,new Rectangle(left,4,right-left,22),StudioTheme.Text,TextFormatFlags.Left|TextFormatFlags.VerticalCenter);
+                if (cues.Length == 0)
+                { TextRenderer.DrawText(g,"Готов к следующему тесту",Font,new Rectangle(left,top,right-left,bottom-top),StudioTheme.Muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);return; }
+                int height = Math.Max(22,Math.Min(40,(bottom-top-4)/5));
+                for (int i=0;i<cues.Length;i++)
+                {
+                    var item = cues[i];double delta = item.Time-now;
+                    if (delta > 1800) continue;
+                    int x = strike+(int)(delta/1800*(right-strike-5));
+                    string label = string.Join(" + ",item.Notes.Select(n => (n.Modifier == 1 ? "Shift+" : "")+((char)n.Key).ToString()));
+                    int y = top+4+i*height;
+                    var size = TextRenderer.MeasureText(g,label,Font);
+                    var box = new Rectangle(Math.Max(left,Math.Min(x,right-Math.Min(size.Width+12,right-left))),y,
+                        Math.Min(size.Width+12,right-left),Math.Max(20,height-4));
+                    using (var brush = new SolidBrush(Math.Abs(delta)<=item.Window ? StudioTheme.Accent : StudioTheme.Input)) g.FillRectangle(brush,box);
+                    TextRenderer.DrawText(g,label,Font,box,Math.Abs(delta)<=item.Window ? StudioTheme.Panel : StudioTheme.Text,
+                        TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
+                }
+            }
+        }
+    }
+}
