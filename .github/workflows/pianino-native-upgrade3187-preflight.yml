@@ -1,0 +1,49 @@
+name: Pianino 3.18.7 native upgrade driver compile preflight
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - 'Release3187Upgrade/run_link.py'
+      - '.github/workflows/pianino-native-upgrade3187-preflight.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino3187-upgrade-compile
+  cancel-in-progress: false
+
+jobs:
+  compile:
+    if: github.repository == 'joker1228550/Pianino-Autoplay' && github.ref == 'refs/heads/implementation/neon-studio-20261207'
+    runs-on: windows-2022
+    timeout-minutes: 18
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Compile the retained full upgrade and rollback driver against exact 3.18.4, 3.18.5 and 3.18.6 clients
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python Release3187Upgrade/run_link.py --compile-only
+          if ($LASTEXITCODE -ne 0) { throw 'UPGRADE_DRIVER_PREFLIGHT_FAILED' }
+      - name: Preserve sanitized compile-only acceptance
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino3187-upgrade-compile-${{ github.run_id }}
+          path: ${{ runner.temp }}/pianino3187-link-safe/acceptance.json
+          retention-days: 14
+          if-no-files-found: error
