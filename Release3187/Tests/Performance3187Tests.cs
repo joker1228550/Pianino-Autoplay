@@ -363,6 +363,56 @@ internal static class Performance3187Tests
         outputGame=new TestGameOutput3187();outputGame.Physical.Add(65);gameClock=0;
         bad=false;try{new GameAssistRuntime3187(fixedGame,0,outputGame,123,321,()=>gameClock,0);}catch(InvalidOperationException){bad=true;}
         Check(bad&&outputGame.Sent.Count==0,"startup with physical piano key held is rejected");
+        // Source analysis is deliberately independent of the playable projection.
+        var midi=new[]{
+            new MidiSourceEvent3187(0,0xc0,0,0,0),
+            new MidiSourceEvent3187(0,0x90,60,90,0),
+            new MidiSourceEvent3187(0,0x91,60,100,1),
+            new MidiSourceEvent3187(40,0x90,60,80,2),
+            new MidiSourceEvent3187(80,0x80,60,0,2),
+            new MidiSourceEvent3187(100,0x90,60,0,0),
+            new MidiSourceEvent3187(110,0x81,60,0,1),
+            new MidiSourceEvent3187(200,0x99,20,90,3),
+            new MidiSourceEvent3187(210,0xb0,64,127,0),
+            new MidiSourceEvent3187(300,0x89,20,0,3),
+            new MidiSourceEvent3187(320,0xb0,64,0,0),
+            new MidiSourceEvent3187(1600,0x90,88,100,0),
+            new MidiSourceEvent3187(1700,0x80,88,0,0)
+        };
+        var original=MidiSourceAnalysis3187.Analyze(midi,36,96);
+        Check(original.Events==13&&original.Overall.Attacks==5&&original.Overall.Released==5&&original.Overall.Unclosed==0,
+            "source MIDI preserves all channel attacks and zero velocity release");
+        Check(original.Overall.PeakRate==4&&original.Overall.PeakGroup==2&&original.Overall.PeakOpen==3,
+            "source rate, attack groups and open-note count are separate");
+        Check(original.CrossTrackReleases==2&&original.UnmatchedReleases==0&&original.Parts.Length==4,
+            "source channel pitch FIFO attributes releases to original attack track");
+        Check(original.ChannelTenAttacks==1&&original.Overall.OutsideRange==1&&original.Overall.Low==20&&original.Overall.High==88,
+            "source out-of-range and conventional channel-ten attacks remain visible");
+        Check(original.PedalMessages==2&&original.ProgramChanges==1&&original.Overall.FastRepeats==1&&original.Overall.AttackBreaks==1,
+            "source pedal, program, repeats and attack breaks counted independently");
+        Check(Math.Abs(original.Parts.Single(p=>p.Track==2).MeanHoldMs-60)<.001,
+            "cross-track release retains exact FIFO hold duration");
+        var incomplete=MidiSourceAnalysis3187.Analyze(new[]{
+            new MidiSourceEvent3187(0,0x80,61,0,0),new MidiSourceEvent3187(50,0x90,62,70,-1)},36,96);
+        Check(incomplete.UnmatchedReleases==1&&incomplete.Overall.Unclosed==1&&incomplete.Parts[0].Track==-1,
+            "unpaired source notes and unknown track disclosed without fabricated endings");
+        Check(!MidiSourceAnalysis3187.Analyze(new MidiSourceEvent3187[0],36,96).Available,
+            "text-only composition does not invent an original MIDI stream");
+        var sourceMelody=Enumerable.Range(0,12).SelectMany(i=>new[]{
+            new MidiSourceEvent3187(i*200,0x90,72+i%4,80,0),
+            new MidiSourceEvent3187(i*200+90,0x80,72+i%4,0,0)}).ToArray();
+        var candidate=MidiSourceAnalysis3187.Analyze(sourceMelody,36,96);
+        Check(candidate.MelodyCandidates.Length==1&&candidate.MelodyCandidates[0].Track==0&&candidate.Overall.SingleShare==1,
+            "monophonic track is a descriptive melody candidate");
+        var largeSource=Enumerable.Range(0,40000).SelectMany(i=>new[]{
+            new MidiSourceEvent3187(i*30,0x90,60,80,i%8),new MidiSourceEvent3187(i*30+20,0x80,60,0,i%8)});
+        var largeReport=MidiSourceAnalysis3187.Analyze(largeSource,36,96);
+        Check(largeReport.Overall.Attacks==40000&&largeReport.Overall.Unclosed==0&&largeReport.Parts.Length==8,
+            "large source stream analyzed without losing note identities");
+        bad=false;try{MidiSourceAnalysis3187.Analyze(midi.Reverse(),36,96);}catch(ArgumentException){bad=true;}
+        Check(bad,"unordered MIDI is rejected instead of silently reordering simultaneous events");
+        bad=false;using(var cancelledSource=new CancellationTokenSource()){cancelledSource.Cancel();try{MidiSourceAnalysis3187.Analyze(midi,36,96,cancelledSource.Token);}catch(OperationCanceledException){bad=true;}}
+        Check(bad,"source analysis honors cancellation");
         Console.WriteLine("PERFORMANCE3187_CORE_PASS "+checks);return 0;
     }
 }

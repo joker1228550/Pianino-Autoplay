@@ -5,6 +5,30 @@ using System.Threading;
 
 namespace Tower_Unite_Instrument_Autoplayer.Core
 {
+    // Immutable one-document analysis cache payload. Difficulty selection,
+    // re-calibration and repeated opens do not reparse an unchanged revision.
+    internal sealed class PerformanceSongAnalysis3187
+    {
+        internal readonly long Revision;
+        internal readonly PerformanceNote3187[] Notes;
+        internal readonly PerformanceDifficulty3187 Difficulty;
+        internal readonly MidiSourceReport3187 Source;
+        private PerformanceSongAnalysis3187(long revision,PerformanceNote3187[] notes,PerformanceDifficulty3187 difficulty,MidiSourceReport3187 source)
+        {Revision=revision;Notes=notes;Difficulty=difficulty;Source=source;}
+        internal static PerformanceSongAnalysis3187 Build(SongDocument snapshot,long revision,CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            var prepared=SongDocumentCodec.Prepare(snapshot);
+            token.ThrowIfCancellationRequested();
+            var original=MidiSourceAnalysis3187.Analyze(prepared.Document.MidiEvents.Select(m=>
+                new MidiSourceEvent3187(m.TimeMs,m.Status,m.Data1,m.Data2,m.TrackIndex)),
+                PianoKeyboardLayout.LowestMidiNote,PianoKeyboardLayout.HighestMidiNote,token);
+            var notes=PerformanceTimeline3187.Notes(PlaybackTimeline.Create(prepared,false,token),token);
+            var difficulty=PerformancePlanner3187.Analyze(notes,token);
+            return new PerformanceSongAnalysis3187(revision,notes,difficulty,original);
+        }
+    }
+
     // The existing prepared keyboard timeline is authoritative. Original MIDI
     // messages and saved notation are never rewritten by this analysis.
     internal static class PerformanceTimeline3187
@@ -45,8 +69,9 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             foreach (var voice in timeline.Voices)
             {
                 if ((result.Count & 1023) == 0) token.ThrowIfCancellationRequested();
+                if (voice == null || voice.Event == null) throw new ArgumentException("Пустое событие подготовленной партии.");
                 int pitch = ManualPianoStepGuide31710.ResolvePitch(voice);
-                if (voice == null || voice.Event == null || pitch < 0 || pitch > 127)
+                if (pitch < 0 || pitch > 127)
                     throw new ArgumentException("Неподдерживаемое событие подготовленной партии.");
                 Key mapped; bool supported = Keys.TryGetValue(pitch, out mapped) && !voice.Percussion;
                 // This is a conservative melody heuristic, not source track

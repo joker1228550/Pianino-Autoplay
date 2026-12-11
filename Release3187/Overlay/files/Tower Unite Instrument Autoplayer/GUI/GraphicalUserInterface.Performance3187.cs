@@ -51,6 +51,32 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 " мс · разброс: " + record.TimingSpreadMs.ToString("0") + " мс.\r\nПри смене клавиатуры или раскладки пройдите тест снова.";
         }
 
+        private static string MidiSourceText3187(MidiSourceReport3187 source)
+        {
+            if(source==null||!source.Available)return "Исходный MIDI-поток отсутствует. Анализируется сохранённая клавиатурная партия.";
+            var n=source.Overall;
+            var text=new System.Text.StringBuilder("Сохранённый MIDI-поток до клавиатурной проекции\r\n");
+            text.Append("Атак: ").Append(n.Attacks).Append(" · пик/с: ").Append(n.PeakRate)
+                .Append(" · группа (12 мс): ").Append(n.PeakGroup).Append(" · одновременно незакрытых атак: ").Append(n.PeakOpen)
+                .Append("\r\nДорожки/каналы: ").Append(source.Parts.Length).Append(" · ноты вне диапазона: ").Append(n.OutsideRange)
+                .Append(" · канал 10: ").Append(source.ChannelTenAttacks)
+                .Append(" · быстрые повторы: ").Append(n.FastRepeats)
+                .Append("\r\nРазрывы атак ≥1,2 с: ").Append(n.AttackBreaks).Append(" · сообщения педали CC64: ").Append(source.PedalMessages);
+            if(source.UnmatchedReleases!=0||n.Unclosed!=0)
+                text.Append("\r\nНепарные отпускания: ").Append(source.UnmatchedReleases).Append(" · незакрытые атаки: ").Append(n.Unclosed);
+            foreach(var part in source.Parts.Take(6))
+            {
+                text.Append("\r\n  Дорожка ").Append(part.Track<0?"без номера":part.Track.ToString())
+                    .Append(" / канал ").Append(part.Channel+1).Append(": ").Append(part.Attacks)
+                    .Append(" нот · пик/с ").Append(part.PeakRate).Append(" · группа ").Append(part.PeakGroup)
+                    .Append(" · диапазон ").Append(part.Low).Append("–").Append(part.High);
+                if(source.MelodyCandidates.Contains(part))text.Append(" · кандидат мелодии (эвристика)");
+            }
+            if(source.Parts.Length>6)text.Append("\r\n  Остальных сочетаний дорожек/каналов: ").Append(source.Parts.Length-6);
+            text.Append("\r\nЭти показатели относятся к сохранённым MIDI-сообщениям. Не восстанавливают BPM или исходную карту темпа; не заменяют клавиатурную партию.");
+            return text.ToString();
+        }
+
         private static string GamePlanText3187(GameAssistKeyboardPlan3187 plan)
         {
             if(plan==null)return "Игровой план: для адаптивного исполнения ещё требуется проверка всех вариантов.";
@@ -63,6 +89,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 (plan.UserNotes==0||plan.ProgramNotes==0?" Требуются обе партии.":"");
         }
 
+        private PerformanceSongAnalysis3187 performanceAnalysisCache3187;
         private bool performanceSetupOpening3187;
         private bool performanceGameModal3187;
         private Task ShowPerformanceSetup3187Async()
@@ -144,7 +171,7 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                 root.ClientSizeChanged+=(s,e)=>fitProfile();fitProfile();
                 StudioTheme.Apply(dialog); StudioTheme.Primary(test);
                 int generation = 0;
-                PerformanceNote3187[] notes = null;
+                PerformanceSongAnalysis3187 localAnalysis = null;
                 PerformanceAssignment3187[] acceptedChart = null;
                 PerformanceProfile3187 acceptedProfile = null;
                 PerformanceChartIdentity3187 acceptedIdentity = null;
@@ -165,12 +192,17 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                     var currentProfile = record == null ? PerformanceProfile3187.Conservative() : record.Build(PerformanceTimeline3187.LayoutIdentity);
                     try
                     {
-                        var local = notes;
-                        if (local == null)
-                            local = await Task.Run(() => PerformanceTimeline3187.Notes(PlaybackTimeline.Create(SongDocumentCodec.Prepare(snapshot), false, token),token),token);
+                        var analysis=localAnalysis??performanceAnalysisCache3187;
+                        if(analysis==null||analysis.Revision!=revision)
+                            analysis=await Task.Run(()=>PerformanceSongAnalysis3187.Build(snapshot,revision,token),token);
+                        if(token.IsCancellationRequested||dialog.IsDisposed||current!=generation)return;
+                        if(Autoplayer.CurrentDocumentRevision!=revision)
+                        {detail.Text="Композиция изменилась. Откройте анализ снова.";return;}
+                        localAnalysis=analysis;performanceAnalysisCache3187=analysis;
+                        var local=analysis.Notes;
                         var report = await Task.Run(() =>
                         {
-                            var difficulty = PerformancePlanner3187.Analyze(local,token);
+                            var difficulty = analysis.Difficulty;
                             var adaptivePlan = selected==PerformanceLevel3187.Adaptive
                                 ? AdaptivePerformancePlan3187.Create(local,currentProfile,token) : null;
                             var assignment = adaptivePlan==null ? PerformancePlanner3187.Plan(local,currentProfile,selected,token) : adaptivePlan.InitialChart;
@@ -184,14 +216,13 @@ namespace Tower_Unite_Instrument_Autoplayer.GUI
                         if (token.IsCancellationRequested || dialog.IsDisposed || current != generation) return;
                         if (Autoplayer.CurrentDocumentRevision != revision)
                         { detail.Text = "Композиция изменилась. Откройте анализ снова."; return; }
-                        notes = local;
                         acceptedChart = report.Assignment; acceptedProfile = currentProfile; acceptedIdentity = report.Identity; acceptedLevel = (int)selected;
                         acceptedAdaptive=report.Adaptive;
                         acceptedGame=report.Game;
                         play.Enabled=gameAnalysisOnly
                             ? gameTarget!=IntPtr.Zero&&report.Game!=null&&report.Game.Ready&&gkh.IsInstalled
                             : acceptedIdentity!=null||acceptedAdaptive!=null&&report.User>0&&report.Program>0&&report.Unavailable==0;
-                        detail.Text = "Подготовленная клавиатурная партия\r\n" +
+                        detail.Text = MidiSourceText3187(analysis.Source) + "\r\n\r\nПодготовленная клавиатурная партия\r\n" +
                             "Всего нот: " + report.Difficulty.NoteCount + " · пик: " + report.Difficulty.PeakPerSecond +
                             " нот/с · аккорд: " + report.Difficulty.PeakChord + "\r\nБыстрые повторы: " + report.Difficulty.FastRepeats +
                             " · смены модификаторов: " + report.Difficulty.ModifierTransitions + "\r\n\r\nВаша партия: " + report.User +
