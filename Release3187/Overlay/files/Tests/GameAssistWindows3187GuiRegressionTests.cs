@@ -112,6 +112,13 @@ internal static class GameAssistWindows3187GuiRegressionTests
                 edge(Keys.D1,false);
                 check(transport.Capture().Points.Score==100&&PianoManualOverlayNative31710.GetForegroundWindow()==target.Handle,
                     "game controller scores physical input and overlay does not activate");
+                Wait(()=>
+                {
+                    var frame=(PianoManualOverlayFrame31710)typeof(PianoManualOverlayWindow31710)
+                        .GetField("lastFrame",flags).GetValue(hud());
+                    return frame!=null&&frame.Performance3187!=null&&frame.Performance3187.Score==100&&frame.Performance3187.Combo==1;
+                });
+                check(true,"game overlay presented the actual updated score and combo before capture");
                 using(var bitmap=new Bitmap(hud().Bounds.Width,hud().Bounds.Height,PixelFormat.Format32bppArgb))
                 using(var graphics=Graphics.FromImage(bitmap))
                 {graphics.CopyFromScreen(hud().Bounds.Location,Point.Empty,hud().Bounds.Size);bitmap.Save(Path.Combine(evidence,"performance3187-game-overlay.png"),ImageFormat.Png);}

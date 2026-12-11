@@ -42,7 +42,7 @@ def prepare(root):
             and patch["baseline_tree_sha256"]==BASE_TREE and patch["version"]==VERSION,
             "Hotfix identity differs")
     require(patch["additions"]==list(ADDITIONS),"Reviewed additions differ")
-    require(len(patch["files"])==20,"Incomplete reviewed performance and guarded game interface patch")
+    require(len(patch["files"])==24,"Incomplete reviewed performance, guarded game interface and catalog stability patch")
     expected=dict(old["source_files_sha256"])
     changes={}
     patch_bytes={}
@@ -128,6 +128,7 @@ def main():
     elif args.stage=="neon":
         require(native.neon(root)["passed"],"Hotfix native GUI acceptance failed")
         require((root/"Evidence/Gates/neon-ui3180/artifacts/scroll-drag3182-native.png").is_file(),"Missing active-drag native screenshot")
+        require((root/"Evidence/Gates/neon-catalog3180/artifacts/catalog3187-targeted-cover.png").is_file(),"Missing targeted cover replacement evidence")
         for profile in ("1920-100","1366-100","1366-125","1024-125"):
             require((root/"Evidence/Gates/neon-catalog3180/artifacts"/("catalog-metrics3182-"+profile+".png")).is_file(),"Missing catalog metrics screenshot: "+profile)
     elif args.stage=="performance-ui":
