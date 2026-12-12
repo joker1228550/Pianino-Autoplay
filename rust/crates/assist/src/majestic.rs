@@ -14,6 +14,7 @@ pub type Layout = [Option<Key>; 128];
 mod file;
 mod timing;
 use pianino_midi::{Note, Project, Song, legacy::ExecutionProfile};
+use sustain::Reason;
 pub use timing::{Profile, Timing, analyze, analyze_with_profile};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,9 +58,18 @@ pub struct Review {
     /// One group of input indices per exported attack, including generated ones.
     pub sources: Vec<Arc<[usize]>>,
     pub generated: Vec<bool>,
+    repeat_reasons: Vec<Reason>,
     bytes: Vec<u8>,
 }
 impl Review {
+    /// Indexed by the exported song, including newly generated attacks.
+    /// The original attack summarizes the decisions across its whole hold.
+    pub fn repeat_reason(&self, index: usize) -> &'static str {
+        self.repeat_reasons
+            .get(index)
+            .map_or("Нота не найдена в игровой партии.", |r| r.label())
+    }
+
     pub fn midi(&self) -> Result<&[u8], &'static str> {
         if !self.report.playable() {
             return Err("Партия требует проверки темпа и раскладки");
@@ -202,20 +212,28 @@ fn review(
         before,
         after: base,
     };
-    let mut repeats = Vec::new();
-    if report.playable() {
-        let plan = sustain::plan(notes, layout, (!absolute).then_some(source), speed, None)?;
+    let (mut repeats, reasons) = if report.playable() {
+        let (plan, reasons) =
+            sustain::evaluate(notes, layout, (!absolute).then_some(source), speed, None)?;
         report.dense = plan.skipped_dense;
         report.skipped_conflict = plan.skipped_conflict;
         report.grid_limited = plan.grid_limited;
-        repeats = plan.repeats;
-    }
+        (plan.repeats, reasons)
+    } else {
+        let why = if report.unavailable > 0 || base.collisions > 0 {
+            Reason::Layout
+        } else {
+            Reason::Overload
+        };
+        (Vec::new(), vec![why; notes.len()])
+    };
+    let mut rejected = None;
     loop {
         let export = match file::encode(source, &projection, &repeats, speed, absolute) {
             Ok(v) => v,
             Err(_) if !repeats.is_empty() => {
                 repeats.clear();
-                report.rejected = true;
+                rejected = Some(Reason::RejectedCopy);
                 continue;
             }
             Err(e) => return Err(e),
@@ -224,9 +242,14 @@ fn review(
         let after = analyze_with_profile(&export.song.notes, layout, 100, profile, saved)?;
         if !repeats.is_empty() && (!after.fits() || !export.safe_repeats(layout)) {
             repeats.clear();
-            report.rejected = true;
+            rejected = Some(if after.fits() {
+                Reason::RejectedSpacing
+            } else {
+                Reason::RejectedTiming
+            });
             continue;
         }
+        report.rejected = rejected.is_some();
         report.after = after;
         report.added = repeats.len();
         report.clipped = export.clipped;
@@ -236,11 +259,26 @@ fn review(
             .iter()
             .map(|&i| Arc::clone(&groups[i]))
             .collect();
+        // A global retry only removed proposed repetitions. Keep the
+        // specific reason for unrelated notes (e.g. a short melody note).
+        let repeat_reasons = export
+            .order
+            .iter()
+            .zip(&export.generated)
+            .map(|(&i, &generated)| match reasons[i] {
+                _ if generated => Reason::Generated,
+                r @ (Reason::Added | Reason::PartDense | Reason::PartConflict) => {
+                    rejected.unwrap_or(r)
+                }
+                other => other,
+            })
+            .collect();
         return Ok(Review {
             report,
             song: export.song,
             sources,
             generated: export.generated,
+            repeat_reasons,
             bytes: export.bytes,
         });
     }

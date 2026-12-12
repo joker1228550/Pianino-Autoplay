@@ -31,6 +31,71 @@ pub struct Plan {
     pub grid_limited: bool,
 }
 
+/// A summary per projected note. Keep it separate from Plan: retained
+/// repetitions are still compared by their musical identity and time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Reason {
+    Short,
+    NextKey,
+    NoBeat,
+    NoOnset,
+    GridEnd,
+    Wide,
+    Dense,
+    Chord,
+    Added,
+    PartDense,
+    PartConflict,
+    Generated,
+    Layout,
+    Overload,
+    RejectedTiming,
+    RejectedSpacing,
+    RejectedCopy,
+}
+
+impl Reason {
+    pub(super) fn label(self) -> &'static str {
+        match self {
+            Self::Short => "Для повтора нота должна звучать не меньше 4,25 с.",
+            Self::NextKey => "До следующего нажатия той же клавиши не хватает времени.",
+            Self::NoBeat => "Нет подходящей доли с запасом 2,25 с до конца ноты.",
+            Self::NoOnset => "Нет подходящего нажатия, с которым можно совместить повтор.",
+            Self::GridEnd => "До конца ноты не удалось проверить всю сетку долей.",
+            Self::Wide => "В аккорде одновременно звучит больше шести нот.",
+            Self::Dense => "С повтором в пределах ±120 мс было бы больше шести нажатий.",
+            Self::Chord => "Нельзя повторить все звучащие ноты аккорда вместе.",
+            Self::Added => "Повтор поддерживает звучание длинной ноты.",
+            Self::PartDense => "Часть повторов пропущена в плотных местах.",
+            Self::PartConflict => "Часть повторов пропущена, чтобы не мешать другим нотам.",
+            Self::Generated => "Автоповтор продлевает звучание исходной ноты.",
+            Self::Layout => "Повторы отключены из-за назначений клавиш в партии.",
+            Self::Overload => "Партия перегружена даже без повторов.",
+            Self::RejectedTiming => "Все повторы сняты после проверки времени нажатий.",
+            Self::RejectedSpacing => "После записи в MIDI интервалы повторов слишком короткие.",
+            Self::RejectedCopy => "Игровую MIDI-копию удалось создать только без повторов.",
+        }
+    }
+
+    // Preserve the first concrete reason for skipping a position. If a
+    // different position passes, report the partial result in either order.
+    fn skipped(&mut self, why: Self) {
+        *self = match *self {
+            Self::Added => why.accepted(),
+            Self::NoBeat | Self::NoOnset | Self::GridEnd => why,
+            current => current,
+        };
+    }
+
+    fn accepted(self) -> Self {
+        match self {
+            Self::Wide | Self::Dense | Self::PartDense => Self::PartDense,
+            Self::NextKey | Self::Chord | Self::PartConflict => Self::PartConflict,
+            _ => Self::Added,
+        }
+    }
+}
+
 // All four real-time thresholds in µs divide exactly by 100. Scale the
 // thresholds, never the events, so a single source microsecond still matters.
 struct Limits {
@@ -140,6 +205,16 @@ pub fn plan(
     speed: u16,
     retained: Option<&[Repeat]>,
 ) -> Result<Plan, &'static str> {
+    evaluate(notes, layout, source, speed, retained).map(|(plan, _)| plan)
+}
+
+pub(super) fn evaluate(
+    notes: &[Note],
+    layout: &Layout,
+    source: Option<&Song>,
+    speed: u16,
+    retained: Option<&[Repeat]>,
+) -> Result<(Plan, Vec<Reason>), &'static str> {
     if speed == 0 {
         return Err("Скорость должна быть больше нуля");
     }
@@ -155,7 +230,7 @@ pub fn plan(
     }
     let mut out = Plan::default();
     let Some(end) = notes.iter().map(|n| n.end_us).max() else {
-        return Ok(out);
+        return Ok((out, Vec::new()));
     };
     let limits = Limits::at(speed);
     let until = bounds(notes, layout, &mut out);
@@ -186,6 +261,24 @@ pub fn plan(
         times.dedup();
         times
     };
+    let mut reasons: Vec<_> = notes
+        .iter()
+        .zip(&until)
+        .map(|(n, &stop)| {
+            let earliest_end = n.start_us + limits.gap + limits.tail;
+            if n.end_us < earliest_end {
+                Reason::Short
+            } else if stop < earliest_end {
+                Reason::NextKey
+            } else if out.grid_limited && points.last().is_some_and(|&p| p + limits.tail < stop) {
+                Reason::GridEnd
+            } else if source.is_some() {
+                Reason::NoBeat
+            } else {
+                Reason::NoOnset
+            }
+        })
+        .collect();
     let mut last: Vec<_> = notes.iter().map(|n| n.start_us).collect();
     let mut active = Vec::<usize>::new();
     let mut candidates = Vec::new();
@@ -226,12 +319,26 @@ pub fn plan(
             }
             if chord.len() > WIDTH {
                 dense = true;
+                for &i in chord {
+                    if potential(i) {
+                        reasons[i].skipped(Reason::Wide);
+                    }
+                }
             } else if chord.iter().any(|&i| {
                 !potential(i)
                     || until[i] - at < limits.tail
                     || layout[usize::from(notes[i].pitch)].is_none()
             }) {
                 conflict = true;
+                for &i in chord {
+                    if potential(i) {
+                        reasons[i].skipped(if until[i] - at < limits.tail {
+                            Reason::NextKey
+                        } else {
+                            Reason::Chord
+                        });
+                    }
+                }
             } else {
                 candidates.extend_from_slice(chord);
             }
@@ -240,6 +347,9 @@ pub fn plan(
         let over_capacity = !candidates.is_empty() && right - left + candidates.len() > WIDTH;
         out.skipped_dense += usize::from(dense || over_capacity);
         if over_capacity {
+            for &i in &candidates {
+                reasons[i].skipped(Reason::Dense);
+            }
             continue;
         }
         if out.repeats.len() + candidates.len() > REPEAT_LIMIT {
@@ -247,10 +357,11 @@ pub fn plan(
         }
         for &index in &candidates {
             last[index] = at;
+            reasons[index] = reasons[index].accepted();
             out.repeats.push(Repeat { index, at_us: at });
         }
     }
-    Ok(out)
+    Ok((out, reasons))
 }
 
 #[cfg(test)]

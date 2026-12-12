@@ -53,6 +53,65 @@ fn review(bytes: &[u8]) -> Review {
 }
 
 #[test]
+fn reasons_follow_exported_attacks_and_restored_groups() {
+    let bytes = midi(&[(0, 4250, 60, 90), (2000, 2110, 48, 95)], 4300);
+    let first = review(&bytes);
+    let again = review(first.midi().unwrap());
+    assert_eq!(first.midi().unwrap(), again.midi().unwrap());
+    assert_eq!(again.report.restored, 1);
+    for r in [&first, &again] {
+        assert_eq!(r.generated, [false, false, true]);
+        assert!(r.repeat_reason(0).contains("длинной ноты"));
+        assert!(r.repeat_reason(1).contains("4,25"));
+        assert!(r.repeat_reason(2).contains("Автоповтор"));
+        assert_eq!(r.repeat_reason(3), r.repeat_reason(usize::MAX));
+        assert!(r.repeat_reason(3).contains("не найдена"));
+    }
+}
+
+#[test]
+fn rejected_repeats_do_not_hide_the_reason_for_manual_notes() {
+    // Each original group fits. Adding C at 2000 ms before C-sharp
+    // requires Shift and another press of the same physical key. The
+    // fifth manual C-sharp would then breach 90 ms, so retry without C.
+    let mut notes = vec![(0, 5000, 60, 90)];
+    notes.extend((0..5).map(|i| (2000 + i * 12, 2008 + i * 12, 61, 70)));
+    let source = midi(&notes, 5000);
+    let p = Project::new(&source).unwrap();
+    let mut layout = keys();
+    layout[61] = Some(Key {
+        code: 60,
+        shift: true,
+    });
+    let r = prepare(&p, &layout, Tempo::Keep).unwrap();
+    assert!(r.report.playable() && r.report.rejected);
+    assert_eq!((r.report.added, r.report.dense), (0, 0));
+    assert!(r.repeat_reason(0).contains("времени нажатий"));
+    assert!((1..6).all(|i| r.repeat_reason(i).contains("4,25")));
+    assert_eq!(review(&source).report.added, 1); // Independent physical keys.
+    let actual = parse(r.midi().unwrap()).unwrap();
+    assert_eq!(actual.notes.len(), notes.len());
+    for (n, (a, b, pitch, velocity)) in actual.notes.iter().zip(notes) {
+        assert_eq!((n.start_tick, n.end_tick), (u64::from(a), u64::from(b)));
+        assert_eq!((n.pitch, n.velocity), (pitch, velocity));
+    }
+    assert_eq!(p.bytes(), source);
+}
+
+#[test]
+fn an_unplayable_layout_cannot_claim_to_have_added_repeats() {
+    let p = Project::new(&midi(&[(0, 6000, 60, 90), (0, 6000, 61, 90)], 6000)).unwrap();
+    for key in [None, keys()[60]] {
+        let mut layout = keys();
+        layout[61] = key;
+        let r = prepare(&p, &layout, Tempo::Keep).unwrap();
+        assert!(!r.report.playable());
+        assert_eq!(r.report.added, 0);
+        assert!(r.repeat_reason(0).contains("назначений"));
+    }
+}
+
+#[test]
 fn simultaneous_user_attacks_and_generated_notes_survive_bitmap_boundaries() {
     let bytes = midi(
         &[
@@ -219,6 +278,7 @@ fn tempo_consent_rechecks_the_export_and_the_next_review_does_not_slow_it_again(
     let p = Project::new(&source).unwrap();
     let exact = prepare(&p, &keys(), Tempo::Keep).unwrap();
     assert_eq!(exact.report.speed, 100);
+    assert!(exact.repeat_reason(0).contains("перегружена"));
     assert!(exact.midi().is_err());
     assert!(!exact.report.playable());
     let allowed = prepare(&p, &keys(), Tempo::AllowSlower).unwrap();

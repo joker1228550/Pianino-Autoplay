@@ -52,6 +52,53 @@ fn times(p: &Plan) -> Vec<u64> {
 }
 
 #[test]
+fn per_note_reasons_observe_the_exact_gap_tail_and_density_limits() {
+    let map = tempo(500_000, None);
+    let classify = |n: &[Note]| evaluate(n, &layout(), Some(&map), 100, None).unwrap().1;
+    let mut n = note(0, 4250, 60);
+    assert_eq!(classify(&[n.clone()]), [Reason::Added]);
+    n.end_us -= 1;
+    assert_eq!(classify(&[n]), [Reason::Short]);
+    let mut pair = [note(0, 6200, 60), note(4250, 100, 60)];
+    assert_eq!(classify(&pair), [Reason::Added, Reason::Short]);
+    pair[1].start_us -= 1;
+    assert_eq!(classify(&pair), [Reason::NextKey, Reason::Short]);
+    let mut crowded = vec![note(0, 5000, 60)];
+    crowded.extend((0..6).map(|i| note(2120, 50, 64 + i)));
+    assert_eq!(classify(&crowded)[0], Reason::Dense);
+    crowded.last_mut().unwrap().start_us += 1;
+    assert_eq!(classify(&crowded)[0], Reason::Added);
+    crowded.last_mut().unwrap().start_us -= 1;
+    crowded[0].end_us = 7_000_000;
+    assert_eq!(classify(&crowded)[0], Reason::PartDense);
+    for n in &mut crowded[1..] {
+        n.start_us += 2_000_000;
+        n.end_us += 2_000_000;
+    }
+    assert_eq!(classify(&crowded)[0], Reason::PartDense);
+}
+
+#[test]
+fn a_chord_and_its_neighbors_have_independent_reasons() {
+    let classify = |notes: &[Note]| evaluate(notes, &layout(), None, 100, None).unwrap().1;
+    let wide = (60..67).map(|p| note(0, 7000, p)).collect::<Vec<_>>();
+    assert_eq!(classify(&wide), [Reason::Wide; 7]);
+    assert_eq!(classify(&wide[..6]), [Reason::Added; 6]);
+    let blocked = [note(0, 3000, 60), note(0, 5200, 64)];
+    assert_eq!(classify(&blocked), [Reason::Short, Reason::Chord]);
+    let partial = [note(0, 4500, 60), note(0, 7000, 64)];
+    assert_eq!(classify(&partial), [Reason::Added, Reason::PartConflict]);
+    let isolated = [note(1000, 4300, 60), note(1500, 100, 64)];
+    assert_eq!(classify(&isolated), [Reason::NoOnset, Reason::Short]);
+    let beat = tempo(500_000, None);
+    let (_, why) = evaluate(&isolated, &layout(), Some(&beat), 100, None).unwrap();
+    assert_eq!(why, [Reason::NoBeat, Reason::Short]);
+    let tiny = tempo(500_000, Some(1));
+    let (_, why) = evaluate(&isolated, &layout(), Some(&tiny), 100, None).unwrap();
+    assert_eq!(why, [Reason::GridEnd, Reason::Short]);
+}
+
+#[test]
 fn isolated_chord_uses_real_time_and_leaves_the_complete_tail() {
     for ms in [500, 1500, 2000, 3000, 4000, 4249] {
         assert!(review(&[note(0, ms, 60)]).repeats.is_empty());

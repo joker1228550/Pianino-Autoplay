@@ -1,5 +1,7 @@
 //! One geometry for painting and mouse input in the Majestic review.
+mod changes;
 use super::*;
+use crate::win::game::INSPECT;
 use crate::win::manual::ENTRY;
 use pianino_midi::{Project, Song};
 const GOLD: u32 = 0xffcb87;
@@ -111,6 +113,7 @@ impl Layout {
             } else {
                 w - 575
             };
+            v.push(Button(INSPECT, w - 346, 15, 168, 34));
             v.push(Button(ENTRY, x, foot, w - 425 - x, 42));
             if r.report.playable() {
                 v.extend([
@@ -122,6 +125,14 @@ impl Layout {
         v
     }
     pub fn game_hit(&self, app: &App, x: i32, y: i32) -> Option<usize> {
+        if app.game.inspecting {
+            return self.change_hit(
+                app.game.changes.as_ref()?,
+                app.book.project.song().notes.len(),
+                x,
+                y,
+            );
+        }
         let cards = self
             .game_cards()
             .into_iter()
@@ -310,13 +321,19 @@ impl Canvas<'_> {
     pub(super) fn game(&mut self, app: &App) {
         let (w, h) = (self.layout.w, self.layout.h);
         let p = &app.game;
-        self.label((298, 32, 230), "Подготовить к игре", 17, 700, WHITE, 0);
+        if p.inspecting
+            && let (Some(c), Some(r)) = (&p.changes, &p.draft)
+        {
+            self.changes(app, c, r);
+            return;
+        }
+        self.label((298, 32, w - 655), "Подготовить к игре", 17, 700, WHITE, 0);
         self.label(
-            (w - 320, 32, 286),
+            (w - 174, 32, 140),
             if app.keyboard == keys::Mapping::Virtual {
-                "Majestic   /   Virtual Piano"
+                "Virtual Piano"
             } else {
-                "Majestic   /   Studio"
+                "Studio"
             },
             15,
             700,
@@ -534,6 +551,7 @@ impl Canvas<'_> {
                         "Обычный расчёт"
                     }
                 }
+                INSPECT => "Что изменилось",
                 ENTRY => "По шагам",
                 0x53 => "Сохранить MIDI",
                 0x52 if app.book.project.sheet().is_some() => "Вернуть ноты",
@@ -557,7 +575,7 @@ impl Canvas<'_> {
                 0x27 => "+",
                 _ => "",
             };
-            if key == ENTRY && p.steps_focus {
+            if (key == ENTRY && p.steps_focus) || (key == INSPECT && p.inspect_focus) {
                 self.round(x - 2, y - 2, bw + 4, bh + 4, 13, WHITE);
             }
             self.cta(x, y, bw, bh, key == 13);

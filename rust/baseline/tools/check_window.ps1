@@ -2914,6 +2914,86 @@ try {
         if((Get-FileHash $inputFile).Hash -ne $inputHash){throw "T10 modified $part"}
     }
     Write-Host "M1_MANUAL_PASS $($evidence.manual.checks.Count) checks, partial chord, focus, tail, 61 keys"
+    # M1.19. Inspect an unapplied draft, including the links to exact
+    # original events. No edit, file write or tempo change during navigation.
+    $priorChecks=$evidence.majestic.checks.Count
+    foreach($part in @('t08-majestic','t08-dense')){
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        $inputFile=Join-Path $fixtureDir "$part.mid"
+        $inputHash=(Get-FileHash $inputFile).Hash
+        foreach($item in @('--ci',$Bank,$inputFile)) { $info.ArgumentList.Add($item) }
+        $child=[Diagnostics.Process]::Start($info)
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready "T25 $part"
+        Set-PianinoClientSize 1280 720
+        $window.SimulateFocus($true)
+        $window.ClickSync(590,196)
+        Wait-PianinoGame 'T25 draft' 101 1
+        if($part -eq 't08-majestic') {
+            $window.ClickSync(1020,32)
+            Wait-PianinoGame 'Changes by mouse' 119 1
+            Wait-PianinoGame 'First source' 120 0
+            Wait-PianinoGame 'One attack plus two repeats' 122 3
+            Wait-PianinoGame 'Two inputs for same attack' 123 2
+            Wait-PianinoGame 'Original group attack' 124 0
+            Save-PianinoFrame changes-group Ready 1280 720
+            $window.Tap(0x27)
+            Wait-PianinoGame 'First linked repeat' 121 7
+            Wait-PianinoGame 'Only generated attacks are labeled' 124 1
+            $window.Tap(9)
+            Wait-PianinoGame 'Second source' 120 2
+            Wait-PianinoGame 'Repeat retained on Tab' 121 7
+            Set-PianinoClientSize 880 520
+            Save-PianinoFrame changes-repeat Ready 880 520
+            $window.ClickSync(810,360)
+            Wait-PianinoGame 'Second linked repeat by mouse' 121 14
+            $window.ClickSync(363,360)
+            Wait-PianinoGame 'First source by mouse' 120 0
+            Wait-PianinoGame 'Repeat retained by mouse' 121 14
+            $window.Tap(0x21)
+            Wait-PianinoGame 'Previous change wraps' 120 21
+            $window.Tap(0x21)
+            Wait-PianinoGame 'Percussion' 120 13
+            Wait-PianinoGame 'No output for drums' 122 0
+            Save-PianinoFrame changes-drums Ready 880 520
+            $window.Tap(0x24)
+            $window.Tap(9)
+            Wait-PianinoGame 'Choose source of unison' 120 2
+            $window.Tap(13)
+            Wait-Archive 'Source card opened' 30 1
+            Wait-Archive 'Correct original event' 31 2
+            Wait-Archive 'No implicit edit' 42 0
+            $window.Tap(27)
+        } else {
+            $window.Tap(9)
+            $window.Tap(9)
+            $window.Tap(13)
+            Wait-PianinoGame 'Changes by keyboard' 119 1
+            Wait-PianinoGame 'First cursor on overloaded input' 120 20
+            Wait-PianinoGame 'Overloaded output' 121 20
+            Save-PianinoFrame changes-peak Ready 1280 720
+            $window.Tap(27)
+            Wait-PianinoGame 'Leave comparison' 119 0
+            Wait-PianinoGame 'Draft retained' 101 1
+            $window.ClickSync(1100,94)
+            Wait-PianinoGame 'Recalculate at suggested speed' 102 46
+            $window.ClickSync(1020,32)
+            Wait-PianinoGame 'New navigation index' 120 0
+            Wait-PianinoGame 'No apply at slower tempo' 106 0
+            $window.Tap(0x23)
+            Wait-PianinoGame 'Last source after recalculation' 120 20
+            Save-PianinoFrame changes-slower Ready 1280 720
+            $window.Tap(27)
+            $window.Tap(27)
+            Wait-PianinoGame 'Draft cancelled' 100 0
+        }
+        Close-PianinoRun Ready
+        if((Get-FileHash $inputFile).Hash -ne $inputHash){throw "T25 modified $part"}
+    }
+    Write-Host "M1_CHANGES_PASS $($evidence.majestic.checks.Count-$priorChecks) preparation checks, repeat links and grouped sources"
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

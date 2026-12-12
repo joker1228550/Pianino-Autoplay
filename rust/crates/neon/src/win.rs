@@ -734,6 +734,10 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     }
     if app.game.open {
         match msg {
+            0x20a if app.game.inspecting => {
+                game::command(hwnd, app, if ((wp >> 16) as i16) > 0 { 0x26 } else { 0x28 });
+                return Some(0);
+            }
             0x08 | 0x05 if msg == 0x08 || wp == 1 => {
                 game::interrupt(app);
                 invalidate(hwnd)
@@ -744,6 +748,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                         layout.game_hit(app, lp as i16 as i32, (lp >> 16) as i16 as i32)
                 {
                     app.game.steps_focus = false;
+                    app.game.inspect_focus = false;
                     game::command(hwnd, app, k)
                 }
                 return Some(0);

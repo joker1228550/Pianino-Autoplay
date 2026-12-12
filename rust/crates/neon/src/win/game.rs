@@ -1,6 +1,10 @@
 //! F9 prepares a separate MIDI from an immutable project snapshot. This panel
 //! has no game window, input sink or system-wide keyboard access.
 use super::*;
+use crate::changes::Changes;
+pub const INSPECT: usize = 0x809;
+pub const SOURCE: usize = 0x80a;
+pub const ROW: usize = 0x20000;
 use pianino_assist::majestic::{self, Review, Tempo};
 use pianino_midi::Song;
 use std::{
@@ -10,7 +14,7 @@ use std::{
 };
 const TIMER: usize = 5;
 const ERROR: &str = "Не удалось подготовить партию";
-type Work = JoinHandle<Result<Review, &'static str>>;
+type Work = JoinHandle<Result<(Review, Changes), &'static str>>;
 
 pub struct Panel {
     pub open: bool,
@@ -20,6 +24,9 @@ pub struct Panel {
     pub reliable: bool,
     pub confirm: usize,
     pub steps_focus: bool,
+    pub inspect_focus: bool,
+    pub inspecting: bool,
+    pub changes: Option<Changes>,
     pub side: usize,
     pub anchor: u64,
     pub phase: Phase,
@@ -42,6 +49,9 @@ impl Panel {
             reliable: false,
             confirm: 0,
             steps_focus: false,
+            inspect_focus: false,
+            inspecting: false,
+            changes: None,
             side: 0,
             anchor: 0,
             phase: Phase::Ready,
@@ -101,6 +111,21 @@ pub(super) fn metric(app: &App, key: usize) -> isize {
     let p = &app.game;
     let r = p.draft.as_ref();
     match key {
+        119 => p.inspecting as isize,
+        120 => p.changes.as_ref().map_or(-1, |c| c.source() as isize),
+        121 => p
+            .changes
+            .as_ref()
+            .and_then(Changes::output)
+            .map_or(-1, |i| i as isize),
+        122 => p.changes.as_ref().map_or(-1, |c| c.position().1 as isize),
+        123 => p.changes.as_ref().map_or(-1, |c| c.group().1 as isize),
+        124 => p
+            .changes
+            .as_ref()
+            .and_then(Changes::output)
+            .zip(r)
+            .map_or(-1, |(i, r)| r.generated[i] as isize),
         100 => p.open as isize,
         101 => r.is_some() as isize,
         102 => r.map_or(-1, |x| x.report.speed as isize),
@@ -127,6 +152,9 @@ fn build(app: &mut App) -> Result<(), &'static str> {
     let p = &mut app.game;
     p.stop();
     p.draft = None;
+    p.changes = None;
+    p.inspecting = false;
+    p.inspect_focus = false;
     p.steps_focus = false;
     p.status.clear();
     p.error = false;
@@ -151,7 +179,11 @@ fn build(app: &mut App) -> Result<(), &'static str> {
     p.job = Some(
         thread::Builder::new()
             .name("Majestic".into())
-            .spawn(move || majestic::prepare_with_profile(&project, &layout, tempo, policy))
+            .spawn(move || {
+                let review = majestic::prepare_with_profile(&project, &layout, tempo, policy)?;
+                let changes = Changes::new(project.song(), &review)?;
+                Ok((review, changes))
+            })
             .map_err(|_| ERROR)?,
     );
     Ok(())
@@ -187,6 +219,9 @@ fn close(hwnd: Handle, app: &mut App) {
     p.open = false;
     p.confirm = 0;
     p.draft = None;
+    p.changes = None;
+    p.inspecting = false;
+    p.inspect_focus = false;
     p.obsolete = p.job.is_some();
     // SAFETY: kill only the F9 timer for this window.
     unsafe {
@@ -211,7 +246,10 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
             return;
         }
         match job.join().unwrap_or(Err(ERROR)) {
-            Ok(review) => p.draft = Some(Arc::new(review)),
+            Ok((review, changes)) => {
+                p.draft = Some(Arc::new(review));
+                p.changes = Some(changes);
+            }
             Err(e) => p.error(e),
         }
         invalidate(hwnd);
@@ -229,6 +267,8 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
 }
 pub(super) fn interrupt(app: &mut App) {
     app.game.confirm = 0;
+    app.game.inspect_focus = false;
+    app.game.steps_focus = false;
     if let Some(p) = &mut app.game.player {
         p.pause_for_focus()
     }
@@ -272,7 +312,42 @@ fn activate(app: &mut App, selection: Option<Arc<Review>>) -> Result<(), &'stati
 pub(super) fn reset(app: &mut App) -> Result<(), &'static str> {
     activate(app, None)
 }
+// Stay on the same immutable draft while browsing groups. The editor
+// resolves a stable event ID before this temporary review is discarded.
+fn inspect(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
+    let project = &app.book.project;
+    let p = &mut app.game;
+    let c = p.changes.as_mut().ok_or(ERROR)?;
+    let last = project.song().notes.len() - 1;
+    match k {
+        27 => p.inspecting = false,
+        0x24 => c.choose(0),
+        0x23 => c.choose(last),
+        0x26 => c.choose(c.source().saturating_sub(1)),
+        0x28 => c.choose((c.source() + 1).min(last)),
+        0x21 => c.changed(-1),
+        0x22 => c.changed(1),
+        0x25 => c.attack(-1),
+        0x27 => c.attack(1),
+        9 => c.relative(1),
+        13 | SOURCE => {
+            let original = project
+                .id_at(c.source())
+                .and_then(|id| project.info(id))
+                .ok_or(ERROR)?
+                .original;
+            close(hwnd, app);
+            source::handle(hwnd, app, crate::notes::SELECT + original);
+        }
+        ROW.. => c.choose((k - ROW).min(last)),
+        _ => {}
+    }
+    Ok(())
+}
 fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
+    if app.game.inspecting {
+        return inspect(hwnd, app, k);
+    }
     let p = &mut app.game;
     if k == 27 {
         if p.confirm != 0 {
@@ -287,9 +362,17 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
         return Ok(());
     }
     if k == 9 && p.confirm == 0 && p.draft.is_some() {
-        p.steps_focus = !p.steps_focus;
+        (p.steps_focus, p.inspect_focus) = (!p.steps_focus && !p.inspect_focus, p.steps_focus);
         return Ok(());
     }
+    if p.confirm == 0 && p.changes.is_some() && (k == INSPECT || (p.inspect_focus && k == 13)) {
+        p.stop();
+        p.steps_focus = false;
+        p.inspect_focus = false;
+        p.inspecting = true;
+        return Ok(());
+    }
+    p.inspect_focus = false;
     if p.confirm == 0 && (k == manual::ENTRY || (k == 13 && p.steps_focus)) {
         p.steps_focus = false;
         p.stop();

@@ -4,6 +4,8 @@
 mod calibration;
 #[cfg(windows)]
 mod canvas;
+#[cfg(any(windows, test))]
+mod changes;
 #[cfg(windows)]
 mod desk;
 #[cfg(any(windows, test))]
