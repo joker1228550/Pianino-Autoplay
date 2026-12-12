@@ -282,6 +282,14 @@ public sealed class PianinoWindowProbe {
         if (up) data |= (1u << 31);
         Post(up ? 0x0101u : 0x0100u, key, data);
     }
+    public void ClickSync(int x,int y) {
+        var s = Client();
+        if (x < 0 || x >= s[0] || y < 0 || y >= s[1]) throw new ArgumentOutOfRangeException();
+        int point=x|(y<<16);
+        Query(0x0200,IntPtr.Zero,point);
+        Query(0x0201,new IntPtr(1),point);
+        Query(0x0202,IntPtr.Zero,point);
+    }
     public void Click(int x, int y) {
         var s = Client();
         if (x < 0 || x >= s[0] || y < 0 || y >= s[1]) throw new ArgumentOutOfRangeException();
@@ -846,7 +854,7 @@ try {
     Set-PianinoClientSize 1280 720
     $focus = $window.FocusState()
     Send-PianinoKey 0x2D
-    Test-PianinoHud $true 'H in remapped profile' $focus
+    Test-PianinoHud $true 'Insert in remapped profile' $focus
     Send-PianinoKey 0x71
     Start-Sleep -Milliseconds 200
     if ($window.State() -ne 'Ready') { throw 'Default F2 started playback in the F6 profile.' }
@@ -963,7 +971,7 @@ try {
     $focus = $window.FocusState()
     Test-PianinoHud $true 'Practice HUD' $focus
     Save-PianinoFrame hud-practice Playing -Hud
-    Send-PianinoKey 0x2D
+    Send-PianinoKey 0x48
     Test-PianinoHud $true 'H is a playable note during Assist' $focus
     Test-PianinoPractice 'Wrong pitch, no duplicate credit' 2 1 100
     Send-PianinoKey 0x73
@@ -2410,7 +2418,7 @@ try {
                 Assert-Shortcut 30 0 'E has no default'
                 if($window.Rehearsal(100) -ne 0 -or $null -ne $window.Hud()){throw 'Unassigned key opened a panel'}
                 Save-PianinoFrame keys-studio Ready 1280 720
-                $window.Click(900,117)
+                $window.ClickSync(900,117)
                 Assert-Shortcut 120 1 'Open settings with mouse'
                 Save-PianinoFrame keys-default Ready 1280 720
                 $window.Tap(13)
@@ -2425,13 +2433,13 @@ try {
                 $window.Tap(13)
                 $window.Tap(0x75)
                 Assert-Shortcut 126 117 'F6 replaces F2'
-                $window.Click(1190,212)
+                $window.ClickSync(1190,212)
                 Assert-Shortcut 123 2 'Unassign pause using mouse'
                 $window.Tap(27)
                 Assert-Shortcut 120 0 'Escape exits'
                 Assert-Shortcut 122 113 'Cancelled edit restored'
                 if (Test-Path -LiteralPath $settings){throw 'Cancel changed disk'}
-                $window.Click(900,117)
+                $window.ClickSync(900,117)
                 $window.Tap(13)
                 $window.Tap(0x75)
                 $window.Tap(0x28)
@@ -2453,7 +2461,7 @@ try {
                 Assert-Shortcut 123 4 'Exactly four enabled'
                 Set-PianinoClientSize 880 520
                 Save-PianinoFrame keys-compact Ready 880 520
-                $window.Click(777,477)
+                $window.ClickSync(777,477)
                 Assert-Shortcut 120 0 'Save and exit'
                 if (!(Test-Path -LiteralPath $settings)){throw 'Missing shortcut preferences'}
                 $evidence.shortcuts['custom_sha256']=(Get-FileHash $settings).Hash
@@ -2472,12 +2480,12 @@ try {
                 Wait-PianinoGame 'saved hold minimum' 116 26
                 Wait-PianinoGame 'profile timing enabled' 117 1
                 Save-PianinoFrame keys-profile Ready 1280 720
-                $window.Click(850,100)
+                $window.ClickSync(850,100)
                 Wait-PianinoGame 'switch to reliable timing' 115 1
                 Wait-PianinoGame 'new plan completed' 101 1
                 Wait-PianinoGame 'reliable hold minimum' 116 26
                 Save-PianinoFrame keys-reliable Ready 1280 720
-                $window.Click(288,268)
+                $window.ClickSync(288,268)
                 Wait-PianinoGame 'A by mouse' 108 2
                 $window.Tap(0x73)
                 Wait-PianinoGame 'F4 pauses instead of stopping' 108 3
@@ -2493,12 +2501,12 @@ try {
                 if ($window.State() -ne 'Paused'){ throw 'Repeated remapped pause toggled twice' }
                 $window.Tap(0x72)
                 Wait-PianinoState Stopped 'Configured stop F3'
-                $window.Click(900,117)
-                $window.Click(245,675)
+                $window.ClickSync(900,117)
+                $window.ClickSync(245,675)
                 Assert-Shortcut 123 ($window.Practice(127,0)) 'Extended is opt in'
-                $window.Click(414,675)
+                $window.ClickSync(414,675)
                 Assert-Shortcut 123 0 'All cleared'
-                $window.Click(1150,675)
+                $window.ClickSync(1150,675)
                 Assert-Shortcut 121 0 'All cleared on save'
                 Close-PianinoRun Stopped
             }
@@ -2507,7 +2515,7 @@ try {
                 foreach($vk in 112..135){$window.Tap($vk)}
                 if($window.State() -ne 'Ready' -or $window.Rehearsal(100) -ne 0){throw 'Function key still active'}
                 Save-PianinoFrame keys-disabled Ready 1280 720
-                $window.Click(779,196)
+                $window.ClickSync(779,196)
                 Assert-Shortcut 30 1 'Notes open with mouse'
                 $window.Tap(13)
                 $window.Tap(0x56)
@@ -2517,35 +2525,35 @@ try {
                 $window.Tap(0x27)
                 Assert-Shortcut 33 63 'Velocity by focused field'
                 $window.Tap(13)
-                $window.Click(812,598)
+                $window.ClickSync(812,598)
                 if(!(Test-Path -LiteralPath $edited)){throw 'Missing edited autoplay'}
                 Save-PianinoFrame keys-export Ready 1280 720
                 $evidence.shortcuts['export_sha256']=(Get-FileHash $edited).Hash
-                $window.Click(100,671)
-                $window.Click(102,663)
+                $window.ClickSync(100,671)
+                $window.ClickSync(102,663)
                 Wait-PianinoState Playing 'No shortcuts mouse start'
-                $window.Click(310,663)
+                $window.ClickSync(310,663)
                 Wait-PianinoState Paused 'No shortcuts mouse pause'
-                $window.Click(480,663)
+                $window.ClickSync(480,663)
                 Wait-PianinoState Stopped 'No shortcuts mouse stop'
                 Close-PianinoRun Stopped
             }
             'Reopen' {
-                $window.Click(779,196)
+                $window.ClickSync(779,196)
                 Assert-Shortcut 33 63 'Exported velocity persisted'
                 Assert-Shortcut 46 48 'Original events retained'
                 $window.Tap(27)
-                $window.Click(900,117)
-                $window.Click(80,675)
-                $window.Click(1170,675)
+                $window.ClickSync(900,117)
+                $window.ClickSync(80,675)
+                $window.ClickSync(1170,675)
                 Assert-Shortcut 121 3 'Reset to legacy defaults'
                 Close-PianinoRun Ready
             }
             'Damaged' {
                 Assert-Shortcut 129 1 'Damaged profile reported'
                 Assert-Shortcut 121 3 'Safe three-key fallback'
-                $window.Click(900,117)
-                $window.Click(1170,675)
+                $window.ClickSync(900,117)
+                $window.ClickSync(1170,675)
                 Assert-Shortcut 129 0 'Explicit save repairs preferences'
                 if([IO.File]::ReadAllText([IO.Path]::ChangeExtension($settings,'damaged')) -ne 'damaged'){throw 'Lost damaged preferences'}
                 Close-PianinoRun Ready
