@@ -1,0 +1,2251 @@
+{
+  "commit": "a4342a85255970681ff30b98940e8e676424cc03",
+  "runs": {
+    "build": 49025484020,
+    "windows": 49025484045
+  },
+  "artifact": 16639215256,
+  "artifact_sha256": "a95e6fdddf62a5540eb21aacd00392ec6cae9b0e58181f0b641ccc88e90c48ff",
+  "tests_per_profile": {
+    "windows": 365,
+    "ubuntu": 331
+  },
+  "window_check_sha256": "f61d9680740f297a57321e1bbb502e8338ee128ca56f3bba848300fbe1e80afa",
+  "exe_sha256": "d8f8d82504231ed7b1e1971fd5f13ee6a3fdee7c13ee57c85a199a2760a1078c",
+  "physical_input": false,
+  "physical_sound": false,
+  "captures": 118,
+  "exits_ok": 50,
+  "paint_test": {
+    "state": "Paused",
+    "width": 1024,
+    "height": 640,
+    "warmup": 3,
+    "captures": 50,
+    "total_ms": 2141.65,
+    "gdi_before": 39,
+    "gdi_after": 39,
+    "identical": true
+  },
+  "resize_checks": 6,
+  "clipped_prints": 0,
+  "black_margin_prints": 0,
+  "published_images": [
+    {
+      "file": "tracks-archive.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "c48613aff57f3e2fa1e790dd9898f72ab751bd39151bbdeef14260f0bb34b449",
+      "sampled": 11360,
+      "colors": 442,
+      "nonblack": 11360,
+      "bright": 1273
+    },
+    {
+      "file": "workspace-range.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "c37cfbe1a0f378732ce000f4ed12417a67b0aedab9a53d5e57ac5f745d5cdb48",
+      "sampled": 11360,
+      "colors": 453,
+      "nonblack": 11360,
+      "bright": 1286
+    },
+    {
+      "file": "workspace-range-compact.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "79408cd29fb87732fd7881ec5ab590aa7e6a6cae173934722f877b4ecd11204b",
+      "sampled": 5684,
+      "colors": 401,
+      "nonblack": 5684,
+      "bright": 597
+    },
+    {
+      "file": "workspace-marker.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "c83e4d75ec0ee9c53e2f6bc7fd33f11a86d305321e00f81e417cc9d902a54507",
+      "sampled": 5684,
+      "colors": 398,
+      "nonblack": 5684,
+      "bright": 601
+    }
+  ],
+  "wav_same_as_M1_23": {
+    "neon-etude.wav": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65",
+    "return.wav": "b81c710471b0175c37685f7b1e0bba1ba421dd2b0590c7325ff47542da72d358",
+    "guide.wav": "ae059a15fd47cc32b6bc6c85a536e5c33413867393a1666fd4a2c15854cb97b5",
+    "part.wav": "cd69c30627fc15b9154cd27a7c1405066119d3044417b5418df54c9c35301c40",
+    "sound-dusk.wav": "b74c42f899feb09fddfb81def85eb41ceb7c94c57e8673b1e25c6e2a75f7c1d4"
+  },
+  "tracks": {
+    "midi_sha256": "e39fb0584ad437d5ea7fc7051b8ceb92db18b6e7d5376ed219ecbcddcd0a47f1",
+    "sheet_sha256": "600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e",
+    "checks": [
+      {
+        "step": "Empty shortcut profile",
+        "metric": 121,
+        "value": 0
+      },
+      {
+        "step": "Source details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Full MIDI count",
+        "metric": 70,
+        "value": 4
+      },
+      {
+        "step": "Full MIDI first pitch",
+        "metric": 71,
+        "value": 60
+      },
+      {
+        "step": "Full MIDI first velocity",
+        "metric": 72,
+        "value": 88
+      },
+      {
+        "step": "Open from source details",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Full arrangement",
+        "metric": 65,
+        "value": 2
+      },
+      {
+        "step": "First track",
+        "metric": 66,
+        "value": 0
+      },
+      {
+        "step": "No initial octave shift",
+        "metric": 67,
+        "value": 0
+      },
+      {
+        "step": "All voices",
+        "metric": 68,
+        "value": 0
+      },
+      {
+        "step": "No saved presets",
+        "metric": 69,
+        "value": 0
+      },
+      {
+        "step": "Both tracks unchecked",
+        "metric": 65,
+        "value": 0
+      },
+      {
+        "step": "Reject silent mix",
+        "metric": 63,
+        "value": 1
+      },
+      {
+        "step": "Keep draft on error",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Melody and bass",
+        "metric": 65,
+        "value": 2
+      },
+      {
+        "step": "Solo second track",
+        "metric": 65,
+        "value": 1
+      },
+      {
+        "step": "Discard draft",
+        "metric": 64,
+        "value": 0
+      },
+      {
+        "step": "No committed mix",
+        "metric": 74,
+        "value": 0
+      },
+      {
+        "step": "Cancel restores full MIDI count",
+        "metric": 70,
+        "value": 4
+      },
+      {
+        "step": "Cancel restores full MIDI first pitch",
+        "metric": 71,
+        "value": 60
+      },
+      {
+        "step": "Cancel restores full MIDI first velocity",
+        "metric": 72,
+        "value": 88
+      },
+      {
+        "step": "Open from source details",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Cancel kept both tracks",
+        "metric": 65,
+        "value": 2
+      },
+      {
+        "step": "Move to second track",
+        "metric": 66,
+        "value": 1
+      },
+      {
+        "step": "Lower one octave",
+        "metric": 67,
+        "value": -1
+      },
+      {
+        "step": "Compensate octave shift",
+        "metric": 67,
+        "value": 0
+      },
+      {
+        "step": "Raise second track",
+        "metric": 67,
+        "value": 1
+      },
+      {
+        "step": "Highest simultaneous voice",
+        "metric": 68,
+        "value": 1
+      },
+      {
+        "step": "Light mode keeps both tracks",
+        "metric": 65,
+        "value": 2
+      },
+      {
+        "step": "Audition 1",
+        "metric": 43,
+        "value": 1
+      },
+      {
+        "step": "Common anchor 1",
+        "metric": 75,
+        "value": 0
+      },
+      {
+        "step": "Playback starts at anchor 1",
+        "metric": 44,
+        "value": 0
+      },
+      {
+        "step": "Playing 1",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Pause 1",
+        "metric": 58,
+        "value": 3
+      },
+      {
+        "step": "Resume 1",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Stop 1",
+        "metric": 43,
+        "value": 0
+      },
+      {
+        "step": "Retain draft 1",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Audition 2",
+        "metric": 43,
+        "value": 2
+      },
+      {
+        "step": "Common anchor 2",
+        "metric": 75,
+        "value": 0
+      },
+      {
+        "step": "Playback starts at anchor 2",
+        "metric": 44,
+        "value": 0
+      },
+      {
+        "step": "Playing 2",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Pause 2",
+        "metric": 58,
+        "value": 3
+      },
+      {
+        "step": "Resume 2",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Stop 2",
+        "metric": 43,
+        "value": 0
+      },
+      {
+        "step": "Retain draft 2",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Audition leaves project untouched count",
+        "metric": 70,
+        "value": 4
+      },
+      {
+        "step": "Audition leaves project untouched first pitch",
+        "metric": 71,
+        "value": 60
+      },
+      {
+        "step": "Audition leaves project untouched first velocity",
+        "metric": 72,
+        "value": 88
+      },
+      {
+        "step": "Leave mixer",
+        "metric": 64,
+        "value": 0
+      },
+      {
+        "step": "Return to details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Successful application",
+        "metric": 63,
+        "value": 0
+      },
+      {
+        "step": "Active arrangement",
+        "metric": 74,
+        "value": 1
+      },
+      {
+        "step": "C5 wins over C4 in light mode count",
+        "metric": 70,
+        "value": 3
+      },
+      {
+        "step": "C5 wins over C4 in light mode first pitch",
+        "metric": 71,
+        "value": 72
+      },
+      {
+        "step": "C5 wins over C4 in light mode first velocity",
+        "metric": 72,
+        "value": 92
+      },
+      {
+        "step": "Open from source details",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Restore all voices",
+        "metric": 68,
+        "value": 0
+      },
+      {
+        "step": "Keep only the raised track",
+        "metric": 65,
+        "value": 1
+      },
+      {
+        "step": "First preset slot",
+        "metric": 73,
+        "value": 1
+      },
+      {
+        "step": "Next preset slot",
+        "metric": 73,
+        "value": 2
+      },
+      {
+        "step": "Store second track in slot two",
+        "metric": 69,
+        "value": 1
+      },
+      {
+        "step": "Leave mixer",
+        "metric": 64,
+        "value": 0
+      },
+      {
+        "step": "Return to details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Successful application",
+        "metric": 63,
+        "value": 0
+      },
+      {
+        "step": "Solo count",
+        "metric": 70,
+        "value": 2
+      },
+      {
+        "step": "Solo first pitch",
+        "metric": 71,
+        "value": 72
+      },
+      {
+        "step": "Solo first velocity",
+        "metric": 72,
+        "value": 92
+      },
+      {
+        "step": "Undo solo count",
+        "metric": 70,
+        "value": 3
+      },
+      {
+        "step": "Undo solo first pitch",
+        "metric": 71,
+        "value": 72
+      },
+      {
+        "step": "Undo solo first velocity",
+        "metric": 72,
+        "value": 92
+      },
+      {
+        "step": "Redo solo count",
+        "metric": 70,
+        "value": 2
+      },
+      {
+        "step": "Redo solo first pitch",
+        "metric": 71,
+        "value": 72
+      },
+      {
+        "step": "Redo solo first velocity",
+        "metric": 72,
+        "value": 92
+      },
+      {
+        "step": "Save mix to project",
+        "metric": 37,
+        "value": 1
+      },
+      {
+        "step": "Empty shortcut profile",
+        "metric": 121,
+        "value": 0
+      },
+      {
+        "step": "Source details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Reopen active mix",
+        "metric": 74,
+        "value": 1
+      },
+      {
+        "step": "Persisted solo count",
+        "metric": 70,
+        "value": 2
+      },
+      {
+        "step": "Persisted solo first pitch",
+        "metric": 71,
+        "value": 72
+      },
+      {
+        "step": "Persisted solo first velocity",
+        "metric": 72,
+        "value": 92
+      },
+      {
+        "step": "Open from source details",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Preset count after restart",
+        "metric": 69,
+        "value": 1
+      },
+      {
+        "step": "All tracks before recall",
+        "metric": 65,
+        "value": 2
+      },
+      {
+        "step": "Select second row after restart",
+        "metric": 66,
+        "value": 1
+      },
+      {
+        "step": "Pick saved slot",
+        "metric": 73,
+        "value": 2
+      },
+      {
+        "step": "Reload solo",
+        "metric": 65,
+        "value": 1
+      },
+      {
+        "step": "Reload octave",
+        "metric": 67,
+        "value": 1
+      },
+      {
+        "step": "Reload full voicing",
+        "metric": 68,
+        "value": 0
+      },
+      {
+        "step": "Cancel recall",
+        "metric": 64,
+        "value": 0
+      },
+      {
+        "step": "Saved MIDI remains active count",
+        "metric": 70,
+        "value": 2
+      },
+      {
+        "step": "Saved MIDI remains active first pitch",
+        "metric": 71,
+        "value": 72
+      },
+      {
+        "step": "Saved MIDI remains active first velocity",
+        "metric": 72,
+        "value": 92
+      },
+      {
+        "step": "Last source",
+        "metric": 31,
+        "value": 3
+      },
+      {
+        "step": "Keyboard opens tracks",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Space enables first track",
+        "metric": 65,
+        "value": 2
+      },
+      {
+        "step": "Arrow restores second octave",
+        "metric": 67,
+        "value": 0
+      },
+      {
+        "step": "Keyboard cancel keeps source",
+        "metric": 31,
+        "value": 3
+      },
+      {
+        "step": "Cancel keyboard mix count",
+        "metric": 70,
+        "value": 2
+      },
+      {
+        "step": "Cancel keyboard mix first pitch",
+        "metric": 71,
+        "value": 72
+      },
+      {
+        "step": "Cancel keyboard mix first velocity",
+        "metric": 72,
+        "value": 92
+      },
+      {
+        "step": "Empty shortcut profile",
+        "metric": 121,
+        "value": 0
+      },
+      {
+        "step": "Source details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Keyboard before editing count",
+        "metric": 70,
+        "value": 24
+      },
+      {
+        "step": "Keyboard before editing first pitch",
+        "metric": 71,
+        "value": 49
+      },
+      {
+        "step": "Keyboard before editing first velocity",
+        "metric": 72,
+        "value": 62
+      },
+      {
+        "step": "Open keyboard edit",
+        "metric": 30,
+        "value": 2
+      },
+      {
+        "step": "Raise keyboard velocity",
+        "metric": 33,
+        "value": 63
+      },
+      {
+        "step": "Edited keyboard count",
+        "metric": 70,
+        "value": 24
+      },
+      {
+        "step": "Edited keyboard first pitch",
+        "metric": 71,
+        "value": 49
+      },
+      {
+        "step": "Edited keyboard first velocity",
+        "metric": 72,
+        "value": 63
+      },
+      {
+        "step": "Open from source details",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Default archive is MidiEvents",
+        "metric": 77,
+        "value": 1
+      },
+      {
+        "step": "One event track",
+        "metric": 65,
+        "value": 1
+      },
+      {
+        "step": "Leave mixer",
+        "metric": 64,
+        "value": 0
+      },
+      {
+        "step": "Return to details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Successful application",
+        "metric": 63,
+        "value": 0
+      },
+      {
+        "step": "Use MidiEvents",
+        "metric": 76,
+        "value": 1
+      },
+      {
+        "step": "Upper voice only count",
+        "metric": 70,
+        "value": 18
+      },
+      {
+        "step": "Upper voice only first pitch",
+        "metric": 71,
+        "value": 68
+      },
+      {
+        "step": "Upper voice only first velocity",
+        "metric": 72,
+        "value": 64
+      },
+      {
+        "step": "Save mix to project",
+        "metric": 37,
+        "value": 1
+      },
+      {
+        "step": "Empty shortcut profile",
+        "metric": 121,
+        "value": 0
+      },
+      {
+        "step": "Source details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Reopened MidiEvents layer",
+        "metric": 76,
+        "value": 1
+      },
+      {
+        "step": "Reopened upper voice count",
+        "metric": 70,
+        "value": 18
+      },
+      {
+        "step": "Reopened upper voice first pitch",
+        "metric": 71,
+        "value": 68
+      },
+      {
+        "step": "Reopened upper voice first velocity",
+        "metric": 72,
+        "value": 64
+      },
+      {
+        "step": "Open from source details",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Select MusicWorkspace.SourceData",
+        "metric": 77,
+        "value": 2
+      },
+      {
+        "step": "Workspace open from archived stream",
+        "metric": 84,
+        "value": 1
+      },
+      {
+        "step": "Workspace current tracks",
+        "metric": 85,
+        "value": 0
+      },
+      {
+        "step": "Workspace choose named preset",
+        "metric": 85,
+        "value": 1
+      },
+      {
+        "step": "Workspace browsing does not edit",
+        "metric": 67,
+        "value": 0
+      },
+      {
+        "step": "Workspace preset lowers one octave",
+        "metric": 67,
+        "value": -1
+      },
+      {
+        "step": "Workspace octave does not stack",
+        "metric": 67,
+        "value": -1
+      },
+      {
+        "step": "Workspace leaves personal slots alone",
+        "metric": 69,
+        "value": 0
+      },
+      {
+        "step": "Workspace saved position",
+        "metric": 75,
+        "value": 22055
+      },
+      {
+        "step": "Workspace saved segment",
+        "metric": 86,
+        "value": 2
+      },
+      {
+        "step": "Workspace segment end",
+        "metric": 87,
+        "value": 176400
+      },
+      {
+        "step": "Workspace audition 1",
+        "metric": 43,
+        "value": 1
+      },
+      {
+        "step": "Workspace bounded origin 1",
+        "metric": 44,
+        "value": 22055
+      },
+      {
+        "step": "Workspace bounded end 1",
+        "metric": 88,
+        "value": 176400
+      },
+      {
+        "step": "Workspace playing 1",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Workspace stop 1",
+        "metric": 43,
+        "value": 0
+      },
+      {
+        "step": "Workspace audition 2",
+        "metric": 43,
+        "value": 2
+      },
+      {
+        "step": "Workspace bounded origin 2",
+        "metric": 44,
+        "value": 22055
+      },
+      {
+        "step": "Workspace bounded end 2",
+        "metric": 88,
+        "value": 176400
+      },
+      {
+        "step": "Workspace playing 2",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Workspace stop 2",
+        "metric": 43,
+        "value": 0
+      },
+      {
+        "step": "Workspace named marker",
+        "metric": 86,
+        "value": 3
+      },
+      {
+        "step": "Workspace marker replaces range",
+        "metric": 87,
+        "value": -1
+      },
+      {
+        "step": "Workspace marker precision",
+        "metric": 75,
+        "value": 22055
+      },
+      {
+        "step": "Workspace back to personal slots",
+        "metric": 84,
+        "value": 0
+      },
+      {
+        "step": "Workspace draft still present",
+        "metric": 67,
+        "value": -1
+      },
+      {
+        "step": "Workspace cancel draft",
+        "metric": 64,
+        "value": 0
+      },
+      {
+        "step": "Workspace cancel keeps MidiEvents layer",
+        "metric": 76,
+        "value": 1
+      },
+      {
+        "step": "Workspace cancel keeps saved status",
+        "metric": 37,
+        "value": 1
+      },
+      {
+        "step": "Open from source details",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Workspace original after cancel",
+        "metric": 67,
+        "value": 0
+      },
+      {
+        "step": "Leave mixer",
+        "metric": 64,
+        "value": 0
+      },
+      {
+        "step": "Return to details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Successful application",
+        "metric": 63,
+        "value": 0
+      },
+      {
+        "step": "Use original archived performance",
+        "metric": 76,
+        "value": 2
+      },
+      {
+        "step": "Archive still has both hands count",
+        "metric": 70,
+        "value": 24
+      },
+      {
+        "step": "Archive still has both hands first pitch",
+        "metric": 71,
+        "value": 49
+      },
+      {
+        "step": "Archive still has both hands first velocity",
+        "metric": 72,
+        "value": 62
+      },
+      {
+        "step": "Open from source details",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Select keyboard",
+        "metric": 77,
+        "value": 0
+      },
+      {
+        "step": "Leave mixer",
+        "metric": 64,
+        "value": 0
+      },
+      {
+        "step": "Return to details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Successful application",
+        "metric": 63,
+        "value": 0
+      },
+      {
+        "step": "Back to edited keyboard",
+        "metric": 76,
+        "value": 0
+      },
+      {
+        "step": "Keyboard edits survive source changes count",
+        "metric": 70,
+        "value": 24
+      },
+      {
+        "step": "Keyboard edits survive source changes first pitch",
+        "metric": 71,
+        "value": 49
+      },
+      {
+        "step": "Keyboard edits survive source changes first velocity",
+        "metric": 72,
+        "value": 63
+      },
+      {
+        "step": "Undo keyboard restores archived MIDI",
+        "metric": 76,
+        "value": 2
+      },
+      {
+        "step": "Undo archive restores MidiEvents",
+        "metric": 76,
+        "value": 1
+      },
+      {
+        "step": "Undo to saved revision",
+        "metric": 37,
+        "value": 1
+      },
+      {
+        "step": "Redo to keyboard count",
+        "metric": 70,
+        "value": 24
+      },
+      {
+        "step": "Redo to keyboard first pitch",
+        "metric": 71,
+        "value": 49
+      },
+      {
+        "step": "Redo to keyboard first velocity",
+        "metric": 72,
+        "value": 63
+      }
+    ]
+  },
+  "manual": {
+    "checks": [
+      {
+        "step": "Three distinct attacks in time",
+        "metric": 141,
+        "pitch": 0,
+        "value": 3
+      },
+      {
+        "step": "Six pitches required",
+        "metric": 143,
+        "pitch": 0,
+        "value": 6
+      },
+      {
+        "step": "Three shortcuts only",
+        "metric": 121,
+        "pitch": 0,
+        "value": 3
+      },
+      {
+        "step": "Shift released before T",
+        "metric": 145,
+        "pitch": 61,
+        "value": 1
+      },
+      {
+        "step": "No repeated T or plain t credit",
+        "metric": 142,
+        "pitch": 0,
+        "value": 1
+      },
+      {
+        "step": "Release original sharp",
+        "metric": 145,
+        "pitch": 61,
+        "value": 0
+      },
+      {
+        "step": "Extra p",
+        "metric": 144,
+        "pitch": 0,
+        "value": 1
+      },
+      {
+        "step": "Cursor held at first chord",
+        "metric": 146,
+        "pitch": 0,
+        "value": 0
+      },
+      {
+        "step": "Same physical key without Shift",
+        "metric": 142,
+        "pitch": 0,
+        "value": 2
+      },
+      {
+        "step": "No stuck t on pause",
+        "metric": 145,
+        "pitch": 60,
+        "value": 0
+      },
+      {
+        "step": "No note during pause",
+        "metric": 142,
+        "pitch": 0,
+        "value": 2
+      },
+      {
+        "step": "First chord complete",
+        "metric": 140,
+        "pitch": 0,
+        "value": 1
+      },
+      {
+        "step": "Cursor at 500 ms",
+        "metric": 146,
+        "pitch": 0,
+        "value": 22050
+      },
+      {
+        "step": "u held across chord boundary",
+        "metric": 145,
+        "pitch": 64,
+        "value": 1
+      },
+      {
+        "step": "Held u cannot satisfy next chord",
+        "metric": 142,
+        "pitch": 0,
+        "value": 4
+      },
+      {
+        "step": "u released before fresh strike",
+        "metric": 145,
+        "pitch": 64,
+        "value": 0
+      },
+      {
+        "step": "Queued repeat and release earned no hit",
+        "metric": 142,
+        "pitch": 0,
+        "value": 4
+      },
+      {
+        "step": "Second chord complete",
+        "metric": 140,
+        "pitch": 0,
+        "value": 2
+      },
+      {
+        "step": "All six hits",
+        "metric": 142,
+        "pitch": 0,
+        "value": 6
+      },
+      {
+        "step": "One extra in summary",
+        "metric": 144,
+        "pitch": 0,
+        "value": 1
+      },
+      {
+        "step": "Fresh take",
+        "metric": 142,
+        "pitch": 0,
+        "value": 0
+      },
+      {
+        "step": "No shortcuts",
+        "metric": 121,
+        "pitch": 0,
+        "value": 0
+      },
+      {
+        "step": "Full chord without truncation in guide",
+        "metric": 147,
+        "pitch": 0,
+        "value": 61
+      },
+      {
+        "step": "Full chord partial hit",
+        "metric": 142,
+        "pitch": 0,
+        "value": 1
+      },
+      {
+        "step": "Mouse pause preserves hit",
+        "metric": 142,
+        "pitch": 0,
+        "value": 1
+      },
+      {
+        "step": "Held on close",
+        "metric": 145,
+        "pitch": 36,
+        "value": 1
+      }
+    ],
+    "physical_keyboard": false,
+    "physical_audio": false
+  },
+  "selection": {
+    "source_sha256": "e39fb0584ad437d5ea7fc7051b8ceb92db18b6e7d5376ed219ecbcddcd0a47f1",
+    "sources": [
+      0,
+      2,
+      3
+    ],
+    "checks": [
+      {
+        "step": "No shortcuts assigned",
+        "metric": 121,
+        "value": 0
+      },
+      {
+        "step": "Source details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "No implicit selection",
+        "metric": 60,
+        "value": -1
+      },
+      {
+        "step": "First note selected",
+        "metric": 60,
+        "value": 1
+      },
+      {
+        "step": "First anchor",
+        "metric": 62,
+        "value": 0
+      },
+      {
+        "step": "Esc returns to details",
+        "metric": 60,
+        "value": -1
+      },
+      {
+        "step": "Esc keeps source panel",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Clear all",
+        "metric": 60,
+        "value": 0
+      },
+      {
+        "step": "Empty selection rejected",
+        "metric": 63,
+        "value": 1
+      },
+      {
+        "step": "No batch for empty selection",
+        "metric": 61,
+        "value": 0
+      },
+      {
+        "step": "No implicit edit after rejection",
+        "metric": 42,
+        "value": 0
+      },
+      {
+        "step": "Track one contains C4 and E4",
+        "metric": 60,
+        "value": 2
+      },
+      {
+        "step": "Selection clears the empty-set warning",
+        "metric": 63,
+        "value": 0
+      },
+      {
+        "step": "Uncheck current source",
+        "metric": 60,
+        "value": 1
+      },
+      {
+        "step": "Recheck current source",
+        "metric": 60,
+        "value": 2
+      },
+      {
+        "step": "Track two adds C4 and G4",
+        "metric": 60,
+        "value": 4
+      },
+      {
+        "step": "All four sources",
+        "metric": 60,
+        "value": 4
+      },
+      {
+        "step": "Set start",
+        "metric": 62,
+        "value": 0
+      },
+      {
+        "step": "Move to last note",
+        "metric": 31,
+        "value": 3
+      },
+      {
+        "step": "Range includes both endpoints",
+        "metric": 60,
+        "value": 4
+      },
+      {
+        "step": "Remove second C4 only",
+        "metric": 60,
+        "value": 3
+      },
+      {
+        "step": "Move without losing checks",
+        "metric": 60,
+        "value": 3
+      },
+      {
+        "step": "Cursor on first C4",
+        "metric": 31,
+        "value": 0
+      },
+      {
+        "step": "Mark panel by mouse",
+        "metric": 78,
+        "value": 1
+      },
+      {
+        "step": "Mark initial slot",
+        "metric": 79,
+        "value": 1
+      },
+      {
+        "step": "Mark previous wraps to last slot",
+        "metric": 79,
+        "value": 16
+      },
+      {
+        "step": "Mark save three attacks",
+        "metric": 81,
+        "value": 3
+      },
+      {
+        "step": "Mark save leaves notes intact",
+        "metric": 42,
+        "value": 0
+      },
+      {
+        "step": "Mark remove fourth note",
+        "metric": 60,
+        "value": 2
+      },
+      {
+        "step": "Mark confirm overwrite",
+        "metric": 82,
+        "value": 1
+      },
+      {
+        "step": "Mark preserved until confirmed",
+        "metric": 81,
+        "value": 3
+      },
+      {
+        "step": "Mark cancel overwrite by loading",
+        "metric": 82,
+        "value": 0
+      },
+      {
+        "step": "Mark exact sources including unison gap",
+        "metric": 83,
+        "value": 13
+      },
+      {
+        "step": "Mark audition",
+        "metric": 43,
+        "value": 5
+      },
+      {
+        "step": "Mark follows tempo change",
+        "metric": 44,
+        "value": 9187
+      },
+      {
+        "step": "Mark playing",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Mark pause",
+        "metric": 58,
+        "value": 3
+      },
+      {
+        "step": "Mark resume",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Mark stop",
+        "metric": 43,
+        "value": 0
+      },
+      {
+        "step": "Mark return to selection",
+        "metric": 78,
+        "value": 0
+      },
+      {
+        "step": "Mark keeps checks",
+        "metric": 83,
+        "value": 13
+      },
+      {
+        "step": "Open relative controls",
+        "metric": 61,
+        "value": 1
+      },
+      {
+        "step": "Cancel pending edit",
+        "metric": 61,
+        "value": 0
+      },
+      {
+        "step": "Keep three checks",
+        "metric": 60,
+        "value": 3
+      },
+      {
+        "step": "Cancel keeps source unchanged",
+        "metric": 42,
+        "value": 0
+      },
+      {
+        "step": "Start the draft from G4",
+        "metric": 31,
+        "value": 3
+      },
+      {
+        "step": "Reopen batch",
+        "metric": 61,
+        "value": 1
+      },
+      {
+        "step": "Draft is not applied",
+        "metric": 42,
+        "value": 0
+      },
+      {
+        "step": "Batch side 1",
+        "metric": 43,
+        "value": 1
+      },
+      {
+        "step": "Batch origin 1",
+        "metric": 44,
+        "value": 9187
+      },
+      {
+        "step": "Playing 1",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Pause 1",
+        "metric": 58,
+        "value": 3
+      },
+      {
+        "step": "Resume 1",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Stop 1",
+        "metric": 43,
+        "value": 0
+      },
+      {
+        "step": "Audition keeps draft 1",
+        "metric": 61,
+        "value": 1
+      },
+      {
+        "step": "Audition leaves no edits 1",
+        "metric": 42,
+        "value": 0
+      },
+      {
+        "step": "Batch side 2",
+        "metric": 43,
+        "value": 2
+      },
+      {
+        "step": "Batch origin 2",
+        "metric": 44,
+        "value": 9187
+      },
+      {
+        "step": "Playing 2",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Pause 2",
+        "metric": 58,
+        "value": 3
+      },
+      {
+        "step": "Resume 2",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Stop 2",
+        "metric": 43,
+        "value": 0
+      },
+      {
+        "step": "Audition keeps draft 2",
+        "metric": 61,
+        "value": 1
+      },
+      {
+        "step": "Audition leaves no edits 2",
+        "metric": 42,
+        "value": 0
+      },
+      {
+        "step": "Apply three edits",
+        "metric": 42,
+        "value": 3
+      },
+      {
+        "step": "Return to first checked source",
+        "metric": 31,
+        "value": 0
+      },
+      {
+        "step": "Clear selection after apply",
+        "metric": 60,
+        "value": -1
+      },
+      {
+        "step": "Applied cursor 0",
+        "metric": 31,
+        "value": 0
+      },
+      {
+        "step": "Applied velocity 0",
+        "metric": 33,
+        "value": 89
+      },
+      {
+        "step": "Applied length 0",
+        "metric": 34,
+        "value": 121
+      },
+      {
+        "step": "Applied onset 0",
+        "metric": 32,
+        "value": 511
+      },
+      {
+        "step": "Applied transpose 0",
+        "metric": 40,
+        "value": 1
+      },
+      {
+        "step": "Applied cursor 1",
+        "metric": 31,
+        "value": 1
+      },
+      {
+        "step": "Applied velocity 1",
+        "metric": 33,
+        "value": 92
+      },
+      {
+        "step": "Applied length 1",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Applied onset 1",
+        "metric": 32,
+        "value": 510
+      },
+      {
+        "step": "Applied transpose 1",
+        "metric": 40,
+        "value": 0
+      },
+      {
+        "step": "Applied cursor 2",
+        "metric": 31,
+        "value": 2
+      },
+      {
+        "step": "Applied velocity 2",
+        "metric": 33,
+        "value": 73
+      },
+      {
+        "step": "Applied length 2",
+        "metric": 34,
+        "value": 121
+      },
+      {
+        "step": "Applied onset 2",
+        "metric": 32,
+        "value": 961
+      },
+      {
+        "step": "Applied transpose 2",
+        "metric": 40,
+        "value": 1
+      },
+      {
+        "step": "Applied cursor 3",
+        "metric": 31,
+        "value": 3
+      },
+      {
+        "step": "Applied velocity 3",
+        "metric": 33,
+        "value": 76
+      },
+      {
+        "step": "Applied length 3",
+        "metric": 34,
+        "value": 121
+      },
+      {
+        "step": "Applied onset 3",
+        "metric": 32,
+        "value": 1441
+      },
+      {
+        "step": "Applied transpose 3",
+        "metric": 40,
+        "value": 1
+      },
+      {
+        "step": "Single undo restores all three",
+        "metric": 42,
+        "value": 0
+      },
+      {
+        "step": "Undone cursor 0",
+        "metric": 31,
+        "value": 0
+      },
+      {
+        "step": "Undone velocity 0",
+        "metric": 33,
+        "value": 88
+      },
+      {
+        "step": "Undone length 0",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Undone onset 0",
+        "metric": 32,
+        "value": 510
+      },
+      {
+        "step": "Undone transpose 0",
+        "metric": 40,
+        "value": 0
+      },
+      {
+        "step": "Undone cursor 1",
+        "metric": 31,
+        "value": 1
+      },
+      {
+        "step": "Undone velocity 1",
+        "metric": 33,
+        "value": 92
+      },
+      {
+        "step": "Undone length 1",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Undone onset 1",
+        "metric": 32,
+        "value": 510
+      },
+      {
+        "step": "Undone transpose 1",
+        "metric": 40,
+        "value": 0
+      },
+      {
+        "step": "Undone cursor 2",
+        "metric": 31,
+        "value": 2
+      },
+      {
+        "step": "Undone velocity 2",
+        "metric": 33,
+        "value": 72
+      },
+      {
+        "step": "Undone length 2",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Undone onset 2",
+        "metric": 32,
+        "value": 960
+      },
+      {
+        "step": "Undone transpose 2",
+        "metric": 40,
+        "value": 0
+      },
+      {
+        "step": "Undone cursor 3",
+        "metric": 31,
+        "value": 3
+      },
+      {
+        "step": "Undone velocity 3",
+        "metric": 33,
+        "value": 75
+      },
+      {
+        "step": "Undone length 3",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Undone onset 3",
+        "metric": 32,
+        "value": 1440
+      },
+      {
+        "step": "Undone transpose 3",
+        "metric": 40,
+        "value": 0
+      },
+      {
+        "step": "Single redo reapplies all three",
+        "metric": 42,
+        "value": 3
+      },
+      {
+        "step": "Redone cursor 0",
+        "metric": 31,
+        "value": 0
+      },
+      {
+        "step": "Redone velocity 0",
+        "metric": 33,
+        "value": 89
+      },
+      {
+        "step": "Redone length 0",
+        "metric": 34,
+        "value": 121
+      },
+      {
+        "step": "Redone onset 0",
+        "metric": 32,
+        "value": 511
+      },
+      {
+        "step": "Redone transpose 0",
+        "metric": 40,
+        "value": 1
+      },
+      {
+        "step": "Redone cursor 1",
+        "metric": 31,
+        "value": 1
+      },
+      {
+        "step": "Redone velocity 1",
+        "metric": 33,
+        "value": 92
+      },
+      {
+        "step": "Redone length 1",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Redone onset 1",
+        "metric": 32,
+        "value": 510
+      },
+      {
+        "step": "Redone transpose 1",
+        "metric": 40,
+        "value": 0
+      },
+      {
+        "step": "Redone cursor 2",
+        "metric": 31,
+        "value": 2
+      },
+      {
+        "step": "Redone velocity 2",
+        "metric": 33,
+        "value": 73
+      },
+      {
+        "step": "Redone length 2",
+        "metric": 34,
+        "value": 121
+      },
+      {
+        "step": "Redone onset 2",
+        "metric": 32,
+        "value": 961
+      },
+      {
+        "step": "Redone transpose 2",
+        "metric": 40,
+        "value": 1
+      },
+      {
+        "step": "Redone cursor 3",
+        "metric": 31,
+        "value": 3
+      },
+      {
+        "step": "Redone velocity 3",
+        "metric": 33,
+        "value": 76
+      },
+      {
+        "step": "Redone length 3",
+        "metric": 34,
+        "value": 121
+      },
+      {
+        "step": "Redone onset 3",
+        "metric": 32,
+        "value": 1441
+      },
+      {
+        "step": "Redone transpose 3",
+        "metric": 40,
+        "value": 1
+      },
+      {
+        "step": "Saved group edit",
+        "metric": 37,
+        "value": 1
+      },
+      {
+        "step": "No shortcuts assigned",
+        "metric": 121,
+        "value": 0
+      },
+      {
+        "step": "Source details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "No implicit selection",
+        "metric": 60,
+        "value": -1
+      },
+      {
+        "step": "Project reopened with three edits",
+        "metric": 42,
+        "value": 3
+      },
+      {
+        "step": "Reopened cursor 0",
+        "metric": 31,
+        "value": 0
+      },
+      {
+        "step": "Reopened velocity 0",
+        "metric": 33,
+        "value": 89
+      },
+      {
+        "step": "Reopened length 0",
+        "metric": 34,
+        "value": 121
+      },
+      {
+        "step": "Reopened onset 0",
+        "metric": 32,
+        "value": 511
+      },
+      {
+        "step": "Reopened transpose 0",
+        "metric": 40,
+        "value": 1
+      },
+      {
+        "step": "Reopened cursor 1",
+        "metric": 31,
+        "value": 1
+      },
+      {
+        "step": "Reopened velocity 1",
+        "metric": 33,
+        "value": 92
+      },
+      {
+        "step": "Reopened length 1",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Reopened onset 1",
+        "metric": 32,
+        "value": 510
+      },
+      {
+        "step": "Reopened transpose 1",
+        "metric": 40,
+        "value": 0
+      },
+      {
+        "step": "Reopened cursor 2",
+        "metric": 31,
+        "value": 2
+      },
+      {
+        "step": "Reopened velocity 2",
+        "metric": 33,
+        "value": 73
+      },
+      {
+        "step": "Reopened length 2",
+        "metric": 34,
+        "value": 121
+      },
+      {
+        "step": "Reopened onset 2",
+        "metric": 32,
+        "value": 961
+      },
+      {
+        "step": "Reopened transpose 2",
+        "metric": 40,
+        "value": 1
+      },
+      {
+        "step": "Reopened cursor 3",
+        "metric": 31,
+        "value": 3
+      },
+      {
+        "step": "Reopened velocity 3",
+        "metric": 33,
+        "value": 76
+      },
+      {
+        "step": "Reopened length 3",
+        "metric": 34,
+        "value": 121
+      },
+      {
+        "step": "Reopened onset 3",
+        "metric": 32,
+        "value": 1441
+      },
+      {
+        "step": "Reopened transpose 3",
+        "metric": 40,
+        "value": 1
+      },
+      {
+        "step": "Mark survives restart",
+        "metric": 80,
+        "value": 1
+      },
+      {
+        "step": "Mark panel via Tab",
+        "metric": 78,
+        "value": 1
+      },
+      {
+        "step": "Mark last slot after restart",
+        "metric": 79,
+        "value": 16
+      },
+      {
+        "step": "Mark stored three attacks",
+        "metric": 81,
+        "value": 3
+      },
+      {
+        "step": "Mark reload count",
+        "metric": 60,
+        "value": 3
+      },
+      {
+        "step": "Mark reload membership",
+        "metric": 83,
+        "value": 13
+      },
+      {
+        "step": "Mark first stable source",
+        "metric": 31,
+        "value": 0
+      },
+      {
+        "step": "Mark tracks edited origin",
+        "metric": 44,
+        "value": 9248
+      },
+      {
+        "step": "Mark stop after restart",
+        "metric": 43,
+        "value": 0
+      },
+      {
+        "step": "Mark confirm removal",
+        "metric": 82,
+        "value": 1
+      },
+      {
+        "step": "Mark not cleared yet",
+        "metric": 81,
+        "value": 3
+      },
+      {
+        "step": "Mark cleared",
+        "metric": 80,
+        "value": 0
+      },
+      {
+        "step": "Mark clear leaves checks",
+        "metric": 83,
+        "value": 13
+      },
+      {
+        "step": "Mark back to notes",
+        "metric": 60,
+        "value": -1
+      },
+      {
+        "step": "Mark undo removal",
+        "metric": 80,
+        "value": 1
+      },
+      {
+        "step": "Mark undo restores saved state",
+        "metric": 37,
+        "value": 1
+      },
+      {
+        "step": "Reset project",
+        "metric": 42,
+        "value": 0
+      },
+      {
+        "step": "Restored cursor 0",
+        "metric": 31,
+        "value": 0
+      },
+      {
+        "step": "Restored velocity 0",
+        "metric": 33,
+        "value": 88
+      },
+      {
+        "step": "Restored length 0",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Restored onset 0",
+        "metric": 32,
+        "value": 510
+      },
+      {
+        "step": "Restored transpose 0",
+        "metric": 40,
+        "value": 0
+      },
+      {
+        "step": "Restored cursor 1",
+        "metric": 31,
+        "value": 1
+      },
+      {
+        "step": "Restored velocity 1",
+        "metric": 33,
+        "value": 92
+      },
+      {
+        "step": "Restored length 1",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Restored onset 1",
+        "metric": 32,
+        "value": 510
+      },
+      {
+        "step": "Restored transpose 1",
+        "metric": 40,
+        "value": 0
+      },
+      {
+        "step": "Restored cursor 2",
+        "metric": 31,
+        "value": 2
+      },
+      {
+        "step": "Restored velocity 2",
+        "metric": 33,
+        "value": 72
+      },
+      {
+        "step": "Restored length 2",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Restored onset 2",
+        "metric": 32,
+        "value": 960
+      },
+      {
+        "step": "Restored transpose 2",
+        "metric": 40,
+        "value": 0
+      },
+      {
+        "step": "Restored cursor 3",
+        "metric": 31,
+        "value": 3
+      },
+      {
+        "step": "Restored velocity 3",
+        "metric": 33,
+        "value": 75
+      },
+      {
+        "step": "Restored length 3",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Restored onset 3",
+        "metric": 32,
+        "value": 1440
+      },
+      {
+        "step": "Restored transpose 3",
+        "metric": 40,
+        "value": 0
+      }
+    ],
+    "project_sha256": "381eabdedea91e4d842b24751fda34ad2a07dab909bbc4fc7029651dec2fc442",
+    "copy_sha256": "e39fb0584ad437d5ea7fc7051b8ceb92db18b6e7d5376ed219ecbcddcd0a47f1"
+  },
+  "different_images_since_M1_25": [
+    "paused.png",
+    "compact.png",
+    "exchange-hud.png",
+    "live.png",
+    "review.png",
+    "review-compact.png",
+    "simplified.png",
+    "calibration-compare.png",
+    "calibration-compact.png",
+    "sound-ready.png",
+    "sound-blind.png",
+    "recognized.png",
+    "recognized-compact.png",
+    "recognized-paused.png",
+    "game-ready.png",
+    "game-applied.png",
+    "sheet-studio.png",
+    "sheet-source.png",
+    "sheet-compact.png",
+    "keys-studio.png",
+    "keys-remapped.png",
+    "keys-disabled.png",
+    "keys-export.png",
+    "exchange-note.png",
+    "archive-streams.png",
+    "archive-paused.png",
+    "archive-compact.png",
+    "exchange-reopened.png",
+    "selection-compact.png",
+    "selection.png",
+    "bookmarks.png",
+    "bookmarks-compact.png",
+    "batch-compact.png",
+    "batch.png",
+    "tracks-before.png",
+    "tracks-before-compact.png",
+    "tracks.png",
+    "tracks-compact.png",
+    "tracks-archive.png",
+    "workspace-range.png",
+    "workspace-range-compact.png",
+    "workspace-marker.png",
+    "hud-paused.png",
+    "hud-settings.png",
+    "hud-playing.png",
+    "hud-sharp.png",
+    "hud-practice.png"
+  ],
+  "changed_editor_pixel_bounds_vs_M1_25": {
+    "selection-compact.png": [
+      674,
+      26,
+      703,
+      38
+    ],
+    "selection.png": [
+      1074,
+      26,
+      1103,
+      38
+    ],
+    "bookmarks.png": [
+      1074,
+      26,
+      1103,
+      38
+    ],
+    "bookmarks-compact.png": [
+      674,
+      26,
+      703,
+      38
+    ],
+    "batch-compact.png": [
+      674,
+      26,
+      703,
+      38
+    ],
+    "batch.png": [
+      1074,
+      26,
+      1103,
+      38
+    ],
+    "tracks-before.png": [
+      1074,
+      26,
+      1103,
+      38
+    ],
+    "tracks-before-compact.png": [
+      674,
+      26,
+      703,
+      38
+    ],
+    "tracks.png": [
+      1074,
+      26,
+      1103,
+      38
+    ],
+    "tracks-compact.png": [
+      674,
+      26,
+      703,
+      38
+    ],
+    "tracks-archive.png": [
+      640,
+      26,
+      1103,
+      109
+    ]
+  }
+}
