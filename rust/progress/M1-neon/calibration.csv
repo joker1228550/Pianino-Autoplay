@@ -1,0 +1,3 @@
+method,rate_hz,insert_us,baseline_frames,total_frames,delta_frames,delta_us
+software-loop,48000,48000,317,2621,2304,48000
+software-loop,44100,48000,317,2434,2117,48005
