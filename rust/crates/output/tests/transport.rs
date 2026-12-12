@@ -1,0 +1,311 @@
+use pianino_output::{Engine, Output, Sink, Source, StartGate, State};
+use pianino_preview::{bank::Bank, Preview};
+
+use std::cell::RefCell;
+use std::collections::VecDeque;
+use std::rc::Rc;
+
+struct Ramp {
+    cursor: u64,
+    length: u64,
+}
+
+impl Source for Ramp {
+    fn duration(&self) -> u64 {
+        self.length
+    }
+
+    fn begin(&mut self) {}
+
+    fn rewind(&mut self) {
+        self.cursor = 0;
+    }
+
+    fn fill(&mut self, dst: &mut [i16]) -> usize {
+        for s in dst.iter_mut() {
+            self.cursor += 1;
+            assert!(self.cursor <= self.length);
+            *s = self.cursor as i16;
+        }
+        dst.len()
+    }
+}
+
+#[derive(Default)]
+struct Pipe {
+    slots: usize,
+    queue: VecDeque<i16>,
+    played: Vec<i16>,
+    running: bool,
+    starts: usize,
+    invalid_padding: bool,
+    fail_on: &'static str,
+    cancel: Option<Rc<StartGate>>,
+}
+
+#[derive(Clone, Default)]
+struct Fake(Rc<RefCell<Pipe>>);
+
+impl Fake {
+    fn new(slots: usize) -> Self {
+        let sink = Self::default();
+        sink.0.borrow_mut().slots = slots;
+        sink
+    }
+
+    fn consume(&self, count: usize) {
+        let mut p = self.0.borrow_mut();
+        if p.running {
+            for _ in 0..count {
+                let Some(v) = p.queue.pop_front() else { break };
+                p.played.push(v);
+            }
+        }
+    }
+
+    fn fault(&self, operation: &'static str) -> Result<(), String> {
+        if self.0.borrow().fail_on == operation {
+            Err(operation.to_owned())
+        } else {
+            Ok(())
+        }
+    }
+}
+
+impl Sink for Fake {
+    fn capacity(&self) -> usize {
+        self.0.borrow().slots
+    }
+
+    fn padding(&self) -> Result<usize, String> {
+        self.fault("padding")?;
+        let p = self.0.borrow();
+        Ok(if p.invalid_padding { usize::MAX } else { p.queue.len() })
+    }
+
+    fn submit(&mut self, pcm: &[i16]) -> Result<(), String> {
+        self.fault("submit")?;
+        let mut p = self.0.borrow_mut();
+        assert!(pcm.len() + p.queue.len() <= p.slots);
+        assert!(!pcm.is_empty());
+        p.queue.extend(pcm);
+        if let Some(gate) = p.cancel.take() {
+            gate.cancel();
+        }
+        Ok(())
+    }
+
+    fn start(&mut self) -> Result<(), String> {
+        self.fault("start")?;
+        let mut p = self.0.borrow_mut();
+        assert!(!p.queue.is_empty());
+        p.starts += 1;
+        p.running = true;
+        Ok(())
+    }
+
+    fn pause(&mut self) -> Result<(), String> {
+        self.fault("pause")?;
+        self.0.borrow_mut().running = false;
+        Ok(())
+    }
+
+    fn reset(&mut self) -> Result<(), String> {
+        self.fault("reset")?;
+        let mut p = self.0.borrow_mut();
+        p.running = false;
+        p.queue.clear();
+        Ok(())
+    }
+}
+
+fn example(length: u64, slots: usize) -> (Fake, Engine<Ramp, Fake>) {
+    let device = Fake::new(slots);
+    let source = Ramp { cursor: 0, length };
+    let player = Engine::new(source, device.clone()).unwrap();
+    (device, player)
+}
+
+#[test]
+fn pause_in_fill_and_drain_preserves_all_pcm_and_finishes_only_once() {
+    let (d, mut p) = example(23, 7);
+    p.play().unwrap();
+    assert_eq!(p.status().position, 0);
+    assert_eq!(p.status().queued, 7);
+    for expected in [3, 6, 9, 12, 15, 18, 21] {
+        d.consume(3);
+        p.pause().unwrap();
+        let frozen = p.status();
+        assert_eq!(frozen.position, expected);
+        assert_eq!(frozen.state, State::Paused);
+        d.consume(999);
+        assert!(!p.pump().unwrap());
+        assert_eq!(p.status(), frozen);
+        p.play().unwrap();
+        assert!(!p.pump().unwrap());
+    }
+    d.consume(20);
+    p.pause().unwrap();
+    assert_eq!(p.status().queued, 0);
+    assert!(!p.pump().unwrap());
+    p.play().unwrap();
+    assert!(p.pump().unwrap());
+    assert_eq!(p.status().state, State::Finished);
+    assert_eq!(p.status().position, 23);
+    assert!(!p.pump().unwrap());
+    assert_eq!(d.0.borrow().played, (1_i16..=23).collect::<Vec<_>>());
+    p.play().unwrap();
+    assert_eq!(p.status().position, 0);
+    assert_eq!(d.0.borrow().queue.front(), Some(&1));
+}
+
+#[test]
+fn stop_is_terminal_for_the_cancelled_session_even_in_drain() {
+    for length in [2, 5, 17] {
+        let (d, mut p) = example(length, 5);
+        p.play().unwrap();
+        d.consume(1);
+        p.stop().unwrap();
+        d.consume(100);
+        assert!(!p.pump().unwrap());
+        assert_eq!(p.status().state, State::Stopped);
+        assert_eq!(p.status().position, 0);
+        assert_eq!(p.status().queued, 0);
+        assert_eq!(d.0.borrow().played, [1]);
+        p.play().unwrap();
+        p.pause().unwrap();
+        p.stop().unwrap();
+        assert!(d.0.borrow().queue.is_empty());
+    }
+}
+
+#[test]
+fn invalidated_open_and_cancellation_inside_priming_never_start_the_device() {
+    let gate = Rc::new(StartGate::default());
+    let cancelled = gate.request();
+    gate.cancel();
+    let superseded = gate.request();
+    let latest = gate.request();
+    let (d, mut p) = example(32, 8);
+    assert!(!p.play_guarded(&gate, cancelled).unwrap());
+    assert!(!p.play_guarded(&gate, superseded).unwrap());
+    d.0.borrow_mut().cancel = Some(gate.clone());
+    assert!(!p.play_guarded(&gate, latest).unwrap());
+    assert_eq!(d.0.borrow().starts, 0);
+    assert!(d.0.borrow().queue.is_empty());
+    let valid = gate.request();
+    assert!(p.play_guarded(&gate, valid).unwrap());
+    assert!(!p.play_guarded(&gate, latest).unwrap());
+    assert!(d.0.borrow().running);
+    drop(p);
+    assert!(!d.0.borrow().running);
+}
+
+#[test]
+fn bad_padding_or_failed_device_never_delivers_success_or_restarts() {
+    for op in ["padding", "submit", "pause", "start", "reset", "overflow"] {
+        let (d, mut p) = example(9, 3);
+        d.0.borrow_mut().fail_on = op;
+        let result = if matches!(op, "pause" | "reset" | "overflow") {
+            p.play().unwrap();
+            match op {
+                "pause" => p.pause(),
+                "reset" => p.stop(),
+                _ => {
+                    d.0.borrow_mut().invalid_padding = true;
+                    p.pump().map(|_| ())
+                }
+            }
+        } else if op == "padding" {
+            p.play().unwrap();
+            p.pump().map(|_| ())
+        } else {
+            p.play()
+        };
+        assert!(result.is_err(), "{op}");
+        assert_eq!(p.status().state, State::Failed);
+        assert!(!p.pump().unwrap());
+        assert!(p.play().is_err());
+    }
+}
+
+#[test]
+fn bounded_prefill_and_smooth_muting_leave_the_musical_clock_intact() {
+    let (d, mut p) = example(9000, 12_000);
+    assert!(p.set_volume(101).is_err());
+    p.play().unwrap();
+    assert_eq!(p.status().queued, 2048);
+    p.set_volume(0).unwrap();
+    d.consume(2048);
+    assert!(!p.pump().unwrap());
+    d.consume(2048);
+    p.pause().unwrap();
+    assert_eq!(p.status().position, 4096);
+    let pipe = d.0.borrow();
+    assert!(pipe.played[2048] > 0 && pipe.played[2048] < 2049);
+    assert!(pipe.played[2300..].iter().all(|s| *s == 0));
+}
+
+#[test]
+fn endpoints_must_be_empty_and_bounded() {
+    for slots in [0, usize::MAX] {
+        let device = Fake::new(slots);
+        let source = Ramp { cursor: 0, length: 1 };
+        assert!(Engine::new(source, device).is_err());
+    }
+    let device = Fake::new(4);
+    device.0.borrow_mut().queue.push_back(3);
+    assert!(Engine::new(Ramp { cursor: 0, length: 1 }, device).is_err());
+}
+
+// A miniature synthetic bank matching the 66-region PNPIANO1 contract.
+fn piano() -> Bank {
+    let mut bytes = b"PNPIANO1".to_vec();
+    bytes.extend(44_100_i32.to_le_bytes());
+    bytes.extend(66_i32.to_le_bytes());
+    bytes.extend(0.6_f64.to_le_bytes());
+    for (lo, hi) in [(1, 80), (81, 127)] {
+        for region in 0..33_i32 {
+            let first = 21 + region * 88 / 33;
+            let last = 20 + (region + 1) * 88 / 33;
+            for v in [first, last, first, lo, hi, 1, 5, 6] {
+                bytes.extend(v.to_le_bytes());
+            }
+            bytes.extend(0.0_f64.to_le_bytes());
+            bytes.extend(1.0_f64.to_le_bytes());
+            for sample in [500_i16, 1400, 700, -1200, -400, 0] {
+                bytes.extend(sample.to_le_bytes());
+            }
+        }
+    }
+    Bank::decode(&bytes).unwrap()
+}
+
+#[test]
+fn real_midi_and_preview_match_uninterrupted_pcm_across_uneven_device_periods() {
+    let bank = piano();
+    let song = pianino_midi::parse(include_bytes!("../../../fixtures/neon-etude.mid")).unwrap();
+    let mut original = Preview::prepare(&song, &bank).unwrap();
+    let mut expected = vec![0; original.status().duration as usize];
+    original.play();
+    assert_eq!(original.render(&mut expected), expected.len());
+    let device = Fake::new(997);
+    let actual = Preview::prepare(&song, &bank).unwrap();
+    let mut out = Output::new(actual, device.clone()).unwrap();
+    out.play().unwrap();
+    for i in 0..5000 {
+        device.consume([317, 211, 449][i % 3]);
+        if i % 53 == 10 {
+            out.pause().unwrap();
+            device.consume(2000);
+            assert!(!out.pump().unwrap());
+            out.play().unwrap();
+        }
+        if out.pump().unwrap() {
+            break;
+        }
+    }
+    assert_eq!(out.status().state, State::Finished);
+    assert_eq!(device.0.borrow().played, expected);
+    assert!(!out.pump().unwrap());
+}

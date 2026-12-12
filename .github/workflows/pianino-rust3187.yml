@@ -43,6 +43,9 @@ jobs:
           cargo tree --workspace --frozen
       - name: Run unit, integration and doc tests
         run: cargo test --workspace --frozen
+      - name: Check Windows endpoint availability without starting audio
+        if: runner.os == 'Windows'
+        run: cargo test -p pianino-output --frozen wasapi_endpoint_probe -- --nocapture
       - name: Build independent release profile
         run: |
           cargo build --workspace --release --frozen
