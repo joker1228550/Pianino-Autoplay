@@ -1,0 +1,102 @@
+{
+  "code": "82e9c2f15c1e77492f201ea3ac05f120e904e788",
+  "branch": "implementation/neon-studio-20261207",
+  "rust": "1.88.0",
+  "workflows": [
+    "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/48948484985",
+    "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/48948484967"
+  ],
+  "artifacts": {
+    "windows": "16605907262",
+    "linux": "16605693596",
+    "frames": "16606290184"
+  },
+  "debug_release_per_profile": {
+    "windows-2022": 115,
+    "ubuntu-24.04": 98
+  },
+  "source_files_per_platform": 46,
+  "window": {
+    "editor_checks": 83,
+    "editor_ms": 3468,
+    "actions": 74,
+    "practice": 31,
+    "captures": 32,
+    "hud_checks": 20,
+    "clean_runs": 8,
+    "review_checks": 80,
+    "review_elapsed_ms": 24313,
+    "elapsed_ms": 151546,
+    "counters": {
+      "state": "Paused",
+      "width": 1024,
+      "height": 640,
+      "warmup": 3,
+      "captures": 50,
+      "total_ms": 1841.73,
+      "gdi_before": 23,
+      "gdi_after": 23,
+      "identical": true
+    }
+  },
+  "loop": {
+    "takes": 20,
+    "frames": 6179560,
+    "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+    "mismatches": 0,
+    "clipped": 0
+  },
+  "limits": [
+    "Local training only, piano note duration without controller or pedal reconstruction",
+    "No physical input or hardware WASAPI output on Windows runner (0x80070490)",
+    "Synthetic focus and key messages in the native client, timed output",
+    "Review, hand overrides, undo history and repeats in memory only",
+    "Only the new prototype project format supports sparse note edits. No legacy export. New file publication requires hard links."
+  ],
+  "sha256": {
+    "T25.mid": "a0c5aa09fc0bca191d884190079c26dc7b5c939ba46ec870818ac8f5441e6bfd",
+    "Unison-edited.pianino": "eae383e5e1d820df89987c5d610a6a5c9f8f1ec750d4a73d081949d4c0a1fd73",
+    "Unison.mid": "e39fb0584ad437d5ea7fc7051b8ceb92db18b6e7d5376ed219ecbcddcd0a47f1",
+    "accepted.png": "18ac398420efc746524d13bee9147a77fdd26cabb8dd2ec4d8e8167dbab32ffd",
+    "bench.csv": "a151245e6c664799bd985c95bdfd9d10aad9be29b4b95a4e698c259138adc1da",
+    "compact.png": "ffa6529df254bbe76665f037d5703f9c37caaf44ac8be03a1eae91483fd1ca32",
+    "drill-compact.png": "55c348a825016f5b5120a2056dc7cb99b6e715a40401adb88423db76ab8af9f8",
+    "drill.png": "42ea3f3efa2ab3aa4fb83dbbf1a2e1696245b7c74f47fe49b07922a0683b71e8",
+    "edit.csv": "d41a7f0cf2d3aa4cf3effbc0cc4dbbf9c37d606714d55009624537e477a10387",
+    "editor-compact.png": "24d7d6d963f5d59f8ca2e185cbf092dbcb893b762bc415bbf76d4a4ced84a6a5",
+    "editor.png": "18003e4edf031e1192ac5382733ec313954ac57e25a953bce7908fad6ca67ccc",
+    "excluded.png": "57169ab73e1f3adf7e34f71ad239cac6d90e2199ad3e0fd5b7186ed5476de326",
+    "faster.png": "b661353bb5f817167f114e98b5586d37fc5b3a7b187510308405d78864b0968a",
+    "goal.png": "56fb69d51dd3ab5c76a048995f0dbfa1b571a77083995645f99b6e2e29db118e",
+    "hud-count.png": "d3eb51c5beb835fec6eab5d30c9ad554297a7da2f204e5e0bf31c1862f404c3d",
+    "hud-paused.png": "e2c1e201fffc9b33f5fc677959f7981094250f418f3f6f82bf08c7a959c466b3",
+    "hud-playing.png": "6eecc0ce69d40433b66d279dc31a56802f5cf7f87b3f347f2df6d1f472bf6727",
+    "hud-practice.png": "56a4c4350976f5fd1dea640564d8639e5dbc43a8320d65a2fc4e319bb4e38772",
+    "hud-settings.png": "387d6e482a188d6dcbfb3ad369d814350e44902462c6328077134d8052249bc5",
+    "hud-sharp.png": "7edd70c3b01f25d722251daec49acb5973dab1bfd51f89873eda5e1959379a21",
+    "hud-studio.png": "12fe50c1c6e8e974685443f2c05eaf9fcf080061f8f1b0d8c317b393a8ff72de",
+    "hud-virtual.png": "8efa13655ecb40d9cbaa8bd0f34007b37a43666b2d19f140af98677ab7c707e3",
+    "live.png": "b8533ffd4b92a799e6dfbda1f87d9ad8913efa5a0591fd15f0b9d6567ecf2d96",
+    "loop.csv": "54ca8ea382a5302ddc6c2be38eab79b0208743619bb967e800e989832967f493",
+    "offer.png": "3de0a5ab258bd293921e3d4f561482172116b0e9fcff306a4525969b4691ebd7",
+    "paused.png": "5b3f8d4ae732ddccbccac275da0a1a28441de419f3f1586964f46b6821f08b47",
+    "playing.png": "268204dd9b8a804e7cd9680775d142dbcb7925b288f1202e0467cc5ff34b8d30",
+    "practice.png": "f812305491f760d8cb22f2b3ac7e17e22fa70127ee8004947c32a61a50074ebf",
+    "progress.png": "c7528e16e2befa4674e22231d74bc3ba68deba16cc789f871d05084e9229db40",
+    "project.csv": "b35c732cf25544856575483605badc7485bacdd8e9b9fe898399a30bbe48845f",
+    "ready.png": "fca14ffab1501dbbf839a3a74e76f05136c000238372ed3e78f41a4093310b95",
+    "receipt.json": "fec0c722cffbb151b276d8a68b687b1b2185366640116cd5cb5022436f061078",
+    "restored.png": "db9b22a261a9f2751f313f3b85df1c71e65c492488ef5f2cea038ac0b1818dd3",
+    "review-compact.png": "a772aec259e34f1205d045fea3dbfa91fed940099bce318ae9e4c4ef54be5da0",
+    "review.csv": "6ce4ac76ebbe42ea62b66f5ff8784d3eb41c4c8e3870fa6fd3031067eba68d0d",
+    "review.png": "0888d56575db75a5ad566b6de252404a357125fd4d9a2e6cc973712cc5e22499",
+    "simplified.png": "0d7c5aa641c188b6f24ee2bb20973e8ccefe7277d488f8248662d0c7df86fc59",
+    "source-compact.png": "1e2d0d27bf7737a2e5a042713e186ee1a645ef76e329dbbb70ee394d016f43f6",
+    "source.png": "d25b5d59b8d73643e5288f327c342319e9df6441433097ece5ac44be68dcabb1",
+    "stems.json": "7013be31fee896a58e2ea9f689f902506e001782ed430c7d1249cbe125455a8d",
+    "stopped.png": "e980397fce539c3d87ddaa3c0b7bcf0aef1706be7ba815cd9b9712d192596c71",
+    "storage.csv": "2a910ec2d18c56dbdb105f63f57d49581a4ab43a4f70611c73acc7364b608b9d",
+    "video.png": "16a2d746d6b072a7afabd275c357d65e615c8dcf4e67d6548b60d9d4e7b22b3b",
+    "window-check.json": "b0782d85e2e51077c9a29ff270e666132faade5667a697b439742131e991d12d"
+  }
+}
