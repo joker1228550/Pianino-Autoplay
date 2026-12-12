@@ -93,13 +93,13 @@ fn listen(app: &mut App, k: usize) -> Result<(), &'static str> {
         .status()
         .duration;
     let original = b.original().start_tick;
-    let edited = p.info(b.id()).unwrap().edited.start_tick;
+    let edited = b.edit().position(original)?;
     let frame = |tick| {
         song.tempo_map
             .tick_to_frame(tick, RATE)
             .ok_or("Слишком длинный фрагмент")
     };
-    let from = frame(original.min(edited))?.saturating_sub(u64::from(RATE) / 3);
+    let from = b.audition_start()?;
     let end = frame(original.max(edited))?
         .saturating_add(3 * u64::from(RATE))
         .min(duration);
@@ -182,7 +182,7 @@ fn command(app: &mut App, k: usize) -> Result<(), &'static str> {
     if next.revision() != b.project.revision() {
         let take = Take::prepare(app, &next)?;
         app.book.project = next;
-        app.book.saved = false;
+        app.book.changed();
         if app.practice.is_some() && app.state == Phase::Finished {
             app.pending = Some(take);
             app.book.message =

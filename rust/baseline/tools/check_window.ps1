@@ -1249,6 +1249,15 @@ try {
     Wait-PianinoEdit 'Extend duration' 34 121
     Send-PianinoKey 0x44
     Wait-PianinoEdit 'Manual offset' 41 1
+    # tick 481 with the second tempo, less 1/3 second of pre-roll.
+    $firstFrame = [int][math]::Floor((480*500000.0+666667)*44100/(480*1000000.0))-14700
+    foreach ($preview in 1,2) {
+        Send-PianinoKey (0x40+$preview)
+        Wait-PianinoEdit "Open draft audition $preview" 43 $preview
+        Wait-PianinoEdit "Same cursor for draft audition $preview" 44 $firstFrame
+        Send-PianinoKey 0x73
+        Wait-PianinoEdit "Stop draft $preview" 43 0
+    }
     Wait-PianinoEdit 'Offset after quantization' 32 481
     Send-PianinoKey 0x4F
     Wait-PianinoEdit 'Transpose one octave' 40 12

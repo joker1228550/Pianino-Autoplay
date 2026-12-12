@@ -21,6 +21,7 @@ pub struct Book {
     name: String,
     path: PathBuf,
     disk: Option<[u8; 32]>,
+    saved_edits: std::collections::BTreeMap<NoteId, Edit>,
     pub saved: bool,
     pub open: bool,
     pub cursor: usize,
@@ -53,6 +54,7 @@ impl Book {
             return Err("В партии нет звучащих нот");
         }
         Ok(Self {
+            saved_edits: project.edits().clone(),
             project,
             name,
             path,
@@ -82,6 +84,25 @@ impl Book {
     pub fn edit(&self) -> Edit {
         self.draft.unwrap_or_else(|| self.project.edit(self.id()))
     }
+    pub fn dirty(&self) -> bool {
+        self.draft
+            .is_some_and(|draft| draft != self.project.edit(self.id()))
+            || (!self.saved && &self.saved_edits != self.project.edits())
+    }
+    pub fn audition_start(&self) -> Result<u64, &'static str> {
+        let tick = self.original().start_tick;
+        let onset = tick.min(self.edit().position(tick)?);
+        Ok(self
+            .project
+            .original()
+            .tempo_map
+            .tick_to_frame(onset, pianino_preview::RATE)
+            .ok_or("Слишком длинная партия")?
+            .saturating_sub(u64::from(pianino_preview::RATE) / 3))
+    }
+    pub fn changed(&mut self) {
+        self.saved = self.disk.is_some() && &self.saved_edits == self.project.edits();
+    }
     pub fn save(&mut self) -> Result<(), &'static str> {
         self.disk = Some(project_file::save(
             &self.path,
@@ -89,6 +110,7 @@ impl Book {
             &self.name,
             self.disk,
         )?);
+        self.saved_edits = self.project.edits().clone();
         self.saved = true;
         self.message = Some("Проект .pianino сохранён рядом с MIDI. Для продолжения откройте его.");
         Ok(())
@@ -314,5 +336,52 @@ impl Book {
             42 => self.project.edits().len() as isize,
             _ => -1,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn opened() -> Book {
+        Book::read(
+            Path::new("fixture.mid"),
+            include_bytes!("../../../fixtures/neon-etude.mid"),
+        )
+        .unwrap()
+    }
+    #[test]
+    fn cancelling_or_undoing_a_draft_has_no_pending_changes() {
+        let mut b = opened();
+        assert!(!b.dirty());
+        b.begin();
+        assert!(!b.dirty());
+        b.adjust(0x44);
+        assert!(b.dirty());
+        b.draft = None;
+        assert!(!b.dirty());
+        b.begin();
+        b.adjust(0x44);
+        b.project = b.candidate(13).unwrap();
+        b.draft = None;
+        b.changed();
+        assert!(b.dirty());
+        b.project = b.candidate(0x5a).unwrap();
+        b.changed();
+        assert!(!b.dirty());
+        assert!(b.project.can_redo());
+    }
+    #[test]
+    fn shared_audition_cursor_accounts_for_a_pending_earlier_onset() {
+        let mut b = opened();
+        b.cursor = b.project.ids().len() - 1;
+        let prior = b.audition_start().unwrap();
+        b.begin();
+        b.field = 4;
+        b.adjust(0x25);
+        let preview = b.audition_start().unwrap();
+        assert!(preview < prior);
+        b.project = b.candidate(13).unwrap();
+        b.draft = None;
+        assert_eq!(b.audition_start(), Ok(preview));
     }
 }

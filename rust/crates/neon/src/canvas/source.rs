@@ -284,7 +284,7 @@ impl Canvas<'_> {
         if !draft {
             let info = if b.saved {
                 "Сохранено"
-            } else if b.project.can_undo() || b.project.can_redo() {
+            } else if b.dirty() {
                 "Есть несохранённые правки"
             } else {
                 "Исходник"
@@ -403,7 +403,14 @@ impl Canvas<'_> {
         };
         let links = b.links();
         let title = if links.len() > 1 {
-            format!("Унисон   ·   Нот {}", links.len())
+            let count = links.len();
+            let noun = match (count % 100, count % 10) {
+                (11..=14, _) => "нот",
+                (_, 1) => "нота",
+                (_, 2..=4) => "ноты",
+                _ => "нот",
+            };
+            format!("Унисон   ·   {count} {noun}")
         } else if info.index.is_none() {
             "Исключено".into()
         } else {
@@ -432,13 +439,13 @@ impl Canvas<'_> {
             _ => "Размер неизвестен".to_string(),
         };
         let map = &b.project.original().tempo_map;
-        let bpm = |t: u32| 60_000_000. / f64::from(t);
+        let bpm = |t: u32| format!("{:.1}", 60_000_000. / f64::from(t)).replace('.', ",");
         let tempo = bpm(map.us_per_quarter_at(n.start_tick));
         let result_note = if let Some(reason) = info.reason {
             reason.into()
         } else {
             format!(
-                "{}   →   {}     /     Тик {}     /     Перенос {:+} пт.{}",
+                "{}   →   {}     /     Тик {}     /     Перенос {:+}{}",
                 pitch(n.pitch),
                 pitch(result.pitch),
                 result.start_tick,
@@ -471,7 +478,7 @@ impl Canvas<'_> {
             ),
             (
                 format!(
-                    "Сила {}    ·    Длина {} тик.    ·    {tempo:.1} BPM",
+                    "Сила {}    ·    Длина {} тик.    ·    {tempo} BPM",
                     n.velocity,
                     n.end_tick - n.start_tick
                 ),
@@ -515,7 +522,7 @@ impl Canvas<'_> {
             self.bar(ox, t + step - 7, 3, 14, ink);
             self.label(
                 (ox + 10, t + step, span - 13),
-                &format!("{}    ·    {:.1} BPM", tick, bpm(us)),
+                &format!("{}    ·    {} BPM", tick, bpm(us)),
                 14,
                 700,
                 ink,

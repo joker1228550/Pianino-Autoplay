@@ -294,6 +294,9 @@ impl Player {
         Ok(())
     }
 
+    pub fn selection_start(&self) -> Option<u64> {
+        self.range.as_ref().map(|r| r.start)
+    }
     pub fn committed(&self) -> u64 {
         self.input.as_ref().map_or(0, live::Input::committed)
     }

@@ -575,6 +575,37 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     };
     let layout = canvas::Layout::new(rect.r, rect.b, dpi);
     match msg {
+        // User initiated window close. Cancel is the default so a draft
+        // cannot be discarded by accidentally pressing Enter a second time.
+        0x10 if !app.ci && app.book.dirty() => {
+            source::stop(app);
+            pause_practice(hwnd, app);
+            let message = wide(
+                "Закрыть окно и потерять несохранённые правки?\n\nЧтобы сохранить их, нажмите «Отмена». В карточке ноты примените черновик клавишей Enter и сохраните проект клавишей S.",
+            );
+            // SAFETY: both UTF-16 buffers live for the modal call. The owner
+            // thread holds the app borrow while dispatch is suspended.
+            let answer = unsafe {
+                MessageBoxW(
+                    hwnd,
+                    message.as_ptr(),
+                    wide("Pianino Studio").as_ptr(),
+                    0x131,
+                )
+            };
+            if answer != 1 {
+                return Some(0);
+            }
+            return None;
+        }
+        0x8152 if app.ci && wp == 44 => {
+            return Some(
+                app.audition
+                    .as_ref()
+                    .and_then(|(_, p)| p.selection_start())
+                    .map_or(-1, |f| f as isize),
+            );
+        }
         0x8151 if app.ci => return Some(isize::from(app.layer.snapshot().is_some())),
         // Read-only telemetry for the owned --ci window test, never an
         // injection path, clock override or replacement for WM_KEYDOWN.
@@ -733,6 +764,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             }
             let shift = app.shifts != 0 || down(16);
             if app.book.open {
+                if matches!(wp, 16..=18) {
+                    return Some(0);
+                }
                 if !down(0x12)
                     && (!modified || matches!(wp, 0x5a | 0x59 | 0x53))
                     && (!repeat || matches!(wp, 0x25..=0x28))
