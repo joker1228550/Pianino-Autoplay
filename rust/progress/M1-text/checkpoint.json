@@ -1,0 +1,345 @@
+{
+  "commit": "030a43504463dfb704932ef47bd64e3668095531",
+  "runs": {
+    "build": 49028753322,
+    "windows": 49028753285
+  },
+  "artifact": 16639583392,
+  "artifact_sha256": "19aff5da56d3986e668ec4e3cae4d41d1472a03164554d9f6a0be7c64fd03250",
+  "tests_per_profile": {
+    "windows": 397,
+    "ubuntu": 358
+  },
+  "window_check_sha256": "6169ca3b390414738c3901ce523461bf3b1900739edaccd9085ec3421d83c4de",
+  "exe_sha256": "82806177adde33266c7b1304d81d15c54980a9f09bdb5c5451f935a5cf9d04f9",
+  "physical_input": false,
+  "physical_sound": false,
+  "captures": 126,
+  "exits_ok": 55,
+  "paint_test": {
+    "state": "Paused",
+    "width": 1024,
+    "height": 640,
+    "warmup": 3,
+    "captures": 50,
+    "total_ms": 2203.4,
+    "gdi_before": 39,
+    "gdi_after": 39,
+    "identical": true
+  },
+  "resize_checks": 6,
+  "clipped_prints": 0,
+  "black_margin_prints": 0,
+  "published_images": [
+    {
+      "file": "text-source.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "881ee566268a00e4aea5b6a724eb1206cadf7ae3fd383daee47df477220bde59",
+      "sampled": 5684,
+      "colors": 398,
+      "nonblack": 5684,
+      "bright": 304
+    },
+    {
+      "file": "text-error.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "b35616fec92e4f24515785f35e8587c19691c553af9ced780f6d10047566f4d4",
+      "sampled": 5684,
+      "colors": 342,
+      "nonblack": 5684,
+      "bright": 247
+    },
+    {
+      "file": "text-valid-compact.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "2e5f684deefc119e95589ea9eb61884dc18b29a8a51e88d18758fbb091317ea9",
+      "sampled": 5684,
+      "colors": 366,
+      "nonblack": 5684,
+      "bright": 278
+    },
+    {
+      "file": "text-valid.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "bf3e2f53bfb5b6f66acb72f5377c6e0ebcf91218de89e03c02162e555f455710",
+      "sampled": 11360,
+      "colors": 394,
+      "nonblack": 11360,
+      "bright": 301
+    },
+    {
+      "file": "text-applied.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "60a20df7d736c761a8a95f3570796e23e54b96f522398293d642214513769f4b",
+      "sampled": 5684,
+      "colors": 403,
+      "nonblack": 5684,
+      "bright": 310
+    }
+  ],
+  "wav_same_as_M1_23": {
+    "neon-etude.wav": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65",
+    "return.wav": "b81c710471b0175c37685f7b1e0bba1ba421dd2b0590c7325ff47542da72d358",
+    "guide.wav": "ae059a15fd47cc32b6bc6c85a536e5c33413867393a1666fd4a2c15854cb97b5",
+    "part.wav": "cd69c30627fc15b9154cd27a7c1405066119d3044417b5418df54c9c35301c40",
+    "sound-dusk.wav": "b74c42f899feb09fddfb81def85eb41ceb7c94c57e8673b1e25c6e2a75f7c1d4"
+  },
+  "notation": {
+    "checks": [
+      {
+        "step": "Notes open 1",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Original six",
+        "metric": 70,
+        "value": 6
+      },
+      {
+        "step": "Explicit projection",
+        "metric": 160,
+        "value": 1
+      },
+      {
+        "step": "Original active",
+        "metric": 161,
+        "value": 0
+      },
+      {
+        "step": "Start of draft",
+        "metric": 163,
+        "value": 0
+      },
+      {
+        "step": "UTF-16 after emoji",
+        "metric": 172,
+        "value": 33
+      },
+      {
+        "step": "UTF-8 after emoji",
+        "metric": 163,
+        "value": 48
+      },
+      {
+        "step": "End of music",
+        "metric": 163,
+        "value": 96
+      },
+      {
+        "step": "Scrolled beyond opener",
+        "metric": 163,
+        "value": 146
+      },
+      {
+        "step": "Return to exact opener byte",
+        "metric": 164,
+        "value": 131
+      },
+      {
+        "step": "One bracket selected",
+        "metric": 167,
+        "value": 1
+      },
+      {
+        "step": "No fallback audio",
+        "metric": 170,
+        "value": 0
+      },
+      {
+        "step": "No audition",
+        "metric": 43,
+        "value": 0
+      },
+      {
+        "step": "Reject invalid apply",
+        "metric": 160,
+        "value": 1
+      },
+      {
+        "step": "Preserve active song",
+        "metric": 70,
+        "value": 6
+      },
+      {
+        "step": "Save incomplete draft",
+        "metric": 165,
+        "value": 1
+      },
+      {
+        "step": "Notes open 2",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Reopen raw text",
+        "metric": 160,
+        "value": 1
+      },
+      {
+        "step": "Restored original",
+        "metric": 161,
+        "value": 0
+      },
+      {
+        "step": "All bytes",
+        "metric": 162,
+        "value": 146
+      },
+      {
+        "step": "Same invalid offset",
+        "metric": 164,
+        "value": 131
+      },
+      {
+        "step": "Restored selection",
+        "metric": 167,
+        "value": 1
+      },
+      {
+        "step": "Restored caret",
+        "metric": 163,
+        "value": 132
+      },
+      {
+        "step": "End of chord line",
+        "metric": 163,
+        "value": 134
+      },
+      {
+        "step": "Closed chord",
+        "metric": 162,
+        "value": 147
+      },
+      {
+        "step": "Undo close",
+        "metric": 162,
+        "value": 146
+      },
+      {
+        "step": "Redo close",
+        "metric": 162,
+        "value": 147
+      },
+      {
+        "step": "Search Cyrillic",
+        "metric": 166,
+        "value": 1
+      },
+      {
+        "step": "Full selection",
+        "metric": 167,
+        "value": 18
+      },
+      {
+        "step": "Exit search",
+        "metric": 171,
+        "value": 0
+      },
+      {
+        "step": "Unicode cut",
+        "metric": 162,
+        "value": 129
+      },
+      {
+        "step": "Unicode paste",
+        "metric": 162,
+        "value": 147
+      },
+      {
+        "step": "Audition current draft",
+        "metric": 170,
+        "value": 1
+      },
+      {
+        "step": "Preview in playback",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Stop draft",
+        "metric": 170,
+        "value": 0
+      },
+      {
+        "step": "Apply corrected text",
+        "metric": 160,
+        "value": 0
+      },
+      {
+        "step": "Protected source",
+        "metric": 161,
+        "value": 1
+      },
+      {
+        "step": "Added final chord",
+        "metric": 70,
+        "value": 8
+      },
+      {
+        "step": "Persist both versions",
+        "metric": 37,
+        "value": 1
+      },
+      {
+        "step": "Notes open 3",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Reopen applied draft",
+        "metric": 160,
+        "value": 0
+      },
+      {
+        "step": "Reopen source backup",
+        "metric": 161,
+        "value": 1
+      },
+      {
+        "step": "Reopen eight notes",
+        "metric": 70,
+        "value": 8
+      },
+      {
+        "step": "Return MIDI",
+        "metric": 161,
+        "value": 0
+      },
+      {
+        "step": "Six notes again",
+        "metric": 70,
+        "value": 6
+      },
+      {
+        "step": "Save restored source",
+        "metric": 37,
+        "value": 1
+      }
+    ],
+    "source_sha256": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+    "incomplete_sha256": "3bfc22a816f1b963a4bf6a1c75b9279123de2145cf1c60cd51144b5b0905e034",
+    "applied_sha256": "ad749e8495c28da8a37c31955016c500c99dbd39b4f40f4a8d92c8dbe25d9421",
+    "copy_sha256": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c"
+  }
+}
