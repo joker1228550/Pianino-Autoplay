@@ -9,7 +9,9 @@ const COST: f64 = 0.05;
 pub(super) enum Edge {
     Release(u8),
     Modifier,
-    Press(u8),
+    // The analyzer bounds indices to MAX_NOTES (250,000). Keep a compact
+    // deadline even for a long alternation of notes and Shift changes.
+    Press { key: u8, index: u32 },
 }
 
 pub(super) struct Deadline {
@@ -83,7 +85,7 @@ pub(super) fn verify(plan: &mut [Deadline], visual: &[Observer], t: &mut Timing)
             match d.edge {
                 Edge::Release(_) => 0,
                 Edge::Modifier => 1,
-                Edge::Press(_) => 2,
+                Edge::Press { .. } => 2,
             },
         )
     });
@@ -91,14 +93,18 @@ pub(super) fn verify(plan: &mut [Deadline], visual: &[Observer], t: &mut Timing)
     t.dispatch_us = t.late_us;
     for jitter in [0, 1, 2, t.jitter_ms] {
         for fallback in [false, true] {
-            let value = run(plan, visual, *t, f64::from(jitter), fallback);
+            let (value, index) = run(plan, visual, *t, f64::from(jitter), fallback);
             let us = (value * 1000.).round() as u64;
             // A fraction above the limit must never round back into a pass.
             if value > 90. {
                 t.dispatch_us = us.max(90_001);
+                t.peak_index = index;
                 return;
             }
-            t.dispatch_us = t.dispatch_us.max(us);
+            if us > t.dispatch_us {
+                t.dispatch_us = us;
+                t.peak_index = index;
+            }
         }
         if jitter == t.jitter_ms {
             break;
@@ -112,9 +118,10 @@ fn run(
     t: Timing,
     jitter: f64,
     fallback: bool,
-) -> f64 {
+) -> (f64, usize) {
     let mut now = 0.;
     let mut worst = 0_f64;
+    let mut peak = 0;
     let mut down = [f64::NEG_INFINITY; 256];
     let mut up = down;
     let mut modifier = f64::NEG_INFINITY;
@@ -136,7 +143,7 @@ fn run(
         let mut attack = false;
         for d in batch {
             match d.edge {
-                Edge::Press(k) => {
+                Edge::Press { key: k, .. } => {
                     attack = true;
                     due = due
                         .max(up[k as usize] + f64::from(t.key_gap_ms))
@@ -153,10 +160,14 @@ fn run(
         }
         wait(&mut now, due, jitter);
         for d in batch {
-            if matches!(d.edge, Edge::Press(_)) {
-                worst = worst.max(now - ms(d.intended));
+            if let Edge::Press { index, .. } = d.edge {
+                let delay = now - ms(d.intended);
+                if delay > worst {
+                    worst = delay;
+                    peak = index as usize;
+                }
                 if worst > 90. {
-                    return worst;
+                    return (worst, peak);
                 }
             }
             if fallback {
@@ -172,7 +183,7 @@ fn run(
         for d in batch {
             match d.edge {
                 Edge::Modifier => modifier = now,
-                Edge::Press(k) => down[k as usize] = now,
+                Edge::Press { key: k, .. } => down[k as usize] = now,
                 Edge::Release(k) => {
                     up[k as usize] = now;
                     down[k as usize] = f64::NEG_INFINITY;
@@ -181,5 +192,5 @@ fn run(
         }
         plan = &plan[count..];
     }
-    worst
+    (worst, peak)
 }

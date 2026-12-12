@@ -310,7 +310,12 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
     let shift = app.shifts != 0 || down(16);
     let ctrl = down(17);
     let view = scope(app);
-    let live = view == sc::STUDIO && app.state.busy() && app.practice.is_some();
+    let live =
+        view == sc::STUDIO && app.state.busy() && (app.practice.is_some() || app.manual.is_some());
+    if live && !ctrl && app.manual.is_some() && app.keyboard.pitch(lp, shift).is_some() {
+        manual::down(hwnd, app, lp, shift, repeat);
+        return Some(0);
+    }
     if live && !ctrl {
         if app.state != Phase::Paused
             && app.state != Phase::CountPaused
@@ -370,6 +375,10 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
             _ => return Some(0),
         }
     };
+    if app.manual.is_some() {
+        manual::key(hwnd, app, command, shift);
+        return Some(0);
+    }
     match view {
         sc::GAME => game::command(hwnd, app, command),
         sc::SOUND => sound::command(hwnd, app, command),

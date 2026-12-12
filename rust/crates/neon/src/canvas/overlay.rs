@@ -112,7 +112,7 @@ pub fn paint(_dc: H, buf: &mut [u32], bounds: [i32; 4], app: &App) {
     let [_, _, width, height] = bounds;
     let keys = hud_keyboard(
         app.keyboard,
-        app.practice.is_some(),
+        app.practice.is_some() || app.manual.is_some(),
         app.chart.low,
         app.chart.high,
     );
@@ -143,6 +143,37 @@ pub fn paint(_dc: H, buf: &mut [u32], bounds: [i32; 4], app: &App) {
     }
     c.header(app);
     c.notes(app, keys);
+    if let Some(v) = &app.manual {
+        let g = &v.guide;
+        let n = g.chord().count() as i32;
+        let rows = (n + 23) / 24;
+        for row in 0..rows {
+            let cols = (n - 24 * row).min(24);
+            let x0 = (864 - cols * 31) / 2;
+            let y = 57 + row * 28;
+            c.shape(
+                [(x0 - 3) as f32, (y - 2) as f32, (cols * 31 + 6) as f32, 28.],
+                6.,
+                flat(KEY_INK),
+            );
+            for (i, (p, ok)) in g.chord().skip(row as usize * 24).take(24).enumerate() {
+                let x = x0 + i as i32 * 31 + 2;
+                c.shape(
+                    [x as f32, y as f32, 27., 24.],
+                    5.,
+                    flat(if ok { AQUA } else { WHITE_INK }),
+                );
+                c.text(
+                    (x, y + 12, 27),
+                    app.keyboard.label(p).unwrap_or(""),
+                    16,
+                    700,
+                    KEY_INK,
+                    1,
+                );
+            }
+        }
+    }
 }
 
 fn blend(a: u32, b: u32, t: f32) -> u32 {
@@ -386,7 +417,29 @@ impl HudFace<'_> {
             Phase::Ready => "Готово",
             Phase::Stopped => "Остановлено",
         };
-        if let Some(t) = &app.practice {
+        if let Some(v) = &app.manual {
+            let g = &v.guide;
+            let (at, total) = g.progress();
+            let (hits, notes, _) = g.counts();
+            let detail = if g.done() {
+                "Все шаги пройдены".into()
+            } else if paused {
+                format!("Пауза   ·   Шаг {}", at + 1)
+            } else if app.countdown != 0 {
+                format!("До старта   {}", app.countdown)
+            } else {
+                format!("Шаг {} из {total}", at + 1)
+            };
+            self.text((178, 25, 287), &detail, 16, 700, AQUA, 0);
+            self.text(
+                (466, 25, 244),
+                &format!("Ноты  {hits} / {notes}"),
+                15,
+                700,
+                WHITE_INK,
+                2,
+            );
+        } else if let Some(t) = &app.practice {
             let session = &t.session;
             let score = session.score();
             let detail = if app.state == Phase::Playing {
@@ -475,7 +528,7 @@ impl HudFace<'_> {
         if !hud.is_empty() && x <= 306 {
             self.text((466, 364, 171), &format!("{hud}   HUD"), 14, 600, DIM, 1);
         }
-        if app.practice.is_some() {
+        if app.practice.is_some() || app.manual.is_some() {
             self.glow([657., 358., 12., 12.], 6., wash(CORAL, 140), 7.);
             self.shape([657., 358., 12., 12.], 6., flat(CORAL));
             self.text((678, 364, 165), "Нажатые клавиши", 15, 600, WHITE_INK, 0);
@@ -496,7 +549,7 @@ impl HudFace<'_> {
                 - (t.saturating_sub(origin).min(range) as f32 * (HIT - TOP - 2) as f32
                     / range as f32)
         };
-        let assist = app.practice.is_some();
+        let assist = app.practice.is_some() || app.manual.is_some();
         let bars = || {
             app.chart
                 .hud_notes(current, origin + range, assist)
@@ -523,9 +576,14 @@ impl HudFace<'_> {
                 })
         };
         let mut lit = [0; 128];
-        if let Some(t) = &app.practice {
+        if let Some(held) = app
+            .practice
+            .as_ref()
+            .map(|t| &t.held)
+            .or_else(|| app.manual.as_ref().map(|m| m.guide.held()))
+        {
             for pitch in 36..=96 {
-                if t.held.contains(pitch) {
+                if held.contains(pitch) {
                     lit[usize::from(pitch)] = CORAL;
                 }
             }
@@ -595,7 +653,7 @@ impl HudFace<'_> {
                 }
             }
         }
-        if app.countdown != 0 {
+        if app.countdown != 0 && app.manual.is_none() {
             self.shape([380., 104., 104., 89.], 18., flat(AQUA));
             self.shape([381., 105., 102., 87.], 17., fade(0x18354e, 0x0a1426));
             self.text(

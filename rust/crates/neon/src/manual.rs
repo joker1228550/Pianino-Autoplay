@@ -1,0 +1,198 @@
+//! Step play uses exact musical onsets, independently of the audio device's
+//! running frame count. No scoring clock, idle timeouts or automatic misses.
+use crate::keys::{Held, Mapping};
+use pianino_midi::Song;
+use pianino_preview::RATE;
+
+struct Step {
+    frame: u64,
+    chord: u64,
+}
+
+#[derive(Default)]
+struct Attempt {
+    at: usize,
+    accepted: u64,
+    hits: usize,
+    extras: usize,
+    last_extra: Option<u8>,
+    held: Held,
+}
+
+pub struct Guide {
+    steps: Vec<Step>,
+    total: usize,
+    play: Attempt,
+}
+
+fn bit(pitch: u8) -> u64 {
+    1u64 << (pitch - 36)
+}
+
+impl Guide {
+    pub fn new(song: &Song, mapping: Mapping) -> Result<Self, &'static str> {
+        let mut steps = Vec::new();
+        let mut total = 0;
+        for group in song.notes.chunk_by(|a, b| a.start_us == b.start_us) {
+            let mut chord = 0u64;
+            for n in group {
+                if mapping.label(n.pitch).is_none() {
+                    return Err("Для ноты нет клавиши. Проверьте раскладку");
+                }
+                chord |= bit(n.pitch);
+            }
+            let frame = song
+                .tempo_map
+                .tick_to_frame(group[0].start_tick, RATE)
+                .ok_or("Проверьте время начала аккорда")?;
+            total += chord.count_ones() as usize;
+            steps.push(Step { frame, chord });
+        }
+        if steps.is_empty() {
+            return Err("В партии нет нот для ручной игры");
+        }
+        Ok(Self {
+            steps,
+            total,
+            play: Attempt::default(),
+        })
+    }
+    pub fn restart(&mut self) {
+        self.play = Attempt::default();
+    }
+    pub fn done(&self) -> bool {
+        self.play.at == self.steps.len()
+    }
+    pub fn progress(&self) -> (usize, usize) {
+        (self.play.at, self.steps.len())
+    }
+    pub fn counts(&self) -> (usize, usize, usize) {
+        (self.play.hits, self.total, self.play.extras)
+    }
+    pub fn extra(&self) -> Option<u8> {
+        self.play.last_extra
+    }
+    pub fn frame(&self, duration: u64) -> u64 {
+        self.steps
+            .get(self.play.at)
+            .map_or(duration, |s| s.frame.min(duration))
+    }
+    pub fn chord(&self) -> impl Iterator<Item = (u8, bool)> + '_ {
+        let mask = self.steps.get(self.play.at).map_or(0, |s| s.chord);
+        (36..=96)
+            .filter(move |&p| mask & bit(p) != 0)
+            .map(|p| (p, self.play.accepted & bit(p) != 0))
+    }
+    pub fn held(&self) -> &Held {
+        &self.play.held
+    }
+    pub fn release(&mut self) {
+        self.play.held.clear();
+    }
+    pub fn up(&mut self, pitch: u8) -> bool {
+        self.play.held.edge(pitch, false, false)
+    }
+    // A key held across a step boundary must be released and struck again.
+    // A fresh re-strike within a partial chord sounds but earns no credit.
+    pub fn down(&mut self, pitch: u8, repeated: bool) -> bool {
+        let Some(step) = self.steps.get(self.play.at) else {
+            return false;
+        };
+        let a = &mut self.play;
+        if !a.held.edge(pitch, true, repeated) {
+            return false;
+        }
+        let key = bit(pitch);
+        if step.chord & key == 0 {
+            a.last_extra = Some(pitch);
+            a.extras += 1;
+        } else if a.accepted & key == 0 {
+            a.last_extra = None;
+            a.hits += 1;
+            a.accepted |= key;
+            if a.accepted == step.chord {
+                a.at += 1;
+                a.accepted = 0;
+            }
+        }
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pianino_midi::Project;
+    fn plan() -> Song {
+        Project::open(include_bytes!("../../../fixtures/t10-chords.mid"))
+            .unwrap()
+            .song()
+            .clone()
+    }
+    #[test]
+    fn step_waits_for_last_pitch_through_a_long_hold_and_pause() {
+        let mut g = Guide::new(&plan(), Mapping::Virtual).unwrap();
+        assert_eq!(g.progress(), (0, 3));
+        assert_eq!(g.counts(), (0, 6, 0));
+        assert!(g.down(61, false));
+        assert!(!g.down(61, true));
+        assert!(g.up(61));
+        assert!(g.down(61, false));
+        assert!(g.down(69, false));
+        assert_eq!(g.extra(), Some(69));
+        // Sample the UI for 11 minutes at 16 ms per tick. There is no
+        // clock input to Guide, so output-device progress cannot leak in.
+        for _ in 0..41_250 {
+            assert_eq!(g.frame(100_000), 0);
+            assert_eq!(g.counts(), (1, 6, 1));
+        }
+        g.release();
+        assert!(!g.held().contains(61));
+        assert!(!g.down(61, true));
+        assert_eq!(
+            g.chord().collect::<Vec<_>>(),
+            [(60, false), (61, true), (64, false)]
+        );
+        assert!(g.down(60, false));
+        assert!(g.down(64, false));
+        assert_eq!(g.frame(100_000), RATE as u64 / 2);
+        assert_eq!(g.progress(), (1, 3));
+        assert!(!g.down(60, false));
+        assert!(g.up(60));
+        assert!(g.down(60, false));
+        assert!(g.up(64));
+        assert!(g.down(64, false));
+        assert!(g.down(67, false));
+        assert!(g.done());
+        assert!(!g.down(77, false));
+        assert_eq!(g.frame(100_000), 100_000);
+        assert_eq!(g.counts(), (6, 6, 1));
+        g.restart();
+        assert_eq!(g.counts(), (0, 6, 0));
+        assert_eq!(g.chord().count(), 3);
+    }
+    #[test]
+    fn all_61_pitches_fit_one_chord_including_unisons_and_both_shift_states() {
+        let mut song = plan();
+        let first = song.notes[0].clone();
+        song.notes = (36..=96)
+            .chain([36, 96])
+            .map(|pitch| {
+                let mut n = first.clone();
+                n.pitch = pitch;
+                n
+            })
+            .collect();
+        assert!(Guide::new(&song, Mapping::Studio).is_err());
+        let mut g = Guide::new(&song, Mapping::Virtual).unwrap();
+        assert_eq!(g.chord().count(), 61);
+        for pitch in (36..=96).rev() {
+            assert!(g.down(pitch, false));
+            assert!(g.up(pitch));
+        }
+        assert!(g.done());
+        assert_eq!(g.counts(), (61, 61, 0));
+        song.notes.clear();
+        assert!(Guide::new(&song, Mapping::Virtual).is_err());
+    }
+}

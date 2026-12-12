@@ -1,5 +1,6 @@
 //! One geometry for painting and mouse input in the Majestic review.
 use super::*;
+use crate::win::manual::ENTRY;
 use pianino_midi::{Project, Song};
 const GOLD: u32 = 0xffcb87;
 const PINK: u32 = 0xff99ae;
@@ -105,6 +106,12 @@ impl Layout {
                 Button(0x20, 220, h - 224, 144, 32),
                 Button(0x73, 374, h - 224, 108, 32),
             ]);
+            let x = if p.active.is_some() {
+                (w - 575).max(336)
+            } else {
+                w - 575
+            };
+            v.push(Button(ENTRY, x, foot, w - 425 - x, 42));
             if r.report.playable() {
                 v.extend([
                     Button(0x53, w - 415, foot, 176, 42),
@@ -432,6 +439,17 @@ impl Canvas<'_> {
                 color = PINK;
                 status = if r.unavailable + r.after.collisions > 0 {
                     "Есть недоступные ноты или совпадающие назначения. Проверьте раскладку.".into()
+                } else if r.after.dispatch_checked && r.after.dispatch_us > r.after.late_us {
+                    format!(
+                        "На {:.2} с   ·   По плану {:.1} мс, с учётом таймера {late:.1} мс. {}",
+                        review.song.notes[r.after.peak_index].start_us as f64 / 1e6,
+                        r.after.late_us as f64 / 1000.,
+                        if p.slower {
+                            "Измените ноты."
+                        } else {
+                            "Разрешите замедление."
+                        }
+                    )
                 } else if p.slower {
                     "Даже при замедлении партии не хватает времени между нажатиями.".into()
                 } else {
@@ -516,6 +534,7 @@ impl Canvas<'_> {
                         "Обычный расчёт"
                     }
                 }
+                ENTRY => "По шагам",
                 0x53 => "Сохранить MIDI",
                 0x52 if app.book.project.sheet().is_some() => "Вернуть ноты",
                 0x52 => "Вернуть MIDI",
@@ -538,6 +557,9 @@ impl Canvas<'_> {
                 0x27 => "+",
                 _ => "",
             };
+            if key == ENTRY && p.steps_focus {
+                self.round(x - 2, y - 2, bw + 4, bh + 4, 13, WHITE);
+            }
             self.cta(x, y, bw, bh, key == 13);
             self.action_label(
                 (x, y + bh / 2, bw),

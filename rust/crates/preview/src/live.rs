@@ -1,7 +1,7 @@
 //! Single producer (the active local window), single consumer (the mixer).
 //! No locks, allocation or device calls during render. The scoring path is
 //! deliberately absent: only physical edges accepted by the window enter here.
-use crate::{Bank, Event, MAX_VOICES, RELEASE, Voice};
+use crate::{Bank, Event, MAX_VOICES, Preview, RATE, RELEASE, Tone, Voice};
 use std::sync::{
     Arc, OnceLock,
     atomic::{
@@ -11,6 +11,64 @@ use std::sync::{
 };
 
 const SLOTS: usize = 256;
+
+/// A one-shot request, shared only by the two ends of a manual session.
+/// The mixer replaces the request with the frame after the final release.
+/// The transport waits for that frame to leave the device queue.
+#[derive(Default)]
+pub struct ManualEnd(AtomicU64);
+const FINAL_HOLD: u64 = RATE as u64 * 3 / 10;
+
+impl ManualEnd {
+    pub fn request(&self) {
+        let _ = self.0.compare_exchange(0, 1, Release, Relaxed);
+    }
+
+    pub fn requested(&self) -> bool {
+        self.0.load(Acquire) != 0
+    }
+
+    pub fn drained(&self, played: u64) -> bool {
+        let end = self.0.load(Acquire);
+        end > 1 && played >= end
+    }
+}
+
+impl<'a> Preview<'a> {
+    /// A keyboard monitor has no backing events. Its output clock can keep
+    /// running while the player's musical cursor waits on a single chord.
+    pub fn manual(
+        bank: &'a Bank,
+        input: Receiver,
+        finish: Arc<ManualEnd>,
+        tone: Tone,
+    ) -> Result<Self, &'static str> {
+        let mut monitor = Monitor::new(input, &[], bank, 0)?;
+        monitor.finish = Some(finish);
+        if tone == Tone::Expressive {
+            for voice in &mut monitor.timbres {
+                voice.shape_velocity(80);
+            }
+        }
+        Ok(Self {
+            window: Default::default(),
+            monitor: Some(monitor),
+            plan: Vec::new(),
+            active: Vec::new(),
+            next: 0,
+            // Reserve the low byte in the desktop snapshot for its state.
+            // No buffer or data structure is sized from this upper bound.
+            duration: u64::MAX >> 8,
+            position: 0,
+            state: crate::State::Ready,
+            guard_peaks: true,
+            clipped: 0,
+            shortened: (0, 0),
+            gain: 1.,
+            curves: Vec::new(),
+        })
+    }
+}
 
 struct Shared {
     // High bits reserve every frame up to (exclusive) the end of the current
@@ -112,6 +170,7 @@ pub(crate) struct Monitor<'a> {
     generation: u64,
     reserved: u64,
     page: usize,
+    finish: Option<Arc<ManualEnd>>,
 }
 
 impl<'a> Monitor<'a> {
@@ -138,6 +197,7 @@ impl<'a> Monitor<'a> {
             generation: 0,
             reserved: 0,
             page: 0,
+            finish: None,
         })
     }
 
@@ -159,6 +219,9 @@ impl<'a> Monitor<'a> {
         self.reserved = self.reserved.max(end);
         let s = &*self.shared;
         self.page = (s.horizon.fetch_add(delta << 1, AcqRel) & 1) as usize;
+        // Acquire before snapshotting the queue so the last key-down always
+        // belongs to this block or an earlier one, even on weakly ordered CPUs.
+        let finishing = self.finish.as_ref().filter(|f| f.0.load(Acquire) == 1);
         let mut cursor = s.consumed.load(Relaxed);
         let write = s.posted.load(Acquire);
         let current = s.reset.load(Acquire);
@@ -177,7 +240,7 @@ impl<'a> Monitor<'a> {
             if let Some(held) = self
                 .voices
                 .iter_mut()
-                .find(|v| v.pitch == pitch && v.off.is_none())
+                .find(|v| v.pitch == pitch && v.off.is_none_or(|off| off > at))
             {
                 if !down {
                     held.off = Some(at);
@@ -196,6 +259,13 @@ impl<'a> Monitor<'a> {
                     off: None,
                 });
             }
+        }
+        if let Some(finish) = finishing {
+            let off = at + FINAL_HOLD;
+            for voice in &mut self.voices {
+                voice.off.get_or_insert(off);
+            }
+            finish.0.store(off + RELEASE, Release);
         }
         s.consumed.store(cursor, Release);
     }
@@ -222,8 +292,69 @@ impl<'a> Monitor<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Preview, RATE, bank::test_bank, scaled_frame};
+    use crate::{bank::test_bank, scaled_frame};
     use std::fmt::Write;
+
+    #[test]
+    fn manual_waits_without_backing_or_song_time_limit_and_finishes_on_played_audio() {
+        let bank = test_bank();
+        let mut block = [9; 512];
+        let (mut keys, rx) = channel(&[]);
+        let end = Arc::new(ManualEnd::default());
+        let mut p = Preview::manual(&bank, rx, end.clone(), Tone::Classic).unwrap();
+        p.play();
+        for position in [0, RATE as u64 * 600, RATE as u64 * 3600 * 8] {
+            p.seek(position).unwrap();
+            assert_eq!(p.render(&mut block), block.len());
+            assert_eq!(block, [0; 512]);
+            assert_eq!(keys.committed(), position + 512);
+        }
+        let start = p.status().position;
+        let len = FINAL_HOLD + RELEASE;
+        keys.note(60, true);
+        keys.note(72, true);
+        end.request();
+        assert!(end.requested());
+        assert!(!end.drained(start + len));
+        let mut tail = vec![0; len as usize + block.len()];
+        for slice in tail.chunks_mut(377) {
+            p.render(slice);
+            end.request(); // a duplicate must never extend the tail
+        }
+        assert!(!end.drained(start + len - 1));
+        assert!(end.drained(start + len));
+        assert!(tail[0] > 0);
+        assert!(tail[RELEASE as usize..len as usize].iter().any(|&x| x != 0));
+        assert!(tail[len as usize..].iter().all(|&x| x == 0));
+        assert_eq!(p.clipped(), 0);
+    }
+
+    #[test]
+    fn manual_release_before_deadline_and_focus_reset_leave_no_held_keys() {
+        let bank = test_bank();
+        for tone in [Tone::Classic, Tone::Expressive] {
+            let (mut keys, rx) = channel(&[]);
+            let end = Arc::new(ManualEnd::default());
+            let mut p = Preview::manual(&bank, rx, end.clone(), tone).unwrap();
+            p.play();
+            let mut block = [0; 256];
+            keys.note(61, true);
+            p.render(&mut block);
+            assert!(block[0] > 0);
+            keys.silence();
+            p.render(&mut block);
+            assert_eq!(block, [0; 256]);
+            keys.note(60, true);
+            end.request();
+            p.render(&mut block);
+            assert!(block[0] > 0);
+            keys.note(60, false);
+            p.render(&mut vec![0; RELEASE as usize]);
+            p.render(&mut block);
+            assert_eq!(block, [0; 256]);
+            assert!(!end.drained(keys.committed()));
+        }
+    }
 
     #[test]
     fn speed_scales_both_edges_on_the_same_frame_clock() {

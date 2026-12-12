@@ -19,9 +19,11 @@ pub struct Timing {
     pub mode: Profile,
     /// Lateness with ideal waits, including the reserved timer headroom.
     pub late_us: u64,
-    /// Worst simulated delay. Only meaningful if dispatch_checked.
+    /// Worst delay through the first failed dispatch, if dispatch_checked.
     pub dispatch_us: u64,
     pub dispatch_checked: bool,
+    /// Attack in the analyzed notes that produced worst_us(). On a
+    /// dispatch failure this locates the first breach of the 90 ms limit.
     pub peak_index: usize,
     pub conflicts: usize,
     pub shifts: usize,
@@ -222,7 +224,9 @@ fn build(
                 {
                     down = down.max(t + burst + headroom);
                 }
-                let mut peak = start;
+                // Shift and the burst cap may put the late attack well
+                // beyond the first note of this chord.
+                let mut peak = batch[0].1;
                 for &(k, j) in batch {
                     if free[k as usize] > down {
                         down = free[k as usize];
@@ -230,13 +234,16 @@ fn build(
                     }
                 }
                 let up = down + us(result.hold_ms) + headroom;
-                for &(k, _) in batch {
+                for &(k, index) in batch {
                     free[k as usize] = up + us(result.key_gap_ms) + headroom;
                     if let Some(p) = &mut plan {
                         p.push(Deadline {
                             at: down,
                             intended,
-                            edge: Edge::Press(k),
+                            edge: Edge::Press {
+                                key: k,
+                                index: index as u32,
+                            },
                         });
                         p.push(Deadline {
                             at: up,

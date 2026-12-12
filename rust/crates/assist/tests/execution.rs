@@ -52,6 +52,82 @@ fn metrics(notes: &[Note], mode: Profile, p: &ExecutionProfile) -> Timing {
 }
 
 #[test]
+fn dispatch_witness_follows_shift_order_and_timer_budget() {
+    // 3.18.7 BuildAutomaticCandidate + Verify at 100%. The first chord
+    // leaves Shift down, so the second chord plays 44 before 43.
+    let notes = score(&[(125, 48, 36), (125, 45, 37), (560, 95, 43), (560, 63, 44)]);
+    let mut p = ExecutionProfile {
+        minimum_hold_ms: 40,
+        minimum_key_gap_ms: 20,
+        minimum_modifier_lead_ms: 14,
+        maximum_chord_keys: 7,
+        minimum_burst_gap_ms: 3,
+        ..profile()
+    };
+    for mode in [Profile::Preparation, Profile::Reliable] {
+        for (p99, ideal, dispatch, fits) in
+            [(9., 78_000, 87_850, true), (9.01, 80_000, 90_750, false)]
+        {
+            p.measured_timer_p99_ms = p99;
+            let t = metrics(&notes, mode, &p);
+            assert_eq!((t.conflicts, t.shifts), (2, 2));
+            assert_eq!(
+                (t.late_us, t.dispatch_us, t.fits()),
+                (ideal, dispatch, fits)
+            );
+            assert!(t.dispatch_checked);
+            // The first ideal peak at 125 ms would send the editor
+            // to the wrong place. The dispatch peak belongs to G at 560 ms.
+            assert_eq!(t.peak_index, 2);
+        }
+    }
+}
+
+#[test]
+fn first_dispatch_failure_can_precede_the_ideal_peak() {
+    let notes = score(&[(0, 52, 40), (0, 143, 49), (184, 295, 41), (184, 159, 49)]);
+    let p = ExecutionProfile {
+        minimum_hold_ms: 60,
+        minimum_key_gap_ms: 23,
+        minimum_modifier_lead_ms: 2,
+        maximum_chord_keys: 3,
+        minimum_burst_gap_ms: 3,
+        measured_timer_p99_ms: 9.01,
+        ..profile()
+    };
+    for mode in [Profile::Preparation, Profile::Reliable] {
+        let t = metrics(&notes, mode, &p);
+        assert_eq!((t.late_us, t.dispatch_us), (83_000, 92_300));
+        assert!(!t.fits());
+        assert_eq!(t.peak_index, 1);
+    }
+}
+
+#[test]
+fn burst_cap_reports_the_late_key_even_without_dispatch() {
+    let notes = score(&[(0, 48, 36), (0, 45, 38), (0, 95, 40)]);
+    let p = ExecutionProfile {
+        minimum_hold_ms: 40,
+        minimum_key_gap_ms: 20,
+        minimum_modifier_lead_ms: 14,
+        maximum_chord_keys: 1,
+        minimum_burst_gap_ms: 44,
+        measured_timer_p99_ms: 9.01,
+        ..profile()
+    };
+    let ordinary = metrics(&notes, Profile::Preparation, &p);
+    assert_eq!((ordinary.late_us, ordinary.dispatch_us), (88_000, 90_450));
+    assert!(ordinary.dispatch_checked);
+    let reliable = metrics(&notes, Profile::Reliable, &p);
+    assert_eq!(reliable.late_us, 108_000);
+    assert!(!reliable.dispatch_checked);
+    for t in [ordinary, reliable] {
+        assert!(!t.fits());
+        assert_eq!(t.peak_index, 2);
+    }
+}
+
+#[test]
 fn grouped_chord_shift_repeats_jitter_and_fallback_match_reference() {
     let notes = score(&[
         (0, 120, 36),

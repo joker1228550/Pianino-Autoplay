@@ -2782,6 +2782,138 @@ try {
     if((Get-FileHash $prepped).Hash -ne $archive.outputs['t08-owned']){throw 'Modified marked original'}
     if((Get-FileHash $kept).Hash -ne $archive.outputs['manual']){throw 'Overwrote first edit'}
     Write-Host "M1_EXCHANGE_PASS $($archive.checks.Count) checks after reopening edits"
+    # T10. The device clock runs freely while only fresh note edges move a
+    # manual step. Exercise both default bindings and an entirely empty set.
+    $evidence['manual']=[ordered]@{
+        checks=[Collections.Generic.List[object]]::new()
+        physical_keyboard=$false
+        physical_audio=$false
+    }
+    function Assert-Manual([int]$Metric,[int]$Expected,[string]$Label,[int]$Pitch=0) {
+        $deadline=$clock.ElapsedMilliseconds+3000
+        do {
+            $actual=$window.Practice($Metric,$Pitch)
+            if($actual -eq $Expected) {
+                $evidence.manual.checks.Add([ordered]@{step=$Label;metric=$Metric;pitch=$Pitch;value=$actual})
+                return
+            }
+            Start-Sleep -Milliseconds 12
+        } while($clock.ElapsedMilliseconds -lt $deadline)
+        throw "T10 $Label expected $Expected, observed $actual"
+    }
+    foreach($part in @('t10-chords','t10-wide')) {
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        $inputFile=Join-Path $fixtureDir "$part.mid"
+        $inputHash=(Get-FileHash $inputFile).Hash
+        $argsForTest=@('--ci')
+        if($part -eq 't10-wide') { $argsForTest+=@('--keys','-,-,-') }
+        foreach($item in ($argsForTest+@($Bank,$inputFile))) { $info.ArgumentList.Add($item) }
+        $child=[Diagnostics.Process]::Start($info)
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready "T10 load $part"
+        Set-PianinoClientSize 1280 720
+        $window.SimulateFocus($true)
+        $window.ClickSync(590,196)
+        Wait-PianinoGame 'T10 loaded draft' 101 1
+        if($part -eq 't10-chords'){
+            Save-PianinoFrame manual-entry Ready 1280 720
+            $window.Tap(9)
+            $window.Tap(13)
+            Assert-Manual 141 3 'Three distinct attacks in time'
+            Assert-Manual 143 6 'Six pitches required'
+            Assert-Manual 121 3 'Three shortcuts only'
+            $window.Tap(0x71)
+            Wait-PianinoState Playing 'T10 start'
+            $window.Key(16,$false,$false)
+            $window.Key(0x54,$false,$false)
+            $window.Key(16,$false,$true)
+            $window.Key(0x54,$true,$false)
+            $window.Key(0x54,$false,$false)
+            Assert-Manual 145 1 'Shift released before T' 61
+            Assert-Manual 142 1 'No repeated T or plain t credit'
+            $window.ClickSync(1030,32)
+            Test-PianinoHud $true 'T10 click HUD' ($window.FocusState())
+            Save-PianinoFrame manual-hud Playing -Hud
+            $window.Key(0x54,$false,$true)
+            Assert-Manual 145 0 'Release original sharp' 61
+            $window.Tap(0x50)
+            Assert-Manual 144 1 'Extra p'
+            Assert-Manual 146 0 'Cursor held at first chord'
+            Save-PianinoFrame manual-partial Playing 1280 720
+            $window.Key(0x54,$false,$false)
+            Assert-Manual 142 2 'Same physical key without Shift'
+            $window.SimulateFocus($false)
+            Wait-PianinoState Paused 'T10 focus loss'
+            Assert-Manual 145 0 'No stuck t on pause' 60
+            $window.SimulateFocus($true)
+            $window.Tap(0x55)
+            Assert-Manual 142 2 'No note during pause'
+            Save-PianinoFrame manual-paused Paused -Hud -FreezeMs 350
+            Set-PianinoClientSize 880 520
+            Save-PianinoFrame manual-small Paused 880 520
+            $window.Tap(0x72)
+            Wait-PianinoState Playing 'T10 explicit resume'
+            $window.Key(0x54,$true,$false)
+            $window.Key(0x54,$false,$true)
+            $window.Key(0x55,$false,$false)
+            Assert-Manual 140 1 'First chord complete'
+            Assert-Manual 146 22050 'Cursor at 500 ms'
+            $window.Tap(0x54)
+            $window.Key(0x55,$true,$false)
+            Assert-Manual 142 4 'Held u cannot satisfy next chord'
+            $window.Key(0x55,$false,$true)
+            $window.Tap(0x55)
+            Assert-Manual 140 2 'Second chord complete'
+            $window.Tap(0x4f)
+            Wait-PianinoState Finished 'T10 finish with release tail'
+            Assert-Manual 142 6 'All six hits'
+            Assert-Manual 144 1 'One extra in summary'
+            Save-PianinoFrame manual-finished Finished 880 520
+            $window.Tap(0x71)
+            Wait-PianinoState Playing 'T10 repeat'
+            Assert-Manual 142 0 'Fresh take'
+            $window.Tap(0x73)
+            Wait-PianinoState Stopped 'T10 stop'
+            $window.Tap(27)
+            Wait-PianinoState Ready 'T10 restore previous player'
+            Wait-PianinoGame 'T10 draft retained' 101 1
+            Wait-PianinoGame 'T10 no implicit apply' 106 0
+            $window.Tap(27)
+            Close-PianinoRun Ready
+        } else {
+            $window.ClickSync(782,673)
+            Assert-Manual 121 0 'No shortcuts'
+            Assert-Manual 147 61 'Full chord without truncation in guide'
+            Set-PianinoClientSize 880 520
+            $window.Tap(0x71)
+            if($window.State() -ne 'Ready'){throw 'Unbound F2 started manual playback'}
+            $window.ClickSync(100,463)
+            Wait-PianinoState Playing 'T10 mouse start'
+            $window.ClickSync(627,32)
+            Test-PianinoHud $true 'T10 all notes HUD' ($window.FocusState())
+            $window.Tap(0x31)
+            Assert-Manual 142 1 'Full chord partial hit'
+            Save-PianinoFrame manual-wide Playing 880 520
+            Save-PianinoFrame manual-wide-hud Playing -Hud
+            $window.ClickSync(300,463)
+            Wait-PianinoState Paused 'T10 mouse pause'
+            $window.ClickSync(300,463)
+            Wait-PianinoState Playing 'T10 mouse resume'
+            Assert-Manual 142 1 'Mouse pause preserves hit'
+            $window.ClickSync(480,463)
+            Wait-PianinoState Stopped 'T10 mouse stop'
+            $window.ClickSync(100,463)
+            Wait-PianinoState Playing 'T10 replay'
+            $window.Key(0x31,$false,$false)
+            Assert-Manual 145 1 'Held on close' 36
+            Close-PianinoRun Playing
+        }
+        if((Get-FileHash $inputFile).Hash -ne $inputHash){throw "T10 modified $part"}
+    }
+    Write-Host "M1_MANUAL_PASS $($evidence.manual.checks.Count) checks, partial chord, focus, tail, 61 keys"
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

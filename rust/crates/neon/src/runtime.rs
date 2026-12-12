@@ -49,6 +49,7 @@ struct Run {
     toggles: AtomicU64,
     applied: AtomicU64,
     output: OnceLock<(String, u32)>,
+    manual_end: Option<Arc<live::ManualEnd>>,
 }
 impl Run {
     fn new(id: u64) -> Self {
@@ -58,6 +59,7 @@ impl Run {
             toggles: AtomicU64::new(0),
             applied: AtomicU64::new(0),
             output: OnceLock::new(),
+            manual_end: None,
         }
     }
 
@@ -131,6 +133,7 @@ impl Mailbox {
 pub struct Player {
     sound: Sound,
     pub rehearse: bool,
+    manual: bool,
     count: Option<CountIn>,
     assigned: Option<Vec<bool>>,
     duration: u64,
@@ -186,7 +189,11 @@ impl Player {
                         continue;
                     }
                     let full = range.is_none();
-                    let prepared =
+                    let prepared = if let Some(end) = &run.manual_end {
+                        monitor
+                            .ok_or("missing live input")
+                            .and_then(|rx| Preview::manual(&bank, rx, end.clone(), sound.tone))
+                    } else {
                         Preview::prepare_tone(&song, &bank, speed, monitor, range, sound.tone)
                             .and_then(|mut preview| {
                                 if full {
@@ -195,11 +202,12 @@ impl Player {
                                 if sound.anchor >= preview.status().duration {
                                     return Err("invalid audition position");
                                 }
-                                preview.set_gain(sound.gain);
-                                preview.protect_peaks();
                                 Ok(preview)
-                            });
-                    let result = prepared.map_err(String::from).and_then(|preview| {
+                            })
+                    };
+                    let result = prepared.map_err(String::from).and_then(|mut preview| {
+                        preview.set_gain(sound.gain);
+                        preview.protect_peaks();
                         if !check.is_current(run.id) {
                             return Ok(());
                         }
@@ -242,6 +250,7 @@ impl Player {
             speed: 100,
             input: None,
             rehearse: false,
+            manual: false,
             count: None,
             idle: Phase::Ready,
             worker: Some(handle),
@@ -351,11 +360,33 @@ impl Player {
         self.input.as_ref().map_or(0, live::Input::committed)
     }
 
+    /// Select an independent, live-only audio clock before the first start.
+    pub fn manual(&mut self) -> Result<(), &'static str> {
+        if self.read().0 != Phase::Ready || self.assigned.is_some() {
+            return Err("Для ручной игры нужен отдельный проигрыватель");
+        }
+        self.manual = true;
+        Ok(())
+    }
+
+    /// Post *after* the final note. The mixer schedules the release in the
+    /// first block containing that note and the worker drains the tail.
+    pub fn finish_manual(&mut self) {
+        if self.accepts_input()
+            && let Some(end) = self.run.as_ref().and_then(|r| r.manual_end.as_ref())
+        {
+            end.request();
+            self.wake();
+        }
+    }
+
     pub fn accepts_input(&self) -> bool {
         self.read().0 == Phase::Playing
             && self.run.as_ref().is_some_and(|r| {
                 let requested = r.toggles.load(Acquire);
-                requested & 1 == 0 && requested == r.applied.load(Acquire)
+                requested & 1 == 0
+                    && requested == r.applied.load(Acquire)
+                    && r.manual_end.as_ref().is_none_or(|end| !end.requested())
             })
     }
 
@@ -397,12 +428,21 @@ impl Player {
     }
 
     fn enqueue(&mut self) {
-        let run = Arc::new(Run::new(self.gate.request()));
+        let mut run = Run::new(self.gate.request());
+        let mut sound = self.sound;
         // A new generation gets independent keys, cursor and initial mask.
-        let (input, monitor) = self.assigned.as_deref().map(live::channel).unzip();
+        let mask = if self.manual {
+            run.manual_end = Some(Arc::new(live::ManualEnd::default()));
+            sound.anchor = 0;
+            Some(&[][..])
+        } else {
+            self.assigned.as_deref()
+        };
+        let run = Arc::new(run);
+        let (input, monitor) = mask.map(live::channel).unzip();
         self.input = input;
         self.mailbox.request(Job {
-            sound: self.sound,
+            sound,
             length: self.duration,
             run: run.clone(),
             speed: self.speed,
@@ -525,6 +565,18 @@ fn drive<S: Sink>(
     while gate.is_current(run.id) {
         out.set_volume(volume.load(Acquire))?;
         let pending = run.toggles.load(Acquire);
+        // There is no remaining step to resume after the final chord.
+        // Focus loss during its short tail flushes the queue immediately.
+        let played = out.status().position;
+        if run
+            .manual_end
+            .as_ref()
+            .is_some_and(|end| end.drained(played) || (pending & 1 != 0 && end.requested()))
+        {
+            out.stop()?;
+            run.publish(Phase::Finished, played);
+            return Ok(());
+        }
         // Coalesce paired commands that arrived before the next device poll.
         if (toggles ^ pending) & 1 != 0 && gate.is_current(run.id) {
             if out.status().state == State::Playing {
@@ -629,12 +681,47 @@ mod tests {
             gate: Arc::new(StartGate::new()),
             run: None,
             rehearse: false,
+            manual: false,
             count: None,
             idle: Phase::Ready,
             worker: None,
             mailbox: Arc::new(Mailbox::default()),
             volume: Arc::new(AtomicU8::new(65)),
         }
+    }
+
+    #[test]
+    fn manual_clock_ignores_song_anchor_and_completion_never_leaks_to_the_next_take() {
+        let mut p = fixture();
+        p.set_sound(Tone::Expressive, 0.8, 1234, 9999);
+        p.manual().unwrap();
+        p.action(0);
+        let first = p.mailbox.take().unwrap();
+        assert_eq!(first.sound.anchor, 0);
+        assert_eq!(first.sound.tone, Tone::Expressive);
+        assert_eq!(first.sound.gain, 0.8);
+        assert!(first.monitor.is_some());
+        assert!(p.manual().is_err());
+        let end = first.run.manual_end.as_ref().unwrap();
+        p.finish_manual();
+        assert!(!end.requested());
+        first.run.publish(Phase::Playing, u64::from(RATE) * 600);
+        assert!(p.accepts_input());
+        p.note(60, true);
+        p.finish_manual();
+        assert!(end.requested());
+        assert!(!p.accepts_input());
+        p.note(60, false);
+        p.action(2);
+        assert_eq!(p.read().0, Phase::Stopping);
+        p.action(0);
+        let next = p.mailbox.take().unwrap();
+        assert!(!next.run.manual_end.as_ref().unwrap().requested());
+        next.run.publish(Phase::Playing, 1);
+        assert!(p.accepts_input());
+        let mut assist = fixture();
+        assist.assigned = Some(vec![true]);
+        assert!(assist.manual().is_err());
     }
 
     #[test]

@@ -12,6 +12,8 @@ mod hud;
 mod keys;
 #[cfg(windows)]
 mod layer;
+#[cfg(any(windows, test))]
+mod manual;
 #[cfg(windows)]
 mod midi_in;
 #[cfg(any(windows, test))]

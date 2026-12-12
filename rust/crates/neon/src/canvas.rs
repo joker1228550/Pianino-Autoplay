@@ -5,6 +5,7 @@ mod calibrate;
 mod game;
 mod hud_controls;
 mod lesson;
+mod manual;
 mod neon;
 pub mod overlay;
 mod rehearsal;
@@ -433,6 +434,10 @@ impl Canvas<'_> {
         self.bar(0, 63, w, 1, 0x292743);
         self.brand();
         self.bar(276, 24, 1, 16, 0x42405c);
+        if let Some(m) = &app.manual {
+            self.manual(app, &m.guide);
+            return;
+        }
         if let Some(p) = &app.preferences {
             self.shortcuts(app, p);
             return;
@@ -979,7 +984,7 @@ impl Canvas<'_> {
                 0 => {
                     if app.state == Phase::Finished {
                         "Повторить"
-                    } else if app.practice.is_some() {
+                    } else if app.practice.is_some() || app.manual.is_some() {
                         "Начать"
                     } else {
                         "Слушать"

@@ -19,6 +19,7 @@ pub struct Panel {
     pub slower: bool,
     pub reliable: bool,
     pub confirm: usize,
+    pub steps_focus: bool,
     pub side: usize,
     pub anchor: u64,
     pub phase: Phase,
@@ -40,6 +41,7 @@ impl Panel {
             slower: false,
             reliable: false,
             confirm: 0,
+            steps_focus: false,
             side: 0,
             anchor: 0,
             phase: Phase::Ready,
@@ -125,6 +127,7 @@ fn build(app: &mut App) -> Result<(), &'static str> {
     let p = &mut app.game;
     p.stop();
     p.draft = None;
+    p.steps_focus = false;
     p.status.clear();
     p.error = false;
     let project = app.book.project.clone();
@@ -283,6 +286,16 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
     if p.loading() {
         return Ok(());
     }
+    if k == 9 && p.confirm == 0 && p.draft.is_some() {
+        p.steps_focus = !p.steps_focus;
+        return Ok(());
+    }
+    if p.confirm == 0 && (k == manual::ENTRY || (k == 13 && p.steps_focus)) {
+        p.steps_focus = false;
+        p.stop();
+        return manual::enter(hwnd, app);
+    }
+    p.steps_focus = false;
     let confirmed = p.confirm != 0;
     let k = if confirmed {
         if k != 13 {

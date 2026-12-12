@@ -4,6 +4,7 @@ pub(crate) mod calibrate;
 mod document;
 pub(crate) mod game;
 mod lesson;
+pub(crate) mod manual;
 pub(crate) mod rehearsal;
 mod shortcuts;
 pub(crate) mod sound;
@@ -162,6 +163,8 @@ pub struct App {
     pending: Option<source::Take>,
     pub audition: Option<(u8, Player)>,
     pub practice: Option<Training>,
+    pub manual: Option<manual::Visit>,
+    focused: bool,
     layer: layer::Layer,
     pub placement: Placement,
     pub overlay: canvas::overlay::Storage,
@@ -360,6 +363,8 @@ fn open() -> Result<App, String> {
         audition: None,
         player,
         practice,
+        manual: None,
+        focused: false,
         layer: layer::Layer::default(),
         placement: Placement::default(),
         overlay: canvas::overlay::Storage::default(),
@@ -473,6 +478,19 @@ fn refresh(hwnd: Handle, app: &mut App) {
 fn refresh_view(hwnd: Handle, app: &mut App, input_changed: bool) {
     let seconds = app.player.tick(std::time::Instant::now());
     let (mut state, mut frame) = app.player.read();
+    if let Some(v) = &mut app.manual {
+        if !matches!(state, Phase::Playing) {
+            v.guide.release();
+        }
+        frame = if matches!(
+            state,
+            Phase::CountIn | Phase::CountPaused | Phase::Ready | Phase::Opening
+        ) {
+            0
+        } else {
+            v.guide.frame(app.duration)
+        };
+    }
     calibrate::validate(app, state);
     if state == Phase::Ready && app.practice.as_ref().is_some_and(|t| t.restored) {
         state = Phase::Finished;
@@ -570,6 +588,16 @@ fn action(hwnd: Handle, app: &mut App, k: usize) {
         return;
     }
     refresh(hwnd, app);
+    if let Some(v) = &mut app.manual {
+        match k {
+            0 if !app.state.busy() || app.state == Phase::Stopping => v.guide.restart(),
+            1 | 2 => v.guide.release(),
+            _ => return,
+        }
+        app.player.action(k);
+        refresh_view(hwnd, app, true);
+        return;
+    }
     if k == 0 && !app.state.busy() && lesson::running(app) {
         lesson::start(app);
         refresh(hwnd, app);
@@ -635,6 +663,11 @@ fn note_down(hwnd: Handle, app: &mut App, note: u8, repeated: bool) {
 }
 
 fn pause_practice(hwnd: Handle, app: &mut App) {
+    if let Some(v) = &mut app.manual {
+        v.guide.release();
+        app.player.pause_for_focus();
+        refresh_view(hwnd, app, true);
+    }
     if let Some(t) = &mut app.practice {
         t.release(&mut app.player);
         app.player.pause_for_focus();
@@ -677,6 +710,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         GetDpiForWindow(hwnd)
     };
     let layout = canvas::Layout::new(rect.r, rect.b, dpi);
+    if msg == 0x8152 && app.ci && wp >= 140 {
+        return Some(manual::metric(app, wp, lp as u8));
+    }
     if msg == 0x8152 && app.ci && wp >= 120 {
         return Some(shortcuts::metric(app, wp, lp as usize));
     }
@@ -707,6 +743,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                     && let Some(k) =
                         layout.game_hit(app, lp as i16 as i32, (lp >> 16) as i16 as i32)
                 {
+                    app.game.steps_focus = false;
                     game::command(hwnd, app, k)
                 }
                 return Some(0);
@@ -878,6 +915,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             });
         }
         0x07 => {
+            app.focused = true;
             if let Some(t) = &mut app.practice {
                 t.focused = true;
             }
@@ -899,6 +937,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             if msg == 0x03 {
                 calibrate::moved(hwnd, app);
             }
+            if msg == 0x05 && wp == 1 && app.manual.is_some() {
+                pause_practice(hwnd, app);
+            }
             if msg == 0x05 && wp == 1 && app.calibration.active() {
                 calibrate::command(hwnd, app, 27);
             }
@@ -910,6 +951,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             }
         }
         0x08 => {
+            app.focused = false;
             app.shifts = 0;
             source::stop(app);
             if let Some(t) = &mut app.practice {
@@ -926,6 +968,14 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         0x101 | 0x105 => {
             if wp == 16 {
                 app.shifts &= !shift_mask(lp);
+            }
+            if let Some(v) = &mut app.manual {
+                let pitch = app.keyboard.held(lp, v.guide.held())?;
+                if v.guide.up(pitch) {
+                    app.player.note(pitch, false);
+                    refresh_view(hwnd, app, true);
+                    return Some(0);
+                }
             }
             if let Some(t) = &mut app.practice {
                 let note = app.keyboard.held(lp, &t.held)?;
@@ -992,6 +1042,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             }
             if msg == 0x201
                 && !app.book.open
+                && app.manual.is_none()
                 && app.pressed.is_none()
                 && app.practice.as_ref().is_none_or(|t| t.panel().is_none())
                 && let Some(k) = layout.tools_hit(app, x, y).or_else(|| {
@@ -1040,15 +1091,19 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                     return Some(0);
                 }
             }
-            if layout.mapping_hit(x, y) && msg == 0x201 {
+            if app.manual.is_none() && layout.mapping_hit(x, y) && msg == 0x201 {
                 switch_keyboard(hwnd, app);
                 return Some(0);
             }
             let panel = app.practice.as_ref().is_some_and(|t| t.panel().is_some());
-            let hit = layout
-                .lesson_hit(app, x, y)
-                .map(|n| n + 4)
-                .or_else(|| if panel { None } else { layout.hit(x, y) });
+            let hit = if app.manual.is_some() {
+                layout.manual_hit(x, y).or_else(|| layout.hit(x, y))
+            } else {
+                layout
+                    .lesson_hit(app, x, y)
+                    .map(|n| n + 4)
+                    .or_else(|| if panel { None } else { layout.hit(x, y) })
+            };
             let previous = app.hover;
             app.hover = hit;
             if msg == 0x201 {
@@ -1072,7 +1127,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                     }
                 }
                 if let Some(k) = press.filter(|v| Some(*v) == hit) {
-                    if k >= 4 {
+                    if app.manual.is_some() {
+                        manual::button(hwnd, app, k)
+                    } else if k >= 4 {
                         lesson::handle(hwnd, app, k - 4)
                     } else {
                         action(hwnd, app, k)
