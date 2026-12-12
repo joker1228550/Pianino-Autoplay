@@ -127,9 +127,23 @@ public sealed class PianinoWindowProbe {
     public void Snapshot() {
         if (Query(0x8151, IntPtr.Zero, 0) != 1) throw new InvalidOperationException("No submitted HUD frame.");
     }
+    private void Tap(uint key) {
+        int data = 1 | ((int)MapVirtualKeyW(key, 0) << 16);
+        Query(0x0100u, new IntPtr((int)key), data);
+        Query(0x0101u, new IntPtr((int)key), data | unchecked((int)0xC0000000));
+    }
+    // Exercise the actual Home, +/- and Enter handlers. Wait for the final
+    // repaint before Snapshot so it cannot overtake posted zoom messages.
+    public void AdjustHudZoom(int steps) {
+        Tap(0x24);
+        for (int i=0; i<Math.Abs(steps); i++) Tap(steps>0 ? 0xBBu : 0xBDu);
+        Tap(0x0D);
+    }
     public static int[] CheckPixels(byte[] bytes, int width, int height) {
         int edges=0, background=0, ink=0;
         int cyanNotes=0, purpleNotes=0, purpleKeys=0;
+        var cornerCoverage = new bool[256];
+        int alphaLevels=0;
         for (int i=0; i<bytes.Length; i+=4) {
             int a=bytes[i+3];
             if (bytes[i]>a || bytes[i+1]>a || bytes[i+2]>a)
@@ -137,19 +151,27 @@ public sealed class PianinoWindowProbe {
             if (a == 0) edges++;
             else if (a == 255) ink++;
             else background++;
-            // Exclude header (purple pause icon) and progress strip. The
-            // etude uses cyan and purple for its two parts at all speeds.
-            int y=(i/4/width)*256/height;
+            // The logical HUD is 864 x 389. A solid two-tone panel with a
+            // stair-stepped outline must not pass the corner coverage test.
+            int x=(i/4%width)*864/width, y=(i/4/width)*389/height;
+            if ((x<28 || x>=836) && (y<28 || y>=361) &&
+                a>0 && a<255 && !cornerCoverage[a]) {
+                cornerCoverage[a]=true;
+                alphaLevels++;
+            }
+            // Exclude the coloured bezel, header, progress and strike rail.
+            if (x<36 || x>=828) continue;
             int b=bytes[i], g=bytes[i+1], r=bytes[i+2];
             bool purple=r>g && b>r+25 && b>=130;
-            if (y>=60 && y<177) {
+            if (y>=56 && y<232) {
                 if (g>r+60 && b>=130 && g>110) cyanNotes++;
                 if (purple) purpleNotes++;
             }
-            if (y>=183 && y<232 && purple) purpleKeys++;
+            if (y>=245 && y<331 && purple) purpleKeys++;
         }
         if (edges==0 || background<100 || ink<100) throw new InvalidOperationException("No alpha coverage in HUD.");
-        return new int[]{edges, background, ink, cyanNotes, purpleNotes, purpleKeys};
+        if (alphaLevels<8) throw new InvalidOperationException("HUD corner alpha levels: "+alphaLevels+", expected at least 8.");
+        return new int[]{edges, background, ink, cyanNotes, purpleNotes, purpleKeys, alphaLevels};
     }
     public int[] HudBehavior() {
         var b = Bounds();
@@ -327,6 +349,7 @@ function Get-PianinoBitmap($Target, [int]$Width, [int]$Height) {
         $evidence.hud_alpha.Add([ordered]@{
             transparent=$stats[0]; translucent=$stats[1]; opaque=$stats[2]
             cyan_notes=$stats[3]; purple_notes=$stats[4]; purple_keys=$stats[5]
+            corner_alpha_levels=$stats[6]
         })
         $format = [Drawing.Imaging.PixelFormat]::Format32bppPArgb
         $bitmap = [Drawing.Bitmap]::new($Width, $Height, $format)
@@ -404,39 +427,43 @@ function Save-PianinoFrame([string]$Name, [string]$State, [int]$Width, [int]$Hei
         if ($Hud) {
             $ink = $evidence.hud_alpha[-1]
             $entry['note_pixels'] = @($ink.cyan_notes, $ink.purple_notes, $ink.purple_keys)
-            if ($Name -in @('hud-virtual','hud-sharp','hud-practice') -and
+            $entry['corner_alpha_levels'] = $ink.corner_alpha_levels
+            $readyKeys = $Name -in @('hud-virtual','hud-125','hud-70')
+            $assistKeys = $readyKeys -or $Name -in @('hud-sharp','hud-practice')
+            if ($assistKeys -and
                 ($ink.cyan_notes -eq 0 -or $ink.purple_notes -ne 0 -or $ink.purple_keys -ne 0)) {
                 throw 'Assist HUD must show player notes only, with no backing key highlights.'
             }
             # MIDI 78 is the black G key. Releasing Shift first must not
-            # switch it to its white neighbour or erase the dark legend.
-            if ($Name -in @('hud-virtual','hud-sharp','hud-practice')) {
+            # switch it to its white neighbour or erase the white legend.
+            if ($assistKeys) {
                 $lit = 0
                 $inkCount = 0
-                foreach ($x in 520..528) {
-                    foreach ($y in 189..203) {
-                        $px = $bitmap.GetPixel([int]($x*$Width/768),[int]($y*$Height/256))
-                        if ($px.G -gt 190 -and $px.R -lt 115) { $lit++ }
-                        if ($px.G -lt 100) { $inkCount++ }
+                foreach ($x in 582..590) {
+                    foreach ($y in 267..281) {
+                        $px = $bitmap.GetPixel([int]($x*$Width/864),[int]($y*$Height/389))
+                        if ($px.R -gt 185 -and $px.G -lt 135 -and $px.B -lt 165) { $lit++ }
+                        if ($px.G -gt 180) { $inkCount++ }
                     }
                 }
                 $entry['held_g_pixels'] = $lit
+                $entry['g_legend_pixels'] = $inkCount
                 if ($Name -eq 'hud-sharp' -and ($lit -lt 16 -or $inkCount -lt 4)) {
-                    throw "Held Shift+G feedback missing. Lit pixels $lit, dark pixels $inkCount."
+                    throw "Held Shift+G feedback missing. Coral pixels $lit, white pixels $inkCount."
                 }
                 if ($Name -ne 'hud-sharp' -and $lit -gt 0) { throw "Stale black G on $Name." }
             }
-            if ($Name -eq 'hud-virtual') {
+            if ($readyKeys) {
                 $n = 0
                 foreach ($white in 0..35) {
                     foreach ($black in @($false,$true)) {
                         if ($black -and ($white -eq 35 -or ($white%7) -in @(2,6))) { continue }
-                        $cx = 24 + 20*$white + $(if ($black) {20} else {9})
-                        $cy = $(if ($black) {196} else {221})
+                        $cx = 36 + 22*$white + $(if ($black) {22} else {10})
+                        $cy = $(if ($black) {274} else {304})
                         $mark=0
                         foreach ($x in ($cx-4)..($cx+4)) {
                             foreach ($y in ($cy-7)..($cy+7)) {
-                                $pixel=$bitmap.GetPixel([int]($x*$Width/768),[int]($y*$Height/256))
+                                $pixel=$bitmap.GetPixel([int]($x*$Width/864),[int]($y*$Height/389))
                                 if (($black -and $pixel.G -gt 130) -or (!$black -and $pixel.G -lt 125)) { $mark++ }
                             }
                         }
@@ -818,6 +845,29 @@ try {
     Send-PianinoKey 0x48
     Test-PianinoHud $true 'Virtual Piano ready' $focus
     Save-PianinoFrame hud-virtual Ready -Hud
+    # Probe both ends before starting the audio clock. Display zoom can be
+    # limited by the visible owner area on a narrow runner. Keep both the
+    # requested zoom and the actual pixel dimensions in the capture log.
+    $baseHud = $window.Hud().Bounds()
+    $evidence.hud_captures[-1]['zoom_percent'] = 100
+    foreach ($steps in @(5,-6)) {
+        $zoom = 100 + 5*$steps
+        $window.AdjustHudZoom($steps)
+        Test-PianinoHud $true "Virtual Piano zoom $zoom%" $focus
+        $bounds = $window.Hud().Bounds()
+        $expected = $baseHud[2]*$zoom/100
+        if (($zoom -gt 100 -and ($bounds[2] -le $baseHud[2] -or $bounds[2] -gt $expected+1)) -or
+            ($zoom -lt 100 -and [Math]::Abs($bounds[2]-$expected) -gt 1) -or
+            [Math]::Abs($bounds[3]-$bounds[2]*389/864) -gt 1) {
+            throw "Unexpected HUD size at $zoom% zoom: $($bounds[2])x$($bounds[3])."
+        }
+        Save-PianinoFrame "hud-$zoom" Ready -Hud
+        $evidence.hud_captures[-1]['zoom_percent'] = $zoom
+        $window.AdjustHudZoom(-$steps)
+        if (($window.Hud().Bounds() -join ',') -ne ($baseHud -join ',')) {
+            throw "Virtual Piano did not return to its original bounds after $zoom% zoom."
+        }
+    }
     Send-PianinoKey 0x71
     Wait-PianinoState Playing 'Start accompaniment'
     [void]$window.WaitForFrame(340)

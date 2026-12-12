@@ -1,6 +1,9 @@
 //! Overlay state never owns the playback clock or changes note assignments.
 use std::time::{Duration, Instant};
 
+pub const WIDTH: i32 = 864;
+pub const HEIGHT: i32 = 389;
+
 pub struct CountIn {
     remaining: Duration,
     since: Option<Instant>,
@@ -69,11 +72,11 @@ impl Options {
         if w < 360 || h < 160 {
             return None;
         }
-        let width = (768 * dpi.clamp(72, 384) as i32 * self.zoom / 9600)
+        let width = (WIDTH * dpi.clamp(72, 384) as i32 * self.zoom / 9600)
             .clamp(352, 2048)
             .min(w - 8)
-            .min((h - 8) * 3);
-        let height = width / 3;
+            .min((h - 8) * WIDTH / HEIGHT);
+        let height = (width * HEIGHT + WIDTH / 2) / WIDTH;
         let left = x + 4 + (w - width - 8) * self.x / 100;
         let top = y + 4 + (h - height - 8) * self.y / 100;
         Some([left, top, width, height])
@@ -140,21 +143,18 @@ impl Placement {
     }
 }
 
-/// Convert the native DIB (BGRX) into premultiplied BGRA. Unpainted
-/// corners stay transparent. High-luminance marks keep their contrast.
-pub fn premultiply(pixels: &mut [u32]) {
-    for p in pixels {
-        let rgb = *p & 0xffffff;
-        *p = match rgb {
-            0 => 0,
-            0x111126 | 0x080b19 | 0x111d34 => {
-                let rb = (((rgb & 0xff00ff) * 212) >> 8) & 0xff00ff;
-                let g = (((rgb & 0xff00) * 212) >> 8) & 0xff00;
-                0xd4000000 | rb | g
-            }
-            _ => 0xff000000 | rgb,
-        };
+/// Alpha coverage for the top-down BGRA DIB. Composite **over** the
+/// previous premultiplied destination, never infer opacity from a color.
+pub fn over(dst: u32, rgb: u32, a: u32) -> u32 {
+    if a == 255 {
+        return 0xff000000 | rgb;
     }
+    let inv = 255 - a;
+    let rb = (rgb & 0xff00ff) * a + (dst & 0xff00ff) * inv + 0x800080;
+    let rb = ((rb + ((rb >> 8) & 0xff00ff)) >> 8) & 0xff00ff;
+    let green = (((rgb >> 8) & 255) * a + ((dst >> 8) & 255) * inv + 127) / 255;
+    let alpha = a + ((dst >> 24) * inv + 127) / 255;
+    (alpha << 24) | rb | (green << 8)
 }
 
 #[cfg(test)]
@@ -224,18 +224,35 @@ mod tests {
     }
 
     #[test]
-    fn premultiplied_dib_has_transparent_corners_translucent_panel_and_opaque_ink() {
-        let mut pixels = [0, 0x111126, 0x080b19, 0x111d34, 0x53e6e9, 0xffffffff];
-        premultiply(&mut pixels);
-        assert_eq!(pixels[0], 0);
-        assert_eq!(pixels[4], 0xff53e6e9);
-        assert_eq!(pixels[1] >> 24, 212);
-        for p in pixels {
-            assert!(
-                [0, 8, 16]
-                    .iter()
-                    .all(|shift| ((p >> shift) & 255) <= p >> 24)
-            );
+    fn rounded_edges_respect_alpha_and_survive_composition() {
+        for rgb in [0, 0x111126, 0x080b19, 0xff0099, 0x53e6e9, 0xffffff] {
+            for a in 0..=255 {
+                let v = over(0, rgb, a);
+                assert_eq!(v >> 24, a);
+                for shift in [0, 8, 16] {
+                    assert_eq!((v >> shift) & 255, (((rgb >> shift) & 255) * a + 127) / 255);
+                }
+                assert_eq!(over(v, 0, 0), v);
+                let top = over(v, 0xffffff, 255 - a);
+                assert!(
+                    [0, 8, 16]
+                        .iter()
+                        .all(|shift| ((top >> shift) & 255) <= top >> 24)
+                );
+            }
         }
+    }
+
+    #[test]
+    fn old_neon_keyboard_retains_its_aspect_ratio() {
+        let mut p = Placement::default();
+        let area = [0, 0, 1920, 1080];
+        assert_eq!(&p.settings().bounds(area, 96).unwrap()[2..], &[864, 389]);
+        assert_eq!(&p.settings().bounds(area, 120).unwrap()[2..], &[1080, 486]);
+        p.key(0x50, false);
+        for _ in 0..6 {
+            p.key(0xbd, false);
+        }
+        assert_eq!(&p.settings().bounds(area, 96).unwrap()[2..], &[604, 272]);
     }
 }

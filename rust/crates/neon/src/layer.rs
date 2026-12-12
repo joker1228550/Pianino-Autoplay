@@ -253,7 +253,7 @@ impl Drop for Popup {
     }
 }
 
-struct Dib {
+pub(crate) struct Dib {
     dc: H,
     bitmap: H,
     previous: H,
@@ -262,7 +262,20 @@ struct Dib {
 }
 
 impl Dib {
-    fn new(size: [i32; 2]) -> Result<Self, String> {
+    // No outstanding GDI work may touch the bitmap during the CPU phase.
+    pub(crate) fn draw_mask(&mut self, draw: impl FnOnce(H)) -> &[u32] {
+        // SAFETY: exclusively borrowed, owning DIB, with GDI flushed before access.
+        unsafe {
+            GdiFlush();
+            self.pixels
+                .write_bytes(0, (self.size[0] * self.size[1]) as usize);
+            draw(self.dc);
+            GdiFlush();
+            std::slice::from_raw_parts(self.pixels, (self.size[0] * self.size[1]) as usize)
+        }
+    }
+
+    pub(crate) fn new(size: [i32; 2]) -> Result<Self, String> {
         let [width, height] = size;
         if width <= 0 || height <= 0 || i64::from(width) * i64::from(height) > 16_777_216 {
             return Err("Недопустимый размер HUD".into());
