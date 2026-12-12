@@ -24,6 +24,8 @@ pub struct Voice {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Catalog {
     pub voices: Vec<Voice>,
+    /// An explicit PNTR01 map was present and covered every channel event.
+    pub mapped: bool,
     /// One track ID per original attack, including excluded notes.
     pub ids: Vec<u16>,
 }
@@ -161,6 +163,7 @@ pub fn catalog(project: &Project) -> Result<Catalog, &'static str> {
         Ok(())
     })
     .map_err(|e| e.reason)?;
+    let mapped = map.is_some();
     if let Some(codes) = map {
         if codes.len() != 0 || ids.len() != song.notes.len() {
             return Err(INVALID);
@@ -189,6 +192,7 @@ pub fn catalog(project: &Project) -> Result<Catalog, &'static str> {
         attack(&mut voices, voice, note.channel, note.pitch, program);
     }
     Ok(Catalog {
+        mapped,
         voices: voices.into_values().collect(),
         ids,
     })

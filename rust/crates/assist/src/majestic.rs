@@ -95,9 +95,18 @@ pub fn prepare_with_profile(
 ) -> Result<Review, &'static str> {
     let saved = project.sheet().and_then(|s| s.profile.as_ref());
     let song = project.song();
-    // Archived indices only identify the unedited projection. Undo can
-    // restore that projection, even though the revision counter has advanced.
-    let recovered = if !project.edits().is_empty() || project.mix().current.active() {
+    // Clock provenance is authenticated against the immutable source, even
+    // when an edit prevents us from joining any of its repeat groups.
+    let archived = project.sheet().is_some();
+    let marker = if archived {
+        None
+    } else {
+        file::repeat_map(project.bytes(), project.original())
+    };
+    let absolute = archived
+        || marker.is_some_and(|(_, absolute)| absolute)
+        || pianino_midi::legacy_stream::uses_archive_clock(project);
+    let recovered = if !project.edits().is_empty() {
         None
     } else if let Some(sheet) = project.sheet() {
         sheet
@@ -105,15 +114,12 @@ pub fn prepare_with_profile(
             .as_ref()
             .and_then(|plan| file::recover_sheet(song, plan))
     } else {
-        file::recover(project.bytes(), song)
+        marker.and_then(|(flags, _)| file::recover(project, flags))
     };
     let (base, links) = match &recovered {
-        Some((input, links, _)) => (input, Some(links)),
+        Some((input, links)) => (input, Some(links)),
         None => (song, None),
     };
-    // Old sheets have no beat grid. Reopening a prepared MIDI must not
-    // turn its storage clock into permission to insert additional attacks.
-    let absolute = project.sheet().is_some() || recovered.as_ref().is_some_and(|v| v.2);
     let mut review = review(base, layout, tempo, profile, absolute, saved)?;
     if let Some(links) = links {
         // Reuse one immutable group for the whole span, even on very long holds.

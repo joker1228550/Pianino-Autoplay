@@ -70,6 +70,22 @@ fn duration(project: &Project, stream: Stream) -> Result<f64, &'static str> {
 }
 
 const PPQ: u16 = 25_000;
+const CLOCK: &[u8] = &[0, 0xff, 0x51, 3, 0x07, 0xa1, 0x20]; // 500000 us/quarter
+
+/// Our mapped archival stream uses ticks to encode elapsed milliseconds.
+/// Require both the canonical clock and the validated track map. A matching
+/// division by itself says nothing about a regular MIDI file's beat grid.
+pub fn uses_archive_clock(project: &Project) -> bool {
+    let song = project.original();
+    song.format == 0
+        && song.ppq == PPQ
+        && project
+            .bytes()
+            .get(22..)
+            .and_then(|b| b.strip_prefix(CLOCK))
+            .is_some_and(|b| b.starts_with(&[0, 0xff, 0x7f]))
+        && project.catalog().is_ok_and(|c| c.mapped)
+}
 const MAX_DELTA: u64 = (1 << 28) - 1;
 const DAY: f64 = 86_400_000.;
 const INVALID: &str = "Повреждены время или данные MIDI-сообщения";
@@ -107,7 +123,7 @@ fn smf(messages: &[Event], end_ms: f64, tracks: bool) -> Result<Vec<u8>, &'stati
     bytes.extend(b"MThd\0\0\0\x06\0\0\0\x01");
     bytes.extend(PPQ.to_be_bytes());
     bytes.extend(b"MTrk\0\0\0\0");
-    bytes.extend([0, 0xff, 0x51, 3, 0x07, 0xa1, 0x20]); // 500000 us/quarter
+    bytes.extend(CLOCK);
     if tracks || messages.iter().any(|e| e.track_index != -1) {
         // Non-commercial ID, schema and two 7-bit bytes (MSB first) per
         // channel event, in order. Zero means unspecified, n+1 means track n.

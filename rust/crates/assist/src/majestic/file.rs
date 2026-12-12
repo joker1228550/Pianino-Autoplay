@@ -2,7 +2,7 @@
 //! A sequencer-specific bitmap marks only generated note-ons. Bind it to the
 //! entire exported SMF, so any external edits invalidate automatic restoration.
 use super::{Layout, projection::Projection, sustain::Repeat};
-use pianino_midi::{Note, Song, project_file::sha256};
+use pianino_midi::{Note, Project, Song, project_file::sha256};
 
 const TAG: &[u8] = b"\x7dPNMS01";
 const ABSOLUTE: &[u8] = b"\x7dPNMS02";
@@ -192,7 +192,7 @@ pub(super) fn encode(
 pub(super) fn recover_sheet(
     song: &Song,
     plan: &pianino_midi::legacy::Sustain,
-) -> Option<(Song, Vec<Vec<usize>>, bool)> {
+) -> Option<(Song, Vec<Vec<usize>>)> {
     if plan.spans.is_empty() {
         return None;
     }
@@ -236,10 +236,10 @@ pub(super) fn recover_sheet(
         }
         true
     });
-    Some((base, links, true))
+    Some((base, links))
 }
 
-pub(super) fn recover(bytes: &[u8], song: &Song) -> Option<(Song, Vec<Vec<usize>>, bool)> {
+pub(super) fn repeat_map<'a>(bytes: &'a [u8], song: &Song) -> Option<(&'a [u8], bool)> {
     // Require the exact, canonical header, VLQ, marker and checksum. Never
     // infer a generated attack from pitch, note length or spacing alone.
     let count = song.notes.len().div_ceil(8);
@@ -258,30 +258,70 @@ pub(super) fn recover(bytes: &[u8], song: &Song) -> Option<(Song, Vec<Vec<usize>
     if sha256(&copy) != digest {
         return None;
     }
+    Some((flags, absolute))
+}
+
+/// The flags index original attacks. A light arrangement can remove the
+/// head, middle or end of a chain, and other rows can move into its old
+/// positions. Only merge a chain when every member is still present.
+pub(super) fn recover(project: &Project, flags: &[u8]) -> Option<(Song, Vec<Vec<usize>>)> {
+    if flags.iter().all(|&b| b == 0) {
+        return None;
+    }
+    let original = &project.original().notes;
+    let song = project.song();
+    let mut last = [None::<usize>; 128];
+    let mut leader = Vec::with_capacity(original.len());
+    let mut complete = vec![true; original.len()];
+    let mut owners = vec![usize::MAX; song.notes.len()];
+    for (i, n) in original.iter().enumerate() {
+        let previous = last[n.pitch as usize].replace(i);
+        let head = if flags[i / 8] & (1 << (i % 8)) == 0 {
+            i
+        } else {
+            let prev = previous?;
+            let prior = &original[prev];
+            if prior.end_tick != n.start_tick
+                || prior.velocity != n.velocity
+                || prior.channel != n.channel
+                || prior.port != n.port
+                || prior.track != n.track
+            {
+                return None;
+            }
+            leader[prev]
+        };
+        leader.push(head);
+        let id = project.ids()[i];
+        if let Some(row) = project.info(id)?.index {
+            owners[row] = head;
+        } else {
+            complete[head] = false;
+        }
+    }
     let mut base = song.clone();
     base.notes.clear();
     let mut links: Vec<Vec<usize>> = Vec::new();
-    let mut last: [Option<usize>; 128] = [None; 128];
-    for (j, n) in song.notes.iter().enumerate() {
-        let k = n.pitch as usize;
-        if flags[j / 8] & (1 << (j % 8)) == 0 {
-            last[k] = Some(base.notes.len());
-            base.notes.push(n.clone());
-            links.push(vec![j]);
-        } else {
-            let index = last[k]?;
+    let mut joined = vec![None::<usize>; original.len()];
+    for (row, n) in song.notes.iter().enumerate() {
+        let head = owners[row];
+        if *complete.get(head)?
+            && let Some(index) = joined[head]
+        {
             let src = &mut base.notes[index];
-            if src.end_tick != n.start_tick
-                || src.velocity != n.velocity
-                || src.channel != n.channel
-                || src.track != n.track
-            {
+            if src.pitch != n.pitch || src.end_tick != n.start_tick || src.velocity != n.velocity {
                 return None;
             }
             src.end_tick = n.end_tick;
             src.end_us = n.end_us;
-            links[index].push(j);
+            src.release_order = n.release_order;
+            src.release_velocity = n.release_velocity;
+            links[index].push(row);
+        } else {
+            joined[head] = Some(base.notes.len());
+            base.notes.push(n.clone());
+            links.push(vec![row]);
         }
     }
-    Some((base, links, absolute))
+    Some((base, links))
 }
