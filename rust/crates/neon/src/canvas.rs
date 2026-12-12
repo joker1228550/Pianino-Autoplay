@@ -12,6 +12,7 @@ mod rehearsal;
 mod shortcuts;
 mod sound;
 mod source;
+mod versions;
 use crate::layer::Dib;
 use crate::shortcuts as sc;
 use crate::{
@@ -425,7 +426,8 @@ impl Canvas<'_> {
         let (w, h) = (self.layout.w, self.layout.h);
         let compact = h < 680;
         self.bar(0, 0, w + 1, h + 1, BG);
-        let studio = app.preferences.is_none()
+        let studio = app.history.panel.is_none()
+            && app.preferences.is_none()
             && !app.game.open
             && !app.sound.open
             && app.midi.step == 0
@@ -440,6 +442,10 @@ impl Canvas<'_> {
         self.bar(0, 63, w, 1, 0x292743);
         self.brand();
         self.bar(276, 24, 1, 16, 0x42405c);
+        if let Some(p) = &app.history.panel {
+            self.versions(p);
+            return;
+        }
         if let Some(m) = &app.manual {
             self.manual(app, &m.guide);
             return;
@@ -728,6 +734,7 @@ impl Canvas<'_> {
             );
         } else if !app.state.busy() && !app.placement.editing() {
             self.composition_entry(app, top);
+            self.versions_entry(app);
         } else {
             self.label((56, top + 26, 250), "Партитура", 17, 700, WHITE, 0);
         }
@@ -769,7 +776,7 @@ impl Canvas<'_> {
                 MUTED,
                 0,
             );
-        } else if count <= 3 {
+        } else if count <= 2 || (count == 3 && (app.state.busy() || app.placement.editing())) {
             for ch in (0..16).rev() {
                 if channels[ch] {
                     self.circle(right - 93, top + 27, 4, colors[ch % 4]);

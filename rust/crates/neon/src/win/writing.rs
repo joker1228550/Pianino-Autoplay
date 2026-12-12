@@ -62,6 +62,11 @@ fn stop(app: &mut App) {
 }
 
 fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
+    if k == versions::TEXT_ENTRY {
+        stop(app);
+        versions::open(hwnd, app);
+        return Ok(());
+    }
     let playing = app.audition.is_some();
     if !matches!(k, COPY | FIND | PREV | NEXT) {
         stop(app)
@@ -84,6 +89,10 @@ fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
                 return Ok(());
             }
             let separate = e.independent();
+            if !e.saved {
+                versions::protect(app, crate::recovery::Reason::Switch)?;
+            }
+            let b = &mut app.book;
             b.close_text();
             if separate {
                 sync_layer(hwnd, app);
@@ -172,6 +181,7 @@ fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
                     return Ok(());
                 };
                 let take = source::Take::for_document(app, &project)?;
+                versions::protect(app, crate::recovery::Reason::Switch)?;
                 let book = app
                     .book
                     .text
@@ -191,6 +201,7 @@ fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
                     return Ok(());
                 }
                 let take = source::Take::prepare(app, &project)?;
+                versions::protect(app, crate::recovery::Reason::Switch)?;
                 app.book.apply_text(&project)?;
                 app.game.active = None;
                 activate(app, take);
@@ -247,7 +258,15 @@ fn key(hwnd: Handle, app: &mut App, k: usize, repeat: bool) -> Result<(), String
     e.suppress_scan = None;
     e.skip_enter = k == 13;
     if k == 9 {
-        e.tab(shift);
+        match (shift, e.focused) {
+            (false, APPLY) | (true, 0) => {
+                e.find = false;
+                e.focused = versions::TEXT_ENTRY;
+            }
+            (true, versions::TEXT_ENTRY) => e.focused = APPLY,
+            (false, versions::TEXT_ENTRY) => e.focused = 0,
+            _ => e.tab(shift),
+        }
         return Ok(());
     }
     if e.find {

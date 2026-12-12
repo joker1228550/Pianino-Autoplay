@@ -11,6 +11,7 @@ pub(crate) mod rehearsal;
 mod shortcuts;
 pub(crate) mod sound;
 mod source;
+pub(crate) mod versions;
 mod writing;
 use super::{
     canvas,
@@ -179,6 +180,7 @@ pub struct App {
     pub keys: sc::Bindings,
     pub preferences: Option<sc::Editor>,
     pub binding_error: Option<String>,
+    pub history: versions::History,
     pub keyboard: keys::Mapping,
     shifts: u8,
     pub duration: u64,
@@ -384,6 +386,7 @@ fn open() -> Result<App, String> {
         keys,
         preferences: None,
         binding_error,
+        history: versions::History::new(ci),
         keyboard,
         shifts: 0,
         ci,
@@ -429,6 +432,7 @@ fn caption(hwnd: Handle, app: &App) {
 
 fn sync_layer(hwnd: Handle, app: &mut App) {
     if app.preferences.is_some()
+        || app.history.panel.is_some()
         || app.midi.step != 0
         || app.sound.open
         || app.game.open
@@ -724,6 +728,25 @@ fn client_layout(hwnd: Handle) -> canvas::Layout {
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
     let layout = client_layout(hwnd);
+    if msg == 0x8152 && app.ci && (180..=186).contains(&wp) {
+        return Some(app.history.metric(wp));
+    }
+    if msg == 0x113 && wp == versions::TIMER {
+        versions::tick(hwnd, app);
+        return Some(0);
+    }
+    if app.history.panel.is_some() {
+        if versions::route(hwnd, app, &layout, msg, wp, lp) {
+            return Some(0);
+        }
+        if matches!(
+            msg,
+            ime::START | ime::END | ime::UPDATE | ime::LAYOUT_CHANGED | 0x104
+        ) {
+            // Never let a modal name composition reach the underlying score.
+            return None;
+        }
+    }
     if msg == 0x8152 && app.ci && (160..=179).contains(&wp) {
         return Some(writing::metric(app, wp));
     }
@@ -832,29 +855,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     match msg {
         0x8153 if app.ci => return Some(app.midi.metric(wp)),
         0x8154 if app.ci => return Some(rehearsal::fixture(hwnd, app, wp, lp)),
-        // User initiated window close. Cancel is the default so a draft
-        // cannot be discarded by accidentally pressing Enter a second time.
-        0x10 if !app.ci && app.book.dirty() => {
-            source::stop(app);
-            pause_practice(hwnd, app);
-            let message = wide(
-                "Закрыть окно и потерять несохранённые правки?\n\nЧтобы сохранить их, нажмите «Отмена». В редакторе сохраните черновик, в карточке ноты выберите «Применить», затем «Сохранить».",
-            );
-            // SAFETY: both UTF-16 buffers live for the modal call. The owner
-            // thread holds the app borrow while dispatch is suspended.
-            let answer = unsafe {
-                MessageBoxW(
-                    hwnd,
-                    message.as_ptr(),
-                    wide("Pianino Studio").as_ptr(),
-                    0x131,
-                )
-            };
-            if answer != 1 {
-                return Some(0);
-            }
-            return None;
-        }
+        0x10 => return versions::close(hwnd, app).then_some(0),
         0x20a if app.book.selecting() || app.book.rack.is_some() => {
             source::handle(hwnd, app, if ((wp >> 16) as i16) > 0 { 0x21 } else { 0x22 });
             return Some(0);
@@ -1112,6 +1113,14 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 return Some(0);
             }
             if source::available(app) && app.pressed.is_none() {
+                if msg == 0x201
+                    && !app.book.open
+                    && app.practice.is_none()
+                    && layout.versions_hit(x, y)
+                {
+                    versions::open(hwnd, app);
+                    return Some(0);
+                }
                 if msg == 0x201 && !app.book.open && layout.compose_hit(app, x, y) {
                     document::create(hwnd, app);
                     return Some(0);
@@ -1234,7 +1243,18 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
     }
     let reply = APP.with(|slot| {
         let mut guard = slot.try_borrow_mut().ok()?;
-        route(hwnd, msg, wp, lp, guard.as_mut()?)
+        let app = guard.as_mut()?;
+        let was_modal = app.history.panel.is_some();
+        let reply = route(hwnd, msg, wp, lp, app);
+        if !was_modal
+            && matches!(
+                msg,
+                0x100 | 0x102 | 0x104 | 0x10f | 0x286 | 0x201 | 0x202 | 0x20a
+            )
+        {
+            versions::edited(hwnd, app);
+        }
+        reply
     });
     reply.unwrap_or_else(|| unsafe { DefWindowProcW(hwnd, msg, wp, lp) })
 }

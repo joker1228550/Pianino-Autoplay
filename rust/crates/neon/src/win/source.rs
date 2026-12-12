@@ -475,6 +475,8 @@ fn apply(app: &mut App, k: usize) -> Result<(), &'static str> {
         && let Some(original) = app.book.backup.as_deref()
     {
         let take = Take::prepare(app, &original.project)?;
+        versions::protect(app, crate::recovery::Reason::Switch)
+            .map_err(|_| "Не удалось сохранить версию. Проверьте папку восстановления.")?;
         app.book.return_source();
         app.game.active = None;
         super::writing::activate(app, take);

@@ -23,6 +23,9 @@ mod model;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod notes;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod recovery;
 #[cfg(windows)]
 mod runtime;
 #[cfg(any(windows, test))]

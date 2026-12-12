@@ -2,6 +2,7 @@
 //! tracks, undo history and bookmarks) can be restored without reparsing
 //! or rebuilding it from a lossy keyboard representation.
 mod composition;
+mod recovery;
 use super::{Book, pad::Pad};
 #[cfg(windows)]
 pub use composition::Input;
@@ -89,11 +90,14 @@ impl Editor {
             text: self.pad.text().to_owned(),
             anchor: self.pad.anchor(),
             caret: self.pad.caret(),
-            top: self.pad.top(),
+            // Before the first layout the pad has only one visible row.
+            // A recovery snapshot must retain the pending real viewport.
+            top: self.restored_top.unwrap_or_else(|| self.pad.top()),
             resume,
         }
     }
     pub fn edited(&mut self) {
+        self.restored_top = None;
         self.confirm = 0;
         self.error = None;
         self.status.clear();
@@ -249,6 +253,18 @@ impl Book {
     fn layers_bytes(&self) -> Result<Vec<u8>, &'static str> {
         project_file::encode_layers(self.root(), self.extras(), self.layers.active, &self.name)
     }
+    fn draft_snapshot(&self) -> Option<Draft> {
+        self.text
+            .as_ref()
+            .map(|e| e.snapshot(true))
+            .or_else(|| self.script.clone())
+    }
+    fn active_bytes(&self) -> Result<Option<Vec<u8>>, &'static str> {
+        self.backup
+            .as_ref()
+            .map(|_| self.layers_bytes())
+            .transpose()
+    }
     pub(super) fn extras(&self) -> [Option<&Project>; 2] {
         [1, 2].map(|i| {
             self.layer(i).filter(|p| {
@@ -288,12 +304,7 @@ impl Book {
         if self.text.as_ref().is_some_and(Editor::independent) {
             return Err("Сохраните новый черновик отдельно");
         }
-        let draft = self
-            .text
-            .as_ref()
-            .map(|e| e.snapshot(true))
-            .or_else(|| self.script.clone());
-        let Some(draft) = draft else {
+        let Some(draft) = self.draft_snapshot() else {
             return project_file::save_layers(
                 path,
                 self.root(),
@@ -304,11 +315,7 @@ impl Book {
             );
         };
         let original = self.original_book().layers_bytes()?;
-        let playing = self
-            .backup
-            .as_ref()
-            .map(|_| self.layers_bytes())
-            .transpose()?;
+        let playing = self.active_bytes()?;
         let token = writing::save(path, &original, playing.as_deref(), &draft, expected)?;
         if let Some(e) = &mut self.text {
             e.saved = true;

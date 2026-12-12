@@ -442,7 +442,7 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                 }
                 slots.push(6);
                 if !app.state.busy() && app.practice.is_none() {
-                    slots.push(7);
+                    slots.extend([7, 8]);
                 }
                 let at = app.focus.and_then(|v| slots.iter().position(|&x| x == v));
                 let pos = at.map_or(if shift { slots.len() - 1 } else { 0 }, |i| {
@@ -457,6 +457,7 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                         4 => editor(hwnd, app),
                         5 => tool(hwnd, app, sc::FILE),
                         6 => tool(hwnd, app, 0x48),
+                        8 => versions::open(hwnd, app),
                         7 => {
                             tool(hwnd, app, sc::NEW);
                             if let Some(e) = &mut app.book.text {

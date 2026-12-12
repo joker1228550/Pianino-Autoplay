@@ -90,14 +90,24 @@ pub fn save_loose(
     draft: &Draft,
     expected: Option<[u8; 32]>,
 ) -> Result<[u8; 32], &'static str> {
+    check_extension(path)?;
+    store(path, &encode_loose(draft)?, expected)
+}
+
+fn check_extension(path: &Path) -> Result<(), &'static str> {
     if !path
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("pianino"))
     {
         return Err("Укажите имя проекта с расширением .pianino");
     }
+    Ok(())
+}
+
+/// Same PNPROJ06 image as save_loose, with no associated filename.
+pub fn encode_loose(draft: &Draft) -> Result<Vec<u8>, &'static str> {
     check_text(&draft.text, draft.anchor, draft.caret, draft.top)?;
-    store(path, &[], &[], draft, expected)
+    Ok(pack(&[], &[], draft))
 }
 
 /// Preserve the original source digest at the same offset as older schemas
@@ -109,18 +119,39 @@ pub fn save(
     draft: &Draft,
     expected: Option<[u8; 32]>,
 ) -> Result<[u8; 32], &'static str> {
-    check_text(&draft.text, draft.anchor, draft.caret, draft.top)?;
-    check_projects(source, active)?;
-    store(path, source, active.unwrap_or_default(), draft, expected)
+    store(path, &encode(source, active, draft)?, expected)
 }
 
-fn store(
-    path: &Path,
+/// Encode a complete PNPROJ05 image, including the revision used on reopen.
+pub fn encode(
     source: &[u8],
-    active: &[u8],
+    active: Option<&[u8]>,
     draft: &Draft,
-    expected: Option<[u8; 32]>,
-) -> Result<[u8; 32], &'static str> {
+) -> Result<Vec<u8>, &'static str> {
+    check_text(&draft.text, draft.anchor, draft.caret, draft.top)?;
+    check_projects(source, active)?;
+    Ok(pack(source, active.unwrap_or_default(), draft))
+}
+
+fn store(path: &Path, data: &[u8], expected: Option<[u8; 32]>) -> Result<[u8; 32], &'static str> {
+    let revision = *data.last_chunk::<32>().ok_or(INVALID)?;
+    publish(path, data, expected)?;
+    Ok(revision)
+}
+
+/// Validate a recovery image even when called outside the desktop UI.
+/// Publish the exact preflighted bytes, without replacing an existing file.
+pub fn publish_recovery(path: &Path, data: &[u8]) -> Result<(), &'static str> {
+    check_extension(path)?;
+    if data.starts_with(LOOSE) || data.starts_with(MAGIC) {
+        unpack(data)?;
+    } else {
+        decode_layers(data)?;
+    }
+    publish(path, data, None)
+}
+
+fn pack(source: &[u8], active: &[u8], draft: &Draft) -> Vec<u8> {
     let mut data = Vec::with_capacity(PREFIX + source.len() + active.len() + draft.text.len() + 32);
     let (schema, digest) = if source.is_empty() {
         (LOOSE, &[0; 32][..])
@@ -142,8 +173,7 @@ fn store(
     data.extend_from_slice(draft.text.as_bytes());
     let revision = sha256(&data);
     data.extend(revision);
-    publish(path, &data, expected)?;
-    Ok(revision)
+    data
 }
 
 pub type Loose = (Draft, [u8; 32]);

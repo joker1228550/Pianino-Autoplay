@@ -117,7 +117,7 @@ fn pick(hwnd: Handle, mode: Dialog) -> Result<Option<PathBuf>, String> {
     Ok(Some(PathBuf::from(OsString::from_wide(&buf[..len]))))
 }
 
-fn dropped(handle: Handle) -> Result<Option<PathBuf>, String> {
+pub(super) fn dropped(handle: Handle) -> Result<Option<PathBuf>, String> {
     // SAFETY: WM_DROPFILES transfers the HDROP to the recipient. Query the
     // count and exact capacity first. Release the handle on every path.
     unsafe {
@@ -188,6 +188,13 @@ pub(super) fn destination(
     Ok(chosen)
 }
 
+pub(super) fn restore_target(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
+    if ci {
+        Ok(std::env::var_os("PIANINO_RESTORE_PROJECT").map(PathBuf::from))
+    } else {
+        pick(hwnd, Dialog::SaveAs)
+    }
+}
 pub(super) fn startup(
     path: PathBuf,
     base: &Path,
@@ -254,6 +261,7 @@ fn change(hwnd: Handle, app: &mut App, request: Request) -> Result<(), String> {
             match source::read(&path)? {
                 Input::Score(book) => {
                     let take = source::Take::for_document(app, &book.project)?;
+                    versions::protect(app, crate::recovery::Reason::Switch)?;
                     install(hwnd, app, path, *book, take);
                     return Ok(());
                 }
@@ -261,6 +269,7 @@ fn change(hwnd: Handle, app: &mut App, request: Request) -> Result<(), String> {
             }
         }
     };
+    versions::protect(app, crate::recovery::Reason::Switch)?;
     app.book.begin_composition(editor)?;
     app.hud_error = None;
     app.hover = None;
@@ -290,6 +299,7 @@ pub(super) fn install(hwnd: Handle, app: &mut App, path: PathBuf, book: Book, ta
     app.midi = rehearsal::Panel::new(path.clone(), app.ci);
     app.game = game::Panel::new(path);
     app.sound = sound;
+    app.history.reset();
     app.book = book;
     app.pending = None;
     app.shifts = 0;

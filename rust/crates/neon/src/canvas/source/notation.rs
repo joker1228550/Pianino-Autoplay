@@ -94,6 +94,13 @@ impl Layout {
             Button(CUT, 277, 131, 98, "Вырезать"),
             Button(COPY, 383, 131, 121, "Копировать"),
             Button(PASTE, 512, 131, 98, "Вставить"),
+            Button(
+                crate::win::versions::TEXT_ENTRY,
+                w - 224 - search,
+                89,
+                84,
+                "Версии",
+            ),
             Button(FIND, w - 130 - search, 89, search, "Поиск"),
             Button(PREV, w - 122, 89, 39, "↑"),
             Button(NEXT, w - 75, 89, 39, "↓"),
@@ -161,7 +168,13 @@ impl Canvas<'_> {
             ("Не сохранено", GOLD)
         };
         self.led(190, 89, 3, ink);
-        self.label((203, 89, 200), state, 14, 600, ink, 0);
+        let room = w - 434 - (w / 3).clamp(300, 400);
+        let state = if room < 150 && state == "Черновик сохранён" {
+            "Сохранено"
+        } else {
+            state
+        };
+        self.label((203, 89, room), state, 14, 600, ink, 0);
         self.bar(267, 121, 1, 20, BORDER);
         for button in self.layout.writing_controls(e.can_save_as()) {
             self.writing_control(app, e, button);
@@ -189,7 +202,12 @@ impl Canvas<'_> {
         self.score_lines(e, syntax);
         self.notation_help();
         let hint;
-        let (status, color) = if let Some(issue) = &e.error {
+        let (status, color) = if app.history.warning.is_some() {
+            (
+                "Нет автокопии. Откройте «Версии» или сохраните черновик в файл.",
+                GOLD,
+            )
+        } else if let Some(issue) = &e.error {
             (issue.message.as_str(), ROSE)
         } else if !e.status.is_empty() {
             (e.status.as_str(), CYAN)

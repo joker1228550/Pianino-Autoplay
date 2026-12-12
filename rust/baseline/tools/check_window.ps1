@@ -4813,6 +4813,270 @@ Version: 3.2
     }
     $evidence.project_copy['checks']=$evidence.notation.checks.Count-$copyStart
     Write-Host "M1_PROJECT_COPY_PASS $($evidence.project_copy.checks) checks"
+    # M1.37. Version files, sources and restore targets all belong to this run.
+    # A reader independent of the list UI checks the exact project being restored.
+    $historyRoot=[IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Сеанс восстановления')).FullName
+    $historyDir=[IO.Directory]::CreateDirectory((Join-Path $historyRoot 'Версии')).FullName
+    $historySource=Join-Path $historyRoot 'Этюд.mid'
+    [IO.File]::Copy((Join-Path $fixtureDir 't10-chords.mid'),$historySource)
+    $historyDraft=Join-Path $historyRoot 'Припев.pianino'
+    $historySafety=Join-Path $historyRoot 'Текущий текст.pianino'
+    $historyScore=Join-Path $historyRoot 'Партия с MIDI.pianino'
+    $historyStart=$evidence.notation.checks.Count
+    $historyRuns=$evidence.closed_runs.Count
+    $evidence['workspace']=[ordered]@{native_picker=$false;source_sha256=$evidence.notation.source_sha256}
+    function Get-PianinoVersionFiles {
+        [IO.Directory]::GetFiles($historyDir,'*.pnversion') | Sort-Object -Descending
+    }
+    function Get-PianinoVersionHash([string]$Path,[string]$ExpectedText='') {
+        $raw=[IO.File]::ReadAllBytes($Path)
+        if([Text.Encoding]::ASCII.GetString($raw,0,8) -ne 'PNRCOV01'){throw 'History envelope missing'}
+        $length=[BitConverter]::ToInt32($raw,24)
+        $offset=63+[BitConverter]::ToUInt16($raw,61)+32
+        if($length -lt 1 -or $offset+$length -ne $raw.Length){throw 'History payload length changed'}
+        $sha=[Security.Cryptography.SHA256]::Create()
+        try{$hash=[Convert]::ToHexString($sha.ComputeHash($raw,$offset,$length))}
+        finally{$sha.Dispose()}
+        if($hash -ne [Convert]::ToHexString($raw,29,32)){throw 'History payload digest mismatch'}
+        if($ExpectedText.Length){
+            # PNPROJ06 stores the uncompiled text immediately before the project digest.
+            $size=[BitConverter]::ToInt32($raw,($offset+24))
+            if([Text.Encoding]::ASCII.GetString($raw,$offset,8) -ne 'PNPROJ06' -or
+               [Text.Encoding]::UTF8.GetString($raw,($raw.Length-32-$size),$size) -cne $ExpectedText){
+                throw 'History recovery text differs from the editor'
+            }
+        }
+        return $hash.ToLowerInvariant()
+    }
+    function Select-PianinoVersion([string]$Path,[string]$Step) {
+        # Extra idle checkpoints may appear between actions on a slow runner.
+        $files=@(Get-PianinoVersionFiles)
+        $target=[Array]::IndexOf($files,$Path)
+        if($target -lt 0){throw "History $Step lost requested version"}
+        Wait-PianinoText "History $Step list reflects disk" 181 $files.Count
+        $window.Tap(0x24)
+        for($i=0;$i -lt $target;$i++){$window.Tap(0x28)}
+        Wait-PianinoText "History $Step selection" 182 $target
+    }
+    $historyText="; Припев 🎹`rt q [u"
+    $historyStored=$historyText.Replace("`r","`n")
+    $historyBytes=[Text.Encoding]::UTF8.GetByteCount($historyText)
+    $historyCurrent='t [uy] p o'
+    foreach($stage in 'Draft','Restore','Reopen','Layers','LayersReopen'){
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        $historyInput=switch($stage){'Reopen'{$historyDraft} 'LayersReopen'{$historyScore} default{$historySource}}
+        $historyOutput=switch($stage){'Reopen'{$historySafety} 'Layers'{$historyScore} default{$historyDraft}}
+        foreach($item in @('--ci','--extended-keys',$Bank,$historyInput)){$info.ArgumentList.Add($item)}
+        $info.Environment['PIANINO_RECOVERY_DIR']=$historyDir
+        $info.Environment['PIANINO_RESTORE_PROJECT']=$historyOutput
+        try{$child=[Diagnostics.Process]::Start($info)}
+        finally{
+            [void]$info.Environment.Remove('PIANINO_RECOVERY_DIR')
+            [void]$info.Environment.Remove('PIANINO_RESTORE_PROJECT')
+        }
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready "History $stage"
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        Wait-PianinoText "History $stage starts without dialog" 180 0
+        if($stage -eq 'Draft'){
+            $window.ClickSync(502,175)
+            Wait-PianinoText 'History empty studio list' 180 1
+            Wait-PianinoText 'History isolated profile' 181 0
+            $window.Tap(0x71)
+            Wait-PianinoText 'History F2 stays in list' 180 1
+            if($window.State() -ne 'Ready'){throw 'History F2 started playback'}
+            $window.Tap(27)
+            $window.ClickSync(92,175)
+            Wait-PianinoText 'History independent draft' 175 1
+            if(@(Get-PianinoVersionFiles).Count -lt 1){throw 'History missing pre-switch snapshot'}
+            $window.TypeScore($historyText)
+            Wait-PianinoText 'History dirty after keyboard input' 165 0
+            $window.ClickSync(240,471)
+            Wait-PianinoText 'History invalid chord selected' 167 1
+            Wait-PianinoText 'History bracket caret' 163 ($historyBytes-1)
+            $limit=$clock.ElapsedMilliseconds+5500
+            while($window.Practice(185,0) -lt 1){
+                if($clock.ElapsedMilliseconds -ge $limit){throw 'History no automatic snapshot on idle'}
+                Start-Sleep -Milliseconds 40
+            }
+            $evidence.workspace['idle_count']=$window.Practice(185,0)
+            Wait-PianinoText 'History autosave leaves draft dirty' 165 0
+            $window.ClickSync(390,89)
+            Wait-PianinoText 'History dirty text opens list' 180 1
+            $window.ClickSync(300,472)
+            Wait-PianinoText 'History naming active' 183 1
+            $window.Composition($true)
+            $window.Tap(13)
+            $window.Converted('Припев')
+            $window.Composition($false)
+            $window.TypeScore(' до правки')
+            Wait-PianinoText 'History IME keeps naming open' 183 1
+            Wait-PianinoText 'History IME cannot touch underlying text' 162 $historyBytes
+            Save-PianinoFrame history-naming Ready 880 520
+            $window.Letter(13,[char]13)
+            Wait-PianinoText 'History name accepted' 183 0
+            Wait-PianinoText 'History newest version selected' 182 0
+            Wait-PianinoText 'History name saved without error' 184 0
+            $namedVersion=@(Get-PianinoVersionFiles)[0]
+            $namedHash=Get-PianinoVersionHash $namedVersion $historyStored
+            $evidence.workspace['named_sha256']=$namedHash
+            $originalVersion=[IO.File]::ReadAllBytes($namedVersion)
+            if(-not [Text.Encoding]::UTF8.GetString($originalVersion,63,[BitConverter]::ToUInt16($originalVersion,61)).Contains('Припев до правки')){
+                throw 'History missing Unicode version name'
+            }
+            Save-PianinoFrame history-named Ready 880 520
+            Set-PianinoClientSize 1280 720
+            Save-PianinoFrame history-wide Ready 1280 720
+            Set-PianinoClientSize 880 520
+            # Keep the entire header valid. Only the selected payload changes.
+            $brokenVersion=$originalVersion.Clone()
+            $brokenVersion[-1]=$brokenVersion[-1] -bxor 1
+            try{
+                [IO.File]::WriteAllBytes($namedVersion,$brokenVersion)
+                $window.ClickSync(747,472)
+                Wait-PianinoText 'History corrupt payload refused' 184 1
+                Wait-PianinoText 'History corrupt version keeps panel open' 180 1
+                if([IO.File]::Exists($historyDraft)){throw 'History published corrupt project'}
+                Save-PianinoFrame history-corrupt Ready 880 520
+            }finally{[IO.File]::WriteAllBytes($namedVersion,$originalVersion)}
+            $window.Tap(27)
+            Wait-PianinoText 'History Esc returns to editor' 180 0
+            Wait-PianinoText 'History Esc exact draft' 162 $historyBytes
+            Wait-PianinoText 'History Esc exact caret' 163 ($historyBytes-1)
+            Wait-PianinoText 'History Esc original selection' 167 1
+            Wait-PianinoText 'History manual version leaves dirty indicator' 165 0
+            $window.ClickSync(90,131)
+            Wait-PianinoText 'History original undo still works' 162 ($historyBytes-1)
+            $window.ClickSync(200,131)
+            Wait-PianinoText 'History original redo still works' 162 $historyBytes
+            $window.Tap(0x23)
+            $window.TypeScore('] t')
+            Wait-PianinoText 'History corrected before closing' 162 ($historyBytes+3)
+            $beforeClose=@(Get-PianinoVersionFiles)
+        }elseif($stage -eq 'Restore'){
+            $window.ClickSync(502,175)
+            Wait-PianinoText 'History studio list after restart' 180 1
+            $entries=$window.Practice(181,0)
+            if($entries -lt 3){throw 'History missing switch, idle or named version'}
+            $window.Tap(0x23)
+            Wait-PianinoText 'History End selects oldest' 182 ($entries-1)
+            $window.Tap(0x26)
+            Wait-PianinoText 'History Up moves one row' 182 ($entries-2)
+            Select-PianinoVersion $namedVersion 'after restart'
+            [IO.File]::WriteAllText($historyDraft,'occupied')
+            $window.ClickSync(747,472)
+            Wait-PianinoText 'History occupied destination refused' 184 1
+            Wait-PianinoText 'History conflict keeps panel open' 180 1
+            if([IO.File]::ReadAllText($historyDraft) -ne 'occupied'){throw 'History overwrote occupied target'}
+            Save-PianinoFrame history-occupied Ready 880 520
+            [IO.File]::Delete($historyDraft)
+            $window.Tap(27)
+            Wait-PianinoText 'History old studio survives conflict' 70 6
+            $window.ClickSync(92,175)
+            Wait-PianinoText 'History another independent draft' 175 1
+            $window.TypeScore($historyCurrent)
+            Wait-PianinoText 'History newer unsaved text' 162 $historyCurrent.Length
+            $window.ClickSync(390,89)
+            Wait-PianinoText 'History newer draft opens list' 180 1
+            $window.Tap(0x74)
+            Wait-PianinoText 'History F5 cannot close panel' 180 1
+            Wait-PianinoText 'History F5 does not audition the draft' 43 0
+            if($window.State() -ne 'Ready'){throw 'History F5 changed playback'}
+            Select-PianinoVersion $namedVersion 'dirty editor'
+            $window.Letter(13,[char]13)
+            Wait-PianinoText 'History Enter restores and closes panel' 180 0
+            $safetyVersion=@(Get-PianinoVersionFiles)[0]
+            $safetyHash=Get-PianinoVersionHash $safetyVersion $historyCurrent
+            $evidence.workspace['protected_sha256']=$safetyHash
+            if($safetyHash -eq $namedHash){throw 'History lost newer state before restore'}
+        }elseif($stage -eq 'Layers'){
+            $window.Tap(0x45)
+            $window.ClickSync(430,398)
+            Wait-PianinoText 'History MIDI projection' 160 1
+            $window.TypeScore('t u ')
+            $window.ClickSync(757,471)
+            Wait-PianinoText 'History applied projection' 70 8
+            Wait-PianinoText 'History retained MIDI layer' 161 1
+            $window.ClickSync(430,398)
+            Wait-PianinoText 'History projected text reopened' 160 1
+            $window.ClickSync(109,170)
+            $window.TypeScore("; Кода 🎹`r")
+            $layerBytes=$window.Practice(162,0)
+            $layerCaret=$window.Practice(163,0)
+            $window.ClickSync(390,89)
+            Wait-PianinoText 'History layers open version panel' 180 1
+            $window.ClickSync(300,472)
+            Wait-PianinoText 'History layers naming' 183 1
+            $window.TypeScore('Партия и исходник')
+            $window.Tap(13)
+            Wait-PianinoText 'History layers named' 183 0
+            Wait-PianinoText 'History layers newest row' 182 0
+            $layerHash=Get-PianinoVersionHash (@(Get-PianinoVersionFiles)[0])
+            $window.ClickSync(747,472)
+            Wait-PianinoText 'History layers restored by mouse' 180 0
+        }
+        if($stage -in 'Restore','Reopen'){
+            Wait-PianinoText "History $stage standalone draft" 175 1
+            Wait-PianinoText "History $stage no Enter leakage" 162 $historyBytes
+            Wait-PianinoText "History $stage caret" 163 ($historyBytes-1)
+            Wait-PianinoText "History $stage selected bracket" 167 1
+            Wait-PianinoText "History $stage exact syntax error" 164 ($historyBytes-2)
+            Wait-PianinoText "History $stage clean restored file" 165 1
+            Wait-PianinoText "History $stage no audition" 43 0
+            if((Get-FileHash -LiteralPath $historyDraft).Hash -ne $namedHash){throw 'History named project differs'}
+            if($stage -eq 'Restore'){
+                Save-PianinoFrame history-restored Ready 880 520
+            }else{
+                $window.ClickSync(390,89)
+                Wait-PianinoText 'History restored draft can open history' 180 1
+                Select-PianinoVersion $safetyVersion 'protected text'
+                $window.ClickSync(747,472)
+                Wait-PianinoText 'History newer text brought back' 180 0
+                Wait-PianinoText 'History protected text length' 162 $historyCurrent.Length
+                Wait-PianinoText 'History protected text caret' 163 $historyCurrent.Length
+                Wait-PianinoText 'History protection keeps new path clean' 165 1
+                if((Get-FileHash -LiteralPath $historySafety).Hash -ne $safetyHash -or
+                   (Get-FileHash -LiteralPath $historyDraft).Hash -ne $namedHash){throw 'History recovery replaced another version'}
+            }
+        }elseif($stage -in 'Layers','LayersReopen'){
+            Wait-PianinoText "History $stage editor reopened" 160 1
+            Wait-PianinoText "History $stage attached to MIDI" 175 0
+            Wait-PianinoText "History $stage exact draft" 162 $layerBytes
+            Wait-PianinoText "History $stage exact cursor" 163 $layerCaret
+            Wait-PianinoText "History $stage last applied notes" 70 8
+            Wait-PianinoText "History $stage source still available" 161 1
+            Wait-PianinoText "History $stage no playback" 43 0
+            if((Get-FileHash -LiteralPath $historyScore).Hash -ne $layerHash){throw 'History changed layered project'}
+            if($stage -eq 'LayersReopen'){
+                Save-PianinoFrame history-layers Ready 880 520
+                $window.Tap(27)
+                $window.Tap(0x49)
+                $historyMidi=[IO.Path]::ChangeExtension($historyScore,'original.mid')
+                $returned=(Get-FileHash -LiteralPath $historyMidi).Hash.ToLowerInvariant()
+                if($returned -ne $evidence.notation.source_sha256){throw 'History original MIDI changed'}
+                $evidence.workspace['exported_midi_sha256']=$returned
+                $evidence.workspace['layers_sha256']=$layerHash
+                $window.Tap(0x52)
+                Wait-PianinoText 'History return to original six notes' 70 6
+            }
+        }
+        Close-PianinoRun Ready
+        if($stage -eq 'Draft'){
+            $latest=@(Get-PianinoVersionFiles)[0]
+            if($latest -in $beforeClose){throw 'History dirty close lost final correction'}
+            $evidence.workspace['close_sha256']=Get-PianinoVersionHash $latest ($historyStored+'] t')
+            if($evidence.workspace.close_sha256 -eq $namedHash){throw 'History close captured stale draft'}
+        }
+        if((Get-FileHash -LiteralPath $historySource).Hash -ne $evidence.notation.source_sha256){throw 'History source modified'}
+    }
+    $evidence.workspace['checks']=$evidence.notation.checks.Count-$historyStart
+    $evidence.workspace['clean_exits']=$evidence.closed_runs.Count-$historyRuns
+    Write-Host "M1_HISTORY_PASS $($evidence.workspace.checks) checks, $($evidence.workspace.clean_exits) clean exits"
+
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins
