@@ -26,6 +26,7 @@ pub struct Panel {
     pub target: PathBuf,
     base: PathBuf,
     job: Option<Work>,
+    obsolete: bool,
     player: Option<Player>,
     saved: usize,
 }
@@ -45,6 +46,7 @@ impl Panel {
             target: base.clone(),
             base,
             job: None,
+            obsolete: false,
             player: None,
             saved: 0,
         }
@@ -126,6 +128,12 @@ fn build(app: &mut App) -> Result<(), &'static str> {
     } else {
         Tempo::Keep
     };
+    // A cancelled analysis can finish offscreen. Never start unbounded
+    // workers by opening and closing the panel on a very large song.
+    if p.job.is_some() {
+        p.obsolete = true;
+        return Ok(());
+    }
     p.job = Some(
         thread::Builder::new()
             .name("Majestic".into())
@@ -165,7 +173,7 @@ fn close(hwnd: Handle, app: &mut App) {
     p.open = false;
     p.confirm = 0;
     p.draft = None;
-    p.job = None;
+    p.obsolete = p.job.is_some();
     // SAFETY: kill only the F9 timer for this window.
     unsafe {
         KillTimer(hwnd, TIMER);
@@ -180,6 +188,14 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
     }
     if p.job.as_ref().is_some_and(|x| x.is_finished()) {
         let job = p.job.take().unwrap();
+        if std::mem::take(&mut p.obsolete) {
+            let _ = job.join();
+            if let Err(e) = build(app) {
+                app.game.error(e)
+            }
+            invalidate(hwnd);
+            return;
+        }
         match job.join().unwrap_or(Err(ERROR)) {
             Ok(review) => p.draft = Some(Arc::new(review)),
             Err(e) => p.error(e),

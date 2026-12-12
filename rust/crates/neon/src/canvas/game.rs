@@ -35,9 +35,18 @@ impl Layout {
                 (y as f32 / self.scale) as i32,
             )
     }
+    // Cards stay on screen for confirmation, even while their listen
+    // commands are disabled. Keep painting independent of hit-testing.
+    fn game_cards(&self) -> [Button; 2] {
+        let center = self.w / 2;
+        let height = self.h - 368;
+        [
+            Button(0x41, 34, 134, center - 42, height),
+            Button(0x42, center + 8, 134, self.w - center - 42, height),
+        ]
+    }
     fn game_buttons(&self, app: &App) -> Vec<Button> {
         let (w, h) = (self.w, self.h);
-        let center = w / 2;
         let foot = h - 68;
         let p = &app.game;
         let mut v = vec![Button(27, 34, foot, 130, 42)];
@@ -53,10 +62,7 @@ impl Layout {
         }
         v.push(Button(0x54, w - 300, 80, 266, 38));
         if let Some(r) = &p.draft {
-            let height = h - 368;
             v.extend([
-                Button(0x41, 34, 134, center - 42, height),
-                Button(0x42, center + 8, 134, w - center - 42, height),
                 Button(0x25, 34, h - 224, 40, 32),
                 Button(0x27, 166, h - 224, 40, 32),
                 Button(0x20, 220, h - 224, 144, 32),
@@ -72,8 +78,13 @@ impl Layout {
         v
     }
     pub fn game_hit(&self, app: &App, x: i32, y: i32) -> Option<usize> {
+        let cards = self
+            .game_cards()
+            .into_iter()
+            .filter(|_| app.game.draft.is_some() && app.game.confirm == 0);
         self.game_buttons(app)
             .into_iter()
+            .chain(cards)
             .find(|b| {
                 b.hit(
                     (x as f32 / self.scale) as i32,
@@ -151,9 +162,30 @@ impl Canvas<'_> {
         let width = w - 38;
         let height = h - 94;
         let first = p.anchor;
-        let last = (first + u64::from(song.ppq) * 32)
-            .min(song.duration_ticks)
-            .max(first + 1);
+        let end = app
+            .book
+            .project
+            .song()
+            .duration_ticks
+            .max(r.song.duration_ticks);
+        let last = (first + u64::from(song.ppq) * 32).min(end).max(first + 1);
+        // Use a shared section, including the same measure after slowing.
+        // A short burst with long trailing silence needs a closer view.
+        let last = if first == 0 && song.notes.len() <= 128 {
+            let audible = app
+                .book
+                .project
+                .song()
+                .notes
+                .iter()
+                .chain(&r.song.notes)
+                .map(|n| n.end_tick)
+                .max()
+                .unwrap_or(last);
+            last.min(audible.saturating_add(audible / 8).max(1))
+        } else {
+            last
+        };
         for line in 0..=4 {
             self.bar(x0, y0 + line * height / 4, width, 1, 0x282945)
         }
@@ -182,7 +214,20 @@ impl Canvas<'_> {
             } else {
                 c
             };
-            self.round(start, yy, len, 4, 2, col);
+            let stripe = if song.notes.len() <= 64 && song.notes.iter().all(|m| m.pitch == n.pitch)
+            {
+                14
+            } else {
+                4
+            };
+            self.round(
+                start,
+                (yy - (stripe - 4) / 2).clamp(y0, y0 + height - stripe),
+                len,
+                stripe,
+                2,
+                col,
+            );
         }
         self.label(
             (x + 18, y + h - 23, w / 2),
@@ -196,6 +241,22 @@ impl Canvas<'_> {
             MUTED,
             0,
         );
+        if p.confirm != 0 {
+            let late = if second {
+                r.report.after.late_us
+            } else {
+                r.report.before.late_us
+            };
+            self.label(
+                (x + w / 2 - 20, y + h - 23, w / 2 + 2),
+                &format!("Опоздание {:.1} мс", late as f64 / 1e3),
+                14,
+                700,
+                if late > 90_000 { PINK } else { CYAN },
+                2,
+            );
+            return;
+        }
         let name = match (active, p.phase) {
             (true, Phase::Paused) => "Пауза",
             (true, _) => "Звучит",
@@ -220,44 +281,66 @@ impl Canvas<'_> {
             CYAN,
             2,
         );
-        self.label((36, 99, w - 356), "Сравнение партий", 22, 700, WHITE, 0);
+        let title = match p.confirm {
+            13 => "Изменение темпа",
+            0x53 => "Сохранение копии",
+            _ => "Сравнение партий",
+        };
+        self.label((36, 99, w - 356), title, 22, 700, WHITE, 0);
         let mut status = String::new();
         let mut color = MUTED;
         if let Some(review) = &p.draft {
             let r = &review.report;
-            let frame = app
-                .book
-                .project
-                .song()
-                .tempo_map
-                .tick_to_frame(p.anchor, RATE)
-                .unwrap_or_default();
-            self.label(
-                (75, h - 208, 90),
-                &crate::desk::time(frame),
-                14,
-                600,
-                WHITE,
-                1,
-            );
-            self.label(
-                (495, h - 208, w - 532),
-                if r.added > 0 {
-                    "Золотым отмечены повторы"
+            let [before, after] = self.layout.game_cards();
+            self.game_music(before, app.book.project.song(), app);
+            self.game_music(after, &review.song, app);
+            if p.confirm != 0 {
+                let message = if r.speed != 100 {
+                    format!(
+                        "Темп   100%   →   {}%      /      Расчётное опоздание   {:.1} мс   →   {:.1} мс",
+                        r.speed,
+                        r.before.late_us as f64 / 1000.,
+                        r.after.late_us as f64 / 1000.
+                    )
                 } else {
-                    "Сравнение с одной позиции"
-                },
-                13,
-                600,
-                GOLD,
-                2,
-            );
+                    "Одна дорожка фортепиано без ударных, педали и смены инструментов".into()
+                };
+                self.label((36, h - 208, w - 72), &message, 15, 600, WHITE, 0);
+            } else {
+                let frame = app
+                    .book
+                    .project
+                    .song()
+                    .tempo_map
+                    .tick_to_frame(p.anchor, RATE)
+                    .unwrap_or_default();
+                self.label(
+                    (75, h - 208, 90),
+                    &crate::desk::time(frame),
+                    14,
+                    600,
+                    WHITE,
+                    1,
+                );
+                self.label(
+                    (495, h - 208, w - 532),
+                    if r.added > 0 {
+                        "Золотым отмечены повторы"
+                    } else {
+                        "Сравнение с одной позиции"
+                    },
+                    13,
+                    600,
+                    GOLD,
+                    2,
+                );
+            }
             let col = (w - 68) / 4;
             let cells = [
                 ("Смена октавы", r.folded),
                 ("Объединено", r.merged),
                 ("Повторы", r.added),
-                ("Ударные", r.drums),
+                ("Убрано ударных", r.drums),
             ];
             self.round(34, h - 180, w - 68, 51, 12, 0x171932);
             for (i, (label, count)) in cells.iter().enumerate() {
@@ -294,6 +377,11 @@ impl Canvas<'_> {
                     "Предложен темп {}%   /   Максимальное опоздание по плану снизилось с {:.1} до {late:.1} мс",
                     r.speed,
                     r.before.late_us as f64 / 1000.
+                );
+            } else if r.dense + r.skipped_conflict > 0 && !r.rejected {
+                status = format!(
+                    "Пропуски повторов   /   Плотные места: {}   /   Конфликты: {}   /   Исходные нажатия сохранены",
+                    r.dense, r.skipped_conflict
                 );
             } else if r.rejected || r.grid_limited {
                 status = "Дополнительные повторы ограничены. Приоритет у исходных нот.".into();
@@ -337,15 +425,6 @@ impl Canvas<'_> {
         self.bar(35, h - 82, w - 70, 1, 0x2a2c47);
         for b in self.layout.game_buttons(app) {
             let Button(key, x, y, bw, bh) = b;
-            if key == 0x41 || key == 0x42 {
-                let song = if key == 0x41 {
-                    app.book.project.song()
-                } else {
-                    &p.draft.as_ref().unwrap().song
-                };
-                self.game_music(b, song, app);
-                continue;
-            }
             let text = match key {
                 27 => {
                     if p.confirm != 0 {

@@ -438,6 +438,22 @@ function Save-PianinoFrame([string]$Name, [string]$State, [int]$Width, [int]$Hei
         if ($colors.Count -lt 8 -or $nonblack -lt 100 -or $bright -lt 10) {
             throw "Blank or incomplete image for $Name. Sampled colors $($colors.Count), bright pixels $bright."
         }
+        if ($Name -in @('game-save','game-confirm')) {
+            # Only inspect the two score regions. A missing card must fail
+            # even if the brand, footer and action buttons still render.
+            $leftInk=0
+            $rightInk=0
+            for ($y=183; $y -lt ($Height-278); $y++) {
+                for ($x=53; $x -lt ($Width/2-27); $x+=2) {
+                    $color=$bitmap.GetPixel($x,$y)
+                    if ($color.B -gt 200 -and $color.R -gt 130) { $leftInk++ }
+                    $color=$bitmap.GetPixel($x+$Width/2,$y)
+                    if ($color.G -gt 190 -and $color.B -gt 120) { $rightInk++ }
+                }
+            }
+            if ($leftInk -lt 20 -or $rightInk -lt 20) { throw "Missing notes at $Name A=$leftInk B=$rightInk" }
+            $evidence.majestic[$Name]=@($leftInk,$rightInk)
+        }
         $file = Join-Path $OutputDir "$Name.png"
         $bitmap.Save($file, [Drawing.Imaging.ImageFormat]::Png)
         $hash = (Get-FileHash -LiteralPath $file).Hash.ToLowerInvariant()
@@ -2156,6 +2172,7 @@ try {
             Save-PianinoFrame game-review-compact Ready 880 520
             Send-PianinoKey 0x53
             Wait-PianinoGame 'save prompt' 105 83
+            Save-PianinoFrame game-save Ready 880 520
             Send-PianinoKey 27
             Wait-PianinoGame 'decline save' 105 0
             if (Test-Path -LiteralPath $gameCopy) { throw 'T08 save on decline' }
