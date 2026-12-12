@@ -16,6 +16,9 @@ use std::{
     thread::JoinHandle,
 };
 
+mod sets;
+pub use sets::{Picker, SetAction};
+
 pub(super) const TIMER: usize = 7;
 type Files = Vec<(PathBuf, [u8; 32])>;
 const LIMIT: usize = 10_000;
@@ -27,6 +30,7 @@ pub enum Action {
     Queue,
     Add,
     Search,
+    Sets,
     Starred,
     Sort,
     All,
@@ -68,6 +72,7 @@ pub struct Card {
     pub tag_page: usize,
 }
 pub struct Panel {
+    pub picker: Option<Picker>,
     pub card: Option<Card>,
     pub lib: Library,
     pub deck: playlist::Deck,
@@ -153,6 +158,7 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
         return if k == 190 { 0 } else { -1 };
     };
     match k {
+        240..=249 => p.set_metric(k),
         237 => p.card.as_ref().map_or(-1, |c| c.tag_page as isize),
         230 => p.card.is_some() as isize,
         231 => (p.card.is_some() && p.name.is_some()) as isize,
@@ -218,6 +224,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         }
     };
     let mut p = Panel {
+        picker: None,
         card: None,
         lib,
         deck,
@@ -487,6 +494,7 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
             start(hwnd, p, paths)?;
         }
         Search => p.focus = Search,
+        Sets => p.open_sets(),
         All => {
             p.view.toggle_all(&p.lib);
             p.focus = Row(p.view.current);
@@ -498,7 +506,11 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
             p.view.filter(&p.lib, selected);
             p.focus = Row(p.view.current);
         }
-        Reset if p.view.query.is_empty() && !p.view.favorites && !p.view.unchecked => {}
+        Reset
+            if p.view.set.is_none()
+                && p.view.query.is_empty()
+                && !p.view.favorites
+                && !p.view.unchecked => {}
         Reset | Starred | Sort => {
             match a {
                 Reset => p.view.reset_filters(&p.lib),
@@ -592,6 +604,7 @@ fn key(p: &mut Panel, wp: usize, page: usize) -> Option<Action> {
             &[
                 Add,
                 Search,
+                Sets,
                 Starred,
                 Sort,
                 All,
@@ -665,10 +678,11 @@ pub(super) fn route(
         return playlist::route(hwnd, app, l, msg, wp, lp);
     }
     let p = app.music.as_mut().unwrap();
+    let mut set_action = None;
     let a = match msg {
         0x233 => {
             let files = document::music_drop(wp);
-            if !p.busy() && p.name.is_none() && p.card.is_none() {
+            if !p.busy() && p.name.is_none() && p.card.is_none() && p.picker.is_none() {
                 p.confirm = None;
                 if let Err(e) = files.and_then(|paths| start(hwnd, p, paths)) {
                     p.notice(e, true)
@@ -704,7 +718,12 @@ pub(super) fn route(
         }
         0x100 | 0x102 | 0x201 if p.composing => return true,
         0x100 if lp & (1 << 30) == 0 || matches!(wp, 8 | 0x26 | 0x28) => {
-            key(p, wp, l.music_count())
+            if p.picker.is_some() {
+                set_action = p.set_key(wp, l.sets_count());
+                None
+            } else {
+                key(p, wp, l.music_count())
+            }
         }
         0x100 => return true,
         0x102 => {
@@ -714,6 +733,22 @@ pub(super) fn route(
             None
         }
         0x104 if wp == 0x79 && lp & (1 << 29) == 0 => return true,
+        0x201 if p.picker.is_some() => {
+            set_action = l.sets_hit(
+                p,
+                p.picker.as_ref().unwrap(),
+                lp as i16 as i32,
+                (lp >> 16) as i16 as i32,
+            );
+            None
+        }
+        0x20a if p.picker.is_some() && p.name.is_none() => {
+            set_action = p.set_key(
+                if (wp >> 16) as i16 > 0 { 0x26 } else { 0x28 },
+                l.sets_count(),
+            );
+            None
+        }
         0x201 if p.card.is_some() => l.detail_hit(
             p.card.as_ref().unwrap(),
             lp as i16 as i32,
@@ -729,12 +764,20 @@ pub(super) fn route(
         0x08 => {
             p.surrogate = None;
             p.composing = false;
+            if let Some(sets) = &mut p.picker {
+                sets.deleting = false;
+            }
             p.confirm = None;
             p.notice("", false);
             return false;
         }
         _ => return false,
     };
+    if let Some(cmd) = set_action
+        && let Err(err) = p.set_action(cmd)
+    {
+        p.notice(err, true);
+    }
     if let Some(a) = a
         && let Err(e) = act(hwnd, app, a)
         && let Some(p) = &mut app.music

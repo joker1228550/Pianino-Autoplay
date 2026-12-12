@@ -1,0 +1,283 @@
+//! The picker changes membership independently of the library selection.
+//! The active filter is the source. The highlighted set is the destination.
+use super::{Action, GetKeyState, Library, Panel};
+use std::collections::HashSet;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SetAction {
+    Back,
+    Create,
+    Save,
+    Rename,
+    Delete,
+    Restore,
+    Open,
+    AddMarked,
+    AddVisible,
+    Move,
+    Exclude,
+    Row(usize),
+}
+use SetAction::*;
+
+pub struct Picker {
+    pub current: usize,
+    pub focus: SetAction,
+    pub editing: Option<SetAction>,
+    pub deleting: bool,
+    pub counts: Vec<usize>,
+}
+
+impl Picker {
+    fn new(lib: &Library, index: usize) -> Self {
+        // A removed group is retained for undo but not shown or counted.
+        let visible: HashSet<_> = lib.songs().iter().map(|s| s.id).collect();
+        let counts: Vec<_> = lib
+            .sets()
+            .iter()
+            .map(|s| s.members.iter().filter(|id| visible.contains(*id)).count())
+            .collect();
+        let current = index.min(counts.len().saturating_sub(1));
+        Self {
+            current,
+            focus: if counts.is_empty() {
+                Create
+            } else {
+                Row(current)
+            },
+            editing: None,
+            deleting: false,
+            counts,
+        }
+    }
+}
+impl Panel {
+    pub(super) fn open_sets(&mut self) {
+        let index = self
+            .lib
+            .sets()
+            .iter()
+            .position(|s| self.view.set == Some(s.id))
+            .unwrap_or(0);
+        self.picker = Some(Picker::new(&self.lib, index));
+        self.focus = Action::Sets;
+    }
+    pub(super) fn set_metric(&self, k: usize) -> isize {
+        let picker = self.picker.as_ref();
+        match k {
+            240 => picker.is_some() as isize,
+            241 => picker.is_some_and(|s| s.editing.is_some()) as isize,
+            242 => self.lib.sets().len() as isize,
+            243 => picker
+                .filter(|s| !s.counts.is_empty())
+                .map_or(-1, |s| s.current as isize),
+            244 => picker
+                .and_then(|s| s.counts.get(s.current))
+                .map_or(-1, |&n| n as isize),
+            245 => self.view.set.is_some() as isize,
+            246 => self.lib.can_undo_exclude() as isize,
+            247 => (picker.is_some() && self.error) as isize,
+            248 => self.view.marked.len() as isize,
+            249 => self.view.rows.len() as isize,
+            _ => -1,
+        }
+    }
+    pub(super) fn set_key(&mut self, wp: usize, page: usize) -> Option<SetAction> {
+        if wp == 8 {
+            self.edit(8);
+            return None;
+        }
+        let p = self.picker.as_mut()?;
+        if wp == 27 {
+            if p.deleting {
+                p.deleting = false;
+                self.notice("", false);
+                return None;
+            }
+            return Some(Back);
+        }
+        let i = p.current;
+        if wp == 9 {
+            p.deleting = false;
+            let buttons: &[_] = if let Some(op) = p.editing {
+                &[op, Back]
+            } else {
+                &[
+                    Create,
+                    Save,
+                    Rename,
+                    Delete,
+                    Restore,
+                    Row(i),
+                    Back,
+                    Open,
+                    AddMarked,
+                    AddVisible,
+                    Move,
+                    Exclude,
+                ]
+            };
+            let pos = buttons.iter().position(|&a| a == p.focus).unwrap_or(0);
+            // SAFETY: read only the modifier state for this foreground key.
+            let step = if unsafe { GetKeyState(16) } < 0 {
+                buttons.len() - 1
+            } else {
+                1
+            };
+            p.focus = buttons[(pos + step) % buttons.len()];
+            self.notice("", false);
+            return None;
+        }
+        if p.editing.is_some() {
+            return (wp == 13).then_some(p.focus);
+        }
+        Some(match wp {
+            13 if matches!(p.focus, Row(_)) => Open,
+            13 => p.focus,
+            0x24 => Row(0),
+            0x23 => Row(p.counts.len().saturating_sub(1)),
+            0x26 => Row(i.saturating_sub(1)),
+            0x28 => Row(i + 1),
+            0x21 => Row(i.saturating_sub(page)),
+            0x22 => Row(i + page),
+            _ => return None,
+        })
+    }
+    pub(super) fn set_action(&mut self, op: SetAction) -> Result<(), String> {
+        self.surrogate = None;
+        self.notice("", false);
+        let picker = self.picker.as_mut().unwrap();
+        let confirmed = std::mem::take(&mut picker.deleting);
+        let mut index = picker.current;
+        let target = self
+            .lib
+            .sets()
+            .get(index)
+            .map(|s| s.id)
+            .ok_or("Сначала выберите подборку.");
+        let keep = self.view.selected(&self.lib);
+        let note = match op {
+            Back => {
+                self.name = None;
+                if let Some(active) = picker.editing.take() {
+                    picker.focus = active;
+                } else {
+                    self.picker = None;
+                    self.focus = Action::Row(self.view.current);
+                }
+                return Ok(());
+            }
+            Row(i) => {
+                picker.current = i.min(picker.counts.len().saturating_sub(1));
+                picker.focus = if picker.counts.is_empty() {
+                    Create
+                } else {
+                    Row(picker.current)
+                };
+                return Ok(());
+            }
+            Open => {
+                self.view.set = Some(target?);
+                self.view.query.clear();
+                self.view.unchecked = false;
+                self.view.favorites = false;
+                self.view.filter(&self.lib, keep);
+                self.picker = None;
+                self.focus = Action::Row(self.view.current);
+                return Ok(());
+            }
+            Save | Create | Rename => {
+                if op == Rename {
+                    target?;
+                }
+                if op == Save && self.view.rows.is_empty() {
+                    return Err("Список пуст. Можно создать пустую подборку.".into());
+                }
+                if picker.editing != Some(op) {
+                    picker.editing = Some(op);
+                    picker.focus = op;
+                    self.name = Some(String::new());
+                    return Ok(());
+                }
+                let title = self.name.as_deref().unwrap_or_default().trim();
+                if op == Rename {
+                    self.lib.rename_set(target?, title)?;
+                    "Название подборки изменено."
+                } else {
+                    let ids: Vec<_> = if op == Save {
+                        self.view
+                            .rows
+                            .iter()
+                            .map(|&i| self.lib.songs()[i].id)
+                            .collect()
+                    } else {
+                        vec![]
+                    };
+                    let id = self.lib.create_set(title, &ids)?;
+                    index = self.lib.sets().iter().position(|s| s.id == id).unwrap();
+                    "Подборка создана. Нажмите «Открыть», чтобы перейти к её композициям."
+                }
+            }
+            Delete => {
+                let id = target?;
+                if !confirmed {
+                    picker.deleting = true;
+                    picker.focus = Delete;
+                    self.notice(
+                        "Удалить подборку? Нажмите ещё раз. Песни останутся в библиотеке.",
+                        false,
+                    );
+                    return Ok(());
+                }
+                self.lib.delete_set(id)?;
+                "Подборка удалена. Все композиции остались в библиотеке."
+            }
+            Restore => {
+                self.lib.undo_exclude()?;
+                "Отменено последнее исключение или перемещение."
+            }
+            AddVisible | AddMarked | Move | Exclude => {
+                let id = target?;
+                let ids = if op == AddVisible {
+                    self.view
+                        .rows
+                        .iter()
+                        .map(|&i| self.lib.songs()[i].id)
+                        .collect()
+                } else {
+                    self.view.ids()
+                };
+                if ids.is_empty() {
+                    return Err("Вернитесь к списку и выберите композиции.".into());
+                }
+                if op == Move {
+                    let source = self
+                        .view
+                        .set
+                        .ok_or("Откройте исходную подборку и выделите композиции.")?;
+                    self.lib.move_between(source, id, &ids)?;
+                    "Композиции перенесены. «Вернуть в подборку» отменяет перенос."
+                } else if op == Exclude {
+                    if self.view.set != Some(id) {
+                        return Err(
+                            "Выберите открытую подборку, чтобы исключить из неё песни.".into()
+                        );
+                    }
+                    self.lib.exclude(id, &ids)?;
+                    "Песни исключены из подборки. «Вернуть в подборку» отменяет исключение."
+                } else {
+                    if self.view.set == Some(id) {
+                        return Err("Эти композиции уже входят в открытую подборку.".into());
+                    }
+                    self.lib.add_to_set(id, &ids)?;
+                    "Композиции добавлены. Повторные записи пропущены."
+                }
+            }
+        };
+        self.name = None;
+        self.view.filter(&self.lib, keep);
+        self.picker = Some(Picker::new(&self.lib, index));
+        self.notice(note, false);
+        Ok(())
+    }
+}

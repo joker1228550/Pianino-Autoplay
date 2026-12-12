@@ -457,3 +457,214 @@ fn ten_thousand_titles_follow_the_callers_order_without_touching_paths() {
     }
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn empty_sets_and_named_membership_round_trip_to_the_minimal_schema() {
+    let dir = temp("sets-v3");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    let empty = lib.create_set(&"🎹".repeat(64), &[]).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    assert!(lib.sets()[0].members.is_empty());
+    lib.delete_set(empty).unwrap();
+    lib.add((1..=3).map(|n| track(&dir, n)).collect()).unwrap();
+    let v1 = fs::read(&lib.path).unwrap();
+    lib.verify(&[2], true).unwrap();
+    let v2 = fs::read(&lib.path).unwrap();
+    let a = lib.create_set("   Этюды   ", &[1, 3, 1]).unwrap();
+    let b = lib.create_set("Осень", &[]).unwrap();
+    lib.add_to_set(b, &[1, 3, 2]).unwrap();
+    lib.rename_set(b, "ОСЕНЬ").unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    assert_eq!(lib.sets()[0].title, "Этюды");
+    assert_eq!(lib.sets()[1].title, "ОСЕНЬ");
+    assert_eq!(lib.sets()[0].members, BTreeSet::from([1, 3]));
+    assert_eq!(lib.sets()[1].members, BTreeSet::from([1, 2, 3]));
+    assert!(lib.checked(2));
+    let v3 = fs::read(&lib.path).unwrap();
+    assert!(v3.starts_with(b"PNMUSIC3"));
+    assert_eq!(sha256(&v3[..v3.len() - 32]), digest(&v3));
+    for bad in ["  ", "эТЮДы", "Ночь\nДень", &"🎵".repeat(65)] {
+        assert!(lib.create_set(bad, &[]).is_err());
+        assert!(lib.rename_set(b, bad).is_err());
+    }
+    assert!(lib.create_set("Новая", &[1, 4]).is_err());
+    assert!(lib.add_to_set(a, &[2, 4]).is_err());
+    assert!(lib.exclude(a, &[1, 2]).is_err());
+    assert!(lib.move_between(a, a, &[1]).is_err());
+    assert!(lib.move_between(a, b, &[1, 2]).is_err());
+    assert!(lib.move_between(a, 0, &[1]).is_err());
+    assert!(lib.delete_set(33).is_err());
+    assert!(!lib.can_undo_exclude() && lib.undo_exclude().is_err());
+    assert_eq!(fs::read(&lib.path).unwrap(), v3);
+    lib.delete_set(a).unwrap();
+    lib.delete_set(b).unwrap();
+    assert_eq!(fs::read(&lib.path).unwrap(), v2);
+    lib.verify(&[2], false).unwrap();
+    assert_eq!(fs::read(&lib.path).unwrap(), v1);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn independent_undos_preserve_existing_links_and_restore_every_byte() {
+    let dir = temp("sets-undo");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=3).map(|n| track(&dir, n)).collect()).unwrap();
+    let a = lib.create_set("A", &[1, 3]).unwrap();
+    let b = lib.create_set("B", &[1, 2]).unwrap();
+    let before = fs::read(&lib.path).unwrap();
+    lib.move_between(a, b, &[3, 1, 1]).unwrap();
+    assert!(lib.sets()[0].members.is_empty());
+    assert_eq!(lib.sets()[1].members, BTreeSet::from([1, 2, 3]));
+    lib.remove(&[1, 2]).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    assert!(lib.can_undo() && lib.can_undo_exclude());
+    lib.undo_exclude().unwrap();
+    assert!(lib.can_undo() && !lib.can_undo_exclude());
+    assert_eq!(lib.songs().len(), 1);
+    lib.undo().unwrap();
+    assert_eq!(fs::read(&lib.path).unwrap(), before);
+    lib.exclude(a, &[1, 3]).unwrap();
+    lib.remove(&[1, 2]).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.undo().unwrap();
+    assert!(!lib.can_undo() && lib.can_undo_exclude());
+    lib.undo_exclude().unwrap();
+    assert_eq!(fs::read(&lib.path).unwrap(), before);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn expiring_deleted_songs_and_partial_restores_keep_only_valid_undo_links() {
+    let dir = temp("sets-expire");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=5).map(|n| track(&dir, n)).collect()).unwrap();
+    let a = lib.create_set("A", &[1, 2, 3, 4]).unwrap();
+    let b = lib.create_set("B", &[2]).unwrap();
+    lib.move_between(a, b, &[1, 2, 3, 4]).unwrap();
+    lib.remove(&[1, 2]).unwrap();
+    lib.add(vec![track(&dir, 2)]).unwrap();
+    lib.remove(&[5]).unwrap();
+    lib.add_to_set(a, &[4]).unwrap();
+    lib.rename_set(a, "Новое").unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.undo_exclude().unwrap();
+    assert_eq!(lib.sets()[0].members, BTreeSet::from([2, 3, 4]));
+    assert_eq!(lib.sets()[1].members, BTreeSet::from([2, 4]));
+    lib.move_between(a, b, &[3]).unwrap();
+    lib.delete_set(b).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.undo_exclude().unwrap();
+    assert_eq!(lib.sets()[0].members, BTreeSet::from([2, 3, 4]));
+    lib.exclude(a, &[3]).unwrap();
+    lib.delete_set(a).unwrap();
+    assert!(!lib.can_undo_exclude() && lib.can_undo());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn failed_set_writes_do_not_mutate_membership_or_the_previous_undo() {
+    let dir = temp("sets-atomic");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=3).map(|n| track(&dir, n)).collect()).unwrap();
+    let a = lib.create_set("A", &[1, 2]).unwrap();
+    let b = lib.create_set("B", &[2, 3]).unwrap();
+    lib.exclude(a, &[1]).unwrap();
+    let before = lib.index.clone();
+    let file = fs::read(&lib.path).unwrap();
+    let stage = dir.join("music.pnlib.writing");
+    fs::write(&stage, b"partial").unwrap();
+    lib.add_to_set(b, &[2]).unwrap();
+    assert!(lib.move_between(a, b, &[2]).is_err());
+    assert!(lib.undo_exclude().is_err());
+    assert!(lib.delete_set(a).is_err());
+    assert_eq!(lib.index, before);
+    assert_eq!(fs::read(&lib.path).unwrap(), file);
+    fs::remove_file(stage).unwrap();
+    let mut other = Library::open(dir.clone()).unwrap();
+    other.move_between(b, a, &[3]).unwrap();
+    assert!(lib.undo_exclude().is_err());
+    assert!(lib.rename_set(b, "Замена").is_err());
+    assert_eq!(lib.index, before);
+    assert_eq!(Library::open(dir.clone()).unwrap().index, other.index);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn rehashed_invalid_set_ids_titles_members_and_undo_are_rejected() {
+    let dir = temp("sets-corrupt");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=3).map(|n| track(&dir, n)).collect()).unwrap();
+    let start = fs::read(&lib.path).unwrap().len() - 32;
+    let a = lib.create_set("A", &[1, 2]).unwrap();
+    let b = lib.create_set("B", &[3]).unwrap();
+    lib.move_between(a, b, &[2]).unwrap();
+    let mut data = fs::read(&lib.path).unwrap();
+    data.truncate(data.len() - 32);
+    for n in start..data.len() {
+        assert!(Index::decode(&data[..n]).is_none());
+    }
+    // Four bytes of empty metadata, next set ID, count, A={1}, B={2,3},
+    // then the inverse move from B to A for song 2.
+    for (at, value) in [
+        (4, 2),
+        (12, 0),
+        (13, 2),
+        (16, 0),
+        (28, 0xff),
+        (29, 4),
+        (33, 4),
+        (41, 1),
+        (53, b'a'),
+        (58, 1),
+        (66, 2),
+        (74, 0),
+        (74, 3),
+        (82, 1),
+        (82, 0),
+        (90, 0),
+        (94, 1),
+        (102, 2),
+        (106, 3),
+    ] {
+        let mut bad = data.clone();
+        bad[start + at] = value;
+        bad.extend(sha256(&bad));
+        fs::write(&lib.path, bad).unwrap();
+        assert!(Library::open(dir.clone()).is_err(), "offset {at}");
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn set_and_total_link_limits_are_atomic_including_hidden_members() {
+    let dir = temp("sets-limits");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=1000).map(|n| track(&dir, n)).collect())
+        .unwrap();
+    // Build the near-limit fixture in memory to avoid hundreds of fsyncs.
+    let mut index = lib.index.clone();
+    for i in 1..=SET_LIMIT {
+        index.sets.push(Set {
+            id: i as Id,
+            title: i.to_string(),
+            members: if i <= 100 {
+                (1..=1000).collect()
+            } else {
+                BTreeSet::new()
+            },
+        });
+    }
+    index.next_set = SET_LIMIT as Id + 1;
+    lib.commit(index).unwrap();
+    lib.remove(&[1000]).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    assert_eq!(lib.sets().len(), SET_LIMIT);
+    let before = fs::read(&lib.path).unwrap();
+    assert!(lib.create_set("Ещё", &[]).is_err());
+    assert_eq!(lib.add_to_set(101, &[1]).unwrap_err(), LINK_FULL);
+    assert_eq!(fs::read(&lib.path).unwrap(), before);
+    lib.move_between(1, 101, &[1]).unwrap();
+    lib.undo_exclude().unwrap();
+    assert_eq!(fs::read(&lib.path).unwrap(), before);
+    fs::remove_dir_all(dir).unwrap();
+}

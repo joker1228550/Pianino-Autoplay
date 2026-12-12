@@ -46,7 +46,8 @@ impl Layout {
             (Reset, 245, 130, 167, "Сбросить фильтры"),
             (Details, 424, 130, 138, "Сведения…"),
             (Review, 572, 130, 153, "На проверку"),
-            (Search, 195, 94, w - 544, "Название, файл или тег"),
+            (Search, 195, 94, w - 674, "Найти музыку"),
+            (Sets, w - 469, 94, 120, "Подборки"),
             (Starred, w - 339, 94, 148, "Избранное"),
             (
                 Sort,
@@ -251,6 +252,10 @@ impl Canvas<'_> {
     }
     pub(super) fn music(&mut self, p: &Panel) {
         let (w, h) = (self.layout.w, self.layout.h);
+        if let Some(sets) = &p.picker {
+            self.sets(p, sets);
+            return;
+        }
         if let Some(card) = &p.card {
             self.details(p, card);
             return;
@@ -296,6 +301,18 @@ impl Canvas<'_> {
         } else {
             self.music_rows(p);
         }
+        let active_set = p
+            .lib
+            .sets()
+            .iter()
+            .find(|s| Some(s.id) == p.view.set)
+            .map(|s| {
+                format!(
+                    "Подборка   ·   {}     /     Показано  {}",
+                    s.title,
+                    p.view.rows.len()
+                )
+            });
         let (tip, ink) = if !p.message.is_empty() {
             (
                 p.message.as_str(),
@@ -311,6 +328,8 @@ impl Canvas<'_> {
             ("Enter сохраняет название, Esc отменяет ввод.", MUTED)
         } else if p.busy() {
             ("Проверяем файлы. Esc отменяет импорт.", CYAN)
+        } else if let Some(title) = &active_set {
+            (title.as_str(), CYAN)
         } else {
             (
                 "Пробел   Выделить      Shift + ↑ ↓   Диапазон      Enter   Открыть      Esc   Назад",
@@ -324,7 +343,12 @@ impl Canvas<'_> {
                     All => !p.view.rows.is_empty(),
                     Details => !p.view.marked.is_empty(),
                     Review => !p.lib.songs().is_empty(),
-                    _ => p.view.favorites || p.view.unchecked || !p.view.query.is_empty(),
+                    _ => {
+                        p.view.set.is_some()
+                            || p.view.favorites
+                            || p.view.unchecked
+                            || !p.view.query.is_empty()
+                    }
                 };
                 if p.focus == a {
                     self.round(x, y - 12, width, 24, 7, 0x333051);
@@ -361,7 +385,9 @@ impl Canvas<'_> {
                 }
                 continue;
             }
-            let active = a == Starred && p.view.favorites || a == Sort && p.view.alphabetical;
+            let active = a == Sets && p.view.set.is_some()
+                || a == Starred && p.view.favorites
+                || a == Sort && p.view.alphabetical;
             let primary = a == Open && p.view.marked.len() == 1 || a == Name && p.name.is_some();
             if p.focus == a || active || (a == Remove && p.removing()) {
                 self.round(

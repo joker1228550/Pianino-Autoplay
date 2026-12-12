@@ -11,6 +11,7 @@ mod neon;
 pub mod overlay;
 mod playlist;
 mod rehearsal;
+mod sets;
 mod shortcuts;
 mod sound;
 mod source;

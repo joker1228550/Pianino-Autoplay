@@ -8,6 +8,7 @@ pub struct View {
     pub query: String,
     pub favorites: bool,
     pub unchecked: bool,
+    pub set: Option<Id>,
     pub alphabetical: bool,
     pub marked: BTreeSet<Id>,
     pub current: usize,
@@ -46,6 +47,12 @@ impl View {
         let words = self.query.to_lowercase();
         let terms: Vec<_> = words.split_whitespace().collect();
         let songs = lib.songs();
+        let members = self
+            .set
+            .and_then(|id| lib.sets().iter().find(|s| s.id == id));
+        if members.is_none() {
+            self.set = None;
+        }
         self.rows.clear();
         self.rows.extend(
             (0..songs.len())
@@ -59,6 +66,7 @@ impl View {
                 .filter(|&i| {
                     (!self.favorites || songs[i].favorite)
                         && (!self.unchecked || !lib.checked(songs[i].id))
+                        && members.is_none_or(|set| set.members.contains(&songs[i].id))
                         && terms.iter().all(|word| self.normalized[i].contains(word))
                 }),
         );
@@ -96,6 +104,7 @@ impl View {
         self.query.clear();
         self.favorites = false;
         self.unchecked = false;
+        self.set = None;
         self.filter(lib, current);
     }
     pub fn select(&mut self, lib: &Library, i: usize, toggle: bool, range: bool) {
@@ -292,6 +301,61 @@ mod tests {
         v.query = "02 январь концерт".into();
         v.filter(&lib, None);
         assert_eq!(v.ids(), [ids[0]]);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn active_set_intersects_tags_favorites_review_and_keeps_hidden_rows_out() {
+        let dir = std::env::temp_dir().join(format!("pn-view-sets-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let mut lib = Library::open(dir.clone()).unwrap();
+        lib.add(
+            ["Я", "А", "Б", "Ж", "К", "М"]
+                .into_iter()
+                .enumerate()
+                .map(|(i, n)| (dir.join(format!("{n}.mid")), [i as u8 + 1; 32]))
+                .collect(),
+        )
+        .unwrap();
+        let ids: Vec<_> = lib.songs().iter().map(|s| s.id).collect();
+        let set = lib.create_set("Концерт", &ids[..5]).unwrap();
+        lib.edit_tags(
+            &[ids[0], ids[1], ids[2], ids[3], ids[5]],
+            "Сцена",
+            crate::library::TagEdit::Add,
+        )
+        .unwrap();
+        lib.favorite(&[ids[0], ids[1], ids[2], ids[4], ids[5]], true)
+            .unwrap();
+        lib.verify(&[ids[2]], true).unwrap();
+        let mut v = View {
+            query: "СЦЕНА".into(),
+            favorites: true,
+            unchecked: true,
+            set: Some(set),
+            ..View::default()
+        };
+        v.rebuild(&lib, None);
+        v.toggle_all(&lib);
+        v.resort(&lib);
+        assert_eq!(v.rows, [1, 0]);
+        assert_eq!(v.ids(), ids[..2]);
+        lib.exclude(set, &v.ids()).unwrap();
+        v.filter(&lib, None);
+        assert!(v.rows.is_empty() && v.ids().is_empty());
+        assert_eq!(v.set, Some(set));
+        lib.undo_exclude().unwrap();
+        v.filter(&lib, Some(ids[0]));
+        assert_eq!(v.rows, [1, 0]);
+        assert_eq!(v.ids(), [ids[0]]);
+        lib.delete_set(set).unwrap();
+        v.filter(&lib, Some(ids[0]));
+        assert_eq!(v.set, None);
+        assert_eq!(v.rows, [1, 5, 0]);
+        assert_eq!(v.ids(), [ids[0]]);
+        v.reset_filters(&lib);
+        assert_eq!(v.rows.len(), 6);
+        assert!(v.alphabetical);
         fs::remove_dir_all(dir).unwrap();
     }
 }

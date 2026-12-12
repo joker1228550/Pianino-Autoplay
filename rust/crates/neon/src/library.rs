@@ -6,7 +6,7 @@
 //! restores that entry's identity and leaves the rest available to undo.
 use pianino_midi::project_file::sha256;
 use std::{
-    collections::{BTreeMap, HashMap, HashSet},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     fs::{self, File},
     io::{self, Read, Write},
     path::{Component, Path, PathBuf},
@@ -20,6 +20,12 @@ type Digest = [u8; 32];
 
 const MAGIC: &[u8; 8] = b"PNMUSIC1";
 const ANNOTATED: &[u8; 8] = b"PNMUSIC2";
+const WITH_SETS: &[u8; 8] = b"PNMUSIC3";
+const SET_LIMIT: usize = 256;
+const LINK_LIMIT: usize = 100_000;
+const NO_SET: &str = "Выберите существующую подборку.";
+const SET_FULL: &str = "Можно создать до 256 подборок.";
+const LINK_FULL: &str = "В подборках суммарно помещается до 100 000 записей.";
 const TAG_LIMIT: usize = 16;
 const TAG_CHARS: usize = 32;
 const BAD_TAG: &str =
@@ -45,6 +51,28 @@ pub struct Song {
     pub path: PathBuf,
     pub favorite: bool,
     pub digest: Digest,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Set {
+    pub id: Id,
+    pub title: String,
+    /// Includes temporarily removed songs. Intersect with songs() for display.
+    pub members: BTreeSet<Id>,
+}
+
+// Record only the destination links created by this move. Pre-existing
+// membership must survive undo, as must all unrelated edits.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Exclusion {
+    from: Id,
+    to: Option<Id>,
+    removed: BTreeSet<Id>,
+    added: BTreeSet<Id>,
+}
+
+fn valid_set_title(s: &str) -> bool {
+    valid_title(s) && s == s.trim() && s.chars().count() <= 64
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -94,6 +122,25 @@ struct Index {
     removed: Vec<Song>,
     // Sparse and ordered so the same edits produce byte-identical files.
     details: BTreeMap<Id, Details>,
+    next_set: Id,
+    sets: Vec<Set>,
+    exclusion: Option<Exclusion>,
+}
+
+impl Index {
+    fn set_mut(&mut self, id: Id) -> Result<&mut Set, &'static str> {
+        self.sets.iter_mut().find(|s| s.id == id).ok_or(NO_SET)
+    }
+
+    fn forget_exclusions(&mut self, ids: &HashSet<Id>) {
+        if let Some(undo) = &mut self.exclusion {
+            undo.removed.retain(|id| !ids.contains(id));
+            undo.added.retain(|id| !ids.contains(id));
+            if undo.removed.is_empty() {
+                self.exclusion = None;
+            }
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -154,6 +201,9 @@ impl Library {
                     songs: Vec::new(),
                     removed: Vec::new(),
                     details: BTreeMap::new(),
+                    next_set: 1,
+                    sets: Vec::new(),
+                    exclusion: None,
                 },
                 None,
             ),
@@ -167,6 +217,139 @@ impl Library {
 
     pub fn songs(&self) -> &[Song] {
         &self.index.songs
+    }
+
+    pub fn sets(&self) -> &[Set] {
+        &self.index.sets
+    }
+
+    fn set_title(&self, title: &str, skip: Id) -> Result<String, &'static str> {
+        let title = title.trim();
+        if !valid_set_title(title) {
+            return Err("Введите название подборки в одну строку от 1 до 64 символов.");
+        }
+        let key = title.to_lowercase();
+        if self
+            .sets()
+            .iter()
+            .any(|s| s.id != skip && s.title.to_lowercase() == key)
+        {
+            return Err("Подборка с таким названием уже есть.");
+        }
+        Ok(title.into())
+    }
+
+    pub fn create_set(&mut self, title: &str, ids: &[Id]) -> Result<Id, String> {
+        if self.sets().len() == SET_LIMIT {
+            return Err(SET_FULL.into());
+        }
+        let title = self.set_title(title, 0)?;
+        if !ids.is_empty() {
+            self.selected(ids)?;
+        }
+        let mut next = self.index.clone();
+        let id = next.next_set;
+        next.next_set = id.checked_add(1).ok_or(SET_FULL)?;
+        next.sets.push(Set {
+            id,
+            title,
+            members: ids.iter().copied().collect(),
+        });
+        self.commit(next)?;
+        Ok(id)
+    }
+
+    pub fn rename_set(&mut self, set: Id, title: &str) -> Result<(), String> {
+        let title = self.set_title(title, set)?;
+        let mut next = self.index.clone();
+        next.set_mut(set)?.title = title;
+        self.commit(next)
+    }
+
+    pub fn delete_set(&mut self, set: Id) -> Result<(), String> {
+        let mut next = self.index.clone();
+        let pos = next.sets.iter().position(|s| s.id == set).ok_or(NO_SET)?;
+        next.sets.remove(pos);
+        if let Some(undo) = &mut next.exclusion {
+            if undo.from == set {
+                next.exclusion = None;
+            } else if undo.to == Some(set) {
+                undo.to = None;
+                undo.added.clear();
+            }
+        }
+        if next.sets.is_empty() {
+            next.next_set = 1;
+        }
+        self.commit(next)
+    }
+
+    pub fn add_to_set(&mut self, set: Id, ids: &[Id]) -> Result<(), String> {
+        let selected = self.selected(ids)?;
+        let mut next = self.index.clone();
+        next.set_mut(set)?.members.extend(&selected);
+        // Explicitly re-adding an excluded song resolves that part of undo.
+        if next.exclusion.as_ref().is_some_and(|u| u.from == set) {
+            next.forget_exclusions(&selected);
+        }
+        self.commit(next)
+    }
+
+    pub fn exclude(&mut self, set: Id, ids: &[Id]) -> Result<(), String> {
+        self.transfer(set, None, ids)
+    }
+
+    pub fn move_between(&mut self, from: Id, to: Id, ids: &[Id]) -> Result<(), String> {
+        if from == to {
+            return Err("Выберите другую подборку для переноса.".into());
+        }
+        self.transfer(from, Some(to), ids)
+    }
+
+    fn transfer(&mut self, from: Id, to: Option<Id>, ids: &[Id]) -> Result<(), String> {
+        let selected = self.selected(ids)?;
+        let mut next = self.index.clone();
+        let source = next.set_mut(from)?;
+        if !selected.iter().all(|id| source.members.remove(id)) {
+            return Err("В исходной подборке нет всех выбранных записей.".into());
+        }
+        let mut added = BTreeSet::new();
+        if let Some(id) = to {
+            let dest = next.set_mut(id)?;
+            added.extend(
+                selected
+                    .iter()
+                    .copied()
+                    .filter(|&id| dest.members.insert(id)),
+            );
+        }
+        next.exclusion = Some(Exclusion {
+            from,
+            to,
+            removed: selected.into_iter().collect(),
+            added,
+        });
+        self.commit(next)
+    }
+
+    pub fn can_undo_exclude(&self) -> bool {
+        self.index.exclusion.is_some()
+    }
+
+    pub fn undo_exclude(&mut self) -> Result<(), String> {
+        let mut next = self.index.clone();
+        let undo = next
+            .exclusion
+            .take()
+            .ok_or("Нет исключённых записей для восстановления.")?;
+        next.set_mut(undo.from)?.members.extend(undo.removed);
+        if let Some(to) = undo.to {
+            let dest = next.set_mut(to)?;
+            for id in undo.added {
+                dest.members.remove(&id);
+            }
+        }
+        self.commit(next)
     }
 
     pub fn can_undo(&self) -> bool {
@@ -322,6 +505,13 @@ impl Library {
         for song in &next.removed {
             next.details.remove(&song.id);
         }
+        if !next.removed.is_empty() && !next.sets.is_empty() {
+            let expired = next.removed.iter().map(|s| s.id).collect();
+            next.forget_exclusions(&expired);
+            for set in &mut next.sets {
+                set.members.retain(|id| !expired.contains(id));
+            }
+        }
         (next.removed, next.songs) = next
             .songs
             .into_iter()
@@ -475,7 +665,9 @@ impl Library {
 // preceding bytes. Each title and path is prefixed with its UTF-8 byte count.
 // PNMUSIC2 appends a sparse block before the digest (u32 row count,
 // u64 ID, u8 checked, u8 tag count, then tags prefixed by u8 byte lengths).
-// With no metadata, continue emitting exactly PNMUSIC1.
+// PNMUSIC3 allows an empty metadata block and appends sets in ID order,
+// then one optional exclusion/move. ID 0 denotes an absent source or target.
+// With no sets or metadata, continue emitting exactly PNMUSIC1.
 fn digest(data: &[u8]) -> Digest {
     *data.last_chunk().expect("encoded or verified library")
 }
@@ -498,9 +690,131 @@ fn read(path: &Path) -> Result<Option<Vec<u8>>, &'static str> {
     Ok(Some(data))
 }
 
+fn field<'a, const N: usize>(r: &mut &'a [u8]) -> Option<&'a [u8; N]> {
+    let (v, tail) = r.split_first_chunk()?;
+    *r = tail;
+    Some(v)
+}
+fn text<'a>(r: &mut &'a [u8]) -> Option<&'a str> {
+    let len = u32::from_le_bytes(*field(r)?) as usize;
+    let (v, tail) = r.split_at_checked(len)?;
+    *r = tail;
+    std::str::from_utf8(v).ok()
+}
+
+fn write_links(out: &mut Vec<u8>, links: &BTreeSet<Id>) {
+    out.extend((links.len() as u32).to_le_bytes());
+    for id in links {
+        out.extend(id.to_le_bytes());
+    }
+}
+
+fn read_links(data: &mut &[u8], ids: &HashSet<Id>, limit: usize) -> Option<BTreeSet<Id>> {
+    let count = u32::from_le_bytes(*field(data)?) as usize;
+    if count > limit || count > ids.len() {
+        return None;
+    }
+    let mut links = BTreeSet::new();
+    let mut previous = 0;
+    for _ in 0..count {
+        let id = u64::from_le_bytes(*field(data)?);
+        if id <= previous || !ids.contains(&id) {
+            return None;
+        }
+        previous = id;
+        links.insert(id);
+    }
+    Some(links)
+}
+
 impl Index {
+    fn write_sets(&self, out: &mut Vec<u8>) -> Result<(), &'static str> {
+        out.extend(self.next_set.to_le_bytes());
+        out.extend((self.sets.len() as u32).to_le_bytes());
+        let mut budget = LINK_LIMIT;
+        for set in &self.sets {
+            budget = budget.checked_sub(set.members.len()).ok_or(LINK_FULL)?;
+            out.extend(set.id.to_le_bytes());
+            out.extend((set.title.len() as u32).to_le_bytes());
+            out.extend(set.title.as_bytes());
+            write_links(out, &set.members);
+        }
+        if let Some(undo) = &self.exclusion {
+            out.extend(undo.from.to_le_bytes());
+            out.extend(undo.to.unwrap_or(0).to_le_bytes());
+            write_links(out, &undo.removed);
+            write_links(out, &undo.added);
+        } else {
+            out.extend(0u64.to_le_bytes());
+        }
+        if out.len() + 32 > MAX_BYTES {
+            return Err(SIZE);
+        }
+        Ok(())
+    }
+
+    fn read_sets(&mut self, data: &mut &[u8], ids: &HashSet<Id>) -> Option<()> {
+        self.next_set = u64::from_le_bytes(*field(data)?);
+        let count = u32::from_le_bytes(*field(data)?) as usize;
+        if !(1..=SET_LIMIT).contains(&count) {
+            return None;
+        }
+        let mut titles = HashSet::new();
+        let mut previous = 0;
+        let mut budget = LINK_LIMIT;
+        for _ in 0..count {
+            let id = u64::from_le_bytes(*field(data)?);
+            let title = text(data)?;
+            if id <= previous
+                || id >= self.next_set
+                || !valid_set_title(title)
+                || !titles.insert(title.to_lowercase())
+            {
+                return None;
+            }
+            previous = id;
+            let members = read_links(data, ids, budget)?;
+            budget -= members.len();
+            self.sets.push(Set {
+                id,
+                title: title.into(),
+                members,
+            });
+        }
+        let from = u64::from_le_bytes(*field(data)?);
+        if from == 0 {
+            return Some(());
+        }
+        let dest = u64::from_le_bytes(*field(data)?);
+        let to = (dest != 0).then_some(dest);
+        let removed = read_links(data, ids, LIMIT)?;
+        let added = read_links(data, ids, removed.len())?;
+        let source = self.sets.iter().find(|s| s.id == from)?;
+        if removed.is_empty() || !source.members.is_disjoint(&removed) || !added.is_subset(&removed)
+        {
+            return None;
+        }
+        if let Some(id) = to {
+            let target = self.sets.iter().find(|s| s.id == id)?;
+            if !removed.is_subset(&target.members) {
+                return None;
+            }
+        } else if !added.is_empty() {
+            return None;
+        }
+        self.exclusion = Some(Exclusion {
+            from,
+            to,
+            removed,
+            added,
+        });
+        Some(())
+    }
+
     fn encode(&self) -> Result<Vec<u8>, &'static str> {
-        let mut data = if self.details.is_empty() {
+        let mut data = if !self.sets.is_empty() {
+            WITH_SETS
+        } else if self.details.is_empty() {
             MAGIC
         } else {
             ANNOTATED
@@ -521,7 +835,7 @@ impl Index {
                 data.extend(s.as_bytes());
             }
         }
-        if !self.details.is_empty() {
+        if !self.details.is_empty() || !self.sets.is_empty() {
             data.extend((self.details.len() as u32).to_le_bytes());
             for (id, m) in &self.details {
                 data.extend(id.to_le_bytes());
@@ -535,24 +849,16 @@ impl Index {
                 }
             }
         }
+        if !self.sets.is_empty() {
+            self.write_sets(&mut data)?;
+        }
         data.extend(sha256(&data));
         Ok(data)
     }
 
     fn decode(mut data: &[u8]) -> Option<Self> {
-        fn field<'a, const N: usize>(r: &mut &'a [u8]) -> Option<&'a [u8; N]> {
-            let (v, tail) = r.split_first_chunk()?;
-            *r = tail;
-            Some(v)
-        }
-        fn text<'a>(r: &mut &'a [u8]) -> Option<&'a str> {
-            let len = u32::from_le_bytes(*field(r)?) as usize;
-            let (v, tail) = r.split_at_checked(len)?;
-            *r = tail;
-            std::str::from_utf8(v).ok()
-        }
         let schema = field::<8>(&mut data)?;
-        if schema != MAGIC && schema != ANNOTATED {
+        if schema != MAGIC && schema != ANNOTATED && schema != WITH_SETS {
             return None;
         }
         let next = u64::from_le_bytes(*field(&mut data)?);
@@ -600,9 +906,9 @@ impl Index {
         let songs = group(active)?;
         let removed = group(removed)?;
         let mut details = BTreeMap::new();
-        if schema == ANNOTATED {
+        if schema != MAGIC {
             let count = u32::from_le_bytes(*field(&mut data)?) as usize;
-            if count == 0 || count > ids.len() {
+            if (count == 0 && schema == ANNOTATED) || count > ids.len() {
                 return None;
             }
             let mut previous = 0;
@@ -639,11 +945,18 @@ impl Index {
                 );
             }
         }
-        data.is_empty().then_some(Self {
+        let mut index = Self {
             next,
             songs,
             removed,
             details,
-        })
+            next_set: 1,
+            sets: Vec::new(),
+            exclusion: None,
+        };
+        if schema == WITH_SETS {
+            index.read_sets(&mut data, &ids)?;
+        }
+        data.is_empty().then_some(index)
     }
 }

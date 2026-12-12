@@ -5866,6 +5866,249 @@ Version: 3.2
     $evidence.metadata['clean_exits']=$evidence.closed_runs.Count-$metaRuns
     Write-Host "M1_METADATA_PASS $($evidence.metadata.checks) checks, $($evidence.metadata.clean_exits) clean exits"
 
+
+    # M1.43. Reuse the three unchanged queue fixtures, never its index.
+    $keyProfile='F2,F3,F4'
+    $setsIndex=[IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Проверка подборок')).FullName
+    $setsPath=Join-Path $setsIndex 'music.pnlib'
+    $setsChecks=$evidence.notation.checks.Count
+    $setsRuns=$evidence.closed_runs.Count
+    $evidence['sets']=[ordered]@{source_sha256=$qHashes}
+    function Get-PianinoSetsHash {
+        (Get-FileHash -LiteralPath $setsPath).Hash.ToLowerInvariant()
+    }
+
+    function Open-PianinoSets([string]$Step,[int]$Marked,[int]$Shown){
+        $window.ClickSync(435,94)
+        Wait-PianinoText "Sets $Step panel" 240 1
+        Wait-PianinoText "Sets $Step selected songs" 248 $Marked
+        Wait-PianinoText "Sets $Step visible songs" 249 $Shown
+    }
+    function Select-PianinoSet([string]$Step,[int]$Row,[int]$Count){
+        $window.ClickSync(210,(170+40*$Row))
+        Wait-PianinoText "Sets $Step row" 243 $Row
+        Wait-PianinoText "Sets $Step members" 244 $Count
+    }
+    function Set-PianinoSetName([string]$Step,[int]$X,[string]$Title,[int]$Row,[int]$Count){
+        $window.ClickSync($X,94)
+        Wait-PianinoText "Sets $Step naming" 241 1
+        $window.TypeScore($Title)
+        $window.Letter(13,[char]13)
+        Wait-PianinoText "Sets $Step applied" 241 0
+        Wait-PianinoText "Sets $Step panel retained" 240 1
+        Wait-PianinoText "Sets $Step focused" 243 $Row
+        Wait-PianinoText "Sets $Step members" 244 $Count
+    }
+    function Show-PianinoSet([string]$Step,[int]$Count){
+        $window.ClickSync(230,472)
+        Wait-PianinoText "Sets $Step return to library" 240 0
+        Wait-PianinoText "Sets $Step filter active" 245 1
+        Wait-PianinoText "Sets $Step result size" 192 $Count
+        Wait-PianinoText "Sets $Step visible selection" 193 ([int]($Count -gt 0))
+    }
+    function Reset-PianinoSets([string]$Step){
+        $window.ClickSync(335,130)
+        Wait-PianinoText "Sets $Step collection cleared" 245 0
+        Wait-PianinoText "Sets $Step full list" 192 3
+        Wait-PianinoText "Sets $Step one selected" 193 1
+    }
+    foreach($stage in 'Build','Exclude','Undo'){
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        foreach($item in @('--ci',$Bank,$Midi)){$info.ArgumentList.Add($item)}
+        $info.Environment['PIANINO_LIBRARY_DIR']=$setsIndex
+        $info.Environment['PIANINO_LIBRARY_INPUT']=$qFolder
+        try{$child=[Diagnostics.Process]::Start($info)}
+        finally{
+            [void]$info.Environment.Remove('PIANINO_LIBRARY_DIR')
+            [void]$info.Environment.Remove('PIANINO_LIBRARY_INPUT')
+        }
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready "Sets $stage"
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        $setsOldNotes=$window.Practice(70,0)
+        $setsOldChart=$window.Practice(178,0)
+        $window.ClickSync(620,175)
+        Wait-PianinoText "Sets $stage library" 190 1
+        Wait-PianinoText "Sets $stage initially unfiltered" 245 0
+        if($stage -eq 'Build'){
+            Wait-PianinoText 'Sets private index empty' 191 0
+            $window.ClickSync(108,94)
+            Wait-PianinoText 'Sets imported all sources' 191 3
+            Wait-PianinoText 'Sets import completed' 198 0
+            $window.ClickSync(230,170)
+            $window.ClickSync(55,250)
+            Open-PianinoSets 'cancel' 2 3
+            Wait-PianinoText 'Sets no collections' 242 0
+            Wait-PianinoText 'Sets empty panel no focus' 243 -1
+            $window.ClickSync(95,94)
+            Wait-PianinoText 'Sets create input' 241 1
+            $window.TypeScore('Отмена')
+            $window.Tap(27)
+            Wait-PianinoText 'Sets Escape cancels name' 241 0
+            Wait-PianinoText 'Sets canceled name not stored' 242 0
+            $window.Tap(27)
+            Wait-PianinoText 'Sets second Escape closes panel' 240 0
+            Wait-PianinoText 'Sets cancellation retains both marks' 193 2
+            Open-PianinoSets 'create' 2 3
+            Set-PianinoSetName 'new empty' 95 'Черновик' 0 0
+            Wait-PianinoText 'Sets created one' 242 1
+            $setsBeforeName=Get-PianinoSetsHash
+            Set-PianinoSetName 'rename' 417 'Репетиция' 0 0
+            $setsAfterName=Get-PianinoSetsHash
+            if($setsAfterName -eq $setsBeforeName){throw 'Sets rename not persisted'}
+            $window.ClickSync(95,94)
+            $window.TypeScore('репетиция')
+            $window.Letter(13,[char]13)
+            Wait-PianinoText 'Sets duplicate rejected ignoring case' 247 1
+            Wait-PianinoText 'Sets duplicate stays editable' 241 1
+            Wait-PianinoText 'Sets duplicate not added' 242 1
+            if((Get-PianinoSetsHash) -ne $setsAfterName){throw 'Sets duplicate rewrote index'}
+            Save-PianinoFrame sets-duplicate Ready 880 520
+            $window.Tap(27)
+            $window.ClickSync(95,472)
+            Wait-PianinoText 'Sets return after creating first' 240 0
+            Wait-PianinoText 'Sets edit resets group to one' 193 1
+            $window.ClickSync(230,170)
+            $window.ClickSync(55,250)
+            Open-PianinoSets 'add group' 2 3
+            $window.ClickSync(365,472)
+            Wait-PianinoText 'Sets add only two selected' 244 2
+            $window.ClickSync(95,472)
+            Wait-PianinoText 'Sets library still complete' 191 3
+            $window.ClickSync(275,94)
+            $window.TypeScore('закат')
+            Wait-PianinoText 'Sets single search result' 192 1
+            Open-PianinoSets 'save search' 1 1
+            Set-PianinoSetName 'save visible' 250 'Концерт' 1 1
+            Wait-PianinoText 'Sets two collections' 242 2
+            Show-PianinoSet 'concert' 1
+            $window.ClickSync(275,94)
+            $window.TypeScore('архив')
+            Wait-PianinoText 'Sets search intersects collection' 192 0
+            Wait-PianinoText 'Sets hidden songs unmarked' 193 0
+            Reset-PianinoSets 'reset empty intersection'
+            # Star the same two songs, then append the visible pair to the
+            # concert. The only marked favorite must not limit this operation.
+            $window.ClickSync(230,170)
+            $window.ClickSync(55,250)
+            $window.ClickSync(205,472)
+            Wait-PianinoText 'Sets two favorites' 195 2
+            $window.ClickSync(625,94)
+            Wait-PianinoText 'Sets favorite filter' 192 2
+            Open-PianinoSets 'add favorites' 1 2
+            Select-PianinoSet 'concert before add' 1 1
+            $window.ClickSync(500,472)
+            Wait-PianinoText 'Sets add all shown despite one mark' 244 3
+            Show-PianinoSet 'concert clears favorites' 3
+            Reset-PianinoSets 'reset concert'
+            Open-PianinoSets 'prepare transfer' 1 3
+            Set-PianinoSetName 'destination' 95 'Сцена' 2 0
+            Wait-PianinoText 'Sets three collections' 242 3
+            Select-PianinoSet 'rehearsal before transfer' 0 2
+            Show-PianinoSet 'rehearsal' 2
+            $window.ClickSync(55,130)
+            Open-PianinoSets 'transfer' 2 2
+            Wait-PianinoText 'Sets active source focused' 243 0
+            Select-PianinoSet 'transfer target' 2 0
+            $setsOriginal=Get-PianinoSetsHash
+            $evidence.sets['before_transfer_sha256']=$setsOriginal
+            $window.ClickSync(640,472)
+            Wait-PianinoText 'Sets target received both' 244 2
+            Wait-PianinoText 'Sets transfer undo available' 246 1
+            Select-PianinoSet 'transfer source empty' 0 0
+            Select-PianinoSet 'unrelated concert unchanged' 1 3
+            Save-PianinoFrame sets-transfer Ready 880 520
+            $window.ClickSync(95,472)
+            Wait-PianinoText 'Sets active source still filtered' 245 1
+            Wait-PianinoText 'Sets empty source has no rows' 192 0
+            Wait-PianinoText 'Sets no selection in empty source' 193 0
+            Reset-PianinoSets 'reset transferred source'
+        }elseif($stage -eq 'Exclude'){
+            Open-PianinoSets 'restart' 1 3
+            Wait-PianinoText 'Sets three collections survived restart' 242 3
+            Wait-PianinoText 'Sets transfer undo persisted' 246 1
+            Select-PianinoSet 'persisted transfer' 2 2
+            $window.ClickSync(747,94)
+            Wait-PianinoText 'Sets transfer undo consumed' 246 0
+            Select-PianinoSet 'undo emptied destination' 2 0
+            Select-PianinoSet 'undo restored rehearsal' 0 2
+            if((Get-PianinoSetsHash) -ne $setsOriginal){throw 'Sets transfer undo changed original index'}
+            Show-PianinoSet 'restored rehearsal' 2
+            Save-PianinoFrame sets-filter Ready 880 520
+            $window.ClickSync(55,130)
+            Open-PianinoSets 'exclude' 2 2
+            Wait-PianinoText 'Sets exclude active row' 243 0
+            $window.ClickSync(775,472)
+            Wait-PianinoText 'Sets exclude both from rehearsal' 244 0
+            Wait-PianinoText 'Sets exclusion undo available' 246 1
+            Wait-PianinoText 'Sets exclusion preserved all songs' 191 3
+            Wait-PianinoText 'Sets exclusion did not delete songs' 196 0
+            Select-PianinoSet 'concert untouched by exclusion' 1 3
+            $window.ClickSync(95,472)
+            Reset-PianinoSets 'reset excluded source'
+            $window.ClickSync(230,170)
+            $window.ClickSync(55,210)
+            Wait-PianinoText 'Sets select two library songs' 193 2
+            $window.ClickSync(452,472)
+            $window.ClickSync(452,472)
+            Wait-PianinoText 'Sets two library songs removed' 191 1
+            Wait-PianinoText 'Sets library undo active' 196 1
+            Open-PianinoSets 'independent undo' 1 1
+            Wait-PianinoText 'Sets exclusion undo survives library removal' 246 1
+            Select-PianinoSet 'concert counts only active songs' 1 1
+            Save-PianinoFrame sets-independent Ready 880 520
+            $window.Tap(27)
+            Wait-PianinoText 'Sets leave with both undos pending' 240 0
+        }else{
+            Wait-PianinoText 'Sets library removal survived restart' 191 1
+            Wait-PianinoText 'Sets library undo persisted' 196 1
+            $window.ClickSync(583,472)
+            Wait-PianinoText 'Sets library restored three songs' 191 3
+            Wait-PianinoText 'Sets library undo consumed' 196 0
+            Open-PianinoSets 'restore membership' 1 3
+            Wait-PianinoText 'Sets exclusion undo survived restart' 246 1
+            Select-PianinoSet 'rehearsal still empty' 0 0
+            Select-PianinoSet 'concert recovered hidden members' 1 3
+            $window.ClickSync(747,94)
+            Wait-PianinoText 'Sets exclusion undo consumed' 246 0
+            Select-PianinoSet 'rehearsal restored both' 0 2
+            $evidence.sets['after_undo_sha256']=Get-PianinoSetsHash
+            if($evidence.sets.after_undo_sha256 -ne $setsOriginal){throw 'Sets two independent undos did not restore exact index'}
+            Select-PianinoSet 'delete concert' 1 3
+            $window.ClickSync(574,94)
+            Wait-PianinoText 'Sets deletion needs confirmation' 242 3
+            if((Get-PianinoSetsHash) -ne $setsOriginal){throw 'Sets unconfirmed deletion changed index'}
+            Save-PianinoFrame sets-confirm Ready 880 520
+            $window.ClickSync(574,94)
+            Wait-PianinoText 'Sets deleted one collection' 242 2
+            Select-PianinoSet 'first collection preserved' 0 2
+            Select-PianinoSet 'last collection preserved' 1 0
+            $window.ClickSync(95,472)
+            Wait-PianinoText 'Sets collection deletion kept all songs' 191 3
+            Wait-PianinoText 'Sets original favorites retained' 195 2
+        }
+        $window.ClickSync(90,472)
+        Wait-PianinoText "Sets $stage library closed" 190 0
+        Wait-PianinoState Ready "Sets $stage studio restored"
+        Wait-PianinoText "Sets $stage studio attacks" 70 $setsOldNotes
+        Wait-PianinoText "Sets $stage studio chart" 178 $setsOldChart
+        Wait-PianinoText "Sets $stage no audition" 43 0
+        Close-PianinoRun Ready
+        if((Get-FileHash -LiteralPath $Midi).Hash -ne $qStudioHash){throw "Sets $stage changed studio MIDI"}
+        foreach($name in $qSources.Keys){
+            if((Get-FileHash -LiteralPath (Join-Path $qFolder $name)).Hash -ne $qHashes[$name]){
+                throw "Sets $stage changed source $name"
+            }
+        }
+    }
+    $evidence.sets['checks']=$evidence.notation.checks.Count-$setsChecks
+    $evidence.sets['clean_exits']=$evidence.closed_runs.Count-$setsRuns
+    Write-Host "M1_SETS_PASS $($evidence.sets.checks) checks, $($evidence.sets.clean_exits) clean exits"
+
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

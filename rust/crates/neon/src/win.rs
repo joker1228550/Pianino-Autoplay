@@ -740,7 +740,10 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         playlist::tick(hwnd, app);
         return Some(0);
     }
-    if msg == 0x8152 && app.ci && ((190..=200).contains(&wp) || (230..=237).contains(&wp)) {
+    if msg == 0x8152
+        && app.ci
+        && ((190..=200).contains(&wp) || (230..=237).contains(&wp) || (240..=249).contains(&wp))
+    {
         return Some(music::metric(app, wp));
     }
     if msg == 0x113 && wp == music::TIMER {
