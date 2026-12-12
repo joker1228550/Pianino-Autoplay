@@ -146,12 +146,15 @@ impl Canvas<'_> {
             let s = &t.session;
             let key = t.cue(&app.chart).unwrap_or("—");
             let line = format!(
-                "{}   ·   {} / {}   ·   {key}",
+                "{}   ·   {} / {}",
                 s.level().label(),
                 s.score().results.hits(),
                 s.total()
             );
-            self.label((71, 32, 190), &line, 15, 700, ink, 0);
+            self.label((71, 32, 145), &line, 15, 700, ink, 0);
+            self.round(222, 18, 30, 28, 7, 0x376474);
+            self.round(223, 19, 28, 25, 6, 0x153347);
+            self.label((222, 31, 30), key, 16, 700, WHITE, 1);
         } else {
             self.label((72, 32, 185), status, 17, 700, ink, 0);
         }

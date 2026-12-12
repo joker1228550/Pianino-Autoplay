@@ -71,8 +71,21 @@ impl Fact {
     /// Resolve localized text outside the audio and input callbacks.
     pub fn message(self) -> String {
         match self {
+            Self::MoreHits {
+                added: 1,
+                hits,
+                total,
+            } => {
+                format!("На одну ноту больше. Уже {hits} из {total}")
+            }
             Self::MoreHits { added, hits, total } => {
-                format!("На {added} больше. Уже {hits} из {total}")
+                let noun = match (added % 100, added % 10) {
+                    (11..=14, _) => "нот",
+                    (_, 1) => "ноту",
+                    (_, 2..=4) => "ноты",
+                    _ => "нот",
+                };
+                format!("На {added} {noun} больше. Уже {hits} из {total}")
             }
             Self::Faster {
                 hits,

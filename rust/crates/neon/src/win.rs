@@ -451,18 +451,24 @@ fn note_down(hwnd: Handle, app: &mut App, note: u8, repeated: bool) {
     if repeated || !app.player.accepts_input() {
         return;
     }
-    refresh(hwnd, app);
+    let (phase, frame) = app.player.read();
     let Some(t) = &mut app.practice else {
         return;
     };
-    if !t.focused || !t.active || app.state != Phase::Playing || !t.held.edge(note, true, false) {
+    if !t.focused || !t.active || phase != Phase::Playing || !t.held.edge(note, true, false) {
         return;
     }
-    if let Err(reason) = t.press(&mut app.player, note, app.frame) {
+    // Publish the note before painting the overlay. Repainting the DIB can
+    // take several milliseconds and must never delay the attack.
+    let result = t
+        .sync(&mut app.player, &mut app.chart, phase, frame, app.video)
+        .and_then(|()| t.press(&mut app.player, note, frame));
+    if let Err(reason) = result {
         t.cancel(&mut app.player);
         t.notice = Some(reason);
         app.player.action(2);
     }
+    refresh(hwnd, app);
     invalidate(hwnd);
 }
 
@@ -498,6 +504,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 6 => isize::from(t.held.contains(lp as u8)),
                 7 => score.results.miss as isize,
                 8 => t.session.total() as isize,
+                9 => t.session.level() as isize,
+                10 => t.session.offer().map_or(-1, |v| v as isize),
+                11 => t.session.ceiling() as isize,
                 _ => -1,
             });
         }

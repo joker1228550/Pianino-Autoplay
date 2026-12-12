@@ -192,11 +192,12 @@ impl Training {
                         return fact.to_owned();
                     }
                 }
-                format!(
-                    "Сыграно {hits} из {total}    /    {} очк.    /    Лучшая серия {}",
-                    score.points, score.best_combo
-                )
+                format!("{level} · {speed}%    /    Сыграно {hits} из {total}")
             }
+            Phase::Stopped | Phase::Stopping => format!(
+                "{}   /   {speed}%   /   Тренировка прервана",
+                s.ceiling().label()
+            ),
             _ => {
                 let extra = if count {
                     "   ·   Отсчёт 3 с"

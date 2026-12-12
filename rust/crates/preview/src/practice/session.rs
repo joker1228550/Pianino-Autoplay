@@ -101,6 +101,7 @@ struct Take {
     closed: bool,
     message: Option<String>,
     offer: Option<Level>,
+    offer_total: Option<usize>,
     highlight: Option<String>,
 }
 
@@ -124,6 +125,7 @@ impl Take {
             closed: false,
             message: None,
             offer: None,
+            offer_total: None,
             highlight: None,
         })
     }
@@ -194,6 +196,13 @@ impl Take {
             self.offer =
                 play.short_piece_offer(previous, self.ceiling, self.plan.next_transition());
         }
+        self.offer_total = self.offer.map(|level| {
+            self.plan
+                .fixed(level)
+                .iter()
+                .filter(|&&x| x == Owner::Human)
+                .count()
+        });
         series.previous = Some(Previous {
             owners: self.plan.owners().to_vec(),
             levels: self.plan.levels().to_vec(),
@@ -248,6 +257,9 @@ impl Session {
     pub fn message(&self) -> Option<&str> {
         self.take.message.as_deref().filter(|_| self.hints)
     }
+    pub fn offer_total(&self) -> Option<usize> {
+        self.take.offer_total
+    }
     pub fn offer(&self) -> Option<Level> {
         self.take.offer
     }
@@ -279,6 +291,7 @@ impl Session {
         self.take.closed = true;
         self.take.message = None;
         self.take.offer = None;
+        self.take.offer_total = None;
         self.series = Series::default();
     }
 

@@ -109,8 +109,8 @@ public sealed class PianinoWindowProbe {
         var watch=Stopwatch.StartNew();
         int frame;
         while ((frame=Practice(0)) < ms*441/10) {
-            if (watch.ElapsedMilliseconds>5000) throw new TimeoutException("Position did not reach "+ms+" ms.");
-            Thread.Sleep(2);
+            if (watch.ElapsedMilliseconds>20000) throw new TimeoutException("Position did not reach "+ms+" ms.");
+            Thread.Sleep(ms*441/10 - frame > 8800 ? 40 : 2);
         }
         return frame;
     }
@@ -472,6 +472,7 @@ function Test-PianinoPractice([string]$Step, [int]$Hits, [int]$Wrong, [int]$Spee
             step=$Step; frame=$window.Practice(0,0); hits=$window.Practice(1,0); wrong=$window.Practice(2,0)
             points=$window.Practice(3,0); focus=$window.Practice(4,0); speed=$window.Practice(5,0)
             held78=$window.Practice(6,78); missed=$window.Practice(7,0); total=$window.Practice(8,0)
+            level=$window.Practice(9,0); offer=$window.Practice(10,0); ceiling=$window.Practice(11,0)
         }
         if ($r.hits -eq $Hits -and $r.wrong -eq $Wrong -and $r.speed -eq $Speed -and $r.held78 -eq $Held) {
             $evidence.practice.Add($r)
@@ -754,7 +755,7 @@ try {
 
     # Format 0, PPQN 100, 120 BPM. Eight equal C4 attacks over C2.
     # First at 500 ms, then 600 ms apart. No time override in the player.
-    $exercise=Join-Path $OutputDir 'Eight.mid'
+    $exercise=Join-Path $OutputDir 'Восемь нот.mid'
     $bytes = [Collections.Generic.List[byte]]::new()
     $bytes.AddRange([byte[]](77,84,104,100,0,0,0,6,0,0,0,1,0,100,77,84,114,107,0,0,0,132))
     foreach($i in 1..8) {
@@ -791,9 +792,78 @@ try {
     }
     Close-PianinoRun Finished
     Remove-Item -LiteralPath $exercise
+    $child.Dispose()
+    $child=$null
+
+    # T36 in the real client. The long rests deliberately place the next
+    # phrase beyond both the studio view and the endpoint reservation.
+    $song=Join-Path $OutputDir 'Шесть фраз.mid'
+    $bytes.Clear()
+    $bytes.AddRange([byte[]](77,84,104,100,0,0,0,6,0,0,0,1,0,100,77,84,114,107,0,0,3,9))
+    foreach($phrase in 0..5) {
+        foreach($note in 0..15) {
+            if ($note -gt 0) { $bytes.Add(40) }
+            elseif ($phrase -eq 0) { $bytes.Add(100) }
+            else { $bytes.AddRange([byte[]](142,88)) }
+            $pitch=60+($note%5)
+            $bytes.AddRange([byte[]](144,$pitch,84,20,128,$pitch,0))
+        }
+    }
+    $bytes.AddRange([byte[]](0,255,47,0))
+    if ($bytes.Count -ne 799) {throw 'Unexpected adaptive track length.'}
+    [IO.File]::WriteAllBytes($song,$bytes.ToArray())
+    $info.ArgumentList.Clear()
+    foreach ($item in @('--ci','--part','easy',$Bank,$song)) { $info.ArgumentList.Add($item) }
+    $child=[Diagnostics.Process]::Start($info)
+    $window=Get-PianinoWindow
+    Wait-PianinoState Ready 'Adaptive six-phrase fixture'
+    Set-PianinoClientSize 1024 640
+    $window.SimulateFocus($true)
+    Test-PianinoPractice 'Selected Easy' 0 0 100
+    if ($window.Practice(8,0) -ne 48) {throw 'Unexpected initial chart.'}
+    Send-PianinoKey 0x71
+    Wait-PianinoState Playing 'Start six phrases'
+    $keyCodes=@(0x51,0x57,0x45,0x52,0x54)
+    $hits=0
+    foreach($phrase in 0..5) {
+        $start=500 + $phrase*14000
+        [void]$window.WaitForFrame($start-400)
+        $level=if ($phrase -in 2,3) {0} else {1}
+        Test-PianinoPractice "Phrase $($phrase+1)" $hits 0 100
+        if ($window.Practice(9,0) -ne $level -or $window.Practice(10,0) -ne -1 -or $window.Practice(11,0) -ne 1) {
+            throw "Unexpected active level, ceiling or premature offer for phrase $($phrase+1)."
+        }
+        if ($phrase -ge 2) {
+            foreach($note in 0..15) {
+                if (($note%4) -gt $level) {continue}
+                [void]$window.WaitForFrame($start + $note*300 - 6)
+                Send-PianinoKey $keyCodes[($note%5)]
+                $hits++
+            }
+        }
+        [void]$window.WaitForFrame($start+4370)
+        Test-PianinoPractice "Played phrase $($phrase+1)" $hits 0 100
+        if ($phrase -eq 2) { Save-PianinoFrame simplified Playing 1024 640 }
+    }
+    Wait-PianinoState Finished 'Completed within chosen ceiling'
+    Test-PianinoPractice 'Medium offered after finish' 24 0 100
+    if ($window.Practice(10,0) -ne 2 -or $window.Practice(8,0) -ne 40 -or $window.Practice(7,0) -ne 16) {
+        throw 'Missing final recommendation or unexpected attack accounting.'
+    }
+    Save-PianinoFrame offer Finished 1024 640
+    Send-PianinoKey 0x4e
+    Wait-PianinoState Ready 'Explicit preview of Medium'
+    Test-PianinoPractice 'New level without autoplay' 0 0 100
+    Start-Sleep -Milliseconds 300
+    if ($window.Practice(11,0) -ne 2 -or $window.Practice(8,0) -ne 72 -or $window.Practice(0,0) -ne 0) {
+        throw 'Level preflight failed or started playback.'
+    }
+    Save-PianinoFrame accepted Ready 1024 640
+    Close-PianinoRun Ready
+    Remove-Item -LiteralPath $song
     $evidence.closed_cleanly = $true
     $evidence.passed = $true
-    Write-Host 'M1_WINDOW_PASS 10 client and 5 HUD images, practice, focus, pause, duplicates, 6/8 to 7/8, 70 to 85 percent and 4 clean exits.'
+    Write-Host 'M1_WINDOW_PASS 13 client and 5 HUD images, practice, focus, pause, duplicates, 6/8 to 7/8, 70 to 85 percent, adaptive handoff, offer and 5 clean exits.'
 } catch {
     $evidence.failure = $_.Exception.Message
     throw

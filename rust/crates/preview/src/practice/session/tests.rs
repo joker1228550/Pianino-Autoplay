@@ -121,6 +121,7 @@ fn live_scenarios() {
         [Easy, Easy, Beginner, Beginner, Easy, Easy]
     );
     assert_eq!(t.offer(), Some(Medium));
+    assert_eq!(t.offer_total(), Some(72));
     assert_eq!(t.score().best_combo, 24);
     assert_eq!(t.score().points, 3900);
     assert_eq!(t.message(), Some("Облегчённая фраза — все 4 из 4"));
@@ -145,7 +146,7 @@ fn live_scenarios() {
     assert_eq!(t.message(), Some("Сыграно 6 из 8"));
     t.restart(70).unwrap();
     record("T40-gain", &mut t, &[7]);
-    assert_eq!(t.message(), Some("На 1 больше. Уже 7 из 8"));
+    assert_eq!(t.message(), Some("На одну ноту больше. Уже 7 из 8"));
     t.restart(70).unwrap();
     t.set_hints(false);
     record("T41-hidden", &mut t, &[8]);

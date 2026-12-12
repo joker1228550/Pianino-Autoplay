@@ -444,7 +444,12 @@ impl Canvas<'_> {
             let next = t.cue(&app.chart);
             let heading = if app.state == Phase::Finished {
                 if let Some(offer) = t.session.offer().filter(|_| t.hints) {
-                    format!("N   /   Посмотреть «{}»", offer.label())
+                    let total = t.session.offer_total().unwrap_or_default();
+                    format!(
+                        "N   /   Посмотреть «{}»  ·  {} → {total}",
+                        offer.label(),
+                        t.session.total()
+                    )
                 } else {
                     format!(
                         "{} очк.   /   Лучшая серия {}",
@@ -453,7 +458,10 @@ impl Canvas<'_> {
                     )
                 }
             } else if let Some(key) = next.filter(|_| app.state.busy()) {
-                format!("Следующая клавиша    {key}")
+                self.round(249, top + 11, 34, 30, 7, 0x376474);
+                self.round(250, top + 12, 32, 27, 6, 0x153347);
+                self.label((249, top + 26, 34), key, 16, 700, CYAN, 1);
+                "Следующая клавиша".into()
             } else {
                 "Партитура".to_owned()
             };
