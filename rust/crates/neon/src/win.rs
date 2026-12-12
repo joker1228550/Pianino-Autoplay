@@ -2,6 +2,7 @@
 //! The window is owned by this UI thread. No application references cross the ABI.
 pub(crate) mod calibrate;
 mod lesson;
+pub(crate) mod rehearsal;
 mod source;
 use super::{
     canvas,
@@ -147,6 +148,7 @@ pub fn report(s: &str) {
 pub struct App {
     pub player: Player,
     pub calibration: calibrate::Panel,
+    pub midi: rehearsal::Panel,
     pub book: crate::notes::Book,
     bank: std::sync::Arc<Bank>,
     pending: Option<source::Take>,
@@ -295,6 +297,7 @@ fn open() -> Result<App, String> {
     }
     Ok(App {
         calibration: calibrate::Panel::default(),
+        midi: rehearsal::Panel::new(midi_path, ci),
         book,
         bank,
         pending: None,
@@ -352,7 +355,8 @@ fn caption(hwnd: Handle, app: &App) {
 }
 
 fn sync_layer(hwnd: Handle, app: &mut App) {
-    if app.book.open
+    if app.midi.step != 0
+        || app.book.open
         || app.calibration.active()
         || !app.placement.visible(app.video)
         || app.practice.as_ref().is_some_and(|t| t.panel().is_some())
@@ -591,7 +595,37 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     if app.calibration.active() && matches!(msg, 0x08 | 0x10) {
         calibrate::command(hwnd, app, 27);
     }
+    if app.midi.step != 0 {
+        match msg {
+            0x10 if rehearsal::guard_close(hwnd, app) => return Some(0),
+            0x08 | 0x218 if msg == 0x08 || wp == 4 => {
+                rehearsal::interrupt(hwnd, app, "Окно потеряло фокус")
+            }
+            0x05 if wp == 1 => rehearsal::interrupt(hwnd, app, "Окно свёрнуто"),
+            0x219 if wp == 7 => {
+                rehearsal::interrupt(hwnd, app, "Изменилось подключение MIDI. Проверьте порт")
+            }
+            0x100 | 0x104 if msg == 0x100 || (wp == 0x79 && lp & (1 << 29) == 0) => {
+                if lp & (1 << 30) == 0 {
+                    rehearsal::command(hwnd, app, wp);
+                }
+                return Some(0);
+            }
+            0x200..=0x202 => {
+                if msg == 0x201
+                    && let Some(key) =
+                        layout.rehearsal_hit(app, (lp as i16) as i32, ((lp >> 16) as i16) as i32)
+                {
+                    rehearsal::command(hwnd, app, key);
+                }
+                return Some(0);
+            }
+            _ => {}
+        }
+    }
     match msg {
+        0x8153 if app.ci => return Some(app.midi.metric(wp)),
+        0x8154 if app.ci => return Some(rehearsal::fixture(hwnd, app, wp, lp)),
         // User initiated window close. Cancel is the default so a draft
         // cannot be discarded by accidentally pressing Enter a second time.
         0x10 if !app.ci && app.book.dirty() => {
@@ -802,6 +836,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         }
         0x113 if wp == 1 => refresh(hwnd, app),
         0x113 if wp == 2 => calibrate::timer(hwnd, app),
+        0x113 if wp == 3 => rehearsal::tick(hwnd, app),
         0x100 | 0x104 if msg == 0x100 || (wp == 0x79 && lp & (1 << 29) == 0) => {
             let repeat = lp & (1 << 30) != 0;
             // SAFETY: querying the current window thread's key state only.
@@ -815,6 +850,15 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 if !repeat && !modified && !shift {
                     calibrate::command(hwnd, app, wp);
                 }
+                return Some(0);
+            }
+            if wp == 0x76
+                && !shift
+                && !repeat
+                && !down(0x12)
+                && (!app.keys.0.contains(&7) || down(0x11))
+            {
+                rehearsal::open(hwnd, app);
                 return Some(0);
             }
             if wp == 0x75
@@ -991,6 +1035,10 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 return Some(0);
             }
             if source::available(app) && app.pressed.is_none() {
+                if msg == 0x201 && !app.book.open && layout.rehearsal_open(x, y) {
+                    rehearsal::open(hwnd, app);
+                    return Some(0);
+                }
                 if msg == 0x201 && !app.book.open && layout.calibration_open(x, y) {
                     calibrate::command(hwnd, app, 0x75);
                     return Some(0);

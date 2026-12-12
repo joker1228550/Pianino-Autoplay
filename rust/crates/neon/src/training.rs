@@ -27,6 +27,8 @@ pub struct Training {
     pub original: Vec<(u64, u64)>,
     length: u64,
     next: usize,
+    // An early, already matched attack is never the next instruction.
+    matched: [Option<u64>; 128],
     through: u64,
     timing: (i64, u64),
 }
@@ -57,6 +59,7 @@ impl Training {
             original: chart.notes.iter().map(|n| (n.start, n.end)).collect(),
             length,
             next: 0,
+            matched: [None; 128],
             through: 0,
             timing: (0, 0),
         })
@@ -148,6 +151,7 @@ impl Training {
         self.assign(chart, 0);
         self.last = None;
         self.next = 0;
+        self.matched.fill(None);
         self.through = keys::horizon(0, duration, false, 0);
         self.notice = None;
         self.active = false;
@@ -234,6 +238,11 @@ impl Training {
     }
     pub fn press(&mut self, player: &mut Player, note: u8, frame: u64) -> Result<(), &'static str> {
         if let Some(m) = self.session.press(note, frame)? {
+            if m.attack_id.is_some()
+                && let Some(hit) = self.session.events().last()
+            {
+                self.matched[usize::from(note)] = hit.expected_frame;
+            }
             self.last = Some((frame, m.grade, m.error_ms));
             player.note(note, true);
         }
@@ -244,7 +253,11 @@ impl Training {
         let end = chart.notes.partition_point(|n| n.start <= self.through);
         chart.notes[self.next.min(end)..end]
             .iter()
-            .find(|n| n.voice == 0)
+            .find(|n| {
+                n.voice == 0
+                    && n.start < n.end
+                    && self.matched[usize::from(n.pitch)] != Some(n.start)
+            })
             .and_then(|n| keyboard.label(n.pitch))
     }
     pub fn status(

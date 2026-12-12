@@ -13,6 +13,7 @@ mod editor;
 mod meter;
 pub mod project_file;
 mod reader;
+pub mod take;
 
 pub use editor::{Edit, NoteId, Project, SourceInfo};
 pub use meter::Bar;

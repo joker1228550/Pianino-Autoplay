@@ -178,7 +178,11 @@ pub fn load(path: &Path) -> Result<Loaded, &'static str> {
 /// The same-directory staging file also serializes cooperating writers.
 /// Never delete a pre-existing stage, which may contain a recoverable edit.
 /// No unlink-before-rename gap. A new path is published without replacement.
-fn publish(path: &Path, bytes: &[u8], expected: Option<[u8; 32]>) -> Result<(), &'static str> {
+pub(super) fn publish(
+    path: &Path,
+    bytes: &[u8],
+    expected: Option<[u8; 32]>,
+) -> Result<(), &'static str> {
     let mut basename = path.file_name().ok_or(IO)?.to_os_string();
     basename.push(".writing");
     let stage = path.with_file_name(basename);

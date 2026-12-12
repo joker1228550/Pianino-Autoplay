@@ -256,7 +256,9 @@ impl HudFace<'_> {
                 0x7598ab
             };
             self.shape([x - 0.5, 245., w + 1., 44.], 4., flat(rim));
-            let face = if pressed {
+            let face = if lit == CORAL {
+                fade(0xa72247, 0xdb2c4b)
+            } else if pressed {
                 fade(blend(lit, 0x530d23, 0.31), lit)
             } else {
                 fade(0x23334a, 0x050e1d)
@@ -286,7 +288,9 @@ impl HudFace<'_> {
                 0xa5d6ec
             };
             self.shape([x, 245., w + 1.4, 86.], 5., flat(rim));
-            let face = if pressed {
+            let face = if lit == CORAL {
+                fade(0xa72247, 0xdb2c4b)
+            } else if pressed {
                 fade(blend(lit, 0x351128, 0.42), lit)
             } else {
                 fade(0x49647f, 0xb6d0e4)

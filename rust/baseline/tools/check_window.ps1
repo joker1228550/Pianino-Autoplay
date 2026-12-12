@@ -102,6 +102,13 @@ public sealed class PianinoWindowProbe {
     public int Practice(int metric, int pitch = 0) {
         return Query(0x8152, new IntPtr(metric), pitch);
     }
+    public int Rehearsal(int metric) {
+        return Query(0x8153, new IntPtr(metric), 0);
+    }
+    public int MidiInput(int ms, int status, int data1, int data2) {
+        int word = status | (data1 << 8) | (data2 << 16);
+        return Query(0x8154, new IntPtr(word), ms);
+    }
     public void SimulateFocus(bool focused) {
         Query(focused ? 7u : 8u, IntPtr.Zero, 0);
     }
@@ -127,7 +134,7 @@ public sealed class PianinoWindowProbe {
     public void Snapshot() {
         if (Query(0x8151, IntPtr.Zero, 0) != 1) throw new InvalidOperationException("No submitted HUD frame.");
     }
-    private void Tap(uint key) {
+    public void Tap(uint key) {
         int data = 1 | ((int)MapVirtualKeyW(key, 0) << 16);
         Query(0x0100u, new IntPtr((int)key), data);
         Query(0x0101u, new IntPtr((int)key), data | unchecked((int)0xC0000000));
@@ -1628,6 +1635,208 @@ try {
     }
     $evidence.calibration['profile_unchanged'] = $true
     $evidence.calibration['elapsed_ms'] = $clock.ElapsedMilliseconds - $calibrationStart
+
+    # P05 / T29. Two test-only input ports have identical display names.
+    # Send the raw short messages exclusively to our --ci child. Never
+    # enumerate, capture from, or send to a system MIDI device here.
+    $child.Dispose()
+    $child = $null
+    $window = $null
+    $rehearsalStart = $clock.ElapsedMilliseconds
+    $songPath = Join-Path $profileRoot 'neon-etude.mid'
+    $takePath = [IO.Path]::ChangeExtension($songPath, 'take.mid')
+    [IO.File]::Copy($Midi, $songPath)
+    $info.ArgumentList.Clear()
+    foreach ($item in @('--ci',$Bank,$songPath)) { $info.ArgumentList.Add($item) }
+    $evidence['rehearsal'] = [ordered]@{
+        input='Synthetic MIDI words and disconnect in the owned --ci window'
+        physical_midi=$false; source_sha256=$evidence.midi_sha256
+        checks=[Collections.Generic.List[object]]::new()
+        packets=[Collections.Generic.List[object]]::new()
+    }
+    function Wait-PianinoRehearsal([string]$Step, [int]$Metric, [int]$Expected) {
+        $deadline = $clock.ElapsedMilliseconds + 6000
+        do {
+            $value = $window.Rehearsal($Metric)
+            if ($value -eq $Expected) {
+                $evidence.rehearsal.checks.Add([ordered]@{
+                    step=$Step; metric=$Metric; value=$value; ms=$clock.ElapsedMilliseconds
+                })
+                return
+            }
+            [Threading.Thread]::Sleep(10)
+        } while ($clock.ElapsedMilliseconds -lt $deadline)
+        $size = $window.Client()
+        if ($window.State() -eq 'Ready') {
+            Save-PianinoFrame midi-error Ready $size[0] $size[1]
+        }
+        throw "T29 $Step. Metric $Metric expected $Expected, observed $value."
+    }
+    function Send-PianinoMidi([int]$Ms, [int]$Status, [int]$Data1=0, [int]$Data2=0) {
+        $step = $window.Rehearsal(60)
+        $result = $window.MidiInput($Ms,$Status,$Data1,$Data2)
+        $evidence.rehearsal.packets.Add([ordered]@{
+            step=$step; ms=$Ms; status=$Status; data1=$Data1; data2=$Data2; result=$result
+        })
+    }
+    function Start-PianinoTake([bool]$Capture) {
+        $window.Tap(0x0D)
+        $seconds = $window.Rehearsal(75)
+        if ($seconds -notin 1,2,3) { throw "Missing T29 count-in. Seconds $seconds." }
+        Wait-PianinoRehearsal 'Still monitoring during count-in' 60 2
+        if ($Capture) {
+            $evidence.rehearsal['count_in_seconds'] = $seconds
+            Save-PianinoFrame midi-count Ready 1280 720
+        }
+        Wait-PianinoRehearsal 'Record after count-in' 60 3
+        Wait-PianinoRehearsal 'Countdown cleared' 75 0
+        Wait-PianinoRehearsal 'Control note excluded from take' 64 0
+    }
+
+    $child = [Diagnostics.Process]::Start($info)
+    $window = Get-PianinoWindow
+    Wait-PianinoState Ready 'T29 isolated rehearsal source'
+    Set-PianinoClientSize 1280 720
+    $window.SimulateFocus($true)
+    Wait-PianinoRehearsal 'No recording at launch' 60 0
+    $window.Tap(0x76)
+    Wait-PianinoRehearsal 'F7 opens input selector' 60 1
+    Wait-PianinoRehearsal 'First same-name port' 61 0
+    $window.Tap(0x27)
+    Wait-PianinoRehearsal 'Second same-name port' 61 1
+    Wait-PianinoRehearsal 'All channels initially' 62 0
+    foreach ($channel in 1..3) { $window.Tap(0x26) }
+    Wait-PianinoRehearsal 'Choose channel three' 62 3
+    foreach ($opt in @(@(0x44,71,'Dynamics'),@(0x50,72,'Sustain'))) {
+        Wait-PianinoRehearsal "$($opt[2]) enabled" $opt[1] 1
+        $window.Tap($opt[0])
+        Wait-PianinoRehearsal "$($opt[2]) disabled" $opt[1] 0
+        $window.Tap($opt[0])
+        Wait-PianinoRehearsal "$($opt[2]) restored" $opt[1] 1
+    }
+    Save-PianinoFrame midi-setup Ready 1280 720
+    $window.Tap(0x0D)
+    Wait-PianinoRehearsal 'Monitor before recording' 60 2
+    Send-PianinoMidi 10 0x91 78 112
+    Wait-PianinoRehearsal 'Wrong channel cannot verify input' 63 0
+    $window.Tap(0x0D)
+    Wait-PianinoRehearsal 'No count-in without valid input' 75 0
+    Send-PianinoMidi 20 0x92 78 84
+    Wait-PianinoRehearsal 'Verified control attack' 63 1
+    Send-PianinoMidi 30 0x82 78 21
+    Start-PianinoTake $true
+    Send-PianinoMidi 90 0x91 71 112
+    Wait-PianinoRehearsal 'Ignore adjacent channel while recording' 73 0
+    Send-PianinoMidi 110 0xB2 64 63
+    Wait-PianinoRehearsal 'CC64 value 63 is up' 66 0
+    Send-PianinoMidi 200 0x92 60 78
+    Send-PianinoMidi 201 0x92 64 91
+    Send-PianinoMidi 202 0x92 67 106
+    Wait-PianinoRehearsal 'Three chord attacks' 64 3
+    Wait-PianinoRehearsal 'Three physical keys down' 70 3
+    Send-PianinoMidi 310 0xB2 64 64
+    Wait-PianinoRehearsal 'CC64 value 64 is down' 66 1
+    Send-PianinoMidi 400 0x92 60 0
+    Wait-PianinoRehearsal 'Note On zero releases C' 70 2
+    Send-PianinoMidi 415 0x82 64 14
+    Send-PianinoMidi 425 0x82 67 30
+    Wait-PianinoRehearsal 'All keys up' 70 0
+    Wait-PianinoRehearsal 'Sustain keeps the chord sounding' 65 3
+    Send-PianinoMidi 500 0x92 60 81
+    Wait-PianinoRehearsal 'Repeat C under pedal' 64 4
+    Wait-PianinoRehearsal 'Only repeated C held' 70 1
+    Save-PianinoFrame midi-live Ready 1280 720
+    Send-PianinoMidi 650 0x82 60 45
+    Send-PianinoMidi 800 0xB2 64 63
+    Wait-PianinoRehearsal 'Pedal up clears sounding notes' 65 0
+    Send-PianinoMidi 900 0xB2 64 127
+    Send-PianinoMidi 995 0x92 72 104
+    Wait-PianinoRehearsal 'One key held before loss' 70 1
+    Wait-PianinoRehearsal 'Thirteen recorded messages' 73 13
+    Send-PianinoMidi 1450 0
+    Wait-PianinoRehearsal 'Loss opens review' 60 4
+    Wait-PianinoRehearsal 'Interrupted take' 67 1
+    Wait-PianinoRehearsal 'No held keys after loss' 70 0
+    Wait-PianinoRehearsal 'No sounding notes after loss' 65 0
+    Wait-PianinoRehearsal 'Pedal released after loss' 66 0
+    Wait-PianinoRehearsal 'Key and pedal cleanup appended' 73 15
+    Send-PianinoMidi 1500 0x92 74 99
+    Wait-PianinoRehearsal 'Late message cannot restart recording' 60 4
+    Wait-PianinoRehearsal 'Take stays frozen at five attacks' 64 5
+    Wait-PianinoRehearsal 'No automatic playback' 69 0
+    Save-PianinoFrame midi-review Ready 1280 720
+    foreach ($listen in @(@(0x41,1,'original'),@(0x42,2,'take'))) {
+        $window.Tap($listen[0])
+        Wait-PianinoRehearsal "Listen to $($listen[2])" 69 $listen[1]
+        $window.Tap(0x73)
+        Wait-PianinoRehearsal "Stop $($listen[2])" 69 0
+    }
+    Set-PianinoClientSize 880 520
+    Save-PianinoFrame midi-compact Ready 880 520
+    if ([IO.File]::Exists($takePath)) { throw 'T29 saved a take without confirmation.' }
+    $window.Click(734,470)
+    Wait-PianinoRehearsal 'Explicit separate save' 68 1
+    $takeBytes = [IO.File]::ReadAllBytes($takePath)
+    if ($takeBytes.Length -lt 26 -or [Text.Encoding]::ASCII.GetString($takeBytes,0,4) -ne 'MThd' -or
+        [Text.Encoding]::ASCII.GetString($takeBytes,14,4) -ne 'MTrk') { throw 'T29 expected a MIDI track.' }
+    $evidence.rehearsal['take_sha256'] = (Get-FileHash -LiteralPath $takePath).Hash.ToLowerInvariant()
+    $evidence.rehearsal['take_smf_base64'] = [Convert]::ToBase64String($takeBytes)
+    $window.Tap(0x52)
+    Wait-PianinoRehearsal 'Read saved take from review' 74 1
+    Wait-PianinoRehearsal 'Incomplete flag survived reopening' 67 1
+    $window.Tap(0x1B)
+    Wait-PianinoRehearsal 'Escape to selector' 60 1
+    $window.Tap(0x1B)
+    Wait-PianinoRehearsal 'Escape to studio' 60 0
+    Close-PianinoRun Ready
+    $child.Dispose()
+    $child = $null
+    $window = $null
+
+    $child = [Diagnostics.Process]::Start($info)
+    $window = Get-PianinoWindow
+    Wait-PianinoState Ready 'T29 reopen with interrupted take'
+    $window.SimulateFocus($true)
+    $window.Tap(0x76)
+    Wait-PianinoRehearsal 'Restart does not resume recording' 60 1
+    $window.Tap(0x52)
+    Wait-PianinoRehearsal 'Open saved MIDI from selector' 60 4
+    Wait-PianinoRehearsal 'Actual file restored in new process' 74 1
+    Wait-PianinoRehearsal 'Five saved attacks' 64 5
+    Wait-PianinoRehearsal 'Saved cleanup events' 73 15
+    Wait-PianinoRehearsal 'Saved interruption' 67 1
+    Wait-PianinoRehearsal 'Opening a take is silent' 69 0
+    $window.Tap(0x1B)
+    Wait-PianinoRehearsal 'Select input for a fresh take' 60 1
+    $window.Tap(0x0D)
+    Wait-PianinoRehearsal 'Second monitor' 60 2
+    $ch = [Math]::Max(1,$window.Rehearsal(62))-1
+    Send-PianinoMidi 1510 (0x90+$ch) 76 84
+    Wait-PianinoRehearsal 'New control note' 63 1
+    Send-PianinoMidi 1540 (0x80+$ch) 76 0
+    Start-PianinoTake $false
+    Send-PianinoMidi 1560 (0x90+$ch) 76 94
+    Wait-PianinoRehearsal 'Key held during focus loss' 70 1
+    $window.SimulateFocus($false)
+    Wait-PianinoRehearsal 'Focus loss ends take' 60 4
+    Wait-PianinoRehearsal 'Focus loss marks interruption' 67 1
+    Wait-PianinoRehearsal 'Focus loss clears keys' 70 0
+    Wait-PianinoRehearsal 'Focus loss silences notes' 65 0
+    $window.SimulateFocus($true)
+    Wait-PianinoRehearsal 'Focus restore cannot resume recording' 60 4
+    $window.Tap(0x1B)
+    Wait-PianinoRehearsal 'Unsaved take requires discard confirmation' 60 4
+    $window.Tap(0x1B)
+    Wait-PianinoRehearsal 'Explicit discard returns to selector' 60 1
+    Close-PianinoRun Ready
+    $evidence.rehearsal['source_after_sha256'] = (Get-FileHash -LiteralPath $songPath).Hash.ToLowerInvariant()
+    if ($evidence.rehearsal.source_after_sha256 -ne $evidence.rehearsal.source_sha256 -or
+        (Get-FileHash -LiteralPath $Midi).Hash -ne $evidence.midi_sha256) { throw 'T29 modified the source MIDI.' }
+    if ((Get-FileHash -LiteralPath $takePath).Hash -ne $evidence.rehearsal.take_sha256) {
+        throw 'T29 replaced the saved take on focus loss.'
+    }
+    $evidence.rehearsal['elapsed_ms'] = $clock.ElapsedMilliseconds - $rehearsalStart
+    Write-Host "T29_PASS $($evidence.rehearsal.checks.Count) checks, two synthetic MIDI inputs, isolated saved take."
 
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped

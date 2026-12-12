@@ -4,6 +4,7 @@ mod calibrate;
 mod lesson;
 mod neon;
 pub mod overlay;
+mod rehearsal;
 mod source;
 use crate::{
     keys,
@@ -105,6 +106,18 @@ impl Layout {
     }
     fn px(&self, x: i32) -> i32 {
         (x as f32 * self.scale).round() as i32
+    }
+    pub fn rehearsal_hit(&self, app: &App, x: i32, y: i32) -> Option<usize> {
+        rehearsal::hit(
+            self.w,
+            self.h,
+            (x as f32 / self.scale).round() as i32,
+            (y as f32 / self.scale).round() as i32,
+            app,
+        )
+    }
+    pub fn rehearsal_open(&self, x: i32, y: i32) -> bool {
+        (self.px(293)..self.px(515)).contains(&x) && (self.px(13)..self.px(51)).contains(&y)
     }
     fn slider(&self) -> (i32, i32) {
         (self.w - 225, self.w - 93)
@@ -416,7 +429,8 @@ impl Canvas<'_> {
         let (w, h) = (self.layout.w, self.layout.h);
         let compact = h < 680;
         self.bar(0, 0, w + 1, h + 1, BG);
-        let studio = !app.calibration.active()
+        let studio = app.midi.step == 0
+            && !app.calibration.active()
             && !app.book.open
             && app.practice.as_ref().is_none_or(|t| t.panel().is_none());
         // Leave the entire title and help line clear for long metadata.
@@ -427,13 +441,50 @@ impl Canvas<'_> {
         self.bar(0, 63, w, 1, 0x292743);
         self.brand();
         self.bar(276, 24, 1, 16, 0x42405c);
-        let view = if app.practice.is_some() {
+        if app.midi.step != 0 {
+            self.label((298, 32, 237), "Играть самому", 16, 600, WHITE, 0);
+            self.round(450, 20, 63, 24, 8, 0x15363e);
+            self.label((450, 32, 63), "MIDI", 13, 700, CYAN, 1);
+            self.label(
+                (w - 320, 32, 286),
+                if app.ci {
+                    "Тестовый MIDI-вход"
+                } else {
+                    "Локальная репетиция"
+                },
+                14,
+                600,
+                MUTED,
+                2,
+            );
+            self.rehearsal(app);
+            return;
+        }
+        let ready =
+            studio && !app.state.busy() && app.practice.as_ref().is_none_or(|t| t.desk.is_none());
+        let view = if ready {
+            "Играть самому"
+        } else if app.practice.is_some() {
             "Тренировка"
         } else {
             "Предпросмотр"
         };
         self.label((298, 32, 151), view, 16, 600, WHITE, 0);
-        if app.practice.is_some() {
+        if ready {
+            self.round(450, 21, 58, 22, 6, 0x292944);
+            self.label(
+                (450, 32, 58),
+                if app.keys.0.contains(&7) {
+                    "Ctrl+F7"
+                } else {
+                    "F7"
+                },
+                12,
+                700,
+                MUTED,
+                1,
+            );
+        } else if app.practice.is_some() {
             self.round(419, 20, 65, 24, 8, 0x15363e);
             self.label((419, 32, 65), "Assist", 13, 700, CYAN, 1);
         }
