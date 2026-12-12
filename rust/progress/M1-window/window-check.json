@@ -1,0 +1,302 @@
+{
+  "schema": "pianino.m1.window.v1",
+  "commit": "bfc01c0f3b2bd0116504c1b392064f89adfb3f3b",
+  "exe_sha256": "0634a15f5b549a4a30ee5a8241d52d25e8772de8999d8e0bf1e5fa6e671ffd8f",
+  "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "capture": "PrintWindow/PW_CLIENTONLY",
+  "input": "Window messages to the child process only",
+  "physical_input": false,
+  "physical_sound": false,
+  "actions": [
+    {
+      "ms": 129,
+      "action": "Launch",
+      "state": "Ready",
+      "keys": "F2,F3,F4",
+      "video": false
+    },
+    {
+      "ms": 583,
+      "action": "Stop disabled before start",
+      "state": "Ready",
+      "keys": "F2,F3,F4",
+      "video": false
+    },
+    {
+      "ms": 803,
+      "action": "F2",
+      "state": "Playing",
+      "keys": "F2,F3,F4",
+      "video": false
+    },
+    {
+      "ms": 2021,
+      "action": "F3",
+      "state": "Paused",
+      "keys": "F2,F3,F4",
+      "video": false
+    },
+    {
+      "ms": 2303,
+      "action": "F3 repeat ignored",
+      "state": "Paused",
+      "keys": "F2,F3,F4",
+      "video": false
+    },
+    {
+      "ms": 2928,
+      "action": "F3 resume",
+      "state": "Playing",
+      "keys": "F2,F3,F4",
+      "video": false
+    },
+    {
+      "ms": 2960,
+      "action": "F4",
+      "state": "Stopped",
+      "keys": "F2,F3,F4",
+      "video": false
+    },
+    {
+      "ms": 3178,
+      "action": "Click play",
+      "state": "Playing",
+      "keys": "F2,F3,F4",
+      "video": false
+    },
+    {
+      "ms": 3210,
+      "action": "Click pause",
+      "state": "Paused",
+      "keys": "F2,F3,F4",
+      "video": false
+    },
+    {
+      "ms": 3241,
+      "action": "Click resume",
+      "state": "Playing",
+      "keys": "F2,F3,F4",
+      "video": false
+    },
+    {
+      "ms": 3272,
+      "action": "Click stop",
+      "state": "Stopped",
+      "keys": "F2,F3,F4",
+      "video": false
+    },
+    {
+      "ms": 3303,
+      "action": "Tab Enter play",
+      "state": "Playing",
+      "keys": "F2,F3,F4",
+      "video": false
+    },
+    {
+      "ms": 3334,
+      "action": "Tab Space pause",
+      "state": "Paused",
+      "keys": "F2,F3,F4",
+      "video": false
+    },
+    {
+      "ms": 3366,
+      "action": "Tab Enter stop",
+      "state": "Stopped",
+      "keys": "F2,F3,F4",
+      "video": false
+    },
+    {
+      "ms": 3491,
+      "action": "Remapped launch",
+      "state": "Ready",
+      "keys": "F6,F4,F3",
+      "video": false
+    },
+    {
+      "ms": 3960,
+      "action": "F2 ignored",
+      "state": "Ready",
+      "keys": "F6,F4,F3",
+      "video": false
+    },
+    {
+      "ms": 3992,
+      "action": "F6 start",
+      "state": "Playing",
+      "keys": "F6,F4,F3",
+      "video": false
+    },
+    {
+      "ms": 4195,
+      "action": "Rapid F4 pair",
+      "state": "Playing",
+      "keys": "F6,F4,F3",
+      "video": false
+    },
+    {
+      "ms": 5244,
+      "action": "V enter video",
+      "state": "Playing",
+      "keys": "F6,F4,F3",
+      "video": true
+    },
+    {
+      "ms": 5274,
+      "action": "F4 pause in video",
+      "state": "Paused",
+      "keys": "F6,F4,F3",
+      "video": true
+    },
+    {
+      "ms": 5317,
+      "action": "Escape restore while paused",
+      "state": "Paused",
+      "keys": "F6,F4,F3",
+      "video": false
+    },
+    {
+      "ms": 5336,
+      "action": "V return to video",
+      "state": "Paused",
+      "keys": "F6,F4,F3",
+      "video": true
+    },
+    {
+      "ms": 5368,
+      "action": "F3 stop in video",
+      "state": "Stopped",
+      "keys": "F6,F4,F3",
+      "video": true
+    },
+    {
+      "ms": 5400,
+      "action": "Escape restore after stop",
+      "state": "Stopped",
+      "keys": "F6,F4,F3",
+      "video": false
+    },
+    {
+      "ms": 5432,
+      "action": "F6 restart",
+      "state": "Playing",
+      "keys": "F6,F4,F3",
+      "video": false
+    }
+  ],
+  "captures": [
+    {
+      "file": "ready.png",
+      "state": "Ready",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "video": false,
+      "sha256": "0632f537163dc4c59ee9d4bb9c78830621ff2739be887064ea349ffd725daf8e",
+      "sampled": 12920,
+      "colors": 120,
+      "nonblack": 12920,
+      "bright": 1380
+    },
+    {
+      "file": "playing.png",
+      "state": "Playing",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "video": false,
+      "sha256": "a7fcd120775ece83b77252a4aba10625a955cad38d2b4ecab131b27675c3e03c",
+      "sampled": 12920,
+      "colors": 124,
+      "nonblack": 12920,
+      "bright": 1326
+    },
+    {
+      "file": "paused.png",
+      "state": "Paused",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "video": false,
+      "sha256": "6df207e10b889fc378422ea24bac40f10e28ad5c4aa928cd43729cafd234f48e",
+      "sampled": 12920,
+      "colors": 128,
+      "nonblack": 12920,
+      "bright": 1409
+    },
+    {
+      "file": "compact.png",
+      "state": "Paused",
+      "width": 1024,
+      "height": 640,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "video": false,
+      "sha256": "fecca14239e76828f4d4eff5ecc89f7318c4af6a62695aa834bc4b612f791e1c",
+      "sampled": 8094,
+      "colors": 112,
+      "nonblack": 8094,
+      "bright": 715
+    },
+    {
+      "file": "stopped.png",
+      "state": "Stopped",
+      "width": 1024,
+      "height": 640,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "video": false,
+      "sha256": "72c9d6d785a13a5720bc047ebd79cf301b2ba8854741e2d4e4015f112eb916fe",
+      "sampled": 8094,
+      "colors": 109,
+      "nonblack": 8094,
+      "bright": 701
+    },
+    {
+      "file": "video.png",
+      "state": "Paused",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "F6,F4,F3",
+      "video": true,
+      "sha256": "e49b1cc3d579d545a22bf2b18ad68fe329a690b3dcd893a61dfbf4bbfdf57293",
+      "sampled": 11360,
+      "colors": 96,
+      "nonblack": 11360,
+      "bright": 1663
+    }
+  ],
+  "closed_runs": [
+    {
+      "ms": 3396,
+      "keys": "F2,F3,F4",
+      "state": "Stopped",
+      "exit_code": 0
+    },
+    {
+      "ms": 5455,
+      "keys": "F6,F4,F3",
+      "state": "Playing",
+      "exit_code": 0
+    }
+  ],
+  "closed_cleanly": true,
+  "passed": true,
+  "paint_test": {
+    "state": "Paused",
+    "width": 1024,
+    "height": 640,
+    "warmup": 3,
+    "captures": 50,
+    "total_ms": 257.05,
+    "gdi_before": 23,
+    "gdi_after": 23,
+    "identical": true
+  },
+  "elapsed_ms": 5458
+}

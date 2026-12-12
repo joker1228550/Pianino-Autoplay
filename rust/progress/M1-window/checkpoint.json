@@ -1,0 +1,46 @@
+{
+  "schema": "pianino.m1.4.checkpoint.v1",
+  "code": "bfc01c0f3b2bd0116504c1b392064f89adfb3f3b",
+  "branch": "implementation/neon-studio-20261207",
+  "workflow_runs": [
+    {
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/48906953541",
+      "status": "success"
+    },
+    {
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/48906953552",
+      "status": "success"
+    }
+  ],
+  "profiles": {
+    "windows-2022": {
+      "job": 150412234035,
+      "debug": {
+        "passed": 45,
+        "failed": 0,
+        "ignored": 0
+      },
+      "release": {
+        "passed": 45,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    "ubuntu-24.04": {
+      "job": 150412234548,
+      "debug": {
+        "passed": 40,
+        "failed": 0,
+        "ignored": 0
+      },
+      "release": {
+        "passed": 40,
+        "failed": 0,
+        "ignored": 0
+      }
+    }
+  },
+  "probe": "WASAPI_PROBE=UNAVAILABLE WASAPI · нет устройства вывода по умолчанию · GetDefaultAudioEndpoint (0x80070490)",
+  "physical_audio_verified": false,
+  "physical_input_verified": false
+}
