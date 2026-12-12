@@ -172,7 +172,10 @@ impl Book {
             self.root(),
             [1, 2].map(|i| {
                 self.layer(i).filter(|p| {
-                    self.layers.active == i || !p.edits().is_empty() || !p.mix().is_empty()
+                    self.layers.active == i
+                        || !p.edits().is_empty()
+                        || !p.mix().is_empty()
+                        || !p.bookmarks().is_empty()
                 })
             }),
             self.layers.active,
@@ -462,6 +465,21 @@ impl Book {
         let n = self.original();
         match k {
             64..=77 => self.track_metric(k),
+            83 => self
+                .selection
+                .as_ref()
+                .map_or(-1, |s| s.rows.range(..31).fold(0, |m, i| m | (1 << i))),
+            78 => self.selection.as_ref().map_or(-1, |s| s.marks as isize),
+            79 => self.selection.as_ref().map_or(-1, |s| s.slot as isize + 1),
+            80 => self.project.bookmarks().len() as isize,
+            81 => self
+                .selection
+                .as_ref()
+                .map_or(-1, |s| self.project.bookmarks().count(s.slot) as isize),
+            82 => self
+                .selection
+                .as_ref()
+                .map_or(-1, |s| (s.confirm != 0) as isize),
             60 => self
                 .selection
                 .as_ref()

@@ -1,6 +1,14 @@
 //! The row, checkbox and action rectangles are shared by paint and hit tests.
 use super::*;
 use crate::notes::selection::*;
+use pianino_midi::Bookmarks;
+
+fn selection_time(s: &Selection, empty: &str) -> String {
+    s.bounds.map_or_else(
+        || empty.to_owned(),
+        |(a, z)| format!("{}   –   {}", millis(a), millis(z)),
+    )
+}
 
 impl Layout {
     fn page(&self, b: &Book) -> (usize, usize, i32) {
@@ -21,7 +29,7 @@ impl Layout {
         };
         SELECT + i.unwrap_or(b.cursor)
     }
-    fn pick_buttons(&self, b: &Book) -> [Button; 10] {
+    fn pick_buttons(&self, b: &Book) -> Vec<Button> {
         let (w, h) = (self.w, self.h);
         let s = b.selection.as_ref().unwrap();
         let label = if s.rows.contains(&b.cursor) {
@@ -29,18 +37,56 @@ impl Layout {
         } else {
             "Отметить"
         };
-        [
-            Button(FROM, w - 271, 224, 105, "Отсюда"),
-            Button(TO, w - 156, 224, 105, "Досюда"),
-            Button(TRACK, w - 271, 268, 105, "Дорожка"),
-            Button(ALL, w - 156, 268, 105, "Все"),
-            Button(TOGGLE, w - 271, 312, 105, label),
-            Button(CLEAR, w - 156, 312, 105, "Очистить"),
+        let mut controls = vec![
+            Button(HEAR, w - 516, 86, 125, "Слушать"),
+            Button(sc::PAUSE, w - 383, 86, 110, "Пауза"),
+            Button(sc::STOP, w - 265, 86, 77, "Стоп"),
             Button(27, 36, h - 49, 133, "Назад  Esc"),
             Button(PREV_PAGE, 188, h - 49, 46, "←"),
             Button(NEXT_PAGE, 244, h - 49, 46, "→"),
             Button(APPLY, w - 232, h - 49, 196, "Правка  Enter"),
-        ]
+        ];
+        if s.marks {
+            controls.extend([
+                Button(BACK, w - 180, 86, 144, "К выделению"),
+                Button(PREV_SLOT, w - 267, 158, 44, "←"),
+                Button(NEXT_SLOT, w - 99, 158, 44, "→"),
+                Button(
+                    STORE,
+                    w - 271,
+                    249,
+                    105,
+                    if s.confirm == STORE {
+                        "Заменить?"
+                    } else {
+                        "Запомнить"
+                    },
+                ),
+                Button(LOAD, w - 156, 249, 105, "Загрузить"),
+                Button(
+                    ERASE,
+                    w - 271,
+                    294,
+                    220,
+                    if s.confirm == ERASE {
+                        "Удалить закладку?"
+                    } else {
+                        "Очистить ячейку"
+                    },
+                ),
+            ]);
+        } else {
+            controls.extend([
+                Button(MARKS, w - 180, 86, 144, "Закладки"),
+                Button(FROM, w - 271, 224, 105, "Отсюда"),
+                Button(TO, w - 156, 224, 105, "Досюда"),
+                Button(TRACK, w - 271, 268, 105, "Дорожка"),
+                Button(ALL, w - 156, 268, 105, "Все"),
+                Button(TOGGLE, w - 271, 312, 105, label),
+                Button(CLEAR, w - 156, 312, 105, "Очистить"),
+            ]);
+        }
+        controls
     }
     pub(super) fn pick_hit(&self, b: &Book, x: i32, y: i32) -> Option<usize> {
         for Button(k, l, cy, width, _) in self.pick_buttons(b) {
@@ -66,20 +112,13 @@ impl Canvas<'_> {
         let count = b.project.ids().len();
         let (start, end, stride) = self.layout.page(b);
         let right = w - 302;
-        self.label((36, 88, 266), "Выделение нот", 21, 700, WHITE, 0);
-        self.label(
-            (300, 88, w - 336),
-            &format!(
-                "Исходный порядок    /    {}–{} из {}",
-                start + 1,
-                end,
-                count
-            ),
-            14,
-            600,
-            MUTED,
-            2,
-        );
+        self.label((36, 86, 164), "Выделение нот", 21, 700, WHITE, 0);
+        let pages = if w < 1050 {
+            format!("{}–{} из {count}", start + 1, end)
+        } else {
+            format!("Исходный порядок    /    {}–{} из {count}", start + 1, end)
+        };
+        self.label((210, 86, w - 746), &pages, 14, 600, MUTED, 2);
         self.panel(36, 109, right - 36, h - 207, CYAN);
         let roomy = w >= 1040;
         for (x, span, name) in [
@@ -103,12 +142,16 @@ impl Canvas<'_> {
         for i in start..end {
             let y = 136 + stride * (i - start) as i32 + stride / 2;
             let id = b.project.ids()[i];
-            let n = &b.project.info(id).unwrap().edited;
+            let info = b.project.info(id).unwrap();
+            let n = &info.edited;
+            let hidden = info.index.is_none() && info.reason.is_some();
             let marked = s.rows.contains(&i);
             let current = b.cursor == i;
             let over = app.hover == Some(SELECT + i + 4) || app.hover == Some(CHECK + i + 4);
             let ink = if b.project.edit(id).excluded {
                 ROSE
+            } else if hidden {
+                MUTED
             } else if marked {
                 CYAN
             } else {
@@ -149,8 +192,9 @@ impl Canvas<'_> {
             if s.anchor == i {
                 self.round(141, y - 3, 6, 6, 3, PURPLE)
             }
-            self.label((175, y, 87), &(id.track + 1).to_string(), 15, 600, WHITE, 0);
-            self.label((274, y, 63), &n.velocity.to_string(), 15, 600, WHITE, 0);
+            let row_ink = if hidden { MUTED } else { WHITE };
+            self.label((175, y, 87), &b.track_name(i), 15, 600, row_ink, 0);
+            self.label((274, y, 63), &n.velocity.to_string(), 15, 600, row_ink, 0);
             if roomy {
                 self.label(
                     (356, y, 108),
@@ -161,9 +205,47 @@ impl Canvas<'_> {
                     0,
                 )
             }
+            if hidden {
+                let x = if roomy { 480 } else { 339 };
+                let color = if ink == ROSE { ROSE } else { GOLD };
+                self.round(x, y - 11, 80, 22, 7, mix(SURFACE, color, 1, 8));
+                self.label((x, y, 80), "Не звучит", 13, 700, color, 1);
+            }
             self.label((right - 123, y, 104), &millis(n.start_us), 15, 600, ink, 2);
         }
         self.panel(w - 286, 109, 250, h - 207, PURPLE);
+        if s.marks {
+            self.bookmark_panel(b, s);
+        } else {
+            self.pick_panel(b, s);
+        }
+        let reason = b
+            .project
+            .info(b.id())
+            .filter(|n| n.index.is_none())
+            .and_then(|n| n.reason);
+        let hint = b.message.or(reason).unwrap_or(if s.marks {
+            "Пробел   Отметить ноту      Tab   Действие      Enter   Выполнить      Esc   Вернуться к выделению"
+        } else {
+            "↑ ↓   Нота      Пробел   Отметить      Tab   Действие      Enter   Выполнить      Красным показаны исключённые ноты"
+        });
+        let color = if b.error {
+            ROSE
+        } else if b.message.is_some() {
+            CYAN
+        } else if reason.is_some() {
+            GOLD
+        } else {
+            MUTED
+        };
+        self.label((37, h - 82, w - 74), hint, 13, 600, color, 0);
+        self.label((310, h - 49, w - 555), "Страницы", 14, 600, MUTED, 0);
+        for control in self.layout.pick_buttons(b) {
+            self.pick_control(app, s, control);
+        }
+    }
+    fn pick_panel(&mut self, b: &Book, s: &Selection) {
+        let (w, h) = (self.layout.w, self.layout.h);
         self.label(
             (w - 270, 133, 218),
             &format!("Выбрано   {}", s.rows.len()),
@@ -172,10 +254,7 @@ impl Canvas<'_> {
             CYAN,
             0,
         );
-        let time = s.bounds.map_or_else(
-            || "Нет отмеченных нот".to_string(),
-            |(a, z)| format!("{}   –   {}", millis(a), millis(z)),
-        );
+        let time = selection_time(s, "Нет отмеченных нот");
         self.label((w - 270, 162, 218), &time, 15, 600, WHITE, 0);
         self.bar(w - 270, 185, 218, 1, BORDER);
         self.round(w - 270, 353, 6, 6, 3, PURPLE);
@@ -209,40 +288,193 @@ impl Canvas<'_> {
                 self.label((w - 270, 439 + j as i32 * 21, 218), line, 14, 500, MUTED, 0);
             }
         }
-        self.label((37,h-82,w-74), b.message.unwrap_or("↑ ↓   Нота      Пробел   Отметить      Tab   Действие      Enter   Выполнить      Красным показаны исключённые ноты"),13,600,if b.error {ROSE}else{MUTED},0);
-        self.label((310, h - 49, w - 555), "Страницы", 14, 600, MUTED, 0);
-        for Button(k, x, y, width, caption) in self.layout.pick_buttons(b) {
-            let primary = k == APPLY;
-            let focused = ACTIONS[s.focus] == k;
-            let over = app.hover == Some(k + 4);
-            let half = self.layout.source_button_half(y, width);
-            if focused || over {
-                self.round(
-                    x - 2,
-                    y - half - 2,
-                    width + 4,
-                    2 * half + 4,
-                    13,
-                    if over { CYAN } else { PURPLE },
-                );
-            }
-            self.cta(x, y - half, width, 2 * half, primary);
-            let name = if primary && s.focus != 0 {
-                "Правка"
+    }
+    fn bookmark_panel(&mut self, b: &Book, s: &Selection) {
+        let (w, h) = (self.layout.w, self.layout.h);
+        let x = w - 270;
+        let marks = b.project.bookmarks();
+        let count = marks.count(s.slot);
+        self.label((x, 126, 119), "Закладки", 17, 700, WHITE, 0);
+        self.label(
+            (x + 119, 126, 99),
+            &format!("Занято   {} / {}", marks.len(), Bookmarks::SLOTS),
+            13,
+            600,
+            MUTED,
+            2,
+        );
+        self.label(
+            (x + 49, 158, 120),
+            &format!("Ячейка  {}", s.slot + 1),
+            15,
+            700,
+            WHITE,
+            1,
+        );
+        for i in 0..Bookmarks::SLOTS {
+            let color = if s.slot == i {
+                PURPLE
+            } else if marks.count(i) != 0 {
+                CYAN
             } else {
-                caption
+                BORDER
             };
-            self.action_label(
-                (x, y, width),
-                name,
-                if primary {
-                    BG
-                } else if over || focused {
+            self.round(x + 6 + 13 * i as i32, 182, 10, 4, 2, color);
+        }
+        let status = if count == 0 {
+            "Ячейка свободна".to_owned()
+        } else {
+            format!("Нот в закладке   {count}")
+        };
+        self.label(
+            (x, 208, 218),
+            &status,
+            14,
+            600,
+            if count == 0 { MUTED } else { CYAN },
+            1,
+        );
+        self.bar(x, 321, 218, 1, BORDER);
+        self.label(
+            (x, 337, 218),
+            &format!("Выбрано нот   {}", s.rows.len()),
+            16,
+            700,
+            CYAN,
+            0,
+        );
+        let time = selection_time(s, "Отметьте ноты в списке");
+        self.label((x, 360, 218), &time, 14, 600, WHITE, 0);
+        if h >= 602 {
+            self.bar(x, 380, 218, 1, BORDER);
+            for (i, line) in [
+                "Загрузка заменяет выделение.",
+                "Чтобы оставить закладки,",
+                "сохраните проект .pianino",
+                "в окне «Ноты».",
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                self.label((x, 406 + 22 * i as i32, 218), line, 14, 500, MUTED, 0);
+            }
+        } else {
+            self.label(
+                (x, 385, 218),
+                "Сохраните проект в «Нотах».",
+                13,
+                600,
+                MUTED,
+                0,
+            );
+        }
+    }
+    fn pick_control(&mut self, app: &App, s: &Selection, Button(k, x, y, width, caption): Button) {
+        let primary = k == APPLY;
+        let focused = s.action() == k;
+        let confirming = s.confirm == k;
+        let playing = k == HEAR && app.audition.is_some();
+        let idle = matches!(k, sc::PAUSE | sc::STOP) && app.audition.is_none();
+        let over = app.hover == Some(k + 4);
+        let half = self.layout.source_button_half(y, width);
+        if focused || over || confirming || playing {
+            self.round(
+                x - 2,
+                y - half - 2,
+                width + 4,
+                2 * half + 4,
+                13,
+                if confirming {
+                    GOLD
+                } else if over || playing {
                     CYAN
                 } else {
-                    WHITE
+                    PURPLE
                 },
             );
+        }
+        self.cta(x, y - half, width, 2 * half, primary);
+        let name = match k {
+            APPLY if !focused => "Правка",
+            HEAR if playing => "Сначала",
+            sc::PAUSE
+                if app
+                    .audition
+                    .as_ref()
+                    .is_some_and(|(_, p)| p.read().0 == Phase::Paused) =>
+            {
+                "Продолжить"
+            }
+            _ => caption,
+        };
+        let pad = if k == HEAR {
+            self.triangle(x + 13, y, CYAN);
+            26
+        } else {
+            0
+        };
+        self.action_label(
+            (x + pad, y, width - pad),
+            name,
+            if primary {
+                BG
+            } else if confirming {
+                GOLD
+            } else if over || focused || playing || k == MARKS || k == BACK {
+                CYAN
+            } else if idle {
+                MUTED
+            } else {
+                WHITE
+            },
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bookmarks_keep_the_list_and_transport_in_place() {
+        let mut b = Book::read(
+            std::path::Path::new("marks.mid"),
+            include_bytes!("../../../../../fixtures/neon-etude.mid"),
+        )
+        .unwrap();
+        b.pick();
+        for (w, h) in [(850, 500), (880, 520), (1040, 600), (1280, 720)] {
+            let layout = Layout::new(w, h, 96);
+            for (mode, open) in [(BACK, MARKS), (MARKS, BACK)] {
+                b.select(mode).unwrap();
+                for (x, y, command) in [
+                    (w - 453, 86, HEAR),
+                    (w - 328, 86, sc::PAUSE),
+                    (w - 226, 86, sc::STOP),
+                    (w - 108, 86, open),
+                    (62, 158, CHECK),
+                    (200, 158, SELECT),
+                    (100, h - 49, 27),
+                    (w - 110, h - 49, APPLY),
+                ] {
+                    assert_eq!(layout.pick_hit(&b, x, y), Some(command));
+                }
+                let buttons = layout.pick_buttons(&b);
+                for (i, &Button(k, x, y, width, _)) in buttons.iter().enumerate() {
+                    let half = layout.source_button_half(y, width);
+                    assert!(
+                        (0..w).contains(&x) && x + width <= w && y - half >= 64 && y + half < h
+                    );
+                    assert_eq!(layout.pick_hit(&b, x + width / 2, y), Some(k));
+                    for &Button(_, left, cy, span, _) in &buttons[..i] {
+                        assert!(
+                            left + span <= x
+                                || x + width <= left
+                                || (y - cy).abs() > half + layout.source_button_half(cy, span)
+                        );
+                    }
+                }
+            }
         }
     }
 }

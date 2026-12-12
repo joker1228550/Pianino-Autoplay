@@ -1,13 +1,13 @@
 //! P01 / P08. An immutable SMF archive, a sparse edit layer, then a new
 //! projection. Neither song indices nor pitches identify historical notes.
 use crate::{
-    MAX_NOTES, Note, Song,
+    Bookmarks, MAX_NOTES, Note, Song,
     mix::{Mix, Mixer},
     tracks::Catalog,
 };
 use std::sync::OnceLock;
 use std::{
-    collections::{BTreeMap, VecDeque},
+    collections::{BTreeMap, BTreeSet, VecDeque},
     ops::Range,
     sync::Arc,
 };
@@ -129,17 +129,23 @@ struct Archive {
 
 type Edits = BTreeMap<NoteId, Edit>;
 #[derive(Debug)]
-struct Delta {
-    notes: Vec<(NoteId, Edit, Edit)>,
-    mix: Option<(Arc<Mixer>, Arc<Mixer>)>,
+enum Delta {
+    Music {
+        notes: Vec<(NoteId, Edit, Edit)>,
+        mix: Option<(Arc<Mixer>, Arc<Mixer>)>,
+    },
+    Bookmarks(Arc<Bookmarks>, Arc<Bookmarks>),
 }
 impl Delta {
     fn len(&self) -> usize {
-        self.notes.len()
-            + self
-                .mix
-                .as_ref()
-                .map_or(0, |(a, b)| a.weight() + b.weight())
+        match self {
+            Self::Music { notes, mix } => {
+                notes.len() + mix.as_ref().map_or(0, |(a, b)| a.weight() + b.weight())
+            }
+            // Only one new mask per step, at most 31,250 bytes. The
+            // existing 256-step limit also bounds this part of history.
+            Self::Bookmarks(..) => 1,
+        }
     }
 }
 type Step = Arc<Delta>;
@@ -326,6 +332,7 @@ pub struct Project {
     view: Arc<Projection>,
     edits: Arc<Edits>,
     mixer: Arc<Mixer>,
+    bookmarks: Arc<Bookmarks>,
     undo: VecDeque<Step>,
     redo: Vec<Step>,
     stored: usize,
@@ -402,6 +409,7 @@ impl Project {
             view,
             edits: Arc::new(edits),
             mixer: Arc::default(),
+            bookmarks: Arc::default(),
             undo: VecDeque::new(),
             redo: Vec::new(),
             stored: 0,
@@ -460,7 +468,7 @@ impl Project {
         !self.redo.is_empty()
     }
     pub fn export_warning(&self) -> Option<&'static str> {
-        (!self.edits.is_empty() || !self.mixer.is_empty())
+        (!self.edits.is_empty() || !self.mixer.is_empty() || !self.bookmarks.is_empty())
             .then_some("Сохраняйте проект .pianino, чтобы сохранить исходник и правки")
     }
 
@@ -473,6 +481,24 @@ impl Project {
     }
     pub fn mix(&self) -> &Mixer {
         &self.mixer
+    }
+    pub fn bookmarks(&self) -> &Bookmarks {
+        &self.bookmarks
+    }
+    pub(crate) fn restore_bookmarks(&mut self, bookmarks: Bookmarks) {
+        self.bookmarks = Arc::new(bookmarks);
+    }
+    /// Store original row indices in a zero-based slot. None clears it.
+    /// This affects project history, never the current playback projection.
+    pub fn set_bookmark(
+        &mut self,
+        slot: usize,
+        rows: Option<&BTreeSet<usize>>,
+    ) -> Result<bool, &'static str> {
+        let Some(next) = self.bookmarks.changed(slot, rows, self.ids().len())? else {
+            return Ok(false);
+        };
+        self.record(Delta::Bookmarks(self.bookmarks.clone(), Arc::new(next)))
     }
     fn project_view(&self, edits: &Edits, mixer: &Mixer) -> Result<Arc<Projection>, &'static str> {
         let layer = if mixer.current.active() {
@@ -535,10 +561,13 @@ impl Project {
         mixer: Option<Mixer>,
     ) -> Result<bool, &'static str> {
         notes.shrink_to_fit();
-        let step = Delta {
+        self.record(Delta::Music {
             notes,
             mix: mixer.map(|m| (self.mixer.clone(), Arc::new(m))),
-        };
+        })
+    }
+
+    fn record(&mut self, step: Delta) -> Result<bool, &'static str> {
         self.apply(&step, true)?;
         self.redo.clear();
         self.stored += step.len();
@@ -551,11 +580,17 @@ impl Project {
     }
 
     fn apply(&mut self, delta: &Delta, forward: bool) -> Result<(), &'static str> {
-        let mixer = delta
-            .mix
+        let (step, mix) = match delta {
+            Delta::Bookmarks(before, after) => {
+                self.revision = self.revision.checked_add(1).ok_or(OVERFLOW)?;
+                self.bookmarks = Arc::clone(if forward { after } else { before });
+                return Ok(());
+            }
+            Delta::Music { notes, mix } => (notes, mix),
+        };
+        let mixer = mix
             .as_ref()
             .map_or(&self.mixer, |(a, b)| if forward { b } else { a });
-        let step = &delta.notes;
         let updates = step
             .iter()
             .map(|&(id, before, after)| (id, if forward { after } else { before }));

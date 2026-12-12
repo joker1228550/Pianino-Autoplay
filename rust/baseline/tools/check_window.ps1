@@ -3196,6 +3196,35 @@ public static class PianinoDropProbe {
         if ($rangePath -eq $rangeProject) {
             Wait-PianinoSelection 'Project reopened with three edits' 42 3
             Test-PianinoSelectionNotes 'Reopened' 1
+            Wait-PianinoSelection 'Mark survives restart' 80 1
+            $window.ClickSync(610,671)
+            $window.Tap(9)
+            $window.Tap(13)
+            Wait-PianinoSelection 'Mark panel via Tab' 78 1
+            $window.ClickSync(1035,158)
+            Wait-PianinoSelection 'Mark last slot after restart' 79 16
+            Wait-PianinoSelection 'Mark stored three attacks' 81 3
+            $window.ClickSync(1177,249)
+            Wait-PianinoSelection 'Mark reload count' 60 3
+            Wait-PianinoSelection 'Mark reload membership' 83 13
+            Wait-PianinoSelection 'Mark first stable source' 31 0
+            $window.ClickSync(827,86)
+            $editedFrame=[int][math]::Floor((480*500000.0+31*666667)*44100/(480*1000000.0))-14700
+            Wait-PianinoSelection 'Mark tracks edited origin' 44 $editedFrame
+            $window.ClickSync(1054,86)
+            Wait-PianinoSelection 'Mark stop after restart' 43 0
+            $window.ClickSync(1120,294)
+            Wait-PianinoSelection 'Mark confirm removal' 82 1
+            Wait-PianinoSelection 'Mark not cleared yet' 81 3
+            $window.ClickSync(1120,294)
+            Wait-PianinoSelection 'Mark cleared' 80 0
+            Wait-PianinoSelection 'Mark clear leaves checks' 83 13
+            $window.Tap(27)
+            $window.Tap(27)
+            Wait-PianinoSelection 'Mark back to notes' 60 -1
+            $window.ClickSync(230,671)
+            Wait-PianinoSelection 'Mark undo removal' 80 1
+            Wait-PianinoSelection 'Mark undo restores saved state' 37 1
             $window.ClickSync(984,598)
             Wait-PianinoSelection 'Reset project' 42 0
             Test-PianinoSelectionNotes 'Restored' 0
@@ -3250,7 +3279,39 @@ public static class PianinoDropProbe {
         Save-PianinoFrame selection-compact Ready 880 520
         Set-PianinoClientSize 1280 720
         Save-PianinoFrame selection Ready 1280 720
+        $window.ClickSync(1172,86)
+        Wait-PianinoSelection 'Mark panel by mouse' 78 1
+        Wait-PianinoSelection 'Mark initial slot' 79 1
+        $window.ClickSync(1035,158)
+        Wait-PianinoSelection 'Mark previous wraps to last slot' 79 16
+        $window.ClickSync(1062,249)
+        Wait-PianinoSelection 'Mark save three attacks' 81 3
+        Wait-PianinoSelection 'Mark save leaves notes intact' 42 0
+        Save-PianinoFrame bookmarks Ready 1280 720
         Set-PianinoClientSize 880 520
+        Save-PianinoFrame bookmarks-compact Ready 880 520
+        $window.ClickSync(62,290)
+        Wait-PianinoSelection 'Mark remove fourth note' 60 2
+        $window.ClickSync(662,249)
+        Wait-PianinoSelection 'Mark confirm overwrite' 82 1
+        Wait-PianinoSelection 'Mark preserved until confirmed' 81 3
+        $window.ClickSync(777,249)
+        Wait-PianinoSelection 'Mark cancel overwrite by loading' 82 0
+        Wait-PianinoSelection 'Mark exact sources including unison gap' 83 13
+        $window.ClickSync(427,86)
+        $markFrame=[int][math]::Floor((480*500000.0+30*666667)*44100/(480*1000000.0))-14700
+        Wait-PianinoSelection 'Mark audition' 43 5
+        Wait-PianinoSelection 'Mark follows tempo change' 44 $markFrame
+        Wait-PianinoSelection 'Mark playing' 58 2
+        $window.ClickSync(552,86)
+        Wait-PianinoSelection 'Mark pause' 58 3
+        $window.ClickSync(552,86)
+        Wait-PianinoSelection 'Mark resume' 58 2
+        $window.ClickSync(654,86)
+        Wait-PianinoSelection 'Mark stop' 43 0
+        $window.Tap(27)
+        Wait-PianinoSelection 'Mark return to selection' 78 0
+        Wait-PianinoSelection 'Mark keeps checks' 83 13
         $window.Tap(13)
         Wait-PianinoSelection 'Open relative controls' 61 1
         $window.ClickSync(405,257)

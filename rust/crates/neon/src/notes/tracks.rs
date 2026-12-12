@@ -33,7 +33,7 @@ pub const DOWN: usize = 0x40000;
 pub const UP: usize = 0x50000;
 const STEP: u64 = pianino_preview::RATE as u64 * 5;
 
-type State = (BTreeMap<NoteId, Edit>, Mixer);
+type State = (BTreeMap<NoteId, Edit>, Mixer, pianino_midi::Bookmarks);
 pub(super) type Stamp = (usize, [Option<State>; 3]);
 
 #[derive(Clone, Copy)]
@@ -221,8 +221,8 @@ impl Book {
             self.layers.active,
             std::array::from_fn(|i| {
                 let p = self.layer(i)?;
-                (!p.edits().is_empty() || !p.mix().is_empty())
-                    .then(|| (p.edits().clone(), p.mix().clone()))
+                (!p.edits().is_empty() || !p.mix().is_empty() || !p.bookmarks().is_empty())
+                    .then(|| (p.edits().clone(), p.mix().clone(), p.bookmarks().clone()))
             }),
         )
     }
@@ -235,8 +235,12 @@ impl Book {
                 .enumerate()
                 .all(|(i, old)| match (old, self.layer(i)) {
                     (None, None) => true,
-                    (None, Some(p)) => p.edits().is_empty() && p.mix().is_empty(),
-                    (Some((edits, mix)), Some(p)) => p.edits() == edits && p.mix() == mix,
+                    (None, Some(p)) => {
+                        p.edits().is_empty() && p.mix().is_empty() && p.bookmarks().is_empty()
+                    }
+                    (Some((edits, mix, marks)), Some(p)) => {
+                        p.edits() == edits && p.mix() == mix && p.bookmarks() == marks
+                    }
                     _ => false,
                 })
     }
@@ -245,6 +249,29 @@ impl Book {
             0 => true,
             1 | 2 => self.stream_stats[i - 1].notes > 0,
             _ => false,
+        }
+    }
+    // Some SMF 0 files and both archived streams share one physical
+    // track. Select and label the same voice the arrangement uses.
+    pub fn voice(project: &Project, i: usize) -> u16 {
+        if project.sheet().is_none()
+            && let Ok(c) = project.catalog()
+        {
+            c.ids[i]
+        } else {
+            project.ids()[i].track
+        }
+    }
+    pub fn track_name(&self, i: usize) -> String {
+        match Self::voice(&self.project, i) {
+            id @ 10000.. => format!("Кан. {}", id - 9999),
+            id => (id + 1).to_string(),
+        }
+    }
+    pub fn track_label(&self, i: usize) -> String {
+        match Self::voice(&self.project, i) {
+            id @ 10000.. => format!("Канал {}", id - 9999),
+            id => format!("Дорожка {}", id + 1),
         }
     }
     pub fn has_tracks(&self) -> bool {
@@ -366,6 +393,36 @@ impl Book {
             hop,
             action,
         }))
+    }
+    pub fn same_audio(&self, u: &Update) -> bool {
+        u.hop.from == u.hop.to
+            && self.project.mix().current == u.next.mix().current
+            && self.project.edits() == u.next.edits()
+    }
+    pub(super) fn store_mark(&mut self, erase: bool) -> Result<(), &'static str> {
+        let s = self.selection.as_ref().ok_or("Выделите ноты")?;
+        let mut next = self.project.clone();
+        let from = self.layers.active;
+        if next.set_bookmark(s.slot, (!erase).then_some(&s.rows))? {
+            self.publish(Update {
+                next,
+                inactive: None,
+                hop: Hop {
+                    from,
+                    to: from,
+                    edit: true,
+                },
+                action: super::selection::STORE,
+            });
+            self.message = Some(if erase {
+                "Закладка удалена. Сохраните проект в окне «Ноты»"
+            } else {
+                "Закладка добавлена. Сохраните проект в окне «Ноты»"
+            });
+        } else {
+            self.message = Some("Закладка не изменилась");
+        }
+        Ok(())
     }
     pub fn publish(&mut self, u: Update) {
         let l = &mut self.layers;

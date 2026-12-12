@@ -3,8 +3,10 @@
 //! exact SMF or original sheet, sorted edits, then the revision digest of all preceding bytes.
 //! Schema 02 appends track settings before that digest. Schema 03 binds
 //! independent stream projects to the same archived keyboard document.
+//! Schema 04 adds original-row bookmarks to a single project or to a child
+//! of schema 03. Without bookmarks we continue emitting 01 or 02 unchanged.
 //! No external paths are consulted. Transient undo and playback are excluded.
-use crate::{Edit, MAX_FILE_BYTES, MAX_NOTES, NoteId, Project};
+use crate::{Bookmarks, Edit, MAX_FILE_BYTES, MAX_NOTES, NoteId, Project};
 use std::{
     collections::BTreeMap,
     fs::{self, File},
@@ -18,12 +20,21 @@ pub use layers::{MAX_LAYER_BYTES, decode_layers, save_layers};
 
 const MAGIC: &[u8; 8] = b"PNPROJ01";
 const MIXED: &[u8; 8] = b"PNPROJ02";
+const MARKED: &[u8; 8] = b"PNPROJ04";
 const PLAN: u32 = 1;
 const HEADER: usize = 8 + 4 + 4 + 3 * 4 + 32;
 const RECORD: usize = 30;
 const MAX_NAME: usize = 1024;
-pub const MAX_PROJECT_BYTES: usize =
-    HEADER + MAX_NAME + MAX_FILE_BYTES + RECORD * MAX_NOTES + mixer::MAX_BYTES + 32;
+// Size of the optional mixer payload, source row count, occupied slot mask.
+const MARK_HEADER: usize = 4 + 4 + 2;
+const MAX_MARK_BYTES: usize = MARK_HEADER + Bookmarks::SLOTS * MAX_NOTES.div_ceil(8);
+pub const MAX_PROJECT_BYTES: usize = HEADER
+    + MAX_NAME
+    + MAX_FILE_BYTES
+    + RECORD * MAX_NOTES
+    + mixer::MAX_BYTES
+    + MAX_MARK_BYTES
+    + 32;
 const INVALID: &str = "Повреждён проект Pianino";
 const CONFLICT: &str = "Файл изменён или уже существует. Сохраните копию под другим именем";
 const IO: &str = "Ошибка доступа к файлу. Проверьте папку и свободное место";
@@ -61,12 +72,22 @@ fn encode(project: &Project, name: &str) -> Result<(Vec<u8>, [u8; 32]), &'static
     if !settings.is_empty() && project.sheet().is_some() {
         return Err(INVALID);
     }
-    let size = HEADER + name.len() + source.len() + RECORD * edits.len() + settings.len() + 32;
+    let marks = project.bookmarks();
+    let (schema, extra) = if marks.is_empty() {
+        (if settings.is_empty() { MAGIC } else { MIXED }, 0)
+    } else {
+        (
+            MARKED,
+            MARK_HEADER + marks.len() * project.ids().len().div_ceil(8),
+        )
+    };
+    let size =
+        HEADER + name.len() + source.len() + RECORD * edits.len() + settings.len() + extra + 32;
     if size > MAX_PROJECT_BYTES {
         return Err(INVALID);
     }
     let mut data = Vec::with_capacity(size);
-    data.extend(if settings.is_empty() { MAGIC } else { MIXED });
+    data.extend(schema);
     data.extend(if project.sheet().is_some() {
         b"NOTE"
     } else {
@@ -90,7 +111,22 @@ fn encode(project: &Project, name: &str) -> Result<(Vec<u8>, [u8; 32]), &'static
         data.push(e.transpose as u8);
         data.push(u8::from(e.excluded) | (u8::from(e.free) << 1));
     }
+    if !marks.is_empty() {
+        data.extend((settings.len() as u32).to_le_bytes());
+    }
     data.extend(settings);
+    if !marks.is_empty() {
+        data.extend((project.ids().len() as u32).to_le_bytes());
+        let occupied = (0..Bookmarks::SLOTS).fold(0u16, |mask, slot| {
+            mask | (u16::from(marks.count(slot) != 0) << slot)
+        });
+        data.extend(occupied.to_le_bytes());
+        for slot in 0..Bookmarks::SLOTS {
+            if let Some(bits) = marks.mask(slot) {
+                data.extend_from_slice(bits);
+            }
+        }
+    }
     let revision = sha256(&data);
     data.extend(revision);
     Ok((data, revision))
@@ -99,7 +135,7 @@ fn encode(project: &Project, name: &str) -> Result<(Vec<u8>, [u8; 32]), &'static
 fn verify(bytes: &[u8]) -> Result<(&[u8], [u8; 32]), &'static str> {
     let limit = if bytes.starts_with(layers::MAGIC) {
         MAX_LAYER_BYTES
-    } else if bytes.starts_with(MAGIC) || bytes.starts_with(MIXED) {
+    } else if bytes.starts_with(MAGIC) || bytes.starts_with(MIXED) || bytes.starts_with(MARKED) {
         MAX_PROJECT_BYTES
     } else {
         return Err("Неизвестная версия проекта Pianino");
@@ -136,12 +172,19 @@ pub fn decode(bytes: &[u8]) -> Result<Loaded, &'static str> {
     if name_len > MAX_NAME || source_len > MAX_FILE_BYTES || count > MAX_NOTES {
         return Err(INVALID);
     }
-    let (r, settings) = r
+    let (r, mut settings) = r
         .split_at_checked(name_len + source_len + count * RECORD)
         .ok_or(INVALID)?;
-    let mix = match (payload.starts_with(MIXED), &kind) {
-        (true, b"MIDI") => Some(mixer::decode(settings)?),
-        (false, _) if settings.is_empty() => None,
+    let (settings, marks) = if payload.starts_with(MARKED) {
+        let size = u32::from_le_bytes(take(&mut settings)?) as usize;
+        let (mix, bits) = settings.split_at_checked(size).ok_or(INVALID)?;
+        (mix, Some(bits))
+    } else {
+        (settings, None)
+    };
+    let mix = match (settings.is_empty(), &kind) {
+        (false, b"MIDI") if !payload.starts_with(MAGIC) => Some(mixer::decode(settings)?),
+        (true, _) if !payload.starts_with(MIXED) => None,
         _ => return Err(INVALID),
     };
     let (label, rest) = r.split_at(name_len);
@@ -187,6 +230,14 @@ pub fn decode(bytes: &[u8]) -> Result<Loaded, &'static str> {
     };
     if let Some(mix) = mix {
         project.restore_mix(mix)?;
+    }
+    if let Some(mut data) = marks {
+        let total = u32::from_le_bytes(take(&mut data)?) as usize;
+        let occupied = u16::from_le_bytes(take(&mut data)?);
+        if total != project.ids().len() {
+            return Err(INVALID);
+        }
+        project.restore_bookmarks(Bookmarks::from_masks(total, occupied, data)?);
     }
     Ok(Loaded {
         project,

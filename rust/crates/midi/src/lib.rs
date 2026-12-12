@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, VecDeque};
 use std::fmt;
 use std::sync::Arc;
 
+mod bookmarks;
 mod editor;
 pub mod legacy;
 pub mod legacy_export;
@@ -21,6 +22,7 @@ mod reader;
 pub mod take;
 pub mod tracks;
 
+pub use bookmarks::Bookmarks;
 pub use editor::{Edit, NoteId, Project, SourceInfo};
 pub use meter::Bar;
 

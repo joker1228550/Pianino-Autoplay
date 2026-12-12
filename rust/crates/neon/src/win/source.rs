@@ -1,7 +1,7 @@
 //! Build a replacement completely before publishing it. An existing Assist
 //! score remains attached to the played version until the next full start.
 use super::*;
-use crate::notes::tracks as t;
+use crate::notes::{selection as sel, tracks as t};
 use pianino_midi::{Project, project_file};
 use pianino_preview::RATE;
 use std::sync::Arc;
@@ -192,6 +192,24 @@ fn listen(app: &mut App, k: usize) -> Result<(), &'static str> {
         app.audition = Some((if k == t::A { 1 } else { 2 }, player));
         return Ok(());
     }
+    if k == sel::HEAR {
+        let s = b.selection.as_ref().ok_or("Выделите ноты")?;
+        if s.rows.is_empty() {
+            return Err("Для прослушивания отметьте хотя бы одну ноту");
+        }
+        let ids = s
+            .rows
+            .iter()
+            .map(|&i| b.project.ids()[i])
+            .collect::<Vec<_>>();
+        let (mut player, duration) = game::make(app, b.project.song(), 0)?;
+        // Listen to the passage in context. Unchecked notes between the
+        // first and last sounding attacks are not edited or silenced.
+        player.audition(batch_range(&b.project, &b.project, &ids, duration)?)?;
+        player.action(0);
+        app.audition = Some((5, player));
+        return Ok(());
+    }
     let batch = b.batch.is_some();
     let p = if batch || (k == 0x42 && b.draft.is_some()) {
         b.candidate(13)?
@@ -337,6 +355,16 @@ fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
     }
     use crate::notes::selection::{FOCUS, NEXT_PAGE, PICK, PREV_PAGE};
     if b.selecting() {
+        if k == sel::HEAR || k == sc::STOP {
+            if let Some(s) = &mut b.selection {
+                s.confirm = 0
+            }
+            return if k == sc::STOP {
+                Ok(())
+            } else {
+                listen(app, k)
+            };
+        }
         let k = match k {
             PREV_PAGE | 0x21 | NEXT_PAGE | 0x22 => {
                 client_layout(hwnd).selection_page(b, matches!(k, PREV_PAGE | 0x21))
@@ -411,6 +439,12 @@ fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
 
 fn apply(app: &mut App, k: usize) -> Result<(), &'static str> {
     if let Some(update) = app.book.prepare_update(k)? {
+        if app.book.same_audio(&update) {
+            app.book.publish(update);
+            app.book.finish_draft();
+            app.book.message = Some("Проект изменён. Звучание осталось прежним");
+            return Ok(());
+        }
         if update.next.song().notes.iter().all(|n| n.channel == 9) {
             return Err("Оставьте в партии хотя бы одну мелодическую ноту");
         }
@@ -438,7 +472,9 @@ pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
     if !available(app) {
         return;
     }
-    let k = if k == 13 {
+    let k = if k == 13 && app.book.selecting() {
+        app.book.selection.as_ref().unwrap().action()
+    } else if k == 13 {
         app.book.rack.as_ref().map_or(k, |r| r.focus)
     } else {
         k
@@ -452,7 +488,9 @@ pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
             }
             return;
         }
-        stop(app);
+        if !(matches!(k, 9 | sel::FOCUS) && (app.book.selecting() || app.book.rack.is_some())) {
+            stop(app);
+        }
     }
     if let Err(reason) = command(hwnd, app, k) {
         app.book.message = Some(reason);

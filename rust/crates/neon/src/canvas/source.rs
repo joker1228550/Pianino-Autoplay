@@ -396,7 +396,6 @@ impl Canvas<'_> {
         let (w, h) = (self.layout.w, self.layout.h);
         let top = self.layout.source_top();
         let y = (64 + top) / 2;
-        let id = b.id();
         let draft = b.draft.is_some();
         let tracks = !draft && b.has_tracks();
         let title = if b.batch.is_some() {
@@ -404,7 +403,7 @@ impl Canvas<'_> {
         } else if draft && w < 1000 && app.audition.is_some() {
             "Правка ноты".into()
         } else if draft {
-            format!("Правка ноты   ·   Дорожка {}", id.track + 1)
+            format!("Правка ноты   ·   {}", b.track_label(b.cursor))
         } else if b.layers.active == 1 {
             "MIDI".into()
         } else if b.layers.active == 2 {
@@ -475,8 +474,8 @@ impl Canvas<'_> {
         } else if draft {
             if b.links().len() > 1 && !b.group {
                 format!(
-                    "Меняется только нота дорожки {}. Выберите «Весь унисон» для совместной правки.",
-                    id.track + 1
+                    "{}. Выберите «Весь унисон» для совместной правки.",
+                    b.track_label(b.cursor)
                 )
             } else if b.group {
                 format!(
@@ -644,7 +643,10 @@ impl Canvas<'_> {
             self.label((57, mid, 44), &pitch(n.pitch), 15, 700, color, 0);
             self.label(
                 (102, mid, x - 220),
-                &format!("Тр. {}", id.track + 1),
+                &match Book::voice(&b.project, i) {
+                    v @ 10000.. => format!("К. {}", v - 9999),
+                    v => format!("Тр. {}", v + 1),
+                },
                 13,
                 600,
                 MUTED,
@@ -721,7 +723,11 @@ impl Canvas<'_> {
         // Keep the three columns aligned as the user moves between notes.
         let mut details = [
             [
-                format!("Дорожка {}   ·   Канал {}", n.track + 1, n.channel + 1),
+                if Book::voice(&b.project, b.cursor) >= 10000 {
+                    b.track_label(b.cursor)
+                } else {
+                    format!("{}   ·   Канал {}", b.track_label(b.cursor), n.channel + 1)
+                },
                 format!("Порт {}", n.port),
                 format!("Событие {}", b.id().ordinal + 1),
             ],
