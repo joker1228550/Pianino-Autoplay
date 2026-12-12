@@ -1,0 +1,69 @@
+{
+  "code": "d7ff0d03d90130ef8ec058d192149c0bd1ad40b8",
+  "branch": "implementation/neon-studio-20261207",
+  "workflow_runs": [
+    "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/48911607911",
+    "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/48911607907"
+  ],
+  "profiles": {
+    "rust (windows-2022)": {
+      "job": 150428120542,
+      "debug": 60,
+      "release": 60
+    },
+    "rust (ubuntu-24.04)": {
+      "job": 150428120804,
+      "debug": 51,
+      "release": 51
+    }
+  },
+  "results": {
+    "resize_checks": 6,
+    "matrix_rows": 100,
+    "matrix_sha256": "20e4bffda530aea86c1a710b62c9fd930c21cfe468a3ce3b1cf348b2d72dbc56",
+    "equivalent_matrix_files": 4,
+    "changes": {
+      "profile8": {
+        "0": 67,
+        "1": 8,
+        "2": 25
+      },
+      "profile3": {
+        "0": 73,
+        "2": 27
+      }
+    },
+    "actions": 38,
+    "hud_checks": 16,
+    "count_in": {
+      "active_ms": 3078,
+      "paused_ms": 1286,
+      "nominal_ms": 3000,
+      "cancelled_without_restart_ms": 3300
+    },
+    "paint_test": {
+      "state": "Paused",
+      "width": 1024,
+      "height": 640,
+      "warmup": 3,
+      "captures": 50,
+      "total_ms": 2031.67,
+      "gdi_before": 23,
+      "gdi_after": 23,
+      "identical": true
+    },
+    "windows_linux_identical": [
+      "neon-etude",
+      "part",
+      "guide"
+    ],
+    "max_pcm_difference": 1,
+    "verified_png": 12
+  },
+  "limits": [
+    "Windows Actions, 96 DPI, test clock and local window messages",
+    "HUD snapshot before desktop composition",
+    "No default WASAPI endpoint on host",
+    "Synthetic adaptive matrix and fixed playback split, no live player input"
+  ]
+}
