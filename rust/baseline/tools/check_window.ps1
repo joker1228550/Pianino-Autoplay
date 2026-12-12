@@ -217,12 +217,30 @@ public sealed class PianinoWindowProbe {
         // Preserve the actual non-client margins. Never change desktop resolution.
         if (!SetWindowPos(handle, IntPtr.Zero, 0, 0,
                 outer.R-outer.L+width-size[0], outer.B-outer.T+height-size[1],
-                0x4000 | 0x0200 | 0x0010 | 0x0004 | 0x0002))
+                0x0200 | 0x0010 | 0x0004 | 0x0002))
             throw new InvalidOperationException("SetWindowPos failed.");
     }
     [DllImport("gdi32.dll")] private static extern uint GetPixel(IntPtr dc, int x, int y);
     [DllImport("gdi32.dll")] private static extern bool SetPixelV(IntPtr dc, int x, int y, uint color);
-    public static int clipped;
+    [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
+    public static int clipped, blackMargins;
+    // Some Windows runners clear the off-desktop part of the destination
+    // to black instead of leaving the marker untouched. Check the entire
+    // outer edge on an oversized client only. Actual Neon edges are colored.
+    private static bool ClearedEdge(IntPtr dc, Rect rect) {
+        if (GetPixel(dc, rect.R-1, rect.B-1) != 0) return false;
+        if (rect.R > GetSystemMetrics(78)) {
+            int y=0;
+            while (y < rect.B && GetPixel(dc, rect.R-1, y)==0) y++;
+            if (y==rect.B) return true;
+        }
+        if (rect.B > GetSystemMetrics(79)) {
+            int x=0;
+            while (x < rect.R && GetPixel(dc, x, rect.B-1)==0) x++;
+            if (x==rect.R) return true;
+        }
+        return false;
+    }
     public void Capture(IntPtr dc) {
         CheckOwner();
         // PrintWindow is synchronous. Bound a stalled WM_PRINT handler by
@@ -232,8 +250,8 @@ public sealed class PianinoWindowProbe {
         }, null, 5000, Timeout.Infinite)) {
             // Include client pixels outside the virtual desktop of the runner.
             // The runner may briefly clip the client to the virtual desktop
-            // after a resize. Retry only an unwritten corner of the private
-            // destination DC, never a changed pixel hash. Test the first
+            // after a resize. Retry only an unwritten corner or a cleared
+            // off-screen edge, never a changed pixel hash. Test the first
             // complete capture against the reference without masking regions.
             Rect rect;
             if (!GetClientRect(handle, out rect)) throw new InvalidOperationException("No client.");
@@ -242,7 +260,9 @@ public sealed class PianinoWindowProbe {
                 if (!SetPixelV(dc, rect.R-1, rect.B-1, marker))
                     throw new InvalidOperationException("Invalid client capture extent.");
                 if (!PrintWindow(handle, dc, 1 | 2)) throw new InvalidOperationException("PrintWindow failed.");
-                if (GetPixel(dc, rect.R-1, rect.B-1) != marker) break;
+                bool black=ClearedEdge(dc, rect);
+                if (!black && GetPixel(dc, rect.R-1, rect.B-1) != marker) break;
+                if (black) blackMargins++;
                 clipped++;
                 if (attempt>=3) throw new InvalidOperationException("PrintWindow clipped the client repeatedly.");
                 Thread.Sleep(75);
@@ -2356,6 +2376,7 @@ try {
     Write-Host "T05_PASS $($evidence.sheets.checks) sheet import and recovery checks"
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
+    $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins
     $evidence.passed = $true
     Write-Host "M1_WINDOW_PASS $($evidence.captures.Count) client and $($evidence.hud_captures.Count) HUD images, practice, focus, pause, duplicates, Virtual Piano, P04 calibration, T25 sources, T32 project restart, T27 review and retry, adaptive handoff, offer and $($evidence.closed_runs.Count) clean exits."
 } catch {
