@@ -24,6 +24,7 @@ fn span(low: u8, high: u8) -> String {
     }
 }
 impl Layout {
+    // Leave the same margin for the last row at every logical DPI.
     pub fn track_page(&self) -> usize {
         ((self.h - 308) / STRIDE).clamp(1, 32) as usize
     }
@@ -557,8 +558,7 @@ impl Canvas<'_> {
                         (false, false) => 0x606b89,
                     };
                     self.round(x, key_y, size, h, 2, ink);
-                    if !dark && midi % 12 == 0 && labels && (width >= 740 || midi % 24 == 12)
-                    {
+                    if !dark && midi % 12 == 0 && labels && (width >= 740 || midi % 24 == 12) {
                         self.label(
                             (x - 15, key_y + height + 16, size + 30),
                             &pitch(midi as u8),

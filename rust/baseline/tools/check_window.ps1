@@ -264,8 +264,11 @@ public sealed class PianinoWindowProbe {
                 if (!black && GetPixel(dc, rect.R-1, rect.B-1) != marker) break;
                 if (black) blackMargins++;
                 clipped++;
-                if (attempt>=3) throw new InvalidOperationException("PrintWindow clipped the client repeatedly.");
-                Thread.Sleep(75);
+                // Wait at most 1.2 s for the compositor after a resize. Never
+                // retry a complete frame, including a mismatched pixel hash.
+                if (attempt>=8) throw new InvalidOperationException(
+                    $"PrintWindow clipped {rect.R}x{rect.B} repeatedly, desktop {GetSystemMetrics(78)}x{GetSystemMetrics(79)}, cleared edge {black}.");
+                Thread.Sleep(150);
                 CheckOwner();
             }
             CheckOwner();
