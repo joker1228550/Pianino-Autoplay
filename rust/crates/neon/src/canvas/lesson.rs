@@ -30,20 +30,23 @@ fn lane(h: i32) -> i32 {
 fn cue(phase: Phase, d: &Option<Desk>) -> &'static str {
     if let Some(d) = d {
         if d.finished {
-            "К разбору   ·   Esc"
+            "К разбору  Esc"
         } else {
-            "Настроить   ·   Esc"
+            "Настроить  Esc"
         }
     } else if phase == Phase::Finished {
-        "Разбор   ·   B"
+        "Разбор  B"
     } else {
-        "Отрезок   ·   B"
+        "Отрезок  B"
     }
 }
 fn project(a: i32, b: i32, from: u64, to: u64, t: u64) -> i32 {
     a + ((t.clamp(from, to) - from) * (b - a) as u64 / (to - from).max(1)) as i32
 }
 struct Control(usize, i32, i32, i32, String);
+fn control_half(id: usize) -> i32 {
+    if matches!(id, 13 | 27) { 21 } else { 17 }
+}
 impl Layout {
     fn controls(&self, d: &Desk) -> Vec<Control> {
         let (w, h) = (self.w, self.h);
@@ -104,11 +107,11 @@ impl Layout {
                 Control(0x21, w - 191, y + 21, 38, "+".into()),
                 Control(
                     0x54,
-                    w - 142,
+                    w - 145,
                     y + 21,
-                    106,
+                    109,
                     d.target
-                        .map_or("Авто выкл. T".into(), |v| format!("До {v}%  T")),
+                        .map_or("Авто выкл.  T".into(), |v| format!("До {v}%  T")),
                 ),
                 Control(0x20, w - 233, h - 119, 181, "Сменить руку   Space".into()),
             ]);
@@ -130,7 +133,7 @@ impl Layout {
                 .then_some(0x42);
         };
         for Control(id, l, cy, ww, _) in self.controls(d) {
-            if (l..l + ww).contains(&x) && (cy - y).abs() <= 18 {
+            if (l..l + ww).contains(&x) && (cy - y).abs() <= control_half(id) {
                 return Some(id);
             }
         }
@@ -179,26 +182,11 @@ impl Canvas<'_> {
             return false;
         }
         let w = self.layout.w;
-        self.round(
-            w - 230,
-            cy - 17,
-            194,
-            35,
-            10,
-            if app.hover == Some(0x46) {
-                0x275266
-            } else {
-                0x183448
-            },
-        );
-        self.label(
-            (w - 230, cy, 194),
-            cue(app.state, &t.desk),
-            15,
-            700,
-            CYAN,
-            1,
-        );
+        if app.hover == Some(0x46) {
+            self.round(w - 231, cy - 18, 196, 37, 12, CYAN);
+        }
+        self.cta(w - 230, cy - 17, 194, 35, false);
+        self.action_label((w - 230, cy, 194), cue(app.state, &t.desk), CYAN);
         true
     }
     pub(super) fn lesson(&mut self, app: &App, t: &Training, d: &Desk) {
@@ -227,31 +215,65 @@ impl Canvas<'_> {
             MUTED,
             2,
         );
-        let results = t.session.score().results;
-        let sub = if review {
-            format!(
-                "{} из {} нот    /    Пропуски  {}    /    Лишние  {}    /    Точность  {:.0}%",
-                results.hits(),
-                results.expected(),
-                results.miss,
-                results.wrong,
-                100. * results.accuracy().unwrap_or(0.)
-            )
+        let y = (64 + top) / 2 + 18;
+        if review {
+            let results = t.session.score().results;
+            let metrics = [
+                (
+                    36,
+                    180,
+                    CYAN,
+                    format!("{} из {} нот", results.hits(), results.expected()),
+                ),
+                (226, 160, ROSE, format!("Пропуски  {}", results.miss)),
+                (395, 164, GOLD, format!("Лишние  {}", results.wrong)),
+            ];
+            for (x, width, color, text) in metrics {
+                self.circle(x + 4, y, 3, color);
+                self.label((x + 16, y, width - 16), &text, 14, 600, WHITE, 0);
+            }
+            let accuracy = results.accuracy();
+            let label = accuracy.map_or_else(
+                || "Точность  —".into(),
+                |a| format!("Точность  {:.0}%", 100. * a),
+            );
+            self.label((w - 163, y, 127), &label, 15, 700, CYAN, 2);
+            if let Some(a) = accuracy {
+                let x = (w - 327).max(583);
+                let len = w - 173 - x;
+                self.round(x, y - 2, len, 4, 2, BORDER);
+                self.round(
+                    x,
+                    y - 2,
+                    (f64::from(len) * a.clamp(0., 1.)).round() as i32,
+                    4,
+                    2,
+                    CYAN,
+                );
+            }
+            self.review(t, d, top)
         } else {
             let notes = d.indices(&t.original);
             let mine = notes.clone().filter(|&i| d.human(&t.session, i)).count();
-            format!(
-                "{}  –  {}    /    Ваша партия  {}    /    Сопровождение  {}",
-                time(r.start),
-                time(r.end),
-                mine,
-                notes.len() - mine
-            )
-        };
-        self.label((37, (64 + top) / 2 + 18, w - 77), &sub, 14, 600, MUTED, 0);
-        if review {
-            self.review(t, d, top)
-        } else {
+            self.label(
+                (36, y, 210),
+                &format!("{}  –  {}", time(r.start), time(r.end)),
+                14,
+                600,
+                MUTED,
+                0,
+            );
+            for (x, color, text) in [
+                (254, CYAN, format!("Ваша партия  {mine}")),
+                (
+                    461,
+                    PURPLE,
+                    format!("Сопровождение  {}", notes.len() - mine),
+                ),
+            ] {
+                self.round(x, y - 3, 12, 6, 3, color);
+                self.label((x + 21, y, 213), &text, 14, 700, color, 0);
+            }
             self.drill(t, d, top)
         }
         self.bar(36, h - 89, w - 72, 1, BORDER);
@@ -274,28 +296,36 @@ impl Canvas<'_> {
         );
         for Control(k, x, cy, width, line) in self.layout.controls(d) {
             let hovered = app.hover == Some(k + 4);
-            let (bg, fg) = if k == 13 {
-                (if hovered { 0x90fbfa } else { CYAN }, BG)
-            } else if hovered {
-                (0x29455e, WHITE)
-            } else if (k == 0x30 && d.selected == d.problems.len())
+            let active = (k == 0x30 && d.selected == d.problems.len())
                 || (k == 0x54 && d.target.is_some())
                 || (k == 0x4d && d.count)
-                || (k == 0x4c && d.part != Part::Original)
-            {
-                (0x183448, CYAN)
-            } else {
-                (0x1b2a43, WHITE)
-            };
-            let hh = if k == 13 || k == 27 { 21 } else { 17 };
-            self.round(x, cy - hh, width, hh * 2, 9, bg);
-            self.label(
-                (x + 2, cy, width - 4),
+                || (k == 0x4c && d.part != Part::Original);
+            let hh = control_half(k);
+            if active || hovered {
+                self.round(
+                    x - 1,
+                    cy - hh - 1,
+                    width + 2,
+                    2 * hh + 2,
+                    12,
+                    if hovered {
+                        CYAN
+                    } else {
+                        mix(SURFACE, CYAN, 1, 2)
+                    },
+                );
+            }
+            self.cta(x, cy - hh, width, 2 * hh, k == 13);
+            self.action_label(
+                (x, cy, width),
                 &line,
-                if width < 50 { 18 } else { 14 },
-                700,
-                fg,
-                1,
+                if k == 13 {
+                    BG
+                } else if active || hovered {
+                    CYAN
+                } else {
+                    WHITE
+                },
             );
         }
     }
@@ -317,22 +347,15 @@ impl Canvas<'_> {
             let sel = d.selected == idx;
             let y = top + 41 + row * idx as i32;
             let col = if sel { CYAN } else { WHITE };
-            self.round(
-                36,
-                y,
-                271,
-                row - 5,
-                10,
-                if sel { 0x16374b } else { SURFACE },
-            );
+            self.panel(36, y, 271, row - 6, if sel { CYAN } else { PURPLE });
             if sel {
-                self.round(36, y + 8, 3, row - 21, 1, col);
+                self.beam(38, y + 14, 2, row - 34, col);
             }
             let title = p.bar.map_or_else(
                 || format!("{} – {}", time(p.start), time(p.end)),
                 |n| format!("Такт {n}"),
             );
-            self.label((49, y + row / 2 - 13, 161), &title, 15, 700, col, 0);
+            self.label((53, y + row / 2 - 13, 161), &title, 16, 700, col, 0);
             let s = p.results;
             let errors = u64::from(s.miss) + u64::from(s.wrong);
             let total = s.expected() + u64::from(s.wrong);
@@ -341,9 +364,24 @@ impl Canvas<'_> {
             } else {
                 format!("Неточно  {} из {}", s.good + s.great, total)
             };
-            self.label((49, y + row / 2 + 8, 240), &reason, 13, 600, MUTED, 0);
+            self.label((53, y + row / 2 + 8, 240), &reason, 13, 600, MUTED, 0);
+            let category = if errors == 0 {
+                PURPLE
+            } else if s.miss > 0 {
+                ROSE
+            } else {
+                GOLD
+            };
+            self.round(
+                220,
+                y + row / 2 - 24,
+                72,
+                22,
+                8,
+                mix(SURFACE, category, 1, 8),
+            );
             self.label(
-                (216, y + row / 2 - 13, 74),
+                (220, y + row / 2 - 13, 72),
                 &if errors > 0 {
                     format!("{errors} / {total}")
                 } else {
@@ -351,19 +389,19 @@ impl Canvas<'_> {
                 },
                 14,
                 700,
-                col,
-                2,
+                category,
+                1,
             );
         }
         let a = 326;
         let mid = (top + h - 120) / 2;
         let r = d.interval(&t.session);
         let events = d.events(&t.session);
-        self.round(a, top, w - a - 36, h - 103 - top, 14, SURFACE);
+        self.panel(a, top, w - a - 36, h - 103 - top, CYAN);
         self.label(
             (a + 20, top + 25, w - a - 185),
             &format!(
-                "{}  –  {}     /     {}%",
+                "{}  –  {}     ·     {}%",
                 time(r.start),
                 time(r.end),
                 t.session.speed()
@@ -373,12 +411,18 @@ impl Canvas<'_> {
             WHITE,
             0,
         );
-        self.round(a + 14, top + 52, w - a - 64, h - 225 - top, 8, 0x0a1325);
+        self.round(a + 14, top + 52, w - a - 64, h - 225 - top, 8, BG);
         let amplitude = (h - 225 - top) / 2 - 14;
         let ordinate =
             |ms: f64| mid + (ms.clamp(-130., 130.) * f64::from(amplitude) / 130.).round() as i32;
         let band = ordinate(-40.);
-        self.bar(406, band, w - 461, ordinate(40.) - band, 0x0f2133);
+        self.bar(
+            406,
+            band,
+            w - 461,
+            ordinate(40.) - band,
+            mix(BG, CYAN, 1, 13),
+        );
         for ms in [-85, 0, 85] {
             let y = ordinate(f64::from(ms));
             self.label(
@@ -398,12 +442,16 @@ impl Canvas<'_> {
                 y,
                 w - 462,
                 1,
-                if ms == 0 { 0x466280 } else { 0x283956 },
+                if ms == 0 {
+                    mix(BORDER, CYAN, 1, 3)
+                } else {
+                    BORDER
+                },
             );
         }
         for i in 1..4 {
             let x = 414 + (w - 481) * i / 4;
-            self.bar(x, top + 58, 1, h - top - 237, 0x21334c);
+            self.bar(x, top + 58, 1, h - top - 237, mix(BORDER, BG, 1, 3));
         }
         let step = events.len().div_ceil((w - 410) as usize).max(1);
         for e in events.iter().step_by(step).chain(events.get(d.cursor)) {
@@ -411,9 +459,10 @@ impl Canvas<'_> {
             let (col, _) = field(e);
             let y = ordinate(e.error_ms.unwrap_or(0.));
             if events.get(d.cursor) == Some(e) {
-                self.bar(x, top + 59, 1, h - top - 239, 0x587387);
-                self.circle(x, y, 10, WHITE);
-                self.circle(x, y, 8, 0x0a1325);
+                self.bar(x, top + 59, 1, h - top - 239, mix(col, BG, 1, 2));
+                self.circle(x, y, 14, mix(BG, col, 1, 4));
+                self.circle(x, y, 10, col);
+                self.circle(x, y, 8, BG);
             }
             if y != mid {
                 self.bar(x - 1, y.min(mid), 2, (y - mid).abs(), col);
@@ -501,11 +550,11 @@ impl Canvas<'_> {
         let notes = d.indices(&t.original);
         let selected = notes.start + d.cursor;
         let xp = |v| project(104, w - 82, r.start, r.end, v);
-        self.round(36, top + 56, w - 72, h - top - 156, 13, SURFACE);
-        self.round(47, top + 65, w - 94, h - top - 216, 7, 0x0a1325);
+        self.panel(36, top + 56, w - 72, h - top - 156, PURPLE);
+        self.round(47, top + 65, w - 94, h - top - 216, 7, BG);
         for n in (36..=84).step_by(12) {
             let y = pitch_y(n, top, h);
-            self.bar(95, y, w - 157, 1, 0x233550);
+            self.bar(95, y, w - 157, 1, BORDER);
             self.label((55, y, 31), &pitch(n), 12, 600, MUTED, 2);
         }
         let cols = if w >= 1160 && r.end - r.start >= 4 * u64::from(RATE) {
@@ -516,14 +565,20 @@ impl Canvas<'_> {
         for i in 0..=cols {
             let frame = r.start + (r.end - r.start) * i / cols;
             let x = xp(frame);
-            self.bar(x, top + 95, 1, h - 255 - top, 0x1c2f4a);
+            self.bar(x, top + 95, 1, h - 255 - top, mix(BORDER, BG, 1, 3));
             self.label((x - 35, top + 81, 70), &time(frame), 12, 600, MUTED, 1);
         }
         for edge in d.grid[d.first + 1..d.first + d.span]
             .iter()
             .step_by(d.span.div_ceil(w as usize))
         {
-            self.bar(xp(*edge), top + 95, 1, h - 255 - top, 0x46617f);
+            self.bar(
+                xp(*edge),
+                top + 95,
+                1,
+                h - 255 - top,
+                mix(BORDER, PURPLE, 1, 3),
+            );
         }
         let step = notes.len().div_ceil(w as usize * 2).max(1);
         for i in notes
@@ -536,10 +591,13 @@ impl Canvas<'_> {
             let y = note_y(t, i, top, h);
             let width = (xp(end) - x - 2).max(5);
             let own = d.human(&t.session, i);
+            let accent = if own { CYAN } else { PURPLE };
             if i == selected {
+                self.round(x - 6, y - 11, width + 12, 22, 9, mix(BG, accent, 1, 4));
                 self.round(x - 3, y - 8, width + 6, 16, 6, WHITE);
+                self.round(x - 2, y - 7, width + 4, 14, 5, BG);
             }
-            self.round(x, y - 5, width, 10, 4, if own { CYAN } else { PURPLE });
+            self.round(x, y - 5, width, 10, 4, accent);
             if own {
                 self.bar(x, y - 4, 2, 8, WHITE);
             }

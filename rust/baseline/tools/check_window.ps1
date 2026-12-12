@@ -246,6 +246,7 @@ $clock = [Diagnostics.Stopwatch]::StartNew()
 $child = $null
 $window = $null
 $priorDpi = [IntPtr]::Zero
+$profileRoot = $null
 $keyProfile = 'F2,F3,F4'
 
 function Wait-PianinoState([string]$State, [string]$Action, [bool]$Video = $false) {
@@ -1361,9 +1362,179 @@ try {
     [IO.Directory]::Delete($editDir)
     $evidence.editor['elapsed_ms'] = $clock.ElapsedMilliseconds - $editStart
 
+    # P04 / T11 / T28. Two fresh processes share an otherwise empty,
+    # private profile directory. Exercise the real paint / input path and
+    # a simulated sound clock. These are synthetic responses, not hardware
+    # latency measurements. Neither process can update an existing profile.
+    $child.Dispose()
+    $child = $null
+    $window = $null
+    $calibrationStart = $clock.ElapsedMilliseconds
+    $profileRoot = [IO.Directory]::CreateDirectory((Join-Path $OutputDir ([guid]::NewGuid().ToString()))).FullName
+    $info.Environment['LOCALAPPDATA'] = $profileRoot
+    $info.ArgumentList.Clear()
+    foreach ($item in @('--ci','--part','easy',$Bank,$Midi)) { $info.ArgumentList.Add($item) }
+    $evidence['calibration'] = [ordered]@{
+        stimulus='Window paint and simulated sound clock'
+        response='Programmed WM_KEYDOWN to the test window, no hardware measurement'
+        screen_wait_ms=33; sound_wait_ms=155
+        checks=[Collections.Generic.List[object]]::new()
+    }
+
+    function Wait-PianinoCalibration([string]$Step, [int]$Metric, [int]$Expected) {
+        $deadline = $clock.ElapsedMilliseconds + 3000
+        do {
+            $value = $window.Practice($Metric,0)
+            if ($value -eq $Expected) {
+                $evidence.calibration.checks.Add([ordered]@{
+                    step=$Step; metric=$Metric; value=$value; ms=$clock.ElapsedMilliseconds
+                })
+                return
+            }
+            if ($window.Practice(50,0) -eq 4) {
+                $size = $window.Client()
+                Save-PianinoFrame calibration-error Ready $size[0] $size[1]
+                throw "P04 reported an error at $Step"
+            }
+            [Threading.Thread]::Sleep(8)
+        } while ($clock.ElapsedMilliseconds -lt $deadline)
+        throw "P04 $Step. Metric $Metric expected $Expected, observed $value."
+    }
+
+    $child = [Diagnostics.Process]::Start($info)
+    $window = Get-PianinoWindow
+    Wait-PianinoState Ready 'T11 fresh profile directory'
+    Set-PianinoClientSize 1024 640
+    $window.SimulateFocus($true)
+    Wait-PianinoCalibration 'No saved profile yet' 54 0
+    Send-PianinoKey 0x75
+    Wait-PianinoCalibration 'Screen step' 50 1
+    Wait-PianinoCalibration 'First painted flash before any tap' 52 1
+    Save-PianinoFrame calibration-screen Ready 1024 640
+    Wait-PianinoCalibration 'Capture did not add a response' 51 0
+    Send-PianinoKey 0x1B
+    Wait-PianinoCalibration 'Cancel first test with Escape' 50 0
+    Wait-PianinoCalibration 'Cancelled run did not save' 54 0
+    Send-PianinoKey 0x75
+    Wait-PianinoCalibration 'Restart visual test' 50 1
+    foreach ($stage in 1,2) {
+        $kind = if ($stage -eq 1) { 'screen' } else { 'sound' }
+        $delay = $evidence.calibration["${kind}_wait_ms"]
+        Wait-PianinoCalibration "$kind starts empty" 51 0
+        foreach ($tap in 1..12) {
+            Wait-PianinoCalibration "$kind cue $tap" 52 1
+            [Threading.Thread]::Sleep([int]$delay)
+            Send-PianinoKey 0x20
+            if ($tap -lt 12) {
+                Wait-PianinoCalibration "$kind accepted $tap" 51 $tap
+                if ($stage -eq 2 -and $tap -eq 6) {
+                    Save-PianinoFrame calibration-sound Ready 1024 640
+                }
+            } else {
+                Wait-PianinoCalibration "$kind accepted 12 and advanced" 50 ($stage+1)
+            }
+        }
+        $evidence.calibration["${kind}_taps"] = 12
+    }
+    Wait-PianinoCalibration 'Screen selected by default' 53 0
+    $screenUs = $window.Practice(56,0)
+    Send-PianinoKey 0x27
+    Wait-PianinoCalibration 'Explicitly select sound' 53 1
+    $soundUs = $window.Practice(56,0)
+    if ($soundUs -le $screenUs -or $soundUs -gt 250000 -or $screenUs -lt 0) {
+        throw "Expected distinct responses for screen and simulated sound, observed $screenUs and $soundUs us."
+    }
+    $evidence.calibration['screen_us'] = $screenUs
+    $evidence.calibration['sound_us'] = $soundUs
+    Save-PianinoFrame calibration-compare Ready 1024 640
+    # No input or capture in this interval. Report child CPU time on the
+    # comparison page, independent of the runner's logical processor count.
+    $child.Refresh()
+    $cpuStart = $child.TotalProcessorTime
+    $idle = [Diagnostics.Stopwatch]::StartNew()
+    Start-Sleep -Milliseconds 2000
+    $child.Refresh()
+    $cpu = $child.TotalProcessorTime - $cpuStart
+    $evidence.calibration['idle_elapsed_ms'] = $idle.ElapsedMilliseconds
+    $evidence.calibration['idle_cpu_ms'] = [Math]::Round($cpu.TotalMilliseconds, 2)
+    Set-PianinoClientSize 880 520
+    Send-PianinoKey 0x25
+    Wait-PianinoCalibration 'Choose screen independently' 53 0
+    Wait-PianinoCalibration 'Screen delta unchanged' 56 $screenUs
+    Save-PianinoFrame calibration-compact Ready 880 520
+    Send-PianinoKey 0x27
+    Wait-PianinoCalibration 'Sound delta unchanged' 56 $soundUs
+    Wait-PianinoCalibration 'Draft has not been applied' 54 0
+    if ([IO.Directory]::GetFiles($profileRoot, '*.bin', [IO.SearchOption]::AllDirectories).Length -ne 0) {
+        throw 'P04 wrote a draft before explicit confirmation.'
+    }
+    Send-PianinoKey 0x0D
+    Wait-PianinoCalibration 'Confirm closes test' 50 0
+    Wait-PianinoCalibration 'Profile explicitly confirmed' 54 1
+    Wait-PianinoCalibration 'Stored only one correction' 55 $soundUs
+    $profiles = [IO.Directory]::GetFiles($profileRoot, 'p04-*.bin', [IO.SearchOption]::AllDirectories)
+    if ($profiles.Length -ne 1) { throw 'P04 expected exactly one saved profile.' }
+    $storedHash = (Get-FileHash -LiteralPath $profiles[0]).Hash
+    $evidence.calibration['saved_us'] = $window.Practice(55,0)
+    Send-PianinoKey 0x75
+    Wait-PianinoCalibration 'Repeat with an existing profile' 50 1
+    Wait-PianinoCalibration 'New test has its own flash' 52 1
+    Send-PianinoKey 0x20
+    Wait-PianinoCalibration 'One tap in new draft' 51 1
+    $window.SimulateFocus($false)
+    Wait-PianinoCalibration 'Focus loss cancels the draft' 50 0
+    $window.SimulateFocus($true)
+    Wait-PianinoCalibration 'Focus loss preserves saved value' 55 $soundUs
+    Send-PianinoKey 0x08
+    Wait-PianinoCalibration 'Studio layout does not inherit Virtual Piano calibration' 54 0
+    Wait-PianinoCalibration 'No correction for mismatched layout' 55 0
+    Send-PianinoKey 0x08
+    Wait-PianinoCalibration 'Matching layout restores profile' 54 1
+    Wait-PianinoCalibration 'Same correction restored' 55 $soundUs
+    Close-PianinoRun Ready
+    $child.Dispose()
+    $child = $null
+    $window = $null
+    $child = [Diagnostics.Process]::Start($info)
+    $window = Get-PianinoWindow
+    Wait-PianinoState Ready 'T28 reopen with saved calibration'
+    Set-PianinoClientSize 1024 640
+    $window.SimulateFocus($true)
+    Wait-PianinoCalibration 'Fresh process finds profile' 54 1
+    Wait-PianinoCalibration 'Exact saved correction after restart' 55 $soundUs
+    Send-PianinoKey 0x71
+    Wait-PianinoState Playing 'T28 start with confirmed offset'
+    Wait-PianinoCalibration 'One selected delta at playback start' 57 $soundUs
+    # First etude note is F sharp at 349 ms. Delay the actual key event
+    # beyond the uncorrected 130 ms hit window, on the played frame clock.
+    $tapAt = 349 + [int][Math]::Round($soundUs/1000.0) - 6
+    [void]$window.WaitForFrame($tapAt)
+    $window.Key(0x10,$false,$false)
+    Send-PianinoKey 0x47
+    $window.Key(0x10,$false,$true)
+    Wait-PianinoCalibration 'Corrected F sharp counted once' 1 1
+    Wait-PianinoCalibration 'No extra attack' 2 0
+    Send-PianinoKey 0x72
+    Wait-PianinoState Paused 'T28 pause with confirmed offset'
+    Wait-PianinoCalibration 'Same correction while paused' 57 $soundUs
+    $calibratedPoints = $window.Practice(3,0)
+    $evidence.calibration['points'] = $calibratedPoints
+    Send-PianinoKey 0x72
+    Wait-PianinoState Playing 'T28 resume with confirmed offset'
+    Wait-PianinoCalibration 'No second application on resume' 57 $soundUs
+    Wait-PianinoCalibration 'Score unchanged on resume' 3 $calibratedPoints
+    Send-PianinoKey 0x73
+    Wait-PianinoState Stopped 'T28 stop with confirmed offset'
+    Close-PianinoRun Stopped
+    if ((Get-FileHash -LiteralPath $profiles[0]).Hash -ne $storedHash) {
+        throw 'P04 altered the confirmed profile on cancellation, layout change or playback.'
+    }
+    $evidence.calibration['profile_unchanged'] = $true
+    $evidence.calibration['elapsed_ms'] = $clock.ElapsedMilliseconds - $calibrationStart
+
     $evidence.closed_cleanly = $true
     $evidence.passed = $true
-    Write-Host "M1_WINDOW_PASS $($evidence.captures.Count) client and $($evidence.hud_captures.Count) HUD images, practice, focus, pause, duplicates, Virtual Piano, T25 sources, T32 project restart, T27 review and retry, adaptive handoff, offer and $($evidence.closed_runs.Count) clean exits."
+    Write-Host "M1_WINDOW_PASS $($evidence.captures.Count) client and $($evidence.hud_captures.Count) HUD images, practice, focus, pause, duplicates, Virtual Piano, P04 calibration, T25 sources, T32 project restart, T27 review and retry, adaptive handoff, offer and $($evidence.closed_runs.Count) clean exits."
 } catch {
     $evidence.failure = $_.Exception.Message
     throw
@@ -1374,6 +1545,10 @@ try {
         } catch { Write-Warning 'Window not available during cleanup.' }
         if (-not $child.HasExited -and -not $child.WaitForExit(2000)) { $child.Kill() }
         $child.Dispose()
+    }
+    if ($null -ne $profileRoot -and [IO.Directory]::Exists($profileRoot)) {
+        # This unique directory is created by the P04 probe, never inherited.
+        [IO.Directory]::Delete($profileRoot, $true)
     }
     if ($priorDpi -ne [IntPtr]::Zero) {
         [void][PianinoWindowProbe]::SetThreadDpiAwarenessContext($priorDpi)

@@ -10,6 +10,7 @@ pub(super) fn running(app: &App) -> bool {
         .is_some_and(|d| d.page == Page::Playing)
 }
 pub(super) fn start(app: &mut App) -> bool {
+    super::calibrate::snapshot(app);
     let Some(t) = &mut app.practice else {
         return false;
     };

@@ -98,6 +98,8 @@ struct Enumerator {
 struct Device {
     _unknown: Unknown,
     activate: unsafe extern "system" fn(Object, *const Guid, u32, *const c_void, *mut Object) -> Hr,
+    _property_store: *const c_void,
+    get_id: unsafe extern "system" fn(Object, *mut *mut u16) -> Hr,
 }
 
 #[repr(C)]
@@ -217,6 +219,7 @@ pub struct Wasapi {
     client: Com<Client>,
     capacity: usize,
     description: String,
+    endpoint_id: String,
     running: bool,
     _apartment: Apartment,
 }
@@ -227,7 +230,7 @@ impl Wasapi {
         // SAFETY: the SDK class, interface IDs and typed table prefixes are
         // paired below. Every result pointer is fresh and writes one COM
         // reference. All arguments are live until the respective calls return.
-        let client = unsafe {
+        let (client, endpoint_id) = unsafe {
             let enumerator = Com::<Enumerator>::receive("CoCreateInstance", |out| {
                 CoCreateInstance(
                     &ENUM_CLASS,
@@ -240,7 +243,24 @@ impl Wasapi {
             let endpoint = Com::<Device>::receive("GetDefaultAudioEndpoint", |out| {
                 (enumerator.table().default_endpoint)(enumerator.raw(), RENDER, MULTIMEDIA, out)
             })?;
-            Com::<Client>::receive("Activate", |out| {
+            // IMMDevice::GetId returns a NUL-terminated UTF-16 string.
+            // Keep it private to the local profile, never in the probe log.
+            let mut raw = ptr::null_mut();
+            check((endpoint.table().get_id)(endpoint.raw(), &mut raw), "GetId")?;
+            if raw.is_null() {
+                return Err("WASAPI · GetId · NULL".into());
+            }
+            let mut n = 0;
+            while n < 4096 && *raw.add(n) != 0 {
+                n += 1;
+            }
+            let id = String::from_utf16(std::slice::from_raw_parts(raw, n));
+            CoTaskMemFree(raw.cast());
+            let id = id.map_err(|_| "WASAPI · неверный идентификатор выхода")?;
+            if n == 0 || n >= 4096 {
+                return Err("WASAPI · неверная длина идентификатора выхода".into());
+            }
+            let client = Com::<Client>::receive("Activate", |out| {
                 (endpoint.table().activate)(
                     endpoint.raw(),
                     &CLIENT_IID,
@@ -248,7 +268,8 @@ impl Wasapi {
                     ptr::null(),
                     out,
                 )
-            })?
+            })?;
+            (client, id)
         };
 
         let v = client.table();
@@ -317,9 +338,18 @@ impl Wasapi {
             client,
             capacity: frames as usize,
             description,
+            endpoint_id,
             running: false,
             _apartment: apartment,
         })
+    }
+
+    /// Stable endpoint and negotiated stream parameters for local profile matching.
+    pub fn profile_key(&self) -> (String, u32) {
+        (
+            format!("{} | {}", self.endpoint_id, self.description),
+            self.capacity as u32,
+        )
     }
 
     pub fn description(&self) -> String {
@@ -425,6 +455,7 @@ mod tests {
         assert_eq!(size_of::<Guid>(), 16);
         assert_eq!(offset_of!(Enumerator, default_endpoint), slot * 4);
         assert_eq!(offset_of!(Device, activate), slot * 3);
+        assert_eq!(offset_of!(Device, get_id), slot * 5);
         assert_eq!(offset_of!(Client, initialize), slot * 3);
         assert_eq!(offset_of!(Client, padding), slot * 6);
         assert_eq!(offset_of!(Client, mix_format), slot * 8);

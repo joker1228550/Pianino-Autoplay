@@ -6,7 +6,7 @@ use pianino_preview::{Preview, RATE, bank::Bank, live, scaled_frame};
 use std::cell::Cell;
 use std::ops::Range;
 use std::sync::{
-    Arc, Mutex,
+    Arc, Mutex, OnceLock,
     atomic::{
         AtomicBool, AtomicU8, AtomicU64,
         Ordering::{AcqRel, Acquire, Release},
@@ -48,6 +48,7 @@ struct Run {
     snapshot: AtomicU64,
     toggles: AtomicU64,
     applied: AtomicU64,
+    output: OnceLock<(String, u32)>,
 }
 impl Run {
     fn new(id: u64) -> Self {
@@ -56,6 +57,7 @@ impl Run {
             snapshot: AtomicU64::new(Phase::Opening as u64),
             toggles: AtomicU64::new(0),
             applied: AtomicU64::new(0),
+            output: OnceLock::new(),
         }
     }
 
@@ -181,7 +183,11 @@ impl Player {
                             if !check.is_current(run.id) {
                                 return Ok(());
                             }
-                            drive(preview, opened?, &run, &check, &level)
+                            let stream = opened?;
+                            // Publish from the actual stream before Playing. A
+                            // different device never inherits an old correction.
+                            let _ = run.output.set(stream.profile_key());
+                            drive(preview, stream, &run, &check, &level)
                         }
                     });
                     // A failure to flush an active stream is observable even
@@ -209,6 +215,10 @@ impl Player {
             volume,
             run: None,
         })
+    }
+
+    pub fn output_key(&self) -> Option<&(String, u32)> {
+        self.run.as_ref()?.output.get()
     }
 
     pub fn read(&self) -> (Phase, u64) {

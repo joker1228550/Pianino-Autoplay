@@ -8,7 +8,6 @@ use crate::{
 
 const ROSE: u32 = 0xff92a5;
 const GOLD: u32 = 0xffce89;
-const FAINT: u32 = 0x1b2a43;
 
 fn millis(us: u64) -> String {
     format!(
@@ -23,6 +22,15 @@ struct Button(usize, i32, i32, i32, &'static str);
 impl Layout {
     fn source_top(&self) -> i32 {
         if self.h < 600 { 129 } else { 155 }
+    }
+    fn source_button_half(&self, y: i32, width: i32) -> i32 {
+        if y == self.h - 49 {
+            20
+        } else if width <= 34 {
+            14
+        } else {
+            16
+        }
     }
     fn source_list(&self, b: &Book) -> (usize, usize, i32) {
         let height = self.h - 150 - self.source_top();
@@ -146,7 +154,9 @@ impl Layout {
         let b = &app.book;
         if b.open {
             for Button(id, left, mid, width, _) in self.source_buttons(app) {
-                if (left..left + width).contains(&x) && (y - mid).abs() <= 16 {
+                if (left..left + width).contains(&x)
+                    && (y - mid).abs() <= self.source_button_half(mid, width)
+                {
                     return Some(id);
                 }
             }
@@ -207,6 +217,30 @@ impl Layout {
     }
 }
 impl Canvas<'_> {
+    // Context actions share one keycap treatment in the editor, exercise
+    // and review. The suffix is separate from the action's text alignment.
+    pub(super) fn action_label(&mut self, (x, y, w): (i32, i32, i32), line: &str, ink: u32) {
+        let Some((name, key)) = line.rsplit_once("  ") else {
+            self.label((x, y, w), line, if w < 50 { 18 } else { 14 }, 700, ink, 1);
+            return;
+        };
+        let primary = ink == BG;
+        let width = match key {
+            "Enter" | "Space" => 46,
+            "Tab" | "Esc" => 34,
+            _ => 22,
+        };
+        let left = x + w - width - 7;
+        let fill = if primary {
+            mix(CYAN, BG, 1, 9)
+        } else {
+            mix(SURFACE, ink, 1, 9)
+        };
+        self.round(left, y - 10, width, 20, 6, fill);
+        self.label((left, y, width), key, 12, 700, ink, 1);
+        self.label((x + 3, y, left - x - 6), name.trim_end(), 14, 700, ink, 1);
+    }
+
     pub(super) fn source(&mut self, app: &App) {
         let b = &app.book;
         let (w, h) = (self.layout.w, self.layout.h);
@@ -215,16 +249,15 @@ impl Canvas<'_> {
         let id = b.id();
         let draft = b.draft.is_some();
         let title = if draft {
-            format!(
-                "Правка   /   {}   ·   Дорожка {}",
-                pitch(b.original().pitch),
-                id.track + 1
-            )
+            format!("Правка ноты   ·   Дорожка {}", id.track + 1)
         } else {
-            format!("Источник ноты   /   {}", pitch(b.original().pitch))
+            "Источник ноты".into()
         };
+        let accent = if draft { PURPLE } else { CYAN };
+        self.round(36, y - 18, 64, 36, 12, mix(SURFACE, accent, 1, 7));
+        self.label((36, y, 64), &pitch(b.original().pitch), 17, 700, accent, 1);
         self.label(
-            (36, y, w - 390),
+            (114, y, w - 473),
             &title,
             if w < 1000 { 19 } else { 23 },
             500,
@@ -291,7 +324,7 @@ impl Canvas<'_> {
             };
             self.label(
                 (37, h - 122, w - 424),
-                &format!("{info}    /    Изменено нот  {}", b.project.edits().len()),
+                &format!("{info}    ·    Изменено нот  {}", b.project.edits().len()),
                 14,
                 700,
                 if b.saved { CYAN } else { MUTED },
@@ -316,40 +349,45 @@ impl Canvas<'_> {
             let disabled =
                 (k == 0x5a && !b.project.can_undo()) || (k == 0x59 && !b.project.can_redo());
             let strong = k == 13;
-            let fill = if strong {
-                CYAN
-            } else if active {
-                0x154051
-            } else if disabled {
-                0x10182b
-            } else {
-                FAINT
-            };
+            let hovered = app.hover == Some(k + 4) && !disabled;
             let ink = if strong {
-                0x08182a
+                BG
             } else if disabled {
-                0x7182a1
-            } else if active || matches!(k, 9 | 0x53) {
+                0x78819e
+            } else if active || hovered || matches!(k, 9 | 0x53) {
                 CYAN
             } else {
                 WHITE
             };
-            let half = if y == h - 49 {
-                20
-            } else if width <= 34 {
-                14
+            let half = self.layout.source_button_half(y, width);
+            if hovered || active {
+                self.round(
+                    x - 1,
+                    y - half - 1,
+                    width + 2,
+                    2 * half + 2,
+                    12,
+                    if hovered { CYAN } else { PURPLE },
+                );
+            }
+            if disabled {
+                self.round(x, y - half, width, 2 * half, 11, mix(BG, SURFACE, 1, 2));
             } else {
-                16
-            };
-            self.round(x, y - half, width, 2 * half, 8, fill);
-            self.label(
-                (x, y, width),
-                name,
-                if width <= 34 { 17 } else { 14 },
-                700,
-                ink,
-                1,
-            );
+                self.cta(x, y - half, width, 2 * half, strong);
+            }
+            let audition = matches!(k, 0x41 | 0x42);
+            if audition {
+                let accent = if k == 0x41 { PURPLE } else { CYAN };
+                if active {
+                    for (i, height) in [7, 15, 10].into_iter().enumerate() {
+                        self.round(x + 12 + i as i32 * 5, y - height / 2, 3, height, 1, accent);
+                    }
+                } else {
+                    self.triangle(x + 12, y, accent);
+                }
+            }
+            let pad = if audition { 27 } else { 0 };
+            self.action_label((x + pad, y, width - pad), name, ink);
         }
     }
     fn source_detail(&mut self, app: &App) {
@@ -357,7 +395,7 @@ impl Canvas<'_> {
         let (w, h) = (self.layout.w, self.layout.h);
         let (x, top) = (self.layout.source_column(), self.layout.source_top());
         let height = h - 150 - top;
-        self.round(36, top, x - 49, height, 13, SURFACE);
+        self.panel(36, top, x - 49, height, PURPLE);
         let (first, end, stride) = self.layout.source_list(b);
         self.label(
             (49, top + 21, x - 144),
@@ -379,10 +417,20 @@ impl Canvas<'_> {
             } else {
                 WHITE
             };
-            if on {
-                self.round(43, mid - stride / 2 + 2, x - 62, stride - 5, 8, 0x17384b)
+            if on || app.hover == Some(SELECT + i + 4) {
+                self.round(
+                    43,
+                    mid - stride / 2 + 2,
+                    x - 62,
+                    stride - 5,
+                    10,
+                    mix(SURFACE, color, if on { 2 } else { 1 }, 14),
+                );
             }
-            self.label((55, mid, 44), &pitch(n.pitch), 15, 700, color, 0);
+            if on {
+                self.beam(45, mid - 9, 2, 18, color);
+            }
+            self.label((57, mid, 44), &pitch(n.pitch), 15, 700, color, 0);
             self.label(
                 (102, mid, x - 220),
                 &format!("Тр. {}", id.track + 1),
@@ -393,7 +441,7 @@ impl Canvas<'_> {
             );
             self.label((x - 116, mid, 85), &millis(n.start_us), 14, 700, color, 2);
         }
-        self.round(x, top, w - x - 36, height, 13, SURFACE);
+        self.panel(x, top, w - x - 36, height, CYAN);
         let (n, info) = (b.original(), b.info());
         let result = &info.edited;
         let key = if info.index.is_none() {
@@ -422,7 +470,7 @@ impl Canvas<'_> {
             (
                 left + if links.len() > 1 { 164 } else { 0 },
                 top + 28,
-                width - 190,
+                width - if links.len() > 1 { 235 } else { 72 },
             ),
             &title,
             15,
@@ -430,8 +478,10 @@ impl Canvas<'_> {
             WHITE,
             0,
         );
-        self.round(w - 115, top + 11, 57, 34, 8, 0x174255);
+        self.round(w - 115, top + 11, 57, 34, 10, mix(SURFACE, CYAN, 1, 3));
+        self.round(w - 114, top + 12, 55, 32, 9, mix(SURFACE, CYAN, 1, 12));
         self.label((w - 115, top + 28, 57), key, 19, 700, CYAN, 1);
+        self.bar(left, top + 51, width, 1, BORDER);
         let step = (height - 61) / 6;
         let y = top + 52 + step / 2;
         let metric = match (info.bar, info.beat) {
@@ -457,58 +507,70 @@ impl Canvas<'_> {
                 }
             )
         };
+        // Keep the three columns aligned as the user moves between notes.
         let details = [
-            (
-                format!(
-                    "Дорожка {}    ·    Канал {}    ·    Порт {}    ·    Событие {}",
-                    n.track + 1,
-                    n.channel + 1,
-                    n.port,
-                    b.id().ordinal + 1
-                ),
-                WHITE,
-            ),
-            (
-                format!(
-                    "{metric}    ·    Тик {}    ·    {}",
-                    n.start_tick,
-                    millis(n.start_us)
-                ),
-                MUTED,
-            ),
-            (
-                format!(
-                    "Сила {}    ·    Длина {} тик.    ·    {tempo} BPM",
-                    n.velocity,
-                    n.end_tick - n.start_tick
-                ),
-                MUTED,
-            ),
-            (result_note, if info.reason.is_some() { ROSE } else { CYAN }),
+            [
+                format!("Дорожка {}   ·   Канал {}", n.track + 1, n.channel + 1),
+                format!("Порт {}", n.port),
+                format!("Событие {}", b.id().ordinal + 1),
+            ],
+            [metric, format!("Тик {}", n.start_tick), millis(n.start_us)],
+            [
+                format!("Сила нажатия  {}", n.velocity),
+                format!("Длина {} тик.", n.end_tick - n.start_tick),
+                format!("{tempo} BPM"),
+            ],
         ];
-        for (i, (text, col)) in details.iter().enumerate() {
-            self.label(
-                (left, y + i as i32 * step, width),
-                text,
-                if height < 280 { 14 } else { 16 },
-                600,
-                *col,
-                0,
-            )
+        let edges = [0, width * 39 / 100, width * 72 / 100, width];
+        let size = if width < 610 || height < 280 { 14 } else { 16 };
+        for (row, values) in details.iter().enumerate() {
+            for (col, text) in values.iter().enumerate() {
+                self.label(
+                    (
+                        left + edges[col],
+                        y + row as i32 * step,
+                        edges[col + 1] - edges[col] - 6,
+                    ),
+                    text,
+                    size,
+                    600,
+                    if row == 0 { WHITE } else { MUTED },
+                    0,
+                );
+            }
         }
+        let color = if info.reason.is_some() { ROSE } else { CYAN };
+        let mid = y + 3 * step;
+        let height = (step - 6).min(40);
+        self.round(
+            left - 5,
+            mid - height / 2,
+            width + 10,
+            height,
+            8,
+            mix(SURFACE, color, 1, 12),
+        );
+        self.label(
+            (left + 7, mid, width - 14),
+            &result_note,
+            size,
+            700,
+            color,
+            0,
+        );
         let t = y + 4 * step;
         self.bar(left, t - step / 2 + 1, width, 1, BORDER);
         let changes = map.changes();
         let len = changes.len();
         self.label(
             (left, t + 2, width),
-            &format!("Карта темпа    /    PPQ {}", b.project.original().ppq),
+            &format!("Карта темпа    ·    PPQ {}", b.project.original().ppq),
             13,
             700,
             MUTED,
             0,
         );
-        let count = len.min((width / 135).clamp(1, 6) as usize);
+        let count = len.min((width / 192).clamp(1, 6) as usize);
         let active = map
             .changes()
             .take_while(|&(tick, _)| tick <= n.start_tick)
@@ -519,7 +581,7 @@ impl Canvas<'_> {
             let span = width / count as i32;
             let ox = left + i as i32 * span;
             let ink = if i + first == active { CYAN } else { PURPLE };
-            self.bar(ox, t + step - 7, 3, 14, ink);
+            self.round(ox, t + step - 7, 3, 14, 1, ink);
             self.label(
                 (ox + 10, t + step, span - 13),
                 &format!("{}    ·    {} BPM", tick, bpm(us)),
@@ -558,29 +620,55 @@ impl Canvas<'_> {
             }
             _ => ("Проверьте смещение и высоту ноты".into(), ROSE),
         };
-        self.round(36, top, w - 72, 44, 10, 0x122a3c);
-        self.label((53, top + 22, w - 108), &summary, 16, 700, col, 0);
+        self.panel(36, top, w - 72, 44, col);
+        self.beam(51, top + 14, 2, 16, col);
+        self.label((66, top + 22, w - 120), &summary, 16, 700, col, 0);
         let row = (self.layout.h - 139 - top - 54) / 4;
+        // Group related settings under one surface per column. Allow large
+        // windows to grow rows without turning each field into a giant button.
+        self.panel(36, top + 54, span, row * 4, PURPLE);
+        self.panel(48 + span, top + 54, span, row * 4, CYAN);
         for (i, title) in FIELDS.iter().enumerate() {
             let y = self.layout.field_y(i);
             let x = 36 + (i as i32 % 2) * (span + 12);
             let selected = b.field == i;
-            let hh = ((row - 5) / 2).clamp(16, 42);
-            self.round(
-                x,
-                y - hh,
-                span,
-                hh * 2,
-                9,
-                if selected { 0x19394e } else { SURFACE },
-            );
+            let hh = ((row - 8) / 2).clamp(16, 42);
+            if i >= 2 {
+                self.bar(x + 16, y - row / 2, span - 32, 1, BORDER);
+            }
             if selected {
-                self.round(x, y - 11, 3, 22, 2, CYAN)
+                self.round(
+                    x + 5,
+                    y - hh,
+                    span - 10,
+                    2 * hh,
+                    11,
+                    mix(SURFACE, CYAN, 1, 9),
+                );
+                self.beam(x + 6, y - 10, 2, 20, CYAN);
+            }
+            let amount = match i {
+                0 => Some((i32::from(e.strength), 100)),
+                2 => Some((i32::from(e.velocity.unwrap_or(n.velocity)), 127)),
+                _ => None,
+            };
+            if let Some((value, limit)) = amount {
+                let width = (span - 315).clamp(48, 186);
+                let left = x + span - 158 - width;
+                self.round(left, y - 2, width, 4, 2, BORDER);
+                self.round(
+                    left,
+                    y - 2,
+                    width * value / limit,
+                    4,
+                    2,
+                    if selected { CYAN } else { PURPLE },
+                );
             }
             self.label(
-                (x + 15, y, span - 236),
+                (x + 19, y, span - 242),
                 title,
-                14,
+                if span < 440 { 14 } else { 16 },
                 600,
                 if selected { WHITE } else { MUTED },
                 0,
@@ -588,7 +676,7 @@ impl Canvas<'_> {
             self.label(
                 (x + span - 223, y, 122),
                 &b.value(i),
-                15,
+                if span < 440 { 15 } else { 16 },
                 700,
                 if selected {
                     CYAN

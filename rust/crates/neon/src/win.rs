@@ -1,5 +1,6 @@
 //! Local Windows preview. Only this window consumes keyboard and mouse input.
 //! The window is owned by this UI thread. No application references cross the ABI.
+pub(crate) mod calibrate;
 mod lesson;
 mod source;
 use super::{
@@ -145,6 +146,7 @@ pub fn report(s: &str) {
 
 pub struct App {
     pub player: Player,
+    pub calibration: calibrate::Panel,
     pub book: crate::notes::Book,
     bank: std::sync::Arc<Bank>,
     pending: Option<source::Take>,
@@ -292,6 +294,7 @@ fn open() -> Result<App, String> {
         }
     }
     Ok(App {
+        calibration: calibrate::Panel::default(),
         book,
         bank,
         pending: None,
@@ -350,6 +353,7 @@ fn caption(hwnd: Handle, app: &App) {
 
 fn sync_layer(hwnd: Handle, app: &mut App) {
     if app.book.open
+        || app.calibration.active()
         || !app.placement.visible(app.video)
         || app.practice.as_ref().is_some_and(|t| t.panel().is_some())
     {
@@ -382,6 +386,7 @@ fn sync_layer(hwnd: Handle, app: &mut App) {
 fn refresh(hwnd: Handle, app: &mut App) {
     let seconds = app.player.tick(std::time::Instant::now());
     let (mut state, mut frame) = app.player.read();
+    calibrate::validate(app, state);
     if state == Phase::Ready && app.practice.as_ref().is_some_and(|t| t.restored) {
         state = Phase::Finished;
         frame = app.duration;
@@ -445,6 +450,7 @@ enum Setup {
 }
 
 fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
+    calibrate::snapshot(app);
     let Some(t) = &mut app.practice else {
         return true;
     };
@@ -520,6 +526,7 @@ fn note_down(hwnd: Handle, app: &mut App, note: u8, repeated: bool) {
         return;
     }
     let (phase, frame) = app.player.read();
+    calibrate::validate(app, phase);
     let Some(t) = &mut app.practice else {
         return;
     };
@@ -563,6 +570,7 @@ fn switch_keyboard(hwnd: Handle, app: &mut App) {
         keys::Mapping::Virtual => keys::Mapping::Studio,
     };
     app.overlay = canvas::overlay::Storage::default();
+    calibrate::reload(hwnd, app);
     invalidate(hwnd);
     sync_layer(hwnd, app);
 }
@@ -574,6 +582,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         GetDpiForWindow(hwnd)
     };
     let layout = canvas::Layout::new(rect.r, rect.b, dpi);
+    if app.calibration.active() && matches!(msg, 0x08 | 0x10) {
+        calibrate::command(hwnd, app, 27);
+    }
     match msg {
         // User initiated window close. Cancel is the default so a draft
         // cannot be discarded by accidentally pressing Enter a second time.
@@ -598,6 +609,16 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             }
             return None;
         }
+        0x8152 if app.ci && wp == 57 => {
+            return Some(
+                app.practice
+                    .as_ref()?
+                    .session
+                    .applied_offset_us()
+                    .unwrap_or(i64::MIN) as isize,
+            );
+        }
+        0x8152 if app.ci && (50..=56).contains(&wp) => return Some(app.calibration.metric(wp)),
         0x8152 if app.ci && wp == 44 => {
             return Some(
                 app.audition
@@ -683,10 +704,17 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 canvas::paint(dc, &layout, app);
                 EndPaint(hwnd, &paint);
             }
+            calibrate::painted(hwnd, app);
         }
         0x317 | 0x318 => canvas::paint(wp, &layout, app),
         0x14 => return Some(1),
         0x03 | 0x05 => {
+            if msg == 0x03 {
+                calibrate::moved(hwnd, app);
+            }
+            if msg == 0x05 && wp == 1 && app.calibration.active() {
+                calibrate::command(hwnd, app, 27);
+            }
             if msg == 0x05 {
                 invalidate(hwnd);
             }
@@ -724,7 +752,12 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             }
             return None;
         }
+        0x219 if wp == 7 => {
+            calibrate::changed(hwnd, app);
+            return None;
+        }
         0x7e => {
+            calibrate::changed(hwnd, app);
             app.cache = canvas::Cache::default();
             sync_layer(hwnd, app);
             invalidate(hwnd);
@@ -736,6 +769,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 let r = *(lp as *const Rect);
                 SetWindowPos(hwnd, 0, r.l, r.t, r.r - r.l, r.b - r.t, 0x14);
             }
+            calibrate::moved(hwnd, app);
             sync_layer(hwnd, app);
             invalidate(hwnd);
         }
@@ -754,6 +788,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             }
         }
         0x113 if wp == 1 => refresh(hwnd, app),
+        0x113 if wp == 2 => calibrate::timer(hwnd, app),
         0x100 | 0x104 if msg == 0x100 || (wp == 0x79 && lp & (1 << 29) == 0) => {
             let repeat = lp & (1 << 30) != 0;
             // SAFETY: querying the current window thread's key state only.
@@ -763,6 +798,21 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 app.shifts |= shift_mask(lp);
             }
             let shift = app.shifts != 0 || down(16);
+            if app.calibration.active() {
+                if !repeat && !modified && !shift {
+                    calibrate::command(hwnd, app, wp);
+                }
+                return Some(0);
+            }
+            if wp == 0x75
+                && !shift
+                && !repeat
+                && !down(0x12)
+                && (!app.keys.0.contains(&6) || down(0x11))
+            {
+                calibrate::command(hwnd, app, wp);
+                return Some(0);
+            }
             if app.book.open {
                 if matches!(wp, 16..=18) {
                     return Some(0);
@@ -919,7 +969,27 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         0x200..=0x202 if !app.video => {
             let x = (lp as i16) as i32;
             let y = ((lp >> 16) as i16) as i32;
+            if app.calibration.active() {
+                if msg == 0x201
+                    && let Some(key) = layout.calibration_hit(app, x, y)
+                {
+                    calibrate::command(hwnd, app, key);
+                }
+                return Some(0);
+            }
             if source::available(app) && app.pressed.is_none() {
+                if msg == 0x201 && !app.book.open && layout.calibration_open(x, y) {
+                    calibrate::command(hwnd, app, 0x75);
+                    return Some(0);
+                }
+                if msg == 0x200 && app.book.open {
+                    let hit = layout.note_hit(app, x, y).map(|k| k + 4);
+                    if hit != app.hover {
+                        app.hover = hit;
+                        invalidate(hwnd);
+                    }
+                    return Some(0);
+                }
                 if msg == 0x201
                     && let Some(k) = layout.note_hit(app, x, y)
                 {
@@ -974,7 +1044,12 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             }
         }
         0x215 => app.pressed = None,
-        0x218 if wp == 4 => action(hwnd, app, 2),
+        0x218 if wp == 4 => {
+            if app.calibration.active() {
+                calibrate::command(hwnd, app, 27);
+            }
+            action(hwnd, app, 2)
+        }
         _ => return None,
     }
     Some(0)
@@ -1056,6 +1131,11 @@ pub fn launch() -> Result<(), String> {
             return Err("Не удалось создать окно".into());
         }
         ShowWindow(hwnd, 5);
+        APP.with(|slot| {
+            if let Some(app) = slot.borrow_mut().as_mut() {
+                calibrate::reload(hwnd, app);
+            }
+        });
         let mut m = Msg::default();
         loop {
             match GetMessageW(&mut m, 0, 0, 0) {

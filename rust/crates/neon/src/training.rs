@@ -28,6 +28,7 @@ pub struct Training {
     length: u64,
     next: usize,
     through: u64,
+    timing: (i64, u64),
 }
 
 impl Training {
@@ -57,7 +58,17 @@ impl Training {
             length,
             next: 0,
             through: 0,
+            timing: (0, 0),
         })
+    }
+    pub fn calibrate(&mut self, offset_us: i64, identity: u64) {
+        let timing = (offset_us, identity);
+        if self.timing != timing {
+            if let Some(d) = self.desk.as_mut() {
+                d.ladder = Default::default();
+            }
+            self.timing = timing;
+        }
     }
     pub fn panel(&self) -> Option<&Desk> {
         self.desk.as_ref().filter(|d| d.page != Page::Playing)
@@ -180,6 +191,9 @@ impl Training {
         match phase {
             Phase::Playing if !player.accepts_input() => return Ok(()),
             Phase::Playing | Phase::Finished => {
+                if self.session.applied_offset_us().is_none() {
+                    self.session.stage_timing(self.timing.0, self.timing.1)?;
+                }
                 self.session.set_paused(false);
                 self.through = self.through.max(keys::horizon(
                     frame,

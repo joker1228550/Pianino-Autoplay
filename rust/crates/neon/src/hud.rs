@@ -147,7 +147,7 @@ pub fn premultiply(pixels: &mut [u32]) {
         let rgb = *p & 0xffffff;
         *p = match rgb {
             0 => 0,
-            0x101a30 | 0x0a1224 | 0x111d34 => {
+            0x111126 | 0x080b19 | 0x111d34 => {
                 let rb = (((rgb & 0xff00ff) * 212) >> 8) & 0xff00ff;
                 let g = (((rgb & 0xff00) * 212) >> 8) & 0xff00;
                 0xd4000000 | rb | g
@@ -225,7 +225,7 @@ mod tests {
 
     #[test]
     fn premultiplied_dib_has_transparent_corners_translucent_panel_and_opaque_ink() {
-        let mut pixels = [0, 0x101a30, 0x0a1224, 0x111d34, 0x53e6e9, 0xffffffff];
+        let mut pixels = [0, 0x111126, 0x080b19, 0x111d34, 0x53e6e9, 0xffffffff];
         premultiply(&mut pixels);
         assert_eq!(pixels[0], 0);
         assert_eq!(pixels[4], 0xff53e6e9);

@@ -1,6 +1,8 @@
 //! Double-buffered GDI for the M1 native window. The same layout drives hit
 //! testing and painting. Display time comes from played frames, never a timer.
+mod calibrate;
 mod lesson;
+mod neon;
 pub mod overlay;
 mod source;
 use crate::{
@@ -61,13 +63,13 @@ unsafe extern "system" {
     fn DrawTextW(dc: H, text: *const u16, len: i32, r: *mut Rect, flags: u32) -> i32;
 }
 
-const BG: u32 = 0x090e1b;
-const SURFACE: u32 = 0x111b30;
-const BORDER: u32 = 0x243651;
-const WHITE: u32 = 0xf0f5ff;
-const MUTED: u32 = 0x9cafd0;
-const CYAN: u32 = 0x53e6e9;
-const PURPLE: u32 = 0xb09aff;
+const BG: u32 = 0x080914;
+const SURFACE: u32 = 0x14162b;
+const BORDER: u32 = 0x2b304b;
+const WHITE: u32 = 0xf3f6ff;
+const MUTED: u32 = 0xa7afd0;
+const CYAN: u32 = 0x44ffdf;
+const PURPLE: u32 = 0xaa87ff;
 const BUTTONS: [(i32, i32); 3] = [(36, 188), (236, 166), (414, 145)];
 
 fn bgr(c: u32) -> u32 {
@@ -278,7 +280,7 @@ impl Canvas<'_> {
                 1,
                 0,
                 0,
-                5,
+                4,
                 0,
                 wide(name).as_ptr(),
             )
@@ -305,6 +307,7 @@ impl Canvas<'_> {
 pub struct Cache(std::cell::RefCell<Option<Surface>>);
 
 struct Surface {
+    lights: neon::Lights,
     dc: H,
     bitmap: H,
     previous: H,
@@ -336,6 +339,7 @@ impl Surface {
             SelectObject(dc, GetStockObject(18));
             SetBkMode(dc, 1);
             Some(Self {
+                lights: neon::Lights::default(),
                 dc,
                 bitmap,
                 previous,
@@ -393,7 +397,7 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
             );
         }
     } else {
-        c.draw(app);
+        c.draw(app, &mut surface.lights);
     }
     surface.fonts = c.fonts;
     // SAFETY: the destination and our memory DC remain live during BitBlt.
@@ -408,40 +412,62 @@ fn mmss(frame: u64) -> String {
     format!("{:02}:{:02}", s / 60, s % 60)
 }
 impl Canvas<'_> {
-    fn draw(&mut self, app: &App) {
+    fn draw(&mut self, app: &App, lights: &mut neon::Lights) {
         let (w, h) = (self.layout.w, self.layout.h);
         let compact = h < 680;
         self.bar(0, 0, w + 1, h + 1, BG);
-        self.bar(0, 0, w, 64, 0x0d1527);
-        self.bar(0, 63, w, 1, 0x1f2c46);
-        self.round(35, 14, 37, 37, 10, 0x256174);
-        self.round(36, 15, 35, 35, 9, 0x132d42);
-        for i in 0..3 {
-            self.round(43 + i * 8, 22, 5, 21, 2, CYAN);
-        }
-        for i in 0..2 {
-            self.round(47 + i * 8, 21, 5, 13, 1, 0x132d42);
-        }
-        self.label((84, 32, 195), "Pianino Studio", 18, 500, WHITE, 0);
-        self.bar(283, 22, 1, 21, 0x34425e);
+        let studio = !app.calibration.active()
+            && !app.book.open
+            && app.practice.as_ref().is_none_or(|t| t.panel().is_none());
+        lights.draw(self, studio);
+        self.bar(0, 63, w, 1, 0x292743);
+        self.brand();
+        self.bar(276, 24, 1, 16, 0x42405c);
         let view = if app.practice.is_some() {
-            "Тренировка с Assist"
+            "Тренировка"
         } else {
             "Предпросмотр"
         };
-        self.label((304, 32, 215), view, 16, 600, MUTED, 0);
-        let output = if app.ci {
-            "Тестовый выход"
+        self.label((298, 32, 151), view, 16, 600, WHITE, 0);
+        if app.practice.is_some() {
+            self.round(419, 20, 65, 24, 8, 0x15363e);
+            self.label((419, 32, 65), "Assist", 13, 700, CYAN, 1);
+        }
+        if w >= 1050 {
+            let output = if app.ci {
+                "Тестовый выход"
+            } else {
+                "Выход Windows"
+            };
+            self.label((w - 514, 32, 158), output, 13, 600, MUTED, 2);
+            self.bar(w - 335, 24, 1, 16, 0x42405c);
+        }
+        let shortcut = if app.keys.0.contains(&6) {
+            "Ctrl+F6"
         } else {
-            "Выход Windows"
+            "F6"
         };
-        self.label((w - 353, 32, 177), output, 14, 600, MUTED, 2);
-        self.bar(w - 157, 25, 1, 14, 0x384565);
+        let kw = if shortcut == "F6" { 30 } else { 56 };
+        self.label(
+            (w - 320, 32, 143 - kw),
+            &app.calibration.status(),
+            14,
+            600,
+            WHITE,
+            2,
+        );
+        self.round(w - 169 - kw, 21, kw, 22, 6, 0x292944);
+        self.label((w - 169 - kw, 32, kw), shortcut, 12, 700, MUTED, 1);
         let legend = match app.keyboard {
             keys::Mapping::Virtual => "Virtual Piano",
             keys::Mapping::Studio => "Studio · 37",
         };
-        self.label((w - 151, 32, 115), legend, 14, 700, CYAN, 2);
+        self.round(w - 147, 16, 115, 32, 11, 0x152c39);
+        self.label((w - 147, 32, 115), legend, 14, 700, CYAN, 1);
+        if app.calibration.active() {
+            self.calibrate(app);
+            return;
+        }
         if app.book.open {
             self.source(app);
             return;
@@ -454,8 +480,8 @@ impl Canvas<'_> {
         }
         let y = if compact { 106 } else { 117 };
         // Artwork is a stylised waveform, distinct from the measured playhead.
-        self.round(36, y - 28, 57, 57, 14, 0x355374);
-        self.round(37, y - 27, 55, 55, 13, 0x162940);
+        self.round(36, y - 28, 57, 57, 14, 0x7565bc);
+        self.wash((37, y - 27, 55, 55), 13, 0x443579, 0x10384f);
         for (i, length) in [8, 19, 31, 16, 25, 12, 6].into_iter().enumerate() {
             self.round(
                 48 + 5 * i as i32,
@@ -481,7 +507,7 @@ impl Canvas<'_> {
         self.label(
             (111, y - 12, w - 390),
             &app.title,
-            if compact { 23 } else { 26 },
+            if compact { 24 } else { 28 },
             500,
             WHITE,
             0,
@@ -523,8 +549,8 @@ impl Canvas<'_> {
         };
         self.label((112, y + 18, w - 380), &meta, 14, 600, ink, 0);
         if !self.shortcut(app, y) {
-            self.round(w - 230, y - 16, 194, 34, 17, mix(0x0b1323, phase.1, 9, 100));
-            self.circle(w - 209, y + 1, 4, phase.1);
+            self.round(w - 230, y - 16, 194, 34, 12, mix(SURFACE, phase.1, 7, 100));
+            self.led(w - 209, y + 1, 4, phase.1);
             self.label((w - 195, y + 1, 152), phase.0, 14, 700, phase.1, 0);
         }
         self.score(app, if compact { 149 } else { 170 }, h - 153);
@@ -532,8 +558,7 @@ impl Canvas<'_> {
     }
     fn score(&mut self, app: &App, top: i32, bottom: i32) {
         let w = self.layout.w;
-        self.round(32, top, w - 64, bottom - top, 18, BORDER);
-        self.round(33, top + 1, w - 66, bottom - top - 2, 17, SURFACE);
+        self.panel(32, top, w - 64, bottom - top, PURPLE);
         if let Some(t) = &app.practice {
             let next = t.cue(&app.chart, app.keyboard);
             let heading = if app.state == Phase::Finished {
@@ -552,9 +577,8 @@ impl Canvas<'_> {
                     )
                 }
             } else if let Some(key) = next.filter(|_| app.state.busy()) {
-                self.round(249, top + 11, 34, 30, 7, 0x376474);
-                self.round(250, top + 12, 32, 27, 6, 0x153347);
-                self.label((249, top + 26, 34), key, 16, 700, CYAN, 1);
+                self.cta(249, top + 11, 34, 30, true);
+                self.label((249, top + 26, 34), key, 16, 700, BG, 1);
                 "Следующая клавиша".into()
             } else {
                 "Партитура".to_owned()
@@ -574,7 +598,7 @@ impl Canvas<'_> {
             && !app.placement.editing()
             && app.practice.as_ref().is_none_or(|t| t.desk.is_none())
         {
-            self.label((w - 547, top + 26, 106), "Ноты   E", 14, 700, CYAN, 1);
+            self.action_label((w - 547, top + 26, 106), "Ноты  E", CYAN);
         }
         let channels = app.chart.channels;
         let colors = [CYAN, PURPLE, 0x84addf, 0xf9ba85];
@@ -583,7 +607,7 @@ impl Canvas<'_> {
         if let Some(t) = &app.practice {
             let human = t.session.total();
             let piano = t.piano;
-            self.round(right - 373, top + 20, 11, 13, 3, CYAN);
+            self.round(right - 373, top + 21, 10, 11, 3, CYAN);
             self.label(
                 (right - 354, top + 26, 157),
                 &format!("Ваша партия · {human}"),
@@ -641,12 +665,12 @@ impl Canvas<'_> {
         let span = u64::from(RATE);
         let xp = |f| roll.x(f);
         let ypos = |p| roll.y(p);
-        self.round(x0, y0, x1 - x0, y1 - y0, 5, 0x0b1528);
+        self.wash((x0, y0, x1 - x0, y1 - y0), 7, 0x090b1b, 0x11112b);
         let step = if y1 - y0 < (high - low) * 2 { 24 } else { 12 };
         for p in (0..=132).step_by(step) {
             if p >= low && p <= high {
                 let y = ypos(p);
-                self.bar(x0, y, x1 - x0, 1, 0x22324c);
+                self.bar(x0, y, x1 - x0, 1, 0x21233d);
                 self.label((47, y, 39), &format!("C{}", p / 12 - 1), 13, 600, MUTED, 2);
             }
         }
@@ -657,7 +681,7 @@ impl Canvas<'_> {
                 y0,
                 1,
                 y1 - y0,
-                if second % 2 == 0 { 0x263951 } else { 0x192840 },
+                if second % 2 == 0 { 0x292c47 } else { 0x171930 },
             );
             self.label(
                 (x - 25, y0 - 16, 50),
@@ -669,6 +693,17 @@ impl Canvas<'_> {
             );
         }
         let xplay = xp(app.frame);
+        for step in 1..=14 {
+            if xplay - step >= x0 {
+                self.bar(
+                    xplay - step,
+                    y0,
+                    1,
+                    y1 - y0,
+                    mix(0x0c1022, CYAN, (15 - step) * (15 - step), 1300),
+                );
+            }
+        }
         let mut lit = [0u32; 128];
         for n in app.chart.visible(start, stop) {
             let (x, y, ww, height) = roll.rect(n);
@@ -687,7 +722,7 @@ impl Canvas<'_> {
             } else if n.end <= app.frame {
                 mix(SURFACE, color, 42, 100)
             } else {
-                mix(SURFACE, color, 66 + i32::from(n.velocity) / 4, 100)
+                mix(SURFACE, color, 79 + i32::from(n.velocity) / 6, 100)
             };
             self.round(
                 x - 2,
@@ -695,15 +730,19 @@ impl Canvas<'_> {
                 ww + 4,
                 height + 4,
                 6,
-                mix(0x0b1528, color, if live { 50 } else { 14 }, 100),
+                mix(0x0a0c1c, color, if live { 62 } else { 17 }, 100),
             );
             self.round(x, y, ww, height, 4, fill);
+            if ww >= 10 && height >= 6 {
+                self.bar(x + 3, y + 1, ww - 6, 1, mix(fill, WHITE, 3, 9));
+            }
             if app.practice.is_some() && n.voice == 0 {
                 self.bar(x, y, ww.min(3), height, WHITE);
             }
         }
         self.bar(xplay - 1, y0, 2, y1 - y0 + 3, CYAN);
         self.circle(xplay, y0, 4, CYAN);
+        self.circle(xplay, y0, 2, WHITE);
         let keys = studio_keys(app, w);
         self.played(app, &mut lit);
         self.keyboard(keys, &lit, ky, bottom - 16);
@@ -764,21 +803,23 @@ impl Canvas<'_> {
                 let (x, width) = (k.x, k.width);
                 let c = lit[usize::from(pitch)];
                 if black {
-                    self.round(x - 1, y - 1, width + 2, h * 3 / 5 + 2, 4, 0x090f1b);
+                    self.round(x - 1, y - 1, width + 2, h * 3 / 5 + 2, 4, 0x080917);
                     self.round(
                         x,
                         y,
                         width,
                         h * 3 / 5 - 3,
                         3,
-                        if c == 0 { 0x23314b } else { c },
+                        if c == 0 { 0x1b203a } else { c },
                     );
-                    if c != 0 {
+                    if c == 0 {
+                        self.round(x + 2, y + 2, width - 4, 3, 1, 0x333c5a);
+                    } else {
                         self.circle(x + width / 2, y + h * 3 / 5 - 10, 2, 0x162f45);
                     }
                 } else {
-                    self.round(x, y, width, h, 4, if c == 0 { 0x7c91b1 } else { c });
-                    self.round(x, y, width, h - 4, 4, if c == 0 { 0xd6e0ef } else { c });
+                    self.round(x, y, width, h, 4, if c == 0 { 0x838fb8 } else { c });
+                    self.round(x, y, width, h - 4, 4, if c == 0 { 0xe2e9fc } else { c });
                     if c != 0 {
                         self.circle(x + width / 2, bottom - 7, 2, 0x162f45);
                     }
@@ -797,7 +838,7 @@ impl Canvas<'_> {
         for i in 0..64 {
             let a = i * height / 64;
             let b = (i + 1) * height / 64;
-            self.bar(x, y + a, width, b - a, mix(0x070a18, 0x172442, i, 64));
+            self.bar(x, y + a, width, b - a, mix(0x070a18, 0x251d46, i, 64));
         }
         let inset = width / 20;
         let keys = Keyboard::new(app.chart.low, app.chart.high, x + inset, width - inset * 2);
@@ -863,7 +904,7 @@ impl Canvas<'_> {
                 );
             }
         }
-        self.bar(keys.left, strike - 1, keys.span, 3, 0x6199bc);
+        self.beam(keys.left, strike - 1, keys.span, 3, 0x54deeb);
         self.played(app, &mut lit);
         self.keyboard(keys, &lit, strike + 5, bottom);
         for pitch in keys.first..=keys.last {
@@ -893,9 +934,9 @@ impl Canvas<'_> {
             2,
         );
         let xend = 100 + (((w - 200) as u64 * frame) / app.duration) as i32;
-        self.round(100, h - 119, w - 200, 5, 2, 0x283954);
+        self.round(100, h - 119, w - 200, 5, 2, 0x272b47);
         self.round(100, h - 119, xend - 100, 5, 2, CYAN);
-        self.circle(xend, h - 117, 6, CYAN);
+        self.led(xend, h - 117, 6, CYAN);
         self.circle(xend, h - 117, 3, WHITE);
         for (index, (x, bw)) in BUTTONS.into_iter().enumerate() {
             let paused = matches!(app.state, Phase::Paused | Phase::CountPaused);
@@ -928,31 +969,41 @@ impl Canvas<'_> {
                 }
                 _ => "Стоп",
             };
-            let border = if main || app.focus == Some(index) {
-                CYAN
-            } else if hot {
-                0x6287ac
-            } else {
-                0x2e425f
-            };
-            let fill = if app.pressed == Some(index) && enabled {
-                0x6596c5
-            } else if main {
-                if hot { 0x92f9f7 } else { CYAN }
-            } else if hot {
-                0x203755
-            } else {
-                0x141f35
-            };
             let ink = if main {
-                0x092336
+                BG
             } else if enabled {
                 WHITE
             } else {
-                0x7b8faf
+                0x9099b9
             };
-            self.round(x, y - 23, bw, 46, 11, border);
-            self.round(x + 1, y - 22, bw - 2, 44, 10, fill);
+            if app.focus == Some(index) || hot {
+                self.round(
+                    x - 2,
+                    y - 25,
+                    bw + 4,
+                    50,
+                    13,
+                    if app.focus == Some(index) {
+                        WHITE
+                    } else {
+                        PURPLE
+                    },
+                );
+            }
+            if app.pressed == Some(index) && enabled {
+                self.round(
+                    x,
+                    y - 23,
+                    bw,
+                    46,
+                    11,
+                    if main { 0x38c1bb } else { 0x344361 },
+                );
+            } else if enabled {
+                self.cta(x, y - 23, bw, 46, main);
+            } else {
+                self.round(x, y - 23, bw, 46, 11, 0x16182d);
+            }
             if index == 0 || (index == 1 && paused) {
                 self.triangle(x + 17, y, ink);
             } else if index == 1 {
@@ -976,7 +1027,7 @@ impl Canvas<'_> {
                 32,
                 24,
                 5,
-                if main { 0x8af0ea } else { 0x202e47 },
+                if main { 0x7affee } else { 0x262a46 },
             );
             self.label((x + bw - 40, y, 32), &k, 12, 700, ink, 1);
         }
@@ -999,7 +1050,7 @@ impl Canvas<'_> {
             },
         );
         self.round(a, y - 2, loc - a, 5, 2, CYAN);
-        self.circle(loc, y, 7, 0x39788a);
+        self.led(loc, y, 7, CYAN);
         self.circle(loc, y, 5, WHITE);
         self.label((b + 9, y, 50), &format!("{v}%"), 14, 700, WHITE, 2);
     }

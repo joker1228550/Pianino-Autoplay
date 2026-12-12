@@ -139,20 +139,28 @@ pub fn paint(dc: H, buf: &mut [u32], bounds: [i32; 4], app: &App) {
         SetBkMode(dc, 1);
     }
     if changed {
-        c.round(1, 1, 765, 253, 21, 0x466582);
-        c.round(2, 2, 763, 251, 20, 0x101a30);
-        c.round(24, 59, 720, 117, 6, 0x0a1224);
+        c.round(1, 1, 765, 253, 21, 0x47537c);
+        c.round(2, 2, 763, 251, 20, 0x111126);
+        for i in 0..120 {
+            let color = mix(CYAN, PURPLE, i, 119);
+            let opacity = (60 - (60 - i).abs()).max(0);
+            c.bar(24 + 6 * i, 1, 6, 2, mix(0x47537c, color, opacity, 60));
+        }
+        c.round(24, 59, 720, 117, 6, 0x080b19);
         for pitch in keys.first..=keys.last {
             if pitch % 12 == 0 {
-                c.bar(keys.key(pitch).x, 60, 1, 115, 0x20334d);
+                c.bar(keys.key(pitch).x, 60, 1, 115, 0x222846);
             }
         }
-        c.bar(24, 177, 720, 2, 0x447698);
+        for i in 0..4 {
+            c.bar(24, 174 + i, 720, 1, mix(0x080b19, CYAN, 2 + i * i, 44));
+        }
+        c.bar(24, 178, 720, 1, 0x40b6b8);
         c.keyboard(keys, &[0; 128], 183, 232);
         for pitch in keys.first..=keys.last {
             c.key_legend(app.keyboard, keys, pitch, false);
         }
-        c.round(24, 242, 720, 3, 2, 0x2b3b55);
+        c.round(24, 242, 720, 3, 2, 0x323458);
         // SAFETY: synchronize GDI before CPU access to the section.
         unsafe {
             GdiFlush();
@@ -290,7 +298,8 @@ impl Canvas<'_> {
             Phase::Stopped => ("Остановлено", MUTED),
         };
         let paused = matches!(app.state, Phase::Paused | Phase::CountPaused);
-        self.round(24, 16, 34, 32, 9, mix(SURFACE, ink, 18, 100));
+        self.round(24, 16, 34, 32, 10, mix(SURFACE, ink, 33, 100));
+        self.round(25, 17, 32, 30, 9, mix(SURFACE, ink, 12, 100));
         if paused {
             self.round(35, 25, 4, 15, 2, ink);
             self.round(43, 25, 4, 15, 2, ink);
@@ -313,15 +322,14 @@ impl Canvas<'_> {
                 s.total()
             );
             self.label((71, 32, 145), &line, 15, 700, ink, 0);
-            self.round(222, 18, 30, 28, 7, 0x376474);
-            self.round(223, 19, 28, 25, 6, 0x153347);
-            self.label((222, 31, 30), key, 16, 700, WHITE, 1);
+            self.cta(220, 16, 34, 32, true);
+            self.label((220, 32, 34), key, 17, 700, BG, 1);
         } else {
             self.label((72, 32, 185), status, 17, 700, ink, 0);
         }
         self.bar(267, 23, 1, 18, 0x3a4d66);
         self.label(
-            (286, 32, 160),
+            (283, 32, 138),
             &format!("{}   /   {}", mmss(app.frame), mmss(app.duration)),
             15,
             600,
@@ -340,7 +348,7 @@ impl Canvas<'_> {
         };
         if app.keyboard == Mapping::Virtual {
             let hint = if app.practice.is_some() && app.state.busy() {
-                "Чёрные с Shift    ·    Ins  HUD    ·    Home  Вид"
+                "Shift для чёрных    ·    Ins  HUD    ·    Home  Вид"
             } else {
                 "Чёрные клавиши с Shift    ·    H  HUD"
             };
@@ -392,15 +400,18 @@ impl Canvas<'_> {
             let shade = if live {
                 color
             } else {
-                mix(0x111d34, color, 60 + i32::from(n.velocity) / 5, 100)
+                mix(0x111d34, color, 74 + i32::from(n.velocity) / 5, 100)
             };
+            if len >= 5 {
+                self.round(x - 3, a, breadth + 6, len, 5, mix(0x080b19, shade, 11, 100));
+            }
             self.round(
                 x - 1,
                 a - 1,
                 breadth + 2,
                 len + 2,
                 4,
-                mix(0x0a1224, shade, 27, 100),
+                mix(0x080b19, shade, 27, 100),
             );
             self.round(x, a, breadth, len, 3, shade);
             if assist {
@@ -447,24 +458,32 @@ impl Canvas<'_> {
                 let color = lit[i];
                 if !black && color != 0 {
                     self.round(k.x, 183, k.width, 49, 4, color);
+                    self.bar(k.x + 2, 183, k.width - 4, 2, WHITE);
                     self.key_legend(app.keyboard, keys, pitch, true);
                 } else if black && (color != 0 || lit[i - 1] != 0 || lit[i + 1] != 0) {
-                    self.round(k.x - 1, 182, k.width + 2, 31, 4, 0x090f1b);
+                    self.round(k.x - 1, 182, k.width + 2, 31, 4, 0x080917);
                     self.round(
                         k.x,
                         183,
                         k.width,
                         26,
                         3,
-                        if color == 0 { 0x23314b } else { color },
+                        if color == 0 { 0x1b203a } else { color },
+                    );
+                    self.round(
+                        k.x + 2,
+                        185,
+                        k.width - 4,
+                        3,
+                        1,
+                        if color == 0 { 0x333c5a } else { WHITE },
                     );
                     self.key_legend(app.keyboard, keys, pitch, color != 0);
                 }
             }
         }
         if app.countdown != 0 {
-            self.round(337, 73, 94, 88, 20, 0x38556d);
-            self.round(338, 74, 92, 86, 19, 0x13223b);
+            self.panel(337, 73, 94, 88, CYAN);
             self.label(
                 (344, 106, 80),
                 &app.countdown.to_string(),

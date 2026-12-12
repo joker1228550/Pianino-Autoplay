@@ -371,3 +371,64 @@ fn studio_commit_matches_rebuilt_pcm_and_never_scores_the_backing() {
     assert!(actual == static_pcm(t.assigned()));
     assert!(actual != static_pcm(&initial));
 }
+
+#[test]
+fn t28_frames_stay_raw_and_each_signed_correction_is_applied_once() {
+    let piece = song([(0, 36), (500, 60), (1_100, 62), (1_700, 64)]);
+    let mut s = Session::new(&piece, "easy", 100).unwrap();
+    for delay in [48_i64, -48, 220, -220, 0] {
+        s.restart(100).unwrap();
+        assert_eq!(s.applied_offset_us(), None);
+        s.stage_timing(delay * 1000, 3).unwrap();
+        s.advance(0, 0).unwrap();
+        s.stage_timing(13_000, 4).unwrap();
+        assert!(s.stage_timing(i64::MIN, 4).is_err());
+        assert_eq!(s.applied_offset_us(), Some(delay * 1000));
+        s.set_paused(true);
+        s.advance(at(1200), 0).unwrap();
+        s.set_paused(false);
+        for (ms, pitch) in [(500_i64, 60), (1100, 62), (1700, 64)] {
+            let now = at((ms + delay) as u64);
+            s.advance(now, now).unwrap();
+            let hit = s.press(pitch, now).unwrap().unwrap();
+            assert_eq!(hit.grade, Grade::Perfect);
+            assert!(hit.error_ms.unwrap().abs() < 0.024);
+            let entry = s.events().last().unwrap();
+            assert_eq!(entry.actual_frame, Some(now));
+            assert_eq!(entry.expected_frame, Some(at(ms as u64)));
+            assert_eq!(entry.error_ms, hit.error_ms);
+        }
+        s.advance(at(2500), at(2500)).unwrap();
+        s.finish().unwrap();
+        assert_eq!(s.score().points, 300);
+        let before = s.events().to_vec();
+        s.stage_timing(-240_000, 5).unwrap();
+        assert_eq!(s.events(), before);
+        assert_eq!(s.applied_offset_us(), Some(delay * 1000));
+    }
+}
+
+#[test]
+fn t28_identity_breaks_comparison_and_training_speed_does_not_scale_offset() {
+    let exercise = song(
+        [(0, 36)]
+            .into_iter()
+            .chain((0..8).map(|i| (i * 600, 60 + i as u8))),
+    );
+    let mut s = Session::new(&exercise, "easy", 70).unwrap();
+    s.stage_timing(0, 7).unwrap();
+    play(&mut s, &[6]);
+    s.restart(70).unwrap();
+    s.stage_timing(0, 8).unwrap();
+    play(&mut s, &[7]);
+    assert_eq!(s.message(), Some("Сыграно 7 из 8"));
+    let mut clip =
+        Session::exercise(&exercise, s.assigned(), 0..at(3500), Level::Easy, 50).unwrap();
+    clip.stage_timing(160_000, 9).unwrap();
+    for (i, pitch) in [60, 61, 62].into_iter().enumerate() {
+        let f = at(i as u64 * 1200 + 160);
+        clip.advance(f, f).unwrap();
+        assert_eq!(clip.press(pitch, f).unwrap().unwrap().grade, Grade::Perfect);
+    }
+    assert_eq!(clip.score().points, 300);
+}

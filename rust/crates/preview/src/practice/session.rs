@@ -1,6 +1,6 @@
 //! The caller provides the played position, never animation time or the
 //! render cursor. A session owns one immutable piece and input profile.
-//! Start a new session when changing song, layout, calibration or device.
+//! A profile change starts a new comparison series on the next take.
 use super::{Grade, Level, LocalPlan, Match, Owner, Score, Song, Source, level, preset};
 use crate::{RATE, scaled_frame};
 use pianino_assist::{
@@ -71,6 +71,19 @@ impl Section {
 
 // One prior completed take. Compare assignments by exact equality, using
 // indices in the same immutable original map, irrespective of playback speed.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+struct Timing {
+    offset_us: i64,
+    identity: u64,
+}
+impl Timing {
+    // The score clock alone is corrected. Keep transport, scheduling,
+    // event provenance and audio on their physical played-frame clock.
+    fn score_ms(self, frame: u64) -> f64 {
+        millis(frame) - self.offset_us as f64 / 1_000.0
+    }
+}
+
 struct Previous {
     owners: Vec<Owner>,
     levels: Vec<Level>,
@@ -80,6 +93,7 @@ struct Previous {
 
 #[derive(Default)]
 struct Series {
+    timing: Timing,
     previous: Option<Previous>,
     progress: Progress,
 }
@@ -88,12 +102,14 @@ pub struct Session {
     source: Source,
     take: Take,
     series: Series,
+    pending: Timing,
     hints: bool,
 }
 
 struct Take {
     plan: Option<LocalPlan>,
     journal: Journal,
+    timing: Option<Timing>,
     section: Section,
     ceiling: Level,
     speed: u8,
@@ -129,6 +145,7 @@ impl Take {
             total,
             assigned,
             journal: Journal::new(total),
+            timing: None,
             changed_from: source.mapping.len(),
             section,
             plan,
@@ -157,7 +174,7 @@ impl Take {
             rhythm.finish_recording(missed).map_err(|_| INVALID)?;
         } else {
             rhythm
-                .advance_recording(millis(self.frame), missed)
+                .advance_recording(self.timing.ok_or(INVALID)?.score_ms(self.frame), missed)
                 .map_err(|_| INVALID)?;
         }
         for _ in before..rhythm.snapshot().results.miss {
@@ -246,6 +263,7 @@ impl Session {
             source,
             take,
             series: Series::default(),
+            pending: Timing::default(),
             hints: true,
         })
     }
@@ -275,6 +293,24 @@ impl Session {
     pub fn score(&self) -> Score {
         self.take.score
     }
+    /// Stage the next profile. Once playback advances (even at frame zero)
+    /// a change can affect only a future take, never scores or review data.
+    pub fn stage_timing(&mut self, offset_us: i64, identity: u64) -> Result<(), &'static str> {
+        if !(-250_000..=250_000).contains(&offset_us) {
+            return Err("Поправка выходит за пределы 250 мс");
+        }
+        self.pending = Timing {
+            offset_us,
+            identity,
+        };
+        Ok(())
+    }
+
+    /// None until the first observed playback frame.
+    pub fn applied_offset_us(&self) -> Option<i64> {
+        self.take.timing.map(|t| t.offset_us)
+    }
+
     pub fn set_hints(&mut self, hints: bool) {
         self.hints = hints;
     }
@@ -337,6 +373,15 @@ impl Session {
         if played_frame < t.frame {
             return Err(INVALID);
         }
+        if t.timing.is_none() {
+            t.timing = Some(self.pending);
+            if self.series.timing != self.pending {
+                self.series = Series {
+                    timing: self.pending,
+                    ..Series::default()
+                };
+            }
+        }
         t.frame = played_frame;
         if t.plan.is_none() {
             t.expire(&self.source, false)?;
@@ -398,7 +443,12 @@ impl Session {
         let result = t
             .section
             .rhythm
-            .observe(t.input_id, pitch, millis(frame), true)
+            .observe(
+                t.input_id,
+                pitch,
+                t.timing.ok_or(INVALID)?.score_ms(frame),
+                true,
+            )
             .map_err(|_| INVALID)?;
         if let Some(hit) = result {
             t.score.apply(hit.grade).map_err(|_| INVALID)?;
