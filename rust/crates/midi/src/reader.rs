@@ -1,5 +1,6 @@
 use super::{
-    Error, Event, Key, MAX_EVENTS, MAX_FILE_BYTES, MAX_NOTES, MAX_TEMPO_EVENTS, MAX_TRACKS, Message,
+    Error, Event, Key, MAX_EVENTS, MAX_FILE_BYTES, MAX_METER_EVENTS, MAX_NOTES, MAX_TEMPO_EVENTS,
+    MAX_TRACKS, Message, meter::Signature,
 };
 
 pub(super) struct Input {
@@ -9,6 +10,8 @@ pub(super) struct Input {
     pub end_tick: u64,
     pub events: Vec<Event>,
     pub attacks: usize,
+    pub meters_valid: bool,
+    meters: usize,
     tempos: usize,
     total: usize,
 }
@@ -110,6 +113,8 @@ pub(super) fn read(bytes: &[u8]) -> Result<Input, Error> {
         end_tick: 0,
         events: Vec::new(),
         attacks: 0,
+        meters_valid: true,
+        meters: 0,
         tempos: 0,
         total: 0,
     };
@@ -176,6 +181,18 @@ fn read_track(mut c: Cursor<'_>, track: u16, input: &mut Input) -> Result<(), Er
                             return Err(Error::at(offset, "tempo event limit"));
                         }
                         Message::Tempo(value)
+                    }
+                    0x58 => {
+                        // Meter is optional. A broken or excessive map disables
+                        // bar labels without preventing playback of valid notes.
+                        input.meters += 1;
+                        let Some(signature) =
+                            Signature::read(data).filter(|_| input.meters <= MAX_METER_EVENTS)
+                        else {
+                            input.meters_valid = false;
+                            continue;
+                        };
+                        Message::Meter(signature)
                     }
                     0x21 => {
                         if data.len() != 1 || data[0] >= 128 {

@@ -84,11 +84,13 @@ impl Chart {
         }
     }
     #[cfg(windows)]
-    pub fn retime(&mut self, original: &[(u64, u64)], speed: u8) {
+    pub fn retime(&mut self, original: &[(u64, u64)], speed: u8, crop: std::ops::Range<u64>) {
         let mut last = 0;
         for ((n, end), &(on, off)) in self.notes.iter_mut().zip(&mut self.ends).zip(original) {
-            n.start = pianino_preview::scaled_frame(on, speed);
-            n.end = pianino_preview::scaled_frame(off, speed);
+            n.start =
+                pianino_preview::scaled_frame(on.clamp(crop.start, crop.end) - crop.start, speed);
+            n.end =
+                pianino_preview::scaled_frame(off.clamp(crop.start, crop.end) - crop.start, speed);
             last = last.max(n.end);
             *end = last;
         }
@@ -99,7 +101,7 @@ impl Chart {
         let right = self.notes.partition_point(|n| n.start < until);
         self.notes[left.min(right)..right]
             .iter()
-            .filter(move |n| n.end > from && from < until)
+            .filter(move |n| n.start < n.end && n.end > from && from < until)
     }
 
     /// Training::assign maps the current player's part to voice 0. Outside

@@ -5,6 +5,8 @@
 pub mod bank;
 pub mod live;
 pub mod practice;
+mod window;
+pub use window::range_duration;
 
 use bank::{Bank, Voice};
 use pianino_midi::Song;
@@ -48,6 +50,7 @@ pub struct Status {
 
 pub struct Preview<'a> {
     plan: Vec<Event<'a>>,
+    window: window::Window,
     monitor: Option<live::Monitor<'a>>,
     active: Vec<usize>,
     next: usize,
@@ -110,9 +113,10 @@ impl<'a> Preview<'a> {
             plan.push(Event { start, off, voice });
         }
         let monitor = receiver
-            .map(|input| live::Monitor::new(input, &plan, bank))
+            .map(|input| live::Monitor::new(input, &plan, bank, 0))
             .transpose()?;
         Ok(Self {
+            window: window::Window::default(),
             monitor,
             plan,
             active: Vec::with_capacity(MAX_VOICES),
@@ -127,7 +131,7 @@ impl<'a> Preview<'a> {
     /// Preserve the time line (including the last release) when practising
     /// only one part of a preflighted song.
     pub fn pad_to(&mut self, frames: u64) -> Result<(), &'static str> {
-        if frames > SONG_LIMIT + RELEASE || self.state != State::Ready {
+        if frames > SONG_LIMIT + RELEASE || self.state != State::Ready || self.window.limited {
             return Err("invalid practice length");
         }
         self.duration = self.duration.max(frames);
@@ -155,6 +159,9 @@ impl<'a> Preview<'a> {
         if self.state == State::Finished {
             self.stop();
         }
+        if matches!(self.state, State::Ready | State::Stopped) {
+            self.active.extend_from_slice(&self.window.held);
+        }
         self.state = State::Playing;
     }
 
@@ -170,7 +177,7 @@ impl<'a> Preview<'a> {
         }
         self.active.clear();
         self.position = 0;
-        self.next = 0;
+        self.next = self.window.first;
         self.state = State::Stopped;
     }
 
@@ -185,10 +192,19 @@ impl<'a> Preview<'a> {
             monitor.begin_block(frame, frame);
         }
         self.position = frame;
-        self.next = self.plan.partition_point(|e| e.start < frame);
+        let absolute = self.window.origin + frame;
+        self.next = self.plan.partition_point(|e| e.start < absolute);
         self.active.clear();
-        for (index, e) in self.plan[..self.next].iter().enumerate() {
-            if e.off + RELEASE > frame && self.monitor.as_ref().is_none_or(|m| !m.human(index)) {
+        self.active.extend(
+            self.window
+                .held
+                .iter()
+                .copied()
+                .filter(|&i| self.plan[i].off + RELEASE > absolute),
+        );
+        for index in self.window.first..self.next {
+            let e = &self.plan[index];
+            if e.off + RELEASE > absolute && self.monitor.as_ref().is_none_or(|m| !m.human(index)) {
                 self.active.push(index);
             }
         }
@@ -214,7 +230,7 @@ impl<'a> Preview<'a> {
         let mut scratch = [0.0f32; 512];
         let mut offset = 0;
         while offset < n {
-            let at = self.position;
+            let at = self.window.origin + self.position;
             self.active.retain(|i| self.plan[*i].off + RELEASE > at);
             while self.next < self.plan.len() && self.plan[self.next].start == at {
                 if self.monitor.as_ref().is_none_or(|m| !m.human(self.next)) {
@@ -241,7 +257,10 @@ impl<'a> Preview<'a> {
                 }
             }
             if let Some(monitor) = &mut self.monitor {
-                monitor.mix(at, samples);
+                monitor.mix(self.position, samples);
+            }
+            if self.window.limited {
+                window::fade(samples, self.position, self.duration);
             }
             for (dst, &sum) in output[offset..offset + count]
                 .iter_mut()
@@ -253,11 +272,14 @@ impl<'a> Preview<'a> {
                 }
                 *dst = pcm as i16;
             }
-            self.position = end;
+            self.position = end - self.window.origin;
             offset += count;
         }
         output[n..].fill(0);
         if self.position == self.duration {
+            if let Some(monitor) = &mut self.monitor {
+                monitor.clear();
+            }
             self.active.clear();
             self.state = State::Finished;
         }

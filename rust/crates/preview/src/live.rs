@@ -119,12 +119,18 @@ impl<'a> Monitor<'a> {
         receiver: Receiver,
         events: &[Event<'a>],
         bank: &'a Bank,
+        origin: u64,
     ) -> Result<Self, &'static str> {
         let shared = receiver.0;
         if shared.owners[0].len() != events.len() {
             return Err("practice assignments do not match MIDI");
         }
-        let _ = shared.starts.set(events.iter().map(|e| e.start).collect());
+        let _ = shared.starts.set(
+            events
+                .iter()
+                .map(|e| e.start.saturating_sub(origin))
+                .collect(),
+        );
         Ok(Self {
             shared,
             timbres: (0..=127).map(|p| bank.voice(p, 80).unwrap()).collect(),

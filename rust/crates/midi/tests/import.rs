@@ -170,3 +170,116 @@ fn excessive_note_and_tempo_counts_fail_before_pairing() {
         "tempo event limit"
     );
 }
+
+#[test]
+fn four_bars_use_the_audio_clock_and_an_exclusive_right_edge() {
+    let track = [
+        0, 0xff, 0x58, 4, 4, 2, 24, 8, // 4/4
+        3, 0xff, 0x58, 4, 4, 2, 12, 8, // click change within the first bar
+        61, 0xff, 0x2f, 0,
+    ];
+    let song = parse(&smf(0, 4, &[&track])).unwrap();
+    let grid = song.bar_boundaries(44_100).unwrap();
+    assert_eq!(grid, [0, 88_200, 176_400, 264_600, 352_800]);
+    for speed in [50u8, 70, 85, 100] {
+        let scale = |f: u64| (f * 100 + u64::from(speed) / 2) / u64::from(speed);
+        for (i, pair) in grid.windows(2).enumerate() {
+            let bar = pianino_midi::Bar {
+                number: i as u64 + 1,
+                start_frame: scale(pair[0]),
+                end_frame: scale(pair[1]),
+            };
+            for frame in [bar.start_frame, bar.end_frame - 1] {
+                assert_eq!(song.bar_at_frame(frame, 44_100, speed), Some(bar));
+            }
+        }
+        assert!(song.bar_at_frame(scale(grid[4]), 44_100, speed).is_none());
+    }
+    assert!(song.bar_at_frame(0, 44_100, 0).is_none());
+    assert!(song.bar_at_frame(0, 0, 100).is_none());
+    assert!(song.bar_boundaries(0).is_none());
+}
+
+#[test]
+fn meter_changes_split_bars_tempo_changes_do_not() {
+    let conductor = [
+        0, 0xff, 0x58, 4, 2, 2, 24, 8, // overridden on track 2
+        4, 0xff, 0x51, 3, 0x0f, 0x42, 0x40, // 60 BPM after one quarter
+        10, 0xff, 0x58, 4, 3, 3, 12, 8, // 3/8 at 3 s
+        0, 0xff, 0x2f, 0,
+    ];
+    let other = [0, 0xff, 0x58, 4, 4, 2, 24, 8, 28, 0xff, 0x2f, 0];
+    let song = parse(&smf(1, 4, &[&conductor, &other])).unwrap();
+    let frames = song.bar_boundaries(48_000).unwrap();
+    assert_eq!(frames, [0, 144_000, 216_000, 288_000, 312_000]);
+    assert_eq!(song.bar_at_frame(144_000, 48_000, 100).unwrap().number, 2);
+    let last = song.bar_at_frame(311_999, 48_000, 100).unwrap();
+    assert_eq!(
+        (last.number, last.start_frame, last.end_frame),
+        (4, 288_000, 312_000)
+    );
+}
+
+#[test]
+fn fractional_ticks_use_the_correct_tempo_and_notation_unit() {
+    // With bb=16, a notated quarter occupies 1.5 ticks at PPQ=3.
+    // After tick 1, one tick lasts exactly a third of a second.
+    let track = [
+        0, 0xff, 0x58, 4, 1, 2, 24, 16, 1, 0xff, 0x51, 3, 0x0f, 0x42, 0x40, 5, 0xff, 0x2f, 0,
+    ];
+    let song = parse(&smf(0, 3, &[&track])).unwrap();
+    assert_eq!(
+        song.bar_boundaries(44_100).unwrap(),
+        [0, 14_700, 36_750, 58_800, 80_850]
+    );
+    assert_eq!(song.bar_at_frame(14_700, 44_100, 100).unwrap().number, 2);
+    assert_eq!(song.bar_at_frame(17_294, 44_100, 85).unwrap().number, 2);
+}
+
+#[test]
+fn unavailable_grid_preserves_playback_and_never_implies_four_four() {
+    let headers: &[&[u8]] = &[
+        &[],
+        &[1, 0xff, 0x58, 4, 3, 2, 24, 8], // missing at zero
+        &[0, 0xff, 0x58, 3, 3, 2, 24],
+        &[0, 0xff, 0x58, 4, 0, 2, 24, 8],
+        &[0, 0xff, 0x58, 4, 3, 2, 24, 0],
+        &[0, 0xff, 0x58, 4, 3, 255, 24, 8],
+        &[0, 0xff, 0x58, 4, 3, 2, 24, 8, 1, 0xff, 0x58, 0], // broken later
+    ];
+    for header in headers {
+        let mut track = header.to_vec();
+        track.extend([0, 0x90, 60, 55, 32, 0x80, 60, 0]);
+        track.extend(END);
+        let song = parse(&smf(0, 4, &[&track])).unwrap();
+        assert_eq!(song.notes.len(), 1);
+        assert!(song.bar_boundaries(44_100).is_none());
+        assert!(song.bar_at_frame(0, 44_100, 100).is_none());
+    }
+}
+
+#[test]
+fn excessive_maps_and_unrepresentable_grids_are_bounded() {
+    let signature = [0, 0xff, 0x58, 4, 1, 2, 24, 8];
+    for track in [
+        [
+            signature.to_vec(),
+            vec![0xff, 0xff, 0xff, 0x7f, 0xff, 0x2f, 0],
+        ]
+        .concat(),
+        [
+            signature.repeat(pianino_midi::MAX_METER_EVENTS + 1),
+            vec![8, 0xff, 0x2f, 0],
+        ]
+        .concat(),
+        [signature.as_slice(), &END].concat(),
+    ] {
+        let song = parse(&smf(0, 1, &[&track])).unwrap();
+        assert!(song.bar_boundaries(44_100).is_none());
+        assert!(song.bar_at_frame(0, 44_100, 100).is_none());
+    }
+    let track = [signature.as_slice(), &[4, 0xff, 0x2f, 0]].concat();
+    let song = parse(&smf(0, 1, &[&track])).unwrap();
+    assert!(song.bar_boundaries(1).is_none());
+    assert!(song.bar_at_frame(0, 1, 100).is_none());
+}

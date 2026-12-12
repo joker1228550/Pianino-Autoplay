@@ -241,6 +241,15 @@ impl Rhythm {
     }
 
     pub fn advance(&mut self, song_ms: f64) -> Result<(), Error> {
+        self.advance_recording(song_ms, |_| {})
+    }
+
+    /// Publish each expired target once, exactly where its score changes.
+    pub fn advance_recording(
+        &mut self,
+        song_ms: f64,
+        mut missed: impl FnMut(Attack),
+    ) -> Result<(), Error> {
         if self.finished {
             return Err(Error::Finished);
         }
@@ -259,6 +268,7 @@ impl Rhythm {
             if !t.done {
                 self.score.apply(Grade::Miss)?;
                 t.done = true;
+                missed(t.attack);
             }
             self.expired += 1;
         }
@@ -327,6 +337,11 @@ impl Rhythm {
     /// Only natural completion closes the remaining notes as misses. Drop
     /// a stopped/failed session or read snapshot() without calling finish().
     pub fn finish(&mut self) -> Result<Score, Error> {
+        self.finish_recording(|_| {})
+    }
+
+    /// A fixed clip can end before the last matching window would normally close.
+    pub fn finish_recording(&mut self, mut missed: impl FnMut(Attack)) -> Result<Score, Error> {
         if self.paused && !self.finished {
             return Err(Error::InvalidOrder);
         }
@@ -334,6 +349,7 @@ impl Rhythm {
             if !t.done {
                 self.score.apply(Grade::Miss)?;
                 t.done = true;
+                missed(t.attack);
             }
         }
         self.finished = true;

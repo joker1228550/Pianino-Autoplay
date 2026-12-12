@@ -1,6 +1,7 @@
 //! One window, one local series. The keyboard and the HUD share the audio
 //! cursor. Only fresh note-on events reach the scorer. No ranking writes.
 use crate::{
+    desk::{Desk, Page},
     keys::{self, Held},
     model::Chart,
     runtime::{Phase, Player},
@@ -20,7 +21,10 @@ pub struct Training {
     pub piano: usize,
     pub last: Option<(u64, Grade, Option<f64>)>,
     pub active: bool,
-    original: Vec<(u64, u64)>,
+    pub song: Song,
+    pub desk: Option<Desk>,
+    pub restored: bool,
+    pub original: Vec<(u64, u64)>,
     length: u64,
     next: usize,
     through: u64,
@@ -46,19 +50,90 @@ impl Training {
             piano: 0,
             last: None,
             active: false,
+            song: song.clone(),
+            desk: None,
+            restored: false,
             original: chart.notes.iter().map(|n| (n.start, n.end)).collect(),
             length,
             next: 0,
             through: 0,
         })
     }
+    pub fn panel(&self) -> Option<&Desk> {
+        self.desk.as_ref().filter(|d| d.page != Page::Playing)
+    }
+    pub fn start_clip(
+        &mut self,
+        chart: &mut Chart,
+        player: &mut Player,
+    ) -> Result<u64, &'static str> {
+        let d = self.desk.as_mut().ok_or("Сначала выберите отрезок")?;
+        let range = d.range();
+        if d.backup.is_none() {
+            let mut clip = d.build(&self.song, &self.session, &self.original, d.speed)?;
+            if let Some(target) = d.target {
+                // Preflight all steps using the same immutable target set.
+                for speed in crate::desk::SPEEDS
+                    .into_iter()
+                    .filter(|&n| n > d.speed && n <= target)
+                {
+                    clip.restart(speed)
+                        .map_err(|_| "На высокой скорости партия недоступна. Снизьте цель")?;
+                }
+                clip.restart(d.speed)?;
+            }
+            player.configure_range(d.speed, clip.assigned().to_vec(), Some(range.clone()))?;
+            d.backup = Some(std::mem::replace(&mut self.session, clip));
+            d.ladder = Default::default();
+        } else {
+            self.session.restart(d.speed)?;
+            player.configure_range(
+                d.speed,
+                self.session.assigned().to_vec(),
+                Some(range.clone()),
+            )?;
+        }
+        player.rehearse = d.count;
+        d.page = Page::Playing;
+        d.error = None;
+        d.ladder.next = None;
+        self.restored = false;
+        let duration = self.reset_chart(chart, range);
+        self.active = true;
+        Ok(duration)
+    }
+    pub fn leave_clip(
+        &mut self,
+        chart: &mut Chart,
+        player: &mut Player,
+    ) -> Result<u64, &'static str> {
+        let d = self.desk.as_mut().ok_or("Нет отрезка")?;
+        let prior = d.backup.as_ref().ok_or("Нет предыдущего результата")?;
+        player.configure(prior.speed(), prior.assigned().to_vec())?;
+        player.rehearse = d.old_count;
+        self.session = d.backup.take().unwrap();
+        self.restored = d.finished;
+        d.page = if d.finished {
+            Page::Review
+        } else {
+            Page::Setup
+        };
+        d.cursor = 0;
+        d.ladder = Default::default();
+        Ok(self.reset_chart(chart, 0..self.length))
+    }
     pub fn apply(&mut self, chart: &mut Chart, player: &mut Player) -> Result<u64, &'static str> {
+        player.configure(self.session.speed(), self.session.assigned().to_vec())?;
+        self.restored = false;
+        self.desk = None;
+        Ok(self.reset_chart(chart, 0..self.length))
+    }
+    fn reset_chart(&mut self, chart: &mut Chart, range: std::ops::Range<u64>) -> u64 {
         let speed = self.session.speed();
-        let duration = scaled_frame(self.length, speed);
-        player.configure(speed, self.session.assigned().to_vec())?;
+        let duration = scaled_frame(range.end - range.start, speed);
         chart.channels = [false; 16];
         chart.channels[..2].fill(true);
-        chart.retime(&self.original, speed);
+        chart.retime(&self.original, speed, range);
         self.assign(chart, 0);
         self.last = None;
         self.next = 0;
@@ -66,14 +141,18 @@ impl Training {
         self.notice = None;
         self.active = false;
         self.session.set_hints(self.hints);
-        Ok(duration)
+        duration
     }
     fn assign(&mut self, chart: &mut Chart, first: usize) {
         let mask = self.session.assigned();
         for (note, &human) in chart.notes[first..].iter_mut().zip(&mask[first..]) {
             note.voice = u8::from(!human);
         }
-        self.piano = mask.iter().filter(|&&v| !v).count();
+        self.piano = chart
+            .notes
+            .iter()
+            .filter(|n| n.start < n.end && n.voice != 0)
+            .count();
     }
     pub fn release(&mut self, player: &mut Player) {
         self.held.clear();
@@ -121,6 +200,12 @@ impl Training {
                 if phase == Phase::Finished {
                     self.release(player);
                     self.session.finish()?;
+                    if let Some(d) = &mut self.desk {
+                        d.ladder.finish(&self.session, d.target);
+                        if !self.focused {
+                            d.ladder.next = None;
+                        }
+                    }
                     self.active = false;
                 }
             }
@@ -156,6 +241,21 @@ impl Training {
         let level = s.level().label();
         let speed = s.speed();
         let score = s.score();
+        if let Some(d) = self.desk.as_ref().filter(|d| d.page == Page::Playing) {
+            if state == Phase::Finished {
+                return d.ladder.message.clone();
+            }
+            if state == Phase::Playing && self.last.is_none() {
+                return format!(
+                    "{}    ·    Повтор {}    ·    {}%    ·    {} из {}",
+                    d.caption(),
+                    d.ladder.passes + 1,
+                    speed,
+                    score.results.hits(),
+                    s.total()
+                );
+            }
+        }
         let hits = score.results.hits();
         let total = s.total();
         let cue = self.cue(chart).unwrap_or("—");

@@ -1,5 +1,6 @@
 //! Double-buffered GDI for the M1 native window. The same layout drives hit
 //! testing and painting. Display time comes from played frames, never a timer.
+mod lesson;
 pub mod overlay;
 use crate::{
     keys,
@@ -371,6 +372,12 @@ impl Canvas<'_> {
         self.label((w - 353, 32, 177), output, 14, 600, MUTED, 2);
         self.bar(w - 157, 25, 1, 14, 0x384565);
         self.label((w - 146, 32, 110), "44,1 кГц · PCM", 14, 600, MUTED, 2);
+        if let Some(t) = &app.practice {
+            if let Some(d) = t.panel() {
+                self.lesson(app, t, d);
+                return;
+            }
+        }
         let y = if compact { 106 } else { 117 };
         // Artwork is a stylised waveform, distinct from the measured playhead.
         self.round(36, y - 28, 57, 57, 14, 0x355374);
@@ -430,9 +437,11 @@ impl Canvas<'_> {
             MUTED
         };
         self.label((112, y + 18, w - 380), &meta, 14, 600, ink, 0);
-        self.round(w - 230, y - 16, 194, 34, 17, mix(0x0b1323, phase.1, 9, 100));
-        self.circle(w - 209, y + 1, 4, phase.1);
-        self.label((w - 195, y + 1, 152), phase.0, 14, 700, phase.1, 0);
+        if !self.shortcut(app, y) {
+            self.round(w - 230, y - 16, 194, 34, 17, mix(0x0b1323, phase.1, 9, 100));
+            self.circle(w - 209, y + 1, 4, phase.1);
+            self.label((w - 195, y + 1, 152), phase.0, 14, 700, phase.1, 0);
+        }
         self.score(app, if compact { 149 } else { 170 }, h - 153);
         self.transport(app);
     }

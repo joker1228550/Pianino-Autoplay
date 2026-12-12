@@ -2,9 +2,9 @@
 //! Both use the same unison folding, melodic priority and physical preset.
 mod session;
 use pianino_assist::{Fingering, LocalPlan, Owner, PartNote, PartProfile};
-pub use pianino_assist::{Grade, Level, Match, Score};
+pub use pianino_assist::{Grade, Level, Match, Results, Score};
 use pianino_midi::Song;
-pub use session::Session;
+pub use session::{Problem, ReviewEvent, Session};
 
 pub struct Practice {
     pub guide: Song,
@@ -44,7 +44,10 @@ struct Source {
     attacks: Vec<PartNote>,
     mapping: Vec<usize>,
     frames: Vec<u64>,
+    ends: Vec<u64>,
     duration_us: u64,
+    tempo: pianino_midi::TempoMap,
+    fixed: Option<session::Fragment>,
 }
 
 impl Source {
@@ -113,12 +116,23 @@ impl Source {
                     .ok_or("Слишком длинная партия")
             })
             .collect::<Result<_, _>>()?;
+        let ends = attacks
+            .iter()
+            .map(|n| {
+                song.tempo_map
+                    .tick_to_frame(song.notes[n.id as usize].end_tick, crate::RATE)
+                    .ok_or("Слишком длинная партия")
+            })
+            .collect::<Result<_, _>>()?;
         Ok(Self {
             profile,
             attacks,
             mapping,
             frames,
+            ends,
             duration_us: song.duration_us,
+            tempo: song.tempo_map.clone(),
+            fixed: None,
         })
     }
 

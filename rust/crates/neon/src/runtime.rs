@@ -4,6 +4,7 @@ use pianino_midi::Song;
 use pianino_output::{Output, Sink, StartGate, State, wasapi::Wasapi};
 use pianino_preview::{Preview, RATE, bank::Bank, live, scaled_frame};
 use std::cell::Cell;
+use std::ops::Range;
 use std::sync::{
     Arc, Mutex,
     atomic::{
@@ -81,6 +82,7 @@ struct Job {
     run: Arc<Run>,
     speed: u8,
     monitor: Option<live::Receiver>,
+    range: Option<Range<u64>>,
 }
 
 /// Only commands arriving before a device is opened use this slot. A newer
@@ -109,6 +111,8 @@ pub struct Player {
     pub rehearse: bool,
     count: Option<CountIn>,
     assigned: Option<Vec<bool>>,
+    duration: u64,
+    range: Option<Range<u64>>,
     speed: u8,
     input: Option<live::Input>,
     idle: Phase,
@@ -147,6 +151,7 @@ impl Player {
                         run,
                         speed,
                         monitor,
+                        range,
                     }) = requests.take()
                     else {
                         thread::park();
@@ -156,23 +161,29 @@ impl Player {
                         run.publish(Phase::Stopped, 0);
                         continue;
                     }
-                    let result = Preview::prepare_at(&song, &bank, speed, monitor)
-                        .map_err(String::from)
-                        .and_then(|mut preview| {
-                            preview.pad_to(scaled_frame(duration, speed))?;
+                    let prepared = match range {
+                        Some(range) => Preview::prepare_range(&song, &bank, speed, monitor, range),
+                        None => Preview::prepare_at(&song, &bank, speed, monitor).and_then(
+                            |mut preview| {
+                                preview.pad_to(scaled_frame(duration, speed))?;
+                                Ok(preview)
+                            },
+                        ),
+                    };
+                    let result = prepared.map_err(String::from).and_then(|preview| {
+                        if !check.is_current(run.id) {
+                            return Ok(());
+                        }
+                        if simulation {
+                            drive(preview, TimedSink::new(), &run, &check, &level)
+                        } else {
+                            let opened = Wasapi::open();
                             if !check.is_current(run.id) {
                                 return Ok(());
                             }
-                            if simulation {
-                                drive(preview, TimedSink::new(), &run, &check, &level)
-                            } else {
-                                let opened = Wasapi::open();
-                                if !check.is_current(run.id) {
-                                    return Ok(());
-                                }
-                                drive(preview, opened?, &run, &check, &level)
-                            }
-                        });
+                            drive(preview, opened?, &run, &check, &level)
+                        }
+                    });
                     // A failure to flush an active stream is observable even
                     // after cancellation. A previous run never owns the new UI.
                     if result.is_err() {
@@ -185,6 +196,8 @@ impl Player {
             .map_err(|e| e.to_string())?;
         Ok(Self {
             assigned,
+            duration,
+            range: None,
             speed: 100,
             input: None,
             rehearse: false,
@@ -259,8 +272,25 @@ impl Player {
         self.run = None;
         self.idle = Phase::Ready;
         self.speed = speed;
+        self.range = None;
         self.assigned = Some(assigned);
         self.input = None;
+        Ok(())
+    }
+
+    /// A range always refers to original song frames. Never derive the next
+    /// start from the current cursor or from a previous speed conversion.
+    pub fn configure_range(
+        &mut self,
+        speed: u8,
+        assigned: Vec<bool>,
+        range: Option<Range<u64>>,
+    ) -> Result<(), &'static str> {
+        if let Some(selection) = &range {
+            pianino_preview::range_duration(selection, self.duration, speed)?;
+        }
+        self.configure(speed, assigned)?;
+        self.range = range;
         Ok(())
     }
 
@@ -321,6 +351,7 @@ impl Player {
         self.mailbox.request(Job {
             run: run.clone(),
             speed: self.speed,
+            range: self.range.clone(),
             monitor,
         });
         self.run = Some(run);
@@ -531,6 +562,8 @@ mod tests {
     fn fixture() -> Player {
         Player {
             assigned: None,
+            duration: 10 * u64::from(RATE),
+            range: None,
             speed: 100,
             input: None,
             gate: Arc::new(StartGate::new()),
@@ -678,5 +711,44 @@ mod tests {
         assert!(!p.accepts_input());
         p.action(2);
         assert_eq!(p.read(), (Phase::Stopped, 0));
+    }
+
+    #[test]
+    fn fragment_repeats_have_fresh_count_in_and_unscaled_boundaries() {
+        let mut p = fixture();
+        let mask = vec![false, true];
+        p.assigned = Some(mask.clone());
+        p.rehearse = true;
+        let range = 11_317..188_921;
+        assert!(p.configure_range(70, mask.clone(), Some(0..0)).is_err());
+        assert!(
+            p.configure_range(70, mask.clone(), Some(0..p.duration + 1))
+                .is_err()
+        );
+        for i in 0..20 {
+            let now = Instant::now();
+            let speed = [50, 70, 85, 100][i % 4];
+            p.configure_range(speed, mask.clone(), Some(range.clone()))
+                .unwrap();
+            p.command(0, now);
+            assert_eq!(p.tick(now), 3);
+            assert!(p.mailbox.take().is_none());
+            p.command(1, now + Duration::from_millis(1000));
+            assert_eq!(p.tick(now + Duration::from_secs(6)), 2);
+            assert!(p.mailbox.take().is_none());
+            p.command(1, now + Duration::from_secs(6));
+            assert_eq!(p.tick(now + Duration::from_secs(8)), 0);
+            let job = p.mailbox.take().unwrap();
+            assert_eq!(job.range.as_ref(), Some(&range));
+            assert_eq!(job.speed, speed);
+            assert_eq!(p.committed(), 0);
+            job.run.publish(
+                Phase::Finished,
+                scaled_frame(range.end - range.start, speed),
+            );
+        }
+        p.configure(100, mask).unwrap();
+        assert_eq!(p.range, None);
+        assert_eq!(p.read(), (Phase::Ready, 0));
     }
 }

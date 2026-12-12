@@ -8,6 +8,12 @@ use pianino_assist::{
 };
 use std::ops::Range;
 
+mod exercise;
+mod review;
+pub(super) use exercise::Fragment;
+use review::Journal;
+pub use review::{Problem, ReviewEvent};
+
 const INVALID: &str = "Не удалось сверить партию с позицией воспроизведения";
 
 fn micros(frame: u64) -> u64 {
@@ -86,7 +92,8 @@ pub struct Session {
 }
 
 struct Take {
-    plan: LocalPlan,
+    plan: Option<LocalPlan>,
+    journal: Journal,
     section: Section,
     ceiling: Level,
     speed: u8,
@@ -107,11 +114,21 @@ struct Take {
 
 impl Take {
     fn new(source: &Source, ceiling: Level, speed: u8) -> Result<Self, &'static str> {
-        let plan = source.plan(ceiling, speed)?;
-        let section = Section::new(source, &plan, speed, 0)?;
+        let (plan, section, assigned, total) = if let Some(clip) = &source.fixed {
+            let section = clip.section(source, speed)?;
+            let assigned = source.mapping.iter().map(|&i| clip.human[i]).collect();
+            (None, section, assigned, clip.count)
+        } else {
+            let plan = source.plan(ceiling, speed)?;
+            let section = Section::new(source, &plan, speed, 0)?;
+            let total = plan.counts().human;
+            let assigned = source.assigned(&plan);
+            (Some(plan), section, assigned, total)
+        };
         Ok(Self {
-            total: plan.counts().human,
-            assigned: source.assigned(&plan),
+            total,
+            assigned,
+            journal: Journal::new(total),
             changed_from: source.mapping.len(),
             section,
             plan,
@@ -132,10 +149,17 @@ impl Take {
 
     // Rhythm resolves only the current, already committed phrase. The song
     // score spans the rests and therefore retains combo and multiplier.
-    fn expire(&mut self) -> Result<(), &'static str> {
+    fn expire(&mut self, source: &Source, final_frame: bool) -> Result<(), &'static str> {
         let rhythm = &mut self.section.rhythm;
         let before = rhythm.snapshot().results.miss;
-        rhythm.advance(millis(self.frame)).map_err(|_| INVALID)?;
+        let missed = |a: Attack| self.journal.miss(source, self.speed, a);
+        if final_frame {
+            rhythm.finish_recording(missed).map_err(|_| INVALID)?;
+        } else {
+            rhythm
+                .advance_recording(millis(self.frame), missed)
+                .map_err(|_| INVALID)?;
+        }
         for _ in before..rhythm.snapshot().results.miss {
             self.score.apply(Grade::Miss).map_err(|_| INVALID)?;
         }
@@ -145,8 +169,8 @@ impl Take {
     fn review(&mut self) -> Result<(), &'static str> {
         let i = self.section.index;
         let result = self.section.rhythm.snapshot().results;
-        let reviewed = self
-            .plan
+        let plan = self.plan.as_mut().ok_or(INVALID)?;
+        let reviewed = plan
             .review(i, result, false, micros(self.frame))
             .map_err(|_| INVALID)?;
         if matches!(reviewed, Review::Waiting | Review::AlreadyReviewed) {
@@ -155,7 +179,7 @@ impl Take {
         let hits = result.hits();
         let total = result.expected();
         if hits > 0 && self.highlight.is_none() {
-            if self.plan.levels()[i] < self.ceiling && hits == total {
+            if plan.levels()[i] < self.ceiling && hits == total {
                 self.highlight = Some(format!("Облегчённая фраза — все {hits} из {total}"));
             } else if self.section.exercise == Exercise::Chord && hits < total {
                 self.highlight = Some(Fact::PartialChord { hits, total }.message());
@@ -164,22 +188,21 @@ impl Take {
         Ok(())
     }
 
-    fn conclude(&mut self, series: &mut Series) {
+    fn conclude(&mut self, series: &mut Series) -> Result<(), &'static str> {
+        let plan = self.plan.as_mut().ok_or(INVALID)?;
         let play = Performance {
             tempo_percent: self.speed,
             results: self.score.results,
-            simplified: self.plan.levels().iter().any(|&l| l < self.ceiling),
+            simplified: plan.levels().iter().any(|&l| l < self.ceiling),
         };
         let previous = series
             .previous
             .as_ref()
             .filter(|p| {
-                p.owners == self.plan.owners()
-                    && p.levels == self.plan.levels()
-                    && p.sections == self.plan.parts()
+                p.owners == plan.owners() && p.levels == plan.levels() && p.sections == plan.parts()
             })
             .map(|p| p.performance);
-        let short = self.plan.parts().len() == 1;
+        let short = plan.parts().len() == 1;
         let exercise = if short {
             self.section.exercise
         } else {
@@ -191,25 +214,24 @@ impl Take {
             .take()
             .or_else(|| fact.map(Fact::message))
             .or_else(|| Some(format!("Сыграно {} из {}", play.results.hits(), self.total)));
-        self.offer = self.plan.finish(Outcome::Completed);
+        self.offer = plan.finish(Outcome::Completed);
         if short {
-            self.offer =
-                play.short_piece_offer(previous, self.ceiling, self.plan.next_transition());
+            self.offer = play.short_piece_offer(previous, self.ceiling, plan.next_transition());
         }
         self.offer_total = self.offer.map(|level| {
-            self.plan
-                .fixed(level)
+            plan.fixed(level)
                 .iter()
                 .filter(|&&x| x == Owner::Human)
                 .count()
         });
         series.previous = Some(Previous {
-            owners: self.plan.owners().to_vec(),
-            levels: self.plan.levels().to_vec(),
-            sections: self.plan.parts().to_vec(),
+            owners: plan.owners().to_vec(),
+            levels: plan.levels().to_vec(),
+            sections: plan.parts().to_vec(),
             performance: play,
         });
         self.closed = true;
+        Ok(())
     }
 }
 
@@ -243,7 +265,9 @@ impl Session {
         self.take.ceiling
     }
     pub fn level(&self) -> Level {
-        self.take.plan.levels()[self.take.section.index]
+        self.take.plan.as_ref().map_or(self.ceiling(), |plan| {
+            plan.levels()[self.take.section.index]
+        })
     }
     pub fn speed(&self) -> u8 {
         self.take.speed
@@ -281,7 +305,9 @@ impl Session {
     pub fn set_paused(&mut self, paused: bool) {
         let t = &mut self.take;
         t.paused = paused;
-        t.plan.set_paused(paused);
+        if let Some(plan) = &mut t.plan {
+            plan.set_paused(paused);
+        }
         t.section.rhythm.set_paused(paused);
     }
 
@@ -289,6 +315,7 @@ impl Session {
     /// Never report unplayed notes as misses or compare an interrupted run.
     pub fn cancel(&mut self) {
         self.take.closed = true;
+        self.take.journal.clear();
         self.take.message = None;
         self.take.offer = None;
         self.take.offer_total = None;
@@ -311,6 +338,10 @@ impl Session {
             return Err(INVALID);
         }
         t.frame = played_frame;
+        if t.plan.is_none() {
+            t.expire(&self.source, false)?;
+            return Ok(false);
+        }
         // Cover truncation of the original frame and scaling at up to 2x
         // duration, plus the rounding from the tempo map to microseconds.
         let end = frozen_until_frame.max(played_frame.saturating_add(u64::from(RATE) * 17 / 4));
@@ -318,19 +349,23 @@ impl Session {
         let now = micros(played_frame);
         let mut modified = false;
         loop {
-            t.expire()?;
-            if now <= t.section.due_us || t.section.index + 1 == t.plan.parts().len() {
+            t.expire(&self.source, false)?;
+            if now <= t.section.due_us
+                || t.section.index + 1 == t.plan.as_ref().ok_or(INVALID)?.parts().len()
+            {
                 break;
             }
             t.review()?;
-            modified |= t.plan.adapt(now, t.frozen_us) == Transition::Safe;
-            t.section = Section::new(&self.source, &t.plan, t.speed, t.section.index + 1)?;
+            let plan = t.plan.as_mut().ok_or(INVALID)?;
+            modified |= plan.adapt(now, t.frozen_us) == Transition::Safe;
+            t.section = Section::new(&self.source, plan, t.speed, t.section.index + 1)?;
         }
         if modified {
-            t.total = t.plan.counts().human;
+            let plan = t.plan.as_ref().ok_or(INVALID)?;
+            t.total = plan.counts().human;
             t.changed_from = t.assigned.len();
             for (index, (&i, slot)) in self.source.mapping.iter().zip(&mut t.assigned).enumerate() {
-                let human = t.plan.owners()[i] == Owner::Human;
+                let human = plan.owners()[i] == Owner::Human;
                 if human != *slot {
                     t.changed_from = t.changed_from.min(index);
                     *slot = human;
@@ -350,6 +385,15 @@ impl Session {
         if frame != t.frame || pitch > 127 {
             return Err(INVALID);
         }
+        if !(self.source.profile.lowest..=self.source.profile.highest).contains(&pitch)
+            || self
+                .source
+                .fixed
+                .as_ref()
+                .is_some_and(|clip| frame >= clip.duration(t.speed))
+        {
+            return Ok(None);
+        }
         t.input_id = t.input_id.checked_add(1).ok_or(INVALID)?;
         let result = t
             .section
@@ -358,6 +402,7 @@ impl Session {
             .map_err(|_| INVALID)?;
         if let Some(hit) = result {
             t.score.apply(hit.grade).map_err(|_| INVALID)?;
+            t.journal.press(&self.source, t.speed, hit, pitch, frame);
         }
         Ok(result)
     }
@@ -369,18 +414,28 @@ impl Session {
         if t.closed {
             return Ok(());
         }
+        if let Some(clip) = &self.source.fixed {
+            if t.paused || t.frame < clip.duration(t.speed) {
+                return Err(INVALID);
+            }
+            t.expire(&self.source, true)?;
+            t.closed = true;
+            return Ok(());
+        }
         if t.paused
             || micros(t.frame) <= t.section.due_us
-            || t.section.index + 1 != t.plan.parts().len()
+            || t.section.index + 1 != t.plan.as_ref().ok_or(INVALID)?.parts().len()
             || t.score.results.expected() != t.total as u64
         {
             return Err(INVALID);
         }
         t.review()?;
-        t.conclude(&mut self.series);
-        Ok(())
+        t.conclude(&mut self.series)
     }
 }
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod review_tests;

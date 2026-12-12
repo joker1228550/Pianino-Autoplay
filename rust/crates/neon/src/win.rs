@@ -1,5 +1,6 @@
 //! Local Windows preview. Only this window consumes keyboard and mouse input.
 //! The window is owned by this UI thread. No application references cross the ABI.
+mod lesson;
 use super::{
     canvas,
     hud::Placement,
@@ -319,7 +320,9 @@ fn caption(hwnd: Handle, app: &App) {
 }
 
 fn sync_layer(hwnd: Handle, app: &mut App) {
-    if !app.placement.visible(app.video) {
+    if !app.placement.visible(app.video)
+        || app.practice.as_ref().is_some_and(|t| t.panel().is_some())
+    {
         app.layer.hide();
         return;
     }
@@ -348,13 +351,32 @@ fn sync_layer(hwnd: Handle, app: &mut App) {
 
 fn refresh(hwnd: Handle, app: &mut App) {
     let seconds = app.player.tick(std::time::Instant::now());
-    let (state, frame) = app.player.read();
+    let (mut state, mut frame) = app.player.read();
+    if state == Phase::Ready && app.practice.as_ref().is_some_and(|t| t.restored) {
+        state = Phase::Finished;
+        frame = app.duration;
+    }
     if let Some(t) = &mut app.practice {
         if let Err(reason) = t.sync(&mut app.player, &mut app.chart, state, frame, app.video) {
             t.cancel(&mut app.player);
             t.notice = Some(reason);
             app.player.action(2);
             invalidate(hwnd);
+        }
+    }
+    if state == Phase::Finished {
+        let next = app
+            .practice
+            .as_mut()
+            .and_then(|t| t.desk.as_mut())
+            .and_then(|d| {
+                let speed = d.ladder.next.take()?;
+                d.speed = speed;
+                Some(speed)
+            });
+        if next.is_some() && lesson::start(app) {
+            refresh(hwnd, app);
+            return;
         }
     }
     let changed = seconds != app.countdown || state != app.state || frame != app.frame;
@@ -424,7 +446,17 @@ fn action(hwnd: Handle, app: &mut App, k: usize) {
         return;
     }
     refresh(hwnd, app);
+    if k == 0 && !app.state.busy() && lesson::running(app) {
+        lesson::start(app);
+        refresh(hwnd, app);
+        invalidate(hwnd);
+        sync_layer(hwnd, app);
+        return;
+    }
     if app.practice.is_some() {
+        if k == 0 && lesson::running(app) {
+            return;
+        }
         if k == 0
             && (!app.state.busy() || app.state == Phase::Stopping)
             && !prepare(hwnd, app, Setup::Play)
@@ -507,6 +539,43 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 9 => t.session.level() as isize,
                 10 => t.session.offer().map_or(-1, |v| v as isize),
                 11 => t.session.ceiling() as isize,
+                12 => t.desk.as_ref().map_or(0, |d| d.page as isize + 1),
+                13 => t.desk.as_ref().map_or(0, |d| d.problems.len() as isize),
+                14 => t.desk.as_ref().map_or(0, |d| d.range().start as isize),
+                15 => t.desk.as_ref().map_or(0, |d| d.range().end as isize),
+                16 => t.desk.as_ref().map_or(0, |d| d.ladder.passes as isize),
+                17 => t.desk.as_ref().map_or(0, |d| d.part as isize),
+                18 => t.desk.as_ref().map_or(0, |d| d.speed as isize),
+                19 => t
+                    .desk
+                    .as_ref()
+                    .map_or(0, |d| isize::from(d.target.unwrap_or(0))),
+                20 => t.session.events().len() as isize,
+                21 => t.desk.as_ref().map_or(0, |d| {
+                    d.problems.get(lp as usize).and_then(|p| p.bar).unwrap_or(0) as isize
+                }),
+                22 => t
+                    .desk
+                    .as_ref()
+                    .map_or(0, |d| isize::from(d.error.is_some())),
+                23 => t.desk.as_ref().map_or(0, |d| isize::from(d.count)),
+                24 => t.desk.as_ref().map_or(0, |d| {
+                    isize::from(d.right.get(lp as usize).copied().unwrap_or(false))
+                }),
+                25 => t
+                    .session
+                    .events()
+                    .iter()
+                    .filter_map(|x| x.error_ms)
+                    .filter(|&m| m < -40.)
+                    .count() as isize,
+                26 => t
+                    .session
+                    .events()
+                    .iter()
+                    .filter_map(|x| x.error_ms)
+                    .filter(|&m| m > 40.)
+                    .count() as isize,
                 _ => -1,
             });
         }
@@ -594,12 +663,18 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             // SAFETY: querying the current window thread's key state only.
             let down = |k| unsafe { GetKeyState(k) < 0 };
             let modified = down(0x11) || down(0x12);
+            if !modified && (!down(16) || wp == 0xbb) && lesson::key(hwnd, app, wp, repeat) {
+                return Some(0);
+            }
+            if app.practice.as_ref().is_some_and(|t| t.panel().is_some()) {
+                return Some(0);
+            }
             if app.practice.is_some() && !modified && !down(16) && !app.placement.editing() {
                 if let Some(note) = keys::pitch(lp) {
                     note_down(hwnd, app, note, repeat);
                     return Some(0);
                 }
-                if !repeat && !app.state.busy() && !app.video {
+                if !repeat && !app.state.busy() && !app.video && !lesson::running(app) {
                     let t = app.practice.as_ref()?;
                     let speed = t.session.speed();
                     let choice = match wp {
@@ -695,7 +770,11 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         0x200..=0x202 if !app.video => {
             let x = (lp as i16) as i32;
             let y = ((lp >> 16) as i16) as i32;
-            let hit = layout.hit(x, y);
+            let panel = app.practice.as_ref().is_some_and(|t| t.panel().is_some());
+            let hit = layout
+                .lesson_hit(app, x, y)
+                .map(|n| n + 4)
+                .or_else(|| if panel { None } else { layout.hit(x, y) });
             let previous = app.hover;
             app.hover = hit;
             if msg == 0x201 {
@@ -719,7 +798,11 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                     }
                 }
                 if let Some(k) = press.filter(|v| Some(*v) == hit) {
-                    action(hwnd, app, k);
+                    if k >= 4 {
+                        lesson::handle(hwnd, app, k - 4)
+                    } else {
+                        action(hwnd, app, k)
+                    }
                 }
             }
             if previous != hit || msg != 0x200 {

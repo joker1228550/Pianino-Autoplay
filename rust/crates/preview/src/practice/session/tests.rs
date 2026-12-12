@@ -3,7 +3,7 @@ use pianino_midi::Note;
 use std::fmt::Write;
 
 // 500 ticks per quarter at 120 BPM: each tick is exactly a millisecond.
-fn song(events: impl IntoIterator<Item = (u64, u8)>) -> Song {
+pub(super) fn song(events: impl IntoIterator<Item = (u64, u8)>) -> Song {
     let mut song =
         pianino_midi::parse(b"MThd\0\0\0\x06\0\0\0\x01\x01\xf4MTrk\0\0\0\x04\0\xff\x2f\0").unwrap();
     for (ms, pitch) in events {
@@ -36,17 +36,17 @@ fn at(ms: u64) -> u64 {
 // supplying any grades. Neither the detector nor the score sees the mask.
 fn play(t: &mut Session, quotas: &[usize]) -> String {
     let mut rows = String::new();
-    assert_eq!(t.take.plan.parts().len(), quotas.len());
+    assert_eq!(t.take.plan.as_ref().unwrap().parts().len(), quotas.len());
     for (index, &quota) in quotas.iter().enumerate() {
-        let range = t.take.plan.parts()[index].clone();
+        let range = t.take.plan.as_ref().unwrap().parts()[index].clone();
         assert_eq!(t.take.section.index, index);
         let start_level = t.level();
         let mut inputs = Vec::new();
         let mut backing = Vec::new();
         let mut expected = Vec::new();
         for i in range {
-            let note = t.take.plan.notes()[i];
-            if t.take.plan.owners()[i] == Owner::Piano {
+            let note = t.take.plan.as_ref().unwrap().notes()[i];
+            if t.take.plan.as_ref().unwrap().owners()[i] == Owner::Piano {
                 backing.push(note.id.to_string());
                 continue;
             }
@@ -117,7 +117,7 @@ fn live_scenarios() {
     record("T36-T38", &mut t, &[0, 0, 4, 4, 8, 8]);
     use Level::{Beginner, Easy, Medium};
     assert_eq!(
-        t.take.plan.levels(),
+        t.take.plan.as_ref().unwrap().levels(),
         [Easy, Easy, Beginner, Beginner, Easy, Easy]
     );
     assert_eq!(t.offer(), Some(Medium));
@@ -195,7 +195,8 @@ fn pause_cancel_restart_unison_and_backing() {
     assert_eq!(t.score(), Score::default());
     assert!(t.finish().is_err());
     t.set_paused(false);
-    assert_eq!(t.press(36, 0).unwrap().unwrap().grade, Grade::Wrong);
+    assert_eq!(t.press(36, 0).unwrap(), None);
+    assert_eq!(t.press(50, 0).unwrap().unwrap().grade, Grade::Wrong);
     t.advance(at(100), at(1200)).unwrap();
     assert_eq!(t.press(60, at(100)).unwrap().unwrap().grade, Grade::Perfect);
     assert_eq!(t.press(60, at(100)).unwrap().unwrap().grade, Grade::Wrong);
@@ -246,7 +247,7 @@ fn full_etude_and_early_late_frames_on_the_scaled_clock() {
         if speed == 100 {
             assert_eq!(t.total(), 23);
         }
-        let parts = t.take.plan.parts().len();
+        let parts = t.take.plan.as_ref().unwrap().parts().len();
         play(&mut t, &vec![usize::MAX; parts]);
         assert_eq!(t.score().results.hits(), t.total() as u64);
         assert_eq!(t.score().results.wrong, 0);
@@ -297,7 +298,7 @@ fn short_piece_only_offers_after_two_strong_comparable_finishes() {
 #[test]
 fn local_bounds_and_rejected_reconfiguration_are_atomic() {
     let mut t = Session::new(&phrases(257), "easy", 100).unwrap();
-    assert_eq!(t.take.plan.parts().len(), 256);
+    assert_eq!(t.take.plan.as_ref().unwrap().parts().len(), 256);
     let before = t.assigned().to_vec();
     assert!(t.restart(99).is_err());
     assert_eq!(t.speed(), 100);

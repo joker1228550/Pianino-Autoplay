@@ -9,13 +9,17 @@
 use std::collections::{BTreeMap, VecDeque};
 use std::fmt;
 
+mod meter;
 mod reader;
+
+pub use meter::Bar;
 
 pub const MAX_FILE_BYTES: usize = 32 * 1024 * 1024;
 pub const MAX_TRACKS: u16 = 256;
 pub const MAX_EVENTS: usize = 1_000_000;
 pub const MAX_NOTES: usize = 250_000;
 pub const MAX_TEMPO_EVENTS: usize = 65_536;
+pub const MAX_METER_EVENTS: usize = 65_536;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Error {
@@ -69,6 +73,7 @@ pub struct Note {
 pub struct TempoMap {
     ppq: u16,
     segments: Vec<Segment>,
+    meters: Vec<meter::Meter>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -84,6 +89,7 @@ impl TempoMap {
     fn new(ppq: u16) -> Self {
         Self {
             ppq,
+            meters: Vec::new(),
             segments: vec![Segment {
                 tick: 0,
                 numerator: 0,
@@ -149,6 +155,7 @@ struct Key {
 
 enum Message {
     Tempo(u32),
+    Meter(meter::Signature),
     Attack(Key, u8),
     Release(Key, u8),
 }
@@ -176,6 +183,11 @@ pub fn parse(bytes: &[u8]) -> Result<Song, Error> {
             .ok_or_else(|| Error::at(event.offset, "timestamp overflow"))?;
         match event.message {
             Message::Tempo(value) => tempo_map.change(event.tick, value),
+            Message::Meter(signature) => {
+                if input.meters_valid {
+                    tempo_map.change_meter(event.tick, signature);
+                }
+            }
             Message::Attack(key, velocity) => {
                 active
                     .entry(key)

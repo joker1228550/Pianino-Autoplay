@@ -2,6 +2,8 @@
 //! Isolated M1 preview. The audible path is activated only by a local command.
 #[cfg(windows)]
 mod canvas;
+#[cfg(windows)]
+mod desk;
 #[cfg(any(windows, test))]
 mod hud;
 #[cfg(any(windows, test))]

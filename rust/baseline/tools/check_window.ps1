@@ -490,6 +490,38 @@ function Send-PianinoKey([int]$Code) {
     $window.Key($Code, $false, $true)
 }
 
+function Wait-PianinoMetric([string]$Step, [int]$Metric, [int]$Expected, [int]$Index = 0) {
+    # A synchronous query can overtake the posted key-up or mouse message.
+    $deadline = $clock.ElapsedMilliseconds + 2000
+    do {
+        $value = $window.Practice($Metric, $Index)
+        if ($value -eq $Expected) {
+            $evidence.review.checks.Add([ordered]@{
+                step=$Step; metric=$Metric; index=$Index; value=$value
+            })
+            return
+        }
+        Start-Sleep -Milliseconds 10
+    } while ($clock.ElapsedMilliseconds -lt $deadline)
+    throw "T27 $Step. Metric $Metric at $Index expected $Expected, observed $value."
+}
+
+function Write-PianinoReviewMidi([string]$Path) {
+    # SMF 0, PPQ 100, 120 BPM, explicit 4/4. Two C3+C4 pairs per bar
+    # at 500 and 1500 ms. Each lasts 20 ticks. EOT is at exactly 8 s.
+    $track = [Collections.Generic.List[byte]]::new()
+    $track.AddRange([byte[]](0,255,88,4,4,2,24,8))
+    foreach ($i in 0..7) {
+        if ($i -eq 0) { $track.Add(100) }
+        else { $track.AddRange([byte[]](129,52)) } # 180 ticks
+        $track.AddRange([byte[]](144,48,70,0,144,60,85,20,128,48,0,0,128,60,0))
+    }
+    $track.AddRange([byte[]](80,255,47,0))
+    if ($track.Count -ne 147) { throw 'Unexpected T27 track length.' }
+    $header = [byte[]](77,84,104,100,0,0,0,6,0,0,0,1,0,100,77,84,114,107,0,0,0,$track.Count)
+    [IO.File]::WriteAllBytes($Path, $header + $track.ToArray())
+}
+
 function Test-PianinoPractice([string]$Step, [int]$Hits, [int]$Wrong, [int]$Speed, [int]$Held = 0) {
     $deadline = $clock.ElapsedMilliseconds + 2000
     do {
@@ -820,6 +852,146 @@ try {
     $child.Dispose()
     $child=$null
 
+    # T27 / P02. Exercise the same window and audio clock as an ordinary
+    # local performance. Only the player owns C4; C3 is the accompaniment.
+    $reviewStart = $clock.ElapsedMilliseconds
+    $fourBars = Join-Path $OutputDir 'Четыре такта.mid'
+    Write-PianinoReviewMidi $fourBars
+    $evidence['review'] = [ordered]@{
+        midi_sha256=(Get-FileHash -LiteralPath $fourBars).Hash.ToLowerInvariant()
+        checks=[Collections.Generic.List[object]]::new()
+        trigger_frames=[Collections.Generic.List[int]]::new()
+        planned_offsets_ms=@(-65,65)
+    }
+    $info.ArgumentList.Clear()
+    foreach ($item in @('--ci','--part','easy',$Bank,$fourBars)) { $info.ArgumentList.Add($item) }
+    $child = [Diagnostics.Process]::Start($info)
+    $window = Get-PianinoWindow
+    Wait-PianinoState Ready 'T27 four-bar performance'
+    Set-PianinoClientSize 1024 640
+    $window.SimulateFocus($true)
+    Wait-PianinoMetric 'Eight human attacks' 8 8
+    Send-PianinoKey 0x71
+    Wait-PianinoState Playing 'T27 start'
+    # Bar 1 early and late. Bar 2 skip 2500 ms. Bar 3 add a C#4.
+    foreach ($ms in 435,1565,3496,4496,5000,5496) {
+        $evidence.review.trigger_frames.Add($window.WaitForFrame($ms))
+        if ($ms -eq 5000) { Send-PianinoKey 0x57 } else { Send-PianinoKey 0x51 }
+    }
+    [void]$window.WaitForFrame(6100)
+    Send-PianinoKey 0x72
+    Wait-PianinoState Paused 'T27 pause in fourth bar'
+    $frozen = $window.Practice(0,0)
+    Send-PianinoKey 0x57
+    Start-Sleep -Milliseconds 220
+    Wait-PianinoMetric 'Paused input excluded' 20 7
+    Wait-PianinoMetric 'Paused clock' 0 $frozen
+    Send-PianinoKey 0x72
+    Wait-PianinoState Playing 'T27 resume'
+    foreach ($ms in 6496,7496) {
+        $evidence.review.trigger_frames.Add($window.WaitForFrame($ms))
+        Send-PianinoKey 0x51
+    }
+    Wait-PianinoState Finished 'T27 full result'
+    Test-PianinoPractice 'T27 seven hits, one extra' 7 1 100
+    Wait-PianinoMetric 'One miss' 7 1
+    Wait-PianinoMetric 'Eight expected plus one extra' 20 9
+    Wait-PianinoMetric 'Early hit' 25 1
+    Wait-PianinoMetric 'Late hit' 26 1
+    $originalPoints = $window.Practice(3,0)
+    if ($originalPoints -le 0) { throw 'T27 original score was empty.' }
+    Send-PianinoKey 0x42
+    Wait-PianinoMetric 'B opens review' 12 1
+    Wait-PianinoMetric 'Three problem bars' 13 3
+    Wait-PianinoMetric 'Miss rate 1/2' 21 2 0
+    Wait-PianinoMetric 'Extra rate 1/3' 21 3 1
+    Wait-PianinoMetric 'Two imprecise hits' 21 1 2
+    Wait-PianinoMetric 'Initially selected bar 2' 14 88200
+    Send-PianinoKey 0x28
+    Send-PianinoKey 0x28
+    Wait-PianinoMetric 'Select timing errors' 14 0
+    Send-PianinoKey 0x27
+    Set-PianinoClientSize 1280 720
+    Save-PianinoFrame review Finished 1280 720
+    Send-PianinoKey 0x25
+    Set-PianinoClientSize 880 520
+    Save-PianinoFrame review-compact Finished 880 520
+    Send-PianinoKey 0x26
+    Wait-PianinoMetric 'Select bar 3' 14 176400
+    Wait-PianinoMetric 'Exclusive end' 15 264600
+    $window.Click(880-130,520-48)
+    Wait-PianinoMetric 'Click opens selected exercise' 12 2
+    Wait-PianinoMetric 'Original assignment' 17 0
+    Send-PianinoKey 0xBB
+    Wait-PianinoMetric 'Include adjacent bar' 15 352800
+    Send-PianinoKey 0xBD
+    Wait-PianinoMetric 'Restore single bar' 15 264600
+    Send-PianinoKey 0x4C
+    Wait-PianinoMetric 'Choose right hand' 17 1
+    Send-PianinoKey 0x4C
+    Wait-PianinoMetric 'Choose left hand' 17 2
+    Send-PianinoKey 0x4C
+    Wait-PianinoMetric 'Return to original assignment' 17 0
+    Send-PianinoKey 0x4C
+    Wait-PianinoMetric 'Reopen right hand' 17 1
+    Wait-PianinoMetric 'First C3 remains left' 24 0 8
+    Wait-PianinoMetric 'First C4 belongs to right hand' 24 1 9
+    Send-PianinoKey 0x20
+    Wait-PianinoMetric 'Move C3 to right hand' 24 1 8
+    Send-PianinoKey 0x0D
+    Wait-PianinoMetric 'Reject overlapping C3 and C4' 22 1
+    Wait-PianinoMetric 'Failed preflight keeps original score' 3 $originalPoints
+    Send-PianinoKey 0x20
+    Wait-PianinoMetric 'Undo voice edit' 24 0 8
+    Wait-PianinoMetric 'Clear setup error' 22 0
+    Send-PianinoKey 0x54
+    Wait-PianinoMetric 'Enable ladder' 19 100
+    Wait-PianinoMetric 'Ladder starts at 50 percent' 18 50
+    Send-PianinoKey 0x54
+    Wait-PianinoMetric 'Choose 70 percent target' 19 70
+    Send-PianinoKey 0x54
+    Wait-PianinoMetric 'Choose 85 percent target' 19 85
+    Send-PianinoKey 0x54
+    Wait-PianinoMetric 'Disable automatic repeats' 19 0
+    Wait-PianinoMetric 'Disable keeps initial speed' 18 50
+    Send-PianinoKey 0x21
+    Send-PianinoKey 0x21
+    Send-PianinoKey 0x21
+    Wait-PianinoMetric 'Manual full speed' 18 100
+    Send-PianinoKey 0x22
+    Wait-PianinoMetric 'Manual speed at 85 percent' 18 85
+    Send-PianinoKey 0x4D
+    Wait-PianinoMetric 'Exercise count-in enabled' 23 1
+    Save-PianinoFrame drill-compact Finished 880 520
+    Set-PianinoClientSize 1280 720
+    Save-PianinoFrame drill Finished 1280 720
+    Send-PianinoKey 0x0D
+    Wait-PianinoState CountIn 'T27 start selected bar with count-in'
+    Wait-PianinoMetric 'Exercise page' 12 3
+    Wait-PianinoMetric 'Two right-hand attacks' 8 2
+    Wait-PianinoState Playing 'T27 repeat after count-in'
+    foreach ($ms in 500,1500) {
+        [void]$window.WaitForFrame([int]($ms*100/85)-4)
+        Send-PianinoKey 0x51
+    }
+    Wait-PianinoState Finished 'T27 single completed repeat'
+    Test-PianinoPractice 'T27 fragment score only' 2 0 85
+    Wait-PianinoMetric 'One complete pass' 16 1
+    Wait-PianinoMetric 'Only two events in this pass' 20 2
+    Send-PianinoKey 0x1B
+    Wait-PianinoMetric 'Escape restores review' 12 1
+    Test-PianinoPractice 'T27 restored full take and speed' 7 1 100
+    Wait-PianinoMetric 'Original score restored' 3 $originalPoints
+    Wait-PianinoMetric 'Original miss restored' 7 1
+    Wait-PianinoMetric 'Original journal restored' 20 9
+    Wait-PianinoMetric 'Same selected bar' 14 176400
+    Wait-PianinoMetric 'Same selected end' 15 264600
+    Close-PianinoRun Finished
+    Remove-Item -LiteralPath $fourBars
+    $child.Dispose()
+    $child = $null
+    $evidence.review['elapsed_ms'] = $clock.ElapsedMilliseconds - $reviewStart
+
     # T36 in the real client. The long rests deliberately place the next
     # phrase beyond both the studio view and the endpoint reservation.
     $song=Join-Path $OutputDir 'Шесть фраз.mid'
@@ -888,7 +1060,7 @@ try {
     Remove-Item -LiteralPath $song
     $evidence.closed_cleanly = $true
     $evidence.passed = $true
-    Write-Host 'M1_WINDOW_PASS 13 client and 5 HUD images, practice, focus, pause, duplicates, 6/8 to 7/8, 70 to 85 percent, adaptive handoff, offer and 5 clean exits.'
+    Write-Host "M1_WINDOW_PASS $($evidence.captures.Count) client and $($evidence.hud_captures.Count) HUD images, practice, focus, pause, duplicates, 6/8 to 7/8, 70 to 85 percent, T27 review and retry, adaptive handoff, offer and $($evidence.closed_runs.Count) clean exits."
 } catch {
     $evidence.failure = $_.Exception.Message
     throw
