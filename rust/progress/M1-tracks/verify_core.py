@@ -32,7 +32,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("--debug", action="store_true", help="Use the debug build")
+    parser.add_argument("--bookmarks", action="store_true", help="Verify M1.25 and write a CSV to stdout")
     args = parser.parse_args()
+    source = HERE.parent / "M1-bookmarks/verify_bookmarks.rs" if args.bookmarks else HERE / "verify_core.rs"
     with tempfile.TemporaryDirectory() as scratch:
         work = Path(scratch)
         unpack(args.archive, work)
@@ -49,7 +51,7 @@ def main():
             "rustc", "--edition", "2024", "-D", "warnings", "-C", "overflow-checks=yes",
             "--extern", f"pianino_midi={out / 'libpianino_midi.rlib'}",
             "-L", f"dependency={out / 'deps'}", *([] if args.debug else ["-O"]),
-            HERE / "verify_core.rs", "-o", probe,
+            source, "-o", probe,
         ], check=True)
         subprocess.run([probe, work], check=True)
 
