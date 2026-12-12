@@ -1,0 +1,42 @@
+"""Compile the actual layout and pointer functions with lightweight panel data."""
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+
+HERE = Path(__file__).resolve().parent
+SRC = HERE.parents[1] / "crates/neon/src"
+
+
+def part(name, first, stop):
+    text = (SRC / name).read_text(encoding="utf-8")
+    pos = text.index(first)
+    return text[pos:text.index(stop, pos)]
+
+
+def controls(name, start, stop):
+    actions = "#[derive(Clone, Copy, Debug, PartialEq, Eq)]\n" + part("win/" + name + ".rs", "pub enum Action {", "\n}\n") + "\n}"
+    methods = part("canvas/" + name + ".rs", start, stop)
+    return "mod " + name + "{ use super::Layout; use Action::*; " + actions + methods
+
+
+def main():
+    with TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        generated = [
+            part("canvas.rs", "pub struct Layout", "// Reserve space"),
+            part("canvas.rs", "impl Layout {", "    pub fn rehearsal_hit") + "}",
+            controls("music", "const TOP:", "fn tail("),
+            (HERE / "music.rs").read_text(encoding="utf-8"), "}",
+            controls("versions", "const FIRST:", "impl Canvas"),
+            "impl Panel {" + part("win/versions.rs", "    pub fn first(", "    fn notice(") + "}",
+            (HERE / "versions.rs").read_text(encoding="utf-8"), "}",
+            (HERE / "sizes.rs").read_text(encoding="utf-8"),
+        ]
+        (work / "geometry.rs").write_text("\n".join(generated), encoding="utf-8")
+        subprocess.run(["rustc", "-O", "--edition", "2024", "-C", "overflow-checks=yes",
+                        "geometry.rs"], cwd=work, check=True)
+        subprocess.run([work / "geometry"], cwd=work, check=True)
+
+
+if __name__ == "__main__":
+    main()

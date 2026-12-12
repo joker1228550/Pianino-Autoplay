@@ -131,6 +131,50 @@ fn main() {
         assert_eq!(&view.rows, if view.alphabetical { &sorted } else { &all });
         assert_eq!(view.selected(&lib), Some(keep));
     }
+    // M1.40. Reuse the independent row oracle from M1.39. None of these
+    // transient selections should alter the order of the persisted index.
+    let before = fs::metadata(&path).unwrap().ino();
+    for i in 0..1000 {
+        let k = i % expected.len();
+        view.favorites = k >= cases.len();
+        view.query = cases[k % cases.len()].into();
+        view.filter(&lib, Some(keep));
+        let rows = &expected[k];
+        assert_eq!(&view.rows, rows);
+        let pos = view.selected(&lib);
+        let group: Vec<_> = rows.iter().map(|&i| ids[i]).collect();
+        let label = if group.len() == 10_000 {
+            "all_10000"
+        } else {
+            "all_filtered"
+        };
+        measure(&mut samples, label, || view.toggle_all(&lib));
+        assert_eq!(view.all_marked(), !rows.is_empty());
+        assert_eq!(view.ids(), group);
+        measure(&mut samples, "resort_group", || view.resort(&lib));
+        assert_eq!(view.selected(&lib), pos);
+        assert!(view.alphabetical);
+        assert_eq!(view.ids(), group);
+        let visible: Vec<_> = sorted
+            .iter()
+            .copied()
+            .filter(|i| rows.binary_search(i).is_ok())
+            .collect();
+        assert_eq!(view.rows, visible);
+        view.toggle_all(&lib);
+        assert!(view.ids().is_empty() && !view.all_marked());
+        view.resort(&lib);
+        assert_eq!(view.selected(&lib), pos);
+        assert!(view.ids().is_empty());
+        assert_eq!(&view.rows, rows);
+        measure(&mut samples, "reset_filters", || view.reset_filters(&lib));
+        assert!(!view.favorites && view.query.is_empty());
+        assert!(!view.alphabetical);
+        assert_eq!(view.rows, all);
+        assert_eq!(view.ids(), [pos.unwrap_or(ids[0])]);
+    }
+    assert_eq!(fs::metadata(&path).unwrap().ino(), before);
+    assert_eq!(fs::read(&path).unwrap(), reference);
     assert_eq!(lib.songs(), original);
     let group: Vec<_> = ids.iter().copied().step_by(4).collect();
     let survivors: Vec<_> = original

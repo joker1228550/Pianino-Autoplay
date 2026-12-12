@@ -1,11 +1,11 @@
-"""Reconcile the original 41 command IDs with the actual M1.39 Windows run."""
+"""Reconcile the original 41 command IDs with the actual M1.40 Windows run."""
 import json
 from pathlib import Path
 import sys
 
 root = Path(__file__).resolve().parent
 source = json.loads((root / "../../baseline/commands.json").read_text(encoding="utf-8"))
-proof = json.loads((root / "checkpoint.json").read_text(encoding="utf-8"))
+proof = json.loads((root / "../M1-selection/checkpoint.json").read_text(encoding="utf-8"))
 checks = {c["step"]: c["value"] for key in ["library_checks", "workspace_checks"]
           for c in proof[key]}
 assert [x["id"] for x in source["items"]] == list(range(1, 42))
@@ -29,17 +29,24 @@ paths = {
         {"History newer text brought back": 0, "History return to original six notes": 6}),
     20: ("Сценарий", "Отметка сохранилась после повторного открытия, фильтр оставил одну строку.",
          {"Library favorites filter": 1, "Library favorite persisted": 1}),
-    27: ("Часть", "Esc очищает текст запроса. Фильтр избранного отключается отдельно.",
-         {"Library Esc retains favorites": 1, "Library both filters removed": 3}),
+    26: ("Сценарий", "Группа сохраняется при сортировке. Скрытые записи исключены.",
+         {"Library select all visible songs": 3, "Library second select all clears group": 0,
+          "Library group survives return to insertion order": 3,
+          "Library recheck visible only for архив": 0, "Library recheck visible only for янтарный": 1}),
+    27: ("Сценарий", "Общий сброс очищает оба фильтра даже при отсутствии результатов.",
+         {"Library inactive reset retains selected group": 3, "Library Esc retains favorites": 1,
+          "Library one click clears both filters for янтарный": 3,
+          "Library one click clears both filters for архив": 3, "Library one selection after clearing архив": 1}),
     39: ("Часть", "Проверен отказ всей группы при ошибке. Ручной выбор в Проводнике открыт.",
-         {"Library invalid batch reports error": 1, "Library valid prefix not searchable": 0}),
+         {"Library import error shown in Russian without technical English": 1,
+          "Library invalid batch reports error": 1, "Library valid prefix not searchable": 0}),
     40: ("Часть", "Из папки приняты три уникальные записи. Путь передан стендом.",
          {"Library three distinct inputs": 3, "Library no duplicate rows": 3}),
 }
 lines = [
-    "# M1.39 · Сверка действий «Моей музыки»",
+    "# M1.40 · Сверка действий «Моей музыки»",
     "",
-    "[Исходные ID](../../baseline/commands.json) · [Оконный протокол](checkpoint.json) · [Масштабирование](scale/README.md)",
+    "[Исходные ID](../../baseline/commands.json) · [Оконный протокол](../M1-selection/checkpoint.json) · [Масштабирование](scale/README.md)",
     "",
     "«Сценарий» означает проверку указанного действия в окне. «Часть» отмечает неполный путь. "
     "«Открыто» означает, что проверка команды в контексте библиотеки ещё нужна. Обычный транспорт "
