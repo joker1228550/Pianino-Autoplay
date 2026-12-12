@@ -41,6 +41,48 @@ fn quantize(v: f32) -> i16 {
 }
 
 #[test]
+fn queue_scales_pedal_and_note_edges_once_and_cues_the_same_pcm_at_every_tempo() {
+    let bank = test_bank();
+    let song = parse(&score(
+        &[
+            (101, [144, 60, 91]),
+            (131, [176, 64, 127]),
+            (293, [128, 60, 0]),
+            (521, [176, 64, 0]),
+        ],
+        521,
+    ))
+    .unwrap();
+    for speed in (50..=150).step_by(5) {
+        let round = |n: u64| (n as f64 * 100. / f64::from(speed)).round() as u64;
+        for tone in [Tone::Classic, Tone::Expressive] {
+            let mut p = Preview::prepare_queue(&song, &bank, speed, tone).unwrap();
+            assert!(!p.monitoring() && !p.window.limited);
+            let off = round(if tone == Tone::Classic { 293 } else { 521 });
+            assert_eq!((p.plan[0].start, p.plan[0].off), (round(101), off));
+            assert_eq!(p.status().duration, off + RELEASE);
+            let pcm = render(&mut p);
+            let start = round(101) as usize;
+            assert!(pcm[..start].iter().all(|&v| v == 0));
+            assert_ne!(pcm[start], 0);
+            for source in [0, 101, 192, 333, 947] {
+                let anchor = scaled_frame(source, speed);
+                p.seek(anchor).unwrap();
+                p.play();
+                let mut block = [0; 89];
+                assert_eq!(p.render(&mut block), block.len());
+                let i = round(source) as usize;
+                assert_eq!(block, pcm[i..i + block.len()]);
+            }
+            if matches!(speed, 50 | 70 | 85 | 100) {
+                let mut old = Preview::prepare_tone(&song, &bank, speed, None, None, tone).unwrap();
+                assert_eq!(render(&mut old), pcm);
+            }
+        }
+    }
+}
+
+#[test]
 fn pedal_threshold_retrigger_and_exact_unisons_follow_the_original_release_order() {
     let bank = test_bank();
     let bytes = score(

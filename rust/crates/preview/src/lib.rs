@@ -46,6 +46,11 @@ pub fn scaled_frame(frame: u64, speed: u8) -> u64 {
     (frame.saturating_mul(100).saturating_add(divisor / 2)) / divisor
 }
 
+/// Queue playback has its own tempo choices. Practice keeps its four presets.
+pub fn valid_queue_speed(speed: u8) -> bool {
+    (50..=150).contains(&speed) && speed.is_multiple_of(5)
+}
+
 struct Event<'a> {
     start: u64,
     off: u64,
@@ -121,6 +126,30 @@ impl<'a> Preview<'a> {
         if !matches!(speed, 50 | 70 | 85 | 100) {
             return Err("invalid practice speed");
         }
+        Self::compile(song, bank, speed, receiver, tone)
+    }
+
+    /// Compile the whole song without a practice window or live input.
+    /// The sample rate and release envelope are independent of musical tempo.
+    pub fn prepare_queue(
+        song: &Song,
+        bank: &'a Bank,
+        speed: u8,
+        tone: Tone,
+    ) -> Result<Self, &'static str> {
+        if !valid_queue_speed(speed) {
+            return Err("invalid queue speed");
+        }
+        Self::compile(song, bank, speed, None, tone)
+    }
+
+    fn compile(
+        song: &Song,
+        bank: &'a Bank,
+        speed: u8,
+        receiver: Option<live::Receiver>,
+        tone: Tone,
+    ) -> Result<Self, &'static str> {
         let frame = |tick| {
             song.tempo_map
                 .tick_to_frame(tick, RATE)
@@ -408,6 +437,31 @@ mod tests {
 
     fn example() -> Song {
         pianino_midi::parse(include_bytes!("../../../fixtures/dettato.mid")).unwrap()
+    }
+
+    #[test]
+    fn queue_tempos_are_separate_from_practice_and_keep_the_same_score_limits() {
+        let bank = bank::test_bank();
+        let mut song = example();
+        for speed in 0..=u8::MAX {
+            let queue = Preview::prepare_queue(&song, &bank, speed, Tone::Classic);
+            let allowed = (50..=150).step_by(5).any(|v| v == speed);
+            assert_eq!(queue.is_ok(), allowed, "queue {speed}");
+            let practice = Preview::prepare_tone(&song, &bank, speed, None, None, Tone::Classic);
+            assert_eq!(practice.is_ok(), matches!(speed, 50 | 70 | 85 | 100));
+            assert_eq!(
+                range_duration(&(1..10), 10, speed).is_ok(),
+                practice.is_ok()
+            );
+        }
+        song.duration_ticks = u64::MAX;
+        assert!(Preview::prepare_queue(&song, &bank, 50, Tone::Classic).is_err());
+        let mut song = example();
+        song.notes = vec![song.notes[0].clone(); MAX_VOICES + 1];
+        assert!(Preview::prepare_queue(&song, &bank, 150, Tone::Expressive).is_err());
+        song.notes.truncate(1);
+        song.notes[0].channel = 9;
+        assert!(Preview::prepare_queue(&song, &bank, 125, Tone::Classic).is_err());
     }
 
     #[test]

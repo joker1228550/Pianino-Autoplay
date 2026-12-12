@@ -5335,6 +5335,295 @@ Version: 3.2
     $evidence.library['clean_exits']=$evidence.closed_runs.Count-$libRuns
     Write-Host "M1_LIBRARY_PASS $($evidence.library.checks) checks, $($evidence.library.clean_exits) clean exits"
 
+
+    # M1.41. Four launches share only this test library and its queue.
+    $qRoot=[IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Проверка очереди')).FullName
+    $qIndex=[IO.Directory]::CreateDirectory((Join-Path $qRoot 'Индекс')).FullName
+    $qFolder=[IO.Directory]::CreateDirectory((Join-Path $qRoot 'Композиции')).FullName
+    $qVersions=[IO.Directory]::CreateDirectory((Join-Path $qRoot 'Защита')).FullName
+    $qSources=[ordered]@{
+        '01 Этюд.mid'='t10-chords.mid'
+        '02 Закат.mid'='p06-dusk.mid'
+        '03 Архив.autoplay'='t08-tail.autoplay'
+    }
+    $qHashes=[ordered]@{}
+    foreach($name in $qSources.Keys){
+        $source=Join-Path $fixtureDir $qSources[$name]
+        [IO.File]::Copy($source,(Join-Path $qFolder $name))
+        $qHashes[$name]=(Get-FileHash -LiteralPath $source).Hash.ToLowerInvariant()
+    }
+    $qChecks=$evidence.notation.checks.Count
+    $qRuns=$evidence.closed_runs.Count
+    $qStudioHash=(Get-FileHash -LiteralPath $Midi).Hash
+    $evidence['queue']=[ordered]@{source_sha256=$qHashes;order=@(3,1,2)}
+    function Test-PianinoQueueOrder([string]$Step,[int[]]$Ids){
+        Wait-PianinoText "Queue $Step length" 211 $Ids.Length
+        for($i=0;$i -lt $Ids.Length;$i++){
+            Wait-PianinoText "Queue $Step row $($i+1)" (220+$i) $Ids[$i]
+        }
+    }
+    foreach($stage in 'Build','Resume','Offline','Remap'){
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        $info.ArgumentList.Add('--ci')
+        if($stage -eq 'Remap'){
+            $keyProfile='F6,F4,F3'
+            $info.ArgumentList.Add('--keys')
+            $info.ArgumentList.Add($keyProfile)
+        }
+        foreach($item in @($Bank,$Midi)){$info.ArgumentList.Add($item)}
+        $info.Environment['PIANINO_RECOVERY_DIR']=$qVersions
+        $info.Environment['PIANINO_LIBRARY_DIR']=$qIndex
+        $info.Environment['PIANINO_LIBRARY_INPUT']=$qFolder
+        try{$child=[Diagnostics.Process]::Start($info)}
+        finally{
+            [void]$info.Environment.Remove('PIANINO_RECOVERY_DIR')
+            [void]$info.Environment.Remove('PIANINO_LIBRARY_DIR')
+            [void]$info.Environment.Remove('PIANINO_LIBRARY_INPUT')
+        }
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready "Queue $stage"
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        $qOldNotes=$window.Practice(70,0)
+        $qOldPitch=$window.Practice(71,0)
+        $qOldChart=$window.Practice(178,0)
+        $window.ClickSync(620,175)
+        Wait-PianinoText "Queue $stage library" 190 1
+        if($stage -eq 'Build'){
+            Wait-PianinoText 'Queue fresh catalog' 191 0
+            Wait-PianinoText 'Queue initially empty' 211 0
+            $window.ClickSync(108,94)
+            Wait-PianinoText 'Queue imported three songs' 191 3
+            Wait-PianinoText 'Queue import complete' 198 0
+            $qCatalogHash=(Get-FileHash -LiteralPath (Join-Path $qIndex 'music.pnlib')).Hash
+            $window.ClickSync(230,250)
+            $window.ClickSync(530,32)
+            Wait-PianinoText 'Queue first append stays in library' 210 0
+            Wait-PianinoText 'Queue first append' 211 1
+            $window.ClickSync(230,210)
+            $window.ClickSync(530,32)
+            Wait-PianinoText 'Queue second append' 211 2
+            $window.ClickSync(530,32)
+            Wait-PianinoText 'Queue duplicate skipped' 211 2
+        }
+        Wait-PianinoText "Queue $stage catalog intact" 191 3
+        $window.ClickSync(735,32)
+        Wait-PianinoText "Queue $stage view" 210 1
+        Wait-PianinoText "Queue $stage opens without playback" 215 0
+        Wait-PianinoText "Queue $stage healthy" 219 0
+        Wait-PianinoText "Queue $stage duration scan done" 224 1
+        $qCount=if($stage -in 'Build','Remap'){2}else{3}
+        Wait-PianinoText "Queue $stage durations available" 225 $qCount
+        $qMillis=$window.Practice(226,0)
+        if($qMillis -le 7000){throw "Queue $stage implausible total $qMillis ms"}
+        $evidence.queue["duration_ms_$stage"]=$qMillis
+        if($stage -eq 'Build'){
+            Test-PianinoQueueOrder 'append' @(3,2)
+            $window.ClickSync(230,170)
+            Wait-PianinoText 'Queue selected legacy' 214 3
+            Wait-PianinoText 'Queue initial speed' 218 100
+            $window.ClickSync(415,94)
+            Wait-PianinoText 'Queue slower legacy' 218 95
+            $window.ClickSync(230,210)
+            Wait-PianinoText 'Queue separate MIDI speed' 218 100
+            $window.ClickSync(230,170)
+            $window.Tap(0x71)
+            Wait-PianinoText 'Queue F2 plays' 215 2
+            Wait-PianinoText 'Queue current legacy' 212 3
+            Wait-PianinoText 'Queue studio protected before playback' 227 1
+            $qSnapshots=[IO.Directory]::GetFiles($qVersions,'*.pnversion')
+            if($qSnapshots.Length -ne 1 -or [IO.File]::ReadAllBytes($qSnapshots[0])[28] -ne 2){throw 'Missing studio protection on first play'}
+            $evidence.queue['protected_sha256']=(Get-FileHash -LiteralPath $qSnapshots[0]).Hash.ToLowerInvariant()
+            Start-Sleep -Milliseconds 650
+            $window.Tap(0x72)
+            Wait-PianinoText 'Queue F3 pauses' 215 3
+            Wait-PianinoText 'Queue paused beyond start' 213 1
+            $qPaused=$window.Practice(223,0)
+            if($qPaused -le 0){throw 'Queue pause lost the source frame'}
+            $evidence.queue['paused_frame']=$qPaused
+            Save-PianinoFrame queue-paused Ready 880 520
+            $window.ClickSync(95,472)
+            Wait-PianinoText 'Queue back from pause' 210 0
+            Wait-PianinoText 'Queue back keeps library' 190 1
+            Wait-PianinoText 'Queue back stops player' 215 4
+            $window.ClickSync(230,170)
+            $window.ClickSync(390,32)
+            Wait-PianinoText 'Queue play next stays in library' 210 0
+            Wait-PianinoText 'Queue insert length' 211 3
+            $window.ClickSync(735,32)
+            Wait-PianinoText 'Queue reopen after insert' 210 1
+            Test-PianinoQueueOrder 'insert after current' @(3,1,2)
+            Wait-PianinoText 'Queue insert preserves current' 212 3
+            Wait-PianinoText 'Queue insert preserves frame' 223 $qPaused
+            Wait-PianinoText 'Queue default repeat off' 216 0
+            $window.ClickSync(100,94)
+            Wait-PianinoText 'Queue repeat one' 216 1
+            $window.ClickSync(100,94)
+            Wait-PianinoText 'Queue repeat all' 216 2
+            Wait-PianinoText 'Queue duration scan after insert' 224 1
+            Save-PianinoFrame queue-order Ready 880 520
+            Set-PianinoClientSize 1280 720
+            Save-PianinoFrame queue-wide Ready 1280 720
+            Set-PianinoClientSize 880 520
+            $window.ClickSync(260,94)
+            Wait-PianinoText 'Queue shuffle on' 217 1
+            Wait-PianinoText 'Queue shuffle starts at current' 220 3
+            $qShuffled=@(3,$window.Practice(221,0),$window.Practice(222,0))
+            if(($qShuffled | Sort-Object) -join ',' -ne '1,2,3'){throw 'Queue shuffle lost or duplicated songs'}
+            $evidence.queue['shuffled']=$qShuffled
+        }elseif($stage -eq 'Resume'){
+            Wait-PianinoText 'Queue persisted shuffle' 217 1
+            Test-PianinoQueueOrder 'persisted shuffle' $qShuffled
+            $window.ClickSync(260,94)
+            Wait-PianinoText 'Queue shuffle off' 217 0
+            Test-PianinoQueueOrder 'restored order' @(3,1,2)
+            Wait-PianinoText 'Queue persisted repeat' 216 2
+            Wait-PianinoText 'Queue persisted current' 212 3
+            Wait-PianinoText 'Queue selected restored current' 214 3
+            Wait-PianinoText 'Queue persisted exact source frame' 223 $qPaused
+            $window.ClickSync(230,170)
+            Wait-PianinoText 'Queue persisted speed' 218 95
+            $window.ClickSync(780,472)
+            Wait-PianinoText 'Queue explicit resume' 215 2
+            Start-Sleep -Milliseconds 160
+            $window.ClickSync(615,472)
+            Wait-PianinoText 'Queue pause button' 215 3
+            $qResumed=$window.Practice(223,0)
+            if($qResumed -le $qPaused){throw "Queue resumed from start or stalled ($qPaused to $qResumed)"}
+            $evidence.queue['resumed_frame']=$qResumed
+            $window.ClickSync(615,472)
+            Wait-PianinoText 'Queue continue button' 215 2
+            $window.Tap(0x73)
+            Wait-PianinoText 'Queue F4 stops' 215 4
+            Wait-PianinoText 'Queue F4 resets frame' 223 0
+            $window.ClickSync(550,94)
+            Wait-PianinoText 'Queue faster legacy' 218 100
+            Wait-PianinoText 'Queue duration recalculated' 224 1
+            Wait-PianinoText 'Queue duration count after speed change' 225 3
+            $qNormalMillis=$window.Practice(226,0)
+            if($qNormalMillis -ge $qMillis){throw 'Queue total duration did not fall at higher speed'}
+            $evidence.queue['duration_ms_normal']=$qNormalMillis
+            # Only the middle copy disappears. Both directions must skip it.
+            $qMiddle=Join-Path $qFolder '01 Этюд.mid'
+            $qHeld=Join-Path $qRoot '01 Этюд.mid'
+            [IO.File]::Move($qMiddle,$qHeld)
+            try{
+                $window.ClickSync(355,472)
+                Wait-PianinoText 'Queue next skips missing middle' 212 2
+                Wait-PianinoText 'Queue next plays available MIDI' 215 2
+                Wait-PianinoText 'Queue next selects MIDI' 214 2
+                $window.ClickSync(230,472)
+                Wait-PianinoText 'Queue previous skips missing middle' 212 3
+                Wait-PianinoText 'Queue previous plays legacy' 215 2
+                Wait-PianinoText 'Queue previous selects legacy' 214 3
+                $window.ClickSync(485,472)
+                Wait-PianinoText 'Queue stop button stops' 215 4
+                Wait-PianinoText 'Queue stop button resets frame' 223 0
+            }finally{[IO.File]::Move($qHeld,$qMiddle)}
+            # The restored short study must finish on the real player clock.
+            # No input between the two tracks, including artificial timer ticks.
+            $window.ClickSync(230,210)
+            Wait-PianinoText 'Queue select short study' 214 1
+            $window.ClickSync(780,472)
+            Wait-PianinoText 'Queue short study starts' 212 1
+            Wait-PianinoText 'Queue short study playing' 215 2
+            $qStarted=$clock.ElapsedMilliseconds
+            Wait-PianinoText 'Queue natural advance to next MIDI' 212 2
+            Wait-PianinoText 'Queue following MIDI playing' 215 2
+            $evidence.queue['natural_transition_ms']=$clock.ElapsedMilliseconds-$qStarted
+            Wait-PianinoText 'Queue following MIDI selected' 214 2
+            $window.ClickSync(485,472)
+            Wait-PianinoText 'Queue stop after automatic advance' 215 4
+            $window.ClickSync(230,170)
+            $window.ClickSync(780,472)
+            Wait-PianinoText 'Queue play before Escape' 215 2
+            Start-Sleep -Milliseconds 220
+        }elseif($stage -eq 'Offline'){
+            Test-PianinoQueueOrder 'before offline check' @(3,1,2)
+            Wait-PianinoText 'Queue total after restart' 226 $qNormalMillis
+            Wait-PianinoText 'Queue Escape saved same track' 212 3
+            Wait-PianinoText 'Queue Escape saved exact frame' 223 $qExitFrame
+            Wait-PianinoText 'Queue repeat all while offline' 216 2
+            try{
+                foreach($name in $qSources.Keys){
+                    [IO.File]::Move((Join-Path $qFolder $name),(Join-Path $qRoot $name))
+                }
+                $window.ClickSync(355,472)
+                Wait-PianinoText 'Queue all missing reports failure' 219 1
+                Wait-PianinoText 'Queue all missing stops in error' 215 6
+                Test-PianinoQueueOrder 'all missing retains entries' @(3,1,2)
+                Wait-PianinoText 'Queue refreshes missing durations' 224 1
+                Wait-PianinoText 'Queue all missing clears stale availability' 225 0
+                Save-PianinoFrame queue-unavailable Ready 880 520
+            }finally{
+                foreach($name in $qSources.Keys){
+                    $held=Join-Path $qRoot $name
+                    if([IO.File]::Exists($held)){[IO.File]::Move($held,(Join-Path $qFolder $name))}
+                }
+            }
+            $window.ClickSync(100,94)
+            Wait-PianinoText 'Queue repeat off again' 216 0
+            $window.ClickSync(230,210)
+            Wait-PianinoText 'Queue select for removal' 214 1
+            $window.ClickSync(745,94)
+            Test-PianinoQueueOrder 'remove only selected' @(3,2)
+        }else{
+            Test-PianinoQueueOrder 'removal survives restart' @(3,2)
+            Wait-PianinoText 'Queue original pair duration restored' 226 $evidence.queue.duration_ms_Build
+            Wait-PianinoText 'Queue repeat off persists' 216 0
+            $window.ClickSync(230,170)
+            $window.Tap(0x71)
+            Start-Sleep -Milliseconds 175
+            Wait-PianinoText 'Queue unassigned F2 ignored' 215 0
+            $window.ClickSync(780,472)
+            $window.ClickSync(485,472)
+            Start-Sleep -Milliseconds 230
+            Wait-PianinoText 'Queue late read cannot restart after Stop' 215 4
+            $window.Tap(0x75)
+            Wait-PianinoText 'Queue remapped F6 plays' 215 2
+            $window.Tap(0x73)
+            Wait-PianinoText 'Queue remapped F4 pauses' 215 3
+            $window.Tap(0x72)
+            Wait-PianinoText 'Queue remapped F3 stops' 215 4
+            Wait-PianinoText 'Queue remapped stop resets position' 223 0
+        }
+        $window.Tap(27)
+        Wait-PianinoText "Queue $stage Escape leaves queue" 210 0
+        Wait-PianinoText "Queue $stage Escape returns to library" 190 1
+        Wait-PianinoText "Queue $stage Escape stops player" 215 4
+        if($stage -eq 'Resume'){
+            Wait-PianinoText 'Queue Escape preserves playback position' 213 1
+            $qExitFrame=$window.Practice(223,0)
+            if($qExitFrame -le 0){throw 'Queue Escape did not capture a frame'}
+            $evidence.queue['escape_frame']=$qExitFrame
+        }
+        Wait-PianinoText "Queue $stage library still complete" 191 3
+        $window.ClickSync(90,472)
+        Wait-PianinoText "Queue $stage exits library" 190 0
+        Wait-PianinoState Ready "Queue $stage studio restored"
+        Wait-PianinoText "Queue $stage studio attacks" 70 $qOldNotes
+        Wait-PianinoText "Queue $stage studio pitch" 71 $qOldPitch
+        Wait-PianinoText "Queue $stage studio chart" 178 $qOldChart
+        Wait-PianinoText "Queue $stage no audition" 43 0
+        Close-PianinoRun Ready
+        if((Get-FileHash -LiteralPath $Midi).Hash -ne $qStudioHash){throw "Queue $stage rewrote studio MIDI"}
+        if((Get-FileHash -LiteralPath (Join-Path $qIndex 'music.pnlib')).Hash -ne $qCatalogHash){
+            throw "Queue $stage changed the library index"
+        }
+        foreach($name in $qSources.Keys){
+            if((Get-FileHash -LiteralPath (Join-Path $qFolder $name)).Hash -ne $qHashes[$name]){
+                throw "Queue $stage changed source $name"
+            }
+        }
+    }
+    $keyProfile='F2,F3,F4'
+    $evidence.queue['checks']=$evidence.notation.checks.Count-$qChecks
+    $evidence.queue['clean_exits']=$evidence.closed_runs.Count-$qRuns
+    Write-Host "M1_QUEUE_PASS $($evidence.queue.checks) checks, $($evidence.queue.clean_exits) clean exits"
+
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

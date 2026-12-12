@@ -9,6 +9,7 @@ mod manual;
 mod music;
 mod neon;
 pub mod overlay;
+mod playlist;
 mod rehearsal;
 mod shortcuts;
 mod sound;
@@ -442,7 +443,17 @@ impl Canvas<'_> {
             studio && app.title.chars().count() <= 23 && app.hud_error.is_none(),
         );
         self.bar(0, 63, w, 1, 0x292743);
-        self.brand();
+        self.brand(
+            if app
+                .music
+                .as_ref()
+                .is_some_and(|p| !p.deck.open && p.name.is_none())
+            {
+                "Моя музыка"
+            } else {
+                "Pianino Studio"
+            },
+        );
         self.bar(276, 24, 1, 16, 0x42405c);
         if let Some(p) = &app.music {
             self.music(p);

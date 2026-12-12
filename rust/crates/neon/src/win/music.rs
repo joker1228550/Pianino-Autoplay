@@ -22,6 +22,9 @@ const LIMIT: usize = 10_000;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     Back,
+    Insert,
+    Append,
+    Queue,
     Add,
     Search,
     Starred,
@@ -49,6 +52,7 @@ struct Scan {
 }
 pub struct Panel {
     pub lib: Library,
+    pub deck: playlist::Deck,
     pub view: View,
     pub focus: Action,
     pub name: Option<String>,
@@ -162,6 +166,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     } else {
         sc::location().map(|p| p.with_file_name("Music"))
     };
+    let deck = playlist::Deck::new(dir.clone());
     let load = dir
         .ok_or_else(|| "Папка музыки недоступна. Проверьте профиль Windows.".to_owned())
         .and_then(Library::open);
@@ -181,6 +186,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     };
     let mut p = Panel {
         lib,
+        deck,
         view: View::default(),
         focus: Row(0),
         name: None,
@@ -206,7 +212,7 @@ fn supported_file(path: &Path) -> bool {
             .any(|v| s.eq_ignore_ascii_case(v))
     })
 }
-fn read(path: &Path) -> Result<(Input, [u8; 32]), String> {
+pub(super) fn read(path: &Path) -> Result<(Input, [u8; 32]), String> {
     if !path.is_absolute()
         || !supported_file(path)
         || !fs::symlink_metadata(path).is_ok_and(|m| m.is_file())
@@ -416,6 +422,29 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
             p.notice("Импорт отменён. Список не изменился.", false);
         }
         Back => close(hwnd, app),
+        Insert | Append => {
+            let songs: Vec<_> = p
+                .view
+                .rows
+                .iter()
+                .map(|&i| &p.lib.songs()[i])
+                .filter(|s| p.view.marked.contains(&s.id))
+                .collect();
+            if songs.is_empty() {
+                return Err("Сначала выберите композиции".into());
+            }
+            let count = p.deck.add(&songs, a == Insert)?;
+            let total = p.deck.queue.items.len();
+            p.notice(
+                if count == 0 {
+                    "Все выбранные композиции уже в очереди.".into()
+                } else {
+                    format!("Очередь обновлена. Всего композиций в очереди  {total}")
+                },
+                false,
+            );
+        }
+        Queue => playlist::open(hwnd, app)?,
         Add => {
             let paths = if app.ci {
                 std::env::var_os("PIANINO_LIBRARY_INPUT")
@@ -524,6 +553,9 @@ fn key(p: &mut Panel, wp: usize, page: usize) -> Option<Action> {
                 All,
                 Reset,
                 Row(p.view.current),
+                Insert,
+                Append,
+                Queue,
                 Favorite,
                 Name,
                 Remove,
@@ -574,6 +606,9 @@ pub(super) fn route(
     wp: usize,
     lp: isize,
 ) -> bool {
+    if app.music.as_ref().is_some_and(|p| p.deck.open) {
+        return playlist::route(hwnd, app, l, msg, wp, lp);
+    }
     let p = app.music.as_mut().unwrap();
     let a = match msg {
         0x233 => {

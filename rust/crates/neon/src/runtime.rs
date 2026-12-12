@@ -2,7 +2,7 @@
 use crate::hud::CountIn;
 use pianino_midi::Song;
 use pianino_output::{Output, Sink, StartGate, State, wasapi::Wasapi};
-use pianino_preview::{Preview, RATE, Tone, bank::Bank, live, scaled_frame};
+use pianino_preview::{Preview, RATE, Tone, bank::Bank, live, scaled_frame, valid_queue_speed};
 use std::cell::Cell;
 use std::ops::Range;
 use std::sync::{
@@ -104,6 +104,7 @@ struct Job {
     length: u64,
     run: Arc<Run>,
     speed: u8,
+    queue: bool,
     monitor: Option<live::Receiver>,
     range: Option<Range<u64>>,
 }
@@ -139,6 +140,7 @@ pub struct Player {
     duration: u64,
     range: Option<Range<u64>>,
     speed: u8,
+    queue: bool,
     input: Option<live::Input>,
     idle: Phase,
     gate: Arc<StartGate>,
@@ -177,6 +179,7 @@ impl Player {
                         length,
                         run,
                         speed,
+                        queue,
                         monitor,
                         range,
                     }) = requests.take()
@@ -194,16 +197,20 @@ impl Player {
                             .ok_or("missing live input")
                             .and_then(|rx| Preview::manual(&bank, rx, end.clone(), sound.tone))
                     } else {
-                        Preview::prepare_tone(&song, &bank, speed, monitor, range, sound.tone)
-                            .and_then(|mut preview| {
-                                if full {
-                                    preview.pad_to(scaled_frame(length, speed))?;
-                                }
-                                if sound.anchor >= preview.status().duration {
-                                    return Err("invalid audition position");
-                                }
-                                Ok(preview)
-                            })
+                        if queue {
+                            Preview::prepare_queue(&song, &bank, speed, sound.tone)
+                        } else {
+                            Preview::prepare_tone(&song, &bank, speed, monitor, range, sound.tone)
+                        }
+                        .and_then(|mut preview| {
+                            if full {
+                                preview.pad_to(scaled_frame(length, speed))?;
+                            }
+                            if sound.anchor >= preview.status().duration {
+                                return Err("invalid audition position");
+                            }
+                            Ok(preview)
+                        })
                     };
                     let result = prepared.map_err(String::from).and_then(|mut preview| {
                         preview.set_gain(sound.gain);
@@ -248,6 +255,7 @@ impl Player {
             duration,
             range: None,
             speed: 100,
+            queue: false,
             input: None,
             rehearse: false,
             manual: false,
@@ -265,6 +273,8 @@ impl Player {
         self.run.as_ref()?.output.get()
     }
 
+    /// Frames played since the cue at the configured speed. The cue itself
+    /// is excluded, even for a queue resumed from a nonzero song position.
     pub fn read(&self) -> (Phase, u64) {
         if let Some(c) = &self.count {
             return (
@@ -308,6 +318,30 @@ impl Player {
     pub fn set_sound(&mut self, tone: Tone, gain: f32, anchor: u64, length: u64) {
         self.sound = Sound { tone, gain, anchor };
         self.duration = length;
+    }
+
+    /// Configure a fresh, full-song player. Both position and duration are
+    /// original 44.1 kHz frames. Playback starts only on a later action(0).
+    pub fn queue_start(&mut self, speed: u8, position: u64) -> Result<(), &'static str> {
+        if self.read().0 != Phase::Ready
+            || self.rehearse
+            || self.manual
+            || self.assigned.is_some()
+            || self.range.is_some()
+        {
+            return Err("Для очереди нужен отдельный проигрыватель");
+        }
+        if !valid_queue_speed(speed) {
+            return Err("Выберите скорость от 50 до 150 % с шагом 5 %");
+        }
+        let anchor = scaled_frame(position, speed);
+        if position >= self.duration || anchor >= scaled_frame(self.duration, speed) {
+            return Err("Позиция за пределами композиции");
+        }
+        self.speed = speed;
+        self.sound.anchor = anchor;
+        self.queue = true;
+        Ok(())
     }
 
     pub fn volume(&self) -> u8 {
@@ -355,7 +389,11 @@ impl Player {
 
     /// Local audition has no live mask and the excerpt has its own origin.
     pub fn audition(&mut self, range: Range<u64>) -> Result<(), &'static str> {
-        if self.read().0 != Phase::Ready || self.assigned.is_some() || self.manual || self.rehearse
+        if self.read().0 != Phase::Ready
+            || self.assigned.is_some()
+            || self.manual
+            || self.rehearse
+            || self.queue
         {
             return Err("Для сравнения нужен отдельный проигрыватель");
         }
@@ -377,7 +415,7 @@ impl Player {
 
     /// Select an independent, live-only audio clock before the first start.
     pub fn manual(&mut self) -> Result<(), &'static str> {
-        if self.read().0 != Phase::Ready || self.assigned.is_some() {
+        if self.read().0 != Phase::Ready || self.assigned.is_some() || self.queue {
             return Err("Для ручной игры нужен отдельный проигрыватель");
         }
         self.manual = true;
@@ -461,6 +499,7 @@ impl Player {
             length: self.duration,
             run: run.clone(),
             speed: self.speed,
+            queue: self.queue,
             range: self.range.clone(),
             monitor,
         });
@@ -692,6 +731,7 @@ mod tests {
             duration: 10 * u64::from(RATE),
             range: None,
             speed: 100,
+            queue: false,
             input: None,
             gate: Arc::new(StartGate::new()),
             run: None,
@@ -703,6 +743,72 @@ mod tests {
             mailbox: Arc::new(Mailbox::default()),
             volume: Arc::new(AtomicU8::new(65)),
         }
+    }
+
+    #[test]
+    fn queue_cues_from_original_frames_without_count_in_or_live_input() {
+        let position = 127_913;
+        for speed in (50..=150).step_by(5) {
+            let mut p = fixture();
+            let length = p.duration;
+            p.set_sound(Tone::Expressive, 1., 0, length);
+            p.queue_start(55, 101).unwrap();
+            p.queue_start(speed, position).unwrap();
+            assert_eq!(p.read(), (Phase::Ready, 0));
+            assert!(p.mailbox.take().is_none());
+            assert!(p.manual().is_err() && p.audition(0..500).is_err());
+            assert!(p.queue_start(75, length).is_err());
+            assert!(p.queue_start(101, 0).is_err());
+            p.action(0);
+            assert_eq!(p.read(), (Phase::Opening, 0));
+            assert!(p.queue_start(100, 0).is_err());
+            let job = p.mailbox.take().unwrap();
+            assert!(job.queue && job.monitor.is_none() && job.range.is_none());
+            assert!(job.run.manual_end.is_none());
+            assert_eq!((job.speed, job.length), (speed, length));
+            assert_eq!(job.sound.anchor, scaled_frame(position, speed));
+            assert_eq!(job.sound.tone, Tone::Expressive);
+            job.run.publish(Phase::Playing, 42);
+            assert_eq!(p.read(), (Phase::Playing, 42));
+            assert!(p.queue_start(100, 0).is_err());
+            job.run.publish(Phase::Finished, 100);
+            assert!(p.queue_start(100, 0).is_err());
+        }
+    }
+
+    #[test]
+    fn queue_rejects_wrong_modes_and_invalid_or_rounded_past_end_cues_atomically() {
+        let mut p = fixture();
+        p.set_sound(Tone::Classic, 1., 3, 5);
+        for speed in [0, 45, 49, 51, 101, 149, 151, 155, 255] {
+            assert!(p.queue_start(speed, 0).is_err());
+        }
+        // At 150%, source frames 4 and 5 both round to output frame 3.
+        for at in [4, 5, u64::MAX] {
+            assert!(p.queue_start(150, at).is_err());
+        }
+        assert!(!p.queue);
+        assert_eq!((p.speed, p.sound.anchor), (100, 3));
+        p.queue_start(150, 0).unwrap();
+        assert_eq!(p.sound.anchor, 0);
+        let mut p = fixture();
+        p.manual().unwrap();
+        assert!(p.queue_start(120, 0).is_err());
+        let mut p = fixture();
+        p.audition(20..200).unwrap();
+        assert!(p.queue_start(120, 0).is_err());
+        let mut p = fixture();
+        p.rehearse = true;
+        assert!(p.queue_start(120, 0).is_err());
+        p.rehearse = false;
+        p.assigned = Some(vec![true]);
+        assert!(p.queue_start(120, 0).is_err());
+        assert!(p.configure(120, vec![true]).is_err());
+        p.configure(85, vec![true]).unwrap();
+        p.action(0);
+        let job = p.mailbox.take().unwrap();
+        assert!(!job.queue && job.monitor.is_some());
+        assert_eq!(job.speed, 85);
     }
 
     #[test]

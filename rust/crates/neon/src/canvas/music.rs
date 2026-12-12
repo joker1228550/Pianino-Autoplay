@@ -28,6 +28,9 @@ impl Layout {
             ];
         }
         vec![
+            (Insert, 299, 32, 158, "Следующими"),
+            (Append, 467, 32, 115, "В конец"),
+            (Queue, w - 194, 32, 158, "Очередь"),
             (Add, 36, 94, 149, "+ Добавить…"),
             (
                 All,
@@ -206,19 +209,22 @@ impl Canvas<'_> {
     }
     pub(super) fn music(&mut self, p: &Panel) {
         let (w, h) = (self.layout.w, self.layout.h);
-        self.label((298, 32, 203), "Моя музыка", 18, 700, WHITE, 0);
-        self.label(
-            (w - 370, 32, 335),
-            &format!(
-                "В списке  {}      Выбрано  {}",
-                p.lib.songs().len(),
-                p.view.marked.len()
-            ),
-            14,
-            600,
-            CYAN,
-            2,
-        );
+        if p.deck.open {
+            self.playlist(p);
+            return;
+        }
+        if p.name.is_some() {
+            self.label((298, 32, w - 334), "Моя музыка", 18, 700, WHITE, 0);
+        } else {
+            self.label(
+                (584, 32, w - 782),
+                &format!("✓ {}", p.view.marked.len()),
+                14,
+                600,
+                CYAN,
+                1,
+            );
+        }
         if let Some(name) = &p.name {
             self.panel(36, 127, w - 72, 169, PURPLE);
             self.label(
@@ -332,7 +338,9 @@ impl Canvas<'_> {
                 );
             } else {
                 let disabled = (a == Undo && !p.lib.can_undo()) || (a == Open && !primary);
-                let label = if a == Starred {
+                let label = if a == Queue {
+                    format!("Очередь  {}", p.deck.queue.items.len())
+                } else if a == Starred {
                     format!("Избранное  {}", p.favorite_count)
                 } else {
                     label.into()

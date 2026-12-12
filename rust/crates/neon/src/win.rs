@@ -8,6 +8,7 @@ mod ime;
 mod lesson;
 pub(crate) mod manual;
 pub(crate) mod music;
+pub(crate) mod playlist;
 pub(crate) mod rehearsal;
 mod shortcuts;
 pub(crate) mod sound;
@@ -732,6 +733,13 @@ fn client_layout(hwnd: Handle) -> canvas::Layout {
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
     let layout = client_layout(hwnd);
+    if msg == 0x8152 && app.ci && (210..=229).contains(&wp) {
+        return Some(playlist::metric(app, wp));
+    }
+    if msg == 0x113 && wp == playlist::TIMER {
+        playlist::tick(hwnd, app);
+        return Some(0);
+    }
     if msg == 0x8152 && app.ci && (190..=200).contains(&wp) {
         return Some(music::metric(app, wp));
     }

@@ -177,12 +177,12 @@ impl Canvas<'_> {
         }
         self.circle(x, y, r, accent);
     }
-    pub(super) fn brand(&mut self) {
+    pub(super) fn brand(&mut self, label: &str) {
         let x = 36;
         // Sloping piano keys with a notch for each accidental.
         for (i, (start, end)) in [(0, (24, 44)), (1, (18, 46)), (2, (22, 40)), (3, (17, 35))] {
             self.round(x + i * 9, start, 7, end - start, 3, mix(CYAN, PURPLE, i, 3));
         }
-        self.label((85, 32, 195), "Pianino Studio", 18, 500, WHITE, 0);
+        self.label((85, 32, 187), label, 18, 500, WHITE, 0);
     }
 }

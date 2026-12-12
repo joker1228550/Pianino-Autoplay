@@ -31,6 +31,9 @@ mod model;
 mod notes;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
+mod queue;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod recovery;
 #[cfg(windows)]
 mod runtime;
