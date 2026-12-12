@@ -2864,10 +2864,15 @@ try {
             $window.Key(0x55,$false,$false)
             Assert-Manual 140 1 'First chord complete'
             Assert-Manual 146 22050 'Cursor at 500 ms'
+            Assert-Manual 145 1 'u held across chord boundary' 64
             $window.Tap(0x54)
             $window.Key(0x55,$true,$false)
             Assert-Manual 142 4 'Held u cannot satisfy next chord'
             $window.Key(0x55,$false,$true)
+            # Key posts to the window queue. A synchronous Tap can overtake
+            # the posted repeat and release. Observe both before re-striking.
+            Assert-Manual 145 0 'u released before fresh strike' 64
+            Assert-Manual 142 4 'Queued repeat and release earned no hit'
             $window.Tap(0x55)
             Assert-Manual 140 2 'Second chord complete'
             $window.Tap(0x4f)
@@ -3751,6 +3756,52 @@ Version: 3.2
             $window.ClickSync(1194,198)
             Wait-PianinoTrack 'Select MusicWorkspace.SourceData' 77 2
             Save-PianinoFrame tracks-archive Ready 1280 720
+            # M1.27. Named presets and bookmarks belong only to the source clock.
+            $window.ClickSync(700,93)
+            Wait-PianinoTrack 'Workspace open from archived stream' 84 1
+            Wait-PianinoTrack 'Workspace current tracks' 85 0
+            $window.ClickSync(1204,249)
+            Wait-PianinoTrack 'Workspace choose named preset' 85 1
+            Wait-PianinoTrack 'Workspace browsing does not edit' 67 0
+            $window.ClickSync(1100,291)
+            Wait-PianinoTrack 'Workspace preset lowers one octave' 67 -1
+            $window.ClickSync(1100,291)
+            Wait-PianinoTrack 'Workspace octave does not stack' 67 -1
+            Wait-PianinoTrack 'Workspace leaves personal slots alone' 69 0
+            $window.ClickSync(1204,337)
+            Wait-PianinoTrack 'Workspace saved position' 75 22055
+            $window.ClickSync(1204,337)
+            Wait-PianinoTrack 'Workspace saved segment' 86 2
+            Wait-PianinoTrack 'Workspace segment end' 87 176400
+            Save-PianinoFrame workspace-range Ready 1280 720
+            Set-PianinoClientSize 880 520
+            Save-PianinoFrame workspace-range-compact Ready 880 520
+            foreach($side in 1,2){
+                $x=if ($side -eq 1) {430} else {565}
+                $window.ClickSync($x,93)
+                Wait-PianinoTrack "Workspace audition $side" 43 $side
+                Wait-PianinoTrack "Workspace bounded origin $side" 44 22055
+                Wait-PianinoTrack "Workspace bounded end $side" 88 176400
+                Wait-PianinoTrack "Workspace playing $side" 58 2
+                $window.ClickSync(801,93)
+                Wait-PianinoTrack "Workspace stop $side" 43 0
+            }
+            $window.ClickSync(804,337)
+            Wait-PianinoTrack 'Workspace named marker' 86 3
+            Wait-PianinoTrack 'Workspace marker replaces range' 87 -1
+            Wait-PianinoTrack 'Workspace marker precision' 75 22055
+            Save-PianinoFrame workspace-marker Ready 880 520
+            $window.Tap(27)
+            Wait-PianinoTrack 'Workspace back to personal slots' 84 0
+            Wait-PianinoTrack 'Workspace draft still present' 67 -1
+            $window.Tap(27)
+            Wait-PianinoTrack 'Workspace cancel draft' 64 0
+            Wait-PianinoTrack 'Workspace cancel keeps MidiEvents layer' 76 1
+            Wait-PianinoTrack 'Workspace cancel keeps saved status' 37 1
+            Set-PianinoClientSize 1280 720
+            Open-PianinoTracks
+            $window.ClickSync(1194,198)
+            Wait-PianinoTrack 'Workspace original after cancel' 67 0
             Apply-PianinoTracks
             Wait-PianinoTrack 'Use original archived performance' 76 2
             Test-PianinoScore 'Archive still has both hands' 24 49 62

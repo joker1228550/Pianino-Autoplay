@@ -1,11 +1,40 @@
 //! Track controls use the same logical rectangles for drawing and pointer input.
 use super::*;
 use crate::notes::tracks as t;
+use pianino_midi::legacy::MusicWorkspace;
 use pianino_midi::mix::SLOTS;
 
 const FIRST: i32 = 228;
 const STRIDE: i32 = 48;
 const SIDE: i32 = 340;
+const ARCHIVE: usize = 2;
+
+// These labels come from the old document. Keep them in their own line,
+// without embedded breaks or direction controls affecting adjacent text.
+fn workspace_label(name: &str) -> String {
+    let line = name
+        .split(|c: char| {
+            c.is_whitespace() || c.is_control()
+                || matches!(c, '\u{061c}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}')
+        })
+        .filter(|word| !word.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+    if line.is_empty() {
+        return "Без названия".to_owned();
+    }
+    let mut chars = line.chars();
+    let mut out: String = chars.by_ref().take(18).collect();
+    if chars.next().is_some() {
+        out.pop();
+        out.push('…');
+    }
+    out
+}
+
+fn audio_time(frame: u64) -> String {
+    millis(frame.saturating_mul(1_000_000) / u64::from(RATE))
+}
 
 fn voice_name(id: u16, compact: bool) -> String {
     if id >= 10_000 {
@@ -56,7 +85,17 @@ impl Layout {
             Button(sc::STOP, w - 121, 93, 85, "Стоп"),
             Button(t::EARLIER, w - 318, 143, 76, "−5 с"),
             Button(t::LATER, w - 112, 143, 76, "+5 с"),
-            Button(27, 36, h - 49, 137, "Отмена  Esc"),
+            Button(
+                27,
+                36,
+                h - 49,
+                137,
+                if r.workspace {
+                    "Назад  Esc"
+                } else {
+                    "Отмена  Esc"
+                },
+            ),
             Button(
                 t::APPLY,
                 w - 232,
@@ -69,6 +108,19 @@ impl Layout {
                 },
             ),
         ];
+        if r.layer == ARCHIVE {
+            buttons.push(Button(
+                t::WORKSPACE,
+                w - 640,
+                93,
+                118,
+                if r.workspace {
+                    "Мои ячейки"
+                } else {
+                    "Из файла"
+                },
+            ));
+        }
         if app.book.root().sheet().is_some() {
             for (i, (x, width, text)) in [
                 (w - 313, 88, "Клавиши"),
@@ -96,32 +148,38 @@ impl Layout {
                         "Легко"
                     },
                 ),
-                Button(t::PREV_SLOT, w - 306, 260, 42, "←"),
-                Button(t::NEXT_SLOT, w - 97, 260, 42, "→"),
-                Button(
-                    t::STORE,
-                    w - 305,
-                    310,
-                    121,
-                    if r.confirm == t::STORE {
-                        "Заменить?"
-                    } else {
-                        "Запомнить"
-                    },
-                ),
-                Button(t::LOAD, w - 176, 310, 121, "Загрузить"),
-                Button(
-                    t::ERASE,
-                    w - 305,
-                    354,
-                    250,
-                    if r.confirm == t::ERASE {
-                        "Удалить вариант?"
-                    } else {
-                        "Очистить ячейку"
-                    },
-                ),
             ]);
+            if r.workspace {
+                buttons.extend(self.archive_options());
+            } else {
+                buttons.extend([
+                    Button(t::PREV_SLOT, w - 306, 260, 42, "←"),
+                    Button(t::NEXT_SLOT, w - 97, 260, 42, "→"),
+                    Button(
+                        t::STORE,
+                        w - 305,
+                        310,
+                        121,
+                        if r.confirm == t::STORE {
+                            "Заменить?"
+                        } else {
+                            "Запомнить"
+                        },
+                    ),
+                    Button(t::LOAD, w - 176, 310, 121, "Загрузить"),
+                    Button(
+                        t::ERASE,
+                        w - 305,
+                        354,
+                        250,
+                        if r.confirm == t::ERASE {
+                            "Удалить вариант?"
+                        } else {
+                            "Очистить ячейку"
+                        },
+                    ),
+                ]);
+            }
             let rows = self.track_rows(r);
             if rows.start > 0 {
                 buttons.push(Button(t::PREV_PAGE, 190, h - 49, 45, "←"));
@@ -136,6 +194,16 @@ impl Layout {
             }
         }
         buttons
+    }
+    fn archive_options(&self) -> [Button; 5] {
+        let w = self.w;
+        [
+            Button(t::PREV_PRESET, w - 306, 249, 42, "←"),
+            Button(t::NEXT_PRESET, w - 97, 249, 42, "→"),
+            Button(t::IMPORT, w - 305, 291, 250, "В черновик"),
+            Button(t::PREV_CUE, w - 306, 337, 42, "←"),
+            Button(t::NEXT_CUE, w - 97, 337, 42, "→"),
+        ]
     }
     pub(super) fn track_hit(&self, app: &App, r: &t::Rack, x: i32, y: i32) -> Option<usize> {
         for Button(k, left, cy, width, _) in self.track_buttons(app, r) {
@@ -160,6 +228,9 @@ fn unavailable(app: &App, r: &t::Rack, k: usize) -> bool {
         t::SOURCE..=t::LAST_SOURCE => !app.book.has_layer(k - t::SOURCE),
         sc::PAUSE | sc::STOP => app.audition.is_none(),
         t::ERASE | t::LOAD => r.plan.slots[r.slot].is_none(),
+        t::PREV_PRESET | t::NEXT_PRESET => {
+            t::workspace(&app.book).is_none_or(|ws| ws.track_presets.is_empty())
+        }
         _ => false,
     }
 }
@@ -170,14 +241,26 @@ impl Canvas<'_> {
         let b = &app.book;
         let voices = r.voices.len();
         let enabled = r.enabled();
-        self.label((36, 93, 128), "Дорожки", 23, 700, WHITE, 0);
+        let compact = r.layer == ARCHIVE && w < 970;
+        self.label(
+            (36, 93, if compact { 110 } else { 128 }),
+            "Дорожки",
+            23,
+            700,
+            WHITE,
+            0,
+        );
         let count = if voices == 0 {
             "Клавиши".into()
+        } else if compact {
+            format!("{enabled}/{voices}")
         } else {
             format!("Включено   {enabled} / {voices}")
         };
+        let count_x = if compact { 151 } else { 168 };
+        let count_end = if r.layer == ARCHIVE { w - 650 } else { w - 526 };
         self.label(
-            (168, 93, w - 694),
+            (count_x, 93, count_end - count_x),
             &count,
             15,
             700,
@@ -193,7 +276,7 @@ impl Canvas<'_> {
         }
         self.label(
             (w - 239, 143, 124),
-            &millis(r.anchor.saturating_mul(1_000_000) / u64::from(RATE)),
+            &audio_time(r.anchor),
             16,
             700,
             WHITE,
@@ -246,6 +329,12 @@ impl Canvas<'_> {
             "В режиме «Легко» из каждого аккорда звучит только верхняя нота."
         } else if r.focus == t::ALL || app.hover == Some(t::ALL + 4) {
             "«Все» включает дорожки, сбрасывает переносы и выключает режим «Легко»."
+        } else if r.workspace {
+            "«В черновик» переносит настройки дорожек. Выбор метки сразу задаёт позицию A/B.    Esc   К ячейкам"
+        } else if r.layer == ARCHIVE
+            && (r.focus == t::WORKSPACE || app.hover == Some(t::WORKSPACE + 4))
+        {
+            "«Из файла» открывает настройки дорожек, метки времени и фрагмент из рабочей области."
         } else {
             "↑ ↓   Дорожка      ← →   Октава      Пробел   Включить или выключить      Tab   Действие      Enter   Выполнить"
         };
@@ -267,6 +356,10 @@ impl Canvas<'_> {
         let x = if paged { 305 } else { 193 };
         let summary = if paged {
             format!("Дорожки   {}–{} из {voices}", rows.start + 1, rows.end)
+        } else if let Some(end) = r.until
+            && !r.workspace
+        {
+            format!("Фрагмент   {} – {}", audio_time(r.anchor), audio_time(end))
         } else if r.plan.current.light {
             "В аккорде звучит только верхняя нота".to_owned()
         } else if r.dirty() || r.layer != b.layers.active {
@@ -285,6 +378,7 @@ impl Canvas<'_> {
         let over = app.hover == Some(k + 4) && !disabled;
         let active = k == t::SOURCE + r.layer
             || k == t::LIGHT && r.plan.current.light
+            || k == t::WORKSPACE && r.workspace
             || app
                 .audition
                 .as_ref()
@@ -413,6 +507,86 @@ impl Canvas<'_> {
             );
         }
     }
+    fn workspace_options(&mut self, r: &t::Rack, ws: &MusicWorkspace) {
+        let left = self.layout.w - 305;
+        let middle = left + 48;
+        let presets = ws.track_presets.len() + 1;
+        let cues = ws.bookmarks.len() + 2 + usize::from(ws.range_start_ms < ws.range_end_ms);
+        let cue = if r.cue < cues {
+            format!("Позиция A/B   {} / {cues}", r.cue + 1)
+        } else {
+            // A five-second step leaves the document's list of cues.
+            "Позиция A/B".to_owned()
+        };
+        for (cy, heading, name) in [
+            (
+                249,
+                format!("Настройка   {} / {presets}", r.preset + 1),
+                t::preset_name(ws, r.preset),
+            ),
+            (337, cue, t::cue_name(ws, r.cue)),
+        ] {
+            self.label((middle, cy - 9, 154), &heading, 12, 600, MUTED, 1);
+            self.label(
+                (middle, cy + 9, 154),
+                &workspace_label(name),
+                15,
+                700,
+                WHITE,
+                1,
+            );
+        }
+        let start = audio_time(r.anchor);
+        let time = if let Some(end) = r.until {
+            format!("{start}   –   {}", audio_time(end))
+        } else {
+            start
+        };
+        self.round(left, 363, 250, 28, 9, mix(SURFACE, CYAN, 1, 11));
+        self.label((left + 6, 377, 238), &time, 15, 700, CYAN, 1);
+        if self.layout.h >= 610 {
+            self.bar(left, 408, 250, 1, BORDER);
+            let rows = r
+                .preset
+                .checked_sub(1)
+                .and_then(|index| ws.track_presets.get(index))
+                .map_or(&ws.tracks, |preset| &preset.tracks);
+            let enabled = rows.iter().filter(|v| v.enabled).count();
+            let shifted = rows.iter().filter(|v| v.octave_offset != 0).count();
+            self.label((left, 431, 250), "В выбранной настройке", 15, 700, WHITE, 0);
+            for (y, name, value) in [
+                (
+                    457,
+                    "Включено дорожек",
+                    format!("{enabled} / {}", rows.len()),
+                ),
+                (481, "С переносом октавы", shifted.to_string()),
+            ] {
+                self.label((left, y, 157), name, 14, 500, MUTED, 0);
+                self.label((left + 161, y, 89), &value, 14, 700, WHITE, 2);
+            }
+        }
+        if self.layout.h >= 700 {
+            self.bar(left, 505, 250, 1, BORDER);
+            self.label((left, 532, 250), "Сравнение A/B", 15, 700, WHITE, 0);
+            self.label(
+                (left, 557, 250),
+                "Обе версии звучат с одной метки.",
+                14,
+                500,
+                MUTED,
+                0,
+            );
+            self.label(
+                (left, 580, 250),
+                "Фрагмент проигрывается один раз.",
+                14,
+                500,
+                MUTED,
+                0,
+            );
+        }
+    }
     fn track_presets(&mut self, app: &App, r: &t::Rack) {
         let (w, h) = (self.layout.w, self.layout.h);
         let left = w - 305;
@@ -420,6 +594,12 @@ impl Canvas<'_> {
             self.label((left, 198, 250), "Варианты дорожек", 18, 700, WHITE, 0);
         }
         self.bar(left, 226, 250, 1, BORDER);
+        if r.workspace
+            && let Some(ws) = t::workspace(&app.book)
+        {
+            self.workspace_options(r, ws);
+            return;
+        }
         if r.voices.is_empty() {
             for (i, s) in [
                 "Клавиши хранят свои правки.",
@@ -571,6 +751,46 @@ impl Canvas<'_> {
                 }
                 if !dark {
                     n += 1
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn file_labels_are_single_line_and_bounded() {
+        assert_eq!(
+            workspace_label("  \r\n\0\u{202e}\u{2067}\t"),
+            "Без названия"
+        );
+        assert_eq!(
+            workspace_label(" \u{feff}До\r\nприпева \t 🎹"),
+            "До припева 🎹"
+        );
+        assert_eq!(workspace_label("Октавой ниже"), "Октавой ниже");
+        let label = workspace_label(&"🎼".repeat(160));
+        assert_eq!(label.chars().count(), 18);
+        assert!(label.ends_with('…'));
+    }
+
+    #[test]
+    fn archived_controls_fit_below_source_tabs_and_clear_the_clock() {
+        for (w, h) in [(850, 500), (880, 520), (1280, 720)] {
+            let layout = Layout::new(w, h, 96);
+            let buttons = layout.archive_options();
+            for (i, &Button(_, x, y, width, _)) in buttons.iter().enumerate() {
+                let half = layout.source_button_half(y, width);
+                assert!(x > w - 324 && x + width < w - 36 && y - half > 226 && y + half < 363);
+                for &Button(_, left, cy, size, _) in &buttons[..i] {
+                    assert!(
+                        x + width <= left
+                            || left + size <= x
+                            || (y - cy).abs() > half + layout.source_button_half(cy, size)
+                    );
                 }
             }
         }

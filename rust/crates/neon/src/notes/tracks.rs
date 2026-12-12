@@ -3,8 +3,9 @@
 use super::{Book, Edit, NoteId, Project, selection::FOCUS};
 use crate::shortcuts as sc;
 use pianino_midi::{
+    legacy::MusicWorkspace,
     legacy_stream::{self, Stream},
-    mix::{Mixer, SLOTS},
+    mix::{Mix, Mixer, SLOTS},
     tracks::Voice,
 };
 use std::collections::{BTreeMap, VecDeque};
@@ -25,6 +26,12 @@ pub const PREV_PAGE: usize = OPEN + 12;
 pub const NEXT_PAGE: usize = OPEN + 13;
 pub const SOURCE: usize = OPEN + 14;
 pub const LAST_SOURCE: usize = SOURCE + 2;
+pub const WORKSPACE: usize = LAST_SOURCE + 1;
+pub const PREV_PRESET: usize = WORKSPACE + 1;
+pub const NEXT_PRESET: usize = WORKSPACE + 2;
+pub const IMPORT: usize = WORKSPACE + 3;
+pub const PREV_CUE: usize = WORKSPACE + 4;
+pub const NEXT_CUE: usize = WORKSPACE + 5;
 pub const A: usize = 0x41;
 pub const B: usize = 0x42;
 pub const ROW: usize = 0x20000;
@@ -72,7 +79,50 @@ pub struct Rack {
     pub slot: usize,
     pub focus: usize,
     pub confirm: usize,
+    pub workspace: bool,
+    pub preset: usize,
+    pub cue: usize,
+    pub until: Option<u64>,
     pub anchor: u64,
+}
+
+pub fn workspace(b: &Book) -> Option<&MusicWorkspace> {
+    b.root().sheet()?.workspace.as_ref()
+}
+pub fn preset_name(ws: &MusicWorkspace, preset: usize) -> &str {
+    if preset == 0 {
+        "Как в файле"
+    } else {
+        ws.track_presets
+            .get(preset - 1)
+            .map_or("Нет варианта", |v| &v.name)
+    }
+}
+fn first_marker(ws: &MusicWorkspace) -> usize {
+    2 + usize::from(ws.range_end_ms > ws.range_start_ms)
+}
+pub fn cue_name(ws: &MusicWorkspace, cue: usize) -> &str {
+    match cue {
+        0 => "Начало",
+        1 => "Позиция",
+        2 if first_marker(ws) == 3 => "Фрагмент",
+        _ => ws
+            .bookmarks
+            .get(cue - first_marker(ws))
+            .map_or("Вручную", |m| {
+                if m.name.trim().is_empty() {
+                    "Метка"
+                } else {
+                    &m.name
+                }
+            }),
+    }
+}
+fn cycle(index: usize, count: usize, forward: bool) -> usize {
+    if index >= count {
+        return if forward { 0 } else { count - 1 };
+    }
+    (index + if forward { 1 } else { count - 1 }) % count
 }
 
 impl Rack {
@@ -93,6 +143,10 @@ impl Rack {
             slot: 0,
             focus: APPLY,
             confirm: 0,
+            workspace: false,
+            preset: 0,
+            cue: 0,
+            until: None,
             anchor: 0,
         })
     }
@@ -127,6 +181,8 @@ impl Rack {
                 }
                 self.anchor += STEP;
             }
+            self.until = None;
+            self.cue = if self.anchor == 0 { 0 } else { usize::MAX };
             return Ok(None);
         }
         if self.voices.is_empty() {
@@ -307,9 +363,75 @@ impl Book {
         });
         Ok(())
     }
+    fn file_action(&mut self, k: usize) -> Result<(), &'static str> {
+        let r = self.rack.as_ref().ok_or("Откройте дорожки")?;
+        let ws = workspace(self)
+            .filter(|_| r.layer == 2)
+            .ok_or("Сначала откройте архивный поток")?;
+        if k == WORKSPACE || k == 27 {
+            let r = self.rack.as_mut().unwrap();
+            r.workspace = !r.workspace;
+            r.focus = APPLY;
+            r.confirm = 0;
+            return Ok(());
+        }
+        if !r.workspace {
+            return Ok(());
+        }
+        match k {
+            PREV_PRESET | NEXT_PRESET => {
+                let preset = cycle(r.preset, 1 + ws.track_presets.len(), k == NEXT_PRESET);
+                self.rack.as_mut().unwrap().preset = preset;
+                self.message = Some("Выберите «В черновик», чтобы проверить настройку");
+            }
+            IMPORT => {
+                let selected = if r.preset == 0 {
+                    &ws.tracks
+                } else {
+                    &ws.track_presets[r.preset - 1].tracks
+                };
+                let mut plan = r.plan.clone();
+                plan.current = Mix::from_workspace(r.base.catalog()?, selected)?;
+                // Verify pitches and manual edits before replacing any draft.
+                r.base.clone().set_mix(plan.clone())?;
+                let r = self.rack.as_mut().unwrap();
+                r.plan = plan;
+                r.focus = APPLY;
+                self.message = Some(
+                    "Настройки перенесены в черновик. Для сравнения выберите «До» или «После»",
+                );
+            }
+            PREV_CUE | NEXT_CUE => {
+                let first = first_marker(ws);
+                let cue = cycle(r.cue, first + ws.bookmarks.len(), k == NEXT_CUE);
+                let frames =
+                    |ms: f64| (ms * f64::from(pianino_preview::RATE) / 1000.).floor() as u64;
+                let (at, end) = match cue {
+                    0 => (0, None),
+                    1 => (frames(ws.position_ms), None),
+                    2 if first == 3 => (frames(ws.range_start_ms), Some(frames(ws.range_end_ms))),
+                    _ => (frames(ws.bookmarks[cue - first].position_ms), None),
+                };
+                if end.is_some_and(|e| e <= at) {
+                    return Err("Фрагмент короче одного кадра");
+                }
+                let r = self.rack.as_mut().unwrap();
+                r.cue = cue;
+                r.anchor = at;
+                r.until = end;
+                if end.is_some() {
+                    self.message = Some("Фрагмент прозвучит один раз с выбранной позиции")
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
     pub fn rack_action(&mut self, k: usize, page: usize) -> Result<(), &'static str> {
         let r = self.rack.as_ref().ok_or("Откройте дорожки")?;
         match k {
+            WORKSPACE..=NEXT_CUE => return self.file_action(k),
+            27 if r.workspace => return self.file_action(k),
             27 => self.rack = None,
             SOURCE..=LAST_SOURCE => {
                 if r.layer != k - SOURCE {
@@ -324,8 +446,16 @@ impl Book {
                 if self.root().sheet().is_some() {
                     actions.extend((0..=2).filter(|&i| self.has_layer(i)).map(|i| SOURCE + i))
                 }
+                if r.layer == 2 {
+                    actions.push(WORKSPACE)
+                }
                 if !r.voices.is_empty() {
-                    actions.extend([ALL, MELODY, LIGHT, PREV_SLOT, NEXT_SLOT, STORE, LOAD, ERASE])
+                    actions.extend([ALL, MELODY, LIGHT]);
+                    if r.workspace {
+                        actions.extend([PREV_PRESET, NEXT_PRESET, IMPORT, PREV_CUE, NEXT_CUE]);
+                    } else {
+                        actions.extend([PREV_SLOT, NEXT_SLOT, STORE, LOAD, ERASE])
+                    }
                 }
                 let i = actions.iter().position(|&v| v == r.focus).unwrap_or(0);
                 let n = actions.len();
@@ -482,6 +612,10 @@ impl Book {
             73 => (r.slot + 1) as isize,
             75 => r.anchor as isize,
             77 => r.layer as isize,
+            84 => r.workspace as isize,
+            85 => r.preset as isize,
+            86 => r.cue as isize,
+            87 => r.until.map_or(-1, |f| f as isize),
             _ => -1,
         }
     }
@@ -631,5 +765,65 @@ mod tests {
         run(&mut b, 0x5a);
         assert!(!b.dirty());
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn workspace_import_is_explicit_repeatable_and_one_history_step() {
+        let mut b = book();
+        b.open_rack().unwrap();
+        assert!(b.rack_action(WORKSPACE, 4).is_err());
+        rack(&mut b, SOURCE + 2);
+        rack(&mut b, STORE);
+        rack(&mut b, WORKSPACE);
+        rack(&mut b, NEXT_PRESET);
+        assert_eq!(b.metric(67), 0);
+        rack(&mut b, IMPORT);
+        rack(&mut b, IMPORT);
+        assert_eq!(b.metric(67), -1);
+        assert_eq!(b.layers.active, 0);
+        assert!(!b.can_undo());
+        run(&mut b, APPLY);
+        assert_eq!((b.layers.active, b.metric(71), b.metric(72)), (2, 37, 62));
+        assert_eq!(b.project.mix().slots[0], Some(Mix::default()));
+        run(&mut b, 0x5a);
+        assert_eq!(b.layers.active, 0);
+        assert!(!b.dirty());
+        run(&mut b, 0x59);
+        assert_eq!(b.metric(71), 37);
+        assert_eq!(b.root().bytes(), ARCHIVE);
+        b.open_rack().unwrap();
+        rack(&mut b, WORKSPACE);
+        rack(&mut b, IMPORT);
+        assert_eq!(b.metric(67), 0);
+        rack(&mut b, 27);
+        rack(&mut b, 27);
+        assert_eq!(b.metric(71), 37);
+    }
+
+    #[test]
+    fn workspace_range_is_precise_and_switching_cues_clears_the_end() {
+        let mut b = book();
+        b.open_rack().unwrap();
+        rack(&mut b, SOURCE + 2);
+        rack(&mut b, WORKSPACE);
+        rack(&mut b, FOCUS);
+        assert_eq!(b.rack.as_ref().unwrap().focus, NEXT_CUE);
+        rack(&mut b, PREV_CUE);
+        assert_eq!(
+            cue_name(workspace(&b).unwrap(), b.metric(86) as usize),
+            "Вступление"
+        );
+        assert_eq!((b.metric(75), b.metric(87)), (22055, -1));
+        rack(&mut b, PREV_CUE);
+        assert_eq!((b.metric(75), b.metric(87)), (22055, 176400));
+        rack(&mut b, EARLIER);
+        assert_eq!((b.metric(75), b.metric(87)), (0, -1));
+        rack(&mut b, NEXT_CUE);
+        assert_eq!((b.metric(75), b.metric(87)), (22055, -1));
+        rack(&mut b, 27);
+        assert_eq!(b.metric(84), 0);
+        rack(&mut b, 27);
+        assert!(!b.dirty());
+        assert!(!b.can_undo());
     }
 }

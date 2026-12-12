@@ -856,6 +856,14 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                     .map_or(-1, |(_, p)| p.read().0 as isize),
             );
         }
+        0x8152 if app.ci && wp == 88 => {
+            return Some(
+                app.audition
+                    .as_ref()
+                    .and_then(|(_, p)| p.selection_end())
+                    .map_or(-1, |f| f as isize),
+            );
+        }
         0x8152 if app.ci && wp == 44 => {
             return Some(
                 app.audition

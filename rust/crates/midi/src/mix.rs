@@ -36,6 +36,41 @@ impl Mix {
     pub fn active(&self) -> bool {
         self.light || !self.muted.is_empty() || !self.octaves.is_empty()
     }
+    /// Convert a complete legacy source selection. IDs are from the
+    /// archived stream, not from the current keyboard or MidiEvents.
+    pub fn from_workspace(
+        catalog: &Catalog,
+        rows: &[crate::legacy::WorkspaceTrack],
+    ) -> Result<Self, &'static str> {
+        let mut available = catalog
+            .voices
+            .iter()
+            .map(|v| (v.id, v.drums))
+            .collect::<BTreeMap<_, _>>();
+        let mut mix = Self::default();
+        let mut active = false;
+        for row in rows {
+            let drums = available
+                .remove(&row.id)
+                .ok_or("Дорожки варианта не совпадают с архивом")?;
+            if drums {
+                continue;
+            }
+            mix.set_octave(row.id, row.octave_offset)?;
+            if row.enabled {
+                active = true;
+            } else {
+                mix.muted.insert(row.id);
+            }
+        }
+        if available.values().any(|&drums| !drums) {
+            return Err("В варианте указаны не все мелодические дорожки архива");
+        }
+        if !active {
+            return Err("В этом варианте выключены все мелодические дорожки");
+        }
+        Ok(mix)
+    }
     pub fn melody(&mut self, catalog: &Catalog) {
         let chosen = crate::tracks::recommend(&catalog.voices);
         self.muted = catalog

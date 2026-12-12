@@ -464,7 +464,7 @@ impl Book {
         let e = self.edit();
         let n = self.original();
         match k {
-            64..=77 => self.track_metric(k),
+            64..=77 | 84..=87 => self.track_metric(k),
             83 => self
                 .selection
                 .as_ref()

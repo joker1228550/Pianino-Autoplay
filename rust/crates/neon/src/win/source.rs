@@ -184,10 +184,11 @@ fn listen(app: &mut App, k: usize) -> Result<(), &'static str> {
             r.draft()?
         };
         let (mut player, duration) = game::make(app, p.song(), 0)?;
-        if r.anchor >= duration {
+        let end = r.until.unwrap_or(duration).min(duration);
+        if r.anchor >= end {
             return Err("Выберите более раннее начало фрагмента");
         }
-        player.audition(r.anchor..duration)?;
+        player.audition(r.anchor..end)?;
         player.action(0);
         app.audition = Some((if k == t::A { 1 } else { 2 }, player));
         return Ok(());

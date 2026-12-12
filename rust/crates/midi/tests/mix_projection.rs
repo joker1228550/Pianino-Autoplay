@@ -251,3 +251,36 @@ fn reset_is_one_step_and_preserves_slots_and_the_archive() {
     assert_eq!(p.mix().slots, mixer.slots);
     assert_eq!(p.bytes(), original.bytes());
 }
+
+#[test]
+fn workspace_requires_matching_voices_and_preserves_the_percussion_policy() {
+    use pianino_midi::legacy::WorkspaceTrack;
+    let p = score();
+    let c = p.catalog().unwrap();
+    let row = |id, enabled, octave_offset| WorkspaceTrack {
+        id,
+        enabled,
+        octave_offset,
+        ..Default::default()
+    };
+    let a = [
+        row(2, false, -2),
+        row(0, true, 1),
+        row(1, false, 0),
+        row(3, false, 3),
+    ];
+    let mix = Mix::from_workspace(c, &a).unwrap();
+    assert_eq!(mix, Mix::from_workspace(c, &a[..3]).unwrap());
+    assert_eq!(mix.muted, [1, 2].into_iter().collect());
+    assert_eq!(mix.octaves, [(2, -2), (0, 1)].into_iter().collect());
+    assert!(Mix::from_workspace(c, &a[..2]).is_err());
+    for row in [row(0, true, 0), row(99, true, 0), row(1, true, -4)] {
+        let mut bad = a.clone();
+        bad[2] = row;
+        assert!(Mix::from_workspace(c, &bad).is_err());
+    }
+    let mut silent = a;
+    silent[1].enabled = false;
+    silent[3].enabled = true;
+    assert!(Mix::from_workspace(c, &silent).is_err());
+}

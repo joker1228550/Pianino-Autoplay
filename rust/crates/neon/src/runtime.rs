@@ -365,6 +365,9 @@ impl Player {
         Ok(())
     }
 
+    pub fn selection_end(&self) -> Option<u64> {
+        self.range.as_ref().map(|r| r.end)
+    }
     pub fn selection_start(&self) -> Option<u64> {
         self.range.as_ref().map(|r| r.start)
     }
