@@ -45,8 +45,16 @@ pub fn check(l: &Layout) -> usize {
                     assert_eq!(l.music_hit(&p, xx, yy), expected);
                     hits += 1;
                 };
-                for (a, x, y, w, _) in l.music_buttons(&p) {
-                    let dy = if matches!(a, All | Reset) { 10 } else { 16 };
+                let buttons = l.music_buttons(&p);
+                for action in [All, Reset, Details, Review] {
+                    assert_eq!(buttons.iter().any(|b| b.0 == action), p.name.is_none());
+                }
+                for (a, x, y, w, _) in buttons {
+                    let dy = if matches!(a, All | Reset | Details | Review) {
+                        10
+                    } else {
+                        16
+                    };
                     assert!(x >= 36 && x + w <= l.w - 36 && w > 0);
                     for u in [x + 2, x + w / 2, x + w - 3] {
                         for v in [y - dy, y, y + dy] {

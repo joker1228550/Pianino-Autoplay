@@ -1,4 +1,4 @@
-"""Reconcile the original 41 command IDs with the actual M1.40 and M1.41 Windows runs."""
+"""Reconcile the original 41 command IDs with the actual M1.40–M1.42 Windows runs."""
 import json
 from pathlib import Path
 import sys
@@ -19,6 +19,11 @@ assert queue["checks"] == len(queue_proof["queue_checks"]) and queue["clean_exit
 assert queue["resumed_frame"] > queue["paused_frame"] > 0 and queue["escape_frame"] > 0
 assert queue["duration_ms_Resume"] > queue["duration_ms_normal"] > queue["duration_ms_Build"] > 7000
 assert queue["natural_transition_ms"] > 0
+meta_proof = json.loads((root / "../M1-metadata/checkpoint.json").read_text(encoding="utf-8"))
+meta = meta_proof["metadata"]
+checks.update({c["step"]: c["value"] for c in meta_proof["metadata_checks"]})
+assert meta["checks"] == len(meta_proof["metadata_checks"]) and meta["clean_exits"] == 3
+assert meta["before_removal_sha256"] == meta["after_undo_sha256"] != meta["removed_sha256"]
 # Only report a route when the corresponding runtime checks are present.
 paths = {
     1: ("Сценарий", "Enter на MIDI, кнопка на старой партии, Enter на TXT. Нет автозапуска.",
@@ -29,9 +34,12 @@ paths = {
     3: ("Часть", "Повторное добавление позволяет обновить путь. Отдельный поиск пропавшего файла не проверен.",
         {"Library Missing refuses stale open": 1, "Library Changed refuses stale open": 1}),
     4: ("Сценарий", "После второго нажатия из трёх строк осталась одна. Источники на месте.",
-        {"Library removal requires confirmation": 3, "Library removed exactly two": 1}),
+        {"Library removal requires confirmation": 3, "Library removed exactly two": 1,
+         "Meta must confirm removal": 3, "Meta removed tagged group only": 1}),
     5: ("Сценарий", "После перезапуска восстановлена группа и совпали все байты индекса.",
-        {"Library undo after restart": 1, "Library both rows restored": 3}),
+        {"Library undo after restart": 1, "Library both rows restored": 3,
+         "Meta undo survived restart": 1, "Meta restored both entries": 3,
+         "Meta restored reviews": 2, "Meta restored favorite": 1, "Meta both restored tags results": 2}),
     7: ("Часть", "Из истории открыта копия. Перед запуском очереди студия создала защитную версию. Полный сеанс не восстанавливался.",
         {"History newer text brought back": 0, "History return to original six notes": 6,
          "Queue studio protected before playback": 1, "Queue Build no audition": 0}),
@@ -75,14 +83,38 @@ paths = {
           "Queue Escape saved same track": 3, "Queue Escape saved exact frame": queue["escape_frame"]}),
     20: ("Сценарий", "Отметка сохранилась после повторного открытия, фильтр оставил одну строку.",
          {"Library favorites filter": 1, "Library favorite persisted": 1}),
+    21: ("Сценарий", "Теги добавлены, удалены и заменены у группы. Проверены очистка, поиск без учёта регистра и отказ при превышении лимитов.",
+         {"Meta group add applied": 0, "Meta additive tags retain individual tag": 3,
+          "Meta unselected song has no tags": 0, "Meta second selected song has both tags": 2,
+          "Meta case insensitive Cyrillic tag results": 2, "Meta removed from both results": 0,
+          "Meta blank replacement clears tags": 0, "Meta old tag gone results": 0,
+          "Meta tag persisted results": 2, "Meta reject oversized tags length 33": 1,
+          "Meta reject oversized tags length 41": 1}),
+    22: ("Сценарий", "Проверена смена отметки для одной песни и группы. После перезапуска фильтр «На проверку» оставил одну песню.",
+         {"Meta reviewed two": 2, "Meta both unreviewed again": 0, "Meta one reviewed": 1,
+          "Meta both reviewed after mixed action": 2, "Meta review survived restart": 2,
+          "Meta one song still pending": 1}),
+    23: ("Сценарий", "Открыты «Сведения» для двух несоседних строк. Esc отменил ввод, повторное нажатие вернуло список.",
+         {"Meta cancel details": 1, "Meta cancel whole selection captured": 2,
+          "Meta Escape cancels just input": 0, "Meta Escape keeps details": 1,
+          "Meta second Escape leaves details": 0, "Meta back button leaves details": 0}),
+    25: ("Сценарий", "Первая и третья строки получили названия «Сюита 01» и «Сюита 02». Оба найдены после перезапуска.",
+         {"Meta empty group name rejected": 1, "Meta numbered group whole selection captured": 2,
+          "Meta numbered group applied": 0, "Meta first numbered title results": 1,
+          "Meta second numbered title results": 1, "Meta first name matches first input": 0,
+          "Meta second name matches third input": 2, "Meta restored title and tag results": 1}),
     26: ("Сценарий", "Группа сохраняется при сортировке. Скрытые записи исключены.",
          {"Library select all visible songs": 3, "Library second select all clears group": 0,
           "Library group survives return to insertion order": 3,
-          "Library recheck visible only for архив": 0, "Library recheck visible only for янтарный": 1}),
-    27: ("Сценарий", "Общий сброс очищает оба фильтра даже при отсутствии результатов.",
+          "Library recheck visible only for архив": 0, "Library recheck visible only for янтарный": 1,
+          "Meta tag for removal results": 2, "Meta select shown group": 2}),
+    27: ("Сценарий", "Один сброс очистил поиск и отключил «Избранное» и «На проверку». Из пустой выборки вернулись три строки.",
          {"Library inactive reset retains selected group": 3, "Library Esc retains favorites": 1,
           "Library one click clears both filters for янтарный": 3,
-          "Library one click clears both filters for архив": 3, "Library one selection after clearing архив": 1}),
+          "Library one click clears both filters for архив": 3, "Library one selection after clearing архив": 1,
+          "Meta starred subset of tag": 1, "Meta review filter active": 1, "Meta reviewed favorite hidden": 0,
+          "Meta all three filters pending filter cleared": 0, "Meta all three filters all rows visible": 3,
+          "Meta all three filters one visible selection": 1}),
     39: ("Часть", "При ошибке отклонена вся группа. Ручной выбор файлов в Проводнике не проверен.",
          {"Library import error shown in Russian without technical English": 1,
           "Library invalid batch reports error": 1, "Library valid prefix not searchable": 0}),
@@ -100,10 +132,11 @@ limits = {
 scenarios = sum(status == "Сценарий" for status, _, _ in paths.values())
 partial = sum(status == "Часть" for status, _, _ in paths.values())
 lines = [
-    "# M1.41 · Сверка действий «Моей музыки»",
+    "# M1.42 · Сверка действий «Моей музыки»",
     "",
     "[Исходные ID](../../baseline/commands.json) · [Библиотека и история](../M1-selection/checkpoint.json) · "
-    "[Очередь](../M1-queue/checkpoint.json) · [Масштабирование](scale/README.md)",
+    "[Очередь](../M1-queue/checkpoint.json) · [Сведения](../M1-metadata/checkpoint.json) · "
+    "[Масштабирование](scale/README.md)",
     "",
     f"Всего 41 команда. «Сценарий» — {scenarios}, «Часть» — {partial}, «Открыто» — {41 - scenarios - partial}.",
     "",

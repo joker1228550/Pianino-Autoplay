@@ -2,6 +2,8 @@ fn main() {
     let mut sizes = 0;
     let mut music = 0;
     let mut history = 0;
+    let mut playlist = 0;
+    let mut cards = 0;
     for w in [
         850, 880, 931, 932, 982, 983, 1000, 1080, 1280, 1600, 1920, 2560,
     ] {
@@ -11,8 +13,10 @@ fn main() {
                 sizes += 1;
                 music += music::check(&l);
                 history += versions::check(&l);
+                playlist += playlist::check(&l);
+                cards += music::check_card(&l);
             }
         }
     }
-    println!("layouts={sizes} library={music} versions={history}");
+    println!("layouts={sizes} library={music} versions={history} queue={playlist} cards={cards}");
 }
