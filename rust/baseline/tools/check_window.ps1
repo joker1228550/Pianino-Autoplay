@@ -3306,6 +3306,193 @@ public static class PianinoDropProbe {
         Remove-Item -LiteralPath $rangeMidi
     }
     Write-Host "M1_SELECTION_PASS $($evidence.selection.checks.Count) checks, partial unison, A/B, undo, redo and reopen"
+    # M1.22 / T08. The same 1 / Shift+1 pairs as assist/tests/execution.rs,
+    # opened by the desktop app with the actual Virtual Piano layout.
+    $keyProfile='F2,F3,F4'
+    $priorGame=$evidence.majestic.checks.Count
+    $evidence['tempo_search']=[Collections.Generic.List[object]]::new()
+    foreach ($probe in @(
+        @{a=164; b=267; jitter=6; nominal=62; speed=62; worst=89884}
+        @{a=81; b=120; jitter=7; nominal=11; speed=11; worst=89037}
+        @{a=479409; b=479441; jitter=6; nominal=17; speed=16; worst=89650}
+        @{a=166; b=183; jitter=7; nominal=2; speed=100; worst=238000}
+    )) {
+        $testName="tempo-$($probe.nominal)"
+        $tempoInput=Join-Path $profileRoot "$testName.autoplay"
+        $tempoCopy=Join-Path $profileRoot "$testName.majestic.mid"
+        $tempoText=@"
+Version: 3.2
+{"Format":"3.2","Notes":"[1!][1!]","NormalDelayMs":200,"FastDelayMs":100,"SingleKeyHoldMs":25,
+"ChordInternalDelayMs":8,"MaxNotesPerBurst":5,"BurstGapMs":15,"Delays":[],"Mappings":[],
+"TimedNotes":[{"StartMs":$($probe.a),"DurationMs":3,"MidiNoteNumber":36,"Velocity":80,"Character":"1"},
+{"StartMs":$($probe.a),"DurationMs":9,"MidiNoteNumber":37,"Velocity":80,"Character":"!"},
+{"StartMs":$($probe.b),"DurationMs":4,"MidiNoteNumber":36,"Velocity":80,"Character":"1"},
+{"StartMs":$($probe.b),"DurationMs":6,"MidiNoteNumber":37,"Velocity":80,"Character":"!"}],
+"MidiEvents":[],"DurationMs":500000,"TimingReferenceNormalMs":200,
+"ExecutionProfile":{"Id":"reference","Name":"Test","MinimumHoldMs":51,"MinimumKeyGapMs":20,"MinimumModifierLeadMs":10,"MaximumChordKeys":1,"MinimumBurstGapMs":15,"MeasuredTimerP99Ms":$($probe.jitter),"MeasuredTimerMaxMs":42}}
+"@
+        [IO.File]::WriteAllText($tempoInput,$tempoText.Replace("`r`n","`n"),[Text.UTF8Encoding]::new($false))
+        $inputHash=(Get-FileHash -LiteralPath $tempoInput).Hash
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        foreach ($item in @('--ci','--extended-keys','--layout','virtual',$Bank,$tempoInput)) {
+            $info.ArgumentList.Add($item)
+        }
+        $child=[Diagnostics.Process]::Start($info)
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready "T08 $testName"
+        Set-PianinoClientSize 1280 720
+        $window.SimulateFocus($true)
+        $window.ClickSync(590,196)
+        Wait-PianinoGame "$testName Virtual Piano" 127 1
+        Wait-PianinoGame "$testName four source notes" 111 4
+        Wait-PianinoGame "$testName no opt-in" 114 0
+        Wait-PianinoGame "$testName full speed" 102 100
+        Wait-PianinoGame "$testName document profile" 116 51
+        Wait-PianinoGame "$testName blocked" 104 0
+        # A blocked draft has no Save button. Also try the assigned shortcut.
+        $window.Tap(0x53)
+        if ($window.Rehearsal(109) -ne 1 -or $window.Rehearsal(105) -ne 0 -or
+            $window.Rehearsal(110) -ne 0 -or (Test-Path -LiteralPath $tempoCopy)) {
+            throw "T08 $testName accepted an unplayable draft at full speed."
+        }
+        $window.ClickSync(1110,99)
+        Wait-PianinoGame "$testName allow slower" 114 1
+        Wait-PianinoGame "$testName recalculated" 101 1
+        Wait-PianinoGame "$testName verified speed" 102 $probe.speed
+        Wait-PianinoGame "$testName worst delay in microseconds" 118 $probe.worst
+        Wait-PianinoGame "$testName no automatic application" 106 0
+        $result=[ordered]@{
+            source_sha256=$inputHash.ToLowerInvariant(); nominal=$probe.nominal
+            speed=$window.Rehearsal(102); playable=($window.Rehearsal(104) -eq 1)
+        }
+        if ($probe.nominal -eq 2) {
+            Wait-PianinoGame "$testName unrepresentable MIDI tempo" 104 0
+            $window.Tap(13)
+            if ($window.Rehearsal(109) -ne 1 -or $window.Rehearsal(106) -ne 0 -or
+                $window.Rehearsal(105) -ne 0 -or (Test-Path -LiteralPath $tempoCopy)) {
+                throw 'T08 accepted a tempo outside the MIDI range.'
+            }
+        } else {
+            Wait-PianinoGame "$testName playable" 104 1
+            Wait-PianinoGame "$testName dispatch verified" 117 1
+            if ($probe.speed -eq 62) { Save-PianinoFrame game-tempo-62 Ready 1280 720 }
+            $window.ClickSync(940,675)
+            Wait-PianinoGame "$testName save prompt" 105 83
+            if (Test-Path -LiteralPath $tempoCopy) { throw "T08 $testName saved before confirmation." }
+            $window.Tap(13)
+            Wait-PianinoGame "$testName separate MIDI" 110 1
+            # These four-note SMFs have a short provenance event, then a
+            # zero-delta Set Tempo. Verify the 24-bit value on disk.
+            $smf=[IO.File]::ReadAllBytes($tempoCopy)
+            $at=22
+            if ([BitConverter]::ToString($smf,$at,3) -eq '00-FF-7F' -and $smf[$at+3] -lt 128) {
+                $at+=4+$smf[$at+3]
+            }
+            if ([BitConverter]::ToString($smf,$at,4) -ne '00-FF-51-03') {
+                throw "T08 $testName lacks a Set Tempo event."
+            }
+            $quarter=65536*$smf[$at+4]+256*$smf[$at+5]+$smf[$at+6]
+            if ($quarter -ne [math]::Round(50000000.0/$probe.speed)) {
+                throw "T08 $testName saved the wrong tempo, $quarter us per quarter."
+            }
+            $result['us_per_quarter']=$quarter
+            $result['copy_sha256']=(Get-FileHash -LiteralPath $tempoCopy).Hash.ToLowerInvariant()
+            Wait-PianinoGame "$testName saving keeps source active" 106 0
+            if ($probe.speed -eq 62) {
+                $window.Tap(13)
+                Wait-PianinoGame "$testName application prompt" 105 13
+                Wait-PianinoGame "$testName awaiting explicit consent" 106 0
+                $window.Tap(13)
+                Wait-PianinoGame "$testName confirmed" 106 1
+                Wait-PianinoGame "$testName retained all notes" 111 4
+            }
+        }
+        if ($window.Rehearsal(100) -eq 1) { $window.Tap(27) }
+        Close-PianinoRun Ready
+        if ((Get-FileHash -LiteralPath $tempoInput).Hash -ne $inputHash) { throw "T08 $testName modified input." }
+        $evidence.tempo_search.Add($result)
+    }
+    Write-Host "M1_TEMPO_PASS $($evidence.majestic.checks.Count-$priorGame) checks, 62%, 11%, 17% to 16%, blocked 2%"
+    # M1.23 / T08. A hand edit can make a phrase look exactly like the
+    # 3.17.8 split algorithm. It still belongs to the musician after export.
+    $handSource=Join-Path $profileRoot 't08-hand.autoplay'
+    $handCopy=[IO.Path]::ChangeExtension($handSource,'edited.autoplay')
+    $legacyText=[IO.File]::ReadAllText((Join-Path $fixtureDir 't08-unmarked.autoplay'))
+    $startNotes=$legacyText.IndexOf('"TimedNotes"')
+    $endNotes=$legacyText.IndexOf('"MidiEvents"')
+    $velocities=[regex]::Matches($legacyText.Substring($startNotes,$endNotes-$startNotes),'"Velocity": 81')
+    if ($velocities.Count -ne 6) { throw 'T08 expected six original C4 notes.' }
+    $fourth=$startNotes+$velocities[3].Index
+    $handText=$legacyText.Remove($fourth,$velocities[3].Length).Insert($fourth,'"Velocity": 82')
+    [IO.File]::WriteAllText($handSource,$handText,[Text.UTF8Encoding]::new($false))
+    $handHash=(Get-FileHash -LiteralPath $handSource).Hash
+    $keyProfile='-,-,-'
+    foreach ($handPath in @($handSource,$handCopy)) {
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        foreach ($item in @('--ci','--keys',$keyProfile,$Bank,$handPath)) { $info.ArgumentList.Add($item) }
+        $child=[Diagnostics.Process]::Start($info)
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready "T08 $([IO.Path]::GetFileName($handPath))"
+        Set-PianinoClientSize 1280 720
+        $window.SimulateFocus($true)
+        Wait-Archive 'Manual phrase without shortcuts' 121 0
+        $window.ClickSync(779,196)
+        Wait-Archive 'Open manual phrase' 30 1
+        Wait-Archive 'Both original MIDI events' 46 2
+        $window.ClickSync(150,357)
+        Wait-Archive 'Fourth manual note' 31 3
+        if ($handPath -eq $handSource) {
+            Wait-Archive 'Different velocity in the input' 33 82
+            $window.ClickSync(1150,671)
+            Wait-Archive 'Edit fourth note' 30 2
+            $window.ClickSync(560,348)
+            Wait-Archive 'Match velocity of adjacent notes' 33 81
+            $window.ClickSync(1150,671)
+            Wait-Archive 'Apply just one edit' 42 1
+            $window.ClickSync(812,598)
+            Wait-Archive 'Export completed' 63 0
+            $copyHash=(Get-FileHash -LiteralPath $handCopy).Hash
+            $textCopy=[IO.File]::ReadAllText($handCopy)
+            $docCopy=ConvertFrom-Json -InputObject $textCopy.Substring($textCopy.IndexOf('{'))
+            if ($docCopy.TimedNotes.Count -ne 6 -or $docCopy.MajesticSustain.Spans.Count -ne 0 -or
+                ($docCopy.MidiEvents.Data2 -join ',') -ne '81,0') {
+                throw 'T08 expected six manual attacks and the original MIDI note pair.'
+            }
+            foreach ($i in 0..5) {
+                $attack=$docCopy.TimedNotes[$i]
+                if ($attack.Velocity -ne 81 -or $attack.MidiNoteNumber -ne 60 -or
+                    $attack.StartMs -ne 1000*$i -or $attack.DurationMs -ne 1000) {
+                    throw "T08 changed manual attack $i."
+                }
+            }
+        } else {
+            Wait-Archive 'Fourth velocity after restart' 33 81
+            $window.ClickSync(95,671)
+            Wait-Archive 'Back to the studio' 30 0
+            $window.ClickSync(590,196)
+            Wait-PianinoGame 'Manual phrase after export' 101 1
+            Wait-PianinoGame 'No reclaimed manual notes' 113 0
+            Wait-PianinoGame 'No new repetitions' 103 0
+            Wait-PianinoGame 'Ready at the original speed' 102 100
+            Wait-PianinoGame 'Manual phrase playable' 104 1
+            Save-PianinoFrame game-manual-six Ready 1280 720
+            $window.ClickSync(1150,675)
+            Wait-PianinoGame 'Apply prepared phrase' 106 1
+            Wait-PianinoGame 'Six manual attacks still present' 111 6
+        }
+        Close-PianinoRun Ready
+    }
+    if ((Get-FileHash -LiteralPath $handSource).Hash -ne $handHash -or
+        (Get-FileHash -LiteralPath $handCopy).Hash -ne $copyHash) { throw 'T08 overwrote a manual document.' }
+    $archive.outputs['manual_input']=$handHash
+    $archive.outputs['manual_copy']=$copyHash
+    Write-Host 'M1_MANUAL_EXPORT_PASS 6 hand-played C4 notes after edit, export, restart and preparation'
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

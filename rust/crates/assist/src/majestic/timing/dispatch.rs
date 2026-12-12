@@ -76,7 +76,7 @@ fn wait(now: &mut f64, target: f64, jitter: f64) {
     }
 }
 
-pub(super) fn verify(plan: &mut [Deadline], visual: &[Observer], t: &mut Timing) {
+pub(super) fn verify(plan: &mut [Deadline], visual: &[Observer], t: &mut Timing, probe: bool) {
     // Stable by input order within each kind, releases before Shift before
     // attacks. A batch and its fallback must see the same order.
     plan.sort_by_key(|d| {
@@ -91,8 +91,15 @@ pub(super) fn verify(plan: &mut [Deadline], visual: &[Observer], t: &mut Timing)
     });
     t.dispatch_checked = true;
     t.dispatch_us = t.late_us;
-    for jitter in [0, 1, 2, t.jitter_ms] {
-        for fallback in [false, true] {
+    // Probe the highest jitter with individual dispatch first while
+    // searching. Passing still requires every original scenario.
+    let mut jitters = [0, 1, 2, t.jitter_ms];
+    let jitters = &mut jitters[..if t.jitter_ms == 2 { 3 } else { 4 }];
+    if probe {
+        jitters.reverse();
+    }
+    for &jitter in jitters.iter() {
+        for fallback in [probe, !probe] {
             let (value, index) = run(plan, visual, *t, f64::from(jitter), fallback);
             let us = (value * 1000.).round() as u64;
             // A fraction above the limit must never round back into a pass.
@@ -105,9 +112,6 @@ pub(super) fn verify(plan: &mut [Deadline], visual: &[Observer], t: &mut Timing)
                 t.dispatch_us = us;
                 t.peak_index = index;
             }
-        }
-        if jitter == t.jitter_ms {
-            break;
         }
     }
 }

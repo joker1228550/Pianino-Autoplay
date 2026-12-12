@@ -281,3 +281,65 @@ fn profile_floors_and_invalid_numbers_never_reach_the_simulator() {
         assert!(majestic::analyze_with_profile(&notes, &layout(), 100, mode, Some(&p)).is_err());
     }
 }
+
+#[test]
+fn tempo_search_keeps_the_fastest_verified_shift_pair_or_the_blocked_original() {
+    for (a, b, jitter, nominal, expected) in [
+        // The old descending probes missed 62% and chose 34%.
+        (164, 267, 6, 62, Some(62)),
+        // Only 11% passes. Even the slowest nominal speed fails.
+        (81, 120, 7, 11, Some(11)),
+        // At a long offset the SMF clock invalidates 17%. Retry 16%.
+        (479_409, 479_441, 6, 17, Some(16)),
+        // Only 2% passes in memory, but 25_000_000 exceeds 24 bits.
+        (166, 183, 7, 2, None),
+    ] {
+        let text = format!(
+            r#"Version: 3.2
+{{"Format":"3.2","Notes":"[1!][1!]","NormalDelayMs":200,"FastDelayMs":100,"SingleKeyHoldMs":25,
+"ChordInternalDelayMs":8,"MaxNotesPerBurst":5,"BurstGapMs":15,"Delays":[],"Mappings":[],
+"TimedNotes":[{{"StartMs":{a},"DurationMs":3,"MidiNoteNumber":36,"Velocity":80,"Character":"1"}},
+{{"StartMs":{a},"DurationMs":9,"MidiNoteNumber":37,"Velocity":80,"Character":"!"}},
+{{"StartMs":{b},"DurationMs":4,"MidiNoteNumber":36,"Velocity":80,"Character":"1"}},
+{{"StartMs":{b},"DurationMs":6,"MidiNoteNumber":37,"Velocity":80,"Character":"!"}}],
+"MidiEvents":[],"DurationMs":500000,"TimingReferenceNormalMs":200,
+"ExecutionProfile":{{"Id":"reference","Name":"Test","MinimumHoldMs":51,"MinimumKeyGapMs":20,"MinimumModifierLeadMs":10,"MaximumChordKeys":1,"MinimumBurstGapMs":15,"MeasuredTimerP99Ms":{jitter},"MeasuredTimerMaxMs":42}}}}"#
+        );
+        let p = Project::open(text.as_bytes()).unwrap();
+        let saved = p.sheet().unwrap().profile.as_ref().unwrap();
+        for mode in [Profile::Preparation, Profile::Reliable] {
+            let passing: Vec<_> = (2..=100)
+                .filter(|&speed| {
+                    majestic::analyze_with_profile(
+                        &p.song().notes,
+                        &layout(),
+                        speed,
+                        mode,
+                        Some(saved),
+                    )
+                    .unwrap()
+                    .fits()
+                })
+                .collect();
+            assert_eq!(passing.last(), Some(&nominal));
+            if jitter == 7 {
+                assert_eq!(passing, [nominal]);
+            }
+            let keep = majestic::prepare_with_profile(&p, &layout(), Tempo::Keep, mode).unwrap();
+            assert_eq!(keep.report.speed, 100);
+            assert!(keep.midi().is_err());
+            let r =
+                majestic::prepare_with_profile(&p, &layout(), Tempo::AllowSlower, mode).unwrap();
+            assert_eq!(r.report.speed, expected.unwrap_or(100));
+            assert_eq!(r.report.playable(), expected.is_some());
+            if expected.is_some() {
+                let reopened = Project::new(r.midi().unwrap()).unwrap();
+                assert_eq!(r.report.after, metrics(&reopened.song().notes, mode, saved));
+            } else {
+                assert!(r.midi().is_err());
+                assert_eq!(r.report.after, keep.report.after);
+            }
+        }
+        assert_eq!(p.bytes(), text.as_bytes());
+    }
+}

@@ -1,7 +1,7 @@
 //! Synthetic sheets prepared by the old 3.17.9 and 3.17.8 routines.
 //! The keyboard draft, original archive and exported MIDI have separate clocks.
 use pianino_assist::majestic::{Key, Layout, Review, Tempo, prepare};
-use pianino_midi::{Edit, Project, Song, parse, project_file};
+use pianino_midi::{Edit, Project, Song, legacy_export, parse, project_file};
 use std::{fs, sync::Arc};
 
 const OWNED: &str = include_str!("../../../fixtures/t08-owned.autoplay");
@@ -195,6 +195,7 @@ fn stale_projection_wrong_span_or_user_change_never_authorize_partial_recovery()
 #[test]
 fn exact_unmarked_3178_result_migrates_once_to_sparse_3179_repeats() {
     let p = Project::open(UNMARKED.as_bytes()).unwrap();
+    assert_eq!(legacy_export::encode(&p).unwrap(), UNMARKED.as_bytes());
     assert!(p.sheet().unwrap().sustain.as_ref().unwrap().unmarked);
     let r = review(&p);
     assert_eq!((r.report.restored, r.report.added), (5, 1));
@@ -212,4 +213,58 @@ fn exact_unmarked_3178_result_migrates_once_to_sparse_3179_repeats() {
     assert_eq!(again.sources[1].as_ref(), [0, 1]);
     assert_eq!(p.song().notes.len(), 6);
     assert_eq!(p.bytes(), UNMARKED.as_bytes());
+}
+
+#[test]
+fn exporting_a_manual_accent_cannot_create_3178_ownership() {
+    let dir = std::env::temp_dir().join(format!("pianino-manual-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let manual = UNMARKED.replacen(r#""Velocity": 81"#, r#""Velocity": 82"#, 1);
+    for (i, data) in [
+        manual.clone(),
+        manual.replace(r#""MajesticSustain": null,"#, ""),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut p = Project::open(data.as_bytes()).unwrap();
+        assert!(p.sheet().unwrap().sustain.is_none());
+        // Equalizing the velocities now reproduces every old segment.
+        p.set(&[(
+            p.ids()[0],
+            Edit {
+                velocity: Some(81),
+                ..Edit::default()
+            },
+        )])
+        .unwrap();
+        no_restoration(&p);
+        let path = dir.join(format!("manual-{i}.autoplay"));
+        legacy_export::save(&path, &p).unwrap();
+        let bytes = fs::read(&path).unwrap();
+        let copy = Project::open(&bytes).unwrap();
+        assert_eq!(copy.song(), p.song());
+        assert_eq!(p.bytes(), data.as_bytes());
+        assert_eq!(legacy_export::encode(&copy).unwrap(), bytes);
+        no_restoration(&copy);
+        let midi = review(&copy);
+        no_restoration(&Project::new(midi.midi().unwrap()).unwrap());
+        assert_eq!(attacks(&midi.song), attacks(p.song()));
+    }
+    // 3.1 with independent events can trigger the replay too, but cannot
+    // express a verified opt-out. Reject before creating a staging file.
+    let older = manual.replace("3.2", "3.1");
+    let mut p = Project::open(older.as_bytes()).unwrap();
+    p.set(&[(
+        p.ids()[0],
+        Edit {
+            velocity: Some(81),
+            ..Edit::default()
+        },
+    )])
+    .unwrap();
+    let err = legacy_export::save(&dir.join("unsafe.autoplay"), &p).unwrap_err();
+    assert!(err.contains(".pianino"));
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 2);
+    fs::remove_dir_all(dir).unwrap();
 }

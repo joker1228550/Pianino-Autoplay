@@ -117,6 +117,7 @@ pub(super) fn metric(app: &App, key: usize) -> isize {
             .and_then(Player::selection_start)
             .map_or(-1, |x| x as isize),
         126 => p.anchor as isize,
+        127 => isize::from(app.keyboard == keys::Mapping::Virtual),
         119 => p.inspecting as isize,
         120 => p.changes.as_ref().map_or(-1, |c| c.source() as isize),
         121 => p

@@ -7,6 +7,7 @@ use pianino_midi::{Note, Song, project_file::sha256};
 const TAG: &[u8] = b"\x7dPNMS01";
 const ABSOLUTE: &[u8] = b"\x7dPNMS02";
 const BAD: &str = "Не удалось представить игровую партию в MIDI";
+pub(super) const TEMPO_LIMIT: &str = "Предложенный темп вне диапазона MIDI";
 const RANGE: &str = "Слишком большой интервал в MIDI";
 
 pub(super) struct Export {
@@ -151,7 +152,7 @@ pub(super) fn encode(
         while let Some((at, micros)) = changes.next_if(|x| x.0 <= tick) {
             let tempo = (u64::from(micros) * 100 + u64::from(speed) / 2) / u64::from(speed);
             if !(1..=0xffffff).contains(&tempo) {
-                return Err("Предложенный темп вне диапазона MIDI");
+                return Err(TEMPO_LIMIT);
             }
             vlq(&mut bytes, at.checked_sub(pos).ok_or(BAD)?)?;
             bytes.extend([0xff, 0x51, 3]);

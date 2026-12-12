@@ -13,7 +13,7 @@ pub type Layout = [Option<Key>; 128];
 
 mod file;
 mod timing;
-use pianino_midi::{Note, Project, Song, legacy::ExecutionProfile};
+use pianino_midi::{Project, Song, legacy::ExecutionProfile};
 use sustain::Reason;
 pub use timing::{Profile, Timing, analyze, analyze_with_profile};
 
@@ -129,44 +129,6 @@ pub fn prepare_with_profile(
     Ok(review)
 }
 
-fn candidate(
-    notes: &[Note],
-    layout: &Layout,
-    profile: Profile,
-    tempo: Tempo,
-    saved: Option<&ExecutionProfile>,
-) -> Result<(u16, Timing), &'static str> {
-    let base = analyze_with_profile(notes, layout, 100, profile, saved)?;
-    if base.fits() || tempo == Tempo::Keep {
-        return Ok((100, base));
-    }
-    // Test real candidates, never extrapolate from one late note. Avoid
-    // rescanning all dense inputs for every integer percentage point.
-    let (mut high, mut low) = (100, 100);
-    let mut passing = loop {
-        low = (low * 4 / 5).max(2);
-        let pass = analyze_with_profile(notes, layout, low, profile, saved)?;
-        if pass.fits() {
-            break pass;
-        }
-        if low == 2 {
-            return Ok((100, base));
-        }
-        high = low;
-    };
-    while high - low > 1 {
-        let mid = (low + high) / 2;
-        let pass = analyze_with_profile(notes, layout, mid, profile, saved)?;
-        if pass.fits() {
-            low = mid;
-            passing = pass
-        } else {
-            high = mid
-        }
-    }
-    Ok((low, passing))
-}
-
 pub fn review_song(
     source: &Song,
     layout: &Layout,
@@ -192,9 +154,13 @@ fn review(
     if projection.notes.is_empty() {
         return Err("Нет нот для выбранной раскладки");
     }
-    let (speed, base) = candidate(&projection.notes, layout, profile, tempo, saved)?;
     let notes = &projection.notes;
-    let mut report = Report {
+    let base = if before.fits() {
+        before
+    } else {
+        analyze_with_profile(notes, layout, 100, profile, saved)?
+    };
+    let base_report = Report {
         original: source.notes.len(),
         folded: projection.folded,
         merged: projection.merged,
@@ -208,10 +174,69 @@ fn review(
         skipped_conflict: 0,
         grid_limited: false,
         rejected: false,
-        speed,
+        speed: 100,
         before,
         after: base,
     };
+    let mut upper = if tempo == Tempo::AllowSlower
+        && !base.fits()
+        && base.collisions == 0
+        && projection.unavailable == 0
+    {
+        timing::upper_bound(notes, layout, profile, saved)?
+    } else {
+        1
+    };
+    // Dispatch may pass only at isolated speeds. Check every remaining
+    // percentage, fastest first. Require a pass on the encoded clock too.
+    let (report, export, repeat_reasons) = loop {
+        let mut trial = base_report.clone();
+        if upper >= 2 {
+            trial.speed = upper;
+            upper -= 1;
+            trial.after = timing::probe(notes, layout, trial.speed, profile, saved)?;
+            if !trial.after.fits() {
+                continue;
+            }
+        }
+        match render(source, &projection, layout, absolute, saved, &mut trial) {
+            Ok((export, reasons)) if trial.speed == 100 || trial.playable() => {
+                break (trial, export, reasons);
+            }
+            Ok(_) => continue,
+            // A slower clock cannot repair an overflowing 24-bit MIDI
+            // tempo. Return the blocked original review if no speed fits.
+            Err(file::TEMPO_LIMIT) if trial.speed < 100 => upper = 1,
+            Err(e) => return Err(e),
+        }
+    };
+    let groups: Vec<Arc<[usize]>> = projection.sources.into_iter().map(Arc::from).collect();
+    let sources = export
+        .order
+        .iter()
+        .map(|&i| Arc::clone(&groups[i]))
+        .collect();
+    Ok(Review {
+        report,
+        song: export.song,
+        sources,
+        generated: export.generated,
+        repeat_reasons,
+        bytes: export.bytes,
+    })
+}
+
+fn render(
+    source: &Song,
+    projection: &projection::Projection,
+    layout: &Layout,
+    absolute: bool,
+    saved: Option<&ExecutionProfile>,
+    report: &mut Report,
+) -> Result<(file::Export, Vec<Reason>), &'static str> {
+    let notes = &projection.notes;
+    let speed = report.speed;
+    let profile = report.after.mode;
     let (mut repeats, reasons) = if report.playable() {
         let (plan, reasons) =
             sustain::evaluate(notes, layout, (!absolute).then_some(source), speed, None)?;
@@ -220,7 +245,7 @@ fn review(
         report.grid_limited = plan.grid_limited;
         (plan.repeats, reasons)
     } else {
-        let why = if report.unavailable > 0 || base.collisions > 0 {
+        let why = if report.unavailable > 0 || report.after.collisions > 0 {
             Reason::Layout
         } else {
             Reason::Overload
@@ -229,7 +254,7 @@ fn review(
     };
     let mut rejected = None;
     loop {
-        let export = match file::encode(source, &projection, &repeats, speed, absolute) {
+        let export = match file::encode(source, projection, &repeats, speed, absolute) {
             Ok(v) => v,
             Err(_) if !repeats.is_empty() => {
                 repeats.clear();
@@ -253,12 +278,6 @@ fn review(
         report.after = after;
         report.added = repeats.len();
         report.clipped = export.clipped;
-        let groups: Vec<Arc<[usize]>> = projection.sources.into_iter().map(Arc::from).collect();
-        let sources = export
-            .order
-            .iter()
-            .map(|&i| Arc::clone(&groups[i]))
-            .collect();
         // A global retry only removed proposed repetitions. Keep the
         // specific reason for unrelated notes (e.g. a short melody note).
         let repeat_reasons = export
@@ -273,13 +292,6 @@ fn review(
                 other => other,
             })
             .collect();
-        return Ok(Review {
-            report,
-            song: export.song,
-            sources,
-            generated: export.generated,
-            repeat_reasons,
-            bytes: export.bytes,
-        });
+        return Ok((export, repeat_reasons));
     }
 }

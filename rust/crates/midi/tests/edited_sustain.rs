@@ -5,6 +5,7 @@ use pianino_midi::{
 };
 
 const OWNED: &str = include_str!("../../../fixtures/t08-owned.autoplay");
+const UNMARKED: &str = include_str!("../../../fixtures/t08-unmarked.autoplay");
 const HASH: &str = "08c6d356e7424888f2c883a7991d29704628ca13596db8923736bfcf652769cb";
 
 fn edit(data: &str, i: usize, edit: Edit) -> Project {
@@ -256,4 +257,35 @@ fn escaped_marker_names_and_utf16_remain_readable() {
     assert_eq!(groups(&copy), groups(&p));
     assert_eq!(copy.bytes()[..2], [0xff, 0xfe]);
     assert_eq!(copy.song().notes[3].velocity, 90);
+}
+
+#[test]
+fn manual_3178_segments_keep_their_identity_with_escaped_keys_and_mappings() {
+    let text = UNMARKED
+        .replace("MajesticSustain", r#"MajesticSusta\u0069n"#)
+        .replace(
+            r#""Mappings": []"#,
+            r#""Mappings": [{"From":"t","To":"u"}]"#,
+        )
+        .replace(
+            r#""Format": "3.2""#,
+            r#""Format": "3.2","Extra":{"MajesticSustain":null}"#,
+        );
+    let mut bytes = vec![0xff, 0xfe];
+    bytes.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
+    let mut p = Project::open(&bytes).unwrap();
+    assert!(p.sheet().unwrap().sustain.as_ref().unwrap().unmarked);
+    let id = p.ids()[3];
+    p.set(&[(id, velocity(81))]).unwrap();
+    let mut copy = reopen(&p);
+    assert_eq!(copy.bytes()[..2], [0xff, 0xfe]);
+    assert!(groups(&copy).is_empty());
+    assert_eq!(copy.song().notes[3].pitch, 64);
+    // The next export validates both digests against the stored raw keys.
+    copy.set(&[(id, velocity(85))]).unwrap();
+    assert!(groups(&reopen(&copy)).is_empty());
+    p.undo().unwrap();
+    assert_eq!(encode(&p).unwrap(), bytes);
+    let ordinary = edit(UNMARKED, 3, velocity(82));
+    assert!(reopen(&ordinary).sheet().unwrap().sustain.is_none());
 }

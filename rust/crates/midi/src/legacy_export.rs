@@ -24,6 +24,7 @@ struct Source<'a> {
     // The reader has validated all these spans before Project::open succeeds.
     notes: Vec<(&'a str, Attack)>,
     marker: Option<&'a str>,
+    null_marker: Option<Range<usize>>,
     replacements: Vec<(&'static str, Range<usize>)>,
     normal: f64,
     reference: f64,
@@ -39,6 +40,7 @@ impl<'a> Source<'a> {
             notes: Vec::new(),
             replacements: Vec::new(),
             marker: None,
+            null_marker: None,
             normal: 0.,
             reference: 0.,
             duration: 0.,
@@ -72,7 +74,10 @@ impl<'a> Source<'a> {
                     Ok(())
                 })?,
                 "MajesticSustain" => {
-                    if !r.null() {
+                    if r.null() {
+                        let end = input.len() - r.remaining();
+                        src.null_marker = Some(end - 4..end);
+                    } else {
                         r.skip(1)?;
                         let span = start..input.len() - r.remaining();
                         src.marker = Some(&input[span.clone()]);
@@ -355,15 +360,32 @@ pub fn encode(project: &Project) -> Result<Vec<u8>, String> {
     }
     let input = legacy::unicode(project.bytes())?;
     let Rendered {
-        text: output,
+        text: mut output,
         keys,
-        expected,
+        mut expected,
     } = render(project, &input)?;
-    let bytes = same_encoding(project.bytes(), &output)?;
-    let decoded = legacy::parse(&bytes)?;
-    if expected.is_some()
-        && (decoded.sustain_invalid || decoded.sustain_removed != 0 || decoded.sustain != expected)
+    let mut bytes = same_encoding(project.bytes(), &output)?;
+    let mut decoded = legacy::parse(&bytes)?;
+    // The finished copy may match the historical 3.17.8 algorithm for the
+    // first time. Similarity after a manual edit cannot establish ownership.
+    if expected.is_none()
+        && let Some(plan) = &decoded.sustain
+        && plan.unmarked
     {
+        if sustain::untouched(project, plan) {
+            expected = Some(plan.clone());
+        } else {
+            if source.version != "3.2" {
+                return Err(sustain::UNSAFE.into());
+            }
+            drop(decoded);
+            drop(bytes);
+            expected = Some(sustain::protect(&mut output)?);
+            bytes = same_encoding(project.bytes(), &output)?;
+            decoded = legacy::parse(&bytes)?;
+        }
+    }
+    if decoded.sustain_invalid || decoded.sustain_removed != 0 || decoded.sustain != expected {
         return Err(sustain::UNSAFE.into());
     }
     let score = decoded.score()?;

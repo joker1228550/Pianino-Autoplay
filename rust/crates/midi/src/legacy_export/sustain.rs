@@ -12,6 +12,53 @@ use std::fmt::Write;
 pub(super) const UNSAFE: &str =
     "Нельзя подтвердить происхождение повторов MajesticSustain. Сохраните проект .pianino";
 
+// An unmarked replay is safe only when every claimed segment still points
+// to the same untouched source. Equal velocity overrides count as edits.
+pub(super) fn untouched(project: &Project, plan: &Sustain) -> bool {
+    project.sheet().and_then(|s| s.sustain.as_ref()) == Some(plan)
+        && plan.spans.iter().all(|span| {
+            std::iter::once(&span.first).chain(&span.repeats).all(|&i| {
+                let id = project.ids()[i];
+                !project.edits().contains_key(&id)
+                    && project.info(id).is_some_and(|n| n.index == Some(i))
+            })
+        })
+}
+
+fn digest(bytes: [u8; 32]) -> String {
+    let mut hex = String::with_capacity(64);
+    for b in bytes {
+        write!(hex, "{b:02x}").unwrap();
+    }
+    hex
+}
+
+// Explicitly mark the exported projection as manual. Hash the actual
+// serialized notes before mappings and speed scaling, as in 3.17.9.
+pub(super) fn protect(output: &mut String) -> Result<Sustain, &'static str> {
+    let src = Source::read(output)?;
+    let notes: Vec<_> = src.notes.into_iter().map(|(_, n)| n).collect();
+    let mappings: Vec<_> = src.mappings.into_iter().collect();
+    let value = format!(
+        r#"{{"Version":1,"ProjectionSha256":"{}","MappingsSha256":"{}","NormalDelayMs":{},"TimingReferenceNormalMs":{},"Spans":[]}}"#,
+        digest(projection_hash(&notes)),
+        digest(mapping_hash(&mappings)),
+        src.normal,
+        src.reference,
+    );
+    if let Some(span) = src.null_marker {
+        output.replace_range(span, &value);
+    } else {
+        // A validated SongDocument always has a nonempty root object.
+        let start = output.find('{').ok_or(UNSAFE)? + 1;
+        output.insert_str(start, &format!(r#""MajesticSustain":{value},"#));
+    }
+    Ok(Sustain {
+        unmarked: false,
+        spans: Vec::new(),
+    })
+}
+
 fn physical(c: char) -> char {
     if c == 'ſ' { 's' } else { c }
 }
@@ -93,9 +140,7 @@ pub(super) fn rewrite(
                 hash(r)?;
                 out.push_str(&raw[cursor..start]);
                 out.push('"');
-                for b in projection_hash(notes) {
-                    write!(out, "{b:02x}").unwrap();
-                }
+                out.push_str(&digest(projection_hash(notes)));
                 out.push('"');
                 cursor = raw.len() - r.remaining();
             }

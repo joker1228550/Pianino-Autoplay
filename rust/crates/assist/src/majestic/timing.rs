@@ -94,9 +94,64 @@ pub fn analyze_with_profile(
     mode: Profile,
     saved: Option<&ExecutionProfile>,
 ) -> Result<Timing, &'static str> {
+    evaluate(notes, layout, speed, mode, saved, Check::Report)
+}
+
+#[derive(PartialEq, Eq)]
+enum Check {
+    Report,
+    Bound,
+    Probe,
+}
+
+/// A temporary timing for the speed search. Only fits() and mode are
+/// relevant here. The encoded copy gets a full analysis in reference order.
+pub(super) fn probe(
+    notes: &[Note],
+    layout: &Layout,
+    speed: u16,
+    mode: Profile,
+    saved: Option<&ExecutionProfile>,
+) -> Result<Timing, &'static str> {
+    evaluate(notes, layout, speed, mode, saved, Check::Probe)
+}
+
+/// At the minimum hold, build() computes each ideal press as the maximum
+/// of earlier attack times plus fixed costs. Before integer rounding its
+/// delay cannot improve at a higher speed. Truncating the two timestamps
+/// can change the difference by less than 1 µs, so leave 90_001 undecided.
+/// Only prune provable failures here. Timer simulation is NOT monotone.
+pub(super) fn upper_bound(
+    notes: &[Note],
+    layout: &Layout,
+    mode: Profile,
+    saved: Option<&ExecutionProfile>,
+) -> Result<u16, &'static str> {
+    let (mut low, mut high) = (1, 100);
+    while high - low > 1 {
+        let mid = (low + high) / 2;
+        let ideal = evaluate(notes, layout, mid, mode, saved, Check::Bound)?;
+        if ideal.late_us > 90_001 {
+            high = mid;
+        } else {
+            low = mid;
+        }
+    }
+    Ok(low)
+}
+
+fn evaluate(
+    notes: &[Note],
+    layout: &Layout,
+    speed: u16,
+    mode: Profile,
+    saved: Option<&ExecutionProfile>,
+    check: Check,
+) -> Result<Timing, &'static str> {
     if !(2..=400).contains(&speed) || notes.len() > pianino_midi::MAX_NOTES {
         return Err("Проверьте темп и число нот");
     }
+    let simulate = saved.is_some() && check != Check::Bound;
     let mut baseline = Timing::baseline(mode, saved)?;
     let mut previous = [None; 256];
     let mut seen = [0_usize; 512];
@@ -110,7 +165,7 @@ pub fn analyze_with_profile(
             return Err("Проверьте порядок и время нот");
         }
         if i > 0 && at != notes[start].start_us {
-            if saved.is_some() {
+            if simulate {
                 gaps.push(at - notes[start].start_us);
             }
             start = i;
@@ -137,7 +192,7 @@ pub fn analyze_with_profile(
         }
     }
     let mut initial = baseline.hold_ms;
-    if saved.is_some() && mode == Profile::Preparation {
+    if simulate && mode == Profile::Preparation {
         let tenth = gaps.len() / 10;
         let interval = if gaps.is_empty() {
             100.
@@ -153,15 +208,15 @@ pub fn analyze_with_profile(
         let mut trial = baseline;
         trial.hold_ms = hold;
         build(notes, &keys, speed, &mut trial, None);
-        if saved.is_some() && trial.late_us <= 90_000 {
+        if simulate && trial.late_us <= 90_000 {
             let visual = observers.get_or_insert_with(|| dispatch::observers(notes, speed));
             plan.clear();
             let mut detailed = baseline;
             detailed.hold_ms = hold;
             build(notes, &keys, speed, &mut detailed, Some(&mut plan));
-            dispatch::verify(&mut plan, visual, &mut trial);
+            dispatch::verify(&mut plan, visual, &mut trial, check == Check::Probe);
         }
-        if trial.worst_us() <= 25_000 {
+        if trial.worst_us() <= 25_000 || (check == Check::Probe && trial.fits()) {
             return Ok(trial);
         }
         if best.is_none_or(|old| trial.worst_us() < old.worst_us()) {
