@@ -384,6 +384,12 @@ fn sync_layer(hwnd: Handle, app: &mut App) {
 }
 
 fn refresh(hwnd: Handle, app: &mut App) {
+    refresh_view(hwnd, app, false);
+}
+
+// A press and release may both land inside a single audio buffer. The
+// rendered key state changes even if the transport cursor did not move.
+fn refresh_view(hwnd: Handle, app: &mut App, input_changed: bool) {
     let seconds = app.player.tick(std::time::Instant::now());
     let (mut state, mut frame) = app.player.read();
     calibrate::validate(app, state);
@@ -414,7 +420,8 @@ fn refresh(hwnd: Handle, app: &mut App) {
             return;
         }
     }
-    let changed = seconds != app.countdown || state != app.state || frame != app.frame;
+    let changed =
+        input_changed || seconds != app.countdown || state != app.state || frame != app.frame;
     app.countdown = seconds;
     if state != app.state {
         app.state = state;
@@ -543,8 +550,7 @@ fn note_down(hwnd: Handle, app: &mut App, note: u8, repeated: bool) {
         t.notice = Some(reason);
         app.player.action(2);
     }
-    refresh(hwnd, app);
-    invalidate(hwnd);
+    refresh_view(hwnd, app, true);
 }
 
 fn pause_practice(hwnd: Handle, app: &mut App) {
@@ -753,7 +759,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 // key-up belongs to the original physical note.
                 if t.held.edge(note, false, false) {
                     app.player.note(note, false);
-                    invalidate(hwnd);
+                    refresh_view(hwnd, app, true);
                     return Some(0);
                 }
             }

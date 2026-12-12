@@ -408,6 +408,24 @@ function Save-PianinoFrame([string]$Name, [string]$State, [int]$Width, [int]$Hei
                 ($ink.cyan_notes -eq 0 -or $ink.purple_notes -ne 0 -or $ink.purple_keys -ne 0)) {
                 throw 'Assist HUD must show player notes only, with no backing key highlights.'
             }
+            # MIDI 78 is the black G key. Releasing Shift first must not
+            # switch it to its white neighbour or erase the dark legend.
+            if ($Name -in @('hud-virtual','hud-sharp','hud-practice')) {
+                $lit = 0
+                $inkCount = 0
+                foreach ($x in 520..528) {
+                    foreach ($y in 189..203) {
+                        $px = $bitmap.GetPixel([int]($x*$Width/768),[int]($y*$Height/256))
+                        if ($px.G -gt 190 -and $px.R -lt 115) { $lit++ }
+                        if ($px.G -lt 100) { $inkCount++ }
+                    }
+                }
+                $entry['held_g_pixels'] = $lit
+                if ($Name -eq 'hud-sharp' -and ($lit -lt 16 -or $inkCount -lt 4)) {
+                    throw "Held Shift+G feedback missing. Lit pixels $lit, dark pixels $inkCount."
+                }
+                if ($Name -ne 'hud-sharp' -and $lit -gt 0) { throw "Stale black G on $Name." }
+            }
             if ($Name -eq 'hud-virtual') {
                 $n = 0
                 foreach ($white in 0..35) {
