@@ -1,0 +1,369 @@
+{
+  "code": "7c83fb6f082d7a052103a6b2fa39b570fcfbbcb8",
+  "checks": 48983978093,
+  "window": 48983978092,
+  "jobs": {
+    "ubuntu-24.04": 150663081860,
+    "windows-2022": 150663082139,
+    "verify": 150663081771
+  },
+  "artifacts_sha256": {
+    "16621180352": "e0e0766fe9371f0c0f39110141b191cf149d4bf746b6a521132b8afd5cdaa8e3",
+    "16620966321": "49ff420cfff37c19ee0c3ab10b99640656dc246a3c73cc0cc19a04bda42a985b",
+    "16620039407": "626777c18885d3b2943010e2b989e5a992d642b7597ab5c9497c19a9deec7c7c"
+  },
+  "per_profile": {
+    "windows": 316,
+    "ubuntu": 284
+  },
+  "wasapi_additional": 1,
+  "source_counts": {
+    "16621180352": 124,
+    "16620966321": 124
+  },
+  "captures": 89,
+  "hud_captures": 13,
+  "closed_runs": 38,
+  "exe_sha256": "526744322704080a045ccd024c3c478c225230d7e99e3c195df1efb38f61ce76",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "physical_input": false,
+  "physical_sound": false,
+  "majestic": {
+    "checks": [
+      {
+        "step": "T25 draft",
+        "metric": 101,
+        "value": 1
+      },
+      {
+        "step": "Changes by mouse",
+        "metric": 119,
+        "value": 1
+      },
+      {
+        "step": "First source",
+        "metric": 120,
+        "value": 0
+      },
+      {
+        "step": "One attack plus two repeats",
+        "metric": 122,
+        "value": 3
+      },
+      {
+        "step": "Two inputs for same attack",
+        "metric": 123,
+        "value": 2
+      },
+      {
+        "step": "Original group attack",
+        "metric": 124,
+        "value": 0
+      },
+      {
+        "step": "First linked repeat",
+        "metric": 121,
+        "value": 7
+      },
+      {
+        "step": "Only generated attacks are labeled",
+        "metric": 124,
+        "value": 1
+      },
+      {
+        "step": "Second source",
+        "metric": 120,
+        "value": 2
+      },
+      {
+        "step": "Repeat retained on Tab",
+        "metric": 121,
+        "value": 7
+      },
+      {
+        "step": "Hear source around repeat",
+        "metric": 107,
+        "value": 1
+      },
+      {
+        "step": "Playing local excerpt",
+        "metric": 108,
+        "value": 2
+      },
+      {
+        "step": "Pause source at repeat",
+        "metric": 108,
+        "value": 3
+      },
+      {
+        "step": "Hear proposed arrangement",
+        "metric": 107,
+        "value": 2
+      },
+      {
+        "step": "Playing proposed excerpt",
+        "metric": 108,
+        "value": 2
+      },
+      {
+        "step": "Common origin at full speed",
+        "metric": 125,
+        "value": 72765
+      },
+      {
+        "step": "Pause excerpt after focus loss",
+        "metric": 108,
+        "value": 3
+      },
+      {
+        "step": "Focus does not resume",
+        "metric": 108,
+        "value": 3
+      },
+      {
+        "step": "Resume with mouse",
+        "metric": 108,
+        "value": 2
+      },
+      {
+        "step": "Stop with mouse",
+        "metric": 107,
+        "value": 0
+      },
+      {
+        "step": "Listen again",
+        "metric": 108,
+        "value": 2
+      },
+      {
+        "step": "Second linked repeat by mouse",
+        "metric": 121,
+        "value": 14
+      },
+      {
+        "step": "Change attack silences playback",
+        "metric": 107,
+        "value": 0
+      },
+      {
+        "step": "Main anchor retained",
+        "metric": 126,
+        "value": 0
+      },
+      {
+        "step": "First source by mouse",
+        "metric": 120,
+        "value": 0
+      },
+      {
+        "step": "Repeat retained by mouse",
+        "metric": 121,
+        "value": 14
+      },
+      {
+        "step": "Previous change wraps",
+        "metric": 120,
+        "value": 21
+      },
+      {
+        "step": "Percussion",
+        "metric": 120,
+        "value": 13
+      },
+      {
+        "step": "No output for drums",
+        "metric": 122,
+        "value": 0
+      },
+      {
+        "step": "Choose source of unison",
+        "metric": 120,
+        "value": 2
+      },
+      {
+        "step": "T25 draft",
+        "metric": 101,
+        "value": 1
+      },
+      {
+        "step": "Changes by keyboard",
+        "metric": 119,
+        "value": 1
+      },
+      {
+        "step": "First cursor on overloaded input",
+        "metric": 120,
+        "value": 20
+      },
+      {
+        "step": "Overloaded output",
+        "metric": 121,
+        "value": 20
+      },
+      {
+        "step": "Leave comparison",
+        "metric": 119,
+        "value": 0
+      },
+      {
+        "step": "Draft retained",
+        "metric": 101,
+        "value": 1
+      },
+      {
+        "step": "Recalculate at suggested speed",
+        "metric": 102,
+        "value": 46
+      },
+      {
+        "step": "New navigation index",
+        "metric": 120,
+        "value": 0
+      },
+      {
+        "step": "No apply at slower tempo",
+        "metric": 106,
+        "value": 0
+      },
+      {
+        "step": "Last source after recalculation",
+        "metric": 120,
+        "value": 20
+      },
+      {
+        "step": "Original at last note",
+        "metric": 108,
+        "value": 2
+      },
+      {
+        "step": "Stop by key",
+        "metric": 107,
+        "value": 0
+      },
+      {
+        "step": "Slower last note",
+        "metric": 107,
+        "value": 2
+      },
+      {
+        "step": "Slower playback",
+        "metric": 108,
+        "value": 2
+      },
+      {
+        "step": "Draft cancelled",
+        "metric": 100,
+        "value": 0
+      },
+      {
+        "step": "Exit silences audition",
+        "metric": 107,
+        "value": 0
+      },
+      {
+        "step": "Drop baseline",
+        "metric": 111,
+        "value": 21
+      },
+      {
+        "step": "Drop preparation ready",
+        "metric": 101,
+        "value": 1
+      },
+      {
+        "step": "Drop kept preparation panel",
+        "metric": 100,
+        "value": 1
+      },
+      {
+        "step": "Drop kept draft and drums",
+        "metric": 112,
+        "value": 2
+      },
+      {
+        "step": "Drop leave draft",
+        "metric": 100,
+        "value": 0
+      }
+    ],
+    "physical_game": false,
+    "game-save": [
+      2963,
+      2167
+    ],
+    "game-confirm": [
+      676,
+      676
+    ],
+    "source_sha256": "4c4775e94fd44cb9913e4c7097d304d838d3a6fc8f9189647b73a61630873797",
+    "copy_sha256": "aa67b16f88517a727fa2e2b7eba93bd818fd87807558da22e99c6b19a34568d6",
+    "saved_twice_identical": true
+  },
+  "drops": {
+    "input": "Child-owned HDROP through WM_DROPFILES",
+    "physical_explorer": false,
+    "cases": [
+      {
+        "step": "MIDI with spaces and Unicode",
+        "fixture": 1,
+        "result": 1,
+        "piano_notes": 23,
+        "sheet_messages": -1
+      },
+      {
+        "step": "Busy preparation panel",
+        "fixture": 2,
+        "result": 0,
+        "piano_notes": 23,
+        "sheet_messages": -1
+      },
+      {
+        "step": "Truncated MIDI",
+        "fixture": 3,
+        "result": 0,
+        "piano_notes": 23,
+        "sheet_messages": -1
+      },
+      {
+        "step": "Legacy sheet",
+        "fixture": 2,
+        "result": 1,
+        "piano_notes": 24,
+        "sheet_messages": 48
+      },
+      {
+        "step": "Two files together",
+        "fixture": 4,
+        "result": 0,
+        "piano_notes": 24,
+        "sheet_messages": 48
+      },
+      {
+        "step": "Edit in progress",
+        "fixture": 1,
+        "result": 0,
+        "piano_notes": 24,
+        "sheet_messages": 48
+      },
+      {
+        "step": "Unsaved edit in studio",
+        "fixture": 1,
+        "result": 0,
+        "piano_notes": 24,
+        "sheet_messages": 48
+      },
+      {
+        "step": "Reopen MIDI after undo",
+        "fixture": 1,
+        "result": 1,
+        "piano_notes": 23,
+        "sheet_messages": -1
+      }
+    ],
+    "unchanged_inputs": 4
+  },
+  "images": {
+    "audition-pause.png": "a2443c38e94817d27c22d22dfbc2c86e86662fa60ee9a0d47adcc43dc1256f6a",
+    "audition-slower.png": "18cd687d3c7d6655100241da9c473928a10d785db94cd4ec12f802418f7c97b8"
+  }
+}

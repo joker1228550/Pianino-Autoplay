@@ -1,0 +1,9 @@
+tempo_change,pressure,same_pitch,cases,group_merges,extended_merges,review_merges,separate_repeats,usable,blocked,edit_cycles
+false,false,false,126,0,0,0,0,126,0,126
+false,false,true,126,58,29,58,19,126,0,126
+false,true,false,126,0,0,0,0,0,126,126
+false,true,true,126,58,29,87,19,0,126,126
+true,false,false,126,0,0,0,0,126,0,126
+true,false,true,126,58,29,58,19,126,0,126
+true,true,false,126,0,0,0,0,0,126,126
+true,true,true,126,58,29,87,19,0,126,126

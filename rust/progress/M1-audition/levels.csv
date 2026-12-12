@@ -1,0 +1,3 @@
+file,frames,raw_rms_dbfs,raw_peak_dbfs,gain,matched_rms_dbfs,matched_peak_dbfs,sha256
+before.wav,114660,-23.10416,-6.51639,1,-23.10416,-6.51639,57910324baaeeae94a5f94941a2146caeeac788f367b20c8427e1c820e4c1e4d
+after.wav,114660,-20.00366,-4.30622,0.6998014,-23.10416,-7.40694,0fc51328b894de741664e940a68ba26408d02deb0e8c6a172a8d9399afa2cebe
