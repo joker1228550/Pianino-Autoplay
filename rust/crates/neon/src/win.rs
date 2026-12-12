@@ -129,6 +129,7 @@ pub fn report(s: &str) {
 
 pub struct App {
     pub player: Player,
+    pub cache: canvas::Cache,
     pub chart: Chart,
     pub title: String,
     pub keys: Keys,
@@ -219,6 +220,7 @@ fn open() -> Result<App, String> {
     }
     Ok(App {
         player: Player::new(song, bank, ci)?,
+        cache: canvas::Cache::default(),
         duration,
         chart,
         title,
@@ -310,7 +312,12 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         0x317 | 0x318 => canvas::paint(wp, &layout, app),
         0x14 => return Some(1),
         0x05 => invalidate(hwnd),
+        0x7e => {
+            app.cache = canvas::Cache::default();
+            invalidate(hwnd);
+        }
         0x2e0 if lp != 0 => {
+            app.cache = canvas::Cache::default();
             // SAFETY: WM_DPICHANGED supplies a suggested window rectangle.
             unsafe {
                 let r = *(lp as *const Rect);

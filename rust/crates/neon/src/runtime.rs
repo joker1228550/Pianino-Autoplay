@@ -27,7 +27,10 @@ pub enum Phase {
 }
 impl Phase {
     pub fn busy(self) -> bool {
-        matches!(self, Self::Opening | Self::Playing | Self::Paused | Self::Stopping)
+        matches!(
+            self,
+            Self::Opening | Self::Playing | Self::Paused | Self::Stopping
+        )
     }
 }
 
@@ -81,7 +84,10 @@ impl Mailbox {
     }
 
     fn take(&self) -> Option<Arc<Run>> {
-        self.pending.lock().unwrap_or_else(|e| e.into_inner()).take()
+        self.pending
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take()
     }
 }
 
@@ -172,8 +178,7 @@ impl Player {
     pub fn needs_poll(&self, phase: Phase) -> bool {
         if phase == Phase::Paused {
             return self.run.as_ref().is_some_and(|r| {
-                r.applied.load(Acquire) != r.toggles.load(Acquire)
-                    || self.read().0 != Phase::Paused
+                r.applied.load(Acquire) != r.toggles.load(Acquire) || self.read().0 != Phase::Paused
             });
         }
         phase.busy()

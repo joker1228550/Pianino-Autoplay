@@ -230,53 +230,95 @@ impl Canvas<'_> {
     }
 }
 
+/// One backing bitmap and a small font map per native client. The outer
+/// message loop prevents recursive painting. No destination DC is retained.
+#[derive(Default)]
+pub struct Cache(std::cell::RefCell<Option<Surface>>);
+
+struct Surface {
+    dc: H,
+    bitmap: H,
+    previous: H,
+    size: (i32, i32),
+    fonts: BTreeMap<(i32, i32), H>,
+}
+
+impl Surface {
+    fn new(target: H, size: (i32, i32)) -> Option<Self> {
+        // SAFETY: the message owns the destination DC for this call. The
+        // memory DC owns its bitmap selection until the surface is dropped.
+        unsafe {
+            let dc = CreateCompatibleDC(target);
+            if dc == 0 {
+                return None;
+            }
+            let bitmap = CreateCompatibleBitmap(target, size.0, size.1);
+            if bitmap == 0 {
+                DeleteDC(dc);
+                return None;
+            }
+            let previous = SelectObject(dc, bitmap);
+            if previous == 0 || previous == H::MAX {
+                DeleteObject(bitmap);
+                DeleteDC(dc);
+                return None;
+            }
+            SelectObject(dc, GetStockObject(8));
+            SelectObject(dc, GetStockObject(18));
+            SetBkMode(dc, 1);
+            Some(Self {
+                dc,
+                bitmap,
+                previous,
+                size,
+                fonts: BTreeMap::new(),
+            })
+        }
+    }
+}
+
+impl Drop for Surface {
+    fn drop(&mut self) {
+        // SAFETY: no live paint borrows this surface. Restore the original
+        // selected bitmap and delete only resources we created ourselves.
+        unsafe {
+            SelectObject(self.dc, self.previous);
+            DeleteObject(self.bitmap);
+            DeleteDC(self.dc);
+            for &font in self.fonts.values() {
+                DeleteObject(font);
+            }
+        }
+    }
+}
+
 pub fn paint(target: H, layout: &Layout, app: &App) {
     if target == 0 || layout.width < 100 || layout.height < 100 {
         return;
     }
-    // SAFETY: the target is a valid paint or WM_PRINT DC. All temporary GDI
-    // resources are released on this thread before returning to the sender.
-    unsafe {
-        let dc = CreateCompatibleDC(target);
-        if dc == 0 {
-            return;
-        }
-        let bitmap = CreateCompatibleBitmap(target, layout.width, layout.height);
-        if bitmap == 0 {
-            DeleteDC(dc);
-            return;
-        }
-        let old = SelectObject(dc, bitmap);
-        SelectObject(dc, GetStockObject(8));
-        SelectObject(dc, GetStockObject(18));
-        SetBkMode(dc, 1);
-        let mut c = Canvas {
-            dc,
-            layout,
-            fonts: BTreeMap::new(),
-        };
-        if app.video {
-            c.video(app);
-        } else {
-            c.draw(app);
-        }
-        BitBlt(
-            target,
-            0,
-            0,
-            layout.width,
-            layout.height,
-            dc,
-            0,
-            0,
-            0x00cc0020,
-        );
-        SelectObject(dc, old);
-        DeleteObject(bitmap);
-        DeleteDC(dc);
-        for font in c.fonts.into_values() {
-            DeleteObject(font);
-        }
+    let size = (layout.width, layout.height);
+    let mut cache = app.cache.0.borrow_mut();
+    if cache.as_ref().is_none_or(|s| s.size != size) {
+        *cache = Surface::new(target, size);
+    }
+    let Some(surface) = cache.as_mut() else {
+        return;
+    };
+    let mut c = Canvas {
+        dc: surface.dc,
+        layout,
+        fonts: std::mem::take(&mut surface.fonts),
+    };
+    if app.video {
+        c.video(app);
+    } else {
+        c.draw(app);
+    }
+    surface.fonts = c.fonts;
+    // SAFETY: the destination and our memory DC remain live during BitBlt.
+    let ok = unsafe { BitBlt(target, 0, 0, size.0, size.1, surface.dc, 0, 0, 0x00cc0020) };
+    if ok == 0 {
+        *cache = None;
     }
 }
 
@@ -487,7 +529,14 @@ impl Canvas<'_> {
                 let c = lit[usize::from(pitch)];
                 if black {
                     self.round(x - 1, y - 1, width + 2, h * 3 / 5 + 2, 4, 0x090f1b);
-                    self.round(x, y, width, h * 3 / 5 - 3, 3, if c == 0 { 0x23314b } else { c });
+                    self.round(
+                        x,
+                        y,
+                        width,
+                        h * 3 / 5 - 3,
+                        3,
+                        if c == 0 { 0x23314b } else { c },
+                    );
                     if c != 0 {
                         self.circle(x + width / 2, y + h * 3 / 5 - 10, 2, 0x162f45);
                     }
@@ -547,15 +596,35 @@ impl Canvas<'_> {
             let surface = if live { 0x203754 } else { 0x141f38 };
             for i in (1..=3).rev() {
                 let gap = 2 * i;
-                self.round(left - gap, a - gap, size + gap * 2, len + gap * 2, radius + gap,
-                    mix(surface, color, (4 - i) * if live { 9 } else { 5 }, 100));
+                self.round(
+                    left - gap,
+                    a - gap,
+                    size + gap * 2,
+                    len + gap * 2,
+                    radius + gap,
+                    mix(surface, color, (4 - i) * if live { 9 } else { 5 }, 100),
+                );
             }
             let tint = mix(surface, color, 58 + i32::from(n.velocity) / 4, 100);
             self.round(left, a, size, len, radius, if live { color } else { tint });
-            self.round(left + 2, a + 1, size - 4, len.min(5) - 1, 2, mix(tint, WHITE, 42, 100));
+            self.round(
+                left + 2,
+                a + 1,
+                size - 4,
+                len.min(5) - 1,
+                2,
+                mix(tint, WHITE, 42, 100),
+            );
             if live {
                 lit[usize::from(n.pitch)] = color;
-                self.round(left + 2, strike - len.min(9), size - 4, len.min(9), 3, WHITE);
+                self.round(
+                    left + 2,
+                    strike - len.min(9),
+                    size - 4,
+                    len.min(9),
+                    3,
+                    WHITE,
+                );
             }
         }
         self.bar(keys.left, strike - 1, keys.span, 3, 0x6199bc);
@@ -691,5 +760,32 @@ impl Canvas<'_> {
         self.circle(loc, y, 7, 0x39788a);
         self.circle(loc, y, 5, WHITE);
         self.label((b + 9, y, 50), &format!("{v}%"), 14, 700, WHITE, 2);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keyboard_focus_and_pointer_targets_share_the_layout_at_each_scale() {
+        for (w, h) in [(864, 515), (1024, 640), (1366, 768), (1920, 1080)] {
+            for dpi in [96, 120, 144, 192] {
+                let l = Layout::new(w, h, dpi);
+                let y = l.px(l.h - 57);
+                for (i, (left, width)) in BUTTONS.into_iter().enumerate() {
+                    let x = l.px(left + width / 2);
+                    assert_eq!(l.hit(x, y), Some(i));
+                    assert_eq!(l.hit(x, l.px(l.h - 117)), None);
+                }
+                let (a, b) = l.slider();
+                assert!(a > BUTTONS[2].0 + BUTTONS[2].1);
+                assert_eq!(l.hit(l.px(a), y), Some(3));
+                assert_eq!(l.hit(l.px(b), y), Some(3));
+                assert_eq!(l.volume_at(l.px(a)), 0);
+                assert_eq!(l.volume_at(l.px(b)), 100);
+                assert_eq!(l.volume_at(l.px((a + b) / 2)), 50);
+            }
+        }
     }
 }

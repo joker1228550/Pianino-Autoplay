@@ -290,6 +290,9 @@ try {
     $window = Get-PianinoWindow
     Wait-PianinoState Ready Launch
     Set-PianinoClientSize 1366 768
+    Send-PianinoKey 0x73
+    Start-Sleep -Milliseconds 100
+    Wait-PianinoState Ready 'Stop disabled before start'
     Save-PianinoFrame ready Ready 1366 768
     Send-PianinoKey 0x71
     Wait-PianinoState Playing F2
@@ -325,6 +328,15 @@ try {
     Wait-PianinoState Playing 'Click resume'
     $window.Click(485, $buttonY)
     Wait-PianinoState Stopped 'Click stop'
+    Send-PianinoKey 0x09
+    Send-PianinoKey 0x0D
+    Wait-PianinoState Playing 'Tab Enter play'
+    Send-PianinoKey 0x09
+    Send-PianinoKey 0x20
+    Wait-PianinoState Paused 'Tab Space pause'
+    Send-PianinoKey 0x09
+    Send-PianinoKey 0x0D
+    Wait-PianinoState Stopped 'Tab Enter stop'
     Close-PianinoRun Stopped
     $window = $null
     $child.Dispose()

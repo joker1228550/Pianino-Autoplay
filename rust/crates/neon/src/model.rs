@@ -153,8 +153,7 @@ impl Keyboard {
 
     pub fn key(self, pitch: u8) -> Key {
         let white = |n: u8| {
-            i32::from(n / 12) * 7
-                + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][usize::from(n % 12)]
+            i32::from(n / 12) * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][usize::from(n % 12)]
         };
         let count = white(self.last) - white(self.first) + 1;
         let index = white(pitch) - white(self.first);
@@ -200,7 +199,12 @@ mod keyboard_tests {
         let chart = Chart::new(&song);
         let keys = Keyboard::new(chart.low, chart.high, 0, 1080);
         assert!(chart.low < 36);
-        assert!(chart.notes.iter().all(|n| (keys.first..=keys.last).contains(&n.pitch)));
+        assert!(
+            chart
+                .notes
+                .iter()
+                .all(|n| (keys.first..=keys.last).contains(&n.pitch))
+        );
         assert!(keys.key(30).black);
         assert!(!keys.key(35).black);
     }
