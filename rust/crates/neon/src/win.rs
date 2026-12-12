@@ -57,6 +57,17 @@ struct Msg {
 }
 
 #[repr(C)]
+struct WindowPos {
+    hwnd: Handle,
+    after: Handle,
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+    flags: u32,
+}
+
+#[repr(C)]
 struct Paint {
     dc: Handle,
     erase: i32,
@@ -529,6 +540,19 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
 }
 
 extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
+    // The compact layout changes every column. Windows must not preserve
+    // pixels from the previous client when shrinking across a display edge.
+    if msg == 0x46 && lp != 0 {
+        // SAFETY: WM_WINDOWPOSCHANGING provides a writable WINDOWPOS only
+        // for this call. End its borrow before entering DefWindowProcW.
+        unsafe {
+            let pos = &mut *(lp as *mut WindowPos);
+            if pos.flags & 0x0001 == 0 {
+                pos.flags |= 0x0100; // SWP_NOCOPYBITS unless SWP_NOSIZE
+            }
+            return DefWindowProcW(hwnd, msg, wp, lp);
+        }
+    }
     if msg == 2 {
         // SAFETY: only the top-level window owns this message loop.
         unsafe {

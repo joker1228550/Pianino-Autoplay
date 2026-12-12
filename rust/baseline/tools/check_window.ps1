@@ -162,7 +162,8 @@ public sealed class PianinoWindowProbe {
         using (var guard = new Timer(_ => {
             try { if (!child.HasExited) child.Kill(); } catch (InvalidOperationException) {}
         }, null, 5000, Timeout.Infinite)) {
-            if (!PrintWindow(handle, dc, 1)) throw new InvalidOperationException("PW_CLIENTONLY failed.");
+            // Include client pixels outside the virtual desktop of the runner.
+            if (!PrintWindow(handle, dc, 1 | 2)) throw new InvalidOperationException("Full client capture failed.");
             CheckOwner();
         }
     }
@@ -200,7 +201,7 @@ $evidence = [ordered]@{
     exe_sha256 = (Get-FileHash -LiteralPath $Exe).Hash.ToLowerInvariant()
     midi_sha256 = (Get-FileHash -LiteralPath $Midi).Hash.ToLowerInvariant()
     bank_sha256 = (Get-FileHash -LiteralPath $Bank).Hash.ToLowerInvariant()
-    capture = 'PrintWindow/PW_CLIENTONLY'
+    capture = 'PrintWindow/PW_CLIENTONLY + PW_RENDERFULLCONTENT'
     input = 'Window messages to the child process only'
     physical_input = $false
     physical_sound = $false
@@ -382,6 +383,33 @@ function Save-PianinoFrame([string]$Name, [string]$State, [int]$Width, [int]$Hei
     } finally { $bitmap.Dispose() }
 }
 
+function Test-PianinoResize {
+    $evidence['resize_checks'] = [Collections.Generic.List[object]]::new()
+    foreach ($cycle in 1..3) {
+        foreach ($index in 2,3) {
+            $expected = $evidence.captures[$index]
+            Set-PianinoClientSize $expected.width $expected.height
+            if ($window.State() -ne 'Paused') { throw 'Resize resumed playback.' }
+            $bitmap = Get-PianinoBitmap $window $expected.width $expected.height
+            try {
+                $stream = [IO.MemoryStream]::new()
+                try {
+                    $bitmap.Save($stream, [Drawing.Imaging.ImageFormat]::Png)
+                    $stream.Position = 0
+                    $hash = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash.ToLowerInvariant()
+                } finally { $stream.Dispose() }
+                $evidence.resize_checks.Add([ordered]@{
+                    cycle=$cycle; file=$expected.file; sha256=$hash; identical=($hash -eq $expected.sha256)
+                })
+                if ($hash -ne $expected.sha256) {
+                    $bitmap.Save((Join-Path $OutputDir 'resize-error.png'), [Drawing.Imaging.ImageFormat]::Png)
+                    throw "Changed first paused capture during resize cycle $cycle at $($expected.file)."
+                }
+            } finally { $bitmap.Dispose() }
+        }
+    }
+}
+
 function Test-PianinoPaint {
     $bitmap = [Drawing.Bitmap]::new(1024, 640, [Drawing.Imaging.PixelFormat]::Format32bppRgb)
     try {
@@ -478,6 +506,7 @@ try {
     Set-PianinoClientSize 1024 640
     Save-PianinoFrame compact Paused 1024 640
     Test-PianinoPaint
+    Test-PianinoResize
     $focus = $window.FocusState()
     Test-PianinoHud $false 'Initial state' $focus
     Send-PianinoKey 0x48
@@ -506,7 +535,7 @@ try {
     Wait-PianinoState Playing 'F3 resume'
     Start-Sleep -Milliseconds 350
     Save-PianinoFrame hud-playing Playing -Hud
-    if ($evidence.hud_captures[0].sha256 -eq $evidence.hud_captures[1].sha256) {
+    if ($evidence.hud_captures[0].sha256 -eq $evidence.hud_captures[2].sha256) {
         throw 'HUD did not change after resume.'
     }
     Send-PianinoKey 0x48
