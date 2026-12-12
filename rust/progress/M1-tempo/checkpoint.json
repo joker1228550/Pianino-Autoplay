@@ -1,0 +1,538 @@
+{
+  "commit": "b7302b2339647c6a8bc6e6088116369a9ccbabfa",
+  "runs": {
+    "build": 49019315482,
+    "windows": 49019315543
+  },
+  "artifact": 16635988732,
+  "artifact_sha256": "f41477ff8870fe6513a4434b34f39cf6d085ad2f75ae43e9eff234f6f1009e84",
+  "tests_per_profile": {
+    "windows": 326,
+    "ubuntu": 295
+  },
+  "window_check_sha256": "132ed31b8da3afcf03e31239302cd23217c73660fefd0a50f61eec7a52b389f3",
+  "exe_sha256": "ff88a7cdb62dc1d7a006b35d406166fead6840117783d2f286e18f6b972187ce",
+  "physical_input": false,
+  "physical_sound": false,
+  "captures": 108,
+  "exits_ok": 46,
+  "paint_test": {
+    "state": "Paused",
+    "width": 1024,
+    "height": 640,
+    "warmup": 3,
+    "captures": 50,
+    "total_ms": 2028.73,
+    "gdi_before": 39,
+    "gdi_after": 39,
+    "identical": true
+  },
+  "resize_checks": 6,
+  "clipped_prints": 0,
+  "black_margin_prints": 0,
+  "published_images": [
+    {
+      "file": "game-tempo-62.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "5dfc329313e0bdf1775881f85c5041d9ede179357f0984624605d00d488dd627",
+      "sampled": 11360,
+      "colors": 407,
+      "nonblack": 11360,
+      "bright": 315
+    },
+    {
+      "file": "game-manual-six.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "8730489ea1b7bf273661afe7bf7f1976b215d7f9997e5b1885de902d3aa68d9c",
+      "sampled": 11360,
+      "colors": 416,
+      "nonblack": 11360,
+      "bright": 530
+    }
+  ],
+  "wav_same_as_M1_20": {
+    "neon-etude.wav": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65",
+    "return.wav": "b81c710471b0175c37685f7b1e0bba1ba421dd2b0590c7325ff47542da72d358",
+    "guide.wav": "ae059a15fd47cc32b6bc6c85a536e5c33413867393a1666fd4a2c15854cb97b5",
+    "part.wav": "cd69c30627fc15b9154cd27a7c1405066119d3044417b5418df54c9c35301c40",
+    "sound-dusk.wav": "b74c42f899feb09fddfb81def85eb41ceb7c94c57e8673b1e25c6e2a75f7c1d4"
+  },
+  "tempo_search": [
+    {
+      "source_sha256": "b51dab3cd1f949dc4694cd9d7cc99b90416476adf830c7540853cf9e033fa200",
+      "nominal": 62,
+      "speed": 62,
+      "playable": true,
+      "us_per_quarter": 806452,
+      "copy_sha256": "d622ac1f4bbaa8969ba80369da6534e30557aed043b0954faebd2c205d41c5de"
+    },
+    {
+      "source_sha256": "a17ca31f915e28ee458c59e3aadf1fb37659369ef257c4553a290086f454b09d",
+      "nominal": 11,
+      "speed": 11,
+      "playable": true,
+      "us_per_quarter": 4545455,
+      "copy_sha256": "41c39da2709498ba4908d9a9caed3110854f7b062087d26fd0078501c733e2f5"
+    },
+    {
+      "source_sha256": "7887e8afc44633a342f9abdfafa6676bf95dcacf6055bd4c78e2dc6a4b71a578",
+      "nominal": 17,
+      "speed": 16,
+      "playable": true,
+      "us_per_quarter": 3125000,
+      "copy_sha256": "39b8a4fb8ba6db1c744ebf83331b915f37a0c1a11282c18db3c7296d856ac782"
+    },
+    {
+      "source_sha256": "c2d4813b0767bb64fb2d86f16590c272656da2f5fcbe9387c81677fbf0092836",
+      "nominal": 2,
+      "speed": 100,
+      "playable": false
+    }
+  ],
+  "manual_hashes": {
+    "manual_input": "941E6C577290C77151FB966F2A49384A201346DDA3A54F62E71ADB97A437E3F0",
+    "manual_copy": "0C2C1533CD9304DEF6B56868BDFEA7A8412C4B21CF1A81C7482B8087237619A4"
+  },
+  "tempo_checks": [
+    {
+      "step": "tempo-62 Virtual Piano",
+      "metric": 127,
+      "value": 1
+    },
+    {
+      "step": "tempo-62 four source notes",
+      "metric": 111,
+      "value": 4
+    },
+    {
+      "step": "tempo-62 no opt-in",
+      "metric": 114,
+      "value": 0
+    },
+    {
+      "step": "tempo-62 full speed",
+      "metric": 102,
+      "value": 100
+    },
+    {
+      "step": "tempo-62 document profile",
+      "metric": 116,
+      "value": 51
+    },
+    {
+      "step": "tempo-62 blocked",
+      "metric": 104,
+      "value": 0
+    },
+    {
+      "step": "tempo-62 allow slower",
+      "metric": 114,
+      "value": 1
+    },
+    {
+      "step": "tempo-62 recalculated",
+      "metric": 101,
+      "value": 1
+    },
+    {
+      "step": "tempo-62 verified speed",
+      "metric": 102,
+      "value": 62
+    },
+    {
+      "step": "tempo-62 worst delay in microseconds",
+      "metric": 118,
+      "value": 89884
+    },
+    {
+      "step": "tempo-62 no automatic application",
+      "metric": 106,
+      "value": 0
+    },
+    {
+      "step": "tempo-62 playable",
+      "metric": 104,
+      "value": 1
+    },
+    {
+      "step": "tempo-62 dispatch verified",
+      "metric": 117,
+      "value": 1
+    },
+    {
+      "step": "tempo-62 save prompt",
+      "metric": 105,
+      "value": 83
+    },
+    {
+      "step": "tempo-62 separate MIDI",
+      "metric": 110,
+      "value": 1
+    },
+    {
+      "step": "tempo-62 saving keeps source active",
+      "metric": 106,
+      "value": 0
+    },
+    {
+      "step": "tempo-62 application prompt",
+      "metric": 105,
+      "value": 13
+    },
+    {
+      "step": "tempo-62 awaiting explicit consent",
+      "metric": 106,
+      "value": 0
+    },
+    {
+      "step": "tempo-62 confirmed",
+      "metric": 106,
+      "value": 1
+    },
+    {
+      "step": "tempo-62 retained all notes",
+      "metric": 111,
+      "value": 4
+    },
+    {
+      "step": "tempo-11 Virtual Piano",
+      "metric": 127,
+      "value": 1
+    },
+    {
+      "step": "tempo-11 four source notes",
+      "metric": 111,
+      "value": 4
+    },
+    {
+      "step": "tempo-11 no opt-in",
+      "metric": 114,
+      "value": 0
+    },
+    {
+      "step": "tempo-11 full speed",
+      "metric": 102,
+      "value": 100
+    },
+    {
+      "step": "tempo-11 document profile",
+      "metric": 116,
+      "value": 51
+    },
+    {
+      "step": "tempo-11 blocked",
+      "metric": 104,
+      "value": 0
+    },
+    {
+      "step": "tempo-11 allow slower",
+      "metric": 114,
+      "value": 1
+    },
+    {
+      "step": "tempo-11 recalculated",
+      "metric": 101,
+      "value": 1
+    },
+    {
+      "step": "tempo-11 verified speed",
+      "metric": 102,
+      "value": 11
+    },
+    {
+      "step": "tempo-11 worst delay in microseconds",
+      "metric": 118,
+      "value": 89037
+    },
+    {
+      "step": "tempo-11 no automatic application",
+      "metric": 106,
+      "value": 0
+    },
+    {
+      "step": "tempo-11 playable",
+      "metric": 104,
+      "value": 1
+    },
+    {
+      "step": "tempo-11 dispatch verified",
+      "metric": 117,
+      "value": 1
+    },
+    {
+      "step": "tempo-11 save prompt",
+      "metric": 105,
+      "value": 83
+    },
+    {
+      "step": "tempo-11 separate MIDI",
+      "metric": 110,
+      "value": 1
+    },
+    {
+      "step": "tempo-11 saving keeps source active",
+      "metric": 106,
+      "value": 0
+    },
+    {
+      "step": "tempo-17 Virtual Piano",
+      "metric": 127,
+      "value": 1
+    },
+    {
+      "step": "tempo-17 four source notes",
+      "metric": 111,
+      "value": 4
+    },
+    {
+      "step": "tempo-17 no opt-in",
+      "metric": 114,
+      "value": 0
+    },
+    {
+      "step": "tempo-17 full speed",
+      "metric": 102,
+      "value": 100
+    },
+    {
+      "step": "tempo-17 document profile",
+      "metric": 116,
+      "value": 51
+    },
+    {
+      "step": "tempo-17 blocked",
+      "metric": 104,
+      "value": 0
+    },
+    {
+      "step": "tempo-17 allow slower",
+      "metric": 114,
+      "value": 1
+    },
+    {
+      "step": "tempo-17 recalculated",
+      "metric": 101,
+      "value": 1
+    },
+    {
+      "step": "tempo-17 verified speed",
+      "metric": 102,
+      "value": 16
+    },
+    {
+      "step": "tempo-17 worst delay in microseconds",
+      "metric": 118,
+      "value": 89650
+    },
+    {
+      "step": "tempo-17 no automatic application",
+      "metric": 106,
+      "value": 0
+    },
+    {
+      "step": "tempo-17 playable",
+      "metric": 104,
+      "value": 1
+    },
+    {
+      "step": "tempo-17 dispatch verified",
+      "metric": 117,
+      "value": 1
+    },
+    {
+      "step": "tempo-17 save prompt",
+      "metric": 105,
+      "value": 83
+    },
+    {
+      "step": "tempo-17 separate MIDI",
+      "metric": 110,
+      "value": 1
+    },
+    {
+      "step": "tempo-17 saving keeps source active",
+      "metric": 106,
+      "value": 0
+    },
+    {
+      "step": "tempo-2 Virtual Piano",
+      "metric": 127,
+      "value": 1
+    },
+    {
+      "step": "tempo-2 four source notes",
+      "metric": 111,
+      "value": 4
+    },
+    {
+      "step": "tempo-2 no opt-in",
+      "metric": 114,
+      "value": 0
+    },
+    {
+      "step": "tempo-2 full speed",
+      "metric": 102,
+      "value": 100
+    },
+    {
+      "step": "tempo-2 document profile",
+      "metric": 116,
+      "value": 51
+    },
+    {
+      "step": "tempo-2 blocked",
+      "metric": 104,
+      "value": 0
+    },
+    {
+      "step": "tempo-2 allow slower",
+      "metric": 114,
+      "value": 1
+    },
+    {
+      "step": "tempo-2 recalculated",
+      "metric": 101,
+      "value": 1
+    },
+    {
+      "step": "tempo-2 verified speed",
+      "metric": 102,
+      "value": 100
+    },
+    {
+      "step": "tempo-2 worst delay in microseconds",
+      "metric": 118,
+      "value": 238000
+    },
+    {
+      "step": "tempo-2 no automatic application",
+      "metric": 106,
+      "value": 0
+    },
+    {
+      "step": "tempo-2 unrepresentable MIDI tempo",
+      "metric": 104,
+      "value": 0
+    }
+  ],
+  "manual_checks": [
+    {
+      "step": "Manual phrase without shortcuts",
+      "metric": 121,
+      "value": 0
+    },
+    {
+      "step": "Open manual phrase",
+      "metric": 30,
+      "value": 1
+    },
+    {
+      "step": "Both original MIDI events",
+      "metric": 46,
+      "value": 2
+    },
+    {
+      "step": "Fourth manual note",
+      "metric": 31,
+      "value": 3
+    },
+    {
+      "step": "Different velocity in the input",
+      "metric": 33,
+      "value": 82
+    },
+    {
+      "step": "Edit fourth note",
+      "metric": 30,
+      "value": 2
+    },
+    {
+      "step": "Match velocity of adjacent notes",
+      "metric": 33,
+      "value": 81
+    },
+    {
+      "step": "Apply just one edit",
+      "metric": 42,
+      "value": 1
+    },
+    {
+      "step": "Export completed",
+      "metric": 63,
+      "value": 0
+    },
+    {
+      "step": "Manual phrase without shortcuts",
+      "metric": 121,
+      "value": 0
+    },
+    {
+      "step": "Open manual phrase",
+      "metric": 30,
+      "value": 1
+    },
+    {
+      "step": "Both original MIDI events",
+      "metric": 46,
+      "value": 2
+    },
+    {
+      "step": "Fourth manual note",
+      "metric": 31,
+      "value": 3
+    },
+    {
+      "step": "Fourth velocity after restart",
+      "metric": 33,
+      "value": 81
+    },
+    {
+      "step": "Back to the studio",
+      "metric": 30,
+      "value": 0
+    },
+    {
+      "step": "Manual phrase after export",
+      "metric": 101,
+      "value": 1
+    },
+    {
+      "step": "No reclaimed manual notes",
+      "metric": 113,
+      "value": 0
+    },
+    {
+      "step": "No new repetitions",
+      "metric": 103,
+      "value": 0
+    },
+    {
+      "step": "Ready at the original speed",
+      "metric": 102,
+      "value": 100
+    },
+    {
+      "step": "Manual phrase playable",
+      "metric": 104,
+      "value": 1
+    },
+    {
+      "step": "Apply prepared phrase",
+      "metric": 106,
+      "value": 1
+    },
+    {
+      "step": "Six manual attacks still present",
+      "metric": 111,
+      "value": 6
+    }
+  ]
+}

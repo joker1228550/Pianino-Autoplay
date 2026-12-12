@@ -1,0 +1,5 @@
+series,policy,cases,nonmonotone,prior_mismatch,final_mismatch,rounding_invalidated_best,missed_before,unrepresentable_before
+varied,Preparation,3000,168,68,0,0,19,8
+varied,Reliable,3000,178,85,0,0,29,9
+stress,Preparation,15000,14657,11016,0,906,1235,284
+stress,Reliable,15000,14657,11016,0,906,1235,284

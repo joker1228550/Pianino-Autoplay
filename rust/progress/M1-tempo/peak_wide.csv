@@ -1,0 +1,13 @@
+count,peak,mode,run,speed,playable,prepare_ms,heartbeat_count,max_heartbeat_gap_ms
+100000,start,Preparation,1,11,true,1520.50,44,35.13
+100000,start,Preparation,2,11,true,1449.93,42,35.21
+100000,start,Preparation,3,11,true,1438.83,41,35.19
+100000,start,Reliable,1,11,true,1513.22,44,35.14
+100000,start,Reliable,2,11,true,1632.78,47,36.75
+100000,start,Reliable,3,11,true,1557.98,45,35.24
+100000,end,Preparation,1,11,true,1863.59,54,37.24
+100000,end,Preparation,2,11,true,1887.20,54,35.29
+100000,end,Preparation,3,11,true,1892.62,54,36.96
+100000,end,Reliable,1,11,true,1838.64,53,35.33
+100000,end,Reliable,2,11,true,1787.54,51,35.13
+100000,end,Reliable,3,11,true,1816.26,52,35.28
