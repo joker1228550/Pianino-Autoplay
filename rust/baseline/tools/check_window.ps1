@@ -167,7 +167,7 @@ public sealed class PianinoWindowProbe {
     private static extern bool RedrawWindow(IntPtr window, IntPtr rect, IntPtr region, uint flags);
     // Stopwatch spans the owned cross-process WM_CHAR and a synchronous
     // repaint of the client. It does not measure hardware or DWM presentation.
-    public long[] EditThenPaint(char unit) {
+    public long[] EditThenPaint(char unit, int expectedBytes) {
         // WM_CHAR invalidates the client. Flush only the pending paint
         // so a frame already rendered is not drawn twice.
         const uint noChildren = 0x0040, updateNow = 0x0100;
@@ -177,8 +177,18 @@ public sealed class PianinoWindowProbe {
         CheckOwner();
         if (!RedrawWindow(handle, IntPtr.Zero, IntPtr.Zero, noChildren | updateNow))
             throw new InvalidOperationException("Could not repaint the owned client.");
+        // RedrawWindow can return before a different thread has finished
+        // drawing. Include acknowledgement from the owner in the sample.
+        while (Practice(177) != expectedBytes) {
+            if (Stopwatch.GetTimestamp() - start > 2 * Stopwatch.Frequency)
+                throw new InvalidOperationException("No matching WM_PAINT for this character.");
+            Thread.Sleep(1);
+        }
         long painted = Stopwatch.GetTimestamp();
-        return new long[]{edited - start, painted - start};
+        int inside = Practice(179);
+        if (inside <= 0 || inside == int.MaxValue)
+            throw new InvalidOperationException("No reliable application paint interval.");
+        return new long[]{edited - start, painted - start, inside};
     }
     public void TypeScore(string text) {
         foreach (char unit in text) Query(0x0102u, new IntPtr((int)unit), 1);
@@ -4650,7 +4660,7 @@ Version: 3.2
             mode=$mode;
             source_sha256=(Get-FileHash -LiteralPath $latencyPath).Hash.ToLowerInvariant()
             width=880;height=520;dpi=$window.Client()[2];bytes_before=$latencySize;search='t'
-            method='Synchronous WM_CHAR and pending client repaint (RedrawWindow)'
+            method='WM_CHAR through EndPaint (app_ns), external round trip including acknowledgement (total_ticks)'
             physical_input=$false;display_presentation=$false;warmup=3;characters=$latencyMusic
             frequency_hz=[Diagnostics.Stopwatch]::Frequency
             samples=[Collections.Generic.List[object]]::new()
@@ -4659,7 +4669,7 @@ Version: 3.2
         $latencyMatches=1
         for($j=0;$j -lt $latencyMusic.Length;$j++){
             $unit=$latencyMusic[$j]
-            $elapsed=$window.EditThenPaint($unit)
+            $elapsed=$window.EditThenPaint($unit,($latencySize+1))
             # All state observations, list allocation and screenshots are outside
             # the timer. Reject lost characters and stale search results.
             $latencySize++
@@ -4670,11 +4680,14 @@ Version: 3.2
             if($j -ge $latency.warmup){
                 $latency.samples.Add([ordered]@{
                     bytes=$latencySize;char=[string]$unit;matches=$latencyMatches
-                    edit_ticks=$elapsed[0];total_ticks=$elapsed[1]
+                    edit_ticks=$elapsed[0];total_ticks=$elapsed[1];app_ns=$elapsed[2]
                 })
             }
         }
         if($latency.samples.Count -ne 51){throw 'Missing latency samples'}
+        $appTimes=@($latency.samples.app_ns | Sort-Object)
+        $latency['app_median_ms']=[math]::Round($appTimes[25]/1000000.0,4)
+        $latency['app_p95_ms']=[math]::Round($appTimes[48]/1000000.0,4)
         $ticks=@($latency.samples.total_ticks | Sort-Object)
         $latency['median_ms']=[math]::Round(1000.0*$ticks[25]/$latency.frequency_hz,4)
         $latency['p95_ms']=[math]::Round(1000.0*$ticks[48]/$latency.frequency_hz,4)
@@ -4691,7 +4704,7 @@ Version: 3.2
         Wait-PianinoText 'Latency redo last accepted character' 162 2000000
         Close-PianinoRun Ready
         if((Get-FileHash -LiteralPath $latencyPath).Hash -ne $latency.source_sha256){throw 'Text source changed'}
-        Write-Host "M1_TEXT_LATENCY_PASS 51 samples, WM_CHAR through client repaint, median $($latency.median_ms) ms, P95 $($latency.p95_ms) ms"
+        Write-Host "M1_TEXT_LATENCY_PASS 51 samples, WM_CHAR through EndPaint, median $($latency.app_median_ms) ms, P95 $($latency.app_p95_ms) ms"
     }
     foreach($edge in 'before','after'){
         $frames=@($evidence.captures | Where-Object { $_.file -like "latency-*-$edge.png" })

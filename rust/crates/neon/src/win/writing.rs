@@ -20,6 +20,9 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
     if k == 161 {
         return b.backup.is_some() as isize;
     }
+    if k == 179 {
+        return app.text_paint_ns;
+    }
     if k == 178 {
         return app.chart.notes.len() as isize;
     }

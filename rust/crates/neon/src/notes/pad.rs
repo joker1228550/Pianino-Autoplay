@@ -58,6 +58,7 @@ pub struct Pad {
     preferred_col: Option<usize>,
     query: String,
     query_starts: Vec<u32>,
+    overlaps: bool,
     matches: Vec<Range<usize>>,
     history: VecDeque<Change>,
     history_bytes: usize,
@@ -78,6 +79,7 @@ impl Pad {
             preferred_col: None,
             query: String::new(),
             query_starts: Vec::new(),
+            overlaps: false,
             matches: Vec::new(),
             history: VecDeque::new(),
             history_bytes: 0,
@@ -187,24 +189,50 @@ impl Pad {
             c.units = c.units - old_units + new_units;
         }
         self.wrap_from(row);
-        // A single-byte hit cannot overlap another. Longer patterns can
-        // change the entire sequence of accepted matches, so replay KMP.
-        if self.query.len() != 1 {
+        let width = self.query.len();
+        if width == 0 {
+            return;
+        }
+        // If a proper prefix is also a suffix, adding one match may shift
+        // every subsequent accepted hit (e.g. "tt" in "ttttt").
+        if self.overlaps {
             self.search();
             return;
         }
-        let lo = self.matches.partition_point(|m| m.start < start);
+        let lo = self.matches.partition_point(|m| m.end <= start);
         let hi = self.matches.partition_point(|m| m.start < old_end);
-        for m in &mut self.matches[hi..] {
-            m.start = m.start - old_end + end;
-            m.end = m.start + 1;
+        if old_end != end {
+            for m in &mut self.matches[hi..] {
+                m.start = m.start - old_end + end;
+                m.end = m.start + width;
+            }
         }
-        let byte = self.query.as_bytes()[0];
-        let hits = self.cells[left..=suffix].windows(2).filter_map(|pair| {
-            let pos = pair[0].byte as usize;
-            (pair[1].byte == pair[0].byte + 1 && self.text.as_bytes()[pos] == byte)
-                .then_some(pos..pos + 1)
-        });
+        if width == 1 {
+            let byte = self.query.as_bytes()[0];
+            let hits = self.cells[left..=suffix].windows(2).filter_map(|pair| {
+                let pos = pair[0].byte as usize;
+                (pair[1].byte == pair[0].byte + 1 && self.text.as_bytes()[pos] == byte)
+                    .then_some(pos..pos + 1)
+            });
+            self.matches.splice(lo..hi, hits);
+            return;
+        }
+        // Unbordered queries cannot even overlap rejected partial graphemes.
+        // Only hits intersecting the rebuilt clusters need to be rediscovered.
+        let first = self.ceil(start.saturating_sub(width - 1));
+        let last = self.floor((end + width - 1).min(self.text.len()));
+        let cells = &self.cells[self.index(first)..=self.index(last)];
+        let boundary = |offset: usize| {
+            cells
+                .binary_search_by_key(&(offset as u32), |c| c.byte)
+                .is_ok()
+        };
+        let hits = self.text[first..last]
+            .match_indices(self.query.as_str())
+            .filter_map(|(at, _)| {
+                let at = first + at;
+                (boundary(at) && boundary(at + width)).then_some(at..at + width)
+            });
         self.matches.splice(lo..hi, hits);
     }
     fn index(&self, byte: usize) -> usize {
@@ -377,6 +405,9 @@ impl Pad {
     fn search(&mut self) {
         self.matches.clear();
         let q = self.query.as_bytes();
+        // If the query does not yet fit, the next edit must do a full
+        // search to establish the prefix table before reusing any hits.
+        self.overlaps = true;
         if q.is_empty() || q.len() > self.text.len() {
             return;
         }
@@ -391,6 +422,7 @@ impl Pad {
             matched += usize::from(q[matched] == q[i]);
             prefix[i] = matched;
         }
+        self.overlaps = matched != 0;
         matched = 0;
         let (mut left, mut right) = (0, 0);
         for (i, &byte) in self.text.as_bytes().iter().enumerate() {

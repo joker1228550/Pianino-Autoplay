@@ -185,6 +185,8 @@ pub struct App {
     pub ci: bool,
     pub measure_full_scan: bool,
     painted_text_bytes: usize,
+    text_input_start: Option<std::time::Instant>,
+    text_paint_ns: isize,
     polling: bool,
     pub hover: Option<usize>,
     pub focus: Option<usize>,
@@ -386,6 +388,8 @@ fn open() -> Result<App, String> {
         shifts: 0,
         ci,
         painted_text_bytes: 0,
+        text_input_start: None,
+        text_paint_ns: 0,
         measure_full_scan: ci && std::env::var_os("PIANINO_MEASURE_FULL_SCAN").is_some(),
         polling: false,
         hover: None,
@@ -723,6 +727,10 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     if msg == 0x8152 && app.ci && (160..=179).contains(&wp) {
         return Some(writing::metric(app, wp));
     }
+    if app.ci && msg == 0x102 && app.book.text.is_some() {
+        app.text_input_start = Some(std::time::Instant::now());
+        app.text_paint_ns = 0;
+    }
     if app.book.text.is_some() && writing::route(hwnd, app, &layout, msg, wp, lp) {
         return Some(0);
     }
@@ -971,6 +979,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 EndPaint(hwnd, &paint);
             }
             if app.ci {
+                if let Some(start) = app.text_input_start.take() {
+                    app.text_paint_ns = start.elapsed().as_nanos().min(i32::MAX as u128) as isize;
+                }
                 app.painted_text_bytes = app.book.text.as_ref().map_or(0, |e| e.pad.text().len());
             }
             calibrate::painted(hwnd, app);

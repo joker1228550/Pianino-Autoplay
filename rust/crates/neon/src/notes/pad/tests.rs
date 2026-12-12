@@ -407,3 +407,70 @@ fn random_splices_match_full_unicode_layout_and_search() {
         }
     }
 }
+
+#[test]
+fn local_search_matches_complete_scan_at_every_edge_of_unicode_and_chords() {
+    for (part, needle) in [
+        ("[tu][tu]q[tu]", "[tu]"),
+        ("такт тактакт такт", "такт"),
+        (";этюд🎹\nэтюдэтюд", "этюд"),
+        ("🎹ё 🎹ё\u{301} 🎹ё", "🎹ё"),
+        ("e\u{301}ee\u{301}e", "e\u{301}"),
+        ("t\r\nt\r\nt\n", "\r\n"),
+        ("t\tututut", "tut"),
+        ("qqqqqqqqq", "qq"),
+        ("🇬🇧🇬🇧🇬🇬🇧", "🇬🇧"),
+        ("[t", "[tu]"),
+        ("", "🎹"),
+    ] {
+        let mut seed = Pad::new(part.to_owned());
+        seed.set_query(needle);
+        for i in 0..seed.cells.len() {
+            for j in i..seed.cells.len() {
+                for replacement in ["", "]", "u]", needle, "🎹", "\r", "\u{301}", "эт", "[tu]t"]
+                {
+                    let mut pad = seed.clone();
+                    pad.select(pad.byte(j), pad.byte(i));
+                    let same = pad.selected() == replacement;
+                    pad.replace(replacement).unwrap();
+                    for phase in 0..3 {
+                        let mut full = Pad::new(pad.text().to_owned());
+                        full.set_query(needle);
+                        assert_eq!(
+                            pad.matches(),
+                            full.matches(),
+                            "{part}/{needle} {i}..{j} {replacement} phase {phase}"
+                        );
+                        if same {
+                            break;
+                        }
+                        if phase == 0 {
+                            assert!(pad.undo());
+                        }
+                        if phase == 1 {
+                            assert!(pad.redo());
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn crossing_the_query_size_limit_and_cutting_a_long_hit_rebuilds_search() {
+    let needle = "я".repeat(99_999) + "🎹";
+    let mut p = Pad::new("я".repeat(99_999));
+    p.set_query(&needle);
+    p.move_caret(Finish, false);
+    p.replace("🎹").unwrap();
+    assert_eq!(p.matches().len(), 1);
+    p.replace(&needle).unwrap();
+    assert_eq!(p.matches().len(), 2);
+    p.select(100_000, 100_002);
+    p.cut();
+    assert_eq!(p.matches().len(), 1);
+    assert_eq!(p.matches()[0], needle.len() - 2..needle.len() * 2 - 2);
+    assert!(p.undo());
+    assert_eq!(p.matches().len(), 2);
+}
