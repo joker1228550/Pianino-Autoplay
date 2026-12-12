@@ -8,7 +8,7 @@
 python3 progress/M1-tails/check.py --runtime Runtime
 ```
 
-Укажите путь к распакованному каталогу `Runtime` из закреплённой сборки 3.18.7. Для этой проверки нужен PowerShell 7 с `System.Text.Json`. Путь к нему можно передать через `--pwsh`. [reference.ps1](reference.ps1) проверяет SHA-256 файла `Tower Unite Instrument Autoplayer.exe` и вызывает методы .NET через Reflection. Точка входа приложения не вызывается.
+Укажите путь к распакованному каталогу `Runtime` из закреплённой сборки 3.18.7. Сохраните рядом с исполняемым файлом обе его библиотеки, `Melanchall.DryWetMidi.dll` и `WindowsInput.dll`. Загрузчику .NET требуются обе даже при проверке одного только расчёта. Для этой проверки нужен PowerShell 7 с `System.Text.Json`. Путь к нему можно передать через `--pwsh`. [reference.ps1](reference.ps1) проверяет SHA-256 файла `Tower Unite Instrument Autoplayer.exe` и вызывает методы .NET через Reflection. Точка входа приложения не вызывается.
 
 ```text
 f86e37566deddcb6c5605f01c64834c26fdee4dd4bb579a89373cc9b2113ca29
