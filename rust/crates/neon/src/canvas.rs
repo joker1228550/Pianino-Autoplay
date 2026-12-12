@@ -1,5 +1,6 @@
 //! Double-buffered GDI for the M1 native window. The same layout drives hit
 //! testing and painting. Display time comes from played frames, never a timer.
+mod archive;
 mod calibrate;
 mod game;
 mod lesson;

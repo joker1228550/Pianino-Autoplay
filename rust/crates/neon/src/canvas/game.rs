@@ -1,8 +1,44 @@
 //! One geometry for painting and mouse input in the Majestic review.
 use super::*;
-use pianino_midi::Song;
+use pianino_midi::{Project, Song};
 const GOLD: u32 = 0xffcb87;
 const PINK: u32 = 0xff99ae;
+
+// The source may already have lost unsafe repeats on import. Keep that
+// count separate from the old subdivisions removed by this review.
+fn repeat_note(project: &Project, restored: usize) -> Option<(String, u32)> {
+    let sheet = project.sheet();
+    if sheet.is_some_and(|s| s.sustain_invalid) {
+        return Some((
+            "Разметка 3.17.9 устарела. Все нажатия считаются ручными.".into(),
+            GOLD,
+        ));
+    }
+    let removed = sheet.map_or(0, |s| s.sustain_removed);
+    let origin = match sheet.and_then(|s| s.sustain.as_ref()) {
+        Some(plan) if plan.unmarked => "3.17.8   ·   Сверено с MIDI",
+        _ if removed > 0 => "3.17.9",
+        Some(_) => "3.17.9   ·   Метки проверены",
+        None if restored > 0 => "Метки MIDI",
+        None => return None,
+    };
+    if !project.edits().is_empty() {
+        return Some((
+            format!("{origin}   ·   Есть правки. При подготовке все нажатия считаются ручными."),
+            GOLD,
+        ));
+    }
+    let counts = if removed > 0 {
+        format!("Убрано повторов при открытии  {removed}   ·   При подготовке  {restored}")
+    } else {
+        format!("Убрано прежних повторов  {restored}")
+    };
+    Some((
+        format!("{origin}   ·   {counts}   ·   Ручные нажатия защищены"),
+        CYAN,
+    ))
+}
+
 #[derive(Clone, Copy)]
 struct Button(usize, i32, i32, i32, i32);
 impl Button {
@@ -299,6 +335,7 @@ impl Canvas<'_> {
         );
         let mut status = String::new();
         let mut color = MUTED;
+        let mut status_y = h - 103;
         if let Some(review) = &p.draft {
             let r = &review.report;
             let [before, after] = self.layout.game_cards();
@@ -355,11 +392,23 @@ impl Canvas<'_> {
                     2,
                 );
             }
+            // Leave the timing, error or confirmation line visible even
+            // when provenance needs a second line in the compact layout.
+            let note = repeat_note(&app.book.project, r.restored);
+            let repeats = if note.is_some() {
+                "Новые повторы"
+            } else {
+                "Повторы"
+            };
+            if let Some((text, tint)) = note {
+                self.label((36, h - 116, w - 72), &text, 13, 600, tint, 0);
+                status_y = h - 95;
+            }
             let col = (w - 68) / 4;
             let cells = [
                 ("Смена октавы", r.folded),
                 ("Объединено", r.merged),
-                ("Повторы", r.added),
+                (repeats, r.added),
                 ("Убрано ударных", r.drums),
             ];
             self.round(34, h - 180, w - 68, 51, 12, 0x171932);
@@ -441,7 +490,7 @@ impl Canvas<'_> {
             status.clone_from(&p.status);
             color = if p.error { PINK } else { CYAN }
         }
-        self.label((36, h - 103, w - 72), &status, 14, 600, color, 0);
+        self.label((36, status_y, w - 72), &status, 14, 600, color, 0);
         self.bar(35, h - 82, w - 70, 1, 0x2a2c47);
         for b in self.layout.game_buttons(app) {
             let Button(key, x, y, bw, bh) = b;

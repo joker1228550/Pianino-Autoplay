@@ -24,6 +24,7 @@ pub enum Tempo {
 
 #[derive(Debug, Clone)]
 pub struct Report {
+    /// Input attacks in the current draft, before recovering any subdivisions.
     pub original: usize,
     pub folded: usize,
     pub merged: usize,
@@ -31,6 +32,8 @@ pub struct Report {
     pub drums: usize,
     pub unavailable: usize,
     pub clipped: usize,
+    /// Previously generated subdivisions collapsed for this preparation.
+    /// Separate from any unsafe repeats already filtered on sheet import.
     pub restored: usize,
     pub added: usize,
     pub dense: usize,
@@ -82,12 +85,17 @@ pub fn prepare_with_profile(
 ) -> Result<Review, &'static str> {
     let saved = project.sheet().and_then(|s| s.profile.as_ref());
     let song = project.song();
-    // A saved MIDI is a lossy game projection. Only the exact, unedited
-    // annotated file may be used to recover its generated subdivisions.
-    let recovered = if project.sheet().is_none() && project.edits().is_empty() {
-        file::recover(project.bytes(), song)
-    } else {
+    // Archived indices only identify the unedited projection. Undo can
+    // restore that projection, even though the revision counter has advanced.
+    let recovered = if !project.edits().is_empty() {
         None
+    } else if let Some(sheet) = project.sheet() {
+        sheet
+            .sustain
+            .as_ref()
+            .and_then(|plan| file::recover_sheet(song, plan))
+    } else {
+        file::recover(project.bytes(), song)
     };
     let (base, links) = match &recovered {
         Some((input, links, _)) => (input, Some(links)),
@@ -106,6 +114,7 @@ pub fn prepare_with_profile(
             }));
         }
         review.report.restored = song.notes.len() - base.notes.len();
+        review.report.original = song.notes.len();
     }
     Ok(review)
 }

@@ -2577,6 +2577,101 @@ try {
             $evidence['legacy_reader']=$reader
         } finally {Pop-Location; Remove-Item Env:PIANINO_LEGACY_PROBE_DIR -ErrorAction SilentlyContinue}
     }
+    $archive=[ordered]@{checks=[Collections.Generic.List[object]]::new();outputs=[ordered]@{}}
+    $evidence['archive']=$archive
+    function Wait-Archive([string]$Step,[int]$Metric,[int]$Expected){
+        $deadline=$clock.ElapsedMilliseconds+4000
+        do {
+            $got=$window.Practice($Metric,0)
+            if($got -eq $Expected){
+                $archive.checks.Add([ordered]@{step=$Step; metric=$Metric; value=$got})
+                return
+            }
+            Start-Sleep -Milliseconds 15
+        } while ($clock.ElapsedMilliseconds -lt $deadline)
+        throw "$Step expected $Expected, observed $got"
+    }
+    foreach ($part in @('t05-streams','t08-owned','t08-unmarked')){
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        $inputFile=Join-Path $profileRoot "$part.autoplay"
+        [IO.File]::Copy((Join-Path $fixtureDir "$part.autoplay"),$inputFile)
+        $inputHash=(Get-FileHash $inputFile).Hash
+        foreach($item in @('--ci',$Bank,$inputFile)){ $info.ArgumentList.Add($item) }
+        $child=[Diagnostics.Process]::Start($info)
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready "Document $part"
+        Set-PianinoClientSize 1280 720
+        $window.SimulateFocus($true)
+        Wait-Archive "$part defaults" 121 3
+        if($part -eq 't05-streams'){
+            $window.ClickSync(779,196)
+            Wait-Archive 'Inspect notes' 30 1
+            Wait-Archive 'Keyboard document has its own messages' 46 36
+            $window.ClickSync(838,110)
+            Wait-Archive 'Open archive' 59 1
+            $window.Tap(0x41)
+            $window.Tap(0x42)
+            Wait-Archive 'A and B disabled by default' 43 0
+            Save-PianinoFrame archive-streams Ready 1280 720
+            $window.ClickSync(155,520)
+            Wait-Archive 'Document selected' 43 3
+            Wait-Archive 'Document playing' 58 2
+            $window.Tap(0x72)
+            Wait-Archive 'F3 pauses' 58 3
+            Save-PianinoFrame archive-paused Ready 1280 720
+            $window.ClickSync(964,670)
+            Wait-Archive 'Resume by mouse' 58 2
+            $window.ClickSync(790,520)
+            Wait-Archive 'Source selected' 43 4
+            Wait-Archive 'Source playing' 58 2
+            $window.Tap(0x73)
+            Wait-Archive 'F4 stops' 43 0
+            $window.ClickSync(465,520)
+            $window.ClickSync(1070,520)
+            $window.ClickSync(465,520)
+            foreach($name in @('events','workspace','events-2')){
+                $path=Join-Path $profileRoot "t05-streams.$name.mid"
+                $digest=(Get-FileHash $path).Hash
+                $expected=if($name -eq 'workspace'){'f237c329a02b76ca9b2d5df2f3c7d0a1e347e38a046284c51a0e7fc148b149ef'}else{'4bd7e67f1f5bf16fb6790e3e5ee37514863fb538fdd1aea6b1206c817fd29404'}
+                if($digest -ne $expected){throw "Wrong exported $name stream"}
+                $archive.outputs[$name]=$digest
+            }
+            Set-PianinoClientSize 880 520
+            Save-PianinoFrame archive-compact Ready 880 520
+            $window.ClickSync(535,320)
+            Wait-Archive 'Narrow source' 43 4
+            Wait-Archive 'Narrow playback' 58 2
+            $window.ClickSync(782,470)
+            Wait-Archive 'Narrow mouse stop' 43 0
+            $window.ClickSync(90,470)
+            Wait-Archive 'Return to notes' 59 0
+            Wait-Archive 'Remain on original' 30 1
+            $window.Tap(27)
+            Wait-Archive 'Close notes' 30 0
+        }else{
+            $window.ClickSync(622,196)
+            Wait-PianinoGame "$part plan" 101 1
+            if($part -eq 't08-owned'){
+                Wait-PianinoGame 'Marked repeats' 113 2
+                Wait-PianinoGame 'Recreated once' 103 2
+                Save-PianinoFrame archive-marked Ready 1280 720
+            }else{
+                Wait-PianinoGame 'Unmarked verified repeats' 113 5
+                Wait-PianinoGame 'Migrated to one repeat' 103 1
+                Set-PianinoClientSize 880 520
+                Save-PianinoFrame archive-unmarked Ready 880 520
+            }
+            $window.Tap(27)
+            Wait-PianinoGame "$part back" 100 0
+        }
+        Close-PianinoRun Ready
+        if ((Get-FileHash $inputFile).Hash -ne $inputHash){throw "Changed input $part"}
+        $archive.outputs[$part]=$inputHash
+    }
+    Write-Host "M1_ARCHIVE_PASS $($archive.checks.Count) checks, two distinct streams, 3.17.8 and 3.17.9 recovery"
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

@@ -773,6 +773,14 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             );
         }
         0x8152 if app.ci && (50..=56).contains(&wp) => return Some(app.calibration.metric(wp)),
+        0x8152 if app.ci && wp == 59 => return Some(isize::from(app.book.streams)),
+        0x8152 if app.ci && wp == 58 => {
+            return Some(
+                app.audition
+                    .as_ref()
+                    .map_or(-1, |(_, p)| p.read().0 as isize),
+            );
+        }
         0x8152 if app.ci && wp == 44 => {
             return Some(
                 app.audition

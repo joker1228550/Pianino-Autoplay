@@ -141,6 +141,10 @@ pub(super) fn watch(hwnd: Handle, app: &mut App) -> bool {
         return false;
     };
     let phase = player.read().0;
+    if app.book.streams && app.book.stream_phase != phase as usize {
+        app.book.stream_phase = phase as usize;
+        invalidate(hwnd);
+    }
     if phase.busy() {
         return true;
     }
@@ -153,6 +157,53 @@ pub(super) fn watch(hwnd: Handle, app: &mut App) -> bool {
     false
 }
 
+fn stream(app: &mut App, k: usize) -> Result<(), String> {
+    use pianino_midi::legacy_stream::{self, Stream};
+    let which = match k {
+        0x41 | sc::SAVE_A => Stream::MidiEvents,
+        0x42 | sc::SAVE_B => Stream::SourceData,
+        27 => {
+            stop(app);
+            app.book.streams = false;
+            return Ok(());
+        }
+        sc::STOP => {
+            stop(app);
+            return Ok(());
+        }
+        sc::PAUSE => {
+            if let Some((_, p)) = &mut app.audition {
+                p.action(1)
+            }
+            return Ok(());
+        }
+        _ => return Ok(()),
+    };
+    if matches!(k, sc::SAVE_A | sc::SAVE_B) {
+        let path = app
+            .book
+            .stream_path(which)
+            .ok_or("Слишком много копий в папке")?;
+        legacy_stream::save(&path, &app.book.project, which)?;
+        app.book.export_note = Some(format!(
+            "Сохранено рядом с проектом   ·   {}",
+            path.file_name().unwrap_or_default().to_string_lossy()
+        ));
+        return Ok(());
+    }
+    let bytes = legacy_stream::encode(&app.book.project, which)?;
+    let project =
+        Project::new(&bytes).map_err(|_| "Не удалось прочитать MIDI для прослушивания")?;
+    if project.song().notes.iter().all(|n| n.channel == 9) {
+        return Err("Нет мелодических нот для фортепиано. MIDI можно сохранить.".into());
+    }
+    let (mut player, _) = game::make(app, project.song(), 0)?;
+    stop(app);
+    player.action(0);
+    app.audition = Some((if which == Stream::MidiEvents { 3 } else { 4 }, player));
+    Ok(())
+}
+
 fn command(app: &mut App, k: usize) -> Result<(), &'static str> {
     let b = &mut app.book;
     b.message = None;
@@ -163,6 +214,17 @@ fn command(app: &mut App, k: usize) -> Result<(), &'static str> {
             b.jump(k)
         }
         b.open = true;
+        return Ok(());
+    }
+    if b.streams {
+        if let Err(err) = stream(app, k) {
+            app.book.export_note = Some(err);
+            app.book.error = true;
+        }
+        return Ok(());
+    }
+    if k == sc::STREAMS && b.draft.is_none() {
+        b.streams = true;
         return Ok(());
     }
     if k == 27 {
@@ -227,7 +289,9 @@ pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
     if !available(app) {
         return;
     }
-    stop(app);
+    if !app.book.streams {
+        stop(app);
+    }
     if let Err(reason) = command(app, k) {
         app.book.message = Some(reason);
         app.book.error = true;

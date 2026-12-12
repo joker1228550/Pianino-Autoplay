@@ -12,6 +12,7 @@ use std::{
 pub(crate) mod reader;
 mod settings;
 mod source;
+mod sustain;
 #[cfg(test)]
 mod tests;
 
@@ -61,6 +62,9 @@ struct Document<'a> {
     events: Vec<Event>,
     profile: Option<ExecutionProfile>,
     workspace: Option<MusicWorkspace>,
+    plan: Option<sustain::Plan>,
+    adapted: bool,
+    octave: i8,
 }
 
 impl<'a> Document<'a> {
@@ -158,10 +162,10 @@ impl<'a> Document<'a> {
                     r.int(0, 1_000_000)?;
                 }
                 "KeyboardOctaveOffset" => {
-                    r.int(-3, 3)?;
+                    doc.octave = r.int(-3, 3)? as i8;
                 }
                 "KeyboardAdaptationVersion" => {
-                    r.int(0, 1)?;
+                    doc.adapted = r.int(0, 1)? == 1;
                 }
                 "ExecutionProfile" => {
                     if !r.null() {
@@ -175,7 +179,7 @@ impl<'a> Document<'a> {
                 }
                 "MajesticSustain" => {
                     if !r.null() {
-                        return Err("Поддержка этого расширения документа пока отсутствует");
+                        doc.plan = Some(sustain::read(r)?);
                     }
                 }
                 _ => r.skip(1)?,
@@ -191,6 +195,9 @@ impl<'a> Document<'a> {
 
     fn prepare(mut self, version: &'static str) -> Result<Parsed, String> {
         if self.notes.is_empty() {
+            if self.plan.is_some() {
+                return Err("Для MajesticSustain нет партии TimedNotes".into());
+            }
             if !self.events.is_empty() {
                 return Err(
                     "В документе есть MidiEvents, но нет клавишной партии TimedNotes".into(),
@@ -237,6 +244,9 @@ impl<'a> Document<'a> {
         if notation(&self.notes) != self.notation {
             return Err("Текст Notes не соответствует точной партии TimedNotes".into());
         }
+        // Fingerprints and the old adapter refer to source pitches and
+        // unscaled times, before playback mappings and tempo adjustments.
+        let provenance = sustain::check(&mut self)?;
         // Resolve each original once. A->B and B->C is not A->C. The
         // original MidiEvents remain on the source clock, without remapping.
         let mappings: HashMap<_, _> = self.mappings.into_iter().collect();
@@ -260,6 +270,9 @@ impl<'a> Document<'a> {
             events: self.events,
             profile: self.profile,
             workspace: self.workspace,
+            sustain: provenance.verified,
+            sustain_invalid: provenance.invalid,
+            sustain_removed: provenance.removed,
             duration_ms,
         })
     }

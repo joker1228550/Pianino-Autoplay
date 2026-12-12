@@ -11,7 +11,9 @@ pub(super) fn scope(app: &App) -> sc::Scope {
     } else if app.calibration.active() {
         sc::CAL
     } else if app.book.open {
-        if app.book.draft.is_some() {
+        if app.book.streams {
+            sc::ARCHIVE
+        } else if app.book.draft.is_some() {
             sc::EDIT
         } else {
             sc::NOTES
@@ -348,7 +350,7 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
         sc::SOUND => sound::command(hwnd, app, command),
         sc::MIDI => rehearsal::command(hwnd, app, command),
         sc::CAL => calibrate::command(hwnd, app, command),
-        sc::NOTES | sc::EDIT => source::handle(hwnd, app, command),
+        sc::NOTES | sc::EDIT | sc::ARCHIVE => source::handle(hwnd, app, command),
         sc::LESSON | sc::REVIEW => {
             lesson::handle(hwnd, app, if command == sc::START { 13 } else { command })
         }

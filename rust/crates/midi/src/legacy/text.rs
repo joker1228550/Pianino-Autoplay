@@ -254,6 +254,9 @@ pub(super) fn compile(
         events: Vec::new(),
         profile: None,
         workspace: None,
+        sustain: None,
+        sustain_invalid: false,
+        sustain_removed: 0,
     })
 }
 

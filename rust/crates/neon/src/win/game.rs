@@ -231,7 +231,7 @@ pub(super) fn interrupt(app: &mut App) {
     }
 }
 
-fn make(app: &App, song: &Song, from: u64) -> Result<(Player, u64), &'static str> {
+pub(super) fn make(app: &App, song: &Song, from: u64) -> Result<(Player, u64), &'static str> {
     let song = piano(song);
     let tone = app.sound.applied;
     let duration = Preview::prepare_tone(&song, &app.bank, 100, None, None, tone)

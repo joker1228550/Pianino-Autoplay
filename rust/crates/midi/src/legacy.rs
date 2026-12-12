@@ -12,12 +12,33 @@ pub struct Parsed {
     pub version: &'static str,
     pub profile: Option<ExecutionProfile>,
     pub workspace: Option<MusicWorkspace>,
+    /// Verified segment indices into this exact, unedited projection.
+    pub sustain: Option<Sustain>,
+    /// A structurally valid plan no longer matches its notes. None of
+    /// the claimed repeats are eligible for removal in this case.
+    pub sustain_invalid: bool,
+    /// Reviewed attacks removed after an incompatible tempo or key change.
+    pub sustain_removed: usize,
     /// Keyboard voices, after the saved key substitutions and speed.
     pub notes: Vec<Attack>,
     pub duration_ms: f64,
     /// Original messages at their stored times, independent of the keyboard.
     pub events: Vec<Event>,
 }
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Sustain {
+    /// True only after complete reproduction of a 3.17.8 projection.
+    pub unmarked: bool,
+    pub spans: Vec<SustainSpan>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SustainSpan {
+    pub first: usize,
+    /// Indices in increasing order, disjoint across the whole plan.
+    pub repeats: Vec<usize>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Attack {
     pub start_ms: f64,

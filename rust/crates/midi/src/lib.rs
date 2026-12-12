@@ -13,6 +13,7 @@ use std::sync::Arc;
 mod editor;
 pub mod legacy;
 pub mod legacy_export;
+pub mod legacy_stream;
 mod meter;
 pub mod project_file;
 mod reader;

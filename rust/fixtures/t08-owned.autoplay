@@ -1,0 +1,146 @@
+Version: 3.2
+{
+  "Format": "3.2",
+  "MusicWorkspace": null,
+  "ExecutionProfile": null,
+  "MajesticSustain": {
+    "Version": 1,
+    "ProjectionSha256": "08c6d356e7424888f2c883a7991d29704628ca13596db8923736bfcf652769cb",
+    "MappingsSha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119",
+    "NormalDelayMs": 200,
+    "TimingReferenceNormalMs": 200,
+    "Spans": [
+      {
+        "Pitch": 60,
+        "StartMs": 0.0,
+        "EndMs": 7000.0,
+        "RepeatsMs": [
+          2000.0,
+          4000.0
+        ]
+      }
+    ]
+  },
+  "Notes": "[tu][tu][tu]",
+  "NormalDelayMs": 200,
+  "FastDelayMs": 100,
+  "SingleKeyHoldMs": 25,
+  "ChordInternalDelayMs": 8,
+  "MaxNotesPerBurst": 5,
+  "BurstGapMs": 15,
+  "Delays": [],
+  "Mappings": [],
+  "TimedNotes": [
+    {
+      "StartMs": 0.0,
+      "DurationMs": 2000.0,
+      "MidiNoteNumber": 60,
+      "Velocity": 84,
+      "Character": "t"
+    },
+    {
+      "StartMs": 0.0,
+      "DurationMs": 2000.0,
+      "MidiNoteNumber": 64,
+      "Velocity": 72,
+      "Character": "u"
+    },
+    {
+      "StartMs": 2000.0,
+      "DurationMs": 2000.0,
+      "MidiNoteNumber": 60,
+      "Velocity": 84,
+      "Character": "t"
+    },
+    {
+      "StartMs": 2000.0,
+      "DurationMs": 2000.0,
+      "MidiNoteNumber": 64,
+      "Velocity": 72,
+      "Character": "u"
+    },
+    {
+      "StartMs": 4000.0,
+      "DurationMs": 3000.0,
+      "MidiNoteNumber": 60,
+      "Velocity": 84,
+      "Character": "t"
+    },
+    {
+      "StartMs": 4000.0,
+      "DurationMs": 3000.0,
+      "MidiNoteNumber": 64,
+      "Velocity": 73,
+      "Character": "u"
+    }
+  ],
+  "MidiEvents": [
+    {
+      "TrackIndex": 0,
+      "TimeMs": 0.0,
+      "Status": 144,
+      "Data1": 60,
+      "Data2": 84
+    },
+    {
+      "TrackIndex": 0,
+      "TimeMs": 0.0,
+      "Status": 144,
+      "Data1": 64,
+      "Data2": 72
+    },
+    {
+      "TrackIndex": 0,
+      "TimeMs": 2000.0,
+      "Status": 128,
+      "Data1": 64,
+      "Data2": 0
+    },
+    {
+      "TrackIndex": 0,
+      "TimeMs": 2000.0,
+      "Status": 144,
+      "Data1": 64,
+      "Data2": 72
+    },
+    {
+      "TrackIndex": 0,
+      "TimeMs": 4000.0,
+      "Status": 128,
+      "Data1": 64,
+      "Data2": 0
+    },
+    {
+      "TrackIndex": 0,
+      "TimeMs": 4000.0,
+      "Status": 144,
+      "Data1": 64,
+      "Data2": 73
+    },
+    {
+      "TrackIndex": 0,
+      "TimeMs": 7000.0,
+      "Status": 128,
+      "Data1": 60,
+      "Data2": 0
+    },
+    {
+      "TrackIndex": 0,
+      "TimeMs": 7000.0,
+      "Status": 128,
+      "Data1": 64,
+      "Data2": 0
+    }
+  ],
+  "MidiSourceName": "",
+  "KeyboardSkippedNoteCount": 0,
+  "KeyboardOctaveOffset": 0,
+  "KeyboardAdaptationVersion": 1,
+  "KeyboardOctaveFoldedNoteCount": 0,
+  "KeyboardRegisterChangedNoteCount": 0,
+  "KeyboardMergedUnisonCount": 0,
+  "KeyboardZeroLengthNoteCount": 0,
+  "MidiImportWarnings": [],
+  "DurationMs": 7000.0,
+  "TimingReferenceNormalMs": 200
+}

@@ -185,6 +185,59 @@ pub(super) fn encode(
     })
 }
 
+/// The legacy reader verifies the whole original projection before applying
+/// key substitutions. Different pitches can then share one key. Follow the
+/// exact segment indices, never "the last note of this pitch".
+pub(super) fn recover_sheet(
+    song: &Song,
+    plan: &pianino_midi::legacy::Sustain,
+) -> Option<(Song, Vec<Vec<usize>>, bool)> {
+    if plan.spans.is_empty() {
+        return None;
+    }
+    let mut owner = vec![None; song.notes.len()];
+    let mut base = song.clone();
+    for span in &plan.spans {
+        let first = base.notes.get_mut(span.first)?;
+        let mut previous = span.first;
+        if owner[span.first].replace(span).is_some() || span.repeats.is_empty() {
+            return None;
+        }
+        for &i in &span.repeats {
+            let next = song.notes.get(i)?;
+            if i <= previous
+                || owner[i].replace(span).is_some()
+                || next.pitch != first.pitch
+                || next.velocity != first.velocity
+            {
+                return None;
+            }
+            previous = i;
+        }
+        let end = &song.notes[previous];
+        first.end_tick = end.end_tick;
+        first.end_us = end.end_us;
+        first.release_order = end.release_order;
+        first.release_velocity = end.release_velocity;
+    }
+    let mut links = Vec::new();
+    let mut indices = owner.into_iter().enumerate();
+    base.notes.retain(|_| {
+        let (i, span) = indices.next().unwrap();
+        match span {
+            Some(span) if span.first != i => return false,
+            Some(span) => links.push(
+                std::iter::once(i)
+                    .chain(span.repeats.iter().copied())
+                    .collect(),
+            ),
+            None => links.push(vec![i]),
+        }
+        true
+    });
+    Some((base, links, true))
+}
+
 pub(super) fn recover(bytes: &[u8], song: &Song) -> Option<(Song, Vec<Vec<usize>>, bool)> {
     // Require the exact, canonical header, VLQ, marker and checksum. Never
     // infer a generated attack from pitch, note length or spacing alone.

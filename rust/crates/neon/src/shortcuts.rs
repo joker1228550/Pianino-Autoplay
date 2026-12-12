@@ -17,6 +17,13 @@ pub const LESSON: Scope = 64;
 pub const HUD: Scope = 128;
 pub const CAL: Scope = 256;
 pub const REVIEW: Scope = 512;
+pub const ARCHIVE: Scope = 1024;
+#[cfg(windows)]
+pub const STREAMS: usize = 0x805;
+#[cfg(windows)]
+pub const SAVE_A: usize = 0x806;
+#[cfg(windows)]
+pub const SAVE_B: usize = 0x807;
 pub const START: usize = 0x71;
 pub const PAUSE: usize = 0x72;
 pub const STOP: usize = 0x73;
@@ -51,11 +58,17 @@ const fn item(group: usize, scope: Scope, command: usize, key: u16, name: &'stat
         name,
     }
 }
-const AB: Scope = NOTES | EDIT | SOUND | GAME | MIDI;
+const AB: Scope = NOTES | EDIT | SOUND | GAME | MIDI | ARCHIVE;
 const BASE: Scope = STUDIO | HUD;
 pub const ACTIONS: &[Action] = &[
     item(0, BASE | LESSON, START, 0x71, "Начать"),
-    item(0, BASE | GAME | SOUND, PAUSE, 0x72, "Пауза и продолжение"),
+    item(
+        0,
+        BASE | GAME | SOUND | ARCHIVE,
+        PAUSE,
+        0x72,
+        "Пауза и продолжение",
+    ),
     item(0, BASE | AB | CAL, STOP, 0x73, "Стоп"),
     item(0, STUDIO | LESSON, 0x4d, 0x4d, "Отсчёт перед стартом"),
     item(0, BASE, 0x48, 0x2d, "Показать или скрыть HUD"),
@@ -358,7 +371,7 @@ mod tests {
         let b = Bindings::default();
         assert_eq!(b.count(), 3);
         for scope in [
-            STUDIO, HUD, MIDI, CAL, SOUND, LESSON, REVIEW, GAME, NOTES, EDIT,
+            STUDIO, HUD, MIDI, CAL, SOUND, LESSON, REVIEW, GAME, NOTES, EDIT, ARCHIVE,
         ] {
             for k in 0..512 {
                 let x = b.resolve(scope, k);
@@ -404,7 +417,7 @@ mod tests {
         assert_eq!(b.count(), COUNT);
         for (i, a) in ACTIONS.iter().enumerate() {
             for scope in [
-                STUDIO, HUD, MIDI, CAL, SOUND, LESSON, REVIEW, GAME, NOTES, EDIT,
+                STUDIO, HUD, MIDI, CAL, SOUND, LESSON, REVIEW, GAME, NOTES, EDIT, ARCHIVE,
             ] {
                 if a.scope & scope != 0 {
                     assert_eq!(b.resolve(scope, b.0[i]), Some(a.command));

@@ -89,6 +89,26 @@ impl Layout {
                 },
             ),
         ];
+        if !draft
+            && b.project.sheet().is_some_and(|s| {
+                !s.events.is_empty()
+                    || s.workspace
+                        .as_ref()
+                        .is_some_and(|ws| !ws.source_events.is_empty())
+            })
+        {
+            out.push(Button(sc::STREAMS, w - 500, y, 145, "События MIDI"));
+        }
+        for item in &mut out {
+            if app
+                .audition
+                .as_ref()
+                .is_some_and(|(i, _)| usize::from(*i) + 0x40 == item.0)
+            {
+                item.0 = sc::STOP;
+                item.4 = "Стоп";
+            }
+        }
         if draft {
             if b.links().len() > 1 {
                 out.push(Button(
@@ -175,6 +195,9 @@ impl Layout {
         let x = (x as f32 / self.scale) as i32;
         let y = (y as f32 / self.scale) as i32;
         let b = &app.book;
+        if b.streams {
+            return self.archive_hit(app, x, y);
+        }
         if b.open {
             for Button(id, left, mid, width, _) in self.source_buttons(app) {
                 if (left..left + width).contains(&x)
@@ -290,6 +313,10 @@ impl Canvas<'_> {
     }
 
     pub(super) fn source(&mut self, app: &App) {
+        if app.book.streams {
+            self.archive(app);
+            return;
+        }
         let b = &app.book;
         let (w, h) = (self.layout.w, self.layout.h);
         let top = self.layout.source_top();
@@ -305,7 +332,15 @@ impl Canvas<'_> {
         self.round(36, y - 18, 64, 36, 12, mix(SURFACE, accent, 1, 7));
         self.label((36, y, 64), &pitch(b.original().pitch), 17, 700, accent, 1);
         self.label(
-            (114, y, w - 473),
+            (
+                114,
+                y,
+                w - if !draft && b.project.sheet().is_some() {
+                    627
+                } else {
+                    473
+                },
+            ),
             &title,
             if w < 1000 { 19 } else { 23 },
             500,

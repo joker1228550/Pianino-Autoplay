@@ -1,0 +1,87 @@
+Version: 3.2
+{
+  "Format": "3.2",
+  "MusicWorkspace": null,
+  "ExecutionProfile": null,
+  "MajesticSustain": null,
+  "Notes": "tttttt",
+  "NormalDelayMs": 200,
+  "FastDelayMs": 100,
+  "SingleKeyHoldMs": 25,
+  "ChordInternalDelayMs": 8,
+  "MaxNotesPerBurst": 5,
+  "BurstGapMs": 15,
+  "Delays": [],
+  "Mappings": [],
+  "TimedNotes": [
+    {
+      "StartMs": 0.0,
+      "DurationMs": 1000.0,
+      "MidiNoteNumber": 60,
+      "Velocity": 81,
+      "Character": "t"
+    },
+    {
+      "StartMs": 1000.0,
+      "DurationMs": 1000.0,
+      "MidiNoteNumber": 60,
+      "Velocity": 81,
+      "Character": "t"
+    },
+    {
+      "StartMs": 2000.0,
+      "DurationMs": 1000.0,
+      "MidiNoteNumber": 60,
+      "Velocity": 81,
+      "Character": "t"
+    },
+    {
+      "StartMs": 3000.0,
+      "DurationMs": 1000.0,
+      "MidiNoteNumber": 60,
+      "Velocity": 81,
+      "Character": "t"
+    },
+    {
+      "StartMs": 4000.0,
+      "DurationMs": 1000.0,
+      "MidiNoteNumber": 60,
+      "Velocity": 81,
+      "Character": "t"
+    },
+    {
+      "StartMs": 5000.0,
+      "DurationMs": 1000.0,
+      "MidiNoteNumber": 60,
+      "Velocity": 81,
+      "Character": "t"
+    }
+  ],
+  "MidiEvents": [
+    {
+      "TrackIndex": 0,
+      "TimeMs": 0.0,
+      "Status": 144,
+      "Data1": 60,
+      "Data2": 81
+    },
+    {
+      "TrackIndex": 0,
+      "TimeMs": 6000.0,
+      "Status": 128,
+      "Data1": 60,
+      "Data2": 0
+    }
+  ],
+  "MidiSourceName": "",
+  "KeyboardSkippedNoteCount": 0,
+  "KeyboardOctaveOffset": 0,
+  "KeyboardAdaptationVersion": 1,
+  "KeyboardOctaveFoldedNoteCount": 0,
+  "KeyboardRegisterChangedNoteCount": 0,
+  "KeyboardMergedUnisonCount": 0,
+  "KeyboardZeroLengthNoteCount": 0,
+  "MidiImportWarnings": [],
+  "DurationMs": 6000.0,
+  "TimingReferenceNormalMs": 200
+}
