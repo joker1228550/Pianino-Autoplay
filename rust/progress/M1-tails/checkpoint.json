@@ -1,0 +1,211 @@
+{
+  "commit": "375d5f872109339fff047cc75808238310521a86",
+  "runs": {
+    "build": 49027416258,
+    "windows": 49027416236
+  },
+  "artifact": 16640011143,
+  "artifact_sha256": "ebdf101c7631412711f8e4423cf56e437733e03fd7be7dfb3bf4f0c04510af11",
+  "tests_per_profile": {
+    "windows": 367,
+    "ubuntu": 333
+  },
+  "window_check_sha256": "50f9c7968069198bf206b26aa9691c12151a8a67324c75a23f84ee00b8d7e5ac",
+  "exe_sha256": "e2c5ede65a87a978928a7cd6ab874be2307ae1231762503627ddb272e9d9b919",
+  "physical_input": false,
+  "physical_sound": false,
+  "captures": 121,
+  "exits_ok": 52,
+  "paint_test": {
+    "state": "Paused",
+    "width": 1024,
+    "height": 640,
+    "warmup": 3,
+    "captures": 50,
+    "total_ms": 2413.33,
+    "gdi_before": 39,
+    "gdi_after": 39,
+    "identical": true
+  },
+  "resize_checks": 6,
+  "clipped_prints": 0,
+  "black_margin_prints": 0,
+  "published_images": [
+    {
+      "file": "tails-before.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "68d1fc54abf3e51224d05182ff3d761debd3a77fcdc57b2fc3237a700141b938",
+      "sampled": 5684,
+      "colors": 371,
+      "nonblack": 5684,
+      "bright": 297
+    },
+    {
+      "file": "tails-after.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "0365187faabb7f356d9a40826704ac34c41e3d3620997d516e246d19d69d38ca",
+      "sampled": 5684,
+      "colors": 368,
+      "nonblack": 5684,
+      "bright": 303
+    },
+    {
+      "file": "tails-wide.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "966282f7f13d90611c4a55ab65e753aab1dd051e9c13fc9283f12e4c34fbf64a",
+      "sampled": 11360,
+      "colors": 412,
+      "nonblack": 11360,
+      "bright": 290
+    }
+  ],
+  "wav_same_as_M1_23": {
+    "neon-etude.wav": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65",
+    "return.wav": "b81c710471b0175c37685f7b1e0bba1ba421dd2b0590c7325ff47542da72d358",
+    "guide.wav": "ae059a15fd47cc32b6bc6c85a536e5c33413867393a1666fd4a2c15854cb97b5",
+    "part.wav": "cd69c30627fc15b9154cd27a7c1405066119d3044417b5418df54c9c35301c40",
+    "sound-dusk.wav": "b74c42f899feb09fddfb81def85eb41ceb7c94c57e8673b1e25c6e2a75f7c1d4"
+  },
+  "majestic": {
+    "tail_sha256": "9fbd55b0bc5a3a133a7be867bd02f2c3b96ef7b04218a674df7f8631f6edd161",
+    "checks": [
+      {
+        "step": "Tail ready",
+        "metric": 101,
+        "value": 1
+      },
+      {
+        "step": "Tail original two attacks",
+        "metric": 111,
+        "value": 2
+      },
+      {
+        "step": "Tail default matches 3179",
+        "metric": 128,
+        "value": 0
+      },
+      {
+        "step": "Tail no invented beats",
+        "metric": 103,
+        "value": 0
+      },
+      {
+        "step": "Tail extra taps enabled",
+        "metric": 128,
+        "value": 1
+      },
+      {
+        "step": "Tail two re-attacks",
+        "metric": 103,
+        "value": 2
+      },
+      {
+        "step": "Tail still 100 percent",
+        "metric": 102,
+        "value": 100
+      },
+      {
+        "step": "Tail no changes applied yet",
+        "metric": 106,
+        "value": 0
+      },
+      {
+        "step": "Tail confirm copy",
+        "metric": 105,
+        "value": 83
+      },
+      {
+        "step": "Tail saved",
+        "metric": 110,
+        "value": 1
+      },
+      {
+        "step": "Tail applied",
+        "metric": 106,
+        "value": 1
+      },
+      {
+        "step": "Tail expected number of notes",
+        "metric": 111,
+        "value": 4
+      },
+      {
+        "step": "Tail ready",
+        "metric": 101,
+        "value": 1
+      },
+      {
+        "step": "Tail restored existing pair",
+        "metric": 113,
+        "value": 2
+      },
+      {
+        "step": "Tail exact four attacks",
+        "metric": 111,
+        "value": 4
+      },
+      {
+        "step": "Tail extra taps enabled",
+        "metric": 128,
+        "value": 1
+      },
+      {
+        "step": "Tail two re-attacks",
+        "metric": 103,
+        "value": 2
+      },
+      {
+        "step": "Tail still 100 percent",
+        "metric": 102,
+        "value": 100
+      },
+      {
+        "step": "Tail no changes applied yet",
+        "metric": 106,
+        "value": 0
+      },
+      {
+        "step": "Tail confirm copy",
+        "metric": 105,
+        "value": 83
+      },
+      {
+        "step": "Tail saved",
+        "metric": 110,
+        "value": 1
+      },
+      {
+        "step": "Tail classic via keyboard",
+        "metric": 128,
+        "value": 0
+      },
+      {
+        "step": "Tail classic restored",
+        "metric": 103,
+        "value": 0
+      },
+      {
+        "step": "Tail applied",
+        "metric": 106,
+        "value": 1
+      },
+      {
+        "step": "Tail expected number of notes",
+        "metric": 111,
+        "value": 2
+      }
+    ]
+  }
+}
