@@ -1,0 +1,9 @@
+full_sha256=3c532b2b9b9389c502b44921d883938f0dd7cabeb89c25cf06d22156179000a5
+bank_sha256=32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6
+source_digests_sha256=b587464e2dd100ac72e3c06fb1aa31f66e041d5166a8977ad09670f4c2c2ea12
+songs=128 attacks=217065 tones=2 speed_pct=50..150 step_pct=5
+midpoint_passed=5376 frames_each=64 pcm16le_sha256=ea27a5c5f460d4c791c934fe83d10f0ce8ecae9de56eaa919596941600683390
+id=025 classic_frames_100=655149 suffixes=42 samples=15387102
+id=024 classic_frames_100=1047059 suffixes=42 samples=24526588
+id=098 classic_frames_100=1164240 suffixes=42 samples=27150516
+suffixes_passed=126 samples_compared=67064206 mismatches=0
