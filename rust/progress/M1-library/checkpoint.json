@@ -1,0 +1,1003 @@
+{
+  "commit": "27805d7655888639f7ee30d6d8a88ff23ac43c1c",
+  "runs": {
+    "build": 49038302724,
+    "windows": 49038302715
+  },
+  "artifact": 16643709332,
+  "artifact_sha256": "dc061da09387cf7cfed512ca3b5ef83f81716528c0d6b8df193e779ee21e2c23",
+  "tests_per_profile": {
+    "windows": 449,
+    "ubuntu": 399
+  },
+  "window_check_sha256": "1a0594e739d4cb08101b411996cd4840be1edd2f7816c814e24dd13bf93a1bf4",
+  "captures": 177,
+  "client": 164,
+  "hud": 13,
+  "exits_ok": 80,
+  "wav_same_as_M1_23": {
+    "neon-etude.wav": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65",
+    "return.wav": "b81c710471b0175c37685f7b1e0bba1ba421dd2b0590c7325ff47542da72d358",
+    "guide.wav": "ae059a15fd47cc32b6bc6c85a536e5c33413867393a1666fd4a2c15854cb97b5",
+    "part.wav": "cd69c30627fc15b9154cd27a7c1405066119d3044417b5418df54c9c35301c40",
+    "sound-dusk.wav": "b74c42f899feb09fddfb81def85eb41ceb7c94c57e8673b1e25c6e2a75f7c1d4"
+  },
+  "prepared_midi_sha256": "9fbd55b0bc5a3a133a7be867bd02f2c3b96ef7b04218a674df7f8631f6edd161",
+  "images": {
+    "library-changed.png": "a2570bc52665226dad7529ad85f680dfce53040e697b59dbc061785471bd75ba",
+    "library-confirm.png": "9fbb5fd931b0a37894d10423199dd5cd105701521015f8923aea6c43a278c2ac",
+    "library-favorite.png": "a7e0dd2089cfa5ff44bce6473d30b00e24988d396ac3c0d1b92adc8151663115",
+    "library-import.png": "6cf3feb53d79adcaf7ef5094373b649744ec771092a2b40f74e5ffce5efa8aaf",
+    "library-opened.png": "2236b811847d7b8bcfa7815eb48ff49b9aaa49ba617bfe6218da9aa90dcbeff6",
+    "library-rejected.png": "8e8442a3d5de0dce88d2171cadbc3619b2a10af938869e3067b1d9a33f7bc0bf",
+    "library-undo.png": "e7b42d9e8450bdd9471e325b12c92ea7edb8c1360f0e21bf5082ce2df1194658",
+    "new-studio.png": "e963db3a9a3f0a18d0c60f66faa939dd46bfaeb17db9dff62673b44227a3700b"
+  },
+  "exe_sha256": "d205036f8040985a520c3d927b4d0c31d79cdf6c9f1d7e09c21ac94e2539bf4e",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "physical_input": false,
+  "physical_sound": false,
+  "clipped_prints": 0,
+  "black_margin_prints": 0,
+  "workspace": {
+    "native_picker": false,
+    "source_sha256": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+    "idle_count": 1,
+    "named_sha256": "b8a5041cc78738aec8cf02da431af1babdd277aee948153d17539cc7c043d2b8",
+    "close_sha256": "1e3c8b3fcbcd2c1c0b1b793ceb0db995bb318b62f7865c07e9e059be05e1290a",
+    "protected_sha256": "68fedb2bf2e9e7e5dc4629558ab571ee0bcf9b3f926547b993a5d333bfbfa350",
+    "exported_midi_sha256": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+    "layers_sha256": "10e740739c30973e7cfe0f85b9005c235d22acaf90237a1a4333d83230181709",
+    "checks": 91,
+    "clean_exits": 5
+  },
+  "library": {
+    "source_sha256": {
+      "Мои композиции\\01 Этюд.mid": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+      "Мои композиции\\02 Архив.autoplay": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+      "Мои композиции\\03 Буквы.txt": "6f64280a51df63e962c74a8d3717c58454310f0f98b221fd828c9d8ee49ba46d",
+      "Мои композиции\\04 Архив дубль.autoplay": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+      "05 Новинка.mid": "17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421",
+      "06 Повреждение.mid": "74931df2eb07d43c9705ddd7eae9edcd0af17cda5d3683dcd6bd0cbe190a47bb"
+    },
+    "native_picker": false,
+    "folder_files": 4,
+    "distinct": 3,
+    "unchanged_on_duplicate": true,
+    "before_removal_sha256": "acf2c437d31fd2293d8905680c7e2a8f9309a2db4b9079988094ad8ff14db3f4",
+    "removed_sha256": "3121ef2ac5c3a1feeefe93b6cc2c8635577ef6e0f9fd26c25faea448489996b2",
+    "after_undo_sha256": "acf2c437d31fd2293d8905680c7e2a8f9309a2db4b9079988094ad8ff14db3f4",
+    "after_rejection_sha256": "acf2c437d31fd2293d8905680c7e2a8f9309a2db4b9079988094ad8ff14db3f4",
+    "checks": 94,
+    "clean_exits": 3
+  },
+  "workspace_checks": [
+    {
+      "step": "History Draft starts without dialog",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History empty studio list",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History isolated profile",
+      "metric": 181,
+      "value": 0
+    },
+    {
+      "step": "History F2 stays in list",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History independent draft",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "History dirty after keyboard input",
+      "metric": 165,
+      "value": 0
+    },
+    {
+      "step": "History invalid chord selected",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "History bracket caret",
+      "metric": 163,
+      "value": 25
+    },
+    {
+      "step": "History autosave leaves draft dirty",
+      "metric": 165,
+      "value": 0
+    },
+    {
+      "step": "History dirty text opens list",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History naming active",
+      "metric": 183,
+      "value": 1
+    },
+    {
+      "step": "History IME keeps naming open",
+      "metric": 183,
+      "value": 1
+    },
+    {
+      "step": "History IME cannot touch underlying text",
+      "metric": 162,
+      "value": 26
+    },
+    {
+      "step": "History name accepted",
+      "metric": 183,
+      "value": 0
+    },
+    {
+      "step": "History newest version selected",
+      "metric": 182,
+      "value": 0
+    },
+    {
+      "step": "History name saved without error",
+      "metric": 184,
+      "value": 0
+    },
+    {
+      "step": "History corrupt payload refused",
+      "metric": 184,
+      "value": 1
+    },
+    {
+      "step": "History corrupt version keeps panel open",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History Esc returns to editor",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History Esc exact draft",
+      "metric": 162,
+      "value": 26
+    },
+    {
+      "step": "History Esc exact caret",
+      "metric": 163,
+      "value": 25
+    },
+    {
+      "step": "History Esc original selection",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "History manual version leaves dirty indicator",
+      "metric": 165,
+      "value": 0
+    },
+    {
+      "step": "History original undo still works",
+      "metric": 162,
+      "value": 25
+    },
+    {
+      "step": "History original redo still works",
+      "metric": 162,
+      "value": 26
+    },
+    {
+      "step": "History corrected before closing",
+      "metric": 162,
+      "value": 29
+    },
+    {
+      "step": "History Restore starts without dialog",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History studio list after restart",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History End selects oldest",
+      "metric": 182,
+      "value": 3
+    },
+    {
+      "step": "History Up moves one row",
+      "metric": 182,
+      "value": 2
+    },
+    {
+      "step": "History after restart list reflects disk",
+      "metric": 181,
+      "value": 4
+    },
+    {
+      "step": "History after restart selection",
+      "metric": 182,
+      "value": 1
+    },
+    {
+      "step": "History occupied destination refused",
+      "metric": 184,
+      "value": 1
+    },
+    {
+      "step": "History conflict keeps panel open",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History old studio survives conflict",
+      "metric": 70,
+      "value": 6
+    },
+    {
+      "step": "History another independent draft",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "History newer unsaved text",
+      "metric": 162,
+      "value": 10
+    },
+    {
+      "step": "History newer draft opens list",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History F5 cannot close panel",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History F5 does not audition the draft",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "History dirty editor list reflects disk",
+      "metric": 181,
+      "value": 5
+    },
+    {
+      "step": "History dirty editor selection",
+      "metric": 182,
+      "value": 2
+    },
+    {
+      "step": "History Enter restores and closes panel",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History Restore standalone draft",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "History Restore no Enter leakage",
+      "metric": 162,
+      "value": 26
+    },
+    {
+      "step": "History Restore caret",
+      "metric": 163,
+      "value": 25
+    },
+    {
+      "step": "History Restore selected bracket",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "History Restore exact syntax error",
+      "metric": 164,
+      "value": 24
+    },
+    {
+      "step": "History Restore clean restored file",
+      "metric": 165,
+      "value": 1
+    },
+    {
+      "step": "History Restore no audition",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "History Reopen starts without dialog",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History Reopen standalone draft",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "History Reopen no Enter leakage",
+      "metric": 162,
+      "value": 26
+    },
+    {
+      "step": "History Reopen caret",
+      "metric": 163,
+      "value": 25
+    },
+    {
+      "step": "History Reopen selected bracket",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "History Reopen exact syntax error",
+      "metric": 164,
+      "value": 24
+    },
+    {
+      "step": "History Reopen clean restored file",
+      "metric": 165,
+      "value": 1
+    },
+    {
+      "step": "History Reopen no audition",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "History restored draft can open history",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History protected text list reflects disk",
+      "metric": 181,
+      "value": 7
+    },
+    {
+      "step": "History protected text selection",
+      "metric": 182,
+      "value": 1
+    },
+    {
+      "step": "History newer text brought back",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History protected text length",
+      "metric": 162,
+      "value": 10
+    },
+    {
+      "step": "History protected text caret",
+      "metric": 163,
+      "value": 10
+    },
+    {
+      "step": "History protection keeps new path clean",
+      "metric": 165,
+      "value": 1
+    },
+    {
+      "step": "History Layers starts without dialog",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History MIDI projection",
+      "metric": 160,
+      "value": 1
+    },
+    {
+      "step": "History applied projection",
+      "metric": 70,
+      "value": 8
+    },
+    {
+      "step": "History retained MIDI layer",
+      "metric": 161,
+      "value": 1
+    },
+    {
+      "step": "History projected text reopened",
+      "metric": 160,
+      "value": 1
+    },
+    {
+      "step": "History layers open version panel",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History layers naming",
+      "metric": 183,
+      "value": 1
+    },
+    {
+      "step": "History layers named",
+      "metric": 183,
+      "value": 0
+    },
+    {
+      "step": "History layers newest row",
+      "metric": 182,
+      "value": 0
+    },
+    {
+      "step": "History layers restored by mouse",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History Layers editor reopened",
+      "metric": 160,
+      "value": 1
+    },
+    {
+      "step": "History Layers attached to MIDI",
+      "metric": 175,
+      "value": 0
+    },
+    {
+      "step": "History Layers exact draft",
+      "metric": 162,
+      "value": 68
+    },
+    {
+      "step": "History Layers exact cursor",
+      "metric": 163,
+      "value": 16
+    },
+    {
+      "step": "History Layers last applied notes",
+      "metric": 70,
+      "value": 8
+    },
+    {
+      "step": "History Layers source still available",
+      "metric": 161,
+      "value": 1
+    },
+    {
+      "step": "History Layers no playback",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "History LayersReopen starts without dialog",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History LayersReopen editor reopened",
+      "metric": 160,
+      "value": 1
+    },
+    {
+      "step": "History LayersReopen attached to MIDI",
+      "metric": 175,
+      "value": 0
+    },
+    {
+      "step": "History LayersReopen exact draft",
+      "metric": 162,
+      "value": 68
+    },
+    {
+      "step": "History LayersReopen exact cursor",
+      "metric": 163,
+      "value": 16
+    },
+    {
+      "step": "History LayersReopen last applied notes",
+      "metric": 70,
+      "value": 8
+    },
+    {
+      "step": "History LayersReopen source still available",
+      "metric": 161,
+      "value": 1
+    },
+    {
+      "step": "History LayersReopen no playback",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "History return to original six notes",
+      "metric": 70,
+      "value": 6
+    }
+  ],
+  "library_checks": [
+    {
+      "step": "Library Import panel open",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Library Import no pending import",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Library private index is empty",
+      "metric": 191,
+      "value": 0
+    },
+    {
+      "step": "Library three distinct inputs",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Library folder validation completed",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Library all formats visible",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Library import did not switch score",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Library duplicate batch finished",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Library no duplicate rows",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Library first row focused",
+      "metric": 194,
+      "value": 0
+    },
+    {
+      "step": "Library rename starts",
+      "metric": 199,
+      "value": 1
+    },
+    {
+      "step": "Library rename committed",
+      "metric": 199,
+      "value": 0
+    },
+    {
+      "step": "Library rename did not open file",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Library sort keeps focus on same song",
+      "metric": 194,
+      "value": 2
+    },
+    {
+      "step": "Library last sorted row focused",
+      "metric": 194,
+      "value": 2
+    },
+    {
+      "step": "Library one favorite",
+      "metric": 195,
+      "value": 1
+    },
+    {
+      "step": "Library favorites filter",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Library sorted favorite is renamed MIDI",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Library unmatched phrase",
+      "metric": 192,
+      "value": 0
+    },
+    {
+      "step": "Library empty result clears hidden selections",
+      "metric": 193,
+      "value": 0
+    },
+    {
+      "step": "Library Esc retains favorites",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Library both filters removed",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Library two selected rows",
+      "metric": 193,
+      "value": 2
+    },
+    {
+      "step": "Library removal requires confirmation",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Library removed exactly two",
+      "metric": 191,
+      "value": 1
+    },
+    {
+      "step": "Library undo available",
+      "metric": 196,
+      "value": 1
+    },
+    {
+      "step": "Library back to original studio",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Library original studio intact",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Library Undo panel open",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Library Undo no pending import",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Library removal persisted",
+      "metric": 191,
+      "value": 1
+    },
+    {
+      "step": "Library undo after restart",
+      "metric": 196,
+      "value": 1
+    },
+    {
+      "step": "Library both rows restored",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Library favorites preserved",
+      "metric": 195,
+      "value": 1
+    },
+    {
+      "step": "Library restored all rows visible",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Library Missing single match",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Library Missing single selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Library Missing visible focus",
+      "metric": 194,
+      "value": 0
+    },
+    {
+      "step": "Library Missing refuses stale open",
+      "metric": 197,
+      "value": 1
+    },
+    {
+      "step": "Library Missing retains panel",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Library Missing retains index",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Library Missing retains original music",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Library Missing can leave",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Library after Missing panel open",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Library after Missing no pending import",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Library Changed single match",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Library Changed single selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Library Changed visible focus",
+      "metric": 194,
+      "value": 0
+    },
+    {
+      "step": "Library Changed refuses stale open",
+      "metric": 197,
+      "value": 1
+    },
+    {
+      "step": "Library Changed retains panel",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Library Changed retains index",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Library Changed retains original music",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Library Changed can leave",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Library after Changed panel open",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Library after Changed no pending import",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Library alias survived restart single match",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Library alias survived restart single selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Library alias survived restart visible focus",
+      "metric": 194,
+      "value": 0
+    },
+    {
+      "step": "Library Enter opened selected MIDI",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Library six original notes",
+      "metric": 70,
+      "value": 6
+    },
+    {
+      "step": "Library selected MIDI actual playback chart",
+      "metric": 178,
+      "value": 6
+    },
+    {
+      "step": "Library no implicit playback",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "Library Atomic panel open",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Library Atomic no pending import",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Library restored rows persisted",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Library favorite persisted",
+      "metric": 195,
+      "value": 1
+    },
+    {
+      "step": "Library invalid batch reports error",
+      "metric": 197,
+      "value": 1
+    },
+    {
+      "step": "Library invalid batch returned from worker",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Library valid prefix not committed",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Library rejection preserves original studio",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Library valid prefix not searchable",
+      "metric": 192,
+      "value": 0
+    },
+    {
+      "step": "Library Esc after invalid batch",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Library legacy sheet single match",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Library legacy sheet single selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Library legacy sheet visible focus",
+      "metric": 194,
+      "value": 0
+    },
+    {
+      "step": "Library legacy sheet opened",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Library legacy attacks",
+      "metric": 70,
+      "value": 2
+    },
+    {
+      "step": "Library legacy pitch",
+      "metric": 71,
+      "value": 60
+    },
+    {
+      "step": "Library from legacy panel open",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Library from legacy no pending import",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Library plain text single match",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Library plain text single selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Library plain text visible focus",
+      "metric": 194,
+      "value": 0
+    },
+    {
+      "step": "Library plain text opens editor",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Library independent text",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "Library no extra Enter in notation",
+      "metric": 162,
+      "value": 27
+    },
+    {
+      "step": "Library unchanged text at start",
+      "metric": 163,
+      "value": 0
+    },
+    {
+      "step": "Library imported text clean",
+      "metric": 165,
+      "value": 1
+    },
+    {
+      "step": "Library Esc returns to prior sheet",
+      "metric": 70,
+      "value": 2
+    },
+    {
+      "step": "Library editor closed cleanly",
+      "metric": 160,
+      "value": 0
+    },
+    {
+      "step": "Library after rejected batch panel open",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Library after rejected batch no pending import",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Library no partial commit after reopening",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Library escape closes list",
+      "metric": 190,
+      "value": 0
+    }
+  ]
+}

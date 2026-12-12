@@ -1,0 +1,41 @@
+{
+  "os": "Linux x86_64",
+  "rustc": "1.88.0",
+  "rust_crates_git_tree": "4fb056e0206d73d7167c806b37afd8dbfc0080ff",
+  "model_source": "https://github.com/spotify/basic-pitch/blob/fa5997af0a8210982619003269994a1be25eddf3/basic_pitch/saved_models/icassp_2022/nmp.onnx",
+  "sha256": {
+    "bank.bin": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+    "nmp.onnx": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+    "p06-dusk.mid": "17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421",
+    "dusk.wav": "6cda79156ecb187a7e163a6e9f68ff16fe1a2b947b1d42a8d95dc8d1acf47a7f",
+    "p06-transcribed.mid": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424"
+  },
+  "checks": {
+    "debug": {
+      "extra_tests_passed": [
+        "legacy_renders_are_byte_exact",
+        "all_keys_and_ten_minutes_without_backing_or_a_stuck_note",
+        "reference_and_cancellation"
+      ],
+      "p06_wav_byte_exact": true,
+      "p06_midi_byte_exact": true,
+      "notes": 53,
+      "audio_frames": 483777,
+      "sample_rate": 44100,
+      "clipped": 0
+    },
+    "release": {
+      "extra_tests_passed": [
+        "legacy_renders_are_byte_exact",
+        "all_keys_and_ten_minutes_without_backing_or_a_stuck_note",
+        "reference_and_cancellation"
+      ],
+      "p06_wav_byte_exact": true,
+      "p06_midi_byte_exact": true,
+      "notes": 53,
+      "audio_frames": 483777,
+      "sample_rate": 44100,
+      "clipped": 0
+    }
+  }
+}
