@@ -54,7 +54,7 @@ pub struct Panel {
     pub applied: Tone,
     pub(crate) play_version: bool,
     game: Option<Arc<pianino_assist::majestic::Review>>,
-    base: PathBuf,
+    pub(super) base: PathBuf,
     path: PathBuf,
     swapped: bool,
     edited: bool,

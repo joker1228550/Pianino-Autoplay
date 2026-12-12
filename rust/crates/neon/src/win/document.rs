@@ -57,6 +57,7 @@ pub(super) fn enable(hwnd: Handle) {
 enum Dialog {
     Open,
     Create,
+    SaveAs,
 }
 
 fn pick(hwnd: Handle, mode: Dialog) -> Result<Option<PathBuf>, String> {
@@ -64,6 +65,10 @@ fn pick(hwnd: Handle, mode: Dialog) -> Result<Option<PathBuf>, String> {
         Dialog::Open => (
             wide("Партии Pianino\0*.mid;*.midi;*.txt;*.autoplay;*.pianino\0Все файлы\0*.*\0"),
             wide("Открыть партию"),
+        ),
+        Dialog::SaveAs => (
+            wide("Проект Pianino\0*.pianino\0"),
+            wide("Сохранить как… · выберите свободное имя"),
         ),
         Dialog::Create => (
             wide("Проект Pianino\0*.pianino\0"),
@@ -91,7 +96,7 @@ fn pick(hwnd: Handle, mode: Dialog) -> Result<Option<PathBuf>, String> {
             // SAFETY: live buffers with capacities in UTF-16 units.
             unsafe { GetOpenFileNameW(&mut dialog) }
         }
-        Dialog::Create => {
+        Dialog::Create | Dialog::SaveAs => {
             dialog.default_ext = extension.as_ptr();
             dialog.flags |= 0x10000; // OFN_NOTESTFILECREATE
             // SAFETY: same buffers and a live NUL-terminated default extension.
@@ -162,7 +167,14 @@ pub(super) fn destination(
         })
         .map(PathBuf::from)
     } else {
-        pick(hwnd, Dialog::Create)?
+        pick(
+            hwnd,
+            if save_as {
+                Dialog::SaveAs
+            } else {
+                Dialog::Create
+            },
+        )?
     };
     if let Some(path) = &chosen
         && path
@@ -241,7 +253,7 @@ fn change(hwnd: Handle, app: &mut App, request: Request) -> Result<(), String> {
             };
             match source::read(&path)? {
                 Input::Score(book) => {
-                    let take = source::Take::prepare(app, &book.project)?;
+                    let take = source::Take::for_document(app, &book.project)?;
                     install(hwnd, app, path, *book, take);
                     return Ok(());
                 }
@@ -255,6 +267,19 @@ fn change(hwnd: Handle, app: &mut App, request: Request) -> Result<(), String> {
     app.focus = None;
     sync_layer(hwnd, app);
     Ok(())
+}
+
+/// Saving under a different name keeps the player, practice, history
+/// and current settings. Future exports follow the newly selected file.
+pub(super) fn retarget(app: &mut App, path: PathBuf) {
+    app.title = path
+        .file_stem()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned();
+    app.midi.path.clone_from(&path);
+    app.game.base.clone_from(&path);
+    app.sound.base = path;
 }
 
 pub(super) fn install(hwnd: Handle, app: &mut App, path: PathBuf, book: Book, take: source::Take) {

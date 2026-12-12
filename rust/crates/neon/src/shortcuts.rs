@@ -132,7 +132,9 @@ pub const ACTIONS: &[Action] = &[
     item(9, TEXT, writing::PASTE, CTRL + 0x56, "Вставить"),
     item(9, TEXT, writing::SELECT_ALL, CTRL + 0x41, "Выделить всё"),
     item(8, STUDIO, NEW, CTRL + 0x4e, "Новая композиция"),
+    item(8, TEXT, writing::SAVE_AS, 0x7b, "Сохранить как…"),
 ];
+const COMPOSITION_COUNT: usize = 65;
 const TEXT_COUNT: usize = 64;
 const LEGACY_COUNT: usize = 53;
 pub const COUNT: usize = ACTIONS.len();
@@ -279,8 +281,10 @@ impl Bindings {
             (b"PNSHORT1", LEGACY_COUNT)
         } else if self.0[TEXT_COUNT..].iter().all(|&k| k == 0) {
             (b"PNSHORT2", TEXT_COUNT)
+        } else if self.0[COMPOSITION_COUNT..].iter().all(|&k| k == 0) {
+            (b"PNSHORT3", COMPOSITION_COUNT)
         } else {
-            (b"PNSHORT3", COUNT)
+            (b"PNSHORT4", COUNT)
         };
         let mut data = magic.to_vec();
         for k in &self.0[..count] {
@@ -293,7 +297,8 @@ impl Bindings {
         let count = match data.get(..8)? {
             b"PNSHORT1" => LEGACY_COUNT,
             b"PNSHORT2" => TEXT_COUNT,
-            b"PNSHORT3" => COUNT,
+            b"PNSHORT3" => COMPOSITION_COUNT,
+            b"PNSHORT4" => COUNT,
             _ => return None,
         };
         if data.len() != 8 + 2 * count + 32 {
@@ -480,7 +485,7 @@ mod tests {
         let defaults = Bindings::default();
         let mut expanded = Bindings::extended();
         assert_eq!(&GROUPS[8..], &["Текст нот", "Правка текста"]);
-        assert_eq!(expanded.count(), 65);
+        assert_eq!(expanded.count(), 66);
         assert_eq!(expanded.resolve(STUDIO, CTRL + 0x4e), Some(NEW));
         assert_eq!(expanded.resolve(TEXT, CTRL + 0x4e), None);
         assert_eq!(defaults.resolve(STUDIO, CTRL + 0x4e), None);
@@ -492,6 +497,7 @@ mod tests {
         for (key, command) in [
             (0x74, writing::PLAY),
             (CTRL + 0x53, writing::SAVE),
+            (0x7b, writing::SAVE_AS),
             (CTRL + 13, writing::APPLY),
             (CTRL + 0x46, writing::FIND),
             (CTRL + 0x5a, writing::UNDO),
@@ -589,8 +595,10 @@ mod tests {
             let upgraded = changed.bytes();
             let (magic, count) = if i < TEXT_COUNT {
                 (b"PNSHORT2", TEXT_COUNT)
+            } else if i < COMPOSITION_COUNT {
+                (b"PNSHORT3", COMPOSITION_COUNT)
             } else {
-                (b"PNSHORT3", COUNT)
+                (b"PNSHORT4", COUNT)
             };
             assert!(upgraded.starts_with(magic));
             assert_eq!(upgraded.len(), 8 + count * 2 + 32);
@@ -599,6 +607,7 @@ mod tests {
             assert_eq!(changed.bytes(), old);
         }
         let mut version_two = Bindings::extended();
+        version_two.set(COMPOSITION_COUNT, 0).unwrap();
         version_two.set(TEXT_COUNT, 0).unwrap();
         let prior = version_two.bytes();
         let mut loaded = Bindings::decode(&prior).unwrap();
@@ -606,10 +615,12 @@ mod tests {
         assert_eq!(loaded.resolve(STUDIO, CTRL + 0x4e), None);
         loaded.set(TEXT_COUNT, CTRL + 0x4e).unwrap();
         assert!(loaded.bytes().starts_with(b"PNSHORT3"));
+        let version_three = loaded.bytes();
         loaded.set(TEXT_COUNT, 0).unwrap();
         assert_eq!(loaded.bytes(), prior);
-        for mut data in [old, prior, Bindings::extended().bytes()] {
-            data[7] ^= 3; // Valid checksum paired with the wrong version's length.
+        for mut data in [old, prior, version_three, Bindings::extended().bytes()] {
+            // Valid checksum paired with the wrong version's length.
+            data[7] = if data[7] == b'4' { b'3' } else { data[7] + 1 };
             data.truncate(data.len() - 32);
             data.extend_from_slice(&pianino_midi::project_file::sha256(&data));
             assert!(Bindings::decode(&data).is_none());
@@ -620,6 +631,48 @@ mod tests {
         invalid.0[53] = 0;
         invalid.0[54] = 0x41;
         assert!(Bindings::decode(&invalid.bytes()).is_none());
+    }
+    #[test]
+    fn save_as_round_trip_preserves_the_previous_composition_profile() {
+        // Fixed M1.31 extended profile. A new action must not change any
+        // existing assignment or start listening merely because it exists.
+        let mut v3 = Bindings::extended();
+        v3.set(COMPOSITION_COUNT, 0).unwrap();
+        let previous = v3.bytes();
+        assert_eq!(&previous[..8], b"PNSHORT3");
+        assert_eq!(
+            &previous[8 + 65 * 2..],
+            &[
+                78, 1, 20, 111, 16, 63, 191, 198, 223, 254, 111, 122, 218, 93, 47, 207, 84, 253,
+                153, 3, 225, 206, 41, 34, 45, 160, 150, 0, 22, 88, 40, 134,
+            ]
+        );
+        let mut editor = Editor::new(Bindings::decode(&previous).unwrap());
+        assert_eq!(editor.draft.resolve(TEXT, 0x7b), None);
+        assert_eq!(editor.draft.resolve(STUDIO, CTRL + 0x4e), Some(NEW));
+        editor.select(8);
+        let row = editor
+            .rows()
+            .find(|&i| ACTIONS[i].command == writing::SAVE_AS)
+            .unwrap();
+        assert_eq!(row, COMPOSITION_COUNT);
+        for forbidden in [0x53, CTRL + 0x53] {
+            editor.bind(row, forbidden);
+            assert!(!editor.notice.is_empty());
+            assert_eq!(editor.draft.bytes(), previous);
+        }
+        editor.bind(row, CTRL + 0x7b);
+        let upgraded = editor.draft.bytes();
+        assert_eq!(&upgraded[..8], b"PNSHORT4");
+        let mut reopened = Bindings::decode(&upgraded).unwrap();
+        assert_eq!(reopened.resolve(TEXT, CTRL + 0x7b), Some(writing::SAVE_AS));
+        assert_eq!(
+            reopened.caption(TEXT, writing::SAVE_AS, "Сохранить как…"),
+            "Сохранить как…  Ctrl+F12"
+        );
+        assert_eq!(reopened.resolve(TEXT, CTRL + 0x53), Some(writing::SAVE));
+        reopened.set(row, 0).unwrap();
+        assert_eq!(reopened.bytes(), previous);
     }
 
     #[test]

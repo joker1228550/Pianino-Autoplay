@@ -28,6 +28,14 @@ impl Take {
         } else {
             project.song()
         };
+        Self::from_song(app, song)
+    }
+    /// A newly installed sound panel starts on the edited version.
+    /// Never carry the previous document's A/B selection across the switch.
+    pub(super) fn for_document(app: &App, project: &Project) -> Result<Self, &'static str> {
+        Self::from_song(app, project.song())
+    }
+    fn from_song(app: &App, song: &pianino_midi::Song) -> Result<Self, &'static str> {
         let playable = game::piano(song);
         let song = &*playable;
         let duration = Preview::prepare_tone(song, &app.bank, 100, None, None, app.sound.applied)

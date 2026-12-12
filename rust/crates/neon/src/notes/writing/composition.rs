@@ -50,12 +50,12 @@ impl Input {
     }
 }
 
-fn check_path(path: &Path) -> Result<(), &'static str> {
+pub(super) fn check_path(path: &Path) -> Result<(), &'static str> {
     if !path
         .extension()
         .is_some_and(|ext| ext.eq_ignore_ascii_case("pianino"))
     {
-        return Err("Для новой композиции выберите файл с расширением .pianino");
+        return Err("Выберите файл с расширением .pianino");
     }
     Ok(())
 }
@@ -79,6 +79,9 @@ impl Editor {
     }
     pub fn independent(&self) -> bool {
         !matches!(self.origin, Origin::Projection)
+    }
+    pub fn can_save_as(&self) -> bool {
+        !self.independent() || self.destination().is_some()
     }
     pub fn filename(&self) -> Option<&str> {
         let path = match &self.origin {

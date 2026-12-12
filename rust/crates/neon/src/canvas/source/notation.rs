@@ -37,7 +37,7 @@ impl Layout {
     pub fn ime_anchor(&self, e: &Editor) -> (i32, i32, i32) {
         let (x, y, h) = if e.find {
             let Button(_, x, y, w, _) = self
-                .writing_controls(e.destination().is_some())
+                .writing_controls(e.can_save_as())
                 .find(|b| b.0 == FIND)
                 .unwrap();
             let x = if e.pad.query().is_empty() {
@@ -112,12 +112,9 @@ impl Layout {
     }
 
     pub(super) fn text_hit(&self, app: &App, x: i32, y: i32) -> Option<usize> {
-        for Button(k, l, mid, w, _) in self.writing_controls(
-            app.book
-                .text
-                .as_ref()
-                .is_some_and(|e| e.destination().is_some()),
-        ) {
+        for Button(k, l, mid, w, _) in
+            self.writing_controls(app.book.text.as_ref().is_some_and(Editor::can_save_as))
+        {
             if (l..l + w).contains(&x) && (mid - y).abs() <= self.source_button_half(mid, w) {
                 return Some(k);
             }
@@ -166,7 +163,7 @@ impl Canvas<'_> {
         self.led(190, 89, 3, ink);
         self.label((203, 89, 200), state, 14, 600, ink, 0);
         self.bar(267, 121, 1, 20, BORDER);
-        for button in self.layout.writing_controls(e.destination().is_some()) {
+        for button in self.layout.writing_controls(e.can_save_as()) {
             self.writing_control(app, e, button);
         }
         let (syntax, caret) = if app.measure_full_scan {

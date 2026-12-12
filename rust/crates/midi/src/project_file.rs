@@ -308,7 +308,9 @@ pub(super) fn publish(
         written.map_err(|_| IO)?;
         if let Some(token) = expected {
             let old = read(path, writing::MAX_BYTES)?;
-            let (payload, revision) = verify(&old)?;
+            // A file loaded successfully earlier no longer matches the revision.
+            // An unreadable replacement is a conflict just like a valid newer file.
+            let (payload, revision) = verify(&old).map_err(|_| CONFLICT)?;
             if revision != token
                 || !writing::same_origin(payload, bytes)
                 || fs::metadata(path).map_err(|_| IO)?.permissions().readonly()

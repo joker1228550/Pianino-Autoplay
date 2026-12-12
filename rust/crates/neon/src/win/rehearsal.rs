@@ -34,7 +34,7 @@ pub struct Panel {
     driver: Option<Instant>,
     origin: Option<Instant>,
     player: Option<Player>,
-    path: PathBuf,
+    pub(super) path: PathBuf,
     sha: [u8; 32],
     test: bool,
     discard: bool,

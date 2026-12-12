@@ -144,6 +144,13 @@ public sealed class PianinoWindowProbe {
     // Send notifications only to the owned test window. Keep the installed
     // keyboard layout and input method unchanged, including on headless CI.
     [DllImport("user32.dll")] private static extern IntPtr GetKeyboardLayout(uint thread);
+    public void CompositionDuringDrag() {
+        int origin = 109 | (170 << 16), end = 205 | (170 << 16);
+        Query(0x0201u, new IntPtr(1), origin);
+        Composition(true);
+        Query(0x0200u, new IntPtr(1), end);
+        Query(0x0202u, IntPtr.Zero, end);
+    }
     public void Composition(bool active) {
         Query(active ? 0x010Du : 0x010Eu, IntPtr.Zero, 0);
     }
@@ -3954,6 +3961,7 @@ Version: 3.2
         Save-PianinoFrame text-failure $window.State() $size[0] $size[1]
         throw "Notation $Step. Metric $Metric expected $Expected, observed $got."
     }
+    $keyProfile='F2,F3,F4'
     $textFile=Join-Path $profileRoot 'Writing.mid'
     $textProject=[IO.Path]::ChangeExtension($textFile,'pianino')
     [IO.File]::Copy((Join-Path $fixtureDir 't10-chords.mid'),$textFile)
@@ -4063,6 +4071,7 @@ Version: 3.2
             Wait-PianinoText 'Reopen source backup' 161 1
             Wait-PianinoText 'Reopen eight notes' 70 8
             Save-PianinoFrame text-applied Ready 880 520
+            [IO.File]::Copy($textProject,(Join-Path $profileRoot 'До изменения.pianino'))
             $window.ClickSync(590,398)
             Wait-PianinoText 'Return MIDI' 161 0
             Wait-PianinoText 'Six notes again' 70 6
@@ -4092,11 +4101,11 @@ Version: 3.2
         Wait-PianinoState Ready "Text settings $scenario"
         Set-PianinoClientSize 1280 720
         $window.SimulateFocus($true)
-        Assert-Shortcut 127 65 'Every command is present'
+        Assert-Shortcut 127 66 'Every command is present'
         Assert-Shortcut 129 0 'Accepted keyboard profile'
         if($scenario -eq 'Configure') {
             Assert-Shortcut 121 3 'Existing profiles gain no shortcuts'
-            foreach($n in 53..64) {Assert-Shortcut 122 0 'New command off in v1' $n}
+            foreach($n in 53..65) {Assert-Shortcut 122 0 'New command off in v1' $n}
             $window.ClickSync(900,117)
             Assert-Shortcut 120 1 'Open keyboard preferences'
             Set-PianinoClientSize 880 520
@@ -4314,8 +4323,12 @@ Version: 3.2
             Wait-PianinoText 'New undo original velocity' 33 $oldVelocity
             Wait-PianinoText 'New redo available' 39 1
             $window.Tap(27)
+            $draftFocus=$window.FocusState()
+            $window.Tap(0x2D)
+            Test-PianinoHud $true 'New HUD visible before composing' $draftFocus
             $window.ClickSync(92,175)
             Wait-PianinoText 'New independent draft' 175 1
+            Test-PianinoHud $false 'New HUD hidden during composition' $draftFocus
             Wait-PianinoText 'New starts empty' 162 0
             Save-PianinoFrame new-empty Ready 880 520
             $window.TypeScore($newPhrase)
@@ -4334,6 +4347,9 @@ Version: 3.2
             Save-PianinoFrame new-confirm Ready 880 520
             $window.Tap(27)
             Wait-PianinoText 'New cancelled to studio' 30 0
+            Test-PianinoHud $true 'New HUD restored after cancellation' $draftFocus
+            $window.Tap(0x2D)
+            Test-PianinoHud $false 'New HUD dismissed' $draftFocus
             Wait-PianinoText 'New restored original notes' 70 $oldNotes
             Wait-PianinoText 'New restored cursor' 31 1
             Wait-PianinoText 'New preserved redo stack' 39 1
@@ -4468,7 +4484,8 @@ Version: 3.2
     $window.ClickSync(265,398)
     Wait-PianinoText 'IME notation' 160 1
     $imeLength=$window.Practice(162,0)
-    $window.Composition($true)
+    $window.CompositionDuringDrag()
+    Wait-PianinoText 'IME drag cannot change selection' 167 0
     Wait-PianinoText 'IME started' 174 1
     foreach($key in 8,46,9,13,27,0x74,0x78,0x71){$window.Tap($key)}
     $window.TypeScore("q`r")
@@ -4695,6 +4712,94 @@ Version: 3.2
         if(@($digests|Sort-Object -Unique).Count -ne 1){throw "Different editor pixels $edge"}
         $evidence["notation_pixels_$edge"]=$digests[0].ToLowerInvariant()
     }
+    # T07/T32. A projection already has both its source and a playing
+    # version. Copy them together with an unfinished text and a selection.
+    $keyProfile='F2,F3,F4'
+    $copyFirst=Join-Path $profileRoot 'До изменения.pianino'
+    $copySecond=Join-Path $profileRoot 'Утренняя копия.pianino'
+    $copyMidi=[IO.Path]::ChangeExtension($copySecond,'original.mid')
+    $copyStart=$evidence.notation.checks.Count
+    $evidence['project_copy']=[ordered]@{source_sha256=$evidence.notation.source_sha256;native_picker=$false}
+    foreach($inputPath in @($copyFirst,$copySecond)){
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        foreach($item in @('--ci','--extended-keys',$Bank,$inputPath)){$info.ArgumentList.Add($item)}
+        $info.Environment['PIANINO_COPY_PROJECT']=$copySecond
+        $info.Environment['PIANINO_NEW_PROJECT']=$mixProject
+        $child=[Diagnostics.Process]::Start($info)
+        [void]$info.Environment.Remove('PIANINO_COPY_PROJECT')
+        [void]$info.Environment.Remove('PIANINO_NEW_PROJECT')
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready 'Copy with original layers'
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        Wait-PianinoText 'Copy active layer' 70 8
+        Wait-PianinoText 'Copy original layer' 161 1
+        if($inputPath -eq $copyFirst){
+            $window.Tap(0x45)
+            $window.ClickSync(430,398)
+            Wait-PianinoText 'Copy projected draft' 175 0
+            $window.ClickSync(109,170)
+            $window.TypeScore('[')
+            $window.ClickSync(218,471)
+            Wait-PianinoText 'Copy incomplete draft selection' 167 1
+            $copyCaret=$window.Practice(163,0)
+            $copyLength=$window.Practice(162,0)
+            [IO.File]::WriteAllText($copyFirst,'external revision')
+            $window.ClickSync(560,471)
+            Wait-PianinoText 'Copy conflict is dirty' 165 0
+            Wait-PianinoText 'Copy conflict keeps selection' 167 1
+            Save-PianinoFrame copy-conflict Ready 880 520
+            [IO.File]::WriteAllText($copySecond,'occupied')
+            $window.Tap(0x7b)
+            Wait-PianinoText 'Copy cannot replace occupied name' 165 0
+            if([IO.File]::ReadAllText($copySecond) -ne 'occupied'){throw 'Existing copy modified'}
+            Remove-Item -LiteralPath $copySecond
+            $window.Tap(0x7b)
+            Wait-PianinoText 'Copy saved by extended shortcut' 165 1
+            Wait-PianinoText 'Copy cursor unchanged' 163 $copyCaret
+            Wait-PianinoText 'Copy selection unchanged' 167 1
+            $evidence.project_copy['draft_sha256']=(Get-FileHash -LiteralPath $copySecond).Hash.ToLowerInvariant()
+            Save-PianinoFrame copy-saved Ready 880 520
+            $window.Tap(27)
+            $window.Tap(0x49)
+            if((Get-FileHash -LiteralPath $copyMidi).Hash -ne $evidence.notation.source_sha256){throw 'Export followed old path'}
+        }else{
+            Wait-PianinoText 'Copy restarted in editor' 160 1
+            Wait-PianinoText 'Copy exact caret' 163 $copyCaret
+            Wait-PianinoText 'Copy exact byte count' 162 $copyLength
+            Wait-PianinoText 'Copy selection reopened' 167 1
+            $window.Tap(27)
+            $window.Tap(0x52)
+            Wait-PianinoText 'Copy restore MIDI' 161 0
+            Wait-PianinoText 'Copy restore six original notes' 70 6
+            $window.Tap(0x53)
+            Wait-PianinoText 'Copy resaved source' 37 1
+            $evidence.project_copy['returned_sha256']=(Get-FileHash -LiteralPath $copySecond).Hash.ToLowerInvariant()
+            if($evidence.project_copy.returned_sha256 -eq $evidence.project_copy.draft_sha256){throw 'Copy not updated'}
+            $window.Tap(27)
+            Wait-PianinoText 'Switch ready' 30 0
+            $window.Tap(0x77)
+            Wait-PianinoSound 'Switch open sound' 80 1
+            Wait-PianinoSound 'Switch ready A/B' 81 0
+            $window.Tap(0x53)
+            Wait-PianinoSound 'Switch original version' 91 0
+            Wait-PianinoSound 'Switch matched original version' 81 0
+            $window.Tap(13)
+            Wait-PianinoSound 'Switch applied original' 80 0
+            if([PianinoDropProbe]::Send($child,5) -ne 1){throw 'Switch to edited project failed'}
+            Wait-PianinoText 'Switch loaded saved solo' 70 2
+            Wait-PianinoText 'Switch saved pitch' 71 72
+            Wait-PianinoText 'Switch actual playing chart uses solo' 178 2
+            Save-PianinoFrame switch-solo Ready 880 520
+        }
+        Close-PianinoRun Ready
+        if([IO.File]::ReadAllText($copyFirst) -ne 'external revision'){throw 'Copy changed original path'}
+    }
+    $evidence.project_copy['checks']=$evidence.notation.checks.Count-$copyStart
+    Write-Host "M1_PROJECT_COPY_PASS $($evidence.project_copy.checks) checks"
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

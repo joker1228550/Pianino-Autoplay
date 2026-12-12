@@ -36,7 +36,7 @@ pub struct Panel {
     pub status: String,
     pub error: bool,
     pub target: PathBuf,
-    base: PathBuf,
+    pub(super) base: PathBuf,
     job: Option<Work>,
     obsolete: bool,
     player: Option<Player>,

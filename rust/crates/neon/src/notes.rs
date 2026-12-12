@@ -181,12 +181,8 @@ impl Book {
         self.saved = !self.switched && self.disk.is_some() && self.matches_saved();
     }
     pub fn save(&mut self) -> Result<(), &'static str> {
-        self.disk = Some(self.save_book()?);
-        self.switched = false;
-        self.saved_edits = self.stamp();
-        self.saved = true;
-        self.message =
-            Some("Проект .pianino сохранён рядом с исходником. Для продолжения откройте его.");
+        self.save_to(&self.path.clone(), self.disk)?;
+        self.message = Some("Проект .pianino сохранён. Для продолжения откройте его.");
         Ok(())
     }
     pub fn export(&mut self) -> Result<(), &'static str> {

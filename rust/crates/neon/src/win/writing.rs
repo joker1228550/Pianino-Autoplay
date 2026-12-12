@@ -20,6 +20,9 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
     if k == 161 {
         return b.backup.is_some() as isize;
     }
+    if k == 178 {
+        return app.chart.notes.len() as isize;
+    }
     if k == 177 {
         return app.painted_text_bytes as isize;
     }
@@ -79,7 +82,9 @@ fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
             }
             let separate = e.independent();
             b.close_text();
-            if !separate {
+            if separate {
+                sync_layer(hwnd, app);
+            } else {
                 b.message = Some("Редактор закрыт. Звучит последняя применённая партия.");
             }
             app.hover = None;
@@ -126,6 +131,16 @@ fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
                 e.error = None;
             }
         }
+        SAVE_AS => {
+            if let Some(path) = document::destination(hwnd, app.ci, e, true)? {
+                b.save_as(&path)?;
+                document::retarget(app, path);
+                let editor = app.book.text.as_mut().unwrap();
+                editor.error = None;
+                editor.status =
+                    "Копия сохранена с исходником и текстом. Теперь вы редактируете копию.".into();
+            }
+        }
         SAVE => {
             e.error = pianino_midi::notation::compile(e.pad.text()).err();
             b.save()?;
@@ -153,7 +168,7 @@ fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
                 let Some(path) = document::destination(hwnd, app.ci, e, false)? else {
                     return Ok(());
                 };
-                let take = source::Take::prepare(app, &project)?;
+                let take = source::Take::for_document(app, &project)?;
                 let book = app
                     .book
                     .text
@@ -296,6 +311,9 @@ fn key(hwnd: Handle, app: &mut App, k: usize, repeat: bool) -> Result<(), String
         (_, false, 13) => return type_text(app, "\n"),
         _ => return Ok(()),
     };
+    if action == SAVE_AS && !e.can_save_as() {
+        return Ok(());
+    }
     if !repeat || matches!(action, UNDO | REDO) {
         press(hwnd, app, action)?
     }
@@ -374,6 +392,12 @@ pub(super) fn route(
     let result = match msg {
         ime::START => {
             ime::reset(e);
+            if std::mem::take(&mut e.dragging) {
+                // SAFETY: only a drag started in this window owns this capture.
+                unsafe {
+                    ReleaseCapture();
+                }
+            }
             e.composing = true;
             e.focused = 0;
             if !e.find {
@@ -382,6 +406,10 @@ pub(super) fn route(
             ime::place(hwnd, l, e);
             invalidate(hwnd);
             // DefWindowProc owns the preedit window.
+            return false;
+        }
+        0x05 if e.composing => {
+            ime::place(hwnd, l, e);
             return false;
         }
         ime::END => {
@@ -420,7 +448,7 @@ pub(super) fn route(
             e.skip_enter = wp == 13;
             return true;
         }
-        0x102 | 0x201 | 0x20a if e.composing => return true,
+        0x102 | 0x200 | 0x201 | 0x20a if e.composing => return true,
         0x104 if e.composing && wp == 0x79 && lp & (1 << 29) == 0 => return true,
         0x100 | 0x104 if msg == 0x100 || (wp == 0x79 && lp & (1 << 29) == 0) => {
             key(hwnd, app, wp, lp & (1 << 30) != 0)

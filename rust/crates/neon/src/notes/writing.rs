@@ -137,7 +137,7 @@ impl Editor {
                 match n {
                     0 => APPLY,
                     BACK => 0,
-                    SAVE if self.destination().is_some() => SAVE_AS,
+                    SAVE if self.can_save_as() => SAVE_AS,
                     SAVE_AS => PLAY,
                     _ => n - 1,
                 }
@@ -145,7 +145,7 @@ impl Editor {
                 match n {
                     0 => BACK,
                     APPLY => 0,
-                    PLAY if self.destination().is_some() => SAVE_AS,
+                    PLAY if self.can_save_as() => SAVE_AS,
                     SAVE_AS => SAVE,
                     _ => n + 1,
                 }
@@ -232,6 +232,7 @@ impl Book {
     pub fn return_source(&mut self) {
         if let Some(mut original) = self.backup.take() {
             original.disk = self.disk;
+            original.path.clone_from(&self.path);
             original.saved = false;
             original.switched = true;
             original.open = true;
@@ -258,7 +259,32 @@ impl Book {
             })
         })
     }
-    pub(super) fn save_book(&mut self) -> Result<[u8; 32], &'static str> {
+    /// Only switch to the new file after publication. The active project,
+    /// source layers, undo and editor stay in memory throughout the operation.
+    pub fn save_as(&mut self, path: &Path) -> Result<(), &'static str> {
+        composition::check_path(path)?;
+        self.save_to(path, None)?;
+        self.path = path.to_owned();
+        self.message = Some("Копия проекта сохранена. Дальнейшие правки сохранятся в ней.");
+        Ok(())
+    }
+    pub(super) fn save_to(
+        &mut self,
+        path: &Path,
+        expected: Option<[u8; 32]>,
+    ) -> Result<(), &'static str> {
+        let token = self.save_book(path, expected)?;
+        self.disk = Some(token);
+        self.switched = false;
+        self.saved_edits = self.stamp();
+        self.saved = true;
+        Ok(())
+    }
+    fn save_book(
+        &mut self,
+        path: &Path,
+        expected: Option<[u8; 32]>,
+    ) -> Result<[u8; 32], &'static str> {
         if self.text.as_ref().is_some_and(Editor::independent) {
             return Err("Сохраните новый черновик отдельно");
         }
@@ -269,12 +295,12 @@ impl Book {
             .or_else(|| self.script.clone());
         let Some(draft) = draft else {
             return project_file::save_layers(
-                &self.path,
+                path,
                 self.root(),
                 self.extras(),
                 self.layers.active,
                 &self.name,
-                self.disk,
+                expected,
             );
         };
         let original = self.original_book().layers_bytes()?;
@@ -283,7 +309,7 @@ impl Book {
             .as_ref()
             .map(|_| self.layers_bytes())
             .transpose()?;
-        let token = writing::save(&self.path, &original, playing.as_deref(), &draft, self.disk)?;
+        let token = writing::save(path, &original, playing.as_deref(), &draft, expected)?;
         if let Some(e) = &mut self.text {
             e.saved = true;
             e.baseline = draft.text.clone();
@@ -307,6 +333,89 @@ mod tests {
     }
     fn reopen(b: &Book) -> Book {
         Book::read(&b.path, &fs::read(&b.path).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn save_as_recovers_both_layers_after_conflict_and_never_reuses_the_old_path() {
+        let dir = std::env::temp_dir().join(format!("pianino-branch-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let source = dir.join("Утро.autoplay");
+        let old = source.with_extension("pianino");
+        let copy = dir.join("Утро 🎹.pianino");
+        let mut book = Book::read(&source, SOURCE).unwrap();
+        book.open_rack().unwrap();
+        book.rack_action(tracks::SOURCE + 2, 6).unwrap();
+        book.rack_action(tracks::DOWN, 6).unwrap();
+        book.rack_action(tracks::STORE, 6).unwrap();
+        run(&mut book, tracks::APPLY);
+        book.begin();
+        book.adjust(0x56);
+        run(&mut book, 13);
+        let root = book.layers_bytes().unwrap();
+        book.open_text().unwrap();
+        let editor = book.text.as_mut().unwrap();
+        assert!(editor.can_save_as());
+        editor.focused = PLAY;
+        editor.tab(false);
+        assert_eq!(editor.focused, SAVE_AS);
+        editor.pad.select_all();
+        editor.pad.replace("t u i").unwrap();
+        editor.edited();
+        let song = editor.check().unwrap();
+        book.apply_text(&song).unwrap();
+        book.save().unwrap();
+        let token = book.disk;
+        book.open_text().unwrap();
+        let e = book.text.as_mut().unwrap();
+        e.pad.select_all();
+        e.pad.replace("; Эскиз 🎹\r\n[tu").unwrap();
+        e.edited();
+        assert!(e.check().is_none());
+        let snapshot = e.snapshot(true);
+        fs::write(&old, b"external revision").unwrap();
+        assert!(book.save().unwrap_err().contains("Сохраните копию"));
+        assert!(book.save_as(&source).is_err());
+        fs::write(&copy, b"occupied").unwrap();
+        assert!(book.save_as(&copy).is_err());
+        assert_eq!(fs::read(&copy).unwrap(), b"occupied");
+        assert_eq!(book.path, old);
+        assert_eq!(book.disk, token);
+        assert!(book.dirty());
+        assert_eq!(book.text.as_ref().unwrap().snapshot(true), snapshot);
+        fs::remove_file(&copy).unwrap();
+        let stage = copy.with_extension("pianino.writing");
+        fs::write(&stage, b"recovery").unwrap();
+        assert!(book.save_as(&copy).is_err());
+        assert_eq!(fs::read(&stage).unwrap(), b"recovery");
+        fs::remove_file(&stage).unwrap();
+        book.save_as(&copy).unwrap();
+        assert!(!book.dirty());
+        assert_eq!(book.path, copy);
+        let resumed = reopen(&book);
+        assert_eq!(resumed.project.song(), song.song());
+        assert_eq!(resumed.original_book().layers_bytes().unwrap(), root);
+        assert_eq!(resumed.text.as_ref().unwrap().snapshot(true), snapshot);
+        let e = book.text.as_mut().unwrap();
+        assert!(e.pad.undo());
+        e.edited();
+        assert!(!e.saved);
+        assert!(e.pad.redo());
+        e.edited();
+        assert!(e.saved);
+        book.close_text();
+        book.return_source();
+        assert!(book.can_undo());
+        assert_eq!(book.path, copy);
+        book.save().unwrap();
+        book.export().unwrap();
+        assert_eq!(
+            fs::read(copy.with_extension("original.autoplay")).unwrap(),
+            SOURCE
+        );
+        assert_eq!(reopen(&book).layers_bytes().unwrap(), root);
+        assert_eq!(fs::read(&old).unwrap(), b"external revision");
+        assert!(!source.exists());
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
