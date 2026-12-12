@@ -7,6 +7,7 @@
 //! of schema 03. Without bookmarks we continue emitting 01 or 02 unchanged.
 //! Schema 05 stores a raw notation draft alongside the source project and
 //! an optional, independently validated last playable text performance.
+//! Schema 06 holds just the draft, before a new composition has a source.
 //! No external paths are consulted. Transient undo and playback are excluded.
 use crate::{Bookmarks, Edit, MAX_FILE_BYTES, MAX_NOTES, NoteId, Project};
 use std::{
@@ -138,6 +139,8 @@ fn encode(project: &Project, name: &str) -> Result<(Vec<u8>, [u8; 32]), &'static
 fn verify(bytes: &[u8]) -> Result<(&[u8], [u8; 32]), &'static str> {
     let limit = if bytes.starts_with(writing::MAGIC) {
         writing::MAX_BYTES
+    } else if bytes.starts_with(writing::LOOSE) {
+        writing::MAX_LOOSE_BYTES
     } else if bytes.starts_with(layers::MAGIC) {
         MAX_LAYER_BYTES
     } else if bytes.starts_with(MAGIC) || bytes.starts_with(MIXED) || bytes.starts_with(MARKED) {
@@ -162,7 +165,7 @@ fn take<const N: usize>(data: &mut &[u8]) -> Result<[u8; N], &'static str> {
 }
 
 pub fn decode(bytes: &[u8]) -> Result<Loaded, &'static str> {
-    if bytes.starts_with(writing::MAGIC) {
+    if bytes.starts_with(writing::MAGIC) || bytes.starts_with(writing::LOOSE) {
         return Err("Этот проект нужно открыть вместе с его текстовым черновиком");
     }
     if bytes.starts_with(layers::MAGIC) {
@@ -307,7 +310,7 @@ pub(super) fn publish(
             let old = read(path, writing::MAX_BYTES)?;
             let (payload, revision) = verify(&old)?;
             if revision != token
-                || payload[HEADER - 32..HEADER] != bytes[HEADER - 32..HEADER]
+                || !writing::same_origin(payload, bytes)
                 || fs::metadata(path).map_err(|_| IO)?.permissions().readonly()
             {
                 return Err(CONFLICT);

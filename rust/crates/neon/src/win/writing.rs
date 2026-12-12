@@ -20,6 +20,9 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
     if k == 161 {
         return b.backup.is_some() as isize;
     }
+    if k == 175 {
+        return b.text.as_ref().is_some_and(Editor::independent) as isize;
+    }
     let Some(e) = &b.text else { return -1 };
     match k {
         162 => e.pad.text().len() as isize,
@@ -34,6 +37,7 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
         171 => e.find as isize,
         172 => e.pad.to_utf16(e.pad.caret()) as isize,
         173 => e.pad.line_count() as isize,
+        174 => e.composing as isize,
         _ => -1,
     }
 }
@@ -67,8 +71,12 @@ fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
                         .into();
                 return Ok(());
             }
+            let separate = e.independent();
             b.close_text();
-            b.message = Some("Редактор закрыт. Звучит последняя применённая партия.");
+            if !separate {
+                b.message = Some("Редактор закрыт. Звучит последняя применённая партия.");
+            }
+            app.hover = None;
         }
         UNDO | REDO => {
             if if k == UNDO {
@@ -106,6 +114,12 @@ fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
                 e.status.clear()
             }
         }
+        SAVE if e.independent() => {
+            if let Some(path) = document::destination(hwnd, app.ci, e)? {
+                e.save_draft(&path)?;
+                e.error = None;
+            }
+        }
         SAVE => {
             e.error = pianino_midi::notation::compile(e.pad.text()).err();
             b.save()?;
@@ -129,6 +143,18 @@ fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
                 let e = app.book.text.as_mut().unwrap();
                 e.playing = true;
                 e.status = "Звучит текстовый черновик".into();
+            } else if e.independent() {
+                let Some(path) = document::destination(hwnd, app.ci, e)? else {
+                    return Ok(());
+                };
+                let take = source::Take::prepare(app, &project)?;
+                let book = app
+                    .book
+                    .text
+                    .as_ref()
+                    .unwrap()
+                    .create_score(&path, &project)?;
+                document::install(hwnd, app, path, book, take);
             } else {
                 if b.backup.is_some()
                     && (!b.project.edits().is_empty()
@@ -340,6 +366,56 @@ pub(super) fn route(
         e.pad.restore_top(top)
     }
     let result = match msg {
+        ime::START => {
+            ime::reset(e);
+            e.composing = true;
+            e.focused = 0;
+            if !e.find {
+                e.pad.reveal();
+            }
+            ime::place(hwnd, l, e);
+            invalidate(hwnd);
+            // DefWindowProc owns the preedit window.
+            return false;
+        }
+        ime::END => {
+            e.composing = false;
+            e.surrogate = None;
+            return false;
+        }
+        ime::LAYOUT_CHANGED => {
+            ime::reset(e);
+            return false;
+        }
+        ime::UPDATE if lp & ime::RESULT != 0 => {
+            e.surrogate = None;
+            let result = match ime::result(hwnd) {
+                Ok(text) if text.is_empty() => Ok(()),
+                Ok(text) => type_text(app, &text),
+                Err(err) => Err(err.into()),
+            };
+            ime::place(hwnd, l, app.book.text.as_ref().unwrap());
+            ime::remaining(hwnd, wp, lp);
+            result
+        }
+        // Direct Unicode results from input methods using WM_IME_CHAR.
+        // Consume them here so the default procedure cannot echo WM_CHAR.
+        ime::CHARACTER => {
+            let Some(c) = e.char_unit(wp as u16).filter(|c| !c.is_control()) else {
+                return true;
+            };
+            type_text(app, c.encode_utf8(&mut [0; 4]))
+        }
+        // Provisional key presses must not trigger editing or studio actions,
+        // move the insertion point, or leak provisional text to the document.
+        0x100 if e.composing => {
+            // TranslateMessage may deliver the confirming Enter's WM_CHAR
+            // after WM_IME_ENDCOMPOSITION, when normal text input resumes.
+            e.skip_enter = wp == 13;
+            return true;
+        }
+        0x102 | 0x201 | 0x20a if e.composing => return true,
+        0x104 if e.composing && wp == 0x79 && lp & (1 << 29) == 0 => return true,
         0x100 | 0x104 if msg == 0x100 || (wp == 0x79 && lp & (1 << 29) == 0) => {
             key(hwnd, app, wp, lp & (1 << 30) != 0)
         }
@@ -378,10 +454,8 @@ pub(super) fn route(
             return false;
         }
         8 => {
-            e.surrogate = None;
-            e.suppress_scan = None;
+            ime::reset(e);
             e.dragging = false;
-            e.confirm = 0;
             stop(app);
             return false;
         }

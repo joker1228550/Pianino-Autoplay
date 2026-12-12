@@ -1,7 +1,11 @@
 //! Text is an independent working copy. The source Book (including all
 //! tracks, undo history and bookmarks) can be restored without reparsing
 //! or rebuilding it from a lossy keyboard representation.
+mod composition;
 use super::{Book, pad::Pad};
+#[cfg(windows)]
+pub use composition::Input;
+use composition::Origin;
 use pianino_midi::{
     Project,
     notation::{self, Issue},
@@ -40,6 +44,8 @@ pub struct Editor {
     pub dragging: bool,
     pub surrogate: Option<u16>,
     pub skip_enter: bool,
+    pub composing: bool,
+    origin: Origin,
     pub suppress_scan: Option<isize>,
     pub restored_top: Option<usize>,
     baseline: String,
@@ -70,6 +76,8 @@ impl Editor {
             dragging: false,
             surrogate: None,
             skip_enter: false,
+            composing: false,
+            origin: Origin::Projection,
             suppress_scan: None,
             restored_top: Some(snapshot.top),
             baseline: snapshot.text,
@@ -186,13 +194,19 @@ impl Book {
         Ok(())
     }
     pub fn close_text(&mut self) {
-        self.text = None;
+        if self.text.take().is_some_and(|e| e.independent()) {
+            self.open = false;
+            return;
+        }
         if let Some(d) = &mut self.script {
             d.resume = false;
         }
     }
     pub fn apply_text(&mut self, p: &Project) -> Result<(), String> {
         let text = self.text.as_ref().ok_or("Откройте текст нот")?;
+        if text.independent() {
+            return Err("Создайте отдельный проект".into());
+        }
         let draft = text.snapshot(false);
         let mut next = Self::plain(&self.path, p.bytes())?;
         next.name = self.name.clone();
@@ -240,6 +254,9 @@ impl Book {
         })
     }
     pub(super) fn save_book(&mut self) -> Result<[u8; 32], &'static str> {
+        if self.text.as_ref().is_some_and(Editor::independent) {
+            return Err("Сохраните новый черновик отдельно");
+        }
         let draft = self
             .text
             .as_ref()

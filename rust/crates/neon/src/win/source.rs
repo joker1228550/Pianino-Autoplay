@@ -82,9 +82,9 @@ impl Take {
         app.overlay = canvas::overlay::Storage::default();
     }
 }
-pub(super) fn read(path: &Path) -> Result<crate::notes::Book, String> {
+pub(super) fn read(path: &Path) -> Result<crate::notes::writing::Input, String> {
     let bytes = read_file(path, project_file::writing::MAX_BYTES)?;
-    crate::notes::Book::read(path, &bytes)
+    crate::notes::writing::Input::read(path, &bytes)
 }
 pub(super) fn available(app: &App) -> bool {
     app.manual.is_none()

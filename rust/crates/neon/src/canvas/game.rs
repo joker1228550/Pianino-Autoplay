@@ -68,6 +68,15 @@ impl Layout {
         let top = if self.h < 680 { 149 } else { 170 };
         Button(0x78, x, top + 9, width, 34)
     }
+    fn compose_button(&self, app: &App) -> Button {
+        let Button(_, right, y, _, _) = self.game_entry(app);
+        let left = if right >= 406 { 176 } else { 48 };
+        Button(sc::NEW, left, y, (right - left - 10).min(221), 34)
+    }
+    pub fn compose_hit(&self, app: &App, x: i32, y: i32) -> bool {
+        let (x, y) = self.logical_point(x, y);
+        app.practice.is_none() && self.compose_button(app).hit(x, y)
+    }
     pub fn game_open(&self, app: &App, x: i32, y: i32) -> bool {
         app.practice.is_none()
             && self.game_entry(app).hit(
@@ -155,6 +164,26 @@ impl Layout {
 }
 
 impl Canvas<'_> {
+    pub(super) fn composition_entry(&mut self, app: &App, top: i32) {
+        let Button(_, x, y, w, h) = self.layout.compose_button(app);
+        if x > 48 {
+            self.label((56, top + 26, 115), "Партитура", 17, 700, WHITE, 0);
+        }
+        if app.focus == Some(7) {
+            self.round(x - 2, y - 2, w + 4, h + 4, 12, PURPLE);
+        }
+        self.round(x, y, w, h, 10, 0x292344);
+        let label = match w {
+            ..145 => "+ Новая",
+            145..184 => "+ Новая партия",
+            _ => "+ Новая композиция",
+        };
+        self.action_label(
+            (x, y + h / 2, w),
+            &app.keys.caption(sc::STUDIO, sc::NEW, label),
+            0xd4c5ff,
+        );
+    }
     pub(super) fn game_entry(&mut self, app: &App, top: i32) {
         let Button(_, x, _, w, _) = self.layout.game_entry(app);
         let text = if self.layout.w < 983 {

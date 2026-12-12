@@ -10,7 +10,51 @@ const INSET: i32 = 36;
 const TOP: i32 = 158;
 const LEFT: i32 = 108;
 
+fn search_count(e: &Editor, key: String) -> (String, i32) {
+    let p = &e.pad;
+    let matches = p.matches();
+    let selected = p.selection();
+    let i = matches.partition_point(|m| m.start < selected.start);
+    let current = if matches.get(i) == Some(&selected) {
+        i + 1
+    } else {
+        0
+    };
+    let count = if p.query().is_empty() {
+        key
+    } else if current == 0 {
+        format!("Найдено  {}", matches.len())
+    } else {
+        format!("{current} / {}", matches.len())
+    };
+    let right = if count.len() < 10 { 84 } else { 136 };
+    (count, right)
+}
+
 impl Layout {
+    /// Upper-left caret and lower edge of its row in physical client pixels.
+    pub fn ime_anchor(&self, e: &Editor) -> (i32, i32, i32) {
+        let (x, y, h) = if e.find {
+            let Button(_, x, y, w, _) = self
+                .writing_controls()
+                .into_iter()
+                .find(|b| b.0 == FIND)
+                .unwrap();
+            let x = if e.pad.query().is_empty() {
+                x + 34
+            } else {
+                x + w - search_count(e, String::new()).1 - 2
+            };
+            (x, y - 8, 16)
+        } else {
+            let (x, top, cw, ch, _, rows) = self.text_grid();
+            let (row, col) = e.pad.position(e.pad.caret());
+            let visible = row.saturating_sub(e.pad.top()).min(rows - 1);
+            (x + col as i32 * cw, top + visible as i32 * ch, ch)
+        };
+        (self.px(x), self.px(y), self.px(y + h))
+    }
+
     /// Text origin, advance, line height and visible capacity, in logical units.
     pub fn text_grid(&self) -> (i32, i32, i32, i32, usize, usize) {
         let (cw, ch) = if self.w >= 1040 && self.h >= 600 {
@@ -131,7 +175,11 @@ impl Canvas<'_> {
         let pad = &e.pad;
         let (w, h) = (self.layout.w, self.layout.h);
         self.label((36, 89, 170), "Текст нот", 22, 700, WHITE, 0);
-        let (state, ink) = if e.saved && app.book.saved && e.error.is_some() {
+        let (state, ink) = if e.saved && e.independent() && e.destination().is_some() {
+            ("Черновик сохранён", CYAN)
+        } else if e.saved && e.independent() {
+            ("Новый черновик", MUTED)
+        } else if e.saved && app.book.saved && e.error.is_some() {
             ("Черновик сохранён", CYAN)
         } else if e.saved {
             ("Без изменений", CYAN)
@@ -205,6 +253,11 @@ impl Canvas<'_> {
         let over = app.hover == Some(id + 4);
         let active = id == PLAY && e.playing || id == FIND && e.find;
         let primary = id == APPLY;
+        let name = if primary && e.independent() {
+            "Создать"
+        } else {
+            name
+        };
         let half = self.layout.source_button_half(y, w);
         if over || active || e.focused == id || e.confirm == id {
             let edge = if e.confirm == id {
@@ -292,22 +345,8 @@ impl Canvas<'_> {
         for d in 0..5 {
             self.bar(x + 21 + d, y + 2 + d, 2, 2, ink);
         }
+        let (count, right) = search_count(e, key);
         let matches = p.matches();
-        let selected = p.selection();
-        let i = matches.partition_point(|m| m.start < selected.start);
-        let current = if matches.get(i) == Some(&selected) {
-            i + 1
-        } else {
-            0
-        };
-        let count = if empty {
-            key
-        } else if current == 0 {
-            format!("Найдено  {}", matches.len())
-        } else {
-            format!("{current} / {}", matches.len())
-        };
-        let right = if count.len() < 10 { 84 } else { 136 };
         self.label(
             (x + w - right, y, right - 11),
             &count,

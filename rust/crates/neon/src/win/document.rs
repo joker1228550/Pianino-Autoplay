@@ -2,6 +2,10 @@
 //! changes to the current directory. Dropping a file and Ctrl+O both use
 //! the same transaction, with the active player intact on a failed import.
 use super::*;
+use crate::notes::{
+    Book,
+    writing::{Editor, Input},
+};
 use std::ffi::OsString;
 use std::os::windows::ffi::OsStringExt;
 
@@ -34,6 +38,7 @@ struct OpenFile {
 
 #[link(name = "comdlg32")]
 unsafe extern "system" {
+    fn GetSaveFileNameW(file: *mut OpenFile) -> i32;
     fn GetOpenFileNameW(file: *mut OpenFile) -> i32;
     fn CommDlgExtendedError() -> u32;
 }
@@ -49,9 +54,23 @@ pub(super) fn enable(hwnd: Handle) {
     unsafe { DragAcceptFiles(hwnd, 1) }
 }
 
-fn pick(hwnd: Handle) -> Result<Option<PathBuf>, String> {
-    let filter = wide("Партии Pianino\0*.mid;*.midi;*.txt;*.autoplay;*.pianino\0Все файлы\0*.*\0");
-    let title = wide("Открыть партию");
+enum Dialog {
+    Open,
+    Create,
+}
+
+fn pick(hwnd: Handle, mode: Dialog) -> Result<Option<PathBuf>, String> {
+    let (filter, title) = match mode {
+        Dialog::Open => (
+            wide("Партии Pianino\0*.mid;*.midi;*.txt;*.autoplay;*.pianino\0Все файлы\0*.*\0"),
+            wide("Открыть партию"),
+        ),
+        Dialog::Create => (
+            wide("Проект Pianino\0*.pianino\0"),
+            wide("Новая композиция · выберите свободное имя"),
+        ),
+    };
+    let extension = wide("pianino");
     let mut buf = vec![0u16; 32768];
     // SAFETY: every field is an integer or raw pointer, with zero denoting
     // an unused option. The Unicode buffers live through this modal call.
@@ -63,10 +82,23 @@ fn pick(hwnd: Handle) -> Result<Option<PathBuf>, String> {
     dialog.file = buf.as_mut_ptr();
     dialog.max_file = buf.len() as u32;
     dialog.title = title.as_ptr();
-    // Explorer, no recent files, file and path must exist, keep CWD, hide read-only.
-    dialog.flags = 0x80000 | 0x02000000 | 0x1000 | 0x800 | 8 | 4;
-    // SAFETY: buffer lengths are counts of UTF-16 code units including NUL.
-    if unsafe { GetOpenFileNameW(&mut dialog) } == 0 {
+    // Keep CWD and the recent-file list unchanged. A new name is
+    // reserved on publish, so never promise an overwrite in the dialog.
+    dialog.flags = 0x80000 | 0x02000000 | 0x800 | 8 | 4;
+    let ok = match mode {
+        Dialog::Open => {
+            dialog.flags |= 0x1000;
+            // SAFETY: live buffers with capacities in UTF-16 units.
+            unsafe { GetOpenFileNameW(&mut dialog) }
+        }
+        Dialog::Create => {
+            dialog.default_ext = extension.as_ptr();
+            dialog.flags |= 0x10000; // OFN_NOTESTFILECREATE
+            // SAFETY: same buffers and a live NUL-terminated default extension.
+            unsafe { GetSaveFileNameW(&mut dialog) }
+        }
+    };
+    if ok == 0 {
         // SAFETY: query the dialog error immediately on the same thread.
         if unsafe { CommDlgExtendedError() } == 0 {
             return Ok(None);
@@ -113,8 +145,61 @@ pub(super) fn title(path: &Path, book: &crate::notes::Book) -> String {
     }
 }
 
-fn change(hwnd: Handle, app: &mut App, drop: Option<Handle>) -> Result<(), String> {
-    let input = drop.map(dropped).transpose()?;
+pub(super) fn destination(hwnd: Handle, ci: bool, e: &Editor) -> Result<Option<PathBuf>, String> {
+    if let Some(p) = e.destination() {
+        return Ok(Some(p.to_owned()));
+    }
+    let chosen = if ci {
+        std::env::var_os("PIANINO_NEW_PROJECT").map(PathBuf::from)
+    } else {
+        pick(hwnd, Dialog::Create)?
+    };
+    if let Some(path) = &chosen
+        && path
+            .try_exists()
+            .map_err(|_| "Проверьте доступ к выбранной папке")?
+    {
+        return Err(
+            "Файл уже существует. Выберите новое имя, чтобы сохранить обе композиции.".into(),
+        );
+    }
+    Ok(chosen)
+}
+
+pub(super) fn startup(
+    path: PathBuf,
+    base: &Path,
+    training: bool,
+) -> Result<(PathBuf, Book), String> {
+    match source::read(&path)? {
+        Input::Score(b) => Ok((path, *b)),
+        Input::Draft(editor) => {
+            if training {
+                return Err(
+                    "Сначала создайте партию из черновика, затем начните тренировку".into(),
+                );
+            }
+            // Esc goes back to the ordinary startup score. The example is
+            // never stored in the draft or given the draft's output paths.
+            let home = base.join("neon-etude.mid");
+            let mut book =
+                Book::read(&home, include_bytes!("../../../../fixtures/neon-etude.mid"))?;
+            book.begin_composition(*editor)?;
+            Ok((home, book))
+        }
+    }
+}
+enum Request {
+    New,
+    Browse,
+    Drop(Handle),
+}
+fn change(hwnd: Handle, app: &mut App, request: Request) -> Result<(), String> {
+    // A drop transfers a handle, including when a dirty editor refuses it.
+    let input = match request {
+        Request::Drop(handle) => dropped(handle)?,
+        _ => None,
+    };
     if app.preferences.is_some()
         || !source::available(app)
         || app.book.open
@@ -135,14 +220,34 @@ fn change(hwnd: Handle, app: &mut App, drop: Option<Handle>) -> Result<(), Strin
             "Остались правки. Откройте «Ноты», сохраните проект или отмените изменения.".into(),
         );
     }
-    let Some(path) = (match input {
-        Some(p) => p,
-        None => pick(hwnd)?,
-    }) else {
-        return Ok(());
+    let editor = match request {
+        Request::New => Editor::blank(),
+        _ => {
+            let Some(path) = (match input {
+                Some(p) => Some(p),
+                None => pick(hwnd, Dialog::Open)?,
+            }) else {
+                return Ok(());
+            };
+            match source::read(&path)? {
+                Input::Score(book) => {
+                    let take = source::Take::prepare(app, &book.project)?;
+                    install(hwnd, app, path, *book, take);
+                    return Ok(());
+                }
+                Input::Draft(editor) => *editor,
+            }
+        }
     };
-    let book = source::read(&path)?;
-    let take = source::Take::prepare(app, &book.project)?;
+    app.book.begin_composition(editor)?;
+    app.hud_error = None;
+    app.hover = None;
+    app.focus = None;
+    sync_layer(hwnd, app);
+    Ok(())
+}
+
+pub(super) fn install(hwnd: Handle, app: &mut App, path: PathBuf, book: Book, take: source::Take) {
     let mut sound = sound::Panel::new(path.clone());
     sound.applied = app.sound.applied;
     // No fallible work below this line. The new song starts from Ready.
@@ -158,11 +263,16 @@ fn change(hwnd: Handle, app: &mut App, drop: Option<Handle>) -> Result<(), Strin
     app.hud_error = None;
     take.activate(app);
     refresh_view(hwnd, app, true);
-    Ok(())
 }
 
 pub(super) fn request(hwnd: Handle, app: &mut App, drop: Option<Handle>) {
-    if let Err(e) = change(hwnd, app, drop) {
+    attempt(hwnd, app, drop.map_or(Request::Browse, Request::Drop))
+}
+pub(super) fn create(hwnd: Handle, app: &mut App) {
+    attempt(hwnd, app, Request::New)
+}
+fn attempt(hwnd: Handle, app: &mut App, request: Request) {
+    if let Err(e) = change(hwnd, app, request) {
         if app.ci {
             app.hud_error = Some(e)
         } else {
@@ -183,6 +293,10 @@ pub(super) fn request(hwnd: Handle, app: &mut App, drop: Option<Handle>) {
 // The probe accepts only a fixture number. No cross-process heap handle or
 // path from a window message is ever dereferenced. Windows owns the parsing.
 pub(super) fn local_drop(id: usize) -> Option<Handle> {
+    if id == 5 {
+        let path = PathBuf::from(std::env::var_os("PIANINO_NEW_PROJECT")?);
+        return fixture(&format!("{}\0", path.to_str()?));
+    }
     let dir = PathBuf::from(std::env::var_os("PIANINO_DROP_DIR")?);
     let files = ["Этюд 🎵.mid", "Партия 3.2.autoplay", "Ошибка.mid"];
     let names = match id {

@@ -4,6 +4,7 @@ pub(crate) mod calibrate;
 mod clipboard;
 mod document;
 pub(crate) mod game;
+mod ime;
 mod lesson;
 pub(crate) mod manual;
 pub(crate) mod rehearsal;
@@ -324,7 +325,7 @@ fn open() -> Result<App, String> {
         ),
         (None, Some(_)) => return Err("Не указан файл".into()),
     };
-    let book = source::read(&midi_path)?;
+    let (midi_path, book) = document::startup(midi_path, &base, part.is_some())?;
     let title = document::title(&midi_path, &book);
     let song = game::piano(book.project.song()).into_owned();
     let bank = std::sync::Arc::new(open_bank(&bank_path, &base.join("bank.bin"), ci)?);
@@ -1093,6 +1094,10 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 return Some(0);
             }
             if source::available(app) && app.pressed.is_none() {
+                if msg == 0x201 && !app.book.open && layout.compose_hit(app, x, y) {
+                    document::create(hwnd, app);
+                    return Some(0);
+                }
                 if msg == 0x201 && !app.book.open && layout.game_open(app, x, y) {
                     game::open(hwnd, app);
                     return Some(0);

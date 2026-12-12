@@ -30,6 +30,7 @@ pub const START: usize = 0x71;
 pub const PAUSE: usize = 0x72;
 pub const STOP: usize = 0x73;
 pub const FILE: usize = 0x801;
+pub const NEW: usize = 0x808;
 pub const EXPORT: usize = 0x802;
 pub const POLICY: usize = 0x803;
 pub const CTRL: u16 = 256;
@@ -130,7 +131,9 @@ pub const ACTIONS: &[Action] = &[
     item(9, TEXT, writing::COPY, CTRL + 0x43, "Копировать"),
     item(9, TEXT, writing::PASTE, CTRL + 0x56, "Вставить"),
     item(9, TEXT, writing::SELECT_ALL, CTRL + 0x41, "Выделить всё"),
+    item(8, STUDIO, NEW, CTRL + 0x4e, "Новая композиция"),
 ];
+const TEXT_COUNT: usize = 64;
 const LEGACY_COUNT: usize = 53;
 pub const COUNT: usize = ACTIONS.len();
 pub fn name(key: u16) -> String {
@@ -274,8 +277,10 @@ impl Bindings {
         // to the old format, including its digest.
         let (magic, count) = if self.0[LEGACY_COUNT..].iter().all(|&k| k == 0) {
             (b"PNSHORT1", LEGACY_COUNT)
+        } else if self.0[TEXT_COUNT..].iter().all(|&k| k == 0) {
+            (b"PNSHORT2", TEXT_COUNT)
         } else {
-            (b"PNSHORT2", COUNT)
+            (b"PNSHORT3", COUNT)
         };
         let mut data = magic.to_vec();
         for k in &self.0[..count] {
@@ -287,7 +292,8 @@ impl Bindings {
     fn decode(data: &[u8]) -> Option<Self> {
         let count = match data.get(..8)? {
             b"PNSHORT1" => LEGACY_COUNT,
-            b"PNSHORT2" => COUNT,
+            b"PNSHORT2" => TEXT_COUNT,
+            b"PNSHORT3" => COUNT,
             _ => return None,
         };
         if data.len() != 8 + 2 * count + 32 {
@@ -474,7 +480,10 @@ mod tests {
         let defaults = Bindings::default();
         let mut expanded = Bindings::extended();
         assert_eq!(&GROUPS[8..], &["Текст нот", "Правка текста"]);
-        assert_eq!(expanded.count(), 64);
+        assert_eq!(expanded.count(), 65);
+        assert_eq!(expanded.resolve(STUDIO, CTRL + 0x4e), Some(NEW));
+        assert_eq!(expanded.resolve(TEXT, CTRL + 0x4e), None);
+        assert_eq!(defaults.resolve(STUDIO, CTRL + 0x4e), None);
         assert_eq!(name(CTRL + 13), "Ctrl+Enter");
         assert!(name(13).is_empty());
         assert_eq!(expanded.resolve(NOTES, CTRL + 0x54), Some(writing::OPEN));
@@ -578,13 +587,28 @@ mod tests {
             let mut changed = legacy;
             changed.set(i, action.key).unwrap();
             let upgraded = changed.bytes();
-            assert!(upgraded.starts_with(b"PNSHORT2"));
-            assert_eq!(upgraded.len(), 8 + 64 * 2 + 32);
+            let (magic, count) = if i < TEXT_COUNT {
+                (b"PNSHORT2", TEXT_COUNT)
+            } else {
+                (b"PNSHORT3", COUNT)
+            };
+            assert!(upgraded.starts_with(magic));
+            assert_eq!(upgraded.len(), 8 + count * 2 + 32);
             assert_eq!(Bindings::decode(&upgraded), Some(changed));
             changed.set(i, 0).unwrap();
             assert_eq!(changed.bytes(), old);
         }
-        for mut data in [old, Bindings::extended().bytes()] {
+        let mut version_two = Bindings::extended();
+        version_two.set(TEXT_COUNT, 0).unwrap();
+        let prior = version_two.bytes();
+        let mut loaded = Bindings::decode(&prior).unwrap();
+        assert!(prior.starts_with(b"PNSHORT2"));
+        assert_eq!(loaded.resolve(STUDIO, CTRL + 0x4e), None);
+        loaded.set(TEXT_COUNT, CTRL + 0x4e).unwrap();
+        assert!(loaded.bytes().starts_with(b"PNSHORT3"));
+        loaded.set(TEXT_COUNT, 0).unwrap();
+        assert_eq!(loaded.bytes(), prior);
+        for mut data in [old, prior, Bindings::extended().bytes()] {
             data[7] ^= 3; // Valid checksum paired with the wrong version's length.
             data.truncate(data.len() - 32);
             data.extend_from_slice(&pianino_midi::project_file::sha256(&data));

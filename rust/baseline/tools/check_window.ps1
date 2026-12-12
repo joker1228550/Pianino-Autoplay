@@ -141,6 +141,21 @@ public sealed class PianinoWindowProbe {
         Query(0x0102u, new IntPtr((int)letter), data);
         Query(0x0101u, new IntPtr((int)key), data | unchecked((int)0xC0000000));
     }
+    // Send notifications only to the owned test window. Keep the installed
+    // keyboard layout and input method unchanged, including on headless CI.
+    [DllImport("user32.dll")] private static extern IntPtr GetKeyboardLayout(uint thread);
+    public void Composition(bool active) {
+        Query(active ? 0x010Du : 0x010Eu, IntPtr.Zero, 0);
+    }
+    public void Converted(string text) {
+        foreach(char unit in text) Query(0x0286u, new IntPtr((int)unit), 1);
+    }
+    public void LayoutNotification() {
+        CheckOwner();
+        uint pid;
+        IntPtr hkl = GetKeyboardLayout(GetWindowThreadProcessId(handle, out pid));
+        Query(0x0051u, IntPtr.Zero, unchecked((int)hkl.ToInt64()));
+    }
     public void TypeScore(string text) {
         foreach (char unit in text) Query(0x0102u, new IntPtr((int)unit), 1);
     }
@@ -3058,7 +3073,7 @@ public static class PianinoDropProbe {
     public static int Send(Process child, int id) {
         IntPtr w = child.MainWindowHandle;
         uint pid;
-        if (id < 1 || id > 4 || child.HasExited || w == IntPtr.Zero ||
+        if (id < 1 || id > 5 || child.HasExited || w == IntPtr.Zero ||
             GetWindowThreadProcessId(w, out pid) == 0 || pid != child.Id)
             throw new InvalidOperationException("Expected an owned fixture window.");
         if ((GetWindowLongPtrW(w, -20).ToInt64() & 0x10) == 0)
@@ -4060,11 +4075,11 @@ Version: 3.2
         Wait-PianinoState Ready "Text settings $scenario"
         Set-PianinoClientSize 1280 720
         $window.SimulateFocus($true)
-        Assert-Shortcut 127 64 'Every command is present'
+        Assert-Shortcut 127 65 'Every command is present'
         Assert-Shortcut 129 0 'Accepted keyboard profile'
         if($scenario -eq 'Configure') {
             Assert-Shortcut 121 3 'Existing profiles gain no shortcuts'
-            foreach($n in 53..63) {Assert-Shortcut 122 0 'New command off in v1' $n}
+            foreach($n in 53..64) {Assert-Shortcut 122 0 'New command off in v1' $n}
             $window.ClickSync(900,117)
             Assert-Shortcut 120 1 'Open keyboard preferences'
             Set-PianinoClientSize 880 520
@@ -4225,6 +4240,260 @@ Version: 3.2
         }
     }
     Write-Host 'M1_TEXT_TAILS_PASS identical prepared MIDI from text and the source sheet'
+    # M1.31 / T07. The etude, draft, collision file and generated music
+    # live only in this run's disposable directory. Production dialogs
+    # are replaced by a fixed --ci destination in the owned child.
+    $newRoot=[IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Рабочая область')).FullName
+    $newSource=Join-Path $newRoot 'Фонари.mid'
+    $newProject=Join-Path $newRoot 'Длинная нота 🎹.pianino'
+    $newExport=[IO.Path]::ChangeExtension($newProject,'majestic.mid')
+    [IO.File]::Copy($Midi,$newSource)
+    $newClipboard=$env:GITHUB_ACTIONS -eq 'true' -and $env:RUNNER_ENVIRONMENT -eq 'github-hosted'
+    $evidence['composition']=[ordered]@{clipboard=$newClipboard;native_picker=$false;source_sha256=$evidence.midi_sha256}
+    $newChecks=$evidence.notation.checks.Count
+    $newGameChecks=$evidence.majestic.checks.Count
+    $newPrefix="; Новая партия 🎹`r"
+    $newPhrase='t<1000,7000,81> [u'
+    $newEnding=']<6000,250,72>'
+    $newLength=[Text.Encoding]::UTF8.GetByteCount($newPrefix+$newPhrase)
+    $newError=$newLength-2
+    foreach($stage in 'Create','Resume','Applied'){
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        $inputPath=if($stage -eq 'Create'){$newSource}else{$newProject}
+        foreach($item in @('--ci','--extended-keys',$Bank,$inputPath)){$info.ArgumentList.Add($item)}
+        $info.Environment['PIANINO_NEW_PROJECT']=$newProject
+        $info.Environment['PIANINO_DROP_DIR']=$dropDir
+        $child=[Diagnostics.Process]::Start($info)
+        [void]$info.Environment.Remove('PIANINO_NEW_PROJECT')
+        [void]$info.Environment.Remove('PIANINO_DROP_DIR')
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready "New composition $stage"
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        if($stage -eq 'Create'){
+            Save-PianinoFrame new-studio Ready 880 520
+            Set-PianinoClientSize 1280 720
+            Save-PianinoFrame new-studio-wide Ready 1280 720
+            Set-PianinoClientSize 880 520
+            $oldNotes=$window.Practice(70,0)
+            if($oldNotes -lt 3){throw 'Missing etude'}
+            $window.Tap(0x45)
+            $window.Tap(0x28)
+            Wait-PianinoText 'New original cursor' 31 1
+            $oldVelocity=$window.Practice(33,0)
+            $window.Tap(13)
+            $window.Tap(0x56)
+            $window.Tap(13)
+            Wait-PianinoText 'New edit committed only in memory' 42 1
+            $window.Tap(27)
+            $window.ClickSync(92,175)
+            Wait-PianinoText 'New cannot discard an unsaved edit' 160 0
+            Wait-PianinoText 'New preserves velocity' 33 ($oldVelocity+1)
+            $window.Tap(0x45)
+            $window.Tap(0x5a)
+            Wait-PianinoText 'New undo original velocity' 33 $oldVelocity
+            Wait-PianinoText 'New redo available' 39 1
+            $window.Tap(27)
+            $window.ClickSync(92,175)
+            Wait-PianinoText 'New independent draft' 175 1
+            Wait-PianinoText 'New starts empty' 162 0
+            Save-PianinoFrame new-empty Ready 880 520
+            $window.TypeScore($newPhrase)
+            Wait-PianinoText 'New typed first line' 162 $newPhrase.Length
+            if($newClipboard){
+                # Use the editor itself to populate the hosted test clipboard.
+                $window.ClickSync(650,89)
+                $window.TypeScore($newPhrase)
+                $window.ClickSync(824,89)
+                $window.Tap(27)
+                Wait-PianinoText 'New phrase selected' 167 $newPhrase.Length
+                $window.ClickSync(445,131)
+            }
+            $window.Tap(27)
+            Wait-PianinoText 'New first Esc keeps the draft' 162 $newPhrase.Length
+            Save-PianinoFrame new-confirm Ready 880 520
+            $window.Tap(27)
+            Wait-PianinoText 'New cancelled to studio' 30 0
+            Wait-PianinoText 'New restored original notes' 70 $oldNotes
+            Wait-PianinoText 'New restored cursor' 31 1
+            Wait-PianinoText 'New preserved redo stack' 39 1
+            if([IO.File]::Exists($newProject)){throw 'Cancelling created a project'}
+            $window.ClickSync(92,175)
+            Wait-PianinoText 'New reopened clean' 162 0
+            $window.TypeScore($newPrefix)
+            if($newClipboard){
+                $window.ClickSync(560,131)
+                Wait-PianinoText 'New pasted whole line' 162 $newLength
+                $window.ClickSync(90,131)
+                Wait-PianinoText 'New paste undone in one operation' 162 ($newLength-$newPhrase.Length)
+                $window.ClickSync(200,131)
+            }else{$window.TypeScore($newPhrase)}
+            Wait-PianinoText 'New exact UTF-8 after insertion' 163 $newLength
+            Wait-PianinoText 'New exact UTF-16 after insertion' 172 ($newPrefix.Length+$newPhrase.Length)
+            $window.ClickSync(240,471)
+            Wait-PianinoText 'New incomplete chord' 164 $newError
+            Wait-PianinoText 'New no previous etude audio' 43 0
+            $window.ClickSync(757,471)
+            Wait-PianinoText 'New invalid apply keeps the draft' 175 1
+            Wait-PianinoText 'New invalid apply kept old notes' 70 $oldNotes
+            if([PianinoDropProbe]::Send($child,1) -ne 0){throw 'Drop replaced an unsaved draft'}
+            Wait-PianinoText 'New drop preserved selection' 167 1
+            Wait-PianinoText 'New drop preserved caret' 163 ($newError+1)
+            [IO.File]::WriteAllText($newProject,'occupied')
+            $window.ClickSync(545,471)
+            Wait-PianinoText 'New collision keeps dirty state' 165 0
+            Wait-PianinoText 'New collision keeps selection' 167 1
+            if([IO.File]::ReadAllText($newProject) -ne 'occupied'){throw 'Existing file overwritten'}
+            Save-PianinoFrame new-conflict Ready 880 520
+            Remove-Item -LiteralPath $newProject
+            $window.ClickSync(545,471)
+            Wait-PianinoText 'New saved incomplete draft' 165 1
+            $newRaw=[IO.File]::ReadAllBytes($newProject)
+            if([Text.Encoding]::ASCII.GetString($newRaw,0,8) -ne 'PNPROJ06'){throw 'Expected a standalone draft'}
+            $evidence.composition['draft_sha256']=(Get-FileHash -LiteralPath $newProject).Hash.ToLowerInvariant()
+            Save-PianinoFrame new-draft Ready 880 520
+            $window.Tap(27)
+            Wait-PianinoText 'New saved draft back to original' 30 0
+            Wait-PianinoText 'New original redo remains' 39 1
+            if([PianinoDropProbe]::Send($child,5) -ne 1){throw 'Did not open standalone draft via drop'}
+            Wait-PianinoText 'New drop restored independent draft' 175 1
+            Wait-PianinoText 'New drop restored exact text' 162 $newLength
+            Wait-PianinoText 'New drop restored selected bracket' 167 1
+            $window.Tap(27)
+            Wait-PianinoText 'New drop returned to etude' 30 0
+            Wait-PianinoText 'New drop kept original cursor' 31 1
+            Wait-PianinoText 'New drop kept original redo' 39 1
+        }elseif($stage -eq 'Resume'){
+            Wait-PianinoText 'New restart in editor' 160 1
+            Wait-PianinoText 'New restart still detached' 175 1
+            Wait-PianinoText 'New restart raw length' 162 $newLength
+            Wait-PianinoText 'New restart cursor' 163 ($newError+1)
+            Wait-PianinoText 'New restart invalid bracket' 164 $newError
+            Wait-PianinoText 'New restart selection' 167 1
+            Save-PianinoFrame new-reopened Ready 880 520
+            $window.Tap(0x23)
+            $window.TypeScore(']')
+            $window.ClickSync(90,131)
+            Wait-PianinoText 'New correction undone' 162 $newLength
+            $window.ClickSync(200,131)
+            Wait-PianinoText 'New correction redone' 162 ($newLength+1)
+            $window.TypeScore($newEnding.Substring(1))
+            $window.ClickSync(240,471)
+            Wait-PianinoText 'New preview plays corrected score' 170 1
+            Wait-PianinoText 'New preview plays text' 43 6
+            $window.ClickSync(240,471)
+            Wait-PianinoText 'New preview stopped' 170 0
+            Save-PianinoFrame new-corrected Ready 880 520
+            # Simulate another writer in our disposable folder. A failed
+            # publish must not apply or reset the corrected composition.
+            [IO.File]::WriteAllText($newProject,'changed')
+            $window.ClickSync(757,471)
+            Wait-PianinoText 'New apply conflict leaves draft open' 175 1
+            Wait-PianinoText 'New apply conflict preserves cursor' 163 ($newLength+$newEnding.Length)
+            Wait-PianinoText 'New apply conflict stays dirty' 165 0
+            if([IO.File]::ReadAllText($newProject) -ne 'changed'){throw 'Changed file overwritten'}
+            [IO.File]::WriteAllBytes($newProject,$newRaw)
+            $window.ClickSync(757,471)
+            Wait-PianinoText 'New applied independent score' 160 0
+            Wait-PianinoText 'New applied note card' 30 1
+            Wait-PianinoText 'New applied without old etude backup' 161 0
+            Wait-PianinoText 'New applied two notes' 70 2
+            Wait-PianinoText 'New applied saved project' 37 1
+            if([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($newProject),0,8) -ne 'PNPROJ05'){throw 'Missing playable project'}
+            $evidence.composition['project_sha256']=(Get-FileHash -LiteralPath $newProject).Hash.ToLowerInvariant()
+            Save-PianinoFrame new-applied Ready 880 520
+        }else{
+            Wait-PianinoText 'New restart applied score in studio' 30 0
+            Wait-PianinoText 'New restart two attacks' 70 2
+            Wait-PianinoText 'New restart active C4' 71 60
+            Wait-PianinoText 'New restart original velocity' 72 81
+            Save-PianinoFrame new-playing-part Ready 880 520
+            $window.Tap(0x78)
+            Wait-PianinoGame 'New ready to prepare' 101 1
+            Wait-PianinoGame 'New ordinary calculation' 103 0
+            $window.ClickSync(248,99)
+            Wait-PianinoGame 'New two tail repetitions' 103 2
+            Wait-PianinoGame 'New original speed' 102 100
+            Save-PianinoFrame new-majestic Ready 880 520
+            $window.Tap(0x53)
+            Wait-PianinoGame 'New save confirmation' 105 83
+            $window.Tap(13)
+            Wait-PianinoGame 'New export saved' 110 1
+            $evidence.composition['midi_sha256']=(Get-FileHash -LiteralPath $newExport).Hash.ToLowerInvariant()
+            if($evidence.composition.midi_sha256 -ne $evidence.majestic.tail_sha256){throw 'New score differs from the independent .autoplay export'}
+            if((Get-FileHash -LiteralPath $newProject).Hash -ne $evidence.composition.project_sha256){throw 'Export changed the project'}
+        }
+        Close-PianinoRun Ready
+    }
+    if((Get-FileHash -LiteralPath $newSource).Hash -ne $evidence.midi_sha256 -or [IO.Directory]::GetFiles($newRoot).Length -ne 3){throw 'Original etude changed or a temporary file remained'}
+    $evidence.composition['notation_checks']=$evidence.notation.checks.Count-$newChecks
+    $evidence.composition['majestic_checks']=$evidence.majestic.checks.Count-$newGameChecks
+    Write-Host "M1_COMPOSITION_PASS $($evidence.composition.notation_checks) workspace and $($evidence.composition.majestic_checks) preparation checks"
+    # T07. Exercise native message routing. This does not install an input
+    # method or verify a specific vendor's composition/candidate window.
+    $window=$null
+    $child.Dispose()
+    $child=$null
+    $imeInput=Join-Path $profileRoot 'Text-ime.autoplay'
+    [IO.File]::Copy((Join-Path $fixtureDir 't08-tail.autoplay'),$imeInput)
+    $info.ArgumentList.Clear()
+    foreach($item in @('--ci','--extended-keys',$Bank,$imeInput)){$info.ArgumentList.Add($item)}
+    $child=[Diagnostics.Process]::Start($info)
+    $window=Get-PianinoWindow
+    Wait-PianinoState Ready 'Text input method'
+    Set-PianinoClientSize 880 520
+    $window.SimulateFocus($true)
+    $window.Tap(0x45)
+    Wait-PianinoText 'IME notes' 30 1
+    $window.ClickSync(265,398)
+    Wait-PianinoText 'IME notation' 160 1
+    $imeLength=$window.Practice(162,0)
+    $window.Composition($true)
+    Wait-PianinoText 'IME started' 174 1
+    foreach($key in 8,46,9,13,27,0x74,0x78,0x71){$window.Tap($key)}
+    $window.TypeScore("q`r")
+    Wait-PianinoText 'IME no temporary letters or Enter' 162 $imeLength
+    Wait-PianinoText 'IME cursor stable' 163 0
+    Wait-PianinoText 'IME did not move focus' 169 0
+    Wait-PianinoText 'IME no preview' 170 0
+    Wait-PianinoText 'IME still in editor' 160 1
+    $window.Tap(13)
+    $window.Composition($false)
+    Wait-PianinoText 'IME ended' 174 0
+    $window.TypeScore("`r")
+    Wait-PianinoText 'IME delayed Enter ignored' 162 $imeLength
+    $window.TypeScore("; ")
+    $window.Composition($true)
+    $window.Converted("音楽 🎹")
+    $window.Composition($false)
+    $window.TypeScore(" До")
+    $prefix='; 音楽 🎹 До'
+    Wait-PianinoText 'IME mixed UTF-16' 172 $prefix.Length
+    Wait-PianinoText 'IME mixed UTF-8' 163 ([Text.Encoding]::UTF8.GetByteCount($prefix))
+    $window.Composition($true)
+    $window.LayoutNotification()
+    Wait-PianinoText 'IME layout notification' 174 0
+    $window.TypeScore([string][char]0xd83c)
+    $window.LayoutNotification()
+    $window.TypeScore([string][char]0xdfb9)
+    Wait-PianinoText 'IME split surrogate rejected' 172 $prefix.Length
+    $window.Composition($true)
+    $window.SimulateFocus($false)
+    Wait-PianinoText 'IME focus loss' 174 0
+    $window.SimulateFocus($true)
+    $window.TypeScore("`r")
+    Wait-PianinoText 'IME input resumed' 172 ($prefix.Length+1)
+    $window.ClickSync(240,471)
+    Wait-PianinoText 'IME preview works after composition' 170 1
+    $window.ClickSync(240,471)
+    Wait-PianinoText 'IME stop' 170 0
+    $window.ClickSync(520,471)
+    Wait-PianinoText 'IME saved' 165 1
+    Close-PianinoRun Ready
+    Write-Host 'M1_IME_PASS simulated composition, layout, UTF-16 and focus notifications'
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

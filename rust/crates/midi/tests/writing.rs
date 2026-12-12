@@ -226,3 +226,168 @@ fn corrupted_fields_or_nested_drafts_fail_even_with_new_digests() {
     bad[draft_start] ^= 1;
     assert!(writing::open(&bad).is_err());
 }
+
+#[test]
+fn new_composition_preserves_empty_text_mixed_endings_and_reverse_selection() {
+    let dir = Temp::new("new");
+    let path = dir.0.join("Этюд 🎹.PIANINO");
+    let blank = Draft {
+        text: String::new(),
+        anchor: 0,
+        caret: 0,
+        top: 0,
+        resume: true,
+    };
+    let token = writing::save_loose(&path, &blank, None).unwrap();
+    let bytes = fs::read(&path).unwrap();
+    assert!(bytes.starts_with(b"PNPROJ06TEXT"));
+    assert_eq!(bytes.len(), 72 + 32);
+    assert!(project_file::is_project(&bytes));
+    assert!(decode_layers(&bytes).is_err());
+    assert!(writing::open(&bytes).unwrap().is_none());
+    assert_eq!(writing::open_loose(&bytes).unwrap(), Some((blank, token)));
+    for unrelated in [MIDI, OLD, SHEET, b"[tu"] {
+        assert!(writing::open_loose(unrelated).unwrap().is_none());
+    }
+    let d = draft();
+    let rev = writing::save_loose(&path, &d, Some(token)).unwrap();
+    assert_ne!(rev, token);
+    let bytes = fs::read(&path).unwrap();
+    let (restored, actual) = writing::open_loose(&bytes).unwrap().unwrap();
+    assert_eq!(restored, d);
+    assert_eq!(actual, rev);
+    assert_eq!(
+        writing::save_loose(&path, &restored, Some(actual)).unwrap(),
+        rev
+    );
+    assert_eq!(fs::read(path).unwrap(), bytes);
+}
+
+#[test]
+fn loose_draft_refuses_overwrite_bad_paths_stale_revisions_and_occupied_staging_file() {
+    let dir = Temp::new("stage");
+    let path = dir.path();
+    let mut d = draft();
+    for name in ["copy", "copy.mid", "copy.pianino.txt", "copy.autoplay"] {
+        let wrong = dir.0.join(name);
+        assert!(writing::save_loose(&wrong, &d, None).is_err());
+        assert!(!wrong.exists());
+    }
+    let first = writing::save_loose(&path, &d, None).unwrap();
+    d.text.push(']');
+    let last = writing::save_loose(&path, &d, Some(first)).unwrap();
+    let saved = fs::read(&path).unwrap();
+    assert!(writing::save_loose(&path, &draft(), Some(first)).is_err());
+    assert!(writing::save_loose(&path, &draft(), None).is_err());
+    let stage = path.with_extension("pianino.writing");
+    fs::write(&stage, b"pending").unwrap();
+    assert!(writing::save_loose(&path, &draft(), Some(last)).is_err());
+    assert_eq!(fs::read(stage).unwrap(), b"pending");
+    assert_eq!(fs::read(path).unwrap(), saved);
+}
+
+#[test]
+fn first_application_can_bind_a_text_performance_only_once() {
+    let dir = Temp::new("bind");
+    let path = dir.path();
+    let token = writing::save_loose(&path, &draft(), None).unwrap();
+    let raw = fs::read(&path).unwrap();
+    let source = single(&compile("[tu] q").unwrap());
+    let foreign = Project::new(MIDI).unwrap();
+    assert!(project_file::save(&path, &foreign, NAME, Some(token)).is_err());
+    assert!(writing::save(&path, &single(&foreign), None, &draft(), Some(token)).is_err());
+    assert!(writing::save(&path, &source, None, &draft(), Some([0; 32])).is_err());
+    assert_eq!(fs::read(&path).unwrap(), raw);
+    // The newest draft is broken again, but the previously applied source exists.
+    let rev = writing::save(&path, &source, None, &draft(), Some(token)).unwrap();
+    let saved = fs::read(&path).unwrap();
+    assert!(writing::open_loose(&saved).unwrap().is_none());
+    let doc = writing::open(&saved).unwrap().unwrap();
+    assert_eq!(doc.source, source);
+    assert_eq!(doc.draft, draft());
+    assert_eq!(doc.revision, rev);
+    let second = single(&compile("qwe").unwrap());
+    assert!(writing::save_loose(&path, &draft(), Some(rev)).is_err());
+    assert!(writing::save(&path, &second, None, &draft(), Some(rev)).is_err());
+    assert_eq!(fs::read(&path).unwrap(), saved);
+    writing::save(&path, &source, Some(&second), &draft(), Some(rev)).unwrap();
+    let updated = fs::read(path).unwrap();
+    let doc = writing::open(&updated).unwrap().unwrap();
+    assert_eq!(doc.source, source);
+    assert_eq!(doc.active, Some(second.as_slice()));
+}
+
+#[test]
+fn loose_draft_validates_every_header_field_even_with_a_recomputed_digest() {
+    let dir = Temp::new("fields");
+    let path = dir.path();
+    writing::save_loose(&path, &draft(), None).unwrap();
+    let data = fs::read(path).unwrap();
+    for i in 8..data.len() {
+        assert!(writing::open_loose(&data[..i]).is_err());
+        let mut bad = data.clone();
+        bad[i] ^= 1;
+        assert!(writing::open_loose(&bad).is_err());
+    }
+    for (offset, value) in [
+        (8, 0),
+        (12, 2),
+        (27, 255),
+        (28, 1),
+        (60, 3),
+        (64, 3),
+        (71, 255),
+        (72, 255),
+    ] {
+        let mut bad = data.clone();
+        bad[offset] = value;
+        rehash(&mut bad);
+        assert!(writing::open_loose(&bad).is_err(), "offset {offset}");
+    }
+    for field in [16, 20] {
+        let mut bad = data.clone();
+        bad[field] = 1;
+        bad[24] -= 1; // Valid total size but a loose draft cannot have a child.
+        rehash(&mut bad);
+        assert!(writing::open_loose(&bad).is_err());
+    }
+    let mut fake = data;
+    fake[7] = b'5';
+    rehash(&mut fake);
+    assert!(writing::open(&fake).is_err());
+}
+
+#[test]
+fn loose_draft_limits_use_utf8_bytes_and_reject_mid_character_positions() {
+    let dir = Temp::new("size");
+    let path = dir.path();
+    let mut d = Draft {
+        text: "🎹".repeat(notation::MAX_BYTES / 4),
+        anchor: 0,
+        caret: notation::MAX_BYTES,
+        top: 0,
+        resume: true,
+    };
+    let token = writing::save_loose(&path, &d, None).unwrap();
+    let saved = fs::read(&path).unwrap();
+    assert_eq!(writing::open_loose(&saved).unwrap().unwrap().0, d);
+    for bad in [
+        Draft {
+            anchor: 3,
+            ..draft()
+        },
+        Draft {
+            caret: 3,
+            ..draft()
+        },
+        Draft {
+            top: usize::MAX,
+            ..draft()
+        },
+    ] {
+        assert!(writing::save_loose(&path, &bad, Some(token)).is_err());
+    }
+    d.text.push('q');
+    assert!(writing::save_loose(&path, &d, Some(token)).is_err());
+    assert_eq!(fs::read(path).unwrap(), saved);
+}

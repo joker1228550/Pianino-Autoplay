@@ -507,7 +507,9 @@ impl Canvas<'_> {
         } else {
             self.label(
                 (298, 32, 151),
-                if app.book.text.is_some() {
+                if app.book.text.as_ref().is_some_and(|e| e.independent()) {
+                    "Новая партия"
+                } else if app.book.text.is_some() {
                     "Редактор нот"
                 } else if app.book.backup.is_some() {
                     "Партия из текста"
@@ -724,6 +726,8 @@ impl Canvas<'_> {
                 WHITE,
                 0,
             );
+        } else if !app.state.busy() && !app.placement.editing() {
+            self.composition_entry(app, top);
         } else {
             self.label((56, top + 26, 250), "Партитура", 17, 700, WHITE, 0);
         }

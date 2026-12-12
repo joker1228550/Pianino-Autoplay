@@ -87,6 +87,7 @@ pub(super) fn tool(hwnd: Handle, app: &mut App, k: usize) {
     match k {
         0x804 => editor(hwnd, app),
         sc::FILE => document::request(hwnd, app, None),
+        sc::NEW => document::create(hwnd, app),
         0x4d if !app.state.busy() => {
             app.player.rehearse = !app.player.rehearse;
             sync_layer(hwnd, app);
@@ -412,7 +413,15 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                 sync_layer(hwnd, app);
                 invalidate(hwnd);
             }
-            sc::FILE | 0x4d | 0x48 | 0x50 => tool(hwnd, app, command),
+            sc::FILE | sc::NEW => {
+                tool(hwnd, app, command);
+                if matches!(wp, 0x30..=0x39 | 0x41..=0x5a | 8)
+                    && let Some(e) = &mut app.book.text
+                {
+                    e.suppress_scan = Some((lp >> 16) & 255);
+                }
+            }
+            0x4d | 0x48 | 0x50 => tool(hwnd, app, command),
             0x78 => game::open(hwnd, app),
             0x77 => sound::open(hwnd, app),
             0x76 => rehearsal::open(hwnd, app),
@@ -432,6 +441,9 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                     }
                 }
                 slots.push(6);
+                if !app.state.busy() && app.practice.is_none() {
+                    slots.push(7);
+                }
                 let at = app.focus.and_then(|v| slots.iter().position(|&x| x == v));
                 let pos = at.map_or(if shift { slots.len() - 1 } else { 0 }, |i| {
                     (i + if shift { slots.len() - 1 } else { 1 }) % slots.len()
@@ -445,6 +457,12 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                         4 => editor(hwnd, app),
                         5 => tool(hwnd, app, sc::FILE),
                         6 => tool(hwnd, app, 0x48),
+                        7 => {
+                            tool(hwnd, app, sc::NEW);
+                            if let Some(e) = &mut app.book.text {
+                                e.suppress_scan = Some((lp >> 16) & 255);
+                            }
+                        }
                         _ => action(hwnd, app, i),
                     }
                 }
