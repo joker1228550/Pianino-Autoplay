@@ -2564,6 +2564,7 @@ try {
     $evidence.shortcuts['source_sha256']=$scoreDigest
     Write-Host "M1_SHORTCUTS_PASS $($klog.Count) keyboard checks, 5 processes"
     $readRoot=Join-Path $env:RUNNER_TEMP 'reference3187/CandidateA'
+    if ($env:GITHUB_ACTIONS -eq 'true' -and !(Test-Path -LiteralPath $readRoot)) {throw 'Missing pinned 3.18.7 reference for the compatibility check'}
     if (Test-Path -LiteralPath $readRoot) {
         $env:PIANINO_LEGACY_PROBE_DIR=Join-Path $profileRoot 'reader'
         Push-Location (Join-Path $PSScriptRoot '../..')
