@@ -1,0 +1,4 @@
+Dusk Classic frames=483777 duration=10.970s blocks=18900 median_full=18.654ms p50/p99/max_block=3.716/21.292/2985.977us
+Dusk Expressive frames=493920 duration=11.200s blocks=19295 median_full=25.867ms p50/p99/max_block=5.930/25.238/2059.363us
+96-note chord Classic frames=246960 duration=5.600s blocks=9650 median_full=145.322ms p50/p99/max_block=66.788/460.215/5002.758us
+96-note chord Expressive frames=246960 duration=5.600s blocks=9650 median_full=185.152ms p50/p99/max_block=82.992/264.968/2928.409us

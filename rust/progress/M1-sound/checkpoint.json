@@ -1,0 +1,84 @@
+{
+  "code": "d9affe28fb32ed81d09a8c91389c34e4f712fe30",
+  "branch": "implementation/neon-studio-20261207",
+  "rust": "1.88.0",
+  "windows_check": 48961555221,
+  "tests": 48961555188,
+  "artifacts": {
+    "windows": 16611431929,
+    "linux": 16611795861,
+    "proof": 16611122545
+  },
+  "rust_sources_per_os": 66,
+  "debug_release_per_profile": {
+    "windows": 152,
+    "ubuntu": 124,
+    "local_with_verified_bank": 125
+  },
+  "window": {
+    "review": 80,
+    "editor": 83,
+    "calibration": 83,
+    "rehearsal": 73,
+    "sound": 67,
+    "hud": 22,
+    "captures": 51,
+    "clean_runs": 13,
+    "labels": {
+      "100": 61,
+      "125": 61,
+      "70": 61
+    },
+    "paint_test": {
+      "state": "Paused",
+      "width": 1024,
+      "height": 640,
+      "warmup": 3,
+      "captures": 50,
+      "total_ms": 2186.54,
+      "gdi_before": 39,
+      "gdi_after": 39,
+      "identical": true
+    },
+    "t30_wav": "b74c42f899feb09fddfb81def85eb41ceb7c94c57e8673b1e25c6e2a75f7c1d4"
+  },
+  "old_wav_sha256": {
+    "dettato": "a1b9d92fa7dc0025c65e20bdb157f8d88f6c4dc2e550c2e0c84f6b1c6855edbf",
+    "basic-pitch": "bb0ba38c8db74b11c49d0f19960948f18f6762fc562cc98093f9d43332f664f3",
+    "neon-etude": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65",
+    "part": "cd69c30627fc15b9154cd27a7c1405066119d3044417b5418df54c9c35301c40",
+    "guide": "ae059a15fd47cc32b6bc6c85a536e5c33413867393a1666fd4a2c15854cb97b5"
+  },
+  "verified_pcm_suffixes": 24,
+  "samples_compared": 6504568,
+  "sha256": {
+    "A.wav": "741b4ba1e55e22262c9213ee6d0e643dc27a2f8e2d556fe36a6968e6c3dc65f5",
+    "B.wav": "b74c42f899feb09fddfb81def85eb41ceb7c94c57e8673b1e25c6e2a75f7c1d4",
+    "check-seek.rs": "023cb4e3c50d1ea64371c60efa518670a3225dbbe83de1a2ccbefcc7e90551a6",
+    "compact.png": "c8e093528d73fd8922d536d7765cabf0ce08ec3457d6c10bb9bd9b4aaa6bdaec",
+    "expr-bench.log": "1d93ab3bfc4310e912c647d6a39ad8df1939ef6be68a8502a5f0389f21c96504",
+    "expr-bench.rs": "48fd76d99de5d1d9bde7d2cbc01021f8b8f1c64a1c643b7ed8930bb4999f372c",
+    "hud-practice.png": "33ccc1f112269e7a691f0552debc162ddc9772ad3780ede21fab732b075ce417",
+    "hud-sharp.png": "399a4b5a58613d9b53b7b3577a971d5003214cd2b3c9172c09873957a5f4d7fd",
+    "hud-studio.png": "fe9fea3f15104d5d49f39c88d1c39d9d3902832954c8ce8633a269cb6ac50a2f",
+    "hud-virtual.png": "f3c52ea4ea11e2af0f874de0826ef820b056921cc75a118e703441c271cbc619",
+    "key-contrast.csv": "746f59e95cbbea97fdb9ec3351446e4b3fa73501e001e7e470265d05fbacbe38",
+    "levels.json": "5de1770a153256f02c53eedfafdf2d6f9acd034226b7b95ab6603c32d3c8e778",
+    "live.png": "48e2ee0a4e7436a349ee16293018f2294cbcf00ed3c0aaf7d72fe17d4bac074f",
+    "midi-live.png": "67fbeefbaf90a119b1b265a3ed02c955cb8d0aa954c267bd3f4dccb24c868e92",
+    "ready.png": "32ef588db131705a33bf313b03248a45916a6266599db490be3af45e86cd2f12",
+    "receipt.json": "168c1b522c46976dd1cd9e5b9ff2de76fc355d299c96051c393c543f959e11dd",
+    "seek.csv": "15b64b4088064d79eed60ceb2196ebccde448402e7308952a4e4b9a3a9dc291d",
+    "sound-blind.png": "038166f5e6e40795d1e36182b8b7a1a34227835c9794157a523efeaba05b887d",
+    "sound-compact.png": "d66466d4c8e8b9f94922b85182a81d300e0828a4fc4358f53e334ddabec2fc4e",
+    "sound-export-compact.png": "fb72d81ace05266cf2760fd40586b690a3d61a1d70dc25b0ebb1e524930e56b9",
+    "sound-export.png": "aaea1608d09324059ed51768407265e771e82941edddcc125784de507713ffd1",
+    "sound-paused.png": "c1c4230b24c77d479174116af047d08e021bfab9712cc38b2b810356cc21f7c0",
+    "sound-ready.png": "195b80a4f8c74cc796179f31c8a85d41f4dc5be30c8d94648667a2141c0bc6d6",
+    "sound-saved.png": "9af4294ee8b65b9cec6d47eb2e73dded1c4d901569bb4a05b21af46752f98f4d",
+    "sound.png": "791c2fde284f7f90cb5e96022640e5521e9eaf0e0a2941f71035ffe44e6b0b01",
+    "stems.json": "609a920b7b5066397327c0c41eee11a024fb35249f7ae4292851376e7a6e6962",
+    "video.png": "7533f8f2f055de5cc56f452f5cf8f7ecf73b8fc312dde2fdbfe60dd21f8ac0a2",
+    "window-check.json": "008e2594f95894bdde3b40a44e3ff948cccf3708cdd54485f11bf92c34327974"
+  }
+}

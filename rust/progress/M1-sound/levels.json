@@ -1,0 +1,60 @@
+{
+  "before": {
+    "frames": 483777,
+    "seconds": 10.97,
+    "peak": 20573,
+    "rms_dbfs": -19.59143294,
+    "clipped_endpoints": 0,
+    "tail_after_10970ms": 0,
+    "pcm_sha256": "4d6bb74f3181ab290a3214e0edfa806018d8b8723c2bdc120a4c8c9d59367a35",
+    "wav_sha256": "6cda79156ecb187a7e163a6e9f68ff16fe1a2b947b1d42a8d95dc8d1acf47a7f"
+  },
+  "classic-native": {
+    "frames": 483777,
+    "seconds": 10.97,
+    "peak": 20573,
+    "rms_dbfs": -19.59143294,
+    "clipped_endpoints": 0,
+    "tail_after_10970ms": 0,
+    "pcm_sha256": "4d6bb74f3181ab290a3214e0edfa806018d8b8723c2bdc120a4c8c9d59367a35",
+    "wav_sha256": "6cda79156ecb187a7e163a6e9f68ff16fe1a2b947b1d42a8d95dc8d1acf47a7f"
+  },
+  "expressive-native": {
+    "frames": 493920,
+    "seconds": 11.2,
+    "peak": 13679,
+    "rms_dbfs": -22.73066226,
+    "clipped_endpoints": 0,
+    "tail_after_10970ms": 5497,
+    "pcm_sha256": "8e6e601ee757a8538d8729607433b31b5cae6948253bd7139a38eafa098bbeee",
+    "wav_sha256": "b74c42f899feb09fddfb81def85eb41ceb7c94c57e8673b1e25c6e2a75f7c1d4"
+  },
+  "classic": {
+    "frames": 493920,
+    "seconds": 11.2,
+    "peak": 14482,
+    "rms_dbfs": -22.73065884,
+    "clipped_endpoints": 0,
+    "tail_after_10970ms": 0,
+    "pcm_sha256": "08001af570981065d053bcfbd6e1dda3722553b10883c0294a56fc32dab04cfb",
+    "wav_sha256": "741b4ba1e55e22262c9213ee6d0e643dc27a2f8e2d556fe36a6968e6c3dc65f5"
+  },
+  "expressive": {
+    "frames": 493920,
+    "seconds": 11.2,
+    "peak": 13679,
+    "rms_dbfs": -22.73066226,
+    "clipped_endpoints": 0,
+    "tail_after_10970ms": 5497,
+    "pcm_sha256": "8e6e601ee757a8538d8729607433b31b5cae6948253bd7139a38eafa098bbeee",
+    "wav_sha256": "b74c42f899feb09fddfb81def85eb41ceb7c94c57e8673b1e25c6e2a75f7c1d4"
+  },
+  "linear_gains": {
+    "classic": 0.7039542,
+    "expressive": 1.0
+  },
+  "key": {
+    "A": "classic",
+    "B": "expressive"
+  }
+}
