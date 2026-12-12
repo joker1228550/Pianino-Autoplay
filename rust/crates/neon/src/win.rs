@@ -702,14 +702,17 @@ fn switch_keyboard(hwnd: Handle, app: &mut App) {
     invalidate(hwnd);
     sync_layer(hwnd, app);
 }
-fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
+fn client_layout(hwnd: Handle) -> canvas::Layout {
     let mut rect = Rect::default();
     // SAFETY: all message-specific pointers below are used only during this call.
     let dpi = unsafe {
         GetClientRect(hwnd, &mut rect);
         GetDpiForWindow(hwnd)
     };
-    let layout = canvas::Layout::new(rect.r, rect.b, dpi);
+    canvas::Layout::new(rect.r, rect.b, dpi)
+}
+fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
+    let layout = client_layout(hwnd);
     if msg == 0x8152 && app.ci && wp >= 140 {
         return Some(manual::metric(app, wp, lp as u8));
     }
@@ -830,6 +833,10 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 return Some(0);
             }
             return None;
+        }
+        0x20a if app.book.selecting() => {
+            source::handle(hwnd, app, if ((wp >> 16) as i16) > 0 { 0x21 } else { 0x22 });
+            return Some(0);
         }
         0x8152 if app.ci && wp == 57 => {
             return Some(

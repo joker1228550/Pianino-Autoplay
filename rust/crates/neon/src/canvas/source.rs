@@ -1,6 +1,8 @@
 //! Source inspection and draft editing reuse the studio surface. Buttons
 //! and keyboard commands share IDs. Hit-testing uses logical, DPI-free units.
+mod selection;
 use super::*;
+use crate::notes::selection::PICK;
 use crate::{
     desk::pitch,
     notes::{Book, FIELD, FIELDS, SELECT},
@@ -58,7 +60,7 @@ impl Layout {
                 27,
                 36,
                 h - 49,
-                133,
+                if !draft && w < 925 { 112 } else { 133 },
                 if draft {
                     "Отмена  Esc"
                 } else {
@@ -70,13 +72,25 @@ impl Layout {
                 w - 232,
                 h - 49,
                 196,
-                if draft {
+                if b.pick_focus {
+                    "Правка"
+                } else if draft {
                     "Применить  Enter"
                 } else {
                     "Правка  Enter"
                 },
             ),
-            Button(0x41, w - 345, y, 144, "Исходник"),
+            Button(
+                0x41,
+                w - 345,
+                y,
+                144,
+                if b.batch.is_some() {
+                    "До правки"
+                } else {
+                    "Исходник"
+                },
+            ),
             Button(
                 0x42,
                 w - 192,
@@ -122,7 +136,7 @@ impl Layout {
             }
         }
         if draft {
-            if b.links().len() > 1 {
+            if b.batch.is_none() && b.links().len() > 1 {
                 out.push(Button(
                     0x47,
                     181,
@@ -152,9 +166,25 @@ impl Layout {
                     "Источники  Tab",
                 ))
             }
-            out.push(Button(0x5a, 178, h - 49, 105, "Отмена"));
-            out.push(Button(0x59, 291, h - 49, 105, "Повтор"));
-            out.push(Button(0x53, 404, h - 49, 139, "Сохранить"));
+            let (x1, x2, x3, x4) = if w < 925 {
+                (156, 252, 348, 481)
+            } else {
+                (178, 291, 404, 551)
+            };
+            out.push(Button(0x5a, x1, h - 49, x2 - x1 - 8, "Отмена"));
+            out.push(Button(0x59, x2, h - 49, x3 - x2 - 8, "Повтор"));
+            out.push(Button(0x53, x3, h - 49, x4 - x3 - 8, "Сохранить"));
+            out.push(Button(
+                PICK,
+                x4,
+                h - 49,
+                (w - 240 - x4).min(153),
+                if b.pick_focus {
+                    "Выделить  Enter"
+                } else {
+                    "Выделить"
+                },
+            ));
             out.push(Button(
                 0x52,
                 w - 370,
@@ -209,6 +239,9 @@ impl Layout {
         let b = &app.book;
         if b.streams {
             return self.archive_hit(app, x, y);
+        }
+        if b.selecting() {
+            return self.pick_hit(b, x, y);
         }
         if b.open {
             for Button(id, left, mid, width, _) in self.source_buttons(app) {
@@ -325,6 +358,10 @@ impl Canvas<'_> {
     }
 
     pub(super) fn source(&mut self, app: &App) {
+        if app.book.selecting() {
+            self.pick_notes(app);
+            return;
+        }
         if app.book.streams {
             self.archive(app);
             return;
@@ -335,7 +372,9 @@ impl Canvas<'_> {
         let y = (64 + top) / 2;
         let id = b.id();
         let draft = b.draft.is_some();
-        let title = if draft && w < 1000 && app.audition.is_some() {
+        let title = if b.batch.is_some() {
+            "Групповая правка".into()
+        } else if draft && w < 1000 && app.audition.is_some() {
             "Правка ноты".into()
         } else if draft {
             format!("Правка ноты   ·   Дорожка {}", id.track + 1)
@@ -344,7 +383,12 @@ impl Canvas<'_> {
         };
         let accent = if draft { PURPLE } else { CYAN };
         self.round(36, y - 18, 64, 36, 12, mix(SURFACE, accent, 1, 7));
-        self.label((36, y, 64), &pitch(b.original().pitch), 17, 700, accent, 1);
+        let badge = if b.batch.is_some() {
+            "Ноты".into()
+        } else {
+            pitch(b.original().pitch)
+        };
+        self.label((36, y, 64), &badge, 17, 700, accent, 1);
         self.label(
             (
                 114,
@@ -372,7 +416,11 @@ impl Canvas<'_> {
             format!(
                 "{}    /    {}",
                 if *which == 1 {
-                    "Исходное звучание"
+                    if b.batch.is_some() {
+                        "До групповой правки"
+                    } else {
+                        "Исходное звучание"
+                    }
                 } else if draft {
                     "Черновик"
                 } else {
@@ -386,6 +434,9 @@ impl Canvas<'_> {
             )
         } else if let Some(t) = b.message {
             t.into()
+        } else if b.batch.is_some() {
+            "Изменения прибавляются к значениям каждой ноты. «Оставить» сохраняет её настройку."
+                .into()
         } else if draft {
             if b.links().len() > 1 && !b.group {
                 format!(
@@ -403,7 +454,7 @@ impl Canvas<'_> {
         } else if let Some(warning) = b.project.export_warning() {
             warning.into()
         } else {
-            "← →  Выбрать ноту     ·     Копия сохраняет исходный файл без правок".into()
+            "← →  Выбрать ноту     ·     Shift + Tab  Перейти к выделению     ·     Копия сохраняет исходный файл".into()
         };
         self.label(
             (37, h - 84, w - 74),
@@ -458,10 +509,11 @@ impl Canvas<'_> {
                 .audition
                 .as_ref()
                 .is_some_and(|(which, _)| usize::from(*which) + 0x40 == k)
-                || (k == 0x47 && b.group);
+                || (k == 0x47 && b.group)
+                || (k == PICK && b.pick_focus);
             let disabled =
                 (k == 0x5a && !b.project.can_undo()) || (k == 0x59 && !b.project.can_redo());
-            let strong = k == 13;
+            let strong = if b.pick_focus { k == PICK } else { k == 13 };
             let hovered = app.hover == Some(k + 4) && !disabled;
             let ink = if strong {
                 BG
@@ -751,25 +803,37 @@ impl Canvas<'_> {
         let e = b.edit();
         let pos = e.position(n.start_tick);
         let result = n.pitch.checked_add_signed(e.transpose).filter(|&p| p < 128);
-        let (summary, col) = match (pos, result) {
-            (Ok(tick), Some(p)) => {
-                let key = app.keyboard.label(p).unwrap_or("—");
-                let key_label = if e.excluded {
-                    "Исключена".into()
-                } else {
-                    format!("Клавиша   {key}")
-                };
-                (
-                    format!(
-                        "{}   →   {}      /      Тик {}   →   {tick}      /      {key_label}",
-                        pitch(n.pitch),
-                        pitch(p),
-                        n.start_tick
-                    ),
-                    if e.excluded { ROSE } else { CYAN },
-                )
+        let (summary, col) = if let Some((a, z)) = b.selection.as_ref().and_then(|s| s.bounds) {
+            (
+                format!(
+                    "Выбрано   {}      /      {}   –   {}      /      Одна отмена для всей группы",
+                    b.selected_ids().len(),
+                    millis(a),
+                    millis(z)
+                ),
+                CYAN,
+            )
+        } else {
+            match (pos, result) {
+                (Ok(tick), Some(p)) => {
+                    let key = app.keyboard.label(p).unwrap_or("—");
+                    let key_label = if e.excluded {
+                        "Исключена".into()
+                    } else {
+                        format!("Клавиша   {key}")
+                    };
+                    (
+                        format!(
+                            "{}   →   {}      /      Тик {}   →   {tick}      /      {key_label}",
+                            pitch(n.pitch),
+                            pitch(p),
+                            n.start_tick
+                        ),
+                        if e.excluded { ROSE } else { CYAN },
+                    )
+                }
+                _ => ("Проверьте смещение и высоту ноты".into(), ROSE),
             }
-            _ => ("Проверьте смещение и высоту ноты".into(), ROSE),
         };
         self.panel(36, top, w - 72, 44, col);
         self.beam(51, top + 14, 2, 16, col);
@@ -803,7 +867,9 @@ impl Canvas<'_> {
                 2 => Some((i32::from(e.velocity.unwrap_or(n.velocity)), 127)),
                 _ => None,
             };
-            if let Some((value, limit)) = amount {
+            if b.batch.is_none()
+                && let Some((value, limit)) = amount
+            {
                 let width = (span - 315).clamp(48, 186);
                 let left = x + span - 158 - width;
                 self.round(left, y - 2, width, 4, 2, BORDER);
@@ -831,7 +897,7 @@ impl Canvas<'_> {
                 700,
                 if selected {
                     CYAN
-                } else if i == 6 && e.excluded {
+                } else if b.batch.is_none() && i == 6 && e.excluded {
                     GOLD
                 } else {
                     WHITE

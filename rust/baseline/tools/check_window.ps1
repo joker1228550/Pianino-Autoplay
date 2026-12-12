@@ -3133,6 +3133,179 @@ public static class PianinoDropProbe {
     }
     $evidence.drops['unchanged_inputs'] = $dropHashes.Count
     Write-Host "M1_DROP_PASS $($evidence.drops.cases.Count) drops, four inputs unchanged"
+    # M1.21 / T25 / T32. Recreate the T25 two-track MIDI in the disposable
+    # profile. Keep the second C4 out of the batch despite its identical onset.
+    $rangeMidi = Join-Path $profileRoot 'Три из четырёх.mid'
+    $rangeProject = [IO.Path]::ChangeExtension($rangeMidi, '.pianino')
+    $rangeCopy = [IO.Path]::ChangeExtension($rangeMidi, '.original.mid')
+    [IO.File]::WriteAllBytes($rangeMidi,$head + $chunk + $track1.Length + $track1 + $chunk + $track2.Length + $track2)
+    $evidence['selection'] = [ordered]@{
+        source_sha256=(Get-FileHash -LiteralPath $rangeMidi).Hash.ToLowerInvariant()
+        sources=@(0,2,3)
+        checks=[Collections.Generic.List[object]]::new()
+    }
+    if ($evidence.selection.source_sha256 -ne $evidence.editor.source_sha256) {
+        throw 'T32 selection fixture differs from the two-track source.'
+    }
+    function Wait-PianinoSelection([string]$Step,[int]$Metric,[int]$Expected) {
+        $deadline=$clock.ElapsedMilliseconds+3500
+        do {
+            $got=$window.Practice($Metric,0)
+            if ($got -eq $Expected) {
+                $evidence.selection.checks.Add([ordered]@{step=$Step;metric=$Metric;value=$got})
+                return
+            }
+            Start-Sleep -Milliseconds 12
+        } while ($clock.ElapsedMilliseconds -lt $deadline)
+        $size=$window.Client()
+        Save-PianinoFrame selection-error $window.State() $size[0] $size[1]
+        throw "T32 $Step. Metric $Metric expected $Expected, observed $got."
+    }
+    function Test-PianinoSelectionNotes([string]$Step,[int]$Delta) {
+        $window.Tap(0x24)
+        foreach ($i in 0..3) {
+            if ($i -gt 0) { $window.Tap(0x27) }
+            $shift=if ($i -eq 1) { 0 } else { $Delta }
+            Wait-PianinoSelection "$Step cursor $i" 31 $i
+            Wait-PianinoSelection "$Step velocity $i" 33 (@(88,92,72,75)[$i]+$shift)
+            Wait-PianinoSelection "$Step length $i" 34 (120+$shift)
+            Wait-PianinoSelection "$Step onset $i" 32 (@(510,510,960,1440)[$i]+$shift)
+            Wait-PianinoSelection "$Step transpose $i" 40 $shift
+        }
+        $window.Tap(0x24)
+    }
+    $keyProfile='-,-,-'
+    foreach ($rangePath in @($rangeMidi,$rangeProject)) {
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        foreach ($item in @('--ci','--keys',$keyProfile,$Bank,$rangePath)) { $info.ArgumentList.Add($item) }
+        $child=[Diagnostics.Process]::Start($info)
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready 'T32 group selection without shortcuts'
+        Set-PianinoClientSize 1280 720
+        $window.SimulateFocus($true)
+        Wait-PianinoSelection 'No shortcuts assigned' 121 0
+        if ($window.Practice(30,0) -eq 0) { $window.ClickSync(779,196) }
+        Wait-PianinoSelection 'Source details' 30 1
+        Wait-PianinoSelection 'No implicit selection' 60 -1
+        if ($rangePath -eq $rangeProject) {
+            Wait-PianinoSelection 'Project reopened with three edits' 42 3
+            Test-PianinoSelectionNotes 'Reopened' 1
+            $window.ClickSync(984,598)
+            Wait-PianinoSelection 'Reset project' 42 0
+            Test-PianinoSelectionNotes 'Restored' 0
+            $window.ClickSync(1160,598)
+            $evidence.selection['copy_sha256']=(Get-FileHash -LiteralPath $rangeCopy).Hash.ToLowerInvariant()
+            if ($evidence.selection.copy_sha256 -ne $evidence.selection.source_sha256) {
+                throw 'T32 group edit lost original MIDI bytes.'
+            }
+            Close-PianinoRun Ready
+            continue
+        }
+        $window.ClickSync(610,671)
+        Wait-PianinoSelection 'First note selected' 60 1
+        Wait-PianinoSelection 'First anchor' 62 0
+        $window.Tap(27)
+        Wait-PianinoSelection 'Esc returns to details' 60 -1
+        Wait-PianinoSelection 'Esc keeps source panel' 30 1
+        $window.ClickSync(610,671)
+        Set-PianinoClientSize 880 520
+        $window.ClickSync(765,312)
+        Wait-PianinoSelection 'Clear all' 60 0
+        $window.Tap(13)
+        Wait-PianinoSelection 'Empty selection rejected' 63 1
+        Wait-PianinoSelection 'No batch for empty selection' 61 0
+        Wait-PianinoSelection 'No implicit edit after rejection' 42 0
+        $window.ClickSync(650,268)
+        Wait-PianinoSelection 'Track one contains C4 and E4' 60 2
+        Wait-PianinoSelection 'Selection clears the empty-set warning' 63 0
+        $window.ClickSync(650,312)
+        Wait-PianinoSelection 'Uncheck current source' 60 1
+        $window.ClickSync(650,312)
+        Wait-PianinoSelection 'Recheck current source' 60 2
+        $window.ClickSync(200,202)
+        $window.ClickSync(650,268)
+        Wait-PianinoSelection 'Track two adds C4 and G4' 60 4
+        $window.ClickSync(765,312)
+        $window.ClickSync(765,268)
+        Wait-PianinoSelection 'All four sources' 60 4
+        $window.ClickSync(765,312)
+        $window.ClickSync(200,158)
+        $window.ClickSync(650,224)
+        Wait-PianinoSelection 'Set start' 62 0
+        $window.ClickSync(200,290)
+        Wait-PianinoSelection 'Move to last note' 31 3
+        $window.ClickSync(765,224)
+        Wait-PianinoSelection 'Range includes both endpoints' 60 4
+        $window.ClickSync(62,202)
+        Wait-PianinoSelection 'Remove second C4 only' 60 3
+        $window.ClickSync(200,158)
+        Wait-PianinoSelection 'Move without losing checks' 60 3
+        Wait-PianinoSelection 'Cursor on first C4' 31 0
+        Save-PianinoFrame selection-compact Ready 880 520
+        Set-PianinoClientSize 1280 720
+        Save-PianinoFrame selection Ready 1280 720
+        Set-PianinoClientSize 880 520
+        $window.Tap(13)
+        Wait-PianinoSelection 'Open relative controls' 61 1
+        $window.ClickSync(405,257)
+        $window.Tap(27)
+        Wait-PianinoSelection 'Cancel pending edit' 61 0
+        Wait-PianinoSelection 'Keep three checks' 60 3
+        Wait-PianinoSelection 'Cancel keeps source unchanged' 42 0
+        $window.Tap(0x23)
+        Wait-PianinoSelection 'Start the draft from G4' 31 3
+        $window.Tap(13)
+        Wait-PianinoSelection 'Reopen batch' 61 1
+        # One step each in velocity, duration, onset and semitone offset.
+        $window.ClickSync(405,257)
+        $window.ClickSync(815,257)
+        $window.ClickSync(405,306)
+        $window.ClickSync(815,306)
+        Wait-PianinoSelection 'Draft is not applied' 42 0
+        Save-PianinoFrame batch-compact Ready 880 520
+        Set-PianinoClientSize 1280 720
+        Save-PianinoFrame batch Ready 1280 720
+        $firstFrame=[int][math]::Floor((480*500000.0+30*666667)*44100/(480*1000000.0))-14700
+        foreach ($preview in 1,2) {
+            $playX=if ($preview -eq 1) { 995 } else { 1150 }
+            $window.ClickSync($playX,110)
+            Wait-PianinoSelection "Batch side $preview" 43 $preview
+            Wait-PianinoSelection "Batch origin $preview" 44 $firstFrame
+            Wait-PianinoSelection "Playing $preview" 58 2
+            $window.ClickSync(843,110)
+            Wait-PianinoSelection "Pause $preview" 58 3
+            $window.ClickSync(843,110)
+            Wait-PianinoSelection "Resume $preview" 58 2
+            $window.ClickSync($playX,110)
+            Wait-PianinoSelection "Stop $preview" 43 0
+            Wait-PianinoSelection "Audition keeps draft $preview" 61 1
+            Wait-PianinoSelection "Audition leaves no edits $preview" 42 0
+        }
+        $window.ClickSync(1150,671)
+        Wait-PianinoSelection 'Apply three edits' 42 3
+        Wait-PianinoSelection 'Return to first checked source' 31 0
+        Wait-PianinoSelection 'Clear selection after apply' 60 -1
+        Test-PianinoSelectionNotes 'Applied' 1
+        $window.ClickSync(230,671)
+        Wait-PianinoSelection 'Single undo restores all three' 42 0
+        Test-PianinoSelectionNotes 'Undone' 0
+        $window.ClickSync(333,671)
+        Wait-PianinoSelection 'Single redo reapplies all three' 42 3
+        Test-PianinoSelectionNotes 'Redone' 1
+        $window.ClickSync(461,671)
+        Wait-PianinoSelection 'Saved group edit' 37 1
+        $evidence.selection['project_sha256']=(Get-FileHash -LiteralPath $rangeProject).Hash.ToLowerInvariant()
+        Close-PianinoRun Ready
+        if ((Get-FileHash -LiteralPath $rangeMidi).Hash -ne $evidence.selection.source_sha256) {
+            throw 'T32 group edit changed input MIDI.'
+        }
+        # Only the disposable copy is removed. Reopen the self-contained project.
+        Remove-Item -LiteralPath $rangeMidi
+    }
+    Write-Host "M1_SELECTION_PASS $($evidence.selection.checks.Count) checks, partial unison, A/B, undo, redo and reopen"
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

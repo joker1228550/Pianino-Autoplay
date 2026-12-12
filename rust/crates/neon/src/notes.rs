@@ -1,6 +1,10 @@
 //! The source cursor follows the original event, even after reordering or
 //! exclusion. A draft is a sparse change set. Opening a card costs no reprojection.
+mod batch;
+pub mod selection;
+use batch::Batch;
 use pianino_midi::{Edit, Note, NoteId, Project, SourceInfo, project_file};
+use selection::Selection;
 use std::path::{Path, PathBuf};
 
 pub const FIELDS: [&str; 8] = [
@@ -49,6 +53,9 @@ pub struct Book {
     pub stream_phase: usize,
     pub cursor: usize,
     pub draft: Option<Edit>,
+    pub selection: Option<Selection>,
+    pub batch: Option<Batch>,
+    pub pick_focus: bool,
     pub field: usize,
     pub group: bool,
     pub message: Option<&'static str>,
@@ -98,6 +105,9 @@ impl Book {
             stream_phase: 0,
             cursor: 0,
             draft: None,
+            selection: None,
+            batch: None,
+            pick_focus: false,
             field: 0,
             group: false,
             message: None,
@@ -121,8 +131,10 @@ impl Book {
         self.draft.unwrap_or_else(|| self.project.edit(self.id()))
     }
     pub fn dirty(&self) -> bool {
-        self.draft
-            .is_some_and(|draft| draft != self.project.edit(self.id()))
+        self.batch.as_ref().is_some_and(Batch::dirty)
+            || self
+                .draft
+                .is_some_and(|draft| draft != self.project.edit(self.id()))
             || (!self.saved && &self.saved_edits != self.project.edits())
     }
     pub fn audition_start(&self) -> Result<u64, &'static str> {
@@ -251,6 +263,9 @@ impl Book {
         }
     }
     pub fn value(&self, field: usize) -> String {
+        if let Some(op) = &self.batch {
+            return op.value(field, self.project.original().ppq);
+        }
         let e = self.edit();
         let n = self.original();
         match field {
@@ -270,7 +285,7 @@ impl Book {
         }
     }
     pub fn adjust(&mut self, k: usize) {
-        if k == 0x47 && self.links().len() > 1 {
+        if self.batch.is_none() && k == 0x47 && self.links().len() > 1 {
             self.group = !self.group;
             return;
         }
@@ -293,6 +308,10 @@ impl Book {
             _ => return,
         };
         self.field = field;
+        if let Some(op) = &mut self.batch {
+            op.adjust(field, up, self.project.original().ppq);
+            return;
+        }
         let n = self.original();
         let delta = if up { 1 } else { -1 };
         match field {
@@ -363,6 +382,11 @@ impl Book {
     // Only fields touched on this card propagate to the other original
     // voices. Their independent overrides, release and identity survive.
     pub fn candidate(&self, k: usize) -> Result<Project, &'static str> {
+        if k == 13
+            && let Some(op) = &self.batch
+        {
+            return op.apply(&self.project, self.selected_ids());
+        }
         let mut next = self.project.clone();
         match k {
             0x5a => {
@@ -416,6 +440,13 @@ impl Book {
         let e = self.edit();
         let n = self.original();
         match k {
+            60 => self
+                .selection
+                .as_ref()
+                .map_or(-1, |s| s.rows.len() as isize),
+            61 => isize::from(self.batch.is_some()),
+            62 => self.selection.as_ref().map_or(-1, |s| s.anchor as isize),
+            63 => isize::from(self.error),
             30 => isize::from(self.open) + isize::from(self.draft.is_some()),
             31 => self.cursor as isize,
             32 => e.position(n.start_tick).map_or(-1, |v| v as isize),

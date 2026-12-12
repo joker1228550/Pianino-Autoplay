@@ -96,34 +96,121 @@ pub(super) fn stop(app: &mut App) {
         player.action(2)
     }
 }
+// Source IDs remain stable across reordering and exclusions. Use the union of
+// both projections so a note muted on one side still locates the passage.
+fn batch_range(
+    before: &Project,
+    after: &Project,
+    ids: &[pianino_midi::NoteId],
+    duration: u64,
+) -> Result<std::ops::Range<u64>, &'static str> {
+    let (mut first, mut last) = (u64::MAX, 0);
+    for project in [before, after] {
+        for &id in ids {
+            let info = project.info(id).ok_or("Выбранная нота не найдена")?;
+            if info.index.is_some() && info.edited.channel != 9 {
+                first = first.min(info.edited.start_tick);
+                last = last.max(info.edited.end_tick);
+            }
+        }
+    }
+    if first >= last {
+        return Err("В выделении нет звучащих фортепианных нот");
+    }
+    let frame = |tick| {
+        before
+            .song()
+            .tempo_map
+            .tick_to_frame(tick, RATE)
+            .ok_or("Слишком длинный фрагмент")
+    };
+    let start = frame(first)?.saturating_sub(u64::from(RATE) / 3);
+    let end = frame(last)?
+        .saturating_add(pianino_preview::RELEASE)
+        .min(duration);
+    if start >= end {
+        return Err("Фрагмент выходит за границы звучания этой версии");
+    }
+    Ok(start..end)
+}
+
+#[test]
+fn batch_range_tracks_both_edits_and_clamps_to_the_playable_side() {
+    use pianino_midi::{Edit, NoteId};
+    // 96 PPQ, 22,050 frames per beat. Three keys followed by a drum.
+    let mut a = Project::new(
+        b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x24\
+        \0\x90\x3c\x40\x30\x80\x3c\0\x30\x90\x41\x40\x60\x80\x41\0\
+        \x60\x90\x43\x40\x30\x80\x43\0\x60\x99\x24\x40\x30\x89\x24\0\0\xff\x2f\0",
+    )
+    .unwrap();
+    let [c, f, g, drum] = *a.ids() else {
+        panic!("unexpected MIDI fixture");
+    };
+    assert_eq!(batch_range(&a, &a, &[c], 200_000), Ok(0..37_485));
+    let shift = |offset, length, excluded| Edit {
+        offset,
+        length: Some(length),
+        excluded,
+        ..Edit::default()
+    };
+    a.set(&[(c, shift(288, 288, false)), (g, shift(-288, 960, true))])
+        .unwrap();
+    let mut b = a.clone();
+    b.set(&[(c, shift(288, 288, true)), (f, shift(96, 480, false))])
+        .unwrap();
+    // First audible onset in A at beat 1, last release in B at beat 7.
+    let ids = [g, c, f, drum];
+    assert_eq!(batch_range(&a, &b, &ids, 200_000), Ok(7_350..180_810));
+    assert_eq!(batch_range(&b, &a, &ids, 158_760), Ok(7_350..158_760));
+    assert_eq!(batch_range(&a, &b, &[c], 200_000), Ok(51_450..158_760));
+    assert!(batch_range(&a, &b, &[g, drum], 200_000).is_err());
+    assert!(batch_range(&a, &b, &ids, 7_350).is_err());
+    assert!(batch_range(&a, &b, &[], 200_000).is_err());
+    let missing = NoteId {
+        track: 1,
+        ordinal: 0,
+    };
+    assert!(batch_range(&a, &b, &[c, missing], 200_000).is_err());
+}
+
 fn listen(app: &mut App, k: usize) -> Result<(), &'static str> {
     let b = &app.book;
-    let p = if k == 0x42 && b.draft.is_some() {
+    let batch = b.batch.is_some();
+    let p = if batch || (k == 0x42 && b.draft.is_some()) {
         b.candidate(13)?
     } else {
         b.project.clone()
     };
-    let song = if k == 0x41 { p.original() } else { p.song() };
-    let playable = game::piano(song);
-    let song = &*playable;
-    let duration = Preview::prepare_tone(song, &app.bank, 100, None, None, app.sound.applied)
+    let song = match k {
+        0x41 if batch => b.project.song(),
+        0x41 => p.original(),
+        _ => p.song(),
+    };
+    let song = game::piano(song);
+    if song.notes.is_empty() {
+        return Err("В этой версии нет звучащих фортепианных нот");
+    }
+    let duration = Preview::prepare_tone(&song, &app.bank, 100, None, None, app.sound.applied)
         .map_err(|_| "Эту версию нельзя воспроизвести. Проверьте состав партии")?
         .status()
         .duration;
-    let original = b.original().start_tick;
-    let edited = b.edit().position(original)?;
-    let frame = |tick| {
-        song.tempo_map
-            .tick_to_frame(tick, RATE)
-            .ok_or("Слишком длинный фрагмент")
+    let range = if batch {
+        batch_range(&b.project, &p, b.selected_ids(), duration)?
+    } else {
+        let original = b.original().start_tick;
+        let edited = b.edit().position(original)?;
+        let end = song
+            .tempo_map
+            .tick_to_frame(original.max(edited), RATE)
+            .ok_or("Слишком длинный фрагмент")?
+            .saturating_add(3 * u64::from(RATE))
+            .min(duration);
+        b.audition_start()?..end
     };
-    let from = b.audition_start()?;
-    let end = frame(original.max(edited))?
-        .saturating_add(3 * u64::from(RATE))
-        .min(duration);
     let mask = vec![false; song.notes.len()];
     let mut player = Player::new(
-        song.clone(),
+        song.into_owned(),
         Arc::clone(&app.bank),
         app.ci,
         duration,
@@ -131,7 +218,7 @@ fn listen(app: &mut App, k: usize) -> Result<(), &'static str> {
     )
     .map_err(|_| "Ошибка запуска прослушивания")?;
     player.set_sound(app.sound.applied, 1., 0, duration);
-    player.configure_range(100, mask, Some(from..end))?;
+    player.configure_range(100, mask, Some(range))?;
     player.set_volume(app.player.volume());
     player.action(0);
     app.audition = Some((if k == 0x41 { 1 } else { 2 }, player));
@@ -205,7 +292,7 @@ fn stream(app: &mut App, k: usize) -> Result<(), String> {
     Ok(())
 }
 
-fn command(app: &mut App, k: usize) -> Result<(), &'static str> {
+fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
     let b = &mut app.book;
     b.message = None;
     b.export_note = None;
@@ -224,13 +311,37 @@ fn command(app: &mut App, k: usize) -> Result<(), &'static str> {
         }
         return Ok(());
     }
+    use crate::notes::selection::{FOCUS, NEXT_PAGE, PICK, PREV_PAGE};
+    if b.selecting() {
+        let k = match k {
+            PREV_PAGE | 0x21 | NEXT_PAGE | 0x22 => {
+                client_layout(hwnd).selection_page(b, matches!(k, PREV_PAGE | 0x21))
+            }
+            _ => k,
+        };
+        return b.select(k);
+    }
+    if b.draft.is_none() {
+        if k == FOCUS || (k == 9 && b.links().len() < 2) {
+            b.pick_focus = !b.pick_focus;
+            return Ok(());
+        }
+        let pick = k == PICK || (b.pick_focus && k == 13);
+        b.pick_focus = false;
+        if pick {
+            b.pick();
+            return Ok(());
+        }
+    }
     if k == sc::STREAMS && b.draft.is_none() {
         b.streams = true;
         return Ok(());
     }
     if k == 27 {
-        if b.draft.take().is_none() {
+        if b.draft.is_none() {
             b.open = false
+        } else {
+            b.discard_draft();
         }
         return Ok(());
     }
@@ -266,6 +377,9 @@ fn command(app: &mut App, k: usize) -> Result<(), &'static str> {
     }
     let next = b.candidate(k)?;
     if next.revision() != b.project.revision() {
+        if next.song().notes.iter().all(|n| n.channel == 9) {
+            return Err("Оставьте в партии хотя бы одну мелодическую ноту");
+        }
         let take = Take::prepare(app, &next)?;
         app.game.active = None;
         app.book.project = next;
@@ -283,7 +397,7 @@ fn command(app: &mut App, k: usize) -> Result<(), &'static str> {
             });
         }
     }
-    app.book.draft = None;
+    app.book.finish_draft();
     Ok(())
 }
 pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
@@ -301,7 +415,7 @@ pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
         }
         stop(app);
     }
-    if let Err(reason) = command(app, k) {
+    if let Err(reason) = command(hwnd, app, k) {
         app.book.message = Some(reason);
         app.book.error = true;
     }

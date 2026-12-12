@@ -20,7 +20,8 @@ mod manual;
 mod midi_in;
 #[cfg(any(windows, test))]
 mod model;
-#[cfg(windows)]
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod notes;
 #[cfg(windows)]
 mod runtime;

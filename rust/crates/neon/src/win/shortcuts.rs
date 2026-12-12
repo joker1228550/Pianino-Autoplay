@@ -361,6 +361,8 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
             return Some(0);
         }
         match wp {
+            9 if shift && view == sc::NOTES => crate::notes::selection::FOCUS,
+            32 if view == sc::NOTES && app.book.selecting() => wp,
             9 | 13 | 27 | 0x25..=0x28 => wp,
             32 if matches!(view, sc::CAL | sc::LESSON | sc::STUDIO) => wp,
             0x21..=0x24
