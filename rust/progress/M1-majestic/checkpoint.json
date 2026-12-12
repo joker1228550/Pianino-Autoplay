@@ -1,0 +1,107 @@
+{
+  "code": "2310d79f163dd3bec792e36dab2edcfbc9361e81",
+  "branch": "implementation/neon-studio-20261207",
+  "rust": "1.88.0",
+  "windows_check": 48967848485,
+  "tests": 48967848468,
+  "artifacts": {
+    "windows": 16614456192,
+    "linux": 16613454859,
+    "proof": 16613639531
+  },
+  "rust_sources_per_os": 89,
+  "debug_release_per_profile": {
+    "windows": 210,
+    "ubuntu": 182,
+    "local_with_verified_bank": 183
+  },
+  "additional_recognition_test": "release: one with pinned model on Windows and Linux",
+  "window": {
+    "review": 80,
+    "editor": 83,
+    "calibration": 83,
+    "rehearsal": 73,
+    "sound": 67,
+    "hud": 23,
+    "captures": 62,
+    "clean_runs": 18,
+    "labels": {
+      "100": 61,
+      "125": 61,
+      "70": 61
+    },
+    "paint_test": {
+      "state": "Paused",
+      "width": 1024,
+      "height": 640,
+      "warmup": 3,
+      "captures": 50,
+      "total_ms": 2264.79,
+      "gdi_before": 39,
+      "gdi_after": 39,
+      "identical": true
+    },
+    "t30_wav": "b74c42f899feb09fddfb81def85eb41ceb7c94c57e8673b1e25c6e2a75f7c1d4",
+    "t18": {
+      "midi_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+      "engine": "basic-pitch",
+      "initial_tone": "classic",
+      "physical_sound": false,
+      "input_unchanged": true
+    },
+    "t08": {
+      "physical_game": false,
+      "game-save": [
+        2963,
+        2167
+      ],
+      "game-confirm": [
+        676,
+        676
+      ],
+      "source_sha256": "4c4775e94fd44cb9913e4c7097d304d838d3a6fc8f9189647b73a61630873797",
+      "copy_sha256": "aa67b16f88517a727fa2e2b7eba93bd818fd87807558da22e99c6b19a34568d6",
+      "saved_twice_identical": true,
+      "checks": 63
+    }
+  },
+  "old_wav_sha256": {
+    "dettato": "a1b9d92fa7dc0025c65e20bdb157f8d88f6c4dc2e550c2e0c84f6b1c6855edbf",
+    "basic-pitch": "bb0ba38c8db74b11c49d0f19960948f18f6762fc562cc98093f9d43332f664f3",
+    "neon-etude": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65",
+    "part": "cd69c30627fc15b9154cd27a7c1405066119d3044417b5418df54c9c35301c40",
+    "guide": "ae059a15fd47cc32b6bc6c85a536e5c33413867393a1666fd4a2c15854cb97b5"
+  },
+  "sha256": {
+    "after.wav": "d46f8c07d121a7bd55d9b1401e433f0d6bd15776ab1b6200e641829e4418ffdd",
+    "before.wav": "3459a263943ae86b73228b2ae2528def1c0dd95b584baa8c525df9b3508bd056",
+    "catalog.csv": "b724abc1305f0100e99edb3fb124d1bcac041cad5fa5b045dc115a15f45228c9",
+    "catalog.json": "de9b736fe3f39b2b35de26f7fdd17ba4a1e8ce72bf20ede646b365a20befc341",
+    "catalog.rs": "d407ac35ce472ca6ae96fc59dea833e82e713da7c7e11fcc796c1d100b5932ca",
+    "confirm-before.png": "1d1d6ffdafc59143e2e8f82467f0bf1b2dc6623e6a7f5772cce67f1072802b0d",
+    "game-applied.png": "805616bd8518bf402cc66688bed3d2c2718a8c309830481fd35083fb311f2186",
+    "game-confirm.png": "5354cda0c5b3fa87cd704d987351ad8c9661bd0880da64ef2f3ac75b600bd67f",
+    "game-dense.png": "6a40c3e8d97093d4b7b09ff3474980141f96632162d14b9de8539b99163819c5",
+    "game-ready.png": "6b517ef7250a74ddc3a5a08c69d63c61b836874e8ec6ef0674ebef9c83bc1e8e",
+    "game-review-compact.png": "6e6cf3092dd371574b8de20ec20b01cbd401b9ae8036408ab05e644f6d5055b5",
+    "game-review.png": "b6ac392190a768a96c305375a1553222f520b67fb51170929f3a3f9ba64c17a6",
+    "game-save.png": "f64916dc595fec298214bd9d4771c8b66f4a6a85a0bf0492d37e8f2e47132f49",
+    "hud-practice.png": "dd9d76051bbf18532b97a020bd902c557f23f004c1e3a46f65eaa1954dba57dc",
+    "hud-sharp.png": "1d28c56fe078c36fdfa5c84fcd8a204ffd6b364f599fc92fdd975c80892cef15",
+    "hud-studio.png": "fe9fea3f15104d5d49f39c88d1c39d9d3902832954c8ce8633a269cb6ac50a2f",
+    "hud-virtual.png": "f3c52ea4ea11e2af0f874de0826ef820b056921cc75a118e703441c271cbc619",
+    "key-contrast.csv": "746f59e95cbbea97fdb9ec3351446e4b3fa73501e001e7e470265d05fbacbe38",
+    "levels.json": "9b4f781e55cf7814cf8a30a672e5933d53651b167f79d3c871c8937dd20da628",
+    "listen.rs": "08bc55f1c94f605fe57cd2849a805f77630547ec67f0e0c1d731f92f25ef2a94",
+    "majestic.mid": "aa67b16f88517a727fa2e2b7eba93bd818fd87807558da22e99c6b19a34568d6",
+    "measure.log": "f25455f5c30345a43dcd90348310e7eec92420b74fcd9aeeb2d93c9f3177a1b6",
+    "measure.rs": "6b54e9de87599b15312a9fb8ed032c4e172517773625b62df7a58bf02ef00d5e",
+    "receipt.json": "9e0efdcea3cda78f08e24975aeb5c0dd3c99aa4ac0c4c53e5677a46d5f37f14c",
+    "recognized.majestic.mid": "c569f3b3af3e5700e362b7cc84b794aca569cf98440fc55c41d6c2d754f8d756",
+    "reference.json": "956bb12cfa7ee7affa1cfd5d7ef3e360696be608a79526d1474ea6243a09b765",
+    "stems.json": "76350e1c9adcff17fc19b89072306ac12a3b364e4132137aa469b85bcb0c93fd",
+    "studio-paused-after.png": "8d6b6c6024ccfdb364c3b42e50faff4b2ebd7aa979c1602bacbd3604ef0ddf11",
+    "studio-paused.png": "8d6b6c6024ccfdb364c3b42e50faff4b2ebd7aa979c1602bacbd3604ef0ddf11",
+    "window-check.json": "f9d8e785fd0b5a5f8299bde7b3457915165215b8d9664861c97be3a17e944ab8"
+  }
+}

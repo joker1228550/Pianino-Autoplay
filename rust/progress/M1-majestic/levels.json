@@ -1,0 +1,26 @@
+{
+  "native-before": {
+    "sha256": "3459a263943ae86b73228b2ae2528def1c0dd95b584baa8c525df9b3508bd056",
+    "frames": 460845,
+    "RMS_dBFS": -23.51430700406589,
+    "peak_dBFS": -2.8272355661380137
+  },
+  "matched-before": {
+    "sha256": "3459a263943ae86b73228b2ae2528def1c0dd95b584baa8c525df9b3508bd056",
+    "frames": 460845,
+    "RMS_dBFS": -23.51430700406589,
+    "peak_dBFS": -2.8272355661380137
+  },
+  "native-after": {
+    "sha256": "08c227c6622f5d603d17ba3f334b8e76731757f5308ed7d14fab30229ab50beb",
+    "frames": 460845,
+    "RMS_dBFS": -22.560689225235045,
+    "peak_dBFS": -4.306223135880125
+  },
+  "matched-after": {
+    "sha256": "d46f8c07d121a7bd55d9b1401e433f0d6bd15776ab1b6200e641829e4418ffdd",
+    "frames": 460845,
+    "RMS_dBFS": -23.514306972688168,
+    "peak_dBFS": -5.260191168211557
+  }
+}
