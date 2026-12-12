@@ -1,5 +1,5 @@
 //! A layered Neon piano, in the proportions of the 3.18.7 61-key window.
-mod ink;
+pub(super) mod ink;
 use super::*;
 use crate::{
     hud::{HEIGHT, WIDTH, over},
@@ -299,7 +299,7 @@ impl HudFace<'_> {
             self.shape([x + 2.5, 327., w - 3.6, 1.1], 0.6, wash(WHITE_INK, 100));
         }
         if let Some(symbol) = mapping.label(pitch) {
-            let light = k.black || (pressed && lit == CORAL);
+            let light = (k.black && !pressed) || lit == CORAL;
             let ink = if light { WHITE_INK } else { KEY_INK };
             let pos = if k.black && mapping == Mapping::Virtual {
                 274

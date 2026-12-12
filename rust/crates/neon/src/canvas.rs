@@ -6,21 +6,20 @@ mod neon;
 pub mod overlay;
 mod rehearsal;
 mod source;
+use crate::layer::Dib;
 use crate::{
     keys,
     model::Keyboard,
     runtime::Phase,
     win::{App, Rect, wide},
 };
+use overlay::ink::{HudFace, Letters};
 use pianino_preview::RATE;
 use std::collections::BTreeMap;
 
 type H = usize;
 #[link(name = "gdi32")]
 unsafe extern "system" {
-    fn CreateCompatibleDC(dc: H) -> H;
-    fn CreateCompatibleBitmap(dc: H, w: i32, h: i32) -> H;
-    fn DeleteDC(dc: H) -> i32;
     fn DeleteObject(obj: H) -> i32;
     fn GetStockObject(index: i32) -> H;
     fn SelectObject(dc: H, obj: H) -> H;
@@ -211,7 +210,8 @@ impl Roll {
 struct Canvas<'a> {
     dc: H,
     layout: &'a Layout,
-    fonts: BTreeMap<(i32, i32), H>,
+    bitmap: &'a mut Dib,
+    letters: &'a mut Letters,
 }
 impl Canvas<'_> {
     fn rect(&self, x: i32, y: i32, w: i32, h: i32) -> Rect {
@@ -271,110 +271,47 @@ impl Canvas<'_> {
         color: u32,
         align: u32,
     ) {
-        let (x, y, w) = pos;
-        let mut r = self.rect(x, y - size, w, 2 * size);
-        let name = if weight == 500 {
-            "Unbounded"
-        } else {
-            "Manrope"
-        };
-        let sz = self.layout.px(size);
-        let data = wide(s);
-        let font = *self.fonts.entry((sz, weight)).or_insert_with(|| unsafe {
-            CreateFontW(
-                -sz,
-                0,
-                0,
-                0,
-                weight,
-                0,
-                0,
-                0,
-                1,
-                0,
-                0,
-                4,
-                0,
-                wide(name).as_ptr(),
-            )
-        });
-        // SAFETY: no DT_MODIFYSTRING. Select the old object back before deletion.
-        unsafe {
-            let old = SelectObject(self.dc, font);
-            SetTextColor(self.dc, bgr(color));
-            DrawTextW(
-                self.dc,
-                data.as_ptr(),
-                -1,
-                &mut r,
-                0x20 | 0x04 | 0x800 | 0x8000 | align,
-            );
-            SelectObject(self.dc, old);
+        // Use the same coverage on all screens, even on Windows hosts
+        // without font smoothing. Keep the existing logical hit boxes.
+        HudFace {
+            pixels: self.bitmap.pixels_mut(),
+            width: self.layout.width,
+            height: self.layout.height,
+            scale: self.layout.scale,
+            letters: self.letters,
         }
+        .text(pos, s, size, weight, color, align as i32);
     }
 }
 
-/// One backing bitmap and a small font map per native client. The outer
-/// message loop prevents recursive painting. No destination DC is retained.
+/// The client owns its private DIB and glyph cache. No target DC is retained.
 #[derive(Default)]
 pub struct Cache(std::cell::RefCell<Option<Surface>>);
 
 struct Surface {
     lights: neon::Lights,
-    dc: H,
-    bitmap: H,
-    previous: H,
+    bitmap: Dib,
     size: (i32, i32),
-    fonts: BTreeMap<(i32, i32), H>,
+    letters: Letters,
 }
 
 impl Surface {
-    fn new(target: H, size: (i32, i32)) -> Option<Self> {
-        // SAFETY: the message owns the destination DC for this call. The
-        // memory DC owns its bitmap selection until the surface is dropped.
+    fn new(size: (i32, i32)) -> Option<Self> {
+        let bitmap = Dib::new([size.0, size.1]).ok()?;
+        // SAFETY: select the stock null pen and DC brush only into the
+        // private context of this surface. The Dib owns its bitmap and DC.
         unsafe {
-            let dc = CreateCompatibleDC(target);
-            if dc == 0 {
-                return None;
-            }
-            let bitmap = CreateCompatibleBitmap(target, size.0, size.1);
-            if bitmap == 0 {
-                DeleteDC(dc);
-                return None;
-            }
-            let previous = SelectObject(dc, bitmap);
-            if previous == 0 || previous == H::MAX {
-                DeleteObject(bitmap);
-                DeleteDC(dc);
-                return None;
-            }
+            let dc = bitmap.context();
             SelectObject(dc, GetStockObject(8));
             SelectObject(dc, GetStockObject(18));
             SetBkMode(dc, 1);
-            Some(Self {
-                lights: neon::Lights::default(),
-                dc,
-                bitmap,
-                previous,
-                size,
-                fonts: BTreeMap::new(),
-            })
         }
-    }
-}
-
-impl Drop for Surface {
-    fn drop(&mut self) {
-        // SAFETY: no live paint borrows this surface. Restore the original
-        // selected bitmap and delete only resources we created ourselves.
-        unsafe {
-            SelectObject(self.dc, self.previous);
-            DeleteObject(self.bitmap);
-            DeleteDC(self.dc);
-            for &font in self.fonts.values() {
-                DeleteObject(font);
-            }
-        }
+        Some(Self {
+            lights: neon::Lights::default(),
+            bitmap,
+            size,
+            letters: Letters::default(),
+        })
     }
 }
 
@@ -385,15 +322,16 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
     let size = (layout.width, layout.height);
     let mut cache = app.cache.0.borrow_mut();
     if cache.as_ref().is_none_or(|s| s.size != size) {
-        *cache = Surface::new(target, size);
+        *cache = Surface::new(size);
     }
     let Some(surface) = cache.as_mut() else {
         return;
     };
     let mut c = Canvas {
-        dc: surface.dc,
+        dc: surface.bitmap.context(),
         layout,
-        fonts: std::mem::take(&mut surface.fonts),
+        bitmap: &mut surface.bitmap,
+        letters: &mut surface.letters,
     };
     if app.video {
         c.video(app);
@@ -412,9 +350,20 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
     } else {
         c.draw(app, &mut surface.lights);
     }
-    surface.fonts = c.fonts;
     // SAFETY: the destination and our memory DC remain live during BitBlt.
-    let ok = unsafe { BitBlt(target, 0, 0, size.0, size.1, surface.dc, 0, 0, 0x00cc0020) };
+    let ok = unsafe {
+        BitBlt(
+            target,
+            0,
+            0,
+            size.0,
+            size.1,
+            surface.bitmap.context(),
+            0,
+            0,
+            0x00cc0020,
+        )
+    };
     if ok == 0 {
         *cache = None;
     }

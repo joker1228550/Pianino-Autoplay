@@ -3,7 +3,7 @@
 use super::*;
 use crate::{hud::over, layer::Dib};
 
-pub(super) struct HudFace<'a> {
+pub(in crate::canvas) struct HudFace<'a> {
     pub pixels: &'a mut [u32],
     pub width: i32,
     pub height: i32,
@@ -28,10 +28,10 @@ pub(super) fn fade(top: u32, bottom: u32) -> Paint {
 }
 
 impl HudFace<'_> {
-    pub fn shape(&mut self, rect: [f32; 4], radius: f32, fill: Paint) {
+    pub(super) fn shape(&mut self, rect: [f32; 4], radius: f32, fill: Paint) {
         self.draw(rect, radius, fill, 0.);
     }
-    pub fn glow(&mut self, rect: [f32; 4], radius: f32, fill: Paint, blur: f32) {
+    pub(super) fn glow(&mut self, rect: [f32; 4], radius: f32, fill: Paint, blur: f32) {
         self.draw(rect, radius, fill, blur);
     }
     // Signed distance to a rounded box at physical pixel centres. A linear
@@ -139,8 +139,34 @@ struct Mask {
     h: i32,
     coverage: Vec<u8>,
 }
+impl Mask {
+    // A wide key legend must keep both edges even on the extended bass
+    // keyboard. Integrate the full glyph into the available columns once,
+    // at cache fill time. The cap height and baseline stay the same.
+    fn fit(&mut self, width: i32) {
+        if width >= self.w {
+            return;
+        }
+        let src = self.w as usize;
+        let dst = width as usize;
+        let mut scaled = Vec::with_capacity(dst * self.h as usize);
+        for row in self.coverage.chunks_exact(src) {
+            for x in 0..dst {
+                let (a, b) = (x * src, (x + 1) * src);
+                let mut sum = 0;
+                for (i, &alpha) in row.iter().enumerate().take(b.div_ceil(dst)).skip(a / dst) {
+                    let overlap = b.min((i + 1) * dst) - a.max(i * dst);
+                    sum += overlap * usize::from(alpha);
+                }
+                scaled.push(((sum + src / 2) / src) as u8);
+            }
+        }
+        self.coverage = scaled;
+        self.w = width;
+    }
+}
 #[derive(Default)]
-pub(super) struct Letters {
+pub(in crate::canvas) struct Letters {
     masks: BTreeMap<(i32, i32, i32), BTreeMap<String, Mask>>,
     stored: usize,
     fonts: BTreeMap<(i32, i32), H>,
@@ -196,7 +222,13 @@ impl Letters {
             }
             let data = wide(label);
             let h = (px * 2 + 3) / 4;
-            let stride = (max_width * 4 + 63) & !63;
+            // DrawText with DT_END_ELLIPSIS can turn a single @, % or W
+            // into dots. Give the glyph its natural width, then fit its ink.
+            let single = label.len() == 1;
+            let limit = if single { max_width.max(h) } else { max_width };
+            // Bucket backing DIBs to reuse them across the different label
+            // widths of the studio, editor, training, and MIDI views.
+            let stride = ((limit * 4).max(64) as u32).next_power_of_two() as i32;
             let rows = (h * 4 + 31) & !31;
             let tile = match self.tiles.entry((stride, rows)) {
                 std::collections::btree_map::Entry::Vacant(v) => {
@@ -215,14 +247,15 @@ impl Letters {
                     SetTextColor(dc, 0xffffff);
                     let flags = 0x20 | 0x800;
                     DrawTextW(dc, data.as_ptr(), -1, &mut r, flags | 0x400);
-                    w = ((r.r + 3) / 4).clamp(1, max_width);
+                    w = ((r.r + 3) / 4).clamp(1, limit);
                     r = Rect {
                         l: 0,
                         t: 0,
                         r: w * 4,
                         b: h * 4,
                     };
-                    DrawTextW(dc, data.as_ptr(), -1, &mut r, flags | 4 | 1 | 0x8000);
+                    let overflow = if single { 0 } else { 0x8000 };
+                    DrawTextW(dc, data.as_ptr(), -1, &mut r, flags | 4 | 1 | overflow);
                     SelectObject(dc, old);
                 }
             });
@@ -240,9 +273,50 @@ impl Letters {
                     coverage.push(((sum + 8) / 16) as u8);
                 }
             }
-            entries.insert(label.to_owned(), Mask { w, h, coverage });
+            let mut mask = Mask { w, h, coverage };
+            mask.fit(max_width);
+            entries.insert(label.to_owned(), mask);
             self.stored += 1;
         }
         entries.get(label)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn narrow_keys_keep_the_full_ink_of_every_legend() {
+        let mut letters = Letters::default();
+        for mapping in [Mapping::Virtual, Mapping::Studio] {
+            for symbol in (0..=127).filter_map(|p| mapping.label(p)) {
+                for px in [39, 56, 70] {
+                    let rows = |mask: &Mask| {
+                        let width = mask.w as usize;
+                        mask.coverage
+                            .chunks_exact(width)
+                            .map(|row| {
+                                row.iter().copied().map(f32::from).sum::<f32>() / width as f32
+                            })
+                            .collect::<Vec<_>>()
+                    };
+                    let natural = rows(letters.get(symbol, px, 700, 40).unwrap());
+                    assert!(natural.iter().any(|&a| a > 0.));
+                    for width in [5, 8, 11] {
+                        let fitted = letters.get(symbol, px, 700, width).unwrap();
+                        assert!(fitted.w <= width);
+                        let ink = rows(fitted);
+                        assert_eq!(natural.len(), ink.len());
+                        assert!(
+                            ink.iter()
+                                .zip(&natural)
+                                .all(|(a, b)| (a - b).abs() <= 0.501),
+                            "{symbol} at {width}"
+                        );
+                    }
+                }
+            }
+        }
     }
 }

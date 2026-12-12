@@ -262,6 +262,21 @@ pub(crate) struct Dib {
 }
 
 impl Dib {
+    pub(crate) fn context(&self) -> H {
+        self.dc
+    }
+
+    // Flush pending GDI primitives before reading their background for a
+    // software label. Only the owner thread may draw into this private DC.
+    pub(crate) fn pixels_mut(&mut self) -> &mut [u32] {
+        // SAFETY: the top-down 32-bit DIB has a positive, checked area.
+        // The caller finishes the CPU draw before submitting more GDI work.
+        unsafe {
+            GdiFlush();
+            std::slice::from_raw_parts_mut(self.pixels, (self.size[0] * self.size[1]) as usize)
+        }
+    }
+
     // No outstanding GDI work may touch the bitmap during the CPU phase.
     pub(crate) fn draw_mask(&mut self, draw: impl FnOnce(H)) -> &[u32] {
         // SAFETY: exclusively borrowed, owning DIB, with GDI flushed before access.
@@ -310,6 +325,8 @@ impl Dib {
                 DeleteDC(dc);
                 return Err("Не удалось выбрать буфер HUD".into());
             }
+            // Initialise padding and the background before any CPU read.
+            pixels.write_bytes(0, (width * height) as usize);
             Ok(Self {
                 dc,
                 bitmap,
