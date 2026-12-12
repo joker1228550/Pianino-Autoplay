@@ -348,9 +348,9 @@ impl Canvas<'_> {
         };
         if app.keyboard == Mapping::Virtual {
             let hint = if app.practice.is_some() && app.state.busy() {
-                "Shift для чёрных    ·    Ins  HUD    ·    Home  Вид"
+                "Чёрные с Shift  ·  Ins HUD  ·  Home Вид"
             } else {
-                "Чёрные клавиши с Shift    ·    H  HUD"
+                "Чёрные с Shift  ·  H HUD"
             };
             self.label((450, 22, 294), &commands, 14, 600, WHITE, 2);
             self.label((422, 42, 322), hint, 13, 600, MUTED, 2);

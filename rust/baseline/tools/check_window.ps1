@@ -114,6 +114,16 @@ public sealed class PianinoWindowProbe {
         }
         return frame;
     }
+    // Keep the wait and the note in one native-window operation. In
+    // particular do not return to PowerShell or allocate a list entry
+    // before the first key-down. No changes to playback time or scoring.
+    public int StrikeAt(int ms, uint key) {
+        int data = 1 | ((int)MapVirtualKeyW(key, 0) << 16);
+        int frame = WaitForFrame(ms);
+        Query(0x0100u, new IntPtr((int)key), data);
+        Query(0x0101u, new IntPtr((int)key), data | unchecked((int)0xC0000000));
+        return frame;
+    }
     public void Snapshot() {
         if (Query(0x8151, IntPtr.Zero, 0) != 1) throw new InvalidOperationException("No submitted HUD frame.");
     }
@@ -895,7 +905,7 @@ try {
         midi_sha256=(Get-FileHash -LiteralPath $fourBars).Hash.ToLowerInvariant()
         checks=[Collections.Generic.List[object]]::new()
         trigger_frames=[Collections.Generic.List[int]]::new()
-        planned_offsets_ms=@(-65,65)
+        planned_offsets_ms=@(-75,54)
     }
     $info.ArgumentList.Clear()
     foreach ($item in @('--ci','--layout','studio','--part','easy',$Bank,$fourBars)) { $info.ArgumentList.Add($item) }
@@ -908,9 +918,9 @@ try {
     Send-PianinoKey 0x71
     Wait-PianinoState Playing 'T27 start'
     # Bar 1 early and late. Bar 2 skip 2500 ms. Bar 3 add a C#4.
-    foreach ($ms in 435,1565,3496,4496,5000,5496) {
-        $evidence.review.trigger_frames.Add($window.WaitForFrame($ms))
-        if ($ms -eq 5000) { Send-PianinoKey 0x57 } else { Send-PianinoKey 0x51 }
+    foreach ($ms in 425,1554,3496,4496,5000,5496) {
+        $pitchKey = if ($ms -eq 5000) { 0x57 } else { 0x51 }
+        $evidence.review.trigger_frames.Add($window.StrikeAt($ms, $pitchKey))
     }
     [void]$window.WaitForFrame(6100)
     Send-PianinoKey 0x72
@@ -923,13 +933,13 @@ try {
     Send-PianinoKey 0x72
     Wait-PianinoState Playing 'T27 resume'
     foreach ($ms in 6496,7496) {
-        $evidence.review.trigger_frames.Add($window.WaitForFrame($ms))
-        Send-PianinoKey 0x51
+        $evidence.review.trigger_frames.Add($window.StrikeAt($ms, 0x51))
     }
     Wait-PianinoState Finished 'T27 full result'
     Test-PianinoPractice 'T27 seven hits, one extra' 7 1 100
     Wait-PianinoMetric 'One miss' 7 1
     Wait-PianinoMetric 'Eight expected plus one extra' 20 9
+    $evidence.review['accepted_frames'] = @($window.Practice(27,0), $window.Practice(27,1))
     Wait-PianinoMetric 'Early hit' 25 1
     Wait-PianinoMetric 'Late hit' 26 1
     $originalPoints = $window.Practice(3,0)

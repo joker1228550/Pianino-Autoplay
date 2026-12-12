@@ -125,12 +125,12 @@ impl Canvas<'_> {
         if w <= 0 || h <= 0 {
             return;
         }
-        let r = radius.min(w / 2).min(h / 2);
+        let r = radius.min(w / 2).min(h / 3);
         self.round(x, y, w, h, r, b);
         // Short vertical gradient with constant-colour caps leaves the
         // rounded outline intact, also under fractional scaling.
         let band = (h - 2 * r).clamp(1, 24);
-        self.round(x, y, w, h / 2 + r, r, a);
+        self.round(x, y, w, h - r, r, a);
         for i in 0..band {
             let t = r + i * (h - 2 * r) / band;
             let end = r + (i + 1) * (h - 2 * r) / band;

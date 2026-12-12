@@ -419,7 +419,11 @@ impl Canvas<'_> {
         let studio = !app.calibration.active()
             && !app.book.open
             && app.practice.as_ref().is_none_or(|t| t.panel().is_none());
-        lights.draw(self, studio);
+        // Leave the entire title and help line clear for long metadata.
+        lights.draw(
+            self,
+            studio && app.title.chars().count() <= 23 && app.hud_error.is_none(),
+        );
         self.bar(0, 63, w, 1, 0x292743);
         self.brand();
         self.bar(276, 24, 1, 16, 0x42405c);

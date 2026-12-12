@@ -673,6 +673,13 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 24 => t.desk.as_ref().map_or(0, |d| {
                     isize::from(d.right.get(lp as usize).copied().unwrap_or(false))
                 }),
+                // Report the accepted frame separately from the probe's wake-up frame.
+                27 => t
+                    .session
+                    .events()
+                    .get(lp as usize)
+                    .and_then(|e| e.actual_frame)
+                    .map_or(-1, |f| f as isize),
                 25 => t
                     .session
                     .events()
