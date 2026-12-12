@@ -2,6 +2,7 @@
 //! testing and painting. Display time comes from played frames, never a timer.
 pub mod overlay;
 use crate::{
+    keys,
     model::Keyboard,
     runtime::Phase,
     win::{App, Rect, wide},
@@ -410,13 +411,8 @@ impl Canvas<'_> {
             format!("До старта   ·   {} с", app.countdown)
         } else if app.state == Phase::Error {
             "Проверьте аудиовыход Windows и повторите запуск".to_owned()
-        } else if let Some((level, _, _)) = app.practice {
-            let count = if app.player.rehearse {
-                "   ·   Отсчёт 3 с"
-            } else {
-                ""
-            };
-            format!("{level}   /   Звучит только сопровождение{count}")
+        } else if let Some(t) = &app.practice {
+            t.status(&app.chart, app.state, app.frame, app.player.rehearse)
         } else if app.player.rehearse {
             format!(
                 "MIDI    /    Нот: {}    /    Вступление 3 с",
@@ -428,7 +424,12 @@ impl Canvas<'_> {
                 app.chart.notes.len()
             )
         };
-        self.label((112, y + 18, w - 380), &meta, 14, 600, MUTED, 0);
+        let ink = if app.practice.is_some() && app.state == Phase::Finished {
+            CYAN
+        } else {
+            MUTED
+        };
+        self.label((112, y + 18, w - 380), &meta, 14, 600, ink, 0);
         self.round(w - 230, y - 16, 194, 34, 17, mix(0x0b1323, phase.1, 9, 100));
         self.circle(w - 209, y + 1, 4, phase.1);
         self.label((w - 195, y + 1, 152), phase.0, 14, 700, phase.1, 0);
@@ -439,15 +440,37 @@ impl Canvas<'_> {
         let w = self.layout.w;
         self.round(32, top, w - 64, bottom - top, 18, BORDER);
         self.round(33, top + 1, w - 66, bottom - top - 2, 17, SURFACE);
-        self.label((56, top + 26, 250), "Партитура", 17, 700, WHITE, 0);
+        if let Some(t) = &app.practice {
+            let next = t.cue(&app.chart);
+            let heading = if app.state == Phase::Finished {
+                if let Some(offer) = t.session.offer().filter(|_| t.hints) {
+                    format!("N   /   Посмотреть «{}»", offer.label())
+                } else {
+                    format!(
+                        "{} очк.   /   Лучшая серия {}",
+                        t.session.score().points,
+                        t.session.score().best_combo
+                    )
+                }
+            } else if let Some(key) = next.filter(|_| app.state.busy()) {
+                format!("Следующая клавиша    {key}")
+            } else {
+                "Партитура".to_owned()
+            };
+            self.label((56, top + 26, w - 516), &heading, 16, 700, WHITE, 0);
+        } else {
+            self.label((56, top + 26, 250), "Партитура", 17, 700, WHITE, 0);
+        }
         let channels = app.chart.channels;
         let colors = [CYAN, PURPLE, 0x84addf, 0xf9ba85];
         let mut right = w - 54;
         let count = channels.iter().filter(|x| **x).count();
-        if let Some((_, human, piano)) = app.practice {
+        if let Some(t) = &app.practice {
+            let human = t.session.total();
+            let piano = t.piano;
             self.round(right - 373, top + 20, 11, 13, 3, CYAN);
             self.label(
-                (right - 354, top + 26, 128),
+                (right - 354, top + 26, 157),
                 &format!("Ваша партия · {human}"),
                 14,
                 700,
@@ -495,12 +518,8 @@ impl Canvas<'_> {
         let high = (i32::from(app.chart.high) + 3).max(low + 12);
         let ypos = |pitch| y1 - (pitch - low) * (y1 - y0) / (high - low);
         let span = u64::from(RATE);
-        let window = span * 10;
-        let start = app
-            .frame
-            .saturating_sub(2 * span)
-            .min(app.duration.saturating_sub(window));
-        let stop = start + window;
+        let (start, stop) = keys::studio_window(app.frame, app.duration);
+        let window = stop - start;
         let xp = |f: u64| {
             x0 + ((f.saturating_sub(start).min(window) * (x1 - x0) as u64) / window) as i32
         };
@@ -545,7 +564,7 @@ impl Canvas<'_> {
             let live = n.start <= app.frame
                 && app.frame < n.end
                 && matches!(app.state, Phase::Playing | Phase::Paused);
-            if live {
+            if live && (app.practice.is_none() || n.voice != 0) {
                 lit[n.pitch as usize] = color;
             }
             let fill = if live {
@@ -571,7 +590,40 @@ impl Canvas<'_> {
         self.bar(xplay - 1, y0, 2, y1 - y0 + 3, CYAN);
         self.circle(xplay, y0, 4, CYAN);
         let keys = Keyboard::new(app.chart.low, app.chart.high, 54, w - 108);
+        self.played(app, &mut lit);
         self.keyboard(keys, &lit, ky, bottom - 16);
+        if app.practice.is_some() {
+            self.legends(keys, ky, bottom - 16);
+        }
+    }
+
+    fn played(&self, app: &App, lit: &mut [u32; 128]) {
+        if let Some(t) = &app.practice {
+            for pitch in 48..=84 {
+                if t.held.contains(pitch) {
+                    lit[usize::from(pitch)] = CYAN;
+                }
+            }
+        }
+    }
+
+    fn legends(&mut self, keyboard: Keyboard, top: i32, bottom: i32) {
+        let h = bottom - top;
+        for pitch in 48..=84 {
+            let k = keyboard.key(pitch);
+            if k.width < 10 {
+                continue;
+            }
+            let color = if k.black { WHITE } else { 0x13223b };
+            let y = if k.black {
+                top + h / 4
+            } else {
+                bottom - h / 5 - 2
+            };
+            if let Some(key) = keys::label(pitch) {
+                self.label((k.x, y, k.width), key, 12, 700, color, 1);
+            }
+        }
     }
 
     fn keyboard(&self, keys: Keyboard, lit: &[u32; 128], y: i32, bottom: i32) {
@@ -602,7 +654,7 @@ impl Canvas<'_> {
                     self.round(x, y, width, h, 4, if c == 0 { 0x7c91b1 } else { c });
                     self.round(x, y, width, h - 4, 4, if c == 0 { 0xd6e0ef } else { c });
                     if c != 0 {
-                        self.circle(x + width / 2, bottom - 12, 3, 0x162f45);
+                        self.circle(x + width / 2, bottom - 7, 2, 0x162f45);
                     }
                 }
             }
@@ -627,7 +679,7 @@ impl Canvas<'_> {
         let bottom = y + height * 19 / 20;
         let strike = bottom - height / 5;
         let field = strike - top;
-        let range = u64::from(RATE) * 5;
+        let range = keys::VIDEO;
         let until = app.frame + range;
         let yp = |at: u64| {
             let ahead = at.saturating_sub(app.frame).min(range);
@@ -673,7 +725,7 @@ impl Canvas<'_> {
                 2,
                 mix(tint, WHITE, 42, 100),
             );
-            if live {
+            if live && (app.practice.is_none() || n.voice != 0) {
                 lit[usize::from(n.pitch)] = color;
                 self.round(
                     left + 2,
@@ -686,6 +738,7 @@ impl Canvas<'_> {
             }
         }
         self.bar(keys.left, strike - 1, keys.span, 3, 0x6199bc);
+        self.played(app, &mut lit);
         self.keyboard(keys, &lit, strike + 5, bottom);
         for pitch in keys.first..=keys.last {
             let color = lit[usize::from(pitch)];

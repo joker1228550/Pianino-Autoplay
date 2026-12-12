@@ -1,7 +1,10 @@
-//! Audition a fixed local practice split. There is no synthetic player input.
-//! The guide is a reference stem only and never enters accompaniment playback.
-use pianino_assist::{Fingering, Level, LocalPlan, Owner, PartNote, PartProfile};
+//! Static MIDI stems and the interactive, local-only practice session.
+//! Both use the same unison folding, melodic priority and physical preset.
+mod session;
+use pianino_assist::{Fingering, LocalPlan, Owner, PartNote, PartProfile};
+pub use pianino_assist::{Grade, Level, Match, Score};
 use pianino_midi::Song;
+pub use session::Session;
 
 pub struct Practice {
     pub guide: Song,
@@ -11,18 +14,20 @@ pub struct Practice {
     pub assigned: Vec<bool>,
 }
 
-pub fn split(song: &Song, name: &str) -> Result<Practice, &'static str> {
-    let level = match name {
+fn level(name: &str) -> Result<Level, &'static str> {
+    Ok(match name {
         "beginner" => Level::Beginner,
         "easy" => Level::Easy,
         "medium" => Level::Medium,
         "hard" => Level::Hard,
         "expert" => Level::Expert,
         _ => return Err("Выберите beginner, easy, medium, hard или expert"),
-    };
-    // Transparent rehearsal preset for a single melodic line. No claims about
-    // the player's hardware or abilities. No automatic chord privileges.
-    let preset = PartProfile {
+    })
+}
+
+fn preset() -> PartProfile {
+    // A single melodic line. Chord privileges require a measured profile.
+    PartProfile {
         notes_per_second: 5.0,
         held_keys: 1,
         repeat_ms: 140.0,
@@ -31,77 +36,126 @@ pub fn split(song: &Song, name: &str) -> Result<Practice, &'static str> {
         travel_us: 4_000,
         shift_us: 0,
         chords: Vec::new(),
-    };
-    let mut attacks: Vec<PartNote> = Vec::with_capacity(song.notes.len());
-    let mut mapping = Vec::with_capacity(song.notes.len());
-    let mut simultaneous = [None::<usize>; 128];
-    for (index, n) in song.notes.iter().enumerate() {
-        if n.pitch > 127 || n.channel == 9 {
-            return Err("Для тренировки нужна фортепианная партия");
+    }
+}
+
+struct Source {
+    profile: PartProfile,
+    attacks: Vec<PartNote>,
+    mapping: Vec<usize>,
+    frames: Vec<u64>,
+    duration_us: u64,
+}
+
+impl Source {
+    fn read(song: &Song, profile: PartProfile) -> Result<Self, &'static str> {
+        if song.notes.len() > pianino_midi::MAX_NOTES {
+            return Err("В локальной тренировке допустимо до 250 000 нот");
         }
-        let slot = &mut simultaneous[usize::from(n.pitch)];
-        if let Some(j) = *slot {
-            if attacks[j].start_us == n.start_us {
-                if n.end_us > attacks[j].end_us {
-                    attacks[j].end_us = n.end_us;
-                    attacks[j].id = index as u64;
-                }
-                mapping.push(j);
-                continue;
+        let mut attacks: Vec<PartNote> = Vec::with_capacity(song.notes.len());
+        let mut mapping = Vec::with_capacity(song.notes.len());
+        let mut simultaneous = [None::<usize>; 128];
+        for (index, n) in song.notes.iter().enumerate() {
+            if n.pitch > 127 || n.channel == 9 {
+                return Err("Для тренировки нужна фортепианная партия");
             }
+            let slot = &mut simultaneous[usize::from(n.pitch)];
+            if let Some(j) = *slot {
+                if attacks[j].start_us == n.start_us {
+                    if n.end_us > attacks[j].end_us {
+                        attacks[j].end_us = n.end_us;
+                        attacks[j].id = index as u64;
+                    }
+                    mapping.push(j);
+                    continue;
+                }
+            }
+            let i = attacks.len();
+            *slot = Some(i);
+            mapping.push(i);
+            attacks.push(PartNote {
+                id: index as u64,
+                pitch: n.pitch,
+                start_us: n.start_us,
+                end_us: n.end_us,
+                input: Some(Fingering {
+                    key: n.pitch,
+                    shift: false,
+                }),
+                melody: false,
+                piano_supported: true,
+            });
         }
-        let i = attacks.len();
-        *slot = Some(i);
-        mapping.push(i);
-        attacks.push(PartNote {
-            id: index as u64,
-            pitch: n.pitch,
-            start_us: n.start_us,
-            end_us: n.end_us,
-            input: Some(Fingering {
-                key: n.pitch,
-                shift: false,
-            }),
-            melody: false,
-            piano_supported: true,
-        });
-    }
-    // Prioritise the highest playable voice of each 12 ms attack group.
-    let mut first = 0;
-    while first < attacks.len() {
-        let mut end = first + 1;
-        while end < attacks.len()
-            && attacks[end].start_us <= attacks[first].start_us.saturating_add(12_000)
-        {
-            end += 1;
+        // Prioritise the highest playable voice of each 12 ms attack group.
+        let mut first = 0;
+        while first < attacks.len() {
+            let mut end = first + 1;
+            while end < attacks.len()
+                && attacks[end].start_us <= attacks[first].start_us.saturating_add(12_000)
+            {
+                end += 1;
+            }
+            if let Some(n) = attacks[first..end]
+                .iter_mut()
+                .filter(|n| (profile.lowest..=profile.highest).contains(&n.pitch))
+                .max_by_key(|n| n.pitch)
+            {
+                n.melody = true;
+            }
+            first = end;
         }
-        if let Some(n) = attacks[first..end]
-            .iter_mut()
-            .filter(|n| (preset.lowest..=preset.highest).contains(&n.pitch))
-            .max_by_key(|n| n.pitch)
-        {
-            n.melody = true;
+
+        let frames = attacks
+            .iter()
+            .map(|n| {
+                song.tempo_map
+                    .tick_to_frame(song.notes[n.id as usize].start_tick, crate::RATE)
+                    .ok_or("Слишком длинная партия")
+            })
+            .collect::<Result<_, _>>()?;
+        Ok(Self {
+            profile,
+            attacks,
+            mapping,
+            frames,
+            duration_us: song.duration_us,
+        })
+    }
+
+    fn plan(&self, level: Level, speed: u8) -> Result<LocalPlan, &'static str> {
+        if self.duration_us.saturating_mul(100) > 14_400_000_000 * u64::from(speed) {
+            return Err("Тренировка на этой скорости превышает четыре часа");
         }
-        first = end;
+        let plan = LocalPlan::prepare(&self.attacks, &self.profile, u16::from(speed), Some(level))
+            .map_err(|_| "Не удалось подготовить партию по карте времени")?;
+        if !plan.counts().playable() {
+            return Err(
+                "Нет двух доступных партий. Откройте обычный предпросмотр или выберите другую сложность.",
+            );
+        }
+        Ok(plan)
     }
-    let plan = LocalPlan::prepare(&attacks, &preset, 100, Some(level))
-        .map_err(|_| "Не удалось подготовить партию по карте времени")?;
-    if !plan.counts().playable() {
-        return Err(
-            "Нет двух доступных партий. Откройте обычный предпросмотр или выберите другую сложность.",
-        );
+
+    fn assigned(&self, plan: &LocalPlan) -> Vec<bool> {
+        self.mapping
+            .iter()
+            .map(|&i| plan.owners()[i] == Owner::Human)
+            .collect()
     }
-    let assigned: Vec<_> = mapping
-        .iter()
-        .map(|&i| plan.owners()[i] == Owner::Human)
-        .collect();
+}
+
+pub fn split(song: &Song, name: &str) -> Result<Practice, &'static str> {
+    let level = level(name)?;
+    let source = Source::read(song, preset())?;
+    let plan = source.plan(level, 100)?;
+    let assigned = source.assigned(&plan);
     let mut guide = song.clone();
     let mut backing = song.clone();
     guide.notes.clear();
     backing.notes.clear();
     for (i, n) in song.notes.iter().enumerate() {
         if assigned[i] {
-            if plan.notes()[mapping[i]].id == i as u64 {
+            if plan.notes()[source.mapping[i]].id == i as u64 {
                 guide.notes.push(n.clone());
             }
         } else {

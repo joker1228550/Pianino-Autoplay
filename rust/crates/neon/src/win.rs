@@ -3,9 +3,10 @@
 use super::{
     canvas,
     hud::Placement,
-    layer,
+    keys, layer,
     model::{Chart, Keys},
     runtime::{Phase, Player},
+    training::Training,
 };
 use pianino_preview::{Preview, bank::Bank};
 use std::{
@@ -142,7 +143,7 @@ pub fn report(s: &str) {
 
 pub struct App {
     pub player: Player,
-    pub practice: Option<(&'static str, usize, usize)>,
+    pub practice: Option<Training>,
     layer: layer::Layer,
     pub placement: Placement,
     pub overlay: canvas::overlay::Storage,
@@ -204,6 +205,19 @@ fn open() -> Result<App, String> {
     } else {
         None
     };
+    let speed = if part.is_some() && args.peek().is_some_and(|a| a == "--speed") {
+        args.next();
+        args.next()
+            .and_then(|s| s.to_string_lossy().parse::<u8>().ok())
+            .filter(|n| matches!(n, 50 | 70 | 85 | 100))
+            .ok_or("Выберите скорость 50, 70, 85 или 100%")?
+    } else {
+        100
+    };
+    let quiet = part.is_some() && args.peek().is_some_and(|a| a == "--quiet");
+    if quiet {
+        args.next();
+    }
     let base = std::env::current_exe()
         .map_err(|e| e.to_string())?
         .parent()
@@ -234,17 +248,15 @@ fn open() -> Result<App, String> {
     let bank = Bank::decode(&read_file(&bank_path, 28_681_288)?)?;
     let duration = Preview::prepare(&song, &bank)?.status().duration;
     let mut chart = Chart::new(&song);
-    let (song, practice) = if let Some(name) = part {
-        let p = pianino_preview::practice::split(&song, &name)?;
-        let meta = (p.level.label(), p.guide.notes.len(), p.backing.notes.len());
-        chart.channels = [false; 16];
-        for (note, human) in chart.notes.iter_mut().zip(&p.assigned) {
-            note.voice = u8::from(!human);
-            chart.channels[usize::from(note.voice)] = true;
-        }
-        (p.backing, Some(meta))
-    } else {
-        (song, None)
+    let mut practice = part
+        .as_deref()
+        .map(|name| Training::new(&song, &chart, duration, name, speed, !quiet))
+        .transpose()?;
+    let mask = practice.as_ref().map(|p| p.session.assigned().to_vec());
+    let mut player = Player::new(song, bank, ci, duration, mask)?;
+    let duration = match practice.as_mut() {
+        Some(t) => t.apply(&mut chart, &mut player)?,
+        None => duration,
     };
     for font in [
         "Manrope-Regular",
@@ -261,7 +273,7 @@ fn open() -> Result<App, String> {
         }
     }
     Ok(App {
-        player: Player::new(song, bank, ci, duration)?,
+        player,
         practice,
         layer: layer::Layer::default(),
         placement: Placement::default(),
@@ -337,6 +349,14 @@ fn sync_layer(hwnd: Handle, app: &mut App) {
 fn refresh(hwnd: Handle, app: &mut App) {
     let seconds = app.player.tick(std::time::Instant::now());
     let (state, frame) = app.player.read();
+    if let Some(t) = &mut app.practice {
+        if let Err(reason) = t.sync(&mut app.player, &mut app.chart, state, frame, app.video) {
+            t.cancel(&mut app.player);
+            t.notice = Some(reason);
+            app.player.action(2);
+            invalidate(hwnd);
+        }
+    }
     let changed = seconds != app.countdown || state != app.state || frame != app.frame;
     app.countdown = seconds;
     if state != app.state {
@@ -366,13 +386,93 @@ fn refresh(hwnd: Handle, app: &mut App) {
     }
 }
 
+enum Setup {
+    Play,
+    Speed(u8),
+    Accept,
+}
+
+fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
+    let Some(t) = &mut app.practice else {
+        return true;
+    };
+    let result = match setup {
+        Setup::Play => t.session.restart(t.session.speed()),
+        Setup::Speed(speed) => t.session.restart(speed),
+        Setup::Accept => t.session.accept_offer(),
+    }
+    .and_then(|()| t.apply(&mut app.chart, &mut app.player));
+    match result {
+        Ok(duration) => {
+            app.duration = duration;
+            app.frame = 0;
+            t.active = matches!(setup, Setup::Play);
+        }
+        Err(reason) => {
+            t.notice = Some(reason);
+            invalidate(hwnd);
+            return false;
+        }
+    }
+    invalidate(hwnd);
+    sync_layer(hwnd, app);
+    true
+}
+
 fn action(hwnd: Handle, app: &mut App, k: usize) {
-    if k < 3 {
-        app.player.action(k);
+    if k >= 3 {
+        return;
+    }
+    refresh(hwnd, app);
+    if app.practice.is_some() {
+        if k == 0
+            && (!app.state.busy() || app.state == Phase::Stopping)
+            && !prepare(hwnd, app, Setup::Play)
+        {
+            return;
+        }
+        if let Some(t) = &mut app.practice {
+            if k == 2 && app.state.busy() {
+                t.cancel(&mut app.player);
+            }
+            if k == 1 && app.state == Phase::Playing {
+                t.release(&mut app.player);
+            }
+        }
+    }
+    app.player.action(k);
+    refresh(hwnd, app);
+}
+
+// The keyboard is sampled against the worker's current played frame, not
+// against the last WM_TIMER or paint. The same refresh commits the visible
+// window before scoring, so a late timer cannot change an announced attack.
+fn note_down(hwnd: Handle, app: &mut App, note: u8, repeated: bool) {
+    if repeated || !app.player.accepts_input() {
+        return;
+    }
+    refresh(hwnd, app);
+    let Some(t) = &mut app.practice else {
+        return;
+    };
+    if !t.focused || !t.active || app.state != Phase::Playing || !t.held.edge(note, true, false) {
+        return;
+    }
+    if let Err(reason) = t.press(&mut app.player, note, app.frame) {
+        t.cancel(&mut app.player);
+        t.notice = Some(reason);
+        app.player.action(2);
+    }
+    invalidate(hwnd);
+}
+
+fn pause_practice(hwnd: Handle, app: &mut App) {
+    if let Some(t) = &mut app.practice {
+        t.release(&mut app.player);
+        app.player.pause_for_focus();
         refresh(hwnd, app);
     }
 }
-
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
     let mut rect = Rect::default();
     // SAFETY: all message-specific pointers below are used only during this call.
@@ -383,6 +483,30 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     let layout = canvas::Layout::new(rect.r, rect.b, dpi);
     match msg {
         0x8151 if app.ci => return Some(isize::from(app.layer.snapshot().is_some())),
+        // Read-only telemetry for the owned --ci window test, never an
+        // injection path, clock override or replacement for WM_KEYDOWN.
+        0x8152 if app.ci => {
+            let t = app.practice.as_ref()?;
+            let score = t.session.score();
+            return Some(match wp {
+                0 => app.player.read().1 as isize,
+                1 => score.results.hits() as isize,
+                2 => score.results.wrong as isize,
+                3 => score.points as isize,
+                4 => isize::from(t.focused),
+                5 => isize::from(t.session.speed()),
+                6 => isize::from(t.held.contains(lp as u8)),
+                7 => score.results.miss as isize,
+                8 => t.session.total() as isize,
+                _ => -1,
+            });
+        }
+        0x07 => {
+            if let Some(t) = &mut app.practice {
+                t.focused = true;
+            }
+            return None;
+        }
         0x0f => {
             // SAFETY: BeginPaint initializes PAINTSTRUCT and is balanced even for an empty clip.
             unsafe {
@@ -402,10 +526,29 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 sync_layer(hwnd, app);
             }
         }
-        0x08 if app.placement.editing() => {
-            app.placement.cancel();
-            sync_layer(hwnd, app);
-            invalidate(hwnd);
+        0x08 => {
+            if let Some(t) = &mut app.practice {
+                t.focused = false;
+            }
+            pause_practice(hwnd, app);
+            if app.placement.editing() {
+                app.placement.cancel();
+                sync_layer(hwnd, app);
+                invalidate(hwnd);
+            }
+            return None;
+        }
+        0x101 | 0x105 => {
+            if let (Some(t), Some(note)) = (&mut app.practice, keys::pitch(lp)) {
+                // Even after Shift, Alt, HUD editing or a phase change the
+                // key-up belongs to the original physical note.
+                if t.held.edge(note, false, false) {
+                    app.player.note(note, false);
+                    invalidate(hwnd);
+                    return Some(0);
+                }
+            }
+            return None;
         }
         0x7e => {
             app.cache = canvas::Cache::default();
@@ -442,13 +585,54 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             // SAFETY: querying the current window thread's key state only.
             let down = |k| unsafe { GetKeyState(k) < 0 };
             let modified = down(0x11) || down(0x12);
+            if app.practice.is_some() && !modified && !down(16) && !app.placement.editing() {
+                if let Some(note) = keys::pitch(lp) {
+                    note_down(hwnd, app, note, repeat);
+                    return Some(0);
+                }
+                if !repeat && !app.state.busy() && !app.video {
+                    let t = app.practice.as_ref()?;
+                    let speed = t.session.speed();
+                    let choice = match wp {
+                        0x21 if speed < 100 => Some(Setup::Speed(match speed {
+                            50 => 70,
+                            70 => 85,
+                            _ => 100,
+                        })),
+                        0x22 if speed > 50 => Some(Setup::Speed(match speed {
+                            100 => 85,
+                            85 => 70,
+                            _ => 50,
+                        })),
+                        0x4e if t.hints
+                            && t.session.offer().is_some()
+                            && app.state == Phase::Finished =>
+                        {
+                            Some(Setup::Accept)
+                        }
+                        _ => None,
+                    };
+                    if let Some(choice) = choice {
+                        if prepare(hwnd, app, choice) {
+                            refresh(hwnd, app);
+                        }
+                        return Some(0);
+                    }
+                }
+            }
             if let Some(k) = app.keys.command(wp, repeat, modified || down(0x10)) {
+                if app.practice.is_some() && app.placement.editing() && k <= 1 {
+                    app.placement.cancel();
+                }
                 action(hwnd, app, k);
             } else if !app.video
                 && !modified
                 && (!down(16) || wp == 0xbb)
                 && app.placement.key(wp, repeat)
             {
+                if app.placement.editing() {
+                    pause_practice(hwnd, app);
+                }
                 sync_layer(hwnd, app);
                 invalidate(hwnd);
             } else if !modified
@@ -463,6 +647,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 invalidate(hwnd);
             } else if !modified && !repeat && !down(16) && (wp == 0x56 || (app.video && wp == 27)) {
                 app.video = !app.video;
+                refresh(hwnd, app);
                 app.hover = None;
                 if app.pressed.take().is_some() {
                     // SAFETY: only a client press can begin our mouse capture.

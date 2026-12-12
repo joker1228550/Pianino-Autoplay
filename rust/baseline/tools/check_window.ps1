@@ -99,6 +99,21 @@ public sealed class PianinoWindowProbe {
             throw new InvalidOperationException("Child did not answer overlay query " + msg);
         return unchecked((int)result.ToInt64());
     }
+    public int Practice(int metric, int pitch = 0) {
+        return Query(0x8152, new IntPtr(metric), pitch);
+    }
+    public void SimulateFocus(bool focused) {
+        Query(focused ? 7u : 8u, IntPtr.Zero, 0);
+    }
+    public int WaitForFrame(int ms) {
+        var watch=Stopwatch.StartNew();
+        int frame;
+        while ((frame=Practice(0)) < ms*441/10) {
+            if (watch.ElapsedMilliseconds>5000) throw new TimeoutException("Position did not reach "+ms+" ms.");
+            Thread.Sleep(2);
+        }
+        return frame;
+    }
     public void Snapshot() {
         if (Query(0x8151, IntPtr.Zero, 0) != 1) throw new InvalidOperationException("No submitted HUD frame.");
     }
@@ -207,6 +222,7 @@ $evidence = [ordered]@{
     physical_sound = $false
     actions = [Collections.Generic.List[object]]::new()
     captures = [Collections.Generic.List[object]]::new()
+    practice = [Collections.Generic.List[object]]::new()
     hud_capture = 'Submitted BGRA DIB before desktop composition, exported in --ci only'
     hud_alpha = [Collections.Generic.List[object]]::new()
     hud_captures = [Collections.Generic.List[object]]::new()
@@ -449,6 +465,23 @@ function Send-PianinoKey([int]$Code) {
     $window.Key($Code, $false, $true)
 }
 
+function Test-PianinoPractice([string]$Step, [int]$Hits, [int]$Wrong, [int]$Speed, [int]$Held = 0) {
+    $deadline = $clock.ElapsedMilliseconds + 2000
+    do {
+        $r = [ordered]@{
+            step=$Step; frame=$window.Practice(0,0); hits=$window.Practice(1,0); wrong=$window.Practice(2,0)
+            points=$window.Practice(3,0); focus=$window.Practice(4,0); speed=$window.Practice(5,0)
+            held78=$window.Practice(6,78); missed=$window.Practice(7,0); total=$window.Practice(8,0)
+        }
+        if ($r.hits -eq $Hits -and $r.wrong -eq $Wrong -and $r.speed -eq $Speed -and $r.held78 -eq $Held) {
+            $evidence.practice.Add($r)
+            return
+        }
+        Start-Sleep -Milliseconds 10
+    } while ($clock.ElapsedMilliseconds -lt $deadline)
+    throw "Unexpected result for $Step. Observed $($r | ConvertTo-Json -Compress)."
+}
+
 function Get-PianinoWindow {
     $deadline = $clock.ElapsedMilliseconds + 8000
     do {
@@ -669,19 +702,98 @@ try {
     Wait-PianinoState Ready 'Accompaniment ready'
     Set-PianinoClientSize 1366 768
     Save-PianinoFrame practice Ready 1366 768
+    # A runner without an active input desktop can report null focus.
+    # Send focus messages to the child only. All notes use WM_KEYDOWN/UP.
+    $window.SimulateFocus($true)
+    Test-PianinoPractice 'Initial split' 0 0 100
     Send-PianinoKey 0x71
     Wait-PianinoState Playing 'Start accompaniment'
-    Start-Sleep -Milliseconds 1100
+    [void]$window.WaitForFrame(340)
+    $window.Key(0x36,$false,$false)
+    $window.Key(0x36,$true,$false)
+    $window.Key(0x36,$false,$false)
+    Test-PianinoPractice 'First F sharp, hold, autorepeat, duplicate' 1 0 100 1
+    $window.SimulateFocus($false)
+    Wait-PianinoState Paused 'Focus loss on held key'
+    $frozen = $window.Practice(0,0)
+    Send-PianinoKey 0x34
+    $window.SimulateFocus($true)
+    Start-Sleep -Milliseconds 300
+    Wait-PianinoState Paused 'Focus restored without resume'
+    Test-PianinoPractice 'Frozen score and released key' 1 0 100
+    if ($window.Practice(0,0) -ne $frozen) { throw 'Audio clock advanced on pause.' }
+    Send-PianinoKey 0x72
+    Wait-PianinoState Playing 'Resume practice'
+    $window.Key(0x36,$true,$false)
+    $window.Key(0x36,$false,$true)
+    [void]$window.WaitForFrame(897)
+    Send-PianinoKey 0x34
+    Test-PianinoPractice 'New E after resume' 2 0 100
+    Save-PianinoFrame live Playing 1366 768
     $focus = $window.FocusState()
     Send-PianinoKey 0x48
     Test-PianinoHud $true 'Practice HUD' $focus
     Save-PianinoFrame hud-practice Playing -Hud
+    Send-PianinoKey 0x41
+    Test-PianinoPractice 'Wrong pitch, no duplicate credit' 2 1 100
     Send-PianinoKey 0x73
     Wait-PianinoState Stopped 'Stop accompaniment'
+    Send-PianinoKey 0x22
+    Test-PianinoPractice 'Changed speed before start' 0 0 85
+    Wait-PianinoState Ready 'Recalculated at 85 percent'
+    Send-PianinoKey 0x71
+    Wait-PianinoState Playing 'Restart on fresh plan'
+    [void]$window.WaitForFrame(1250)
+    Test-PianinoPractice 'Backing earns nothing' 0 0 85
+    if ($window.Practice(7,0) -lt 1 -or $window.Practice(3,0) -ne 0) { throw 'Expected missed attack, no points.' }
+    Send-PianinoKey 0x73
+    Wait-PianinoState Stopped 'Cancel training'
     Close-PianinoRun Stopped
+    $child.Dispose()
+    $child=$null
+
+    # Format 0, PPQN 100, 120 BPM. Eight equal C4 attacks over C2.
+    # First at 500 ms, then 600 ms apart. No time override in the player.
+    $exercise=Join-Path $OutputDir 'Eight.mid'
+    $bytes = [Collections.Generic.List[byte]]::new()
+    $bytes.AddRange([byte[]](77,84,104,100,0,0,0,6,0,0,0,1,0,100,77,84,114,107,0,0,0,132))
+    foreach($i in 1..8) {
+        $bytes.AddRange([byte[]](100,144,36,70,0,144,60,85,20,128,36,0,0,128,60,0))
+    }
+    $bytes.AddRange([byte[]](0,255,47,0))
+    [IO.File]::WriteAllBytes($exercise,$bytes.ToArray())
+    $info.ArgumentList.Clear()
+    foreach ($item in @('--ci','--part','easy',$Bank,$exercise)) { $info.ArgumentList.Add($item) }
+    $child=[Diagnostics.Process]::Start($info)
+    $window=Get-PianinoWindow
+    Wait-PianinoState Ready 'Eight attacks'
+    Set-PianinoClientSize 1024 640
+    $window.SimulateFocus($true)
+    foreach($attempt in @(@(6,100),@(7,100),@(8,70),@(8,85))) {
+        $hits=$attempt[0]
+        $speed=$attempt[1]
+        if ($speed -eq 70) { Send-PianinoKey 0x22; Send-PianinoKey 0x22 }
+        if ($speed -eq 85) { Send-PianinoKey 0x21 }
+        if ($speed -lt 100) { Test-PianinoPractice "Changed to $speed" 0 0 $speed }
+        Send-PianinoKey 0x71
+        Wait-PianinoState Playing "Exercise $hits at $speed"
+        for ($i=0; $i -lt $hits; $i++) {
+            [void]$window.WaitForFrame([int]((500 + 600*$i)*100/$speed)-4)
+            Send-PianinoKey 0x51
+        }
+        Wait-PianinoState Finished "Exercise completed $hits at $speed"
+        Test-PianinoPractice "Played $hits of 8 at $speed" $hits 0 $speed
+        if ($window.Practice(8,0) -ne 8 -or $window.Practice(7,0) -ne (8-$hits)) {
+            throw 'The assigned attack count did not match the completed result.'
+        }
+        if ($hits -eq 7) { Save-PianinoFrame progress Finished 1024 640 }
+        if ($speed -eq 85) { Save-PianinoFrame faster Finished 1024 640 }
+    }
+    Close-PianinoRun Finished
+    Remove-Item -LiteralPath $exercise
     $evidence.closed_cleanly = $true
     $evidence.passed = $true
-    Write-Host 'M1_WINDOW_PASS 7 client and 5 HUD images, focus, position, count-in, mouse, remapped controls, video, accompaniment and 3 clean exits.'
+    Write-Host 'M1_WINDOW_PASS 10 client and 5 HUD images, practice, focus, pause, duplicates, 6/8 to 7/8, 70 to 85 percent and 4 clean exits.'
 } catch {
     $evidence.failure = $_.Exception.Message
     throw

@@ -434,7 +434,9 @@ impl LocalPlan {
         blocked
     }
 
-    pub fn finish(&mut self, outcome: Outcome) -> Option<Level> {
+    /// Also used by a short piece, where two complete attempts replace
+    /// two independent phrases but the safety check must stay identical.
+    pub fn next_transition(&self) -> Transition {
         let mut transition = Transition::Unsafe;
         if self.reviewed == self.parts.len() && self.counts().playable() {
             if let Some(level) = self.control.ceiling().next() {
@@ -448,6 +450,10 @@ impl LocalPlan {
                 };
             }
         }
-        self.control.finish(outcome, transition)
+        transition
+    }
+
+    pub fn finish(&mut self, outcome: Outcome) -> Option<Level> {
+        self.control.finish(outcome, self.next_transition())
     }
 }

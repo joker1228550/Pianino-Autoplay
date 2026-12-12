@@ -308,6 +308,34 @@ impl<R: Source, S: Sink> Engine<R, S> {
     }
 }
 
+impl<S: Sink> Engine<Preview<'_>, S> {
+    /// Practice pauses must not replay a previously held live key when the
+    /// window regains focus. Reconstruct *only* the backing from the played
+    /// cursor. The ordinary preview keeps its exact pending PCM as before.
+    pub fn pause_session(&mut self) -> Result<(), String> {
+        if self.status.state != State::Playing {
+            return Ok(());
+        }
+        self.pause()?;
+        // Zero padding does not imply zero held voices in the source.
+        if self.source.monitoring() && self.status.position < self.status.duration {
+            let position = self.status.position;
+            if let Err(e) = self
+                .sink
+                .reset()
+                .and_then(|()| self.source.seek(position).map_err(String::from))
+            {
+                self.clean_failure();
+                return Err(e);
+            }
+            self.submitted = position;
+            self.status.queued = 0;
+            self.source.play();
+        }
+        Ok(())
+    }
+}
+
 impl<R: Source, S: Sink> Drop for Engine<R, S> {
     fn drop(&mut self) {
         if matches!(self.status.state, State::Playing | State::Paused) {

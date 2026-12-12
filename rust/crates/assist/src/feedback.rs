@@ -42,16 +42,16 @@ impl Attempt {
     /// Only for short or legato pieces lacking two independent phrases. A UI
     /// should offer the returned preview once, after both complete attempts.
     pub fn short_piece_offer(self, previous: Self, next_plan: Transition) -> Option<Level> {
-        if self.comparable(previous)
-            && self.tempo_percent == previous.tempo_percent
-            && !self.material.simplified
-            && next_plan == Transition::Safe
-            && self.results.strength() == Strength::Strong
-            && previous.results.strength() == Strength::Strong
-        {
-            self.material.level.next()
-        } else {
-            None
+        let earlier = self.comparable(previous).then(|| previous.performance());
+        self.performance()
+            .short_piece_offer(earlier, self.material.level, next_plan)
+    }
+
+    fn performance(self) -> Performance {
+        Performance {
+            tempo_percent: self.tempo_percent,
+            results: self.results,
+            simplified: self.material.simplified,
         }
     }
 }
@@ -102,7 +102,7 @@ pub enum Exercise {
 #[derive(Default)]
 pub struct Feedback {
     previous: Option<Attempt>,
-    failed_pairs: u8,
+    progress: Progress,
     last_id: Option<u64>,
 }
 
@@ -115,10 +115,76 @@ impl Feedback {
         self.last_id = Some(attempt.id);
         if !attempt.valid() {
             self.previous = None;
-            self.failed_pairs = 0;
+            self.progress = Progress::default();
             return None;
         }
         let previous = self.previous.filter(|&p| attempt.comparable(p));
+        let fact = self.progress.compare(
+            attempt.performance(),
+            previous.map(Attempt::performance),
+            exercise,
+        );
+        self.previous = Some(attempt);
+        if hints { fact } else { None }
+    }
+}
+
+/// One completed exercise. Callers with the original plan in memory can
+/// compare the actual assignments instead of serializing fingerprints.
+#[derive(Clone, Copy, Debug)]
+pub struct Performance {
+    pub tempo_percent: u8,
+    pub results: Results,
+    pub simplified: bool,
+}
+impl Performance {
+    fn comparable(self, earlier: Self) -> bool {
+        self.simplified == earlier.simplified
+            && self.results.expected() == earlier.results.expected()
+            && matches!(earlier.tempo_percent, 50 | 70 | 85 | 100)
+            && matches!(self.tempo_percent, 50 | 70 | 85 | 100)
+    }
+
+    /// Supply an earlier performance only on exactly the same material.
+    pub fn short_piece_offer(
+        self,
+        earlier: Option<Self>,
+        level: Level,
+        next_plan: Transition,
+    ) -> Option<Level> {
+        let previous = earlier?;
+        if self.comparable(previous)
+            && self.tempo_percent == previous.tempo_percent
+            && !self.simplified
+            && next_plan == Transition::Safe
+            && self.results.strength() == Strength::Strong
+            && previous.results.strength() == Strength::Strong
+        {
+            level.next()
+        } else {
+            None
+        }
+    }
+}
+
+#[derive(Default)]
+pub struct Progress {
+    failed_pairs: u8,
+}
+impl Progress {
+    /// Supply the last completed result iff the caller has verified matching
+    /// song, range, profile, scoring, layout, assigned attacks and assistance.
+    pub fn compare(
+        &mut self,
+        attempt: Performance,
+        previous: Option<Performance>,
+        exercise: Exercise,
+    ) -> Option<Fact> {
+        if attempt.results.expected() == 0 || !matches!(attempt.tempo_percent, 50 | 70 | 85 | 100) {
+            self.failed_pairs = 0;
+            return None;
+        }
+        let previous = previous.filter(|&p| attempt.comparable(p));
         let same_speed = previous.filter(|p| p.tempo_percent == attempt.tempo_percent);
         let hits = attempt.results.hits();
         let total = attempt.results.expected();
@@ -145,9 +211,9 @@ impl Feedback {
                 hits,
                 tempo_percent: attempt.tempo_percent,
             })
-        } else if attempt.material.simplified && hits == total {
+        } else if attempt.simplified && hits == total {
             Some(Fact::SimplifiedComplete { hits })
-        } else if previous.is_none() && !attempt.material.simplified && hits == 1 {
+        } else if previous.is_none() && !attempt.simplified && hits == 1 {
             Some(Fact::FirstHit)
         } else {
             None
@@ -157,7 +223,6 @@ impl Feedback {
         } else {
             0
         };
-        self.previous = Some(attempt);
-        if hints { fact } else { None }
+        fact
     }
 }

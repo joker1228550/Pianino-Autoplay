@@ -4,12 +4,16 @@
 mod canvas;
 #[cfg(any(windows, test))]
 mod hud;
+#[cfg(any(windows, test))]
+mod keys;
 #[cfg(windows)]
 mod layer;
 #[cfg(any(windows, test))]
 mod model;
 #[cfg(windows)]
 mod runtime;
+#[cfg(windows)]
+mod training;
 #[cfg(windows)]
 mod win;
 

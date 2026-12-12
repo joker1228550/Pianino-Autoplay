@@ -3,6 +3,7 @@
 //! No device access, input hooks, network, or file operations in the mixer.
 
 pub mod bank;
+pub mod live;
 pub mod practice;
 
 use bank::{Bank, Voice};
@@ -14,6 +15,13 @@ pub const RATE: u32 = 44_100;
 pub const RELEASE: u64 = 26_460;
 pub const MAX_VOICES: usize = 96;
 const SONG_LIMIT: u64 = RATE as u64 * 60 * 60 * 4;
+
+/// Scale absolute musical positions exactly once, with halves rounded up.
+/// Invalid speeds are rejected by the preflight before playback.
+pub fn scaled_frame(frame: u64, speed: u8) -> u64 {
+    let divisor = u64::from(speed.max(1));
+    (frame.saturating_mul(100).saturating_add(divisor / 2)) / divisor
+}
 
 struct Event<'a> {
     start: u64,
@@ -40,6 +48,7 @@ pub struct Status {
 
 pub struct Preview<'a> {
     plan: Vec<Event<'a>>,
+    monitor: Option<live::Monitor<'a>>,
     active: Vec<usize>,
     next: usize,
     duration: u64,
@@ -51,9 +60,22 @@ pub struct Preview<'a> {
 impl<'a> Preview<'a> {
     /// Foreground preparation. Charge release tails against the voice budget.
     pub fn prepare(song: &Song, bank: &'a Bank) -> Result<Self, &'static str> {
+        Self::prepare_at(song, bank, 100, None)
+    }
+
+    pub fn prepare_at(
+        song: &Song,
+        bank: &'a Bank,
+        speed: u8,
+        receiver: Option<live::Receiver>,
+    ) -> Result<Self, &'static str> {
+        if !matches!(speed, 50 | 70 | 85 | 100) {
+            return Err("invalid practice speed");
+        }
         let frame = |tick| {
             song.tempo_map
                 .tick_to_frame(tick, RATE)
+                .map(|v| scaled_frame(v, speed))
                 .filter(|v| *v <= SONG_LIMIT)
                 .ok_or("preview exceeds four hours")
         };
@@ -87,7 +109,11 @@ impl<'a> Preview<'a> {
                 .ok_or("invalid piano note")?;
             plan.push(Event { start, off, voice });
         }
+        let monitor = receiver
+            .map(|input| live::Monitor::new(input, &plan, bank))
+            .transpose()?;
         Ok(Self {
+            monitor,
             plan,
             active: Vec::with_capacity(MAX_VOICES),
             next: 0,
@@ -117,6 +143,10 @@ impl<'a> Preview<'a> {
         }
     }
 
+    pub fn monitoring(&self) -> bool {
+        self.monitor.is_some()
+    }
+
     pub fn clipped(&self) -> u64 {
         self.clipped
     }
@@ -135,6 +165,9 @@ impl<'a> Preview<'a> {
     }
 
     pub fn stop(&mut self) {
+        if let Some(monitor) = &mut self.monitor {
+            monitor.clear();
+        }
         self.active.clear();
         self.position = 0;
         self.next = 0;
@@ -147,11 +180,15 @@ impl<'a> Preview<'a> {
         if frame >= self.duration {
             return Err("frame outside preview");
         }
+        if let Some(monitor) = &mut self.monitor {
+            monitor.clear();
+            monitor.begin_block(frame, frame);
+        }
         self.position = frame;
         self.next = self.plan.partition_point(|e| e.start < frame);
         self.active.clear();
         for (index, e) in self.plan[..self.next].iter().enumerate() {
-            if e.off + RELEASE > frame {
+            if e.off + RELEASE > frame && self.monitor.as_ref().is_none_or(|m| !m.human(index)) {
                 self.active.push(index);
             }
         }
@@ -169,6 +206,9 @@ impl<'a> Preview<'a> {
             return 0;
         }
         let n = (self.duration - self.position).min(output.len() as u64) as usize;
+        if let Some(monitor) = &mut self.monitor {
+            monitor.begin_block(self.position, self.position + n as u64);
+        }
         // Keep voice order stable and update the active set only at boundaries.
         // No allocation or per-frame scan of the pending event queue.
         let mut scratch = [0.0f32; 512];
@@ -177,7 +217,9 @@ impl<'a> Preview<'a> {
             let at = self.position;
             self.active.retain(|i| self.plan[*i].off + RELEASE > at);
             while self.next < self.plan.len() && self.plan[self.next].start == at {
-                self.active.push(self.next);
+                if self.monitor.as_ref().is_none_or(|m| !m.human(self.next)) {
+                    self.active.push(self.next);
+                }
                 self.next += 1;
             }
             let mut end = at + (n - offset).min(scratch.len()) as u64;
@@ -197,6 +239,9 @@ impl<'a> Preview<'a> {
                     let env = (RELEASE - t.saturating_sub(e.off)) as f32 / RELEASE as f32;
                     *sum += e.voice.sample(t - e.start) * env * env;
                 }
+            }
+            if let Some(monitor) = &mut self.monitor {
+                monitor.mix(at, samples);
             }
             for (dst, &sum) in output[offset..offset + count]
                 .iter_mut()

@@ -325,3 +325,62 @@ fn real_midi_and_preview_match_uninterrupted_pcm_across_uneven_device_periods() 
     assert_eq!(device.0.borrow().played, expected);
     assert!(!out.pump().unwrap());
 }
+
+#[test]
+fn practice_pause_discards_queued_keys_and_restores_only_unheard_backing() {
+    let bank = piano();
+    let song = pianino_midi::parse(include_bytes!("../../../fixtures/neon-etude.mid")).unwrap();
+    let part = pianino_preview::practice::split(&song, "easy").unwrap();
+    let mut reference = Preview::prepare(&part.backing, &bank).unwrap();
+    reference.play();
+    let mut pcm = vec![0; 16_384];
+    reference.render(&mut pcm);
+    let (mut keys, rx) = pianino_preview::live::channel(&part.assigned);
+    let live = Preview::prepare_at(&song, &bank, 100, Some(rx)).unwrap();
+    let device = Fake::new(1024);
+    let mut out = Output::new(live, device.clone()).unwrap();
+    out.play().unwrap();
+    keys.note(64, true);
+    device.consume(1024);
+    out.pump().unwrap();
+    device.consume(150);
+    keys.silence();
+    out.pause_session().unwrap();
+    let cursor = 1174;
+    assert_eq!(out.status().position, cursor as u64);
+    assert_eq!(out.status().queued, 0);
+    assert_eq!(keys.committed(), 2048);
+    assert!(!device.0.borrow().running);
+    assert_ne!(&device.0.borrow().played[1024..], &pcm[1024..cursor]);
+    device.consume(4000);
+    assert_eq!(device.0.borrow().played.len(), cursor);
+    out.play().unwrap();
+    for _ in 0..12 {
+        device.consume(997);
+        out.pump().unwrap();
+    }
+    let d = device.0.borrow();
+    assert_eq!(&d.played[cursor..], &pcm[cursor..d.played.len()]);
+}
+
+#[test]
+fn pause_on_an_empty_device_queue_cannot_resume_a_held_monitor_voice() {
+    let bank = piano();
+    let song = pianino_midi::parse(include_bytes!("../../../fixtures/dettato.mid")).unwrap();
+    let (mut keys, rx) = pianino_preview::live::channel(&vec![true; song.notes.len()]);
+    let live = Preview::prepare_at(&song, &bank, 100, Some(rx)).unwrap();
+    let device = Fake::new(256);
+    let mut out = Output::new(live, device.clone()).unwrap();
+    out.play().unwrap();
+    device.consume(256);
+    keys.note(64, true);
+    out.pump().unwrap();
+    device.consume(256);
+    assert_ne!(device.0.borrow().played[256], 0);
+    out.pause_session().unwrap();
+    assert_eq!(out.status().position, 512);
+    assert_eq!(out.status().queued, 0);
+    out.play().unwrap();
+    device.consume(256);
+    assert!(device.0.borrow().played[512..].iter().all(|&s| s == 0));
+}

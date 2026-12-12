@@ -2,7 +2,7 @@
 use crate::hud::CountIn;
 use pianino_midi::Song;
 use pianino_output::{Output, Sink, StartGate, State, wasapi::Wasapi};
-use pianino_preview::{Preview, RATE, bank::Bank};
+use pianino_preview::{Preview, RATE, bank::Bank, live, scaled_frame};
 use std::cell::Cell;
 use std::sync::{
     Arc, Mutex,
@@ -77,21 +77,27 @@ impl Run {
     }
 }
 
+struct Job {
+    run: Arc<Run>,
+    speed: u8,
+    monitor: Option<live::Receiver>,
+}
+
 /// Only commands arriving before a device is opened use this slot. A newer
 /// request replaces a cancelled one regardless of how long the old open takes.
 /// The mixer never acquires this lock.
 #[derive(Default)]
 struct Mailbox {
-    pending: Mutex<Option<Arc<Run>>>,
+    pending: Mutex<Option<Job>>,
     closing: AtomicBool,
 }
 impl Mailbox {
-    fn request(&self, run: Arc<Run>) {
+    fn request(&self, run: Job) {
         let mut slot = self.pending.lock().unwrap_or_else(|e| e.into_inner());
         *slot = Some(run);
     }
 
-    fn take(&self) -> Option<Arc<Run>> {
+    fn take(&self) -> Option<Job> {
         self.pending
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -102,6 +108,9 @@ impl Mailbox {
 pub struct Player {
     pub rehearse: bool,
     count: Option<CountIn>,
+    assigned: Option<Vec<bool>>,
+    speed: u8,
+    input: Option<live::Input>,
     idle: Phase,
     gate: Arc<StartGate>,
     run: Option<Arc<Run>>,
@@ -111,7 +120,19 @@ pub struct Player {
 }
 
 impl Player {
-    pub fn new(song: Song, bank: Bank, simulation: bool, duration: u64) -> Result<Self, String> {
+    pub fn new(
+        song: Song,
+        bank: Bank,
+        simulation: bool,
+        duration: u64,
+        assigned: Option<Vec<bool>>,
+    ) -> Result<Self, String> {
+        if assigned
+            .as_ref()
+            .is_some_and(|a| a.len() != song.notes.len())
+        {
+            return Err("Размер партии не совпадает с MIDI".into());
+        }
         let mailbox = Arc::new(Mailbox::default());
         let requests = mailbox.clone();
         let gate = Arc::new(StartGate::default());
@@ -122,7 +143,12 @@ impl Player {
             .name("Neon audio".into())
             .spawn(move || {
                 while !requests.closing.load(Acquire) {
-                    let Some(run) = requests.take() else {
+                    let Some(Job {
+                        run,
+                        speed,
+                        monitor,
+                    }) = requests.take()
+                    else {
                         thread::park();
                         continue;
                     };
@@ -130,10 +156,10 @@ impl Player {
                         run.publish(Phase::Stopped, 0);
                         continue;
                     }
-                    let result = Preview::prepare(&song, &bank)
+                    let result = Preview::prepare_at(&song, &bank, speed, monitor)
                         .map_err(String::from)
                         .and_then(|mut preview| {
-                            preview.pad_to(duration)?;
+                            preview.pad_to(scaled_frame(duration, speed))?;
                             if !check.is_current(run.id) {
                                 return Ok(());
                             }
@@ -158,6 +184,9 @@ impl Player {
             })
             .map_err(|e| e.to_string())?;
         Ok(Self {
+            assigned,
+            speed: 100,
+            input: None,
             rehearse: false,
             count: None,
             idle: Phase::Ready,
@@ -215,9 +244,85 @@ impl Player {
     pub fn set_volume(&self, level: u8) {
         self.volume.store(level.min(100), Release);
     }
+
+    pub fn configure(&mut self, speed: u8, assigned: Vec<bool>) -> Result<(), &'static str> {
+        let phase = self.read().0;
+        if (phase.busy() && phase != Phase::Stopping)
+            || !matches!(speed, 50 | 70 | 85 | 100)
+            || self
+                .assigned
+                .as_ref()
+                .is_none_or(|v| v.len() != assigned.len())
+        {
+            return Err("Нельзя изменить партию или скорость");
+        }
+        self.run = None;
+        self.idle = Phase::Ready;
+        self.speed = speed;
+        self.assigned = Some(assigned);
+        self.input = None;
+        Ok(())
+    }
+
+    pub fn committed(&self) -> u64 {
+        self.input.as_ref().map_or(0, live::Input::committed)
+    }
+
+    pub fn accepts_input(&self) -> bool {
+        self.read().0 == Phase::Playing
+            && self.run.as_ref().is_some_and(|r| {
+                let requested = r.toggles.load(Acquire);
+                requested & 1 == 0 && requested == r.applied.load(Acquire)
+            })
+    }
+
+    pub fn reassign(&mut self, first: usize, human: &[bool]) -> bool {
+        self.accepts_input()
+            && self
+                .input
+                .as_mut()
+                .is_some_and(|input| input.reassign(first, human))
+    }
+
+    pub fn note(&mut self, pitch: u8, down: bool) {
+        if down && !self.accepts_input() {
+            return;
+        }
+        if let Some(input) = &mut self.input {
+            input.note(pitch, down);
+        }
+    }
+
+    pub fn silence(&mut self) {
+        if let Some(input) = &mut self.input {
+            input.silence();
+        }
+    }
+
+    /// An odd requested toggle count means paused. Setting the bit is
+    /// idempotent even during a pending toggle or device initialization.
+    pub fn pause_for_focus(&mut self) {
+        self.silence();
+        if let Some(c) = &mut self.count {
+            if !c.paused() {
+                c.toggle(Instant::now());
+            }
+        } else if let Some(run) = &self.run {
+            run.toggles.fetch_or(1, AcqRel);
+            self.wake();
+        }
+    }
+
     fn enqueue(&mut self) {
         let run = Arc::new(Run::new(self.gate.request()));
-        self.mailbox.request(run.clone());
+        // A new generation gets independent keys, cursor and initial mask.
+        let (input, monitor) = self.assigned.as_deref().map(live::channel).unzip();
+        self.input = input;
+        self.mailbox.request(Job {
+            run: run.clone(),
+            speed: self.speed,
+            monitor,
+        });
         self.run = Some(run);
     }
 
@@ -263,11 +368,13 @@ impl Player {
                 self.enqueue();
             }
             1 if matches!(phase, Phase::Playing | Phase::Paused) => {
+                self.silence();
                 if let Some(run) = &self.run {
                     run.toggles.fetch_add(1, AcqRel);
                 }
             }
             2 if matches!(phase, Phase::Opening | Phase::Playing | Phase::Paused) => {
+                self.silence();
                 self.gate.cancel();
             }
             _ => return,
@@ -310,6 +417,17 @@ fn drive<S: Sink>(
 ) -> Result<(), String> {
     let mut out = Output::new(preview, sink)?;
     out.set_volume(volume.load(Acquire))?;
+    // Focus can be lost before WASAPI has opened. In that case never
+    // start the endpoint, even briefly, until an explicit resume.
+    while gate.is_current(run.id) {
+        let pending = run.toggles.load(Acquire);
+        if pending & 1 == 0 {
+            break;
+        }
+        run.publish(Phase::Paused, 0);
+        run.applied.store(pending, Release);
+        thread::park();
+    }
     if !out.play_guarded(gate, run.id)? {
         return Ok(());
     }
@@ -320,7 +438,7 @@ fn drive<S: Sink>(
         // Coalesce paired commands that arrived before the next device poll.
         if (toggles ^ pending) & 1 != 0 && gate.is_current(run.id) {
             if out.status().state == State::Playing {
-                out.pause()?;
+                out.pause_session()?;
             } else if !out.play_guarded(gate, run.id)? {
                 return Ok(());
             }
@@ -412,6 +530,9 @@ mod tests {
     /// interleavings deterministic without sleeps or a sound device.
     fn fixture() -> Player {
         Player {
+            assigned: None,
+            speed: 100,
+            input: None,
             gate: Arc::new(StartGate::new()),
             run: None,
             rehearse: false,
@@ -434,7 +555,7 @@ mod tests {
         assert_eq!(p.read().0, Phase::Stopping);
         assert!(p.needs_poll(Phase::Stopping));
         p.action(0);
-        let last = p.mailbox.take().unwrap();
+        let last = p.mailbox.take().unwrap().run;
         assert!(!p.gate.is_current(first.id));
         assert!(p.gate.is_current(last.id));
         assert!(p.mailbox.take().is_none());
@@ -445,7 +566,7 @@ mod tests {
         assert_eq!(p.read(), (Phase::Finished, 100));
         p.action(0);
         p.action(2);
-        p.mailbox.take().unwrap().publish(Phase::Stopped, 0);
+        p.mailbox.take().unwrap().run.publish(Phase::Stopped, 0);
         assert_eq!(p.read(), (Phase::Stopped, 0));
     }
 
@@ -453,7 +574,7 @@ mod tests {
     fn rapid_resume_keeps_polling_until_its_phase_is_observed() {
         let mut p = fixture();
         p.action(0);
-        let run = p.mailbox.take().unwrap();
+        let run = p.mailbox.take().unwrap().run;
         run.publish(Phase::Playing, 4);
         p.action(1);
         run.publish(Phase::Paused, 8);
@@ -511,5 +632,51 @@ mod tests {
         assert!(p.mailbox.take().is_some());
         p.tick(at(12_500));
         assert!(p.mailbox.take().is_none());
+    }
+
+    #[test]
+    fn focus_loss_is_idempotent_during_open_play_pending_resume_and_intro() {
+        let mut p = fixture();
+        p.assigned = Some(vec![false, true]);
+        assert!(p.configure(85, vec![true]).is_err());
+        assert!(p.configure(60, vec![false, true]).is_err());
+        p.configure(85, vec![false, true]).unwrap();
+        p.action(0);
+        let job = p.mailbox.take().unwrap();
+        let run = job.run;
+        assert_eq!(job.speed, 85);
+        assert!(job.monitor.is_some());
+        assert!(!p.accepts_input());
+        p.pause_for_focus();
+        p.pause_for_focus();
+        assert_eq!(run.toggles.load(Acquire), 1);
+        run.publish(Phase::Paused, 0);
+        run.applied.store(1, Release);
+        p.action(1);
+        assert!(!p.accepts_input());
+        p.pause_for_focus();
+        assert_eq!(run.toggles.load(Acquire), 3);
+        run.applied.store(3, Release);
+        p.action(1);
+        run.publish(Phase::Playing, 900);
+        run.applied.store(4, Release);
+        assert!(p.accepts_input());
+        p.action(1);
+        assert!(!p.accepts_input());
+        p.pause_for_focus();
+        assert_eq!(run.toggles.load(Acquire), 5);
+        assert!(p.configure(70, vec![true, false]).is_err());
+        p.action(2);
+        p.configure(70, vec![true, false]).unwrap();
+        assert_eq!(p.read(), (Phase::Ready, 0));
+        assert_eq!(p.committed(), 0);
+        p.rehearse = true;
+        p.action(0);
+        p.pause_for_focus();
+        p.pause_for_focus();
+        assert_eq!(p.read(), (Phase::CountPaused, 0));
+        assert!(!p.accepts_input());
+        p.action(2);
+        assert_eq!(p.read(), (Phase::Stopped, 0));
     }
 }

@@ -83,6 +83,17 @@ impl Chart {
             high,
         }
     }
+    #[cfg(windows)]
+    pub fn retime(&mut self, original: &[(u64, u64)], speed: u8) {
+        let mut last = 0;
+        for ((n, end), &(on, off)) in self.notes.iter_mut().zip(&mut self.ends).zip(original) {
+            n.start = pianino_preview::scaled_frame(on, speed);
+            n.end = pianino_preview::scaled_frame(off, speed);
+            last = last.max(n.end);
+            *end = last;
+        }
+    }
+
     pub fn visible(&self, from: u64, until: u64) -> impl Iterator<Item = &Tone> {
         let left = self.ends.partition_point(|e| *e <= from);
         let right = self.notes.partition_point(|n| n.start < until);

@@ -1,0 +1,373 @@
+//! The caller provides the played position, never animation time or the
+//! render cursor. A session owns one immutable piece and input profile.
+//! Start a new session when changing song, layout, calibration or device.
+use super::{Grade, Level, LocalPlan, Match, Owner, Score, Song, Source, level, preset};
+use crate::{RATE, scaled_frame};
+use pianino_assist::{
+    Attack, Exercise, Fact, Outcome, Performance, Progress, Review, Rhythm, Transition,
+};
+use std::ops::Range;
+
+const INVALID: &str = "Не удалось сверить партию с позицией воспроизведения";
+
+fn micros(frame: u64) -> u64 {
+    frame.saturating_mul(1_000_000) / u64::from(RATE)
+}
+
+// Binary fractions keep the inclusive 40 and 130 ms boundaries exact even
+// when the first frame of an attack is not an integral millisecond.
+fn millis(frame: u64) -> f64 {
+    const SCALE: f64 = (1 << 20) as f64;
+    (frame as f64 * (1000.0 * SCALE) / f64::from(RATE)).round() / SCALE
+}
+
+struct Section {
+    index: usize,
+    due_us: u64,
+    rhythm: Rhythm,
+    exercise: Exercise,
+}
+
+impl Section {
+    fn new(
+        source: &Source,
+        plan: &LocalPlan,
+        speed: u8,
+        index: usize,
+    ) -> Result<Self, &'static str> {
+        let range = plan.parts()[index].clone();
+        let end = plan.notes()[range.clone()]
+            .iter()
+            .map(|n| n.end_us)
+            .max()
+            .ok_or(INVALID)?;
+        let targets: Vec<_> = range
+            .filter(|&i| plan.owners()[i] == Owner::Human)
+            .map(|i| Attack {
+                id: plan.notes()[i].id,
+                pitch: plan.notes()[i].pitch,
+                time_ms: millis(scaled_frame(source.frames[i], speed)),
+            })
+            .collect();
+        let exercise = match targets.as_slice() {
+            [a, b] if a.pitch == b.pitch => Exercise::RepeatedPair,
+            [a, .., b] if b.time_ms - a.time_ms <= 12.0 => Exercise::Chord,
+            _ => Exercise::Phrase,
+        };
+        Ok(Self {
+            index,
+            due_us: end + 380_000,
+            rhythm: Rhythm::new(targets, 0.0).map_err(|_| INVALID)?,
+            exercise,
+        })
+    }
+}
+
+// One prior completed take. Compare assignments by exact equality, using
+// indices in the same immutable original map, irrespective of playback speed.
+struct Previous {
+    owners: Vec<Owner>,
+    levels: Vec<Level>,
+    sections: Vec<Range<usize>>,
+    performance: Performance,
+}
+
+#[derive(Default)]
+struct Series {
+    previous: Option<Previous>,
+    progress: Progress,
+}
+
+pub struct Session {
+    source: Source,
+    take: Take,
+    series: Series,
+    hints: bool,
+}
+
+struct Take {
+    plan: LocalPlan,
+    section: Section,
+    ceiling: Level,
+    speed: u8,
+    assigned: Vec<bool>,
+    total: usize,
+    changed_from: usize,
+    frame: u64,
+    frozen_us: u64,
+    input_id: u64,
+    score: Score,
+    paused: bool,
+    closed: bool,
+    message: Option<String>,
+    offer: Option<Level>,
+    highlight: Option<String>,
+}
+
+impl Take {
+    fn new(source: &Source, ceiling: Level, speed: u8) -> Result<Self, &'static str> {
+        let plan = source.plan(ceiling, speed)?;
+        let section = Section::new(source, &plan, speed, 0)?;
+        Ok(Self {
+            total: plan.counts().human,
+            assigned: source.assigned(&plan),
+            changed_from: source.mapping.len(),
+            section,
+            plan,
+            ceiling,
+            speed,
+            frame: 0,
+            frozen_us: 0,
+            input_id: 0,
+            score: Score::default(),
+            paused: false,
+            closed: false,
+            message: None,
+            offer: None,
+            highlight: None,
+        })
+    }
+
+    // Rhythm resolves only the current, already committed phrase. The song
+    // score spans the rests and therefore retains combo and multiplier.
+    fn expire(&mut self) -> Result<(), &'static str> {
+        let rhythm = &mut self.section.rhythm;
+        let before = rhythm.snapshot().results.miss;
+        rhythm.advance(millis(self.frame)).map_err(|_| INVALID)?;
+        for _ in before..rhythm.snapshot().results.miss {
+            self.score.apply(Grade::Miss).map_err(|_| INVALID)?;
+        }
+        Ok(())
+    }
+
+    fn review(&mut self) -> Result<(), &'static str> {
+        let i = self.section.index;
+        let result = self.section.rhythm.snapshot().results;
+        let reviewed = self
+            .plan
+            .review(i, result, false, micros(self.frame))
+            .map_err(|_| INVALID)?;
+        if matches!(reviewed, Review::Waiting | Review::AlreadyReviewed) {
+            return Err(INVALID);
+        }
+        let hits = result.hits();
+        let total = result.expected();
+        if hits > 0 && self.highlight.is_none() {
+            if self.plan.levels()[i] < self.ceiling && hits == total {
+                self.highlight = Some(format!("Облегчённая фраза — все {hits} из {total}"));
+            } else if self.section.exercise == Exercise::Chord && hits < total {
+                self.highlight = Some(Fact::PartialChord { hits, total }.message());
+            }
+        }
+        Ok(())
+    }
+
+    fn conclude(&mut self, series: &mut Series) {
+        let play = Performance {
+            tempo_percent: self.speed,
+            results: self.score.results,
+            simplified: self.plan.levels().iter().any(|&l| l < self.ceiling),
+        };
+        let previous = series
+            .previous
+            .as_ref()
+            .filter(|p| {
+                p.owners == self.plan.owners()
+                    && p.levels == self.plan.levels()
+                    && p.sections == self.plan.parts()
+            })
+            .map(|p| p.performance);
+        let short = self.plan.parts().len() == 1;
+        let exercise = if short {
+            self.section.exercise
+        } else {
+            Exercise::Phrase
+        };
+        let fact = series.progress.compare(play, previous, exercise);
+        self.message = self
+            .highlight
+            .take()
+            .or_else(|| fact.map(Fact::message))
+            .or_else(|| Some(format!("Сыграно {} из {}", play.results.hits(), self.total)));
+        self.offer = self.plan.finish(Outcome::Completed);
+        if short {
+            self.offer =
+                play.short_piece_offer(previous, self.ceiling, self.plan.next_transition());
+        }
+        series.previous = Some(Previous {
+            owners: self.plan.owners().to_vec(),
+            levels: self.plan.levels().to_vec(),
+            sections: self.plan.parts().to_vec(),
+            performance: play,
+        });
+        self.closed = true;
+    }
+}
+
+impl Session {
+    pub fn new(song: &Song, name: &str, speed: u8) -> Result<Self, &'static str> {
+        Self::prepare(Source::read(song, preset())?, level(name)?, speed)
+    }
+
+    fn prepare(source: Source, ceiling: Level, speed: u8) -> Result<Self, &'static str> {
+        let take = Take::new(&source, ceiling, speed)?;
+        Ok(Self {
+            source,
+            take,
+            series: Series::default(),
+            hints: true,
+        })
+    }
+
+    /// In original MIDI order including folded unisons. True excludes an
+    /// event from the accompaniment. Its attack is never replayed on a miss.
+    pub fn assigned(&self) -> &[bool] {
+        &self.take.assigned
+    }
+    pub fn total(&self) -> usize {
+        self.take.total
+    }
+    pub fn changed_from(&self) -> usize {
+        self.take.changed_from
+    }
+    pub fn ceiling(&self) -> Level {
+        self.take.ceiling
+    }
+    pub fn level(&self) -> Level {
+        self.take.plan.levels()[self.take.section.index]
+    }
+    pub fn speed(&self) -> u8 {
+        self.take.speed
+    }
+    pub fn score(&self) -> Score {
+        self.take.score
+    }
+    pub fn set_hints(&mut self, hints: bool) {
+        self.hints = hints;
+    }
+    pub fn message(&self) -> Option<&str> {
+        self.take.message.as_deref().filter(|_| self.hints)
+    }
+    pub fn offer(&self) -> Option<Level> {
+        self.take.offer
+    }
+
+    /// Recalculate from the immutable song without consuming the previous
+    /// result. Two setup changes before a start do not create a new attempt.
+    pub fn restart(&mut self, speed: u8) -> Result<(), &'static str> {
+        self.take = Take::new(&self.source, self.ceiling(), speed)?;
+        Ok(())
+    }
+
+    pub fn accept_offer(&mut self) -> Result<(), &'static str> {
+        let next = self.offer().ok_or("Нет предложения сменить уровень")?;
+        self.take = Take::new(&self.source, next, self.speed())?;
+        self.series = Series::default();
+        Ok(())
+    }
+
+    pub fn set_paused(&mut self, paused: bool) {
+        let t = &mut self.take;
+        t.paused = paused;
+        t.plan.set_paused(paused);
+        t.section.rhythm.set_paused(paused);
+    }
+
+    /// Use for stop, focus loss without a safe pause or a failed device.
+    /// Never report unplayed notes as misses or compare an interrupted run.
+    pub fn cancel(&mut self) {
+        self.take.closed = true;
+        self.take.message = None;
+        self.take.offer = None;
+        self.series = Series::default();
+    }
+
+    /// Pass the greatest absolute end frame already exposed by the studio,
+    /// HUD or output queue. Keep it even if a subsequent view is shorter.
+    /// True requires publishing assigned()[changed_from()..] before repaint.
+    pub fn advance(
+        &mut self,
+        played_frame: u64,
+        frozen_until_frame: u64,
+    ) -> Result<bool, &'static str> {
+        let t = &mut self.take;
+        if t.closed || t.paused {
+            return Ok(false);
+        }
+        if played_frame < t.frame {
+            return Err(INVALID);
+        }
+        t.frame = played_frame;
+        // Cover truncation of the original frame and scaling at up to 2x
+        // duration, plus the rounding from the tempo map to microseconds.
+        let end = frozen_until_frame.max(played_frame.saturating_add(u64::from(RATE) * 17 / 4));
+        t.frozen_us = t.frozen_us.max(micros(end.saturating_add(4)));
+        let now = micros(played_frame);
+        let mut modified = false;
+        loop {
+            t.expire()?;
+            if now <= t.section.due_us || t.section.index + 1 == t.plan.parts().len() {
+                break;
+            }
+            t.review()?;
+            modified |= t.plan.adapt(now, t.frozen_us) == Transition::Safe;
+            t.section = Section::new(&self.source, &t.plan, t.speed, t.section.index + 1)?;
+        }
+        if modified {
+            t.total = t.plan.counts().human;
+            t.changed_from = t.assigned.len();
+            for (index, (&i, slot)) in self.source.mapping.iter().zip(&mut t.assigned).enumerate() {
+                let human = t.plan.owners()[i] == Owner::Human;
+                if human != *slot {
+                    t.changed_from = t.changed_from.min(index);
+                    *slot = human;
+                }
+            }
+        }
+        Ok(modified && t.changed_from < t.assigned.len())
+    }
+
+    /// A fresh key-down from the active window after advance at this frame.
+    /// No synthetic accompaniment, OS repeats, key-up or repaint events.
+    pub fn press(&mut self, pitch: u8, frame: u64) -> Result<Option<Match>, &'static str> {
+        let t = &mut self.take;
+        if t.closed || t.paused {
+            return Ok(None);
+        }
+        if frame != t.frame || pitch > 127 {
+            return Err(INVALID);
+        }
+        t.input_id = t.input_id.checked_add(1).ok_or(INVALID)?;
+        let result = t
+            .section
+            .rhythm
+            .observe(t.input_id, pitch, millis(frame), true)
+            .map_err(|_| INVALID)?;
+        if let Some(hit) = result {
+            t.score.apply(hit.grade).map_err(|_| INVALID)?;
+        }
+        Ok(result)
+    }
+
+    /// Only the natural terminal frame closes a take. The preview's 600 ms
+    /// release exceeds the 380 ms grace period, even for the last note.
+    pub fn finish(&mut self) -> Result<(), &'static str> {
+        let t = &mut self.take;
+        if t.closed {
+            return Ok(());
+        }
+        if t.paused
+            || micros(t.frame) <= t.section.due_us
+            || t.section.index + 1 != t.plan.parts().len()
+            || t.score.results.expected() != t.total as u64
+        {
+            return Err(INVALID);
+        }
+        t.review()?;
+        t.conclude(&mut self.series);
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests;

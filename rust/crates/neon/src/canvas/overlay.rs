@@ -138,13 +138,23 @@ impl Canvas<'_> {
                 self.round(32 + 5 * i as i32, 32 - h / 2, 3, h, 2, ink);
             }
         }
-        let status =
-            if let Some((level, _, _)) = app.practice.filter(|_| app.state == Phase::Playing) {
-                level
-            } else {
-                status
-            };
-        self.label((72, 32, 185), status, 17, 700, ink, 0);
+        if let Some(t) = app
+            .practice
+            .as_ref()
+            .filter(|_| app.state == Phase::Playing)
+        {
+            let s = &t.session;
+            let key = t.cue(&app.chart).unwrap_or("—");
+            let line = format!(
+                "{}   ·   {} / {}   ·   {key}",
+                s.level().label(),
+                s.score().results.hits(),
+                s.total()
+            );
+            self.label((71, 32, 190), &line, 15, 700, ink, 0);
+        } else {
+            self.label((72, 32, 185), status, 17, 700, ink, 0);
+        }
         self.bar(267, 23, 1, 18, 0x3a4d66);
         self.label(
             (286, 32, 160),
@@ -170,7 +180,7 @@ impl Canvas<'_> {
     fn hud_notes(&mut self, app: &App, keys: Keyboard) {
         let current = app.frame;
         let moving = !app.placement.settings().still;
-        let range = 3 * u64::from(RATE);
+        let range = keys::HUD;
         let origin = if moving {
             current
         } else {
@@ -204,11 +214,12 @@ impl Canvas<'_> {
             if app.practice.is_some() && n.voice == 0 {
                 self.bar(x, a, breadth.min(2), len, WHITE);
             }
-            if live {
+            if live && (app.practice.is_none() || n.voice != 0) {
                 lit[usize::from(n.pitch)] = color;
                 self.bar(x, 174, breadth, 3, WHITE);
             }
         }
+        self.played(app, &mut lit);
         // Repaint only depressed keys and their neighbouring black keys over
         // the static keyboard. Long holds are present at the left boundary.
         for black in [false, true] {
