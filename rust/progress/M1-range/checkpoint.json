@@ -1,0 +1,904 @@
+{
+  "commit": "9d597aae54eb488f38b6565ae21081ab1ea2f97a",
+  "runs": {
+    "build": 49018635599,
+    "windows": 49018635581
+  },
+  "artifact": 16635768672,
+  "artifact_sha256": "ea0886a6479b70cf52ec4c97183144cc2b004630e1f6319f19e18e85f5d3d750",
+  "tests_per_profile": {
+    "windows": 323,
+    "ubuntu": 292
+  },
+  "window_check_sha256": "a0668365ef183c49c738e54e43a6f8b4fa9ddea09376aa4d650452e85bb7bd99",
+  "exe_sha256": "104905bd36ee2f1b98dbbc980a412783744276c7150d6f32fa229749430c326c",
+  "physical_input": false,
+  "physical_sound": false,
+  "captures": 106,
+  "exits_ok": 40,
+  "paint_test": {
+    "state": "Paused",
+    "width": 1024,
+    "height": 640,
+    "warmup": 3,
+    "captures": 50,
+    "total_ms": 2233.89,
+    "gdi_before": 39,
+    "gdi_after": 39,
+    "identical": true
+  },
+  "resize_checks": 6,
+  "clipped_prints": 0,
+  "black_margin_prints": 0,
+  "published_images": [
+    {
+      "file": "source-compact.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "8a167b9de90c0b575b25d3be8745a1f119f9d2f306cc9e0ef2c417aa6f726b3d",
+      "sampled": 5684,
+      "colors": 407,
+      "nonblack": 5684,
+      "bright": 298
+    },
+    {
+      "file": "selection-compact.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "d425639b1acf939b9856416ce033c17716e4e4b24c1bf4cdee2c23641a21deef",
+      "sampled": 5684,
+      "colors": 401,
+      "nonblack": 5684,
+      "bright": 241
+    },
+    {
+      "file": "selection.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "6e97046eeeefae33cefc4ffc63812bc506d04ba89a447eed22daad9c3013e5e4",
+      "sampled": 11360,
+      "colors": 416,
+      "nonblack": 11360,
+      "bright": 297
+    },
+    {
+      "file": "batch-compact.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "cd690051af1f21b88e59661aeceda72ce960243151883ed5cadc6e6cede76001",
+      "sampled": 5684,
+      "colors": 367,
+      "nonblack": 5684,
+      "bright": 287
+    },
+    {
+      "file": "batch.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "13435c887b0b0a47f9878aaadb1bf3e38665c42efca13fb602b60b2b93edb08a",
+      "sampled": 11360,
+      "colors": 390,
+      "nonblack": 11360,
+      "bright": 248
+    }
+  ],
+  "wav_same_as_M1_20": {
+    "neon-etude.wav": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65",
+    "return.wav": "b81c710471b0175c37685f7b1e0bba1ba421dd2b0590c7325ff47542da72d358",
+    "guide.wav": "ae059a15fd47cc32b6bc6c85a536e5c33413867393a1666fd4a2c15854cb97b5",
+    "part.wav": "cd69c30627fc15b9154cd27a7c1405066119d3044417b5418df54c9c35301c40",
+    "sound-dusk.wav": "b74c42f899feb09fddfb81def85eb41ceb7c94c57e8673b1e25c6e2a75f7c1d4"
+  },
+  "selection": {
+    "source_sha256": "e39fb0584ad437d5ea7fc7051b8ceb92db18b6e7d5376ed219ecbcddcd0a47f1",
+    "sources": [
+      0,
+      2,
+      3
+    ],
+    "checks": [
+      {
+        "step": "No shortcuts assigned",
+        "metric": 121,
+        "value": 0
+      },
+      {
+        "step": "Source details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "No implicit selection",
+        "metric": 60,
+        "value": -1
+      },
+      {
+        "step": "First note selected",
+        "metric": 60,
+        "value": 1
+      },
+      {
+        "step": "First anchor",
+        "metric": 62,
+        "value": 0
+      },
+      {
+        "step": "Esc returns to details",
+        "metric": 60,
+        "value": -1
+      },
+      {
+        "step": "Esc keeps source panel",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Clear all",
+        "metric": 60,
+        "value": 0
+      },
+      {
+        "step": "Empty selection rejected",
+        "metric": 63,
+        "value": 1
+      },
+      {
+        "step": "No batch for empty selection",
+        "metric": 61,
+        "value": 0
+      },
+      {
+        "step": "No implicit edit after rejection",
+        "metric": 42,
+        "value": 0
+      },
+      {
+        "step": "Track one contains C4 and E4",
+        "metric": 60,
+        "value": 2
+      },
+      {
+        "step": "Selection clears the empty-set warning",
+        "metric": 63,
+        "value": 0
+      },
+      {
+        "step": "Uncheck current source",
+        "metric": 60,
+        "value": 1
+      },
+      {
+        "step": "Recheck current source",
+        "metric": 60,
+        "value": 2
+      },
+      {
+        "step": "Track two adds C4 and G4",
+        "metric": 60,
+        "value": 4
+      },
+      {
+        "step": "All four sources",
+        "metric": 60,
+        "value": 4
+      },
+      {
+        "step": "Set start",
+        "metric": 62,
+        "value": 0
+      },
+      {
+        "step": "Move to last note",
+        "metric": 31,
+        "value": 3
+      },
+      {
+        "step": "Range includes both endpoints",
+        "metric": 60,
+        "value": 4
+      },
+      {
+        "step": "Remove second C4 only",
+        "metric": 60,
+        "value": 3
+      },
+      {
+        "step": "Move without losing checks",
+        "metric": 60,
+        "value": 3
+      },
+      {
+        "step": "Cursor on first C4",
+        "metric": 31,
+        "value": 0
+      },
+      {
+        "step": "Open relative controls",
+        "metric": 61,
+        "value": 1
+      },
+      {
+        "step": "Cancel pending edit",
+        "metric": 61,
+        "value": 0
+      },
+      {
+        "step": "Keep three checks",
+        "metric": 60,
+        "value": 3
+      },
+      {
+        "step": "Cancel keeps source unchanged",
+        "metric": 42,
+        "value": 0
+      },
+      {
+        "step": "Start the draft from G4",
+        "metric": 31,
+        "value": 3
+      },
+      {
+        "step": "Reopen batch",
+        "metric": 61,
+        "value": 1
+      },
+      {
+        "step": "Draft is not applied",
+        "metric": 42,
+        "value": 0
+      },
+      {
+        "step": "Batch side 1",
+        "metric": 43,
+        "value": 1
+      },
+      {
+        "step": "Batch origin 1",
+        "metric": 44,
+        "value": 9187
+      },
+      {
+        "step": "Playing 1",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Pause 1",
+        "metric": 58,
+        "value": 3
+      },
+      {
+        "step": "Resume 1",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Stop 1",
+        "metric": 43,
+        "value": 0
+      },
+      {
+        "step": "Audition keeps draft 1",
+        "metric": 61,
+        "value": 1
+      },
+      {
+        "step": "Audition leaves no edits 1",
+        "metric": 42,
+        "value": 0
+      },
+      {
+        "step": "Batch side 2",
+        "metric": 43,
+        "value": 2
+      },
+      {
+        "step": "Batch origin 2",
+        "metric": 44,
+        "value": 9187
+      },
+      {
+        "step": "Playing 2",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Pause 2",
+        "metric": 58,
+        "value": 3
+      },
+      {
+        "step": "Resume 2",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Stop 2",
+        "metric": 43,
+        "value": 0
+      },
+      {
+        "step": "Audition keeps draft 2",
+        "metric": 61,
+        "value": 1
+      },
+      {
+        "step": "Audition leaves no edits 2",
+        "metric": 42,
+        "value": 0
+      },
+      {
+        "step": "Apply three edits",
+        "metric": 42,
+        "value": 3
+      },
+      {
+        "step": "Return to first checked source",
+        "metric": 31,
+        "value": 0
+      },
+      {
+        "step": "Clear selection after apply",
+        "metric": 60,
+        "value": -1
+      },
+      {
+        "step": "Applied cursor 0",
+        "metric": 31,
+        "value": 0
+      },
+      {
+        "step": "Applied velocity 0",
+        "metric": 33,
+        "value": 89
+      },
+      {
+        "step": "Applied length 0",
+        "metric": 34,
+        "value": 121
+      },
+      {
+        "step": "Applied onset 0",
+        "metric": 32,
+        "value": 511
+      },
+      {
+        "step": "Applied transpose 0",
+        "metric": 40,
+        "value": 1
+      },
+      {
+        "step": "Applied cursor 1",
+        "metric": 31,
+        "value": 1
+      },
+      {
+        "step": "Applied velocity 1",
+        "metric": 33,
+        "value": 92
+      },
+      {
+        "step": "Applied length 1",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Applied onset 1",
+        "metric": 32,
+        "value": 510
+      },
+      {
+        "step": "Applied transpose 1",
+        "metric": 40,
+        "value": 0
+      },
+      {
+        "step": "Applied cursor 2",
+        "metric": 31,
+        "value": 2
+      },
+      {
+        "step": "Applied velocity 2",
+        "metric": 33,
+        "value": 73
+      },
+      {
+        "step": "Applied length 2",
+        "metric": 34,
+        "value": 121
+      },
+      {
+        "step": "Applied onset 2",
+        "metric": 32,
+        "value": 961
+      },
+      {
+        "step": "Applied transpose 2",
+        "metric": 40,
+        "value": 1
+      },
+      {
+        "step": "Applied cursor 3",
+        "metric": 31,
+        "value": 3
+      },
+      {
+        "step": "Applied velocity 3",
+        "metric": 33,
+        "value": 76
+      },
+      {
+        "step": "Applied length 3",
+        "metric": 34,
+        "value": 121
+      },
+      {
+        "step": "Applied onset 3",
+        "metric": 32,
+        "value": 1441
+      },
+      {
+        "step": "Applied transpose 3",
+        "metric": 40,
+        "value": 1
+      },
+      {
+        "step": "Single undo restores all three",
+        "metric": 42,
+        "value": 0
+      },
+      {
+        "step": "Undone cursor 0",
+        "metric": 31,
+        "value": 0
+      },
+      {
+        "step": "Undone velocity 0",
+        "metric": 33,
+        "value": 88
+      },
+      {
+        "step": "Undone length 0",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Undone onset 0",
+        "metric": 32,
+        "value": 510
+      },
+      {
+        "step": "Undone transpose 0",
+        "metric": 40,
+        "value": 0
+      },
+      {
+        "step": "Undone cursor 1",
+        "metric": 31,
+        "value": 1
+      },
+      {
+        "step": "Undone velocity 1",
+        "metric": 33,
+        "value": 92
+      },
+      {
+        "step": "Undone length 1",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Undone onset 1",
+        "metric": 32,
+        "value": 510
+      },
+      {
+        "step": "Undone transpose 1",
+        "metric": 40,
+        "value": 0
+      },
+      {
+        "step": "Undone cursor 2",
+        "metric": 31,
+        "value": 2
+      },
+      {
+        "step": "Undone velocity 2",
+        "metric": 33,
+        "value": 72
+      },
+      {
+        "step": "Undone length 2",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Undone onset 2",
+        "metric": 32,
+        "value": 960
+      },
+      {
+        "step": "Undone transpose 2",
+        "metric": 40,
+        "value": 0
+      },
+      {
+        "step": "Undone cursor 3",
+        "metric": 31,
+        "value": 3
+      },
+      {
+        "step": "Undone velocity 3",
+        "metric": 33,
+        "value": 75
+      },
+      {
+        "step": "Undone length 3",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Undone onset 3",
+        "metric": 32,
+        "value": 1440
+      },
+      {
+        "step": "Undone transpose 3",
+        "metric": 40,
+        "value": 0
+      },
+      {
+        "step": "Single redo reapplies all three",
+        "metric": 42,
+        "value": 3
+      },
+      {
+        "step": "Redone cursor 0",
+        "metric": 31,
+        "value": 0
+      },
+      {
+        "step": "Redone velocity 0",
+        "metric": 33,
+        "value": 89
+      },
+      {
+        "step": "Redone length 0",
+        "metric": 34,
+        "value": 121
+      },
+      {
+        "step": "Redone onset 0",
+        "metric": 32,
+        "value": 511
+      },
+      {
+        "step": "Redone transpose 0",
+        "metric": 40,
+        "value": 1
+      },
+      {
+        "step": "Redone cursor 1",
+        "metric": 31,
+        "value": 1
+      },
+      {
+        "step": "Redone velocity 1",
+        "metric": 33,
+        "value": 92
+      },
+      {
+        "step": "Redone length 1",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Redone onset 1",
+        "metric": 32,
+        "value": 510
+      },
+      {
+        "step": "Redone transpose 1",
+        "metric": 40,
+        "value": 0
+      },
+      {
+        "step": "Redone cursor 2",
+        "metric": 31,
+        "value": 2
+      },
+      {
+        "step": "Redone velocity 2",
+        "metric": 33,
+        "value": 73
+      },
+      {
+        "step": "Redone length 2",
+        "metric": 34,
+        "value": 121
+      },
+      {
+        "step": "Redone onset 2",
+        "metric": 32,
+        "value": 961
+      },
+      {
+        "step": "Redone transpose 2",
+        "metric": 40,
+        "value": 1
+      },
+      {
+        "step": "Redone cursor 3",
+        "metric": 31,
+        "value": 3
+      },
+      {
+        "step": "Redone velocity 3",
+        "metric": 33,
+        "value": 76
+      },
+      {
+        "step": "Redone length 3",
+        "metric": 34,
+        "value": 121
+      },
+      {
+        "step": "Redone onset 3",
+        "metric": 32,
+        "value": 1441
+      },
+      {
+        "step": "Redone transpose 3",
+        "metric": 40,
+        "value": 1
+      },
+      {
+        "step": "Saved group edit",
+        "metric": 37,
+        "value": 1
+      },
+      {
+        "step": "No shortcuts assigned",
+        "metric": 121,
+        "value": 0
+      },
+      {
+        "step": "Source details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "No implicit selection",
+        "metric": 60,
+        "value": -1
+      },
+      {
+        "step": "Project reopened with three edits",
+        "metric": 42,
+        "value": 3
+      },
+      {
+        "step": "Reopened cursor 0",
+        "metric": 31,
+        "value": 0
+      },
+      {
+        "step": "Reopened velocity 0",
+        "metric": 33,
+        "value": 89
+      },
+      {
+        "step": "Reopened length 0",
+        "metric": 34,
+        "value": 121
+      },
+      {
+        "step": "Reopened onset 0",
+        "metric": 32,
+        "value": 511
+      },
+      {
+        "step": "Reopened transpose 0",
+        "metric": 40,
+        "value": 1
+      },
+      {
+        "step": "Reopened cursor 1",
+        "metric": 31,
+        "value": 1
+      },
+      {
+        "step": "Reopened velocity 1",
+        "metric": 33,
+        "value": 92
+      },
+      {
+        "step": "Reopened length 1",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Reopened onset 1",
+        "metric": 32,
+        "value": 510
+      },
+      {
+        "step": "Reopened transpose 1",
+        "metric": 40,
+        "value": 0
+      },
+      {
+        "step": "Reopened cursor 2",
+        "metric": 31,
+        "value": 2
+      },
+      {
+        "step": "Reopened velocity 2",
+        "metric": 33,
+        "value": 73
+      },
+      {
+        "step": "Reopened length 2",
+        "metric": 34,
+        "value": 121
+      },
+      {
+        "step": "Reopened onset 2",
+        "metric": 32,
+        "value": 961
+      },
+      {
+        "step": "Reopened transpose 2",
+        "metric": 40,
+        "value": 1
+      },
+      {
+        "step": "Reopened cursor 3",
+        "metric": 31,
+        "value": 3
+      },
+      {
+        "step": "Reopened velocity 3",
+        "metric": 33,
+        "value": 76
+      },
+      {
+        "step": "Reopened length 3",
+        "metric": 34,
+        "value": 121
+      },
+      {
+        "step": "Reopened onset 3",
+        "metric": 32,
+        "value": 1441
+      },
+      {
+        "step": "Reopened transpose 3",
+        "metric": 40,
+        "value": 1
+      },
+      {
+        "step": "Reset project",
+        "metric": 42,
+        "value": 0
+      },
+      {
+        "step": "Restored cursor 0",
+        "metric": 31,
+        "value": 0
+      },
+      {
+        "step": "Restored velocity 0",
+        "metric": 33,
+        "value": 88
+      },
+      {
+        "step": "Restored length 0",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Restored onset 0",
+        "metric": 32,
+        "value": 510
+      },
+      {
+        "step": "Restored transpose 0",
+        "metric": 40,
+        "value": 0
+      },
+      {
+        "step": "Restored cursor 1",
+        "metric": 31,
+        "value": 1
+      },
+      {
+        "step": "Restored velocity 1",
+        "metric": 33,
+        "value": 92
+      },
+      {
+        "step": "Restored length 1",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Restored onset 1",
+        "metric": 32,
+        "value": 510
+      },
+      {
+        "step": "Restored transpose 1",
+        "metric": 40,
+        "value": 0
+      },
+      {
+        "step": "Restored cursor 2",
+        "metric": 31,
+        "value": 2
+      },
+      {
+        "step": "Restored velocity 2",
+        "metric": 33,
+        "value": 72
+      },
+      {
+        "step": "Restored length 2",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Restored onset 2",
+        "metric": 32,
+        "value": 960
+      },
+      {
+        "step": "Restored transpose 2",
+        "metric": 40,
+        "value": 0
+      },
+      {
+        "step": "Restored cursor 3",
+        "metric": 31,
+        "value": 3
+      },
+      {
+        "step": "Restored velocity 3",
+        "metric": 33,
+        "value": 75
+      },
+      {
+        "step": "Restored length 3",
+        "metric": 34,
+        "value": 120
+      },
+      {
+        "step": "Restored onset 3",
+        "metric": 32,
+        "value": 1440
+      },
+      {
+        "step": "Restored transpose 3",
+        "metric": 40,
+        "value": 0
+      }
+    ],
+    "project_sha256": "0a270ceed8bb329b158c56f239093b3813388e2374e3db264c8d8a52d18eca6b",
+    "copy_sha256": "e39fb0584ad437d5ea7fc7051b8ceb92db18b6e7d5376ed219ecbcddcd0a47f1"
+  }
+}
