@@ -1,17 +1,16 @@
-//! The UI never owns COM objects or waits for the audio device.
+//! The UI never owns COM objects. Shutdown briefly waits for worker cleanup.
 use pianino_midi::Song;
 use pianino_output::{Output, Sink, StartGate, State, wasapi::Wasapi};
 use pianino_preview::{Preview, RATE, bank::Bank};
 use std::cell::Cell;
 use std::sync::{
-    Arc,
+    Arc, Mutex,
     atomic::{
-        AtomicU8, AtomicU64,
+        AtomicBool, AtomicU8, AtomicU64,
         Ordering::{AcqRel, Acquire, Release},
     },
-    mpsc::{SyncSender, sync_channel},
 };
-use std::thread::{self, Thread};
+use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
@@ -24,10 +23,11 @@ pub enum Phase {
     Stopped,
     Finished,
     Error,
+    Stopping,
 }
 impl Phase {
     pub fn busy(self) -> bool {
-        matches!(self, Self::Opening | Self::Playing | Self::Paused)
+        matches!(self, Self::Opening | Self::Playing | Self::Paused | Self::Stopping)
     }
 }
 
@@ -35,8 +35,18 @@ struct Run {
     id: u64,
     snapshot: AtomicU64,
     toggles: AtomicU64,
+    applied: AtomicU64,
 }
 impl Run {
+    fn new(id: u64) -> Self {
+        Self {
+            id,
+            snapshot: AtomicU64::new(Phase::Opening as u64),
+            toggles: AtomicU64::new(0),
+            applied: AtomicU64::new(0),
+        }
+    }
+
     fn publish(&self, phase: Phase, frame: u64) {
         self.snapshot.store((frame << 8) | phase as u64, Release);
     }
@@ -49,24 +59,44 @@ impl Run {
             3 => Phase::Paused,
             4 => Phase::Stopped,
             5 => Phase::Finished,
+            7 => Phase::Stopping,
             _ => Phase::Error,
         };
         (phase, word >> 8)
     }
 }
 
+/// Only commands arriving before a device is opened use this slot. A newer
+/// request replaces a cancelled one regardless of how long the old open takes.
+/// The mixer never acquires this lock.
+#[derive(Default)]
+struct Mailbox {
+    pending: Mutex<Option<Arc<Run>>>,
+    closing: AtomicBool,
+}
+impl Mailbox {
+    fn request(&self, run: Arc<Run>) {
+        let mut slot = self.pending.lock().unwrap_or_else(|e| e.into_inner());
+        *slot = Some(run);
+    }
+
+    fn take(&self) -> Option<Arc<Run>> {
+        self.pending.lock().unwrap_or_else(|e| e.into_inner()).take()
+    }
+}
+
 pub struct Player {
     gate: Arc<StartGate>,
     run: Option<Arc<Run>>,
-    worker: Thread,
-    tx: SyncSender<Arc<Run>>,
+    worker: Option<JoinHandle<()>>,
+    mailbox: Arc<Mailbox>,
     volume: Arc<AtomicU8>,
-    stopped: bool,
 }
 
 impl Player {
     pub fn new(song: Song, bank: Bank, simulation: bool) -> Result<Self, String> {
-        let (tx, rx) = sync_channel::<Arc<Run>>(1);
+        let mailbox = Arc::new(Mailbox::default());
+        let requests = mailbox.clone();
         let gate = Arc::new(StartGate::default());
         let volume = Arc::new(AtomicU8::new(65));
         let check = gate.clone();
@@ -74,48 +104,81 @@ impl Player {
         let handle = thread::Builder::new()
             .name("Neon audio".into())
             .spawn(move || {
-                while let Ok(run) = rx.recv() {
+                while !requests.closing.load(Acquire) {
+                    let Some(run) = requests.take() else {
+                        thread::park();
+                        continue;
+                    };
                     if !check.is_current(run.id) {
+                        run.publish(Phase::Stopped, 0);
                         continue;
                     }
                     let result = Preview::prepare(&song, &bank)
                         .map_err(String::from)
                         .and_then(|preview| {
+                            if !check.is_current(run.id) {
+                                return Ok(());
+                            }
                             if simulation {
                                 drive(preview, TimedSink::new(), &run, &check, &level)
                             } else {
-                                let device = Wasapi::open()?;
-                                drive(preview, device, &run, &check, &level)
+                                let opened = Wasapi::open();
+                                if !check.is_current(run.id) {
+                                    return Ok(());
+                                }
+                                drive(preview, opened?, &run, &check, &level)
                             }
                         });
-                    if result.is_err() && check.is_current(run.id) {
+                    // A failure to flush an active stream is observable even
+                    // after cancellation. A previous run never owns the new UI.
+                    if result.is_err() {
                         run.publish(Phase::Error, 0);
+                    } else if !check.is_current(run.id) {
+                        run.publish(Phase::Stopped, 0);
                     }
                 }
             })
             .map_err(|e| e.to_string())?;
         Ok(Self {
-            worker: handle.thread().clone(),
-            tx,
+            worker: Some(handle),
+            mailbox,
             gate,
             volume,
             run: None,
-            stopped: false,
         })
     }
+
     pub fn read(&self) -> (Phase, u64) {
-        self.run.as_ref().map_or(
-            (
-                if self.stopped {
-                    Phase::Stopped
-                } else {
-                    Phase::Ready
-                },
-                0,
-            ),
-            |r| r.read(),
-        )
+        let Some(run) = &self.run else {
+            return (Phase::Ready, 0);
+        };
+        if self.worker.as_ref().is_some_and(JoinHandle::is_finished) {
+            return (Phase::Error, 0);
+        }
+        let (phase, frame) = run.read();
+        if !self.gate.is_current(run.id) {
+            if phase.busy() {
+                return (Phase::Stopping, frame);
+            }
+            if phase == Phase::Finished {
+                return (Phase::Stopped, 0);
+            }
+        }
+        (phase, frame)
     }
+
+    /// A UI snapshot can be stale even if a new toggle has already been
+    /// consumed. Load its acknowledgement before rechecking the phase.
+    pub fn needs_poll(&self, phase: Phase) -> bool {
+        if phase == Phase::Paused {
+            return self.run.as_ref().is_some_and(|r| {
+                r.applied.load(Acquire) != r.toggles.load(Acquire)
+                    || self.read().0 != Phase::Paused
+            });
+        }
+        phase.busy()
+    }
+
     pub fn volume(&self) -> u8 {
         self.volume.load(Acquire)
     }
@@ -125,15 +188,9 @@ impl Player {
     pub fn action(&mut self, key: usize) {
         let (phase, _) = self.read();
         match key {
-            0 if !phase.busy() => {
-                let run = Arc::new(Run {
-                    id: self.gate.request(),
-                    snapshot: AtomicU64::new(Phase::Opening as u64),
-                    toggles: AtomicU64::new(0),
-                });
-                if self.tx.try_send(run.clone()).is_err() {
-                    run.publish(Phase::Error, 0);
-                }
+            0 if !phase.busy() || phase == Phase::Stopping => {
+                let run = Arc::new(Run::new(self.gate.request()));
+                self.mailbox.request(run.clone());
                 self.run = Some(run);
             }
             1 if matches!(phase, Phase::Playing | Phase::Paused) => {
@@ -141,19 +198,33 @@ impl Player {
                     run.toggles.fetch_add(1, AcqRel);
                 }
             }
-            2 => {
+            2 if matches!(phase, Phase::Opening | Phase::Playing | Phase::Paused) => {
                 self.gate.cancel();
-                self.run = None;
-                self.stopped = true;
             }
             _ => return,
         }
-        self.worker.unpark();
+        if let Some(worker) = &self.worker {
+            worker.thread().unpark();
+        }
     }
 }
+
 impl Drop for Player {
     fn drop(&mut self) {
-        self.action(2);
+        self.gate.cancel();
+        self.mailbox.closing.store(true, Release);
+        if let Some(worker) = self.worker.take() {
+            worker.thread().unpark();
+            // The window has already left its message loop. Give the device
+            // owner a chance to reset and release COM even when paused.
+            let until = Instant::now() + Duration::from_millis(350);
+            while !worker.is_finished() && Instant::now() < until {
+                thread::sleep(Duration::from_millis(1));
+            }
+            if worker.is_finished() {
+                let _ = worker.join();
+            }
+        }
     }
 }
 
@@ -173,14 +244,15 @@ fn drive<S: Sink>(
     while gate.is_current(run.id) {
         out.set_volume(volume.load(Acquire))?;
         let pending = run.toggles.load(Acquire);
-        while toggles != pending && gate.is_current(run.id) {
+        // Coalesce paired commands that arrived before the next device poll.
+        if (toggles ^ pending) & 1 != 0 && gate.is_current(run.id) {
             if out.status().state == State::Playing {
                 out.pause()?;
             } else if !out.play_guarded(gate, run.id)? {
                 return Ok(());
             }
-            toggles += 1;
         }
+        toggles = pending;
         if !gate.is_current(run.id) {
             break;
         }
@@ -193,6 +265,7 @@ fn drive<S: Sink>(
             _ => return Err("invalid transport state".into()),
         };
         run.publish(phase, s.position);
+        run.applied.store(toggles, Release);
         if done {
             return Ok(());
         }
@@ -255,5 +328,72 @@ impl Sink for TimedSink {
         self.frames.set(0);
         self.start.set(None);
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A controllable, not-yet-scheduled worker makes the affected
+    /// interleavings deterministic without sleeps or a sound device.
+    fn fixture() -> Player {
+        Player {
+            gate: Arc::new(StartGate::new()),
+            run: None,
+            worker: None,
+            mailbox: Arc::new(Mailbox::default()),
+            volume: Arc::new(AtomicU8::new(65)),
+        }
+    }
+
+    #[test]
+    fn cancelled_pending_open_can_be_replaced_before_worker_runs() {
+        let mut p = fixture();
+        p.action(2);
+        assert_eq!(p.read().0, Phase::Ready);
+        p.action(0);
+        let first = p.run.as_ref().unwrap().clone();
+        p.action(2);
+        assert_eq!(p.read().0, Phase::Stopping);
+        assert!(p.needs_poll(Phase::Stopping));
+        p.action(0);
+        let last = p.mailbox.take().unwrap();
+        assert!(!p.gate.is_current(first.id));
+        assert!(p.gate.is_current(last.id));
+        assert!(p.mailbox.take().is_none());
+        first.publish(Phase::Error, 0);
+        assert_eq!(p.read().0, Phase::Opening);
+        last.publish(Phase::Finished, 100);
+        p.action(2);
+        assert_eq!(p.read(), (Phase::Finished, 100));
+        p.action(0);
+        p.action(2);
+        p.mailbox.take().unwrap().publish(Phase::Stopped, 0);
+        assert_eq!(p.read(), (Phase::Stopped, 0));
+    }
+
+    #[test]
+    fn rapid_resume_keeps_polling_until_its_phase_is_observed() {
+        let mut p = fixture();
+        p.action(0);
+        let run = p.mailbox.take().unwrap();
+        run.publish(Phase::Playing, 4);
+        p.action(1);
+        run.publish(Phase::Paused, 8);
+        run.applied.store(1, Release);
+        assert!(!p.needs_poll(Phase::Paused));
+        p.action(1);
+        let stale = p.read().0;
+        assert_eq!(stale, Phase::Paused);
+        assert!(p.needs_poll(stale));
+        run.publish(Phase::Playing, 8);
+        run.applied.store(2, Release);
+        assert!(p.needs_poll(stale));
+        p.action(2);
+        assert_eq!(p.read(), (Phase::Stopping, 8));
+        run.publish(Phase::Error, 0);
+        assert_eq!(p.read(), (Phase::Error, 0));
+        assert!(!p.needs_poll(Phase::Error));
     }
 }

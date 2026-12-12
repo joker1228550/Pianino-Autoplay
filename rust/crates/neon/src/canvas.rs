@@ -1,6 +1,7 @@
 //! Double-buffered GDI for the M1 native window. The same layout drives hit
 //! testing and painting. Display time comes from played frames, never a timer.
 use crate::{
+    model::Keyboard,
     runtime::Phase,
     win::{App, Rect, wide},
 };
@@ -254,7 +255,11 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
             layout,
             fonts: BTreeMap::new(),
         };
-        c.draw(app);
+        if app.video {
+            c.video(app);
+        } else {
+            c.draw(app);
+        }
         BitBlt(
             target,
             0,
@@ -325,6 +330,7 @@ impl Canvas<'_> {
             Phase::Playing => ("Воспроизведение", CYAN),
             Phase::Paused => ("Пауза", PURPLE),
             Phase::Finished => ("Завершено", CYAN),
+            Phase::Stopping => ("Остановка", MUTED),
             Phase::Stopped => ("Остановлено", MUTED),
             Phase::Error => ("Ошибка вывода", 0xff959e),
         };
@@ -464,47 +470,105 @@ impl Canvas<'_> {
         }
         self.bar(xplay - 1, y0, 2, y1 - y0 + 3, CYAN);
         self.circle(xplay, y0, 4, CYAN);
-        self.keyboard(&lit, ky, bottom - 16, w);
+        let keys = Keyboard::new(app.chart.low, app.chart.high, 54, w - 108);
+        self.keyboard(keys, &lit, ky, bottom - 16);
     }
 
-    fn keyboard(&self, lit: &[u32; 128], y: i32, bottom: i32, w: i32) {
-        let left = 54;
-        let key = |i: i32| left + i * (w - left * 2) / 36;
+    fn keyboard(&self, keys: Keyboard, lit: &[u32; 128], y: i32, bottom: i32) {
         let h = bottom - y;
-        for i in 0..36 {
-            let pitch = 36 + i / 7 * 12 + [0, 2, 4, 5, 7, 9, 11][(i % 7) as usize];
-            let c = lit[pitch as usize];
-            let width = key(i + 1) - key(i) - 2;
-            self.round(key(i), y, width, h, 4, if c == 0 { 0x7c91b1 } else { c });
-            self.round(
-                key(i),
-                y,
-                width,
-                h - 4,
-                4,
-                if c == 0 { 0xd6e0ef } else { c },
-            );
-            if c != 0 {
-                self.circle(key(i) + width / 2, bottom - 12, 3, 0x162f45);
+        // Black keys overlap their two neighbours. Paint them last.
+        for black in [false, true] {
+            for pitch in keys.first..=keys.last {
+                let k = keys.key(pitch);
+                if k.black != black {
+                    continue;
+                }
+                let (x, width) = (k.x, k.width);
+                let c = lit[usize::from(pitch)];
+                if black {
+                    self.round(x - 1, y - 1, width + 2, h * 3 / 5 + 2, 4, 0x090f1b);
+                    self.round(x, y, width, h * 3 / 5 - 3, 3, if c == 0 { 0x23314b } else { c });
+                    if c != 0 {
+                        self.circle(x + width / 2, y + h * 3 / 5 - 10, 2, 0x162f45);
+                    }
+                } else {
+                    self.round(x, y, width, h, 4, if c == 0 { 0x7c91b1 } else { c });
+                    self.round(x, y, width, h - 4, 4, if c == 0 { 0xd6e0ef } else { c });
+                    if c != 0 {
+                        self.circle(x + width / 2, bottom - 12, 3, 0x162f45);
+                    }
+                }
             }
         }
-        for i in 0..35 {
-            if i % 7 == 2 || i % 7 == 6 {
-                continue;
+    }
+
+    // P07: content-only preview. No second clock, capture, file names or controls.
+    fn video(&self, app: &App) {
+        let (w, h) = (self.layout.w, self.layout.h);
+        let unit = (w / 16).min(h / 9);
+        let (width, height) = (unit * 16, unit * 9);
+        let (x, y) = ((w - width) / 2, (h - height) / 2);
+        self.bar(0, 0, w + 1, h + 1, 0x02040a);
+        for i in 0..64 {
+            let a = i * height / 64;
+            let b = (i + 1) * height / 64;
+            self.bar(x, y + a, width, b - a, mix(0x070a18, 0x172442, i, 64));
+        }
+        let inset = width / 20;
+        let keys = Keyboard::new(app.chart.low, app.chart.high, x + inset, width - inset * 2);
+        let top = y + height / 20;
+        let bottom = y + height * 19 / 20;
+        let strike = bottom - height / 5;
+        let field = strike - top;
+        let range = u64::from(RATE) * 5;
+        let until = app.frame + range;
+        let yp = |at: u64| {
+            let ahead = at.saturating_sub(app.frame).min(range);
+            strike - (ahead * field as u64 / range) as i32
+        };
+        let mut lit = [0u32; 128];
+        for pitch in keys.first..=keys.last {
+            if pitch % 12 == 0 {
+                let k = keys.key(pitch);
+                self.bar(k.x, top, 1, field, 0x1c2b46);
             }
-            let pitch = 36 + i / 7 * 12 + [1, 3, 0, 6, 8, 10, 0][(i % 7) as usize];
-            let c = lit[pitch as usize];
-            let width = (key(i + 1) - key(i)) * 3 / 5;
-            let x = key(i + 1) - width / 2;
-            self.round(x - 1, y - 1, width + 2, h * 3 / 5 + 2, 4, 0x090f1b);
-            self.round(
-                x,
-                y,
-                width,
-                h * 3 / 5 - 3,
-                3,
-                if c == 0 { 0x23314b } else { c },
-            );
+        }
+        for n in app.chart.visible(app.frame, until) {
+            let k = keys.key(n.pitch);
+            let color = [CYAN, PURPLE, 0x84addf, 0xf9ba85][usize::from(n.voice % 4)];
+            let live = n.start <= app.frame && matches!(app.state, Phase::Playing | Phase::Paused);
+            let a = yp(n.end);
+            let b = if live { strike } else { yp(n.start) - 2 };
+            let len = (b - a).max(3).min(strike - a);
+            let size = (k.width * 4 / 5).max(3);
+            let cx = k.x + k.width / 2;
+            let left = cx - size / 2;
+            let radius = (size / 3).clamp(2, 8);
+            let surface = if live { 0x203754 } else { 0x141f38 };
+            for i in (1..=3).rev() {
+                let gap = 2 * i;
+                self.round(left - gap, a - gap, size + gap * 2, len + gap * 2, radius + gap,
+                    mix(surface, color, (4 - i) * if live { 9 } else { 5 }, 100));
+            }
+            let tint = mix(surface, color, 58 + i32::from(n.velocity) / 4, 100);
+            self.round(left, a, size, len, radius, if live { color } else { tint });
+            self.round(left + 2, a + 1, size - 4, len.min(5) - 1, 2, mix(tint, WHITE, 42, 100));
+            if live {
+                lit[usize::from(n.pitch)] = color;
+                self.round(left + 2, strike - len.min(9), size - 4, len.min(9), 3, WHITE);
+            }
+        }
+        self.bar(keys.left, strike - 1, keys.span, 3, 0x6199bc);
+        self.keyboard(keys, &lit, strike + 5, bottom);
+        for pitch in keys.first..=keys.last {
+            let color = lit[usize::from(pitch)];
+            if color != 0 {
+                let k = keys.key(pitch);
+                let cx = k.x + k.width / 2;
+                self.bar(cx - k.width, strike, k.width * 2, 2, color);
+                self.circle(cx, strike, 5, color);
+                self.circle(cx, strike, 3, WHITE);
+            }
         }
     }
 
@@ -530,9 +594,9 @@ impl Canvas<'_> {
         for (index, (x, bw)) in BUTTONS.into_iter().enumerate() {
             let paused = app.state == Phase::Paused;
             let enabled = match index {
-                0 => !app.state.busy(),
+                0 => !app.state.busy() || app.state == Phase::Stopping,
                 1 => matches!(app.state, Phase::Playing | Phase::Paused),
-                _ => app.state.busy(),
+                _ => app.state.busy() && app.state != Phase::Stopping,
             };
             let main = enabled && (index == 0 || (index == 1 && paused));
             let hot = app.hover == Some(index) && enabled;

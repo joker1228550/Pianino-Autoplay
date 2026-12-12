@@ -122,3 +122,86 @@ mod tests {
         }
     }
 }
+
+/// One stable range per song. The endpoints are always white keys.
+#[derive(Clone, Copy)]
+pub struct Keyboard {
+    pub first: u8,
+    pub last: u8,
+    pub left: i32,
+    pub span: i32,
+}
+
+#[derive(Debug)]
+pub struct Key {
+    pub x: i32,
+    pub width: i32,
+    pub black: bool,
+}
+
+impl Keyboard {
+    pub fn new(low: u8, high: u8, left: i32, span: i32) -> Self {
+        let first = low.min(36) / 12 * 12;
+        let last = (high.max(84).div_ceil(12) * 12).min(127);
+        Self {
+            first,
+            last,
+            left,
+            span,
+        }
+    }
+
+    pub fn key(self, pitch: u8) -> Key {
+        let white = |n: u8| {
+            i32::from(n / 12) * 7
+                + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][usize::from(n % 12)]
+        };
+        let count = white(self.last) - white(self.first) + 1;
+        let index = white(pitch) - white(self.first);
+        let boundary = |idx: i32| self.left + self.span * idx / count;
+        let start = boundary(index);
+        let end = boundary(index + 1);
+        let black = matches!(pitch % 12, 1 | 3 | 6 | 8 | 10);
+        let (x, width) = if black {
+            let width = (end - start) * 3 / 5;
+            (end - width / 2, width)
+        } else {
+            (start, end - start - 2)
+        };
+        Key { x, width, black }
+    }
+}
+
+#[cfg(test)]
+mod keyboard_tests {
+    use super::*;
+    #[test]
+    fn every_song_range_keeps_bass_and_treble_inside_the_frame() {
+        for low in 0..=127 {
+            for high in low..=127 {
+                let keys = Keyboard::new(low, high, 54, 742);
+                assert!(keys.first <= low && keys.last >= high);
+                assert!(!keys.key(keys.first).black && !keys.key(keys.last).black);
+                let mut previous = 0;
+                for pitch in keys.first..=keys.last {
+                    let k = keys.key(pitch);
+                    assert!(k.width > 0 && k.x >= 54 && k.x + k.width <= 796);
+                    let centre = k.x + k.width / 2;
+                    assert!(centre > previous);
+                    previous = centre;
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn etude_shows_notes_below_middle_keyboard_range() {
+        let song = pianino_midi::parse(include_bytes!("../../../fixtures/neon-etude.mid")).unwrap();
+        let chart = Chart::new(&song);
+        let keys = Keyboard::new(chart.low, chart.high, 0, 1080);
+        assert!(chart.low < 36);
+        assert!(chart.notes.iter().all(|n| (keys.first..=keys.last).contains(&n.pitch)));
+        assert!(keys.key(30).black);
+        assert!(!keys.key(35).black);
+    }
+}

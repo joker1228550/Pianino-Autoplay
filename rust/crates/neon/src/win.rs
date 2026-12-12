@@ -134,6 +134,8 @@ pub struct App {
     pub keys: Keys,
     pub duration: u64,
     pub ci: bool,
+    pub video: bool,
+    polling: bool,
     pub hover: Option<usize>,
     pub focus: Option<usize>,
     pub state: Phase,
@@ -222,6 +224,8 @@ fn open() -> Result<App, String> {
         title,
         keys,
         ci,
+        video: false,
+        polling: false,
         hover: None,
         focus: None,
         pressed: None,
@@ -237,25 +241,40 @@ fn invalidate(hwnd: Handle) {
     }
 }
 
+fn caption(hwnd: Handle, app: &App) {
+    let title = if app.ci {
+        let view = if app.video { " | Video" } else { "" };
+        format!("Pianino Studio | M1 | {:?}{view}", app.state)
+    } else if app.video {
+        "Pianino Studio · Для видео · Esc — назад".to_owned()
+    } else {
+        "Pianino Studio · Предпросмотр · V — для видео".to_owned()
+    };
+    // SAFETY: UI thread owns the window and the temporary UTF-16 string.
+    unsafe {
+        SetWindowTextW(hwnd, wide(&title).as_ptr());
+    }
+}
+
 fn refresh(hwnd: Handle, app: &mut App) {
     let (state, frame) = app.player.read();
     if state != app.state {
         app.state = state;
-        let title = if app.ci {
-            format!("Pianino Studio | M1 | {state:?}")
-        } else {
-            "Pianino Studio · Предпросмотр".to_owned()
-        };
-        // SAFETY: UI thread owns the window and the temporary UTF-16 string.
+        caption(hwnd, app);
+        invalidate(hwnd);
+    }
+    // A second pause command may arrive before the UI sees the first reply.
+    let poll = app.player.needs_poll(state);
+    if poll != app.polling {
+        // SAFETY: one timer per window, dispatched on the owner thread.
         unsafe {
-            SetWindowTextW(hwnd, wide(&title).as_ptr());
-            if matches!(state, Phase::Playing | Phase::Opening) {
-                SetTimer(hwnd, 1, 16, 0);
+            if poll {
+                app.polling = SetTimer(hwnd, 1, 16, 0) != 0;
             } else {
                 KillTimer(hwnd, 1);
+                app.polling = false;
             }
         }
-        invalidate(hwnd);
     }
     if frame != app.frame {
         app.frame = frame;
@@ -264,17 +283,9 @@ fn refresh(hwnd: Handle, app: &mut App) {
 }
 
 fn action(hwnd: Handle, app: &mut App, k: usize) {
-    if k >= 3 {
-        return;
-    }
-    let resuming = k == 1 && app.state == Phase::Paused;
-    app.player.action(k);
-    refresh(hwnd, app);
-    if resuming && app.state == Phase::Paused {
-        // Wake the view to observe the asynchronous resume.
-        unsafe {
-            SetTimer(hwnd, 1, 16, 0);
-        }
+    if k < 3 {
+        app.player.action(k);
+        refresh(hwnd, app);
     }
 }
 
@@ -322,13 +333,26 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             }
         }
         0x113 if wp == 1 => refresh(hwnd, app),
-        0x100 => {
+        0x100 | 0x104 if msg == 0x100 || (wp == 0x79 && lp & (1 << 29) == 0) => {
             let repeat = lp & (1 << 30) != 0;
             // SAFETY: querying the current window thread's key state only.
             let down = |k| unsafe { GetKeyState(k) < 0 };
             let modified = down(0x11) || down(0x12);
             if let Some(k) = app.keys.command(wp, repeat, modified || down(0x10)) {
                 action(hwnd, app, k);
+            } else if !modified && !repeat && !down(16) && (wp == 0x56 || (app.video && wp == 27)) {
+                app.video = !app.video;
+                app.hover = None;
+                if app.pressed.take().is_some() {
+                    // SAFETY: only a client press can begin our mouse capture.
+                    unsafe {
+                        ReleaseCapture();
+                    }
+                }
+                caption(hwnd, app);
+                invalidate(hwnd);
+            } else if app.video {
+                return None;
             } else if wp == 9 && !modified && !repeat {
                 app.focus = Some(match app.focus {
                     Some(i) => (i + if down(16) { 3 } else { 1 }) % 4,
@@ -352,7 +376,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 return None;
             }
         }
-        0x200..=0x202 => {
+        0x200..=0x202 if !app.video => {
             let x = (lp as i16) as i32;
             let y = ((lp >> 16) as i16) as i32;
             let hit = layout.hit(x, y);
@@ -413,7 +437,7 @@ pub fn launch() -> Result<(), String> {
     let title = wide(if app.ci {
         "Pianino Studio | M1 | Ready"
     } else {
-        "Pianino Studio · Предпросмотр"
+        "Pianino Studio · Предпросмотр · V — для видео"
     });
     APP.with(|slot| slot.replace(Some(app)));
     let class_name = wide("Pianino.Neon.Preview.M1");
