@@ -13,6 +13,8 @@ on:
       - "rust/crates/assist/**"
       - "rust/crates/midi/**"
       - "rust/crates/preview/**"
+      - "rust/crates/recognition/**"
+      - "rust/fixtures/p06-*.mid"
   workflow_dispatch:
 
 permissions:
@@ -43,9 +45,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Legacy source recovery failed" }
           python rust/baseline/tools/verify.py --spec RUST_MIGRATION_3.18.7_RU.md --sources "$root/CandidateA"
           if ($LASTEXITCODE -ne 0) { throw "Source map mismatch" }
-      - name: Build only the Rust preview in release mode
+      - name: Build Rust preview and recognition probes in release mode
         working-directory: rust
-        run: cargo build --frozen --release --bin pianino-probe --bin pianino-neon
+        run: cargo build --frozen --release --bin pianino-probe --bin pianino-neon --bin pianino-recognize
       - name: Compare three renders using the verified stock piano
         shell: pwsh
         working-directory: rust
@@ -70,7 +72,22 @@ jobs:
           }
           python -B rust/baseline/tools/check_stems.py "$root/proof"
           if ($LASTEXITCODE -ne 0) { throw "Accompaniment reconstruction failed" }
-          ./rust/baseline/tools/check_window.ps1 -Exe "$path/pianino-neon.exe" -Bank "$root/piano.bin" -Midi "$midi" -OutputDir "$root/proof/window"
+          $env:PIANINO_PITCH_MODEL = Join-Path $root 'CandidateA/SongRecognitionWorker/models/basic-pitch-icassp-2022.onnx'
+          $env:PIANINO_PITCH_TEST_WAV = Join-Path $root 'dusk.wav'
+          $transcribed = Join-Path $root 'proof/dusk.mid'
+          & "$path/pianino-probe.exe" "$root/piano.bin" "rust/fixtures/p06-dusk.mid" $env:PIANINO_PITCH_TEST_WAV
+          if ($LASTEXITCODE -ne 0) { throw "Reference input failed" }
+          & "$path/pianino-recognize.exe" --basic-pitch $env:PIANINO_PITCH_MODEL $env:PIANINO_PITCH_TEST_WAV $transcribed
+          if ($LASTEXITCODE -ne 0) { throw "Basic Pitch inference failed" }
+          if ((Get-FileHash $transcribed).Hash -ne (Get-FileHash 'rust/fixtures/p06-transcribed.mid').Hash) { throw "Unexpected Basic Pitch MIDI" }
+          & "$path/pianino-probe.exe" "$root/piano.bin" $transcribed "$root/proof/return.wav"
+          if ($LASTEXITCODE -ne 0) { throw "Recognized song playback failed" }
+          Push-Location rust
+          try {
+            cargo test -p pianino-recognition --release --frozen --test command -- --ignored
+            if ($LASTEXITCODE -ne 0) { throw "Recognition cancellation or output handling failed" }
+          } finally { Pop-Location }
+          ./rust/baseline/tools/check_window.ps1 -Exe "$path/pianino-neon.exe" -Bank "$root/piano.bin" -Midi "$midi" -OutputDir "$root/proof/window" -RecognizedMidi $transcribed
       - name: Save the receipts, etude stems and owned window frames
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -81,5 +98,6 @@ jobs:
           path: |
             ${{ runner.temp }}/reference3187/proof/*.json
             ${{ runner.temp }}/reference3187/proof/*.wav
+            ${{ runner.temp }}/reference3187/proof/*.mid
             ${{ runner.temp }}/reference3187/proof/window/*.png
             ${{ runner.temp }}/reference3187/proof/window/*.json

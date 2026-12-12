@@ -5,7 +5,8 @@ param(
     [Parameter(Mandatory)][string]$Exe,
     [Parameter(Mandatory)][string]$Bank,
     [Parameter(Mandatory)][string]$Midi,
-    [Parameter(Mandatory)][string]$OutputDir
+    [Parameter(Mandatory)][string]$OutputDir,
+    [string]$RecognizedMidi
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -2050,6 +2051,37 @@ try {
     $evidence.sound['elapsed_ms'] = $clock.ElapsedMilliseconds - $soundStart
     Write-Host "T30_PASS $($evidence.sound.checks.Count) checks, expressive WAV SHA-256 $($evidence.sound.wav_sha256)"
 
+    if ($RecognizedMidi) {
+        $window = $null
+        $child.Dispose()
+        $child = $null
+        $before = (Get-FileHash -LiteralPath $RecognizedMidi).Hash
+        $info.ArgumentList.Clear()
+        foreach ($item in @('--ci', $Bank, $RecognizedMidi)) { $info.ArgumentList.Add($item) }
+        $child = [Diagnostics.Process]::Start($info)
+        $window = Get-PianinoWindow
+        Wait-PianinoState Ready 'T18 load Basic Pitch MIDI'
+        Set-PianinoClientSize 1280 720
+        $window.SimulateFocus($true)
+        if ($window.Rehearsal(92) -ne 0) { throw 'Expressive draft leaked across sessions.' }
+        Save-PianinoFrame recognized Ready 1280 720
+        Set-PianinoClientSize 880 520
+        Save-PianinoFrame recognized-compact Ready 880 520
+        Send-PianinoKey 0x71
+        Wait-PianinoState Playing 'T18 F2 playback'
+        Start-Sleep -Milliseconds 1200
+        Send-PianinoKey 0x72
+        Wait-PianinoState Paused 'T18 F3 pause'
+        Save-PianinoFrame recognized-paused Paused 880 520
+        Send-PianinoKey 0x73
+        Wait-PianinoState Stopped 'T18 F4 stop'
+        Close-PianinoRun Stopped
+        if ($before -ne (Get-FileHash -LiteralPath $RecognizedMidi).Hash) { throw 'T18 modified its source.' }
+        $evidence['recognition'] = [ordered]@{
+            midi_sha256=$before.ToLowerInvariant(); engine='basic-pitch'; initial_tone='classic'
+            physical_sound=$false; input_unchanged=$true
+        }
+    }
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence.passed = $true

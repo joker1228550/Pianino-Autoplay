@@ -1,0 +1,88 @@
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    process::Command,
+};
+const HOST: &str = env!("CARGO_BIN_EXE_pianino-recognize");
+struct Tmp(PathBuf);
+impl Tmp {
+    fn new(tag: &str) -> Self {
+        let path = std::env::temp_dir().join(format!("pianino-{tag}-{}", std::process::id()));
+        fs::create_dir(&path).unwrap();
+        Self(path)
+    }
+}
+impl Drop for Tmp {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn stop_and_input_errors_never_damage_existing_files() {
+    let tmp = Tmp::new("fail");
+    let root = &tmp.0;
+    let out = root.join("export.mid");
+    let flag = root.join("cancel");
+    fs::write(&flag, []).unwrap();
+    let mut cmd = Command::new(HOST);
+    cmd.args(["--basic-pitch", "missing.onnx", "missing.wav"])
+        .arg(&out)
+        .arg("--cancel-file")
+        .arg(&flag);
+    let result = cmd.output().unwrap();
+    assert_eq!(result.status.code(), Some(130));
+    assert!(!out.exists());
+    fs::remove_file(&flag).unwrap();
+    assert_eq!(cmd.output().unwrap().status.code(), Some(1));
+    assert!(!out.exists());
+    fs::write(&out, b"user bytes").unwrap();
+    assert_eq!(cmd.output().unwrap().status.code(), Some(1));
+    assert_eq!(fs::read(&out).unwrap(), b"user bytes");
+}
+
+#[test]
+#[ignore = "requires the pinned model and the unmodified P06 piano render"]
+fn reference_and_cancellation() {
+    let model = PathBuf::from(std::env::var_os("PIANINO_PITCH_MODEL").unwrap());
+    let wav = PathBuf::from(std::env::var_os("PIANINO_PITCH_TEST_WAV").unwrap());
+    let tmp = Tmp::new("t18");
+    let out = tmp.0.join("Тест.mid");
+    let part = tmp.0.join("Тест.mid.partial");
+    let mut cmd = Command::new(HOST);
+    cmd.arg("--basic-pitch").arg(&model).arg(&wav).arg(&out);
+    let sound = fs::read(&wav).unwrap();
+    fs::write(&part, b"busy").unwrap();
+    assert_eq!(cmd.output().unwrap().status.code(), Some(1));
+    assert_eq!(fs::read(&part).unwrap(), b"busy");
+    assert!(!out.exists());
+    fs::remove_file(&part).unwrap();
+    let result = cmd.output().unwrap();
+    assert!(result.status.success(), "{result:?}");
+    let bytes = fs::read(&out).unwrap();
+    assert_eq!(
+        bytes,
+        include_bytes!("../../../fixtures/p06-transcribed.mid").as_slice()
+    );
+    assert_eq!(pianino_midi::parse(&bytes).unwrap().notes.len(), 53);
+    assert_eq!(cmd.output().unwrap().status.code(), Some(1));
+    assert_eq!(fs::read(&out).unwrap(), bytes);
+    assert!(!part.exists());
+    assert_eq!(fs::read(&wav).unwrap(), sound);
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let stop = AtomicBool::new(false);
+    let m = pianino_recognition::Model::open(Path::new(&model)).unwrap();
+    let pcm = pianino_recognition::audio::read_wav(&wav, &stop).unwrap();
+    let n = m.recognize(&pcm, &stop, |i, total| {
+        assert_eq!((i, total), (1, 7));
+        stop.store(true, Ordering::Release)
+    });
+    assert_eq!(n.unwrap_err(), pianino_recognition::CANCELLED);
+    stop.store(false, Ordering::Release);
+    assert!(
+        m.recognize(&[0.; 22050], &stop, |_, _| {})
+            .unwrap()
+            .is_empty()
+    );
+    assert!(m.recognize(&[f32::NAN], &stop, |_, _| {}).is_err());
+}

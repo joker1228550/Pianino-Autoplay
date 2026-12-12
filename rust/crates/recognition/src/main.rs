@@ -1,0 +1,142 @@
+//! Explicit Basic Pitch validation host. Does not change the default engine
+//! for new jobs. Never opens the output path before a complete MIDI exists.
+#![forbid(unsafe_code)]
+use pianino_recognition::{CANCELLED, Model, SAMPLE_RATE, audio, writer};
+use std::{
+    fs::{self, File},
+    io::Write,
+    path::{Path, PathBuf},
+    process::ExitCode,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
+    time::Duration,
+};
+
+const USAGE: &str =
+    "pianino-recognize --basic-pitch MODEL.onnx INPUT.wav NEW.mid [--cancel-file FLAG]";
+const BUSY: &str = "Файл уже существует или недоступен. Выберите другое имя MIDI";
+
+fn cancelled(stop: &AtomicBool) -> Result<(), String> {
+    if stop.load(Ordering::Acquire) {
+        Err(CANCELLED.into())
+    } else {
+        Ok(())
+    }
+}
+
+fn publish(path: &Path, bytes: &[u8], stop: &AtomicBool) -> Result<(), String> {
+    cancelled(stop)?;
+    let mut name = path.file_name().ok_or(BUSY)?.to_os_string();
+    name.push(".partial");
+    let tmp = path.with_file_name(name);
+    let f = File::options()
+        .create_new(true)
+        .write(true)
+        .open(&tmp)
+        .map_err(|_| BUSY)?;
+    let result = (|| {
+        let mut f = f;
+        for chunk in bytes.chunks(64 * 1024) {
+            cancelled(stop)?;
+            f.write_all(chunk).map_err(|_| "Не удалось записать MIDI")?;
+        }
+        f.sync_all()
+            .map_err(|_| "Не удалось подтвердить сохранение MIDI")?;
+        drop(f);
+        cancelled(stop)?;
+        // Commit only if the final name is still free.
+        fs::hard_link(&tmp, path).map_err(|_| {
+            "Не удалось сохранить MIDI. Проверьте имя файла, права и поддержку жёстких ссылок"
+                .to_owned()
+        })
+    })();
+    if fs::remove_file(&tmp).is_err() {
+        eprintln!("Не удалось удалить временную копию MIDI");
+    }
+    result
+}
+
+fn task(model: &Path, input: &Path, output: &Path, stop: &AtomicBool) -> Result<u8, String> {
+    cancelled(stop)?;
+    let model = Model::open(model)?;
+    let pcm = audio::read_wav(input, stop)?;
+    let notes = model.recognize(&pcm, stop, |i, n| {
+        eprintln!(r#"{{"stage":"inference","done":{i},"total":{n}}}"#)
+    })?;
+    cancelled(stop)?;
+    if notes.is_empty() {
+        println!(r#"{{"status":"no_notes","notes":0}}"#);
+        return Ok(3);
+    }
+    let midi = writer::basic(&notes, pcm.len() as f64 / SAMPLE_RATE as f64)?;
+    if pianino_midi::parse(&midi).map(|s| s.notes.len()) != Ok(notes.len()) {
+        return Err("Ошибка проверки результата MIDI".into());
+    }
+    publish(output, &midi, stop)?;
+    println!(
+        r#"{{"status":"completed","engine":"basic-pitch","samples":{},"notes":{}}}"#,
+        pcm.len(),
+        notes.len()
+    );
+    Ok(0)
+}
+fn run() -> Result<u8, String> {
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if !(args.len() == 4 || args.len() == 6 && args[4] == "--cancel-file")
+        || args[0] != "--basic-pitch"
+    {
+        return Err(USAGE.into());
+    }
+    let (model, input, output) = (
+        Path::new(&args[1]),
+        Path::new(&args[2]),
+        Path::new(&args[3]),
+    );
+    let ext = output.extension().and_then(|s| s.to_str()).unwrap_or("");
+    if !(ext.eq_ignore_ascii_case("mid") || ext.eq_ignore_ascii_case("midi")) {
+        return Err(USAGE.into());
+    }
+    if output.try_exists().map_err(|_| BUSY)? {
+        return Err(BUSY.into());
+    }
+    let stop = AtomicBool::new(false);
+    let Some(flag) = args.get(5).map(PathBuf::from) else {
+        return task(model, input, output, &stop);
+    };
+    if flag.try_exists().unwrap_or(true) {
+        return Err(CANCELLED.into());
+    }
+    let (finish, rx) = mpsc::channel();
+    std::thread::scope(|scope| {
+        let cancel = &stop;
+        scope.spawn(move || {
+            while let Err(mpsc::RecvTimeoutError::Timeout) =
+                rx.recv_timeout(Duration::from_millis(15))
+            {
+                if flag.try_exists().unwrap_or(true) {
+                    cancel.store(true, Ordering::Release);
+                    break;
+                }
+            }
+        });
+        let result = task(model, input, output, &stop);
+        let _ = finish.send(());
+        result
+    })
+}
+fn main() -> ExitCode {
+    match run() {
+        Ok(code) => ExitCode::from(code),
+        Err(s) if s == CANCELLED => {
+            println!(r#"{{"status":"cancelled"}}"#);
+            ExitCode::from(130)
+        }
+        Err(s) => {
+            eprintln!("{s}");
+            println!(r#"{{"status":"error"}}"#);
+            ExitCode::FAILURE
+        }
+    }
+}

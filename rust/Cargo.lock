@@ -34,3 +34,10 @@ dependencies = [
  "pianino-assist",
  "pianino-midi",
 ]
+
+[[package]]
+name = "pianino-recognition"
+version = "3.18.7"
+dependencies = [
+ "pianino-midi",
+]
