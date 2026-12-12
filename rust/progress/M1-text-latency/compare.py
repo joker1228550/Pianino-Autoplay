@@ -1,4 +1,4 @@
-"""Interleave M1.29 and M1.30 without changing either checkout."""
+"""Interleave two versions of the score editor without modifying either checkout."""
 import argparse
 import csv
 import io
@@ -26,7 +26,8 @@ def build(root, target):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("before", type=Path, help="rust/ from M1.29")
+    cli.add_argument("before", type=Path, help="rust/ from the earlier version")
+    cli.add_argument("--labels", nargs=2, default=("M1.29", "M1.30"), metavar=("BEFORE", "AFTER"))
     cli.add_argument("--output", type=Path, help="New CSV for the individual timings")
     args = cli.parse_args()
     raw, groups, reference = [], {}, None
@@ -35,7 +36,7 @@ def main():
                   ((args.before, "before"), (HERE.parent.parent, "after"))]
         for run in range(4):
             for side in ([0, 1] if run % 2 == 0 else [1, 0]):
-                tag = ("M1.29", "M1.30")[side]
+                tag = args.labels[side]
                 report = subprocess.check_output([builds[side]], text=True)
                 data = list(csv.reader(io.StringIO(report)))
                 shape = [r[:-1] for r in data]
