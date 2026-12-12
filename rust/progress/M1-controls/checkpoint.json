@@ -1,0 +1,57 @@
+{
+  "code": "eab7d0427d68cf7ac1423ec1679ada515c38b47c",
+  "checks": 48975136379,
+  "window": 48975136364,
+  "artifacts": [
+    "16617277030",
+    "16617555407",
+    "16616709786"
+  ],
+  "rs_files_per_os": 107,
+  "per_profile": {
+    "windows": 258,
+    "ubuntu": 229
+  },
+  "windows": {
+    "images": 75,
+    "closed": 27,
+    "key_checks": 36,
+    "paint": {
+      "state": "Paused",
+      "width": 1024,
+      "height": 640,
+      "warmup": 3,
+      "captures": 50,
+      "total_ms": 1826.19,
+      "gdi_before": 39,
+      "gdi_after": 39,
+      "identical": true
+    },
+    "resize": 6,
+    "legacy_reader": [
+      "3.18.7 SongDocumentCodec.cs SHA256=23f7defd3c37c7469267ce0202721e79def05824a4ac0d5974852267b7f872d3 (isolated reader and notation, test DTOs)",
+      "PASS 3.1 before Load ReadJsonDocument BuildTimedNotation TimedNotes MidiEvents SHA256=B7F91C64BBDC7D5ECFC424834F90A4DF2BE390E996BE519A7822A091F70C3031",
+      "PASS 3.1 after Load ReadJsonDocument BuildTimedNotation TimedNotes MidiEvents SHA256=20FD98B38B4001AD23F2AD400CED8C54F7BB0D26B5F7C87E8BE406BFA8677A91",
+      "PASS 3.2 before Load ReadJsonDocument BuildTimedNotation TimedNotes MidiEvents SHA256=DEAB3B1DAD45EA0E92BEC4137F8ACBE40D68289517C0267A5B4BBEF44274FCFA",
+      "PASS 3.2 after Load ReadJsonDocument BuildTimedNotation TimedNotes MidiEvents SHA256=C935E5879040EB7AAD3FB471165A720447B2035BDE4DAB30CCC1EB9182E11FEF"
+    ]
+  },
+  "sha256": {
+    "export.csv": "424c61f387ffce4f8ed0af24fd7842a6b60653422ecd346125d5414df4343718",
+    "export.rs": "e8384246d89e11853e10407c5dd82cc8818f5b2836f44e88403354335bc0db93",
+    "keys-compact.png": "5aab0c00fac26113c16223cbe4ab4c38efda357f00adbac939917bdad0984760",
+    "keys-conflict.png": "aa8eeecfb549438f01b0aebf3b9b5052e3513e5f56cd1e2105a81d66c5f9562f",
+    "keys-default.png": "db24d939b832a2a4e5af1394b91054cdc26aad8392e883038cc9bdee25fb6b22",
+    "keys-disabled.png": "ec2a3aa661cd80a15c297b454f841a1e04581721ca459978fe81da3c5837a30d",
+    "keys-export.png": "efb79985819d882a0b234149cba08e5833032f89f03ccaca93558e71624e4b19",
+    "keys-profile.png": "776bc33c1fd38a0d980726b3c391d0ca0eb8314bc793ca5d7115a9d0ef03fb9d",
+    "keys-reliable.png": "7cc457884e67b350eeb0f4af55d41553178c6b0a944d0968a03733c146ddb997",
+    "keys-remapped.png": "0c556a8c621e1df23fb739407e5cb67af09aedc925a3e1fca073f0dd89798053",
+    "keys-studio.png": "6728d1fc69c4078e4def671c6f7156c045b83fe0cf45824afaa0a19b45eb407b",
+    "receipt.json": "f5aa35b83560e96efbb04a66f027fd7d2c848aaa0ae784833fb8c21e4823c72d",
+    "stems.json": "afef5d3a597e5d95d42524fe094163337f1e17a6820c48273aa90394bb40b577",
+    "timing-input.txt": "637c8db1c7fddf3f7e4d2ffbf8b5980f1679709246a7feb8ee120ea82a9bdc38",
+    "timing.csv": "4596d04c508a204079490a226338f11bd1a142b7e5df68b9efae58d311e7acb5",
+    "window-check.json": "0409a9cc66e90e04f44c9a002e54b6252154bc0b54c7268efb18cb84756c18a9"
+  }
+}
