@@ -1,0 +1,14 @@
+{
+  "original": {
+    "sha256": "8a82f27379eb0dca2c37c492e59cfaba9b934735f82890c49d8ab01d3d8040d3",
+    "frames": 453348,
+    "RMS_dBFS": -23.947905598805683,
+    "peak_dBFS": -2.5726009793550113
+  },
+  "majestic": {
+    "sha256": "eb1295782eee086063135fd86cd01f5b26cce9b14e34acd2bf8b1fbb4bbb5c85",
+    "frames": 453348,
+    "RMS_dBFS": -23.94790795009779,
+    "peak_dBFS": -3.9427223547143786
+  }
+}
