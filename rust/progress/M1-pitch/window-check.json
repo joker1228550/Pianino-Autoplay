@@ -1,0 +1,5026 @@
+{
+  "schema": "pianino.m1.window.v1",
+  "commit": "f067846e111a227f81d9f193d6cc6bcce2f2140e",
+  "exe_sha256": "23141747c101696a5b07fd49e34d00f5ac78e751493e541fd4d8b56b151d0757",
+  "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "capture": "PrintWindow/PW_CLIENTONLY + PW_RENDERFULLCONTENT",
+  "input": "Window messages to the child process only",
+  "physical_input": false,
+  "physical_sound": false,
+  "actions": [
+    {
+      "ms": 298,
+      "action": "Launch",
+      "state": "Ready",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 767,
+      "action": "Stop disabled before start",
+      "state": "Ready",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 1096,
+      "action": "F2",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 2332,
+      "action": "F3",
+      "state": "Paused",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 2613,
+      "action": "F3 repeat ignored",
+      "state": "Paused",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 7339,
+      "action": "F3 resume",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 7746,
+      "action": "F4",
+      "state": "Stopped",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 8011,
+      "action": "Click play",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 8042,
+      "action": "Click pause",
+      "state": "Paused",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 8073,
+      "action": "Click resume",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 8104,
+      "action": "Click stop",
+      "state": "Stopped",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 8136,
+      "action": "Tab Enter play",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 8167,
+      "action": "Tab Space pause",
+      "state": "Paused",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 8198,
+      "action": "Tab Enter stop",
+      "state": "Stopped",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 8231,
+      "action": "F2 count-in",
+      "state": "CountIn",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 8558,
+      "action": "F3 freeze count-in",
+      "state": "CountPaused",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 9884,
+      "action": "F3 resume count-in",
+      "state": "CountIn",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 12635,
+      "action": "Count-in completed",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 12667,
+      "action": "Stop after count-in",
+      "state": "Stopped",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 12669,
+      "action": "F2 second count-in",
+      "state": "CountIn",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 12698,
+      "action": "Pause second count-in",
+      "state": "CountPaused",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 12700,
+      "action": "F4 cancel pending count-in",
+      "state": "Stopped",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 16274,
+      "action": "Remapped launch",
+      "state": "Ready",
+      "keys": "F6,F4,F3"
+    },
+    {
+      "ms": 16837,
+      "action": "F2 ignored",
+      "state": "Ready",
+      "keys": "F6,F4,F3"
+    },
+    {
+      "ms": 16868,
+      "action": "F6 start",
+      "state": "Playing",
+      "keys": "F6,F4,F3"
+    },
+    {
+      "ms": 17072,
+      "action": "Rapid F4 pair",
+      "state": "Playing",
+      "keys": "F6,F4,F3"
+    },
+    {
+      "ms": 18213,
+      "action": "V leaves normal transport running",
+      "state": "Playing",
+      "keys": "F6,F4,F3"
+    },
+    {
+      "ms": 18239,
+      "action": "F4 pauses in studio",
+      "state": "Paused",
+      "keys": "F6,F4,F3"
+    },
+    {
+      "ms": 18401,
+      "action": "Paused studio unchanged for key 35",
+      "state": "Paused",
+      "keys": "F6,F4,F3"
+    },
+    {
+      "ms": 18495,
+      "action": "Paused studio unchanged for key 86",
+      "state": "Paused",
+      "keys": "F6,F4,F3"
+    },
+    {
+      "ms": 18589,
+      "action": "Paused studio unchanged for key 27",
+      "state": "Paused",
+      "keys": "F6,F4,F3"
+    },
+    {
+      "ms": 18683,
+      "action": "F3 stops in studio",
+      "state": "Stopped",
+      "keys": "F6,F4,F3"
+    },
+    {
+      "ms": 18715,
+      "action": "F6 with visible HUD",
+      "state": "Playing",
+      "keys": "F6,F4,F3"
+    },
+    {
+      "ms": 18746,
+      "action": "F3 stop with visible HUD",
+      "state": "Stopped",
+      "keys": "F6,F4,F3"
+    },
+    {
+      "ms": 18777,
+      "action": "F6 restart",
+      "state": "Playing",
+      "keys": "F6,F4,F3"
+    },
+    {
+      "ms": 19027,
+      "action": "Accompaniment ready",
+      "state": "Ready",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 21215,
+      "action": "Start accompaniment",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 21575,
+      "action": "Focus loss on held key",
+      "state": "Paused",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 21888,
+      "action": "Focus restored without resume",
+      "state": "Paused",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 21920,
+      "action": "Resume practice",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 22592,
+      "action": "Stop accompaniment",
+      "state": "Stopped",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 22599,
+      "action": "Recalculated at 85 percent",
+      "state": "Ready",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 22623,
+      "action": "Restart on fresh plan",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 23889,
+      "action": "Cancel training",
+      "state": "Stopped",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 24155,
+      "action": "Eight attacks",
+      "state": "Ready",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 24625,
+      "action": "Exercise 6 at 100",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 30036,
+      "action": "Exercise completed 6 at 100",
+      "state": "Finished",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 30067,
+      "action": "Exercise 7 at 100",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 35462,
+      "action": "Exercise completed 7 at 100",
+      "state": "Finished",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 35572,
+      "action": "Exercise 8 at 70",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 43298,
+      "action": "Exercise completed 8 at 70",
+      "state": "Finished",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 43329,
+      "action": "Exercise 8 at 85",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 49672,
+      "action": "Exercise completed 8 at 85",
+      "state": "Finished",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 50025,
+      "action": "T27 four-bar performance",
+      "state": "Ready",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 50353,
+      "action": "T27 start",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 56470,
+      "action": "T27 pause in fourth bar",
+      "state": "Paused",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 56737,
+      "action": "T27 resume",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 58816,
+      "action": "T27 full result",
+      "state": "Finished",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 59746,
+      "action": "T27 start selected bar with count-in",
+      "state": "CountIn",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 62783,
+      "action": "T27 repeat after count-in",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 65129,
+      "action": "T27 single completed repeat",
+      "state": "Finished",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 65223,
+      "action": "Exercise pass 0",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 67569,
+      "action": "Exercise pass 1",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 69930,
+      "action": "Exercise pass 2",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 71946,
+      "action": "Exercise pass 3",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 73915,
+      "action": "Exercise stopped after two successful passes at goal",
+      "state": "Finished",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 74196,
+      "action": "Revised version starts on explicit F2",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 74227,
+      "action": "Stop revised take",
+      "state": "Stopped",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 74493,
+      "action": "Adaptive six-phrase fixture",
+      "state": "Ready",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 74822,
+      "action": "Start six phrases",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 150509,
+      "action": "Completed within chosen ceiling",
+      "state": "Finished",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 150602,
+      "action": "Explicit preview of Medium",
+      "state": "Ready",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 151260,
+      "action": "T25 two-track unison",
+      "state": "Ready",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 154062,
+      "action": "T32 independent project reopen",
+      "state": "Ready",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 154955,
+      "action": "T11 fresh profile directory",
+      "state": "Ready",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 174476,
+      "action": "T28 reopen with saved calibration",
+      "state": "Ready",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 174835,
+      "action": "T28 start with confirmed offset",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 175351,
+      "action": "T28 pause with confirmed offset",
+      "state": "Paused",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 175383,
+      "action": "T28 resume with confirmed offset",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 175445,
+      "action": "T28 stop with confirmed offset",
+      "state": "Stopped",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 175697,
+      "action": "T29 isolated rehearsal source",
+      "state": "Ready",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 179999,
+      "action": "T29 reopen with interrupted take",
+      "state": "Ready",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 183596,
+      "action": "T30 isolated stock piano",
+      "state": "Ready",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 185991,
+      "action": "T18 load Basic Pitch MIDI",
+      "state": "Ready",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 186585,
+      "action": "T18 F2 playback",
+      "state": "Playing",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 187822,
+      "action": "T18 F3 pause",
+      "state": "Paused",
+      "keys": "F2,F3,F4"
+    },
+    {
+      "ms": 187900,
+      "action": "T18 F4 stop",
+      "state": "Stopped",
+      "keys": "F2,F3,F4"
+    }
+  ],
+  "captures": [
+    {
+      "file": "ready.png",
+      "state": "Ready",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "32ef588db131705a33bf313b03248a45916a6266599db490be3af45e86cd2f12",
+      "sampled": 12920,
+      "colors": 557,
+      "nonblack": 12920,
+      "bright": 1365
+    },
+    {
+      "file": "playing.png",
+      "state": "Playing",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "d35cd7c468295eef06c07476e85528bfd95dfbaac966bdc8095626408615abf7",
+      "sampled": 12920,
+      "colors": 562,
+      "nonblack": 12920,
+      "bright": 1312
+    },
+    {
+      "file": "paused.png",
+      "state": "Paused",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "57dc1a655ac75aa30f8599255a7489f27596ea4eca78f74c96c2ebc57c824add",
+      "sampled": 12920,
+      "colors": 573,
+      "nonblack": 12920,
+      "bright": 1372
+    },
+    {
+      "file": "compact.png",
+      "state": "Paused",
+      "width": 1024,
+      "height": 640,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "c8e093528d73fd8922d536d7765cabf0ce08ec3457d6c10bb9bd9b4aaa6bdaec",
+      "sampled": 8094,
+      "colors": 468,
+      "nonblack": 8094,
+      "bright": 709
+    },
+    {
+      "file": "stopped.png",
+      "state": "Stopped",
+      "width": 1024,
+      "height": 640,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "09aaa01ccb44c34ae90bf5390e99d98ab661b86d29089565eae746690b77399c",
+      "sampled": 8094,
+      "colors": 466,
+      "nonblack": 8094,
+      "bright": 690
+    },
+    {
+      "file": "studio-paused.png",
+      "state": "Paused",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "F6,F4,F3",
+      "sha256": "8d6b6c6024ccfdb364c3b42e50faff4b2ebd7aa979c1602bacbd3604ef0ddf11",
+      "sampled": 11360,
+      "colors": 539,
+      "nonblack": 11360,
+      "bright": 1245
+    },
+    {
+      "file": "studio-paused-after.png",
+      "state": "Paused",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "F6,F4,F3",
+      "sha256": "8d6b6c6024ccfdb364c3b42e50faff4b2ebd7aa979c1602bacbd3604ef0ddf11",
+      "sampled": 11360,
+      "colors": 539,
+      "nonblack": 11360,
+      "bright": 1245
+    },
+    {
+      "file": "practice.png",
+      "state": "Ready",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "6e9c3871471643b43fe06d783d63b66734e1065eca61db2ac3a31bc4548d1f90",
+      "sampled": 12920,
+      "colors": 600,
+      "nonblack": 12920,
+      "bright": 1370
+    },
+    {
+      "file": "live.png",
+      "state": "Playing",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "76511d8d730e74aadc2501f25135eaeb694c7143af24afe5a8e2605b5418c1e1",
+      "sampled": 12920,
+      "colors": 606,
+      "nonblack": 12920,
+      "bright": 1345
+    },
+    {
+      "file": "progress.png",
+      "state": "Finished",
+      "width": 1024,
+      "height": 640,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "86d2a78c0d24d68725522a3fe7ef01baccb4a6ff3121bd66595a1855f462ac8f",
+      "sampled": 8094,
+      "colors": 454,
+      "nonblack": 8094,
+      "bright": 710
+    },
+    {
+      "file": "faster.png",
+      "state": "Finished",
+      "width": 1024,
+      "height": 640,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "d9c48a3de21da8066976da27c4e0f87f4a30c6da48fe8b7e2930fd51a5f7eb7b",
+      "sampled": 8094,
+      "colors": 461,
+      "nonblack": 8094,
+      "bright": 729
+    },
+    {
+      "file": "review.png",
+      "state": "Finished",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "919ba8c25a23171136b427df7bcfd5627875af556c3e8959d7196b039f4d883e",
+      "sampled": 11360,
+      "colors": 393,
+      "nonblack": 11360,
+      "bright": 298
+    },
+    {
+      "file": "review-compact.png",
+      "state": "Finished",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "7445b85502f6f250efc1333ee87f20cf85fa1e5ac740746166d663073b9e8046",
+      "sampled": 5684,
+      "colors": 380,
+      "nonblack": 5684,
+      "bright": 276
+    },
+    {
+      "file": "drill-compact.png",
+      "state": "Finished",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "84c28896a142ab4cede5ef2c191becf6db8c1f2189e6d81259c92d53c57c9feb",
+      "sampled": 5684,
+      "colors": 332,
+      "nonblack": 5684,
+      "bright": 218
+    },
+    {
+      "file": "drill.png",
+      "state": "Finished",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "7383aa5d60d6565dcf090c5852661cc735a3942029d26c04e26415cd3823d2c3",
+      "sampled": 11360,
+      "colors": 353,
+      "nonblack": 11360,
+      "bright": 236
+    },
+    {
+      "file": "goal.png",
+      "state": "Finished",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "5b66372a71de5d4c606ca438a0927f245396a65acff8d93c483abf86bf2efada",
+      "sampled": 11360,
+      "colors": 533,
+      "nonblack": 11360,
+      "bright": 1055
+    },
+    {
+      "file": "simplified.png",
+      "state": "Playing",
+      "width": 1024,
+      "height": 640,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "a71b06f3b3998641b3d9f876621a0f7914029a947fe8ac65f131f26d0ccaa203",
+      "sampled": 8094,
+      "colors": 449,
+      "nonblack": 8094,
+      "bright": 591
+    },
+    {
+      "file": "offer.png",
+      "state": "Finished",
+      "width": 1024,
+      "height": 640,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "777cfae98015dd63e47cbed74bd690ba053c383edc04c33845b50c9648a0d76b",
+      "sampled": 8094,
+      "colors": 460,
+      "nonblack": 8094,
+      "bright": 720
+    },
+    {
+      "file": "accepted.png",
+      "state": "Ready",
+      "width": 1024,
+      "height": 640,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "0183e54dc819ae0cf9550424b794b9164aa27f206d9603ad03231b12c97e981d",
+      "sampled": 8094,
+      "colors": 462,
+      "nonblack": 8094,
+      "bright": 640
+    },
+    {
+      "file": "source.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "315536e4cee9798802f1d8a4b5e4aef7d3deac9e5d621ecc7f255eeafefdbec3",
+      "sampled": 11360,
+      "colors": 417,
+      "nonblack": 11360,
+      "bright": 299
+    },
+    {
+      "file": "source-compact.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "44d8041004d17e1d92bcb19de35f0f7bdb46ac8978ee1589438e6c90ca012cb2",
+      "sampled": 5684,
+      "colors": 411,
+      "nonblack": 5684,
+      "bright": 285
+    },
+    {
+      "file": "editor-compact.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "db03f7d5d25f1c4330e7e2564cf1b530951e55684c52b4b048c28b6a0d1727a2",
+      "sampled": 5684,
+      "colors": 375,
+      "nonblack": 5684,
+      "bright": 268
+    },
+    {
+      "file": "editor.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "09d4da2d5820649d4fa3f588ce1ea0772599c12d59f593db4b1c06d246b29aea",
+      "sampled": 11360,
+      "colors": 399,
+      "nonblack": 11360,
+      "bright": 261
+    },
+    {
+      "file": "excluded.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "b83297f75ca9bfec75dc680afd293003c34204bbd601afffc268250202790f8f",
+      "sampled": 11360,
+      "colors": 429,
+      "nonblack": 11360,
+      "bright": 279
+    },
+    {
+      "file": "restored.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "06a2196a09d72aab7cb2f279135adcb043c86a58ddaf6e60458f51fce628d325",
+      "sampled": 11360,
+      "colors": 425,
+      "nonblack": 11360,
+      "bright": 306
+    },
+    {
+      "file": "calibration-screen.png",
+      "state": "Ready",
+      "width": 1024,
+      "height": 640,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "0b5f83709b607bafd320225ef68859fb145d9d2cc4df1b26d74032cd9bc51a7c",
+      "sampled": 8094,
+      "colors": 341,
+      "nonblack": 8094,
+      "bright": 227
+    },
+    {
+      "file": "calibration-sound.png",
+      "state": "Ready",
+      "width": 1024,
+      "height": 640,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "d127862ca730ee1a65c9d29e33784981288d9c036c512d095c3224402f8c83dd",
+      "sampled": 8094,
+      "colors": 341,
+      "nonblack": 8094,
+      "bright": 186
+    },
+    {
+      "file": "calibration-compare.png",
+      "state": "Ready",
+      "width": 1024,
+      "height": 640,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "87760ede90d381bfb836ed93ab5c7afa4f4ee8a2043a2129fb8b96760d662ccf",
+      "sampled": 8094,
+      "colors": 356,
+      "nonblack": 8094,
+      "bright": 226
+    },
+    {
+      "file": "calibration-compact.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "6b520a051ffa838f05fedc5d1b35af0f1cf893b6bbd35891607de3367896ec3e",
+      "sampled": 5684,
+      "colors": 349,
+      "nonblack": 5684,
+      "bright": 240
+    },
+    {
+      "file": "midi-setup.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "2e3e830a44ef33f4842e4ae675089b249fc91b1b677e0d3f247f7118c9fe6420",
+      "sampled": 11360,
+      "colors": 367,
+      "nonblack": 11360,
+      "bright": 270
+    },
+    {
+      "file": "midi-count.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "179bcb261cd8aac16aa5dd282d62363e9c95eafdf584e8a8455079cefdbe7058",
+      "sampled": 11360,
+      "colors": 340,
+      "nonblack": 11360,
+      "bright": 2310
+    },
+    {
+      "file": "midi-live.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "67fbeefbaf90a119b1b265a3ed02c955cb8d0aa954c267bd3f4dccb24c868e92",
+      "sampled": 11360,
+      "colors": 364,
+      "nonblack": 11360,
+      "bright": 2318
+    },
+    {
+      "file": "midi-review.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "c106849c5ebe7075f0338978dffb675d034c978ba7d2cf1a9c748be95ee72c1e",
+      "sampled": 11360,
+      "colors": 366,
+      "nonblack": 11360,
+      "bright": 255
+    },
+    {
+      "file": "midi-compact.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "7efed15e2858d56cf35063f89a1d75c263f8af17339af4210c4d9f8ebd408db1",
+      "sampled": 5684,
+      "colors": 359,
+      "nonblack": 5684,
+      "bright": 281
+    },
+    {
+      "file": "sound-ready.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "195b80a4f8c74cc796179f31c8a85d41f4dc5be30c8d94648667a2141c0bc6d6",
+      "sampled": 11360,
+      "colors": 507,
+      "nonblack": 11360,
+      "bright": 1317
+    },
+    {
+      "file": "sound.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "791c2fde284f7f90cb5e96022640e5521e9eaf0e0a2941f71035ffe44e6b0b01",
+      "sampled": 11360,
+      "colors": 372,
+      "nonblack": 11360,
+      "bright": 302
+    },
+    {
+      "file": "sound-compact.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "d66466d4c8e8b9f94922b85182a81d300e0828a4fc4358f53e334ddabec2fc4e",
+      "sampled": 5684,
+      "colors": 363,
+      "nonblack": 5684,
+      "bright": 285
+    },
+    {
+      "file": "sound-paused.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "a68cb07038bc6b7e3751003566f1d007a51e051c4dd42a84f980edca99917cc3",
+      "sampled": 5684,
+      "colors": 360,
+      "nonblack": 5684,
+      "bright": 324
+    },
+    {
+      "file": "sound-blind.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "758a95df374e8e09f1dbfb961beb25dd64415d536e14be5865b9795f6a1850ca",
+      "sampled": 11360,
+      "colors": 371,
+      "nonblack": 11360,
+      "bright": 201
+    },
+    {
+      "file": "sound-export.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "aaea1608d09324059ed51768407265e771e82941edddcc125784de507713ffd1",
+      "sampled": 11360,
+      "colors": 333,
+      "nonblack": 11360,
+      "bright": 229
+    },
+    {
+      "file": "sound-export-compact.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "fb72d81ace05266cf2760fd40586b690a3d61a1d70dc25b0ebb1e524930e56b9",
+      "sampled": 5684,
+      "colors": 322,
+      "nonblack": 5684,
+      "bright": 227
+    },
+    {
+      "file": "sound-saved.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "9af4294ee8b65b9cec6d47eb2e73dded1c4d901569bb4a05b21af46752f98f4d",
+      "sampled": 5684,
+      "colors": 359,
+      "nonblack": 5684,
+      "bright": 286
+    },
+    {
+      "file": "recognized.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "e73c7b74b46d0c16453c73191388bb07e158698f5f6bb4fcc481a9ba8aa73665",
+      "sampled": 11360,
+      "colors": 507,
+      "nonblack": 11360,
+      "bright": 1259
+    },
+    {
+      "file": "recognized-compact.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "d579871a103b5c17f655bc96851e0cc6c4e21205bbbee6e92ce6f1cd1e68841c",
+      "sampled": 5684,
+      "colors": 369,
+      "nonblack": 5684,
+      "bright": 675
+    },
+    {
+      "file": "recognized-paused.png",
+      "state": "Paused",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "212f7d078b4860261f3c53fe3a10c3190f02d431f7b95c0101819dc20ec5e9bf",
+      "sampled": 5684,
+      "colors": 376,
+      "nonblack": 5684,
+      "bright": 662
+    }
+  ],
+  "practice": [
+    {
+      "step": "Initial split",
+      "frame": 0,
+      "hits": 0,
+      "wrong": 0,
+      "points": 0,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 0,
+      "total": 23,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "First F sharp, hold, autorepeat, duplicate",
+      "frame": 15422,
+      "hits": 1,
+      "wrong": 0,
+      "points": 100,
+      "focus": 1,
+      "speed": 100,
+      "held78": 1,
+      "missed": 0,
+      "total": 23,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Frozen score and released key",
+      "frame": 16860,
+      "hits": 1,
+      "wrong": 0,
+      "points": 100,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 0,
+      "total": 23,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "New E after resume",
+      "frame": 40212,
+      "hits": 2,
+      "wrong": 0,
+      "points": 200,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 0,
+      "total": 23,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Wrong pitch, no duplicate credit",
+      "frame": 46417,
+      "hits": 2,
+      "wrong": 1,
+      "points": 200,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 0,
+      "total": 23,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Changed speed before start",
+      "frame": 0,
+      "hits": 0,
+      "wrong": 0,
+      "points": 0,
+      "focus": 1,
+      "speed": 85,
+      "held78": 0,
+      "missed": 0,
+      "total": 24,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Backing earns nothing",
+      "frame": 55416,
+      "hits": 0,
+      "wrong": 0,
+      "points": 0,
+      "focus": 1,
+      "speed": 85,
+      "held78": 0,
+      "missed": 2,
+      "total": 24,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Played 6 of 8 at 100",
+      "frame": 238140,
+      "hits": 6,
+      "wrong": 0,
+      "points": 600,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 2,
+      "total": 8,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Played 7 of 8 at 100",
+      "frame": 238140,
+      "hits": 7,
+      "wrong": 0,
+      "points": 700,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 1,
+      "total": 8,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Changed to 70",
+      "frame": 0,
+      "hits": 0,
+      "wrong": 0,
+      "points": 0,
+      "focus": 1,
+      "speed": 70,
+      "held78": 0,
+      "missed": 0,
+      "total": 8,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Played 8 of 8 at 70",
+      "frame": 340200,
+      "hits": 8,
+      "wrong": 0,
+      "points": 800,
+      "focus": 1,
+      "speed": 70,
+      "held78": 0,
+      "missed": 0,
+      "total": 8,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Changed to 85",
+      "frame": 0,
+      "hits": 0,
+      "wrong": 0,
+      "points": 0,
+      "focus": 1,
+      "speed": 85,
+      "held78": 0,
+      "missed": 0,
+      "total": 8,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Played 8 of 8 at 85",
+      "frame": 280165,
+      "hits": 8,
+      "wrong": 0,
+      "points": 800,
+      "focus": 1,
+      "speed": 85,
+      "held78": 0,
+      "missed": 0,
+      "total": 8,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "T27 seven hits, one extra",
+      "frame": 361620,
+      "hits": 7,
+      "wrong": 1,
+      "points": 650,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 1,
+      "total": 8,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "T27 fragment score only",
+      "frame": 103765,
+      "hits": 2,
+      "wrong": 0,
+      "points": 200,
+      "focus": 1,
+      "speed": 85,
+      "held78": 0,
+      "missed": 0,
+      "total": 2,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "T27 restored full take and speed",
+      "frame": 0,
+      "hits": 7,
+      "wrong": 1,
+      "points": 650,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 1,
+      "total": 8,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Selected Easy",
+      "frame": 0,
+      "hits": 0,
+      "wrong": 0,
+      "points": 0,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 0,
+      "total": 48,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Phrase 1",
+      "frame": 4740,
+      "hits": 0,
+      "wrong": 0,
+      "points": 0,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 0,
+      "total": 48,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Played phrase 1",
+      "frame": 215166,
+      "hits": 0,
+      "wrong": 0,
+      "points": 0,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 8,
+      "total": 48,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Phrase 2",
+      "frame": 622183,
+      "hits": 0,
+      "wrong": 0,
+      "points": 0,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 8,
+      "total": 48,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Played phrase 2",
+      "frame": 832333,
+      "hits": 0,
+      "wrong": 0,
+      "points": 0,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 16,
+      "total": 48,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Phrase 3",
+      "frame": 1239637,
+      "hits": 0,
+      "wrong": 0,
+      "points": 0,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 16,
+      "total": 32,
+      "level": 0,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Played phrase 3",
+      "frame": 1449944,
+      "hits": 4,
+      "wrong": 0,
+      "points": 400,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 16,
+      "total": 32,
+      "level": 0,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Phrase 4",
+      "frame": 1856898,
+      "hits": 4,
+      "wrong": 0,
+      "points": 400,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 16,
+      "total": 32,
+      "level": 0,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Played phrase 4",
+      "frame": 2067229,
+      "hits": 8,
+      "wrong": 0,
+      "points": 800,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 16,
+      "total": 32,
+      "level": 0,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Phrase 5",
+      "frame": 2474225,
+      "hits": 8,
+      "wrong": 0,
+      "points": 800,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 16,
+      "total": 40,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Played phrase 5",
+      "frame": 2684628,
+      "hits": 16,
+      "wrong": 0,
+      "points": 2300,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 16,
+      "total": 40,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Phrase 6",
+      "frame": 3091443,
+      "hits": 16,
+      "wrong": 0,
+      "points": 2300,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 16,
+      "total": 40,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Played phrase 6",
+      "frame": 3301820,
+      "hits": 24,
+      "wrong": 0,
+      "points": 3900,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 16,
+      "total": 40,
+      "level": 1,
+      "offer": -1,
+      "ceiling": 1
+    },
+    {
+      "step": "Medium offered after finish",
+      "frame": 3338370,
+      "hits": 24,
+      "wrong": 0,
+      "points": 3900,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 16,
+      "total": 40,
+      "level": 1,
+      "offer": 2,
+      "ceiling": 1
+    },
+    {
+      "step": "New level without autoplay",
+      "frame": 0,
+      "hits": 0,
+      "wrong": 0,
+      "points": 0,
+      "focus": 1,
+      "speed": 100,
+      "held78": 0,
+      "missed": 0,
+      "total": 72,
+      "level": 2,
+      "offer": -1,
+      "ceiling": 2
+    }
+  ],
+  "hud_capture": "Submitted BGRA DIB before desktop composition, exported in --ci only",
+  "hud_alpha": [
+    {
+      "transparent": 400,
+      "translucent": 261951,
+      "opaque": 73745,
+      "cyan_notes": 3393,
+      "purple_notes": 2058,
+      "purple_keys": 812,
+      "corner_alpha_levels": 42
+    },
+    {
+      "transparent": 400,
+      "translucent": 261951,
+      "opaque": 73745,
+      "cyan_notes": 3393,
+      "purple_notes": 2058,
+      "purple_keys": 812,
+      "corner_alpha_levels": 42
+    },
+    {
+      "transparent": 400,
+      "translucent": 263324,
+      "opaque": 72372,
+      "cyan_notes": 3393,
+      "purple_notes": 2058,
+      "purple_keys": 812,
+      "corner_alpha_levels": 41
+    },
+    {
+      "transparent": 400,
+      "translucent": 262139,
+      "opaque": 73557,
+      "cyan_notes": 3205,
+      "purple_notes": 1944,
+      "purple_keys": 812,
+      "corner_alpha_levels": 42
+    },
+    {
+      "transparent": 400,
+      "translucent": 254204,
+      "opaque": 81492,
+      "cyan_notes": 3545,
+      "purple_notes": 1847,
+      "purple_keys": 0,
+      "corner_alpha_levels": 42
+    },
+    {
+      "transparent": 400,
+      "translucent": 254204,
+      "opaque": 81492,
+      "cyan_notes": 3545,
+      "purple_notes": 1847,
+      "purple_keys": 0,
+      "corner_alpha_levels": 42
+    },
+    {
+      "transparent": 400,
+      "translucent": 265685,
+      "opaque": 70011,
+      "cyan_notes": 1409,
+      "purple_notes": 0,
+      "purple_keys": 0,
+      "corner_alpha_levels": 42
+    },
+    {
+      "transparent": 564,
+      "translucent": 362654,
+      "opaque": 94414,
+      "cyan_notes": 1959,
+      "purple_notes": 0,
+      "purple_keys": 0,
+      "corner_alpha_levels": 66
+    },
+    {
+      "transparent": 178,
+      "translucent": 131732,
+      "opaque": 32378,
+      "cyan_notes": 720,
+      "purple_notes": 0,
+      "purple_keys": 0,
+      "corner_alpha_levels": 50
+    },
+    {
+      "transparent": 400,
+      "translucent": 264110,
+      "opaque": 71586,
+      "cyan_notes": 1455,
+      "purple_notes": 0,
+      "purple_keys": 0,
+      "corner_alpha_levels": 42
+    },
+    {
+      "transparent": 400,
+      "translucent": 264108,
+      "opaque": 71588,
+      "cyan_notes": 1647,
+      "purple_notes": 0,
+      "purple_keys": 0,
+      "corner_alpha_levels": 42
+    },
+    {
+      "transparent": 400,
+      "translucent": 265291,
+      "opaque": 70405,
+      "cyan_notes": 794,
+      "purple_notes": 0,
+      "purple_keys": 0,
+      "corner_alpha_levels": 43
+    }
+  ],
+  "hud_captures": [
+    {
+      "file": "hud-paused.png",
+      "state": "Paused",
+      "width": 864,
+      "height": 389,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "4ff73775e1acead451e221871a0f743dafbfd4ba4ecea569a55892b9c9b0363c",
+      "sampled": 4128,
+      "colors": 730,
+      "nonblack": 4125,
+      "bright": 738,
+      "note_pixels": [
+        3393,
+        2058,
+        812
+      ],
+      "corner_alpha_levels": 42,
+      "pause_ms": 350,
+      "repeat_sha256": "4ff73775e1acead451e221871a0f743dafbfd4ba4ecea569a55892b9c9b0363c"
+    },
+    {
+      "file": "hud-settings.png",
+      "state": "Paused",
+      "width": 864,
+      "height": 389,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "b9e5feac6dcb24a4e13aaf75d932f7a615804c2f5a541af2096e00ec6707e9f9",
+      "sampled": 4128,
+      "colors": 740,
+      "nonblack": 4125,
+      "bright": 757,
+      "note_pixels": [
+        3393,
+        2058,
+        812
+      ],
+      "corner_alpha_levels": 41
+    },
+    {
+      "file": "hud-playing.png",
+      "state": "Playing",
+      "width": 864,
+      "height": 389,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "39d651a046347024a1e6dde11aace7ae9f977f57a213e8e9e98247e2cea10f94",
+      "sampled": 4128,
+      "colors": 700,
+      "nonblack": 4125,
+      "bright": 723,
+      "note_pixels": [
+        3205,
+        1944,
+        812
+      ],
+      "corner_alpha_levels": 42
+    },
+    {
+      "file": "hud-count.png",
+      "state": "CountPaused",
+      "width": 864,
+      "height": 389,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "07b909ed0fe4c9b9e3ad4dd72f976b624e6b261ce6d6c0964552d13d18a2de17",
+      "sampled": 4128,
+      "colors": 652,
+      "nonblack": 4125,
+      "bright": 723,
+      "note_pixels": [
+        3545,
+        1847,
+        0
+      ],
+      "corner_alpha_levels": 42,
+      "pause_ms": 1280,
+      "repeat_sha256": "07b909ed0fe4c9b9e3ad4dd72f976b624e6b261ce6d6c0964552d13d18a2de17"
+    },
+    {
+      "file": "hud-virtual.png",
+      "state": "Ready",
+      "width": 864,
+      "height": 389,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "f3c52ea4ea11e2af0f874de0826ef820b056921cc75a118e703441c271cbc619",
+      "sampled": 4128,
+      "colors": 582,
+      "nonblack": 4125,
+      "bright": 678,
+      "note_pixels": [
+        1409,
+        0,
+        0
+      ],
+      "corner_alpha_levels": 42,
+      "held_g_pixels": 0,
+      "g_legend_pixels": 35,
+      "key_labels": 61,
+      "zoom_percent": 100
+    },
+    {
+      "file": "hud-125.png",
+      "state": "Ready",
+      "width": 1008,
+      "height": 454,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "404a3f5db0601e25077b8128c76e1b7f0ef474aab8440aa253cdf52fe07c2643",
+      "sampled": 5712,
+      "colors": 989,
+      "nonblack": 5702,
+      "bright": 1144,
+      "note_pixels": [
+        1959,
+        0,
+        0
+      ],
+      "corner_alpha_levels": 66,
+      "held_g_pixels": 0,
+      "g_legend_pixels": 30,
+      "key_labels": 61,
+      "zoom_percent": 125
+    },
+    {
+      "file": "hud-70.png",
+      "state": "Ready",
+      "width": 604,
+      "height": 272,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "daa3d91a042dd2ff831e313516598db9ee239a36e12e4c99481cde769b5989e2",
+      "sampled": 2010,
+      "colors": 449,
+      "nonblack": 2009,
+      "bright": 367,
+      "note_pixels": [
+        720,
+        0,
+        0
+      ],
+      "corner_alpha_levels": 50,
+      "held_g_pixels": 0,
+      "g_legend_pixels": 30,
+      "key_labels": 61,
+      "zoom_percent": 70
+    },
+    {
+      "file": "hud-sharp.png",
+      "state": "Playing",
+      "width": 864,
+      "height": 389,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "d38566631157dbf878de13e1a1104b8df4fd11b9303a4a85b14cb7de55c1d77a",
+      "sampled": 4128,
+      "colors": 610,
+      "nonblack": 4125,
+      "bright": 697,
+      "note_pixels": [
+        1455,
+        0,
+        0
+      ],
+      "corner_alpha_levels": 42,
+      "held_g_pixels": 89,
+      "g_legend_pixels": 35
+    },
+    {
+      "file": "hud-practice.png",
+      "state": "Playing",
+      "width": 864,
+      "height": 389,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "2c5747adb08d2849b5b32a7c9e02b67e042519e3ad577f6d68fdc05a4042f76c",
+      "sampled": 4128,
+      "colors": 595,
+      "nonblack": 4125,
+      "bright": 687,
+      "note_pixels": [
+        1647,
+        0,
+        0
+      ],
+      "corner_alpha_levels": 42,
+      "held_g_pixels": 0,
+      "g_legend_pixels": 35
+    },
+    {
+      "file": "hud-studio.png",
+      "state": "Ready",
+      "width": 864,
+      "height": 389,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "fe9fea3f15104d5d49f39c88d1c39d9d3902832954c8ce8633a269cb6ac50a2f",
+      "sampled": 4128,
+      "colors": 435,
+      "nonblack": 4125,
+      "bright": 717,
+      "note_pixels": [
+        794,
+        0,
+        0
+      ],
+      "corner_alpha_levels": 43
+    }
+  ],
+  "hud_checks": [
+    {
+      "ms": 6327,
+      "action": "Initial state",
+      "keys": "F2,F3,F4",
+      "visible": false,
+      "state": "Paused",
+      "focus_before": "active/focused",
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 6445,
+      "action": "H while paused",
+      "keys": "F2,F3,F4",
+      "visible": true,
+      "state": "Paused",
+      "focus_before": "active/focused",
+      "bounds": [
+        84,
+        182,
+        864,
+        389
+      ],
+      "ex_style": "0x080800A0",
+      "hit_test": -1,
+      "mouse_activate": 3,
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 7070,
+      "action": "P and arrow keys",
+      "keys": "F2,F3,F4",
+      "visible": true,
+      "state": "Paused",
+      "focus_before": "active/focused",
+      "bounds": [
+        98,
+        206,
+        864,
+        389
+      ],
+      "ex_style": "0x080800A0",
+      "hit_test": -1,
+      "mouse_activate": 3,
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 7276,
+      "action": "Escape restores position",
+      "keys": "F2,F3,F4",
+      "visible": true,
+      "state": "Paused",
+      "focus_before": "active/focused",
+      "bounds": [
+        84,
+        182,
+        864,
+        389
+      ],
+      "ex_style": "0x080800A0",
+      "hit_test": -1,
+      "mouse_activate": 3,
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 7278,
+      "action": "H hide",
+      "keys": "F2,F3,F4",
+      "visible": false,
+      "state": "Paused",
+      "focus_before": "active/focused",
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 7307,
+      "action": "H restore",
+      "keys": "F2,F3,F4",
+      "visible": true,
+      "state": "Paused",
+      "focus_before": "active/focused",
+      "bounds": [
+        84,
+        182,
+        864,
+        389
+      ],
+      "ex_style": "0x080800A0",
+      "hit_test": -1,
+      "mouse_activate": 3,
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 7723,
+      "action": "Hide during playback",
+      "keys": "F2,F3,F4",
+      "visible": false,
+      "state": "Playing",
+      "focus_before": "active/focused",
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 8229,
+      "action": "Show before count-in",
+      "keys": "F2,F3,F4",
+      "visible": true,
+      "state": "Stopped",
+      "focus_before": "active/focused",
+      "bounds": [
+        84,
+        182,
+        864,
+        389
+      ],
+      "ex_style": "0x080800A0",
+      "hit_test": -1,
+      "mouse_activate": 3,
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 16633,
+      "action": "H in remapped profile",
+      "keys": "F6,F4,F3",
+      "visible": true,
+      "state": "Ready",
+      "focus_before": "active/focused",
+      "bounds": [
+        84,
+        190,
+        864,
+        389
+      ],
+      "ex_style": "0x080800A0",
+      "hit_test": -1,
+      "mouse_activate": 3,
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 18119,
+      "action": "Ordinary studio at remapped start",
+      "keys": "F6,F4,F3",
+      "visible": true,
+      "state": "Playing",
+      "focus_before": "active/focused",
+      "bounds": [
+        84,
+        190,
+        864,
+        389
+      ],
+      "ex_style": "0x080800A0",
+      "hit_test": -1,
+      "mouse_activate": 3,
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 18214,
+      "action": "V keeps overlay and focus",
+      "keys": "F6,F4,F3",
+      "visible": true,
+      "state": "Playing",
+      "focus_before": "active/focused",
+      "bounds": [
+        84,
+        190,
+        864,
+        389
+      ],
+      "ex_style": "0x080800A0",
+      "hit_test": -1,
+      "mouse_activate": 3,
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 18402,
+      "action": "Overlay remains visible for key 35",
+      "keys": "F6,F4,F3",
+      "visible": true,
+      "state": "Paused",
+      "focus_before": "active/focused",
+      "bounds": [
+        84,
+        190,
+        864,
+        389
+      ],
+      "ex_style": "0x080800A0",
+      "hit_test": -1,
+      "mouse_activate": 3,
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 18496,
+      "action": "Overlay remains visible for key 86",
+      "keys": "F6,F4,F3",
+      "visible": true,
+      "state": "Paused",
+      "focus_before": "active/focused",
+      "bounds": [
+        84,
+        190,
+        864,
+        389
+      ],
+      "ex_style": "0x080800A0",
+      "hit_test": -1,
+      "mouse_activate": 3,
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 18590,
+      "action": "Overlay remains visible for key 27",
+      "keys": "F6,F4,F3",
+      "visible": true,
+      "state": "Paused",
+      "focus_before": "active/focused",
+      "bounds": [
+        84,
+        190,
+        864,
+        389
+      ],
+      "ex_style": "0x080800A0",
+      "hit_test": -1,
+      "mouse_activate": 3,
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 18685,
+      "action": "HUD remains on after stop",
+      "keys": "F6,F4,F3",
+      "visible": true,
+      "state": "Stopped",
+      "focus_before": "active/focused",
+      "bounds": [
+        84,
+        190,
+        864,
+        389
+      ],
+      "ex_style": "0x080800A0",
+      "hit_test": -1,
+      "mouse_activate": 3,
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 18747,
+      "action": "HUD after remapped stop",
+      "keys": "F6,F4,F3",
+      "visible": true,
+      "state": "Stopped",
+      "focus_before": "active/focused",
+      "bounds": [
+        84,
+        190,
+        864,
+        389
+      ],
+      "ex_style": "0x080800A0",
+      "hit_test": -1,
+      "mouse_activate": 3,
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 19527,
+      "action": "Virtual Piano ready",
+      "keys": "F2,F3,F4",
+      "visible": true,
+      "state": "Ready",
+      "focus_before": "active/focused",
+      "bounds": [
+        84,
+        190,
+        864,
+        389
+      ],
+      "ex_style": "0x080800A0",
+      "hit_test": -1,
+      "mouse_activate": 3,
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 20219,
+      "action": "Virtual Piano zoom 125%",
+      "keys": "F2,F3,F4",
+      "visible": true,
+      "state": "Ready",
+      "focus_before": "active/focused",
+      "bounds": [
+        12,
+        161,
+        1008,
+        454
+      ],
+      "ex_style": "0x080800A0",
+      "hit_test": -1,
+      "mouse_activate": 3,
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 21033,
+      "action": "Virtual Piano zoom 70%",
+      "keys": "F2,F3,F4",
+      "visible": true,
+      "state": "Ready",
+      "focus_before": "active/focused",
+      "bounds": [
+        214,
+        243,
+        604,
+        272
+      ],
+      "ex_style": "0x080800A0",
+      "hit_test": -1,
+      "mouse_activate": 3,
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 22528,
+      "action": "Practice HUD",
+      "keys": "F2,F3,F4",
+      "visible": true,
+      "state": "Playing",
+      "focus_before": "active/focused",
+      "bounds": [
+        84,
+        190,
+        864,
+        389
+      ],
+      "ex_style": "0x080800A0",
+      "hit_test": -1,
+      "mouse_activate": 3,
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 22558,
+      "action": "H is a playable note during Assist",
+      "keys": "F2,F3,F4",
+      "visible": true,
+      "state": "Playing",
+      "focus_before": "active/focused",
+      "bounds": [
+        84,
+        190,
+        864,
+        389
+      ],
+      "ex_style": "0x080800A0",
+      "hit_test": -1,
+      "mouse_activate": 3,
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 24405,
+      "action": "Studio layout",
+      "keys": "F2,F3,F4",
+      "visible": true,
+      "state": "Ready",
+      "focus_before": "active/focused",
+      "bounds": [
+        84,
+        190,
+        864,
+        389
+      ],
+      "ex_style": "0x080800A0",
+      "hit_test": -1,
+      "mouse_activate": 3,
+      "focus_after": "active/focused"
+    },
+    {
+      "ms": 24430,
+      "action": "Hide Studio layout",
+      "keys": "F2,F3,F4",
+      "visible": false,
+      "state": "Ready",
+      "focus_before": "active/focused",
+      "focus_after": "active/focused"
+    }
+  ],
+  "closed_runs": [
+    {
+      "ms": 16040,
+      "keys": "F2,F3,F4",
+      "state": "Stopped",
+      "exit_code": 0
+    },
+    {
+      "ms": 18802,
+      "keys": "F6,F4,F3",
+      "state": "Playing",
+      "exit_code": 0
+    },
+    {
+      "ms": 23918,
+      "keys": "F2,F3,F4",
+      "state": "Stopped",
+      "exit_code": 0
+    },
+    {
+      "ms": 49778,
+      "keys": "F2,F3,F4",
+      "state": "Finished",
+      "exit_code": 0
+    },
+    {
+      "ms": 74252,
+      "keys": "F2,F3,F4",
+      "state": "Stopped",
+      "exit_code": 0
+    },
+    {
+      "ms": 151027,
+      "keys": "F2,F3,F4",
+      "state": "Ready",
+      "exit_code": 0
+    },
+    {
+      "ms": 153831,
+      "keys": "F2,F3,F4",
+      "state": "Ready",
+      "exit_code": 0
+    },
+    {
+      "ms": 154713,
+      "keys": "F2,F3,F4",
+      "state": "Ready",
+      "exit_code": 0
+    },
+    {
+      "ms": 174246,
+      "keys": "F2,F3,F4",
+      "state": "Ready",
+      "exit_code": 0
+    },
+    {
+      "ms": 175469,
+      "keys": "F2,F3,F4",
+      "state": "Stopped",
+      "exit_code": 0
+    },
+    {
+      "ms": 179773,
+      "keys": "F2,F3,F4",
+      "state": "Ready",
+      "exit_code": 0
+    },
+    {
+      "ms": 183365,
+      "keys": "F2,F3,F4",
+      "state": "Ready",
+      "exit_code": 0
+    },
+    {
+      "ms": 185755,
+      "keys": "F2,F3,F4",
+      "state": "Ready",
+      "exit_code": 0
+    },
+    {
+      "ms": 187924,
+      "keys": "F2,F3,F4",
+      "state": "Stopped",
+      "exit_code": 0
+    }
+  ],
+  "closed_cleanly": true,
+  "passed": true,
+  "paint_test": {
+    "state": "Paused",
+    "width": 1024,
+    "height": 640,
+    "warmup": 3,
+    "captures": 50,
+    "total_ms": 1826.99,
+    "gdi_before": 39,
+    "gdi_after": 39,
+    "identical": true
+  },
+  "resize_checks": [
+    {
+      "cycle": 1,
+      "file": "paused.png",
+      "sha256": "57dc1a655ac75aa30f8599255a7489f27596ea4eca78f74c96c2ebc57c824add",
+      "identical": true
+    },
+    {
+      "cycle": 1,
+      "file": "compact.png",
+      "sha256": "c8e093528d73fd8922d536d7765cabf0ce08ec3457d6c10bb9bd9b4aaa6bdaec",
+      "identical": true
+    },
+    {
+      "cycle": 2,
+      "file": "paused.png",
+      "sha256": "57dc1a655ac75aa30f8599255a7489f27596ea4eca78f74c96c2ebc57c824add",
+      "identical": true
+    },
+    {
+      "cycle": 2,
+      "file": "compact.png",
+      "sha256": "c8e093528d73fd8922d536d7765cabf0ce08ec3457d6c10bb9bd9b4aaa6bdaec",
+      "identical": true
+    },
+    {
+      "cycle": 3,
+      "file": "paused.png",
+      "sha256": "57dc1a655ac75aa30f8599255a7489f27596ea4eca78f74c96c2ebc57c824add",
+      "identical": true
+    },
+    {
+      "cycle": 3,
+      "file": "compact.png",
+      "sha256": "c8e093528d73fd8922d536d7765cabf0ce08ec3457d6c10bb9bd9b4aaa6bdaec",
+      "identical": true
+    }
+  ],
+  "count_in": {
+    "active_ms": 3081,
+    "paused_ms": 1324,
+    "nominal_ms": 3000,
+    "cancelled_without_restart_ms": 3300
+  },
+  "review": {
+    "midi_sha256": "5dc305bef6134724594102173a4665cdf0df07e6fb3547352b99f8ce3d52dd70",
+    "checks": [
+      {
+        "step": "Eight human attacks",
+        "metric": 8,
+        "index": 0,
+        "value": 8
+      },
+      {
+        "step": "Paused input excluded",
+        "metric": 20,
+        "index": 0,
+        "value": 7
+      },
+      {
+        "step": "Paused clock",
+        "metric": 0,
+        "index": 0,
+        "value": 269563
+      },
+      {
+        "step": "One miss",
+        "metric": 7,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "step": "Eight expected plus one extra",
+        "metric": 20,
+        "index": 0,
+        "value": 9
+      },
+      {
+        "step": "Early hit",
+        "metric": 25,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "step": "Late hit",
+        "metric": 26,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "step": "B opens review",
+        "metric": 12,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "step": "Three problem bars",
+        "metric": 13,
+        "index": 0,
+        "value": 3
+      },
+      {
+        "step": "Miss rate 1/2",
+        "metric": 21,
+        "index": 0,
+        "value": 2
+      },
+      {
+        "step": "Extra rate 1/3",
+        "metric": 21,
+        "index": 1,
+        "value": 3
+      },
+      {
+        "step": "Two imprecise hits",
+        "metric": 21,
+        "index": 2,
+        "value": 1
+      },
+      {
+        "step": "Initially selected bar 2",
+        "metric": 14,
+        "index": 0,
+        "value": 88200
+      },
+      {
+        "step": "Select timing errors",
+        "metric": 14,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "step": "Select bar 3",
+        "metric": 14,
+        "index": 0,
+        "value": 176400
+      },
+      {
+        "step": "Exclusive end",
+        "metric": 15,
+        "index": 0,
+        "value": 264600
+      },
+      {
+        "step": "Click opens selected exercise",
+        "metric": 12,
+        "index": 0,
+        "value": 2
+      },
+      {
+        "step": "Original assignment",
+        "metric": 17,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "step": "Include adjacent bar",
+        "metric": 15,
+        "index": 0,
+        "value": 352800
+      },
+      {
+        "step": "Restore single bar",
+        "metric": 15,
+        "index": 0,
+        "value": 264600
+      },
+      {
+        "step": "Choose right hand",
+        "metric": 17,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "step": "Choose left hand",
+        "metric": 17,
+        "index": 0,
+        "value": 2
+      },
+      {
+        "step": "Return to original assignment",
+        "metric": 17,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "step": "Reopen right hand",
+        "metric": 17,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "step": "First C3 remains left",
+        "metric": 24,
+        "index": 8,
+        "value": 0
+      },
+      {
+        "step": "First C4 belongs to right hand",
+        "metric": 24,
+        "index": 9,
+        "value": 1
+      },
+      {
+        "step": "Move C3 to right hand",
+        "metric": 24,
+        "index": 8,
+        "value": 1
+      },
+      {
+        "step": "Reject overlapping C3 and C4",
+        "metric": 22,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "step": "Failed preflight keeps original score",
+        "metric": 3,
+        "index": 0,
+        "value": 650
+      },
+      {
+        "step": "Undo voice edit",
+        "metric": 24,
+        "index": 8,
+        "value": 0
+      },
+      {
+        "step": "Clear setup error",
+        "metric": 22,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "step": "Enable ladder",
+        "metric": 19,
+        "index": 0,
+        "value": 100
+      },
+      {
+        "step": "Ladder starts at 50 percent",
+        "metric": 18,
+        "index": 0,
+        "value": 50
+      },
+      {
+        "step": "Choose 70 percent target",
+        "metric": 19,
+        "index": 0,
+        "value": 70
+      },
+      {
+        "step": "Choose 85 percent target",
+        "metric": 19,
+        "index": 0,
+        "value": 85
+      },
+      {
+        "step": "Disable automatic repeats",
+        "metric": 19,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "step": "Disable keeps initial speed",
+        "metric": 18,
+        "index": 0,
+        "value": 50
+      },
+      {
+        "step": "Manual full speed",
+        "metric": 18,
+        "index": 0,
+        "value": 100
+      },
+      {
+        "step": "Manual speed at 85 percent",
+        "metric": 18,
+        "index": 0,
+        "value": 85
+      },
+      {
+        "step": "Exercise count-in enabled",
+        "metric": 23,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "step": "Exercise page",
+        "metric": 12,
+        "index": 0,
+        "value": 3
+      },
+      {
+        "step": "Two right-hand attacks",
+        "metric": 8,
+        "index": 0,
+        "value": 2
+      },
+      {
+        "step": "One complete pass",
+        "metric": 16,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "step": "Only two events in this pass",
+        "metric": 20,
+        "index": 0,
+        "value": 2
+      },
+      {
+        "step": "Escape restores review",
+        "metric": 12,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "step": "Original score restored",
+        "metric": 3,
+        "index": 0,
+        "value": 650
+      },
+      {
+        "step": "Original miss restored",
+        "metric": 7,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "step": "Original journal restored",
+        "metric": 20,
+        "index": 0,
+        "value": 9
+      },
+      {
+        "step": "Same selected bar",
+        "metric": 14,
+        "index": 0,
+        "value": 176400
+      },
+      {
+        "step": "Same selected end",
+        "metric": 15,
+        "index": 0,
+        "value": 264600
+      },
+      {
+        "step": "All events, last note selects bar four",
+        "metric": 14,
+        "index": 0,
+        "value": 264600
+      },
+      {
+        "step": "Reopen third bar from priority list",
+        "metric": 14,
+        "index": 0,
+        "value": 176400
+      },
+      {
+        "step": "Setup retains 85 percent",
+        "metric": 18,
+        "index": 0,
+        "value": 85
+      },
+      {
+        "step": "No second count-in",
+        "metric": 23,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "step": "Explicit progression to full speed",
+        "metric": 19,
+        "index": 0,
+        "value": 100
+      },
+      {
+        "step": "Pass 0 entered",
+        "metric": 16,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "step": "Tempo at pass 0",
+        "metric": 5,
+        "index": 0,
+        "value": 85
+      },
+      {
+        "step": "Unchanged targets at pass 0",
+        "metric": 8,
+        "index": 0,
+        "value": 2
+      },
+      {
+        "step": "Pass 1 entered",
+        "metric": 16,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "step": "Tempo at pass 1",
+        "metric": 5,
+        "index": 0,
+        "value": 85
+      },
+      {
+        "step": "Unchanged targets at pass 1",
+        "metric": 8,
+        "index": 0,
+        "value": 2
+      },
+      {
+        "step": "Pass 2 entered",
+        "metric": 16,
+        "index": 0,
+        "value": 2
+      },
+      {
+        "step": "Tempo at pass 2",
+        "metric": 5,
+        "index": 0,
+        "value": 100
+      },
+      {
+        "step": "Unchanged targets at pass 2",
+        "metric": 8,
+        "index": 0,
+        "value": 2
+      },
+      {
+        "step": "Pass 3 entered",
+        "metric": 16,
+        "index": 0,
+        "value": 3
+      },
+      {
+        "step": "Tempo at pass 3",
+        "metric": 5,
+        "index": 0,
+        "value": 100
+      },
+      {
+        "step": "Unchanged targets at pass 3",
+        "metric": 8,
+        "index": 0,
+        "value": 2
+      },
+      {
+        "step": "Four clean repeats",
+        "metric": 16,
+        "index": 0,
+        "value": 4
+      },
+      {
+        "step": "Only two hits in final repeat",
+        "metric": 1,
+        "index": 0,
+        "value": 2
+      },
+      {
+        "step": "Back after stepped tempo",
+        "metric": 12,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "step": "Score unchanged after four automatic repeats",
+        "metric": 3,
+        "index": 0,
+        "value": 650
+      },
+      {
+        "step": "Close panel, keep take",
+        "metric": 12,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "step": "Inspect after a full take",
+        "metric": 30,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "step": "Revised velocity is staged",
+        "metric": 42,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "step": "Scored version was not changed",
+        "metric": 3,
+        "index": 0,
+        "value": 650
+      },
+      {
+        "step": "Leave source card",
+        "metric": 30,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "step": "Review the old performance after editing",
+        "metric": 12,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "step": "The nine old events survive an edit",
+        "metric": 20,
+        "index": 0,
+        "value": 9
+      },
+      {
+        "step": "The new take begins at zero points",
+        "metric": 3,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "step": "E during playback cannot open an editor",
+        "metric": 30,
+        "index": 0,
+        "value": 0
+      }
+    ],
+    "trigger_frames": [
+      19051,
+      68849,
+      154354,
+      198478,
+      220570,
+      242663,
+      286783,
+      330926
+    ],
+    "planned_offsets_ms": [
+      -75,
+      54
+    ],
+    "accepted_frames": [
+      19051,
+      68849
+    ],
+    "elapsed_ms": 24474
+  },
+  "editor": {
+    "source_sha256": "e39fb0584ad437d5ea7fc7051b8ceb92db18b6e7d5376ed219ecbcddcd0a47f1",
+    "ppq": 480,
+    "source_start_ticks": [
+      510,
+      510,
+      960,
+      1440
+    ],
+    "tempos_bpm": [
+      120,
+      90
+    ],
+    "checks": [
+      {
+        "step": "Click keyboard C4 for sources",
+        "metric": 30,
+        "value": 1,
+        "ms": 151572
+      },
+      {
+        "step": "C4 key has two sources",
+        "metric": 36,
+        "value": 2,
+        "ms": 151573
+      },
+      {
+        "step": "Back to chart",
+        "metric": 30,
+        "value": 0,
+        "ms": 151585
+      },
+      {
+        "step": "Open source view from the piano roll",
+        "metric": 30,
+        "value": 1,
+        "ms": 151593
+      },
+      {
+        "step": "First source",
+        "metric": 31,
+        "value": 0,
+        "ms": 151593
+      },
+      {
+        "step": "Both C4 sources",
+        "metric": 36,
+        "value": 2,
+        "ms": 151594
+      },
+      {
+        "step": "Original position",
+        "metric": 32,
+        "value": 510,
+        "ms": 151594
+      },
+      {
+        "step": "First velocity",
+        "metric": 33,
+        "value": 88,
+        "ms": 151594
+      },
+      {
+        "step": "First length",
+        "metric": 34,
+        "value": 120,
+        "ms": 151594
+      },
+      {
+        "step": "Tab to second C4",
+        "metric": 31,
+        "value": 1,
+        "ms": 151658
+      },
+      {
+        "step": "Second velocity",
+        "metric": 33,
+        "value": 92,
+        "ms": 151659
+      },
+      {
+        "step": "Second position",
+        "metric": 32,
+        "value": 510,
+        "ms": 151659
+      },
+      {
+        "step": "Back to track one",
+        "metric": 31,
+        "value": 0,
+        "ms": 151891
+      },
+      {
+        "step": "Click opens draft",
+        "metric": 30,
+        "value": 2,
+        "ms": 151914
+      },
+      {
+        "step": "Preview velocity",
+        "metric": 33,
+        "value": 89,
+        "ms": 151931
+      },
+      {
+        "step": "Cancel draft",
+        "metric": 30,
+        "value": 1,
+        "ms": 151934
+      },
+      {
+        "step": "Cancel keeps original velocity",
+        "metric": 33,
+        "value": 88,
+        "ms": 151934
+      },
+      {
+        "step": "Cancel leaves no edits",
+        "metric": 42,
+        "value": 0,
+        "ms": 151934
+      },
+      {
+        "step": "Move both C4s with one edit",
+        "metric": 42,
+        "value": 2,
+        "ms": 151947
+      },
+      {
+        "step": "C5 still links to both sources",
+        "metric": 36,
+        "value": 2,
+        "ms": 151948
+      },
+      {
+        "step": "Undo the complete group once",
+        "metric": 42,
+        "value": 0,
+        "ms": 151949
+      },
+      {
+        "step": "Enter opens draft",
+        "metric": 30,
+        "value": 2,
+        "ms": 151979
+      },
+      {
+        "step": "Zero percent",
+        "metric": 32,
+        "value": 510,
+        "ms": 151979
+      },
+      {
+        "step": "Quantize to tick 495 without accumulating drift",
+        "metric": 32,
+        "value": 495,
+        "ms": 151982
+      },
+      {
+        "step": "Quantize to tick 480 without accumulating drift",
+        "metric": 32,
+        "value": 480,
+        "ms": 151985
+      },
+      {
+        "step": "Quantize to tick 510 without accumulating drift",
+        "metric": 32,
+        "value": 510,
+        "ms": 151986
+      },
+      {
+        "step": "Quantize to tick 495 without accumulating drift",
+        "metric": 32,
+        "value": 495,
+        "ms": 151988
+      },
+      {
+        "step": "Quantize to tick 480 without accumulating drift",
+        "metric": 32,
+        "value": 480,
+        "ms": 151989
+      },
+      {
+        "step": "Set velocity",
+        "metric": 33,
+        "value": 89,
+        "ms": 151991
+      },
+      {
+        "step": "Extend duration",
+        "metric": 34,
+        "value": 121,
+        "ms": 151992
+      },
+      {
+        "step": "Manual offset",
+        "metric": 41,
+        "value": 1,
+        "ms": 151994
+      },
+      {
+        "step": "Open draft audition 1",
+        "metric": 43,
+        "value": 1,
+        "ms": 151997
+      },
+      {
+        "step": "Same cursor for draft audition 1",
+        "metric": 44,
+        "value": 7411,
+        "ms": 151999
+      },
+      {
+        "step": "Stop draft 1",
+        "metric": 43,
+        "value": 0,
+        "ms": 152000
+      },
+      {
+        "step": "Open draft audition 2",
+        "metric": 43,
+        "value": 2,
+        "ms": 152026
+      },
+      {
+        "step": "Same cursor for draft audition 2",
+        "metric": 44,
+        "value": 7411,
+        "ms": 152027
+      },
+      {
+        "step": "Stop draft 2",
+        "metric": 43,
+        "value": 0,
+        "ms": 152028
+      },
+      {
+        "step": "Offset after quantization",
+        "metric": 32,
+        "value": 481,
+        "ms": 152029
+      },
+      {
+        "step": "Transpose one octave",
+        "metric": 40,
+        "value": 12,
+        "ms": 152031
+      },
+      {
+        "step": "Commit first note",
+        "metric": 30,
+        "value": 1,
+        "ms": 152304
+      },
+      {
+        "step": "One atomic edit",
+        "metric": 42,
+        "value": 1,
+        "ms": 152312
+      },
+      {
+        "step": "Split the unison",
+        "metric": 36,
+        "value": 1,
+        "ms": 152312
+      },
+      {
+        "step": "Can undo first edit",
+        "metric": 38,
+        "value": 1,
+        "ms": 152312
+      },
+      {
+        "step": "Start audition 1",
+        "metric": 43,
+        "value": 1,
+        "ms": 152312
+      },
+      {
+        "step": "Stop audition 1",
+        "metric": 43,
+        "value": 0,
+        "ms": 153029
+      },
+      {
+        "step": "Audition keeps source panel",
+        "metric": 30,
+        "value": 1,
+        "ms": 153032
+      },
+      {
+        "step": "Start audition 2",
+        "metric": 43,
+        "value": 2,
+        "ms": 153032
+      },
+      {
+        "step": "Stop audition 2",
+        "metric": 43,
+        "value": 0,
+        "ms": 153749
+      },
+      {
+        "step": "Audition keeps source panel",
+        "metric": 30,
+        "value": 1,
+        "ms": 153751
+      },
+      {
+        "step": "Select untouched second C4",
+        "metric": 31,
+        "value": 1,
+        "ms": 153754
+      },
+      {
+        "step": "Second C4 still at original tick",
+        "metric": 32,
+        "value": 510,
+        "ms": 153754
+      },
+      {
+        "step": "Second C4 unchanged",
+        "metric": 33,
+        "value": 92,
+        "ms": 153754
+      },
+      {
+        "step": "Select independent E4",
+        "metric": 31,
+        "value": 2,
+        "ms": 153758
+      },
+      {
+        "step": "E4 tick",
+        "metric": 32,
+        "value": 960,
+        "ms": 153758
+      },
+      {
+        "step": "Draft for E4",
+        "metric": 30,
+        "value": 2,
+        "ms": 153761
+      },
+      {
+        "step": "Exclude E4",
+        "metric": 35,
+        "value": 1,
+        "ms": 153764
+      },
+      {
+        "step": "Commit exclusion",
+        "metric": 30,
+        "value": 1,
+        "ms": 153766
+      },
+      {
+        "step": "Two edited sources",
+        "metric": 42,
+        "value": 2,
+        "ms": 153772
+      },
+      {
+        "step": "Undo just the exclusion",
+        "metric": 42,
+        "value": 1,
+        "ms": 153773
+      },
+      {
+        "step": "E4 plays again",
+        "metric": 35,
+        "value": 0,
+        "ms": 153775
+      },
+      {
+        "step": "Redo available",
+        "metric": 39,
+        "value": 1,
+        "ms": 153775
+      },
+      {
+        "step": "Redo exclusion",
+        "metric": 42,
+        "value": 2,
+        "ms": 153776
+      },
+      {
+        "step": "E4 muted",
+        "metric": 35,
+        "value": 1,
+        "ms": 153778
+      },
+      {
+        "step": "Save project",
+        "metric": 37,
+        "value": 1,
+        "ms": 153779
+      },
+      {
+        "step": "Close source panel",
+        "metric": 30,
+        "value": 0,
+        "ms": 153809
+      },
+      {
+        "step": "Reopen source panel",
+        "metric": 30,
+        "value": 1,
+        "ms": 154467
+      },
+      {
+        "step": "Both edits survive restart",
+        "metric": 42,
+        "value": 2,
+        "ms": 154467
+      },
+      {
+        "step": "First archived source",
+        "metric": 31,
+        "value": 0,
+        "ms": 154467
+      },
+      {
+        "step": "Persisted onset",
+        "metric": 32,
+        "value": 481,
+        "ms": 154467
+      },
+      {
+        "step": "Persisted velocity",
+        "metric": 33,
+        "value": 89,
+        "ms": 154467
+      },
+      {
+        "step": "Persisted duration",
+        "metric": 34,
+        "value": 121,
+        "ms": 154467
+      },
+      {
+        "step": "Persisted transposition",
+        "metric": 40,
+        "value": 12,
+        "ms": 154467
+      },
+      {
+        "step": "Persisted offset",
+        "metric": 41,
+        "value": 1,
+        "ms": 154467
+      },
+      {
+        "step": "Select saved exclusion",
+        "metric": 31,
+        "value": 2,
+        "ms": 154484
+      },
+      {
+        "step": "Exclusion survives restart",
+        "metric": 35,
+        "value": 1,
+        "ms": 154484
+      },
+      {
+        "step": "Return to transposed source",
+        "metric": 31,
+        "value": 0,
+        "ms": 154593
+      },
+      {
+        "step": "Restore all MIDI data",
+        "metric": 42,
+        "value": 0,
+        "ms": 154594
+      },
+      {
+        "step": "Original unison restored",
+        "metric": 36,
+        "value": 2,
+        "ms": 154602
+      },
+      {
+        "step": "Original onset restored",
+        "metric": 32,
+        "value": 510,
+        "ms": 154602
+      },
+      {
+        "step": "Original velocity restored",
+        "metric": 33,
+        "value": 88,
+        "ms": 154602
+      },
+      {
+        "step": "Original length restored",
+        "metric": 34,
+        "value": 120,
+        "ms": 154602
+      },
+      {
+        "step": "Remove transpose",
+        "metric": 40,
+        "value": 0,
+        "ms": 154602
+      },
+      {
+        "step": "Remove offset",
+        "metric": 41,
+        "value": 0,
+        "ms": 154602
+      }
+    ],
+    "project_sha256": "eae383e5e1d820df89987c5d610a6a5c9f8f1ec750d4a73d081949d4c0a1fd73",
+    "export_sha256": "e39fb0584ad437d5ea7fc7051b8ceb92db18b6e7d5376ed219ecbcddcd0a47f1",
+    "elapsed_ms": 3688
+  },
+  "calibration": {
+    "stimulus": "Window paint and simulated sound clock",
+    "response": "Programmed WM_KEYDOWN to the test window, no hardware measurement",
+    "screen_wait_ms": 33,
+    "sound_wait_ms": 155,
+    "checks": [
+      {
+        "step": "No saved profile yet",
+        "metric": 54,
+        "value": 0,
+        "ms": 155286
+      },
+      {
+        "step": "Screen step",
+        "metric": 50,
+        "value": 1,
+        "ms": 155375
+      },
+      {
+        "step": "First painted flash before any tap",
+        "metric": 52,
+        "value": 1,
+        "ms": 155894
+      },
+      {
+        "step": "Capture did not add a response",
+        "metric": 51,
+        "value": 0,
+        "ms": 155981
+      },
+      {
+        "step": "Cancel first test with Escape",
+        "metric": 50,
+        "value": 0,
+        "ms": 155990
+      },
+      {
+        "step": "Cancelled run did not save",
+        "metric": 54,
+        "value": 0,
+        "ms": 155990
+      },
+      {
+        "step": "Restart visual test",
+        "metric": 50,
+        "value": 1,
+        "ms": 155996
+      },
+      {
+        "step": "screen starts empty",
+        "metric": 51,
+        "value": 0,
+        "ms": 155997
+      },
+      {
+        "step": "screen cue 1",
+        "metric": 52,
+        "value": 1,
+        "ms": 156598
+      },
+      {
+        "step": "screen accepted 1",
+        "metric": 51,
+        "value": 1,
+        "ms": 156646
+      },
+      {
+        "step": "screen cue 2",
+        "metric": 52,
+        "value": 1,
+        "ms": 157192
+      },
+      {
+        "step": "screen accepted 2",
+        "metric": 51,
+        "value": 2,
+        "ms": 157239
+      },
+      {
+        "step": "screen cue 3",
+        "metric": 52,
+        "value": 1,
+        "ms": 157802
+      },
+      {
+        "step": "screen accepted 3",
+        "metric": 51,
+        "value": 3,
+        "ms": 157850
+      },
+      {
+        "step": "screen cue 4",
+        "metric": 52,
+        "value": 1,
+        "ms": 158396
+      },
+      {
+        "step": "screen accepted 4",
+        "metric": 51,
+        "value": 4,
+        "ms": 158443
+      },
+      {
+        "step": "screen cue 5",
+        "metric": 52,
+        "value": 1,
+        "ms": 159006
+      },
+      {
+        "step": "screen accepted 5",
+        "metric": 51,
+        "value": 5,
+        "ms": 159053
+      },
+      {
+        "step": "screen cue 6",
+        "metric": 52,
+        "value": 1,
+        "ms": 159601
+      },
+      {
+        "step": "screen accepted 6",
+        "metric": 51,
+        "value": 6,
+        "ms": 159648
+      },
+      {
+        "step": "screen cue 7",
+        "metric": 52,
+        "value": 1,
+        "ms": 160196
+      },
+      {
+        "step": "screen accepted 7",
+        "metric": 51,
+        "value": 7,
+        "ms": 160243
+      },
+      {
+        "step": "screen cue 8",
+        "metric": 52,
+        "value": 1,
+        "ms": 160806
+      },
+      {
+        "step": "screen accepted 8",
+        "metric": 51,
+        "value": 8,
+        "ms": 160853
+      },
+      {
+        "step": "screen cue 9",
+        "metric": 52,
+        "value": 1,
+        "ms": 161400
+      },
+      {
+        "step": "screen accepted 9",
+        "metric": 51,
+        "value": 9,
+        "ms": 161448
+      },
+      {
+        "step": "screen cue 10",
+        "metric": 52,
+        "value": 1,
+        "ms": 161995
+      },
+      {
+        "step": "screen accepted 10",
+        "metric": 51,
+        "value": 10,
+        "ms": 162040
+      },
+      {
+        "step": "screen cue 11",
+        "metric": 52,
+        "value": 1,
+        "ms": 162604
+      },
+      {
+        "step": "screen accepted 11",
+        "metric": 51,
+        "value": 11,
+        "ms": 162652
+      },
+      {
+        "step": "screen cue 12",
+        "metric": 52,
+        "value": 1,
+        "ms": 163213
+      },
+      {
+        "step": "screen accepted 12 and advanced",
+        "metric": 50,
+        "value": 2,
+        "ms": 163263
+      },
+      {
+        "step": "sound starts empty",
+        "metric": 51,
+        "value": 0,
+        "ms": 163263
+      },
+      {
+        "step": "sound cue 1",
+        "metric": 52,
+        "value": 1,
+        "ms": 164465
+      },
+      {
+        "step": "sound accepted 1",
+        "metric": 51,
+        "value": 1,
+        "ms": 164637
+      },
+      {
+        "step": "sound cue 2",
+        "metric": 52,
+        "value": 1,
+        "ms": 165075
+      },
+      {
+        "step": "sound accepted 2",
+        "metric": 51,
+        "value": 2,
+        "ms": 165249
+      },
+      {
+        "step": "sound cue 3",
+        "metric": 52,
+        "value": 1,
+        "ms": 165670
+      },
+      {
+        "step": "sound accepted 3",
+        "metric": 51,
+        "value": 3,
+        "ms": 165842
+      },
+      {
+        "step": "sound cue 4",
+        "metric": 52,
+        "value": 1,
+        "ms": 166265
+      },
+      {
+        "step": "sound accepted 4",
+        "metric": 51,
+        "value": 4,
+        "ms": 166437
+      },
+      {
+        "step": "sound cue 5",
+        "metric": 52,
+        "value": 1,
+        "ms": 166874
+      },
+      {
+        "step": "sound accepted 5",
+        "metric": 51,
+        "value": 5,
+        "ms": 167041
+      },
+      {
+        "step": "sound cue 6",
+        "metric": 52,
+        "value": 1,
+        "ms": 167469
+      },
+      {
+        "step": "sound accepted 6",
+        "metric": 51,
+        "value": 6,
+        "ms": 167641
+      },
+      {
+        "step": "sound cue 7",
+        "metric": 52,
+        "value": 1,
+        "ms": 168062
+      },
+      {
+        "step": "sound accepted 7",
+        "metric": 51,
+        "value": 7,
+        "ms": 168235
+      },
+      {
+        "step": "sound cue 8",
+        "metric": 52,
+        "value": 1,
+        "ms": 168687
+      },
+      {
+        "step": "sound accepted 8",
+        "metric": 51,
+        "value": 8,
+        "ms": 168844
+      },
+      {
+        "step": "sound cue 9",
+        "metric": 52,
+        "value": 1,
+        "ms": 169266
+      },
+      {
+        "step": "sound accepted 9",
+        "metric": 51,
+        "value": 9,
+        "ms": 169438
+      },
+      {
+        "step": "sound cue 10",
+        "metric": 52,
+        "value": 1,
+        "ms": 169875
+      },
+      {
+        "step": "sound accepted 10",
+        "metric": 51,
+        "value": 10,
+        "ms": 170033
+      },
+      {
+        "step": "sound cue 11",
+        "metric": 52,
+        "value": 1,
+        "ms": 170470
+      },
+      {
+        "step": "sound accepted 11",
+        "metric": 51,
+        "value": 11,
+        "ms": 170642
+      },
+      {
+        "step": "sound cue 12",
+        "metric": 52,
+        "value": 1,
+        "ms": 171064
+      },
+      {
+        "step": "sound accepted 12 and advanced",
+        "metric": 50,
+        "value": 3,
+        "ms": 171253
+      },
+      {
+        "step": "Screen selected by default",
+        "metric": 53,
+        "value": 0,
+        "ms": 171253
+      },
+      {
+        "step": "Explicitly select sound",
+        "metric": 53,
+        "value": 1,
+        "ms": 171255
+      },
+      {
+        "step": "Choose screen independently",
+        "metric": 53,
+        "value": 0,
+        "ms": 173490
+      },
+      {
+        "step": "Screen delta unchanged",
+        "metric": 56,
+        "value": 45777,
+        "ms": 173492
+      },
+      {
+        "step": "Sound delta unchanged",
+        "metric": 56,
+        "value": 172087,
+        "ms": 173559
+      },
+      {
+        "step": "Draft has not been applied",
+        "metric": 54,
+        "value": 0,
+        "ms": 173560
+      },
+      {
+        "step": "Confirm closes test",
+        "metric": 50,
+        "value": 0,
+        "ms": 173564
+      },
+      {
+        "step": "Profile explicitly confirmed",
+        "metric": 54,
+        "value": 1,
+        "ms": 173575
+      },
+      {
+        "step": "Stored only one correction",
+        "metric": 55,
+        "value": 172087,
+        "ms": 173575
+      },
+      {
+        "step": "Repeat with an existing profile",
+        "metric": 50,
+        "value": 1,
+        "ms": 173594
+      },
+      {
+        "step": "New test has its own flash",
+        "metric": 52,
+        "value": 1,
+        "ms": 174209
+      },
+      {
+        "step": "One tap in new draft",
+        "metric": 51,
+        "value": 1,
+        "ms": 174210
+      },
+      {
+        "step": "Focus loss cancels the draft",
+        "metric": 50,
+        "value": 0,
+        "ms": 174216
+      },
+      {
+        "step": "Focus loss preserves saved value",
+        "metric": 55,
+        "value": 172087,
+        "ms": 174217
+      },
+      {
+        "step": "Studio layout does not inherit Virtual Piano calibration",
+        "metric": 54,
+        "value": 0,
+        "ms": 174217
+      },
+      {
+        "step": "No correction for mismatched layout",
+        "metric": 55,
+        "value": 0,
+        "ms": 174222
+      },
+      {
+        "step": "Matching layout restores profile",
+        "metric": 54,
+        "value": 1,
+        "ms": 174222
+      },
+      {
+        "step": "Same correction restored",
+        "metric": 55,
+        "value": 172087,
+        "ms": 174224
+      },
+      {
+        "step": "Fresh process finds profile",
+        "metric": 54,
+        "value": 1,
+        "ms": 174804
+      },
+      {
+        "step": "Exact saved correction after restart",
+        "metric": 55,
+        "value": 172087,
+        "ms": 174804
+      },
+      {
+        "step": "One selected delta at playback start",
+        "metric": 57,
+        "value": 172087,
+        "ms": 174839
+      },
+      {
+        "step": "Corrected F sharp counted once",
+        "metric": 1,
+        "value": 1,
+        "ms": 175324
+      },
+      {
+        "step": "No extra attack",
+        "metric": 2,
+        "value": 0,
+        "ms": 175324
+      },
+      {
+        "step": "Same correction while paused",
+        "metric": 57,
+        "value": 172087,
+        "ms": 175353
+      },
+      {
+        "step": "No second application on resume",
+        "metric": 57,
+        "value": 172087,
+        "ms": 175385
+      },
+      {
+        "step": "Score unchanged on resume",
+        "metric": 3,
+        "value": 100,
+        "ms": 175385
+      }
+    ],
+    "screen_taps": 12,
+    "sound_taps": 12,
+    "screen_us": 45777,
+    "sound_us": 172087,
+    "idle_elapsed_ms": 1994,
+    "idle_cpu_ms": 0.0,
+    "saved_us": 172087,
+    "points": 100,
+    "profile_unchanged": true,
+    "elapsed_ms": 20753
+  },
+  "rehearsal": {
+    "input": "Synthetic MIDI words and disconnect in the owned --ci window",
+    "physical_midi": false,
+    "source_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+    "checks": [
+      {
+        "step": "No recording at launch",
+        "metric": 60,
+        "value": 0,
+        "ms": 175965
+      },
+      {
+        "step": "F7 opens input selector",
+        "metric": 60,
+        "value": 1,
+        "ms": 176072
+      },
+      {
+        "step": "First same-name port",
+        "metric": 61,
+        "value": 0,
+        "ms": 176072
+      },
+      {
+        "step": "Second same-name port",
+        "metric": 61,
+        "value": 1,
+        "ms": 176074
+      },
+      {
+        "step": "All channels initially",
+        "metric": 62,
+        "value": 0,
+        "ms": 176074
+      },
+      {
+        "step": "Choose channel three",
+        "metric": 62,
+        "value": 3,
+        "ms": 176078
+      },
+      {
+        "step": "Dynamics enabled",
+        "metric": 71,
+        "value": 1,
+        "ms": 176079
+      },
+      {
+        "step": "Dynamics disabled",
+        "metric": 71,
+        "value": 0,
+        "ms": 176081
+      },
+      {
+        "step": "Dynamics restored",
+        "metric": 71,
+        "value": 1,
+        "ms": 176083
+      },
+      {
+        "step": "Sustain enabled",
+        "metric": 72,
+        "value": 1,
+        "ms": 176083
+      },
+      {
+        "step": "Sustain disabled",
+        "metric": 72,
+        "value": 0,
+        "ms": 176084
+      },
+      {
+        "step": "Sustain restored",
+        "metric": 72,
+        "value": 1,
+        "ms": 176086
+      },
+      {
+        "step": "Monitor before recording",
+        "metric": 60,
+        "value": 2,
+        "ms": 176195
+      },
+      {
+        "step": "Wrong channel cannot verify input",
+        "metric": 63,
+        "value": 0,
+        "ms": 176202
+      },
+      {
+        "step": "No count-in without valid input",
+        "metric": 75,
+        "value": 0,
+        "ms": 176205
+      },
+      {
+        "step": "Verified control attack",
+        "metric": 63,
+        "value": 1,
+        "ms": 176210
+      },
+      {
+        "step": "Still monitoring during count-in",
+        "metric": 60,
+        "value": 2,
+        "ms": 176217
+      },
+      {
+        "step": "Record after count-in",
+        "metric": 60,
+        "value": 3,
+        "ms": 179216
+      },
+      {
+        "step": "Countdown cleared",
+        "metric": 75,
+        "value": 0,
+        "ms": 179226
+      },
+      {
+        "step": "Control note excluded from take",
+        "metric": 64,
+        "value": 0,
+        "ms": 179226
+      },
+      {
+        "step": "Ignore adjacent channel while recording",
+        "metric": 73,
+        "value": 0,
+        "ms": 179229
+      },
+      {
+        "step": "CC64 value 63 is up",
+        "metric": 66,
+        "value": 0,
+        "ms": 179231
+      },
+      {
+        "step": "Three chord attacks",
+        "metric": 64,
+        "value": 3,
+        "ms": 179240
+      },
+      {
+        "step": "Three physical keys down",
+        "metric": 70,
+        "value": 3,
+        "ms": 179240
+      },
+      {
+        "step": "CC64 value 64 is down",
+        "metric": 66,
+        "value": 1,
+        "ms": 179243
+      },
+      {
+        "step": "Note On zero releases C",
+        "metric": 70,
+        "value": 2,
+        "ms": 179246
+      },
+      {
+        "step": "All keys up",
+        "metric": 70,
+        "value": 0,
+        "ms": 179251
+      },
+      {
+        "step": "Sustain keeps the chord sounding",
+        "metric": 65,
+        "value": 3,
+        "ms": 179251
+      },
+      {
+        "step": "Repeat C under pedal",
+        "metric": 64,
+        "value": 4,
+        "ms": 179253
+      },
+      {
+        "step": "Only repeated C held",
+        "metric": 70,
+        "value": 1,
+        "ms": 179254
+      },
+      {
+        "step": "Pedal up clears sounding notes",
+        "metric": 65,
+        "value": 0,
+        "ms": 179351
+      },
+      {
+        "step": "One key held before loss",
+        "metric": 70,
+        "value": 1,
+        "ms": 179356
+      },
+      {
+        "step": "Thirteen recorded messages",
+        "metric": 73,
+        "value": 13,
+        "ms": 179356
+      },
+      {
+        "step": "Loss opens review",
+        "metric": 60,
+        "value": 4,
+        "ms": 179385
+      },
+      {
+        "step": "Interrupted take",
+        "metric": 67,
+        "value": 1,
+        "ms": 179385
+      },
+      {
+        "step": "No held keys after loss",
+        "metric": 70,
+        "value": 0,
+        "ms": 179386
+      },
+      {
+        "step": "No sounding notes after loss",
+        "metric": 65,
+        "value": 0,
+        "ms": 179386
+      },
+      {
+        "step": "Pedal released after loss",
+        "metric": 66,
+        "value": 0,
+        "ms": 179386
+      },
+      {
+        "step": "Key and pedal cleanup appended",
+        "metric": 73,
+        "value": 15,
+        "ms": 179386
+      },
+      {
+        "step": "Late message cannot restart recording",
+        "metric": 60,
+        "value": 4,
+        "ms": 179386
+      },
+      {
+        "step": "Take stays frozen at five attacks",
+        "metric": 64,
+        "value": 5,
+        "ms": 179386
+      },
+      {
+        "step": "No automatic playback",
+        "metric": 69,
+        "value": 0,
+        "ms": 179386
+      },
+      {
+        "step": "Listen to original",
+        "metric": 69,
+        "value": 1,
+        "ms": 179473
+      },
+      {
+        "step": "Stop original",
+        "metric": 69,
+        "value": 0,
+        "ms": 179476
+      },
+      {
+        "step": "Listen to take",
+        "metric": 69,
+        "value": 2,
+        "ms": 179478
+      },
+      {
+        "step": "Stop take",
+        "metric": 69,
+        "value": 0,
+        "ms": 179480
+      },
+      {
+        "step": "Explicit separate save",
+        "metric": 68,
+        "value": 1,
+        "ms": 179721
+      },
+      {
+        "step": "Read saved take from review",
+        "metric": 74,
+        "value": 1,
+        "ms": 179738
+      },
+      {
+        "step": "Incomplete flag survived reopening",
+        "metric": 67,
+        "value": 1,
+        "ms": 179738
+      },
+      {
+        "step": "Escape to selector",
+        "metric": 60,
+        "value": 1,
+        "ms": 179742
+      },
+      {
+        "step": "Escape to studio",
+        "metric": 60,
+        "value": 0,
+        "ms": 179750
+      },
+      {
+        "step": "Restart does not resume recording",
+        "metric": 60,
+        "value": 1,
+        "ms": 180208
+      },
+      {
+        "step": "Open saved MIDI from selector",
+        "metric": 60,
+        "value": 4,
+        "ms": 180242
+      },
+      {
+        "step": "Actual file restored in new process",
+        "metric": 74,
+        "value": 1,
+        "ms": 180242
+      },
+      {
+        "step": "Five saved attacks",
+        "metric": 64,
+        "value": 5,
+        "ms": 180242
+      },
+      {
+        "step": "Saved cleanup events",
+        "metric": 73,
+        "value": 15,
+        "ms": 180242
+      },
+      {
+        "step": "Saved interruption",
+        "metric": 67,
+        "value": 1,
+        "ms": 180242
+      },
+      {
+        "step": "Opening a take is silent",
+        "metric": 69,
+        "value": 0,
+        "ms": 180243
+      },
+      {
+        "step": "Select input for a fresh take",
+        "metric": 60,
+        "value": 1,
+        "ms": 180244
+      },
+      {
+        "step": "Second monitor",
+        "metric": 60,
+        "value": 2,
+        "ms": 180279
+      },
+      {
+        "step": "New control note",
+        "metric": 63,
+        "value": 1,
+        "ms": 180287
+      },
+      {
+        "step": "Still monitoring during count-in",
+        "metric": 60,
+        "value": 2,
+        "ms": 180294
+      },
+      {
+        "step": "Record after count-in",
+        "metric": 60,
+        "value": 3,
+        "ms": 183314
+      },
+      {
+        "step": "Countdown cleared",
+        "metric": 75,
+        "value": 0,
+        "ms": 183324
+      },
+      {
+        "step": "Control note excluded from take",
+        "metric": 64,
+        "value": 0,
+        "ms": 183324
+      },
+      {
+        "step": "Key held during focus loss",
+        "metric": 70,
+        "value": 1,
+        "ms": 183327
+      },
+      {
+        "step": "Focus loss ends take",
+        "metric": 60,
+        "value": 4,
+        "ms": 183329
+      },
+      {
+        "step": "Focus loss marks interruption",
+        "metric": 67,
+        "value": 1,
+        "ms": 183330
+      },
+      {
+        "step": "Focus loss clears keys",
+        "metric": 70,
+        "value": 0,
+        "ms": 183330
+      },
+      {
+        "step": "Focus loss silences notes",
+        "metric": 65,
+        "value": 0,
+        "ms": 183330
+      },
+      {
+        "step": "Focus restore cannot resume recording",
+        "metric": 60,
+        "value": 4,
+        "ms": 183330
+      },
+      {
+        "step": "Unsaved take requires discard confirmation",
+        "metric": 60,
+        "value": 4,
+        "ms": 183340
+      },
+      {
+        "step": "Explicit discard returns to selector",
+        "metric": 60,
+        "value": 1,
+        "ms": 183342
+      }
+    ],
+    "packets": [
+      {
+        "step": 2,
+        "ms": 10,
+        "status": 145,
+        "data1": 78,
+        "data2": 112,
+        "result": 0
+      },
+      {
+        "step": 2,
+        "ms": 20,
+        "status": 146,
+        "data1": 78,
+        "data2": 84,
+        "result": 1
+      },
+      {
+        "step": 2,
+        "ms": 30,
+        "status": 130,
+        "data1": 78,
+        "data2": 21,
+        "result": 0
+      },
+      {
+        "step": 3,
+        "ms": 90,
+        "status": 145,
+        "data1": 71,
+        "data2": 112,
+        "result": 0
+      },
+      {
+        "step": 3,
+        "ms": 110,
+        "status": 178,
+        "data1": 64,
+        "data2": 63,
+        "result": 1
+      },
+      {
+        "step": 3,
+        "ms": 200,
+        "status": 146,
+        "data1": 60,
+        "data2": 78,
+        "result": 1
+      },
+      {
+        "step": 3,
+        "ms": 201,
+        "status": 146,
+        "data1": 64,
+        "data2": 91,
+        "result": 1
+      },
+      {
+        "step": 3,
+        "ms": 202,
+        "status": 146,
+        "data1": 67,
+        "data2": 106,
+        "result": 1
+      },
+      {
+        "step": 3,
+        "ms": 310,
+        "status": 178,
+        "data1": 64,
+        "data2": 64,
+        "result": 1
+      },
+      {
+        "step": 3,
+        "ms": 400,
+        "status": 146,
+        "data1": 60,
+        "data2": 0,
+        "result": 1
+      },
+      {
+        "step": 3,
+        "ms": 415,
+        "status": 130,
+        "data1": 64,
+        "data2": 14,
+        "result": 1
+      },
+      {
+        "step": 3,
+        "ms": 425,
+        "status": 130,
+        "data1": 67,
+        "data2": 30,
+        "result": 1
+      },
+      {
+        "step": 3,
+        "ms": 500,
+        "status": 146,
+        "data1": 60,
+        "data2": 81,
+        "result": 1
+      },
+      {
+        "step": 3,
+        "ms": 650,
+        "status": 130,
+        "data1": 60,
+        "data2": 45,
+        "result": 1
+      },
+      {
+        "step": 3,
+        "ms": 800,
+        "status": 178,
+        "data1": 64,
+        "data2": 63,
+        "result": 1
+      },
+      {
+        "step": 3,
+        "ms": 900,
+        "status": 178,
+        "data1": 64,
+        "data2": 127,
+        "result": 1
+      },
+      {
+        "step": 3,
+        "ms": 995,
+        "status": 146,
+        "data1": 72,
+        "data2": 104,
+        "result": 1
+      },
+      {
+        "step": 3,
+        "ms": 1450,
+        "status": 0,
+        "data1": 0,
+        "data2": 0,
+        "result": 1
+      },
+      {
+        "step": 4,
+        "ms": 1500,
+        "status": 146,
+        "data1": 74,
+        "data2": 99,
+        "result": 0
+      },
+      {
+        "step": 2,
+        "ms": 1510,
+        "status": 144,
+        "data1": 76,
+        "data2": 84,
+        "result": 1
+      },
+      {
+        "step": 2,
+        "ms": 1540,
+        "status": 128,
+        "data1": 76,
+        "data2": 0,
+        "result": 0
+      },
+      {
+        "step": 3,
+        "ms": 1560,
+        "status": 144,
+        "data1": 76,
+        "data2": 94,
+        "result": 1
+      }
+    ],
+    "count_in_seconds": 3,
+    "take_sha256": "f7989392d732625490e562369b326f0cd782f45747a6af4dc0b42ab26119a8b9",
+    "take_smf_base64": "TVRoZAAAAAYAAAABViJNVHJrAAAAsgD/UQMHoSAA/39afVBOVEswMUBy36FEyrhxgXPS3ZFZ8wduVMNwkzPJVcEcU5uZ/+SL8aVHN7a2hlCnsnEQBDoNi/TJHVJ0pe6hwM4HFJx/xAMAAAAAAAAAAQAEAQAAAA0AAPnJpXOyQD+fAZI8TiySQFsskkNqpRuyQECfAZI8AIUWgkAOgzmCQx6Za5I8UbNXgjwts1eyQD+iOrJAf6BekkhogZxhgkgAALJAAAD/LwA=",
+    "source_after_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+    "elapsed_ms": 7898
+  },
+  "sound": {
+    "source_sha256": "17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421",
+    "bank": "Stock piano",
+    "physical_sound": false,
+    "human_listening": false,
+    "checks": [
+      {
+        "step": "No panel at launch",
+        "metric": 80,
+        "value": 0,
+        "ms": 183864
+      },
+      {
+        "step": "Classic is the default",
+        "metric": 92,
+        "value": 0,
+        "ms": 183864
+      },
+      {
+        "step": "Initial player volume",
+        "metric": 93,
+        "value": 65,
+        "ms": 183864
+      },
+      {
+        "step": "F8 opens comparison",
+        "metric": 80,
+        "value": 1,
+        "ms": 184042
+      },
+      {
+        "step": "Matching complete",
+        "metric": 81,
+        "value": 0,
+        "ms": 184042
+      },
+      {
+        "step": "Classic A initially selected",
+        "metric": 82,
+        "value": 0,
+        "ms": 184043
+      },
+      {
+        "step": "Game version selected independently",
+        "metric": 91,
+        "value": 1,
+        "ms": 184043
+      },
+      {
+        "step": "Opening comparison is silent",
+        "metric": 85,
+        "value": 0,
+        "ms": 184043
+      },
+      {
+        "step": "S switches to original MIDI",
+        "metric": 91,
+        "value": 0,
+        "ms": 184337
+      },
+      {
+        "step": "Matching after source switch",
+        "metric": 81,
+        "value": 0,
+        "ms": 184410
+      },
+      {
+        "step": "Source switch leaves A selected",
+        "metric": 82,
+        "value": 0,
+        "ms": 184411
+      },
+      {
+        "step": "Draft volume increased",
+        "metric": 86,
+        "value": 70,
+        "ms": 184412
+      },
+      {
+        "step": "Right selects five seconds",
+        "metric": 84,
+        "value": 220500,
+        "ms": 184414
+      },
+      {
+        "step": "A plays",
+        "metric": 85,
+        "value": 2,
+        "ms": 184442
+      },
+      {
+        "step": "A starts in the pitch bend",
+        "metric": 84,
+        "value": 220500,
+        "ms": 184442
+      },
+      {
+        "step": "F3 pauses A",
+        "metric": 85,
+        "value": 3,
+        "ms": 184473
+      },
+      {
+        "step": "Click compact B",
+        "metric": 82,
+        "value": 1,
+        "ms": 184477
+      },
+      {
+        "step": "B plays",
+        "metric": 85,
+        "value": 2,
+        "ms": 184505
+      },
+      {
+        "step": "B uses the same point",
+        "metric": 84,
+        "value": 220500,
+        "ms": 184505
+      },
+      {
+        "step": "B preserves original MIDI selection",
+        "metric": 91,
+        "value": 0,
+        "ms": 184505
+      },
+      {
+        "step": "F3 pauses B",
+        "metric": 85,
+        "value": 3,
+        "ms": 184536
+      },
+      {
+        "step": "F3 resumes B",
+        "metric": 85,
+        "value": 2,
+        "ms": 184630
+      },
+      {
+        "step": "F4 ends audition",
+        "metric": 85,
+        "value": 4,
+        "ms": 184632
+      },
+      {
+        "step": "Escape cancels the draft",
+        "metric": 80,
+        "value": 0,
+        "ms": 184644
+      },
+      {
+        "step": "Original tone restored",
+        "metric": 92,
+        "value": 0,
+        "ms": 184644
+      },
+      {
+        "step": "Player volume restored",
+        "metric": 93,
+        "value": 65,
+        "ms": 184645
+      },
+      {
+        "step": "Reopen after cancellation",
+        "metric": 80,
+        "value": 1,
+        "ms": 184830
+      },
+      {
+        "step": "Ready for blind comparison",
+        "metric": 81,
+        "value": 0,
+        "ms": 184913
+      },
+      {
+        "step": "Source selection restored",
+        "metric": 91,
+        "value": 1,
+        "ms": 184913
+      },
+      {
+        "step": "Draft volume restored",
+        "metric": 86,
+        "value": 65,
+        "ms": 184913
+      },
+      {
+        "step": "Classic selected again",
+        "metric": 82,
+        "value": 0,
+        "ms": 184914
+      },
+      {
+        "step": "H hides tone names",
+        "metric": 83,
+        "value": 1,
+        "ms": 184920
+      },
+      {
+        "step": "Blind levels ready",
+        "metric": 81,
+        "value": 0,
+        "ms": 184920
+      },
+      {
+        "step": "Blind export is unavailable",
+        "metric": 87,
+        "value": 0,
+        "ms": 184922
+      },
+      {
+        "step": "Blind Enter does not apply",
+        "metric": 80,
+        "value": 1,
+        "ms": 184923
+      },
+      {
+        "step": "Names remain hidden",
+        "metric": 83,
+        "value": 1,
+        "ms": 184924
+      },
+      {
+        "step": "Anonymous A plays",
+        "metric": 85,
+        "value": 2,
+        "ms": 184943
+      },
+      {
+        "step": "Anonymous A selected",
+        "metric": 82,
+        "value": 0,
+        "ms": 184943
+      },
+      {
+        "step": "Anonymous B selected",
+        "metric": 82,
+        "value": 1,
+        "ms": 184946
+      },
+      {
+        "step": "Anonymous B plays",
+        "metric": 85,
+        "value": 2,
+        "ms": 184975
+      },
+      {
+        "step": "Pause without revealing names",
+        "metric": 85,
+        "value": 3,
+        "ms": 185006
+      },
+      {
+        "step": "Stop before revealing",
+        "metric": 85,
+        "value": 4,
+        "ms": 185075
+      },
+      {
+        "step": "H reveals tone names",
+        "metric": 83,
+        "value": 0,
+        "ms": 185077
+      },
+      {
+        "step": "Comparison ready after reveal",
+        "metric": 81,
+        "value": 0,
+        "ms": 185078
+      },
+      {
+        "step": "Choose expressive B explicitly",
+        "metric": 82,
+        "value": 1,
+        "ms": 185079
+      },
+      {
+        "step": "Audition the selected tone",
+        "metric": 85,
+        "value": 2,
+        "ms": 185100
+      },
+      {
+        "step": "Stop before export",
+        "metric": 85,
+        "value": 4,
+        "ms": 185103
+      },
+      {
+        "step": "W opens export summary",
+        "metric": 87,
+        "value": 1,
+        "ms": 185144
+      },
+      {
+        "step": "Full expressive duration including release",
+        "metric": 94,
+        "value": 493920,
+        "ms": 185145
+      },
+      {
+        "step": "No export before Enter",
+        "metric": 90,
+        "value": 0,
+        "ms": 185145
+      },
+      {
+        "step": "Explicitly save one WAV",
+        "metric": 90,
+        "value": 1,
+        "ms": 185515
+      },
+      {
+        "step": "Export worker finished",
+        "metric": 88,
+        "value": 0,
+        "ms": 185515
+      },
+      {
+        "step": "Return from export summary",
+        "metric": 87,
+        "value": 0,
+        "ms": 185515
+      },
+      {
+        "step": "Second export confirmation",
+        "metric": 87,
+        "value": 1,
+        "ms": 185621
+      },
+      {
+        "step": "Back without another file",
+        "metric": 87,
+        "value": 0,
+        "ms": 185623
+      },
+      {
+        "step": "Keep comparison open",
+        "metric": 80,
+        "value": 1,
+        "ms": 185623
+      },
+      {
+        "step": "Only one successful export",
+        "metric": 90,
+        "value": 1,
+        "ms": 185623
+      },
+      {
+        "step": "Export did not apply draft",
+        "metric": 92,
+        "value": 0,
+        "ms": 185623
+      },
+      {
+        "step": "Lower draft volume",
+        "metric": 86,
+        "value": 60,
+        "ms": 185625
+      },
+      {
+        "step": "Enter applies selection",
+        "metric": 80,
+        "value": 0,
+        "ms": 185636
+      },
+      {
+        "step": "Expressive tone applied to main player",
+        "metric": 92,
+        "value": 1,
+        "ms": 185636
+      },
+      {
+        "step": "Apply commits draft volume",
+        "metric": 93,
+        "value": 60,
+        "ms": 185636
+      },
+      {
+        "step": "Open applied settings",
+        "metric": 80,
+        "value": 1,
+        "ms": 185642
+      },
+      {
+        "step": "Applied selection ready",
+        "metric": 81,
+        "value": 0,
+        "ms": 185726
+      },
+      {
+        "step": "Retain expressive tone",
+        "metric": 82,
+        "value": 1,
+        "ms": 185727
+      },
+      {
+        "step": "Retain monitor level",
+        "metric": 86,
+        "value": 60,
+        "ms": 185727
+      },
+      {
+        "step": "Return to studio",
+        "metric": 80,
+        "value": 0,
+        "ms": 185732
+      }
+    ],
+    "frames": 493920,
+    "tail_nonzero_frames_after_10970ms": 5497,
+    "wav_sha256": "b74c42f899feb09fddfb81def85eb41ceb7c94c57e8673b1e25c6e2a75f7c1d4",
+    "pcm_sha256": "8e6e601ee757a8538d8729607433b31b5cae6948253bd7139a38eafa098bbeee",
+    "source_after_sha256": "17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421",
+    "cancelled_at_confirmation": true,
+    "elapsed_ms": 2396
+  },
+  "recognition": {
+    "midi_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+    "engine": "basic-pitch",
+    "initial_tone": "classic",
+    "physical_sound": false,
+    "input_unchanged": true
+  },
+  "clipped_prints": 0,
+  "elapsed_ms": 187930
+}

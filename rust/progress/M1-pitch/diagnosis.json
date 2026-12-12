@@ -1,0 +1,98 @@
+[
+  {
+    "input": "3173",
+    "infer_onsets": true,
+    "melodia": true,
+    "attacks": 15,
+    "correct": 11,
+    "extra": 4,
+    "misses": 0,
+    "F1": 0.8461538461538461,
+    "correct_end": 1,
+    "F1_end": 0.07692307692307693
+  },
+  {
+    "input": "3173",
+    "infer_onsets": true,
+    "melodia": false,
+    "attacks": 15,
+    "correct": 11,
+    "extra": 4,
+    "misses": 0,
+    "F1": 0.8461538461538461,
+    "correct_end": 1,
+    "F1_end": 0.07692307692307693
+  },
+  {
+    "input": "3173",
+    "infer_onsets": false,
+    "melodia": true,
+    "attacks": 14,
+    "correct": 11,
+    "extra": 3,
+    "misses": 0,
+    "F1": 0.88,
+    "correct_end": 1,
+    "F1_end": 0.08
+  },
+  {
+    "input": "3173",
+    "infer_onsets": false,
+    "melodia": false,
+    "attacks": 14,
+    "correct": 11,
+    "extra": 3,
+    "misses": 0,
+    "F1": 0.88,
+    "correct_end": 1,
+    "F1_end": 0.08
+  },
+  {
+    "input": "p06-dusk",
+    "infer_onsets": true,
+    "melodia": true,
+    "attacks": 53,
+    "correct": 30,
+    "extra": 23,
+    "misses": 0,
+    "F1": 0.7228915662650602,
+    "correct_end": 15,
+    "F1_end": 0.3614457831325301
+  },
+  {
+    "input": "p06-dusk",
+    "infer_onsets": true,
+    "melodia": false,
+    "attacks": 44,
+    "correct": 30,
+    "extra": 14,
+    "misses": 0,
+    "F1": 0.8108108108108109,
+    "correct_end": 15,
+    "F1_end": 0.40540540540540543
+  },
+  {
+    "input": "p06-dusk",
+    "infer_onsets": false,
+    "melodia": true,
+    "attacks": 49,
+    "correct": 30,
+    "extra": 19,
+    "misses": 0,
+    "F1": 0.759493670886076,
+    "correct_end": 14,
+    "F1_end": 0.35443037974683544
+  },
+  {
+    "input": "p06-dusk",
+    "infer_onsets": false,
+    "melodia": false,
+    "attacks": 40,
+    "correct": 30,
+    "extra": 10,
+    "misses": 0,
+    "F1": 0.8571428571428571,
+    "correct_end": 14,
+    "F1_end": 0.4
+  }
+]

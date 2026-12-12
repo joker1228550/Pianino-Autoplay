@@ -1,0 +1,12 @@
+qa23/expr23-same 220500 samples read=668.112µs infer=422.627065ms decode=835.458µs 15 notes midi_equal=true
+qa23/expr23-wav 220500 samples read=52.959213ms infer=415.984264ms decode=744.494µs 15 notes midi_equal=true
+qa23/expr23-after-same 241889 samples read=124.553µs infer=422.944717ms decode=857.881µs 53 notes midi_equal=true
+qa23/expr23-after-wav 241889 samples read=44.66527ms infer=528.220016ms decode=2.246712ms 53 notes midi_equal=true
+expr23 same notes 76208 3.9041042e-06 6.754171e-08 0
+expr23 same onsets 76208 6.824732e-06 2.4223374e-07 0
+expr23 wav notes 76208 3.9041042e-06 6.754171e-08 0
+expr23 wav onsets 76208 6.824732e-06 2.4223374e-07 0
+expr23-after same notes 83600 2.5510788e-05 2.9224458e-07 0
+expr23-after same onsets 83600 3.9815903e-05 8.60105e-07 0
+expr23-after wav notes 83600 2.5510788e-05 2.9224458e-07 0
+expr23-after wav onsets 83600 3.9815903e-05 8.60105e-07 0

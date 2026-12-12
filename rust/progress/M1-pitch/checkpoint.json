@@ -1,0 +1,94 @@
+{
+  "code": "f067846e111a227f81d9f193d6cc6bcce2f2140e",
+  "branch": "implementation/neon-studio-20261207",
+  "rust": "1.88.0",
+  "windows_check": 48964069520,
+  "tests": 48964069516,
+  "artifacts": {
+    "windows": 16612900369,
+    "linux": 16612352318,
+    "proof": 16613071115
+  },
+  "rust_sources_per_os": 75,
+  "debug_release_per_profile": {
+    "windows": 177,
+    "ubuntu": 149,
+    "local_with_verified_bank": 150
+  },
+  "additional_recognition_test": "release: one with pinned model on Windows and Linux",
+  "window": {
+    "review": 80,
+    "editor": 83,
+    "calibration": 83,
+    "rehearsal": 73,
+    "sound": 67,
+    "hud": 23,
+    "captures": 55,
+    "clean_runs": 14,
+    "labels": {
+      "100": 61,
+      "125": 61,
+      "70": 61
+    },
+    "paint_test": {
+      "state": "Paused",
+      "width": 1024,
+      "height": 640,
+      "warmup": 3,
+      "captures": 50,
+      "total_ms": 1826.99,
+      "gdi_before": 39,
+      "gdi_after": 39,
+      "identical": true
+    },
+    "t30_wav": "b74c42f899feb09fddfb81def85eb41ceb7c94c57e8673b1e25c6e2a75f7c1d4",
+    "t18": {
+      "midi_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+      "engine": "basic-pitch",
+      "initial_tone": "classic",
+      "physical_sound": false,
+      "input_unchanged": true
+    }
+  },
+  "old_wav_sha256": {
+    "dettato": "a1b9d92fa7dc0025c65e20bdb157f8d88f6c4dc2e550c2e0c84f6b1c6855edbf",
+    "basic-pitch": "bb0ba38c8db74b11c49d0f19960948f18f6762fc562cc98093f9d43332f664f3",
+    "neon-etude": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65",
+    "part": "cd69c30627fc15b9154cd27a7c1405066119d3044417b5418df54c9c35301c40",
+    "guide": "ae059a15fd47cc32b6bc6c85a536e5c33413867393a1666fd4a2c15854cb97b5"
+  },
+  "sha256": {
+    "after.log": "4e2610bca22388b6a5e0df1ccf84351f48639acf87fc440e6f764d1cc827a512",
+    "before.log": "9fa8f7164b04f09b1e3675cd4dfd007936a58a0368eb134f3a5d64182bcdc1da",
+    "check.rs": "bb0a6e4de26b3cbcb84d26adca9c323558aa76b413a3fe92981deaeda712b0fd",
+    "command.json": "4456957a2ab6d010e2a540b0eba3c3103831de4753d3d3594b27606564932b11",
+    "compact.png": "c8e093528d73fd8922d536d7765cabf0ce08ec3457d6c10bb9bd9b4aaa6bdaec",
+    "decoder.log": "3d262c0d3df0d6db5d6cda0eacde9e49ec45c7d16d3b46807406ff9e8b980d1c",
+    "diagnosis.json": "68dfd7c1333d492a3184fef7bebdb0fa39c29dfdc117adb1b5db9ca2ebe93636",
+    "dusk.wav": "6cda79156ecb187a7e163a6e9f68ff16fe1a2b947b1d42a8d95dc8d1acf47a7f",
+    "hud-practice.png": "2c5747adb08d2849b5b32a7c9e02b67e042519e3ad577f6d68fdc05a4042f76c",
+    "hud-sharp.png": "d38566631157dbf878de13e1a1104b8df4fd11b9303a4a85b14cb7de55c1d77a",
+    "hud-studio.png": "fe9fea3f15104d5d49f39c88d1c39d9d3902832954c8ce8633a269cb6ac50a2f",
+    "hud-virtual.png": "f3c52ea4ea11e2af0f874de0826ef820b056921cc75a118e703441c271cbc619",
+    "key-contrast.csv": "746f59e95cbbea97fdb9ec3351446e4b3fa73501e001e7e470265d05fbacbe38",
+    "legacy-3173.json": "2e7d907cb8e4a6bbc173c845d3ac4d5a0b633cd321c30c1c2ac89d78fea1331c",
+    "legacy-dusk.json": "3a141cedd2785e6ea3cc4974ba9757988f29077a5a9ae97187536b959a14ba23",
+    "live.png": "76511d8d730e74aadc2501f25135eaeb694c7143af24afe5a8e2605b5418c1e1",
+    "long.log": "a5c00d6d5f8c33b1900672e545be040432ec5d68ac4f0a737219b5deaacba4b1",
+    "midi-live.png": "67fbeefbaf90a119b1b265a3ed02c955cb8d0aa954c267bd3f4dccb24c868e92",
+    "quality.json": "892de427883e929c662234e53c8da37638b6eae34a1debd1d305160ebc6d7c2c",
+    "ready.png": "32ef588db131705a33bf313b03248a45916a6266599db490be3af45e86cd2f12",
+    "receipt.json": "b886249a8e0edea18d3aede765dfc03b853cd2639f9b8619aa991ffb59182ccd",
+    "recheck.log": "41ff9088e84df3650ddb2a80d8df3c59ae8761f6af1182ebeb9a96f52341df7f",
+    "recognized-compact.png": "d579871a103b5c17f655bc96851e0cc6c4e21205bbbee6e92ce6f1cd1e68841c",
+    "recognized-paused.png": "212f7d078b4860261f3c53fe3a10c3190f02d431f7b95c0101819dc20ec5e9bf",
+    "recognized.png": "e73c7b74b46d0c16453c73191388bb07e158698f5f6bb4fcc481a9ba8aa73665",
+    "recognized.wav": "b81c710471b0175c37685f7b1e0bba1ba421dd2b0590c7325ff47542da72d358",
+    "sound-ready.png": "195b80a4f8c74cc796179f31c8a85d41f4dc5be30c8d94648667a2141c0bc6d6",
+    "sound.png": "791c2fde284f7f90cb5e96022640e5521e9eaf0e0a2941f71035ffe44e6b0b01",
+    "stems.json": "a094ae0a310530995d92507b25000909394deddac8678f3279e924f65a29a9af",
+    "studio-paused-after.png": "8d6b6c6024ccfdb364c3b42e50faff4b2ebd7aa979c1602bacbd3604ef0ddf11",
+    "studio-paused.png": "8d6b6c6024ccfdb364c3b42e50faff4b2ebd7aa979c1602bacbd3604ef0ddf11",
+    "window-check.json": "5af10d330b26ed4ca895cdfe46fe7c88808cb452b2ca2f16da70952048f218c6"
+  }
+}

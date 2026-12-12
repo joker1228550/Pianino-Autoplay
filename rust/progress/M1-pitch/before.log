@@ -1,0 +1,14 @@
+   Compiling pianino-recognition v3.18.7 (/workspace/scratch/6da162791de3/src/rust/crates/recognition)
+    Finished `release` profile [optimized] target(s) in 1.00s
+qa23/expr23-same 220500 samples read=827.102µs infer=471.215864ms decode=728.801µs 15 notes midi_equal=true
+qa23/expr23-wav 220500 samples read=32.312198ms infer=517.649226ms decode=1.085216ms 15 notes midi_equal=true
+qa23/expr23-after-same 241889 samples read=359.659µs infer=462.993924ms decode=849.569µs 53 notes midi_equal=true
+qa23/expr23-after-wav 241889 samples read=32.882456ms infer=443.742383ms decode=748.721µs 53 notes midi_equal=false
+expr23 same notes 76208 3.9041042e-06 6.754171e-08 0
+expr23 same onsets 76208 6.824732e-06 2.4223374e-07 0
+expr23 wav notes 76208 0.003342107 9.067887e-06 0
+expr23 wav onsets 76208 0.0027898476 1.9531692e-05 0
+expr23-after same notes 83600 2.5510788e-05 2.9224458e-07 0
+expr23-after same onsets 83600 3.9815903e-05 8.60105e-07 0
+expr23-after wav notes 83600 0.0029469728 1.4796066e-05 1
+expr23-after wav onsets 83600 0.0049379915 2.6118732e-05 0

@@ -1,0 +1,33 @@
+{
+  "dusk": {
+    "status": "completed",
+    "engine": "basic-pitch",
+    "samples": 241889,
+    "notes": 53,
+    "windows": 7,
+    "midi_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424"
+  },
+  "3173": {
+    "status": "completed",
+    "engine": "basic-pitch",
+    "samples": 220500,
+    "notes": 15,
+    "windows": 7,
+    "midi_sha256": "fc021ba6f8b6264947354e51c5481eca1f5d768438e152d6be33d7ab2f364ed1"
+  },
+  "silence": {
+    "status": "no_notes",
+    "notes": 0,
+    "exit": 3
+  },
+  "cancel_after_first_window": {
+    "status": "cancelled",
+    "exit": 130,
+    "progress": {
+      "stage": "inference",
+      "done": 1,
+      "total": 7
+    },
+    "partial_files": 0
+  }
+}

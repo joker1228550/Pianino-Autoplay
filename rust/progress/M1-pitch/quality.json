@@ -1,0 +1,1082 @@
+{
+  "checks": [
+    {
+      "truth": "3173",
+      "predicted": "basic-pitch",
+      "match_end": false,
+      "reference": 11,
+      "detected": 15,
+      "correct": 11,
+      "misses": 0,
+      "extra": 4,
+      "precision": 0.7333333333333333,
+      "recall": 1.0,
+      "F1": 0.8461538461538461,
+      "mean_absolute_onset_ms": 10.340454545454547,
+      "mean_absolute_velocity_error": 7.363636363636363,
+      "pairs": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          6,
+          8
+        ],
+        [
+          7,
+          10
+        ],
+        [
+          8,
+          11
+        ],
+        [
+          9,
+          12
+        ],
+        [
+          10,
+          13
+        ]
+      ],
+      "extra_indexes": [
+        1,
+        3,
+        9,
+        14
+      ],
+      "missed_indexes": []
+    },
+    {
+      "truth": "3173",
+      "predicted": "basic-pitch",
+      "match_end": true,
+      "reference": 11,
+      "detected": 15,
+      "correct": 1,
+      "misses": 10,
+      "extra": 14,
+      "precision": 0.06666666666666667,
+      "recall": 0.09090909090909091,
+      "F1": 0.07692307692307693,
+      "mean_absolute_onset_ms": 9.27,
+      "mean_absolute_velocity_error": 6.0,
+      "pairs": [
+        [
+          2,
+          4
+        ]
+      ],
+      "extra_indexes": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "missed_indexes": [
+        0,
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "truth": "p06-dusk",
+      "predicted": "p06-transcribed",
+      "match_end": false,
+      "reference": 30,
+      "detected": 53,
+      "correct": 30,
+      "misses": 0,
+      "extra": 23,
+      "precision": 0.5660377358490566,
+      "recall": 1.0,
+      "F1": 0.7228915662650602,
+      "mean_absolute_onset_ms": 8.902366666666667,
+      "mean_absolute_velocity_error": 10.433333333333334,
+      "pairs": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          5,
+          8
+        ],
+        [
+          6,
+          12
+        ],
+        [
+          7,
+          13
+        ],
+        [
+          8,
+          14
+        ],
+        [
+          9,
+          16
+        ],
+        [
+          10,
+          17
+        ],
+        [
+          11,
+          18
+        ],
+        [
+          12,
+          19
+        ],
+        [
+          13,
+          22
+        ],
+        [
+          14,
+          23
+        ],
+        [
+          15,
+          24
+        ],
+        [
+          16,
+          25
+        ],
+        [
+          17,
+          26
+        ],
+        [
+          18,
+          27
+        ],
+        [
+          19,
+          28
+        ],
+        [
+          20,
+          30
+        ],
+        [
+          21,
+          31
+        ],
+        [
+          22,
+          33
+        ],
+        [
+          23,
+          36
+        ],
+        [
+          24,
+          37
+        ],
+        [
+          25,
+          38
+        ],
+        [
+          26,
+          39
+        ],
+        [
+          27,
+          41
+        ],
+        [
+          28,
+          43
+        ],
+        [
+          29,
+          45
+        ]
+      ],
+      "extra_indexes": [
+        2,
+        6,
+        7,
+        9,
+        10,
+        11,
+        15,
+        20,
+        21,
+        29,
+        32,
+        34,
+        35,
+        40,
+        42,
+        44,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52
+      ],
+      "missed_indexes": []
+    },
+    {
+      "truth": "p06-dusk",
+      "predicted": "p06-transcribed",
+      "match_end": true,
+      "reference": 30,
+      "detected": 53,
+      "correct": 15,
+      "misses": 15,
+      "extra": 38,
+      "precision": 0.2830188679245283,
+      "recall": 0.5,
+      "F1": 0.3614457831325301,
+      "mean_absolute_onset_ms": 9.853733333333334,
+      "mean_absolute_velocity_error": 7.333333333333333,
+      "pairs": [
+        [
+          5,
+          8
+        ],
+        [
+          8,
+          14
+        ],
+        [
+          9,
+          16
+        ],
+        [
+          12,
+          19
+        ],
+        [
+          13,
+          22
+        ],
+        [
+          14,
+          23
+        ],
+        [
+          16,
+          25
+        ],
+        [
+          17,
+          26
+        ],
+        [
+          18,
+          27
+        ],
+        [
+          20,
+          30
+        ],
+        [
+          21,
+          31
+        ],
+        [
+          22,
+          33
+        ],
+        [
+          25,
+          38
+        ],
+        [
+          26,
+          39
+        ],
+        [
+          29,
+          45
+        ]
+      ],
+      "extra_indexes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9,
+        10,
+        11,
+        12,
+        13,
+        15,
+        17,
+        18,
+        20,
+        21,
+        24,
+        28,
+        29,
+        32,
+        34,
+        35,
+        36,
+        37,
+        40,
+        41,
+        42,
+        43,
+        44,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52
+      ],
+      "missed_indexes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        10,
+        11,
+        15,
+        19,
+        23,
+        24,
+        27,
+        28
+      ]
+    }
+  ],
+  "notes": {
+    "p06-dusk": [
+      {
+        "pitch": 62,
+        "start_us": 0,
+        "end_us": 340000,
+        "velocity": 80
+      },
+      {
+        "pitch": 50,
+        "start_us": 0,
+        "end_us": 1580000,
+        "velocity": 67
+      },
+      {
+        "pitch": 62,
+        "start_us": 420000,
+        "end_us": 710000,
+        "velocity": 81
+      },
+      {
+        "pitch": 65,
+        "start_us": 800000,
+        "end_us": 1100000,
+        "velocity": 74
+      },
+      {
+        "pitch": 57,
+        "start_us": 800000,
+        "end_us": 1620000,
+        "velocity": 62
+      },
+      {
+        "pitch": 69,
+        "start_us": 1200000,
+        "end_us": 1700000,
+        "velocity": 91
+      },
+      {
+        "pitch": 69,
+        "start_us": 1650000,
+        "end_us": 1910000,
+        "velocity": 75
+      },
+      {
+        "pitch": 46,
+        "start_us": 2010000,
+        "end_us": 3740000,
+        "velocity": 63
+      },
+      {
+        "pitch": 72,
+        "start_us": 2020000,
+        "end_us": 2405000,
+        "velocity": 80
+      },
+      {
+        "pitch": 74,
+        "start_us": 2410000,
+        "end_us": 3010000,
+        "velocity": 81
+      },
+      {
+        "pitch": 53,
+        "start_us": 2450000,
+        "end_us": 3730000,
+        "velocity": 55
+      },
+      {
+        "pitch": 72,
+        "start_us": 3070000,
+        "end_us": 3390000,
+        "velocity": 68
+      },
+      {
+        "pitch": 69,
+        "start_us": 3410000,
+        "end_us": 3810000,
+        "velocity": 85
+      },
+      {
+        "pitch": 65,
+        "start_us": 3850000,
+        "end_us": 4400000,
+        "velocity": 76
+      },
+      {
+        "pitch": 41,
+        "start_us": 3860000,
+        "end_us": 5330000,
+        "velocity": 68
+      },
+      {
+        "pitch": 48,
+        "start_us": 4270000,
+        "end_us": 5450000,
+        "velocity": 64
+      },
+      {
+        "pitch": 64,
+        "start_us": 4410000,
+        "end_us": 4790000,
+        "velocity": 71
+      },
+      {
+        "pitch": 65,
+        "start_us": 4870000,
+        "end_us": 5600000,
+        "velocity": 81
+      },
+      {
+        "pitch": 45,
+        "start_us": 5780000,
+        "end_us": 7590000,
+        "velocity": 76
+      },
+      {
+        "pitch": 67,
+        "start_us": 5810000,
+        "end_us": 6150000,
+        "velocity": 74
+      },
+      {
+        "pitch": 69,
+        "start_us": 6200000,
+        "end_us": 6530000,
+        "velocity": 78
+      },
+      {
+        "pitch": 52,
+        "start_us": 6230000,
+        "end_us": 7450000,
+        "velocity": 58
+      },
+      {
+        "pitch": 73,
+        "start_us": 6580000,
+        "end_us": 7060000,
+        "velocity": 77
+      },
+      {
+        "pitch": 76,
+        "start_us": 7110000,
+        "end_us": 7550000,
+        "velocity": 88
+      },
+      {
+        "pitch": 74,
+        "start_us": 7700000,
+        "end_us": 8720000,
+        "velocity": 81
+      },
+      {
+        "pitch": 38,
+        "start_us": 7700000,
+        "end_us": 10370000,
+        "velocity": 72
+      },
+      {
+        "pitch": 45,
+        "start_us": 7920000,
+        "end_us": 10050000,
+        "velocity": 60
+      },
+      {
+        "pitch": 69,
+        "start_us": 8150000,
+        "end_us": 8580000,
+        "velocity": 62
+      },
+      {
+        "pitch": 50,
+        "start_us": 8290000,
+        "end_us": 10120000,
+        "velocity": 62
+      },
+      {
+        "pitch": 65,
+        "start_us": 8500000,
+        "end_us": 9900000,
+        "velocity": 74
+      }
+    ],
+    "p06-transcribed": [
+      {
+        "pitch": 50,
+        "start_us": 11562,
+        "end_us": 429583,
+        "velocity": 80
+      },
+      {
+        "pitch": 62,
+        "start_us": 11562,
+        "end_us": 197395,
+        "velocity": 61
+      },
+      {
+        "pitch": 50,
+        "start_us": 429583,
+        "end_us": 812708,
+        "velocity": 69
+      },
+      {
+        "pitch": 62,
+        "start_us": 429583,
+        "end_us": 777916,
+        "velocity": 83
+      },
+      {
+        "pitch": 57,
+        "start_us": 801041,
+        "end_us": 1207395,
+        "velocity": 89
+      },
+      {
+        "pitch": 65,
+        "start_us": 801041,
+        "end_us": 1358333,
+        "velocity": 74
+      },
+      {
+        "pitch": 50,
+        "start_us": 812708,
+        "end_us": 1137812,
+        "velocity": 55
+      },
+      {
+        "pitch": 57,
+        "start_us": 1207395,
+        "end_us": 1651666,
+        "velocity": 78
+      },
+      {
+        "pitch": 69,
+        "start_us": 1207395,
+        "end_us": 1651666,
+        "velocity": 83
+      },
+      {
+        "pitch": 50,
+        "start_us": 1265520,
+        "end_us": 1640104,
+        "velocity": 63
+      },
+      {
+        "pitch": 74,
+        "start_us": 1439687,
+        "end_us": 1555729,
+        "velocity": 43
+      },
+      {
+        "pitch": 57,
+        "start_us": 1651666,
+        "end_us": 1930312,
+        "velocity": 59
+      },
+      {
+        "pitch": 69,
+        "start_us": 1651666,
+        "end_us": 2023229,
+        "velocity": 92
+      },
+      {
+        "pitch": 46,
+        "start_us": 2023229,
+        "end_us": 2417916,
+        "velocity": 85
+      },
+      {
+        "pitch": 72,
+        "start_us": 2034791,
+        "end_us": 2406354,
+        "velocity": 73
+      },
+      {
+        "pitch": 46,
+        "start_us": 2417916,
+        "end_us": 3814270,
+        "velocity": 72
+      },
+      {
+        "pitch": 74,
+        "start_us": 2417916,
+        "end_us": 3068125,
+        "velocity": 86
+      },
+      {
+        "pitch": 53,
+        "start_us": 2476041,
+        "end_us": 3361458,
+        "velocity": 80
+      },
+      {
+        "pitch": 72,
+        "start_us": 3079687,
+        "end_us": 3663333,
+        "velocity": 59
+      },
+      {
+        "pitch": 69,
+        "start_us": 3419479,
+        "end_us": 3860729,
+        "velocity": 82
+      },
+      {
+        "pitch": 53,
+        "start_us": 3489166,
+        "end_us": 3849062,
+        "velocity": 57
+      },
+      {
+        "pitch": 53,
+        "start_us": 3860729,
+        "end_us": 4174166,
+        "velocity": 58
+      },
+      {
+        "pitch": 65,
+        "start_us": 3860729,
+        "end_us": 4406354,
+        "velocity": 67
+      },
+      {
+        "pitch": 41,
+        "start_us": 3872291,
+        "end_us": 5616875,
+        "velocity": 63
+      },
+      {
+        "pitch": 48,
+        "start_us": 4266979,
+        "end_us": 5721354,
+        "velocity": 77
+      },
+      {
+        "pitch": 64,
+        "start_us": 4417916,
+        "end_us": 4812708,
+        "velocity": 72
+      },
+      {
+        "pitch": 65,
+        "start_us": 4882395,
+        "end_us": 5744583,
+        "velocity": 75
+      },
+      {
+        "pitch": 45,
+        "start_us": 5802604,
+        "end_us": 7651666,
+        "velocity": 76
+      },
+      {
+        "pitch": 67,
+        "start_us": 5814270,
+        "end_us": 6255416,
+        "velocity": 81
+      },
+      {
+        "pitch": 64,
+        "start_us": 5976770,
+        "end_us": 6150937,
+        "velocity": 48
+      },
+      {
+        "pitch": 69,
+        "start_us": 6197395,
+        "end_us": 6534062,
+        "velocity": 70
+      },
+      {
+        "pitch": 52,
+        "start_us": 6232187,
+        "end_us": 7663333,
+        "velocity": 71
+      },
+      {
+        "pitch": 57,
+        "start_us": 6232187,
+        "end_us": 6417916,
+        "velocity": 36
+      },
+      {
+        "pitch": 73,
+        "start_us": 6583541,
+        "end_us": 7082812,
+        "velocity": 63
+      },
+      {
+        "pitch": 76,
+        "start_us": 6583541,
+        "end_us": 6780937,
+        "velocity": 41
+      },
+      {
+        "pitch": 76,
+        "start_us": 6943541,
+        "end_us": 7106041,
+        "velocity": 43
+      },
+      {
+        "pitch": 76,
+        "start_us": 7117604,
+        "end_us": 7698125,
+        "velocity": 95
+      },
+      {
+        "pitch": 74,
+        "start_us": 7709791,
+        "end_us": 8293333,
+        "velocity": 84
+      },
+      {
+        "pitch": 38,
+        "start_us": 7721354,
+        "end_us": 9840520,
+        "velocity": 61
+      },
+      {
+        "pitch": 45,
+        "start_us": 7930312,
+        "end_us": 9840520,
+        "velocity": 69
+      },
+      {
+        "pitch": 79,
+        "start_us": 7941979,
+        "end_us": 8104479,
+        "velocity": 41
+      },
+      {
+        "pitch": 69,
+        "start_us": 8150937,
+        "end_us": 8351354,
+        "velocity": 78
+      },
+      {
+        "pitch": 81,
+        "start_us": 8174166,
+        "end_us": 8281770,
+        "velocity": 40
+      },
+      {
+        "pitch": 50,
+        "start_us": 8281770,
+        "end_us": 8409479,
+        "velocity": 39
+      },
+      {
+        "pitch": 74,
+        "start_us": 8293333,
+        "end_us": 8537187,
+        "velocity": 64
+      },
+      {
+        "pitch": 65,
+        "start_us": 8502291,
+        "end_us": 9709791,
+        "velocity": 63
+      },
+      {
+        "pitch": 50,
+        "start_us": 9140833,
+        "end_us": 9837500,
+        "velocity": 47
+      },
+      {
+        "pitch": 74,
+        "start_us": 9721354,
+        "end_us": 9837500,
+        "velocity": 42
+      },
+      {
+        "pitch": 38,
+        "start_us": 9840520,
+        "end_us": 10966666,
+        "velocity": 91
+      },
+      {
+        "pitch": 45,
+        "start_us": 9840520,
+        "end_us": 10432604,
+        "velocity": 78
+      },
+      {
+        "pitch": 50,
+        "start_us": 9840520,
+        "end_us": 10467500,
+        "velocity": 53
+      },
+      {
+        "pitch": 74,
+        "start_us": 9840520,
+        "end_us": 10142395,
+        "velocity": 58
+      },
+      {
+        "pitch": 57,
+        "start_us": 10212083,
+        "end_us": 10304895,
+        "velocity": 40
+      }
+    ],
+    "basic-pitch": [
+      {
+        "pitch": 48,
+        "start_us": 557291,
+        "end_us": 1253854,
+        "velocity": 93
+      },
+      {
+        "pitch": 48,
+        "start_us": 1265520,
+        "end_us": 1404791,
+        "velocity": 38
+      },
+      {
+        "pitch": 60,
+        "start_us": 1265520,
+        "end_us": 2127708,
+        "velocity": 101
+      },
+      {
+        "pitch": 72,
+        "start_us": 1277083,
+        "end_us": 1428020,
+        "velocity": 64
+      },
+      {
+        "pitch": 64,
+        "start_us": 2139270,
+        "end_us": 2801041,
+        "velocity": 94
+      },
+      {
+        "pitch": 67,
+        "start_us": 2789479,
+        "end_us": 3709791,
+        "velocity": 93
+      },
+      {
+        "pitch": 72,
+        "start_us": 3756145,
+        "end_us": 4499270,
+        "velocity": 97
+      },
+      {
+        "pitch": 55,
+        "start_us": 4522500,
+        "end_us": 5373020,
+        "velocity": 91
+      },
+      {
+        "pitch": 61,
+        "start_us": 5419479,
+        "end_us": 6220625,
+        "velocity": 98
+      },
+      {
+        "pitch": 73,
+        "start_us": 5419479,
+        "end_us": 5570416,
+        "velocity": 59
+      },
+      {
+        "pitch": 69,
+        "start_us": 6232187,
+        "end_us": 7175729,
+        "velocity": 87
+      },
+      {
+        "pitch": 57,
+        "start_us": 7152500,
+        "end_us": 7907083,
+        "velocity": 96
+      },
+      {
+        "pitch": 66,
+        "start_us": 7895520,
+        "end_us": 8827395,
+        "velocity": 93
+      },
+      {
+        "pitch": 76,
+        "start_us": 8873854,
+        "end_us": 9840520,
+        "velocity": 99
+      },
+      {
+        "pitch": 76,
+        "start_us": 9840520,
+        "end_us": 9945000,
+        "velocity": 73
+      }
+    ],
+    "3173": [
+      {
+        "pitch": 48,
+        "start_us": 550000,
+        "end_us": 1030000,
+        "velocity": 86
+      },
+      {
+        "pitch": 60,
+        "start_us": 1260000,
+        "end_us": 1795000,
+        "velocity": 93
+      },
+      {
+        "pitch": 64,
+        "start_us": 2130000,
+        "end_us": 2720000,
+        "velocity": 100
+      },
+      {
+        "pitch": 67,
+        "start_us": 2780000,
+        "end_us": 3260000,
+        "velocity": 107
+      },
+      {
+        "pitch": 72,
+        "start_us": 3740000,
+        "end_us": 4275000,
+        "velocity": 86
+      },
+      {
+        "pitch": 55,
+        "start_us": 4510000,
+        "end_us": 5100000,
+        "velocity": 93
+      },
+      {
+        "pitch": 61,
+        "start_us": 5410000,
+        "end_us": 5890000,
+        "velocity": 100
+      },
+      {
+        "pitch": 69,
+        "start_us": 6220000,
+        "end_us": 6755000,
+        "velocity": 107
+      },
+      {
+        "pitch": 57,
+        "start_us": 7140000,
+        "end_us": 7730000,
+        "velocity": 86
+      },
+      {
+        "pitch": 66,
+        "start_us": 7890000,
+        "end_us": 8370000,
+        "velocity": 93
+      },
+      {
+        "pitch": 76,
+        "start_us": 8860000,
+        "end_us": 9395000,
+        "velocity": 100
+      }
+    ]
+  }
+}

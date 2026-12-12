@@ -1,0 +1,15 @@
+Dusk MIDI identical, elapsed 0.474s
+ends=false correct=30/30 extra=23 F1=0.7229
+ends=true correct=15/30 extra=38 F1=0.3614
+100/1098
+200/1098
+300/1098
+400/1098
+500/1098
+600/1098
+700/1098
+800/1098
+900/1098
+1000/1098
+1098/1098
+2480 notes, final note Note { start: 1799.585850340136, end: 1799.9921995464852, pitch: 81, velocity: 77 }, 71.470s

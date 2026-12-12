@@ -1,0 +1,13 @@
+window 100/1098 elapsed 6.653
+window 200/1098 elapsed 12.847
+window 300/1098 elapsed 19.067
+window 400/1098 elapsed 25.446
+window 500/1098 elapsed 31.970
+window 600/1098 elapsed 38.697
+window 700/1098 elapsed 44.966
+window 800/1098 elapsed 51.206
+window 900/1098 elapsed 57.671
+window 1000/1098 elapsed 64.474
+window 1098/1098 elapsed 70.790
+samples=39690000 frames=155845 notes=2480 duration=70.943s last=Some(Note { start: 1799.585850340136, end: 1799.9921995464852, pitch: 81, velocity: 77 })
+Peak kB sampled: 273720

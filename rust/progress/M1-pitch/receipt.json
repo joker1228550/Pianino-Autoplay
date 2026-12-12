@@ -1,0 +1,34 @@
+{
+  "schema": "pianino.m1.reference.v1",
+  "commit": "f067846e111a227f81d9f193d6cc6bcce2f2140e",
+  "os": "Windows",
+  "arch": "AMD64",
+  "executable_sha256": "eb7898825b39c1e4cfaabbf733b31edf2276c18177339ed1df5a8dbff1942eee",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "render": {
+    "dettato": {
+      "sha256": "a1b9d92fa7dc0025c65e20bdb157f8d88f6c4dc2e550c2e0c84f6b1c6855edbf",
+      "midi_sha256": "66d5eef9f42a2da89b4b01d69caf3fffbd00c263f1a3f24be804ce3213ff8f1b",
+      "notes": 12,
+      "frames": 352800,
+      "peak": 18848,
+      "matches_linux_reference": true
+    },
+    "basic-pitch": {
+      "sha256": "bb0ba38c8db74b11c49d0f19960948f18f6762fc562cc98093f9d43332f664f3",
+      "midi_sha256": "fc021ba6f8b6264947354e51c5481eca1f5d768438e152d6be33d7ab2f364ed1",
+      "notes": 15,
+      "frames": 465034,
+      "peak": 16489,
+      "matches_linux_reference": true
+    },
+    "neon-etude": {
+      "sha256": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65",
+      "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+      "notes": 83,
+      "frames": 843633,
+      "peak": 20194,
+      "matches_linux_reference": true
+    }
+  }
+}
