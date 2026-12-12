@@ -353,6 +353,18 @@ impl Player {
         Ok(())
     }
 
+    /// Local audition has no live mask and the excerpt has its own origin.
+    pub fn audition(&mut self, range: Range<u64>) -> Result<(), &'static str> {
+        if self.read().0 != Phase::Ready || self.assigned.is_some() || self.manual || self.rehearse
+        {
+            return Err("Для сравнения нужен отдельный проигрыватель");
+        }
+        pianino_preview::range_duration(&range, self.duration, self.speed)?;
+        self.sound.anchor = 0;
+        self.range = Some(range);
+        Ok(())
+    }
+
     pub fn selection_start(&self) -> Option<u64> {
         self.range.as_ref().map(|r| r.start)
     }
@@ -688,6 +700,26 @@ mod tests {
             mailbox: Arc::new(Mailbox::default()),
             volume: Arc::new(AtomicU8::new(65)),
         }
+    }
+
+    #[test]
+    fn excerpt_has_no_monitor_and_starts_only_once() {
+        let mut player = fixture();
+        player.set_sound(Tone::Expressive, 0.7, 99, 18000);
+        assert!(player.audition(4000..18001).is_err());
+        assert_eq!(player.selection_start(), None);
+        player.audition(4400..18000).unwrap();
+        player.action(0);
+        assert!(player.audition(0..10).is_err());
+        let job = player.mailbox.take().unwrap();
+        assert_eq!(job.range, Some(4400..18000));
+        assert_eq!(job.sound.anchor, 0);
+        assert_eq!(job.sound.gain, 0.7);
+        assert_eq!(job.sound.tone, Tone::Expressive);
+        assert!(job.monitor.is_none());
+        let mut player = fixture();
+        player.manual().unwrap();
+        assert!(player.audition(4000..18000).is_err());
     }
 
     #[test]

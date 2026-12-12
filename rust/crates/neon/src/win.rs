@@ -722,6 +722,14 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     if msg == 0x100 || (msg == 0x104 && wp == 0x79 && lp & (1 << 29) == 0) {
         return shortcuts::key(hwnd, app, wp, lp);
     }
+    if app.ci && msg == 0x8157 {
+        let Some(drop) = document::local_drop(wp) else {
+            return Some(-1);
+        };
+        app.hud_error = None;
+        route(hwnd, 0x233, drop, 0, app);
+        return Some(isize::from(app.hud_error.is_none()));
+    }
     if msg == 0x233 {
         document::request(hwnd, app, Some(wp));
         return Some(0);

@@ -2948,8 +2948,32 @@ try {
             Wait-PianinoGame 'Repeat retained on Tab' 121 7
             Set-PianinoClientSize 880 520
             Save-PianinoFrame changes-repeat Ready 880 520
+            $window.ClickSync(220,470)
+            Wait-PianinoGame 'Hear source around repeat' 107 1
+            Wait-PianinoGame 'Playing local excerpt' 108 2
+            $window.Tap(0x72)
+            Wait-PianinoGame 'Pause source at repeat' 108 3
+            $origin=$window.Rehearsal(125)
+            if($origin -le 44100) {throw "Repeat started at beginning, frame $origin"}
+            $window.ClickSync(340,470)
+            Wait-PianinoGame 'Hear proposed arrangement' 107 2
+            Wait-PianinoGame 'Playing proposed excerpt' 108 2
+            Wait-PianinoGame 'Common origin at full speed' 125 $origin
+            $window.SimulateFocus($false)
+            Wait-PianinoGame 'Pause excerpt after focus loss' 108 3
+            $window.SimulateFocus($true)
+            Wait-PianinoGame 'Focus does not resume' 108 3
+            Save-PianinoFrame audition-pause Ready 880 520
+            $window.ClickSync(440,470)
+            Wait-PianinoGame 'Resume with mouse' 108 2
+            $window.ClickSync(545,470)
+            Wait-PianinoGame 'Stop with mouse' 107 0
+            $window.ClickSync(220,470)
+            Wait-PianinoGame 'Listen again' 108 2
             $window.ClickSync(810,360)
             Wait-PianinoGame 'Second linked repeat by mouse' 121 14
+            Wait-PianinoGame 'Change attack silences playback' 107 0
+            Wait-PianinoGame 'Main anchor retained' 126 0
             $window.ClickSync(363,360)
             Wait-PianinoGame 'First source by mouse' 120 0
             Wait-PianinoGame 'Repeat retained by mouse' 121 14
@@ -2986,14 +3010,129 @@ try {
             $window.Tap(0x23)
             Wait-PianinoGame 'Last source after recalculation' 120 20
             Save-PianinoFrame changes-slower Ready 1280 720
+            $window.ClickSync(434,669)
+            Wait-PianinoGame 'Original at last note' 108 2
+            $window.Tap(0x73)
+            Wait-PianinoGame 'Stop by key' 107 0
+            $window.ClickSync(510,669)
+            Wait-PianinoGame 'Slower last note' 107 2
+            Wait-PianinoGame 'Slower playback' 108 2
+            Save-PianinoFrame audition-slower Ready 1280 720
             $window.Tap(27)
             $window.Tap(27)
             Wait-PianinoGame 'Draft cancelled' 100 0
+            Wait-PianinoGame 'Exit silences audition' 107 0
         }
         Close-PianinoRun Ready
         if((Get-FileHash $inputFile).Hash -ne $inputHash){throw "T25 modified $part"}
     }
     Write-Host "M1_CHANGES_PASS $($evidence.majestic.checks.Count-$priorChecks) preparation checks, repeat links and grouped sources"
+    # M1.20 / T05. Only a numeric fixture ID crosses the process boundary.
+    # The child builds and consumes the Unicode HDROP in its own address space.
+    Add-Type -TypeDefinition @'
+using System;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+public static class PianinoDropProbe {
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr w, out uint pid);
+    [DllImport("user32.dll", ExactSpelling=true)] private static extern IntPtr GetWindowLongPtrW(IntPtr w, int index);
+    [DllImport("user32.dll", ExactSpelling=true)] private static extern IntPtr SendMessageTimeoutW(
+        IntPtr w, uint msg, IntPtr wp, IntPtr lp, uint flags, uint ms, out IntPtr result);
+    public static int Send(Process child, int id) {
+        IntPtr w = child.MainWindowHandle;
+        uint pid;
+        if (id < 1 || id > 4 || child.HasExited || w == IntPtr.Zero ||
+            GetWindowThreadProcessId(w, out pid) == 0 || pid != child.Id)
+            throw new InvalidOperationException("Expected an owned fixture window.");
+        if ((GetWindowLongPtrW(w, -20).ToInt64() & 0x10) == 0)
+            throw new InvalidOperationException("WS_EX_ACCEPTFILES is missing.");
+        IntPtr result;
+        if (SendMessageTimeoutW(w, 0x8157, new IntPtr(id), IntPtr.Zero, 0x23, 5000, out result) == IntPtr.Zero)
+            throw new TimeoutException("No reply to the local WM_DROPFILES fixture.");
+        return result.ToInt32();
+    }
+}
+'@
+    $dropDir = [IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Ноты и MIDI')).FullName
+    [IO.File]::Copy((Join-Path $fixtureDir 't08-dense.mid'),(Join-Path $dropDir 'start.mid'))
+    [IO.File]::Copy((Join-Path $fixtureDir 't08-majestic.mid'),(Join-Path $dropDir 'Этюд 🎵.mid'))
+    [IO.File]::Copy((Join-Path $fixtureDir 't05-dusk.autoplay'),(Join-Path $dropDir 'Партия 3.2.autoplay'))
+    [IO.File]::WriteAllBytes((Join-Path $dropDir 'Ошибка.mid'),[byte[]](77,84,104,100,0,0,0,6))
+    $dropHashes = @{}
+    foreach ($file in [IO.Directory]::GetFiles($dropDir)) {
+        $dropHashes[$file] = (Get-FileHash -LiteralPath $file).Hash
+    }
+    $window = $null
+    $child.Dispose()
+    $child = $null
+    $info.ArgumentList.Clear()
+    foreach ($item in @('--ci','--extended-keys',$Bank,(Join-Path $dropDir 'start.mid'))) {
+        $info.ArgumentList.Add($item)
+    }
+    $info.Environment['PIANINO_DROP_DIR'] = $dropDir
+    $child = [Diagnostics.Process]::Start($info)
+    [void]$info.Environment.Remove('PIANINO_DROP_DIR')
+    $window = Get-PianinoWindow
+    Wait-PianinoState Ready 'T05 local drop window'
+    $window.SimulateFocus($true)
+    $evidence['drops'] = [ordered]@{
+        input='Child-owned HDROP through WM_DROPFILES'; physical_explorer=$false
+        cases=[Collections.Generic.List[object]]::new()
+    }
+    function Test-PianinoDrop([string]$Step, [int]$Id, [int]$Accepted, [int]$Notes, [int]$Events) {
+        $actual = [PianinoDropProbe]::Send($child,$Id)
+        $count = $window.Rehearsal(111)
+        $messages = $window.Practice(46,0)
+        $evidence.drops.cases.Add([ordered]@{
+            step=$Step; fixture=$Id; result=$actual; piano_notes=$count; sheet_messages=$messages
+        })
+        if ($actual -ne $Accepted -or $count -ne $Notes -or $messages -ne $Events -or $window.State() -ne 'Ready') {
+            throw "Drop $Step received $actual, $count notes, $messages messages"
+        }
+    }
+    Wait-PianinoGame 'Drop baseline' 111 21
+    Test-PianinoDrop 'MIDI with spaces and Unicode' 1 1 23 -1
+    $window.Tap(0x78)
+    Wait-PianinoGame 'Drop preparation ready' 101 1
+    Test-PianinoDrop 'Busy preparation panel' 2 0 23 -1
+    Wait-PianinoGame 'Drop kept preparation panel' 100 1
+    Wait-PianinoGame 'Drop kept draft and drums' 112 2
+    $window.Tap(27)
+    Wait-PianinoGame 'Drop leave draft' 100 0
+    Test-PianinoDrop 'Truncated MIDI' 3 0 23 -1
+    Test-PianinoDrop 'Legacy sheet' 2 1 24 48
+    Test-PianinoDrop 'Two files together' 4 0 24 48
+    $window.Tap(0x45)
+    Wait-PianinoEdit 'Drop original velocity' 33 62
+    $window.Tap(13)
+    $window.Tap(0x56)
+    Wait-PianinoEdit 'Drop draft velocity' 33 63
+    Test-PianinoDrop 'Edit in progress' 1 0 24 48
+    Wait-PianinoEdit 'Drop kept editor' 30 2
+    Wait-PianinoEdit 'Drop kept draft velocity' 33 63
+    $window.Tap(13)
+    Wait-PianinoEdit 'Drop one applied edit' 42 1
+    $window.Tap(27)
+    Wait-PianinoEdit 'Drop return to studio' 30 0
+    Test-PianinoDrop 'Unsaved edit in studio' 1 0 24 48
+    Wait-PianinoEdit 'Drop retained unsaved edit' 42 1
+    Wait-PianinoEdit 'Drop retained edited velocity' 33 63
+    $window.Tap(0x45)
+    $window.Tap(0x5A)
+    Wait-PianinoEdit 'Drop undo restores original' 42 0
+    $window.Tap(27)
+    Test-PianinoDrop 'Reopen MIDI after undo' 1 1 23 -1
+    $window.Tap(0x71)
+    Wait-PianinoState Playing 'T05 play replacement'
+    $window.Tap(0x73)
+    Wait-PianinoState Stopped 'T05 stop replacement'
+    Close-PianinoRun Stopped
+    if ([IO.Directory]::GetFiles($dropDir).Length -ne $dropHashes.Count) { throw 'Drop created extra files' }
+    foreach ($file in $dropHashes.Keys) {
+        if ((Get-FileHash -LiteralPath $file).Hash -ne $dropHashes[$file]) { throw 'Drop modified input' }
+    }
+    $evidence.drops['unchanged_inputs'] = $dropHashes.Count
+    Write-Host "M1_DROP_PASS $($evidence.drops.cases.Count) drops, four inputs unchanged"
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

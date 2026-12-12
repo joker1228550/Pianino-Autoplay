@@ -111,6 +111,12 @@ pub(super) fn metric(app: &App, key: usize) -> isize {
     let p = &app.game;
     let r = p.draft.as_ref();
     match key {
+        125 => p
+            .player
+            .as_ref()
+            .and_then(Player::selection_start)
+            .map_or(-1, |x| x as isize),
+        126 => p.anchor as isize,
         119 => p.inspecting as isize,
         120 => p.changes.as_ref().map_or(-1, |c| c.source() as isize),
         121 => p
@@ -312,10 +318,45 @@ fn activate(app: &mut App, selection: Option<Arc<Review>>) -> Result<(), &'stati
 pub(super) fn reset(app: &mut App) -> Result<(), &'static str> {
     activate(app, None)
 }
+fn transport(p: &mut Panel, k: usize) {
+    if k == sc::STOP {
+        p.stop();
+    } else if let Some(player) = &mut p.player
+        && matches!(p.phase, Phase::Playing | Phase::Paused)
+    {
+        player.action(1)
+    }
+}
 // Stay on the same immutable draft while browsing groups. The editor
 // resolves a stable event ID before this temporary review is discarded.
 fn inspect(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
+    if matches!(k, 0x20 | sc::PAUSE | sc::STOP) {
+        transport(&mut app.game, k);
+        return Ok(());
+    }
+    if !matches!(k,27 | 9 | 13 | SOURCE | 0x21..=0x28 | 0x41 | 0x42 | ROW..) {
+        return Ok(());
+    }
+    app.game.stop();
+    app.game.error = false;
+    app.game.status.clear();
     let project = &app.book.project;
+    if matches!(k, 0x41 | 0x42) {
+        let r = app.game.draft.as_ref().ok_or(ERROR)?;
+        let c = app.game.changes.as_ref().ok_or(ERROR)?;
+        if c.output().is_none() {
+            return Ok(());
+        }
+        let after = k == 0x42;
+        let song = if after { &r.song } else { project.song() };
+        let (mut player, duration) = make(app, song, 0)?;
+        player.audition(c.excerpt(project.song(), r, after, duration)?)?;
+        player.action(0);
+        app.game.player = Some(player);
+        app.game.side = k - 0x40;
+        app.game.phase = Phase::Opening;
+        return Ok(());
+    }
     let p = &mut app.game;
     let c = p.changes.as_mut().ok_or(ERROR)?;
     let last = project.song().notes.len() - 1;
@@ -370,6 +411,8 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
         p.steps_focus = false;
         p.inspect_focus = false;
         p.inspecting = true;
+        p.error = false;
+        p.status.clear();
         return Ok(());
     }
     p.inspect_focus = false;
@@ -427,14 +470,7 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
                 _ => 0,
             };
         }
-        0x20 | sc::PAUSE => {
-            if let Some(player) = &mut p.player
-                && matches!(p.phase, Phase::Playing | Phase::Paused)
-            {
-                player.action(1)
-            }
-        }
-        0x73 => p.stop(),
+        0x20 | sc::PAUSE | sc::STOP => transport(p, k),
         13 | 0x53 => {
             p.stop();
             if !review.report.playable() {

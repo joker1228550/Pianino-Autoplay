@@ -39,6 +39,15 @@ impl Layout {
             Button(0x26, 49, h - 174, 85, 32),
             Button(0x28, div - 111, h - 174, 85, 32),
         ];
+        if c.output().is_some() {
+            let x = 178 + (w - 860) / 2;
+            buttons.extend([
+                Button(0x41, x, h - 68, 91, 42),
+                Button(0x42, x + 97, h - 68, 99, 42),
+                Button(0x20, x + 202, h - 68, 112, 42),
+                Button(sc::STOP, x + 320, h - 68, 86, 42),
+            ]);
+        }
         if c.position().1 > 1 {
             buttons.extend([
                 Button(0x25, w - 138, h - 175, 40, 34),
@@ -89,14 +98,14 @@ impl Canvas<'_> {
             2,
         );
         self.label((36, 97, div - 134), "Изменения", 16, 700, WHITE, 0);
-        self.label(
-            (div + 12, 97, w - div - 222),
-            &format!("Нота  {}  из  {}", i + 1, song.notes.len()),
-            17,
-            700,
-            WHITE,
-            0,
-        );
+        let mut number = format!("Нота  {}  из  {}", i + 1, song.notes.len());
+        if let Some((bar, beat)) = song.tempo_map.bar_beat(n.start_tick) {
+            let metric = format!("    ·    Такт {bar}, доля {beat}");
+            if ((number.chars().count() + metric.chars().count()) as i32) * 10 <= w - div - 222 {
+                number.push_str(&metric);
+            }
+        }
+        self.label((div + 12, 97, w - div - 222), &number, 17, 700, WHITE, 0);
         let kind = if peak {
             "Перегрузка"
         } else if output.is_none() {
@@ -240,26 +249,39 @@ impl Canvas<'_> {
                 2,
             );
         }
-        let hint = o.map_or(
-            "Клавиша для этой ноты не отправляется.",
-            |idx| r.repeat_reason(idx),
-        );
+        let p = &app.game;
+        let hint = if p.error {
+            &p.status
+        } else {
+            o.map_or(
+                "Нет пары для сравнения на фортепиано. Эта нота остаётся в исходнике.",
+                |idx| r.repeat_reason(idx),
+            )
+        };
         self.label(
             (36, h - 101, w - 72),
             hint,
             15,
             600,
-            if generated { GOLD } else { CYAN },
+            if p.error {
+                PINK
+            } else if generated {
+                GOLD
+            } else {
+                CYAN
+            },
             0,
         );
-        self.label(
-            (184, h - 47, w - 462),
-            "PgUp / PgDn    ·    Между изменениями",
-            14,
-            600,
-            MUTED,
-            1,
-        );
+        if o.is_none() {
+            self.label(
+                (184, h - 47, w - 462),
+                "PgUp / PgDn    ·    Между изменениями",
+                14,
+                600,
+                MUTED,
+                1,
+            );
+        }
         for Button(k, x, top, width, height) in self.layout.navigation(c, song.notes.len()) {
             let cy = top + height / 2;
             if k >= ROW {
@@ -290,6 +312,11 @@ impl Canvas<'_> {
             let caption = match k {
                 27 => "Назад  Esc",
                 SOURCE => "К исходной ноте  Enter",
+                0x41 => "До",
+                0x42 => "После",
+                0x20 if p.phase == Phase::Paused => "Продолжить",
+                0x20 => "Пауза",
+                sc::STOP => "Стоп",
                 0x21 | 0x25 => "←",
                 0x22 | 0x27 => "→",
                 0x26 => "Вверх",
@@ -297,11 +324,28 @@ impl Canvas<'_> {
                 9 => "Другой источник  Tab",
                 _ => "",
             };
-            self.cta(x, top, width, height, k == SOURCE);
+            let listening = matches!(k, 0x41 | 0x42) && p.side == k - 0x40 && p.phase.busy();
+            let active = listening || k == SOURCE;
+            self.cta(x, top, width, height, active);
+            let audition = matches!(k, 0x41 | 0x42);
+            let icon = if audition && app.keys.label(sc::GAME, k).is_empty() {
+                self.triangle(x + 13, cy, if active { BG } else { CYAN });
+                20
+            } else {
+                0
+            };
+            let muted = matches!(k, 0x20 | sc::STOP) && !p.phase.busy();
             self.action_label(
-                (x, cy, width),
-                caption,
-                if k == SOURCE { BG } else { WHITE },
+                (x + icon, cy, width - icon),
+                &app.keys
+                    .caption(sc::GAME, if k == 0x20 { sc::PAUSE } else { k }, caption),
+                if active {
+                    BG
+                } else if muted {
+                    MUTED
+                } else {
+                    WHITE
+                },
             );
         }
     }

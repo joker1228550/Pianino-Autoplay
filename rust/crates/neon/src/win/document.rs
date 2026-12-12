@@ -180,31 +180,56 @@ pub(super) fn request(hwnd: Handle, app: &mut App, drop: Option<Handle>) {
     invalidate(hwnd)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+// The probe accepts only a fixture number. No cross-process heap handle or
+// path from a window message is ever dereferenced. Windows owns the parsing.
+pub(super) fn local_drop(id: usize) -> Option<Handle> {
+    let dir = PathBuf::from(std::env::var_os("PIANINO_DROP_DIR")?);
+    let files = ["Этюд 🎵.mid", "Партия 3.2.autoplay", "Ошибка.mid"];
+    let names = match id {
+        1..=3 => &files[id - 1..id],
+        4 => &files[..2],
+        _ => return None,
+    };
+    let mut list = String::new();
+    for name in names {
+        list.push_str(dir.join(name).to_str()?);
+        list.push('\0');
+    }
+    fixture(&list)
+}
+
+fn fixture(names: &str) -> Option<Handle> {
     #[link(name = "kernel32")]
     unsafe extern "system" {
         fn GlobalAlloc(flags: u32, bytes: usize) -> Handle;
         fn GlobalLock(h: Handle) -> *mut u8;
         fn GlobalUnlock(h: Handle) -> i32;
+        fn GlobalFree(h: Handle) -> Handle;
     }
-    fn fixture(names: &str) -> Handle {
-        let data = wide(names);
-        let header = [20u32, 0, 0, 0, 1]; // DROPFILES, UTF-16 at byte 20.
-        // SAFETY: the moveable memory block is held exclusively until
-        // GlobalUnlock. Its sole owner after this function is dropped().
-        unsafe {
-            let h = GlobalAlloc(2, 20 + data.len() * 2);
-            assert_ne!(h, 0);
-            let dst = GlobalLock(h);
-            assert!(!dst.is_null());
-            std::ptr::copy_nonoverlapping(header.as_ptr().cast::<u8>(), dst, 20);
-            std::ptr::copy_nonoverlapping(data.as_ptr().cast::<u8>(), dst.add(20), data.len() * 2);
-            GlobalUnlock(h);
-            h
+    let data = wide(names);
+    let header = [20u32, 0, 0, 0, 1]; // DROPFILES, UTF-16 at byte 20.
+    // SAFETY: the moveable memory block is held exclusively until
+    // GlobalUnlock. Its sole owner after this function is dropped().
+    unsafe {
+        let h = GlobalAlloc(2, 20 + data.len() * 2);
+        if h == 0 {
+            return None;
         }
+        let dst = GlobalLock(h);
+        if dst.is_null() {
+            GlobalFree(h);
+            return None;
+        }
+        std::ptr::copy_nonoverlapping(header.as_ptr().cast::<u8>(), dst, 20);
+        std::ptr::copy_nonoverlapping(data.as_ptr().cast::<u8>(), dst.add(20), data.len() * 2);
+        GlobalUnlock(h);
+        Some(h)
     }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
     #[test]
     fn windows_accepts_one_wide_path_even_with_spaces_and_rejects_two() {
         assert_eq!(
@@ -217,7 +242,10 @@ mod tests {
         );
         let path = "C:\\Ноты и эскизы\\Песня 🎵.autoplay";
         let single = fixture(&format!("{path}\0"));
-        assert_eq!(dropped(single).unwrap().unwrap(), PathBuf::from(path));
-        assert!(dropped(fixture("a.txt\0b.mid\0")).is_err());
+        assert_eq!(
+            dropped(single.unwrap()).unwrap().unwrap(),
+            PathBuf::from(path)
+        );
+        assert!(dropped(fixture("a.txt\0b.mid\0").unwrap()).is_err());
     }
 }

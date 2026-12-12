@@ -123,6 +123,45 @@ impl Changes {
             offset,
         })
     }
+    /// Both sides start at the same musical tick. Search through the original
+    /// tempo maps instead of assuming a fixed quarter length or a real meter.
+    /// The end is a wall-time cap, even when the proposed tempo is very slow.
+    pub fn excerpt(
+        &self,
+        source: &Song,
+        r: &Review,
+        after: bool,
+        duration: u64,
+    ) -> Result<std::ops::Range<u64>, &'static str> {
+        let index = self.output().ok_or("У ноты нет фортепианной пары")?;
+        let center = r.song.notes[index].start_tick;
+        let rate = pianino_preview::RATE;
+        let frame = |song: &Song, tick| song.tempo_map.tick_to_frame(tick, rate).ok_or(BAD);
+        let lead = u64::from(rate) * 350 / 1000;
+        let mut first = 0;
+        for side in [source, &r.song] {
+            let minimum = frame(side, center)?.saturating_sub(lead);
+            let mut upper = center;
+            while first < upper {
+                let middle = first + (upper - first) / 2;
+                if frame(side, middle)? < minimum {
+                    first = middle + 1;
+                } else {
+                    upper = middle;
+                }
+            }
+        }
+        let side = if after { &r.song } else { source };
+        let focus = frame(side, center)?;
+        if focus >= duration {
+            return Err("Нажатие за пределами звучания фрагмента");
+        }
+        let start = frame(side, first)?;
+        let end = focus
+            .saturating_add(u64::from(rate) * 2250 / 1000)
+            .min(duration);
+        Ok(start..end)
+    }
     pub fn source(&self) -> usize {
         self.selected
     }
@@ -188,6 +227,79 @@ mod tests {
         let r = prepare(&p, &Mapping::Virtual.preparation(), tempo).unwrap();
         (p, r)
     }
+    #[test]
+    fn both_versions_follow_the_selected_repeat_and_stop_within_their_duration() {
+        let (p, r) = draft(MIDI, Tempo::Keep);
+        let mut c = Changes::new(p.song(), &r).unwrap();
+        assert_eq!(c.excerpt(p.song(), &r, true, 8000).unwrap(), 0..8000);
+        c.attack(1);
+        let trigger = r
+            .song
+            .tempo_map
+            .tick_to_frame(r.song.notes[7].start_tick, 44100)
+            .unwrap();
+        assert!(trigger > 44100);
+        for after in [false, true] {
+            let range = c.excerpt(p.song(), &r, after, 999999).unwrap();
+            assert!(range.start >= trigger - 15435 && range.start < trigger);
+            assert_eq!(range.end, trigger + 99225);
+            assert_eq!(
+                c.excerpt(p.song(), &r, after, trigger + 500).unwrap().end,
+                trigger + 500
+            );
+            assert!(c.excerpt(p.song(), &r, after, trigger).is_err());
+            c.relative(1);
+            assert_eq!(range, c.excerpt(p.song(), &r, after, 999999).unwrap());
+        }
+        c.choose(13);
+        assert!(c.excerpt(p.song(), &r, false, 999999).is_err());
+    }
+    #[test]
+    fn slowed_down_excerpts_share_the_first_tick_even_without_a_meter() {
+        for (bytes, tempo) in [
+            (DENSE, Tempo::AllowSlower),
+            (OWNED, Tempo::Keep),
+            (OLD, Tempo::Keep),
+            (MIDI, Tempo::Keep),
+        ] {
+            let (p, r) = draft(bytes, tempo);
+            let mut c = Changes::new(p.song(), &r).unwrap();
+            for i in 0..p.song().notes.len() {
+                c.choose(i);
+                let Some(output) = c.output() else {
+                    continue;
+                };
+                let center = r.song.notes[output].start_tick;
+                let mut first = 0;
+                for (after, song) in [(false, p.song()), (true, &r.song)] {
+                    let range = c.excerpt(p.song(), &r, after, u64::MAX).unwrap();
+                    let frame = |tick| song.tempo_map.tick_to_frame(tick, 44100).unwrap();
+                    assert!(range.contains(&frame(center)));
+                    assert!(range.end - range.start <= 114660);
+                    let (mut a, mut b) = (0, center);
+                    while a < b {
+                        let m = a + (b - a) / 2;
+                        if frame(m) < range.start {
+                            a = m + 1
+                        } else {
+                            b = m
+                        }
+                    }
+                    assert_eq!(frame(a), range.start);
+                    first = first.max(a);
+                }
+                // Several ticks may fall into one PCM frame. The two
+                // preimages must intersect, not necessarily start together.
+                for (after, song) in [(false, p.song()), (true, &r.song)] {
+                    assert_eq!(
+                        song.tempo_map.tick_to_frame(first, 44100).unwrap(),
+                        c.excerpt(p.song(), &r, after, u64::MAX).unwrap().start
+                    );
+                }
+            }
+        }
+    }
+
     #[test]
     fn merged_octaves_and_interleaved_repeats_keep_the_selected_attack() {
         let (p, r) = draft(MIDI, Tempo::Keep);
