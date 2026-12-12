@@ -1,0 +1,422 @@
+use super::*;
+use crate::shortcuts::{self as sc, ACTIONS, Control as C, Editor};
+
+pub(super) fn scope(app: &App) -> sc::Scope {
+    if app.game.open {
+        sc::GAME
+    } else if app.sound.open {
+        sc::SOUND
+    } else if app.midi.step != 0 {
+        sc::MIDI
+    } else if app.calibration.active() {
+        sc::CAL
+    } else if app.book.open {
+        if app.book.draft.is_some() {
+            sc::EDIT
+        } else {
+            sc::NOTES
+        }
+    } else if let Some(panel) = app.practice.as_ref().and_then(|t| t.panel()) {
+        if panel.page == crate::desk::Page::Review {
+            sc::REVIEW
+        } else {
+            sc::LESSON
+        }
+    } else if app.placement.editing() {
+        sc::HUD
+    } else {
+        sc::STUDIO
+    }
+}
+
+pub(super) fn editor(hwnd: Handle, app: &mut App) {
+    if app.state.busy() || app.pressed.is_some() || scope(app) != sc::STUDIO {
+        return;
+    }
+    let mut p = Editor::new(app.keys);
+    p.notice = app.binding_error.clone().unwrap_or_default();
+    app.preferences = Some(p);
+    app.hover = None;
+    app.focus = None;
+    sync_layer(hwnd, app);
+    invalidate(hwnd)
+}
+fn close(hwnd: Handle, app: &mut App) {
+    app.preferences = None;
+    app.focus = None;
+    app.hover = None;
+    sync_layer(hwnd, app);
+    invalidate(hwnd);
+}
+fn select(hwnd: Handle, app: &mut App, c: C) {
+    let Some(p) = app.preferences.as_mut() else {
+        return;
+    };
+    p.focus = c;
+    p.listening = None;
+    p.notice.clear();
+    match c {
+        C::Cancel => close(hwnd, app),
+        C::Save => {
+            let res = sc::location()
+                .ok_or("Папка настроек Windows недоступна")
+                .and_then(|path| sc::save(&path, &p.draft));
+            if let Err(e) = res {
+                p.notice = e.into()
+            } else {
+                app.keys = p.draft;
+                app.binding_error = None;
+                close(hwnd, app);
+            }
+        }
+        C::Group(g) => p.select(g),
+        C::Bind(i) => p.listening = Some(i),
+        C::Clear(i) => p.bind(i, 0),
+        C::Reset => p.draft = sc::Bindings::default(),
+        C::Empty => p.draft = sc::Bindings::empty(),
+        C::Extended => p.draft = sc::Bindings::extended(),
+    }
+    invalidate(hwnd);
+}
+pub(super) fn tool(hwnd: Handle, app: &mut App, k: usize) {
+    match k {
+        0x804 => editor(hwnd, app),
+        sc::FILE => document::request(hwnd, app, None),
+        0x4d if !app.state.busy() => {
+            app.player.rehearse = !app.player.rehearse;
+            sync_layer(hwnd, app);
+            invalidate(hwnd);
+        }
+        0x21 | 0x22 | 0x4e => {
+            if let Some(t) = &app.practice {
+                let speed = t.session.speed();
+                let setup = match k {
+                    0x21 if speed < 100 => Setup::Speed(match speed {
+                        50 => 70,
+                        70 => 85,
+                        _ => 100,
+                    }),
+                    0x22 if speed > 50 => Setup::Speed(match speed {
+                        100 => 85,
+                        85 => 70,
+                        _ => 50,
+                    }),
+                    0x4e if t.hints
+                        && t.session.offer().is_some()
+                        && app.state == Phase::Finished =>
+                    {
+                        Setup::Accept
+                    }
+                    _ => return,
+                };
+                if prepare(hwnd, app, setup) {
+                    refresh(hwnd, app);
+                }
+            }
+        }
+        _ => {
+            if app.placement.key(k, false) {
+                if app.placement.editing() {
+                    pause_practice(hwnd, app);
+                }
+                sync_layer(hwnd, app);
+                invalidate(hwnd);
+            }
+        }
+    }
+}
+fn panel_key(
+    hwnd: Handle,
+    app: &mut App,
+    layout: &canvas::Layout,
+    wp: usize,
+    ctrl: bool,
+    shift: bool,
+) {
+    let p = app.preferences.as_mut().unwrap();
+    if matches!(wp, 16..=18 | 0x5b | 0x5c) {
+        return;
+    }
+    if wp == 27 {
+        if p.listening.take().is_some() {
+            p.notice.clear()
+        } else {
+            close(hwnd, app)
+        }
+        return;
+    }
+    if let Some(i) = p.listening {
+        if shift || wp > 255 {
+            p.notice = "Используйте клавишу без Shift".into();
+            return;
+        }
+        p.bind(
+            i,
+            if wp == 46 {
+                0
+            } else {
+                wp as u16 | if ctrl { sc::CTRL } else { 0 }
+            },
+        );
+        return;
+    }
+    if ctrl {
+        return;
+    }
+    match wp {
+        9 => {
+            let v = layout.shortcut_controls(p);
+            let j = v.iter().position(|a| a.0 == p.focus).unwrap_or(0);
+            p.focus = v[(j + if shift { v.len() - 1 } else { 1 }) % v.len()].0;
+        }
+        0x25 | 0x27 => p.select(
+            (p.group + if wp == 0x25 { sc::GROUPS.len() - 1 } else { 1 }) % sc::GROUPS.len(),
+        ),
+        0x26 | 0x28 => {
+            let rows: Vec<_> = p.rows().collect();
+            let i = match p.focus {
+                C::Bind(i) | C::Clear(i) => rows.iter().position(|x| *x == i).unwrap_or(0),
+                _ => 0,
+            };
+            p.focus = C::Bind(rows[(i + if wp == 0x26 { rows.len() - 1 } else { 1 }) % rows.len()]);
+        }
+        46 => {
+            if let C::Bind(i) | C::Clear(i) = p.focus {
+                p.bind(i, 0)
+            }
+        }
+        13 | 32 => {
+            let c = p.focus;
+            select(hwnd, app, c)
+        }
+        _ => {}
+    }
+}
+pub(super) fn panel(
+    hwnd: Handle,
+    app: &mut App,
+    layout: &canvas::Layout,
+    msg: u32,
+    wp: usize,
+    lp: isize,
+) -> bool {
+    let Some(p) = app.preferences.as_mut() else {
+        return false;
+    };
+    match msg {
+        0x08 => {
+            p.lost_focus();
+            invalidate(hwnd);
+            return false;
+        }
+        0x100 | 0x104 if msg == 0x100 || (wp == 0x79 && lp & (1 << 29) == 0) => {
+            if lp & (1 << 30) == 0 {
+                // SAFETY: no hook, only modifiers delivered with the focused window event.
+                let (ctrl, shift, alt) = unsafe {
+                    (
+                        GetKeyState(17) < 0,
+                        GetKeyState(16) < 0,
+                        GetKeyState(18) < 0 || GetKeyState(91) < 0 || GetKeyState(92) < 0,
+                    )
+                };
+                if !alt {
+                    panel_key(hwnd, app, layout, wp, ctrl, shift);
+                }
+                invalidate(hwnd);
+            }
+        }
+        0x200..=0x202 => {
+            let (x, y) = (lp as i16 as i32, (lp >> 16) as i16 as i32);
+            let hit = layout.shortcut_hit(p, x, y);
+            if msg == 0x201 {
+                if let Some(c) = hit {
+                    select(hwnd, app, c)
+                } else if p.group == 0
+                    && let Some(k) = layout.quick_hit(app, x, y)
+                {
+                    if k == 0x50 {
+                        let p = app.preferences.as_mut().unwrap();
+                        if p.draft != app.keys {
+                            p.notice = "Сначала сохраните или отмените изменения клавиш".into();
+                            invalidate(hwnd);
+                            return true;
+                        }
+                        close(hwnd, app);
+                    }
+                    tool(hwnd, app, k)
+                }
+            } else if p.hover != hit {
+                p.hover = hit;
+                invalidate(hwnd)
+            }
+        }
+        _ => return false,
+    }
+    true
+}
+pub(super) fn metric(app: &App, i: usize, n: usize) -> isize {
+    let p = app.preferences.as_ref();
+    match i {
+        120 => p.is_some() as isize,
+        121 => app.keys.count() as isize,
+        122 => app.keys.0.get(n).map_or(-1, |x| *x as isize),
+        123 => p.map_or(-1, |p| p.draft.count() as isize),
+        124 => p.and_then(|p| p.listening).map_or(-1, |x| x as isize),
+        125 => p.is_some_and(|p| !p.notice.is_empty()) as isize,
+        126 => p.and_then(|p| p.draft.0.get(n)).map_or(-1, |x| *x as isize),
+        127 => ACTIONS.len() as isize,
+        128 => app.player.rehearse as isize,
+        129 => app.binding_error.is_some() as isize,
+        _ => -1,
+    }
+}
+
+/// Convert keyboard events once, before any view sees the logical command.
+/// Pitch owns printable keys throughout a live practice. Mouse IDs bypass this.
+pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<isize> {
+    if wp > 255 {
+        return None;
+    }
+    let repeat = lp & (1 << 30) != 0;
+    // SAFETY: the queue is private to the foreground window's thread.
+    let down = |k| unsafe { GetKeyState(k) < 0 };
+    if down(18) || down(91) || down(92) {
+        return None;
+    }
+    if wp == 16 {
+        app.shifts |= shift_mask(lp);
+        return Some(0);
+    }
+    let shift = app.shifts != 0 || down(16);
+    let ctrl = down(17);
+    let view = scope(app);
+    let live = view == sc::STUDIO && app.state.busy() && app.practice.is_some();
+    if live && !ctrl {
+        if app.state != Phase::Paused
+            && app.state != Phase::CountPaused
+            && let Some(note) = app.keyboard.pitch(lp, shift)
+        {
+            if app
+                .practice
+                .as_ref()
+                .is_none_or(|t| app.keyboard.held(lp, &t.held).is_none())
+            {
+                note_down(hwnd, app, note, repeat);
+            }
+            return Some(0);
+        }
+        if matches!(wp,0x30..=0x39|0x41..=0x5a) {
+            return Some(0);
+        }
+    }
+    let k = wp as u16 | if ctrl { sc::CTRL } else { 0 };
+    let resolved = app.keys.resolve(view, k);
+    let chord = live
+        && app.keyboard == keys::Mapping::Virtual
+        && matches!(resolved, Some(sc::START | sc::PAUSE | sc::STOP))
+        && !ctrl;
+    if shift && !chord && !matches!(wp, 9 | 0xbb) {
+        return Some(0);
+    }
+    let command = if let Some(c) = resolved {
+        if repeat {
+            return Some(0);
+        }
+        c
+    } else {
+        // Reserved navigation has no letter or function-key fallbacks.
+        if ctrl || repeat && !matches!(wp, 0x25..=0x28 | 0x6b | 0x6d | 0xbb | 0xbd) {
+            return Some(0);
+        }
+        match wp {
+            9 | 13 | 27 | 0x25..=0x28 => wp,
+            32 if matches!(view, sc::CAL | sc::LESSON | sc::STUDIO) => wp,
+            0x21..=0x24
+                if matches!(
+                    view,
+                    sc::NOTES | sc::SOUND | sc::GAME | sc::HUD | sc::REVIEW
+                ) =>
+            {
+                wp
+            }
+            0x6b | 0x6d | 0xbb | 0xbd if matches!(view, sc::HUD | sc::LESSON | sc::EDIT) => wp,
+            _ => return Some(0),
+        }
+    };
+    match view {
+        sc::GAME => game::command(hwnd, app, command),
+        sc::SOUND => sound::command(hwnd, app, command),
+        sc::MIDI => rehearsal::command(hwnd, app, command),
+        sc::CAL => calibrate::command(hwnd, app, command),
+        sc::NOTES | sc::EDIT => source::handle(hwnd, app, command),
+        sc::LESSON | sc::REVIEW => {
+            lesson::handle(hwnd, app, if command == sc::START { 13 } else { command })
+        }
+        _ => match command {
+            sc::START..=sc::STOP => {
+                if app.practice.is_some() && app.placement.editing() && command != sc::STOP {
+                    app.placement.cancel();
+                }
+                action(hwnd, app, command - sc::START)
+            }
+            _ if view == sc::HUD => {
+                app.placement.key(command, repeat);
+                sync_layer(hwnd, app);
+                invalidate(hwnd);
+            }
+            sc::FILE | 0x4d | 0x48 | 0x50 => tool(hwnd, app, command),
+            0x78 => game::open(hwnd, app),
+            0x77 => sound::open(hwnd, app),
+            0x76 => rehearsal::open(hwnd, app),
+            0x75 => calibrate::command(hwnd, app, command),
+            0x45 if source::available(app) => source::handle(hwnd, app, command),
+            8 => switch_keyboard(hwnd, app),
+            0x42 | 27 if !app.state.busy() && (command == 0x42 || lesson::running(app)) => {
+                lesson::handle(hwnd, app, command)
+            }
+            0x21 | 0x22 | 0x4e
+                if !app.state.busy() && !lesson::running(app) && app.pending.is_none() =>
+            {
+                tool(hwnd, app, command)
+            }
+            9 => {
+                let mut slots = vec![0, 1, 2, 3];
+                if !app.state.busy() {
+                    slots.push(4);
+                    if app.practice.is_none() {
+                        slots.push(5);
+                    }
+                }
+                slots.push(6);
+                let at = app.focus.and_then(|v| slots.iter().position(|&x| x == v));
+                let pos = at.map_or(if shift { slots.len() - 1 } else { 0 }, |i| {
+                    (i + if shift { slots.len() - 1 } else { 1 }) % slots.len()
+                });
+                app.focus = Some(slots[pos]);
+                invalidate(hwnd);
+            }
+            13 | 32 => {
+                if let Some(i) = app.focus {
+                    match i {
+                        4 => editor(hwnd, app),
+                        5 => tool(hwnd, app, sc::FILE),
+                        6 => tool(hwnd, app, 0x48),
+                        _ => action(hwnd, app, i),
+                    }
+                }
+            }
+            0x25..=0x28 if app.focus == Some(3) => {
+                let v = app.player.volume();
+                app.player
+                    .set_volume(if command == 0x25 || command == 0x28 {
+                        v.saturating_sub(5)
+                    } else {
+                        v.saturating_add(5)
+                    });
+                invalidate(hwnd)
+            }
+            _ => {}
+        },
+    }
+    Some(0)
+}

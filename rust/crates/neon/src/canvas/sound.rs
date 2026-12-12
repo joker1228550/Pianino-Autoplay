@@ -163,9 +163,9 @@ impl Canvas<'_> {
         } else if s.matching {
             "Выравниваем громкость для сравнения…"
         } else if s.blind {
-            "Имена скрыты. Сравните A и B на слух, затем нажмите H, чтобы узнать результат."
+            "Имена скрыты. Сравните A и B на слух, затем выберите «Показать имена», чтобы узнать результат."
         } else {
-            "Нажмите A или B, чтобы послушать с общей точки. Стрелки ← и → сдвигают её на 5 с."
+            "Выберите A или B, чтобы послушать с общей точки. Стрелки ← и → сдвигают её на 5 с."
         };
         let ink = if s.error {
             ROSE
@@ -190,17 +190,17 @@ impl Canvas<'_> {
             let source;
             let label = match key {
                 SOURCE => {
-                    source = format!("{}  S", s.source);
+                    source = s.source.to_string();
                     &source
                 }
-                HIDE if s.blind => "Показать имена  H",
-                HIDE => "Вслепую  H",
-                PAUSE if s.phase == Phase::Paused => "Продолжить  F3",
-                PAUSE => "Пауза  F3",
-                STOP => "Стоп  F4",
+                HIDE if s.blind => "Показать имена",
+                HIDE => "Вслепую",
+                PAUSE if s.phase == Phase::Paused => "Продолжить",
+                PAUSE => "Пауза",
+                STOP => "Стоп",
                 BACK if s.confirm && !s.exporting => "Назад  Esc",
                 BACK => "Отмена  Esc",
-                WAV => "Экспорт WAV  W",
+                WAV => "Экспорт WAV",
                 APPLY if s.confirm => "Сохранить  Enter",
                 APPLY => "Применить  Enter",
                 LEFT => "←",
@@ -221,7 +221,11 @@ impl Canvas<'_> {
                     _ => WHITE,
                 }
             };
-            self.action_label((x, y + bh / 2, bw), label, color);
+            self.action_label(
+                (x, y + bh / 2, bw),
+                &app.keys.caption(sc::SOUND, key, label),
+                color,
+            );
         }
     }
 

@@ -1,118 +1,259 @@
-//! Offline pulse scheduler. One global Shift state, independent key releases.
-//! This models the plan, not the OS, receiver latency or accepted game input.
+//! Offline timing of the projected piano part. No key events leave the
+//! calculator. OS latency and the receiver's response remain unmeasured.
 use super::Layout;
-use pianino_midi::Note;
+use pianino_midi::{Note, legacy::ExecutionProfile};
+
+mod dispatch;
+use dispatch::{Deadline, Edge};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum Profile {
-    /// Minimum hold/gap/lead 20/8/2 ms, with a 2 ms timer margin.
+    /// PreserveTempo. Profile minima after preparation are at least 20/8/2 ms.
     #[default]
     Preparation,
-    /// Fixed reliable input additionally reserves a gap between bursts.
+    /// ReliableInput. Also reserve time between separately started bursts.
     Reliable,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct Timing {
+    pub mode: Profile,
+    /// Lateness with ideal waits, including the reserved timer headroom.
     pub late_us: u64,
+    /// Worst simulated delay. Only meaningful if dispatch_checked.
+    pub dispatch_us: u64,
+    pub dispatch_checked: bool,
     pub peak_index: usize,
     pub conflicts: usize,
     pub shifts: usize,
     pub collisions: usize,
     pub hold_ms: u16,
+    pub key_gap_ms: u16,
+    pub modifier_lead_ms: u16,
+    pub max_notes_per_burst: u16,
+    pub burst_gap_ms: u16,
+    pub jitter_ms: u16,
 }
 impl Timing {
+    pub fn worst_us(self) -> u64 {
+        self.late_us.max(self.dispatch_us)
+    }
     pub fn fits(self) -> bool {
-        self.late_us <= 90_000 && self.collisions == 0
+        self.worst_us() <= 90_000 && self.collisions == 0
+    }
+    fn baseline(mode: Profile, saved: Option<&ExecutionProfile>) -> Result<Self, &'static str> {
+        let stable = mode == Profile::Reliable;
+        let mut t = Self {
+            mode,
+            hold_ms: 20,
+            key_gap_ms: if stable { 20 } else { 8 },
+            modifier_lead_ms: 2,
+            max_notes_per_burst: 128,
+            burst_gap_ms: if stable { 4 } else { 2 },
+            jitter_ms: 2,
+            ..Self::default()
+        };
+        if let Some(p) = saved {
+            if !(1..=200).contains(&p.minimum_hold_ms)
+                || !(1..=100).contains(&p.minimum_key_gap_ms)
+                || p.minimum_modifier_lead_ms > 100
+                || !(1..=128).contains(&p.maximum_chord_keys)
+                || p.minimum_burst_gap_ms > 100
+                || !(0.0..=60_000.).contains(&p.measured_timer_p99_ms)
+                || !(p.measured_timer_p99_ms..=60_000.).contains(&p.measured_timer_max_ms)
+            {
+                return Err("Проверьте интервалы профиля исполнения");
+            }
+            t.hold_ms = t.hold_ms.max(p.minimum_hold_ms);
+            t.key_gap_ms = t.key_gap_ms.max(p.minimum_key_gap_ms);
+            t.modifier_lead_ms = t.modifier_lead_ms.max(p.minimum_modifier_lead_ms);
+            t.max_notes_per_burst = p.maximum_chord_keys;
+            t.burst_gap_ms = t.burst_gap_ms.max(p.minimum_burst_gap_ms);
+            t.jitter_ms = t.jitter_ms.max(p.measured_timer_p99_ms.ceil() as u16);
+        }
+        Ok(t)
     }
 }
+
 pub fn analyze(
     notes: &[Note],
     layout: &Layout,
     speed: u16,
     profile: Profile,
 ) -> Result<Timing, &'static str> {
+    analyze_with_profile(notes, layout, speed, profile, None)
+}
+
+/// The unprofiled path retains the existing fixed 20 ms estimate. A saved
+/// profile enables the automatic hold search and dispatch cost simulation.
+pub fn analyze_with_profile(
+    notes: &[Note],
+    layout: &Layout,
+    speed: u16,
+    mode: Profile,
+    saved: Option<&ExecutionProfile>,
+) -> Result<Timing, &'static str> {
     if !(2..=400).contains(&speed) || notes.len() > pianino_midi::MAX_NOTES {
         return Err("Проверьте темп и число нот");
     }
-    let reliable = profile == Profile::Reliable;
-    let mut result = Timing {
-        hold_ms: 20,
-        ..Timing::default()
-    };
-    let mut free = [0_u64; 256];
+    let mut baseline = Timing::baseline(mode, saved)?;
     let mut previous = [None; 256];
     let mut seen = [0_usize; 512];
+    let mut keys = Vec::with_capacity(notes.len());
+    let mut gaps = Vec::new();
+    let mut start = 0;
+    for (i, n) in notes.iter().enumerate() {
+        let at = n.start_us;
+        if at > 86_400_000_000 || (i > 0 && at < notes[i - 1].start_us) || n.end_us > 86_400_000_000
+        {
+            return Err("Проверьте порядок и время нот");
+        }
+        if i > 0 && at != notes[start].start_us {
+            if saved.is_some() {
+                gaps.push(at - notes[start].start_us);
+            }
+            start = i;
+        }
+        let key = layout
+            .get(n.pitch as usize)
+            .copied()
+            .flatten()
+            .ok_or("Нет назначения клавиши")?;
+        let k = key.code as usize;
+        if let Some((pitch, end)) = previous[k]
+            && pitch != n.pitch
+            && end > at
+        {
+            baseline.conflicts += 1;
+        }
+        previous[k] = Some((n.pitch, n.end_us));
+        let slot = k * 2 + key.shift as usize;
+        if seen[slot] == start + 1 {
+            baseline.collisions += 1;
+        } else {
+            seen[slot] = start + 1;
+            keys.push((start, key, i));
+        }
+    }
+    let mut initial = baseline.hold_ms;
+    if saved.is_some() && mode == Profile::Preparation {
+        let tenth = gaps.len() / 10;
+        let interval = if gaps.is_empty() {
+            100.
+        } else {
+            *gaps.select_nth_unstable(tenth).1 as f64 / (10. * f64::from(speed))
+        };
+        initial = initial.max((interval / 4.).round_ties_even().clamp(12., 30.) as u16);
+    }
+    let mut best: Option<Timing> = None;
+    let mut observers = None;
+    let mut plan = Vec::new();
+    for hold in (baseline.hold_ms..=initial).rev() {
+        let mut trial = baseline;
+        trial.hold_ms = hold;
+        build(notes, &keys, speed, &mut trial, None);
+        if saved.is_some() && trial.late_us <= 90_000 {
+            let visual = observers.get_or_insert_with(|| dispatch::observers(notes, speed));
+            plan.clear();
+            let mut detailed = baseline;
+            detailed.hold_ms = hold;
+            build(notes, &keys, speed, &mut detailed, Some(&mut plan));
+            dispatch::verify(&mut plan, visual, &mut trial);
+        }
+        if trial.worst_us() <= 25_000 {
+            return Ok(trial);
+        }
+        if best.is_none_or(|old| trial.worst_us() < old.worst_us()) {
+            best = Some(trial);
+        }
+    }
+    Ok(best.unwrap_or(baseline))
+}
+
+fn build(
+    notes: &[Note],
+    keys: &[(usize, super::Key, usize)],
+    speed: u16,
+    result: &mut Timing,
+    mut plan: Option<&mut Vec<Deadline>>,
+) {
+    let us = |ms: u16| u64::from(ms) * 1000;
+    let headroom = us(result.jitter_ms);
+    let lead = us(result.modifier_lead_ms) + headroom;
+    let burst = us(result.burst_gap_ms);
+    let mut free = [0_u64; 256];
     let (mut cursor, mut released, mut modifier) = (0, 0, 0);
     let mut last = None;
     let mut shifted = false;
-    let mut i = 0;
     let mut group = Vec::with_capacity(128);
-    while i < notes.len() {
-        let start = i;
-        let at = notes[i].start_us;
-        if at > 86_400_000_000 || (i > 0 && at < notes[i - 1].start_us) {
-            return Err("Проверьте порядок и время нот");
-        }
-        group.clear();
-        while i < notes.len() && notes[i].start_us == at {
-            let n = &notes[i];
-            let key = layout
-                .get(n.pitch as usize)
-                .copied()
-                .flatten()
-                .ok_or("Нет назначения клавиши")?;
-            let k = key.code as usize;
-            if let Some((pitch, end)) = previous[k]
-                && pitch != n.pitch
-                && end > at
-            {
-                result.conflicts += 1
-            }
-            previous[k] = Some((n.pitch, n.end_us));
-            let slot = k * 2 + key.shift as usize;
-            if seen[slot] == start + 1 {
-                result.collisions += 1
-            } else {
-                seen[slot] = start + 1;
-                group.push((k, key.shift, i))
-            }
-            i += 1;
-        }
-        let intended = at * 100 / u64::from(speed);
+    for chord in keys.chunk_by(|a, b| a.0 == b.0) {
+        let start = chord[0].0;
+        let intended = notes[start].start_us * 100 / u64::from(speed);
         for high in [shifted, !shifted] {
-            if !group.iter().any(|p| p.1 == high) {
+            group.clear();
+            group.extend(
+                chord
+                    .iter()
+                    .filter(|(_, k, _)| k.shift == high)
+                    .map(|&(_, k, i)| (k.code, i)),
+            );
+            if group.is_empty() {
                 continue;
             }
             if shifted != high {
-                modifier = cursor.max(released).max(intended.saturating_sub(4_000)) + 4_000;
+                let at = cursor.max(released).max(intended.saturating_sub(lead));
+                if let Some(p) = &mut plan {
+                    p.push(Deadline {
+                        at,
+                        intended,
+                        edge: Edge::Modifier,
+                    });
+                }
+                modifier = at + lead;
                 shifted = high;
                 result.shifts += 1;
             }
-            let mut down = intended.max(cursor).max(modifier);
-            if reliable && let Some(t) = last {
-                down = down.max(t + 6_000)
-            }
-            let mut peak = start;
-            for &(k, mode, j) in &group {
-                if mode == high && free[k] > down {
-                    down = free[k];
-                    peak = j;
+            let mut batches = group
+                .chunks(usize::from(result.max_notes_per_burst))
+                .peekable();
+            while let Some(batch) = batches.next() {
+                let mut down = intended.max(cursor).max(modifier);
+                if result.mode == Profile::Reliable
+                    && let Some(t) = last
+                {
+                    down = down.max(t + burst + headroom);
                 }
-            }
-            let up = down + 22_000;
-            for &(k, mode, _) in &group {
-                if mode == high {
-                    free[k] = up + if reliable { 22_000 } else { 10_000 }
+                let mut peak = start;
+                for &(k, j) in batch {
+                    if free[k as usize] > down {
+                        down = free[k as usize];
+                        peak = j;
+                    }
                 }
+                let up = down + us(result.hold_ms) + headroom;
+                for &(k, _) in batch {
+                    free[k as usize] = up + us(result.key_gap_ms) + headroom;
+                    if let Some(p) = &mut plan {
+                        p.push(Deadline {
+                            at: down,
+                            intended,
+                            edge: Edge::Press(k),
+                        });
+                        p.push(Deadline {
+                            at: up,
+                            intended,
+                            edge: Edge::Release(k),
+                        });
+                    }
+                }
+                if down - intended > result.late_us {
+                    result.late_us = down - intended;
+                    result.peak_index = peak;
+                }
+                released = released.max(up);
+                cursor = down + if batches.peek().is_some() { burst } else { 0 };
+                last = Some(down);
             }
-            if down - intended > result.late_us {
-                result.late_us = down - intended;
-                result.peak_index = peak
-            }
-            released = released.max(up);
-            cursor = down;
-            last = Some(down);
         }
     }
-    Ok(result)
+    // A final Shift release follows every attack and cannot affect lateness.
 }

@@ -6,9 +6,11 @@ mod lesson;
 mod neon;
 pub mod overlay;
 mod rehearsal;
+mod shortcuts;
 mod sound;
 mod source;
 use crate::layer::Dib;
+use crate::shortcuts as sc;
 use crate::{
     keys,
     model::Keyboard,
@@ -74,6 +76,14 @@ const CYAN: u32 = 0x44ffdf;
 const PURPLE: u32 = 0xaa87ff;
 const BUTTONS: [(i32, i32); 3] = [(36, 188), (236, 166), (414, 145)];
 
+fn cap_width(key: &str, max: i32) -> i32 {
+    let width = (key.len() as i32 * 8 + 10).max(30);
+    if key.is_empty() || width > max {
+        0
+    } else {
+        width
+    }
+}
 fn bgr(c: u32) -> u32 {
     (c & 0xff00) | ((c & 255) << 16) | (c >> 16)
 }
@@ -406,7 +416,8 @@ impl Canvas<'_> {
         let (w, h) = (self.layout.w, self.layout.h);
         let compact = h < 680;
         self.bar(0, 0, w + 1, h + 1, BG);
-        let studio = !app.game.open
+        let studio = app.preferences.is_none()
+            && !app.game.open
             && !app.sound.open
             && app.midi.step == 0
             && !app.calibration.active()
@@ -420,6 +431,10 @@ impl Canvas<'_> {
         self.bar(0, 63, w, 1, 0x292743);
         self.brand();
         self.bar(276, 24, 1, 16, 0x42405c);
+        if let Some(p) = &app.preferences {
+            self.shortcuts(app, p);
+            return;
+        }
         if app.game.open {
             self.game(app);
             return;
@@ -452,15 +467,12 @@ impl Canvas<'_> {
         if ready {
             let [midi, sound] = self.layout.header_actions();
             for (slot, key, ink) in [(midi, 7, WHITE), (sound, 8, CYAN)] {
-                let modified = app.keys.0.contains(&key);
-                let shortcut = match (key, modified) {
-                    (7, true) => "Ctrl+F7",
-                    (7, false) => "F7",
-                    (_, true) => "Ctrl+F8",
-                    (_, false) => "F8",
-                };
+                let shortcut = app.keys.label(sc::STUDIO, 111 + key);
                 let wide_midi = key == 7 && w >= 1000;
-                let kw = if wide_midi || modified { 56 } else { 30 };
+                let kw = cap_width(
+                    &shortcut,
+                    slot.right - slot.left - if wide_midi { 130 } else { 72 },
+                );
                 let x = slot.right - kw - 4;
                 self.label(
                     (slot.left + 4, 32, slot.room(kw)),
@@ -470,8 +482,10 @@ impl Canvas<'_> {
                     ink,
                     if wide_midi { 0 } else { 2 },
                 );
-                self.round(x, 21, kw, 22, 6, 0x292944);
-                self.label((x, 32, kw), shortcut, 12, 700, MUTED, 1);
+                if kw > 0 {
+                    self.round(x, 21, kw, 22, 6, 0x292944);
+                    self.label((x, 32, kw), &shortcut, 12, 700, MUTED, 1);
+                }
             }
         } else if app.practice.is_some() {
             self.label((298, 32, 120), "Тренировка", 16, 600, WHITE, 0);
@@ -489,12 +503,8 @@ impl Canvas<'_> {
             self.label((w - 514, 32, 158), output, 13, 600, MUTED, 2);
             self.bar(w - 335, 24, 1, 16, 0x42405c);
         }
-        let shortcut = if app.keys.0.contains(&6) {
-            "Ctrl+F6"
-        } else {
-            "F6"
-        };
-        let kw = if shortcut == "F6" { 30 } else { 56 };
+        let hint = app.keys.label(sc::STUDIO, 0x75);
+        let kw = if ready { cap_width(&hint, 58) } else { 0 };
         self.label(
             (w - 320, 32, 143 - kw),
             &app.calibration.status(),
@@ -503,8 +513,10 @@ impl Canvas<'_> {
             WHITE,
             2,
         );
-        self.round(w - 169 - kw, 21, kw, 22, 6, 0x292944);
-        self.label((w - 169 - kw, 32, kw), shortcut, 12, 700, MUTED, 1);
+        if kw > 0 {
+            self.round(w - 169 - kw, 21, kw, 22, 6, 0x292944);
+            self.label((w - 169 - kw, 32, kw), &hint, 12, 700, MUTED, 1);
+        }
         let legend = match app.keyboard {
             keys::Mapping::Virtual => "Virtual Piano",
             keys::Mapping::Studio => "Studio · 37",
@@ -552,18 +564,28 @@ impl Canvas<'_> {
             Phase::Error => ("Ошибка вывода", 0xff959e),
         };
         self.label(
-            (111, y - 12, w - 390),
+            (
+                111,
+                y - 12,
+                self.layout
+                    .tools(app)
+                    .iter()
+                    .map(|t| t.1)
+                    .min()
+                    .unwrap_or(w - 250)
+                    - 123,
+            ),
             &app.title,
             if compact { 24 } else { 28 },
             500,
             WHITE,
             0,
         );
-        let meta = if app.staged() && !app.state.busy() {
-            format!(
-                "Новая версия на F{}    /    B — разбор прежней попытки",
-                app.keys.0[0]
-            )
+        self.tools(app, y);
+        let meta = if let Some(error) = &app.binding_error {
+            error.clone()
+        } else if app.staged() && !app.state.busy() {
+            "Новая версия прозвучит при следующем запуске".into()
         } else if let Some(reason) = &app.hud_error {
             reason.clone()
         } else if app.countdown != 0 {
@@ -612,7 +634,24 @@ impl Canvas<'_> {
         } else {
             MUTED
         };
-        self.label((112, y + 18, w - 380), &meta, 14, 600, ink, 0);
+        self.label(
+            (
+                112,
+                y + 18,
+                self.layout
+                    .tools(app)
+                    .iter()
+                    .map(|t| t.1)
+                    .min()
+                    .unwrap_or(w - 250)
+                    - 123,
+            ),
+            &meta,
+            14,
+            600,
+            ink,
+            0,
+        );
         if !self.shortcut(app, y) {
             self.round(w - 230, y - 16, 194, 34, 12, mix(SURFACE, phase.1, 7, 100));
             self.led(w - 209, y + 1, 4, phase.1);
@@ -630,7 +669,7 @@ impl Canvas<'_> {
                 if let Some(offer) = t.session.offer().filter(|_| t.hints) {
                     let total = t.session.offer_total().unwrap_or_default();
                     format!(
-                        "N   /   Посмотреть «{}»  ·  {} → {total}",
+                        "Посмотреть «{}»  ·  {} → {total}",
                         offer.label(),
                         t.session.total()
                     )
@@ -663,7 +702,11 @@ impl Canvas<'_> {
             && !app.placement.editing()
             && app.practice.as_ref().is_none_or(|t| t.desk.is_none())
         {
-            self.action_label((w - 547, top + 26, 106), "Ноты  E", CYAN);
+            self.action_label(
+                (w - 547, top + 26, 106),
+                &app.keys.caption(sc::STUDIO, 0x45, "Ноты"),
+                CYAN,
+            );
             if app.practice.is_none() {
                 self.game_entry(app, top);
             }
@@ -989,24 +1032,27 @@ impl Canvas<'_> {
             } else {
                 self.round(x + 17, y - 6, 13, 13, 3, ink);
             }
+            let k = sc::name(app.keys.0[index]);
+            let kw = cap_width(&k, if index == 1 && paused { 38 } else { 65 });
             self.label(
-                (x + 36, y, bw - 80),
+                (x + 33, y, bw - 43 - kw),
                 words,
                 if index == 1 && paused { 13 } else { 15 },
                 700,
                 ink,
                 1,
             );
-            let k = format!("F{}", app.keys.0[index]);
-            self.round(
-                x + bw - 40,
-                y - 12,
-                32,
-                24,
-                5,
-                if main { 0x7affee } else { 0x262a46 },
-            );
-            self.label((x + bw - 40, y, 32), &k, 12, 700, ink, 1);
+            if kw > 0 {
+                self.round(
+                    x + bw - kw - 8,
+                    y - 12,
+                    kw,
+                    24,
+                    5,
+                    if main { 0x7affee } else { 0x262a46 },
+                );
+                self.label((x + bw - kw - 8, y, kw), &k, 12, 700, ink, 1);
+            }
         }
         let (a, b) = self.layout.slider();
         if w > 930 {

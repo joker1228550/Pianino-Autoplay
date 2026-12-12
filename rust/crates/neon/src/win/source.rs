@@ -156,6 +156,7 @@ pub(super) fn watch(hwnd: Handle, app: &mut App) -> bool {
 fn command(app: &mut App, k: usize) -> Result<(), &'static str> {
     let b = &mut app.book;
     b.message = None;
+    b.export_note = None;
     b.error = false;
     if !b.open {
         if k >= crate::notes::SELECT {
@@ -170,7 +171,7 @@ fn command(app: &mut App, k: usize) -> Result<(), &'static str> {
         }
         return Ok(());
     }
-    if k == 111 + usize::from(app.keys.0[2]) {
+    if k == sc::STOP {
         return Ok(());
     }
     if matches!(k, 0x41 | 0x42) {
@@ -185,6 +186,10 @@ fn command(app: &mut App, k: usize) -> Result<(), &'static str> {
         match k {
             13 | 0x45 => {
                 b.begin();
+                return Ok(());
+            }
+            sc::EXPORT => {
+                b.export_edits();
                 return Ok(());
             }
             0x53 => return b.save(),
@@ -209,9 +214,9 @@ fn command(app: &mut App, k: usize) -> Result<(), &'static str> {
         } else {
             take.activate(app);
             app.book.message = Some(if k == 0x52 {
-                "Восстановлена исходная партия. Для сохранения нажмите S"
+                "Восстановлена исходная партия. Выберите «Сохранить»"
             } else {
-                "Изменения применены. Для сохранения нажмите S"
+                "Изменения применены. Выберите «Сохранить»"
             });
         }
     }

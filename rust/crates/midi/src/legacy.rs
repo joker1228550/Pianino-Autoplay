@@ -4,12 +4,14 @@
 use crate::{MAX_FILE_BYTES, MAX_NOTES, Note, Song, TempoMap};
 use std::borrow::Cow;
 
-mod json;
-mod text;
+pub(crate) mod json;
+pub(crate) mod text;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Parsed {
     pub version: &'static str,
+    pub profile: Option<ExecutionProfile>,
+    pub workspace: Option<MusicWorkspace>,
     /// Keyboard voices, after the saved key substitutions and speed.
     pub notes: Vec<Attack>,
     pub duration_ms: f64,
@@ -33,13 +35,122 @@ pub struct Event {
     pub track_index: i32,
 }
 
+/// Settings stored in the document. The confirmation and calibration
+/// fields describe its history only. Never activate a device based on them.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ExecutionProfile {
+    /// The 3.18.7 constructor creates a random ID if this key is absent.
+    /// An import must be deterministic, so leave an absent ID unspecified.
+    pub id: Option<String>,
+    pub name: String,
+    pub minimum_hold_ms: u16,
+    pub minimum_key_gap_ms: u16,
+    pub minimum_modifier_lead_ms: u16,
+    pub maximum_chord_keys: u16,
+    pub minimum_burst_gap_ms: u16,
+    pub measured_timer_p99_ms: f64,
+    pub measured_timer_max_ms: f64,
+    pub measured_environment: String,
+    pub measured_utc: String,
+    pub game_confirmed_utc: String,
+    pub game_confirmed_fingerprint: String,
+    pub game_window_title: String,
+    pub layout: String,
+    pub instrument: String,
+    pub process_name: String,
+    pub audio_evidence: Option<AudioEvidence>,
+}
+
+impl Default for ExecutionProfile {
+    fn default() -> Self {
+        Self {
+            id: None,
+            name: "Tower Unite".into(),
+            minimum_hold_ms: 4,
+            minimum_key_gap_ms: 2,
+            minimum_modifier_lead_ms: 1,
+            maximum_chord_keys: 128,
+            minimum_burst_gap_ms: 2,
+            measured_timer_p99_ms: 2.,
+            measured_timer_max_ms: 2.,
+            measured_environment: String::new(),
+            measured_utc: String::new(),
+            game_confirmed_utc: String::new(),
+            game_confirmed_fingerprint: String::new(),
+            game_window_title: String::new(),
+            layout: "Virtual Piano / Tower Unite".into(),
+            instrument: String::new(),
+            process_name: String::new(),
+            audio_evidence: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct AudioEvidence {
+    pub utc: String,
+    pub profile_fingerprint: String,
+    pub source: String,
+    pub reason: String,
+    pub expected_groups: u16,
+    pub matched_groups: u16,
+    pub detected_onsets: u16,
+    pub discontinuities: u32,
+    pub confidence: f64,
+    pub estimated_offset_ms: f64,
+    pub average_timing_error_ms: f64,
+    pub noise_floor: f64,
+    pub clipped_fraction: f64,
+    pub trial_completed: bool,
+}
+
+/// Saved state on the original timeline. Its MIDI messages may differ from
+/// the active arrangement. Do not apply stored transpositions a second time.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct MusicWorkspace {
+    pub version: u8,
+    pub source_events: Vec<Event>,
+    pub original_midi_sha256: String,
+    /// Display only. This is never a path to open.
+    pub original_midi_file_name: String,
+    pub source_duration_ms: f64,
+    pub position_ms: f64,
+    pub range_start_ms: f64,
+    pub range_end_ms: f64,
+    pub repeat_range: bool,
+    pub tracks: Vec<WorkspaceTrack>,
+    pub bookmarks: Vec<Bookmark>,
+    pub track_presets: Vec<TrackPreset>,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct WorkspaceTrack {
+    pub id: u16,
+    pub name: String,
+    pub program: i16,
+    pub enabled: bool,
+    pub octave_offset: i8,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Bookmark {
+    pub name: String,
+    pub position_ms: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct TrackPreset {
+    pub name: String,
+    pub tracks: Vec<WorkspaceTrack>,
+}
+
 const INVALID: &str = "Проверьте кодировку файла нот и целостность текста";
 const TOO_LONG: &str = "Длительность партии превышает 24 часа";
 const PREFIX: &str = "Version: ";
 
 /// Like StreamReader, accept UTF-8 and BOM-marked Unicode. Reject malformed
 /// units instead of replacing an unknown key with a different symbol.
-fn unicode(bytes: &[u8]) -> Result<Cow<'_, str>, &'static str> {
+pub(crate) fn unicode(bytes: &[u8]) -> Result<Cow<'_, str>, &'static str> {
     if bytes.starts_with(&[255, 254, 0, 0]) || bytes.starts_with(&[0, 0, 254, 255]) {
         let read = if bytes[0] == 255 {
             u32::from_le_bytes

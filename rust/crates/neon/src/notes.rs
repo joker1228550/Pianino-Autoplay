@@ -30,6 +30,7 @@ pub struct Book {
     pub group: bool,
     pub message: Option<&'static str>,
     pub error: bool,
+    pub export_note: Option<String>,
 }
 impl Book {
     pub fn read(path: &Path, bytes: &[u8]) -> Result<Self, String> {
@@ -67,6 +68,7 @@ impl Book {
             group: false,
             message: None,
             error: false,
+            export_note: None,
         })
     }
     pub fn id(&self) -> NoteId {
@@ -134,6 +136,34 @@ impl Book {
             _ => "Сохранена точная копия .original.txt без правок",
         });
         Ok(())
+    }
+    pub fn export_edits(&mut self) {
+        for n in 1..=1000 {
+            let ext = if n == 1 {
+                "edited.autoplay".to_owned()
+            } else {
+                format!("edited-{n}.autoplay")
+            };
+            let path = self.path.with_extension(ext);
+            if path.exists() {
+                continue;
+            }
+            match pianino_midi::legacy_export::save(&path, &self.project) {
+                Ok(()) => {
+                    self.export_note = Some(format!(
+                        "Сохранено · {}   /   Правки в клавишной партии, исходные MIDI-события сохранены",
+                        path.file_name().unwrap_or_default().to_string_lossy()
+                    ));
+                }
+                Err(e) => {
+                    self.error = true;
+                    self.export_note = Some(e)
+                }
+            }
+            return;
+        }
+        self.error = true;
+        self.export_note = Some("Слишком много копий в папке".into());
     }
     pub fn begin(&mut self) {
         self.draft = Some(self.project.edit(self.id()));

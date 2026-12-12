@@ -115,7 +115,8 @@ pub(super) fn title(path: &Path, book: &crate::notes::Book) -> String {
 
 fn change(hwnd: Handle, app: &mut App, drop: Option<Handle>) -> Result<(), String> {
     let input = drop.map(dropped).transpose()?;
-    if !source::available(app)
+    if app.preferences.is_some()
+        || !source::available(app)
         || app.book.open
         || app.game.open
         || app.sound.open
@@ -130,7 +131,9 @@ fn change(hwnd: Handle, app: &mut App, drop: Option<Handle>) -> Result<(), Strin
         );
     }
     if app.book.dirty() {
-        return Err("Остались правки. Откройте карточку клавишей E и сохраните проект клавишей S или отмените изменения.".into());
+        return Err(
+            "Остались правки. Откройте «Ноты», сохраните проект или отмените изменения.".into(),
+        );
     }
     let Some(path) = (match input {
         Some(p) => p,

@@ -2,22 +2,22 @@
 //! with the same grammar as known fields. Never build a tree of input values.
 use std::{borrow::Cow, collections::HashSet};
 
-pub(super) type Read<T> = Result<T, &'static str>;
+pub(crate) type Read<T> = Result<T, &'static str>;
 
-pub(super) struct Reader<'a> {
+pub(crate) struct Reader<'a> {
     rest: &'a str,
-    pub(super) path: String,
+    pub(crate) path: String,
 }
 
 impl<'a> Reader<'a> {
-    pub(super) fn new(text: &'a str) -> Self {
+    pub(crate) fn new(text: &'a str) -> Self {
         Self {
             rest: text,
             path: String::new(),
         }
     }
 
-    pub(super) fn remaining(&self) -> usize {
+    pub(crate) fn remaining(&self) -> usize {
         self.rest.len()
     }
 
@@ -25,7 +25,7 @@ impl<'a> Reader<'a> {
         self.rest = self.rest.trim_start_matches([' ', '\n', '\r', '\t']);
     }
 
-    pub(super) fn finish(&mut self) -> Read<()> {
+    pub(crate) fn finish(&mut self) -> Read<()> {
         self.space();
         if !self.rest.is_empty() {
             return Err("Лишние данные после документа");
@@ -42,7 +42,18 @@ impl<'a> Reader<'a> {
         }
     }
 
-    pub(super) fn null(&mut self) -> bool {
+    pub(crate) fn boolean(&mut self) -> Read<bool> {
+        self.space();
+        if self.take("true") {
+            Ok(true)
+        } else if self.take("false") {
+            Ok(false)
+        } else {
+            Err("Ожидается логическое значение")
+        }
+    }
+
+    pub(crate) fn null(&mut self) -> bool {
         self.space();
         self.take("null")
     }
@@ -83,7 +94,7 @@ impl<'a> Reader<'a> {
         }
     }
 
-    pub(super) fn string(&mut self) -> Read<Cow<'a, str>> {
+    pub(crate) fn string(&mut self) -> Read<Cow<'a, str>> {
         self.space();
         if !self.take("\"") {
             return Err("Ожидается строка");
@@ -145,7 +156,7 @@ impl<'a> Reader<'a> {
         Ok(&initial[..end])
     }
 
-    pub(super) fn int(&mut self, min: i32, max: i32) -> Read<i32> {
+    pub(crate) fn int(&mut self, min: i32, max: i32) -> Read<i32> {
         let n = self.real()?;
         if n.fract() != 0. || !(f64::from(min)..=f64::from(max)).contains(&n) {
             return Err("Ожидается целое число в допустимом диапазоне");
@@ -153,7 +164,7 @@ impl<'a> Reader<'a> {
         Ok(n as i32)
     }
 
-    pub(super) fn real(&mut self) -> Read<f64> {
+    pub(crate) fn real(&mut self) -> Read<f64> {
         let raw = self.number()?;
         let value = raw.parse::<f64>().map_err(|_| "Неверная запись числа")?;
         if !value.is_finite()
@@ -168,7 +179,7 @@ impl<'a> Reader<'a> {
         Ok(value)
     }
 
-    pub(super) fn array(&mut self, mut item: impl FnMut(&mut Self) -> Read<()>) -> Read<()> {
+    pub(crate) fn array(&mut self, mut item: impl FnMut(&mut Self) -> Read<()>) -> Read<()> {
         self.space();
         if !self.take("[") {
             return Err("Ожидается массив");
@@ -191,7 +202,7 @@ impl<'a> Reader<'a> {
         Ok(())
     }
 
-    pub(super) fn object(
+    pub(crate) fn object(
         &mut self,
         required: &[&str],
         mut field: impl FnMut(&mut Self, &str) -> Read<()>,
@@ -242,7 +253,7 @@ impl<'a> Reader<'a> {
         Ok(())
     }
 
-    pub(super) fn skip(&mut self, depth: usize) -> Read<()> {
+    pub(crate) fn skip(&mut self, depth: usize) -> Read<()> {
         if depth >= 32 {
             return Err("Слишком глубокая вложенность JSON");
         }

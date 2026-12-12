@@ -1,7 +1,7 @@
 //! SongDocumentCodec.Load/Prepare and the keyboard branch of PlaybackTimeline.
 //! The keyboard projection is separate from the archived channel messages.
 //! Unknown JSON is validated here and retained in the project's source bytes.
-use super::{Attack, Event, Parsed, text};
+use super::{Attack, Event, ExecutionProfile, MusicWorkspace, Parsed, text};
 use crate::{MAX_EVENTS, MAX_NOTES};
 use reader::{Read, Reader};
 use std::{
@@ -9,7 +9,9 @@ use std::{
     collections::{HashMap, HashSet},
 };
 
-mod reader;
+pub(crate) mod reader;
+mod settings;
+mod source;
 #[cfg(test)]
 mod tests;
 
@@ -57,6 +59,8 @@ struct Document<'a> {
     mappings: Vec<(char, char)>,
     notes: Vec<Attack>,
     events: Vec<Event>,
+    profile: Option<ExecutionProfile>,
+    workspace: Option<MusicWorkspace>,
 }
 
 impl<'a> Document<'a> {
@@ -159,7 +163,17 @@ impl<'a> Document<'a> {
                 "KeyboardAdaptationVersion" => {
                     r.int(0, 1)?;
                 }
-                "ExecutionProfile" | "MusicWorkspace" | "MajesticSustain" => {
+                "ExecutionProfile" => {
+                    if !r.null() {
+                        doc.profile = Some(settings::profile(r)?);
+                    }
+                }
+                "MusicWorkspace" => {
+                    if !r.null() {
+                        doc.workspace = Some(settings::workspace(r)?);
+                    }
+                }
+                "MajesticSustain" => {
                     if !r.null() {
                         return Err("Поддержка этого расширения документа пока отсутствует");
                     }
@@ -182,7 +196,7 @@ impl<'a> Document<'a> {
                     "В документе есть MidiEvents, но нет клавишной партии TimedNotes".into(),
                 );
             }
-            return text::compile(
+            let mut parsed = text::compile(
                 version,
                 &self.notation,
                 self.normal,
@@ -190,7 +204,10 @@ impl<'a> Document<'a> {
                 self.hold,
                 &self.delays,
                 &self.mappings,
-            );
+            )?;
+            parsed.profile = self.profile;
+            parsed.workspace = self.workspace;
+            return Ok(parsed);
         }
         text::validate(&self.delays, &self.mappings)?;
         // Match the codec's 1 µs tolerance for decimal serialization. Inputs
@@ -241,6 +258,8 @@ impl<'a> Document<'a> {
             version,
             notes: self.notes,
             events: self.events,
+            profile: self.profile,
+            workspace: self.workspace,
             duration_ms,
         })
     }
@@ -254,7 +273,7 @@ fn time(r: &mut Reader<'_>) -> Read<f64> {
     Ok(value)
 }
 
-fn character(r: &mut Reader<'_>) -> Read<char> {
+pub(crate) fn character(r: &mut Reader<'_>) -> Read<char> {
     let s = r.string()?;
     let mut chars = s.chars();
     match (chars.next(), chars.next()) {
@@ -263,7 +282,7 @@ fn character(r: &mut Reader<'_>) -> Read<char> {
     }
 }
 
-fn attack(r: &mut Reader<'_>) -> Read<Attack> {
+pub(crate) fn attack(r: &mut Reader<'_>) -> Read<Attack> {
     let mut note = Attack {
         start_ms: 0.,
         duration_ms: 0.,
@@ -328,7 +347,7 @@ fn event(r: &mut Reader<'_>) -> Read<Event> {
 // BuildTimedNotation, after the codec's ordering by onset and pitch.
 // Deduplicate characters, *not* pitches. Different physical keys may
 // represent the same pitch at natural semitones and the top of the range.
-fn notation(notes: &[Attack]) -> String {
+pub(crate) fn notation(notes: &[Attack]) -> String {
     let mut result = String::with_capacity(notes.len());
     let mut seen = HashSet::new();
     let mut keys = String::new();

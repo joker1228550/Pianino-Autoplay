@@ -444,7 +444,7 @@ pub(super) fn command(hwnd: Handle, app: &mut App, key: usize) {
         begin(hwnd, app);
         return;
     }
-    if key == 27 || key == 111 + usize::from(app.keys.0[2]) {
+    if key == 27 || key == sc::STOP {
         close(hwnd, app);
         return;
     }

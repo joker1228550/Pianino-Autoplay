@@ -17,6 +17,7 @@ pub struct Panel {
     pub active: Option<Arc<Review>>,
     pub draft: Option<Arc<Review>>,
     pub slower: bool,
+    pub reliable: bool,
     pub confirm: usize,
     pub side: usize,
     pub anchor: u64,
@@ -37,6 +38,7 @@ impl Panel {
             active: None,
             draft: None,
             slower: false,
+            reliable: false,
             confirm: 0,
             side: 0,
             anchor: 0,
@@ -112,6 +114,10 @@ pub(super) fn metric(app: &App, key: usize) -> isize {
         112 => r.map_or(-1, |x| x.report.drums as isize),
         113 => r.map_or(-1, |x| x.report.restored as isize),
         114 => p.slower as isize,
+        115 => p.reliable as isize,
+        116 => r.map_or(-1, |v| v.report.after.hold_ms as isize),
+        117 => r.map_or(-1, |v| v.report.after.dispatch_checked as isize),
+        118 => r.map_or(-1, |v| v.report.after.worst_us() as isize),
         _ => -1,
     }
 }
@@ -123,6 +129,11 @@ fn build(app: &mut App) -> Result<(), &'static str> {
     p.error = false;
     let project = app.book.project.clone();
     let layout = app.keyboard.preparation();
+    let policy = if p.reliable {
+        majestic::Profile::Reliable
+    } else {
+        majestic::Profile::Preparation
+    };
     let tempo = if p.slower {
         Tempo::AllowSlower
     } else {
@@ -137,7 +148,7 @@ fn build(app: &mut App) -> Result<(), &'static str> {
     p.job = Some(
         thread::Builder::new()
             .name("Majestic".into())
-            .spawn(move || majestic::prepare(&project, &layout, tempo))
+            .spawn(move || majestic::prepare_with_profile(&project, &layout, tempo, policy))
             .map_err(|_| ERROR)?,
     );
     Ok(())
@@ -283,6 +294,10 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
     };
     p.error = false;
     p.status.clear();
+    if k == sc::POLICY {
+        p.reliable = !p.reliable;
+        return build(app);
+    }
     if k == 0x54 {
         p.slower = !p.slower;
         return build(app);
@@ -316,7 +331,7 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
                 _ => 0,
             };
         }
-        0x20 => {
+        0x20 | sc::PAUSE => {
             if let Some(player) = &mut p.player
                 && matches!(p.phase, Phase::Playing | Phase::Paused)
             {

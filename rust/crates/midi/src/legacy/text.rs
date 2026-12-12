@@ -81,7 +81,7 @@ pub(super) fn parse(text: &str) -> Result<Parsed, String> {
     compile(version, input.0, normal, fast, 25, &delays, &mappings)
 }
 
-pub(super) fn normalize(c: char) -> char {
+pub(crate) fn normalize(c: char) -> char {
     match c {
         '@' => '"',
         '$' => '¤',
@@ -93,7 +93,7 @@ pub(super) fn normalize(c: char) -> char {
 
 /// 3.18.7 accepts shifted natural semitones as well as black keys. Distinct
 /// legacy characters may yield the same pitch, including m, M and N at C7.
-pub(super) fn pitch(c: char) -> Option<u8> {
+pub(crate) fn pitch(c: char) -> Option<u8> {
     const WHITE: &[u8] = b"1234567890qwertyuiopasdfghjklzxcvbnm";
     const SCALE: [u8; 7] = [0, 2, 4, 5, 7, 9, 11];
     // Legacy CreateNote uppercases the physical key with ToUpperInvariant.
@@ -252,6 +252,8 @@ pub(super) fn compile(
         notes,
         duration_ms: due,
         events: Vec::new(),
+        profile: None,
+        workspace: None,
     })
 }
 

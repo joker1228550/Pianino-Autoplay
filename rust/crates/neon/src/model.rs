@@ -9,12 +9,15 @@ impl Keys {
         let mut result = [0; 3];
         let mut names = s.split(',');
         for i in 0..3 {
-            let n = names
-                .next()
+            let entry = names.next();
+            if entry == Some("-") {
+                continue;
+            }
+            let n = entry
                 .and_then(|v| v.strip_prefix('F'))
                 .and_then(|v| v.parse::<u8>().ok())
                 .filter(|n| (1..=24).contains(n))
-                .ok_or("Укажите три клавиши F1–F24")?;
+                .ok_or("Укажите три клавиши F1–F24 или «−»")?;
             if result[..i].contains(&n) {
                 return Err("Назначения клавиш совпадают");
             }
@@ -25,11 +28,14 @@ impl Keys {
         }
         Ok(Self(result))
     }
+    #[cfg(test)]
     pub fn command(self, key: usize, repeat: bool, modified: bool) -> Option<usize> {
         if repeat || modified {
             return None;
         }
-        self.0.iter().position(|&n| key == 111 + usize::from(n))
+        self.0
+            .iter()
+            .position(|&n| n != 0 && key == 111 + usize::from(n))
     }
 }
 
@@ -117,6 +123,10 @@ mod tests {
     use super::*;
     #[test]
     fn names_modifiers_and_repeat() {
+        assert_eq!(
+            Keys::parse("-,-,-").unwrap().command(111, false, false),
+            None
+        );
         let keys = Keys::parse("F6,F4,F3").unwrap();
         assert_eq!(keys.command(117, false, false), Some(0));
         assert_eq!(keys.command(115, false, false), Some(1));

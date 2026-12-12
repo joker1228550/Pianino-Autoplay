@@ -710,7 +710,7 @@ try {
     $hudTemp = Join-Path $OutputDir ([guid]::NewGuid().ToString() + '.bgra')
     $info.Environment['PIANINO_HUD_FRAME'] = $hudTemp
     $info.WorkingDirectory = Split-Path -Parent $Exe
-    foreach ($item in @('--ci', $Bank, $Midi)) { $info.ArgumentList.Add($item) }
+    foreach ($item in @('--ci','--extended-keys', $Bank, $Midi)) { $info.ArgumentList.Add($item) }
     $child = [Diagnostics.Process]::Start($info)
     $window = Get-PianinoWindow
     Wait-PianinoState Ready Launch
@@ -738,17 +738,17 @@ try {
     Test-PianinoResize
     $focus = $window.FocusState()
     Test-PianinoHud $false 'Initial state' $focus
-    Send-PianinoKey 0x48
-    Test-PianinoHud $true 'H while paused' $focus
+    Send-PianinoKey 0x2D
+    Test-PianinoHud $true 'Insert while paused' $focus
     Save-PianinoFrame hud-paused Paused -Hud -FreezeMs 350
     $original = $window.Hud().Bounds()
-    Send-PianinoKey 0x50
+    Send-PianinoKey 0x24
     Send-PianinoKey 0x27
     Send-PianinoKey 0x27
     Send-PianinoKey 0x28
     Send-PianinoKey 0x28
     Start-Sleep -Milliseconds 200
-    Test-PianinoHud $true 'P and arrow keys' $focus
+    Test-PianinoHud $true 'Home and arrow keys' $focus
     Save-PianinoFrame hud-settings Paused -Hud
     $moved = $window.Hud().Bounds()
     if ($moved[0] -eq $original[0] -and $moved[1] -eq $original[1]) { throw 'HUD did not move.' }
@@ -756,10 +756,10 @@ try {
     Start-Sleep -Milliseconds 180
     Test-PianinoHud $true 'Escape restores position' $focus
     if (($window.Hud().Bounds() -join ',') -ne ($original -join ',')) { throw 'Position was not restored.' }
-    Send-PianinoKey 0x48
-    Test-PianinoHud $false 'H hide' $focus
-    Send-PianinoKey 0x48
-    Test-PianinoHud $true 'H restore' $focus
+    Send-PianinoKey 0x2D
+    Test-PianinoHud $false 'Insert hide' $focus
+    Send-PianinoKey 0x2D
+    Test-PianinoHud $true 'Insert restore' $focus
     Send-PianinoKey 0x72
     Wait-PianinoState Playing 'F3 resume'
     Start-Sleep -Milliseconds 350
@@ -767,7 +767,7 @@ try {
     if ($evidence.hud_captures[0].sha256 -eq $evidence.hud_captures[2].sha256) {
         throw 'HUD did not change after resume.'
     }
-    Send-PianinoKey 0x48
+    Send-PianinoKey 0x2D
     Test-PianinoHud $false 'Hide during playback' $focus
     Send-PianinoKey 0x73
     Wait-PianinoState Stopped F4
@@ -798,7 +798,7 @@ try {
     # The manual rehearsal count-in and the music share one control path.
     $focus = $window.FocusState()
     Send-PianinoKey 0x4D
-    Send-PianinoKey 0x48
+    Send-PianinoKey 0x2D
     Test-PianinoHud $true 'Show before count-in' $focus
     $countStart = $clock.ElapsedMilliseconds
     Send-PianinoKey 0x71
@@ -839,13 +839,13 @@ try {
     # Launch a second owned window with a different transport key layout.
     $keyProfile = 'F6,F4,F3'
     $info.ArgumentList.Clear()
-    foreach ($item in @('--ci', '--keys', $keyProfile, $Bank, $Midi)) { $info.ArgumentList.Add($item) }
+    foreach ($item in @('--ci','--extended-keys', '--keys', $keyProfile, $Bank, $Midi)) { $info.ArgumentList.Add($item) }
     $child = [Diagnostics.Process]::Start($info)
     $window = Get-PianinoWindow
     Wait-PianinoState Ready 'Remapped launch'
     Set-PianinoClientSize 1280 720
     $focus = $window.FocusState()
-    Send-PianinoKey 0x48
+    Send-PianinoKey 0x2D
     Test-PianinoHud $true 'H in remapped profile' $focus
     Send-PianinoKey 0x71
     Start-Sleep -Milliseconds 200
@@ -896,7 +896,7 @@ try {
     $child = $null
     $keyProfile = 'F2,F3,F4'
     $info.ArgumentList.Clear()
-    foreach ($item in @('--ci', '--part', 'easy', $Bank, $Midi)) { $info.ArgumentList.Add($item) }
+    foreach ($item in @('--ci','--extended-keys', '--part', 'easy', $Bank, $Midi)) { $info.ArgumentList.Add($item) }
     $child = [Diagnostics.Process]::Start($info)
     $window = Get-PianinoWindow
     Wait-PianinoState Ready 'Accompaniment ready'
@@ -907,7 +907,7 @@ try {
     $window.SimulateFocus($true)
     Test-PianinoPractice 'Initial split' 0 0 100
     $focus = $window.FocusState()
-    Send-PianinoKey 0x48
+    Send-PianinoKey 0x2D
     Test-PianinoHud $true 'Virtual Piano ready' $focus
     Save-PianinoFrame hud-virtual Ready -Hud
     # Probe both ends before starting the audio clock. Display zoom can be
@@ -963,7 +963,7 @@ try {
     $focus = $window.FocusState()
     Test-PianinoHud $true 'Practice HUD' $focus
     Save-PianinoFrame hud-practice Playing -Hud
-    Send-PianinoKey 0x48
+    Send-PianinoKey 0x2D
     Test-PianinoHud $true 'H is a playable note during Assist' $focus
     Test-PianinoPractice 'Wrong pitch, no duplicate credit' 2 1 100
     Send-PianinoKey 0x73
@@ -993,14 +993,14 @@ try {
     $bytes.AddRange([byte[]](0,255,47,0))
     [IO.File]::WriteAllBytes($exercise,$bytes.ToArray())
     $info.ArgumentList.Clear()
-    foreach ($item in @('--ci','--layout','studio','--part','easy',$Bank,$exercise)) { $info.ArgumentList.Add($item) }
+    foreach ($item in @('--ci','--extended-keys','--layout','studio','--part','easy',$Bank,$exercise)) { $info.ArgumentList.Add($item) }
     $child=[Diagnostics.Process]::Start($info)
     $window=Get-PianinoWindow
     Wait-PianinoState Ready 'Eight attacks'
-    Send-PianinoKey 0x48
+    Send-PianinoKey 0x2D
     Test-PianinoHud $true 'Studio layout' ($window.FocusState())
     Save-PianinoFrame hud-studio Ready -Hud
-    Send-PianinoKey 0x48
+    Send-PianinoKey 0x2D
     Test-PianinoHud $false 'Hide Studio layout' ($window.FocusState())
     Set-PianinoClientSize 1024 640
     $window.SimulateFocus($true)
@@ -1041,7 +1041,7 @@ try {
         planned_offsets_ms=@(-75,54)
     }
     $info.ArgumentList.Clear()
-    foreach ($item in @('--ci','--layout','studio','--part','easy',$Bank,$fourBars)) { $info.ArgumentList.Add($item) }
+    foreach ($item in @('--ci','--extended-keys','--layout','studio','--part','easy',$Bank,$fourBars)) { $info.ArgumentList.Add($item) }
     $child = [Diagnostics.Process]::Start($info)
     $window = Get-PianinoWindow
     Wait-PianinoState Ready 'T27 four-bar performance'
@@ -1242,7 +1242,7 @@ try {
     if ($bytes.Count -ne 799) {throw 'Unexpected adaptive track length.'}
     [IO.File]::WriteAllBytes($song,$bytes.ToArray())
     $info.ArgumentList.Clear()
-    foreach ($item in @('--ci','--layout','studio','--part','easy',$Bank,$song)) { $info.ArgumentList.Add($item) }
+    foreach ($item in @('--ci','--extended-keys','--layout','studio','--part','easy',$Bank,$song)) { $info.ArgumentList.Add($item) }
     $child=[Diagnostics.Process]::Start($info)
     $window=Get-PianinoWindow
     Wait-PianinoState Ready 'Adaptive six-phrase fixture'
@@ -1338,7 +1338,7 @@ try {
     }
 
     $info.ArgumentList.Clear()
-    foreach ($item in @('--ci',$Bank,$duet)) { $info.ArgumentList.Add($item) }
+    foreach ($item in @('--ci','--extended-keys',$Bank,$duet)) { $info.ArgumentList.Add($item) }
     $child = [Diagnostics.Process]::Start($info)
     $window = Get-PianinoWindow
     Wait-PianinoState Ready 'T25 two-track unison'
@@ -1459,7 +1459,7 @@ try {
     # recover its bytes and all sparse edits from the native document alone.
     Remove-Item -LiteralPath $duet
     $info.ArgumentList.Clear()
-    foreach ($item in @('--ci',$Bank,$document)) { $info.ArgumentList.Add($item) }
+    foreach ($item in @('--ci','--extended-keys',$Bank,$document)) { $info.ArgumentList.Add($item) }
     $child = [Diagnostics.Process]::Start($info)
     $window = Get-PianinoWindow
     Wait-PianinoState Ready 'T32 independent project reopen'
@@ -1516,7 +1516,7 @@ try {
     $profileRoot = [IO.Directory]::CreateDirectory((Join-Path $OutputDir ([guid]::NewGuid().ToString()))).FullName
     $info.Environment['LOCALAPPDATA'] = $profileRoot
     $info.ArgumentList.Clear()
-    foreach ($item in @('--ci','--part','easy',$Bank,$Midi)) { $info.ArgumentList.Add($item) }
+    foreach ($item in @('--ci','--extended-keys','--part','easy',$Bank,$Midi)) { $info.ArgumentList.Add($item) }
     $evidence['calibration'] = [ordered]@{
         stimulus='Window paint and simulated sound clock'
         response='Programmed WM_KEYDOWN to the test window, no hardware measurement'
@@ -1686,7 +1686,7 @@ try {
     $takePath = [IO.Path]::ChangeExtension($songPath, 'take.mid')
     [IO.File]::Copy($Midi, $songPath)
     $info.ArgumentList.Clear()
-    foreach ($item in @('--ci',$Bank,$songPath)) { $info.ArgumentList.Add($item) }
+    foreach ($item in @('--ci','--extended-keys',$Bank,$songPath)) { $info.ArgumentList.Add($item) }
     $evidence['rehearsal'] = [ordered]@{
         input='Synthetic MIDI words and disconnect in the owned --ci window'
         physical_midi=$false; source_sha256=$evidence.midi_sha256
@@ -1889,7 +1889,7 @@ try {
     $nextWav = Join-Path $profileRoot 'dusk-2.wav'
     [IO.File]::Copy($fixture, $dusk)
     $info.ArgumentList.Clear()
-    foreach ($item in @('--ci', $Bank, $dusk)) { $info.ArgumentList.Add($item) }
+    foreach ($item in @('--ci','--extended-keys', $Bank, $dusk)) { $info.ArgumentList.Add($item) }
     $evidence['sound'] = [ordered]@{
         source_sha256=(Get-FileHash -LiteralPath $fixture).Hash.ToLowerInvariant()
         bank='Stock piano'; physical_sound=$false; human_listening=$false
@@ -2002,7 +2002,7 @@ try {
     Wait-PianinoSound 'Draft volume restored' 86 65
     Wait-PianinoSound 'Classic selected again' 82 0
     $window.Tap(0x48)
-    Wait-PianinoSound 'H hides tone names' 83 1
+    Wait-PianinoSound 'Insert hides tone names' 83 1
     Wait-PianinoSound 'Blind levels ready' 81 0
     $window.Tap(0x57)
     Wait-PianinoSound 'Blind export is unavailable' 87 0
@@ -2093,7 +2093,7 @@ try {
         $child = $null
         $before = (Get-FileHash -LiteralPath $RecognizedMidi).Hash
         $info.ArgumentList.Clear()
-        foreach ($item in @('--ci', $Bank, $RecognizedMidi)) { $info.ArgumentList.Add($item) }
+        foreach ($item in @('--ci','--extended-keys', $Bank, $RecognizedMidi)) { $info.ArgumentList.Add($item) }
         $child = [Diagnostics.Process]::Start($info)
         $window = Get-PianinoWindow
         Wait-PianinoState Ready 'T18 load Basic Pitch MIDI'
@@ -2153,7 +2153,7 @@ try {
         $child=$null
         $inputHash=(Get-FileHash -LiteralPath $inputPath).Hash
         $info.ArgumentList.Clear()
-        foreach ($item in @('--ci',$Bank,$inputPath)) { $info.ArgumentList.Add($item) }
+        foreach ($item in @('--ci','--extended-keys',$Bank,$inputPath)) { $info.ArgumentList.Add($item) }
         $child=[Diagnostics.Process]::Start($info)
         $window=Get-PianinoWindow
         Wait-PianinoState Ready 'T08 load'
@@ -2181,7 +2181,7 @@ try {
             Send-PianinoKey 0x42
             Wait-PianinoGame 'after B' 107 2
             Wait-PianinoGame 'arranged playing' 108 2
-            Send-PianinoKey 0x20
+            Send-PianinoKey 0x72
             Wait-PianinoGame 'pause' 108 3
             Send-PianinoKey 0x73
             Wait-PianinoGame 'stop' 107 0
@@ -2287,7 +2287,7 @@ try {
         $child=$null
         $inputHash=(Get-FileHash -LiteralPath $inputPath).Hash
         $info.ArgumentList.Clear()
-        foreach ($item in @('--ci',$Bank,$inputPath)) { $info.ArgumentList.Add($item) }
+        foreach ($item in @('--ci','--extended-keys',$Bank,$inputPath)) { $info.ArgumentList.Add($item) }
         $child=[Diagnostics.Process]::Start($info)
         $window=Get-PianinoWindow
         Wait-PianinoState Ready 'T05 load'
@@ -2374,6 +2374,200 @@ try {
         source_removed_before_restart=$true
     }
     Write-Host "T05_PASS $($evidence.sheets.checks) sheet import and recovery checks"
+    # Exercise a normal, initially empty LOCALAPPDATA. No preset switches.
+    $klog=[Collections.Generic.List[object]]::new()
+    $evidence['shortcuts']=[ordered]@{checks=$klog; scope='focused client'}
+    function Assert-Shortcut([int]$Metric,[int]$Expected,[string]$Name,[int]$Index=0) {
+        $actual=$window.Practice($Metric,$Index)
+        if ($actual -ne $Expected) { throw "$Name expected $Expected, received $actual" }
+        $klog.Add([ordered]@{name=$Name;metric=$Metric;index=$Index;value=$actual})
+    }
+    $testScore=Join-Path $profileRoot 'profile.autoplay'
+    [IO.File]::Copy((Join-Path $fixtureDir 't05-profile.autoplay'),$testScore)
+    $scoreDigest=(Get-FileHash -LiteralPath $testScore).Hash
+    $edited=Join-Path $profileRoot 'profile.edited.autoplay'
+    $settings=Join-Path $profileRoot 'PianinoStudio/NeonPreview/shortcuts.v1'
+    foreach($phase in @('Defaults','Custom','Empty','Reopen','Damaged')){
+        $keyProfile=$phase
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        $testPath=if($phase -eq 'Reopen'){$edited}else{$testScore}
+        if($phase -eq 'Damaged'){ [IO.File]::WriteAllText($settings,'damaged') }
+        foreach($item in @('--ci',$Bank,$testPath)){ $info.ArgumentList.Add($item) }
+        $child=[Diagnostics.Process]::Start($info)
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready "Shortcut settings $phase"
+        Set-PianinoClientSize 1280 720
+        $window.SimulateFocus($true)
+        switch ($phase) {
+            'Defaults' {
+                Assert-Shortcut 121 3 'Exactly three defaults'
+                foreach($n in 0..2){Assert-Shortcut 122 (113+$n) 'F2 F3 F4' $n}
+                foreach($vk in @(0x78,0x77,0x76,0x75,0x45,0x4d,0x48,0x50,0x24,0x2d)){$window.Tap($vk)}
+                Assert-Shortcut 128 0 'M has no default'
+                Assert-Shortcut 30 0 'E has no default'
+                if($window.Rehearsal(100) -ne 0 -or $null -ne $window.Hud()){throw 'Unassigned key opened a panel'}
+                Save-PianinoFrame keys-studio Ready 1280 720
+                $window.Click(900,117)
+                Assert-Shortcut 120 1 'Open settings with mouse'
+                Save-PianinoFrame keys-default Ready 1280 720
+                $window.Tap(13)
+                Assert-Shortcut 124 0 'Await start shortcut'
+                $window.Tap(0x72)
+                Assert-Shortcut 125 1 'F3 conflict explained'
+                Assert-Shortcut 126 113 'Conflict preserves original'
+                Save-PianinoFrame keys-conflict Ready 1280 720
+                $window.SimulateFocus($false)
+                Assert-Shortcut 124 -1 'Capture cancelled on blur'
+                $window.SimulateFocus($true)
+                $window.Tap(13)
+                $window.Tap(0x75)
+                Assert-Shortcut 126 117 'F6 replaces F2'
+                $window.Click(1190,212)
+                Assert-Shortcut 123 2 'Unassign pause using mouse'
+                $window.Tap(27)
+                Assert-Shortcut 120 0 'Escape exits'
+                Assert-Shortcut 122 113 'Cancelled edit restored'
+                if (Test-Path -LiteralPath $settings){throw 'Cancel changed disk'}
+                $window.Click(900,117)
+                $window.Tap(13)
+                $window.Tap(0x75)
+                $window.Tap(0x28)
+                $window.Tap(46)
+                $window.Tap(0x28)
+                $window.Tap(13)
+                $window.Tap(0x72)
+                Assert-Shortcut 126 114 'Stop on F3' 2
+                $window.Tap(0x26)
+                $window.Tap(13)
+                $window.Tap(0x73)
+                Assert-Shortcut 126 115 'Pause on F4' 1
+                $window.Tap(0x27)
+                $window.Tap(0x28)
+                $window.Tap(0x28)
+                $window.Tap(13)
+                $window.Tap(0x7b)
+                Assert-Shortcut 126 123 'Prepare on F12' 8
+                Assert-Shortcut 123 4 'Exactly four enabled'
+                Set-PianinoClientSize 880 520
+                Save-PianinoFrame keys-compact Ready 880 520
+                $window.Click(777,477)
+                Assert-Shortcut 120 0 'Save and exit'
+                if (!(Test-Path -LiteralPath $settings)){throw 'Missing shortcut preferences'}
+                $evidence.shortcuts['custom_sha256']=(Get-FileHash $settings).Hash
+                Close-PianinoRun Ready
+            }
+            'Custom' {
+                Assert-Shortcut 121 4 'Persisted custom profile'
+                Assert-Shortcut 122 117 'Start survived restart'
+                Assert-Shortcut 122 123 'Majestic survived restart' 8
+                Save-PianinoFrame keys-remapped Ready 1280 720
+                $window.Tap(0x71)
+                $window.Tap(0x78)
+                if($window.Rehearsal(100) -ne 0 -or $window.State() -ne 'Ready'){throw 'Removed F2 or F9 active'}
+                $window.Tap(0x7b)
+                Wait-PianinoGame 'custom key prepares profile' 101 1
+                Wait-PianinoGame 'saved hold minimum' 116 26
+                Wait-PianinoGame 'profile timing enabled' 117 1
+                Save-PianinoFrame keys-profile Ready 1280 720
+                $window.Click(850,100)
+                Wait-PianinoGame 'switch to reliable timing' 115 1
+                Wait-PianinoGame 'new plan completed' 101 1
+                Wait-PianinoGame 'reliable hold minimum' 116 26
+                Save-PianinoFrame keys-reliable Ready 1280 720
+                $window.Click(288,268)
+                Wait-PianinoGame 'A by mouse' 108 2
+                $window.Tap(0x73)
+                Wait-PianinoGame 'F4 pauses instead of stopping' 108 3
+                $window.Tap(0x72)
+                Wait-PianinoGame 'F3 stops alternate preview' 107 0
+                $window.Tap(27)
+                $window.Tap(0x75)
+                Wait-PianinoState Playing 'Configured start F6'
+                $window.Tap(0x73)
+                Wait-PianinoState Paused 'Configured pause F4'
+                $window.Key(0x73,$true,$false)
+                Start-Sleep -Milliseconds 100
+                if ($window.State() -ne 'Paused'){ throw 'Repeated remapped pause toggled twice' }
+                $window.Tap(0x72)
+                Wait-PianinoState Stopped 'Configured stop F3'
+                $window.Click(900,117)
+                $window.Click(245,675)
+                Assert-Shortcut 123 ($window.Practice(127,0)) 'Extended is opt in'
+                $window.Click(414,675)
+                Assert-Shortcut 123 0 'All cleared'
+                $window.Click(1150,675)
+                Assert-Shortcut 121 0 'All cleared on save'
+                Close-PianinoRun Stopped
+            }
+            'Empty' {
+                Assert-Shortcut 121 0 'Completely empty after restart'
+                foreach($vk in 112..135){$window.Tap($vk)}
+                if($window.State() -ne 'Ready' -or $window.Rehearsal(100) -ne 0){throw 'Function key still active'}
+                Save-PianinoFrame keys-disabled Ready 1280 720
+                $window.Click(779,196)
+                Assert-Shortcut 30 1 'Notes open with mouse'
+                $window.Tap(13)
+                $window.Tap(0x56)
+                Assert-Shortcut 33 62 'V disabled in editor'
+                $window.Tap(0x28)
+                $window.Tap(0x28)
+                $window.Tap(0x27)
+                Assert-Shortcut 33 63 'Velocity by focused field'
+                $window.Tap(13)
+                $window.Click(812,598)
+                if(!(Test-Path -LiteralPath $edited)){throw 'Missing edited autoplay'}
+                Save-PianinoFrame keys-export Ready 1280 720
+                $evidence.shortcuts['export_sha256']=(Get-FileHash $edited).Hash
+                $window.Click(100,671)
+                $window.Click(102,663)
+                Wait-PianinoState Playing 'No shortcuts mouse start'
+                $window.Click(310,663)
+                Wait-PianinoState Paused 'No shortcuts mouse pause'
+                $window.Click(480,663)
+                Wait-PianinoState Stopped 'No shortcuts mouse stop'
+                Close-PianinoRun Stopped
+            }
+            'Reopen' {
+                $window.Click(779,196)
+                Assert-Shortcut 33 63 'Exported velocity persisted'
+                Assert-Shortcut 46 48 'Original events retained'
+                $window.Tap(27)
+                $window.Click(900,117)
+                $window.Click(80,675)
+                $window.Click(1170,675)
+                Assert-Shortcut 121 3 'Reset to legacy defaults'
+                Close-PianinoRun Ready
+            }
+            'Damaged' {
+                Assert-Shortcut 129 1 'Damaged profile reported'
+                Assert-Shortcut 121 3 'Safe three-key fallback'
+                $window.Click(900,117)
+                $window.Click(1170,675)
+                Assert-Shortcut 129 0 'Explicit save repairs preferences'
+                if([IO.File]::ReadAllText([IO.Path]::ChangeExtension($settings,'damaged')) -ne 'damaged'){throw 'Lost damaged preferences'}
+                Close-PianinoRun Ready
+            }
+        }
+    }
+    if((Get-FileHash $testScore).Hash -ne $scoreDigest){throw 'Modified test source'}
+    $evidence.shortcuts['source_sha256']=$scoreDigest
+    Write-Host "M1_SHORTCUTS_PASS $($klog.Count) keyboard checks, 5 processes"
+    $readRoot=Join-Path $env:RUNNER_TEMP 'reference3187/CandidateA'
+    if (Test-Path -LiteralPath $readRoot) {
+        $env:PIANINO_LEGACY_PROBE_DIR=Join-Path $profileRoot 'reader'
+        Push-Location (Join-Path $PSScriptRoot '../..')
+        try {
+            cargo test --frozen -p pianino-midi --release --test legacy_export legacy_codec_pair
+            if($LASTEXITCODE -ne 0){throw 'Rust legacy export fixture failed'}
+            $reader=@(& powershell.exe -NoProfile -File (Join-Path $PSScriptRoot 'check_legacy.ps1') -Root $readRoot -Directory $env:PIANINO_LEGACY_PROBE_DIR)
+            $reader | ForEach-Object {Write-Host $_}
+            if($LASTEXITCODE -ne 0 -or @($reader | Where-Object {$_ -match '^PASS '}).Count -ne 4){throw 'Legacy reader failed'}
+            $evidence['legacy_reader']=$reader
+        } finally {Pop-Location; Remove-Item Env:PIANINO_LEGACY_PROBE_DIR -ErrorAction SilentlyContinue}
+    }
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

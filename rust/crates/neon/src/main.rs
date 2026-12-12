@@ -20,6 +20,8 @@ mod model;
 mod notes;
 #[cfg(windows)]
 mod runtime;
+#[cfg(any(windows, test))]
+mod shortcuts;
 #[cfg(windows)]
 mod training;
 #[cfg(windows)]

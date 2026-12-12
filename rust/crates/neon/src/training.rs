@@ -336,7 +336,7 @@ impl Training {
                 } else {
                     ""
                 };
-                format!("{level}   /   {speed}%  PgUp PgDn   /   Первая клавиша  {cue}{extra}")
+                format!("{level}   /   {speed}%   /   Первая клавиша  {cue}{extra}")
             }
         }
     }

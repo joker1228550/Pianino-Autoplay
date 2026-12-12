@@ -266,7 +266,14 @@ impl Canvas<'_> {
         self.label((36, h - 56, 158), "Отмена   Esc", 15, 700, WHITE, 1);
         if matches!(p.step, Step::Review | Step::Error) {
             self.cta(208, h - 78, 170, 44, false);
-            self.label((208, h - 56, 170), "Повторить   R", 15, 700, WHITE, 1);
+            self.label(
+                (208, h - 56, 170),
+                &app.keys.caption(sc::CAL, 0x52, "Повторить"),
+                15,
+                700,
+                WHITE,
+                1,
+            );
         }
         if p.step == Step::Review {
             self.cta(w - 258, h - 78, 222, 44, true);

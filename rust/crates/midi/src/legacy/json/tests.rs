@@ -183,7 +183,7 @@ fn invalid_records_and_explicit_nulls_reject_the_entire_document() {
         r#""MidiImportWarnings":[null]"#,
         r#""MidiSourceName":null"#,
         r#""KeyboardSkippedNoteCount":-1"#,
-        r#""ExecutionProfile":{}"#,
+        r#""ExecutionProfile":{"Id":""}"#,
         r#""MajesticSustain":{}"#,
         r#""MusicWorkspace":false"#,
     ] {
@@ -292,4 +292,172 @@ fn bounds_apply_to_every_record_and_optional_field() {
     );
     let long = replace(&fast, "43636.32", "86400000");
     assert!(parse(&long, "3.2").is_err());
+}
+
+const PROFILE: &str = include_str!("../../../../../fixtures/t05-profile.autoplay");
+
+#[test]
+fn embedded_workspace_and_profile_survive_project_reload() {
+    use crate::{Project, project_file};
+    let project = Project::open(PROFILE.as_bytes()).unwrap();
+    let doc = project.sheet().unwrap();
+    let p = doc.profile.as_ref().unwrap();
+    assert_eq!(p.name, "Сумерки");
+    assert_eq!(
+        (
+            p.minimum_hold_ms,
+            p.minimum_key_gap_ms,
+            p.minimum_modifier_lead_ms,
+            p.maximum_chord_keys,
+            p.minimum_burst_gap_ms
+        ),
+        (26, 21, 3, 8, 7)
+    );
+    assert_eq!((p.measured_timer_p99_ms, p.measured_timer_max_ms), (3., 4.));
+    let state = doc.workspace.as_ref().unwrap();
+    assert_eq!(state.source_events.len(), 48);
+    assert_eq!(state.source_events, doc.events);
+    assert_eq!(state.bookmarks[0].position_ms, 500.125);
+    assert_eq!(state.track_presets[0].tracks[0].octave_offset, -1);
+    assert_eq!(state.tracks[0].octave_offset, 0);
+    let path = std::env::temp_dir().join(format!("pianino-profile-{}.pianino", std::process::id()));
+    project_file::save(&path, &project, "Сумерки.autoplay", None).unwrap();
+    let loaded = project_file::load(&path).unwrap().project;
+    std::fs::remove_file(&path).unwrap();
+    assert_eq!(loaded.sheet(), Some(doc));
+    assert_eq!(loaded.bytes(), PROFILE.as_bytes());
+}
+
+#[test]
+fn earlier_format_preserves_separate_source_without_active_midi() {
+    let (_, body) = PROFILE.split_once('\n').unwrap();
+    let a = body.find("\"MidiEvents\"").unwrap();
+    let b = body.find("\"DurationMs\": 10000").unwrap();
+    let input = format!("{}{}", &body[..a], &body[b..]).replace("3.2\"", "3.1\"");
+    let doc = parse(&input, "3.1").unwrap();
+    assert!(doc.events.is_empty());
+    assert_eq!(doc.workspace.unwrap().source_events.len(), 48);
+    assert_eq!(doc.profile.unwrap().minimum_hold_ms, 26);
+    let input = replace(&input, r#""MinimumHoldMs": 26"#, r#""MinimumHoldMs": 0"#);
+    assert!(parse(&input, "3.1").is_err());
+}
+
+#[test]
+fn imported_profile_validates_defaults_thresholds_and_evidence() {
+    let read = |fields: &str| {
+        parse(
+            &extra(&format!(r#""ExecutionProfile":{{{fields}}}"#)),
+            "3.2",
+        )
+    };
+    let basic = read("").unwrap().profile.unwrap();
+    assert_eq!(basic, crate::legacy::ExecutionProfile::default());
+    let doc = read(
+        r#""layout":null,"Instrument":"Piano","AudioEvidence":{"DetectedOnsets":12,
+        "ExpectedGroups":10,"MatchedGroups":9,"Confidence":0.8,"EstimatedOffsetMs":-3.5,
+        "NoiseFloor":0.2,"ClippedFraction":0.05,"TrialCompleted":true}"#,
+    )
+    .unwrap();
+    let p = doc.profile.unwrap();
+    assert!(p.layout.is_empty());
+    let audio = p.audio_evidence.unwrap();
+    assert_eq!(
+        (
+            audio.expected_groups,
+            audio.matched_groups,
+            audio.estimated_offset_ms
+        ),
+        (10, 9, -3.5)
+    );
+    assert!(audio.trial_completed);
+    for bad in [
+        r#""id":null"#,
+        r#""Name":"  ""#,
+        r#""MinimumHoldMs":201"#,
+        r#""MinimumHoldMs":24.25"#,
+        r#""MinimumKeyGapMs":0"#,
+        r#""MinimumModifierLeadMs":-1"#,
+        r#""MaximumChordKeys":129"#,
+        r#""MinimumBurstGapMs":101"#,
+        r#""MeasuredTimerP99Ms":3.5,"MeasuredTimerMaxMs":3.49"#,
+        r#""MeasuredTimerMaxMs":60001"#,
+        r#""MeasuredTimerP99Ms":-1"#,
+        r#""MinimumHoldMs":5,"minimumholdms":30"#,
+        r#""AudioEvidence":{"MatchedGroups":1}"#,
+        r#""AudioEvidence":{"NoiseFloor":2.1}"#,
+        r#""AudioEvidence":{"TrialCompleted":1}"#,
+        r#""AudioEvidence":{"Confidence":1.1}"#,
+        r#""AudioEvidence":{"Discontinuities":100001}"#,
+    ] {
+        assert!(read(bad).is_err(), "{bad}");
+    }
+    assert!(read(&format!(r#""Name":"{}""#, "🎹".repeat(61))).is_err());
+}
+
+#[test]
+fn workspace_checks_identifiers_positions_and_references_in_any_field_order() {
+    let fields = r#""MusicWorkspace":{"Version":1,"TrackPresets":[{"Name":"Дуэт",
+        "Tracks":[{"Id":10015,"Enabled":false,"OctaveOffset":3}]}],
+        "OriginalMidiFileName":"../../not-opened.mid","SourceDurationMs":24.5,"PositionMs":0,
+        "SourceData":"","RangeStartMs":0.25,"RangeEndMs":23,"RepeatRange":true,
+        "Tracks":[{"Id":10015,"Enabled":true,"OctaveOffset":0,"Name":"Piano","Program":-1}],
+        "Bookmarks":[{"Name":"A","PositionMs":24.501}]}"#;
+    let input = extra(fields);
+    let w = parse(&input, "3.2").unwrap().workspace.unwrap();
+    assert!(w.source_events.is_empty());
+    assert_eq!(w.original_midi_file_name, "../../not-opened.mid");
+    for (old, new) in [
+        ("\"Version\":1", "\"Version\":2"),
+        ("\"RangeStartMs\":0.25", "\"RangeStartMs\":23.5"),
+        ("24.501", "24.502"),
+        ("\"RepeatRange\":true", "\"RepeatRange\":0"),
+        ("\"Program\":-1", "\"Program\":128"),
+        ("\"OctaveOffset\":3", "\"OctaveOffset\":4"),
+        ("\"Enabled\":false", "\"Enabled\":null"),
+        ("10015,\"Enabled\":false", "10014,\"Enabled\":false"),
+        ("\"Name\":\"Дуэт\"", "\"Name\":\" \""),
+        ("\"SourceData\":\"\"", "\"SourceData\":null"),
+        ("\"SourceData\":\"\"", "\"SourceData\":\"not-base64\""),
+        ("\"OriginalMidiFileName\"", "\"OriginalMidiSha256\""),
+        (
+            "\"TrackPresets\":[",
+            "\"TrackPresets\":[{\"Name\":\"ДУЭТ\",\"Tracks\":[]},",
+        ),
+        (
+            "\"Tracks\":[{\"Id\":10015,\"Enabled\":false",
+            "\"Tracks\":[{\"Id\":10015,\"Enabled\":false,\"OctaveOffset\":0},{\"Id\":10015,\"Enabled\":false",
+        ),
+    ] {
+        assert!(parse(&replace(&input, old, new), "3.2").is_err(), "{new}");
+    }
+}
+
+#[test]
+fn packed_messages_reject_corruption_invalid_order_and_message_fields() {
+    // Independent gzip streams containing the same MSW1 message, with fixed
+    // Huffman and uncompressed DEFLATE blocks respectively.
+    let fixed = "H4sIAAAAAAAAA/MNDjdkZICBH/YTLGz+AwEAbc4o5BcAAAA=";
+    let stored = "H4sIAAAAAAAEAwEXAOj/TVNXMQEAAAAAAAAAAAD4P5A4PP////9tzijkFwAAAA==";
+    let events = super::source::events(fixed, 1.5).unwrap();
+    assert_eq!(events, super::source::events(stored, 1.5).unwrap());
+    assert_eq!(
+        (events[0].status, events[0].data1, events[0].track_index),
+        (144, 56, -1)
+    );
+    assert!(super::source::events(fixed, 1.498).is_err());
+    for end in 0..fixed.len() - 1 {
+        assert!(super::source::events(&fixed[..=end], 1.5).is_err());
+    }
+    for bad in [
+        "H4sIAAAAAAAAA/MNDjdkZICBH/YTLGz+AwEAbc4o5BcAAAB=",
+        "H4sIAAAAAAAAA/MNDjdkZICBH/YTLGz+AwEAbc4o4BcAAAA=",
+        "H4sIAAAAAAAAA/MNDjdkZICBH/UTLGz+AwEAgAy1zRcAAAA=",
+        "H4sIAAAAAAAAA/MNDjdkYoCBH/YTLGz+AwGE+8F+gg0DiAsAjDkKJyYAAAA=",
+        "H4sIAAAAAAAAA/MNDjdgZICBH/YTLGz+AwEAK/VPgRcAAAA=",
+        "H4sIAAAAAAAAA/MNDjdkZICBD/YHbBj/AwEA47sFvhcAAAA=",
+        "H4sIAAAAAAAAA/MNDjdkZICBD/YTbGwF1BkYAMogoUoXAAAA",
+        "H4sIAAAAAAAAA/MNDjdkZICBH/YTLGz+A0EiKgAAAuYYdiYAAAA=",
+    ] {
+        assert!(super::source::events(bad, 1.5).is_err(), "{bad}");
+    }
 }

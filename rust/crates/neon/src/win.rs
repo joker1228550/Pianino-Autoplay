@@ -5,6 +5,7 @@ mod document;
 pub(crate) mod game;
 mod lesson;
 pub(crate) mod rehearsal;
+mod shortcuts;
 pub(crate) mod sound;
 mod source;
 use super::{
@@ -15,6 +16,7 @@ use super::{
     runtime::{Phase, Player},
     training::Training,
 };
+use crate::shortcuts as sc;
 use pianino_preview::{Preview, bank::Bank};
 use std::{
     cell::RefCell,
@@ -167,7 +169,9 @@ pub struct App {
     pub cache: canvas::Cache,
     pub chart: Chart,
     pub title: String,
-    pub keys: Keys,
+    pub keys: sc::Bindings,
+    pub preferences: Option<sc::Editor>,
+    pub binding_error: Option<String>,
     pub keyboard: keys::Mapping,
     shifts: u8,
     pub duration: u64,
@@ -240,10 +244,20 @@ fn open() -> Result<App, String> {
     if ci {
         args.next();
     }
-    let mut keys = Keys::parse("F2,F3,F4")?;
+    let stored = sc::location()
+        .ok_or("Папка настроек Windows недоступна")
+        .and_then(|path| sc::load(&path));
+    let binding_error = stored.as_ref().err().map(|e| e.to_string());
+    let mut keys = stored.unwrap_or_default();
+    if args.peek().is_some_and(|a| a == "--extended-keys") {
+        args.next();
+        keys = sc::Bindings::extended();
+    }
     if args.peek().is_some_and(|a| a == "--keys") {
         args.next();
-        keys = Keys::parse(&args.next().ok_or("Укажите клавиши")?.to_string_lossy())?;
+        keys.override_transport(
+            Keys::parse(&args.next().ok_or("Укажите клавиши")?.to_string_lossy())?.0,
+        );
     }
     let keyboard = if args.peek().is_some_and(|a| a == "--layout") {
         args.next();
@@ -355,6 +369,8 @@ fn open() -> Result<App, String> {
         chart,
         title,
         keys,
+        preferences: None,
+        binding_error,
         keyboard,
         shifts: 0,
         ci,
@@ -383,9 +399,7 @@ fn window_title(app: &App) -> Vec<u16> {
     if app.ci {
         wide(&format!("Pianino Studio | M1 | {:?}", app.state))
     } else {
-        wide(
-            "Pianino Studio · Ctrl+O — открыть · F8 — звучание · Ins — оверлей · Home — настройка · Backspace — раскладка · M — отсчёт",
-        )
+        wide("Pianino Studio · Горячие клавиши в разделе «Управление»")
     }
 }
 fn caption(hwnd: Handle, app: &App) {
@@ -397,7 +411,8 @@ fn caption(hwnd: Handle, app: &App) {
 }
 
 fn sync_layer(hwnd: Handle, app: &mut App) {
-    if app.midi.step != 0
+    if app.preferences.is_some()
+        || app.midi.step != 0
         || app.sound.open
         || app.game.open
         || app.book.open
@@ -644,6 +659,15 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         GetDpiForWindow(hwnd)
     };
     let layout = canvas::Layout::new(rect.r, rect.b, dpi);
+    if msg == 0x8152 && app.ci && wp >= 120 {
+        return Some(shortcuts::metric(app, wp, lp as usize));
+    }
+    if shortcuts::panel(hwnd, app, &layout, msg, wp, lp) {
+        return Some(0);
+    }
+    if msg == 0x100 || (msg == 0x104 && wp == 0x79 && lp & (1 << 29) == 0) {
+        return shortcuts::key(hwnd, app, wp, lp);
+    }
     if msg == 0x233 {
         document::request(hwnd, app, Some(wp));
         return Some(0);
@@ -659,14 +683,6 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             0x08 | 0x05 if msg == 0x08 || wp == 1 => {
                 game::interrupt(app);
                 invalidate(hwnd)
-            }
-            0x100 => {
-                // SAFETY: inspect only modifiers for this window's key event.
-                let modified = unsafe { GetKeyState(0x11) < 0 || GetKeyState(0x12) < 0 };
-                if !modified && (lp & (1 << 30) == 0 || matches!(wp, 0x25 | 0x27)) {
-                    game::command(hwnd, app, wp)
-                }
-                return Some(0);
             }
             0x200..=0x202 => {
                 if msg == 0x201
@@ -687,14 +703,6 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         match msg {
             0x10 if sound::closing(hwnd, app) => return Some(0),
             0x08 | 0x05 if msg == 0x08 || wp == 1 => sound::pause(hwnd, app),
-            0x100 => {
-                // SAFETY: check only modifiers in this window's input queue.
-                let modified = unsafe { GetKeyState(0x11) < 0 || GetKeyState(0x12) < 0 };
-                if !modified && (lp & (1 << 30) == 0 || matches!(wp, 0x25..=0x28)) {
-                    sound::command(hwnd, app, wp);
-                }
-                return Some(0);
-            }
             0x200..=0x202 => {
                 if msg == 0x201
                     && let Some(key) =
@@ -717,12 +725,6 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             0x219 if wp == 7 => {
                 rehearsal::interrupt(hwnd, app, "Изменилось подключение MIDI. Проверьте порт")
             }
-            0x100 | 0x104 if msg == 0x100 || (wp == 0x79 && lp & (1 << 29) == 0) => {
-                if lp & (1 << 30) == 0 {
-                    rehearsal::command(hwnd, app, wp);
-                }
-                return Some(0);
-            }
             0x200..=0x202 => {
                 if msg == 0x201
                     && let Some(key) =
@@ -744,7 +746,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             source::stop(app);
             pause_practice(hwnd, app);
             let message = wide(
-                "Закрыть окно и потерять несохранённые правки?\n\nЧтобы сохранить их, нажмите «Отмена». В карточке ноты примените черновик клавишей Enter и сохраните проект клавишей S.",
+                "Закрыть окно и потерять несохранённые правки?\n\nЧтобы сохранить их, нажмите «Отмена». В карточке ноты выберите «Применить», затем «Сохранить».",
             );
             // SAFETY: both UTF-16 buffers live for the modal call. The owner
             // thread holds the app borrow while dispatch is suspended.
@@ -951,187 +953,6 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         0x113 if wp == 3 => rehearsal::tick(hwnd, app),
         0x113 if wp == 4 => sound::tick(hwnd, app),
         0x113 if wp == 5 => game::tick(hwnd, app),
-        0x100 | 0x104 if msg == 0x100 || (wp == 0x79 && lp & (1 << 29) == 0) => {
-            let repeat = lp & (1 << 30) != 0;
-            // SAFETY: querying the current window thread's key state only.
-            let down = |k| unsafe { GetKeyState(k) < 0 };
-            let modified = down(0x11) || down(0x12);
-            if wp == 16 {
-                app.shifts |= shift_mask(lp);
-            }
-            let shift = app.shifts != 0 || down(16);
-            if app.calibration.active() {
-                if !repeat && !modified && !shift {
-                    calibrate::command(hwnd, app, wp);
-                }
-                return Some(0);
-            }
-            if wp == 0x4f && down(0x11) && !down(0x12) && !shift && !repeat {
-                document::request(hwnd, app, None);
-                return Some(0);
-            }
-            if wp == 0x78
-                && !shift
-                && !repeat
-                && !down(0x12)
-                && (!app.keys.0.contains(&9) || down(0x11))
-            {
-                game::open(hwnd, app);
-                return Some(0);
-            }
-            if wp == 0x77
-                && !shift
-                && !repeat
-                && !down(0x12)
-                && (!app.keys.0.contains(&8) || down(0x11))
-            {
-                sound::open(hwnd, app);
-                return Some(0);
-            }
-            if wp == 0x76
-                && !shift
-                && !repeat
-                && !down(0x12)
-                && (!app.keys.0.contains(&7) || down(0x11))
-            {
-                rehearsal::open(hwnd, app);
-                return Some(0);
-            }
-            if wp == 0x75
-                && !shift
-                && !repeat
-                && !down(0x12)
-                && (!app.keys.0.contains(&6) || down(0x11))
-            {
-                calibrate::command(hwnd, app, wp);
-                return Some(0);
-            }
-            if app.book.open {
-                if matches!(wp, 16..=18) {
-                    return Some(0);
-                }
-                if !down(0x12)
-                    && (!modified || matches!(wp, 0x5a | 0x59 | 0x53))
-                    && (!repeat || matches!(wp, 0x25..=0x28))
-                {
-                    source::handle(hwnd, app, wp);
-                }
-                return Some(0);
-            }
-            if !modified && !shift && !repeat && wp == 0x45 && source::available(app) {
-                source::handle(hwnd, app, wp);
-                return Some(0);
-            }
-            let virtual_play = app.practice.is_some()
-                && app.state.busy()
-                && app.keyboard == keys::Mapping::Virtual;
-            if !modified && wp == 8 && !repeat && !shift {
-                switch_keyboard(hwnd, app);
-                return Some(0);
-            }
-            if !modified && (!shift || wp == 0xbb) && lesson::key(hwnd, app, wp, repeat) {
-                return Some(0);
-            }
-            if app.practice.as_ref().is_some_and(|t| t.panel().is_some()) {
-                return Some(0);
-            }
-            if app.practice.is_some() && !modified && !app.placement.editing() {
-                if app.state.busy()
-                    && app.state != Phase::Paused
-                    && app.state != Phase::CountPaused
-                    && let Some(note) = app.keyboard.pitch(lp, shift)
-                {
-                    if app
-                        .practice
-                        .as_ref()
-                        .is_some_and(|t| app.keyboard.held(lp, &t.held).is_some())
-                    {
-                        return Some(0);
-                    }
-                    note_down(hwnd, app, note, repeat);
-                    return Some(0);
-                }
-                if !repeat
-                    && !shift
-                    && !app.state.busy()
-                    && !lesson::running(app)
-                    && app.pending.is_none()
-                {
-                    let t = app.practice.as_ref()?;
-                    let speed = t.session.speed();
-                    let choice = match wp {
-                        0x21 if speed < 100 => Some(Setup::Speed(match speed {
-                            50 => 70,
-                            70 => 85,
-                            _ => 100,
-                        })),
-                        0x22 if speed > 50 => Some(Setup::Speed(match speed {
-                            100 => 85,
-                            85 => 70,
-                            _ => 50,
-                        })),
-                        0x4e if t.hints
-                            && t.session.offer().is_some()
-                            && app.state == Phase::Finished =>
-                        {
-                            Some(Setup::Accept)
-                        }
-                        _ => None,
-                    };
-                    if let Some(choice) = choice {
-                        if prepare(hwnd, app, choice) {
-                            refresh(hwnd, app);
-                        }
-                        return Some(0);
-                    }
-                }
-            }
-            let wp = match wp {
-                0x2d => 0x48,
-                0x24 => 0x50,
-                _ => wp,
-            };
-            if let Some(k) = app
-                .keys
-                .command(wp, repeat, modified || (shift && !virtual_play))
-            {
-                if app.practice.is_some() && app.placement.editing() && k <= 1 {
-                    app.placement.cancel();
-                }
-                action(hwnd, app, k);
-            } else if !modified && (!down(16) || wp == 0xbb) && app.placement.key(wp, repeat) {
-                if app.placement.editing() {
-                    pause_practice(hwnd, app);
-                }
-                sync_layer(hwnd, app);
-                invalidate(hwnd);
-            } else if !modified && !repeat && !down(16) && wp == 0x4d && !app.state.busy() {
-                app.player.rehearse = !app.player.rehearse;
-                sync_layer(hwnd, app);
-                invalidate(hwnd);
-            } else if wp == 9 && !modified && !repeat {
-                app.focus = Some(match app.focus {
-                    Some(i) => (i + if down(16) { 3 } else { 1 }) % 4,
-                    None if down(16) => 3,
-                    None => 0,
-                });
-                invalidate(hwnd);
-            } else if !modified && !repeat && (wp == 13 || wp == 32) {
-                if let Some(k) = app.focus {
-                    action(hwnd, app, k);
-                }
-            } else if app.focus == Some(3) && !modified && (0x25..=0x28).contains(&wp) {
-                let v = app.player.volume();
-                app.player.set_volume(if wp == 0x25 || wp == 0x28 {
-                    v.saturating_sub(5)
-                } else {
-                    v.saturating_add(5)
-                });
-                invalidate(hwnd);
-            } else {
-                return None;
-            }
-        }
         0x200..=0x202 => {
             let x = (lp as i16) as i32;
             let y = ((lp >> 16) as i16) as i32;
@@ -1141,6 +962,15 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 {
                     calibrate::command(hwnd, app, key);
                 }
+                return Some(0);
+            }
+            if msg == 0x201
+                && !app.book.open
+                && app.pressed.is_none()
+                && app.practice.as_ref().is_none_or(|t| t.panel().is_none())
+                && let Some(k) = layout.tools_hit(app, x, y)
+            {
+                shortcuts::tool(hwnd, app, k);
                 return Some(0);
             }
             if source::available(app) && app.pressed.is_none() {

@@ -76,16 +76,16 @@ impl Layout {
                     "Правка  Enter"
                 },
             ),
-            Button(0x41, w - 345, y, 144, "Исходник  A"),
+            Button(0x41, w - 345, y, 144, "Исходник"),
             Button(
                 0x42,
                 w - 192,
                 y,
                 156,
                 if draft {
-                    "Черновик  B"
+                    "Черновик"
                 } else {
-                    "Результат  B"
+                    "Результат"
                 },
             ),
         ];
@@ -97,9 +97,9 @@ impl Layout {
                     h - 49,
                     194,
                     if b.group {
-                        "Весь унисон  G"
+                        "Весь унисон"
                     } else {
-                        "Одна нота  G"
+                        "Одна нота"
                     },
                 ))
             }
@@ -120,18 +120,18 @@ impl Layout {
                     "Источники  Tab",
                 ))
             }
-            out.push(Button(0x5a, 178, h - 49, 105, "Отмена  Z"));
-            out.push(Button(0x59, 291, h - 49, 105, "Повтор  Y"));
-            out.push(Button(0x53, 404, h - 49, 139, "Сохранить  S"));
+            out.push(Button(0x5a, 178, h - 49, 105, "Отмена"));
+            out.push(Button(0x59, 291, h - 49, 105, "Повтор"));
+            out.push(Button(0x53, 404, h - 49, 139, "Сохранить"));
             out.push(Button(
                 0x52,
                 w - 370,
                 h - 122,
                 164,
                 if b.project.sheet().is_some() {
-                    "Вернуть ноты  R"
+                    "Вернуть ноты"
                 } else {
-                    "Вернуть MIDI  R"
+                    "Вернуть MIDI"
                 },
             ));
             out.push(Button(
@@ -140,11 +140,14 @@ impl Layout {
                 h - 122,
                 162,
                 if b.project.sheet().is_some() {
-                    "Копия нот  I"
+                    "Копия нот"
                 } else {
-                    "Копия MIDI  I"
+                    "Копия MIDI"
                 },
             ));
+            if b.project.sheet().is_some() {
+                out.push(Button(sc::EXPORT, w - 525, h - 122, 147, "С правками"));
+            }
             if b.project.ids().len() > 3 {
                 out.push(Button(
                     0x21,
@@ -270,11 +273,11 @@ impl Canvas<'_> {
             return;
         };
         let primary = ink == BG;
-        let width = match key {
-            "Enter" | "Space" => 46,
-            "Tab" | "Esc" => 34,
-            _ => 22,
-        };
+        let width = cap_width(key, w - 12 - (name.trim_end().chars().count() as i32 * 8));
+        if width == 0 {
+            self.label((x, y, w), name.trim_end(), 14, 700, ink, 1);
+            return;
+        }
         let left = x + w - width - 7;
         let fill = if primary {
             mix(CYAN, BG, 1, 9)
@@ -314,22 +317,24 @@ impl Canvas<'_> {
         } else {
             self.source_detail(app)
         }
-        let status = if let Some((which, _)) = &app.audition {
+        let status = if let Some(msg) = &b.export_note {
+            msg.clone()
+        } else if let Some((which, _)) = &app.audition {
             format!(
-                "{}    /    F{}  Стоп",
+                "{}    /    {}",
                 if *which == 1 {
                     "Исходное звучание"
                 } else {
                     "Правки"
                 },
-                app.keys.0[2]
+                app.keys.caption(sc::NOTES, sc::STOP, "Стоп")
             )
         } else if let Some(t) = b.message {
             t.into()
         } else if draft {
             if b.links().len() > 1 && !b.group {
                 format!(
-                    "Меняется только нота дорожки {}. Нажмите G для всего унисона.",
+                    "Меняется только нота дорожки {}. Выберите «Весь унисон» для совместной правки.",
                     id.track + 1
                 )
             } else if b.group {
@@ -368,7 +373,15 @@ impl Canvas<'_> {
                 "Исходник"
             };
             self.label(
-                (37, h - 122, w - 424),
+                (
+                    37,
+                    h - 122,
+                    w - if b.project.sheet().is_some() {
+                        574
+                    } else {
+                        424
+                    },
+                ),
                 &format!("{info}    ·    Изменено нот  {}", b.project.edits().len()),
                 14,
                 700,
@@ -378,7 +391,7 @@ impl Canvas<'_> {
         } else {
             self.label(
                 (37, h - 120, w - 74),
-                "↑ ↓   Параметр       ← →   Значение       Q   Привязка       X   В партии",
+                "↑ ↓   Параметр       ← →   Значение       Кнопки − и + меняют выбранное значение",
                 14,
                 600,
                 MUTED,
@@ -432,7 +445,10 @@ impl Canvas<'_> {
                 }
             }
             let pad = if audition { 27 } else { 0 };
-            self.action_label((x + pad, y, width - pad), name, ink);
+            let caption = app
+                .keys
+                .caption(if draft { sc::EDIT } else { sc::NOTES }, k, name);
+            self.action_label((x + pad, y, width - pad), &caption, ink);
         }
     }
     fn source_detail(&mut self, app: &App) {

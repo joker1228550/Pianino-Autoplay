@@ -13,8 +13,8 @@ pub type Layout = [Option<Key>; 128];
 
 mod file;
 mod timing;
-use pianino_midi::{Note, Project, Song};
-pub use timing::{Profile, Timing, analyze};
+use pianino_midi::{Note, Project, Song, legacy::ExecutionProfile};
+pub use timing::{Profile, Timing, analyze, analyze_with_profile};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tempo {
@@ -69,6 +69,18 @@ impl Review {
 }
 
 pub fn prepare(project: &Project, layout: &Layout, tempo: Tempo) -> Result<Review, &'static str> {
+    prepare_with_profile(project, layout, tempo, Profile::Preparation)
+}
+
+/// Use the document's saved constraints without changing its profile or
+/// selecting a different layout. Only AllowSlower can propose a new tempo.
+pub fn prepare_with_profile(
+    project: &Project,
+    layout: &Layout,
+    tempo: Tempo,
+    profile: Profile,
+) -> Result<Review, &'static str> {
+    let saved = project.sheet().and_then(|s| s.profile.as_ref());
     let song = project.song();
     // A saved MIDI is a lossy game projection. Only the exact, unedited
     // annotated file may be used to recover its generated subdivisions.
@@ -84,7 +96,7 @@ pub fn prepare(project: &Project, layout: &Layout, tempo: Tempo) -> Result<Revie
     // Old sheets have no beat grid. Reopening a prepared MIDI must not
     // turn its storage clock into permission to insert additional attacks.
     let absolute = project.sheet().is_some() || recovered.as_ref().is_some_and(|v| v.2);
-    let mut review = review(base, layout, tempo, Profile::default(), absolute)?;
+    let mut review = review(base, layout, tempo, profile, absolute, saved)?;
     if let Some(links) = links {
         // Reuse one immutable group for the whole span, even on very long holds.
         let mut expanded = vec![None; base.notes.len()];
@@ -103,8 +115,9 @@ fn candidate(
     layout: &Layout,
     profile: Profile,
     tempo: Tempo,
+    saved: Option<&ExecutionProfile>,
 ) -> Result<(u16, Timing), &'static str> {
-    let base = analyze(notes, layout, 100, profile)?;
+    let base = analyze_with_profile(notes, layout, 100, profile, saved)?;
     if base.fits() || tempo == Tempo::Keep {
         return Ok((100, base));
     }
@@ -113,7 +126,7 @@ fn candidate(
     let (mut high, mut low) = (100, 100);
     let mut passing = loop {
         low = (low * 4 / 5).max(2);
-        let pass = analyze(notes, layout, low, profile)?;
+        let pass = analyze_with_profile(notes, layout, low, profile, saved)?;
         if pass.fits() {
             break pass;
         }
@@ -124,7 +137,7 @@ fn candidate(
     };
     while high - low > 1 {
         let mid = (low + high) / 2;
-        let pass = analyze(notes, layout, mid, profile)?;
+        let pass = analyze_with_profile(notes, layout, mid, profile, saved)?;
         if pass.fits() {
             low = mid;
             passing = pass
@@ -141,7 +154,7 @@ pub fn review_song(
     tempo: Tempo,
     profile: Profile,
 ) -> Result<Review, &'static str> {
-    review(source, layout, tempo, profile, false)
+    review(source, layout, tempo, profile, false, None)
 }
 
 fn review(
@@ -150,16 +163,17 @@ fn review(
     tempo: Tempo,
     profile: Profile,
     absolute: bool,
+    saved: Option<&ExecutionProfile>,
 ) -> Result<Review, &'static str> {
     let mut projection = projection::group_only(source, layout, 100)?;
-    let before = analyze(&projection.notes, layout, 100, profile)?;
+    let before = analyze_with_profile(&projection.notes, layout, 100, profile, saved)?;
     if !before.fits() {
         projection = projection::project(source, layout, 100)?
     }
     if projection.notes.is_empty() {
         return Err("Нет нот для выбранной раскладки");
     }
-    let (speed, base) = candidate(&projection.notes, layout, profile, tempo)?;
+    let (speed, base) = candidate(&projection.notes, layout, profile, tempo, saved)?;
     let notes = &projection.notes;
     let mut report = Report {
         original: source.notes.len(),
@@ -198,7 +212,7 @@ fn review(
             Err(e) => return Err(e),
         };
         // Re-check the actual encoded times, including tempo rounding.
-        let after = analyze(&export.song.notes, layout, 100, profile)?;
+        let after = analyze_with_profile(&export.song.notes, layout, 100, profile, saved)?;
         if !repeats.is_empty() && (!after.fits() || !export.safe_repeats(layout)) {
             repeats.clear();
             report.rejected = true;

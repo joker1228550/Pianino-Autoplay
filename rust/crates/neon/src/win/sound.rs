@@ -531,7 +531,7 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
                 p.set_volume(s.volume);
             }
         }
-        0x72 | 32 => {
+        0x72 => {
             if let Some(p) = &mut s.player {
                 p.action(1);
             }

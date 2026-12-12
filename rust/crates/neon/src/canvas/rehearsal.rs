@@ -62,14 +62,14 @@ fn buttons(a: Area, m: &Panel) -> Vec<Button> {
     if matches!(m.step, 1 | 4) {
         let y = a.row(if m.step == 1 { 75 } else { 82 });
         let dynamics = if m.dynamics {
-            "Динамика вкл.  D"
+            "Динамика вкл."
         } else {
-            "Динамика выкл.  D"
+            "Динамика выкл."
         };
         let sustain = if m.sustain {
-            "Педаль вкл.  P"
+            "Педаль вкл."
         } else {
-            "Педаль выкл.  P"
+            "Педаль выкл."
         };
         out.extend([
             Button(0x44, w - 464, y, 204, dynamics, selected(m.dynamics)),
@@ -79,7 +79,7 @@ fn buttons(a: Area, m: &Panel) -> Vec<Button> {
                 if m.step == 1 { 356 } else { 197 },
                 foot,
                 178,
-                "Открыть дубль  R",
+                "Открыть дубль",
                 Normal,
             ),
         ]);
@@ -93,7 +93,7 @@ fn buttons(a: Area, m: &Panel) -> Vec<Button> {
                 Button(0x27, a.split() - 69, y, 43, "→", ports),
                 Button(0x28, w - 154, y, 43, "↓", Normal),
                 Button(0x26, w - 103, y, 43, "↑", Normal),
-                Button(0x74, 197, foot, 147, "Обновить  F5", Normal),
+                Button(0x74, 197, foot, 147, "Обновить", Normal),
                 Button(
                     13,
                     w - 252,
@@ -112,7 +112,7 @@ fn buttons(a: Area, m: &Panel) -> Vec<Button> {
             "Записать дубль  Enter",
             enabled(m.verified),
         )),
-        3 => out.push(Button(0x73, w - 262, foot, 226, "Завершить  F4", Stop)),
+        3 => out.push(Button(0x73, w - 262, foot, 226, "Завершить", Stop)),
         4 => {
             let y = a.row(50);
             let has_notes = m.take.as_ref().is_some_and(|t| t.attacks() > 0);
@@ -122,7 +122,7 @@ fn buttons(a: Area, m: &Panel) -> Vec<Button> {
                     w - 556,
                     y,
                     170,
-                    "Оригинал  A",
+                    "Оригинал",
                     selected(m.listening == 1),
                 ),
                 Button(
@@ -130,7 +130,7 @@ fn buttons(a: Area, m: &Panel) -> Vec<Button> {
                     w - 374,
                     y,
                     150,
-                    "Дубль  B",
+                    "Дубль",
                     if has_notes {
                         selected(m.listening == 2)
                     } else {
@@ -142,7 +142,7 @@ fn buttons(a: Area, m: &Panel) -> Vec<Button> {
                     w - 212,
                     y,
                     152,
-                    "Стоп  F4",
+                    "Стоп",
                     if m.listening == 0 { Disabled } else { Normal },
                 ),
                 Button(
@@ -151,9 +151,9 @@ fn buttons(a: Area, m: &Panel) -> Vec<Button> {
                     foot,
                     221,
                     if m.saved {
-                        "Сохранено  S"
+                        "Сохранено"
                     } else {
-                        "Сохранить  S"
+                        "Сохранить"
                     },
                     enabled(!m.saved && has_notes),
                 ),
@@ -338,7 +338,7 @@ impl Canvas<'_> {
                 0,
             );
         }
-        for Button(_, x, cy, width, text, style) in buttons(a, m) {
+        for Button(k, x, cy, width, text, style) in buttons(a, m) {
             let half = if cy == a.footer { 21 } else { 18 };
             let ink = match style {
                 Style::Disabled => {
@@ -364,7 +364,7 @@ impl Canvas<'_> {
                     }
                 }
             };
-            self.action_label((x, cy, width), text, ink);
+            self.action_label((x, cy, width), &app.keys.caption(sc::MIDI, k, text), ink);
         }
     }
 

@@ -1,6 +1,7 @@
 //! A layered Neon piano, in the proportions of the 3.18.7 61-key window.
 pub(super) mod ink;
 use super::*;
+use super::{cap_width, sc};
 use crate::{
     hud::{HEIGHT, WIDTH, over},
     keys::Mapping,
@@ -326,14 +327,15 @@ impl HudFace<'_> {
         }
     }
     fn button(&mut self, x: i32, key: &str, action: &str, width: i32) {
-        self.shape([x as f32, 350., 43., 28.], 6., wash(0x4bcedb, 182));
+        let n = cap_width(key, 122);
+        self.shape([x as f32, 350., n as f32, 28.], 6., wash(0x4bcedb, 182));
         self.shape(
-            [x as f32 + 1., 351., 41., 26.],
+            [x as f32 + 1., 351., (n - 2) as f32, 26.],
             5.,
             fade(0x172836, 0x0b182d),
         );
-        self.text((x, 364, 43), key, 14, 700, WHITE_INK, 1);
-        self.text((x + 51, 364, width), action, 15, 600, WHITE_INK, 0);
+        self.text((x, 364, n), key, 14, 700, WHITE_INK, 1);
+        self.text((x + n + 8, 364, width), action, 15, 600, WHITE_INK, 0);
     }
     fn header(&mut self, app: &App) {
         if app.placement.editing() {
@@ -343,8 +345,9 @@ impl HudFace<'_> {
             self.text(
                 (348, 25, 490),
                 &format!(
-                    "Непрозрачность  {}%      R   Движение  {motion}",
-                    (100 * u16::from(opt.opacity) + 127) / 255
+                    "Непрозрачность  {}%      {}   Движение  {motion}",
+                    (100 * u16::from(opt.opacity) + 127) / 255,
+                    app.keys.label(sc::HUD, 0x52)
                 ),
                 15,
                 600,
@@ -436,33 +439,42 @@ impl HudFace<'_> {
             self.glow([24., 49., progress, 2.], 1., wash(AQUA, 140), 5.);
             self.shape([24., 49., progress, 2.], 1., flat(AQUA));
         }
-        let [play, pause, stop] = app.keys.0;
+        let mut x = 26;
+        let mut hint = |c: &mut Self, i: usize, action: &str, width: i32| {
+            let key = sc::name(app.keys.0[i]);
+            if key.is_empty() {
+                return;
+            }
+            let span = cap_width(&key, 122);
+            if x + width + span + 16 <= 445 {
+                c.button(x, &key, action, width);
+                x += width + span + 16;
+            }
+        };
         if paused || matches!(app.state, Phase::Playing | Phase::CountIn) {
-            self.button(
-                26,
-                &format!("F{pause}"),
+            hint(
+                self,
+                1,
                 if paused {
                     "Продолжить"
                 } else {
                     "Пауза"
                 },
-                106,
+                if paused { 106 } else { 60 },
             );
-            self.button(
-                if paused { 195 } else { 155 },
-                &format!("F{stop}"),
-                "Стоп",
-                68,
-            );
-        } else if app.state.busy() {
-            self.button(26, &format!("F{stop}"), "Стоп", 80);
+        }
+        if app.state.busy() {
+            hint(self, 2, "Стоп", 46)
         } else {
-            self.button(26, &format!("F{play}"), "Начать", 75);
+            hint(self, 0, "Начать", 75)
         }
         if app.keyboard == Mapping::Virtual {
-            self.text((306, 364, 156), "Shift   Чёрные", 14, 600, DIM, 1);
+            self.text((x.max(306), 364, 151), "Shift   Чёрные", 14, 600, DIM, 1);
         }
-        self.text((466, 364, 171), "Ins   HUD    Home   Вид", 14, 600, DIM, 1);
+        let hud = app.keys.label(sc::STUDIO, 0x48);
+        if !hud.is_empty() && x <= 306 {
+            self.text((466, 364, 171), &format!("{hud}   HUD"), 14, 600, DIM, 1);
+        }
         if app.practice.is_some() {
             self.glow([657., 358., 12., 12.], 6., wash(CORAL, 140), 7.);
             self.shape([657., 358., 12., 12.], 6., flat(CORAL));

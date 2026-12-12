@@ -35,9 +35,9 @@ fn cue(phase: Phase, d: &Option<Desk>) -> &'static str {
             "Настроить  Esc"
         }
     } else if phase == Phase::Finished {
-        "Разбор  B"
+        "Разбор"
     } else {
-        "Отрезок  B"
+        "Отрезок"
     }
 }
 fn project(a: i32, b: i32, from: u64, to: u64, t: u64) -> i32 {
@@ -80,7 +80,7 @@ impl Layout {
         let y = box_y(h);
         if review {
             if !d.problems.is_empty() {
-                v.push(Control(0x30, 211, y + 16, 96, "Всё   0".into()));
+                v.push(Control(0x30, 211, y + 16, 96, "Всё".into()));
             }
             v.push(Control(0x25, w - 140, y + 25, 42, "←".into()));
             v.push(Control(0x27, w - 91, y + 25, 42, "→".into()));
@@ -90,16 +90,16 @@ impl Layout {
                 Control(0x27, 85, y + 21, 42, "→".into()),
                 Control(0xbd, 139, y + 21, 42, "−".into()),
                 Control(0xbb, 188, y + 21, 42, "+".into()),
-                Control(0x4c, 246, y + 21, 161, format!("{}   L", d.part.label())),
+                Control(0x4c, 246, y + 21, 161, d.part.label().to_string()),
                 Control(
                     0x4d,
                     w - 416,
                     y + 21,
                     113,
                     if d.count {
-                        "Отсчёт 3 с   M"
+                        "Отсчёт 3 с"
                     } else {
-                        "Отсчёт —   M"
+                        "Отсчёт —"
                     }
                     .into(),
                 ),
@@ -110,8 +110,7 @@ impl Layout {
                     w - 145,
                     y + 21,
                     109,
-                    d.target
-                        .map_or("Авто выкл.  T".into(), |v| format!("До {v}%  T")),
+                    d.target.map_or("Авто выкл.".into(), |v| format!("До {v}%")),
                 ),
                 Control(0x20, w - 233, h - 119, 181, "Сменить руку   Space".into()),
             ]);
@@ -186,7 +185,15 @@ impl Canvas<'_> {
             self.round(w - 231, cy - 18, 196, 37, 12, CYAN);
         }
         self.cta(w - 230, cy - 17, 194, 35, false);
-        self.action_label((w - 230, cy, 194), cue(app.state, &t.desk), CYAN);
+        self.action_label(
+            (w - 230, cy, 194),
+            &if t.desk.is_some() {
+                cue(app.state, &t.desk).to_owned()
+            } else {
+                app.keys.caption(sc::STUDIO, 0x42, cue(app.state, &t.desk))
+            },
+            CYAN,
+        );
         true
     }
     pub(super) fn lesson(&mut self, app: &App, t: &Training, d: &Desk) {
@@ -318,7 +325,8 @@ impl Canvas<'_> {
             self.cta(x, cy - hh, width, 2 * hh, k == 13);
             self.action_label(
                 (x, cy, width),
-                &line,
+                &app.keys
+                    .caption(if review { sc::REVIEW } else { sc::LESSON }, k, &line),
                 if k == 13 {
                     BG
                 } else if active || hovered {

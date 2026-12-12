@@ -109,7 +109,7 @@ impl Panel {
     }
     fn monitor(&mut self) -> Result<(), String> {
         if self.ports.get(self.port).is_none() {
-            return Err("Подключите клавиатуру и нажмите F5".into());
+            return Err("Подключите клавиатуру и нажмите «Обновить»".into());
         }
         if !self.test {
             let p = self.devices.get(self.port).ok_or("Выберите вход снова")?;
@@ -296,7 +296,7 @@ impl Panel {
     }
     fn restore(&mut self, song: &Song) -> Result<(), String> {
         if self.unsaved() {
-            return Err("Сначала сохраните дубль клавишей S или отмените его".into());
+            return Err("Сначала сохраните дубль или отмените его".into());
         }
         let n = latest(&self.path);
         if n == 0 {
@@ -461,7 +461,7 @@ fn command_inner(
         (4, 27) if p.unsaved() && !abandon => {
             p.stop_listening();
             p.discard = true;
-            p.notice = "Ещё раз Esc — отказаться от дубля. S — сохранить".into();
+            p.notice = "Ещё раз Esc — отказаться от дубля. «Сохранить» — записать в файл".into();
         }
         (4, 27) => p.setup(),
         _ => {}
@@ -471,13 +471,6 @@ fn command_inner(
 pub(super) fn command(hwnd: Handle, app: &mut App, key: usize) {
     let p = &mut app.midi;
     let song = app.book.project.original();
-    let key = if key == 111 + usize::from(app.keys.0[2])
-        && (p.step == 3 || p.count > 0 || p.listening != 0)
-    {
-        0x73
-    } else {
-        key
-    };
     if let Err(e) = command_inner(p, key, song, &app.bank, app.player.volume()) {
         p.notice = e;
     }

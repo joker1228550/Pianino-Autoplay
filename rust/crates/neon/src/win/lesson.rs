@@ -114,30 +114,3 @@ pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
     invalidate(hwnd);
     sync_layer(hwnd, app);
 }
-
-pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, repeat: bool) -> bool {
-    let Some(t) = app.practice.as_ref() else {
-        return false;
-    };
-    if app.placement.editing() {
-        return false;
-    }
-    if let Some(panel) = t.panel() {
-        let start = wp == 111 + usize::from(app.keys.0[0]);
-        if !repeat || matches!(wp, 0x25..=0x28) {
-            if start && panel.page == Page::Setup {
-                handle(hwnd, app, 13)
-            } else if !start {
-                handle(hwnd, app, wp)
-            }
-        }
-        return true;
-    }
-    if !app.state.busy() && (wp == 0x42 || (wp == 27 && running(app))) {
-        if !repeat {
-            handle(hwnd, app, wp)
-        }
-        return true;
-    }
-    false
-}

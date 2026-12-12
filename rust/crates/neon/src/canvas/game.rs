@@ -12,7 +12,7 @@ impl Button {
 }
 impl Layout {
     fn game_entry(&self, app: &App) -> Button {
-        let key = app.keys.0.contains(&9);
+        let key = app.keys.label(sc::STUDIO, 0x78).len() > 3;
         let width = if self.w < 983 {
             if key { 148 } else { 116 }
         } else if key {
@@ -61,6 +61,7 @@ impl Layout {
             v.push(Button(0x52, 174, foot, 155, 42))
         }
         v.push(Button(0x54, w - 300, 80, 266, 38));
+        v.push(Button(sc::POLICY, w - 508, 80, 198, 38));
         if let Some(r) = &p.draft {
             v.extend([
                 Button(0x25, 34, h - 224, 40, 32),
@@ -103,15 +104,13 @@ impl Canvas<'_> {
         } else {
             "Подготовить к игре"
         };
-        let shortcut = if app.keys.0.contains(&9) {
-            "Ctrl+F9"
-        } else {
-            "F9"
-        };
-        let width = if shortcut == "F9" { 28 } else { 56 };
+        let hint = app.keys.label(sc::STUDIO, 0x78);
+        let width = cap_width(&hint, w - if self.layout.w < 983 { 82 } else { 158 });
         self.label((x, top + 26, w - width - 5), text, 14, 700, WHITE, 1);
-        self.round(x + w - width, top + 16, width, 20, 6, 0x173741);
-        self.label((x + w - width, top + 26, width), shortcut, 12, 700, CYAN, 1)
+        if width > 0 {
+            self.round(x + w - width, top + 16, width, 20, 6, 0x173741);
+            self.label((x + w - width, top + 26, width), &hint, 12, 700, CYAN, 1);
+        }
     }
     fn game_music(&mut self, b: Button, song: &Song, app: &App) {
         let Button(key, x, y, w, h) = b;
@@ -243,9 +242,9 @@ impl Canvas<'_> {
         );
         if p.confirm != 0 {
             let late = if second {
-                r.report.after.late_us
+                r.report.after.worst_us()
             } else {
-                r.report.before.late_us
+                r.report.before.worst_us()
             };
             self.label(
                 (x + w / 2 - 20, y + h - 23, w / 2 + 2),
@@ -290,7 +289,14 @@ impl Canvas<'_> {
             Some(s) => format!("{title}    /    Ноты {}", s.version),
             None => title.to_owned(),
         };
-        self.label((36, 99, w - 356), &title, 22, 700, WHITE, 0);
+        self.label(
+            (36, 99, w - 552),
+            &title,
+            if w < 1000 { 17 } else { 22 },
+            700,
+            WHITE,
+            0,
+        );
         let mut status = String::new();
         let mut color = MUTED;
         if let Some(review) = &p.draft {
@@ -303,8 +309,8 @@ impl Canvas<'_> {
                     format!(
                         "Темп   100%   →   {}%      /      Расчётное опоздание   {:.1} мс   →   {:.1} мс",
                         r.speed,
-                        r.before.late_us as f64 / 1000.,
-                        r.after.late_us as f64 / 1000.
+                        r.before.worst_us() as f64 / 1000.,
+                        r.after.worst_us() as f64 / 1000.
                     )
                 } else {
                     "Одна дорожка фортепиано без ударных, педали и смены инструментов".into()
@@ -328,10 +334,20 @@ impl Canvas<'_> {
                 );
                 self.label(
                     (495, h - 208, w - 532),
-                    if r.added > 0 {
-                        "Золотым отмечены повторы"
+                    &if let Some(profile) =
+                        app.book.project.sheet().and_then(|s| s.profile.as_ref())
+                    {
+                        format!(
+                            "{}   ·   Удержание {} мс   ·   Повтор {} мс   ·   Shift {} мс",
+                            profile.name,
+                            r.after.hold_ms,
+                            r.after.key_gap_ms,
+                            r.after.modifier_lead_ms
+                        )
+                    } else if r.added > 0 {
+                        "Золотым отмечены повторы".into()
                     } else {
-                        "Сравнение с одной позиции"
+                        "Сравнение с одной позиции".into()
                     },
                     13,
                     600,
@@ -362,7 +378,7 @@ impl Canvas<'_> {
                     2,
                 );
             }
-            let late = r.after.late_us as f64 / 1000.;
+            let late = r.after.worst_us() as f64 / 1000.;
             if !r.playable() {
                 color = PINK;
                 status = if r.unavailable + r.after.collisions > 0 {
@@ -380,7 +396,7 @@ impl Canvas<'_> {
                 status = format!(
                     "Предложен темп {}%   /   Максимальное опоздание по плану снизилось с {:.1} до {late:.1} мс",
                     r.speed,
-                    r.before.late_us as f64 / 1000.
+                    r.before.worst_us() as f64 / 1000.
                 );
             } else if r.dense + r.skipped_conflict > 0 && !r.rejected {
                 status = format!(
@@ -444,24 +460,31 @@ impl Canvas<'_> {
                         "Применить  Enter"
                     }
                 }
-                0x53 => "Сохранить MIDI  S",
-                0x52 if app.book.project.sheet().is_some() => "Вернуть ноты  R",
-                0x52 => "Вернуть MIDI  R",
+                sc::POLICY => {
+                    if p.reliable {
+                        "Надёжный ввод"
+                    } else {
+                        "Обычный расчёт"
+                    }
+                }
+                0x53 => "Сохранить MIDI",
+                0x52 if app.book.project.sheet().is_some() => "Вернуть ноты",
+                0x52 => "Вернуть MIDI",
                 0x54 => {
                     if p.slower {
-                        "Сохранить темп  T"
+                        "Сохранить темп"
                     } else {
-                        "Разрешить замедление  T"
+                        "Разрешить замедление"
                     }
                 }
                 0x20 => {
                     if p.phase == Phase::Paused {
-                        "Играть  Space"
+                        "Играть"
                     } else {
-                        "Пауза  Space"
+                        "Пауза"
                     }
                 }
-                0x73 => "Стоп  F4",
+                0x73 => "Стоп",
                 0x25 => "−",
                 0x27 => "+",
                 _ => "",
@@ -469,7 +492,8 @@ impl Canvas<'_> {
             self.cta(x, y, bw, bh, key == 13);
             self.action_label(
                 (x, y + bh / 2, bw),
-                text,
+                &app.keys
+                    .caption(sc::GAME, if key == 0x20 { sc::PAUSE } else { key }, text),
                 if key == 13 { BG } else { WHITE },
             );
         }
