@@ -1,0 +1,60 @@
+{
+  "code": "10f318d74947a391d0f4f36cd21d82a5432573f3",
+  "checks": 48975813309,
+  "window": 48975813329,
+  "artifacts": [
+    "16617113845",
+    "16617940345",
+    "16617741750"
+  ],
+  "rs_files_per_os": 115,
+  "per_profile": {
+    "windows": 280,
+    "ubuntu": 251
+  },
+  "windows": {
+    "images": 80,
+    "closed": 30,
+    "key_checks": 36,
+    "paint": {
+      "state": "Paused",
+      "width": 1024,
+      "height": 640,
+      "warmup": 3,
+      "captures": 50,
+      "total_ms": 1778.99,
+      "gdi_before": 39,
+      "gdi_after": 39,
+      "identical": true
+    },
+    "resize": 6,
+    "legacy_reader": [
+      "3.18.7 SongDocumentCodec.cs SHA256=23f7defd3c37c7469267ce0202721e79def05824a4ac0d5974852267b7f872d3 (isolated reader and notation, test DTOs)",
+      "PASS 3.1 before Load ReadJsonDocument BuildTimedNotation TimedNotes MidiEvents SHA256=B7F91C64BBDC7D5ECFC424834F90A4DF2BE390E996BE519A7822A091F70C3031",
+      "PASS 3.1 after Load ReadJsonDocument BuildTimedNotation TimedNotes MidiEvents SHA256=20FD98B38B4001AD23F2AD400CED8C54F7BB0D26B5F7C87E8BE406BFA8677A91",
+      "PASS 3.2 before Load ReadJsonDocument BuildTimedNotation TimedNotes MidiEvents SHA256=DEAB3B1DAD45EA0E92BEC4137F8ACBE40D68289517C0267A5B4BBEF44274FCFA",
+      "PASS 3.2 after Load ReadJsonDocument BuildTimedNotation TimedNotes MidiEvents SHA256=C935E5879040EB7AAD3FB471165A720447B2035BDE4DAB30CCC1EB9182E11FEF"
+    ]
+  },
+  "sha256": {
+    "MidiEvents.wav": "3154f9056e05a0624e3ae4c3e584d1f63f0a1e46e5598b1b4fe126dfe34c94ce",
+    "archive-compact.png": "5d86e67300f363aadee71ef204519759407602c33301fa08e7a51854f0790e72",
+    "archive-marked.png": "49cab5e0491ab79921fadfb9098ac6c1780fbbf639091aa296686026d650bb5e",
+    "archive-paused.png": "40f01d5a9f302960579a7a734b7b2f8711c4d8bfe73d522e32a578a511c5ff98",
+    "archive-streams.png": "e4b52e2312cf20a7bbd982ae7b34bc0e3a4669377d0286ad60c45530cdd34944",
+    "archive-unmarked.png": "54cab30c5eb074e43386289768d53aad3500a95f877a48d112b9835e39de042d",
+    "comparisons.csv": "968cd292678d0ac8d1b215f68c7191503348742bc8aea437848f9d9f8b17aeb0",
+    "receipt.json": "7a1db3d528a3f390e844842ed784ff9ed5c3f4223635b302d8ab5d1c8b4eb7ea",
+    "stems.json": "2d51c3ab70710ed65e6399be97a461c1b40d9619f2d91a9658710efd71e1eda0",
+    "streams/README.md": "c73aa7c39170ff04a78c88dc2a477667b6f6b7957d418d6ced49f09bd29a21fd",
+    "streams/drywet.ps1": "f780bccedc0626349c21089b22039c75dbf2b90470ac4cab09f2dd7c8b98b542",
+    "streams/export.rs": "4a9bfe85d3e88908f4abc26ba583d9158a34fe4a7636b79297947d6e1dd265c3",
+    "streams/profile-audio.csv": "f4c996345c315b04849397637bce08ca706a79516490b2d5a04dbc5a7585269f",
+    "streams/streams.csv": "960823df6ff56106cc7ec81f4993c9ae093c4dd5e025cf0638e63c30c0791509",
+    "streams/verify.py": "db0c47e6e775449b1db8f2cd94f329e87dbfd71d781404450b929cf0cfeeec32",
+    "summary.json": "de29a0282ae8fa560fd6534a86c6854a14b4144686c2277da7461105dcaec797",
+    "t05-streams-MidiEvents.mid": "4bd7e67f1f5bf16fb6790e3e5ee37514863fb538fdd1aea6b1206c817fd29404",
+    "t05-streams-SourceData.mid": "f237c329a02b76ca9b2d5df2f3c7d0a1e347e38a046284c51a0e7fc148b149ef",
+    "window-check.json": "1325ce66bf554612e39bba102f749b94c001bbe3f75b6aa9ffd2d1ce1bfe2e95"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "3.17.8": {
+    "cases": 130,
+    "attacks_compared": 2011,
+    "restored_or_marked": 2019,
+    "removed_on_change": 0,
+    "cases_with_evidence": 104,
+    "max_timing_error_ms": 3.637978807091713e-12
+  },
+  "3.17.9": {
+    "cases": 130,
+    "attacks_compared": 1973,
+    "restored_or_marked": 633,
+    "removed_on_change": 301,
+    "cases_with_evidence": 101,
+    "max_timing_error_ms": 0
+  }
+}
