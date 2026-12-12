@@ -213,6 +213,9 @@ public sealed class PianinoWindowProbe {
                 0x4000 | 0x0200 | 0x0010 | 0x0004 | 0x0002))
             throw new InvalidOperationException("SetWindowPos failed.");
     }
+    [DllImport("gdi32.dll")] private static extern uint GetPixel(IntPtr dc, int x, int y);
+    [DllImport("gdi32.dll")] private static extern bool SetPixelV(IntPtr dc, int x, int y, uint color);
+    public static int clipped;
     public void Capture(IntPtr dc) {
         CheckOwner();
         // PrintWindow is synchronous. Bound a stalled WM_PRINT handler by
@@ -221,7 +224,23 @@ public sealed class PianinoWindowProbe {
             try { if (!child.HasExited) child.Kill(); } catch (InvalidOperationException) {}
         }, null, 5000, Timeout.Infinite)) {
             // Include client pixels outside the virtual desktop of the runner.
-            if (!PrintWindow(handle, dc, 1 | 2)) throw new InvalidOperationException("Full client capture failed.");
+            // The runner may briefly clip the client to the virtual desktop
+            // after a resize. Retry only an unwritten corner of the private
+            // destination DC, never a changed pixel hash. Test the first
+            // complete capture against the reference without masking regions.
+            Rect rect;
+            if (!GetClientRect(handle, out rect)) throw new InvalidOperationException("No client.");
+            for (int attempt=0; ; attempt++) {
+                const uint marker = 0x00FF00;
+                if (!SetPixelV(dc, rect.R-1, rect.B-1, marker))
+                    throw new InvalidOperationException("Invalid client capture extent.");
+                if (!PrintWindow(handle, dc, 1 | 2)) throw new InvalidOperationException("PrintWindow failed.");
+                if (GetPixel(dc, rect.R-1, rect.B-1) != marker) break;
+                clipped++;
+                if (attempt>=3) throw new InvalidOperationException("PrintWindow clipped the client repeatedly.");
+                Thread.Sleep(75);
+                CheckOwner();
+            }
             CheckOwner();
         }
     }
@@ -1611,6 +1630,7 @@ try {
     $evidence.calibration['elapsed_ms'] = $clock.ElapsedMilliseconds - $calibrationStart
 
     $evidence.closed_cleanly = $true
+    $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence.passed = $true
     Write-Host "M1_WINDOW_PASS $($evidence.captures.Count) client and $($evidence.hud_captures.Count) HUD images, practice, focus, pause, duplicates, Virtual Piano, P04 calibration, T25 sources, T32 project restart, T27 review and retry, adaptive handoff, offer and $($evidence.closed_runs.Count) clean exits."
 } catch {
