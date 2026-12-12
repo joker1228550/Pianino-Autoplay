@@ -183,6 +183,8 @@ pub struct App {
     shifts: u8,
     pub duration: u64,
     pub ci: bool,
+    pub measure_full_scan: bool,
+    painted_text_bytes: usize,
     polling: bool,
     pub hover: Option<usize>,
     pub focus: Option<usize>,
@@ -383,6 +385,8 @@ fn open() -> Result<App, String> {
         keyboard,
         shifts: 0,
         ci,
+        painted_text_bytes: 0,
+        measure_full_scan: ci && std::env::var_os("PIANINO_MEASURE_FULL_SCAN").is_some(),
         polling: false,
         hover: None,
         focus: None,
@@ -965,6 +969,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 let dc = BeginPaint(hwnd, &mut paint);
                 canvas::paint(dc, &layout, app);
                 EndPaint(hwnd, &paint);
+            }
+            if app.ci {
+                app.painted_text_bytes = app.book.text.as_ref().map_or(0, |e| e.pad.text().len());
             }
             calibrate::painted(hwnd, app);
         }

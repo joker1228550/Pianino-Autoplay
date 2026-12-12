@@ -31,6 +31,7 @@ pub const SAVE: usize = OPEN + 11;
 pub const APPLY: usize = OPEN + 12;
 pub const BODY: usize = OPEN + 13;
 pub const SELECT_ALL: usize = OPEN + 14;
+pub const SAVE_AS: usize = OPEN + 15;
 
 pub struct Editor {
     pub pad: Pad,
@@ -136,12 +137,16 @@ impl Editor {
                 match n {
                     0 => APPLY,
                     BACK => 0,
+                    SAVE if self.destination().is_some() => SAVE_AS,
+                    SAVE_AS => PLAY,
                     _ => n - 1,
                 }
             } else {
                 match n {
                     0 => BACK,
                     APPLY => 0,
+                    PLAY if self.destination().is_some() => SAVE_AS,
+                    SAVE_AS => SAVE,
                     _ => n + 1,
                 }
             };

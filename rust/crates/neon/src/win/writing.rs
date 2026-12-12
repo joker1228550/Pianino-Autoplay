@@ -20,6 +20,12 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
     if k == 161 {
         return b.backup.is_some() as isize;
     }
+    if k == 177 {
+        return app.painted_text_bytes as isize;
+    }
+    if k == 176 {
+        return app.measure_full_scan as isize;
+    }
     if k == 175 {
         return b.text.as_ref().is_some_and(Editor::independent) as isize;
     }
@@ -114,8 +120,8 @@ fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
                 e.status.clear()
             }
         }
-        SAVE if e.independent() => {
-            if let Some(path) = document::destination(hwnd, app.ci, e)? {
+        SAVE | SAVE_AS if e.independent() => {
+            if let Some(path) = document::destination(hwnd, app.ci, e, k == SAVE_AS)? {
                 e.save_draft(&path)?;
                 e.error = None;
             }
@@ -144,7 +150,7 @@ fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
                 e.playing = true;
                 e.status = "Звучит текстовый черновик".into();
             } else if e.independent() {
-                let Some(path) = document::destination(hwnd, app.ci, e)? else {
+                let Some(path) = document::destination(hwnd, app.ci, e, false)? else {
                     return Ok(());
                 };
                 let take = source::Take::prepare(app, &project)?;

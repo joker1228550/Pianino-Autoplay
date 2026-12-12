@@ -145,12 +145,22 @@ pub(super) fn title(path: &Path, book: &crate::notes::Book) -> String {
     }
 }
 
-pub(super) fn destination(hwnd: Handle, ci: bool, e: &Editor) -> Result<Option<PathBuf>, String> {
-    if let Some(p) = e.destination() {
+pub(super) fn destination(
+    hwnd: Handle,
+    ci: bool,
+    e: &Editor,
+    save_as: bool,
+) -> Result<Option<PathBuf>, String> {
+    if !save_as && let Some(p) = e.destination() {
         return Ok(Some(p.to_owned()));
     }
     let chosen = if ci {
-        std::env::var_os("PIANINO_NEW_PROJECT").map(PathBuf::from)
+        std::env::var_os(if save_as {
+            "PIANINO_COPY_PROJECT"
+        } else {
+            "PIANINO_NEW_PROJECT"
+        })
+        .map(PathBuf::from)
     } else {
         pick(hwnd, Dialog::Create)?
     };

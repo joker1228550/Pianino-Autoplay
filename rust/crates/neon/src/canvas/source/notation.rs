@@ -1,9 +1,10 @@
 //! A keyboard score is editable even while it is incomplete. Painting only
 //! reads the pad's grapheme cells and the most recent diagnostic.
 use super::*;
+use crate::notes::pad::syntax::{Syntax, Token};
 use crate::notes::writing::{
-    APPLY, BACK, BODY, COPY, CUT, Editor, FIND, NEXT, PASTE, PLAY, PREV, REDO, SAVE, SELECT_ALL,
-    UNDO,
+    APPLY, BACK, BODY, COPY, CUT, Editor, FIND, NEXT, PASTE, PLAY, PREV, REDO, SAVE, SAVE_AS,
+    SELECT_ALL, UNDO,
 };
 
 const INSET: i32 = 36;
@@ -36,8 +37,7 @@ impl Layout {
     pub fn ime_anchor(&self, e: &Editor) -> (i32, i32, i32) {
         let (x, y, h) = if e.find {
             let Button(_, x, y, w, _) = self
-                .writing_controls()
-                .into_iter()
+                .writing_controls(e.destination().is_some())
                 .find(|b| b.0 == FIND)
                 .unwrap();
             let x = if e.pad.query().is_empty() {
@@ -67,12 +67,28 @@ impl Layout {
         (LEFT, TOP, cw, ch, cols, rows)
     }
 
-    fn writing_controls(&self) -> [Button; 12] {
+    fn writing_controls(&self, can_copy: bool) -> impl Iterator<Item = Button> {
         let w = self.w;
         let bottom = self.h - 49;
         let search = (w / 3).clamp(300, 400);
+        let separate = can_copy.then(|| Button(SAVE_AS, w - 528, bottom, 144, "Сохранить как…"));
+        let (back, play, span, save) = if can_copy {
+            (
+                104,
+                150,
+                156,
+                Button(SAVE, w - 372, bottom, 162, "Сохранить"),
+            )
+        } else {
+            (
+                128,
+                176,
+                162,
+                Button(SAVE, w - 469, bottom, 232, "Сохранить черновик"),
+            )
+        };
         [
-            Button(BACK, 36, bottom, 128, "Назад"),
+            Button(BACK, 36, bottom, back, "Назад"),
             Button(UNDO, 36, 131, 105, "Отменить"),
             Button(REDO, 149, 131, 108, "Повторить"),
             Button(CUT, 277, 131, 98, "Вырезать"),
@@ -81,14 +97,27 @@ impl Layout {
             Button(FIND, w - 130 - search, 89, search, "Поиск"),
             Button(PREV, w - 122, 89, 39, "↑"),
             Button(NEXT, w - 75, 89, 39, "↓"),
-            Button(PLAY, 176, bottom, 162, "Слушать"),
-            Button(SAVE, w - 469, bottom, 232, "Сохранить черновик"),
-            Button(APPLY, w - 225, bottom, 189, "Применить"),
+            Button(PLAY, play, bottom, span, "Слушать"),
+            save,
+            Button(
+                APPLY,
+                w - 198 - if can_copy { 0 } else { 27 },
+                bottom,
+                if can_copy { 162 } else { 189 },
+                "Применить",
+            ),
         ]
+        .into_iter()
+        .chain(separate)
     }
 
-    pub(super) fn text_hit(&self, _app: &App, x: i32, y: i32) -> Option<usize> {
-        for Button(k, l, mid, w, _) in self.writing_controls() {
+    pub(super) fn text_hit(&self, app: &App, x: i32, y: i32) -> Option<usize> {
+        for Button(k, l, mid, w, _) in self.writing_controls(
+            app.book
+                .text
+                .as_ref()
+                .is_some_and(|e| e.destination().is_some()),
+        ) {
             if (l..l + w).contains(&x) && (mid - y).abs() <= self.source_button_half(mid, w) {
                 return Some(k);
             }
@@ -99,67 +128,13 @@ impl Layout {
     }
 }
 
-// Preserve the colour of a chord, a timing suffix or a comment across a
-// soft wrap. Physical line numbers match the parser, including CRLF.
-#[derive(Default, Clone, Copy)]
-struct Syntax {
-    line: usize,
-    column: usize,
-    chord: bool,
-    timing: bool,
-    comment: bool,
-    cr: bool,
-}
-impl Syntax {
-    fn advance(&mut self, s: &str) -> u32 {
-        let mut ink = WHITE;
-        for ch in s.chars() {
-            if matches!(ch, '\r' | '\n') {
-                if ch == '\r' || !self.cr {
-                    self.line += 1;
-                }
-                self.cr = ch == '\r';
-                self.column = 0;
-                self.comment = false;
-                self.timing = false;
-                continue;
-            }
-            self.cr = false;
-            self.column += 1;
-            ink = match ch {
-                _ if self.comment => MUTED,
-                '<' | '>' => {
-                    self.timing = ch == '<';
-                    GOLD
-                }
-                _ if self.timing => GOLD,
-                ';' => {
-                    self.comment = true;
-                    MUTED
-                }
-                '[' | ']' => {
-                    self.chord = ch == '[';
-                    CYAN
-                }
-                _ if self.chord => CYAN,
-                '{' | '}' | '-' | '+' | '~' => PURPLE,
-                '|' => MUTED,
-                _ => WHITE,
-            };
-        }
-        ink
-    }
-    fn positions(text: &str, first: usize, caret: usize) -> (Self, Self) {
-        let (a, b) = (first.min(caret), first.max(caret));
-        let mut head = Self::default();
-        head.advance(&text[..a]);
-        let mut tail = head;
-        tail.advance(&text[a..b]);
-        if first <= caret {
-            (head, tail)
-        } else {
-            (tail, head)
-        }
+fn token_color(token: Token) -> u32 {
+    match token {
+        Token::Plain => WHITE,
+        Token::Muted => MUTED,
+        Token::Timing => GOLD,
+        Token::Chord => CYAN,
+        Token::Rhythm => PURPLE,
     }
 }
 
@@ -177,6 +152,8 @@ impl Canvas<'_> {
         self.label((36, 89, 170), "Текст нот", 22, 700, WHITE, 0);
         let (state, ink) = if e.saved && e.independent() && e.destination().is_some() {
             ("Черновик сохранён", CYAN)
+        } else if e.saved && e.independent() && e.filename().is_some() {
+            ("Открыт текст", CYAN)
         } else if e.saved && e.independent() {
             ("Новый черновик", MUTED)
         } else if e.saved && app.book.saved && e.error.is_some() {
@@ -189,10 +166,27 @@ impl Canvas<'_> {
         self.led(190, 89, 3, ink);
         self.label((203, 89, 200), state, 14, 600, ink, 0);
         self.bar(267, 121, 1, 20, BORDER);
-        for button in self.layout.writing_controls() {
+        for button in self.layout.writing_controls(e.destination().is_some()) {
             self.writing_control(app, e, button);
         }
-        let (syntax, caret) = Syntax::positions(pad.text(), pad.line(pad.top()).start, pad.caret());
+        let (syntax, caret) = if app.measure_full_scan {
+            // Paired --ci comparison only. Reproduce the M1.30 prefix scan
+            // in the same executable with the same typeface and window.
+            let first = pad.line(pad.top()).start;
+            let caret = pad.caret();
+            let (a, b) = (first.min(caret), first.max(caret));
+            let mut near = Syntax::default();
+            near.advance(&pad.text()[..a]);
+            let mut far = near;
+            far.advance(&pad.text()[a..b]);
+            if first <= caret {
+                (near, far)
+            } else {
+                (far, near)
+            }
+        } else {
+            pad.syntax_positions()
+        };
         let position = format!("Стр. {}     Столб. {}", caret.line + 1, caret.column + 1);
         self.label((622, 131, w - 658), &position, 14, 600, MUTED, 2);
         self.score_lines(e, syntax);
@@ -428,7 +422,7 @@ impl Canvas<'_> {
                 let px = x + column as i32 * cw;
                 let span = width as i32 * cw;
                 let glyph = &text[bytes.clone()];
-                let mut ink = syntax.advance(glyph);
+                let mut ink = token_color(syntax.advance(glyph));
                 while found < matches.len() && matches[found].end <= bytes.start {
                     found += 1;
                 }
@@ -521,18 +515,21 @@ mod tests {
             assert!(cols >= 56 && rows >= 8);
             assert!(x + cw * cols as i32 <= l.w - 62);
             assert!(y + ch * rows as i32 <= l.h - 141);
-            let controls = l.writing_controls();
-            for (i, &Button(_, left, mid, width, _)) in controls.iter().enumerate() {
-                let half = l.source_button_half(mid, width);
-                assert!(left >= 36 && left + width <= l.w - 36);
-                assert!(mid - half > 64 && mid + half < l.h);
-                assert!(mid + half < y - 7 || mid - half > l.h - 132);
-                for &Button(_, other, cy, span, _) in &controls[..i] {
-                    assert!(
-                        (mid - cy).abs() > half + l.source_button_half(cy, span)
-                            || left + width < other
-                            || other + span < left
-                    );
+            for saved in [false, true] {
+                let controls: Vec<_> = l.writing_controls(saved).collect();
+                assert_eq!(controls.len(), 12 + usize::from(saved));
+                for (i, &Button(_, left, mid, width, _)) in controls.iter().enumerate() {
+                    let half = l.source_button_half(mid, width);
+                    assert!(left >= 36 && left + width <= l.w - 36);
+                    assert!(mid - half > 64 && mid + half < l.h);
+                    assert!(mid + half < y - 7 || mid - half > l.h - 132);
+                    for &Button(_, other, cy, span, _) in &controls[..i] {
+                        assert!(
+                            (mid - cy).abs() > half + l.source_button_half(cy, span)
+                                || left + width < other
+                                || other + span < left
+                        );
+                    }
                 }
             }
         }
@@ -541,13 +538,15 @@ mod tests {
     #[test]
     fn parser_locations_and_colours_survive_wraps_and_comments() {
         let text = "; [q]\r\n[t; comment\nu]<250,180,95;100,70>";
-        let (mut visible, cursor) = Syntax::positions(text, text.find("u]").unwrap(), text.len());
+        let mut pad = crate::notes::pad::Pad::new(text.into());
+        pad.select(text.len(), text.len());
+        let (mut visible, cursor) = pad.syntax_positions();
         assert_eq!((visible.line, visible.column), (2, 0));
-        assert_eq!(visible.advance("u"), CYAN);
-        assert_eq!(visible.advance("]"), CYAN);
-        assert_eq!(visible.advance("<250,180,95;"), GOLD);
-        assert_eq!(visible.advance("100,70>"), GOLD);
-        assert_eq!(visible.advance("t"), WHITE);
+        assert_eq!(token_color(visible.advance("u")), CYAN);
+        assert_eq!(token_color(visible.advance("]")), CYAN);
+        assert_eq!(token_color(visible.advance("<250,180,95;")), GOLD);
+        assert_eq!(token_color(visible.advance("100,70>")), GOLD);
+        assert_eq!(token_color(visible.advance("t")), WHITE);
         assert_eq!(
             (cursor.line, cursor.column),
             (2, text.split('\n').next_back().unwrap().len())

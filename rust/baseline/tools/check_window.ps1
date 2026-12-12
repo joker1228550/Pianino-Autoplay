@@ -156,6 +156,23 @@ public sealed class PianinoWindowProbe {
         IntPtr hkl = GetKeyboardLayout(GetWindowThreadProcessId(handle, out pid));
         Query(0x0051u, IntPtr.Zero, unchecked((int)hkl.ToInt64()));
     }
+    [DllImport("user32.dll", ExactSpelling=true)]
+    private static extern bool RedrawWindow(IntPtr window, IntPtr rect, IntPtr region, uint flags);
+    // Stopwatch spans the owned cross-process WM_CHAR and a synchronous
+    // repaint of the client. It does not measure hardware or DWM presentation.
+    public long[] EditThenPaint(char unit) {
+        // WM_CHAR invalidates the client. Flush only the pending paint
+        // so a frame already rendered is not drawn twice.
+        const uint noChildren = 0x0040, updateNow = 0x0100;
+        long start = Stopwatch.GetTimestamp();
+        Query(0x0102u, new IntPtr((int)unit), 1);
+        long edited = Stopwatch.GetTimestamp();
+        CheckOwner();
+        if (!RedrawWindow(handle, IntPtr.Zero, IntPtr.Zero, noChildren | updateNow))
+            throw new InvalidOperationException("Could not repaint the owned client.");
+        long painted = Stopwatch.GetTimestamp();
+        return new long[]{edited - start, painted - start};
+    }
     public void TypeScore(string text) {
         foreach (char unit in text) Query(0x0102u, new IntPtr((int)unit), 1);
     }
@@ -4494,6 +4511,190 @@ Version: 3.2
     Wait-PianinoText 'IME saved' 165 1
     Close-PianinoRun Ready
     Write-Host 'M1_IME_PASS simulated composition, layout, UTF-16 and focus notifications'
+    # A BOM-marked plain-text fragment has no implicit playback. Save the
+    # malformed draft, detect another writer, then continue in a new file.
+    $txtRoot=[IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Из текста')).FullName
+    $txtInput=Join-Path $txtRoot 'Аккорд.txt'
+    $txtFirst=Join-Path $txtRoot 'Проба.pianino'
+    $txtOther=Join-Path $txtRoot 'Копия.pianino'
+    [IO.File]::WriteAllText($txtInput,'[tu',[Text.Encoding]::Unicode)
+    $txtHash=(Get-FileHash -LiteralPath $txtInput).Hash.ToLowerInvariant()
+    $evidence['plain_text']=[ordered]@{source_sha256=$txtHash;native_picker=$false}
+    foreach($docPath in @($txtInput,$txtOther)){
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        foreach($item in @('--ci',$Bank,$docPath)){$info.ArgumentList.Add($item)}
+        $info.Environment['PIANINO_NEW_PROJECT']=$txtFirst
+        $info.Environment['PIANINO_COPY_PROJECT']=$txtOther
+        $child=[Diagnostics.Process]::Start($info)
+        [void]$info.Environment.Remove('PIANINO_NEW_PROJECT')
+        [void]$info.Environment.Remove('PIANINO_COPY_PROJECT')
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready 'Plain UTF-16 and Save As'
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        if($docPath -eq $txtInput){
+            Wait-PianinoText 'Plain text detached' 175 1
+            Wait-PianinoText 'Plain BOM decoded' 162 3
+            Wait-PianinoText 'Plain incomplete first character' 164 0
+            Save-PianinoFrame plain-import Ready 880 520
+            $window.ClickSync(535,471)
+            Wait-PianinoText 'Plain saved standalone' 165 1
+            $evidence.plain_text['draft_sha256']=(Get-FileHash -LiteralPath $txtFirst).Hash.ToLowerInvariant()
+            $window.Tap(0x23)
+            $window.TypeScore(']')
+            Wait-PianinoText 'Plain corrected' 162 4
+            [IO.File]::WriteAllText($txtFirst,'changed in another window')
+            $window.ClickSync(550,471)
+            Wait-PianinoText 'Plain stale draft refused' 165 0
+            Save-PianinoFrame plain-stale Ready 880 520
+            [IO.File]::WriteAllText($txtOther,'occupied')
+            $window.ClickSync(402,471)
+            Wait-PianinoText 'Plain occupied copy refused' 165 0
+            if([IO.File]::ReadAllText($txtOther) -ne 'occupied'){throw 'Plain existing copy changed'}
+            Remove-Item -LiteralPath $txtOther
+            $window.ClickSync(402,471)
+            Wait-PianinoText 'Plain Save As' 165 1
+            Wait-PianinoText 'Plain Save As caret' 163 4
+            $evidence.plain_text['copied_draft_sha256']=(Get-FileHash -LiteralPath $txtOther).Hash.ToLowerInvariant()
+            Save-PianinoFrame plain-recovered Ready 880 520
+            $window.ClickSync(90,131)
+            Wait-PianinoText 'Plain old undo retained' 162 3
+            Wait-PianinoText 'Plain undo is dirty' 165 0
+            $window.ClickSync(205,131)
+            Wait-PianinoText 'Plain redo to new baseline' 165 1
+            $window.ClickSync(760,471)
+            Wait-PianinoText 'Plain copy became a new score' 160 0
+            Wait-PianinoText 'Plain new chord' 70 2
+            $evidence.plain_text['project_sha256']=(Get-FileHash -LiteralPath $txtOther).Hash.ToLowerInvariant()
+        }else{
+            Wait-PianinoText 'Plain restart score' 30 0
+            Wait-PianinoText 'Plain independent MIDI' 70 2
+            Wait-PianinoText 'Plain independent pitch' 71 60
+            Save-PianinoFrame plain-score Ready 880 520
+        }
+        Close-PianinoRun Ready
+    }
+    if((Get-FileHash -LiteralPath $txtInput).Hash -ne $txtHash -or
+        [IO.File]::ReadAllText($txtFirst) -ne 'changed in another window'){throw 'Plain import overwrote a file'}
+    Write-Host 'M1_PLAIN_PASS UTF-16, Save As, conflict, history and restart'
+    # M1.33. Append 54 ASCII characters at the end of a 1,999,946-byte
+    # notation file. The last character fills the exact UTF-8 allowance.
+    # Search remains live as new matches appear. No system input or clipboard.
+    $latencyPath=Join-Path $profileRoot 'Большая партия.txt'
+    $latencyMusic=' y u i | [to] p o i | u y [tu] i o | p [io] u y t [tu]'
+    $latencyHead=(('; Piano solo / 0123456789'.PadRight(49)+"`n")*39995)
+    $latencyTail='; Piano solo'.PadRight(26)+"`n"+("[ey] u i o | [ur] u y u`n"*7)+'t'
+    $latencyBytes=[Text.Encoding]::ASCII.GetBytes($latencyHead+$latencyTail)
+    $latencySize=$latencyBytes.Length
+    if($latencySize -ne 1999946 -or $latencyMusic.Length -ne 54){throw 'Invalid text latency fixture'}
+    [IO.File]::WriteAllBytes($latencyPath,$latencyBytes)
+    $evidence['latency_host']=[ordered]@{
+        os=[Environment]::OSVersion.VersionString
+        cpu=$env:PROCESSOR_IDENTIFIER
+        logical_cores=[Environment]::ProcessorCount
+        image=$env:ImageVersion
+        ci=$true
+    }
+    $latencyRuns=[Collections.Generic.List[object]]::new()
+    $evidence['text_latency']=$latencyRuns
+    foreach($mode in 'full-a','indexed-a','indexed-b','full-b'){
+        $latencySize=$latencyBytes.Length
+        $full=$mode.StartsWith('full')
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        foreach($item in @('--ci',$Bank,$latencyPath)){$info.ArgumentList.Add($item)}
+        if($full){$info.Environment['PIANINO_MEASURE_FULL_SCAN']='1'}
+        else{[void]$info.Environment.Remove('PIANINO_MEASURE_FULL_SCAN')}
+        $child=[Diagnostics.Process]::Start($info)
+        [void]$info.Environment.Remove('PIANINO_MEASURE_FULL_SCAN')
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready 'Large text import'
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        Wait-PianinoText "Latency scanner $mode" 176 ([int]$full)
+        Wait-PianinoText 'Latency standalone text'  175 1
+        Wait-PianinoText 'Latency all bytes' 162 $latencySize
+        $window.ClickSync(650,89)
+        $window.TypeScore('t')
+        Wait-PianinoText 'Latency one initial match' 166 1
+        $window.ClickSync(824,89)
+        $window.Tap(27)
+        $window.Tap(0x23)
+        Wait-PianinoText 'Latency positioned at end' 163 $latencySize
+        Wait-PianinoText 'Latency selection cleared' 167 0
+        if($window.Practice(168,0) -lt 39990){throw 'Latency test did not scroll to the last lines'}
+        Save-PianinoFrame "latency-$mode-before" Ready 880 520
+        $latency=[ordered]@{
+            mode=$mode;
+            source_sha256=(Get-FileHash -LiteralPath $latencyPath).Hash.ToLowerInvariant()
+            width=880;height=520;dpi=$window.Client()[2];bytes_before=$latencySize;search='t'
+            method='Synchronous WM_CHAR and pending client repaint (RedrawWindow)'
+            physical_input=$false;display_presentation=$false;warmup=3;characters=$latencyMusic
+            frequency_hz=[Diagnostics.Stopwatch]::Frequency
+            samples=[Collections.Generic.List[object]]::new()
+        }
+        $latencyRuns.Add($latency)
+        $latencyMatches=1
+        for($j=0;$j -lt $latencyMusic.Length;$j++){
+            $unit=$latencyMusic[$j]
+            $elapsed=$window.EditThenPaint($unit)
+            # All state observations, list allocation and screenshots are outside
+            # the timer. Reject lost characters and stale search results.
+            $latencySize++
+            if($unit -ceq 't'){$latencyMatches++}
+            if($window.Practice(177,0) -ne $latencySize){throw "Stale WM_PAINT at input $j"}
+            if($window.Practice(162,0) -ne $latencySize -or $window.Practice(163,0) -ne $latencySize -or
+                $window.Practice(166,0) -ne $latencyMatches){throw "Latency text or cursor diverged at input $j"}
+            if($j -ge $latency.warmup){
+                $latency.samples.Add([ordered]@{
+                    bytes=$latencySize;char=[string]$unit;matches=$latencyMatches
+                    edit_ticks=$elapsed[0];total_ticks=$elapsed[1]
+                })
+            }
+        }
+        if($latency.samples.Count -ne 51){throw 'Missing latency samples'}
+        $ticks=@($latency.samples.total_ticks | Sort-Object)
+        $latency['median_ms']=[math]::Round(1000.0*$ticks[25]/$latency.frequency_hz,4)
+        $latency['p95_ms']=[math]::Round(1000.0*$ticks[48]/$latency.frequency_hz,4)
+        $latency['max_ms']=[math]::Round(1000.0*$ticks[50]/$latency.frequency_hz,4)
+        Wait-PianinoText 'Latency exact text limit' 162 2000000
+        Save-PianinoFrame "latency-$mode-after" Ready 880 520
+        $window.TypeScore('t')
+        Wait-PianinoText 'Latency overflow leaves caret' 163 2000000
+        Wait-PianinoText 'Latency overflow leaves text' 162 2000000
+        Wait-PianinoText 'Latency overflow keeps matches' 166 $latencyMatches
+        $window.ClickSync(90,131)
+        Wait-PianinoText 'Latency undo last accepted character' 162 1999999
+        $window.ClickSync(200,131)
+        Wait-PianinoText 'Latency redo last accepted character' 162 2000000
+        Close-PianinoRun Ready
+        if((Get-FileHash -LiteralPath $latencyPath).Hash -ne $latency.source_sha256){throw 'Text source changed'}
+        Write-Host "M1_TEXT_LATENCY_PASS 51 samples, WM_CHAR through client repaint, median $($latency.median_ms) ms, P95 $($latency.p95_ms) ms"
+    }
+    foreach($edge in 'before','after'){
+        $frames=@($evidence.captures | Where-Object { $_.file -like "latency-*-$edge.png" })
+        if($frames.Count -ne 4){throw 'Missing latency frames'}
+        # Calibration of the test host is shown in the header, so compare
+        # the actual notation area below the header across runs.
+        $digests=foreach($item in $frames){
+            $bmp=[Drawing.Bitmap]::new((Join-Path $OutputDir $item.file))
+            try{
+                $clip=$bmp.Clone([Drawing.Rectangle]::new(0,64,880,456),$bmp.PixelFormat)
+                $buffer=[IO.MemoryStream]::new()
+                try{
+                    $clip.Save($buffer,[Drawing.Imaging.ImageFormat]::Png)
+                    [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($buffer.ToArray()))
+                }finally{$buffer.Dispose();$clip.Dispose()}
+            }finally{$bmp.Dispose()}
+        }
+        if(@($digests|Sort-Object -Unique).Count -ne 1){throw "Different editor pixels $edge"}
+        $evidence["notation_pixels_$edge"]=$digests[0].ToLowerInvariant()
+    }
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

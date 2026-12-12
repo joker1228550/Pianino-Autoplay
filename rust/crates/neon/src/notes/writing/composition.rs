@@ -6,6 +6,7 @@ use std::path::PathBuf;
 pub(super) enum Origin {
     Projection,
     New,
+    Imported(PathBuf),
     Draft(PathBuf, [u8; 32]),
 }
 
@@ -21,6 +22,28 @@ impl Input {
             editor.origin = Origin::Draft(path.to_owned(), token);
             editor.status =
                 "Открыт отдельный черновик. «Создать» сохранит партию в этом проекте.".into();
+            return Ok(Self::Draft(Box::new(editor)));
+        }
+        // A plain .txt is an independent draft, even when its syntax
+        // is incomplete. Reserved containers keep their original reader.
+        if path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("txt"))
+            && let Some(text) = pianino_midi::notation::plain_text(bytes)?
+        {
+            let mut editor = Editor::new(
+                Draft {
+                    text,
+                    anchor: 0,
+                    caret: 0,
+                    top: 0,
+                    resume: true,
+                },
+                true,
+            );
+            editor.origin = Origin::Imported(path.to_owned());
+            editor.status =
+                "Открыта текстовая запись. «Создать» сохранит отдельный проект .pianino.".into();
             return Ok(Self::Draft(Box::new(editor)));
         }
         Book::read(path, bytes).map(Box::new).map(Self::Score)
@@ -57,6 +80,13 @@ impl Editor {
     pub fn independent(&self) -> bool {
         !matches!(self.origin, Origin::Projection)
     }
+    pub fn filename(&self) -> Option<&str> {
+        let path = match &self.origin {
+            Origin::Imported(p) | Origin::Draft(p, _) => p,
+            _ => return None,
+        };
+        path.file_name()?.to_str()
+    }
     pub fn destination(&self) -> Option<&Path> {
         if let Origin::Draft(path, _) = &self.origin {
             Some(path)
@@ -67,13 +97,20 @@ impl Editor {
     fn revision(&self, path: &Path) -> Result<Option<[u8; 32]>, &'static str> {
         check_path(path)?;
         match &self.origin {
-            Origin::New => Ok(None),
+            Origin::New | Origin::Imported(_) => Ok(None),
             Origin::Draft(previous, token) if previous == path => Ok(Some(*token)),
             _ => Err("Откройте отдельный черновик или создайте новую композицию"),
         }
     }
     pub fn save_draft(&mut self, path: &Path) -> Result<(), &'static str> {
-        let token = writing::save_loose(path, &self.snapshot(true), self.revision(path)?)?;
+        let expected = if self.destination().is_some_and(|p| p != path) {
+            // Save As always requires a new file, with no old revision.
+            check_path(path)?;
+            None
+        } else {
+            self.revision(path)?
+        };
+        let token = writing::save_loose(path, &self.snapshot(true), expected)?;
         self.origin = Origin::Draft(path.to_owned(), token);
         self.baseline = self.pad.text().to_owned();
         self.saved = true;
@@ -224,5 +261,73 @@ mod tests {
         e.create_score(&path, &project).unwrap();
         assert_eq!(fs::read(&path).unwrap(), direct);
         fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn plain_reader_only_takes_text_and_keeps_a_failed_save_as_in_place() {
+        use super::super::{PLAY, SAVE, SAVE_AS};
+        let dir = work("plain");
+        let input = dir.join("Своя.TXT");
+        let first = dir.join("Своя.pianino");
+        let second = dir.join("Копия.pianino");
+        let original = "; Пауза 🎹\r\n[tu";
+        fs::write(&input, original.as_bytes()).unwrap();
+        assert!(matches!(Input::read(&input, ORIGINAL), Ok(Input::Score(_))));
+        assert!(matches!(
+            Input::read(
+                &input,
+                include_bytes!("../../../../../fixtures/t08-tail.autoplay")
+            ),
+            Ok(Input::Score(_))
+        ));
+        assert!(Input::read(&input, b"Version: 9.9\nunrecognized").is_err());
+        assert!(Input::read(Path::new("other.mid"), original.as_bytes()).is_err());
+        let Input::Draft(mut e) = Input::read(&input, original.as_bytes()).unwrap() else {
+            panic!("plain editor")
+        };
+        assert!(e.error.is_some() && e.saved);
+        assert_eq!(e.filename(), Some("Своя.TXT"));
+        assert!(e.save_draft(&input).is_err());
+        e.focused = PLAY;
+        e.tab(false);
+        assert_eq!(e.focused, SAVE);
+        e.save_draft(&first).unwrap();
+        e.tab(true);
+        assert_eq!(e.focused, SAVE_AS);
+        e.tab(true);
+        assert_eq!(e.focused, PLAY);
+        e.tab(false);
+        assert_eq!(e.focused, SAVE_AS);
+        e.tab(false);
+        assert_eq!(e.focused, SAVE);
+        let length = original.len();
+        e.pad.select(length, length);
+        e.pad.replace("]").unwrap();
+        e.edited();
+        fs::write(&first, b"another process").unwrap();
+        fs::write(&second, b"occupied").unwrap();
+        assert!(e.save_draft(&first).is_err());
+        assert!(e.save_draft(&second).is_err());
+        assert_eq!(fs::read(&second).unwrap(), b"occupied");
+        assert_eq!(e.destination(), Some(first.as_path()));
+        assert!(!e.saved);
+        fs::remove_file(&second).unwrap();
+        e.save_draft(&second).unwrap();
+        assert_eq!(e.destination(), Some(second.as_path()));
+        assert!(e.pad.undo());
+        e.edited();
+        assert!(!e.saved);
+        assert_eq!(e.pad.text(), original);
+        assert!(e.pad.redo());
+        e.edited();
+        assert!(e.saved);
+        let score = e.check().unwrap();
+        e.create_score(&second, &score).unwrap();
+        assert_eq!(fs::read(&first).unwrap(), b"another process");
+        assert_eq!(fs::read(&input).unwrap(), original.as_bytes());
+        assert!(matches!(
+            Input::read(&second, &fs::read(&second).unwrap()),
+            Ok(Input::Score(_))
+        ));
+        fs::remove_dir_all(dir).unwrap()
     }
 }

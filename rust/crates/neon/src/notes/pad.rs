@@ -2,6 +2,7 @@
 //! unless explicitly marked UTF-16. The text is kept verbatim, including CRLF.
 mod grapheme;
 mod navigation;
+pub mod syntax;
 #[cfg(test)]
 mod tests;
 mod unicode;
@@ -47,6 +48,7 @@ impl Change {
 #[derive(Clone, Debug)]
 pub struct Pad {
     text: String,
+    syntax: syntax::Checkpoints,
     cells: Vec<Cell>,
     starts: Vec<usize>,
     cols: usize,
@@ -66,6 +68,7 @@ impl Pad {
     pub fn new(text: String) -> Self {
         let mut pad = Self {
             text,
+            syntax: Default::default(),
             cells: Vec::new(),
             starts: Vec::new(),
             cols: 80,
@@ -142,6 +145,8 @@ impl Pad {
     // The text has already changed. Reuse its two untouched runs of cells
     // only when both old endpoints and the intervening Unicode state are known.
     fn refresh(&mut self, at: usize, removed: usize, inserted: usize) {
+        // All splices, including undo/redo and full grapheme rebuilds, pass here.
+        self.syntax.edited(at);
         // Keep the temporary cell buffer small on large pastes.
         if inserted > 16_384 {
             self.rebuild();

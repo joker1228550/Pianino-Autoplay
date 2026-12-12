@@ -16,7 +16,11 @@
 //!
 //! The output is a separate piano part on the PNTR01 absolute clock, with
 //! 20 µs ticks. Keep the original project for tracks, pedal and instruments.
-use crate::{Project, legacy::Event, legacy_stream};
+use crate::{
+    Project,
+    legacy::{self, Event},
+    legacy_stream,
+};
 
 mod parse;
 mod render;
@@ -30,6 +34,41 @@ const LIMIT: &str = "Текст превышает 2 000 000 байт UTF-8. С�
 const OVERLAP: &str =
     "Более 15 одновременных удержаний одной высоты. Укоротите или удалите лишнюю ноту.";
 const TOO_LONG: &str = "Партия длиннее 24 часов. Уменьшите задержку или длительность.";
+
+/// Read a plain .txt score as an editable draft. A recognized archive,
+/// project or MIDI belongs to its normal reader even if its body is corrupt,
+/// its version is unknown or it exceeds the text editor's limit.
+pub fn plain_text(bytes: &[u8]) -> Result<Option<String>, &'static str> {
+    // The headers are ASCII. Decode just enough code units to decide which
+    // reader owns the file before inspecting the (possibly binary) body.
+    let (bom, width) = match bytes {
+        [255, 254, 0, 0, ..] | [0, 0, 254, 255, ..] => (4, 4),
+        [255, 254, ..] | [254, 255, ..] => (2, 2),
+        [239, 187, 191, ..] => (3, 1),
+        _ => (0, 1),
+    };
+    for header in ["MThd", "PNPROJ", "Version:"] {
+        if let Some(prefix) = bytes.get(..bom + width * header.len())
+            && legacy::unicode(prefix).as_deref() == Ok(header)
+        {
+            return Ok(None);
+        }
+    }
+    if bytes.len() > bom + width * MAX_BYTES {
+        return Err(LIMIT);
+    }
+    let text = legacy::unicode(bytes)?;
+    if text.len() > MAX_BYTES {
+        return Err(LIMIT);
+    }
+    if text
+        .chars()
+        .any(|c| c.is_control() && !matches!(c, '\t' | '\r' | '\n'))
+    {
+        return Err("В файле есть управляющие символы. Выберите обычный текст нот");
+    }
+    Ok(Some(text.into_owned()))
+}
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct Issue {

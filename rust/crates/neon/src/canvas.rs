@@ -506,9 +506,9 @@ impl Canvas<'_> {
             self.label((419, 32, 65), "Assist", 13, 700, CYAN, 1);
         } else {
             self.label(
-                (298, 32, 151),
-                if app.book.text.as_ref().is_some_and(|e| e.independent()) {
-                    "Новая партия"
+                (298, 32, if w >= 1050 { w - 830 } else { w - 630 }),
+                if let Some(e) = app.book.text.as_ref().filter(|e| e.independent()) {
+                    e.filename().unwrap_or("Новая партия")
                 } else if app.book.text.is_some() {
                     "Редактор нот"
                 } else if app.book.backup.is_some() {
