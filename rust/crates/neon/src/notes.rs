@@ -73,6 +73,47 @@ pub struct Book {
     pub error: bool,
     pub export_note: Option<String>,
 }
+fn midi_open_error(why: String) -> String {
+    match why.as_str() {
+        "truncated chunk or event" => "Файл MIDI обрывается. Выберите полную копию.",
+        "only SMF 0 and 1 are supported" => "Выберите файл MIDI в формате 0 или 1.",
+        "expected nonzero PPQ (SMPTE unsupported)" => {
+            "Для MIDI нужна ненулевая сетка PPQ. Разметка SMPTE не поддерживается."
+        }
+        "file size limit" => "Файл MIDI слишком большой. Выберите файл меньшего размера.",
+        "note count limit" | "event count limit" | "tempo event limit" => {
+            "Слишком много событий MIDI. Сократите партию или разделите её."
+        }
+        "note off without note on" => "В MIDI есть отпускание ноты без нажатия.",
+        "unterminated note" => "В MIDI есть нота без отпускания.",
+        "missing End of Track" | "invalid or non-final End of Track" => {
+            "Повреждено окончание дорожки MIDI."
+        }
+        "zero tempo" | "invalid tempo length" => "В файле MIDI неверно задан темп.",
+        "invalid track count" | "missing MTrk chunk" | "excess MTrk chunk" => {
+            "Число дорожек MIDI не совпадает с заголовком."
+        }
+        _ if !why.is_ascii() => return why,
+        _ => "Не удалось прочитать MIDI. Проверьте структуру файла.",
+    }
+    .into()
+}
+
+#[test]
+fn opening_a_damaged_midi_explains_the_cause_in_russian() {
+    let path = Path::new("Копия.mid");
+    for (bytes, detail) in [
+        (&b"MThd\0\0\0\x06\0"[..], "обрывается"),
+        (&b"MThd\0\0\0\x06\0\x02\0\x01\0\x60"[..], "формате 0 или 1"),
+        (&b"MThd\0\0\0\x06\0\0\0\x01\0\0"[..], "PPQ"),
+    ] {
+        let Err(why) = Book::read(path, bytes) else {
+            panic!("accepted malformed input")
+        };
+        assert!(why.contains(detail), "{why}");
+    }
+}
+
 impl Book {
     fn plain(path: &Path, bytes: &[u8]) -> Result<Self, String> {
         let (root, extra, active, name, path, disk) = if project_file::is_project(bytes) {
@@ -92,7 +133,20 @@ impl Book {
                 .to_string_lossy()
                 .into_owned();
             let out = path.with_extension("pianino");
-            (Project::open(bytes)?, [None, None], 0, name, out, None)
+            (
+                Project::open(bytes).map_err(|why| {
+                    if bytes.starts_with(b"MThd") {
+                        midi_open_error(why)
+                    } else {
+                        why
+                    }
+                })?,
+                [None, None],
+                0,
+                name,
+                out,
+                None,
+            )
         };
         let stream_stats = [
             StreamStats::summarize(root.sheet().map_or(&[], |s| s.events.as_slice())),

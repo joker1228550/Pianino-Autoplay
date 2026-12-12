@@ -26,6 +26,8 @@ pub enum Action {
     Search,
     Starred,
     Sort,
+    All,
+    Reset,
     Favorite,
     Name,
     Remove,
@@ -135,6 +137,12 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
         197 => p.error as isize,
         198 => p.busy() as isize,
         199 => p.name.is_some() as isize,
+        200 => isize::from(
+            p.error
+                && p.message.contains("Файл MIDI обрывается")
+                && !p.message.contains("truncated")
+                && !p.message.contains("chunk or event"),
+        ),
         _ => -1,
     }
 }
@@ -390,7 +398,12 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
         }
         return Ok(());
     }
-    if p.busy() && !matches!(a, Back | Row(_) | Mark(_) | Search | Sort | Starred) {
+    if p.busy()
+        && !matches!(
+            a,
+            Back | Row(_) | Mark(_) | Search | Sort | Starred | All | Reset
+        )
+    {
         p.notice("Идёт проверка файлов. Esc отменяет импорт.", false);
         return Ok(());
     }
@@ -414,13 +427,20 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
             start(hwnd, p, paths)?;
         }
         Search => p.focus = Search,
-        Starred | Sort => {
-            if a == Starred {
-                p.view.favorites = !p.view.favorites
-            } else {
-                p.view.alphabetical = !p.view.alphabetical
+        All => {
+            p.view.toggle_all(&p.lib);
+            p.focus = Row(p.view.current);
+        }
+        Reset if p.view.query.is_empty() && !p.view.favorites => {}
+        Reset | Starred | Sort => {
+            match a {
+                Reset => p.view.reset_filters(&p.lib),
+                Sort => p.view.resort(&p.lib),
+                _ => {
+                    p.view.favorites = !p.view.favorites;
+                    p.view.filter(&p.lib, selected);
+                }
             }
-            p.view.filter(&p.lib, selected);
             p.focus = Row(p.view.current);
         }
         Row(i) | Mark(i) => {
@@ -501,6 +521,8 @@ fn key(p: &mut Panel, wp: usize, page: usize) -> Option<Action> {
                 Search,
                 Starred,
                 Sort,
+                All,
+                Reset,
                 Row(p.view.current),
                 Favorite,
                 Name,

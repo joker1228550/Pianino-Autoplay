@@ -60,6 +60,36 @@ impl View {
             .unwrap_or(0);
         self.select(lib, pos, false, false);
     }
+    pub fn all_marked(&self) -> bool {
+        !self.rows.is_empty() && self.marked.len() == self.rows.len()
+    }
+    pub fn toggle_all(&mut self, lib: &Library) {
+        let clear = self.all_marked();
+        self.marked.clear();
+        if !clear {
+            self.marked
+                .extend(self.rows.iter().map(|&i| lib.songs()[i].id));
+        }
+    }
+    pub fn resort(&mut self, lib: &Library) {
+        // A range may have been extended backwards. Its anchor and the
+        // keyboard cursor are independent, including when neither is marked.
+        let current = self.selected(lib);
+        let anchor = self.song(lib, self.anchor).map(|s| s.id);
+        let marked = std::mem::take(&mut self.marked);
+        self.alphabetical = !self.alphabetical;
+        self.filter(lib, current);
+        self.anchor = anchor
+            .and_then(|id| self.rows.iter().position(|&i| lib.songs()[i].id == id))
+            .unwrap_or(self.current);
+        self.marked = marked;
+    }
+    pub fn reset_filters(&mut self, lib: &Library) {
+        let current = self.selected(lib);
+        self.query.clear();
+        self.favorites = false;
+        self.filter(lib, current);
+    }
     pub fn select(&mut self, lib: &Library, i: usize, toggle: bool, range: bool) {
         if self.rows.is_empty() {
             self.current = 0;
@@ -102,6 +132,68 @@ impl View {
 mod tests {
     use super::*;
     use std::fs;
+    #[test]
+    fn sort_retains_reverse_range_and_all_is_limited_to_visible_rows() {
+        let dir = std::env::temp_dir().join(format!("pn-view-sort-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let mut lib = Library::open(dir.clone()).unwrap();
+        let mut v = View::default();
+        v.rebuild(&lib, None);
+        v.toggle_all(&lib);
+        v.resort(&lib);
+        v.reset_filters(&lib);
+        assert!(!v.all_marked() && v.ids().is_empty() && v.selected(&lib).is_none());
+        v.resort(&lib);
+        lib.add(
+            ["Я 🎹", "Б 🎹", "Г 🎹", "А 🎹", "Д 🎹", "В"]
+                .into_iter()
+                .enumerate()
+                .map(|(i, n)| (dir.join(format!("{n}.mid")), [i as u8 + 1; 32]))
+                .collect(),
+        )
+        .unwrap();
+        let ids: Vec<_> = lib.songs().iter().map(|s| s.id).collect();
+        lib.favorite(&[ids[0], ids[1], ids[2], ids[3], ids[5]], true)
+            .unwrap();
+        v.favorites = true;
+        v.query = "🎹".into();
+        v.rebuild(&lib, Some(ids[3]));
+        v.select(&lib, 1, false, true);
+        assert_eq!(v.ids(), ids[1..=3]);
+        v.resort(&lib);
+        assert_eq!(v.rows, [3, 1, 2, 0]);
+        assert_eq!(v.ids(), ids[1..=3]);
+        assert_eq!((v.anchor, v.current), (0, 1));
+        v.select(&lib, 3, false, true);
+        v.resort(&lib);
+        assert_eq!((v.anchor, v.current), (3, 0));
+        assert_eq!(v.selected(&lib), Some(ids[0]));
+        assert!(v.all_marked());
+        v.resort(&lib);
+        v.select(&lib, 2, false, true);
+        assert_eq!(v.ids(), ids[1..=3]);
+        v.toggle_all(&lib);
+        assert!(v.all_marked());
+        assert_eq!(v.ids(), ids[..4]);
+        v.toggle_all(&lib);
+        v.resort(&lib);
+        assert!(v.ids().is_empty() && !v.all_marked());
+        assert_eq!(v.selected(&lib), Some(ids[2]));
+        v.resort(&lib);
+        v.toggle_all(&lib);
+        v.reset_filters(&lib);
+        assert!(v.query.is_empty() && !v.favorites && v.alphabetical);
+        assert_eq!(v.rows, [3, 1, 5, 2, 4, 0]);
+        assert_eq!(v.ids(), [ids[2]]);
+        assert_eq!((v.current, v.anchor), (3, 3));
+        v.query = "нет совпадений".into();
+        v.filter(&lib, None);
+        v.toggle_all(&lib);
+        assert!(!v.all_marked());
+        v.reset_filters(&lib);
+        assert_eq!(v.ids(), [ids[3]]);
+        fs::remove_dir_all(dir).unwrap();
+    }
     #[test]
     fn filter_sort_and_group_actions_track_ids_and_clear_hidden_targets() {
         let dir = std::env::temp_dir().join(format!("pn-view-{}", std::process::id()));

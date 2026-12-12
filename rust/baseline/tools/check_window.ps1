@@ -5196,6 +5196,41 @@ Version: 3.2
             Wait-PianinoText 'Library Esc retains favorites' 192 1
             $window.ClickSync(625,94)
             Wait-PianinoText 'Library both filters removed' 192 3
+            $selectionHash=Get-PianinoLibraryHash
+            $selectionWrite=[IO.File]::GetLastWriteTimeUtc($libManifest)
+            $window.ClickSync(55,130)
+            Wait-PianinoText 'Library select all visible songs' 193 3
+            Save-PianinoFrame library-selected Ready 880 520
+            $window.ClickSync(335,130)
+            Wait-PianinoText 'Library inactive reset retains selected group' 193 3
+            $window.ClickSync(775,94)
+            Wait-PianinoText 'Library group survives return to insertion order' 193 3
+            $window.ClickSync(55,130)
+            Wait-PianinoText 'Library second select all clears group' 193 0
+            foreach($term in 'янтарный','архив'){
+                $window.ClickSync(340,94)
+                $window.TypeScore($term)
+                Wait-PianinoText "Library single result for $term" 192 1
+                $window.ClickSync(625,94)
+                $shown=[int]($term -eq 'янтарный')
+                Wait-PianinoText "Library favorites intersect search for $term" 192 $shown
+                Wait-PianinoText "Library only visible selection for $term" 193 $shown
+                $window.ClickSync(55,130)
+                Wait-PianinoText "Library uncheck visible only for $term" 193 0
+                $window.ClickSync(55,130)
+                Wait-PianinoText "Library recheck visible only for $term" 193 $shown
+                $window.ClickSync(335,130)
+                Wait-PianinoText "Library one click clears both filters for $term" 192 3
+                Wait-PianinoText "Library one selection after clearing $term" 193 1
+            }
+            # In insertion order the renamed MIDI is first, alphabetically last.
+            $window.ClickSync(230,170)
+            $window.ClickSync(775,94)
+            Wait-PianinoText 'Library alphabetical order restored' 194 2
+            Wait-PianinoText 'Library selection intact after sorting' 193 1
+            if((Get-PianinoLibraryHash) -ne $selectionHash -or [IO.File]::GetLastWriteTimeUtc($libManifest) -ne $selectionWrite){
+                throw 'Library selection or filtering rewrote the index'
+            }
             $beforeRemoval=Get-PianinoLibraryHash
             if($beforeRemoval -eq $firstHash){throw 'Library title and favorite were not saved'}
             $evidence.library['before_removal_sha256']=$beforeRemoval
@@ -5266,6 +5301,7 @@ Version: 3.2
             $evidence.library['after_rejection_sha256']=Get-PianinoLibraryHash
             if($evidence.library.after_rejection_sha256 -ne $beforeRemoval){throw 'Library rejection modified the index'}
             Save-PianinoFrame library-rejected Ready 880 520
+            Wait-PianinoText 'Library import error shown in Russian without technical English' 200 1
             $window.ClickSync(340,94)
             $window.TypeScore('Новинка')
             Wait-PianinoText 'Library valid prefix not searchable' 192 0

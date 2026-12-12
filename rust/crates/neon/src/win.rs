@@ -732,7 +732,7 @@ fn client_layout(hwnd: Handle) -> canvas::Layout {
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
     let layout = client_layout(hwnd);
-    if msg == 0x8152 && app.ci && (190..=199).contains(&wp) {
+    if msg == 0x8152 && app.ci && (190..=200).contains(&wp) {
         return Some(music::metric(app, wp));
     }
     if msg == 0x113 && wp == music::TIMER {

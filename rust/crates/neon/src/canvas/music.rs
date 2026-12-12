@@ -29,6 +29,18 @@ impl Layout {
         }
         vec![
             (Add, 36, 94, 149, "+ Добавить…"),
+            (
+                All,
+                36,
+                130,
+                192,
+                if p.view.all_marked() {
+                    "Снять выделение"
+                } else {
+                    "Выбрать показанные"
+                },
+            ),
+            (Reset, 245, 130, 167, "Сбросить фильтры"),
             (Search, 195, 94, w - 544, "Поиск по музыке"),
             (Starred, w - 339, 94, 148, "Избранное"),
             (
@@ -82,11 +94,10 @@ impl Layout {
     }
     pub fn music_hit(&self, p: &Panel, x: i32, y: i32) -> Option<Action> {
         let (x, y) = self.logical_point(x, y);
-        if let Some(b) = self
-            .music_buttons(p)
-            .into_iter()
-            .find(|&(_, l, t, w, _)| (l..l + w).contains(&x) && (y - t).abs() <= 18)
-        {
+        if let Some(b) = self.music_buttons(p).into_iter().find(|&(a, l, t, w, _)| {
+            (l..l + w).contains(&x)
+                && (y - t).abs() <= if matches!(a, All | Reset) { 12 } else { 18 }
+        }) {
             return Some(b.0);
         }
         if p.name.is_some() || y < TOP || !(36..self.w - 36).contains(&x) {
@@ -122,7 +133,7 @@ impl Canvas<'_> {
         let first = view.current / n * n;
         let total = view.rows.len();
         if total == 0 {
-            self.panel(36, 142, w - 72, 177, PURPLE);
+            self.panel(36, 150, w - 72, 177, PURPLE);
             let (a, b) = if p.lib.songs().is_empty() {
                 (
                     "Добавьте первую композицию",
@@ -138,7 +149,6 @@ impl Canvas<'_> {
             self.label((60, 242, w - 120), b, 14, 600, MUTED, 1);
             return;
         }
-        self.label((89, 130, w / 2 - 90), "Название", 13, 700, MUTED, 0);
         self.label((w / 2 + 10, 130, w / 2 - 242), "Файл", 13, 700, MUTED, 0);
         self.label(
             (w - 238, 130, 190),
@@ -257,6 +267,37 @@ impl Canvas<'_> {
         };
         self.label((36, h - 91, w - 72), tip, 14, 600, ink, 0);
         for (a, x, y, width, label) in self.layout.music_buttons(p) {
+            if matches!(a, All | Reset) {
+                let enabled = if a == All {
+                    !p.view.rows.is_empty()
+                } else {
+                    p.view.favorites || !p.view.query.is_empty()
+                };
+                if p.focus == a {
+                    self.round(x, y - 12, width, 24, 7, 0x333051);
+                }
+                let color = if enabled { CYAN } else { MUTED };
+                if a == All {
+                    let selected = p.view.all_marked();
+                    self.round(
+                        x + 13,
+                        y - 9,
+                        18,
+                        18,
+                        5,
+                        if selected { CYAN } else { BORDER },
+                    );
+                    if selected {
+                        self.label((x + 13, y, 18), "✓", 13, 700, BG, 1);
+                    } else {
+                        self.round(x + 14, y - 8, 16, 16, 4, SURFACE);
+                    }
+                    self.label((x + 42, y, width - 42), label, 13, 600, color, 0);
+                } else {
+                    self.label((x, y, width), label, 13, 600, color, 1);
+                }
+                continue;
+            }
             let active = a == Starred && p.view.favorites || a == Sort && p.view.alphabetical;
             let primary = a == Open && p.view.marked.len() == 1 || a == Name && p.name.is_some();
             if p.focus == a || active || (a == Remove && p.removing()) {
