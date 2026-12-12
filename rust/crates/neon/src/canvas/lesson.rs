@@ -9,13 +9,13 @@ use pianino_preview::practice::{Grade, ReviewEvent};
 
 const ROSE: u32 = 0xff879c;
 const GOLD: u32 = 0xffc47a;
-fn field(e: &ReviewEvent) -> (u32, &'static str, i32) {
+fn field(e: &ReviewEvent) -> (u32, &'static str) {
     match e.grade {
-        Grade::Miss => (ROSE, "Пропуск", 0),
-        Grade::Wrong => (GOLD, "Лишняя", 0),
-        Grade::Perfect => (CYAN, "Точно", 0),
-        _ if e.error_ms.unwrap_or(0.) < 0. => (0x81b7ff, "Раньше", -1),
-        _ => (PURPLE, "Позже", 1),
+        Grade::Miss => (ROSE, "Пропуск"),
+        Grade::Wrong => (GOLD, "Лишняя"),
+        Grade::Perfect => (CYAN, "Точно"),
+        _ if e.error_ms.unwrap_or(0.) < 0. => (0x81b7ff, "Раньше"),
+        _ => (PURPLE, "Позже"),
     }
 }
 fn pos(e: &ReviewEvent) -> u64 {
@@ -76,6 +76,9 @@ impl Layout {
         ];
         let y = box_y(h);
         if review {
+            if !d.problems.is_empty() {
+                v.push(Control(0x30, 211, y + 16, 96, "Всё   0".into()));
+            }
             v.push(Control(0x25, w - 140, y + 25, 42, "←".into()));
             v.push(Control(0x27, w - 91, y + 25, 42, "→".into()));
         } else {
@@ -91,9 +94,9 @@ impl Layout {
                     y + 21,
                     113,
                     if d.count {
-                        "Отсчёт 3 с"
+                        "Отсчёт 3 с   M"
                     } else {
-                        "Без отсчёта"
+                        "Отсчёт —   M"
                     }
                     .into(),
                 ),
@@ -105,7 +108,7 @@ impl Layout {
                     y + 21,
                     106,
                     d.target
-                        .map_or("Авто выкл.".into(), |v| format!("До {v}%  T")),
+                        .map_or("Авто выкл. T".into(), |v| format!("До {v}%  T")),
                 ),
                 Control(0x20, w - 233, h - 119, 181, "Сменить руку   Space".into()),
             ]);
@@ -142,7 +145,7 @@ impl Layout {
                     .events(&t.session)
                     .iter()
                     .enumerate()
-                    .min_by_key(|(_, e)| (project(351, w - 61, r.start, r.end, pos(e)) - x).abs())
+                    .min_by_key(|(_, e)| (project(414, w - 67, r.start, r.end, pos(e)) - x).abs())
                     .map(|(i, _)| i + 0x1000);
             }
         } else if (52..w - 50).contains(&x) && (top + 59..h - 151).contains(&y) {
@@ -152,8 +155,8 @@ impl Layout {
                 .enumerate()
                 .min_by_key(|&(_, i)| {
                     let (a, b) = t.original[i];
-                    let start = project(63, w - 69, r.start, r.end, a);
-                    let end = project(63, w - 69, r.start, r.end, b);
+                    let start = project(104, w - 82, r.start, r.end, a);
+                    let end = project(104, w - 82, r.start, r.end, b);
                     (x.clamp(start, end) - x).abs() + (note_y(t, i, top, h) - y).abs()
                 })
                 .map(|(i, _)| i + 0x1000);
@@ -162,9 +165,12 @@ impl Layout {
     }
 }
 
+fn pitch_y(pitch: u8, top: i32, h: i32) -> i32 {
+    let p = i32::from(pitch).clamp(36, 88);
+    h - 167 - (p - 36) * (h - 167 - top - 105) / 52
+}
 fn note_y(t: &Training, i: usize, top: i32, h: i32) -> i32 {
-    let p = i32::from(t.song.notes[i].pitch).clamp(36, 88);
-    h - 166 - (p - 36) * (h - 166 - top - 74) / 52
+    pitch_y(t.song.notes[i].pitch, top, h)
 }
 impl Canvas<'_> {
     pub(super) fn shortcut(&mut self, app: &App, cy: i32) -> bool {
@@ -272,7 +278,8 @@ impl Canvas<'_> {
                 (if hovered { 0x90fbfa } else { CYAN }, BG)
             } else if hovered {
                 (0x29455e, WHITE)
-            } else if (k == 0x54 && d.target.is_some())
+            } else if (k == 0x30 && d.selected == d.problems.len())
+                || (k == 0x54 && d.target.is_some())
                 || (k == 0x4d && d.count)
                 || (k == 0x4c && d.part != Part::Original)
             {
@@ -294,7 +301,7 @@ impl Canvas<'_> {
     }
     fn review(&mut self, t: &Training, d: &Desk, top: i32) {
         let (w, h) = (self.layout.w, self.layout.h);
-        self.label((37, top + 17, 265), "Места для повтора", 16, 700, WHITE, 0);
+        self.label((37, top + 17, 170), "Места для повтора", 16, 700, WHITE, 0);
         let row = lane(h);
         if d.problems.is_empty() {
             self.label(
@@ -367,18 +374,48 @@ impl Canvas<'_> {
             0,
         );
         self.round(a + 14, top + 52, w - a - 64, h - 225 - top, 8, 0x0a1325);
-        self.bar(351, mid, w - 412, 1, 0x40516c);
+        let amplitude = (h - 225 - top) / 2 - 14;
+        let ordinate =
+            |ms: f64| mid + (ms.clamp(-130., 130.) * f64::from(amplitude) / 130.).round() as i32;
+        let band = ordinate(-40.);
+        self.bar(406, band, w - 461, ordinate(40.) - band, 0x0f2133);
+        for ms in [-85, 0, 85] {
+            let y = ordinate(f64::from(ms));
+            self.label(
+                (344, y, 55),
+                &if ms == 0 {
+                    "0 мс".into()
+                } else {
+                    format!("{ms:+} мс")
+                },
+                12,
+                600,
+                MUTED,
+                2,
+            );
+            self.bar(
+                406,
+                y,
+                w - 462,
+                1,
+                if ms == 0 { 0x466280 } else { 0x283956 },
+            );
+        }
+        for i in 1..4 {
+            let x = 414 + (w - 481) * i / 4;
+            self.bar(x, top + 58, 1, h - top - 237, 0x21334c);
+        }
         let step = events.len().div_ceil((w - 410) as usize).max(1);
         for e in events.iter().step_by(step).chain(events.get(d.cursor)) {
-            let x = project(351, w - 61, r.start, r.end, pos(e));
-            let (col, _, sign) = field(e);
-            let y = mid + sign * ((h - 225 - top) / 4).clamp(12, 40);
+            let x = project(414, w - 67, r.start, r.end, pos(e));
+            let (col, _) = field(e);
+            let y = ordinate(e.error_ms.unwrap_or(0.));
             if events.get(d.cursor) == Some(e) {
                 self.bar(x, top + 59, 1, h - top - 239, 0x587387);
                 self.circle(x, y, 10, WHITE);
                 self.circle(x, y, 8, 0x0a1325);
             }
-            if sign != 0 {
+            if y != mid {
                 self.bar(x - 1, y.min(mid), 2, (y - mid).abs(), col);
             }
             match e.grade {
@@ -389,9 +426,34 @@ impl Canvas<'_> {
                 }
                 _ => self.circle(x, y, 5, col),
             }
+            if events.len() <= 4
+                && (w > 990 || events.len() <= 2)
+                && events.iter().all(|v| {
+                    v.id == e.id || project(414, w - 67, r.start, r.end, pos(v)).abs_diff(x) > 88
+                })
+            {
+                let txt = if let Some(ms) = e.error_ms {
+                    format!("{ms:+.0} мс")
+                } else {
+                    field(e).1.into()
+                };
+                let cy = if y < top + 86 || (y >= mid && y < h - 205) {
+                    y + 23
+                } else {
+                    y - 23
+                };
+                self.label(
+                    ((x - 42).clamp(404, w - 140), cy, 84),
+                    &txt,
+                    13,
+                    700,
+                    col,
+                    1,
+                );
+            }
         }
         if let Some(e) = events.get(d.cursor) {
-            let (col, txt, _) = field(e);
+            let (col, txt) = field(e);
             let fmt = |p: Option<u8>| p.map_or("—".into(), pitch);
             let detail = if let Some(ms) = e.error_ms {
                 format!("{txt}    {ms:+.0} мс")
@@ -438,14 +500,30 @@ impl Canvas<'_> {
         let r = d.range();
         let notes = d.indices(&t.original);
         let selected = notes.start + d.cursor;
-        let xp = |v| project(63, w - 69, r.start, r.end, v);
+        let xp = |v| project(104, w - 82, r.start, r.end, v);
         self.round(36, top + 56, w - 72, h - top - 156, 13, SURFACE);
         self.round(47, top + 65, w - 94, h - top - 216, 7, 0x0a1325);
+        for n in (36..=84).step_by(12) {
+            let y = pitch_y(n, top, h);
+            self.bar(95, y, w - 157, 1, 0x233550);
+            self.label((55, y, 31), &pitch(n), 12, 600, MUTED, 2);
+        }
+        let cols = if w >= 1160 && r.end - r.start >= 4 * u64::from(RATE) {
+            8
+        } else {
+            4
+        };
+        for i in 0..=cols {
+            let frame = r.start + (r.end - r.start) * i / cols;
+            let x = xp(frame);
+            self.bar(x, top + 95, 1, h - 255 - top, 0x1c2f4a);
+            self.label((x - 35, top + 81, 70), &time(frame), 12, 600, MUTED, 1);
+        }
         for edge in d.grid[d.first + 1..d.first + d.span]
             .iter()
             .step_by(d.span.div_ceil(w as usize))
         {
-            self.bar(xp(*edge), top + 65, 1, h - 217 - top, 0x34435d);
+            self.bar(xp(*edge), top + 95, 1, h - 255 - top, 0x46617f);
         }
         let step = notes.len().div_ceil(w as usize * 2).max(1);
         for i in notes

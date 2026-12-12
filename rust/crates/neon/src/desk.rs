@@ -145,6 +145,7 @@ pub struct Desk {
     pub problems: Vec<Problem>,
     pub selected: usize,
     pub cursor: usize,
+    pub review_cursor: usize,
     pub first: usize,
     pub span: usize,
     pub grid: Vec<u64>,
@@ -183,6 +184,7 @@ impl Desk {
             problems,
             selected: 0,
             cursor: 0,
+            review_cursor: 0,
             first: 0,
             span: 1,
             grid,
@@ -211,6 +213,20 @@ impl Desk {
                 .min(self.grid.len() - 2);
             self.span = 1;
         }
+    }
+    pub fn edit_selection(&mut self, session: &Session) {
+        self.review_cursor = self.cursor;
+        if let Some(e) = self.events(session).get(self.cursor) {
+            let pos = e.expected_frame.or(e.actual_frame).unwrap_or(0);
+            self.first = self
+                .grid
+                .partition_point(|&v| scaled_frame(v, session.speed()) <= pos)
+                .saturating_sub(1)
+                .min(self.grid.len() - 2);
+            self.span = 1;
+        }
+        self.page = Page::Setup;
+        self.cursor = 0;
     }
     pub fn range(&self) -> Range<u64> {
         self.grid[self.first]..self.grid[self.first + self.span]

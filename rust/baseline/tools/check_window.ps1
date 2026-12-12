@@ -986,6 +986,39 @@ try {
     Wait-PianinoMetric 'Original journal restored' 20 9
     Wait-PianinoMetric 'Same selected bar' 14 176400
     Wait-PianinoMetric 'Same selected end' 15 264600
+    Send-PianinoKey 0x30
+    Send-PianinoKey 0x23
+    Send-PianinoKey 0x0D
+    Wait-PianinoMetric 'All events, last note selects bar four' 14 264600
+    Send-PianinoKey 0x1B
+    Send-PianinoKey 0x32
+    Wait-PianinoMetric 'Reopen third bar from priority list' 14 176400
+    Send-PianinoKey 0x0D
+    Wait-PianinoMetric 'Setup retains 85 percent' 18 85
+    Send-PianinoKey 0x4D
+    Wait-PianinoMetric 'No second count-in' 23 0
+    Send-PianinoKey 0x54
+    Wait-PianinoMetric 'Explicit progression to full speed' 19 100
+    Send-PianinoKey 0x0D
+    $pass=0
+    foreach ($tempo in 85,85,100,100) {
+        Wait-PianinoMetric "Pass $pass entered" 16 $pass
+        Wait-PianinoState Playing "Exercise pass $pass"
+        Wait-PianinoMetric "Tempo at pass $pass" 5 $tempo
+        Wait-PianinoMetric "Unchanged targets at pass $pass" 8 2
+        foreach ($ms in 500,1500) {
+            [void]$window.WaitForFrame([int]($ms*100/$tempo)-6)
+            Send-PianinoKey 0x51
+        }
+        $pass++
+    }
+    Wait-PianinoState Finished 'Exercise stopped after two successful passes at goal'
+    Wait-PianinoMetric 'Four clean repeats' 16 4
+    Wait-PianinoMetric 'Only two hits in final repeat' 1 2
+    Save-PianinoFrame goal Finished 1280 720
+    Send-PianinoKey 0x1B
+    Wait-PianinoMetric 'Back after stepped tempo' 12 1
+    Wait-PianinoMetric 'Score unchanged after four automatic repeats' 3 $originalPoints
     Close-PianinoRun Finished
     Remove-Item -LiteralPath $fourBars
     $child.Dispose()

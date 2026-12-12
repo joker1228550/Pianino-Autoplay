@@ -62,10 +62,8 @@ fn command(app: &mut App, k: usize) {
             let len = d.events(&t.session).len();
             match k {
                 27 | 0x42 => t.desk = None,
-                13 => {
-                    d.page = Page::Setup;
-                    d.cursor = 0;
-                }
+                13 => d.edit_selection(&t.session),
+                0x30 => d.select(d.problems.len()),
                 0x26 => d.select(d.selected.saturating_sub(1)),
                 0x28 => d.select((d.selected + 1).min(d.problems.len().saturating_sub(1))),
                 0x31..=0x33 if k - 0x31 < d.problems.len() => d.select(k - 0x31),
@@ -82,7 +80,7 @@ fn command(app: &mut App, k: usize) {
             match k {
                 27 | 0x42 if d.finished => {
                     d.page = Page::Review;
-                    d.select(d.selected);
+                    d.cursor = d.review_cursor;
                 }
                 27 | 0x42 => t.desk = None,
                 13 => {

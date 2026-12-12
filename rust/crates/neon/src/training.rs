@@ -118,7 +118,7 @@ impl Training {
         } else {
             Page::Setup
         };
-        d.cursor = 0;
+        d.cursor = if d.finished { d.review_cursor } else { 0 };
         d.ladder = Default::default();
         Ok(self.reset_chart(chart, 0..self.length))
     }
