@@ -421,11 +421,17 @@ impl Canvas<'_> {
                 b: 163,
             });
         }
+        let mut last = [u64::MAX; 128];
         for (n, _, rect) in bars() {
-            if let Some(symbol) = app.keyboard.label(n.pitch) {
-                if let Some((area, ink)) = note_legend(rect, &occupied, &mut labels) {
-                    self.hud_glyph(area, symbol, 14, ink);
-                }
+            let i = usize::from(n.pitch);
+            if last[i] == n.start {
+                continue; // Simultaneous unisons share one physical key.
+            }
+            last[i] = n.start;
+            if let Some(symbol) = app.keyboard.label(n.pitch)
+                && let Some((area, ink)) = note_legend(rect, &occupied, &mut labels)
+            {
+                self.hud_glyph(area, symbol, 14, ink);
             }
         }
         self.played(app, &mut lit);
@@ -469,5 +475,75 @@ impl Canvas<'_> {
             );
             self.label((342, 140, 84), "До старта", 12, 600, CYAN, 1);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn assist_fits_every_mapped_key_even_for_an_extreme_accompaniment() {
+        for (mapping, first, last) in [(Mapping::Virtual, 36, 96), (Mapping::Studio, 48, 84)] {
+            let k = hud_keyboard(mapping, true, 0, 127);
+            assert_eq!((k.first, k.last), (first, last));
+            for pitch in k.first..=k.last {
+                let key = k.key(pitch);
+                assert!(key.width >= 12 && key.x >= 24 && key.x + key.width <= 744);
+                assert_eq!(mapping.label(pitch).unwrap().len(), 1);
+            }
+            let all = hud_keyboard(mapping, false, 0, 127);
+            assert_eq!((all.first, all.last), (0, 127));
+            let small = hud_keyboard(mapping, false, 60, 61);
+            assert!(small.first <= first && small.last >= last);
+        }
+    }
+
+    #[test]
+    fn cue_placement_respects_short_attacks_chords_and_field_edges() {
+        let mut notes = Occupancy([0; 180]);
+        let mut labels = Occupancy([0; 180]);
+        let short = Rect {
+            l: 24,
+            t: 61,
+            r: 33,
+            b: 64,
+        };
+        let long = Rect {
+            l: 100,
+            t: 122,
+            r: 116,
+            b: 176,
+        };
+        notes.mark(short);
+        notes.mark(long);
+        let (a, short_ink) = note_legend(short, &notes, &mut labels).unwrap();
+        assert!(a.t > short.b && a.l >= 24 && !notes.intersects(a));
+        assert_eq!(short_ink, WHITE);
+        let (b, long_ink) = note_legend(long, &notes, &mut labels).unwrap();
+        assert!(b.l >= long.l && b.r <= long.r && b.t >= long.t && b.b < long.b);
+        assert_eq!(long_ink, KEY_INK);
+        let near = Rect {
+            l: 30,
+            r: 40,
+            ..short
+        };
+        assert!(note_legend(near, &notes, &mut labels).is_none());
+        let edge = Rect {
+            l: 737,
+            r: 744,
+            t: 172,
+            b: 176,
+        };
+        notes.mark(edge);
+        let (c, _) = note_legend(edge, &notes, &mut labels).unwrap();
+        assert!(c.r <= 744 && c.b < edge.t);
+        let fast = Rect {
+            l: 101,
+            r: 110,
+            t: 147,
+            b: 151,
+        };
+        assert!(note_legend(fast, &notes, &mut labels).is_none());
     }
 }

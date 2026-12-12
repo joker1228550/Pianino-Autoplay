@@ -1052,7 +1052,29 @@ try {
     Send-PianinoKey 0x1B
     Wait-PianinoMetric 'Back after stepped tempo' 12 1
     Wait-PianinoMetric 'Score unchanged after four automatic repeats' 3 $originalPoints
-    Close-PianinoRun Finished
+    Send-PianinoKey 0x1B
+    Wait-PianinoMetric 'Close panel, keep take' 12 0
+    Send-PianinoKey 0x45
+    Wait-PianinoMetric 'Inspect after a full take' 30 1
+    Send-PianinoKey 0x0D
+    Send-PianinoKey 0x56
+    Send-PianinoKey 0x0D
+    Wait-PianinoMetric 'Revised velocity is staged' 42 1
+    Wait-PianinoMetric 'Scored version was not changed' 3 $originalPoints
+    Send-PianinoKey 0x1B
+    Wait-PianinoMetric 'Leave source card' 30 0
+    Send-PianinoKey 0x42
+    Wait-PianinoMetric 'Review the old performance after editing' 12 1
+    Wait-PianinoMetric 'The nine old events survive an edit' 20 9
+    Send-PianinoKey 0x1B
+    Send-PianinoKey 0x71
+    Wait-PianinoState Playing 'Revised version starts on explicit F2'
+    Wait-PianinoMetric 'The new take begins at zero points' 3 0
+    Send-PianinoKey 0x45
+    Wait-PianinoMetric 'E during playback cannot open an editor' 30 0
+    Send-PianinoKey 0x73
+    Wait-PianinoState Stopped 'Stop revised take'
+    Close-PianinoRun Stopped
     Remove-Item -LiteralPath $fourBars
     $child.Dispose()
     $child = $null
@@ -1124,9 +1146,215 @@ try {
     Save-PianinoFrame accepted Ready 1024 640
     Close-PianinoRun Ready
     Remove-Item -LiteralPath $song
+    # T25 / T32. Two C4 attacks with different channels, velocities and
+    # releases. The later E4 and G4 have independent source identities.
+    $child.Dispose()
+    $child = $null
+    $window = $null
+    $editStart = $clock.ElapsedMilliseconds
+    $editDir = [IO.Directory]::CreateDirectory((Join-Path $OutputDir ([guid]::NewGuid().ToString()))).FullName
+    $duet = Join-Path $editDir 'Унисон.mid'
+    $document = [IO.Path]::ChangeExtension($duet, '.pianino')
+    $archive = [IO.Path]::ChangeExtension($duet, '.original.mid')
+    $track1 = [byte[]](
+        0,255,88,4,4,2,24,8,          # 4/4
+        0,255,81,3,7,161,32,           # 120 BPM
+        131,96,255,81,3,10,44,43,      # tick 480, 90 BPM
+        30,144,60,88,120,128,60,13,   # tick 510
+        130,74,144,64,72,120,128,64,14, # tick 960
+        138,40,255,47,0               # tick 2400
+    )
+    $track2 = [byte[]](
+        131,126,145,60,92,120,129,60,16, # tick 510
+        134,42,145,67,75,120,129,67,17,  # tick 1440
+        134,72,255,47,0                 # tick 2400
+    )
+    $head = [byte[]](77,84,104,100,0,0,0,6,0,1,0,2,1,224)
+    $chunk = [byte[]](77,84,114,107,0,0,0)
+    [IO.File]::WriteAllBytes($duet, $head + $chunk + $track1.Length + $track1 + $chunk + $track2.Length + $track2)
+    $evidence['editor'] = [ordered]@{
+        source_sha256=(Get-FileHash -LiteralPath $duet).Hash.ToLowerInvariant()
+        ppq=480; source_start_ticks=@(510,510,960,1440); tempos_bpm=@(120,90)
+        checks=[Collections.Generic.List[object]]::new()
+    }
+
+    function Wait-PianinoEdit([string]$Step, [int]$Metric, [int]$Expected) {
+        $deadline = $clock.ElapsedMilliseconds + 2500
+        do {
+            $value = $window.Practice($Metric,0)
+            if ($value -eq $Expected) {
+                $evidence.editor.checks.Add([ordered]@{
+                    step=$Step; metric=$Metric; value=$value; ms=$clock.ElapsedMilliseconds
+                })
+                return
+            }
+            Start-Sleep -Milliseconds 10
+        } while ($clock.ElapsedMilliseconds -lt $deadline)
+        throw "Editor $Step. Metric $Metric expected $Expected, observed $value."
+    }
+
+    $info.ArgumentList.Clear()
+    foreach ($item in @('--ci',$Bank,$duet)) { $info.ArgumentList.Add($item) }
+    $child = [Diagnostics.Process]::Start($info)
+    $window = Get-PianinoWindow
+    Wait-PianinoState Ready 'T25 two-track unison'
+    Set-PianinoClientSize 1280 720
+    $window.Click(640,535)
+    Wait-PianinoEdit 'Click keyboard C4 for sources' 30 1
+    Wait-PianinoEdit 'C4 key has two sources' 36 2
+    Send-PianinoKey 0x1B
+    Wait-PianinoEdit 'Back to chart' 30 0
+    $window.Click(167,406)
+    Wait-PianinoEdit 'Open source view from the piano roll' 30 1
+    Wait-PianinoEdit 'First source' 31 0
+    Wait-PianinoEdit 'Both C4 sources' 36 2
+    Wait-PianinoEdit 'Original position' 32 510
+    Wait-PianinoEdit 'First velocity' 33 88
+    Wait-PianinoEdit 'First length' 34 120
+    Save-PianinoFrame source Ready 1280 720
+    Send-PianinoKey 0x09
+    Wait-PianinoEdit 'Tab to second C4' 31 1
+    Wait-PianinoEdit 'Second velocity' 33 92
+    Wait-PianinoEdit 'Second position' 32 510
+    Set-PianinoClientSize 880 520
+    Save-PianinoFrame source-compact Ready 880 520
+    Send-PianinoKey 0x25
+    Wait-PianinoEdit 'Back to track one' 31 0
+    $window.Click(880-120,520-49)
+    Wait-PianinoEdit 'Click opens draft' 30 2
+    Send-PianinoKey 0x56
+    Wait-PianinoEdit 'Preview velocity' 33 89
+    Send-PianinoKey 0x1B
+    Wait-PianinoEdit 'Cancel draft' 30 1
+    Wait-PianinoEdit 'Cancel keeps original velocity' 33 88
+    Wait-PianinoEdit 'Cancel leaves no edits' 42 0
+    Send-PianinoKey 0x0D
+    Send-PianinoKey 0x47
+    Send-PianinoKey 0x4F
+    Send-PianinoKey 0x0D
+    Wait-PianinoEdit 'Move both C4s with one edit' 42 2
+    Wait-PianinoEdit 'C5 still links to both sources' 36 2
+    Send-PianinoKey 0x5A
+    Wait-PianinoEdit 'Undo the complete group once' 42 0
+    Send-PianinoKey 0x0D
+    Wait-PianinoEdit 'Enter opens draft' 30 2
+    Wait-PianinoEdit 'Zero percent' 32 510
+    foreach ($tick in 495,480,510,495,480) {
+        Send-PianinoKey 0x51
+        Wait-PianinoEdit "Quantize to tick $tick without accumulating drift" 32 $tick
+    }
+    Send-PianinoKey 0x56
+    Wait-PianinoEdit 'Set velocity' 33 89
+    Send-PianinoKey 0x4C
+    Wait-PianinoEdit 'Extend duration' 34 121
+    Send-PianinoKey 0x44
+    Wait-PianinoEdit 'Manual offset' 41 1
+    Wait-PianinoEdit 'Offset after quantization' 32 481
+    Send-PianinoKey 0x4F
+    Wait-PianinoEdit 'Transpose one octave' 40 12
+    Save-PianinoFrame editor-compact Ready 880 520
+    Set-PianinoClientSize 1280 720
+    Save-PianinoFrame editor Ready 1280 720
+    Send-PianinoKey 0x0D
+    Wait-PianinoEdit 'Commit first note' 30 1
+    Wait-PianinoEdit 'One atomic edit' 42 1
+    Wait-PianinoEdit 'Split the unison' 36 1
+    Wait-PianinoEdit 'Can undo first edit' 38 1
+    foreach ($preview in 1,2) {
+        Send-PianinoKey (0x40+$preview)
+        Wait-PianinoEdit "Start audition $preview" 43 $preview
+        Start-Sleep -Milliseconds 710
+        Send-PianinoKey 0x73
+        Wait-PianinoEdit "Stop audition $preview" 43 0
+        Wait-PianinoEdit 'Audition keeps source panel' 30 1
+    }
+    Send-PianinoKey 0x27
+    Wait-PianinoEdit 'Select untouched second C4' 31 1
+    Wait-PianinoEdit 'Second C4 still at original tick' 32 510
+    Wait-PianinoEdit 'Second C4 unchanged' 33 92
+    Send-PianinoKey 0x27
+    Wait-PianinoEdit 'Select independent E4' 31 2
+    Wait-PianinoEdit 'E4 tick' 32 960
+    Send-PianinoKey 0x0D
+    Wait-PianinoEdit 'Draft for E4' 30 2
+    Send-PianinoKey 0x58
+    Wait-PianinoEdit 'Exclude E4' 35 1
+    Send-PianinoKey 0x0D
+    Wait-PianinoEdit 'Commit exclusion' 30 1
+    Wait-PianinoEdit 'Two edited sources' 42 2
+    Send-PianinoKey 0x5A
+    Wait-PianinoEdit 'Undo just the exclusion' 42 1
+    Wait-PianinoEdit 'E4 plays again' 35 0
+    Wait-PianinoEdit 'Redo available' 39 1
+    Send-PianinoKey 0x59
+    Wait-PianinoEdit 'Redo exclusion' 42 2
+    Wait-PianinoEdit 'E4 muted' 35 1
+    Send-PianinoKey 0x53
+    Wait-PianinoEdit 'Save project' 37 1
+    $evidence.editor['project_sha256'] = (Get-FileHash -LiteralPath $document).Hash.ToLowerInvariant()
+    if ((Get-FileHash -LiteralPath $duet).Hash -ne $evidence.editor.source_sha256) {
+        throw 'Saving a project modified its input MIDI.'
+    }
+    Send-PianinoKey 0x1B
+    Wait-PianinoEdit 'Close source panel' 30 0
+    Close-PianinoRun Ready
+    $child.Dispose()
+    $child = $null
+    $window = $null
+
+    # Remove only this test's newly generated input. A fresh process must
+    # recover its bytes and all sparse edits from the native document alone.
+    Remove-Item -LiteralPath $duet
+    $info.ArgumentList.Clear()
+    foreach ($item in @('--ci',$Bank,$document)) { $info.ArgumentList.Add($item) }
+    $child = [Diagnostics.Process]::Start($info)
+    $window = Get-PianinoWindow
+    Wait-PianinoState Ready 'T32 independent project reopen'
+    Set-PianinoClientSize 1280 720
+    if ($window.Practice(30,0) -eq 0) { Send-PianinoKey 0x45 }
+    Wait-PianinoEdit 'Reopen source panel' 30 1
+    Wait-PianinoEdit 'Both edits survive restart' 42 2
+    Wait-PianinoEdit 'First archived source' 31 0
+    Wait-PianinoEdit 'Persisted onset' 32 481
+    Wait-PianinoEdit 'Persisted velocity' 33 89
+    Wait-PianinoEdit 'Persisted duration' 34 121
+    Wait-PianinoEdit 'Persisted transposition' 40 12
+    Wait-PianinoEdit 'Persisted offset' 41 1
+    Send-PianinoKey 0x27
+    Send-PianinoKey 0x27
+    Wait-PianinoEdit 'Select saved exclusion' 31 2
+    Wait-PianinoEdit 'Exclusion survives restart' 35 1
+    Save-PianinoFrame excluded Ready 1280 720
+    Send-PianinoKey 0x25
+    Send-PianinoKey 0x25
+    Wait-PianinoEdit 'Return to transposed source' 31 0
+    Send-PianinoKey 0x52
+    Wait-PianinoEdit 'Restore all MIDI data' 42 0
+    Wait-PianinoEdit 'Original unison restored' 36 2
+    Wait-PianinoEdit 'Original onset restored' 32 510
+    Wait-PianinoEdit 'Original velocity restored' 33 88
+    Wait-PianinoEdit 'Original length restored' 34 120
+    Wait-PianinoEdit 'Remove transpose' 40 0
+    Wait-PianinoEdit 'Remove offset' 41 0
+    Send-PianinoKey 0x49
+    $deadline = $clock.ElapsedMilliseconds + 3000
+    while (-not [IO.File]::Exists($archive)) {
+        if ($clock.ElapsedMilliseconds -ge $deadline) { throw 'Original MIDI export was not created.' }
+        Start-Sleep -Milliseconds 10
+    }
+    $evidence.editor['export_sha256'] = (Get-FileHash -LiteralPath $archive).Hash.ToLowerInvariant()
+    if ($evidence.editor.export_sha256 -ne $evidence.editor.source_sha256) {
+        throw 'T32 exported MIDI differs from the original bytes.'
+    }
+    Save-PianinoFrame restored Ready 1280 720
+    Close-PianinoRun Ready
+    Remove-Item -LiteralPath $archive,$document
+    [IO.Directory]::Delete($editDir)
+    $evidence.editor['elapsed_ms'] = $clock.ElapsedMilliseconds - $editStart
+
     $evidence.closed_cleanly = $true
     $evidence.passed = $true
-    Write-Host "M1_WINDOW_PASS $($evidence.captures.Count) client and $($evidence.hud_captures.Count) HUD images, practice, focus, pause, duplicates, 6/8 to 7/8, 70 to 85 percent, T27 review and retry, adaptive handoff, offer and $($evidence.closed_runs.Count) clean exits."
+    Write-Host "M1_WINDOW_PASS $($evidence.captures.Count) client and $($evidence.hud_captures.Count) HUD images, practice, focus, pause, duplicates, Virtual Piano, T25 sources, T32 project restart, T27 review and retry, adaptive handoff, offer and $($evidence.closed_runs.Count) clean exits."
 } catch {
     $evidence.failure = $_.Exception.Message
     throw

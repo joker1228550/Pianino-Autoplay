@@ -1,6 +1,6 @@
 use super::{
     Error, Event, Key, MAX_EVENTS, MAX_FILE_BYTES, MAX_METER_EVENTS, MAX_NOTES, MAX_TEMPO_EVENTS,
-    MAX_TRACKS, Message, meter::Signature,
+    MAX_TRACKS, Message, NoteId, meter::Signature,
 };
 
 pub(super) struct Input {
@@ -145,8 +145,15 @@ fn read_track(mut c: Cursor<'_>, track: u16, input: &mut Input) -> Result<(), Er
     let mut tick = 0u64;
     let mut running = None;
     let mut port = 0;
+    let track_start = input.total;
     while !c.rest.is_empty() {
         let offset = c.offset;
+        // Count every event in the track, including metadata, controllers,
+        // running-status events and messages omitted from the piano view.
+        let id = NoteId {
+            track,
+            ordinal: (input.total - track_start) as u32,
+        };
         input.total += 1;
         if input.total > MAX_EVENTS {
             return Err(Error::at(offset, "event count limit"));
@@ -248,7 +255,8 @@ fn read_track(mut c: Cursor<'_>, track: u16, input: &mut Input) -> Result<(), Er
         input.events.push(Event {
             tick,
             offset,
-            track,
+            end_offset: c.offset,
+            id,
             message,
         });
     }

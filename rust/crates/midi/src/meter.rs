@@ -63,6 +63,22 @@ impl Meter {
 }
 
 impl TempoMap {
+    /// One-based measure and notated beat at a PPQ tick. Keep fractional
+    /// measure starts exact. Tempo changes have no effect on metrical order.
+    pub fn bar_beat(&self, tick: u64) -> Option<(u64, u64)> {
+        if self.meters.first()?.tick != 0 {
+            return None;
+        }
+        let index = self.meters.partition_point(|m| m.tick <= tick);
+        let m = &self.meters[index - 1];
+        let (num, den) = m.signature.ticks(self.ppq);
+        let elapsed = u128::from(tick - m.tick) * u128::from(den);
+        let span = u128::from(num);
+        let bar = u128::from(m.first) + elapsed / span + 1;
+        let beat = (elapsed % span) * u128::from(m.signature.beats) / span + 1;
+        (bar <= u128::from(MAX_BARS)).then_some((bar as u64, beat as u64))
+    }
+
     pub(super) fn change_meter(&mut self, tick: u64, signature: Signature) {
         // Same-tick changes follow file order, as do tempo changes.
         if self.meters.last().is_some_and(|m| m.tick == tick) {

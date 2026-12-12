@@ -126,7 +126,7 @@ pub struct Player {
 impl Player {
     pub fn new(
         song: Song,
-        bank: Bank,
+        bank: Arc<Bank>,
         simulation: bool,
         duration: u64,
         assigned: Option<Vec<bool>>,

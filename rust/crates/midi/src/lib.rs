@@ -1,7 +1,7 @@
-//! SMF 0/1 import for the first audio prototype.
+//! SMF 0/1 import, source provenance and reversible edits.
 //!
-//! Record the original bytes separately for archival export. The projection here
-//! contains key durations (not pedal tails) and includes percussion on channel 9.
+//! Use [parse] for lightweight playback, or [Project] to retain the source.
+//! Both use key durations before pedal tails, with percussion on channel 9.
 //! Simultaneous events follow file order, including the order of track chunks.
 //! Invalid or unpaired events fail the import before any song is returned.
 #![forbid(unsafe_code)]
@@ -9,9 +9,12 @@
 use std::collections::{BTreeMap, VecDeque};
 use std::fmt;
 
+mod editor;
 mod meter;
+pub mod project_file;
 mod reader;
 
+pub use editor::{Edit, NoteId, Project, SourceInfo};
 pub use meter::Bar;
 
 pub const MAX_FILE_BYTES: usize = 32 * 1024 * 1024;
@@ -126,6 +129,12 @@ impl TempoMap {
         });
     }
 
+    /// Effective tempo segments, including the initial SMF default at tick
+    /// zero when no Set Tempo was supplied there. Values are µs per quarter.
+    pub fn changes(&self) -> impl ExactSizeIterator<Item = (u64, u32)> + '_ {
+        self.segments.iter().map(|s| (s.tick, s.us_per_quarter))
+    }
+
     pub fn us_per_quarter_at(&self, tick: u64) -> u32 {
         self.segment(tick).us_per_quarter
     }
@@ -163,7 +172,8 @@ enum Message {
 struct Event {
     tick: u64,
     offset: usize,
-    track: u16,
+    end_offset: usize,
+    id: NoteId,
     message: Message,
 }
 
@@ -171,6 +181,12 @@ struct Event {
 /// Notes are in attack order, with same-key overlaps released FIFO across
 /// tracks on the same MIDI port and channel.
 pub fn parse(bytes: &[u8]) -> Result<Song, Error> {
+    decode(bytes, None)
+}
+
+// Capture attack and release identities only for an editable document.
+// Lightweight callers keep the original Song and Note layout.
+fn decode(bytes: &[u8], mut provenance: Option<&mut Vec<editor::Pair>>) -> Result<Song, Error> {
     let mut input = reader::read(bytes)?;
     input.events.sort_unstable_by_key(|e| (e.tick, e.offset));
     let mut tempo_map = TempoMap::new(input.ppq);
@@ -193,12 +209,22 @@ pub fn parse(bytes: &[u8]) -> Result<Song, Error> {
                     .entry(key)
                     .or_default()
                     .push_back((notes.len(), event.offset));
+                if let Some(pairs) = provenance.as_deref_mut() {
+                    let on = editor::EventRef {
+                        id: event.id,
+                        bytes: event.offset..event.end_offset,
+                    };
+                    pairs.push(editor::Pair {
+                        on: on.clone(),
+                        off: on,
+                    });
+                }
                 notes.push(Note {
                     pitch: key.pitch,
                     velocity,
                     release_velocity: 0,
                     channel: key.channel,
-                    track: event.track,
+                    track: event.id.track,
                     port: key.port,
                     start_tick: event.tick,
                     end_tick: event.tick,
@@ -213,6 +239,12 @@ pub fn parse(bytes: &[u8]) -> Result<Song, Error> {
                 let (index, _) = queue
                     .pop_front()
                     .ok_or_else(|| Error::at(event.offset, "note off without note on"))?;
+                if let Some(pairs) = provenance.as_deref_mut() {
+                    pairs[index].off = editor::EventRef {
+                        id: event.id,
+                        bytes: event.offset..event.end_offset,
+                    };
+                }
                 notes[index].release_velocity = velocity;
                 notes[index].end_tick = event.tick;
                 notes[index].end_us = at;

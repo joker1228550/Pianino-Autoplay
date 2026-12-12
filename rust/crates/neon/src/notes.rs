@@ -1,0 +1,318 @@
+//! The source cursor follows the original event, even after reordering or
+//! exclusion. A draft is a sparse change set. Opening a card costs no reprojection.
+use pianino_midi::{Edit, Note, NoteId, Project, SourceInfo, project_file};
+use std::path::{Path, PathBuf};
+
+pub const FIELDS: [&str; 8] = [
+    "Привязка",
+    "Шаг сетки",
+    "Сила нажатия",
+    "Длина",
+    "Смещение",
+    "Перенос",
+    "В партии",
+    "Микроритм",
+];
+pub const FIELD: usize = 0x1000;
+pub const SELECT: usize = 0x10000;
+
+pub struct Book {
+    pub project: Project,
+    name: String,
+    path: PathBuf,
+    disk: Option<[u8; 32]>,
+    pub saved: bool,
+    pub open: bool,
+    pub cursor: usize,
+    pub draft: Option<Edit>,
+    pub field: usize,
+    pub group: bool,
+    pub message: Option<&'static str>,
+    pub error: bool,
+}
+impl Book {
+    pub fn read(path: &Path, bytes: &[u8]) -> Result<Self, &'static str> {
+        let (project, name, path, disk) = if project_file::is_project(bytes) {
+            let file = project_file::decode(bytes)?;
+            (
+                file.project,
+                file.name,
+                path.to_owned(),
+                Some(file.revision),
+            )
+        } else {
+            let name = path
+                .file_name()
+                .ok_or("Нет имени MIDI")?
+                .to_string_lossy()
+                .into_owned();
+            let out = path.with_extension("pianino");
+            (Project::new(bytes)?, name, out, None)
+        };
+        if project.song().notes.is_empty() {
+            return Err("В партии нет звучащих нот");
+        }
+        Ok(Self {
+            project,
+            name,
+            path,
+            disk,
+            saved: disk.is_some(),
+            open: false,
+            cursor: 0,
+            draft: None,
+            field: 0,
+            group: false,
+            message: None,
+            error: false,
+        })
+    }
+    pub fn id(&self) -> NoteId {
+        self.project.ids()[self.cursor]
+    }
+    pub fn info(&self) -> &SourceInfo {
+        self.project.info(self.id()).expect("original cursor")
+    }
+    pub fn original(&self) -> &Note {
+        &self.project.original().notes[self.cursor]
+    }
+    pub fn links(&self) -> &[NoteId] {
+        self.info().index.map_or(&[], |i| self.project.sources(i))
+    }
+    pub fn edit(&self) -> Edit {
+        self.draft.unwrap_or_else(|| self.project.edit(self.id()))
+    }
+    pub fn save(&mut self) -> Result<(), &'static str> {
+        self.disk = Some(project_file::save(
+            &self.path,
+            &self.project,
+            &self.name,
+            self.disk,
+        )?);
+        self.saved = true;
+        self.message = Some("Проект .pianino сохранён рядом с MIDI. Для продолжения откройте его.");
+        Ok(())
+    }
+    pub fn export(&mut self) -> Result<(), &'static str> {
+        project_file::export_original(&self.path.with_extension("original.mid"), &self.project)?;
+        self.message = Some("Сохранена точная копия исходника .original.mid без правок");
+        Ok(())
+    }
+    pub fn begin(&mut self) {
+        self.draft = Some(self.project.edit(self.id()));
+        self.field = 0;
+        self.group = false;
+    }
+    pub fn jump(&mut self, k: usize) {
+        let last = self.project.ids().len() - 1;
+        let current = self.cursor;
+        self.cursor = match k {
+            0x24 => 0,
+            0x23 => last,
+            0x21 => current.saturating_sub(5),
+            0x22 => (current + 5).min(last),
+            0x25 | 0x26 => current.saturating_sub(1),
+            0x27 | 0x28 => (current + 1).min(last),
+            9 if self.links().len() > 1 => {
+                let ids = self.links();
+                let i = ids.iter().position(|&v| v == self.id()).unwrap_or(0);
+                self.project
+                    .info(ids[(i + 1) % ids.len()])
+                    .unwrap()
+                    .original
+            }
+            SELECT..=usize::MAX => (k - SELECT).min(last),
+            _ => current,
+        };
+    }
+    pub fn grid(&self) -> u32 {
+        let e = self.edit();
+        if e.grid == 0 {
+            u32::from(self.project.original().ppq).div_ceil(4)
+        } else {
+            e.grid
+        }
+    }
+    pub fn value(&self, field: usize) -> String {
+        let e = self.edit();
+        let n = self.original();
+        match field {
+            0 => format!("{}%", e.strength),
+            1 => format!("{} тик.", self.grid()),
+            2 => e.velocity.unwrap_or(n.velocity).to_string(),
+            3 => format!("{} тик.", e.length.unwrap_or(n.end_tick - n.start_tick)),
+            4 => format!("{:+} тик.", e.offset),
+            5 => format!("{:+} пт.", e.transpose),
+            6 => if e.excluded { "Нет" } else { "Да" }.into(),
+            _ => if e.free {
+                "Свободный"
+            } else {
+                "По сетке"
+            }
+            .into(),
+        }
+    }
+    pub fn adjust(&mut self, k: usize) {
+        if k == 0x47 && self.links().len() > 1 {
+            self.group = !self.group;
+            return;
+        }
+        let mut e = self.edit();
+        if k == 0x26 || k == 0x28 || k == 9 {
+            self.field = (self.field + if k == 0x26 { 7 } else { 1 }) % 8;
+            return;
+        }
+        let (field, up) = match k {
+            0x51 => (0, true),
+            0x56 => (2, true),
+            0x4c => (3, true),
+            0x44 => (4, true),
+            0x4f => (5, true),
+            0x58 => (6, true),
+            0x46 => (7, true),
+            0x25 | 0xbd => (self.field, false),
+            0x27 | 0xbb => (self.field, true),
+            FIELD..=0x100f => ((k - FIELD) / 2, k % 2 == 1),
+            _ => return,
+        };
+        self.field = field;
+        let n = self.original();
+        let delta = if up { 1 } else { -1 };
+        match field {
+            0 => {
+                e.strength = if k == 0x51 {
+                    match e.strength {
+                        0..50 => 50,
+                        50..100 => 100,
+                        _ => 0,
+                    }
+                } else {
+                    e.strength.saturating_add_signed(delta * 5).min(100)
+                };
+                if e.strength > 0 {
+                    e.grid = self.grid()
+                }
+            }
+            1 => {
+                let base = u32::from(self.project.original().ppq);
+                let steps = [
+                    1,
+                    base.div_ceil(16),
+                    base.div_ceil(8),
+                    base.div_ceil(6),
+                    base.div_ceil(4),
+                    base.div_ceil(3),
+                    base.div_ceil(2),
+                    base,
+                    base * 2,
+                    base * 4,
+                ];
+                e.grid = if up {
+                    steps
+                        .into_iter()
+                        .find(|&v| v > self.grid())
+                        .unwrap_or(base * 4)
+                } else {
+                    steps
+                        .into_iter()
+                        .rev()
+                        .find(|&v| v < self.grid())
+                        .unwrap_or(1)
+                };
+            }
+            2 => {
+                e.velocity = Some(
+                    e.velocity
+                        .unwrap_or(n.velocity)
+                        .saturating_add_signed(delta)
+                        .clamp(1, 127),
+                )
+            }
+            3 => {
+                e.length = Some(
+                    e.length
+                        .unwrap_or(n.end_tick - n.start_tick)
+                        .saturating_add_signed(i64::from(delta))
+                        .max(1),
+                )
+            }
+            4 => e.offset = e.offset.saturating_add(i64::from(delta)),
+            5 => e.transpose = (e.transpose + delta * 12).clamp(-36, 36),
+            6 => e.excluded = !e.excluded,
+            _ => e.free = !e.free,
+        }
+        self.draft = Some(e);
+    }
+    // Only fields touched on this card propagate to the other original
+    // voices. Their independent overrides, release and identity survive.
+    pub fn candidate(&self, k: usize) -> Result<Project, &'static str> {
+        let mut next = self.project.clone();
+        match k {
+            0x5a => {
+                next.undo()?;
+            }
+            0x59 => {
+                next.redo()?;
+            }
+            0x52 => {
+                next.reset()?;
+            }
+            13 => {
+                let e = self.draft.ok_or("Сначала откройте правку")?;
+                let old = self.project.edit(self.id());
+                let mut changes = vec![(self.id(), e)];
+                if self.group {
+                    for &id in self.links().iter().filter(|&&id| id != self.id()) {
+                        let mut v = self.project.edit(id);
+                        if e.strength != old.strength || e.grid != old.grid {
+                            v.strength = e.strength;
+                            v.grid = e.grid
+                        }
+                        if e.velocity != old.velocity {
+                            v.velocity = e.velocity
+                        }
+                        if e.length != old.length {
+                            v.length = e.length
+                        }
+                        if e.offset != old.offset {
+                            v.offset = e.offset
+                        }
+                        if e.transpose != old.transpose {
+                            v.transpose = e.transpose
+                        }
+                        if e.excluded != old.excluded {
+                            v.excluded = e.excluded
+                        }
+                        if e.free != old.free {
+                            v.free = e.free
+                        }
+                        changes.push((id, v));
+                    }
+                }
+                next.set(&changes)?;
+            }
+            _ => {}
+        }
+        Ok(next)
+    }
+    pub fn metric(&self, k: usize) -> isize {
+        let e = self.edit();
+        let n = self.original();
+        match k {
+            30 => isize::from(self.open) + isize::from(self.draft.is_some()),
+            31 => self.cursor as isize,
+            32 => e.position(n.start_tick).map_or(-1, |v| v as isize),
+            33 => e.velocity.unwrap_or(n.velocity) as isize,
+            34 => e.length.unwrap_or(n.end_tick - n.start_tick) as isize,
+            35 => isize::from(e.excluded),
+            36 => self.links().len() as isize,
+            37 => isize::from(self.saved),
+            38 => isize::from(self.project.can_undo()),
+            39 => isize::from(self.project.can_redo()),
+            40 => e.transpose as isize,
+            41 => e.offset as isize,
+            42 => self.project.edits().len() as isize,
+            _ => -1,
+        }
+    }
+}

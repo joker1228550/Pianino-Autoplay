@@ -55,7 +55,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Reference render failed" }
       - name: Check the actual Neon client with a clocked test output
         shell: pwsh
-        timeout-minutes: 3
+        timeout-minutes: 5
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           $assets = Join-Path $root 'CandidateA/Tower Unite Instrument Autoplayer'

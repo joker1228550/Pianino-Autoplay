@@ -1,0 +1,216 @@
+//! Build a replacement completely before publishing it. An existing Assist
+//! score remains attached to the played version until the next full start.
+use super::*;
+use pianino_midi::{Project, project_file};
+use pianino_preview::RATE;
+use std::sync::Arc;
+
+pub(super) struct Take {
+    player: Player,
+    practice: Option<Training>,
+    chart: Chart,
+    duration: u64,
+}
+impl Take {
+    fn prepare(app: &App, project: &Project) -> Result<Self, &'static str> {
+        let song = project.song();
+        let duration = Preview::prepare(song, &app.bank)
+            .map_err(|_| "Проверьте диапазон, длительность и число звучащих нот")?
+            .status()
+            .duration;
+        let mut chart = Chart::new(song);
+        let mut practice = app
+            .practice
+            .as_ref()
+            .map(|prev| {
+                let name = ["beginner", "easy", "medium", "hard", "expert"]
+                    [prev.session.ceiling() as usize];
+                Training::new(
+                    song,
+                    &chart,
+                    duration,
+                    name,
+                    prev.session.speed(),
+                    prev.hints,
+                )
+            })
+            .transpose()?;
+        let mask = practice.as_ref().map(|t| t.session.assigned().to_vec());
+        let mut player = Player::new(song.clone(), Arc::clone(&app.bank), app.ci, duration, mask)
+            .map_err(|_| "Не удалось открыть проигрыватель")?;
+        let duration = if let Some(t) = &mut practice {
+            t.apply(&mut chart, &mut player)?
+        } else {
+            duration
+        };
+        Ok(Self {
+            player,
+            practice,
+            chart,
+            duration,
+        })
+    }
+
+    pub(super) fn activate(mut self, app: &mut App) {
+        if let (Some(old), Some(t)) = (&app.practice, &mut self.practice) {
+            t.focused = old.focused
+        }
+        self.player.rehearse = app.player.rehearse;
+        self.player.set_volume(app.player.volume());
+        app.player = self.player;
+        app.practice = self.practice;
+        app.duration = self.duration;
+        app.chart = self.chart;
+        app.frame = 0;
+        app.overlay = canvas::overlay::Storage::default();
+    }
+}
+pub(super) fn read(path: &Path) -> Result<crate::notes::Book, String> {
+    let bytes = read_file(path, project_file::MAX_PROJECT_BYTES)?;
+    crate::notes::Book::read(path, &bytes).map_err(Into::into)
+}
+pub(super) fn available(app: &App) -> bool {
+    !app.state.busy()
+        && !app.video
+        && !app.placement.editing()
+        && app.practice.as_ref().is_none_or(|t| t.desk.is_none())
+}
+pub(super) fn stop(app: &mut App) {
+    if let Some((_, mut player)) = app.audition.take() {
+        player.action(2)
+    }
+}
+fn listen(app: &mut App, k: usize) -> Result<(), &'static str> {
+    let b = &app.book;
+    let p = if k == 0x42 && b.draft.is_some() {
+        b.candidate(13)?
+    } else {
+        b.project.clone()
+    };
+    let song = if k == 0x41 { p.original() } else { p.song() };
+    let duration = Preview::prepare(song, &app.bank)
+        .map_err(|_| "Эту версию нельзя воспроизвести. Проверьте состав партии")?
+        .status()
+        .duration;
+    let original = b.original().start_tick;
+    let edited = p.info(b.id()).unwrap().edited.start_tick;
+    let frame = |tick| {
+        song.tempo_map
+            .tick_to_frame(tick, RATE)
+            .ok_or("Слишком длинный фрагмент")
+    };
+    let from = frame(original.min(edited))?.saturating_sub(u64::from(RATE) / 3);
+    let end = frame(original.max(edited))?
+        .saturating_add(3 * u64::from(RATE))
+        .min(duration);
+    let mask = vec![false; song.notes.len()];
+    let mut player = Player::new(
+        song.clone(),
+        Arc::clone(&app.bank),
+        app.ci,
+        duration,
+        Some(mask.clone()),
+    )
+    .map_err(|_| "Ошибка запуска прослушивания")?;
+    player.configure_range(100, mask, Some(from..end))?;
+    player.set_volume(app.player.volume());
+    player.action(0);
+    app.audition = Some((if k == 0x41 { 1 } else { 2 }, player));
+    Ok(())
+}
+pub(super) fn watch(hwnd: Handle, app: &mut App) -> bool {
+    let Some((_, player)) = &app.audition else {
+        return false;
+    };
+    let phase = player.read().0;
+    if phase.busy() {
+        return true;
+    }
+    if phase == Phase::Error {
+        app.book.message = Some("Проверьте устройство Windows. Прослушивание прервано");
+        app.book.error = true;
+    }
+    stop(app);
+    invalidate(hwnd);
+    false
+}
+
+fn command(app: &mut App, k: usize) -> Result<(), &'static str> {
+    let b = &mut app.book;
+    b.message = None;
+    b.error = false;
+    if !b.open {
+        if k >= crate::notes::SELECT {
+            b.jump(k)
+        }
+        b.open = true;
+        return Ok(());
+    }
+    if k == 27 {
+        if b.draft.take().is_none() {
+            b.open = false
+        }
+        return Ok(());
+    }
+    if k == 111 + usize::from(app.keys.0[2]) {
+        return Ok(());
+    }
+    if matches!(k, 0x41 | 0x42) {
+        return listen(app, k);
+    }
+    if b.draft.is_some() {
+        if k != 13 {
+            b.adjust(k);
+            return Ok(());
+        }
+    } else {
+        match k {
+            13 | 0x45 => {
+                b.begin();
+                return Ok(());
+            }
+            0x53 => return b.save(),
+            0x49 => return b.export(),
+            0x5a | 0x59 | 0x52 => (),
+            _ => {
+                b.jump(k);
+                return Ok(());
+            }
+        }
+    }
+    let next = b.candidate(k)?;
+    if next.revision() != b.project.revision() {
+        let take = Take::prepare(app, &next)?;
+        app.book.project = next;
+        app.book.saved = false;
+        if app.practice.is_some() && app.state == Phase::Finished {
+            app.pending = Some(take);
+            app.book.message =
+                Some("Разбор сохранён. Новая партия вступит в силу при следующем запуске");
+        } else {
+            take.activate(app);
+            app.book.message = Some(if k == 0x52 {
+                "Восстановлен исходный MIDI. Для сохранения нажмите S"
+            } else {
+                "Изменения применены. Для сохранения нажмите S"
+            });
+        }
+    }
+    app.book.draft = None;
+    Ok(())
+}
+pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
+    if !available(app) {
+        return;
+    }
+    stop(app);
+    if let Err(reason) = command(app, k) {
+        app.book.message = Some(reason);
+        app.book.error = true;
+    }
+    app.hover = None;
+    app.focus = None;
+    refresh(hwnd, app);
+    invalidate(hwnd);
+    sync_layer(hwnd, app);
+}

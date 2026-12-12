@@ -13,6 +13,8 @@ mod layer;
 #[cfg(any(windows, test))]
 mod model;
 #[cfg(windows)]
+mod notes;
+#[cfg(windows)]
 mod runtime;
 #[cfg(windows)]
 mod training;

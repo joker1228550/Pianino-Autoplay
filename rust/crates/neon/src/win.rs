@@ -1,6 +1,7 @@
 //! Local Windows preview. Only this window consumes keyboard and mouse input.
 //! The window is owned by this UI thread. No application references cross the ABI.
 mod lesson;
+mod source;
 use super::{
     canvas,
     hud::Placement,
@@ -144,6 +145,10 @@ pub fn report(s: &str) {
 
 pub struct App {
     pub player: Player,
+    pub book: crate::notes::Book,
+    bank: std::sync::Arc<Bank>,
+    pending: Option<source::Take>,
+    pub audition: Option<(u8, Player)>,
     pub practice: Option<Training>,
     layer: layer::Layer,
     pub placement: Placement,
@@ -247,7 +252,8 @@ fn open() -> Result<App, String> {
     if args.next().is_some() {
         return Err("Ожидается банк и один MIDI-файл".into());
     }
-    let bytes = read_file(&midi_path, pianino_midi::MAX_FILE_BYTES)?;
+    let book = source::read(&midi_path)?;
+    let bytes = book.project.bytes();
     let title = if bytes == include_bytes!("../../../fixtures/neon-etude.mid") {
         "Фонари после дождя".into()
     } else {
@@ -257,8 +263,8 @@ fn open() -> Result<App, String> {
             .to_string_lossy()
             .into_owned()
     };
-    let song = pianino_midi::parse(&bytes).map_err(|e| e.to_string())?;
-    let bank = Bank::decode(&read_file(&bank_path, 28_681_288)?)?;
+    let song = book.project.song().clone();
+    let bank = std::sync::Arc::new(Bank::decode(&read_file(&bank_path, 28_681_288)?)?);
     let duration = Preview::prepare(&song, &bank)?.status().duration;
     let mut chart = Chart::new(&song);
     let mut practice = part
@@ -266,7 +272,7 @@ fn open() -> Result<App, String> {
         .map(|name| Training::new(&song, &chart, duration, name, speed, !quiet))
         .transpose()?;
     let mask = practice.as_ref().map(|p| p.session.assigned().to_vec());
-    let mut player = Player::new(song, bank, ci, duration, mask)?;
+    let mut player = Player::new(song, bank.clone(), ci, duration, mask)?;
     let duration = match practice.as_mut() {
         Some(t) => t.apply(&mut chart, &mut player)?,
         None => duration,
@@ -286,6 +292,10 @@ fn open() -> Result<App, String> {
         }
     }
     Ok(App {
+        book,
+        bank,
+        pending: None,
+        audition: None,
         player,
         practice,
         layer: layer::Layer::default(),
@@ -318,6 +328,11 @@ fn invalidate(hwnd: Handle) {
     }
 }
 
+impl App {
+    pub fn staged(&self) -> bool {
+        self.pending.is_some()
+    }
+}
 fn caption(hwnd: Handle, app: &App) {
     let title = if app.ci {
         let view = if app.video { " | Video" } else { "" };
@@ -334,7 +349,8 @@ fn caption(hwnd: Handle, app: &App) {
 }
 
 fn sync_layer(hwnd: Handle, app: &mut App) {
-    if !app.placement.visible(app.video)
+    if app.book.open
+        || !app.placement.visible(app.video)
         || app.practice.as_ref().is_some_and(|t| t.panel().is_some())
     {
         app.layer.hide();
@@ -401,7 +417,7 @@ fn refresh(hwnd: Handle, app: &mut App) {
         invalidate(hwnd);
     }
     // A second pause command may arrive before the UI sees the first reply.
-    let poll = app.player.needs_poll(state);
+    let poll = app.player.needs_poll(state) || source::watch(hwnd, app);
     if poll != app.polling {
         // SAFETY: one timer per window, dispatched on the owner thread.
         unsafe {
@@ -466,6 +482,12 @@ fn action(hwnd: Handle, app: &mut App, k: usize) {
         invalidate(hwnd);
         sync_layer(hwnd, app);
         return;
+    }
+    if k == 0
+        && !app.state.busy()
+        && let Some(take) = app.pending.take()
+    {
+        take.activate(app);
     }
     if app.practice.is_some() {
         if k == 0 && lesson::running(app) {
@@ -556,6 +578,10 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         0x8151 if app.ci => return Some(isize::from(app.layer.snapshot().is_some())),
         // Read-only telemetry for the owned --ci window test, never an
         // injection path, clock override or replacement for WM_KEYDOWN.
+        0x8152 if app.ci && wp == 43 => {
+            return Some(app.audition.as_ref().map_or(0, |(i, _)| isize::from(*i)));
+        }
+        0x8152 if app.ci && wp >= 30 => return Some(app.book.metric(wp)),
         0x8152 if app.ci => {
             let t = app.practice.as_ref()?;
             let score = t.session.score();
@@ -639,6 +665,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         }
         0x08 => {
             app.shifts = 0;
+            source::stop(app);
             if let Some(t) = &mut app.practice {
                 t.focused = false;
             }
@@ -705,6 +732,19 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 app.shifts |= shift_mask(lp);
             }
             let shift = app.shifts != 0 || down(16);
+            if app.book.open {
+                if !down(0x12)
+                    && (!modified || matches!(wp, 0x5a | 0x59 | 0x53))
+                    && (!repeat || matches!(wp, 0x25..=0x28))
+                {
+                    source::handle(hwnd, app, wp);
+                }
+                return Some(0);
+            }
+            if !modified && !shift && !repeat && wp == 0x45 && source::available(app) {
+                source::handle(hwnd, app, wp);
+                return Some(0);
+            }
             let virtual_play = app.practice.is_some()
                 && app.state.busy()
                 && app.keyboard == keys::Mapping::Virtual;
@@ -712,7 +752,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 switch_keyboard(hwnd, app);
                 return Some(0);
             }
-            if !modified && (!down(16) || wp == 0xbb) && lesson::key(hwnd, app, wp, repeat) {
+            if !modified && (!shift || wp == 0xbb) && lesson::key(hwnd, app, wp, repeat) {
                 return Some(0);
             }
             if app.practice.as_ref().is_some_and(|t| t.panel().is_some()) {
@@ -734,7 +774,13 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                     note_down(hwnd, app, note, repeat);
                     return Some(0);
                 }
-                if !repeat && !shift && !app.state.busy() && !app.video && !lesson::running(app) {
+                if !repeat
+                    && !shift
+                    && !app.state.busy()
+                    && !app.video
+                    && !lesson::running(app)
+                    && app.pending.is_none()
+                {
                     let t = app.practice.as_ref()?;
                     let speed = t.session.speed();
                     let choice = match wp {
@@ -839,6 +885,17 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         0x200..=0x202 if !app.video => {
             let x = (lp as i16) as i32;
             let y = ((lp >> 16) as i16) as i32;
+            if source::available(app) && app.pressed.is_none() {
+                if msg == 0x201
+                    && let Some(k) = layout.note_hit(app, x, y)
+                {
+                    source::handle(hwnd, app, k);
+                    return Some(0);
+                }
+                if app.book.open {
+                    return Some(0);
+                }
+            }
             if layout.mapping_hit(x, y) && msg == 0x201 {
                 switch_keyboard(hwnd, app);
                 return Some(0);

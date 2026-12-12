@@ -2,6 +2,7 @@
 //! testing and painting. Display time comes from played frames, never a timer.
 mod lesson;
 pub mod overlay;
+mod source;
 use crate::{
     keys,
     model::Keyboard,
@@ -131,6 +132,67 @@ impl Layout {
     }
 }
 
+fn studio_keys(app: &App, w: i32) -> Keyboard {
+    Keyboard::new(
+        app.chart.low,
+        if app.keyboard == keys::Mapping::Virtual && app.practice.is_some() {
+            app.chart.high.max(96)
+        } else {
+            app.chart.high
+        },
+        54,
+        w - 108,
+    )
+}
+struct Roll {
+    x0: i32,
+    x1: i32,
+    y0: i32,
+    y1: i32,
+    low: i32,
+    high: i32,
+    start: u64,
+    stop: u64,
+}
+impl Roll {
+    fn new(layout: &Layout, app: &App) -> Self {
+        let compact = layout.h < 680;
+        let y0 = if compact { 149 } else { 170 } + 82;
+        let y1 = layout.h - 153 - if compact { 76 } else { 96 } - 19;
+        let low = (i32::from(app.chart.low) - 3).max(0);
+        let high = (i32::from(app.chart.high) + 3).max(low + 12);
+        let (start, stop) = keys::studio_window(app.frame, app.duration);
+        Self {
+            x0: 99,
+            x1: layout.w - 55,
+            y0,
+            y1,
+            low,
+            high,
+            start,
+            stop,
+        }
+    }
+    fn x(&self, frame: u64) -> i32 {
+        let window = self.stop - self.start;
+        self.x0
+            + ((frame.saturating_sub(self.start).min(window) * (self.x1 - self.x0) as u64) / window)
+                as i32
+    }
+    fn y(&self, pitch: i32) -> i32 {
+        self.y1 - (pitch - self.low) * (self.y1 - self.y0) / (self.high - self.low)
+    }
+    fn rect(&self, n: &crate::model::Tone) -> (i32, i32, i32, i32) {
+        let height = ((self.y1 - self.y0) / (self.high - self.low) + 2).clamp(4, 10);
+        let x = self.x(n.start);
+        (
+            x,
+            self.y(i32::from(n.pitch)) - height / 2,
+            (self.x(n.end) - x - 2).max(3).min(self.x1 - x),
+            height,
+        )
+    }
+}
 struct Canvas<'a> {
     dc: H,
     layout: &'a Layout,
@@ -380,6 +442,10 @@ impl Canvas<'_> {
             keys::Mapping::Studio => "Studio · 37",
         };
         self.label((w - 151, 32, 115), legend, 14, 700, CYAN, 2);
+        if app.book.open {
+            self.source(app);
+            return;
+        }
         if let Some(t) = &app.practice {
             if let Some(d) = t.panel() {
                 self.lesson(app, t, d);
@@ -420,7 +486,12 @@ impl Canvas<'_> {
             WHITE,
             0,
         );
-        let meta = if let Some(reason) = &app.hud_error {
+        let meta = if app.staged() && !app.state.busy() {
+            format!(
+                "Новая версия на F{}    /    B — разбор прежней попытки",
+                app.keys.0[0]
+            )
+        } else if let Some(reason) = &app.hud_error {
             reason.clone()
         } else if app.countdown != 0 {
             format!("До старта   ·   {} с", app.countdown)
@@ -488,9 +559,22 @@ impl Canvas<'_> {
             } else {
                 "Партитура".to_owned()
             };
-            self.label((56, top + 26, w - 516), &heading, 16, 700, WHITE, 0);
+            self.label(
+                (56, top + 26, w - if app.state.busy() { 516 } else { 610 }),
+                &heading,
+                16,
+                700,
+                WHITE,
+                0,
+            );
         } else {
             self.label((56, top + 26, 250), "Партитура", 17, 700, WHITE, 0);
+        }
+        if !app.state.busy()
+            && !app.placement.editing()
+            && app.practice.as_ref().is_none_or(|t| t.desk.is_none())
+        {
+            self.label((w - 547, top + 26, 106), "Ноты   E", 14, 700, CYAN, 1);
         }
         let channels = app.chart.channels;
         let colors = [CYAN, PURPLE, 0x84addf, 0xf9ba85];
@@ -517,7 +601,7 @@ impl Canvas<'_> {
                 MUTED,
                 0,
             );
-        } else if count <= 4 {
+        } else if count <= 3 {
             for ch in (0..16).rev() {
                 if channels[ch] {
                     self.circle(right - 93, top + 27, 4, colors[ch % 4]);
@@ -542,18 +626,21 @@ impl Canvas<'_> {
                 2,
             );
         }
-        let (x0, x1) = (99, w - 55);
-        let ky = bottom - if self.layout.h < 680 { 76 } else { 96 };
-        let (y0, y1) = (top + 82, ky - 19);
-        let low = (i32::from(app.chart.low) - 3).max(0);
-        let high = (i32::from(app.chart.high) + 3).max(low + 12);
-        let ypos = |pitch| y1 - (pitch - low) * (y1 - y0) / (high - low);
+        let roll = Roll::new(self.layout, app);
+        let Roll {
+            x0,
+            x1,
+            y0,
+            y1,
+            low,
+            high,
+            start,
+            stop,
+        } = roll;
+        let ky = y1 + 19;
         let span = u64::from(RATE);
-        let (start, stop) = keys::studio_window(app.frame, app.duration);
-        let window = stop - start;
-        let xp = |f: u64| {
-            x0 + ((f.saturating_sub(start).min(window) * (x1 - x0) as u64) / window) as i32
-        };
+        let xp = |f| roll.x(f);
+        let ypos = |p| roll.y(p);
         self.round(x0, y0, x1 - x0, y1 - y0, 5, 0x0b1528);
         let step = if y1 - y0 < (high - low) * 2 { 24 } else { 12 };
         for p in (0..=132).step_by(step) {
@@ -582,15 +669,12 @@ impl Canvas<'_> {
             );
         }
         let xplay = xp(app.frame);
-        let height = ((y1 - y0) / (high - low) + 2).clamp(4, 10);
         let mut lit = [0u32; 128];
         for n in app.chart.visible(start, stop) {
-            let x = xp(n.start);
-            let ww = (xp(n.end) - x - 2).max(3).min(x1 - x);
+            let (x, y, ww, height) = roll.rect(n);
             if ww <= 0 {
                 continue;
             }
-            let y = ypos(i32::from(n.pitch)) - height / 2;
             let color = colors[n.voice as usize % 4];
             let live = n.start <= app.frame
                 && app.frame < n.end
@@ -620,16 +704,7 @@ impl Canvas<'_> {
         }
         self.bar(xplay - 1, y0, 2, y1 - y0 + 3, CYAN);
         self.circle(xplay, y0, 4, CYAN);
-        let keys = Keyboard::new(
-            app.chart.low,
-            if app.keyboard == keys::Mapping::Virtual && app.practice.is_some() {
-                app.chart.high.max(96)
-            } else {
-                app.chart.high
-            },
-            54,
-            w - 108,
-        );
+        let keys = studio_keys(app, w);
         self.played(app, &mut lit);
         self.keyboard(keys, &lit, ky, bottom - 16);
         if app.practice.is_some() {
