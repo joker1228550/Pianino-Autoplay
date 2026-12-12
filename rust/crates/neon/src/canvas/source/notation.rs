@@ -532,7 +532,14 @@ mod tests {
             assert!(y + ch * rows as i32 <= l.h - 141);
             for saved in [false, true] {
                 let controls: Vec<_> = l.writing_controls(saved).collect();
-                assert_eq!(controls.len(), 12 + usize::from(saved));
+                assert_eq!(controls.len(), 13 + usize::from(saved));
+                let history: Vec<_> = controls
+                    .iter()
+                    .filter(|btn| btn.0 == crate::win::versions::TEXT_ENTRY)
+                    .collect();
+                assert_eq!(history.len(), 1);
+                assert!(history[0].1 >= 321 && history[0].2 == 89);
+                assert_eq!(controls.iter().any(|x| x.0 == SAVE_AS), saved);
                 for (i, &Button(_, left, mid, width, _)) in controls.iter().enumerate() {
                     let half = l.source_button_half(mid, width);
                     assert!(left >= 36 && left + width <= l.w - 36);

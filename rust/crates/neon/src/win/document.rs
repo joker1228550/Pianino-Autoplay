@@ -117,6 +117,158 @@ fn pick(hwnd: Handle, mode: Dialog) -> Result<Option<PathBuf>, String> {
     Ok(Some(PathBuf::from(OsString::from_wide(&buf[..len]))))
 }
 
+// Library imports accept a group. Keep Ctrl+O and the studio's one-file
+// drop independent. Bound the expanded paths too, since the dialog returns
+// the shared directory only once.
+const MUSIC_COUNT: usize = 10_000;
+const MUSIC_UNITS: usize = 1 << 20;
+const PATH_UNITS: usize = 32767;
+const BAD_PATH: &str = "Выберите файлы или папки с полными локальными путями";
+const BIG_GROUP: &str = "Слишком много файлов или слишком длинные пути. Уменьшите группу.";
+
+fn music_component(name: &str) -> bool {
+    !name.is_empty()
+        && !name.ends_with(['.', ' '])
+        && !name.contains(['/', '\\', ':', '*', '?', '"', '<', '>', '|'])
+        && !name.chars().any(char::is_control)
+}
+
+fn music_path(units: &[u16]) -> Result<PathBuf, &'static str> {
+    if units.len() > PATH_UNITS {
+        return Err(BIG_GROUP);
+    }
+    let name = String::from_utf16(units).map_err(|_| BAD_PATH)?;
+    let drive = name.strip_prefix(r"\\?\").unwrap_or(&name);
+    if !matches!(
+        drive.as_bytes(),
+        [b'A'..=b'Z' | b'a'..=b'z', b':', b'\\' | b'/', ..]
+    ) || !Path::new(&name).is_absolute()
+        || !drive[3..]
+            .split_terminator(['\\', '/'])
+            .all(music_component)
+    {
+        return Err(BAD_PATH);
+    }
+    Ok(PathBuf::from(name))
+}
+
+fn music_selection(buf: &[u16], offset: usize) -> Result<Vec<PathBuf>, &'static str> {
+    fn field<'a>(buf: &mut &'a [u16]) -> Result<&'a [u16], &'static str> {
+        let end = buf.iter().position(|&c| c == 0).ok_or(BAD_PATH)?;
+        let head = &buf[..end];
+        *buf = &buf[end + 1..];
+        Ok(head)
+    }
+    let mut rest = buf;
+    let first = field(&mut rest)?;
+    let path = music_path(first)?;
+    let file_start = first
+        .iter()
+        .rposition(|&c| c == b'\\' as u16 || c == b'/' as u16)
+        .ok_or(BAD_PATH)?
+        + 1;
+    // nFileOffset points into the full path for one file, or past the
+    // directory's NUL for Explorer's directory + bare names format.
+    if offset < first.len() {
+        if offset != file_start || rest.iter().any(|&c| c != 0) {
+            return Err(BAD_PATH);
+        }
+        return Ok(vec![path]);
+    }
+    if offset != first.len() + 1 {
+        return Err(BAD_PATH);
+    }
+    let prefix = first.len() + usize::from(file_start < first.len());
+    let mut remaining = MUSIC_UNITS;
+    let mut paths = Vec::new();
+    loop {
+        let leaf = field(&mut rest)?;
+        if leaf.is_empty() {
+            if paths.is_empty() || rest.iter().any(|&c| c != 0) {
+                return Err(BAD_PATH);
+            }
+            return Ok(paths);
+        }
+        let len = prefix + leaf.len();
+        if paths.len() >= MUSIC_COUNT || len > PATH_UNITS || len > remaining {
+            return Err(BIG_GROUP);
+        }
+        remaining -= len;
+        let name = String::from_utf16(leaf).map_err(|_| BAD_PATH)?;
+        if !music_component(&name) {
+            return Err(BAD_PATH);
+        }
+        paths.push(path.join(name));
+    }
+}
+
+pub(super) fn pick_music(hwnd: Handle) -> Result<Vec<PathBuf>, String> {
+    let filter = wide("Партии Pianino\0*.mid;*.midi;*.txt;*.autoplay;*.pianino\0Все файлы\0*.*\0");
+    let title = wide("Моя музыка · добавить файлы");
+    let mut buf = vec![0u16; MUSIC_UNITS];
+    // SAFETY: zero is valid for all unused integer and raw pointer fields.
+    let mut dialog: OpenFile = unsafe { std::mem::zeroed() };
+    dialog.size = size_of::<OpenFile>() as u32;
+    dialog.owner = hwnd;
+    dialog.filter = filter.as_ptr();
+    dialog.selected = 1;
+    dialog.file = buf.as_mut_ptr();
+    dialog.max_file = buf.len() as u32;
+    dialog.title = title.as_ptr();
+    // Same as Open, with OFN_ALLOWMULTISELECT in Explorer mode.
+    dialog.flags = 0x80000 | 0x02000000 | 0x800 | 8 | 4 | 0x1000 | 0x200;
+    // SAFETY: all buffers remain live for the synchronous dialog.
+    if unsafe { GetOpenFileNameW(&mut dialog) } == 0 {
+        // SAFETY: immediately on the calling thread.
+        return match unsafe { CommDlgExtendedError() } {
+            0 => Ok(Vec::new()),
+            0x3003 => Err(BIG_GROUP.into()), // FNERR_BUFFERTOOSMALL
+            _ => Err("Не удалось открыть окно выбора файлов".into()),
+        };
+    }
+    music_selection(&buf, dialog.offset as usize).map_err(String::from)
+}
+
+pub(super) fn music_drop(handle: Handle) -> Result<Vec<PathBuf>, String> {
+    struct OwnedDrop(Handle);
+    impl Drop for OwnedDrop {
+        fn drop(&mut self) {
+            // SAFETY: WM_DROPFILES transfers ownership exactly once.
+            unsafe { DragFinish(self.0) }
+        }
+    }
+    if handle == 0 {
+        return Err(BAD_PATH.into());
+    }
+    let drop = OwnedDrop(handle);
+    // SAFETY: query count and lengths on the live HDROP with no output buffer.
+    let count = unsafe { DragQueryFileW(drop.0, u32::MAX, std::ptr::null_mut(), 0) };
+    if count == 0 {
+        return Err(BAD_PATH.into());
+    }
+    if count as usize > MUSIC_COUNT {
+        return Err(BIG_GROUP.into());
+    }
+    let mut paths = Vec::with_capacity(count as usize);
+    let mut remaining = MUSIC_UNITS;
+    for i in 0..count {
+        // SAFETY: i is within the reported list.
+        let len = unsafe { DragQueryFileW(drop.0, i, std::ptr::null_mut(), 0) } as usize;
+        if len > PATH_UNITS || len > remaining {
+            return Err(BIG_GROUP.into());
+        }
+        remaining -= len;
+        let mut buf = vec![u16::MAX; len + 1];
+        // SAFETY: allocated the requested UTF-16 capacity including NUL.
+        let read = unsafe { DragQueryFileW(drop.0, i, buf.as_mut_ptr(), buf.len() as u32) };
+        if read as usize != len || buf[len] != 0 {
+            return Err(BAD_PATH.into());
+        }
+        paths.push(music_path(&buf[..len])?);
+    }
+    Ok(paths)
+}
+
 pub(super) fn dropped(handle: Handle) -> Result<Option<PathBuf>, String> {
     // SAFETY: WM_DROPFILES transfers the HDROP to the recipient. Query the
     // count and exact capacity first. Release the handle on every path.
@@ -389,6 +541,91 @@ fn fixture(names: &str) -> Option<Handle> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn explorer_music_paths_use_utf16_offsets_and_keep_selection_order() {
+        let dir = r"C:\Музыка 🎵\Ноты и эскизы";
+        let first = "Тема 2 🎹.mid";
+        let next = "Тема 1.autoplay";
+        let offset = wide(dir).len();
+        let single = wide(&format!("{dir}\\{first}"));
+        assert_eq!(
+            music_selection(&single, offset).unwrap(),
+            [Path::new(dir).join(first)]
+        );
+        let many = wide(&format!("{dir}\0{first}\0{next}\0"));
+        assert_eq!(
+            music_selection(&many, offset).unwrap(),
+            [Path::new(dir).join(first), Path::new(dir).join(next)]
+        );
+        let root = wide("D:\\\0a.txt\0b.txt\0");
+        assert_eq!(
+            music_selection(&root, 4).unwrap(),
+            [Path::new(r"D:\a.txt"), Path::new(r"D:\b.txt")]
+        );
+    }
+
+    #[test]
+    fn malformed_explorer_group_never_returns_a_partial_selection() {
+        for bad in ["..", ".", r"d:\x", r"sub\x", "../x", "b:stream", "\n", "x?"] {
+            let group = wide(&format!("C:\\a\0ok.mid\0{bad}\0"));
+            assert_eq!(music_selection(&group, 5), Err(BAD_PATH));
+        }
+        for bad in [
+            r"x.mid",
+            r"C:x.mid",
+            r"\x.mid",
+            r"C:\..\x.mid",
+            r"\\host\dir\x",
+        ] {
+            assert_eq!(
+                music_path(&bad.encode_utf16().collect::<Vec<_>>()),
+                Err(BAD_PATH)
+            );
+        }
+        let group = wide("C:\\a\0ok.mid\0");
+        assert!(music_selection(&[], 0).is_err());
+        assert!(music_selection(&group, 3).is_err());
+        assert!(music_selection(&group[..group.len() - 1], 5).is_err());
+        assert!(music_selection(&wide("C:\\a\0ok.mid\0\0extra\0"), 5).is_err());
+        let mut invalid = wide("C:\\a\0x\0");
+        invalid[5] = 0xd800;
+        assert!(music_selection(&invalid, 5).is_err());
+    }
+
+    #[test]
+    fn music_groups_bound_file_count_path_length_and_expanded_directories() {
+        let group = wide(&format!("C:\\a\0{}", "x\0".repeat(MUSIC_COUNT)));
+        assert_eq!(music_selection(&group, 5).unwrap().len(), MUSIC_COUNT);
+        let group = wide(&format!("C:\\a\0{}", "x\0".repeat(MUSIC_COUNT + 1)));
+        assert_eq!(music_selection(&group, 5), Err(BIG_GROUP));
+        let name = "x".repeat(PATH_UNITS - 5);
+        assert!(music_selection(&wide(&format!("C:\\a\0{name}\0")), 5).is_ok());
+        assert_eq!(
+            music_selection(&wide(&format!("C:\\a\0{name}x\0")), 5),
+            Err(BIG_GROUP)
+        );
+        let dir = format!("C:\\{}", r"Папка\".repeat(250));
+        let group = wide(&format!("{dir}\0{}", "x\0".repeat(1000)));
+        assert_eq!(music_selection(&group, wide(&dir).len()), Err(BIG_GROUP));
+    }
+
+    #[test]
+    fn library_drop_accepts_a_folder_and_mixed_paths_or_rejects_the_whole_list() {
+        let dir = r"C:\Ноты и эскизы";
+        let file = r"D:\Музыка\Песня 🎵.txt";
+        let read = |names: &str| music_drop(fixture(names).unwrap());
+        assert_eq!(read(&format!("{dir}\0")).unwrap(), [Path::new(dir)]);
+        assert_eq!(
+            read(&format!("{file}\0{dir}\0")).unwrap(),
+            [Path::new(file), Path::new(dir)]
+        );
+        assert!(read(&format!("{file}\0relative.mid\0")).is_err());
+        assert!(read(&"C:\\a\0".repeat(MUSIC_COUNT + 1)).is_err());
+        assert!(read(&format!("C:\\{}\0", "x".repeat(PATH_UNITS))).is_err());
+        assert!(music_drop(0).is_err());
+    }
+
     #[test]
     fn windows_accepts_one_wide_path_even_with_spaces_and_rejects_two() {
         assert_eq!(

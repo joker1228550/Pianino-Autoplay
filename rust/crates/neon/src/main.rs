@@ -6,6 +6,9 @@ mod calibration;
 mod canvas;
 #[cfg(any(windows, test))]
 mod changes;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod collection;
 #[cfg(windows)]
 mod desk;
 #[cfg(any(windows, test))]
@@ -14,6 +17,9 @@ mod hud;
 mod keys;
 #[cfg(windows)]
 mod layer;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod library;
 #[cfg(any(windows, test))]
 mod manual;
 #[cfg(windows)]

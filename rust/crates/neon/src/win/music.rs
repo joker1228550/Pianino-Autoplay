@@ -1,0 +1,636 @@
+//! Scan selected files on a reader thread. It never touches the index,
+//! player, window or previous profile. Only the live panel can commit a batch.
+use super::*;
+use crate::{
+    collection::View,
+    library::{Id, Library},
+    notes::writing::Input,
+};
+use pianino_midi::project_file::{sha256, writing::MAX_BYTES};
+use std::{
+    fs,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread::JoinHandle,
+};
+
+pub(super) const TIMER: usize = 7;
+type Files = Vec<(PathBuf, [u8; 32])>;
+const LIMIT: usize = 10_000;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Action {
+    Back,
+    Add,
+    Search,
+    Starred,
+    Sort,
+    Favorite,
+    Name,
+    Remove,
+    Undo,
+    Open,
+    Row(usize),
+    Mark(usize),
+}
+use Action::*;
+#[derive(PartialEq, Eq)]
+enum Confirm {
+    Remove(Vec<Id>),
+    Changed(Id, [u8; 32]),
+}
+
+struct Scan {
+    cancelled: Arc<AtomicBool>,
+    job: JoinHandle<Result<Files, String>>,
+}
+pub struct Panel {
+    pub lib: Library,
+    pub view: View,
+    pub focus: Action,
+    pub name: Option<String>,
+    pub message: String,
+    pub error: bool,
+    pub favorite_count: usize,
+    confirm: Option<Confirm>,
+    surrogate: Option<u16>,
+    composing: bool,
+    scan: Option<Scan>,
+}
+impl Panel {
+    pub fn busy(&self) -> bool {
+        self.scan.is_some()
+    }
+    pub fn removing(&self) -> bool {
+        matches!(self.confirm, Some(Confirm::Remove(_)))
+    }
+    pub fn changed(&self) -> bool {
+        matches!(self.confirm, Some(Confirm::Changed(..)))
+    }
+    fn rebuild(&mut self, keep: Option<Id>) {
+        self.favorite_count = self.lib.songs().iter().filter(|s| s.favorite).count();
+        self.view.rebuild(&self.lib, keep);
+        self.focus = Row(self.view.current);
+        self.confirm = None;
+    }
+    fn notice(&mut self, message: impl Into<String>, error: bool) {
+        self.message = message.into();
+        self.error = error;
+    }
+    fn focus_row(&mut self, i: usize, toggle: bool, range: bool) {
+        self.view.select(&self.lib, i, toggle, range);
+        self.focus = Row(self.view.current);
+    }
+    fn edit(&mut self, unit: u16) {
+        let field = if let Some(s) = &mut self.name {
+            s
+        } else if self.focus == Search {
+            &mut self.view.query
+        } else {
+            return;
+        };
+        if unit == 8 {
+            field.pop();
+            self.surrogate = None;
+        } else {
+            let prev = self.surrogate.take();
+            let c = match unit {
+                0xd800..=0xdbff => {
+                    self.surrogate = Some(unit);
+                    return;
+                }
+                0xdc00..=0xdfff => {
+                    prev.and_then(|high| char::decode_utf16([high, unit]).next()?.ok())
+                }
+                _ => char::from_u32(u32::from(unit)),
+            };
+            let Some(c) = c.filter(|c| !c.is_control()) else {
+                return;
+            };
+            if field.chars().count() >= 96 {
+                return;
+            }
+            field.push(c);
+        }
+        self.confirm = None;
+        self.notice("", false);
+        if self.name.is_none() {
+            self.view.filter(&self.lib, None);
+        }
+    }
+}
+pub(super) fn metric(app: &App, k: usize) -> isize {
+    let Some(p) = &app.music else {
+        return if k == 190 { 0 } else { -1 };
+    };
+    match k {
+        190 => 1,
+        191 => p.lib.songs().len() as isize,
+        192 => p.view.rows.len() as isize,
+        193 => p.view.marked.len() as isize,
+        194 => p.view.current as isize,
+        195 => p.favorite_count as isize,
+        196 => p.lib.can_undo() as isize,
+        197 => p.error as isize,
+        198 => p.busy() as isize,
+        199 => p.name.is_some() as isize,
+        _ => -1,
+    }
+}
+pub(super) fn open(hwnd: Handle, app: &mut App) {
+    if !source::available(app)
+        || app.book.open
+        || app.practice.is_some()
+        || app.music.is_some()
+        || app.player.read().0.busy()
+    {
+        return;
+    }
+    let dir = if app.ci {
+        std::env::var_os("PIANINO_LIBRARY_DIR")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+    } else {
+        sc::location().map(|p| p.with_file_name("Music"))
+    };
+    let load = dir
+        .ok_or_else(|| "Папка музыки недоступна. Проверьте профиль Windows.".to_owned())
+        .and_then(Library::open);
+    let lib = match load {
+        Ok(lib) => lib,
+        Err(e) => {
+            if app.ci {
+                app.hud_error = Some(e);
+            } else {
+                // SAFETY: this modal call retains none of the UTF-16 buffers.
+                unsafe {
+                    MessageBoxW(hwnd, wide(&e).as_ptr(), wide("Моя музыка").as_ptr(), 0x30);
+                }
+            }
+            return;
+        }
+    };
+    let mut p = Panel {
+        lib,
+        view: View::default(),
+        focus: Row(0),
+        name: None,
+        message: String::new(),
+        error: false,
+        favorite_count: 0,
+        confirm: None,
+        surrogate: None,
+        composing: false,
+        scan: None,
+    };
+    p.rebuild(None);
+    app.music = Some(p);
+    app.hover = None;
+    app.shifts = 0;
+    sync_layer(hwnd, app);
+    invalidate(hwnd)
+}
+fn supported_file(path: &Path) -> bool {
+    path.extension().and_then(|s| s.to_str()).is_some_and(|s| {
+        ["midi", "mid", "pianino", "autoplay", "txt"]
+            .iter()
+            .any(|v| s.eq_ignore_ascii_case(v))
+    })
+}
+fn read(path: &Path) -> Result<(Input, [u8; 32]), String> {
+    if !path.is_absolute()
+        || !supported_file(path)
+        || !fs::symlink_metadata(path).is_ok_and(|m| m.is_file())
+    {
+        return Err("Файл недоступен. Проверьте путь или добавьте его из новой папки.".into());
+    }
+    let data = read_file(path, MAX_BYTES)?;
+    let input = Input::read(path, &data)?;
+    Ok((input, sha256(&data)))
+}
+fn prepare(paths: Vec<PathBuf>, cancelled: &AtomicBool) -> Result<Files, String> {
+    let mut files = Vec::new();
+    for path in paths {
+        if cancelled.load(Ordering::Relaxed) {
+            return Err("Импорт отменён".into());
+        }
+        if path.is_absolute() && fs::symlink_metadata(&path).is_ok_and(|m| m.is_dir()) {
+            let start = files.len();
+            for item in fs::read_dir(path).map_err(|_| "Нет доступа к выбранной папке")?
+            {
+                if cancelled.load(Ordering::Relaxed) {
+                    return Err("Импорт отменён".into());
+                }
+                let item = item.map_err(|_| "Не удалось прочитать список файлов")?;
+                if item
+                    .file_type()
+                    .map_err(|_| "Не удалось проверить файл")?
+                    .is_file()
+                    && supported_file(&item.path())
+                {
+                    files.push(item.path());
+                    if files.len() > LIMIT {
+                        return Err("В одной группе можно добавить до 10 000 файлов".into());
+                    }
+                }
+            }
+            files[start..].sort();
+        } else {
+            files.push(path);
+        }
+        if files.len() > LIMIT {
+            return Err("В одной группе можно добавить до 10 000 файлов".into());
+        }
+    }
+    if files.is_empty() {
+        return Err("В папке нет MIDI, TXT или проектов Pianino".into());
+    }
+    let mut valid = Vec::with_capacity(files.len());
+    for path in files {
+        if cancelled.load(Ordering::Relaxed) {
+            return Err("Импорт отменён".into());
+        }
+        let (_, digest) = read(&path).map_err(|why| {
+            format!(
+                "{} — {why}",
+                path.file_name().unwrap_or_default().to_string_lossy()
+            )
+        })?;
+        valid.push((path, digest));
+    }
+    Ok(valid)
+}
+fn start(hwnd: Handle, p: &mut Panel, paths: Vec<PathBuf>) -> Result<(), String> {
+    if paths.is_empty() || p.busy() {
+        return Ok(());
+    }
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let flag = cancelled.clone();
+    let job = std::thread::Builder::new()
+        .name("music-import".into())
+        .spawn(move || prepare(paths, &flag))
+        .map_err(|_| "Не удалось начать проверку файлов")?;
+    // SAFETY: owned timer, no callback, no data pointers.
+    if unsafe { SetTimer(hwnd, TIMER, 80, 0) } == 0 {
+        cancelled.store(true, Ordering::Relaxed);
+        return Err("Импорт недоступен".into());
+    }
+    p.scan = Some(Scan { cancelled, job });
+    p.notice(
+        "Проверяем файлы. Esc отменит добавление всей группы.",
+        false,
+    );
+    Ok(())
+}
+fn stop_timer(hwnd: Handle) {
+    // SAFETY: only the library's own timer is stopped.
+    unsafe {
+        KillTimer(hwnd, TIMER);
+    }
+}
+pub(super) fn tick(hwnd: Handle, app: &mut App) {
+    let Some(p) = &mut app.music else {
+        stop_timer(hwnd);
+        return;
+    };
+    if !p.scan.as_ref().is_some_and(|s| s.job.is_finished()) {
+        return;
+    }
+    stop_timer(hwnd);
+    let scan = p.scan.take().unwrap();
+    let keep = p.view.selected(&p.lib);
+    // Restore focus by ID even when re-adding a previously removed song.
+    let result = scan
+        .job
+        .join()
+        .unwrap_or_else(|_| Err("Проверка файлов прервалась".into()))
+        .and_then(|files| p.lib.add(files));
+    match result {
+        Ok(n) => {
+            let focus = p.focus;
+            p.rebuild(keep);
+            if focus == Search {
+                p.focus = Search;
+            }
+            p.notice(
+                format!("Добавлено или восстановлено  {n}. Повторы пропущены."),
+                false,
+            );
+        }
+        Err(e) => p.notice(format!("Группа не добавлена. {e}"), true),
+    }
+    invalidate(hwnd)
+}
+fn close(hwnd: Handle, app: &mut App) {
+    stop_timer(hwnd);
+    if let Some(s) = app.music.take().and_then(|p| p.scan) {
+        s.cancelled.store(true, Ordering::Relaxed)
+    }
+    app.focus = None;
+    app.hover = None;
+    app.shifts = 0;
+    sync_layer(hwnd, app);
+}
+fn load_song(hwnd: Handle, app: &mut App, confirmed: Option<Confirm>) -> Result<(), String> {
+    if app.book.dirty() {
+        return Err("Сохраните правки текущей партии перед открытием другой.".into());
+    }
+    let p = app.music.as_mut().unwrap();
+    let s = p.view.unique(&p.lib)?.clone();
+    let (input, digest) = read(&s.path)?;
+    if digest != s.digest {
+        let confirm = Confirm::Changed(s.id, digest);
+        if confirmed != Some(confirm) {
+            p.confirm = Some(Confirm::Changed(s.id, digest));
+            return Err(
+                "Файл изменён. Нажмите «Обновить и открыть», чтобы принять новую версию.".into(),
+            );
+        }
+    }
+    let take = match &input {
+        Input::Score(b) => Some(source::Take::for_document(app, &b.project)?),
+        Input::Draft(_) => None,
+    };
+    versions::protect(app, crate::recovery::Reason::Switch)?;
+    if digest != s.digest {
+        app.music.as_mut().unwrap().lib.refresh(s.id, digest)?;
+    }
+    match (input, take) {
+        (Input::Score(book), Some(t)) => {
+            document::install(hwnd, app, s.path, *book, t);
+            app.title = s.title;
+        }
+        (Input::Draft(e), None) => app.book.begin_composition(*e)?,
+        _ => unreachable!(),
+    }
+    close(hwnd, app);
+    Ok(())
+}
+
+fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
+    let p = app.music.as_mut().unwrap();
+    let confirmed = p.confirm.take();
+    p.notice("", false);
+    p.surrogate = None;
+    if let Some(text) = &p.name {
+        match a {
+            Back => {
+                p.name = None;
+                p.focus = Row(p.view.current);
+            }
+            Name => {
+                let id = p.view.unique(&p.lib)?.id;
+                p.lib.rename(id, text.trim())?;
+                p.name = None;
+                p.rebuild(Some(id));
+                p.notice("Название в списке изменено. Имя файла сохранено.", false)
+            }
+            _ => {}
+        }
+        return Ok(());
+    }
+    if p.busy() && !matches!(a, Back | Row(_) | Mark(_) | Search | Sort | Starred) {
+        p.notice("Идёт проверка файлов. Esc отменяет импорт.", false);
+        return Ok(());
+    }
+    let selected = p.view.selected(&p.lib);
+    match a {
+        Back if p.busy() => {
+            stop_timer(hwnd);
+            let task = p.scan.take().unwrap();
+            task.cancelled.store(true, Ordering::Relaxed);
+            p.notice("Импорт отменён. Список не изменился.", false);
+        }
+        Back => close(hwnd, app),
+        Add => {
+            let paths = if app.ci {
+                std::env::var_os("PIANINO_LIBRARY_INPUT")
+                    .map(|s| std::env::split_paths(&s).collect())
+                    .unwrap_or_default()
+            } else {
+                document::pick_music(hwnd)?
+            };
+            start(hwnd, p, paths)?;
+        }
+        Search => p.focus = Search,
+        Starred | Sort => {
+            if a == Starred {
+                p.view.favorites = !p.view.favorites
+            } else {
+                p.view.alphabetical = !p.view.alphabetical
+            }
+            p.view.filter(&p.lib, selected);
+            p.focus = Row(p.view.current);
+        }
+        Row(i) | Mark(i) => {
+            // SAFETY: modifier query for a click or key in the foreground client.
+            let (ctrl, shift) = unsafe { (GetKeyState(17) < 0, GetKeyState(16) < 0) };
+            p.focus_row(i, ctrl || matches!(a, Mark(_)), shift);
+        }
+        Name => {
+            p.view.unique(&p.lib)?;
+            p.name = Some(String::new());
+            p.focus = Name;
+        }
+        Favorite => {
+            let ids = p.view.ids();
+            if ids.is_empty() {
+                return Err("Выберите композиции".into());
+            }
+            let yes = p
+                .lib
+                .songs()
+                .iter()
+                .any(|s| p.view.marked.contains(&s.id) && !s.favorite);
+            p.lib.favorite(&ids, yes)?;
+            p.rebuild(selected);
+        }
+        Remove => {
+            let ids = p.view.ids();
+            if ids.is_empty() {
+                return Err("Выберите записи для удаления из списка".into());
+            }
+            if confirmed != Some(Confirm::Remove(ids.clone())) {
+                p.notice(format!("Убрать из списка {}? Файлы останутся на диске. Повторите нажатие для подтверждения.",ids.len()),false);
+                p.confirm = Some(Confirm::Remove(ids));
+                return Ok(());
+            }
+            let index = p.view.current;
+            p.lib.remove(&ids)?;
+            p.rebuild(None);
+            p.focus_row(index, false, false);
+            p.notice(
+                "Записи убраны из списка. «Вернуть» отменяет последнее удаление.",
+                false,
+            )
+        }
+        Undo => {
+            p.lib.undo()?;
+            p.rebuild(selected);
+            p.notice("Записи вернулись на прежние места.", false)
+        }
+        Open => load_song(hwnd, app, confirmed)?,
+    }
+    Ok(())
+}
+fn key(p: &mut Panel, wp: usize, page: usize) -> Option<Action> {
+    if wp == 27 {
+        if !p.busy() && p.name.is_none() && p.focus == Search {
+            p.view.query.clear();
+            p.view.filter(&p.lib, None);
+            p.focus = Row(p.view.current);
+            p.notice("", false);
+            return None;
+        }
+        if p.confirm.is_some() {
+            p.confirm = None;
+            p.notice("", false);
+            return None;
+        }
+        return Some(Back);
+    }
+    if wp == 9 {
+        p.confirm = None;
+        p.notice("", false);
+        let buttons: &[_] = if p.name.is_some() {
+            &[Name, Back]
+        } else {
+            &[
+                Add,
+                Search,
+                Starred,
+                Sort,
+                Row(p.view.current),
+                Favorite,
+                Name,
+                Remove,
+                Undo,
+                Open,
+                Back,
+            ]
+        };
+        let i = buttons.iter().position(|x| *x == p.focus).unwrap_or(0);
+        // SAFETY: modifier state for this key, on the UI thread.
+        let step = if unsafe { GetKeyState(16) } < 0 {
+            buttons.len() - 1
+        } else {
+            1
+        };
+        p.focus = buttons[(i + step) % buttons.len()];
+        return None;
+    }
+    if wp == 8 {
+        p.edit(8);
+        return None;
+    }
+    if p.name.is_some() {
+        return (wp == 13).then_some(p.focus);
+    }
+    let i = p.view.current;
+    if p.focus == Search && wp == 13 {
+        return Some(Row(i));
+    }
+    Some(match wp {
+        13 if matches!(p.focus, Row(_)) => Open,
+        13 => p.focus,
+        32 if matches!(p.focus, Row(_)) => Mark(i),
+        0x24 => Row(0),
+        0x23 => Row(p.view.rows.len().saturating_sub(1)),
+        0x26 => Row(i.saturating_sub(1)),
+        0x28 => Row(i + 1),
+        0x21 => Row(i.saturating_sub(page)),
+        0x22 => Row(i + page),
+        _ => return None,
+    })
+}
+pub(super) fn route(
+    hwnd: Handle,
+    app: &mut App,
+    l: &canvas::Layout,
+    msg: u32,
+    wp: usize,
+    lp: isize,
+) -> bool {
+    let p = app.music.as_mut().unwrap();
+    let a = match msg {
+        0x233 => {
+            let files = document::music_drop(wp);
+            if !p.busy() && p.name.is_none() {
+                p.confirm = None;
+                if let Err(e) = files.and_then(|paths| start(hwnd, p, paths)) {
+                    p.notice(e, true)
+                }
+            }
+            None
+        }
+        ime::START => {
+            p.composing = true;
+            p.surrogate = None;
+            return false;
+        }
+        ime::END | ime::LAYOUT_CHANGED => {
+            p.composing = false;
+            p.surrogate = None;
+            return false;
+        }
+        ime::UPDATE if lp & ime::RESULT != 0 => {
+            match ime::result(hwnd) {
+                Ok(text) => {
+                    for unit in text.encode_utf16().take(192) {
+                        p.edit(unit)
+                    }
+                }
+                Err(e) => p.notice(e, true),
+            }
+            ime::remaining(hwnd, wp, lp);
+            None
+        }
+        ime::CHARACTER => {
+            p.edit(wp as u16);
+            None
+        }
+        0x100 | 0x102 | 0x201 if p.composing => return true,
+        0x100 if lp & (1 << 30) == 0 || matches!(wp, 8 | 0x26 | 0x28) => {
+            key(p, wp, l.music_count())
+        }
+        0x100 => return true,
+        0x102 => {
+            if wp >= 32 {
+                p.edit(wp as u16);
+            }
+            None
+        }
+        0x104 if wp == 0x79 && lp & (1 << 29) == 0 => return true,
+        0x201 => l.music_hit(p, lp as i16 as i32, (lp >> 16) as i16 as i32),
+        0x20a if p.name.is_none() => key(
+            p,
+            if (wp >> 16) as i16 > 0 { 0x26 } else { 0x28 },
+            l.music_count(),
+        ),
+        0x200 | 0x202..=0x20e => return true,
+        0x08 => {
+            p.surrogate = None;
+            p.composing = false;
+            p.confirm = None;
+            p.notice("", false);
+            return false;
+        }
+        _ => return false,
+    };
+    if let Some(a) = a
+        && let Err(e) = act(hwnd, app, a)
+        && let Some(p) = &mut app.music
+    {
+        p.notice(e, true)
+    }
+    if msg == 0x100
+        && wp == 13
+        && app.music.is_none()
+        && let Some(e) = &mut app.book.text
+    {
+        e.skip_enter = true;
+    }
+    invalidate(hwnd);
+    true
+}

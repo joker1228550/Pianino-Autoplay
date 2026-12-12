@@ -6,6 +6,7 @@ mod game;
 mod hud_controls;
 mod lesson;
 mod manual;
+mod music;
 mod neon;
 pub mod overlay;
 mod rehearsal;
@@ -426,7 +427,8 @@ impl Canvas<'_> {
         let (w, h) = (self.layout.w, self.layout.h);
         let compact = h < 680;
         self.bar(0, 0, w + 1, h + 1, BG);
-        let studio = app.history.panel.is_none()
+        let studio = app.music.is_none()
+            && app.history.panel.is_none()
             && app.preferences.is_none()
             && !app.game.open
             && !app.sound.open
@@ -442,6 +444,10 @@ impl Canvas<'_> {
         self.bar(0, 63, w, 1, 0x292743);
         self.brand();
         self.bar(276, 24, 1, 16, 0x42405c);
+        if let Some(p) = &app.music {
+            self.music(p);
+            return;
+        }
         if let Some(p) = &app.history.panel {
             self.versions(p);
             return;
@@ -735,6 +741,7 @@ impl Canvas<'_> {
         } else if !app.state.busy() && !app.placement.editing() {
             self.composition_entry(app, top);
             self.versions_entry(app);
+            self.music_entry(app);
         } else {
             self.label((56, top + 26, 250), "Партитура", 17, 700, WHITE, 0);
         }
@@ -776,7 +783,7 @@ impl Canvas<'_> {
                 MUTED,
                 0,
             );
-        } else if count <= 2 || (count == 3 && (app.state.busy() || app.placement.editing())) {
+        } else if count <= 1 || (count <= 3 && (app.state.busy() || app.placement.editing())) {
             for ch in (0..16).rev() {
                 if channels[ch] {
                     self.circle(right - 93, top + 27, 4, colors[ch % 4]);
@@ -793,7 +800,7 @@ impl Canvas<'_> {
             }
         } else {
             self.label(
-                (right - 150, top + 26, 150),
+                (right - 118, top + 26, 118),
                 &format!("Каналы MIDI · {count}"),
                 14,
                 600,

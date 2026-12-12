@@ -5077,6 +5077,228 @@ Version: 3.2
     $evidence.workspace['clean_exits']=$evidence.closed_runs.Count-$historyRuns
     Write-Host "M1_HISTORY_PASS $($evidence.workspace.checks) checks, $($evidence.workspace.clean_exits) clean exits"
 
+    # M1.39. Exercise both folder and multi-file intake in three independent
+    # children. No test source ever points to the installed song collection.
+    $libRoot=[IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Проверка библиотеки')).FullName
+    $libIndex=[IO.Directory]::CreateDirectory((Join-Path $libRoot 'Индекс')).FullName
+    $libManifest=Join-Path $libIndex 'music.pnlib'
+    $libFolder=[IO.Directory]::CreateDirectory((Join-Path $libRoot 'Мои композиции')).FullName
+    $libMidi=Join-Path $libFolder '01 Этюд.mid'
+    $libLegacy=Join-Path $libFolder '02 Архив.autoplay'
+    $libText=Join-Path $libFolder '03 Буквы.txt'
+    $libDuplicate=Join-Path $libFolder '04 Архив дубль.autoplay'
+    $libValid=Join-Path $libRoot '05 Новинка.mid'
+    $libInvalid=Join-Path $libRoot '06 Повреждение.mid'
+    [IO.File]::Copy((Join-Path $fixtureDir 't10-chords.mid'),$libMidi)
+    [IO.File]::Copy((Join-Path $fixtureDir 't08-tail.autoplay'),$libLegacy)
+    [IO.File]::Copy($libLegacy,$libDuplicate)
+    $libNotation="; Фраза 🎹`r`nt [uy] p"
+    [IO.File]::WriteAllText($libText,$libNotation,[Text.UTF8Encoding]::new($false))
+    [IO.File]::Copy((Join-Path $fixtureDir 'p06-dusk.mid'),$libValid)
+    [IO.File]::WriteAllBytes($libInvalid,[byte[]](77,84,104,100,0,0,0,6,0))
+    $libChecks=$evidence.notation.checks.Count
+    $libRuns=$evidence.closed_runs.Count
+    $libHashes=[ordered]@{}
+    foreach($path in @($libMidi,$libLegacy,$libText,$libDuplicate,$libValid,$libInvalid)){
+        $libHashes[[IO.Path]::GetRelativePath($libRoot,$path)]=(Get-FileHash -LiteralPath $path).Hash.ToLowerInvariant()
+    }
+    $evidence['library']=[ordered]@{source_sha256=$libHashes;native_picker=$false;folder_files=4;distinct=3}
+    function Get-PianinoLibraryHash {
+        (Get-FileHash -LiteralPath $libManifest).Hash.ToLowerInvariant()
+    }
+    function Test-PianinoLibrarySources {
+        foreach($source in $libHashes.Keys){
+            if((Get-FileHash -LiteralPath (Join-Path $libRoot $source)).Hash -ne $libHashes[$source]){
+                throw "Library changed source $source"
+            }
+        }
+    }
+    function Open-PianinoLibrary([string]$Step) {
+        $window.ClickSync(620,175)
+        Wait-PianinoText "Library $Step panel open" 190 1
+        Wait-PianinoText "Library $Step no pending import" 198 0
+    }
+    function Find-PianinoLibraryRow([string]$Step,[string]$Query) {
+        $window.ClickSync(340,94)
+        $window.TypeScore($Query)
+        Wait-PianinoText "Library $Step single match" 192 1
+        $window.ClickSync(230,170)
+        Wait-PianinoText "Library $Step single selection" 193 1
+        Wait-PianinoText "Library $Step visible focus" 194 0
+    }
+    foreach($stage in 'Import','Undo','Atomic'){
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        foreach($item in @('--ci',$Bank,$Midi)){$info.ArgumentList.Add($item)}
+        $info.Environment['PIANINO_LIBRARY_DIR']=$libIndex
+        $info.Environment['PIANINO_LIBRARY_INPUT']=if($stage -eq 'Atomic'){$libValid+';'+$libInvalid}else{$libFolder}
+        try{$child=[Diagnostics.Process]::Start($info)}
+        finally{
+            [void]$info.Environment.Remove('PIANINO_LIBRARY_DIR')
+            [void]$info.Environment.Remove('PIANINO_LIBRARY_INPUT')
+        }
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready "Library $stage"
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        $libOldNotes=$window.Practice(70,0)
+        Open-PianinoLibrary $stage
+        if($stage -eq 'Import'){
+            Wait-PianinoText 'Library private index is empty' 191 0
+            Save-PianinoFrame library-empty Ready 880 520
+            $window.ClickSync(108,94)
+            Wait-PianinoText 'Library three distinct inputs' 191 3
+            Wait-PianinoText 'Library folder validation completed' 198 0
+            Wait-PianinoText 'Library all formats visible' 192 3
+            Wait-PianinoText 'Library import did not switch score' 70 $libOldNotes
+            Save-PianinoFrame library-import Ready 880 520
+            Set-PianinoClientSize 1280 720
+            Save-PianinoFrame library-wide Ready 1280 720
+            Set-PianinoClientSize 880 520
+            $firstHash=Get-PianinoLibraryHash
+            $firstWrite=[IO.File]::GetLastWriteTimeUtc($libManifest)
+            $window.ClickSync(108,94)
+            Wait-PianinoText 'Library duplicate batch finished' 198 0
+            Wait-PianinoText 'Library no duplicate rows' 191 3
+            if((Get-PianinoLibraryHash) -ne $firstHash -or [IO.File]::GetLastWriteTimeUtc($libManifest) -ne $firstWrite){
+                throw 'Library identical import rewrote the index'
+            }
+            $evidence.library['unchanged_on_duplicate']=$true
+            $window.ClickSync(230,170)
+            Wait-PianinoText 'Library first row focused' 194 0
+            $window.ClickSync(328,472)
+            Wait-PianinoText 'Library rename starts' 199 1
+            $window.TypeScore('Янтарный вальс')
+            Save-PianinoFrame library-rename Ready 880 520
+            $window.Letter(13,[char]13)
+            Wait-PianinoText 'Library rename committed' 199 0
+            Wait-PianinoText 'Library rename did not open file' 190 1
+            Test-PianinoLibrarySources
+            # The renamed first MIDI is now after the two numbered titles.
+            $window.ClickSync(775,94)
+            Wait-PianinoText 'Library sort keeps focus on same song' 194 2
+            $window.ClickSync(230,250)
+            Wait-PianinoText 'Library last sorted row focused' 194 2
+            $window.ClickSync(205,472)
+            Wait-PianinoText 'Library one favorite' 195 1
+            $window.ClickSync(625,94)
+            Wait-PianinoText 'Library favorites filter' 192 1
+            $window.ClickSync(340,94)
+            $window.TypeScore('янтарный')
+            Wait-PianinoText 'Library sorted favorite is renamed MIDI' 192 1
+            Save-PianinoFrame library-favorite Ready 880 520
+            $window.TypeScore('zzz')
+            Wait-PianinoText 'Library unmatched phrase' 192 0
+            Wait-PianinoText 'Library empty result clears hidden selections' 193 0
+            $window.Tap(27)
+            Wait-PianinoText 'Library Esc retains favorites' 192 1
+            $window.ClickSync(625,94)
+            Wait-PianinoText 'Library both filters removed' 192 3
+            $beforeRemoval=Get-PianinoLibraryHash
+            if($beforeRemoval -eq $firstHash){throw 'Library title and favorite were not saved'}
+            $evidence.library['before_removal_sha256']=$beforeRemoval
+            $window.ClickSync(230,170)
+            $window.ClickSync(55,210)
+            Wait-PianinoText 'Library two selected rows' 193 2
+            $window.ClickSync(452,472)
+            Wait-PianinoText 'Library removal requires confirmation' 191 3
+            if((Get-PianinoLibraryHash) -ne $beforeRemoval){throw 'Library removed rows without confirmation'}
+            Save-PianinoFrame library-confirm Ready 880 520
+            $window.ClickSync(452,472)
+            Wait-PianinoText 'Library removed exactly two' 191 1
+            Wait-PianinoText 'Library undo available' 196 1
+            $evidence.library['removed_sha256']=Get-PianinoLibraryHash
+            if($evidence.library.removed_sha256 -eq $beforeRemoval){throw 'Library removal did not persist'}
+            Test-PianinoLibrarySources
+            $window.ClickSync(90,472)
+            Wait-PianinoText 'Library back to original studio' 190 0
+            Wait-PianinoText 'Library original studio intact' 70 $libOldNotes
+        }elseif($stage -eq 'Undo'){
+            Wait-PianinoText 'Library removal persisted' 191 1
+            Wait-PianinoText 'Library undo after restart' 196 1
+            $window.ClickSync(583,472)
+            Wait-PianinoText 'Library both rows restored' 191 3
+            Wait-PianinoText 'Library favorites preserved' 195 1
+            Wait-PianinoText 'Library restored all rows visible' 192 3
+            $evidence.library['after_undo_sha256']=Get-PianinoLibraryHash
+            if($evidence.library.after_undo_sha256 -ne $beforeRemoval){throw 'Library undo changed IDs, titles or base order'}
+            Save-PianinoFrame library-undo Ready 880 520
+            # Only alter a disposable copy, while the list is open. Put the
+            # original file back before retrying, including on assertion failure.
+            foreach($fault in 'Missing','Changed'){
+                Find-PianinoLibraryRow $fault 'янтарный'
+                $held=Join-Path $libRoot 'Отложенная копия.mid'
+                [IO.File]::Move($libMidi,$held)
+                try{
+                    if($fault -eq 'Changed'){[IO.File]::Copy($libValid,$libMidi)}
+                    $window.ClickSync(755,472)
+                    Wait-PianinoText "Library $fault refuses stale open" 197 1
+                    Wait-PianinoText "Library $fault retains panel" 190 1
+                    Wait-PianinoText "Library $fault retains index" 191 3
+                    Wait-PianinoText "Library $fault retains original music" 70 $libOldNotes
+                    if((Get-PianinoLibraryHash) -ne $beforeRemoval){throw "Library $fault changed index without confirmation"}
+                    if($fault -eq 'Changed'){Save-PianinoFrame library-changed Ready 880 520}
+                }finally{
+                    if($fault -eq 'Changed' -and [IO.File]::Exists($libMidi)){[IO.File]::Delete($libMidi)}
+                    [IO.File]::Move($held,$libMidi)
+                }
+                $window.ClickSync(90,472)
+                Wait-PianinoText "Library $fault can leave" 190 0
+                Open-PianinoLibrary "after $fault"
+            }
+            Find-PianinoLibraryRow 'alias survived restart' 'вальс'
+            $window.Tap(13)
+            Wait-PianinoText 'Library Enter opened selected MIDI' 190 0
+            Wait-PianinoText 'Library six original notes' 70 6
+            Wait-PianinoText 'Library selected MIDI actual playback chart' 178 6
+            Wait-PianinoText 'Library no implicit playback' 43 0
+            Save-PianinoFrame library-opened Ready 880 520
+        }else{
+            Wait-PianinoText 'Library restored rows persisted' 191 3
+            Wait-PianinoText 'Library favorite persisted' 195 1
+            $window.ClickSync(108,94)
+            Wait-PianinoText 'Library invalid batch reports error' 197 1
+            Wait-PianinoText 'Library invalid batch returned from worker' 198 0
+            Wait-PianinoText 'Library valid prefix not committed' 191 3
+            Wait-PianinoText 'Library rejection preserves original studio' 70 $libOldNotes
+            $evidence.library['after_rejection_sha256']=Get-PianinoLibraryHash
+            if($evidence.library.after_rejection_sha256 -ne $beforeRemoval){throw 'Library rejection modified the index'}
+            Save-PianinoFrame library-rejected Ready 880 520
+            $window.ClickSync(340,94)
+            $window.TypeScore('Новинка')
+            Wait-PianinoText 'Library valid prefix not searchable' 192 0
+            $window.Tap(27)
+            Wait-PianinoText 'Library Esc after invalid batch' 192 3
+            Find-PianinoLibraryRow 'legacy sheet' 'архив'
+            $window.ClickSync(755,472)
+            Wait-PianinoText 'Library legacy sheet opened' 190 0
+            Wait-PianinoText 'Library legacy attacks' 70 2
+            Wait-PianinoText 'Library legacy pitch' 71 60
+            Open-PianinoLibrary 'from legacy'
+            Find-PianinoLibraryRow 'plain text' 'буквы'
+            $window.Letter(13,[char]13)
+            Wait-PianinoText 'Library plain text opens editor' 190 0
+            Wait-PianinoText 'Library independent text' 175 1
+            Wait-PianinoText 'Library no extra Enter in notation' 162 ([Text.Encoding]::UTF8.GetByteCount($libNotation))
+            Wait-PianinoText 'Library unchanged text at start' 163 0
+            Wait-PianinoText 'Library imported text clean' 165 1
+            $window.Tap(27)
+            Wait-PianinoText 'Library Esc returns to prior sheet' 70 2
+            Wait-PianinoText 'Library editor closed cleanly' 160 0
+            Open-PianinoLibrary 'after rejected batch'
+            Wait-PianinoText 'Library no partial commit after reopening' 191 3
+            $window.Tap(27)
+            Wait-PianinoText 'Library escape closes list' 190 0
+        }
+        Close-PianinoRun Ready
+        Test-PianinoLibrarySources
+    }
+    $evidence.library['checks']=$evidence.notation.checks.Count-$libChecks
+    $evidence.library['clean_exits']=$evidence.closed_runs.Count-$libRuns
+    Write-Host "M1_LIBRARY_PASS $($evidence.library.checks) checks, $($evidence.library.clean_exits) clean exits"
+
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins
