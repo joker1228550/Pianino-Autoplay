@@ -1,0 +1,119 @@
+{
+  "schema": "pianino.m1.offline.v1",
+  "os": "Linux",
+  "arch": "x86_64",
+  "block_frames": 512,
+  "rate_hz": 44100,
+  "channels": 1,
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "executable_sha256": {
+    "before": "e3a64aee94f4d772b6e940fd9d0b6a980b9d85e09491465798180b30a5d30cf8",
+    "after": "ca818f760a675ca5523c402f6a7f0d7168168fc55d16680b6032ad2ba27e1324"
+  },
+  "identical_outputs": {
+    "dettato": {
+      "sha256": "a1b9d92fa7dc0025c65e20bdb157f8d88f6c4dc2e550c2e0c84f6b1c6855edbf",
+      "midi_sha256": "66d5eef9f42a2da89b4b01d69caf3fffbd00c263f1a3f24be804ce3213ff8f1b",
+      "notes": 12,
+      "frames": 352800,
+      "peak": 18848
+    },
+    "basic-pitch": {
+      "sha256": "bb0ba38c8db74b11c49d0f19960948f18f6762fc562cc98093f9d43332f664f3",
+      "midi_sha256": "fc021ba6f8b6264947354e51c5481eca1f5d768438e152d6be33d7ab2f364ed1",
+      "notes": 15,
+      "frames": 465034,
+      "peak": 16489
+    },
+    "neon-etude": {
+      "sha256": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65",
+      "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+      "notes": 83,
+      "frames": 843633,
+      "peak": 20194
+    }
+  },
+  "negative_tests": [
+    "no_overwrite",
+    "truncated_smf",
+    "wrong_bank"
+  ],
+  "neon_etude_mix_us": {
+    "before": {
+      "median": 34208.0,
+      "p95": 35991,
+      "p99": 43098,
+      "max": 43098,
+      "series": [
+        32656,
+        34739,
+        33616,
+        34826,
+        35101,
+        35313,
+        34137,
+        35287,
+        34879,
+        34497,
+        35659,
+        34106,
+        32306,
+        43098,
+        33274,
+        33334,
+        34047,
+        32478,
+        33469,
+        32699,
+        35922,
+        33064,
+        35991,
+        35828,
+        35221,
+        34267,
+        34149,
+        32259,
+        33558,
+        34623
+      ]
+    },
+    "after": {
+      "median": 34107.0,
+      "p95": 39938,
+      "p99": 46826,
+      "max": 46826,
+      "series": [
+        32045,
+        31942,
+        33283,
+        37810,
+        35013,
+        33501,
+        46826,
+        33500,
+        34671,
+        33100,
+        32966,
+        35716,
+        34064,
+        34702,
+        39938,
+        34150,
+        35204,
+        33406,
+        36980,
+        34887,
+        33296,
+        33282,
+        33052,
+        33514,
+        35342,
+        34704,
+        32894,
+        33757,
+        34586,
+        34849
+      ]
+    }
+  }
+}

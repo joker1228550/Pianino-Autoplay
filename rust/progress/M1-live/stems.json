@@ -1,0 +1,15 @@
+{
+  "schema": "pianino.m1.practice.v1",
+  "commit": "f6710d279a33d8f2592ae8c75193ed9eb8f57c8a",
+  "level": "easy",
+  "sample_rate": 44100,
+  "frames": 843633,
+  "sha256": {
+    "neon-etude": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65",
+    "part": "cd69c30627fc15b9154cd27a7c1405066119d3044417b5418df54c9c35301c40",
+    "guide": "ae059a15fd47cc32b6bc6c85a536e5c33413867393a1666fd4a2c15854cb97b5"
+  },
+  "max_difference": 1,
+  "exact_samples": 653156,
+  "one_step_samples": 190477
+}

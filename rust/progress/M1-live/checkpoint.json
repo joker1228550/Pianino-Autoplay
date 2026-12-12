@@ -1,0 +1,96 @@
+{
+  "code": "f6710d279a33d8f2592ae8c75193ed9eb8f57c8a",
+  "branch": "implementation/neon-studio-20261207",
+  "workflow_runs": [
+    "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/48941042401",
+    "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/48941042285"
+  ],
+  "profiles": {
+    "windows-2022": {
+      "job": 150525812690,
+      "debug": 77,
+      "release": 77
+    },
+    "ubuntu-24.04": {
+      "job": 150525811469,
+      "debug": 67,
+      "release": 67
+    }
+  },
+  "rust": "1.88.0",
+  "artifacts": {
+    "windows": 16602617457,
+    "linux": 16602846039,
+    "window": 16602896331
+  },
+  "results": {
+    "actions": 57,
+    "practice_checks": 28,
+    "hud_checks": 16,
+    "verified_png": 18,
+    "clean_runs": 5,
+    "resize_checks": 6,
+    "paint": {
+      "state": "Paused",
+      "width": 1024,
+      "height": 640,
+      "warmup": 3,
+      "captures": 50,
+      "total_ms": 2232.66,
+      "gdi_before": 23,
+      "gdi_after": 23,
+      "identical": true
+    },
+    "count_in": {
+      "active_ms": 3075,
+      "paused_ms": 1288,
+      "nominal_ms": 3000,
+      "cancelled_without_restart_ms": 3300
+    },
+    "matrix_rows": 100,
+    "matrix_sha256": "20e4bffda530aea86c1a710b62c9fd930c21cfe468a3ce3b1cf348b2d72dbc56",
+    "equivalent_matrix_files_ci": 4,
+    "simulated_session_rows": 19,
+    "synthetic_bank_pcm_frames": 4728598,
+    "mismatches": 0,
+    "stock_identical_wav": [
+      "neon-etude",
+      "part",
+      "guide"
+    ],
+    "max_stem_error_pcm16": 1
+  },
+  "limits": [
+    "Owned window messages using --ci and a timed sink, 96 DPI",
+    "HUD DIB before desktop compositing",
+    "Default WASAPI output unavailable (0x80070490)",
+    "No hardware performance measurements or gameplay",
+    "One local in-memory series, monophonic preset, virtual chord test only"
+  ],
+  "sha256": {
+    "accepted.png": "514274735dca71b9273eb40e80d3b00ac14a62b7b7a469e4d07f021a14ad869e",
+    "audio.csv": "cad358b022e084deff6d0e07dc26e7f510398802866990aa98f1bab59085ee11",
+    "compact.png": "01ba822be965992623263564f5134d415c650b1c4d03e28dddcaa1b600608f06",
+    "faster.png": "372ab4aeb52f642910f7b26e43b298d5f7ad0472cacfdc5af0a55777d5e15a85",
+    "hud-count.png": "ed6e4ec06186b09c7a8074c2eeab1ac2e6612017396e9066f56671f232f331e3",
+    "hud-paused.png": "2c96b8f5f45e0a05ca6ecd0cae9636511811c87d132ca51000eb5796930949f9",
+    "hud-playing.png": "8fc6b1d095a6ca5eaa809e6ab65b416a64dc2764fe1826fe5ef56f96bf38b5f5",
+    "hud-practice.png": "8af85e23d24b290c307540860dbaa94d9fb177e7cad1240757a530ffdbfcc3ee",
+    "hud-settings.png": "2fe7771143c6332dbf4f221eac798fb91143900b52629d07c3bf646f0e770db9",
+    "linux.json": "bd23097258b5cb7808394dc53d35df4ce5fdc422fcacce0e4802b2b38c005bb9",
+    "live.png": "8e3b5f5f83d8685ae3844682138bf1e085de4bfd5f3538b8c03615d269529cd2",
+    "offer.png": "a9ace3953d107dcb1dfdb60b61489dd9d6cdaf95d2922dd8c23244427bcad9b1",
+    "paused.png": "bd2060862544710968ebe28ebdbad15f3116feb140a4a2a72bff7c150444cb01",
+    "playing.png": "199539cf8ab571e30ed3313eaa070e777c92965d6053d09b6c37c685b4b3565d",
+    "practice.png": "9c71e8fa82560f070d55d0383d5c120e88e57cd28ba5bb40c60aab6363204975",
+    "progress.png": "3616deee4923c73dbb9397036dea400ea69a5825e0d770dae6defbc9a620297f",
+    "ready.png": "0632f537163dc4c59ee9d4bb9c78830621ff2739be887064ea349ffd725daf8e",
+    "receipt.json": "0267ca3c0f31a2869e5277a05ab20eb85310deea94506a16ca46177b8213e296",
+    "session.csv": "01f838e37f7e6debfe7d8e821db1873dd63a9a2b93c7f8116f930c526d91cafd",
+    "simplified.png": "8a5ae0a8b7f7de91cfea171e1c256cd6e4b191b76ced5a4fd25e7f12e7f056e0",
+    "stems.json": "602e4626647a287186ae291460f2511999a208a43976fb45f6173a966a894d41",
+    "stopped.png": "72c9d6d785a13a5720bc047ebd79cf301b2ba8854741e2d4e4015f112eb916fe",
+    "video.png": "eebdb96472bbd0ceac0240b5cfd0a4303aadcd00556405a1bb023ef1286362be",
+    "window-check.json": "66814484bbc003af0f881e798fbd308119f68317e11f805ad1f202b89ae412e6"
+  }
+}
