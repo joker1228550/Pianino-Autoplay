@@ -1,0 +1,508 @@
+{
+  "commit": "7ba5cefa7790469d6a78d71ffe75f70ded18d41b",
+  "runs": {
+    "build": 49037380502,
+    "windows": 49037380476
+  },
+  "artifact": 16643444401,
+  "artifact_sha256": "b3b9d37280fd1de2834cfcf9f2a880a58996b57970b5d331de0c4b8ef2665d4c",
+  "tests_per_profile": {
+    "windows": null,
+    "ubuntu": 391
+  },
+  "window_check_sha256": "036d5f8cd5bf5dbcd805958ac76cb70f8f0644d55dee9931408dee5cbc8e3c77",
+  "captures": 167,
+  "client": 154,
+  "hud": 13,
+  "exits_ok": 77,
+  "wav_same_as_M1_23": {
+    "neon-etude.wav": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65",
+    "return.wav": "b81c710471b0175c37685f7b1e0bba1ba421dd2b0590c7325ff47542da72d358",
+    "guide.wav": "ae059a15fd47cc32b6bc6c85a536e5c33413867393a1666fd4a2c15854cb97b5",
+    "part.wav": "cd69c30627fc15b9154cd27a7c1405066119d3044417b5418df54c9c35301c40",
+    "sound-dusk.wav": "b74c42f899feb09fddfb81def85eb41ceb7c94c57e8673b1e25c6e2a75f7c1d4"
+  },
+  "prepared_midi_sha256": "9fbd55b0bc5a3a133a7be867bd02f2c3b96ef7b04218a674df7f8631f6edd161",
+  "images": {
+    "history-corrupt.png": "76f2bbd79c426cd3e164c074961dc71a82e835f0d3074e3272ef57fc4df4d0e8",
+    "history-layers.png": "81afbd251c6326c58d1f5b9d0824f801ec196fac8ee1084ab6b99f03b64039ee",
+    "history-named.png": "44b32b779de86629e0f03c3b7effbb48a61a421de2da8dafbe317b14aa471bd4",
+    "history-restored.png": "03434d318945dc6f139602e1bb99a176061795ee604b90d52d6b101a1bb71c1b"
+  },
+  "exe_sha256": "973b26f3aad89fe1e7e9755bc0ac7e60c84bb3883570140fbbf208342d74cfb8",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "physical_input": false,
+  "physical_sound": false,
+  "clipped_prints": 0,
+  "black_margin_prints": 0,
+  "workspace": {
+    "native_picker": false,
+    "source_sha256": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+    "idle_count": 1,
+    "named_sha256": "b8a5041cc78738aec8cf02da431af1babdd277aee948153d17539cc7c043d2b8",
+    "close_sha256": "1e3c8b3fcbcd2c1c0b1b793ceb0db995bb318b62f7865c07e9e059be05e1290a",
+    "protected_sha256": "68fedb2bf2e9e7e5dc4629558ab571ee0bcf9b3f926547b993a5d333bfbfa350",
+    "exported_midi_sha256": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+    "layers_sha256": "10e740739c30973e7cfe0f85b9005c235d22acaf90237a1a4333d83230181709",
+    "checks": 91,
+    "clean_exits": 5
+  },
+  "workspace_checks": [
+    {
+      "step": "History Draft starts without dialog",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History empty studio list",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History isolated profile",
+      "metric": 181,
+      "value": 0
+    },
+    {
+      "step": "History F2 stays in list",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History independent draft",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "History dirty after keyboard input",
+      "metric": 165,
+      "value": 0
+    },
+    {
+      "step": "History invalid chord selected",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "History bracket caret",
+      "metric": 163,
+      "value": 25
+    },
+    {
+      "step": "History autosave leaves draft dirty",
+      "metric": 165,
+      "value": 0
+    },
+    {
+      "step": "History dirty text opens list",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History naming active",
+      "metric": 183,
+      "value": 1
+    },
+    {
+      "step": "History IME keeps naming open",
+      "metric": 183,
+      "value": 1
+    },
+    {
+      "step": "History IME cannot touch underlying text",
+      "metric": 162,
+      "value": 26
+    },
+    {
+      "step": "History name accepted",
+      "metric": 183,
+      "value": 0
+    },
+    {
+      "step": "History newest version selected",
+      "metric": 182,
+      "value": 0
+    },
+    {
+      "step": "History name saved without error",
+      "metric": 184,
+      "value": 0
+    },
+    {
+      "step": "History corrupt payload refused",
+      "metric": 184,
+      "value": 1
+    },
+    {
+      "step": "History corrupt version keeps panel open",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History Esc returns to editor",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History Esc exact draft",
+      "metric": 162,
+      "value": 26
+    },
+    {
+      "step": "History Esc exact caret",
+      "metric": 163,
+      "value": 25
+    },
+    {
+      "step": "History Esc original selection",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "History manual version leaves dirty indicator",
+      "metric": 165,
+      "value": 0
+    },
+    {
+      "step": "History original undo still works",
+      "metric": 162,
+      "value": 25
+    },
+    {
+      "step": "History original redo still works",
+      "metric": 162,
+      "value": 26
+    },
+    {
+      "step": "History corrected before closing",
+      "metric": 162,
+      "value": 29
+    },
+    {
+      "step": "History Restore starts without dialog",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History studio list after restart",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History End selects oldest",
+      "metric": 182,
+      "value": 3
+    },
+    {
+      "step": "History Up moves one row",
+      "metric": 182,
+      "value": 2
+    },
+    {
+      "step": "History after restart list reflects disk",
+      "metric": 181,
+      "value": 4
+    },
+    {
+      "step": "History after restart selection",
+      "metric": 182,
+      "value": 1
+    },
+    {
+      "step": "History occupied destination refused",
+      "metric": 184,
+      "value": 1
+    },
+    {
+      "step": "History conflict keeps panel open",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History old studio survives conflict",
+      "metric": 70,
+      "value": 6
+    },
+    {
+      "step": "History another independent draft",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "History newer unsaved text",
+      "metric": 162,
+      "value": 10
+    },
+    {
+      "step": "History newer draft opens list",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History F5 cannot close panel",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History F5 does not audition the draft",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "History dirty editor list reflects disk",
+      "metric": 181,
+      "value": 5
+    },
+    {
+      "step": "History dirty editor selection",
+      "metric": 182,
+      "value": 2
+    },
+    {
+      "step": "History Enter restores and closes panel",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History Restore standalone draft",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "History Restore no Enter leakage",
+      "metric": 162,
+      "value": 26
+    },
+    {
+      "step": "History Restore caret",
+      "metric": 163,
+      "value": 25
+    },
+    {
+      "step": "History Restore selected bracket",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "History Restore exact syntax error",
+      "metric": 164,
+      "value": 24
+    },
+    {
+      "step": "History Restore clean restored file",
+      "metric": 165,
+      "value": 1
+    },
+    {
+      "step": "History Restore no audition",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "History Reopen starts without dialog",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History Reopen standalone draft",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "History Reopen no Enter leakage",
+      "metric": 162,
+      "value": 26
+    },
+    {
+      "step": "History Reopen caret",
+      "metric": 163,
+      "value": 25
+    },
+    {
+      "step": "History Reopen selected bracket",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "History Reopen exact syntax error",
+      "metric": 164,
+      "value": 24
+    },
+    {
+      "step": "History Reopen clean restored file",
+      "metric": 165,
+      "value": 1
+    },
+    {
+      "step": "History Reopen no audition",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "History restored draft can open history",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History protected text list reflects disk",
+      "metric": 181,
+      "value": 7
+    },
+    {
+      "step": "History protected text selection",
+      "metric": 182,
+      "value": 1
+    },
+    {
+      "step": "History newer text brought back",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History protected text length",
+      "metric": 162,
+      "value": 10
+    },
+    {
+      "step": "History protected text caret",
+      "metric": 163,
+      "value": 10
+    },
+    {
+      "step": "History protection keeps new path clean",
+      "metric": 165,
+      "value": 1
+    },
+    {
+      "step": "History Layers starts without dialog",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History MIDI projection",
+      "metric": 160,
+      "value": 1
+    },
+    {
+      "step": "History applied projection",
+      "metric": 70,
+      "value": 8
+    },
+    {
+      "step": "History retained MIDI layer",
+      "metric": 161,
+      "value": 1
+    },
+    {
+      "step": "History projected text reopened",
+      "metric": 160,
+      "value": 1
+    },
+    {
+      "step": "History layers open version panel",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History layers naming",
+      "metric": 183,
+      "value": 1
+    },
+    {
+      "step": "History layers named",
+      "metric": 183,
+      "value": 0
+    },
+    {
+      "step": "History layers newest row",
+      "metric": 182,
+      "value": 0
+    },
+    {
+      "step": "History layers restored by mouse",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History Layers editor reopened",
+      "metric": 160,
+      "value": 1
+    },
+    {
+      "step": "History Layers attached to MIDI",
+      "metric": 175,
+      "value": 0
+    },
+    {
+      "step": "History Layers exact draft",
+      "metric": 162,
+      "value": 68
+    },
+    {
+      "step": "History Layers exact cursor",
+      "metric": 163,
+      "value": 16
+    },
+    {
+      "step": "History Layers last applied notes",
+      "metric": 70,
+      "value": 8
+    },
+    {
+      "step": "History Layers source still available",
+      "metric": 161,
+      "value": 1
+    },
+    {
+      "step": "History Layers no playback",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "History LayersReopen starts without dialog",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History LayersReopen editor reopened",
+      "metric": 160,
+      "value": 1
+    },
+    {
+      "step": "History LayersReopen attached to MIDI",
+      "metric": 175,
+      "value": 0
+    },
+    {
+      "step": "History LayersReopen exact draft",
+      "metric": 162,
+      "value": 68
+    },
+    {
+      "step": "History LayersReopen exact cursor",
+      "metric": 163,
+      "value": 16
+    },
+    {
+      "step": "History LayersReopen last applied notes",
+      "metric": 70,
+      "value": 8
+    },
+    {
+      "step": "History LayersReopen source still available",
+      "metric": 161,
+      "value": 1
+    },
+    {
+      "step": "History LayersReopen no playback",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "History return to original six notes",
+      "metric": 70,
+      "value": 6
+    }
+  ],
+  "windows_unit_failure": "Old count of notation actions, fixed in M1.39."
+}
