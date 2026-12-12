@@ -6,6 +6,7 @@ rust-version = "1.88"
 publish = false
 
 [dependencies]
+pianino-assist = { path = "../assist" }
 pianino-midi = { path = "../midi" }
 
 [[bin]]

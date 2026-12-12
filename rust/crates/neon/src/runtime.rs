@@ -111,7 +111,7 @@ pub struct Player {
 }
 
 impl Player {
-    pub fn new(song: Song, bank: Bank, simulation: bool) -> Result<Self, String> {
+    pub fn new(song: Song, bank: Bank, simulation: bool, duration:u64) -> Result<Self, String> {
         let mailbox = Arc::new(Mailbox::default());
         let requests = mailbox.clone();
         let gate = Arc::new(StartGate::default());
@@ -132,7 +132,8 @@ impl Player {
                     }
                     let result = Preview::prepare(&song, &bank)
                         .map_err(String::from)
-                        .and_then(|preview| {
+                        .and_then(|mut preview| {
+                            preview.pad_to(duration)?;
                             if !check.is_current(run.id) {
                                 return Ok(());
                             }

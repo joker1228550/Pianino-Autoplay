@@ -31,5 +31,6 @@ dependencies = [
 name = "pianino-preview"
 version = "3.18.7"
 dependencies = [
+ "pianino-assist",
  "pianino-midi",
 ]

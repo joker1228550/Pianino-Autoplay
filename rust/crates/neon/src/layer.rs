@@ -337,7 +337,8 @@ impl Layer {
         // SAFETY: called synchronously by the owner between paints. Only a
         // visible, fully submitted frame of the matching window is exported.
         unsafe {
-            if IsWindowVisible(p.hwnd) == 0 || GetWindowLongPtrW(p.hwnd, USER_DATA) != dib.dc as isize
+            if IsWindowVisible(p.hwnd) == 0
+                || GetWindowLongPtrW(p.hwnd, USER_DATA) != dib.dc as isize
             {
                 return None;
             }

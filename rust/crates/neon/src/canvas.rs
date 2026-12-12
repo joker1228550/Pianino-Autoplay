@@ -356,7 +356,8 @@ impl Canvas<'_> {
         }
         self.label((84, 32, 195), "Pianino Studio", 18, 500, WHITE, 0);
         self.bar(283, 22, 1, 21, 0x34425e);
-        self.label((304, 32, 215), "Предпросмотр", 16, 600, MUTED, 0);
+        let view=if app.practice.is_some() {"Тренировка с Assist"} else {"Предпросмотр"};
+        self.label((304, 32, 215), view, 16, 600, MUTED, 0);
         let output = if app.ci {
             "Тестовый выход"
         } else {
@@ -405,6 +406,9 @@ impl Canvas<'_> {
             format!("До старта   ·   {} с", app.countdown)
         } else if app.state == Phase::Error {
             "Проверьте аудиовыход Windows и повторите запуск".to_owned()
+        } else if let Some((level,_,_))=app.practice {
+            let count=if app.player.rehearse { "   ·   Отсчёт 3 с" } else { "" };
+            format!("{level}   /   Звучит только сопровождение{count}")
         } else if app.player.rehearse {
             format!(
                 "MIDI    /    Нот: {}    /    Вступление 3 с",
@@ -432,7 +436,12 @@ impl Canvas<'_> {
         let colors = [CYAN, PURPLE, 0x84addf, 0xf9ba85];
         let mut right = w - 54;
         let count = channels.iter().filter(|x| **x).count();
-        if count <= 4 {
+        if let Some((_,human,piano))=app.practice {
+            self.round(right-373,top+20,11,13,3,CYAN);
+            self.label((right-354,top+26,128),&format!("Ваша партия · {human}"),14,700,WHITE,0);
+            self.circle(right-191,top+27,5,PURPLE);
+            self.label((right-178,top+26,183),&format!("Сопровождение · {piano}"),14,600,MUTED,0);
+        } else if count <= 4 {
             for ch in (0..16).rev() {
                 if channels[ch] {
                     self.circle(right - 93, top + 27, 4, colors[ch % 4]);
@@ -533,6 +542,9 @@ impl Canvas<'_> {
                 mix(0x0b1528, color, if live { 50 } else { 14 }, 100),
             );
             self.round(x, y, ww, height, 4, fill);
+            if app.practice.is_some() && n.voice==0 {
+                self.bar(x,y,ww.min(3),height,WHITE);
+            }
         }
         self.bar(xplay - 1, y0, 2, y1 - y0 + 3, CYAN);
         self.circle(xplay, y0, 4, CYAN);
@@ -700,6 +712,8 @@ impl Canvas<'_> {
                 0 => {
                     if app.state == Phase::Finished {
                         "Повторить"
+                    } else if app.practice.is_some() {
+                        "Начать"
                     } else {
                         "Слушать"
                     }

@@ -491,6 +491,7 @@ try {
     Send-PianinoKey 0x28
     Start-Sleep -Milliseconds 200
     Test-PianinoHud $true 'P and arrow keys' $focus
+    Save-PianinoFrame hud-settings Paused -Hud
     $moved = $window.Hud().Bounds()
     if ($moved[0] -eq $original[0] -and $moved[1] -eq $original[1]) { throw 'HUD did not move.' }
     Send-PianinoKey 0x1B
@@ -628,9 +629,30 @@ try {
     Send-PianinoKey 0x75
     Wait-PianinoState Playing 'F6 restart'
     Close-PianinoRun Playing
+    $window = $null
+    $child.Dispose()
+    $child = $null
+    $keyProfile = 'F2,F3,F4'
+    $info.ArgumentList.Clear()
+    foreach ($item in @('--ci', '--part', 'easy', $Bank, $Midi)) { $info.ArgumentList.Add($item) }
+    $child = [Diagnostics.Process]::Start($info)
+    $window = Get-PianinoWindow
+    Wait-PianinoState Ready 'Accompaniment ready'
+    Set-PianinoClientSize 1366 768
+    Save-PianinoFrame practice Ready 1366 768
+    Send-PianinoKey 0x71
+    Wait-PianinoState Playing 'Start accompaniment'
+    Start-Sleep -Milliseconds 1100
+    $focus = $window.FocusState()
+    Send-PianinoKey 0x48
+    Test-PianinoHud $true 'Practice HUD' $focus
+    Save-PianinoFrame hud-practice Playing -Hud
+    Send-PianinoKey 0x73
+    Wait-PianinoState Stopped 'Stop accompaniment'
+    Close-PianinoRun Stopped
     $evidence.closed_cleanly = $true
     $evidence.passed = $true
-    Write-Host 'M1_WINDOW_PASS 6 client and 3 HUD images, focus, position, count-in, mouse, remapped controls, video and both clean exits.'
+    Write-Host 'M1_WINDOW_PASS 7 client and 5 HUD images, focus, position, count-in, mouse, remapped controls, video, accompaniment and 3 clean exits.'
 } catch {
     $evidence.failure = $_.Exception.Message
     throw

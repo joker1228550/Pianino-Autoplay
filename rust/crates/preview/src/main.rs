@@ -44,15 +44,26 @@ fn run() -> Result<()> {
         .skip(1)
         .map(PathBuf::from)
         .collect::<Vec<_>>();
-    let [bank_path, input, output] = paths.as_slice() else {
-        return Err("usage: pianino-probe <bank.bin> <input.mid> <new-output.wav>".into());
+    let (bank_path,input,output,stem) = match paths.as_slice() {
+        [bank,input,out] => (bank,input,out,None),
+        [mode,level,bank,input,out] if mode==Path::new("--part") || mode==Path::new("--guide") =>
+            (bank,input,out,Some((mode==Path::new("--guide"),level.to_str().ok_or("invalid level")?))),
+        _=>return Err("usage: pianino-probe [--part|--guide level] <bank.bin> <input.mid> <new-output.wav>".into()),
     };
     if output.try_exists()? {
         return Err("destination already exists".into());
     }
     let song = pianino_midi::parse(&read_bounded(input, pianino_midi::MAX_FILE_BYTES)?)?;
     let bank = Bank::decode(&read_bounded(bank_path, 28_681_288)?)?;
+    let (song, original_duration) = if let Some((guide,level))=stem {
+        let len=Preview::prepare(&song,&bank)?.status().duration;
+        let p=pianino_preview::practice::split(&song,level)?;
+        (if guide {p.guide} else {p.backing},len)
+    } else {
+        (song,0)
+    };
     let mut preview = Preview::prepare(&song, &bank)?;
+    preview.pad_to(original_duration)?;
     let frames = preview.status().duration;
     let mut name = output.as_os_str().to_owned();
     name.push(".partial");

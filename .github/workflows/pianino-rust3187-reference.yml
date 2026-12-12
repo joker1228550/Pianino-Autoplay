@@ -9,6 +9,9 @@ on:
       - "rust/baseline/tools/check_window.ps1"
       - "rust/crates/neon/**"
       - "rust/crates/output/**"
+      - "rust/crates/assist/**"
+      - "rust/crates/midi/**"
+      - "rust/crates/preview/**"
   workflow_dispatch:
 
 permissions:
@@ -60,6 +63,10 @@ jobs:
           python -c "import gzip,sys,pathlib; pathlib.Path(sys.argv[2]).write_bytes(gzip.decompress(pathlib.Path(sys.argv[1]).read_bytes()))" "$assets/Core/Assets/PianoSamples315.bin.gz" "$root/piano.bin"
           if ($LASTEXITCODE -ne 0) { throw "Piano resource unavailable" }
           $midi = (Resolve-Path 'rust/fixtures/neon-etude.mid').Path
+          foreach ($stem in @('guide','part')) {
+            & "$path/pianino-probe.exe" "--$stem" easy "$root/piano.bin" $midi "$root/proof/$stem.wav"
+            if ($LASTEXITCODE -ne 0) { throw "Practice export failed" }
+          }
           ./rust/baseline/tools/check_window.ps1 -Exe "$path/pianino-neon.exe" -Bank "$root/piano.bin" -Midi "$midi" -OutputDir "$root/proof/window"
       - name: Save only the test receipt, miniature and owned client area
         if: always()
@@ -70,6 +77,6 @@ jobs:
           retention-days: 14
           path: |
             ${{ runner.temp }}/reference3187/proof/receipt.json
-            ${{ runner.temp }}/reference3187/proof/neon-etude.wav
+            ${{ runner.temp }}/reference3187/proof/*.wav
             ${{ runner.temp }}/reference3187/proof/window/*.png
             ${{ runner.temp }}/reference3187/proof/window/*.json

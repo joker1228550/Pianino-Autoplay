@@ -3,6 +3,7 @@
 //! No device access, input hooks, network, or file operations in the mixer.
 
 pub mod bank;
+pub mod practice;
 
 use bank::{Bank, Voice};
 use pianino_midi::Song;
@@ -95,6 +96,16 @@ impl<'a> Preview<'a> {
             state: State::Ready,
             clipped: 0,
         })
+    }
+
+    /// Preserve the time line (including the last release) when practising
+    /// only one part of a preflighted song.
+    pub fn pad_to(&mut self, frames: u64) -> Result<(), &'static str> {
+        if frames > SONG_LIMIT + RELEASE || self.state != State::Ready {
+            return Err("invalid practice length");
+        }
+        self.duration = self.duration.max(frames);
+        Ok(())
     }
 
     pub fn status(&self) -> Status {
