@@ -21,12 +21,14 @@ foreach ($file in Get-ChildItem -LiteralPath $Root -File -Filter SongDocumentCod
     if ($digest -eq $expected) { $source = $text; break }
 }
 if ($null -eq $source) { throw "Missing matching 3.18.7 SongDocumentCodec.cs under $Root" }
-# The hash pins these source lines. No rewrites to the reader methods.
+# The hash pins these source lines. Desktop Add-Type uses the C# 5 compiler.
 $lines = $source.Split([char]10)
 $imports = $lines[0..7] -join "`n"
 $members = @($lines[24],$lines[159],($lines[170..203] -join "`n"),
              ($lines[240..334] -join "`n"),($lines[383..440] -join "`n"),
              ($lines[496..547] -join "`n")) -join "`n"
+# C# 6 nameof compiles to the literal parameter name. Only adapt the null guard.
+$members = $members.Replace('nameof(notes)', '"notes"')
 $adapter = @'
 namespace LegacyReadProbe {
 public sealed class AutoplayerLoadFailedException : Exception {
