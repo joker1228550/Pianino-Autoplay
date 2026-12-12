@@ -1,8 +1,9 @@
 //! One geometry for painting and mouse input in the Majestic review.
 mod changes;
 use super::*;
-use crate::win::game::INSPECT;
+use crate::win::game::{INSPECT, TAILS};
 use crate::win::manual::ENTRY;
+use pianino_assist::majestic::Clock;
 use pianino_midi::{Project, Song};
 const GOLD: u32 = 0xffcb87;
 const PINK: u32 = 0xff99ae;
@@ -34,7 +35,7 @@ fn repeat_note(project: &Project, restored: usize) -> Option<(String, u32)> {
     let counts = if removed > 0 {
         format!("Убрано повторов при открытии  {removed}   ·   При подготовке  {restored}")
     } else {
-        format!("Убрано прежних повторов  {restored}")
+        format!("Пересчитано автоповторов  {restored}")
     };
     Some((
         format!("{origin}   ·   {counts}   ·   Ручные нажатия защищены"),
@@ -102,6 +103,9 @@ impl Layout {
         v.push(Button(0x54, w - 300, 80, 266, 38));
         v.push(Button(sc::POLICY, w - 508, 80, 198, 38));
         if let Some(r) = &p.draft {
+            if r.report.clock != Clock::Beats {
+                v.push(Button(TAILS, w - 746, 80, 228, 38));
+            }
             v.extend([
                 Button(0x25, 34, h - 224, 40, 32),
                 Button(0x27, 166, h - 224, 40, 32),
@@ -349,9 +353,18 @@ impl Canvas<'_> {
             Some(s) => format!("{title}    /    Ноты {}", s.version),
             None => title.to_owned(),
         };
+        let tails = p.confirm == 0
+            && p.draft
+                .as_ref()
+                .is_some_and(|r| r.report.clock != Clock::Beats);
+        let title = if tails && w < 1130 {
+            "Ноты"
+        } else {
+            &title
+        };
         self.label(
-            (36, 99, w - 552),
-            &title,
+            (36, 99, if tails { w - 790 } else { w - 552 }),
+            title,
             if w < 1000 { 17 } else { 22 },
             700,
             WHITE,
@@ -489,6 +502,10 @@ impl Canvas<'_> {
                 );
             } else if r.rejected || r.grid_limited {
                 status = "Дополнительные повторы ограничены. Приоритет у исходных нот.".into();
+            } else if r.clock == Clock::Tails {
+                status="Длинные ноты в паузах звучат повторно. Между нажатиями одной ноты не менее 2 с.".into();
+            } else if r.clock == Clock::Onsets {
+                status="Для длинных нот используются начала других нот. В паузах можно добавить повторные нажатия.".into();
             } else {
                 status = format!(
                     "Темп сохранён   /   Конфликты клавиш: {}   /   Опоздание по плану: {late:.1} мс   /   Сдвинуто: {}",
@@ -551,6 +568,14 @@ impl Canvas<'_> {
                         "Обычный расчёт"
                     }
                 }
+                TAILS
+                    if p.draft
+                        .as_ref()
+                        .is_some_and(|r| r.report.clock == Clock::Tails) =>
+                {
+                    "✓ Повторы в паузах"
+                }
+                TAILS => "Повторы в паузах",
                 INSPECT => "Что изменилось",
                 ENTRY => "По шагам",
                 0x53 => "Сохранить MIDI",
@@ -575,7 +600,10 @@ impl Canvas<'_> {
                 0x27 => "+",
                 _ => "",
             };
-            if (key == ENTRY && p.steps_focus) || (key == INSPECT && p.inspect_focus) {
+            if (key == TAILS && p.tail_focus)
+                || (key == ENTRY && p.steps_focus)
+                || (key == INSPECT && p.inspect_focus)
+            {
                 self.round(x - 2, y - 2, bw + 4, bh + 4, 13, WHITE);
             }
             self.cta(x, y, bw, bh, key == 13);

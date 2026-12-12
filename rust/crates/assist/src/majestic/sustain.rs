@@ -174,6 +174,55 @@ fn grid(
     Ok((points, count > GRID_LIMIT))
 }
 
+/// Extra positions for recordings without a beat map, only by explicit
+/// request. Keep all real onsets. Consider a group in isolation only after
+/// every other group has ended and if no later onset can support this one.
+/// The two latest ends suffice throughout each gap.
+fn isolated_tails(notes: &[Note], until: &[u64], limits: &Limits, points: &mut Vec<u64>) -> bool {
+    let mut longest = (0u64, 0u64);
+    let mut second = 0;
+    let mut index = 0;
+    let mut count = 0;
+    while index < notes.len() {
+        let onset = notes[index].start_us;
+        let mut end = 0;
+        while index < notes.len() && notes[index].start_us == onset {
+            end = end.max(until[index]);
+            index += 1;
+        }
+        if end > longest.0 {
+            second = longest.0;
+            longest = (end, onset);
+        } else {
+            second = second.max(end);
+        }
+        let (stop, start) = longest;
+        let next = notes.get(index).map_or(MAX_DURATION, |n| n.start_us);
+        if next + limits.tail <= stop || stop < start + limits.gap + limits.tail {
+            continue;
+        }
+        // An early grace note is not a new pulse. A later onset may
+        // already contain a re-attack, so leave a full gap after it.
+        let anchor = if onset - start < limits.gap {
+            start
+        } else {
+            onset
+        };
+        let mut at = anchor + limits.gap;
+        while at + limits.tail <= stop && at + limits.near < next {
+            if at >= second && at > onset + limits.near {
+                if count == GRID_LIMIT {
+                    return true;
+                }
+                points.push(at);
+                count += 1;
+            }
+            at += limits.gap;
+        }
+    }
+    false
+}
+
 /// The same game key may have different source pitches after remapping.
 /// Its next authored attack supersedes the previous voice permanently.
 /// An unmapped member retains a separate slot so it blocks a partial chord.
@@ -214,6 +263,17 @@ pub(super) fn evaluate(
     source: Option<&Song>,
     speed: u16,
     retained: Option<&[Repeat]>,
+) -> Result<(Plan, Vec<Reason>), &'static str> {
+    evaluate_mode(notes, layout, source, speed, retained, false)
+}
+
+pub(super) fn evaluate_mode(
+    notes: &[Note],
+    layout: &Layout,
+    source: Option<&Song>,
+    speed: u16,
+    retained: Option<&[Repeat]>,
+    fill_tails: bool,
 ) -> Result<(Plan, Vec<Reason>), &'static str> {
     if speed == 0 {
         return Err("Скорость должна быть больше нуля");
@@ -257,6 +317,10 @@ pub(super) fn evaluate(
         // repeat to a different attack after a tempo or mapping change.
         for at in &mut times {
             *at = snap(notes, *at, limits.snap);
+        }
+        if fill_tails && source.is_none() && notes[0].start_us != notes.last().unwrap().start_us {
+            out.grid_limited |= isolated_tails(notes, &until, &limits, &mut times);
+            times.sort_unstable();
         }
         times.dedup();
         times

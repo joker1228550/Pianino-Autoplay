@@ -3838,6 +3838,64 @@ Version: 3.2
         }
     }
     Write-Host "M1_TRACKS_PASS $($evidence.tracks.checks.Count) checks, two tracks, presets, audition and three 3.2 sources"
+    # Majestic without a beat map. Verify real source and saved MIDI independently.
+    $tailFile=Join-Path $profileRoot "Long.autoplay"
+    $tailCopy=Join-Path $profileRoot "Long.majestic.mid"
+    $tailNext=Join-Path $profileRoot "Long.majestic.majestic.mid"
+    [IO.File]::Copy((Join-Path $fixtureDir 't08-tail.autoplay'),$tailFile)
+    $tailBefore=$evidence.majestic.checks.Count
+    foreach($inputPath in @($tailFile,$tailCopy)){
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $inputHash=(Get-FileHash -LiteralPath $inputPath).Hash
+        $info.ArgumentList.Clear()
+        foreach ($item in @('--ci','--extended-keys',$Bank,$inputPath)) { $info.ArgumentList.Add($item) }
+        $child=[Diagnostics.Process]::Start($info)
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready 'Tail load'
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        Send-PianinoKey 0x78
+        Wait-PianinoGame 'Tail ready' 101 1
+        if ($inputPath -eq $tailFile){
+            Wait-PianinoGame 'Tail original two attacks' 111 2
+            Wait-PianinoGame 'Tail default matches 3179' 128 0
+            Wait-PianinoGame 'Tail no invented beats' 103 0
+            Save-PianinoFrame tails-before Ready 880 520
+            $window.ClickSync(248,99)
+        } else {
+            Wait-PianinoGame 'Tail restored existing pair' 113 2
+            Wait-PianinoGame 'Tail exact four attacks' 111 4
+        }
+        Wait-PianinoGame 'Tail extra taps enabled' 128 1
+        Wait-PianinoGame 'Tail two re-attacks' 103 2
+        Wait-PianinoGame 'Tail still 100 percent' 102 100
+        Wait-PianinoGame 'Tail no changes applied yet' 106 0
+        if ($inputPath -eq $tailFile){
+            Save-PianinoFrame tails-after Ready 880 520
+            Set-PianinoClientSize 1280 720
+            Save-PianinoFrame tails-wide Ready 1280 720
+        }
+        Send-PianinoKey 0x53
+        Wait-PianinoGame 'Tail confirm copy' 105 83
+        Send-PianinoKey 13
+        Wait-PianinoGame 'Tail saved' 110 1
+        if ($inputPath -eq $tailCopy){
+            if((Get-FileHash -LiteralPath $tailNext).Hash -ne $inputHash){throw 'Tail duplicates after second export'}
+            foreach($k in @(9,9,9,13)){ $window.Tap($k) }
+            Wait-PianinoGame 'Tail classic via keyboard' 128 0
+            Wait-PianinoGame 'Tail classic restored' 103 0
+        }
+        Send-PianinoKey 13
+        Wait-PianinoGame 'Tail applied' 106 1
+        $expected=if($inputPath -eq $tailCopy){2}else{4}
+        Wait-PianinoGame 'Tail expected number of notes' 111 $expected
+        Close-PianinoRun Ready
+        if ((Get-FileHash -LiteralPath $inputPath).Hash -ne $inputHash){throw 'Tail source changed'}
+    }
+    $evidence.majestic['tail_sha256']=(Get-FileHash -LiteralPath $tailNext).Hash.ToLowerInvariant()
+    Write-Host "M1_TAILS_PASS $($evidence.majestic.checks.Count-$tailBefore) checks"
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

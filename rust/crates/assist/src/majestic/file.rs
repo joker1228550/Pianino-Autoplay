@@ -1,11 +1,12 @@
 //! Portable SMF 0, one piano. Keep the source PPQ and all tempo changes.
 //! A sequencer-specific bitmap marks only generated note-ons. Bind it to the
 //! entire exported SMF, so any external edits invalidate automatic restoration.
-use super::{Layout, projection::Projection, sustain::Repeat};
+use super::{Clock, Layout, projection::Projection, sustain::Repeat};
 use pianino_midi::{Note, Project, Song, project_file::sha256};
 
-const TAG: &[u8] = b"\x7dPNMS01";
-const ABSOLUTE: &[u8] = b"\x7dPNMS02";
+const TAG: &[u8; 7] = b"\x7dPNMS01";
+const ABSOLUTE: &[u8; 7] = b"\x7dPNMS02";
+const TAILS: &[u8; 7] = b"\x7dPNMS03";
 const BAD: &str = "Не удалось представить игровую партию в MIDI";
 pub(super) const TEMPO_LIMIT: &str = "Предложенный темп вне диапазона MIDI";
 const RANGE: &str = "Слишком большой интервал в MIDI";
@@ -82,7 +83,7 @@ pub(super) fn encode(
     p: &Projection,
     repeats: &[Repeat],
     speed: u16,
-    absolute: bool,
+    clock: Clock,
 ) -> Result<Export, &'static str> {
     if p.notes.len() + repeats.len() > pianino_midi::MAX_NOTES {
         return Err(BAD);
@@ -131,11 +132,15 @@ pub(super) fn encode(
     bytes.extend(source.ppq.to_be_bytes());
     bytes.extend(b"MTrk\0\0\0\0");
     let mut seal = None;
-    if absolute || !repeats.is_empty() {
+    if clock != Clock::Beats || !repeats.is_empty() {
         bytes.extend([0, 255, 127]);
         let count = generated.len().div_ceil(8);
         vlq(&mut bytes, (TAG.len() + 32 + count) as u64)?;
-        bytes.extend(if absolute { ABSOLUTE } else { TAG });
+        bytes.extend(match clock {
+            Clock::Beats => TAG,
+            Clock::Onsets => ABSOLUTE,
+            Clock::Tails => TAILS,
+        });
         seal = Some(bytes.len());
         bytes.extend([0; 32]);
         for part in generated.chunks(8) {
@@ -239,14 +244,20 @@ pub(super) fn recover_sheet(
     Some((base, links))
 }
 
-pub(super) fn repeat_map<'a>(bytes: &'a [u8], song: &Song) -> Option<(&'a [u8], bool)> {
+pub(super) fn repeat_map<'a>(bytes: &'a [u8], song: &Song) -> Option<(&'a [u8], Clock)> {
     // Require the exact, canonical header, VLQ, marker and checksum. Never
     // infer a generated attack from pitch, note length or spacing alone.
     let count = song.notes.len().div_ceil(8);
     let mut prefix = vec![0, 255, 127];
     vlq(&mut prefix, (TAG.len() + 32 + count) as u64).ok()?;
-    let absolute = bytes.get(22 + prefix.len()..)?.starts_with(ABSOLUTE);
-    prefix.extend(if absolute { ABSOLUTE } else { TAG });
+    let tag = bytes.get(22 + prefix.len()..)?.first_chunk::<7>()?;
+    let clock = match tag {
+        TAG => Clock::Beats,
+        ABSOLUTE => Clock::Onsets,
+        TAILS => Clock::Tails,
+        _ => return None,
+    };
+    prefix.extend(tag);
     if !bytes.get(22..)?.starts_with(&prefix) {
         return None;
     }
@@ -258,7 +269,7 @@ pub(super) fn repeat_map<'a>(bytes: &'a [u8], song: &Song) -> Option<(&'a [u8], 
     if sha256(&copy) != digest {
         return None;
     }
-    Some((flags, absolute))
+    Some((flags, clock))
 }
 
 /// The flags index original attacks. A light arrangement can remove the

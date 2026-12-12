@@ -8,23 +8,7 @@ use pianino_midi::{
 
 // A seven-second C4 with one short E4 at 1 s. No authored attack supplies
 // a safe repeat point. The absolute storage clock would invent 2 s and 4 s.
-const ABSOLUTE: &str = r#"Version: 3.2
-{
-  "Format":"3.2","Notes":"tu","NormalDelayMs":200,"FastDelayMs":100,
-  "SingleKeyHoldMs":25,"ChordInternalDelayMs":8,"MaxNotesPerBurst":5,
-  "BurstGapMs":15,"Delays":[],"Mappings":[],"TimingReferenceNormalMs":200,
-  "DurationMs":7000,
-  "TimedNotes":[
-    {"StartMs":0,"DurationMs":7000,"Velocity":81,"Character":"t","MidiNoteNumber":60},
-    {"StartMs":1000,"DurationMs":250,"Velocity":72,"Character":"u","MidiNoteNumber":64}
-  ],
-  "MidiEvents":[
-    {"TimeMs":0,"Status":144,"Data1":60,"Data2":81,"TrackIndex":0},
-    {"TimeMs":1000,"Status":145,"Data1":64,"Data2":72,"TrackIndex":1},
-    {"TimeMs":1250,"Status":129,"Data1":64,"Data2":0,"TrackIndex":1},
-    {"TimeMs":7000,"Status":128,"Data1":60,"Data2":0,"TrackIndex":0}
-  ]
-}"#;
+const ABSOLUTE: &str = include_str!("../../../fixtures/t08-tail.autoplay");
 
 fn layout() -> Layout {
     std::array::from_fn(|i| {
@@ -255,4 +239,48 @@ fn a_and_b_share_ticks_through_pedal_tempo_change_and_consent_to_slow_down() {
     assert_eq!(p.bytes(), source.bytes());
     let copy = Project::new(b.midi().unwrap()).unwrap();
     assert_eq!(review(&copy).midi(), b.midi());
+}
+
+#[test]
+fn separate_taps_can_cover_a_long_isolated_tail_without_inventing_a_meter() {
+    use pianino_assist::majestic::{Clock, Profile, prepare_with_tails};
+    let source = Project::open(ABSOLUTE.as_bytes()).unwrap();
+    let first = review(&source);
+    let original = first.midi().unwrap();
+    let arrange = |p: &Project, fill| {
+        prepare_with_tails(p, &layout(), Tempo::Keep, Profile::Preparation, Some(fill)).unwrap()
+    };
+    assert_eq!(first.report.clock, Clock::Onsets);
+    assert_eq!(first.report.added, 0);
+    let extended = arrange(&source, true);
+    assert_eq!(extended.report.clock, Clock::Tails);
+    assert_eq!(extended.report.added, 2);
+    assert_eq!(extended.generated, [false, false, true, true]);
+    assert_eq!(
+        attacks(&extended.song),
+        [
+            (0, 2_000_000, 60, 81),
+            (1_000_000, 1_250_000, 64, 72),
+            (2_000_000, 4_000_000, 60, 81),
+            (4_000_000, 7_000_000, 60, 81)
+        ]
+    );
+    let bytes = extended.midi().unwrap();
+    let mut p = Project::new(bytes).unwrap();
+    for _ in 0..5 {
+        let mut plan = p.mix().clone();
+        plan.current.light = true;
+        p.set_mix(plan).unwrap();
+        let again = review(&p);
+        assert_eq!((again.report.restored, again.report.added), (2, 2));
+        assert_eq!(again.midi(), Ok(bytes));
+        p = Project::new(again.midi().unwrap()).unwrap();
+    }
+    assert_eq!(arrange(&p, false).midi(), Ok(original));
+    let archive = encode_tracks(&source, Stream::MidiEvents).unwrap();
+    assert_eq!(
+        arrange(&Project::new(&archive).unwrap(), true).generated,
+        extended.generated
+    );
+    assert_eq!(source.bytes(), ABSOLUTE.as_bytes());
 }

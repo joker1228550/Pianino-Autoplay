@@ -279,3 +279,57 @@ fn malformed_projections_are_rejected_and_pathological_maps_are_bounded() {
             .grid_limited
     );
 }
+
+#[test]
+fn optional_gap_support_respects_real_onsets_voices_and_subsequent_manual_taps() {
+    let extended = |n: &[Note]| {
+        times(
+            &evaluate_mode(n, &layout(), None, 100, None, true)
+                .unwrap()
+                .0,
+        )
+    };
+    let long = note(0, 7000, 60);
+    for (at, expect) in [
+        (1000, vec![2000, 4000]),
+        (2000, vec![2000, 4000]),
+        (3000, vec![3000]),
+        (4000, vec![4000]),
+        (9000, vec![2000, 4000]),
+    ] {
+        assert_eq!(
+            extended(&[long.clone(), note(at, 250, 64)]),
+            expect
+                .into_iter()
+                .map(|ms| ms * 1000u64)
+                .collect::<Vec<_>>()
+        );
+    }
+    assert_eq!(extended(&[long.clone(), note(1000, 2000, 64)]), [4_000_000]);
+    assert!(extended(&[long.clone(), note(1000, 200, 64), note(4249, 100, 60)]).is_empty());
+    assert_eq!(
+        extended(&[long.clone(), note(1000, 200, 64), note(4250, 100, 60)]),
+        [2_000_000]
+    );
+    let chord = [long, note(0, 7000, 67), note(1000, 250, 64)];
+    assert_eq!(
+        extended(&chord),
+        [2_000_000, 2_000_000, 4_000_000, 4_000_000]
+    );
+    let map = tempo(750000, None);
+    assert_eq!(
+        times(
+            &evaluate_mode(&chord, &layout(), Some(&map), 100, None, true)
+                .unwrap()
+                .0
+        ),
+        [3_000_000, 3_000_000]
+    );
+    assert!(
+        evaluate_mode(&chord, &layout(), None, 100, Some(&[]), true)
+            .unwrap()
+            .0
+            .repeats
+            .is_empty()
+    );
+}

@@ -23,8 +23,16 @@ pub enum Tempo {
     AllowSlower,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Clock {
+    Beats,
+    Onsets,
+    Tails,
+}
+
 #[derive(Debug, Clone)]
 pub struct Report {
+    pub clock: Clock,
     /// Input attacks in the current draft, before recovering any subdivisions.
     pub original: usize,
     pub folded: usize,
@@ -93,6 +101,18 @@ pub fn prepare_with_profile(
     tempo: Tempo,
     profile: Profile,
 ) -> Result<Review, &'static str> {
+    prepare_with_tails(project, layout, tempo, profile, None)
+}
+
+/// None honors the authenticated copy's setting. Without an explicit
+/// choice, new recordings follow 3.17.9. Real beats always take priority.
+pub fn prepare_with_tails(
+    project: &Project,
+    layout: &Layout,
+    tempo: Tempo,
+    profile: Profile,
+    fill: Option<bool>,
+) -> Result<Review, &'static str> {
     let saved = project.sheet().and_then(|s| s.profile.as_ref());
     let song = project.song();
     // Clock provenance is authenticated against the immutable source, even
@@ -103,9 +123,18 @@ pub fn prepare_with_profile(
     } else {
         file::repeat_map(project.bytes(), project.original())
     };
-    let absolute = archived
-        || marker.is_some_and(|(_, absolute)| absolute)
-        || pianino_midi::legacy_stream::uses_archive_clock(project);
+    let clock = if archived
+        || marker.is_some_and(|(_, clock)| clock != Clock::Beats)
+        || pianino_midi::legacy_stream::uses_archive_clock(project)
+    {
+        if fill.unwrap_or_else(|| marker.is_some_and(|(_, clock)| clock == Clock::Tails)) {
+            Clock::Tails
+        } else {
+            Clock::Onsets
+        }
+    } else {
+        Clock::Beats
+    };
     let recovered = if !project.edits().is_empty() {
         None
     } else if let Some(sheet) = project.sheet() {
@@ -120,7 +149,7 @@ pub fn prepare_with_profile(
         Some((input, links)) => (input, Some(links)),
         None => (song, None),
     };
-    let mut review = review(base, layout, tempo, profile, absolute, saved)?;
+    let mut review = review(base, layout, tempo, profile, clock, saved)?;
     if let Some(links) = links {
         // Reuse one immutable group for the whole span, even on very long holds.
         let mut expanded = vec![None; base.notes.len()];
@@ -141,7 +170,7 @@ pub fn review_song(
     tempo: Tempo,
     profile: Profile,
 ) -> Result<Review, &'static str> {
-    review(source, layout, tempo, profile, false, None)
+    review(source, layout, tempo, profile, Clock::Beats, None)
 }
 
 fn review(
@@ -149,7 +178,7 @@ fn review(
     layout: &Layout,
     tempo: Tempo,
     profile: Profile,
-    absolute: bool,
+    clock: Clock,
     saved: Option<&ExecutionProfile>,
 ) -> Result<Review, &'static str> {
     let mut projection = projection::group_only(source, layout, 100)?;
@@ -167,6 +196,7 @@ fn review(
         analyze_with_profile(notes, layout, 100, profile, saved)?
     };
     let base_report = Report {
+        clock,
         original: source.notes.len(),
         folded: projection.folded,
         merged: projection.merged,
@@ -205,7 +235,7 @@ fn review(
                 continue;
             }
         }
-        match render(source, &projection, layout, absolute, saved, &mut trial) {
+        match render(source, &projection, layout, saved, &mut trial) {
             Ok((export, reasons)) if trial.speed == 100 || trial.playable() => {
                 break (trial, export, reasons);
             }
@@ -236,7 +266,6 @@ fn render(
     source: &Song,
     projection: &projection::Projection,
     layout: &Layout,
-    absolute: bool,
     saved: Option<&ExecutionProfile>,
     report: &mut Report,
 ) -> Result<(file::Export, Vec<Reason>), &'static str> {
@@ -244,8 +273,14 @@ fn render(
     let speed = report.speed;
     let profile = report.after.mode;
     let (mut repeats, reasons) = if report.playable() {
-        let (plan, reasons) =
-            sustain::evaluate(notes, layout, (!absolute).then_some(source), speed, None)?;
+        let (plan, reasons) = sustain::evaluate_mode(
+            notes,
+            layout,
+            (report.clock == Clock::Beats).then_some(source),
+            speed,
+            None,
+            report.clock == Clock::Tails,
+        )?;
         report.dense = plan.skipped_dense;
         report.skipped_conflict = plan.skipped_conflict;
         report.grid_limited = plan.grid_limited;
@@ -260,7 +295,7 @@ fn render(
     };
     let mut rejected = None;
     loop {
-        let export = match file::encode(source, projection, &repeats, speed, absolute) {
+        let export = match file::encode(source, projection, &repeats, speed, report.clock) {
             Ok(v) => v,
             Err(_) if !repeats.is_empty() => {
                 repeats.clear();

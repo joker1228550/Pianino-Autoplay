@@ -2,6 +2,7 @@
 //! has no game window, input sink or system-wide keyboard access.
 use super::*;
 use crate::changes::Changes;
+pub const TAILS: usize = 0x80b;
 pub const INSPECT: usize = 0x809;
 pub const SOURCE: usize = 0x80a;
 pub const ROW: usize = 0x20000;
@@ -25,6 +26,8 @@ pub struct Panel {
     pub confirm: usize,
     pub steps_focus: bool,
     pub inspect_focus: bool,
+    pub tail_focus: bool,
+    tails: Option<bool>,
     pub inspecting: bool,
     pub changes: Option<Changes>,
     pub side: usize,
@@ -50,6 +53,8 @@ impl Panel {
             confirm: 0,
             steps_focus: false,
             inspect_focus: false,
+            tail_focus: false,
+            tails: None,
             inspecting: false,
             changes: None,
             side: 0,
@@ -111,6 +116,9 @@ pub(super) fn metric(app: &App, key: usize) -> isize {
     let p = &app.game;
     let r = p.draft.as_ref();
     match key {
+        128 => r.map_or(-1, |r| {
+            isize::from(r.report.clock == majestic::Clock::Tails)
+        }),
         125 => p
             .player
             .as_ref()
@@ -165,6 +173,8 @@ fn build(app: &mut App) -> Result<(), &'static str> {
     p.steps_focus = false;
     p.status.clear();
     p.error = false;
+    p.tail_focus = false;
+    let tails = p.tails;
     let project = app.book.project.clone();
     let layout = app.keyboard.preparation();
     let policy = if p.reliable {
@@ -187,7 +197,7 @@ fn build(app: &mut App) -> Result<(), &'static str> {
         thread::Builder::new()
             .name("Majestic".into())
             .spawn(move || {
-                let review = majestic::prepare_with_profile(&project, &layout, tempo, policy)?;
+                let review = majestic::prepare_with_tails(&project, &layout, tempo, policy, tails)?;
                 let changes = Changes::new(project.song(), &review)?;
                 Ok((review, changes))
             })
@@ -211,6 +221,10 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     p.open = true;
     p.confirm = 0;
     p.anchor = 0;
+    p.tails = p
+        .active
+        .as_ref()
+        .map(|r| r.report.clock == majestic::Clock::Tails);
     p.slower = p.active.as_ref().is_some_and(|x| x.report.speed != 100);
     // SAFETY: this timer only polls the owned preparation and A/B players.
     if unsafe { SetTimer(hwnd, TIMER, 35, 0) } == 0 {
@@ -274,6 +288,7 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
 }
 pub(super) fn interrupt(app: &mut App) {
     app.game.confirm = 0;
+    app.game.tail_focus = false;
     app.game.inspect_focus = false;
     app.game.steps_focus = false;
     if let Some(p) = &mut app.game.player {
@@ -404,8 +419,26 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
         return Ok(());
     }
     if k == 9 && p.confirm == 0 && p.draft.is_some() {
-        (p.steps_focus, p.inspect_focus) = (!p.steps_focus && !p.inspect_focus, p.steps_focus);
+        let show = p
+            .draft
+            .as_ref()
+            .is_some_and(|r| r.report.clock != majestic::Clock::Beats);
+        (p.steps_focus, p.inspect_focus, p.tail_focus) = (
+            !p.steps_focus && !p.inspect_focus && !p.tail_focus,
+            p.steps_focus,
+            show && p.inspect_focus,
+        );
         return Ok(());
+    }
+    let tails = k == TAILS || (k == 13 && p.tail_focus);
+    p.tail_focus = false;
+    if p.confirm == 0
+        && tails
+        && let Some(r) = p.draft.as_ref()
+        && r.report.clock != majestic::Clock::Beats
+    {
+        p.tails = Some(r.report.clock != majestic::Clock::Tails);
+        return build(app);
     }
     if p.confirm == 0 && p.changes.is_some() && (k == INSPECT || (p.inspect_focus && k == 13)) {
         p.stop();
