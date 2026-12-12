@@ -123,8 +123,28 @@ impl Layout {
             out.push(Button(0x5a, 178, h - 49, 105, "Отмена  Z"));
             out.push(Button(0x59, 291, h - 49, 105, "Повтор  Y"));
             out.push(Button(0x53, 404, h - 49, 139, "Сохранить  S"));
-            out.push(Button(0x52, w - 370, h - 122, 164, "Вернуть MIDI  R"));
-            out.push(Button(0x49, w - 198, h - 122, 162, "Копия MIDI  I"));
+            out.push(Button(
+                0x52,
+                w - 370,
+                h - 122,
+                164,
+                if b.project.sheet().is_some() {
+                    "Вернуть ноты  R"
+                } else {
+                    "Вернуть MIDI  R"
+                },
+            ));
+            out.push(Button(
+                0x49,
+                w - 198,
+                h - 122,
+                162,
+                if b.project.sheet().is_some() {
+                    "Копия нот  I"
+                } else {
+                    "Копия MIDI  I"
+                },
+            ));
             if b.project.ids().len() > 3 {
                 out.push(Button(
                     0x21,
@@ -323,7 +343,7 @@ impl Canvas<'_> {
         } else if let Some(warning) = b.project.export_warning() {
             warning.into()
         } else {
-            "← →  Выбрать ноту     ·     Копия MIDI сохраняет исходные байты".into()
+            "← →  Выбрать ноту     ·     Копия сохраняет исходный файл без правок".into()
         };
         self.label(
             (37, h - 84, w - 74),
@@ -533,7 +553,7 @@ impl Canvas<'_> {
             )
         };
         // Keep the three columns aligned as the user moves between notes.
-        let details = [
+        let mut details = [
             [
                 format!("Дорожка {}   ·   Канал {}", n.track + 1, n.channel + 1),
                 format!("Порт {}", n.port),
@@ -546,6 +566,19 @@ impl Canvas<'_> {
                 format!("{tempo} BPM"),
             ],
         ];
+        if let Some(sheet) = b.project.sheet() {
+            let a = &sheet.notes[b.cursor];
+            details[0] = [
+                format!("Формат {}", sheet.version),
+                format!("Символ    {}", a.character),
+                format!("MIDI {}", a.pitch),
+            ];
+            details[1][0] = "Время ноты".to_owned();
+            details[1][1] = format!("{:.3} мс", a.start_ms);
+            details[1][2] = format!("№ {}", b.cursor + 1);
+            details[2][1] = format!("{:.3} мс", a.duration_ms);
+            details[2][2] = "Длина".to_owned();
+        }
         let edges = [0, width * 39 / 100, width * 72 / 100, width];
         let size = if width < 610 || height < 280 { 14 } else { 16 };
         for (row, values) in details.iter().enumerate() {
@@ -585,6 +618,28 @@ impl Canvas<'_> {
         );
         let t = y + 4 * step;
         self.bar(left, t - step / 2 + 1, width, 1, BORDER);
+        if let Some(sheet) = b.project.sheet() {
+            self.label(
+                (left, t + 2, width),
+                &format!(
+                    "Исходник сохранён    /    Событий MIDI  {}",
+                    sheet.events.len()
+                ),
+                14,
+                700,
+                MUTED,
+                0,
+            );
+            self.label(
+                (left, t + step, width),
+                "Время задано в файле нот    ·    1 тик проекта = 20 мкс",
+                14,
+                600,
+                CYAN,
+                0,
+            );
+            return;
+        }
         let changes = map.changes();
         let len = changes.len();
         self.label(

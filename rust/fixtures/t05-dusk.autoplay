@@ -1,0 +1,526 @@
+Version: 3.2
+{
+ "Format": "3.2",
+ "Notes": "[(WiO]sSgDSOSsOPSgDSO[&qTOS]",
+ "NormalDelayMs": 200,
+ "FastDelayMs": 100,
+ "SingleKeyHoldMs": 25,
+ "ChordInternalDelayMs": 8,
+ "MaxNotesPerBurst": 5,
+ "BurstGapMs": 15,
+ "Delays": [],
+ "Mappings": [],
+ "TimedNotes": [
+  {
+   "StartMs": 0,
+   "DurationMs": 7450,
+   "MidiNoteNumber": 49,
+   "Velocity": 62,
+   "Character": "("
+  },
+  {
+   "StartMs": 0,
+   "DurationMs": 7450,
+   "MidiNoteNumber": 56,
+   "Velocity": 52,
+   "Character": "W"
+  },
+  {
+   "StartMs": 0,
+   "DurationMs": 7450,
+   "MidiNoteNumber": 65,
+   "Velocity": 51,
+   "Character": "i"
+  },
+  {
+   "StartMs": 0,
+   "DurationMs": 398,
+   "MidiNoteNumber": 68,
+   "Velocity": 64,
+   "Character": "O"
+  },
+  {
+   "StartMs": 500.125,
+   "DurationMs": 398,
+   "MidiNoteNumber": 72,
+   "Velocity": 75,
+   "Character": "s"
+  },
+  {
+   "StartMs": 1000,
+   "DurationMs": 398,
+   "MidiNoteNumber": 73,
+   "Velocity": 78,
+   "Character": "S"
+  },
+  {
+   "StartMs": 1500,
+   "DurationMs": 485,
+   "MidiNoteNumber": 77,
+   "Velocity": 77,
+   "Character": "g"
+  },
+  {
+   "StartMs": 2000,
+   "DurationMs": 398,
+   "MidiNoteNumber": 75,
+   "Velocity": 73,
+   "Character": "D"
+  },
+  {
+   "StartMs": 2500,
+   "DurationMs": 398,
+   "MidiNoteNumber": 73,
+   "Velocity": 69,
+   "Character": "S"
+  },
+  {
+   "StartMs": 3000,
+   "DurationMs": 398,
+   "MidiNoteNumber": 68,
+   "Velocity": 65,
+   "Character": "O"
+  },
+  {
+   "StartMs": 3500,
+   "DurationMs": 485,
+   "MidiNoteNumber": 73,
+   "Velocity": 61,
+   "Character": "S"
+  },
+  {
+   "StartMs": 4000,
+   "DurationMs": 398,
+   "MidiNoteNumber": 72,
+   "Velocity": 59,
+   "Character": "s"
+  },
+  {
+   "StartMs": 4500,
+   "DurationMs": 398,
+   "MidiNoteNumber": 68,
+   "Velocity": 63,
+   "Character": "O"
+  },
+  {
+   "StartMs": 5000,
+   "DurationMs": 398,
+   "MidiNoteNumber": 70,
+   "Velocity": 66,
+   "Character": "P"
+  },
+  {
+   "StartMs": 5500,
+   "DurationMs": 485,
+   "MidiNoteNumber": 73,
+   "Velocity": 70,
+   "Character": "S"
+  },
+  {
+   "StartMs": 6000,
+   "DurationMs": 398,
+   "MidiNoteNumber": 77,
+   "Velocity": 72,
+   "Character": "g"
+  },
+  {
+   "StartMs": 6500,
+   "DurationMs": 398,
+   "MidiNoteNumber": 75,
+   "Velocity": 65,
+   "Character": "D"
+  },
+  {
+   "StartMs": 7000,
+   "DurationMs": 398,
+   "MidiNoteNumber": 73,
+   "Velocity": 61,
+   "Character": "S"
+  },
+  {
+   "StartMs": 7500,
+   "DurationMs": 485,
+   "MidiNoteNumber": 68,
+   "Velocity": 59,
+   "Character": "O"
+  },
+  {
+   "StartMs": 8000,
+   "DurationMs": 1680,
+   "MidiNoteNumber": 46,
+   "Velocity": 49,
+   "Character": "&"
+  },
+  {
+   "StartMs": 8000,
+   "DurationMs": 1680,
+   "MidiNoteNumber": 53,
+   "Velocity": 56,
+   "Character": "q"
+  },
+  {
+   "StartMs": 8000,
+   "DurationMs": 1680,
+   "MidiNoteNumber": 61,
+   "Velocity": 68,
+   "Character": "T"
+  },
+  {
+   "StartMs": 8000,
+   "DurationMs": 1680,
+   "MidiNoteNumber": 68,
+   "Velocity": 62,
+   "Character": "O"
+  },
+  {
+   "StartMs": 8000,
+   "DurationMs": 1680,
+   "MidiNoteNumber": 73,
+   "Velocity": 63,
+   "Character": "S"
+  }
+ ],
+ "MidiEvents": [
+  {
+   "TimeMs": 0,
+   "Status": 144,
+   "Data1": 49,
+   "Data2": 62,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 0,
+   "Status": 144,
+   "Data1": 56,
+   "Data2": 52,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 0,
+   "Status": 144,
+   "Data1": 65,
+   "Data2": 51,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 0,
+   "Status": 144,
+   "Data1": 68,
+   "Data2": 64,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 398,
+   "Status": 128,
+   "Data1": 68,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 500.125,
+   "Status": 144,
+   "Data1": 72,
+   "Data2": 75,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 898.125,
+   "Status": 128,
+   "Data1": 72,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 1000,
+   "Status": 144,
+   "Data1": 73,
+   "Data2": 78,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 1398,
+   "Status": 128,
+   "Data1": 73,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 1500,
+   "Status": 144,
+   "Data1": 77,
+   "Data2": 77,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 1985,
+   "Status": 128,
+   "Data1": 77,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 2000,
+   "Status": 144,
+   "Data1": 75,
+   "Data2": 73,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 2398,
+   "Status": 128,
+   "Data1": 75,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 2500,
+   "Status": 144,
+   "Data1": 73,
+   "Data2": 69,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 2898,
+   "Status": 128,
+   "Data1": 73,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 3000,
+   "Status": 144,
+   "Data1": 68,
+   "Data2": 65,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 3398,
+   "Status": 128,
+   "Data1": 68,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 3500,
+   "Status": 144,
+   "Data1": 73,
+   "Data2": 61,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 3985,
+   "Status": 128,
+   "Data1": 73,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 4000,
+   "Status": 144,
+   "Data1": 72,
+   "Data2": 59,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 4398,
+   "Status": 128,
+   "Data1": 72,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 4500,
+   "Status": 144,
+   "Data1": 68,
+   "Data2": 63,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 4898,
+   "Status": 128,
+   "Data1": 68,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 5000,
+   "Status": 144,
+   "Data1": 70,
+   "Data2": 66,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 5398,
+   "Status": 128,
+   "Data1": 70,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 5500,
+   "Status": 144,
+   "Data1": 73,
+   "Data2": 70,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 5985,
+   "Status": 128,
+   "Data1": 73,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 6000,
+   "Status": 144,
+   "Data1": 77,
+   "Data2": 72,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 6398,
+   "Status": 128,
+   "Data1": 77,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 6500,
+   "Status": 144,
+   "Data1": 75,
+   "Data2": 65,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 6898,
+   "Status": 128,
+   "Data1": 75,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 7000,
+   "Status": 144,
+   "Data1": 73,
+   "Data2": 61,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 7398,
+   "Status": 128,
+   "Data1": 73,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 7450,
+   "Status": 128,
+   "Data1": 49,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 7450,
+   "Status": 128,
+   "Data1": 56,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 7450,
+   "Status": 128,
+   "Data1": 65,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 7500,
+   "Status": 144,
+   "Data1": 68,
+   "Data2": 59,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 7985,
+   "Status": 128,
+   "Data1": 68,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 8000,
+   "Status": 144,
+   "Data1": 46,
+   "Data2": 49,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 8000,
+   "Status": 144,
+   "Data1": 53,
+   "Data2": 56,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 8000,
+   "Status": 144,
+   "Data1": 61,
+   "Data2": 68,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 8000,
+   "Status": 144,
+   "Data1": 68,
+   "Data2": 62,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 8000,
+   "Status": 144,
+   "Data1": 73,
+   "Data2": 63,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 9680,
+   "Status": 128,
+   "Data1": 46,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 9680,
+   "Status": 128,
+   "Data1": 53,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 9680,
+   "Status": 128,
+   "Data1": 61,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 9680,
+   "Status": 128,
+   "Data1": 68,
+   "Data2": 0,
+   "TrackIndex": 1
+  },
+  {
+   "TimeMs": 9680,
+   "Status": 128,
+   "Data1": 73,
+   "Data2": 0,
+   "TrackIndex": 1
+  }
+ ],
+ "DurationMs": 10000,
+ "TimingReferenceNormalMs": 200,
+ "MidiSourceName": "Сумерки.mid",
+ "KeyboardAdaptationVersion": 1,
+ "Comment": "Сохранить точные исходные байты"
+}

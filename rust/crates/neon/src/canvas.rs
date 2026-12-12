@@ -584,6 +584,18 @@ impl Canvas<'_> {
                 app.chart.notes.len(),
                 prepared.report.speed
             )
+        } else if let Some(sheet) = app.book.project.sheet() {
+            let mode = if app.player.rehearse {
+                "Вступление 3 с"
+            } else {
+                "Клавишная партия"
+            };
+            format!(
+                "Ноты {}    /    {}    /    Нот: {}",
+                sheet.version,
+                mode,
+                app.chart.notes.len()
+            )
         } else if app.player.rehearse {
             format!(
                 "MIDI    /    Нот: {}    /    Вступление 3 с",

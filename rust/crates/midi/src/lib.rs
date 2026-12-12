@@ -11,6 +11,7 @@ use std::fmt;
 use std::sync::Arc;
 
 mod editor;
+pub mod legacy;
 mod meter;
 pub mod project_file;
 mod reader;

@@ -1,0 +1,208 @@
+//! Bound the automatic piano part before rendering. The source note-off,
+//! including an expressive pedal lift, remains the envelope reference.
+use crate::{Event, MAX_VOICES, RATE, RELEASE};
+
+const FADE: u64 = RATE as u64 / 200; // up to 5 ms before the forced end
+const OVERFULL: &str = "more than 96 simultaneous voices";
+
+impl Event<'_> {
+    #[inline]
+    pub(super) fn envelope(&self, t: u64) -> f32 {
+        let env = (RELEASE - t.saturating_sub(self.off)) as f32 / RELEASE as f32;
+        if self.end == self.off + RELEASE || self.end - t >= FADE || t == self.start {
+            return env;
+        }
+        // The existing mixer squares this factor. Both endpoints of the
+        // extra taper have zero slope. Preserve even a one-frame attack.
+        let span = FADE.min(self.end - self.start) - 1;
+        let x = (self.end - t - 1) as f32 / span as f32;
+        env * (x * x * (3. - 2. * x))
+    }
+}
+
+/// Work on complete chords so an incoming re-strike can occur anywhere
+/// within the chord. Equal-time unisons never displace each other.
+pub(super) fn fit(
+    plan: &mut [Event<'_>],
+    held: &[usize],
+    mut first: usize,
+    until: u64,
+) -> Result<(usize, usize), &'static str> {
+    let mut counts = (0, 0);
+    let mut active = Vec::with_capacity(MAX_VOICES);
+    active.extend_from_slice(held);
+    while first < plan.len() && plan[first].start < until {
+        let at = plan[first].start;
+        let mut next = first + 1;
+        while next < plan.len() && plan[next].start == at {
+            next += 1;
+        }
+        let incoming = next - first;
+        if incoming > MAX_VOICES {
+            return Err(OVERFULL);
+        }
+        active.retain(|&i| plan[i].end > at);
+        let excess = (active.len() + incoming).saturating_sub(MAX_VOICES);
+        if excess > 0 {
+            let mut latest = [0; 128];
+            for i in active.iter().copied().chain(first..next) {
+                let e = &plan[i];
+                let last = &mut latest[e.pitch as usize];
+                *last = e.start.max(*last);
+            }
+            // Oldest released first. Only when no releases remain may a
+            // strictly later strike replace a previous layer of its key.
+            // A pedal extension is an explicit hold, never an idle tail.
+            active.sort_unstable_by_key(|&i| {
+                let e = &plan[i];
+                if e.off <= at {
+                    (0, e.off, i)
+                } else if !e.pedalled && e.start < latest[e.pitch as usize] {
+                    (1, e.start, i)
+                } else {
+                    (2, 0, i)
+                }
+            });
+            for &i in &active[..excess] {
+                let e = &mut plan[i];
+                if e.off <= at {
+                    counts.0 += 1;
+                } else if !e.pedalled && e.start < latest[e.pitch as usize] {
+                    counts.1 += 1;
+                } else {
+                    return Err(OVERFULL);
+                }
+                e.end = at;
+            }
+            active.drain(..excess);
+        }
+        active.extend(first..next);
+        first = next;
+    }
+    Ok(counts)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Preview, Tone, bank::test_bank};
+    use pianino_midi::Song;
+
+    // PPQ 22,050 at 120 BPM puts each tick on an exact audio frame.
+    fn fixture(rows: &[(u64, u64, u8)]) -> Song {
+        let bytes=b"MThd\0\0\0\x06\0\0\0\x01\x56\x22MTrk\0\0\0\x0c\0\x90\x3c\x40\x01\x80\x3c\0\0\xff\x2f\0";
+        let mut song = pianino_midi::parse(bytes).unwrap();
+        let note = song.notes[0].clone();
+        song.duration_ticks = rows.iter().map(|r| r.1).max().unwrap();
+        song.notes = rows
+            .iter()
+            .map(|&(start_tick, end_tick, pitch)| pianino_midi::Note {
+                start_tick,
+                end_tick,
+                pitch,
+                velocity: 1,
+                ..note.clone()
+            })
+            .collect();
+        song
+    }
+
+    #[test]
+    fn release_first_then_superseded_layer_and_never_a_unique_held_note() {
+        let bank = test_bank();
+        let mut rows: Vec<_> = (0..96).map(|k| (0, 3000, k)).collect();
+        rows[7].1 = 100;
+        rows[13].1 = 400;
+        rows.push((500, 2500, 21));
+        let mut p = Preview::prepare(&fixture(&rows), &bank).unwrap();
+        assert_eq!(p.shortened(), (1, 0));
+        assert_eq!(p.plan[7].end, 500);
+        assert_eq!(p.plan[13].end, 400 + RELEASE);
+        rows.extend([(1000, 2500, 96), (1000, 2500, 97)]);
+        let song = fixture(&rows);
+        let copy = song.clone();
+        p = Preview::prepare(&song, &bank).unwrap();
+        assert_eq!(song, copy);
+        assert_eq!(p.shortened(), (2, 1));
+        assert_eq!(p.plan.len(), song.notes.len());
+        assert_eq!(p.plan[21].end, 1000);
+        assert_eq!(p.plan[21].off, 3000);
+        for (i, n) in song.notes.iter().enumerate() {
+            assert_eq!(p.plan[i].start, n.start_tick);
+            assert_eq!(p.plan[i].off, n.end_tick);
+        }
+        rows[96].2 = 98;
+        assert!(Preview::prepare(&fixture(&rows), &bank).is_err());
+    }
+
+    #[test]
+    fn whole_chord_is_considered_and_window_cannot_resurrect_an_ended_layer() {
+        let bank = test_bank();
+        let mut rows: Vec<_> = (0..95).map(|k| (0, 4000, k)).collect();
+        // Re-strike is last, yet the extra pitch arrives at the same frame.
+        rows.extend([(1000, 4000, 95), (1000, 4000, 37)]);
+        let song = fixture(&rows);
+        let p = Preview::prepare(&song, &bank).unwrap();
+        assert_eq!(p.shortened(), (0, 1));
+        assert_eq!(p.plan[37].end, 1000);
+        assert_eq!(p.plan[37].envelope(999), 0.);
+        for speed in [50, 70, 85, 100] {
+            let mut w = Preview::prepare_range(&song, &bank, speed, None, 1001..3000).unwrap();
+            assert!(!w.window.held.contains(&37));
+            w.play();
+            assert_eq!(w.status().active, MAX_VOICES);
+            w.seek(10).unwrap();
+            assert_eq!(w.status().active, MAX_VOICES);
+            assert_eq!(w.active.capacity(), MAX_VOICES);
+        }
+        rows[96] = (0, 4000, 37);
+        rows[95].0 = 0;
+        assert!(Preview::prepare(&fixture(&rows), &bank).is_err());
+    }
+
+    #[test]
+    fn fade_is_continuous_with_exact_seeks_both_tones_and_retimed_windows() {
+        let bank = test_bank();
+        let mut rows = vec![(0, 1000, 63); 96];
+        rows.push((21000, 21200, 38));
+        let song = fixture(&rows);
+        for tone in [Tone::Classic, Tone::Expressive] {
+            for speed in [50, 70, 85, 100] {
+                for window in [None, Some(200..24000)] {
+                    let mut p =
+                        Preview::prepare_tone(&song, &bank, speed, None, window, tone).unwrap();
+                    // At 70% or slower the natural release already fits.
+                    assert_eq!(p.shortened(), (usize::from(speed >= 85), 0));
+                    let cutoff = p.plan[96].start;
+                    if speed >= 85 {
+                        let e = &p.plan[0];
+                        assert_eq!(e.end, cutoff);
+                        assert_eq!(e.envelope(cutoff - 1), 0.);
+                        assert_eq!(e.envelope(cutoff - FADE), p.plan[1].envelope(cutoff - FADE));
+                        for t in cutoff - FADE + 1..cutoff {
+                            assert!(e.envelope(t) <= e.envelope(t - 1));
+                        }
+                    }
+                    let mut full = vec![0; p.duration as usize];
+                    p.play();
+                    for block in full.chunks_mut(197) {
+                        p.render(block);
+                        assert!(p.status().active <= MAX_VOICES);
+                    }
+                    let at = cutoff - p.window.origin;
+                    for start in [at - FADE, at - 1, at, at + 1] {
+                        p.seek(start).unwrap();
+                        p.play();
+                        let mut part = [0; 329];
+                        p.render(&mut part);
+                        assert_eq!(part, full[start as usize..][..part.len()]);
+                    }
+                    assert_eq!(p.active.capacity(), MAX_VOICES);
+                }
+            }
+        }
+        // A future attack outside this exercise must not shorten its tails.
+        let p = Preview::prepare_range(&song, &bank, 100, None, 0..21000).unwrap();
+        assert_eq!(p.shortened(), (0, 0));
+    }
+}

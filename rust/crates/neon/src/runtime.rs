@@ -196,6 +196,7 @@ impl Player {
                                     return Err("invalid audition position");
                                 }
                                 preview.set_gain(sound.gain);
+                                preview.protect_peaks();
                                 Ok(preview)
                             });
                     let result = prepared.map_err(String::from).and_then(|preview| {

@@ -286,7 +286,11 @@ impl Canvas<'_> {
             0x53 => "Сохранение копии",
             _ => "Сравнение партий",
         };
-        self.label((36, 99, w - 356), title, 22, 700, WHITE, 0);
+        let title = match app.book.project.sheet() {
+            Some(s) => format!("{title}    /    Ноты {}", s.version),
+            None => title.to_owned(),
+        };
+        self.label((36, 99, w - 356), &title, 22, 700, WHITE, 0);
         let mut status = String::new();
         let mut color = MUTED;
         if let Some(review) = &p.draft {
@@ -401,7 +405,7 @@ impl Canvas<'_> {
                     )
                 } else {
                     format!(
-                        "Снизить темп до {}% для этой партии? Исходный MIDI сохранится без изменений.",
+                        "Снизить темп до {}% для этой партии? Исходный файл сохранится без изменений.",
                         r.speed
                     )
                 };
@@ -441,6 +445,7 @@ impl Canvas<'_> {
                     }
                 }
                 0x53 => "Сохранить MIDI  S",
+                0x52 if app.book.project.sheet().is_some() => "Вернуть ноты  R",
                 0x52 => "Вернуть MIDI  R",
                 0x54 => {
                     if p.slower {

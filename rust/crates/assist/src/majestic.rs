@@ -72,16 +72,19 @@ pub fn prepare(project: &Project, layout: &Layout, tempo: Tempo) -> Result<Revie
     let song = project.song();
     // A saved MIDI is a lossy game projection. Only the exact, unedited
     // annotated file may be used to recover its generated subdivisions.
-    let recovered = if project.edits().is_empty() {
+    let recovered = if project.sheet().is_none() && project.edits().is_empty() {
         file::recover(project.bytes(), song)
     } else {
         None
     };
     let (base, links) = match &recovered {
-        Some((input, links)) => (input, Some(links)),
+        Some((input, links, _)) => (input, Some(links)),
         None => (song, None),
     };
-    let mut review = review_song(base, layout, tempo, Profile::default())?;
+    // Old sheets have no beat grid. Reopening a prepared MIDI must not
+    // turn its storage clock into permission to insert additional attacks.
+    let absolute = project.sheet().is_some() || recovered.as_ref().is_some_and(|v| v.2);
+    let mut review = review(base, layout, tempo, Profile::default(), absolute)?;
     if let Some(links) = links {
         // Reuse one immutable group for the whole span, even on very long holds.
         let mut expanded = vec![None; base.notes.len()];
@@ -138,6 +141,16 @@ pub fn review_song(
     tempo: Tempo,
     profile: Profile,
 ) -> Result<Review, &'static str> {
+    review(source, layout, tempo, profile, false)
+}
+
+fn review(
+    source: &Song,
+    layout: &Layout,
+    tempo: Tempo,
+    profile: Profile,
+    absolute: bool,
+) -> Result<Review, &'static str> {
     let mut projection = projection::group_only(source, layout, 100)?;
     let before = analyze(&projection.notes, layout, 100, profile)?;
     if !before.fits() {
@@ -168,14 +181,14 @@ pub fn review_song(
     };
     let mut repeats = Vec::new();
     if report.playable() {
-        let plan = sustain::plan(notes, layout, Some(source), speed, None)?;
+        let plan = sustain::plan(notes, layout, (!absolute).then_some(source), speed, None)?;
         report.dense = plan.skipped_dense;
         report.skipped_conflict = plan.skipped_conflict;
         report.grid_limited = plan.grid_limited;
         repeats = plan.repeats;
     }
     loop {
-        let export = match file::encode(source, &projection, &repeats, speed) {
+        let export = match file::encode(source, &projection, &repeats, speed, absolute) {
             Ok(v) => v,
             Err(_) if !repeats.is_empty() => {
                 repeats.clear();

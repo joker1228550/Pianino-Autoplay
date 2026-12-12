@@ -118,6 +118,7 @@ struct Archive {
     ids: Vec<NoteId>,
     index: BTreeMap<NoteId, usize>,
     pairs: Vec<Pair>,
+    sheet: Option<crate::legacy::Parsed>,
 }
 
 type Edits = BTreeMap<NoteId, Edit>;
@@ -157,7 +158,7 @@ impl Projection {
             let metric = a.song.tempo_map.bar_beat(note.start_tick);
             info.push(SourceInfo {
                 original: i,
-                release: a.pairs[i].off.id,
+                release: a.pairs.get(i).map_or(a.ids[i], |pair| pair.off.id),
                 bar: metric.map(|x| x.0),
                 beat: metric.map(|x| x.1),
                 edited,
@@ -268,7 +269,44 @@ impl Project {
     pub fn restore(bytes: &[u8], edits: Edits) -> Result<Self, &'static str> {
         let mut pairs = Vec::new();
         let song = crate::decode(bytes, Some(&mut pairs)).map_err(|e| e.reason)?;
-        let ids: Vec<_> = pairs.iter().map(|p| p.on.id).collect();
+        let ids = pairs.iter().map(|p| p.on.id).collect();
+        Self::assemble(bytes, edits, song, ids, pairs, None)
+    }
+
+    /// Content-based opening. The existing SMF-only constructor stays strict.
+    pub fn open(bytes: &[u8]) -> Result<Self, String> {
+        if bytes.starts_with(b"MThd") {
+            return Self::new(bytes).map_err(Into::into);
+        }
+        Self::restore_sheet(bytes, Edits::new())
+    }
+
+    pub(super) fn restore_sheet(bytes: &[u8], edits: Edits) -> Result<Self, String> {
+        let parsed = crate::legacy::parse(bytes)?;
+        let song = parsed.score()?;
+        // There are no SMF offsets for old documents. Identify the keyboard
+        // voice by its position after stable import, even for identical keys.
+        let ids = (0..song.notes.len())
+            .map(|i| NoteId {
+                track: 0,
+                ordinal: i as u32,
+            })
+            .collect();
+        Self::assemble(bytes, edits, song, ids, Vec::new(), Some(parsed)).map_err(Into::into)
+    }
+
+    pub fn sheet(&self) -> Option<&crate::legacy::Parsed> {
+        self.archive.sheet.as_ref()
+    }
+
+    fn assemble(
+        bytes: &[u8],
+        edits: Edits,
+        song: Song,
+        ids: Vec<NoteId>,
+        pairs: Vec<Pair>,
+        sheet: Option<crate::legacy::Parsed>,
+    ) -> Result<Self, &'static str> {
         let index: BTreeMap<_, _> = ids.iter().enumerate().map(|(i, &id)| (id, i)).collect();
         for (id, e) in &edits {
             if !index.contains_key(id) {
@@ -284,6 +322,7 @@ impl Project {
             ids,
             index,
             pairs,
+            sheet,
         });
         let view = Arc::new(Projection::build(&archive, &edits)?);
         Ok(Self {
@@ -318,7 +357,7 @@ impl Project {
     /// Original status/data and delta bytes, including running status as
     /// actually stored. An event encoded without a status stays that way.
     pub fn event_bytes(&self, id: NoteId) -> Option<(&[u8], &[u8])> {
-        let pair = &self.archive.pairs[*self.archive.index.get(&id)?];
+        let pair = self.archive.pairs.get(*self.archive.index.get(&id)?)?;
         Some((
             &self.bytes()[pair.on.bytes.clone()],
             &self.bytes()[pair.off.bytes.clone()],
@@ -349,7 +388,7 @@ impl Project {
     }
     pub fn export_warning(&self) -> Option<&'static str> {
         (!self.edits.is_empty())
-            .then_some("Старый формат не сохранит оригинал MIDI, связи нот и обратимые правки")
+            .then_some("Сохраняйте проект .pianino, чтобы сохранить исходник и правки")
     }
 
     /// Each selection is one atomic undo step. A default override removes

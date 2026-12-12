@@ -1,6 +1,7 @@
 //! Local Windows preview. Only this window consumes keyboard and mouse input.
 //! The window is owned by this UI thread. No application references cross the ABI.
 pub(crate) mod calibrate;
+mod document;
 pub(crate) mod game;
 mod lesson;
 pub(crate) mod rehearsal;
@@ -283,28 +284,28 @@ fn open() -> Result<App, String> {
         .parent()
         .ok_or("Нет каталога")?
         .to_owned();
-    let bank_path = args
-        .next()
-        .map(PathBuf::from)
-        .unwrap_or_else(|| base.join("bank.bin"));
-    let midi_path = args
-        .next()
-        .map(PathBuf::from)
-        .unwrap_or_else(|| base.join("neon-etude.mid"));
+    let first = args.next().map(PathBuf::from);
+    let second = args.next().map(PathBuf::from);
     if args.next().is_some() {
-        return Err("Ожидается банк и один MIDI-файл".into());
+        return Err("Ожидается банк и одна партия".into());
     }
-    let book = source::read(&midi_path)?;
-    let bytes = book.project.bytes();
-    let title = if bytes == include_bytes!("../../../fixtures/neon-etude.mid") {
-        "Фонари после дождя".into()
-    } else {
-        midi_path
-            .file_stem()
-            .unwrap_or_default()
-            .to_string_lossy()
-            .into_owned()
+    let (bank_path, midi_path) = match (first, second) {
+        (Some(bank), Some(path)) => (bank, path),
+        (Some(path), None)
+            if !path
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("bin")) =>
+        {
+            (base.join("bank.bin"), path)
+        }
+        (bank, None) => (
+            bank.unwrap_or_else(|| base.join("bank.bin")),
+            base.join("neon-etude.mid"),
+        ),
+        (None, Some(_)) => return Err("Не указан файл".into()),
     };
+    let book = source::read(&midi_path)?;
+    let title = document::title(&midi_path, &book);
     let song = game::piano(book.project.song()).into_owned();
     let bank = std::sync::Arc::new(open_bank(&bank_path, &base.join("bank.bin"), ci)?);
     let duration = Preview::prepare(&song, &bank)?.status().duration;
@@ -383,7 +384,7 @@ fn window_title(app: &App) -> Vec<u16> {
         wide(&format!("Pianino Studio | M1 | {:?}", app.state))
     } else {
         wide(
-            "Pianino Studio · F8 — звучание · Ins — оверлей · Home — настройка · Backspace — раскладка · M — отсчёт",
+            "Pianino Studio · Ctrl+O — открыть · F8 — звучание · Ins — оверлей · Home — настройка · Backspace — раскладка · M — отсчёт",
         )
     }
 }
@@ -643,6 +644,10 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         GetDpiForWindow(hwnd)
     };
     let layout = canvas::Layout::new(rect.r, rect.b, dpi);
+    if msg == 0x233 {
+        document::request(hwnd, app, Some(wp));
+        return Some(0);
+    }
     if app.calibration.active() && matches!(msg, 0x08 | 0x10) {
         calibrate::command(hwnd, app, 27);
     }
@@ -959,6 +964,10 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 if !repeat && !modified && !shift {
                     calibrate::command(hwnd, app, wp);
                 }
+                return Some(0);
+            }
+            if wp == 0x4f && down(0x11) && !down(0x12) && !shift && !repeat {
+                document::request(hwnd, app, None);
                 return Some(0);
             }
             if wp == 0x78
@@ -1295,6 +1304,7 @@ pub fn launch() -> Result<(), String> {
         if hwnd == 0 {
             return Err("Не удалось создать окно".into());
         }
+        document::enable(hwnd);
         ShowWindow(hwnd, 5);
         APP.with(|slot| {
             if let Some(app) = slot.borrow_mut().as_mut() {

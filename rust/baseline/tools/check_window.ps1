@@ -2250,6 +2250,110 @@ try {
     $evidence.majestic['copy_sha256']=(Get-FileHash -LiteralPath $gameCopy).Hash.ToLowerInvariant()
     $evidence.majestic['saved_twice_identical']=$true
     Write-Host "T08_PASS $($evidence.majestic.checks.Count) Majestic checks with two keyboard layouts"
+    # T05/T08. Exact source bytes are restored after the original has been
+    # removed from this disposable directory. No external profile is read.
+    $priorEditor=$evidence.editor.checks.Count
+    $priorGame=$evidence.majestic.checks.Count
+    $legacyInput=Join-Path $profileRoot 'Сумерки.autoplay'
+    $legacyProject=Join-Path $profileRoot 'Сумерки.pianino'
+    $legacyRaw=Join-Path $profileRoot 'Сумерки.original.autoplay'
+    $legacyGame=Join-Path $profileRoot 'Сумерки.majestic.mid'
+    [IO.File]::Copy((Join-Path $fixtureDir 't05-dusk.autoplay'),$legacyInput)
+    $legacyHash=(Get-FileHash -LiteralPath $legacyInput).Hash
+    $legacy=@($legacyInput,$legacyProject,(Join-Path $fixtureDir 't05-chords.txt'),(Join-Path $fixtureDir 't05-early.txt'))
+    foreach($inputPath in $legacy){
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $inputHash=(Get-FileHash -LiteralPath $inputPath).Hash
+        $info.ArgumentList.Clear()
+        foreach ($item in @('--ci',$Bank,$inputPath)) { $info.ArgumentList.Add($item) }
+        $child=[Diagnostics.Process]::Start($info)
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready 'T05 load'
+        Set-PianinoClientSize 1280 720
+        $window.SimulateFocus($true)
+        if ($inputPath -eq $legacyInput) {
+            Wait-PianinoGame 'T05 keyboard projection' 111 24
+            Save-PianinoFrame sheet-studio Ready 1280 720
+        }
+        Send-PianinoKey 0x45
+        Wait-PianinoEdit 'T05 source panel' 30 1
+        if ($inputPath -eq $legacyInput -or $inputPath -eq $legacyProject) {
+            Wait-PianinoEdit 'T05 channel messages stored separately' 46 48
+            Wait-PianinoEdit 'T05 old open parenthesis' 48 40
+            Wait-PianinoEdit 'T05 pitch of old open parenthesis' 47 49
+            if ($inputPath -eq $legacyInput) {
+                Wait-PianinoEdit 'T05 original velocity' 33 62
+                Save-PianinoFrame sheet-source Ready 1280 720
+                Set-PianinoClientSize 880 520
+                Save-PianinoFrame sheet-compact Ready 880 520
+                Send-PianinoKey 13
+                Wait-PianinoEdit 'T05 edit' 30 2
+                Send-PianinoKey 0x56
+                Wait-PianinoEdit 'T05 change velocity' 33 63
+                Send-PianinoKey 13
+                Wait-PianinoEdit 'T05 apply' 42 1
+                Send-PianinoKey 0x53
+                Wait-PianinoEdit 'T05 save' 37 1
+            } else {
+                if(Test-Path -LiteralPath $legacyInput){throw 'T05 original should be absent'}
+                Wait-PianinoEdit 'T05 persisted edit' 42 1
+                Wait-PianinoEdit 'T05 persisted velocity' 33 63
+                Send-PianinoKey 0x52
+                Wait-PianinoEdit 'T05 restored from project' 42 0
+                Wait-PianinoEdit 'T05 original attack after restart' 33 62
+                Send-PianinoKey 0x49
+                $deadline=$clock.ElapsedMilliseconds+3000
+                while(-not [IO.File]::Exists($legacyRaw)){
+                    if ($clock.ElapsedMilliseconds -ge $deadline){throw 'T05 no archived copy'}
+                    Start-Sleep -Milliseconds 10
+                }
+                if ((Get-FileHash -LiteralPath $legacyRaw).Hash -ne $legacyHash){throw 'T05 original bytes changed'}
+            }
+        } else {
+            Wait-PianinoEdit 'T05 text without timed events' 46 0
+            Wait-PianinoEdit 'T05 replacement before source' 48 117
+            Wait-PianinoEdit 'T05 y mapped to u' 47 64
+        }
+        Send-PianinoKey 27
+        Wait-PianinoEdit 'T05 leave panel' 30 0
+        Send-PianinoKey 0x78
+        Wait-PianinoGame 'T05 loaded by F9' 101 1
+        Wait-PianinoGame 'T05 playable' 104 1
+        Wait-PianinoGame 'T05 no slowdown' 102 100
+        if($inputPath -eq $legacyProject){
+            Wait-PianinoGame 'T05 repeats from existing attacks' 103 6
+            Save-PianinoFrame sheet-majestic Ready 1280 720
+            Send-PianinoKey 0x53
+            Wait-PianinoGame 'T05 confirm MIDI copy' 105 83
+            Send-PianinoKey 13
+            Wait-PianinoGame 'T05 saved' 110 1
+            [IO.File]::Copy($legacyGame,(Join-Path $waveDir 'sheet.majestic.mid'))
+        }
+        Send-PianinoKey 13
+        Wait-PianinoGame 'T05 apply prepared score' 106 1
+        if($inputPath -eq $legacyProject){Wait-PianinoGame 'T05 24 plus 6' 111 30}
+        Send-PianinoKey 0x71
+        Wait-PianinoState Playing 'T05 keyboard playback'
+        Send-PianinoKey 0x73
+        Wait-PianinoState Stopped 'T05 stop'
+        Close-PianinoRun Stopped
+        if ((Get-FileHash -LiteralPath $inputPath).Hash -ne $inputHash){throw 'T05 changed source or project'}
+        if ($inputPath -eq $legacyInput){
+            if (!(Test-Path -LiteralPath $legacyProject)){throw 'T05 missing project'}
+            Remove-Item -LiteralPath $legacyInput
+        }
+    }
+    $evidence['sheets']=[ordered]@{
+        checks=$evidence.editor.checks.Count-$priorEditor+$evidence.majestic.checks.Count-$priorGame
+        source_sha256=$legacyHash.ToLowerInvariant()
+        restored_sha256=(Get-FileHash -LiteralPath $legacyRaw).Hash.ToLowerInvariant()
+        game_sha256=(Get-FileHash -LiteralPath $legacyGame).Hash.ToLowerInvariant()
+        project_sha256=(Get-FileHash -LiteralPath $legacyProject).Hash.ToLowerInvariant()
+        source_removed_before_restart=$true
+    }
+    Write-Host "T05_PASS $($evidence.sheets.checks) sheet import and recovery checks"
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence.passed = $true

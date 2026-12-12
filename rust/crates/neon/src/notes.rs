@@ -32,7 +32,7 @@ pub struct Book {
     pub error: bool,
 }
 impl Book {
-    pub fn read(path: &Path, bytes: &[u8]) -> Result<Self, &'static str> {
+    pub fn read(path: &Path, bytes: &[u8]) -> Result<Self, String> {
         let (project, name, path, disk) = if project_file::is_project(bytes) {
             let file = project_file::decode(bytes)?;
             (
@@ -44,14 +44,14 @@ impl Book {
         } else {
             let name = path
                 .file_name()
-                .ok_or("Нет имени MIDI")?
+                .ok_or("Нет имени файла")?
                 .to_string_lossy()
                 .into_owned();
             let out = path.with_extension("pianino");
-            (Project::new(bytes)?, name, out, None)
+            (Project::open(bytes)?, name, out, None)
         };
         if project.song().notes.is_empty() {
-            return Err("В партии нет звучащих нот");
+            return Err("В партии нет звучащих нот".into());
         }
         Ok(Self {
             saved_edits: project.edits().clone(),
@@ -112,12 +112,27 @@ impl Book {
         )?);
         self.saved_edits = self.project.edits().clone();
         self.saved = true;
-        self.message = Some("Проект .pianino сохранён рядом с MIDI. Для продолжения откройте его.");
+        self.message =
+            Some("Проект .pianino сохранён рядом с исходником. Для продолжения откройте его.");
         Ok(())
     }
     pub fn export(&mut self) -> Result<(), &'static str> {
-        project_file::export_original(&self.path.with_extension("original.mid"), &self.project)?;
-        self.message = Some("Сохранена точная копия исходника .original.mid без правок");
+        let ext = if self.project.sheet().is_none() {
+            "original.mid"
+        } else if Path::new(&self.name)
+            .extension()
+            .is_some_and(|s| s.eq_ignore_ascii_case("autoplay"))
+        {
+            "original.autoplay"
+        } else {
+            "original.txt"
+        };
+        project_file::export_original(&self.path.with_extension(ext), &self.project)?;
+        self.message = Some(match ext {
+            "original.mid" => "Сохранена точная копия исходника .original.mid без правок",
+            "original.autoplay" => "Сохранена точная копия .original.autoplay без правок",
+            _ => "Сохранена точная копия .original.txt без правок",
+        });
         Ok(())
     }
     pub fn begin(&mut self) {
@@ -334,6 +349,12 @@ impl Book {
             40 => e.transpose as isize,
             41 => e.offset as isize,
             42 => self.project.edits().len() as isize,
+            46 => self.project.sheet().map_or(-1, |s| s.events.len() as isize),
+            47 => n.pitch as isize,
+            48 => self
+                .project
+                .sheet()
+                .map_or(-1, |s| s.notes[self.cursor].character as isize),
             _ => -1,
         }
     }

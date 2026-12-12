@@ -3,6 +3,7 @@
 //! No device access, input hooks, network, or file operations in the mixer.
 
 pub mod bank;
+mod budget;
 pub mod compare;
 mod expression;
 pub mod live;
@@ -13,13 +14,21 @@ pub use window::range_duration;
 
 use bank::{Bank, Voice};
 use pianino_midi::Song;
-use std::cmp::Reverse;
-use std::collections::BinaryHeap;
 use std::ops::Range;
 
 pub const RATE: u32 = 44_100;
 pub const RELEASE: u64 = 26_460;
 pub const MAX_VOICES: usize = 96;
+// C1-continuous at the knee, approaching 0.995 without a hard stop.
+fn bounded_peak(level: f32) -> f32 {
+    let over = level.abs() - 0.90;
+    if over <= 0. {
+        level
+    } else {
+        (0.90 + 0.095 * (over / (0.095 + over))).copysign(level)
+    }
+}
+
 const SONG_LIMIT: u64 = RATE as u64 * 60 * 60 * 4;
 
 /// A rendering choice only. Existing entry points always select Classic.
@@ -40,6 +49,9 @@ pub fn scaled_frame(frame: u64, speed: u8) -> u64 {
 struct Event<'a> {
     start: u64,
     off: u64,
+    end: u64,
+    pitch: u8,
+    pedalled: bool,
     voice: Voice<'a>,
     curve: usize,
 }
@@ -70,7 +82,9 @@ pub struct Preview<'a> {
     duration: u64,
     position: u64,
     state: State,
+    guard_peaks: bool,
     clipped: u64,
+    shortened: (usize, usize),
     gain: f32,
     curves: Vec<expression::Curve>,
 }
@@ -122,7 +136,6 @@ impl<'a> Preview<'a> {
         let automation = (tone == Tone::Expressive)
             .then(|| expression::Builder::prepare(song, frame))
             .transpose()?;
-        let mut busy = BinaryHeap::new();
         let mut previous = 0;
         for n in &song.notes {
             if n.channel == 9 {
@@ -142,13 +155,6 @@ impl<'a> Preview<'a> {
                 frame(release)?
             };
             previous = start;
-            while busy.peek().is_some_and(|&Reverse(end)| end <= start) {
-                busy.pop();
-            }
-            if busy.len() == MAX_VOICES {
-                return Err("more than 96 simultaneous voices including release tails");
-            }
-            busy.push(Reverse(off + RELEASE));
             duration = duration.max(off + RELEASE);
             let mut voice = bank
                 .voice(n.pitch, n.velocity)
@@ -159,10 +165,14 @@ impl<'a> Preview<'a> {
             plan.push(Event {
                 start,
                 off,
+                end: off + RELEASE,
+                pitch: n.pitch,
+                pedalled: off > key_up,
                 voice,
                 curve,
             });
         }
+        let shortened = budget::fit(&mut plan, &[], 0, duration)?;
         let monitor = receiver
             .map(|input| live::Monitor::new(input, &plan, bank, 0))
             .transpose()?;
@@ -175,7 +185,9 @@ impl<'a> Preview<'a> {
             duration,
             position: 0,
             state: State::Ready,
+            guard_peaks: false,
             clipped: 0,
+            shortened,
             gain: 1.0,
             curves: automation.map_or_else(Vec::new, expression::Builder::finish),
         })
@@ -202,6 +214,18 @@ impl<'a> Preview<'a> {
 
     pub fn monitoring(&self) -> bool {
         self.monitor.is_some()
+    }
+
+    /// Render-only adjustments in this preview, in order: release tails
+    /// shortened, then older voices of a re-struck pitch ended early.
+    pub fn shortened(&self) -> (usize, usize) {
+        self.shortened
+    }
+
+    /// Real-time playback cannot scan future samples. Keep matched WAV pairs
+    /// on their original linear path. The guard has no block or seek history.
+    pub fn protect_peaks(&mut self) {
+        self.guard_peaks = true;
     }
 
     pub fn clipped(&self) -> u64 {
@@ -263,11 +287,11 @@ impl<'a> Preview<'a> {
                 .held
                 .iter()
                 .copied()
-                .filter(|&i| self.plan[i].off + RELEASE > absolute),
+                .filter(|&i| self.plan[i].end > absolute),
         );
         for index in self.window.first..self.next {
             let e = &self.plan[index];
-            if e.off + RELEASE > absolute && self.monitor.as_ref().is_none_or(|m| !m.human(index)) {
+            if e.end > absolute && self.monitor.as_ref().is_none_or(|m| !m.human(index)) {
                 self.active.push(index);
             }
         }
@@ -311,7 +335,7 @@ impl<'a> Preview<'a> {
         let mut offset = 0;
         while offset < n {
             let at = self.window.origin + self.position;
-            self.active.retain(|i| self.plan[*i].off + RELEASE > at);
+            self.active.retain(|i| self.plan[*i].end > at);
             while self.next < self.plan.len() && self.plan[self.next].start == at {
                 if self.monitor.as_ref().is_none_or(|m| !m.human(self.next)) {
                     self.active.push(self.next);
@@ -323,7 +347,7 @@ impl<'a> Preview<'a> {
                 end = end.min(event.start);
             }
             for &id in &self.active {
-                end = end.min(self.plan[id].off + RELEASE);
+                end = end.min(self.plan[id].end);
             }
             let count = (end - at) as usize;
             let samples = &mut scratch[..count];
@@ -336,7 +360,7 @@ impl<'a> Preview<'a> {
                 }
                 for (i, sum) in samples.iter_mut().enumerate() {
                     let t = at + i as u64;
-                    let env = (RELEASE - t.saturating_sub(e.off)) as f32 / RELEASE as f32;
+                    let env = e.envelope(t);
                     *sum += e.voice.sample(t - e.start) * env * env;
                 }
             }
@@ -351,6 +375,11 @@ impl<'a> Preview<'a> {
                 .zip(samples.iter())
             {
                 let level = sum * 0.65 * self.gain;
+                let level = if self.guard_peaks {
+                    bounded_peak(level)
+                } else {
+                    level
+                };
                 measure(level);
                 let pcm = (level * 32767.0).round();
                 if !(-32768.0..=32767.0).contains(&pcm) {
@@ -425,6 +454,33 @@ mod tests {
             assert_eq!(preview.render(&mut block), 0);
             assert_eq!(block, [0; 123]);
         }
+    }
+
+    #[test]
+    fn live_peak_protection_is_linear_until_the_knee_and_preserves_sign() {
+        for i in -9000..=9000 {
+            let x = i as f32 / 10_000.;
+            assert_eq!(bounded_peak(x).to_bits(), x.to_bits());
+        }
+        let mut prev = 0.9;
+        for i in 9001..=100000 {
+            let x = i as f32 / 10_000.;
+            let y = bounded_peak(x);
+            assert!(y >= prev && y < 0.996);
+            assert_eq!(bounded_peak(-x), -y);
+            prev = y;
+        }
+        let bank = bank::test_bank();
+        let mut song = example();
+        song.notes = vec![song.notes[0].clone(); MAX_VOICES];
+        let mut p = Preview::prepare(&song, &bank).unwrap();
+        let mut pcm = vec![0; p.status().duration as usize];
+        p.protect_peaks();
+        p.play();
+        p.render(&mut pcm);
+        assert_eq!(p.clipped(), 0);
+        assert!(pcm.iter().all(|s| s.unsigned_abs() < 32610));
+        assert!(pcm.iter().any(|s| s.unsigned_abs() > 30000));
     }
 
     #[test]

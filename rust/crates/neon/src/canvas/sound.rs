@@ -339,7 +339,7 @@ impl Canvas<'_> {
         let split = w / 2;
         let duration = format!("00:00 — {}    ·    с затуханием", time(s.duration));
         let rows = [
-            (60, 17, "Версия MIDI", s.source.as_str()),
+            (60, 17, "Партия", s.source.as_str()),
             (split + 22, 17, "Звучание", tone(s.second)),
             (60, 50, "Вся композиция", duration.as_str()),
             (

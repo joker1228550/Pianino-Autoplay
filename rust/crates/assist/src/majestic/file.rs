@@ -5,6 +5,7 @@ use super::{Layout, projection::Projection, sustain::Repeat};
 use pianino_midi::{Note, Song, project_file::sha256};
 
 const TAG: &[u8] = b"\x7dPNMS01";
+const ABSOLUTE: &[u8] = b"\x7dPNMS02";
 const BAD: &str = "Не удалось представить игровую партию в MIDI";
 const RANGE: &str = "Слишком большой интервал в MIDI";
 
@@ -80,6 +81,7 @@ pub(super) fn encode(
     p: &Projection,
     repeats: &[Repeat],
     speed: u16,
+    absolute: bool,
 ) -> Result<Export, &'static str> {
     if p.notes.len() + repeats.len() > pianino_midi::MAX_NOTES {
         return Err(BAD);
@@ -128,11 +130,11 @@ pub(super) fn encode(
     bytes.extend(source.ppq.to_be_bytes());
     bytes.extend(b"MTrk\0\0\0\0");
     let mut seal = None;
-    if !repeats.is_empty() {
+    if absolute || !repeats.is_empty() {
         bytes.extend([0, 255, 127]);
         let count = generated.len().div_ceil(8);
         vlq(&mut bytes, (TAG.len() + 32 + count) as u64)?;
-        bytes.extend(TAG);
+        bytes.extend(if absolute { ABSOLUTE } else { TAG });
         seal = Some(bytes.len());
         bytes.extend([0; 32]);
         for part in generated.chunks(8) {
@@ -183,13 +185,14 @@ pub(super) fn encode(
     })
 }
 
-pub(super) fn recover(bytes: &[u8], song: &Song) -> Option<(Song, Vec<Vec<usize>>)> {
+pub(super) fn recover(bytes: &[u8], song: &Song) -> Option<(Song, Vec<Vec<usize>>, bool)> {
     // Require the exact, canonical header, VLQ, marker and checksum. Never
     // infer a generated attack from pitch, note length or spacing alone.
     let count = song.notes.len().div_ceil(8);
     let mut prefix = vec![0, 255, 127];
     vlq(&mut prefix, (TAG.len() + 32 + count) as u64).ok()?;
-    prefix.extend(TAG);
+    let absolute = bytes.get(22 + prefix.len()..)?.starts_with(ABSOLUTE);
+    prefix.extend(if absolute { ABSOLUTE } else { TAG });
     if !bytes.get(22..)?.starts_with(&prefix) {
         return None;
     }
@@ -226,5 +229,5 @@ pub(super) fn recover(bytes: &[u8], song: &Song) -> Option<(Song, Vec<Vec<usize>
             links[index].push(j);
         }
     }
-    Some((base, links))
+    Some((base, links, absolute))
 }

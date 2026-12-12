@@ -1,7 +1,7 @@
 //! P06. Build sparse automation once per (port, channel), never per voice.
 //! Integrating bend on the absolute timeline makes seeking deterministic
 //! even after several bends inside a loop or a pedal-held release.
-use crate::{Event, RELEASE};
+use crate::Event;
 use pianino_midi::{ControlMessage, Note, Song};
 use std::collections::BTreeMap;
 
@@ -84,7 +84,7 @@ impl Curve {
                 segment = self.0[index];
                 next = self.0.get(index + 1).map_or(u64::MAX, |s| s.frame);
             }
-            let env = (RELEASE - t.saturating_sub(e.off)) as f32 / RELEASE as f32;
+            let env = e.envelope(t);
             let age = segment.phase_at(t) - origin;
             *sum += e.voice.sample_at(age) * segment.gain * env * env;
         }

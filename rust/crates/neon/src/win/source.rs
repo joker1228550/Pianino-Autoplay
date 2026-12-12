@@ -21,7 +21,7 @@ impl Take {
             self.duration = frames;
         }
     }
-    fn prepare(app: &App, project: &Project) -> Result<Self, &'static str> {
+    pub(super) fn prepare(app: &App, project: &Project) -> Result<Self, &'static str> {
         let song = if app.practice.is_none() && !app.sound.play_version {
             project.original()
         } else {
@@ -83,7 +83,7 @@ impl Take {
 }
 pub(super) fn read(path: &Path) -> Result<crate::notes::Book, String> {
     let bytes = read_file(path, project_file::MAX_PROJECT_BYTES)?;
-    crate::notes::Book::read(path, &bytes).map_err(Into::into)
+    crate::notes::Book::read(path, &bytes)
 }
 pub(super) fn available(app: &App) -> bool {
     !app.state.busy()
@@ -209,7 +209,7 @@ fn command(app: &mut App, k: usize) -> Result<(), &'static str> {
         } else {
             take.activate(app);
             app.book.message = Some(if k == 0x52 {
-                "Восстановлен исходный MIDI. Для сохранения нажмите S"
+                "Восстановлена исходная партия. Для сохранения нажмите S"
             } else {
                 "Изменения применены. Для сохранения нажмите S"
             });

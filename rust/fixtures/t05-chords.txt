@@ -1,0 +1,15 @@
+Version: 3.0
+DELAYS
+1
+;
+205
+CUSTOM NOTES
+1
+u
+y
+SPEEDS
+245
+122
+NOTES
+21
+[yop] {a s d f};[7rp] h g f;[4qt] {d s a p};[1et] ;

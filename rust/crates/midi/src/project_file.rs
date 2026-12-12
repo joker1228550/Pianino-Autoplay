@@ -1,6 +1,6 @@
 //! P01/P08 prototype. Deterministic little-endian envelope: schema, source
 //! kind, mapping version, three lengths, original digest, UTF-8 basename,
-//! exact SMF, sorted edits, then the revision digest of all preceding bytes.
+//! exact SMF or original sheet, sorted edits, then the revision digest of all preceding bytes.
 //! No external paths are consulted. Transient undo and playback are excluded.
 use crate::{Edit, MAX_FILE_BYTES, MAX_NOTES, NoteId, Project};
 use std::{
@@ -36,7 +36,7 @@ fn check_name(name: &str) -> Result<(), &'static str> {
         || name.contains(['/', '\\', ':'])
         || name.chars().any(char::is_control)
     {
-        Err("Недопустимое имя исходного MIDI")
+        Err("Недопустимое имя исходного файла")
     } else {
         Ok(())
     }
@@ -52,7 +52,11 @@ fn encode(project: &Project, name: &str) -> Result<(Vec<u8>, [u8; 32]), &'static
     let mut data =
         Vec::with_capacity(HEADER + name.len() + source.len() + RECORD * edits.len() + 32);
     data.extend(MAGIC);
-    data.extend(b"MIDI");
+    data.extend(if project.sheet().is_some() {
+        b"NOTE"
+    } else {
+        b"MIDI"
+    });
     data.extend(PLAN.to_le_bytes());
     for length in [name.len(), source.len(), edits.len()] {
         data.extend((length as u32).to_le_bytes());
@@ -99,7 +103,8 @@ fn take<const N: usize>(data: &mut &[u8]) -> Result<[u8; N], &'static str> {
 pub fn decode(bytes: &[u8]) -> Result<Loaded, &'static str> {
     let (payload, revision) = verify(bytes)?;
     let mut r = &payload[MAGIC.len()..];
-    if &take::<4>(&mut r)? != b"MIDI" || u32::from_le_bytes(take(&mut r)?) != PLAN {
+    let kind = take::<4>(&mut r)?;
+    if !matches!(&kind, b"MIDI" | b"NOTE") || u32::from_le_bytes(take(&mut r)?) != PLAN {
         return Err("Неизвестная версия карты нот");
     }
     let mut length = || take(&mut r).map(|b| u32::from_le_bytes(b) as usize);
@@ -117,7 +122,7 @@ pub fn decode(bytes: &[u8]) -> Result<Loaded, &'static str> {
     check_name(name)?;
     let (source, mut r) = rest.split_at(source_len);
     if sha256(source) != original {
-        return Err("Контрольная сумма исходного MIDI не совпадает");
+        return Err("Контрольная сумма исходного файла не совпадает");
     }
     let mut edits = BTreeMap::new();
     for _ in 0..count {
@@ -148,7 +153,12 @@ pub fn decode(bytes: &[u8]) -> Result<Loaded, &'static str> {
         );
     }
     Ok(Loaded {
-        project: Project::restore(source, edits)?,
+        project: if &kind == b"NOTE" {
+            Project::restore_sheet(source, edits)
+                .map_err(|_| "Не удалось восстановить файл нот из проекта")?
+        } else {
+            Project::restore(source, edits)?
+        },
         name: name.to_owned(),
         revision,
     })
@@ -240,7 +250,7 @@ pub fn save(
     Ok(revision)
 }
 
-/// Write a pristine, byte-identical MIDI copy. Never replace an existing file.
+/// Write a pristine, byte-identical source copy. Never replace an existing file.
 pub fn export_original(path: &Path, project: &Project) -> Result<(), &'static str> {
     publish(path, project.bytes(), None)
 }

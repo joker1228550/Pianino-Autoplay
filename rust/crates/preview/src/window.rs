@@ -64,12 +64,16 @@ impl<'a> Preview<'a> {
         };
         let first = out.plan.partition_point(|n| n.start < range.start);
         let held: Vec<_> = (0..first)
-            .filter(|&i| out.plan[i].off > range.start)
+            .filter(|&i| out.plan[i].off > range.start && out.plan[i].end > range.start)
             .collect();
         for event in &mut out.plan {
             event.start = map(event.start);
             event.off = map(event.off);
+            event.end = event.off + crate::RELEASE;
         }
+        // At slower speeds there may be fewer overlapping tails. Discard
+        // decisions caused by voices or attacks outside the exercise.
+        out.shortened = crate::budget::fit(&mut out.plan, &held, first, origin + out.duration)?;
         for curve in &mut out.curves {
             curve.retime(map);
         }
