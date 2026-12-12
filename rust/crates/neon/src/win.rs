@@ -1,253 +1,475 @@
 //! Local Windows preview. Only this window consumes keyboard and mouse input.
 //! The window is owned by this UI thread. No application references cross the ABI.
-use super::{canvas,model::{Chart,Keys},runtime::{Phase,Player}};
-use pianino_preview::{Preview,bank::Bank};
-use std::{cell::RefCell,fs::File,io::Read,mem::size_of,path::{Path,PathBuf},ptr::null};
+use super::{
+    canvas,
+    model::{Chart, Keys},
+    runtime::{Phase, Player},
+};
+use pianino_preview::{Preview, bank::Bank};
+use std::{
+    cell::RefCell,
+    fs::File,
+    io::Read,
+    mem::size_of,
+    path::{Path, PathBuf},
+    ptr::null,
+};
 
-type Handle=usize;
-#[derive(Default,Clone,Copy)]
+type Handle = usize;
+#[derive(Default, Clone, Copy)]
 #[repr(C)]
-pub struct Rect{pub l:i32,pub t:i32,pub r:i32,pub b:i32}
+pub struct Rect {
+    pub l: i32,
+    pub t: i32,
+    pub r: i32,
+    pub b: i32,
+}
 
 #[repr(C)]
-struct Class{
-    size:u32, style:u32, proc:extern "system" fn(Handle,u32,usize,isize)->isize,
-    cls:i32,extra:i32,module:Handle,icon:Handle,cursor:Handle,background:Handle,
-    menu:*const u16,name:*const u16,small:Handle,
+struct Class {
+    size: u32,
+    style: u32,
+    proc: extern "system" fn(Handle, u32, usize, isize) -> isize,
+    cls: i32,
+    extra: i32,
+    module: Handle,
+    icon: Handle,
+    cursor: Handle,
+    background: Handle,
+    menu: *const u16,
+    name: *const u16,
+    small: Handle,
 }
 
 #[derive(Default)]
 #[repr(C)]
-struct Msg{hwnd:Handle, msg:u32,wp:usize,lp:isize,time:u32,x:i32,y:i32,private:u32}
+struct Msg {
+    hwnd: Handle,
+    msg: u32,
+    wp: usize,
+    lp: isize,
+    time: u32,
+    x: i32,
+    y: i32,
+    private: u32,
+}
 
 #[repr(C)]
-struct Paint{dc:Handle,erase:i32,rect:Rect,restore:i32,update:i32,reserved:[u8;32]}
-
-#[link(name="kernel32")]
-unsafe extern "system" {fn GetModuleHandleW(name:*const u16)->Handle;}
-#[link(name="user32")]
-unsafe extern "system" {
-    fn SetProcessDpiAwarenessContext(ctx:isize)->i32;
-    fn GetDpiForWindow(hwnd:Handle)->u32;
-    fn RegisterClassExW(c:*const Class)->u16;
-    fn LoadCursorW(module:Handle,resource:usize)->Handle;
-    fn CreateWindowExW(ex:u32,class:*const u16,name:*const u16,style:u32,x:i32,y:i32,w:i32,h:i32,parent:Handle,menu:Handle,instance:Handle,param:usize)->Handle;
-    fn ShowWindow(hwnd:Handle,cmd:i32)->i32;
-    fn GetMessageW(msg:*mut Msg,hwnd:Handle,min:u32,max:u32)->i32;
-    fn TranslateMessage(msg:*const Msg)->i32;
-    fn DispatchMessageW(msg:*const Msg)->isize;
-    fn SetWindowTextW(hwnd:Handle,title:*const u16)->i32;
-    fn DefWindowProcW(hwnd:Handle,msg:u32,wp:usize,lp:isize)->isize;
-    fn BeginPaint(hwnd:Handle,paint:*mut Paint)->Handle;
-    fn EndPaint(hwnd:Handle,paint:*const Paint)->i32;
-    fn GetClientRect(hwnd:Handle,r:*mut Rect)->i32;
-    fn InvalidateRect(hwnd:Handle,r:*const Rect,erase:i32)->i32;
-    fn SetTimer(hwnd:Handle,id:usize,ms:u32,callback:usize)->usize;
-    fn KillTimer(hwnd:Handle,id:usize)->i32;
-    fn GetKeyState(key:i32)->i16;
-    fn PostQuitMessage(code:i32);
-    fn SetCapture(hwnd:Handle)->Handle;
-    fn ReleaseCapture()->i32;
-    fn SetWindowPos(hwnd:Handle,after:Handle,x:i32,y:i32,w:i32,h:i32,flags:u32)->i32;
-    fn MessageBoxW(hwnd:Handle,text:*const u16,title:*const u16,flags:u32)->i32;
+struct Paint {
+    dc: Handle,
+    erase: i32,
+    rect: Rect,
+    restore: i32,
+    update: i32,
+    reserved: [u8; 32],
 }
-#[link(name="gdi32")]
-unsafe extern "system" { fn AddFontResourceExW(path:*const u16,flags:u32,unused:usize)->i32; }
 
-pub fn wide(s:&str)->Vec<u16>{s.encode_utf16().chain([0]).collect()}
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn GetModuleHandleW(name: *const u16) -> Handle;
+}
+#[link(name = "user32")]
+unsafe extern "system" {
+    fn SetProcessDpiAwarenessContext(ctx: isize) -> i32;
+    fn GetDpiForWindow(hwnd: Handle) -> u32;
+    fn RegisterClassExW(c: *const Class) -> u16;
+    fn LoadCursorW(module: Handle, resource: usize) -> Handle;
+    fn CreateWindowExW(
+        ex: u32,
+        class: *const u16,
+        name: *const u16,
+        style: u32,
+        x: i32,
+        y: i32,
+        w: i32,
+        h: i32,
+        parent: Handle,
+        menu: Handle,
+        instance: Handle,
+        param: usize,
+    ) -> Handle;
+    fn ShowWindow(hwnd: Handle, cmd: i32) -> i32;
+    fn GetMessageW(msg: *mut Msg, hwnd: Handle, min: u32, max: u32) -> i32;
+    fn TranslateMessage(msg: *const Msg) -> i32;
+    fn DispatchMessageW(msg: *const Msg) -> isize;
+    fn SetWindowTextW(hwnd: Handle, title: *const u16) -> i32;
+    fn DefWindowProcW(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize;
+    fn BeginPaint(hwnd: Handle, paint: *mut Paint) -> Handle;
+    fn EndPaint(hwnd: Handle, paint: *const Paint) -> i32;
+    fn GetClientRect(hwnd: Handle, r: *mut Rect) -> i32;
+    fn InvalidateRect(hwnd: Handle, r: *const Rect, erase: i32) -> i32;
+    fn SetTimer(hwnd: Handle, id: usize, ms: u32, callback: usize) -> usize;
+    fn KillTimer(hwnd: Handle, id: usize) -> i32;
+    fn GetKeyState(key: i32) -> i16;
+    fn PostQuitMessage(code: i32);
+    fn SetCapture(hwnd: Handle) -> Handle;
+    fn ReleaseCapture() -> i32;
+    fn SetWindowPos(hwnd: Handle, after: Handle, x: i32, y: i32, w: i32, h: i32, flags: u32)
+    -> i32;
+    fn MessageBoxW(hwnd: Handle, text: *const u16, title: *const u16, flags: u32) -> i32;
+}
+#[link(name = "gdi32")]
+unsafe extern "system" {
+    fn AddFontResourceExW(path: *const u16, flags: u32, unused: usize) -> i32;
+}
 
-pub fn report(s:&str){
-    if std::env::args_os().any(|a|a=="--ci"){return;}
+pub fn wide(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain([0]).collect()
+}
+
+pub fn report(s: &str) {
+    if std::env::args_os().any(|a| a == "--ci") {
+        return;
+    }
     // SAFETY: NUL-terminated strings remain valid until the dialog returns.
-    unsafe{MessageBoxW(0,wide(s).as_ptr(),wide("Pianino Studio").as_ptr(),0x10);}
+    unsafe {
+        MessageBoxW(0, wide(s).as_ptr(), wide("Pianino Studio").as_ptr(), 0x10);
+    }
 }
 
 pub struct App {
-    pub player:Player,pub chart:Chart,pub title:String,pub keys:Keys,
-    pub duration:u64,pub ci:bool,pub hover:Option<usize>,pub focus:Option<usize>,
-    pub state:Phase,pub frame:u64,pub pressed:Option<usize>,
+    pub player: Player,
+    pub chart: Chart,
+    pub title: String,
+    pub keys: Keys,
+    pub duration: u64,
+    pub ci: bool,
+    pub hover: Option<usize>,
+    pub focus: Option<usize>,
+    pub state: Phase,
+    pub frame: u64,
+    pub pressed: Option<usize>,
 }
 thread_local! { static APP:RefCell<Option<App>>=const {RefCell::new(None)}; }
 
-fn read_file(p:&Path,limit:usize)->Result<Vec<u8>,String>{
-    let f=File::open(p).map_err(|e|format!("Не удалось открыть файл. {e}"))?;
-    if !f.metadata().is_ok_and(|m|m.is_file() && m.len()<=limit as u64){return Err("Недопустимый размер файла".into())}
-    let mut bytes=Vec::new();
-    f.take(limit as u64+1).read_to_end(&mut bytes).map_err(|e|e.to_string())?;
-    if bytes.len()>limit{return Err("Файл изменён во время чтения".into())}
+fn read_file(p: &Path, limit: usize) -> Result<Vec<u8>, String> {
+    let f = File::open(p).map_err(|e| format!("Не удалось открыть файл. {e}"))?;
+    if !f
+        .metadata()
+        .is_ok_and(|m| m.is_file() && m.len() <= limit as u64)
+    {
+        return Err("Недопустимый размер файла".into());
+    }
+    let mut bytes = Vec::new();
+    f.take(limit as u64 + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| e.to_string())?;
+    if bytes.len() > limit {
+        return Err("Файл изменён во время чтения".into());
+    }
     Ok(bytes)
 }
 
-fn open()->Result<App,String>{
-    let mut args=std::env::args_os().skip(1).peekable();
-    let ci=args.peek().is_some_and(|a|a=="--ci");
-    if ci{args.next();}
-    let mut keys=Keys::parse("F2,F3,F4")?;
-    if args.peek().is_some_and(|a|a=="--keys"){
+fn open() -> Result<App, String> {
+    let mut args = std::env::args_os().skip(1).peekable();
+    let ci = args.peek().is_some_and(|a| a == "--ci");
+    if ci {
         args.next();
-        keys=Keys::parse(&args.next().ok_or("Укажите клавиши")?.to_string_lossy())?;
     }
-    let base=std::env::current_exe().map_err(|e|e.to_string())?.parent().ok_or("Нет каталога")?.to_owned();
-    let bank_path=args.next().map(PathBuf::from).unwrap_or_else(||base.join("bank.bin"));
-    let midi_path=args.next().map(PathBuf::from).unwrap_or_else(||base.join("neon-etude.mid"));
-    if args.next().is_some(){return Err("Ожидается банк и один MIDI-файл".into())}
-    let bytes=read_file(&midi_path,pianino_midi::MAX_FILE_BYTES)?;
-    let title=if bytes==include_bytes!("../../../fixtures/neon-etude.mid"){"Фонари после дождя".into()}
-        else{midi_path.file_stem().unwrap_or_default().to_string_lossy().into_owned()};
-    let song=pianino_midi::parse(&bytes).map_err(|e|e.to_string())?;
-    let bank=Bank::decode(&read_file(&bank_path,28_681_288)?)?;
-    let duration=Preview::prepare(&song,&bank)?.status().duration;
-    let chart=Chart::new(&song);
-    for font in ["Manrope-Regular","Manrope-SemiBold","Manrope-Bold","Unbounded-Medium"]{
-        let path=base.join("fonts").join(format!("{font}.ttf"));
-        if path.is_file(){
+    let mut keys = Keys::parse("F2,F3,F4")?;
+    if args.peek().is_some_and(|a| a == "--keys") {
+        args.next();
+        keys = Keys::parse(&args.next().ok_or("Укажите клавиши")?.to_string_lossy())?;
+    }
+    let base = std::env::current_exe()
+        .map_err(|e| e.to_string())?
+        .parent()
+        .ok_or("Нет каталога")?
+        .to_owned();
+    let bank_path = args
+        .next()
+        .map(PathBuf::from)
+        .unwrap_or_else(|| base.join("bank.bin"));
+    let midi_path = args
+        .next()
+        .map(PathBuf::from)
+        .unwrap_or_else(|| base.join("neon-etude.mid"));
+    if args.next().is_some() {
+        return Err("Ожидается банк и один MIDI-файл".into());
+    }
+    let bytes = read_file(&midi_path, pianino_midi::MAX_FILE_BYTES)?;
+    let title = if bytes == include_bytes!("../../../fixtures/neon-etude.mid") {
+        "Фонари после дождя".into()
+    } else {
+        midi_path
+            .file_stem()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned()
+    };
+    let song = pianino_midi::parse(&bytes).map_err(|e| e.to_string())?;
+    let bank = Bank::decode(&read_file(&bank_path, 28_681_288)?)?;
+    let duration = Preview::prepare(&song, &bank)?.status().duration;
+    let chart = Chart::new(&song);
+    for font in [
+        "Manrope-Regular",
+        "Manrope-SemiBold",
+        "Manrope-Bold",
+        "Unbounded-Medium",
+    ] {
+        let path = base.join("fonts").join(format!("{font}.ttf"));
+        if path.is_file() {
             // SAFETY: load only packaged local fonts, private to this process.
-            unsafe{AddFontResourceExW(wide(&path.to_string_lossy()).as_ptr(),16,0);}
+            unsafe {
+                AddFontResourceExW(wide(&path.to_string_lossy()).as_ptr(), 16, 0);
+            }
         }
     }
-    Ok(App{player:Player::new(song,bank,ci)?,duration,chart,title,keys,ci,
-        hover:None,focus:None,pressed:None,state:Phase::Ready,frame:0})
+    Ok(App {
+        player: Player::new(song, bank, ci)?,
+        duration,
+        chart,
+        title,
+        keys,
+        ci,
+        hover: None,
+        focus: None,
+        pressed: None,
+        state: Phase::Ready,
+        frame: 0,
+    })
 }
 
-fn invalidate(hwnd:Handle){
+fn invalidate(hwnd: Handle) {
     // SAFETY: this handle belongs to the current UI thread.
-    unsafe{InvalidateRect(hwnd,null(),0);}
+    unsafe {
+        InvalidateRect(hwnd, null(), 0);
+    }
 }
 
-fn refresh(hwnd:Handle,app:&mut App){
-    let (state,frame)=app.player.read();
-    if state!=app.state{
-        app.state=state;
-        let title=if app.ci{format!("Pianino Studio | M1 | {state:?}")}else{"Pianino Studio · Предпросмотр".to_owned()};
+fn refresh(hwnd: Handle, app: &mut App) {
+    let (state, frame) = app.player.read();
+    if state != app.state {
+        app.state = state;
+        let title = if app.ci {
+            format!("Pianino Studio | M1 | {state:?}")
+        } else {
+            "Pianino Studio · Предпросмотр".to_owned()
+        };
         // SAFETY: UI thread owns the window and the temporary UTF-16 string.
-        unsafe{
-            SetWindowTextW(hwnd,wide(&title).as_ptr());
-            if matches!(state,Phase::Playing|Phase::Opening){SetTimer(hwnd,1,16,0);}
-            else{KillTimer(hwnd,1);}
+        unsafe {
+            SetWindowTextW(hwnd, wide(&title).as_ptr());
+            if matches!(state, Phase::Playing | Phase::Opening) {
+                SetTimer(hwnd, 1, 16, 0);
+            } else {
+                KillTimer(hwnd, 1);
+            }
         }
         invalidate(hwnd);
     }
-    if frame!=app.frame{app.frame=frame;invalidate(hwnd);}
-}
-
-fn action(hwnd:Handle,app:&mut App,k:usize){
-    if k>=3{return;}
-    app.player.action(k);
-    refresh(hwnd,app);
-    if k==1 && app.state==Phase::Paused{
-        // Wake the view to observe the asynchronous resume.
-        unsafe{SetTimer(hwnd,1,16,0);}
+    if frame != app.frame {
+        app.frame = frame;
+        invalidate(hwnd);
     }
 }
 
-fn route(hwnd:Handle,msg:u32,wp:usize,lp:isize,app:&mut App)->Option<isize>{
-    let mut rect=Rect::default();
+fn action(hwnd: Handle, app: &mut App, k: usize) {
+    if k >= 3 {
+        return;
+    }
+    let resuming = k == 1 && app.state == Phase::Paused;
+    app.player.action(k);
+    refresh(hwnd, app);
+    if resuming && app.state == Phase::Paused {
+        // Wake the view to observe the asynchronous resume.
+        unsafe {
+            SetTimer(hwnd, 1, 16, 0);
+        }
+    }
+}
+
+fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
+    let mut rect = Rect::default();
     // SAFETY: all message-specific pointers below are used only during this call.
-    let dpi=unsafe{GetClientRect(hwnd,&mut rect);GetDpiForWindow(hwnd)};
-    let layout=canvas::Layout::new(rect.r,rect.b,dpi);
-    match msg{
-        0x0f=>{
+    let dpi = unsafe {
+        GetClientRect(hwnd, &mut rect);
+        GetDpiForWindow(hwnd)
+    };
+    let layout = canvas::Layout::new(rect.r, rect.b, dpi);
+    match msg {
+        0x0f => {
             // SAFETY: BeginPaint initializes PAINTSTRUCT and is balanced even for an empty clip.
             unsafe {
-                let mut paint:Paint=std::mem::zeroed();
-                let dc=BeginPaint(hwnd,&mut paint);
-                canvas::paint(dc,&layout,app);
-                EndPaint(hwnd,&paint);
+                let mut paint: Paint = std::mem::zeroed();
+                let dc = BeginPaint(hwnd, &mut paint);
+                canvas::paint(dc, &layout, app);
+                EndPaint(hwnd, &paint);
             }
         }
-        0x317|0x318=>canvas::paint(wp,&layout,app),
-        0x14=>return Some(1),
-        0x05=>invalidate(hwnd),
-        0x2e0 if lp!=0=>{
+        0x317 | 0x318 => canvas::paint(wp, &layout, app),
+        0x14 => return Some(1),
+        0x05 => invalidate(hwnd),
+        0x2e0 if lp != 0 => {
             // SAFETY: WM_DPICHANGED supplies a suggested window rectangle.
-            unsafe{let r=*(lp as *const Rect);SetWindowPos(hwnd,0,r.l,r.t,r.r-r.l,r.b-r.t,0x14);}
+            unsafe {
+                let r = *(lp as *const Rect);
+                SetWindowPos(hwnd, 0, r.l, r.t, r.r - r.l, r.b - r.t, 0x14);
+            }
             invalidate(hwnd);
         }
-        0x24 if lp!=0=>{
+        0x24 if lp != 0 => {
             // SAFETY: WM_GETMINMAXINFO points to five consecutive POINTs.
-            unsafe{let info=&mut *(lp as *mut [i32;10]);info[6]=880;info[7]=554;}
+            unsafe {
+                let info = &mut *(lp as *mut [i32; 10]);
+                info[6] = 880;
+                info[7] = 554;
+                if app.ci {
+                    // A headless runner may have a 1024-wide desktop. Allow its
+                    // own test window to extend beyond that virtual screen.
+                    info[8] = info[8].max(2048);
+                    info[9] = info[9].max(1400);
+                }
+            }
         }
-        0x113 if wp==1=>refresh(hwnd,app),
-        0x100=>{
-            let repeat=lp&(1<<30)!=0;
+        0x113 if wp == 1 => refresh(hwnd, app),
+        0x100 => {
+            let repeat = lp & (1 << 30) != 0;
             // SAFETY: querying the current window thread's key state only.
-            let down=|k|unsafe{GetKeyState(k)<0};
-            let modified=down(0x11)||down(0x12);
-            if let Some(k)=app.keys.command(wp,repeat,modified||down(0x10)){
-                action(hwnd,app,k);
-            }else if wp==9 && !modified && !repeat{
-                app.focus=Some(match app.focus{Some(i)=>(i+if down(16){3}else{1})%4,None if down(16)=>3,None=>0});
+            let down = |k| unsafe { GetKeyState(k) < 0 };
+            let modified = down(0x11) || down(0x12);
+            if let Some(k) = app.keys.command(wp, repeat, modified || down(0x10)) {
+                action(hwnd, app, k);
+            } else if wp == 9 && !modified && !repeat {
+                app.focus = Some(match app.focus {
+                    Some(i) => (i + if down(16) { 3 } else { 1 }) % 4,
+                    None if down(16) => 3,
+                    None => 0,
+                });
                 invalidate(hwnd);
-            }else if !modified && !repeat && (wp==13||wp==32){
-                if let Some(k)=app.focus{action(hwnd,app,k);}
-            }else if app.focus==Some(3) && !modified && (0x25..=0x28).contains(&wp){
-                let v=app.player.volume();
-                app.player.set_volume(if wp==0x25||wp==0x28{v.saturating_sub(5)}else{v.saturating_add(5)});
+            } else if !modified && !repeat && (wp == 13 || wp == 32) {
+                if let Some(k) = app.focus {
+                    action(hwnd, app, k);
+                }
+            } else if app.focus == Some(3) && !modified && (0x25..=0x28).contains(&wp) {
+                let v = app.player.volume();
+                app.player.set_volume(if wp == 0x25 || wp == 0x28 {
+                    v.saturating_sub(5)
+                } else {
+                    v.saturating_add(5)
+                });
                 invalidate(hwnd);
-            }else{return None;}
-        }
-        0x200..=0x202=>{
-            let x=(lp as i16) as i32;
-            let y=((lp>>16) as i16) as i32;
-            let hit=layout.hit(x,y);
-            let previous=app.hover;
-            app.hover=hit;
-            if msg==0x201 {
-                app.focus=None;
-                app.pressed=hit;
-                if hit.is_some(){unsafe{SetCapture(hwnd);}}
+            } else {
+                return None;
             }
-            if app.pressed==Some(3){app.player.set_volume(layout.volume_at(x));invalidate(hwnd);}
-            if msg==0x202{
-                let press=app.pressed.take();
-                if press.is_some(){unsafe{ReleaseCapture();}}
-                if let Some(k)=press.filter(|v|Some(*v)==hit){action(hwnd,app,k);}
-            }
-            if previous!=hit||msg!=0x200{invalidate(hwnd);}
         }
-        0x215=>app.pressed=None,
-        0x218 if wp==4=>action(hwnd,app,2),
-        _=>return None,
+        0x200..=0x202 => {
+            let x = (lp as i16) as i32;
+            let y = ((lp >> 16) as i16) as i32;
+            let hit = layout.hit(x, y);
+            let previous = app.hover;
+            app.hover = hit;
+            if msg == 0x201 {
+                app.focus = None;
+                app.pressed = hit;
+                if hit.is_some() {
+                    unsafe {
+                        SetCapture(hwnd);
+                    }
+                }
+            }
+            if app.pressed == Some(3) {
+                app.player.set_volume(layout.volume_at(x));
+                invalidate(hwnd);
+            }
+            if msg == 0x202 {
+                let press = app.pressed.take();
+                if press.is_some() {
+                    unsafe {
+                        ReleaseCapture();
+                    }
+                }
+                if let Some(k) = press.filter(|v| Some(*v) == hit) {
+                    action(hwnd, app, k);
+                }
+            }
+            if previous != hit || msg != 0x200 {
+                invalidate(hwnd);
+            }
+        }
+        0x215 => app.pressed = None,
+        0x218 if wp == 4 => action(hwnd, app, 2),
+        _ => return None,
     }
     Some(0)
 }
 
-extern "system" fn window_proc(hwnd:Handle,msg:u32,wp:usize,lp:isize)->isize{
-    if msg==2{
+extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
+    if msg == 2 {
         // SAFETY: only the top-level window owns this message loop.
-        unsafe{PostQuitMessage(0);}
+        unsafe {
+            PostQuitMessage(0);
+        }
         return 0;
     }
-    let reply=APP.with(|slot|{
-        let mut guard=slot.try_borrow_mut().ok()?;
-        route(hwnd,msg,wp,lp,guard.as_mut()?)
+    let reply = APP.with(|slot| {
+        let mut guard = slot.try_borrow_mut().ok()?;
+        route(hwnd, msg, wp, lp, guard.as_mut()?)
     });
-    reply.unwrap_or_else(||unsafe{DefWindowProcW(hwnd,msg,wp,lp)})
+    reply.unwrap_or_else(|| unsafe { DefWindowProcW(hwnd, msg, wp, lp) })
 }
 
-pub fn launch()->Result<(),String>{
-    let app=open()?;
-    let title=wide(if app.ci{"Pianino Studio | M1 | Ready"}else{"Pianino Studio · Предпросмотр"});
-    APP.with(|slot|slot.replace(Some(app)));
-    let class_name=wide("Pianino.Neon.Preview.M1");
+pub fn launch() -> Result<(), String> {
+    let app = open()?;
+    let title = wide(if app.ci {
+        "Pianino Studio | M1 | Ready"
+    } else {
+        "Pianino Studio · Предпросмотр"
+    });
+    APP.with(|slot| slot.replace(Some(app)));
+    let class_name = wide("Pianino.Neon.Preview.M1");
     // SAFETY: class, title and MSG live through the entire owner-thread pump.
-    unsafe{
+    unsafe {
         SetProcessDpiAwarenessContext(-4);
-        let module=GetModuleHandleW(null());
-        let class=Class{size:size_of::<Class>() as u32,style:3,proc:window_proc,cls:0,extra:0,module,icon:0,cursor:LoadCursorW(0,32512),background:0,menu:null(),name:class_name.as_ptr(),small:0};
-        if RegisterClassExW(&class)==0{return Err("Не удалось зарегистрировать окно".into())}
-        let hwnd=CreateWindowExW(0,class_name.as_ptr(),title.as_ptr(),0x00cf0000,i32::MIN,0,1160,730,0,0,module,0);
-        if hwnd==0{return Err("Не удалось создать окно".into())}
-        ShowWindow(hwnd,5);
-        let mut m=Msg::default();
-        loop{
-            match GetMessageW(&mut m,0,0,0){
-                0=>break,
-                -1=>return Err("Ошибка обработки сообщений".into()),
-                _=>{TranslateMessage(&m);DispatchMessageW(&m);}
+        let module = GetModuleHandleW(null());
+        let class = Class {
+            size: size_of::<Class>() as u32,
+            style: 3,
+            proc: window_proc,
+            cls: 0,
+            extra: 0,
+            module,
+            icon: 0,
+            cursor: LoadCursorW(0, 32512),
+            background: 0,
+            menu: null(),
+            name: class_name.as_ptr(),
+            small: 0,
+        };
+        if RegisterClassExW(&class) == 0 {
+            return Err("Не удалось зарегистрировать окно".into());
+        }
+        let hwnd = CreateWindowExW(
+            0,
+            class_name.as_ptr(),
+            title.as_ptr(),
+            0x00cf0000,
+            i32::MIN,
+            0,
+            1160,
+            730,
+            0,
+            0,
+            module,
+            0,
+        );
+        if hwnd == 0 {
+            return Err("Не удалось создать окно".into());
+        }
+        ShowWindow(hwnd, 5);
+        let mut m = Msg::default();
+        loop {
+            match GetMessageW(&mut m, 0, 0, 0) {
+                0 => break,
+                -1 => return Err("Ошибка обработки сообщений".into()),
+                _ => {
+                    TranslateMessage(&m);
+                    DispatchMessageW(&m);
+                }
             }
         }
     }
-    APP.with(|slot|{slot.replace(None);});
+    APP.with(|slot| {
+        slot.replace(None);
+    });
     Ok(())
 }

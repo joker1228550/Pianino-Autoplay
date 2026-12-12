@@ -24,6 +24,7 @@ public sealed class PianinoWindowProbe {
     [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr w, out Rect r);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr w, out Rect r);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr w, out uint pid);
+    [DllImport("user32.dll")] public static extern uint GetGuiResources(IntPtr process, uint flags);
     [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr w);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr w, IntPtr z, int x, int y, int cx, int cy, uint flags);
     [DllImport("user32.dll")] private static extern bool PrintWindow(IntPtr w, IntPtr dc, uint flags);
@@ -202,6 +203,40 @@ function Save-PianinoFrame([string]$Name, [string]$State, [int]$Width, [int]$Hei
     } finally { $bitmap.Dispose() }
 }
 
+function Test-PianinoPaint {
+    $bitmap = [Drawing.Bitmap]::new(1024, 640, [Drawing.Imaging.PixelFormat]::Format32bppRgb)
+    try {
+        $graphics = [Drawing.Graphics]::FromImage($bitmap)
+        try {
+            $dc = $graphics.GetHdc()
+            try {
+                for ($i = 0; $i -lt 3; $i++) { $window.Capture($dc) }
+                $before = [PianinoWindowProbe]::GetGuiResources($child.Handle, 0)
+                $timer = [Diagnostics.Stopwatch]::StartNew()
+                for ($i = 0; $i -lt 50; $i++) { $window.Capture($dc) }
+                $timer.Stop()
+                $after = [PianinoWindowProbe]::GetGuiResources($child.Handle, 0)
+                $evidence['paint_test'] = [ordered]@{
+                    state='Paused'; width=1024; height=640; warmup=3; captures=50
+                    total_ms=[Math]::Round($timer.Elapsed.TotalMilliseconds, 2)
+                    gdi_before=$before; gdi_after=$after
+                }
+                if ($before -eq 0 -or $after -eq 0 -or $after -gt ($before + 2)) {
+                    throw "Unexpected GDI handle counts $before -> $after"
+                }
+            } finally { $graphics.ReleaseHdc($dc) }
+        } finally { $graphics.Dispose() }
+        $copy = Join-Path $OutputDir 'pause-repeat.png'
+        $bitmap.Save($copy, [Drawing.Imaging.ImageFormat]::Png)
+        if ((Get-FileHash -LiteralPath $copy).Hash -ne $evidence.captures[3].sha256) {
+            throw 'Paused image changed during repeated paint.'
+        }
+        Remove-Item -LiteralPath $copy
+        $evidence.paint_test['identical'] = $true
+        Write-Host "50 paused renders, GDI objects $before -> $after"
+    } finally { $bitmap.Dispose() }
+}
+
 function Send-PianinoKey([int]$Code) {
     $window.Key($Code, $false, $false)
     $window.Key($Code, $false, $true)
@@ -245,6 +280,7 @@ try {
     Save-PianinoFrame paused Paused 1366 768
     Set-PianinoClientSize 1024 640
     Save-PianinoFrame compact Paused 1024 640
+    Test-PianinoPaint
     Send-PianinoKey 0x72
     Wait-PianinoState Playing 'F3 resume'
     Send-PianinoKey 0x73

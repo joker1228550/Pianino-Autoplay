@@ -1,320 +1,631 @@
 //! Double-buffered GDI for the M1 native window. The same layout drives hit
 //! testing and painting. Display time comes from played frames, never a timer.
-use crate::{runtime::Phase,win::{App,Rect,wide}};
+use crate::{
+    runtime::Phase,
+    win::{App, Rect, wide},
+};
 use pianino_preview::RATE;
 use std::collections::BTreeMap;
 
-type H=usize;
-#[link(name="gdi32")]
+type H = usize;
+#[link(name = "gdi32")]
 unsafe extern "system" {
-    fn CreateCompatibleDC(dc:H)->H;
-    fn CreateCompatibleBitmap(dc:H,w:i32,h:i32)->H;
-    fn DeleteDC(dc:H)->i32;
-    fn DeleteObject(obj:H)->i32;
-    fn GetStockObject(index:i32)->H;
-    fn SelectObject(dc:H,obj:H)->H;
-    fn SetDCBrushColor(dc:H,c:u32)->u32;
-    fn SetTextColor(dc:H,c:u32)->u32;
-    fn SetBkMode(dc:H,mode:i32)->i32;
-    fn RoundRect(dc:H,l:i32,t:i32,r:i32,b:i32,rw:i32,rh:i32)->i32;
-    fn Ellipse(dc:H,l:i32,t:i32,r:i32,b:i32)->i32;
-    fn Polygon(dc:H,pts:*const [i32;2],count:i32)->i32;
-    fn CreateFontW(h:i32,w:i32,es:i32,o:i32,weight:i32,it:u32,under:u32,strike:u32,cs:u32,op:u32,cp:u32,q:u32,pf:u32,face:*const u16)->H;
-    fn BitBlt(dest:H,x:i32,y:i32,w:i32,h:i32,src:H,x0:i32,y0:i32,raster:u32)->i32;
+    fn CreateCompatibleDC(dc: H) -> H;
+    fn CreateCompatibleBitmap(dc: H, w: i32, h: i32) -> H;
+    fn DeleteDC(dc: H) -> i32;
+    fn DeleteObject(obj: H) -> i32;
+    fn GetStockObject(index: i32) -> H;
+    fn SelectObject(dc: H, obj: H) -> H;
+    fn SetDCBrushColor(dc: H, c: u32) -> u32;
+    fn SetTextColor(dc: H, c: u32) -> u32;
+    fn SetBkMode(dc: H, mode: i32) -> i32;
+    fn RoundRect(dc: H, l: i32, t: i32, r: i32, b: i32, rw: i32, rh: i32) -> i32;
+    fn Ellipse(dc: H, l: i32, t: i32, r: i32, b: i32) -> i32;
+    fn Polygon(dc: H, pts: *const [i32; 2], count: i32) -> i32;
+    fn CreateFontW(
+        h: i32,
+        w: i32,
+        es: i32,
+        o: i32,
+        weight: i32,
+        it: u32,
+        under: u32,
+        strike: u32,
+        cs: u32,
+        op: u32,
+        cp: u32,
+        q: u32,
+        pf: u32,
+        face: *const u16,
+    ) -> H;
+    fn BitBlt(
+        dest: H,
+        x: i32,
+        y: i32,
+        w: i32,
+        h: i32,
+        src: H,
+        x0: i32,
+        y0: i32,
+        raster: u32,
+    ) -> i32;
 }
-#[link(name="user32")]
+#[link(name = "user32")]
 unsafe extern "system" {
-    fn FillRect(dc:H,r:*const Rect,brush:H)->i32;
-    fn DrawTextW(dc:H,text:*const u16,len:i32,r:*mut Rect,flags:u32)->i32;
+    fn FillRect(dc: H, r: *const Rect, brush: H) -> i32;
+    fn DrawTextW(dc: H, text: *const u16, len: i32, r: *mut Rect, flags: u32) -> i32;
 }
 
-const BG:u32=0x090e1b;
-const SURFACE:u32=0x111b30;
-const BORDER:u32=0x243651;
-const WHITE:u32=0xf0f5ff;
-const MUTED:u32=0x9cafd0;
-const CYAN:u32=0x53e6e9;
-const PURPLE:u32=0xb09aff;
-const BUTTONS:[(i32,i32);3]=[(36,188),(236,166),(414,145)];
+const BG: u32 = 0x090e1b;
+const SURFACE: u32 = 0x111b30;
+const BORDER: u32 = 0x243651;
+const WHITE: u32 = 0xf0f5ff;
+const MUTED: u32 = 0x9cafd0;
+const CYAN: u32 = 0x53e6e9;
+const PURPLE: u32 = 0xb09aff;
+const BUTTONS: [(i32, i32); 3] = [(36, 188), (236, 166), (414, 145)];
 
-fn bgr(c:u32)->u32{(c&0xff00)|((c&255)<<16)|(c>>16)}
-fn mix(a:u32,b:u32,n:i32,total:i32)->u32{
-    let channel=|s:u32|(((a>>s)&255)*(total-n) as u32+((b>>s)&255)*n as u32)/total as u32;
-    (channel(16)<<16)|(channel(8)<<8)|channel(0)
+fn bgr(c: u32) -> u32 {
+    (c & 0xff00) | ((c & 255) << 16) | (c >> 16)
 }
-pub struct Layout{
-    width:i32,height:i32,w:i32,h:i32,scale:f32,
+fn mix(a: u32, b: u32, n: i32, total: i32) -> u32 {
+    let channel = |s: u32| {
+        (((a >> s) & 255) * (total - n) as u32 + ((b >> s) & 255) * n as u32) / total as u32
+    };
+    (channel(16) << 16) | (channel(8) << 8) | channel(0)
+}
+pub struct Layout {
+    width: i32,
+    height: i32,
+    w: i32,
+    h: i32,
+    scale: f32,
 }
 
-impl Layout{
-    pub fn new(w:i32,h:i32,dpi:u32)->Self{
-        let scale=(dpi as f32/96.0).min(w as f32/850.0).min(h as f32/500.0).max(0.25);
-        Self{width:w,height:h,w:(w as f32/scale).round() as i32,h:(h as f32/scale).round() as i32,scale}
+impl Layout {
+    pub fn new(w: i32, h: i32, dpi: u32) -> Self {
+        let scale = (dpi as f32 / 96.0)
+            .min(w as f32 / 850.0)
+            .min(h as f32 / 500.0)
+            .max(0.25);
+        Self {
+            width: w,
+            height: h,
+            w: (w as f32 / scale).round() as i32,
+            h: (h as f32 / scale).round() as i32,
+            scale,
+        }
     }
-    fn px(&self,x:i32)->i32{(x as f32*self.scale).round() as i32}
-    fn slider(&self)->(i32,i32){(self.w-225,self.w-93)}
-    pub fn volume_at(&self,x:i32)->u8{
-        let (l,r)=self.slider();
-        let x=x as f32/self.scale;
-        ((x-l as f32)*100./(r-l) as f32).round().clamp(0.,100.) as u8
+    fn px(&self, x: i32) -> i32 {
+        (x as f32 * self.scale).round() as i32
     }
-    pub fn hit(&self,x:i32,y:i32)->Option<usize>{
-        let y=(y as f32/self.scale) as i32;
-        let x=(x as f32/self.scale) as i32;
-        if (y-(self.h-57)).abs()>23{return None}
-        let (l,r)=self.slider();
-        if x>=l-8 && x<=r+8{return Some(3)}
-        BUTTONS.iter().position(|&(a,w)|x>=a&&x<a+w)
+    fn slider(&self) -> (i32, i32) {
+        (self.w - 225, self.w - 93)
+    }
+    pub fn volume_at(&self, x: i32) -> u8 {
+        let (l, r) = self.slider();
+        let x = x as f32 / self.scale;
+        ((x - l as f32) * 100. / (r - l) as f32)
+            .round()
+            .clamp(0., 100.) as u8
+    }
+    pub fn hit(&self, x: i32, y: i32) -> Option<usize> {
+        let y = (y as f32 / self.scale) as i32;
+        let x = (x as f32 / self.scale) as i32;
+        if (y - (self.h - 57)).abs() > 23 {
+            return None;
+        }
+        let (l, r) = self.slider();
+        if x >= l - 8 && x <= r + 8 {
+            return Some(3);
+        }
+        BUTTONS.iter().position(|&(a, w)| x >= a && x < a + w)
     }
 }
 
-struct Canvas<'a>{
-    dc:H, layout:&'a Layout, fonts:BTreeMap<(i32,i32),H>,
+struct Canvas<'a> {
+    dc: H,
+    layout: &'a Layout,
+    fonts: BTreeMap<(i32, i32), H>,
 }
-impl Canvas<'_>{
-    fn rect(&self,x:i32,y:i32,w:i32,h:i32)->Rect{
-        let p=|n|self.layout.px(n);
-        Rect{l:p(x),t:p(y),r:p(x+w),b:p(y+h)}
+impl Canvas<'_> {
+    fn rect(&self, x: i32, y: i32, w: i32, h: i32) -> Rect {
+        let p = |n| self.layout.px(n);
+        Rect {
+            l: p(x),
+            t: p(y),
+            r: p(x + w),
+            b: p(y + h),
+        }
     }
     // SAFETY for drawing operations: the offscreen DC and its selected stock
     // brush remain alive for the whole synchronous paint. No handles escape.
-    fn bar(&self,x:i32,y:i32,w:i32,h:i32,color:u32){
-        if w<=0||h<=0{return}
-        let r=self.rect(x,y,w,h);
-        unsafe{SetDCBrushColor(self.dc,bgr(color));FillRect(self.dc,&r,GetStockObject(18));}
+    fn bar(&self, x: i32, y: i32, w: i32, h: i32, color: u32) {
+        if w <= 0 || h <= 0 {
+            return;
+        }
+        let r = self.rect(x, y, w, h);
+        unsafe {
+            SetDCBrushColor(self.dc, bgr(color));
+            FillRect(self.dc, &r, GetStockObject(18));
+        }
     }
-    fn round(&self,x:i32,y:i32,w:i32,h:i32,radius:i32,color:u32){
-        if w<=0||h<=0{return}
-        let r=self.rect(x,y,w,h);
-        let k=self.layout.px(radius*2);
-        unsafe{SetDCBrushColor(self.dc,bgr(color));RoundRect(self.dc,r.l,r.t,r.r+1,r.b+1,k,k);}
+    fn round(&self, x: i32, y: i32, w: i32, h: i32, radius: i32, color: u32) {
+        if w <= 0 || h <= 0 {
+            return;
+        }
+        let r = self.rect(x, y, w, h);
+        let k = self.layout.px(radius * 2);
+        unsafe {
+            SetDCBrushColor(self.dc, bgr(color));
+            RoundRect(self.dc, r.l, r.t, r.r + 1, r.b + 1, k, k);
+        }
     }
-    fn circle(&self,x:i32,y:i32,radius:i32,color:u32){
-        let r=self.rect(x-radius,y-radius,2*radius,2*radius);
-        unsafe{SetDCBrushColor(self.dc,bgr(color));Ellipse(self.dc,r.l,r.t,r.r+1,r.b+1);}
+    fn circle(&self, x: i32, y: i32, radius: i32, color: u32) {
+        let r = self.rect(x - radius, y - radius, 2 * radius, 2 * radius);
+        unsafe {
+            SetDCBrushColor(self.dc, bgr(color));
+            Ellipse(self.dc, r.l, r.t, r.r + 1, r.b + 1);
+        }
     }
-    fn triangle(&self,x:i32,y:i32,color:u32){
-        let p=|n|self.layout.px(n);
-        let pts=[[p(x),p(y-8)],[p(x+13),p(y)],[p(x),p(y+8)]];
-        unsafe{SetDCBrushColor(self.dc,bgr(color));Polygon(self.dc,pts.as_ptr(),3);}
+    fn triangle(&self, x: i32, y: i32, color: u32) {
+        let p = |n| self.layout.px(n);
+        let pts = [[p(x), p(y - 8)], [p(x + 13), p(y)], [p(x), p(y + 8)]];
+        unsafe {
+            SetDCBrushColor(self.dc, bgr(color));
+            Polygon(self.dc, pts.as_ptr(), 3);
+        }
     }
     // Coordinates are left edge, vertical centre and available width.
-    fn label(&mut self,pos:(i32,i32,i32),s:&str,size:i32,weight:i32,color:u32,align:u32){
-        let (x,y,w)=pos;
-        let mut r=self.rect(x,y-size,w,2*size);
-        let name=if weight==500{"Unbounded"}else{"Manrope"};
-        let sz=self.layout.px(size);
-        let data=wide(s);
-        let font=*self.fonts.entry((sz,weight)).or_insert_with(||unsafe{
-            CreateFontW(-sz,0,0,0,weight,0,0,0,1,0,0,5,0,wide(name).as_ptr())
+    fn label(
+        &mut self,
+        pos: (i32, i32, i32),
+        s: &str,
+        size: i32,
+        weight: i32,
+        color: u32,
+        align: u32,
+    ) {
+        let (x, y, w) = pos;
+        let mut r = self.rect(x, y - size, w, 2 * size);
+        let name = if weight == 500 {
+            "Unbounded"
+        } else {
+            "Manrope"
+        };
+        let sz = self.layout.px(size);
+        let data = wide(s);
+        let font = *self.fonts.entry((sz, weight)).or_insert_with(|| unsafe {
+            CreateFontW(
+                -sz,
+                0,
+                0,
+                0,
+                weight,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                5,
+                0,
+                wide(name).as_ptr(),
+            )
         });
         // SAFETY: no DT_MODIFYSTRING. Select the old object back before deletion.
-        unsafe{
-            let old=SelectObject(self.dc,font);
-            SetTextColor(self.dc,bgr(color));
-            DrawTextW(self.dc,data.as_ptr(),-1,&mut r,0x20|0x04|0x800|0x8000|align);
-            SelectObject(self.dc,old);
+        unsafe {
+            let old = SelectObject(self.dc, font);
+            SetTextColor(self.dc, bgr(color));
+            DrawTextW(
+                self.dc,
+                data.as_ptr(),
+                -1,
+                &mut r,
+                0x20 | 0x04 | 0x800 | 0x8000 | align,
+            );
+            SelectObject(self.dc, old);
         }
     }
 }
 
-pub fn paint(target:H,layout:&Layout,app:&App){
-    if target==0||layout.width<100||layout.height<100{return;}
+pub fn paint(target: H, layout: &Layout, app: &App) {
+    if target == 0 || layout.width < 100 || layout.height < 100 {
+        return;
+    }
     // SAFETY: the target is a valid paint or WM_PRINT DC. All temporary GDI
     // resources are released on this thread before returning to the sender.
-    unsafe{
-        let dc=CreateCompatibleDC(target);
-        if dc==0{return;}
-        let bitmap=CreateCompatibleBitmap(target,layout.width,layout.height);
-        if bitmap==0{DeleteDC(dc);return;}
-        let old=SelectObject(dc,bitmap);
-        SelectObject(dc,GetStockObject(8));
-        SelectObject(dc,GetStockObject(18));
-        SetBkMode(dc,1);
-        let mut c=Canvas{dc,layout,fonts:BTreeMap::new()};
+    unsafe {
+        let dc = CreateCompatibleDC(target);
+        if dc == 0 {
+            return;
+        }
+        let bitmap = CreateCompatibleBitmap(target, layout.width, layout.height);
+        if bitmap == 0 {
+            DeleteDC(dc);
+            return;
+        }
+        let old = SelectObject(dc, bitmap);
+        SelectObject(dc, GetStockObject(8));
+        SelectObject(dc, GetStockObject(18));
+        SetBkMode(dc, 1);
+        let mut c = Canvas {
+            dc,
+            layout,
+            fonts: BTreeMap::new(),
+        };
         c.draw(app);
-        BitBlt(target,0,0,layout.width,layout.height,dc,0,0,0x00cc0020);
-        SelectObject(dc,old);
+        BitBlt(
+            target,
+            0,
+            0,
+            layout.width,
+            layout.height,
+            dc,
+            0,
+            0,
+            0x00cc0020,
+        );
+        SelectObject(dc, old);
         DeleteObject(bitmap);
         DeleteDC(dc);
-        for font in c.fonts.into_values(){DeleteObject(font);}
+        for font in c.fonts.into_values() {
+            DeleteObject(font);
+        }
     }
 }
 
-fn mmss(frame:u64)->String{
-    let s=frame/u64::from(RATE);
-    format!("{:02}:{:02}",s/60,s%60)
+fn mmss(frame: u64) -> String {
+    let s = frame / u64::from(RATE);
+    format!("{:02}:{:02}", s / 60, s % 60)
 }
-impl Canvas<'_>{
-    fn draw(&mut self,app:&App){
-        let (w,h)=(self.layout.w,self.layout.h);
-        let compact=h<680;
-        self.bar(0,0,w+1,h+1,BG);
-        self.bar(0,0,w,64,0x0d1527);
-        self.bar(0,63,w,1,0x1f2c46);
-        self.round(35,14,37,37,10,0x256174);
-        self.round(36,15,35,35,9,0x132d42);
-        for i in 0..3 {self.round(43+i*8,22,5,21,2,CYAN);}
-        for i in 0..2 {self.round(47+i*8,21,5,13,1,0x132d42);}
-        self.label((84,32,195),"Pianino Studio",18,500,WHITE,0);
-        self.bar(283,22,1,21,0x34425e);
-        self.label((304,32,215),"Предпросмотр",16,600,MUTED,0);
-        let output=if app.ci{"Тестовый выход"}else{"Выход Windows"};
-        self.label((w-353,32,177),output,14,600,MUTED,2);
-        self.bar(w-157,25,1,14,0x384565);
-        self.label((w-146,32,110),"44,1 кГц · PCM",14,600,MUTED,2);
-        let y=if compact{106}else{117};
-        // Artwork is a stylised waveform, distinct from the measured playhead.
-        self.round(36,y-28,57,57,14,0x355374);
-        self.round(37,y-27,55,55,13,0x162940);
-        for (i,length) in [8,19,31,16,25,12,6].into_iter().enumerate(){
-            self.round(48+5*i as i32,y-length/2,3,length,2,mix(CYAN,PURPLE,i as i32,6));
+impl Canvas<'_> {
+    fn draw(&mut self, app: &App) {
+        let (w, h) = (self.layout.w, self.layout.h);
+        let compact = h < 680;
+        self.bar(0, 0, w + 1, h + 1, BG);
+        self.bar(0, 0, w, 64, 0x0d1527);
+        self.bar(0, 63, w, 1, 0x1f2c46);
+        self.round(35, 14, 37, 37, 10, 0x256174);
+        self.round(36, 15, 35, 35, 9, 0x132d42);
+        for i in 0..3 {
+            self.round(43 + i * 8, 22, 5, 21, 2, CYAN);
         }
-        let phase=match app.state{
-            Phase::Ready=>("Готово",MUTED),Phase::Opening=>("Подключение",MUTED),
-            Phase::Playing=>("Воспроизведение",CYAN),Phase::Paused=>("Пауза",PURPLE),
-            Phase::Finished=>("Завершено",CYAN),Phase::Stopped=>("Остановлено",MUTED),
-            Phase::Error=>("Ошибка вывода",0xff959e)
+        for i in 0..2 {
+            self.round(47 + i * 8, 21, 5, 13, 1, 0x132d42);
+        }
+        self.label((84, 32, 195), "Pianino Studio", 18, 500, WHITE, 0);
+        self.bar(283, 22, 1, 21, 0x34425e);
+        self.label((304, 32, 215), "Предпросмотр", 16, 600, MUTED, 0);
+        let output = if app.ci {
+            "Тестовый выход"
+        } else {
+            "Выход Windows"
         };
-        self.label((111,y-12,w-390),&app.title,if compact{23}else{26},500,WHITE,0);
-        let meta=if app.state==Phase::Error{"Проверьте аудиовыход Windows и повторите запуск".to_owned()}else{
-            format!("MIDI    /    Нот: {}    /    Фортепиано",app.chart.notes.len())
+        self.label((w - 353, 32, 177), output, 14, 600, MUTED, 2);
+        self.bar(w - 157, 25, 1, 14, 0x384565);
+        self.label((w - 146, 32, 110), "44,1 кГц · PCM", 14, 600, MUTED, 2);
+        let y = if compact { 106 } else { 117 };
+        // Artwork is a stylised waveform, distinct from the measured playhead.
+        self.round(36, y - 28, 57, 57, 14, 0x355374);
+        self.round(37, y - 27, 55, 55, 13, 0x162940);
+        for (i, length) in [8, 19, 31, 16, 25, 12, 6].into_iter().enumerate() {
+            self.round(
+                48 + 5 * i as i32,
+                y - length / 2,
+                3,
+                length,
+                2,
+                mix(CYAN, PURPLE, i as i32, 6),
+            );
+        }
+        let phase = match app.state {
+            Phase::Ready => ("Готово", MUTED),
+            Phase::Opening => ("Подключение", MUTED),
+            Phase::Playing => ("Воспроизведение", CYAN),
+            Phase::Paused => ("Пауза", PURPLE),
+            Phase::Finished => ("Завершено", CYAN),
+            Phase::Stopped => ("Остановлено", MUTED),
+            Phase::Error => ("Ошибка вывода", 0xff959e),
         };
-        self.label((112,y+18,w-380),&meta,14,600,MUTED,0);
-        self.round(w-230,y-16,194,34,17,mix(0x0b1323,phase.1,9,100));
-        self.circle(w-209,y+1,4,phase.1);
-        self.label((w-195,y+1,152),phase.0,14,700,phase.1,0);
-        self.score(app,if compact{149}else{170},h-153);
+        self.label(
+            (111, y - 12, w - 390),
+            &app.title,
+            if compact { 23 } else { 26 },
+            500,
+            WHITE,
+            0,
+        );
+        let meta = if app.state == Phase::Error {
+            "Проверьте аудиовыход Windows и повторите запуск".to_owned()
+        } else {
+            format!(
+                "MIDI    /    Нот: {}    /    Фортепиано",
+                app.chart.notes.len()
+            )
+        };
+        self.label((112, y + 18, w - 380), &meta, 14, 600, MUTED, 0);
+        self.round(w - 230, y - 16, 194, 34, 17, mix(0x0b1323, phase.1, 9, 100));
+        self.circle(w - 209, y + 1, 4, phase.1);
+        self.label((w - 195, y + 1, 152), phase.0, 14, 700, phase.1, 0);
+        self.score(app, if compact { 149 } else { 170 }, h - 153);
         self.transport(app);
     }
-    fn score(&mut self,app:&App,top:i32,bottom:i32){
-        let w=self.layout.w;
-        self.round(32,top,w-64,bottom-top,18,BORDER);
-        self.round(33,top+1,w-66,bottom-top-2,17,SURFACE);
-        self.label((56,top+26,250),"Партитура",17,700,WHITE,0);
-        let mut channels=[false;16];
-        for n in &app.chart.notes{channels[n.voice as usize]=true;}
-        let colors=[CYAN,PURPLE,0x84addf,0xf9ba85];
-        let mut right=w-54;
-        let count=channels.iter().filter(|x|**x).count();
-        if count<=4 {
-            for ch in (0..16).rev(){
-                if channels[ch]{
-                    self.circle(right-93,top+27,4,colors[ch%4]);
-                    self.label((right-80,top+26,80),&format!("Канал {}",ch+1),14,600,MUTED,0);
-                    right-=111;
+    fn score(&mut self, app: &App, top: i32, bottom: i32) {
+        let w = self.layout.w;
+        self.round(32, top, w - 64, bottom - top, 18, BORDER);
+        self.round(33, top + 1, w - 66, bottom - top - 2, 17, SURFACE);
+        self.label((56, top + 26, 250), "Партитура", 17, 700, WHITE, 0);
+        let channels = app.chart.channels;
+        let colors = [CYAN, PURPLE, 0x84addf, 0xf9ba85];
+        let mut right = w - 54;
+        let count = channels.iter().filter(|x| **x).count();
+        if count <= 4 {
+            for ch in (0..16).rev() {
+                if channels[ch] {
+                    self.circle(right - 93, top + 27, 4, colors[ch % 4]);
+                    self.label(
+                        (right - 80, top + 26, 80),
+                        &format!("Канал {}", ch + 1),
+                        14,
+                        600,
+                        MUTED,
+                        0,
+                    );
+                    right -= 111;
                 }
             }
-        }else{
-            self.label((right-150,top+26,150),&format!("Каналы MIDI · {count}"),14,600,MUTED,2);
+        } else {
+            self.label(
+                (right - 150, top + 26, 150),
+                &format!("Каналы MIDI · {count}"),
+                14,
+                600,
+                MUTED,
+                2,
+            );
         }
-        let (x0,x1)=(99,w-55);
-        let ky=bottom-if self.layout.h<680{76}else{96};
-        let (y0,y1)=(top+82,ky-19);
-        let low=(i32::from(app.chart.low)-3).max(0);
-        let high=(i32::from(app.chart.high)+3).max(low+12);
-        let ypos=|pitch|y1-(pitch-low)*(y1-y0)/(high-low);
-        let span=u64::from(RATE);
-        let window=span*10;
-        let start=app.frame.saturating_sub(2*span).min(app.duration.saturating_sub(window));
-        let stop=start+window;
-        let xp=|f:u64|x0+((f.saturating_sub(start).min(window)*(x1-x0) as u64)/window) as i32;
-        self.round(x0,y0,x1-x0,y1-y0,5,0x0b1528);
-        let step=if y1-y0<(high-low)*2{24}else{12};
-        for p in (0..=132).step_by(step){
-            if p>=low && p<=high{
-                let y=ypos(p);
-                self.bar(x0,y,x1-x0,1,0x22324c);
-                self.label((47,y,39),&format!("C{}",p/12-1),13,600,MUTED,2);
+        let (x0, x1) = (99, w - 55);
+        let ky = bottom - if self.layout.h < 680 { 76 } else { 96 };
+        let (y0, y1) = (top + 82, ky - 19);
+        let low = (i32::from(app.chart.low) - 3).max(0);
+        let high = (i32::from(app.chart.high) + 3).max(low + 12);
+        let ypos = |pitch| y1 - (pitch - low) * (y1 - y0) / (high - low);
+        let span = u64::from(RATE);
+        let window = span * 10;
+        let start = app
+            .frame
+            .saturating_sub(2 * span)
+            .min(app.duration.saturating_sub(window));
+        let stop = start + window;
+        let xp = |f: u64| {
+            x0 + ((f.saturating_sub(start).min(window) * (x1 - x0) as u64) / window) as i32
+        };
+        self.round(x0, y0, x1 - x0, y1 - y0, 5, 0x0b1528);
+        let step = if y1 - y0 < (high - low) * 2 { 24 } else { 12 };
+        for p in (0..=132).step_by(step) {
+            if p >= low && p <= high {
+                let y = ypos(p);
+                self.bar(x0, y, x1 - x0, 1, 0x22324c);
+                self.label((47, y, 39), &format!("C{}", p / 12 - 1), 13, 600, MUTED, 2);
             }
         }
-        for second in start.div_ceil(span)..=stop/span{
-            let x=xp(second*span);
-            self.bar(x,y0,1,y1-y0,if second%2==0{0x263951}else{0x192840});
-            self.label((x-25,y0-16,50),&mmss(second*span),12,600,MUTED,1);
+        for second in start.div_ceil(span)..=stop / span {
+            let x = xp(second * span);
+            self.bar(
+                x,
+                y0,
+                1,
+                y1 - y0,
+                if second % 2 == 0 { 0x263951 } else { 0x192840 },
+            );
+            self.label(
+                (x - 25, y0 - 16, 50),
+                &mmss(second * span),
+                12,
+                600,
+                MUTED,
+                1,
+            );
         }
-        let xplay=xp(app.frame);
-        let height=((y1-y0)/(high-low)+2).clamp(4,10);
-        let mut lit=[0u32;128];
-        for n in app.chart.visible(start,stop){
-            let x=xp(n.start);
-            let ww=(xp(n.end)-x-2).max(3).min(x1-x);
-            if ww<=0{continue;}
-            let y=ypos(i32::from(n.pitch))-height/2;
-            let color=colors[n.voice as usize%4];
-            let live=n.start<=app.frame && app.frame<n.end && matches!(app.state,Phase::Playing|Phase::Paused);
-            if live{lit[n.pitch as usize]=color;}
-            let fill=if live{WHITE}else if n.end<=app.frame{mix(SURFACE,color,42,100)}else{mix(SURFACE,color,66+i32::from(n.velocity)/4,100)};
-            self.round(x-2,y-2,ww+4,height+4,6,mix(0x0b1528,color,if live{50}else{14},100));
-            self.round(x,y,ww,height,4,fill);
+        let xplay = xp(app.frame);
+        let height = ((y1 - y0) / (high - low) + 2).clamp(4, 10);
+        let mut lit = [0u32; 128];
+        for n in app.chart.visible(start, stop) {
+            let x = xp(n.start);
+            let ww = (xp(n.end) - x - 2).max(3).min(x1 - x);
+            if ww <= 0 {
+                continue;
+            }
+            let y = ypos(i32::from(n.pitch)) - height / 2;
+            let color = colors[n.voice as usize % 4];
+            let live = n.start <= app.frame
+                && app.frame < n.end
+                && matches!(app.state, Phase::Playing | Phase::Paused);
+            if live {
+                lit[n.pitch as usize] = color;
+            }
+            let fill = if live {
+                WHITE
+            } else if n.end <= app.frame {
+                mix(SURFACE, color, 42, 100)
+            } else {
+                mix(SURFACE, color, 66 + i32::from(n.velocity) / 4, 100)
+            };
+            self.round(
+                x - 2,
+                y - 2,
+                ww + 4,
+                height + 4,
+                6,
+                mix(0x0b1528, color, if live { 50 } else { 14 }, 100),
+            );
+            self.round(x, y, ww, height, 4, fill);
         }
-        self.bar(xplay-1,y0,2,y1-y0+3,CYAN);
-        self.circle(xplay,y0,4,CYAN);
-        self.keyboard(&lit,ky,bottom-16,w);
+        self.bar(xplay - 1, y0, 2, y1 - y0 + 3, CYAN);
+        self.circle(xplay, y0, 4, CYAN);
+        self.keyboard(&lit, ky, bottom - 16, w);
     }
 
-    fn keyboard(&self,lit:&[u32;128],y:i32,bottom:i32,w:i32){
-        let left=54;
-        let key=|i:i32|left+i*(w-left*2)/36;
-        let h=bottom-y;
-        for i in 0..36{
-            let pitch=36+i/7*12+[0,2,4,5,7,9,11][(i%7) as usize];
-            let c=lit[pitch as usize];
-            let width=key(i+1)-key(i)-2;
-            self.round(key(i),y,width,h,4,if c==0{0x7c91b1}else{c});
-            self.round(key(i),y,width,h-4,4,if c==0{0xd6e0ef}else{c});
-            if c!=0{self.circle(key(i)+width/2,bottom-12,3,0x162f45);}
+    fn keyboard(&self, lit: &[u32; 128], y: i32, bottom: i32, w: i32) {
+        let left = 54;
+        let key = |i: i32| left + i * (w - left * 2) / 36;
+        let h = bottom - y;
+        for i in 0..36 {
+            let pitch = 36 + i / 7 * 12 + [0, 2, 4, 5, 7, 9, 11][(i % 7) as usize];
+            let c = lit[pitch as usize];
+            let width = key(i + 1) - key(i) - 2;
+            self.round(key(i), y, width, h, 4, if c == 0 { 0x7c91b1 } else { c });
+            self.round(
+                key(i),
+                y,
+                width,
+                h - 4,
+                4,
+                if c == 0 { 0xd6e0ef } else { c },
+            );
+            if c != 0 {
+                self.circle(key(i) + width / 2, bottom - 12, 3, 0x162f45);
+            }
         }
-        for i in 0..35{
-            if i%7==2||i%7==6{continue;}
-            let pitch=36+i/7*12+[1,3,0,6,8,10,0][(i%7) as usize];
-            let c=lit[pitch as usize];
-            let width=(key(i+1)-key(i))*3/5;
-            let x=key(i+1)-width/2;
-            self.round(x-1,y-1,width+2,h*3/5+2,4,0x090f1b);
-            self.round(x,y,width,h*3/5-3,3,if c==0{0x23314b}else{c});
+        for i in 0..35 {
+            if i % 7 == 2 || i % 7 == 6 {
+                continue;
+            }
+            let pitch = 36 + i / 7 * 12 + [1, 3, 0, 6, 8, 10, 0][(i % 7) as usize];
+            let c = lit[pitch as usize];
+            let width = (key(i + 1) - key(i)) * 3 / 5;
+            let x = key(i + 1) - width / 2;
+            self.round(x - 1, y - 1, width + 2, h * 3 / 5 + 2, 4, 0x090f1b);
+            self.round(
+                x,
+                y,
+                width,
+                h * 3 / 5 - 3,
+                3,
+                if c == 0 { 0x23314b } else { c },
+            );
         }
     }
 
-    fn transport(&mut self,app:&App){
-        let w=self.layout.w;
-        let h=self.layout.h;
-        let y=h-57;
-        let frame=app.frame.min(app.duration);
-        self.label((35,h-117,60),&mmss(frame),14,700,WHITE,0);
-        self.label((w-100,h-117,64),&mmss(app.duration),14,600,MUTED,2);
-        let xend=100+(((w-200) as u64*frame)/app.duration) as i32;
-        self.round(100,h-119,w-200,5,2,0x283954);
-        self.round(100,h-119,xend-100,5,2,CYAN);
-        self.circle(xend,h-117,6,CYAN);
-        self.circle(xend,h-117,3,WHITE);
-        for (index,(x,bw)) in BUTTONS.into_iter().enumerate(){
-            let paused=app.state==Phase::Paused;
-            let enabled=match index{0=>!app.state.busy(),1=>matches!(app.state,Phase::Playing|Phase::Paused),_=>app.state.busy()};
-            let main=enabled && (index==0 || (index==1&&paused));
-            let hot=app.hover==Some(index)&&enabled;
-            let words=match index{0=>if app.state==Phase::Finished{"Повторить"}else{"Слушать"},1=>if paused{"Продолжить"}else{"Пауза"},_=>"Стоп"};
-            let border=if main||app.focus==Some(index){CYAN}else if hot{0x6287ac}else{0x2e425f};
-            let fill=if app.pressed==Some(index)&&enabled{0x6596c5}else if main{if hot{0x92f9f7}else{CYAN}}else if hot{0x203755}else{0x141f35};
-            let ink=if main{0x092336}else if enabled{WHITE}else{0x7b8faf};
-            self.round(x,y-23,bw,46,11,border);
-            self.round(x+1,y-22,bw-2,44,10,fill);
-            if index==0 || (index==1&&paused){self.triangle(x+17,y,ink);}
-            else if index==1{self.round(x+18,y-7,4,15,1,ink);self.round(x+26,y-7,4,15,1,ink);}
-            else{self.round(x+17,y-6,13,13,3,ink);}
-            self.label((x+36,y,bw-80),words,if index==1&&paused{13}else{15},700,ink,1);
-            let k=format!("F{}",app.keys.0[index]);
-            self.round(x+bw-40,y-12,32,24,5,if main{0x8af0ea}else{0x202e47});
-            self.label((x+bw-40,y,32),&k,12,700,ink,1);
+    fn transport(&mut self, app: &App) {
+        let w = self.layout.w;
+        let h = self.layout.h;
+        let y = h - 57;
+        let frame = app.frame.min(app.duration);
+        self.label((35, h - 117, 60), &mmss(frame), 14, 700, WHITE, 0);
+        self.label(
+            (w - 100, h - 117, 64),
+            &mmss(app.duration),
+            14,
+            600,
+            MUTED,
+            2,
+        );
+        let xend = 100 + (((w - 200) as u64 * frame) / app.duration) as i32;
+        self.round(100, h - 119, w - 200, 5, 2, 0x283954);
+        self.round(100, h - 119, xend - 100, 5, 2, CYAN);
+        self.circle(xend, h - 117, 6, CYAN);
+        self.circle(xend, h - 117, 3, WHITE);
+        for (index, (x, bw)) in BUTTONS.into_iter().enumerate() {
+            let paused = app.state == Phase::Paused;
+            let enabled = match index {
+                0 => !app.state.busy(),
+                1 => matches!(app.state, Phase::Playing | Phase::Paused),
+                _ => app.state.busy(),
+            };
+            let main = enabled && (index == 0 || (index == 1 && paused));
+            let hot = app.hover == Some(index) && enabled;
+            let words = match index {
+                0 => {
+                    if app.state == Phase::Finished {
+                        "Повторить"
+                    } else {
+                        "Слушать"
+                    }
+                }
+                1 => {
+                    if paused {
+                        "Продолжить"
+                    } else {
+                        "Пауза"
+                    }
+                }
+                _ => "Стоп",
+            };
+            let border = if main || app.focus == Some(index) {
+                CYAN
+            } else if hot {
+                0x6287ac
+            } else {
+                0x2e425f
+            };
+            let fill = if app.pressed == Some(index) && enabled {
+                0x6596c5
+            } else if main {
+                if hot { 0x92f9f7 } else { CYAN }
+            } else if hot {
+                0x203755
+            } else {
+                0x141f35
+            };
+            let ink = if main {
+                0x092336
+            } else if enabled {
+                WHITE
+            } else {
+                0x7b8faf
+            };
+            self.round(x, y - 23, bw, 46, 11, border);
+            self.round(x + 1, y - 22, bw - 2, 44, 10, fill);
+            if index == 0 || (index == 1 && paused) {
+                self.triangle(x + 17, y, ink);
+            } else if index == 1 {
+                self.round(x + 18, y - 7, 4, 15, 1, ink);
+                self.round(x + 26, y - 7, 4, 15, 1, ink);
+            } else {
+                self.round(x + 17, y - 6, 13, 13, 3, ink);
+            }
+            self.label(
+                (x + 36, y, bw - 80),
+                words,
+                if index == 1 && paused { 13 } else { 15 },
+                700,
+                ink,
+                1,
+            );
+            let k = format!("F{}", app.keys.0[index]);
+            self.round(
+                x + bw - 40,
+                y - 12,
+                32,
+                24,
+                5,
+                if main { 0x8af0ea } else { 0x202e47 },
+            );
+            self.label((x + bw - 40, y, 32), &k, 12, 700, ink, 1);
         }
-        let (a,b)=self.layout.slider();
-        if w>930{self.label((a-115,y,99),"Громкость",14,600,MUTED,2);}
-        let v=app.player.volume();
-        let loc=a+(b-a)*i32::from(v)/100;
-        self.round(a,y-2,b-a,5,2,if app.focus==Some(3){PURPLE}else{0x2c4161});
-        self.round(a,y-2,loc-a,5,2,CYAN);
-        self.circle(loc,y,7,0x39788a);
-        self.circle(loc,y,5,WHITE);
-        self.label((b+9,y,50),&format!("{v}%"),14,700,WHITE,2);
+        let (a, b) = self.layout.slider();
+        if w > 930 {
+            self.label((a - 115, y, 99), "Громкость", 14, 600, MUTED, 2);
+        }
+        let v = app.player.volume();
+        let loc = a + (b - a) * i32::from(v) / 100;
+        self.round(
+            a,
+            y - 2,
+            b - a,
+            5,
+            2,
+            if app.focus == Some(3) {
+                PURPLE
+            } else {
+                0x2c4161
+            },
+        );
+        self.round(a, y - 2, loc - a, 5, 2, CYAN);
+        self.circle(loc, y, 7, 0x39788a);
+        self.circle(loc, y, 5, WHITE);
+        self.label((b + 9, y, 50), &format!("{v}%"), 14, 700, WHITE, 2);
     }
 }
