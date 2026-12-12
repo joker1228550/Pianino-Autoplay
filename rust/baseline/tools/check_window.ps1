@@ -827,7 +827,9 @@ try {
     if (($window.Hud().Bounds() -join ',') -ne ($original -join ',')) { throw 'Position was not restored.' }
     Send-PianinoKey 0x2D
     Test-PianinoHud $false 'Insert hide' $focus
-    Send-PianinoKey 0x24
+    # Practice sends a synchronous query. A posted Home can still be in
+    # the queue when it arrives. Dispatch both key messages before probing.
+    $window.Tap(0x24)
     if($window.Practice(131,0) -ne 1){throw 'HUD controls not open'}
     foreach($point in @(154,490,534,724)) { $window.ClickSync($point,32) }
     $evidence['hud_mouse']=@(0..3 | ForEach-Object {$window.Practice(130,$_)})
