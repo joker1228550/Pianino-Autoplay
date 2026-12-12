@@ -152,7 +152,7 @@ impl Training {
         self.last = None;
         self.next = 0;
         self.matched.fill(None);
-        self.through = keys::horizon(0, duration, false, 0);
+        self.through = keys::horizon(0, duration, 0);
         self.notice = None;
         self.active = false;
         self.session.set_hints(self.hints);
@@ -187,7 +187,6 @@ impl Training {
         chart: &mut Chart,
         phase: Phase,
         frame: u64,
-        video: bool,
     ) -> Result<(), &'static str> {
         if !self.active {
             return Ok(());
@@ -202,7 +201,6 @@ impl Training {
                 self.through = self.through.max(keys::horizon(
                     frame,
                     scaled_frame(self.length, self.session.speed()),
-                    video,
                     player.committed(),
                 ));
                 if self.session.advance(frame, self.through)? {

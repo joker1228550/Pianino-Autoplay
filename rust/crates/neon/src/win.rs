@@ -169,7 +169,6 @@ pub struct App {
     shifts: u8,
     pub duration: u64,
     pub ci: bool,
-    pub video: bool,
     polling: bool,
     pub hover: Option<usize>,
     pub focus: Option<usize>,
@@ -355,7 +354,6 @@ fn open() -> Result<App, String> {
         keyboard,
         shifts: 0,
         ci,
-        video: false,
         polling: false,
         hover: None,
         focus: None,
@@ -377,18 +375,20 @@ impl App {
         self.pending.is_some()
     }
 }
-fn caption(hwnd: Handle, app: &App) {
-    let title = if app.ci {
-        let view = if app.video { " | Video" } else { "" };
-        format!("Pianino Studio | M1 | {:?}{view}", app.state)
-    } else if app.video {
-        "Pianino Studio · Для видео · Esc — назад".to_owned()
+fn window_title(app: &App) -> Vec<u16> {
+    if app.ci {
+        wide(&format!("Pianino Studio | M1 | {:?}", app.state))
     } else {
-        "Pianino Studio · F8 — звучание · Ins — оверлей · Home — настройка · Backspace — раскладка · M — отсчёт · End — для видео".to_owned()
-    };
+        wide(
+            "Pianino Studio · F8 — звучание · Ins — оверлей · Home — настройка · Backspace — раскладка · M — отсчёт",
+        )
+    }
+}
+fn caption(hwnd: Handle, app: &App) {
+    let title = window_title(app);
     // SAFETY: UI thread owns the window and the temporary UTF-16 string.
     unsafe {
-        SetWindowTextW(hwnd, wide(&title).as_ptr());
+        SetWindowTextW(hwnd, title.as_ptr());
     }
 }
 
@@ -397,7 +397,7 @@ fn sync_layer(hwnd: Handle, app: &mut App) {
         || app.sound.open
         || app.book.open
         || app.calibration.active()
-        || !app.placement.visible(app.video)
+        || !app.placement.visible()
         || app.practice.as_ref().is_some_and(|t| t.panel().is_some())
     {
         app.layer.hide();
@@ -441,7 +441,7 @@ fn refresh_view(hwnd: Handle, app: &mut App, input_changed: bool) {
         frame = app.duration;
     }
     if let Some(t) = &mut app.practice {
-        if let Err(reason) = t.sync(&mut app.player, &mut app.chart, state, frame, app.video) {
+        if let Err(reason) = t.sync(&mut app.player, &mut app.chart, state, frame) {
             t.cancel(&mut app.player);
             t.notice = Some(reason);
             app.player.action(2);
@@ -487,7 +487,7 @@ fn refresh_view(hwnd: Handle, app: &mut App, input_changed: bool) {
     if changed {
         app.frame = frame;
         invalidate(hwnd);
-        if app.placement.visible(app.video) {
+        if app.placement.visible() {
             sync_layer(hwnd, app);
         }
     }
@@ -586,7 +586,7 @@ fn note_down(hwnd: Handle, app: &mut App, note: u8, repeated: bool) {
     // Publish the note before painting the overlay. Repainting the DIB can
     // take several milliseconds and must never delay the attack.
     let result = t
-        .sync(&mut app.player, &mut app.chart, phase, frame, app.video)
+        .sync(&mut app.player, &mut app.chart, phase, frame)
         .and_then(|()| t.press(&mut app.player, note, frame));
     if let Err(reason) = result {
         t.cancel(&mut app.player);
@@ -608,7 +608,6 @@ fn shift_mask(lp: isize) -> u8 {
 }
 fn switch_keyboard(hwnd: Handle, app: &mut App) {
     if app.state.busy()
-        || app.video
         || app.placement.editing()
         || app.practice.as_ref().is_some_and(|t| t.panel().is_some())
     {
@@ -831,7 +830,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             if msg == 0x05 {
                 invalidate(hwnd);
             }
-            if app.placement.visible(app.video) {
+            if app.placement.visible() {
                 sync_layer(hwnd, app);
             }
         }
@@ -994,7 +993,6 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 if !repeat
                     && !shift
                     && !app.state.busy()
-                    && !app.video
                     && !lesson::running(app)
                     && app.pending.is_none()
                 {
@@ -1030,7 +1028,6 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             let wp = match wp {
                 0x2d => 0x48,
                 0x24 => 0x50,
-                0x23 => 0x56,
                 _ => wp,
             };
             if let Some(k) = app
@@ -1041,41 +1038,16 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                     app.placement.cancel();
                 }
                 action(hwnd, app, k);
-            } else if !app.video
-                && !modified
-                && (!down(16) || wp == 0xbb)
-                && app.placement.key(wp, repeat)
-            {
+            } else if !modified && (!down(16) || wp == 0xbb) && app.placement.key(wp, repeat) {
                 if app.placement.editing() {
                     pause_practice(hwnd, app);
                 }
                 sync_layer(hwnd, app);
                 invalidate(hwnd);
-            } else if !modified
-                && !repeat
-                && !down(16)
-                && wp == 0x4d
-                && !app.video
-                && !app.state.busy()
-            {
+            } else if !modified && !repeat && !down(16) && wp == 0x4d && !app.state.busy() {
                 app.player.rehearse = !app.player.rehearse;
                 sync_layer(hwnd, app);
                 invalidate(hwnd);
-            } else if !modified && !repeat && !down(16) && (wp == 0x56 || (app.video && wp == 27)) {
-                app.video = !app.video;
-                refresh(hwnd, app);
-                app.hover = None;
-                if app.pressed.take().is_some() {
-                    // SAFETY: only a client press can begin our mouse capture.
-                    unsafe {
-                        ReleaseCapture();
-                    }
-                }
-                sync_layer(hwnd, app);
-                caption(hwnd, app);
-                invalidate(hwnd);
-            } else if app.video {
-                return None;
             } else if wp == 9 && !modified && !repeat {
                 app.focus = Some(match app.focus {
                     Some(i) => (i + if down(16) { 3 } else { 1 }) % 4,
@@ -1099,7 +1071,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 return None;
             }
         }
-        0x200..=0x202 if !app.video => {
+        0x200..=0x202 => {
             let x = (lp as i16) as i32;
             let y = ((lp >> 16) as i16) as i32;
             if app.calibration.active() {
@@ -1226,11 +1198,7 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
 
 pub fn launch() -> Result<(), String> {
     let app = open()?;
-    let title = wide(if app.ci {
-        "Pianino Studio | M1 | Ready"
-    } else {
-        "Pianino Studio · F8 — звучание · Ins — оверлей · Home — настройка · Backspace — раскладка · M — отсчёт · End — для видео"
-    });
+    let title = window_title(&app);
     APP.with(|slot| slot.replace(Some(app)));
     let class_name = wide("Pianino.Neon.Preview.M1");
     // SAFETY: class, title and MSG live through the entire owner-thread pump.

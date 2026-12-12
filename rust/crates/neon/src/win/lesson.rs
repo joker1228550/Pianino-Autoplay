@@ -119,7 +119,7 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, repeat: bool) -> bool 
     let Some(t) = app.practice.as_ref() else {
         return false;
     };
-    if app.video || app.placement.editing() {
+    if app.placement.editing() {
         return false;
     }
     if let Some(panel) = t.panel() {

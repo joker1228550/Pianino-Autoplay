@@ -93,7 +93,6 @@ impl Held {
 }
 
 const SECOND: u64 = RATE as u64;
-pub const VIDEO: u64 = SECOND * 5;
 pub const HUD: u64 = SECOND * 3;
 
 // Use the very same interval for painting and committing future ownership.
@@ -105,12 +104,8 @@ pub fn studio_window(frame: u64, duration: u64) -> (u64, u64) {
         .min(duration.saturating_sub(width));
     (start, start + width)
 }
-pub fn horizon(frame: u64, duration: u64, video: bool, queued_through: u64) -> u64 {
-    let view = if video {
-        frame + VIDEO
-    } else {
-        studio_window(frame, duration).1
-    };
+pub fn horizon(frame: u64, duration: u64, queued_through: u64) -> u64 {
+    let view = studio_window(frame, duration).1;
     view.max(frame + HUD).min(duration).max(queued_through)
 }
 
@@ -149,6 +144,19 @@ mod tests {
         assert_eq!((m.label(35), m.label(97)), (None, None));
     }
     #[test]
+    fn v_and_shift_v_are_distinct_virtual_keys_even_if_shift_is_released_first() {
+        let key = 47 << 16;
+        let m = Mapping::Virtual;
+        assert_eq!(m.pitch(key, false), Some(91));
+        assert_eq!(m.pitch(key, true), Some(92));
+        assert_eq!((m.label(91), m.label(92)), (Some("v"), Some("V")));
+        let mut held = Held::default();
+        assert!(held.edge(92, true, false));
+        assert_eq!(m.held(key, &held), Some(92));
+        assert!(held.edge(92, false, false));
+        assert_eq!(m.held(key, &held), None);
+    }
+    #[test]
     fn keyboard_is_bijective_across_all_three_octaves_and_skips_controls() {
         let label = |p| Mapping::Studio.label(p);
         let pitch = |d| Mapping::Studio.pitch(d, false);
@@ -183,13 +191,14 @@ mod tests {
         }
     }
     #[test]
-    fn never_move_an_attack_in_any_view_or_in_the_device_queue() {
+    fn protect_the_full_studio_window_and_every_frame_already_queued() {
         let s = SECOND;
-        assert_eq!(horizon(0, 20 * s, false, 0), 10 * s);
-        assert_eq!(horizon(7 * s, 20 * s, false, 8 * s), 15 * s);
-        assert_eq!(horizon(7 * s, 20 * s, true, 8 * s), 12 * s);
-        assert_eq!(horizon(7 * s, 20 * s, true, 14 * s), 14 * s);
-        assert_eq!(horizon(19 * s, 20 * s, false, 20 * s), 20 * s);
-        assert_eq!(horizon(0, s, false, 0), s);
+        assert_eq!(horizon(0, 20 * s, 0), 10 * s);
+        assert_eq!(horizon(2 * s, 20 * s, 0), 10 * s);
+        assert_eq!(horizon(2 * s + 1, 20 * s, 0), 10 * s + 1);
+        assert_eq!(horizon(7 * s, 20 * s, 8 * s), 15 * s);
+        assert_eq!(horizon(7 * s, 20 * s, 16 * s), 16 * s);
+        assert_eq!(horizon(19 * s, 20 * s, 20 * s), 20 * s);
+        assert_eq!(horizon(0, s, 0), s);
     }
 }

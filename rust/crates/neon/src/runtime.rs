@@ -411,8 +411,8 @@ impl Player {
         self.run = Some(run);
     }
 
-    // The sole count-in belongs to the transport. Neither HUD nor video can
-    // start a second count. The UI timer samples elapsed time, never adds it.
+    // The transport owns the single count-in shared by studio and HUD.
+    // The UI timer samples elapsed time, never adds it.
     pub fn tick(&mut self, now: Instant) -> u8 {
         if let Some(c) = &self.count {
             let left = c.seconds(now);

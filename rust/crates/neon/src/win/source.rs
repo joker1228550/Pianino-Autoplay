@@ -85,7 +85,6 @@ pub(super) fn read(path: &Path) -> Result<crate::notes::Book, String> {
 }
 pub(super) fn available(app: &App) -> bool {
     !app.state.busy()
-        && !app.video
         && !app.placement.editing()
         && app.practice.as_ref().is_none_or(|t| t.desk.is_none())
 }

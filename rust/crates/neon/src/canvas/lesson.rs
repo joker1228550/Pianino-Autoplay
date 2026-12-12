@@ -120,7 +120,7 @@ impl Layout {
     }
     pub fn lesson_hit(&self, app: &App, x: i32, y: i32) -> Option<usize> {
         let t = app.practice.as_ref()?;
-        if app.state.busy() || app.video || app.placement.editing() || app.state == Phase::Error {
+        if app.state.busy() || app.placement.editing() || app.state == Phase::Error {
             return None;
         }
         let x = (x as f32 / self.scale) as i32;

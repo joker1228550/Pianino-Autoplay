@@ -197,12 +197,11 @@ public sealed class PianinoWindowProbe {
         GetWindowTextW(handle, title, title.Capacity);
         return title.ToString();
     }
-    public bool IsVideo() { return Title().EndsWith(" | Video", StringComparison.Ordinal); }
     public string State() {
         var text = Title();
         const string prefix = "Pianino Studio | M1 | ";
         if (!text.StartsWith(prefix, StringComparison.Ordinal)) return "Unknown";
-        return text.Substring(prefix.Length).Split('|')[0].Trim();
+        return text.Substring(prefix.Length).Trim();
     }
     public int[] Client() {
         CheckOwner();
@@ -307,22 +306,21 @@ $priorDpi = [IntPtr]::Zero
 $profileRoot = $null
 $keyProfile = 'F2,F3,F4'
 
-function Wait-PianinoState([string]$State, [string]$Action, [bool]$Video = $false) {
+function Wait-PianinoState([string]$State, [string]$Action) {
     $deadline = $clock.ElapsedMilliseconds + 5000
     do {
         $current = $window.State()
         if ($current -eq 'Error') { throw "Rust reported Error after $Action" }
-        $currentVideo = $window.IsVideo()
-        if ($current -eq $State -and $currentVideo -eq $Video) {
+        if ($current -eq $State) {
             $evidence.actions.Add([ordered]@{
-                ms=$clock.ElapsedMilliseconds; action=$Action; state=$current; keys=$keyProfile; video=$currentVideo
+                ms=$clock.ElapsedMilliseconds; action=$Action; state=$current; keys=$keyProfile
             })
-            Write-Host "$Action -> $current (video=$currentVideo)"
+            Write-Host "$Action -> $current"
             return
         }
         Start-Sleep -Milliseconds 20
     } while ($clock.ElapsedMilliseconds -lt $deadline)
-    throw "Timeout after $Action. Expected $State video=$Video, observed $current video=$currentVideo."
+    throw "Timeout after $Action. Expected $State, observed $current."
 }
 
 function Set-PianinoClientSize([int]$Width, [int]$Height) {
@@ -346,7 +344,7 @@ function Test-PianinoHud([bool]$Visible, [string]$Action, [string]$FocusBefore) 
         if (($null -ne $hud) -eq $Visible) {
             $entry = [ordered]@{
                 ms=$clock.ElapsedMilliseconds; action=$Action; keys=$keyProfile; visible=$Visible
-                state=$window.State(); video=$window.IsVideo(); focus_before=$FocusBefore
+                state=$window.State(); focus_before=$FocusBefore
             }
             if ($Visible) {
                 $behavior = $hud.HudBehavior()
@@ -407,19 +405,19 @@ function Get-PianinoBitmap($Target, [int]$Width, [int]$Height) {
 }
 
 function Save-PianinoFrame([string]$Name, [string]$State, [int]$Width, [int]$Height,
-                           [bool]$Video = $false, [switch]$Hud, [int]$FreezeMs = 0) {
+                           [switch]$Hud, [int]$FreezeMs = 0) {
     $target = $window
     if ($Hud) { $target = $window.Hud() }
     if ($null -eq $target) { throw "No visible target for $Name." }
     $size = $target.Client()
     if ($Hud) { $Width = $size[0]; $Height = $size[1] }
     if ($size[0] -ne $Width -or $size[1] -ne $Height -or $size[2] -le 0 -or
-        $window.State() -ne $State -or $window.IsVideo() -ne $Video) {
+        $window.State() -ne $State) {
         throw "Unexpected state or client size before $Name."
     }
     $bitmap = Get-PianinoBitmap $target $Width $Height
     try {
-        if ($window.State() -ne $State -or $window.IsVideo() -ne $Video) {
+        if ($window.State() -ne $State) {
             throw "Unexpected transition during $Name."
         }
         $colors = [Collections.Generic.HashSet[int]]::new()
@@ -447,7 +445,7 @@ function Save-PianinoFrame([string]$Name, [string]$State, [int]$Width, [int]$Hei
         }
         $entry = [ordered]@{
             file="$Name.png"; state=$State; width=$Width; height=$Height; dpi=$size[2]
-            keys=$keyProfile; video=$Video
+            keys=$keyProfile
             sha256=$hash; sampled=$sampled; colors=$colors.Count; nonblack=$nonblack; bright=$bright
         }
         if ($Hud) {
@@ -826,24 +824,28 @@ try {
     Wait-PianinoState Playing 'Rapid F4 pair'
     $remaining = 1250 - ($clock.ElapsedMilliseconds - $playStart)
     if ($remaining -gt 0) { Start-Sleep -Milliseconds $remaining }
-    Test-PianinoHud $true 'HUD before video view' $focus
+    # No secondary stage or hidden HUD. The complete state suffix is checked.
+    Test-PianinoHud $true 'Ordinary studio at remapped start' $focus
     Send-PianinoKey 0x56
-    Wait-PianinoState Playing 'V enter video' $true
-    Test-PianinoHud $false 'Video hides HUD' $focus
+    Start-Sleep -Milliseconds 90
+    Wait-PianinoState Playing 'V leaves normal transport running'
+    Test-PianinoHud $true 'V keeps overlay and focus' $focus
     Send-PianinoKey 0x73
-    Wait-PianinoState Paused 'F4 pause in video' $true
-    Save-PianinoFrame video Paused 1280 720 $true
-    Send-PianinoKey 0x1B
-    Wait-PianinoState Paused 'Escape restore while paused'
-    Test-PianinoHud $true 'Escape restores paused HUD' $focus
-    Send-PianinoKey 0x56
-    Wait-PianinoState Paused 'V return to video' $true
-    Test-PianinoHud $false 'Video hides HUD again' $focus
+    Wait-PianinoState Paused 'F4 pauses in studio'
+    Save-PianinoFrame studio-paused Paused 1280 720
+    foreach ($key in @(0x23,0x56,0x1B)) {
+        Send-PianinoKey $key
+        Start-Sleep -Milliseconds 90
+        Wait-PianinoState Paused "Paused studio unchanged for key $key"
+        Test-PianinoHud $true "Overlay remains visible for key $key" $focus
+    }
+    Save-PianinoFrame studio-paused-after Paused 1280 720
+    if ($evidence.captures[-1].sha256 -ne $evidence.captures[-2].sha256) {
+        throw 'V, End or Esc changed the paused studio.'
+    }
     Send-PianinoKey 0x72
-    Wait-PianinoState Stopped 'F3 stop in video' $true
-    Send-PianinoKey 0x1B
-    Wait-PianinoState Stopped 'Escape restore after stop'
-    Test-PianinoHud $true 'Escape restores stopped HUD' $focus
+    Wait-PianinoState Stopped 'F3 stops in studio'
+    Test-PianinoHud $true 'HUD remains on after stop' $focus
     Send-PianinoKey 0x75
     Wait-PianinoState Playing 'F6 with visible HUD'
     Send-PianinoKey 0x72

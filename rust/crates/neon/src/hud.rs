@@ -91,8 +91,8 @@ pub struct Placement {
 }
 
 impl Placement {
-    pub fn visible(&self, video: bool) -> bool {
-        !video && (self.active || self.editing())
+    pub fn visible(&self) -> bool {
+        self.active || self.editing()
     }
 
     pub fn editing(&self) -> bool {
@@ -177,27 +177,47 @@ mod tests {
     }
 
     #[test]
-    fn preview_cancel_restore_and_video_do_not_change_visibility_preference() {
+    fn preview_cancel_and_restore_do_not_change_visibility_preference() {
         let mut p = Placement::default();
         let base = p.settings();
-        assert!(!p.visible(false));
+        assert!(!p.visible());
         assert!(p.key(0x50, false));
         assert!(p.key(0x27, false));
-        assert!(p.visible(false));
+        assert!(p.visible());
         assert_ne!(p.settings(), base);
         assert!(p.key(27, false));
         assert_eq!(p.settings(), base);
-        assert!(!p.visible(false));
+        assert!(!p.visible());
         for key in [0x50, 0x52, 0x22, 13] {
             p.key(key, false);
         }
-        assert!(!p.visible(false));
+        assert!(!p.visible());
         assert!(p.saved.still && p.saved.opacity < base.opacity);
         assert!(p.key(0x48, false));
-        assert!(!p.visible(true));
-        assert!(p.visible(false));
+        assert!(p.visible());
         assert!(!p.key(0x48, true));
-        assert!(p.visible(false));
+        assert!(p.visible());
+    }
+
+    #[test]
+    fn note_and_navigation_keys_keep_hud_visibility_and_escape_cancels_only_the_draft() {
+        let mut p = Placement::default();
+        for active in [false, true] {
+            p.active = active;
+            for key in [0x56, 0x23, 27] {
+                // V, End, Escape
+                assert!(!p.key(key, false));
+                assert_eq!(p.visible(), active);
+                assert!(!p.editing());
+            }
+            let original = p.settings();
+            assert!(p.key(0x50, false));
+            assert!(p.key(0x27, false));
+            assert_ne!(p.settings(), original);
+            assert!(p.key(27, false));
+            assert_eq!(p.settings(), original);
+            assert_eq!(p.visible(), active);
+        }
     }
 
     #[test]
