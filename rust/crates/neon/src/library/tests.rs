@@ -278,3 +278,182 @@ fn windows_reader_denying_delete_blocks_publish_without_truncation() {
     assert!(lib.songs().is_empty());
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn tags_keep_first_spelling_and_reverting_all_details_restores_v1_bytes() {
+    let dir = temp("tags");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=3).map(|n| track(&dir, n)).collect()).unwrap();
+    let prior = fs::read(&lib.path).unwrap();
+    assert!(prior.starts_with(b"PNMUSIC1"));
+    assert!(!lib.checked(1) && lib.tags(1).is_empty());
+    let group = [3, 1];
+    lib.edit_tags(&group, "  Тема,тЕМА, , Été , 🎹   ", TagEdit::Add)
+        .unwrap();
+    lib.edit_tags(&group, "ÉTÉ, 🎹, Финал", TagEdit::Add)
+        .unwrap();
+    lib.verify(&group, true).unwrap();
+    let marked = fs::read(&lib.path).unwrap();
+    assert!(marked.starts_with(b"PNMUSIC2"));
+    assert_eq!(sha256(&marked[..marked.len() - 32]), digest(&marked));
+    let mut reopened = Library::open(dir.clone()).unwrap();
+    for id in group {
+        assert!(reopened.checked(id));
+        assert_eq!(reopened.tags(id), ["Тема", "Été", "🎹", "Финал"]);
+    }
+    assert!(reopened.tags(2).is_empty() && !reopened.checked(2));
+    reopened
+        .edit_tags(&[1, 3], "тема,ÉTÉ", TagEdit::Add)
+        .unwrap();
+    assert_eq!(fs::read(&lib.path).unwrap(), marked);
+    reopened
+        .edit_tags(&group, "ТЕМА,эТюд, été", TagEdit::Remove)
+        .unwrap();
+    assert_eq!(reopened.tags(3), ["🎹", "Финал"]);
+    reopened.edit_tags(&group, "", TagEdit::Replace).unwrap();
+    assert!(reopened.tags(1).is_empty() && reopened.checked(1));
+    reopened.verify(&group, false).unwrap();
+    assert_eq!(fs::read(&lib.path).unwrap(), prior);
+    assert!(Library::open(dir.clone()).unwrap().index.details.is_empty());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn annotations_follow_ids_through_moves_undo_and_confirmed_refresh() {
+    let dir = temp("moves");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=4).map(|n| track(&dir, n)).collect()).unwrap();
+    lib.verify(&[1, 2, 3], true).unwrap();
+    lib.edit_tags(&[1, 2], "Куплет", TagEdit::Replace).unwrap();
+    lib.favorite(&[1, 2], true).unwrap();
+    lib.rename_group(&[2, 1], "  Этюд  ").unwrap();
+    let moved = dir.join("Новое имя 🎵.mid");
+    let first = track(&dir, 1).1;
+    lib.add(vec![(moved.clone(), first)]).unwrap();
+    lib.remove(&[1, 2]).unwrap();
+    let mut after = Library::open(dir.clone()).unwrap();
+    after.add(vec![track(&dir, 2)]).unwrap();
+    assert!(after.checked(2));
+    after.undo().unwrap();
+    assert_eq!(after.songs()[0].path, moved);
+    assert_eq!(after.songs()[0].title, "Этюд 02");
+    assert_eq!(after.songs()[1].title, "Этюд 01");
+    after.refresh(1, first).unwrap();
+    assert!(after.checked(1));
+    after.refresh(1, sha256(b"replacement")).unwrap();
+    assert!(!after.checked(1) && after.checked(2) && after.checked(3));
+    assert_eq!(after.tags(1), ["Куплет"]);
+    assert!(after.songs()[0].favorite);
+    assert_eq!(after.songs()[0].title, "Этюд 02");
+    after.remove(&[1, 2]).unwrap();
+    after.remove(&[4]).unwrap();
+    let check = Library::open(dir.clone()).unwrap();
+    assert!(check.tags(1).is_empty() && !check.checked(2));
+    assert_eq!(check.index.details.keys().copied().collect::<Vec<_>>(), [3]);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn invalid_group_changes_failed_writes_and_conflicts_leave_all_rows_untouched() {
+    let dir = temp("atomic-tags");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=3).map(|n| track(&dir, n)).collect()).unwrap();
+    let max = (0..16)
+        .map(|i| format!("Тег{i}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    lib.edit_tags(&[2], &max, TagEdit::Add).unwrap();
+    lib.edit_tags(&[1], &"🎹".repeat(32), TagEdit::Replace)
+        .unwrap();
+    let before = lib.index.clone();
+    let original = fs::read(&lib.path).unwrap();
+    for invalid in [&"🎹".repeat(33), &format!("{max},x"), "a\nb"] {
+        assert!(lib.edit_tags(&[1, 2], invalid, TagEdit::Replace).is_err());
+    }
+    assert!(lib.edit_tags(&[1, 2], ", ,", TagEdit::Replace).is_err());
+    assert!(lib.edit_tags(&[1, 2], "Новый", TagEdit::Add).is_err());
+    assert!(lib.edit_tags(&[1, 4], "Тег", TagEdit::Replace).is_err());
+    assert!(lib.verify(&[1, 4], true).is_err());
+    assert!(lib.rename_group(&[1, 2, 4], "Пример").is_err());
+    assert!(lib.rename_group(&[1, 2, 1], "Пример").is_err());
+    assert!(
+        lib.rename_group(&[1, 2], &"a".repeat(MAX_TITLE - 2))
+            .is_err()
+    );
+    assert!(lib.rename_group(&[1, 2], " ").is_err());
+    let stage = dir.join("music.pnlib.writing");
+    fs::write(&stage, b"locked").unwrap();
+    assert!(lib.rename_group(&[1, 2], "Замена").is_err());
+    assert!(lib.verify(&[1, 2], true).is_err());
+    assert!(lib.edit_tags(&[1, 2], "", TagEdit::Replace).is_err());
+    assert_eq!(lib.index, before);
+    assert_eq!(fs::read(&lib.path).unwrap(), original);
+    fs::remove_file(stage).unwrap();
+    let mut other = Library::open(dir.clone()).unwrap();
+    other.verify(&[1, 2], true).unwrap();
+    assert!(lib.edit_tags(&[1, 2], "Второй", TagEdit::Replace).is_err());
+    assert_eq!(lib.index, before);
+    assert_eq!(Library::open(dir.clone()).unwrap().index, other.index);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn metadata_block_rejects_missing_ids_duplicates_bad_tags_and_truncation() {
+    let dir = temp("corrupt-tags");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=2).map(|n| track(&dir, n)).collect()).unwrap();
+    let start = fs::read(&lib.path).unwrap().len() - 32;
+    lib.edit_tags(&[1, 2], "a,b", TagEdit::Add).unwrap();
+    let mut data = fs::read(&lib.path).unwrap();
+    data[start + 15] ^= 1;
+    fs::write(&lib.path, &data).unwrap();
+    assert!(Library::open(dir.clone()).is_err());
+    data[start + 15] ^= 1;
+    data.truncate(data.len() - 32);
+    assert_eq!(Index::decode(&data), Some(lib.index));
+    for n in start..data.len() {
+        assert!(Index::decode(&data[..n]).is_none());
+    }
+    // Recalculate a valid SHA-256 after each corruption. Structural checks
+    // must still reject duplicate tag names, duplicate IDs and unknown IDs.
+    for (at, value) in [
+        (0, 0),
+        (4, 3),
+        (12, 2),
+        (13, 17),
+        (14, 0),
+        (15, b','),
+        (15, b' '),
+        (15, 255),
+        (17, b'A'),
+        (18, 1),
+    ] {
+        let mut broken = data.clone();
+        broken[start + at] = value;
+        broken.extend(sha256(&broken));
+        fs::write(&lib.path, broken).unwrap();
+        assert!(Library::open(dir.clone()).is_err(), "offset {at}");
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn ten_thousand_titles_follow_the_callers_order_without_touching_paths() {
+    let dir = temp("10k-tags");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=10000).map(|n| track(&dir, n)).collect())
+        .unwrap();
+    let ids: Vec<_> = lib.songs().iter().rev().map(|s| s.id).collect();
+    lib.rename_group(&ids, "Этюд 🎵").unwrap();
+    lib.edit_tags(&ids, "Вечер, Finale", TagEdit::Replace)
+        .unwrap();
+    lib.verify(&ids, true).unwrap();
+    let reopened = Library::open(dir.clone()).unwrap();
+    for (i, s) in reopened.songs().iter().enumerate() {
+        assert_eq!(s.title, format!("Этюд 🎵 {:05}", 10000 - i));
+        assert_eq!(s.path, track(&dir, i as u32 + 1).0);
+        assert!(reopened.checked(s.id));
+        assert_eq!(reopened.tags(s.id), ["Вечер", "Finale"]);
+    }
+    fs::remove_dir_all(dir).unwrap();
+}

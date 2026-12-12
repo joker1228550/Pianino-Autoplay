@@ -3,7 +3,7 @@
 use super::*;
 use crate::{
     collection::View,
-    library::{Id, Library},
+    library::{Id, Library, TagEdit},
     notes::writing::Input,
 };
 use pianino_midi::project_file::{sha256, writing::MAX_BYTES};
@@ -31,6 +31,13 @@ pub enum Action {
     Sort,
     All,
     Reset,
+    Details,
+    Review,
+    TagAdd,
+    TagRemove,
+    TagReplace,
+    Number,
+    Verified,
     Favorite,
     Name,
     Remove,
@@ -50,7 +57,18 @@ struct Scan {
     cancelled: Arc<AtomicBool>,
     job: JoinHandle<Result<Files, String>>,
 }
+pub struct Card {
+    pub ids: Vec<Id>,
+    pub editing: Option<Action>,
+    pub all_checked: bool,
+    pub checked_count: usize,
+    pub first: usize,
+    pub last: usize,
+    pub common_tags: Vec<String>,
+    pub tag_page: usize,
+}
 pub struct Panel {
+    pub card: Option<Card>,
     pub lib: Library,
     pub deck: playlist::Deck,
     pub view: View,
@@ -114,7 +132,11 @@ impl Panel {
             let Some(c) = c.filter(|c| !c.is_control()) else {
                 return;
             };
-            if field.chars().count() >= 96 {
+            let tags = self
+                .card
+                .as_ref()
+                .is_some_and(|c| matches!(c.editing, Some(TagAdd | TagRemove | TagReplace)));
+            if field.chars().count() >= if tags { 560 } else { 96 } {
                 return;
             }
             field.push(c);
@@ -131,6 +153,17 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
         return if k == 190 { 0 } else { -1 };
     };
     match k {
+        237 => p.card.as_ref().map_or(-1, |c| c.tag_page as isize),
+        230 => p.card.is_some() as isize,
+        231 => (p.card.is_some() && p.name.is_some()) as isize,
+        232 => p.lib.songs().iter().filter(|s| p.lib.checked(s.id)).count() as isize,
+        233 => p
+            .view
+            .selected(&p.lib)
+            .map_or(-1, |id| p.lib.tags(id).len() as isize),
+        234 => p.view.unchecked as isize,
+        235 => p.card.as_ref().map_or(0, |c| c.ids.len() as isize),
+        236 => (p.card.is_some() && p.error) as isize,
         190 => 1,
         191 => p.lib.songs().len() as isize,
         192 => p.view.rows.len() as isize,
@@ -185,6 +218,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         }
     };
     let mut p = Panel {
+        card: None,
         lib,
         deck,
         view: View::default(),
@@ -387,6 +421,9 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
     let confirmed = p.confirm.take();
     p.notice("", false);
     p.surrogate = None;
+    if p.card.is_some() {
+        return p.detail_action(a);
+    }
     if let Some(text) = &p.name {
         match a {
             Back => {
@@ -423,13 +460,7 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
         }
         Back => close(hwnd, app),
         Insert | Append => {
-            let songs: Vec<_> = p
-                .view
-                .rows
-                .iter()
-                .map(|&i| &p.lib.songs()[i])
-                .filter(|s| p.view.marked.contains(&s.id))
-                .collect();
+            let songs = p.view.marked_songs(&p.lib);
             if songs.is_empty() {
                 return Err("Сначала выберите композиции".into());
             }
@@ -460,7 +491,14 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
             p.view.toggle_all(&p.lib);
             p.focus = Row(p.view.current);
         }
-        Reset if p.view.query.is_empty() && !p.view.favorites => {}
+        Details => p.open_card()?,
+        TagAdd | TagRemove | TagReplace | Number | Verified => {}
+        Review => {
+            p.view.unchecked = !p.view.unchecked;
+            p.view.filter(&p.lib, selected);
+            p.focus = Row(p.view.current);
+        }
+        Reset if p.view.query.is_empty() && !p.view.favorites && !p.view.unchecked => {}
         Reset | Starred | Sort => {
             match a {
                 Reset => p.view.reset_filters(&p.lib),
@@ -542,7 +580,13 @@ fn key(p: &mut Panel, wp: usize, page: usize) -> Option<Action> {
     if wp == 9 {
         p.confirm = None;
         p.notice("", false);
-        let buttons: &[_] = if p.name.is_some() {
+        let buttons: &[_] = if let Some(c) = &p.card {
+            if let Some(a) = c.editing {
+                &[a, Back]
+            } else {
+                &[Back, TagAdd, TagRemove, TagReplace, Number, Verified]
+            }
+        } else if p.name.is_some() {
             &[Name, Back]
         } else {
             &[
@@ -552,6 +596,8 @@ fn key(p: &mut Panel, wp: usize, page: usize) -> Option<Action> {
                 Sort,
                 All,
                 Reset,
+                Details,
+                Review,
                 Row(p.view.current),
                 Insert,
                 Append,
@@ -579,6 +625,15 @@ fn key(p: &mut Panel, wp: usize, page: usize) -> Option<Action> {
         return None;
     }
     if p.name.is_some() {
+        return (wp == 13).then_some(p.focus);
+    }
+    if let Some(c) = &mut p.card {
+        let last = c.common_tags.len().saturating_sub(1) / 4;
+        match wp {
+            0x21 | 0x26 => c.tag_page = c.tag_page.saturating_sub(1),
+            0x22 | 0x28 => c.tag_page = (c.tag_page + 1).min(last),
+            _ => {}
+        }
         return (wp == 13).then_some(p.focus);
     }
     let i = p.view.current;
@@ -613,7 +668,7 @@ pub(super) fn route(
     let a = match msg {
         0x233 => {
             let files = document::music_drop(wp);
-            if !p.busy() && p.name.is_none() {
+            if !p.busy() && p.name.is_none() && p.card.is_none() {
                 p.confirm = None;
                 if let Err(e) = files.and_then(|paths| start(hwnd, p, paths)) {
                     p.notice(e, true)
@@ -634,7 +689,7 @@ pub(super) fn route(
         ime::UPDATE if lp & ime::RESULT != 0 => {
             match ime::result(hwnd) {
                 Ok(text) => {
-                    for unit in text.encode_utf16().take(192) {
+                    for unit in text.encode_utf16().take(1120) {
                         p.edit(unit)
                     }
                 }
@@ -659,6 +714,11 @@ pub(super) fn route(
             None
         }
         0x104 if wp == 0x79 && lp & (1 << 29) == 0 => return true,
+        0x201 if p.card.is_some() => l.detail_hit(
+            p.card.as_ref().unwrap(),
+            lp as i16 as i32,
+            (lp >> 16) as i16 as i32,
+        ),
         0x201 => l.music_hit(p, lp as i16 as i32, (lp >> 16) as i16 as i32),
         0x20a if p.name.is_none() => key(
             p,
@@ -690,4 +750,106 @@ pub(super) fn route(
     }
     invalidate(hwnd);
     true
+}
+
+impl Panel {
+    fn open_card(&mut self) -> Result<(), String> {
+        let songs = self.view.marked_songs(&self.lib);
+        let Some(first) = songs.first() else {
+            return Err("Сначала выберите композиции.".into());
+        };
+        let ids: Vec<_> = songs.iter().map(|s| s.id).collect();
+        let checked_count = ids.iter().filter(|&&id| self.lib.checked(id)).count();
+        // Compute the common tags once when the selection is frozen.
+        let mut common_tags = self.lib.tags(first.id).to_vec();
+        for &id in &ids[1..] {
+            if common_tags.is_empty() {
+                break;
+            }
+            let tags: std::collections::HashSet<_> =
+                self.lib.tags(id).iter().map(|s| s.to_lowercase()).collect();
+            common_tags.retain(|s| tags.contains(&s.to_lowercase()));
+        }
+        let index = |id| {
+            self.lib
+                .songs()
+                .binary_search_by_key(&id, |s| s.id)
+                .unwrap()
+        };
+        self.card = Some(Card {
+            first: index(first.id),
+            last: index(*ids.last().unwrap()),
+            all_checked: checked_count == ids.len(),
+            checked_count,
+            common_tags,
+            tag_page: 0,
+            ids,
+            editing: None,
+        });
+        self.focus = TagAdd;
+        Ok(())
+    }
+    fn detail_action(&mut self, a: Action) -> Result<(), String> {
+        let c = self.card.as_mut().unwrap();
+        if a == Back {
+            self.name = None;
+            if let Some(op) = c.editing.take() {
+                self.focus = op;
+            } else {
+                self.card = None;
+                self.focus = Row(self.view.current);
+            }
+            return Ok(());
+        }
+        let ids = &c.ids;
+        let note = if let Some(op) = c.editing {
+            if a != op {
+                return Ok(());
+            }
+            let text = self.name.as_deref().unwrap_or_default().trim();
+            match op {
+                Number => {
+                    if ids.len() == 1 {
+                        self.lib.rename(ids[0], text)?;
+                    } else {
+                        self.lib.rename_group(ids, text)?;
+                    }
+                    "Названия в списке обновлены. Имена файлов сохранены."
+                }
+                TagAdd | TagRemove | TagReplace => {
+                    self.lib.edit_tags(
+                        ids,
+                        text,
+                        match op {
+                            TagAdd => TagEdit::Add,
+                            TagRemove => TagEdit::Remove,
+                            _ => TagEdit::Replace,
+                        },
+                    )?;
+                    "Теги обновлены. Их можно найти через поиск."
+                }
+                _ => return Ok(()),
+            }
+        } else if a == Verified {
+            self.lib.verify(ids, !c.all_checked)?;
+            if c.all_checked {
+                "Отметка проверки снята."
+            } else {
+                "Композиции отмечены как проверенные."
+            }
+        } else {
+            if matches!(a, TagAdd | TagRemove | TagReplace | Number) {
+                c.editing = Some(a);
+                self.focus = a;
+                self.name = Some(String::new());
+            }
+            return Ok(());
+        };
+        let keep = ids[0];
+        self.card = None;
+        self.name = None;
+        self.rebuild(Some(keep));
+        self.notice(note, false);
+        Ok(())
+    }
 }

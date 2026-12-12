@@ -6,7 +6,7 @@
 //! restores that entry's identity and leaves the rest available to undo.
 use pianino_midi::project_file::sha256;
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeMap, HashMap, HashSet},
     fs::{self, File},
     io::{self, Read, Write},
     path::{Component, Path, PathBuf},
@@ -19,6 +19,11 @@ pub type Id = u64;
 type Digest = [u8; 32];
 
 const MAGIC: &[u8; 8] = b"PNMUSIC1";
+const ANNOTATED: &[u8; 8] = b"PNMUSIC2";
+const TAG_LIMIT: usize = 16;
+const TAG_CHARS: usize = 32;
+const BAD_TAG: &str =
+    "До 16 тегов на композицию, в каждом до 32 символов. Разделяйте теги запятыми.";
 const LIMIT: usize = 10_000;
 const MAX_BYTES: usize = 32 * 1024 * 1024;
 const MAX_TITLE: usize = 1024;
@@ -42,11 +47,53 @@ pub struct Song {
     pub digest: Digest,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TagEdit {
+    Add,
+    Remove,
+    Replace,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Details {
+    checked: bool,
+    tags: Vec<String>,
+}
+
+fn valid_tag(s: &str) -> bool {
+    !s.is_empty()
+        && s.trim() == s
+        && !s.contains(',')
+        && s.chars().take(TAG_CHARS + 1).count() <= TAG_CHARS
+        && !s.chars().any(char::is_control)
+}
+
+// Compare Unicode text without regard to case. Keep the first spelling
+// and the user's order for display. Commas are separators, never tag data.
+fn parse_tags(text: &str) -> Result<Vec<String>, &'static str> {
+    let mut keys = HashSet::new();
+    let mut out = Vec::new();
+    for tag in text.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+        if !valid_tag(tag) {
+            return Err(BAD_TAG);
+        }
+        if keys.insert(tag.to_lowercase()) {
+            if keys.len() > TAG_LIMIT {
+                return Err(BAD_TAG);
+            }
+            out.push(tag.into());
+        }
+    }
+    Ok(out)
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Index {
     next: Id,
     songs: Vec<Song>,
     removed: Vec<Song>,
+    // Sparse and ordered so the same edits produce byte-identical files.
+    details: BTreeMap<Id, Details>,
 }
 
 #[derive(Debug)]
@@ -106,6 +153,7 @@ impl Library {
                     next: 1,
                     songs: Vec::new(),
                     removed: Vec::new(),
+                    details: BTreeMap::new(),
                 },
                 None,
             ),
@@ -123,6 +171,78 @@ impl Library {
 
     pub fn can_undo(&self) -> bool {
         !self.index.removed.is_empty()
+    }
+
+    pub fn tags(&self, id: Id) -> &[String] {
+        self.index
+            .details
+            .get(&id)
+            .map_or(&[], |m| m.tags.as_slice())
+    }
+
+    pub fn checked(&self, id: Id) -> bool {
+        self.index.details.get(&id).is_some_and(|m| m.checked)
+    }
+
+    pub fn verify(&mut self, ids: &[Id], yes: bool) -> Result<(), String> {
+        let selected = self.selected(ids)?;
+        let mut next = self.index.clone();
+        for id in selected {
+            next.details.entry(id).or_default().checked = yes;
+        }
+        self.commit(next)
+    }
+
+    pub fn edit_tags(&mut self, ids: &[Id], text: &str, op: TagEdit) -> Result<(), String> {
+        let selected = self.selected(ids)?;
+        let tags = parse_tags(text)?;
+        if tags.is_empty() && (op != TagEdit::Replace || !text.trim().is_empty()) {
+            return Err("Введите хотя бы один тег.".into());
+        }
+        let keys: HashSet<_> = tags.iter().map(|s| s.to_lowercase()).collect();
+        let mut next = self.index.clone();
+        for id in selected {
+            let dst = &mut next.details.entry(id).or_default().tags;
+            match op {
+                TagEdit::Replace => dst.clone_from(&tags),
+                TagEdit::Remove => dst.retain(|s| !keys.contains(&s.to_lowercase())),
+                TagEdit::Add => {
+                    let present: HashSet<_> = dst.iter().map(|s| s.to_lowercase()).collect();
+                    dst.extend(
+                        tags.iter()
+                            .filter(|s| !present.contains(&s.to_lowercase()))
+                            .cloned(),
+                    );
+                    if dst.len() > TAG_LIMIT {
+                        return Err(BAD_TAG.into());
+                    }
+                }
+            }
+        }
+        self.commit(next)
+    }
+
+    /// Use the caller's visible order, independently of insertion order.
+    pub fn rename_group(&mut self, ids: &[Id], base: &str) -> Result<(), String> {
+        if self.selected(ids)?.len() != ids.len() {
+            return Err(UNKNOWN.into());
+        }
+        let base = base.trim();
+        let width = ids.len().to_string().len().max(2);
+        if !valid_title(base) || base.len() + 1 + width > MAX_TITLE {
+            return Err(
+                "Введите непустое название в одну строку и оставьте место для номера.".into(),
+            );
+        }
+        let mut next = self.index.clone();
+        for (i, &id) in ids.iter().enumerate() {
+            let row = next
+                .songs
+                .binary_search_by_key(&id, |s| s.id)
+                .map_err(|_| UNKNOWN)?;
+            next.songs[row].title = format!("{base} {:0width$}", i + 1);
+        }
+        self.commit(next)
     }
 
     /// Return the number of new, explicitly restored or reconnected entries.
@@ -198,6 +318,10 @@ impl Library {
     pub fn remove(&mut self, ids: &[Id]) -> Result<(), String> {
         let selected = self.selected(ids)?;
         let mut next = self.index.clone();
+        // Only the previous, now superseded undo group expires here.
+        for song in &next.removed {
+            next.details.remove(&song.id);
+        }
         (next.removed, next.songs) = next
             .songs
             .into_iter()
@@ -262,11 +386,13 @@ impl Library {
             return Err(DUPLICATE.into());
         }
         let mut next = self.index.clone();
-        next.songs
-            .iter_mut()
-            .find(|s| s.id == id)
-            .ok_or(UNKNOWN)?
-            .digest = digest;
+        let song = next.songs.iter_mut().find(|s| s.id == id).ok_or(UNKNOWN)?;
+        if song.digest != digest {
+            song.digest = digest;
+            if let Some(details) = next.details.get_mut(&id) {
+                details.checked = false;
+            }
+        }
         self.commit(next)
     }
 
@@ -287,7 +413,8 @@ impl Library {
         Ok(selected)
     }
 
-    fn commit(&mut self, next: Index) -> Result<(), String> {
+    fn commit(&mut self, mut next: Index) -> Result<(), String> {
+        next.details.retain(|_, m| m.checked || !m.tags.is_empty());
         let verify = || {
             if read(&self.path)?.as_deref().map(digest) != self.revision {
                 return Err(CONFLICT);
@@ -346,6 +473,9 @@ impl Library {
 
 // Little endian header, ordered live and removed records, SHA-256 of all
 // preceding bytes. Each title and path is prefixed with its UTF-8 byte count.
+// PNMUSIC2 appends a sparse block before the digest (u32 row count,
+// u64 ID, u8 checked, u8 tag count, then tags prefixed by u8 byte lengths).
+// With no metadata, continue emitting exactly PNMUSIC1.
 fn digest(data: &[u8]) -> Digest {
     *data.last_chunk().expect("encoded or verified library")
 }
@@ -370,7 +500,12 @@ fn read(path: &Path) -> Result<Option<Vec<u8>>, &'static str> {
 
 impl Index {
     fn encode(&self) -> Result<Vec<u8>, &'static str> {
-        let mut data = MAGIC.to_vec();
+        let mut data = if self.details.is_empty() {
+            MAGIC
+        } else {
+            ANNOTATED
+        }
+        .to_vec();
         data.extend(self.next.to_le_bytes());
         data.extend((self.songs.len() as u32).to_le_bytes());
         data.extend((self.removed.len() as u32).to_le_bytes());
@@ -384,6 +519,20 @@ impl Index {
                 }
                 data.extend((s.len() as u32).to_le_bytes());
                 data.extend(s.as_bytes());
+            }
+        }
+        if !self.details.is_empty() {
+            data.extend((self.details.len() as u32).to_le_bytes());
+            for (id, m) in &self.details {
+                data.extend(id.to_le_bytes());
+                data.extend([m.checked as u8, m.tags.len() as u8]);
+                for tag in &m.tags {
+                    data.push(tag.len() as u8);
+                    data.extend(tag.as_bytes());
+                }
+                if data.len() + 32 > MAX_BYTES {
+                    return Err(SIZE);
+                }
             }
         }
         data.extend(sha256(&data));
@@ -402,7 +551,8 @@ impl Index {
             *r = tail;
             std::str::from_utf8(v).ok()
         }
-        if field(&mut data)? != MAGIC {
+        let schema = field::<8>(&mut data)?;
+        if schema != MAGIC && schema != ANNOTATED {
             return None;
         }
         let next = u64::from_le_bytes(*field(&mut data)?);
@@ -449,10 +599,51 @@ impl Index {
         };
         let songs = group(active)?;
         let removed = group(removed)?;
+        let mut details = BTreeMap::new();
+        if schema == ANNOTATED {
+            let count = u32::from_le_bytes(*field(&mut data)?) as usize;
+            if count == 0 || count > ids.len() {
+                return None;
+            }
+            let mut previous = 0;
+            for _ in 0..count {
+                let id = u64::from_le_bytes(*field(&mut data)?);
+                let [checked, n] = *field(&mut data)?;
+                if id <= previous
+                    || !ids.contains(&id)
+                    || checked > 1
+                    || n as usize > TAG_LIMIT
+                    || (n == 0 && checked == 0)
+                {
+                    return None;
+                }
+                previous = id;
+                let mut tags = Vec::with_capacity(n as usize);
+                let mut keys = HashSet::new();
+                for _ in 0..n {
+                    let [len] = *field(&mut data)?;
+                    let (raw, rest) = data.split_at_checked(len as usize)?;
+                    data = rest;
+                    let tag = std::str::from_utf8(raw).ok()?;
+                    if !valid_tag(tag) || !keys.insert(tag.to_lowercase()) {
+                        return None;
+                    }
+                    tags.push(tag.to_owned());
+                }
+                details.insert(
+                    id,
+                    Details {
+                        checked: checked == 1,
+                        tags,
+                    },
+                );
+            }
+        }
         data.is_empty().then_some(Self {
             next,
             songs,
             removed,
+            details,
         })
     }
 }

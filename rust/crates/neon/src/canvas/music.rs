@@ -2,7 +2,7 @@
 use super::*;
 use crate::win::music::{
     Action::{self, *},
-    Panel,
+    Card, Panel,
 };
 const TOP: i32 = 150;
 const HEIGHT: i32 = 40;
@@ -44,7 +44,9 @@ impl Layout {
                 },
             ),
             (Reset, 245, 130, 167, "Сбросить фильтры"),
-            (Search, 195, 94, w - 544, "Поиск по музыке"),
+            (Details, 424, 130, 138, "Сведения…"),
+            (Review, 572, 130, 153, "На проверку"),
+            (Search, 195, 94, w - 544, "Название, файл или тег"),
             (Starred, w - 339, 94, 148, "Избранное"),
             (
                 Sort,
@@ -99,7 +101,12 @@ impl Layout {
         let (x, y) = self.logical_point(x, y);
         if let Some(b) = self.music_buttons(p).into_iter().find(|&(a, l, t, w, _)| {
             (l..l + w).contains(&x)
-                && (y - t).abs() <= if matches!(a, All | Reset) { 12 } else { 18 }
+                && (y - t).abs()
+                    <= if matches!(a, All | Reset | Details | Review) {
+                        12
+                    } else {
+                        18
+                    }
         }) {
             return Some(b.0);
         }
@@ -118,6 +125,39 @@ fn tail(text: &str, n: usize) -> String {
         text.to_owned()
     } else {
         format!("…{}", text.chars().skip(skipped).collect::<String>())
+    }
+}
+impl Layout {
+    fn detail_buttons(&self, card: &Card) -> Vec<Button> {
+        let y = self.h - 48;
+        if let Some(op) = card.editing {
+            return vec![(Back, 36, y, 123, "Отмена"), (op, 169, y, 130, "Применить")];
+        }
+        vec![
+            (Back, 36, y, 123, "К списку"),
+            (TagAdd, 169, y, 126, "Добавить теги"),
+            (TagRemove, 305, y, 126, "Убрать теги"),
+            (TagReplace, 441, y, 126, "Заменить теги"),
+            (Number, 577, y, 118, "Названия"),
+            (
+                Verified,
+                705,
+                y,
+                self.w - 741,
+                if card.all_checked {
+                    "На проверку"
+                } else {
+                    "Проверено"
+                },
+            ),
+        ]
+    }
+    pub fn detail_hit(&self, card: &Card, x: i32, y: i32) -> Option<Action> {
+        let (x, y) = self.logical_point(x, y);
+        self.detail_buttons(card)
+            .into_iter()
+            .find(|&(_, l, t, w, _)| (l..l + w).contains(&x) && (y - t).abs() <= 18)
+            .map(|b| b.0)
     }
 }
 impl Canvas<'_> {
@@ -145,17 +185,16 @@ impl Canvas<'_> {
             } else {
                 (
                     "Совпадений нет",
-                    "Измените запрос или отключите фильтр «Избранное».",
+                    "Измените запрос или нажмите «Сбросить фильтры».",
                 )
             };
             self.label((60, 197, w - 120), a, 21, 700, WHITE, 1);
             self.label((60, 242, w - 120), b, 14, 600, MUTED, 1);
             return;
         }
-        self.label((w / 2 + 10, 130, w / 2 - 242), "Файл", 13, 700, MUTED, 0);
         self.label(
-            (w - 238, 130, 190),
-            &format!("{}–{}  из  {total}", first + 1, (first + n).min(total)),
+            (732, 130, w - 768),
+            &format!("{} / {total}", view.current + 1),
             13,
             600,
             MUTED,
@@ -191,7 +230,10 @@ impl Canvas<'_> {
                 0,
             );
             let file = s.path.file_name().unwrap_or_default().to_string_lossy();
-            self.label((w / 2 + 10, y + 19, w / 2 - 107), &file, 14, 600, MUTED, 0);
+            self.label((w / 2 + 10, y + 19, w / 2 - 130), &file, 14, 600, MUTED, 0);
+            if p.lib.checked(s.id) {
+                self.label((w - 116, y + 19, 29), "✓", 17, 700, CYAN, 1);
+            }
             if s.favorite {
                 self.label((w - 89, y + 19, 40), "★", 17, 700, 0xffce89, 1);
             }
@@ -209,6 +251,10 @@ impl Canvas<'_> {
     }
     pub(super) fn music(&mut self, p: &Panel) {
         let (w, h) = (self.layout.w, self.layout.h);
+        if let Some(card) = &p.card {
+            self.details(p, card);
+            return;
+        }
         if p.deck.open {
             self.playlist(p);
             return;
@@ -273,16 +319,27 @@ impl Canvas<'_> {
         };
         self.label((36, h - 91, w - 72), tip, 14, 600, ink, 0);
         for (a, x, y, width, label) in self.layout.music_buttons(p) {
-            if matches!(a, All | Reset) {
-                let enabled = if a == All {
-                    !p.view.rows.is_empty()
-                } else {
-                    p.view.favorites || !p.view.query.is_empty()
+            if matches!(a, All | Reset | Details | Review) {
+                let enabled = match a {
+                    All => !p.view.rows.is_empty(),
+                    Details => !p.view.marked.is_empty(),
+                    Review => !p.lib.songs().is_empty(),
+                    _ => p.view.favorites || p.view.unchecked || !p.view.query.is_empty(),
                 };
                 if p.focus == a {
                     self.round(x, y - 12, width, 24, 7, 0x333051);
                 }
-                let color = if enabled { CYAN } else { MUTED };
+                let active = a == Review && p.view.unchecked;
+                if active {
+                    self.round(x + 2, y - 10, width - 4, 20, 6, CYAN);
+                }
+                let color = if active {
+                    BG
+                } else if enabled {
+                    CYAN
+                } else {
+                    MUTED
+                };
                 if a == All {
                     let selected = p.view.all_marked();
                     self.round(
@@ -362,6 +419,228 @@ impl Canvas<'_> {
                     1,
                 );
             }
+        }
+    }
+}
+
+impl Canvas<'_> {
+    fn details(&mut self, p: &Panel, c: &Card) {
+        let (w, h) = (self.layout.w, self.layout.h);
+        let n = c.ids.len();
+        let first = &p.lib.songs()[c.first];
+        let last = &p.lib.songs()[c.last];
+        let single = n == 1;
+        self.label((298, 32, w - 540), "Сведения", 18, 700, WHITE, 0);
+        self.label(
+            (w - 232, 32, 196),
+            &format!("Выбрано  {n}"),
+            15,
+            600,
+            CYAN,
+            2,
+        );
+        self.panel(36, 84, w - 72, 121, PURPLE);
+        self.label((58, 111, w - 312), &first.title, 19, 700, WHITE, 0);
+        let status = if single {
+            if c.all_checked {
+                "Проверено"
+            } else {
+                "На проверку"
+            }
+            .to_owned()
+        } else {
+            format!("Проверено  {} из {n}", c.checked_count)
+        };
+        self.label(
+            (w - 248, 111, 190),
+            &status,
+            14,
+            700,
+            if c.all_checked { CYAN } else { MUTED },
+            2,
+        );
+        if single {
+            self.label(
+                (58, 146, w - 116),
+                &tail(&first.path.to_string_lossy(), ((w - 120) / 10) as usize),
+                14,
+                600,
+                MUTED,
+                0,
+            );
+            let hash = first
+                .digest
+                .iter()
+                .map(|v| format!("{v:02x}"))
+                .collect::<String>();
+            self.label(
+                (58, 178, w - 116),
+                &format!("SHA-256   {hash}"),
+                13,
+                600,
+                MUTED,
+                0,
+            );
+        } else {
+            self.label(
+                (58, 146, w - 116),
+                &format!("Последняя в группе   ·   {}", last.title),
+                15,
+                600,
+                WHITE,
+                0,
+            );
+            self.label(
+                (58, 178, w - 116),
+                "Порядок совпадает со списком. Изменения затронут только выделенные композиции.",
+                14,
+                600,
+                MUTED,
+                0,
+            );
+        }
+        self.panel(36, 219, w - 72, h - 338, CYAN);
+        let x = 58;
+        let width = w - 2 * x;
+        if let (Some(op), Some(text)) = (c.editing, p.name.as_deref()) {
+            let (what, hint) = match op {
+                Number if single => ("Новое название", "Имя исходного файла останется прежним."),
+                Number => (
+                    "Общее название группы",
+                    "К названию каждой композиции добавится её номер в порядке выделенных строк.",
+                ),
+                TagRemove => (
+                    "Убрать теги",
+                    "Перечислите теги через запятую. Остальные теги сохранятся.",
+                ),
+                TagReplace => (
+                    "Заменить все теги",
+                    "Разделяйте теги запятыми. Пустая строка удалит все теги у выбранных композиций.",
+                ),
+                _ => (
+                    "Добавить теги",
+                    "Разделяйте теги запятыми. До 16 тегов на композицию, до 32 символов в каждом.",
+                ),
+            };
+            self.label((x, 246, width), what, 18, 700, WHITE, 0);
+            self.round(x, 269, width, 44, 10, CYAN);
+            self.round(x + 1, 270, width - 2, 42, 9, SURFACE);
+            let field = tail(text, ((width - 54) / 18) as usize);
+            self.label(
+                (x + 14, 291, width - 28),
+                &format!("{field}│"),
+                17,
+                600,
+                WHITE,
+                0,
+            );
+            self.label((x, 341, width), hint, 14, 600, MUTED, 0);
+            if op == Number && !single && !text.trim().is_empty() {
+                let digits = n.to_string().len().max(2);
+                let name = text.trim();
+                self.label(
+                    (x, 373, width),
+                    &format!("{name} {:0digits$}    …    {name} {n:0digits$}", 1),
+                    15,
+                    600,
+                    CYAN,
+                    0,
+                );
+            } else if op != Number {
+                self.label(
+                    (x, 373, width),
+                    &format!(
+                        "Сейчас   ·   {}",
+                        if c.common_tags.is_empty() {
+                            "—".into()
+                        } else {
+                            c.common_tags.join(", ")
+                        }
+                    ),
+                    14,
+                    600,
+                    CYAN,
+                    0,
+                );
+            }
+        } else {
+            self.label(
+                (x, 247, width),
+                if single {
+                    "Теги"
+                } else {
+                    "Общие теги"
+                },
+                18,
+                700,
+                WHITE,
+                0,
+            );
+            if c.common_tags.is_empty() {
+                self.label(
+                    (x, 291, width),
+                    if single {
+                        "Тегов пока нет"
+                    } else {
+                        "У выбранных композиций нет общих тегов"
+                    },
+                    16,
+                    600,
+                    MUTED,
+                    0,
+                );
+            } else {
+                let total = c.common_tags.len().div_ceil(4);
+                if total > 1 {
+                    self.label(
+                        (x + 180, 247, width - 180),
+                        &format!("↑ ↓   Страница {} из {total}", c.tag_page + 1),
+                        14,
+                        600,
+                        MUTED,
+                        2,
+                    );
+                }
+                for (i, tag) in c
+                    .common_tags
+                    .iter()
+                    .skip(4 * c.tag_page)
+                    .take(4)
+                    .enumerate()
+                {
+                    self.label((x, 280 + (i as i32) * 25, width), tag, 15, 600, CYAN, 0);
+                }
+            }
+        }
+        let tip = if !p.message.is_empty() {
+            p.message.as_str()
+        } else if c.editing.is_some() {
+            "Enter   Применить      Esc   Отменить ввод"
+        } else {
+            "Tab   Выбор действия      Enter   Выполнить      Esc   К списку"
+        };
+        self.label(
+            (36, h - 91, w - 72),
+            tip,
+            14,
+            600,
+            if p.error { 0xff92a5 } else { MUTED },
+            0,
+        );
+        for (a, x, y, width, label) in self.layout.detail_buttons(c) {
+            let primary = Some(a) == c.editing || a == Verified;
+            if p.focus == a {
+                self.round(x - 2, y - 20, width + 4, 40, 12, PURPLE);
+            }
+            self.cta(x, y - 18, width, 36, primary);
+            self.label(
+                (x + 3, y, width - 6),
+                label,
+                14,
+                700,
+                if primary { BG } else { WHITE },
+                1,
+            );
         }
     }
 }

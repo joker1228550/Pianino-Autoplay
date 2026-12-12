@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 pub struct View {
     pub query: String,
     pub favorites: bool,
+    pub unchecked: bool,
     pub alphabetical: bool,
     pub marked: BTreeSet<Id>,
     pub current: usize,
@@ -28,7 +29,12 @@ impl View {
             .iter()
             .map(|s| {
                 let name = s.path.file_name().unwrap_or_default().to_string_lossy();
-                format!("{} {name}", s.title).to_lowercase()
+                let mut words = format!("{} {name}", s.title);
+                for tag in lib.tags(s.id) {
+                    words.push(' ');
+                    words.push_str(tag);
+                }
+                words.to_lowercase()
             })
             .collect();
         self.order = (0..songs.len()).collect();
@@ -52,6 +58,7 @@ impl View {
                 })
                 .filter(|&i| {
                     (!self.favorites || songs[i].favorite)
+                        && (!self.unchecked || !lib.checked(songs[i].id))
                         && terms.iter().all(|word| self.normalized[i].contains(word))
                 }),
         );
@@ -88,6 +95,7 @@ impl View {
         let current = self.selected(lib);
         self.query.clear();
         self.favorites = false;
+        self.unchecked = false;
         self.filter(lib, current);
     }
     pub fn select(&mut self, lib: &Library, i: usize, toggle: bool, range: bool) {
@@ -113,6 +121,13 @@ impl View {
                 self.marked.insert(id);
             }
         }
+    }
+    pub fn marked_songs<'a>(&self, lib: &'a Library) -> Vec<&'a Song> {
+        self.rows
+            .iter()
+            .map(|&i| &lib.songs()[i])
+            .filter(|s| self.marked.contains(&s.id))
+            .collect()
     }
     pub fn ids(&self) -> Vec<Id> {
         self.marked.iter().copied().collect()
@@ -233,6 +248,50 @@ mod tests {
         v.select(&lib, 1, true, false);
         v.select(&lib, 0, true, false);
         assert_eq!(v.unique(&lib).unwrap().id, ids[1]);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn metadata_selection_follows_visible_order_and_reapplies_all_filters() {
+        let dir = std::env::temp_dir().join(format!("pn-view-details-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let mut lib = Library::open(dir.clone()).unwrap();
+        lib.add(
+            ["Январь", "Июнь", "Май", "Март"]
+                .into_iter()
+                .enumerate()
+                .map(|(i, n)| (dir.join(format!("{n}.mid")), [i as u8 + 1; 32]))
+                .collect(),
+        )
+        .unwrap();
+        let ids: Vec<_> = lib.songs().iter().map(|s| s.id).collect();
+        lib.edit_tags(&ids, "Концерт, Полночь", crate::library::TagEdit::Add)
+            .unwrap();
+        lib.verify(&ids[1..2], true).unwrap();
+        lib.favorite(&ids[..3], true).unwrap();
+        let mut v = View {
+            query: "ПОЛНОЧЬ Концерт mid".into(),
+            favorites: true,
+            unchecked: true,
+            ..View::default()
+        };
+        v.rebuild(&lib, None);
+        v.resort(&lib);
+        v.toggle_all(&lib);
+        let order: Vec<_> = v.marked_songs(&lib).iter().map(|s| s.id).collect();
+        assert_eq!(order, [ids[2], ids[0]]);
+        lib.rename_group(&order, "Вальс").unwrap();
+        v.rebuild(&lib, Some(ids[0]));
+        assert_eq!(v.current, 1);
+        assert_eq!(v.song(&lib, 0).unwrap().title, "Вальс 01");
+        lib.verify(&order, true).unwrap();
+        v.rebuild(&lib, Some(ids[0]));
+        assert!(v.rows.is_empty() && v.marked.is_empty());
+        v.reset_filters(&lib);
+        assert!(!v.unchecked && v.rows.len() == 4 && v.marked.len() == 1);
+        v.query = "02 январь концерт".into();
+        v.filter(&lib, None);
+        assert_eq!(v.ids(), [ids[0]]);
         fs::remove_dir_all(dir).unwrap();
     }
 }

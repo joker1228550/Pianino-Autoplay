@@ -276,3 +276,27 @@ fn a_locked_destination_can_be_retried_without_losing_the_saved_position() {
     assert_eq!(Store::open(dir.clone()).unwrap().1, q);
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn shuffle_changes_order_when_possible_and_returns_to_the_exact_session() {
+    for len in 0..=4 {
+        let mut initial = queue(len);
+        for current in 0..=len {
+            initial.current = (current != 0).then_some(current);
+            initial.position = if current == 0 { 0 } else { 23456 };
+            for seed in 0..128 {
+                let mut q = initial.clone();
+                q.toggle_shuffle(seed);
+                if current != 0 {
+                    assert_eq!(q.items[0].id, current);
+                }
+                if len >= 2 + u64::from(current != 0) {
+                    assert_ne!(ids(&q), ids(&initial));
+                }
+                assert_eq!((q.current, q.position), (initial.current, initial.position));
+                q.toggle_shuffle(seed);
+                assert_eq!(q, initial);
+            }
+        }
+    }
+}

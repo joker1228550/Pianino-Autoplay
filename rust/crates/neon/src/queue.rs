@@ -250,6 +250,18 @@ impl Queue {
             if let Some(i) = self.items.iter().position(|t| Some(t.id) == self.current) {
                 self.items.rotate_left(i);
             }
+            // A random draw can reproduce the old order. If there are two
+            // movable songs, make shuffle visible without moving the playing one.
+            let start = usize::from(self.current.is_some());
+            if self.items.len() >= start + 2
+                && self
+                    .items
+                    .iter()
+                    .map(|t| t.id)
+                    .eq(self.original.iter().copied())
+            {
+                self.items[start..].rotate_left(1);
+            }
         }
         self.shuffle = !self.shuffle;
     }

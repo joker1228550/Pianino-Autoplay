@@ -5473,6 +5473,7 @@ Version: 3.2
             Wait-PianinoText 'Queue shuffle starts at current' 220 3
             $qShuffled=@(3,$window.Practice(221,0),$window.Practice(222,0))
             if(($qShuffled | Sort-Object) -join ',' -ne '1,2,3'){throw 'Queue shuffle lost or duplicated songs'}
+            if(($qShuffled -join ',') -eq '3,1,2'){throw 'Queue shuffle left both movable items unchanged'}
             $evidence.queue['shuffled']=$qShuffled
         }elseif($stage -eq 'Resume'){
             Wait-PianinoText 'Queue persisted shuffle' 217 1
@@ -5623,6 +5624,247 @@ Version: 3.2
     $evidence.queue['checks']=$evidence.notation.checks.Count-$qChecks
     $evidence.queue['clean_exits']=$evidence.closed_runs.Count-$qRuns
     Write-Host "M1_QUEUE_PASS $($evidence.queue.checks) checks, $($evidence.queue.clean_exits) clean exits"
+
+
+    # M1.42. Reuse the three unchanged queue fixtures, never its index.
+    $keyProfile='F2,F3,F4'
+    $metaIndex=[IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Сведения о музыке')).FullName
+    $metaPath=Join-Path $metaIndex 'music.pnlib'
+    $metaChecks=$evidence.notation.checks.Count
+    $metaRuns=$evidence.closed_runs.Count
+    $evidence['metadata']=[ordered]@{source_sha256=$qHashes}
+    function Get-PianinoMetaHash {
+        (Get-FileHash -LiteralPath $metaPath).Hash.ToLowerInvariant()
+    }
+    function Open-PianinoMeta([string]$Step,[int]$Count=2){
+        # Select nonadjacent rows, with the keyboard cursor on the last one.
+        $window.ClickSync(230,170)
+        if($Count -eq 2){$window.ClickSync(55,250)}
+        Wait-PianinoText "Meta $Step marked" 193 $Count
+        $window.ClickSync(510,130)
+        Wait-PianinoText "Meta $Step details" 230 1
+        Wait-PianinoText "Meta $Step whole selection captured" 235 $Count
+        Wait-PianinoText "Meta $Step no pending input" 231 0
+    }
+    function Set-PianinoMeta([string]$Step,[int]$X,[string]$Value='',[int]$Count=2){
+        Open-PianinoMeta $Step $Count
+        $window.ClickSync($X,472)
+        if($X -ne 775){
+            Wait-PianinoText "Meta $Step input opens" 231 1
+            if($Value.Length){$window.TypeScore($Value)}
+            $window.Letter(13,[char]13)
+        }
+        Wait-PianinoText "Meta $Step applied" 230 0
+        Wait-PianinoText "Meta $Step still in library" 190 1
+        Wait-PianinoText "Meta $Step one row selected" 193 1
+    }
+    function Find-PianinoMeta([string]$Step,[string]$Term,[int]$Count){
+        $window.ClickSync(340,94)
+        $window.TypeScore($Term)
+        Wait-PianinoText "Meta $Step results" 192 $Count
+        Wait-PianinoText "Meta $Step visible selection only" 193 ([int]($Count -gt 0))
+    }
+    function Reset-PianinoMeta([string]$Step){
+        $window.ClickSync(335,130)
+        Wait-PianinoText "Meta $Step pending filter cleared" 234 0
+        Wait-PianinoText "Meta $Step all rows visible" 192 3
+        Wait-PianinoText "Meta $Step one visible selection" 193 1
+    }
+    foreach($stage in 'Edit','Remove','Undo'){
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        foreach($item in @('--ci',$Bank,$Midi)){$info.ArgumentList.Add($item)}
+        $info.Environment['PIANINO_LIBRARY_DIR']=$metaIndex
+        $info.Environment['PIANINO_LIBRARY_INPUT']=$qFolder
+        try{$child=[Diagnostics.Process]::Start($info)}
+        finally{
+            [void]$info.Environment.Remove('PIANINO_LIBRARY_DIR')
+            [void]$info.Environment.Remove('PIANINO_LIBRARY_INPUT')
+        }
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready "Meta $stage"
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        $metaOldNotes=$window.Practice(70,0)
+        $metaOldChart=$window.Practice(178,0)
+        $window.ClickSync(620,175)
+        Wait-PianinoText "Meta $stage library" 190 1
+        Wait-PianinoText "Meta $stage pending filter initially off" 234 0
+        if($stage -eq 'Edit'){
+            Wait-PianinoText 'Meta fresh library' 191 0
+            $window.ClickSync(108,94)
+            Wait-PianinoText 'Meta three sources added' 191 3
+            Wait-PianinoText 'Meta import complete' 198 0
+            Wait-PianinoText 'Meta no default review' 232 0
+            Wait-PianinoText 'Meta no default tags' 233 0
+            $metaInitial=Get-PianinoMetaHash
+            $metaWrite=[IO.File]::GetLastWriteTimeUtc($metaPath)
+            $window.ClickSync(677,130)
+            Wait-PianinoText 'Meta pending filter selected' 234 1
+            Wait-PianinoText 'Meta all three need review' 192 3
+            Reset-PianinoMeta 'pending only'
+            Open-PianinoMeta 'cancel'
+            Save-PianinoFrame meta-group Ready 880 520
+            $window.ClickSync(235,472)
+            Wait-PianinoText 'Meta enter tags before cancellation' 231 1
+            $window.TypeScore('Не сохранять')
+            $window.Tap(27)
+            Wait-PianinoText 'Meta Escape cancels just input' 231 0
+            Wait-PianinoText 'Meta Escape keeps details' 230 1
+            Wait-PianinoText 'Meta group retained on cancel' 235 2
+            $window.ClickSync(640,472)
+            Wait-PianinoText 'Meta empty group name input' 231 1
+            $window.Letter(13,[char]13)
+            Wait-PianinoText 'Meta empty group name rejected' 236 1
+            Wait-PianinoText 'Meta correction possible' 231 1
+            Save-PianinoFrame meta-invalid Ready 880 520
+            $window.Tap(27)
+            Wait-PianinoText 'Meta cancel invalid name' 231 0
+            foreach($badTags in @(('Я'*33),((1..17) -join ','))){
+                $window.ClickSync(235,472)
+                Wait-PianinoText 'Meta tag validation starts clean' 236 0
+                $window.TypeScore($badTags)
+                $window.Letter(13,[char]13)
+                Wait-PianinoText "Meta reject oversized tags length $($badTags.Length)" 236 1
+                Wait-PianinoText 'Meta tag input retained for correction' 231 1
+                Wait-PianinoText 'Meta tag error keeps whole selection' 235 2
+                $window.Tap(27)
+                Wait-PianinoText 'Meta cancel invalid tags' 231 0
+            }
+            $window.Tap(27)
+            Wait-PianinoText 'Meta second Escape leaves details' 230 0
+            Wait-PianinoText 'Meta still in library after cancellation' 190 1
+            if((Get-PianinoMetaHash) -ne $metaInitial -or [IO.File]::GetLastWriteTimeUtc($metaPath) -ne $metaWrite){
+                throw 'Meta navigation, cancellation or invalid input rewrote index'
+            }
+            Set-PianinoMeta 'sixteen tags' 505 ((1..16 | ForEach-Object { "Тег $_" }) -join ', ') 1
+            Wait-PianinoText 'Meta maximum tags on one song' 233 16
+            Open-PianinoMeta 'read maximum' 1
+            foreach($page in 1,2,3,3){
+                $window.Tap(40)
+                Wait-PianinoText "Meta page $page" 237 $page
+            }
+            Save-PianinoFrame meta-last-tags Ready 880 520
+            $window.Tap(38)
+            Wait-PianinoText 'Meta return one page' 237 2
+            $window.Tap(27)
+            Set-PianinoMeta 'clear maximum' 505 '' 1
+            Wait-PianinoText 'Meta all tags cleared' 233 0
+            if((Get-PianinoMetaHash) -ne $metaInitial){throw 'Meta original unannotated index not recovered'}
+            Set-PianinoMeta 'individual tag' 235 'Разбор' 1
+            Set-PianinoMeta 'group add' 235 'Лирика, Пьеса, лирика'
+            $window.ClickSync(230,170)
+            Wait-PianinoText 'Meta additive tags retain individual tag' 233 3
+            $window.ClickSync(230,210)
+            Wait-PianinoText 'Meta unselected song has no tags' 233 0
+            $window.ClickSync(230,250)
+            Wait-PianinoText 'Meta second selected song has both tags' 233 2
+            Find-PianinoMeta 'case insensitive Cyrillic tag' 'лИрИкА' 2
+            Reset-PianinoMeta 'after tag search'
+            Set-PianinoMeta 'remove tag' 370 'ПЬЕСА'
+            Find-PianinoMeta 'removed from both' 'пьеса' 0
+            Reset-PianinoMeta 'after remove'
+            Find-PianinoMeta 'individual tag preserved' 'разбор' 1
+            Wait-PianinoText 'Meta individual and retained shared tag' 233 2
+            Reset-PianinoMeta 'after individual tag'
+            Set-PianinoMeta 'clear one' 505 '' 1
+            $window.ClickSync(230,170)
+            Wait-PianinoText 'Meta blank replacement clears tags' 233 0
+            $window.ClickSync(230,250)
+            Wait-PianinoText 'Meta clear did not affect other song' 233 1
+            Set-PianinoMeta 'replace group' 505 'Медленно, Вечер'
+            Find-PianinoMeta 'old tag gone' 'лирика' 0
+            Reset-PianinoMeta 'after replacement'
+            Set-PianinoMeta 'numbered group' 640 'Сюита'
+            Set-PianinoMeta 'review group' 775
+            Wait-PianinoText 'Meta reviewed two' 232 2
+            Set-PianinoMeta 'return group for review' 775
+            Wait-PianinoText 'Meta both unreviewed again' 232 0
+            Set-PianinoMeta 'review one' 775 '' 1
+            Wait-PianinoText 'Meta one reviewed' 232 1
+            Set-PianinoMeta 'review mixed group' 775
+            Wait-PianinoText 'Meta both reviewed after mixed action' 232 2
+            $window.ClickSync(230,170)
+            $window.ClickSync(205,472)
+            Wait-PianinoText 'Meta first song starred' 195 1
+            $metaSaved=Get-PianinoMetaHash
+            if($metaSaved -eq $metaInitial){throw 'Meta no changes persisted'}
+            $evidence.metadata['before_removal_sha256']=$metaSaved
+            Open-PianinoMeta 'saved group'
+            Save-PianinoFrame meta-reviewed Ready 880 520
+            $window.ClickSync(95,472)
+            Wait-PianinoText 'Meta back button leaves details' 230 0
+        }elseif($stage -eq 'Remove'){
+            Wait-PianinoText 'Meta named group survived restart' 191 3
+            Wait-PianinoText 'Meta review survived restart' 232 2
+            Find-PianinoMeta 'first numbered title' 'сюита 01' 1
+            Wait-PianinoText 'Meta first title has both tags' 233 2
+            Reset-PianinoMeta 'first title'
+            Wait-PianinoText 'Meta first name matches first input' 194 0
+            Find-PianinoMeta 'second numbered title' 'сюита 02' 1
+            Wait-PianinoText 'Meta second title has both tags' 233 2
+            Reset-PianinoMeta 'second title'
+            Wait-PianinoText 'Meta second name matches third input' 194 2
+            Find-PianinoMeta 'tag persisted' 'вечер' 2
+            $window.ClickSync(625,94)
+            Wait-PianinoText 'Meta starred subset of tag' 192 1
+            $window.ClickSync(677,130)
+            Wait-PianinoText 'Meta review filter active' 234 1
+            Wait-PianinoText 'Meta reviewed favorite hidden' 192 0
+            Wait-PianinoText 'Meta empty intersection no selection' 193 0
+            Reset-PianinoMeta 'all three filters'
+            $window.ClickSync(677,130)
+            Wait-PianinoText 'Meta one song still pending' 192 1
+            Wait-PianinoText 'Meta pending song untouched' 233 0
+            Save-PianinoFrame meta-pending Ready 880 520
+            Reset-PianinoMeta 'after pending song'
+            Find-PianinoMeta 'tag for removal' 'медленно' 2
+            $window.ClickSync(55,130)
+            Wait-PianinoText 'Meta select shown group' 193 2
+            $window.ClickSync(452,472)
+            Wait-PianinoText 'Meta must confirm removal' 191 3
+            if((Get-PianinoMetaHash) -ne $metaSaved){throw 'Meta filtering or unconfirmed removal changed index'}
+            $window.ClickSync(452,472)
+            Wait-PianinoText 'Meta removed tagged group only' 191 1
+            Wait-PianinoText 'Meta deleted entries excluded from review count' 232 0
+            Wait-PianinoText 'Meta undo available for group' 196 1
+            $evidence.metadata['removed_sha256']=Get-PianinoMetaHash
+        }else{
+            Wait-PianinoText 'Meta group removal persisted' 191 1
+            Wait-PianinoText 'Meta undo survived restart' 196 1
+            $window.ClickSync(583,472)
+            Wait-PianinoText 'Meta restored both entries' 191 3
+            Wait-PianinoText 'Meta restored reviews' 232 2
+            Wait-PianinoText 'Meta restored favorite' 195 1
+            Wait-PianinoText 'Meta undo consumed' 196 0
+            $evidence.metadata['after_undo_sha256']=Get-PianinoMetaHash
+            if($evidence.metadata.after_undo_sha256 -ne $metaSaved){throw 'Meta undo did not restore exact index'}
+            Find-PianinoMeta 'both restored tags' 'Вечер Медленно' 2
+            Save-PianinoFrame meta-restored Ready 880 520
+            Reset-PianinoMeta 'after restoration'
+            Find-PianinoMeta 'restored title and tag' 'Сюита 02 Вечер' 1
+            Wait-PianinoText 'Meta restored tag count' 233 2
+            Reset-PianinoMeta 'after title and tag'
+        }
+        $window.ClickSync(90,472)
+        Wait-PianinoText "Meta $stage library closed" 190 0
+        Wait-PianinoState Ready "Meta $stage studio restored"
+        Wait-PianinoText "Meta $stage studio attacks" 70 $metaOldNotes
+        Wait-PianinoText "Meta $stage studio chart" 178 $metaOldChart
+        Wait-PianinoText "Meta $stage no audition" 43 0
+        Close-PianinoRun Ready
+        if((Get-FileHash -LiteralPath $Midi).Hash -ne $qStudioHash){throw "Meta $stage changed studio MIDI"}
+        foreach($name in $qSources.Keys){
+            if((Get-FileHash -LiteralPath (Join-Path $qFolder $name)).Hash -ne $qHashes[$name]){
+                throw "Meta $stage changed source $name"
+            }
+        }
+    }
+    $evidence.metadata['checks']=$evidence.notation.checks.Count-$metaChecks
+    $evidence.metadata['clean_exits']=$evidence.closed_runs.Count-$metaRuns
+    Write-Host "M1_METADATA_PASS $($evidence.metadata.checks) checks, $($evidence.metadata.clean_exits) clean exits"
 
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
