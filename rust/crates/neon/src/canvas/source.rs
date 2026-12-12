@@ -89,7 +89,19 @@ impl Layout {
                 },
             ),
         ];
-        if !draft
+        if let Some((_, player)) = &app.audition {
+            out.push(Button(
+                sc::PAUSE,
+                w - 500,
+                y,
+                145,
+                if player.read().0 == Phase::Paused {
+                    "Продолжить"
+                } else {
+                    "Пауза"
+                },
+            ));
+        } else if !draft
             && b.project.sheet().is_some_and(|s| {
                 !s.events.is_empty()
                     || s.workspace
@@ -323,7 +335,9 @@ impl Canvas<'_> {
         let y = (64 + top) / 2;
         let id = b.id();
         let draft = b.draft.is_some();
-        let title = if draft {
+        let title = if draft && w < 1000 && app.audition.is_some() {
+            "Правка ноты".into()
+        } else if draft {
             format!("Правка ноты   ·   Дорожка {}", id.track + 1)
         } else {
             "Источник ноты".into()
@@ -335,7 +349,7 @@ impl Canvas<'_> {
             (
                 114,
                 y,
-                w - if !draft && b.project.sheet().is_some() {
+                w - if app.audition.is_some() || (!draft && b.project.sheet().is_some()) {
                     627
                 } else {
                     473
@@ -354,15 +368,21 @@ impl Canvas<'_> {
         }
         let status = if let Some(msg) = &b.export_note {
             msg.clone()
-        } else if let Some((which, _)) = &app.audition {
+        } else if let Some((which, player)) = &app.audition {
             format!(
                 "{}    /    {}",
                 if *which == 1 {
                     "Исходное звучание"
+                } else if draft {
+                    "Черновик"
                 } else {
                     "Правки"
                 },
-                app.keys.caption(sc::NOTES, sc::STOP, "Стоп")
+                if player.read().0 == Phase::Paused {
+                    "Пауза"
+                } else {
+                    "Воспроизведение"
+                }
             )
         } else if let Some(t) = b.message {
             t.into()

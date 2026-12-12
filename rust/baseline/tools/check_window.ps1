@@ -766,6 +766,18 @@ try {
     if (($window.Hud().Bounds() -join ',') -ne ($original -join ',')) { throw 'Position was not restored.' }
     Send-PianinoKey 0x2D
     Test-PianinoHud $false 'Insert hide' $focus
+    Send-PianinoKey 0x24
+    if($window.Practice(131,0) -ne 1){throw 'HUD controls not open'}
+    foreach($point in @(154,490,534,724)) { $window.ClickSync($point,32) }
+    $evidence['hud_mouse']=@(0..3 | ForEach-Object {$window.Practice(130,$_)})
+    if(($evidence.hud_mouse -join ',') -ne '45,50,95,92'){throw "Incorrect HUD draft $($evidence.hud_mouse)"}
+    Save-PianinoFrame exchange-hud Paused 1024 640
+    foreach($point in @(300,344,680,870)) { $window.ClickSync($point,32) }
+    $values=@(0..3 | ForEach-Object {$window.Practice(130,$_)})
+    if(($values -join ',') -ne '50,45,100,96'){throw 'HUD buttons did not return to defaults'}
+    $window.ClickSync(154,32)
+    $window.ClickSync(580,106)
+    if($window.Practice(131,0) -ne 0 -or $window.Practice(130,0) -ne 50){throw 'HUD mouse cancellation failed'}
     Send-PianinoKey 0x2D
     Test-PianinoHud $true 'Insert restore' $focus
     Send-PianinoKey 0x72
@@ -1815,6 +1827,16 @@ try {
     foreach ($listen in @(@(0x41,1,'original'),@(0x42,2,'take'))) {
         $window.Tap($listen[0])
         Wait-PianinoRehearsal "Listen to $($listen[2])" 69 $listen[1]
+        Wait-PianinoRehearsal "Playing $($listen[2])" 76 2
+        $window.Tap(0x72)
+        Wait-PianinoRehearsal "Pause $($listen[2])" 76 3
+        if ($listen[1] -eq 1) {
+            Save-PianinoFrame exchange-take Ready 1280 720
+            $window.ClickSync(802,370)
+        } else {
+            $window.Tap(0x72)
+        }
+        Wait-PianinoRehearsal "Resume $($listen[2])" 76 2
         $window.Tap(0x73)
         Wait-PianinoRehearsal "Stop $($listen[2])" 69 0
     }
@@ -2443,15 +2465,29 @@ try {
                 $window.Tap(13)
                 $window.Tap(0x75)
                 $window.Tap(0x28)
-                $window.Tap(46)
-                $window.Tap(0x28)
-                $window.Tap(13)
-                $window.Tap(0x72)
-                Assert-Shortcut 126 114 'Stop on F3' 2
-                $window.Tap(0x26)
                 $window.Tap(13)
                 $window.Tap(0x73)
+                Assert-Shortcut 124 1 'Conflicting key needs a decision'
+                Assert-Shortcut 125 1 'Show swap offer'
+                Assert-Shortcut 126 114 'Keep old pause before confirmation' 1
+                Assert-Shortcut 126 115 'Keep old stop before confirmation' 2
+                Save-PianinoFrame exchange-offer Ready 1280 720
+                $window.Tap(27)
+                Assert-Shortcut 124 -1 'Escape cancels exchange'
+                Assert-Shortcut 126 114 'Cancelling exchange preserves pause' 1
+                Assert-Shortcut 126 115 'Cancelling exchange preserves stop' 2
+                $window.Tap(13)
+                $window.Tap(0x73)
+                Set-PianinoClientSize 880 520
+                Save-PianinoFrame exchange-small Ready 880 520
+                $window.ClickSync(156,477)
+                Assert-Shortcut 124 -1 'Exchange complete'
                 Assert-Shortcut 126 115 'Pause on F4' 1
+                Assert-Shortcut 126 114 'Stop on F3' 2
+                Assert-Shortcut 123 3 'No silent unbinding'
+                Assert-Shortcut 122 114 'Active pause unchanged until save' 1
+                Assert-Shortcut 122 115 'Active stop unchanged until save' 2
+                Set-PianinoClientSize 1280 720
                 $window.Tap(0x27)
                 $window.Tap(0x28)
                 $window.Tap(0x28)
@@ -2609,6 +2645,23 @@ try {
         if($part -eq 't05-streams'){
             $window.ClickSync(779,196)
             Wait-Archive 'Inspect notes' 30 1
+            $window.ClickSync(1000,110)
+            Wait-Archive 'Hear selection' 58 2
+            $window.Tap(0x72)
+            Wait-Archive 'Pause selection' 58 3
+            Save-PianinoFrame exchange-note Ready 1280 720
+            $window.ClickSync(843,110)
+            Wait-Archive 'Continue by mouse' 58 2
+            $window.ClickSync(990,110)
+            Wait-Archive 'Stop by mouse' 43 0
+            $window.Tap(13)
+            $window.ClickSync(1150,110)
+            Wait-Archive 'Hear draft' 58 2
+            $window.ClickSync(844,110)
+            Wait-Archive 'Pause draft by mouse' 58 3
+            $window.Tap(0x73)
+            Wait-Archive 'Stop draft by key' 43 0
+            $window.Tap(27)
             Wait-Archive 'Keyboard document has its own messages' 46 36
             $window.ClickSync(838,110)
             Wait-Archive 'Open archive' 59 1
@@ -2672,6 +2725,63 @@ try {
         $archive.outputs[$part]=$inputHash
     }
     Write-Host "M1_ARCHIVE_PASS $($archive.checks.Count) checks, two distinct streams, 3.17.8 and 3.17.9 recovery"
+    $kept=Join-Path $profileRoot 't08-owned.edited.autoplay'
+    $prepped=Join-Path $profileRoot 't08-owned.autoplay'
+    foreach ($phase in @('manual','prepared','reopen')) {
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        $file=if($phase -eq 'manual'){$prepped}elseif($phase -eq 'prepared'){$kept}else{[IO.Path]::ChangeExtension($kept,'edited.autoplay')}
+        foreach($item in @('--ci',$Bank,$file)){ $info.ArgumentList.Add($item) }
+        $child=[Diagnostics.Process]::Start($info)
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready "Edited document $phase"
+        Set-PianinoClientSize 1280 720
+        $window.SimulateFocus($true)
+        if($phase -ne 'manual'){
+            $window.ClickSync(620,196)
+            Wait-PianinoGame "$phase review" 101 1
+            if($phase -eq 'prepared'){
+                Wait-PianinoGame 'Other pitch edit keeps two markers' 113 2
+                Save-PianinoFrame exchange-kept Ready 1280 720
+            }else{
+                Wait-PianinoGame 'Edited split is always manual' 113 0
+            }
+            $window.Tap(27)
+            Wait-PianinoGame "$phase back" 100 0
+        }
+        $window.ClickSync(779,196)
+        Wait-Archive "$phase open" 30 1
+        if($phase -eq 'reopen'){
+            Wait-Archive 'Edited split velocity' 33 85
+            $window.Tap(0x27)
+            Wait-Archive 'Manual note also preserved' 33 73
+            Save-PianinoFrame exchange-reopened Ready 1280 720
+        }else{
+            if($phase -eq 'manual'){ $window.Tap(0x27) }
+            $v=if($phase -eq 'manual'){72}else{84}
+            Wait-Archive "$phase before" 33 $v
+            $window.Tap(13)
+            $window.Tap(0x28)
+            $window.Tap(0x28)
+            $window.Tap(0x6b)
+            Wait-Archive "$phase numpad plus" 33 ($v+1)
+            $window.Tap(0x6d)
+            Wait-Archive "$phase numpad minus" 33 $v
+            $window.Tap(0x27)
+            $window.Tap(13)
+            Wait-Archive "$phase edited" 33 ($v+1)
+            $window.ClickSync(812,598)
+            $dest=[IO.Path]::ChangeExtension($file,'edited.autoplay')
+            $archive.outputs[$phase]=(Get-FileHash $dest).Hash
+        }
+        $window.Tap(27)
+        Close-PianinoRun Ready
+    }
+    if((Get-FileHash $prepped).Hash -ne $archive.outputs['t08-owned']){throw 'Modified marked original'}
+    if((Get-FileHash $kept).Hash -ne $archive.outputs['manual']){throw 'Overwrote first edit'}
+    Write-Host "M1_EXCHANGE_PASS $($archive.checks.Count) checks after reopening edits"
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

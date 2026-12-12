@@ -19,6 +19,14 @@ impl Layout {
             v.push(Area(C::Bind(i), w - 337, y, 172, step - 6));
             v.push(Area(C::Clear(i), w - 156, y, 112, step - 6));
         }
+        if p.swap.is_some() {
+            v.extend([
+                Area(C::Swap, 32, h - 63, 248, 40),
+                Area(C::Keep, 290, h - 63, 204, 40),
+                Area(C::Cancel, w - 338, h - 63, 131, 40),
+            ]);
+            return v;
+        }
         v.extend([
             Area(C::Reset, 32, h - 63, 142, 40),
             Area(C::Extended, 182, h - 63, 158, 40),
@@ -132,7 +140,11 @@ impl Canvas<'_> {
         self.label((275, 90, w - 480), GROUPS[p.group], 17, 700, WHITE, 0);
         self.label(
             (w - 400, 90, 354),
-            "Нажмите на назначение для замены",
+            if p.swap.is_some() {
+                "Подтвердите обмен или нажмите другую клавишу"
+            } else {
+                "Нажмите на назначение для замены"
+            },
             13,
             600,
             MUTED,
@@ -169,7 +181,18 @@ impl Canvas<'_> {
                         if active { CYAN } else { WHITE },
                         0,
                     );
-                    if active {
+                    if let (Some(from), Some(to)) = (p.listening, p.swap)
+                        && (i == from || i == to)
+                    {
+                        ink = 0xffd098;
+                        fill = 0x392b30;
+                        let next = sc::name(p.draft.0[if i == from { to } else { from }]);
+                        if key.len() + next.len() > 16 {
+                            format!("→ {next}")
+                        } else {
+                            format!("{key} → {next}")
+                        }
+                    } else if active {
                         fill = 0x153e47;
                         ink = CYAN;
                         "Нажмите клавишу".into()
@@ -197,6 +220,12 @@ impl Canvas<'_> {
                     "Убрать все".into()
                 }
                 C::Cancel => "Отмена".into(),
+                C::Swap => {
+                    ink = BG;
+                    fill = CYAN;
+                    "Поменять местами  Enter".into()
+                }
+                C::Keep => "Оставить как есть  Esc".into(),
                 C::Save => {
                     ink = BG;
                     fill = CYAN;
@@ -233,7 +262,7 @@ impl Canvas<'_> {
                 );
             }
         }
-        if p.group == 0 {
+        if p.group == 0 && p.swap.is_none() {
             for (_, x, bw, txt) in self.layout.quick(app) {
                 let y = 118 + 6 * step;
                 self.round(x, y, bw, 34, 9, 0x26233e);

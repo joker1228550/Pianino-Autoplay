@@ -161,6 +161,18 @@ fn buttons(a: Area, m: &Panel) -> Vec<Button> {
         }
         _ => {}
     }
+    if m.step == 4 && m.listening != 0 {
+        for b in &mut out {
+            if b.0 == m.listening + 0x40 {
+                b.0 = sc::PAUSE;
+                b.4 = if m.paused {
+                    "Продолжить"
+                } else {
+                    "Пауза"
+                };
+            }
+        }
+    }
     out
 }
 
@@ -525,6 +537,8 @@ impl Canvas<'_> {
         );
         self.bar(60, a.row(35), w - 120, 1, BORDER);
         let text = match m.listening {
+            1 if m.paused => "Оригинал на паузе",
+            2 if m.paused => "Дубль на паузе",
             1 => "Играет оригинал",
             2 => "Играет дубль",
             _ => "Сравнить на слух",

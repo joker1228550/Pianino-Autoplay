@@ -141,7 +141,7 @@ pub(super) fn watch(hwnd: Handle, app: &mut App) -> bool {
         return false;
     };
     let phase = player.read().0;
-    if app.book.streams && app.book.stream_phase != phase as usize {
+    if app.book.stream_phase != phase as usize {
         app.book.stream_phase = phase as usize;
         invalidate(hwnd);
     }
@@ -290,6 +290,14 @@ pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
         return;
     }
     if !app.book.streams {
+        if k == sc::PAUSE {
+            if let Some((_, player)) = &mut app.audition {
+                player.action(1);
+                refresh(hwnd, app);
+                invalidate(hwnd);
+            }
+            return;
+        }
         stop(app);
     }
     if let Err(reason) = command(app, k) {

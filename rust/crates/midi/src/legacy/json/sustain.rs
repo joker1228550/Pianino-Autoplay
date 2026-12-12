@@ -39,7 +39,7 @@ pub(super) struct Provenance {
     pub removed: usize,
 }
 
-fn hash(r: &mut Reader<'_>) -> Read<[u8; 32]> {
+pub(crate) fn hash(r: &mut Reader<'_>) -> Read<[u8; 32]> {
     let s = r.string()?;
     const INVALID: &str = "Некорректная контрольная сумма MajesticSustain";
     if s.len() != 64 || !s.bytes().all(|c| matches!(c,b'0'..=b'9'|b'a'..=b'f')) {
@@ -122,7 +122,7 @@ fn rounded(value: f64) -> f64 {
 fn key(value: f64) -> u64 {
     (value * 100_000.).round_ties_even() as u64
 }
-fn projection_hash(notes: &[Attack]) -> [u8; 32] {
+pub(crate) fn projection_hash(notes: &[Attack]) -> [u8; 32] {
     let mut bytes = Vec::with_capacity(4 + 28 * notes.len());
     bytes.extend((notes.len() as i32).to_le_bytes());
     for n in notes {
@@ -134,7 +134,7 @@ fn projection_hash(notes: &[Attack]) -> [u8; 32] {
     }
     sha256(&bytes)
 }
-fn mapping_hash(mappings: &[(char, char)]) -> [u8; 32] {
+pub(crate) fn mapping_hash(mappings: &[(char, char)]) -> [u8; 32] {
     let mut ordered = mappings.to_vec();
     ordered.sort_unstable_by_key(|v| v.0);
     let mut bytes = Vec::with_capacity(4 + 8 * ordered.len());

@@ -3,6 +3,7 @@
 mod archive;
 mod calibrate;
 mod game;
+mod hud_controls;
 mod lesson;
 mod neon;
 pub mod overlay;
@@ -660,6 +661,9 @@ impl Canvas<'_> {
         }
         self.score(app, if compact { 149 } else { 170 }, h - 153);
         self.transport(app);
+        if app.placement.editing() {
+            self.hud_controls(app);
+        }
     }
     fn score(&mut self, app: &App, top: i32, bottom: i32) {
         let w = self.layout.w;

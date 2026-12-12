@@ -25,6 +25,7 @@ pub struct Panel {
     pub saved: bool,
     pub restored: bool,
     pub listening: usize,
+    pub paused: bool,
     pub elapsed: u64,
     pub matched: usize,
     pub expected: usize,
@@ -223,6 +224,10 @@ impl Panel {
         }
         if let Some(p) = &self.player {
             let state = p.read().0;
+            if self.paused != (state == Phase::Paused) {
+                self.paused = state == Phase::Paused;
+                change = true;
+            }
             if !state.busy() {
                 self.stop_listening();
                 if state == Phase::Error {
@@ -238,6 +243,7 @@ impl Panel {
             p.action(2)
         }
         self.listening = 0;
+        self.paused = false;
     }
     fn setup(&mut self) {
         self.stop_listening();
@@ -396,7 +402,10 @@ pub(super) fn interrupt(hwnd: Handle, app: &mut App, why: &str) {
 pub(super) fn guard_close(hwnd: Handle, app: &mut App) -> bool {
     interrupt(hwnd, app, "Запись остановлена при закрытии");
     if app.midi.unsaved() && !app.ci {
-        app.midi.notice = "S   Сохранить дубль     ·     Esc дважды   Отказаться".to_owned();
+        app.midi.notice = format!(
+            "{}     ·     Esc дважды   Отказаться",
+            app.keys.caption(sc::MIDI, 0x53, "Сохранить дубль")
+        );
         return true;
     }
     false
@@ -452,7 +461,12 @@ fn command_inner(
             p.finish(song, error)
         }
         (4, 0x41 | 0x42) => p.listen(if key == 0x41 { 1 } else { 2 }, song, bank, volume)?,
-        (4, 0x73) => p.stop_listening(),
+        (4, sc::PAUSE) => {
+            if let Some(player) = &mut p.player {
+                player.action(1)
+            }
+        }
+        (4, sc::STOP) => p.stop_listening(),
         (4, 0x53) => p.save()?,
         (1 | 4, 0x52) => {
             p.stop_listening();
@@ -544,6 +558,7 @@ impl Panel {
             73 => take.map_or(0, |t| t.events().len()) as isize,
             74 => self.restored as isize,
             75 => self.count as isize,
+            76 => self.player.as_ref().map_or(-1, |p| p.read().0 as isize),
             _ => -1,
         }
     }

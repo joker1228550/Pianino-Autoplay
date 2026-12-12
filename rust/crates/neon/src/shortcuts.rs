@@ -62,13 +62,7 @@ const AB: Scope = NOTES | EDIT | SOUND | GAME | MIDI | ARCHIVE;
 const BASE: Scope = STUDIO | HUD;
 pub const ACTIONS: &[Action] = &[
     item(0, BASE | LESSON, START, 0x71, "Начать"),
-    item(
-        0,
-        BASE | GAME | SOUND | ARCHIVE,
-        PAUSE,
-        0x72,
-        "Пауза и продолжение",
-    ),
+    item(0, BASE | AB, PAUSE, 0x72, "Пауза и продолжение"),
     item(0, BASE | AB | CAL, STOP, 0x73, "Стоп"),
     item(0, STUDIO | LESSON, 0x4d, 0x4d, "Отсчёт перед стартом"),
     item(0, BASE, 0x48, 0x2d, "Показать или скрыть HUD"),
@@ -161,6 +155,22 @@ impl Bindings {
     pub fn count(&self) -> usize {
         self.0.iter().filter(|&&k| k != 0).count()
     }
+    fn conflict(&self, i: usize, key: u16) -> Option<usize> {
+        (0..COUNT).find(|&j| j != i && ACTIONS[i].scope & ACTIONS[j].scope != 0 && self.0[j] == key)
+    }
+    // Validate the complete exchange on a copy. A key may have several
+    // owners in disjoint views, or be reserved in the recipient's view.
+    fn exchanged(&self, i: usize, j: usize) -> Option<Self> {
+        let (old, new) = (self.0[i], self.0[j]);
+        if old == 0 || new == 0 || old == new || ACTIONS[i].scope & ACTIONS[j].scope == 0 {
+            return None;
+        }
+        let mut result = *self;
+        result.0[j] = 0;
+        result.set(i, new).ok()?;
+        result.set(j, old).ok()?;
+        Some(result)
+    }
     pub fn set(&mut self, i: usize, k: u16) -> Result<(), String> {
         let a = ACTIONS[i];
         if k != 0 {
@@ -179,12 +189,12 @@ impl Bindings {
                     return Err("Эта клавиша нужна для навигации. Добавьте Ctrl".into());
                 }
             }
-            if let Some((_, other)) = ACTIONS
-                .iter()
-                .enumerate()
-                .find(|(j, b)| *j != i && b.scope & a.scope != 0 && self.0[*j] == k)
-            {
-                return Err(format!("{} уже назначена для «{}»", name(k), other.name));
+            if let Some(j) = self.conflict(i, k) {
+                return Err(format!(
+                    "{} уже назначена для «{}»",
+                    name(k),
+                    ACTIONS[j].name
+                ));
             }
         }
         self.0[i] = k;
@@ -312,6 +322,8 @@ pub enum Control {
     Group(usize),
     Bind(usize),
     Clear(usize),
+    Swap,
+    Keep,
     Reset,
     Extended,
     Empty,
@@ -324,6 +336,7 @@ pub struct Editor {
     pub focus: Control,
     pub hover: Option<Control>,
     pub listening: Option<usize>,
+    pub swap: Option<usize>,
     pub notice: String,
 }
 impl Editor {
@@ -334,31 +347,58 @@ impl Editor {
             focus: Control::Bind(0),
             hover: None,
             listening: None,
+            swap: None,
             notice: String::new(),
         }
     }
     pub fn rows(&self) -> impl Iterator<Item = usize> + use<'_> {
         (0..COUNT).filter(|&i| ACTIONS[i].group == self.group)
     }
-    pub fn select(&mut self, g: usize) {
+    pub fn cancel_capture(&mut self) {
         self.listening = None;
+        self.swap = None;
         self.notice.clear();
+    }
+    pub fn select(&mut self, g: usize) {
+        self.cancel_capture();
         self.group = g;
         let first = self.rows().next().unwrap();
         self.focus = Control::Bind(first);
     }
     pub fn bind(&mut self, i: usize, k: u16) {
         self.focus = Control::Bind(i);
+        self.swap = None;
         match self.draft.set(i, k) {
-            Ok(()) => {
-                self.notice.clear();
-                self.listening = None;
+            Ok(()) => self.cancel_capture(),
+            Err(e) => {
+                self.notice = e;
+                if self.listening == Some(i)
+                    && let Some(j) = self.draft.conflict(i, k)
+                    && self.draft.exchanged(i, j).is_some()
+                {
+                    self.swap = Some(j);
+                    self.notice = format!(
+                        "Клавиша занята. Обменять?    «{}» → {}     ·     «{}» → {}",
+                        ACTIONS[i].name,
+                        name(k),
+                        ACTIONS[j].name,
+                        name(self.draft.0[i])
+                    );
+                }
             }
-            Err(e) => self.notice = e,
+        }
+    }
+    pub fn confirm_swap(&mut self) {
+        if let (Some(i), Some(j)) = (self.listening, self.swap) {
+            if let Some(next) = self.draft.exchanged(i, j) {
+                self.draft = next;
+            }
+            self.cancel_capture();
         }
     }
     pub fn lost_focus(&mut self) {
-        if self.listening.take().is_some() {
+        if self.listening.is_some() {
+            self.cancel_capture();
             self.notice = "Назначение отменено при смене окна".into()
         }
     }
@@ -432,6 +472,8 @@ mod tests {
         for ctrl in [
             Control::Cancel,
             Control::Save,
+            Control::Swap,
+            Control::Keep,
             Control::Group(0),
             Control::Clear(0),
             Control::Reset,
@@ -440,6 +482,69 @@ mod tests {
         ] {
             assert_ne!(e.focus, ctrl);
         }
+    }
+    #[test]
+    fn swapping_transport_needs_confirmation_and_keeps_the_original_until_save() {
+        let active = Bindings::default();
+        let mut e = Editor::new(active);
+        for cancel in [Editor::cancel_capture, Editor::lost_focus] {
+            e.listening = Some(1);
+            e.bind(1, 0x73);
+            assert_eq!(e.swap, Some(2));
+            assert!(e.notice.contains("Стоп") && e.notice.contains("Пауза"));
+            assert_eq!(e.draft, active);
+            cancel(&mut e);
+            e.confirm_swap();
+            assert_eq!((e.listening, e.swap), (None, None));
+            assert_eq!(e.draft, active);
+        }
+        e.listening = Some(1);
+        e.bind(1, 0x73);
+        e.confirm_swap();
+        assert_eq!(e.draft.count(), 3);
+        assert_eq!(&e.draft.0[..3], &[0x71, 0x73, 0x72]);
+        assert_eq!(e.focus, Control::Bind(1));
+        for scope in [STUDIO, HUD, GAME, SOUND, NOTES, EDIT, ARCHIVE, MIDI] {
+            assert_eq!(e.draft.resolve(scope, 0x73), Some(PAUSE));
+        }
+        for scope in [CAL, LESSON, REVIEW] {
+            assert_eq!(e.draft.resolve(scope, 0x73), None);
+        }
+        assert_eq!(e.draft.resolve(CAL, 0x72), Some(STOP));
+        assert_eq!(active.resolve(STUDIO, 0x72), Some(PAUSE));
+        assert_eq!(Bindings::decode(&e.draft.bytes()), Some(e.draft));
+        // Capturing a different key invalidates the proposed exchange.
+        e.listening = Some(1);
+        e.bind(1, 0x72);
+        e.bind(1, CTRL + 0x41);
+        e.confirm_swap();
+        assert_eq!(&e.draft.0[..3], &[0x71, CTRL + 0x41, 0x72]);
+    }
+    #[test]
+    fn exchange_checks_both_scopes_and_never_unassigns_another_action() {
+        let mut multi = Bindings::extended();
+        multi.set(15, 0x78).unwrap(); // F9 in both Studio and Majestic
+        for (draft, row, key) in [
+            (Bindings::default(), 8, 0x72),  // no old key to exchange
+            (Bindings::extended(), 3, 0x72), // Pause cannot take M
+            (Bindings::extended(), 1, 0x4d), // nor receive M directly
+            (multi, 1, 0x78),                // two owners in the incoming direction
+            (multi, 8, 0x72),                // third owner in the return direction
+        ] {
+            let mut e = Editor::new(draft);
+            e.listening = Some(row);
+            e.bind(row, key);
+            assert!(e.swap.is_none() && !e.notice.is_empty());
+            e.confirm_swap();
+            assert_eq!(e.draft, draft);
+        }
+        let mut e = Editor::new(multi);
+        e.listening = Some(8);
+        e.bind(8, 0x77); // F8 and F9 in Studio only
+        assert_eq!(e.swap, Some(9));
+        e.confirm_swap();
+        assert_eq!(e.draft.resolve(GAME, 0x78), Some(0x54));
+        assert_eq!(e.draft.resolve(STUDIO, 0x78), Some(0x77));
     }
     #[test]
     fn stable_profile_restarts_corruption_and_failed_save() {

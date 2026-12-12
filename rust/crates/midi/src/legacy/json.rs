@@ -12,7 +12,7 @@ use std::{
 pub(crate) mod reader;
 mod settings;
 mod source;
-mod sustain;
+pub(crate) mod sustain;
 #[cfg(test)]
 mod tests;
 

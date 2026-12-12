@@ -13,6 +13,8 @@ use crate::{
 };
 use std::{collections::BTreeMap, ops::Range, path::Path};
 
+mod sustain;
+
 const NO_TIMING: &str = "У текстовой партии нет TimedNotes для правок. Сохраните проект .pianino";
 const ORDER: &str =
     "При повторном чтении меняется порядок, время или состав нот. Сохраните проект .pianino";
@@ -21,6 +23,7 @@ const TOO_LARGE: &str = "Файл с правками превышает 32 МБ
 struct Source<'a> {
     // The reader has validated all these spans before Project::open succeeds.
     notes: Vec<(&'a str, Attack)>,
+    marker: Option<&'a str>,
     replacements: Vec<(&'static str, Range<usize>)>,
     normal: f64,
     reference: f64,
@@ -35,6 +38,7 @@ impl<'a> Source<'a> {
         let mut src = Self {
             notes: Vec::new(),
             replacements: Vec::new(),
+            marker: None,
             normal: 0.,
             reference: 0.,
             duration: 0.,
@@ -67,14 +71,14 @@ impl<'a> Source<'a> {
                         .push((&input[i..input.len() - r.remaining()], old));
                     Ok(())
                 })?,
-                // The plan contains a hash of the old projection and a list of
-                // generated repeats. Keeping it after edits would invalidate it.
-                "MajesticSustain" if !r.null() => {
-                    return Err(
-                        "Правки требуют пересчёта MajesticSustain. Сохраните проект .pianino",
-                    );
+                "MajesticSustain" => {
+                    if !r.null() {
+                        r.skip(1)?;
+                        let span = start..input.len() - r.remaining();
+                        src.marker = Some(&input[span.clone()]);
+                        src.replacements.push(("MajesticSustain", span));
+                    }
                 }
-                "MajesticSustain" => (),
                 _ => r.skip(1)?,
             }
             if let Some(&name) = fields.iter().find(|&&name| name == key) {
@@ -172,8 +176,21 @@ fn emit(
     Ok(())
 }
 
-fn render(project: &Project, input: &str) -> Result<(String, Vec<char>), String> {
+struct Rendered {
+    text: String,
+    keys: Vec<char>,
+    expected: Option<legacy::Sustain>,
+}
+
+fn render(project: &Project, input: &str) -> Result<Rendered, String> {
     let src = Source::read(input)?;
+    if src.marker.is_some()
+        && project
+            .sheet()
+            .is_none_or(|s| s.version != "3.2" || s.sustain_invalid || s.sustain_removed != 0)
+    {
+        return Err(sustain::UNSAFE.into());
+    }
     if src.notes.len() != project.ids().len() {
         return Err(NO_TIMING.into());
     }
@@ -237,7 +254,11 @@ fn render(project: &Project, input: &str) -> Result<(String, Vec<char>), String>
             .then(a.1.pitch.cmp(&b.1.pitch))
     });
     let mut notes = Vec::with_capacity(count);
+    let mut positions = src.marker.map(|_| vec![None; src.notes.len()]);
     for (i, n) in rows {
+        if let Some(index) = &mut positions {
+            index[i] = Some(notes.len());
+        }
         if !notes.is_empty() {
             array.push(',');
         }
@@ -247,11 +268,19 @@ fn render(project: &Project, input: &str) -> Result<(String, Vec<char>), String>
     }
     array.push(']');
     let notation = quoted(&json::notation(&notes));
+    let (marker, expected) = match (src.marker, positions) {
+        (Some(raw), Some(index)) => {
+            let (value, plan) = sustain::rewrite(raw, project, &src, &notes, &index)?;
+            (value, Some(plan))
+        }
+        _ => (String::new(), None),
+    };
     let mut output = String::with_capacity(input.len());
     let mut cursor = 0;
     for (name, span) in &src.replacements {
         output.push_str(&input[cursor..span.start]);
         match *name {
+            "MajesticSustain" => output.push_str(&marker),
             "Notes" => output.push_str(&notation),
             "TimedNotes" => output.push_str(&array),
             _ if duration > src.duration => output.push_str(&duration.to_string()),
@@ -260,7 +289,11 @@ fn render(project: &Project, input: &str) -> Result<(String, Vec<char>), String>
         cursor = span.end;
     }
     output.push_str(&input[cursor..]);
-    Ok((output, keys))
+    Ok(Rendered {
+        text: output,
+        keys,
+        expected,
+    })
 }
 
 fn same_encoding(source: &[u8], output: &str) -> Result<Vec<u8>, &'static str> {
@@ -321,9 +354,18 @@ pub fn encode(project: &Project) -> Result<Vec<u8>, String> {
         return Err(NO_TIMING.into());
     }
     let input = legacy::unicode(project.bytes())?;
-    let (output, keys) = render(project, &input)?;
+    let Rendered {
+        text: output,
+        keys,
+        expected,
+    } = render(project, &input)?;
     let bytes = same_encoding(project.bytes(), &output)?;
     let decoded = legacy::parse(&bytes)?;
+    if expected.is_some()
+        && (decoded.sustain_invalid || decoded.sustain_removed != 0 || decoded.sustain != expected)
+    {
+        return Err(sustain::UNSAFE.into());
+    }
     let score = decoded.score()?;
     let target = project.song();
     if decoded.version != source.version

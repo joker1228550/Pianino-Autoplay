@@ -67,6 +67,16 @@ impl Default for Options {
 }
 
 impl Options {
+    #[cfg(any(windows, test))]
+    pub fn percentages(self) -> [i32; 4] {
+        [
+            self.x,
+            self.y,
+            self.zoom,
+            (100 * i32::from(self.opacity) + 127) / 255,
+        ]
+    }
+
     pub fn bounds(&self, area: [i32; 4], dpi: u32) -> Option<[i32; 4]> {
         let [x, y, w, h] = area;
         if w < 360 || h < 160 {
@@ -261,6 +271,22 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn editor_percentages_follow_the_same_draft_as_key_commands() {
+        let mut p = Placement::default();
+        let start = p.settings().percentages();
+        assert_eq!(start, [50, 45, 100, 96]);
+        for k in [0x50, 0x25, 0x28, 0xbd, 0x22] {
+            assert!(p.key(k, false));
+        }
+        assert_eq!(p.settings().percentages(), [45, 50, 95, 92]);
+        assert_eq!(p.saved.percentages(), start);
+        for k in [0x27, 0x26, 0xbb, 0x21, 13] {
+            assert!(p.key(k, false));
+        }
+        assert_eq!(p.saved.percentages(), start);
     }
 
     #[test]

@@ -54,10 +54,13 @@ fn select(hwnd: Handle, app: &mut App, c: C) {
     let Some(p) = app.preferences.as_mut() else {
         return;
     };
-    p.focus = c;
-    p.listening = None;
-    p.notice.clear();
+    if !matches!(c, C::Swap | C::Keep) {
+        p.focus = c;
+        p.cancel_capture();
+    }
     match c {
+        C::Swap => p.confirm_swap(),
+        C::Keep => p.cancel_capture(),
         C::Cancel => close(hwnd, app),
         C::Save => {
             let res = sc::location()
@@ -89,7 +92,9 @@ pub(super) fn tool(hwnd: Handle, app: &mut App, k: usize) {
             sync_layer(hwnd, app);
             invalidate(hwnd);
         }
-        0x21 | 0x22 | 0x4e => {
+        0x21 | 0x22 | 0x4e
+            if !app.state.busy() && !lesson::running(app) && app.pending.is_none() =>
+        {
             if let Some(t) = &app.practice {
                 let speed = t.session.speed();
                 let setup = match k {
@@ -140,15 +145,20 @@ fn panel_key(
         return;
     }
     if wp == 27 {
-        if p.listening.take().is_some() {
-            p.notice.clear()
+        if p.listening.is_some() {
+            p.cancel_capture()
         } else {
             close(hwnd, app)
         }
         return;
     }
     if let Some(i) = p.listening {
+        if wp == 13 && !ctrl && !shift && p.swap.is_some() {
+            p.confirm_swap();
+            return;
+        }
         if shift || wp > 255 {
+            p.swap = None;
             p.notice = "Используйте клавишу без Shift".into();
             return;
         }
@@ -233,7 +243,8 @@ pub(super) fn panel(
             if msg == 0x201 {
                 if let Some(c) = hit {
                     select(hwnd, app, c)
-                } else if p.group == 0
+                } else if p.swap.is_none()
+                    && p.group == 0
                     && let Some(k) = layout.quick_hit(app, x, y)
                 {
                     if k == 0x50 {
@@ -269,6 +280,13 @@ pub(super) fn metric(app: &App, i: usize, n: usize) -> isize {
         127 => ACTIONS.len() as isize,
         128 => app.player.rehearse as isize,
         129 => app.binding_error.is_some() as isize,
+        130 => app
+            .placement
+            .settings()
+            .percentages()
+            .get(n)
+            .map_or(-1, |v| *v as isize),
+        131 => app.placement.editing() as isize,
         _ => -1,
     }
 }
@@ -311,6 +329,13 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
             return Some(0);
         }
     }
+    // The lesson and note editors expect the main keyboard's plus/minus
+    // commands. Keep the same modifier, repeat and scope restrictions.
+    let wp = match wp {
+        0x6b => 0xbb,
+        0x6d => 0xbd,
+        _ => wp,
+    };
     let k = wp as u16 | if ctrl { sc::CTRL } else { 0 };
     let resolved = app.keys.resolve(view, k);
     let chord = live
@@ -327,7 +352,7 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
         c
     } else {
         // Reserved navigation has no letter or function-key fallbacks.
-        if ctrl || repeat && !matches!(wp, 0x25..=0x28 | 0x6b | 0x6d | 0xbb | 0xbd) {
+        if ctrl || repeat && !matches!(wp, 0x25..=0x28 | 0xbb | 0xbd) {
             return Some(0);
         }
         match wp {
@@ -341,7 +366,7 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
             {
                 wp
             }
-            0x6b | 0x6d | 0xbb | 0xbd if matches!(view, sc::HUD | sc::LESSON | sc::EDIT) => wp,
+            0xbb | 0xbd if matches!(view, sc::HUD | sc::LESSON | sc::EDIT) => wp,
             _ => return Some(0),
         }
     };
@@ -376,11 +401,7 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
             0x42 | 27 if !app.state.busy() && (command == 0x42 || lesson::running(app)) => {
                 lesson::handle(hwnd, app, command)
             }
-            0x21 | 0x22 | 0x4e
-                if !app.state.busy() && !lesson::running(app) && app.pending.is_none() =>
-            {
-                tool(hwnd, app, command)
-            }
+            0x21 | 0x22 | 0x4e => tool(hwnd, app, command),
             9 => {
                 let mut slots = vec![0, 1, 2, 3];
                 if !app.state.busy() {

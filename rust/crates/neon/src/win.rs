@@ -119,6 +119,7 @@ unsafe extern "system" {
     fn DefWindowProcW(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize;
     fn BeginPaint(hwnd: Handle, paint: *mut Paint) -> Handle;
     fn EndPaint(hwnd: Handle, paint: *const Paint) -> i32;
+    fn ClientToScreen(hwnd: Handle, point: *mut [i32; 2]) -> i32;
     fn GetClientRect(hwnd: Handle, r: *mut Rect) -> i32;
     fn InvalidateRect(hwnd: Handle, r: *const Rect, erase: i32) -> i32;
     fn SetTimer(hwnd: Handle, id: usize, ms: u32, callback: usize) -> usize;
@@ -430,9 +431,26 @@ fn sync_layer(hwnd: Handle, app: &mut App) {
         app.layer.hide();
         return;
     };
+    // The click-through popup can cover its own editor. Keep the exact
+    // preview geometry while leaving the owner's controls readable.
+    let mut toolbar = 0;
+    if app.placement.editing() {
+        let mut origin = [0, 0];
+        let mut rect = Rect::default();
+        // SAFETY: both output buffers live throughout these same-thread calls.
+        if unsafe { GetClientRect(hwnd, &mut rect) != 0 && ClientToScreen(hwnd, &mut origin) != 0 }
+        {
+            let layout = canvas::Layout::new(rect.r, rect.b, dpi);
+            toolbar = (origin[1] + layout.hud_toolbar_bottom() - bounds[1]).clamp(0, bounds[3]);
+        }
+    }
     let mut layer = std::mem::take(&mut app.layer);
     let result = layer.show(hwnd, bounds, options.opacity, |dc, buf| {
         canvas::overlay::paint(dc, buf, bounds, app);
+        for pixel in &mut buf[..(toolbar * bounds[2]) as usize] {
+            // Scale A and each premultiplied colour equally.
+            *pixel = (*pixel >> 3) & 0x1f1f1f1f;
+        }
     });
     if let Err(reason) = result {
         layer.hide();
@@ -976,7 +994,13 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 && !app.book.open
                 && app.pressed.is_none()
                 && app.practice.as_ref().is_none_or(|t| t.panel().is_none())
-                && let Some(k) = layout.tools_hit(app, x, y)
+                && let Some(k) = layout.tools_hit(app, x, y).or_else(|| {
+                    if app.placement.editing() {
+                        layout.hud_hit(x, y)
+                    } else {
+                        None
+                    }
+                })
             {
                 shortcuts::tool(hwnd, app, k);
                 return Some(0);
