@@ -1,0 +1,185 @@
+{
+  "code": "c3e437bf7260db2ae19a5e2f7cdb90095ea2d334",
+  "checks": 48982230484,
+  "window": 48982230534,
+  "jobs": {
+    "verify": 150657523232,
+    "ubuntu-24.04": 150657523018,
+    "windows-2022": 150657523395
+  },
+  "artifacts_sha256": {
+    "16619838457": "3e67e906519979818b2ea4f6c5b0c79b28e711f60bb541312fb11854a3a32762",
+    "16620490862": "972f416633d5a91443a375b5682031fb612f3d03a0c8a8f19c2ab8a5ac505b2c",
+    "16620345970": "5bc69ae616531c63a07c1bcde2d4e3dc926df97ba09e8be881b60254b80f0db0"
+  },
+  "per_profile": {
+    "windows": 302,
+    "ubuntu": 271
+  },
+  "wasapi_additional": 1,
+  "source_counts": {
+    "16620490862": 122,
+    "16620345970": 122
+  },
+  "captures": 82,
+  "hud_captures": 13,
+  "closed_runs": 35,
+  "exe_sha256": "da6755dd9f11006938d0e7ae1ff66bffb59994fe9bc124f88264d8e0f5c5d04e",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "physical_input": false,
+  "physical_sound": false,
+  "manual": {
+    "checks": [
+      {
+        "step": "Three distinct attacks in time",
+        "metric": 141,
+        "pitch": 0,
+        "value": 3
+      },
+      {
+        "step": "Six pitches required",
+        "metric": 143,
+        "pitch": 0,
+        "value": 6
+      },
+      {
+        "step": "Three shortcuts only",
+        "metric": 121,
+        "pitch": 0,
+        "value": 3
+      },
+      {
+        "step": "Shift released before T",
+        "metric": 145,
+        "pitch": 61,
+        "value": 1
+      },
+      {
+        "step": "No repeated T or plain t credit",
+        "metric": 142,
+        "pitch": 0,
+        "value": 1
+      },
+      {
+        "step": "Release original sharp",
+        "metric": 145,
+        "pitch": 61,
+        "value": 0
+      },
+      {
+        "step": "Extra p",
+        "metric": 144,
+        "pitch": 0,
+        "value": 1
+      },
+      {
+        "step": "Cursor held at first chord",
+        "metric": 146,
+        "pitch": 0,
+        "value": 0
+      },
+      {
+        "step": "Same physical key without Shift",
+        "metric": 142,
+        "pitch": 0,
+        "value": 2
+      },
+      {
+        "step": "No stuck t on pause",
+        "metric": 145,
+        "pitch": 60,
+        "value": 0
+      },
+      {
+        "step": "No note during pause",
+        "metric": 142,
+        "pitch": 0,
+        "value": 2
+      },
+      {
+        "step": "First chord complete",
+        "metric": 140,
+        "pitch": 0,
+        "value": 1
+      },
+      {
+        "step": "Cursor at 500 ms",
+        "metric": 146,
+        "pitch": 0,
+        "value": 22050
+      },
+      {
+        "step": "Held u cannot satisfy next chord",
+        "metric": 142,
+        "pitch": 0,
+        "value": 4
+      },
+      {
+        "step": "Second chord complete",
+        "metric": 140,
+        "pitch": 0,
+        "value": 2
+      },
+      {
+        "step": "All six hits",
+        "metric": 142,
+        "pitch": 0,
+        "value": 6
+      },
+      {
+        "step": "One extra in summary",
+        "metric": 144,
+        "pitch": 0,
+        "value": 1
+      },
+      {
+        "step": "Fresh take",
+        "metric": 142,
+        "pitch": 0,
+        "value": 0
+      },
+      {
+        "step": "No shortcuts",
+        "metric": 121,
+        "pitch": 0,
+        "value": 0
+      },
+      {
+        "step": "Full chord without truncation in guide",
+        "metric": 147,
+        "pitch": 0,
+        "value": 61
+      },
+      {
+        "step": "Full chord partial hit",
+        "metric": 142,
+        "pitch": 0,
+        "value": 1
+      },
+      {
+        "step": "Mouse pause preserves hit",
+        "metric": 142,
+        "pitch": 0,
+        "value": 1
+      },
+      {
+        "step": "Held on close",
+        "metric": 145,
+        "pitch": 36,
+        "value": 1
+      }
+    ],
+    "physical_keyboard": false,
+    "physical_audio": false
+  },
+  "images": {
+    "manual-entry.png": "f9fbf36b0ac790f9057609294a007741972cc4df82cf751ecbf82ffad62e7f33",
+    "manual-partial.png": "6572d966746ac592a771e56839c6750a49db46776e578b4ad1dbf032827b54cb",
+    "manual-small.png": "9bb46d92866741288b26f29feba282c517dfdd88cf7bbfc7741150cad33c2e2f",
+    "manual-finished.png": "aa689b99728951cbcdcf7e2a8bd2d588474e424ef0ad489b96f292203db6c6ae",
+    "manual-wide.png": "8748e3636bae71b51442d89d2020e2d665ec972dfc03c96a6302815dd4e708ae",
+    "manual-hud.png": "fab6ac400cfe44436ae08dc4ebe56a5b2a9c0fd6153170d04d3c0ac3a7839494",
+    "manual-paused.png": "1396a09450cbc016e5c2e7dca574165cc8f78c2eb1e6522436e45a1a6162f803",
+    "manual-wide-hud.png": "9483be8b36124bd4cc6ac8f208ca15d52512568c118f6ba30b57a754855a115a"
+  }
+}
