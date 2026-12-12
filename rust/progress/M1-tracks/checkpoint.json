@@ -1,0 +1,881 @@
+{
+  "commit": "0837c0be0e622ea0872f93947f29ed17fd386d6e",
+  "runs": {
+    "build": 49022815963,
+    "windows": 49022815975
+  },
+  "artifact": 16637083198,
+  "artifact_sha256": "ff8fa49937a33083e7eb04d2fe6b751dd35ab63f7e727cacf234e81313be9f59",
+  "tests_per_profile": {
+    "windows": 347,
+    "ubuntu": 316
+  },
+  "window_check_sha256": "9d8ad337cf706420986b8c74148ee73995b1919ee2885dfa3948159e5f4bdc9f",
+  "exe_sha256": "6a3a5a7f8aea45685b82fd776ff74851cbcb8b7ef1d97fcf6463b18d381dd4c3",
+  "physical_input": false,
+  "physical_sound": false,
+  "captures": 113,
+  "exits_ok": 50,
+  "paint_test": {
+    "state": "Paused",
+    "width": 1024,
+    "height": 640,
+    "warmup": 3,
+    "captures": 50,
+    "total_ms": 2359.6,
+    "gdi_before": 39,
+    "gdi_after": 39,
+    "identical": true
+  },
+  "resize_checks": 6,
+  "clipped_prints": 0,
+  "black_margin_prints": 0,
+  "published_images": [
+    {
+      "file": "source-compact.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "89ec789c87e6b9a969204b1bd63ee372a8e603ad3ce3b7dc86c64cd79feef2b7",
+      "sampled": 5684,
+      "colors": 402,
+      "nonblack": 5684,
+      "bright": 295
+    },
+    {
+      "file": "tracks-before.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "70a3852b86098919a15f3b3d4689e97c4d6b9b8eb8f24d8aac18ffffb281ec1f",
+      "sampled": 11360,
+      "colors": 455,
+      "nonblack": 11360,
+      "bright": 1185
+    },
+    {
+      "file": "tracks-before-compact.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "9780e9977c25a82fa833a04bf5a47181c018a4808d8d47afac865ee41c0ce555",
+      "sampled": 5684,
+      "colors": 391,
+      "nonblack": 5684,
+      "bright": 509
+    },
+    {
+      "file": "tracks.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "ff112fadcfb5ff62b21dd653c8c28a9d730846e1a1848043272133517d329666",
+      "sampled": 11360,
+      "colors": 460,
+      "nonblack": 11360,
+      "bright": 1201
+    },
+    {
+      "file": "tracks-compact.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "230fbac683125a6808d828e851294dd26039b8c865c1df52b9db024901ecf53d",
+      "sampled": 5684,
+      "colors": 391,
+      "nonblack": 5684,
+      "bright": 516
+    },
+    {
+      "file": "tracks-archive.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "de7d70fe9d523a722fd70c85cadd5353cc8e273e57dea790f49182fdcc2838c6",
+      "sampled": 11360,
+      "colors": 441,
+      "nonblack": 11360,
+      "bright": 1271
+    }
+  ],
+  "wav_same_as_M1_23": {
+    "neon-etude.wav": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65",
+    "return.wav": "b81c710471b0175c37685f7b1e0bba1ba421dd2b0590c7325ff47542da72d358",
+    "guide.wav": "ae059a15fd47cc32b6bc6c85a536e5c33413867393a1666fd4a2c15854cb97b5",
+    "part.wav": "cd69c30627fc15b9154cd27a7c1405066119d3044417b5418df54c9c35301c40",
+    "sound-dusk.wav": "b74c42f899feb09fddfb81def85eb41ceb7c94c57e8673b1e25c6e2a75f7c1d4"
+  },
+  "tracks": {
+    "midi_sha256": "e39fb0584ad437d5ea7fc7051b8ceb92db18b6e7d5376ed219ecbcddcd0a47f1",
+    "sheet_sha256": "600eb83dac4bf18f5f2ec302e73fb5374eb861d46f34f742412a27606d83cd3e",
+    "checks": [
+      {
+        "step": "Empty shortcut profile",
+        "metric": 121,
+        "value": 0
+      },
+      {
+        "step": "Source details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Full MIDI count",
+        "metric": 70,
+        "value": 4
+      },
+      {
+        "step": "Full MIDI first pitch",
+        "metric": 71,
+        "value": 60
+      },
+      {
+        "step": "Full MIDI first velocity",
+        "metric": 72,
+        "value": 88
+      },
+      {
+        "step": "Open from source details",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Full arrangement",
+        "metric": 65,
+        "value": 2
+      },
+      {
+        "step": "First track",
+        "metric": 66,
+        "value": 0
+      },
+      {
+        "step": "No initial octave shift",
+        "metric": 67,
+        "value": 0
+      },
+      {
+        "step": "All voices",
+        "metric": 68,
+        "value": 0
+      },
+      {
+        "step": "No saved presets",
+        "metric": 69,
+        "value": 0
+      },
+      {
+        "step": "Both tracks unchecked",
+        "metric": 65,
+        "value": 0
+      },
+      {
+        "step": "Reject silent mix",
+        "metric": 63,
+        "value": 1
+      },
+      {
+        "step": "Keep draft on error",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Melody and bass",
+        "metric": 65,
+        "value": 2
+      },
+      {
+        "step": "Solo second track",
+        "metric": 65,
+        "value": 1
+      },
+      {
+        "step": "Discard draft",
+        "metric": 64,
+        "value": 0
+      },
+      {
+        "step": "No committed mix",
+        "metric": 74,
+        "value": 0
+      },
+      {
+        "step": "Cancel restores full MIDI count",
+        "metric": 70,
+        "value": 4
+      },
+      {
+        "step": "Cancel restores full MIDI first pitch",
+        "metric": 71,
+        "value": 60
+      },
+      {
+        "step": "Cancel restores full MIDI first velocity",
+        "metric": 72,
+        "value": 88
+      },
+      {
+        "step": "Open from source details",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Cancel kept both tracks",
+        "metric": 65,
+        "value": 2
+      },
+      {
+        "step": "Move to second track",
+        "metric": 66,
+        "value": 1
+      },
+      {
+        "step": "Lower one octave",
+        "metric": 67,
+        "value": -1
+      },
+      {
+        "step": "Compensate octave shift",
+        "metric": 67,
+        "value": 0
+      },
+      {
+        "step": "Raise second track",
+        "metric": 67,
+        "value": 1
+      },
+      {
+        "step": "Highest simultaneous voice",
+        "metric": 68,
+        "value": 1
+      },
+      {
+        "step": "Light mode keeps both tracks",
+        "metric": 65,
+        "value": 2
+      },
+      {
+        "step": "Audition 1",
+        "metric": 43,
+        "value": 1
+      },
+      {
+        "step": "Common anchor 1",
+        "metric": 75,
+        "value": 0
+      },
+      {
+        "step": "Playback starts at anchor 1",
+        "metric": 44,
+        "value": 0
+      },
+      {
+        "step": "Playing 1",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Pause 1",
+        "metric": 58,
+        "value": 3
+      },
+      {
+        "step": "Resume 1",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Stop 1",
+        "metric": 43,
+        "value": 0
+      },
+      {
+        "step": "Retain draft 1",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Audition 2",
+        "metric": 43,
+        "value": 2
+      },
+      {
+        "step": "Common anchor 2",
+        "metric": 75,
+        "value": 0
+      },
+      {
+        "step": "Playback starts at anchor 2",
+        "metric": 44,
+        "value": 0
+      },
+      {
+        "step": "Playing 2",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Pause 2",
+        "metric": 58,
+        "value": 3
+      },
+      {
+        "step": "Resume 2",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Stop 2",
+        "metric": 43,
+        "value": 0
+      },
+      {
+        "step": "Retain draft 2",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Audition leaves project untouched count",
+        "metric": 70,
+        "value": 4
+      },
+      {
+        "step": "Audition leaves project untouched first pitch",
+        "metric": 71,
+        "value": 60
+      },
+      {
+        "step": "Audition leaves project untouched first velocity",
+        "metric": 72,
+        "value": 88
+      },
+      {
+        "step": "Leave mixer",
+        "metric": 64,
+        "value": 0
+      },
+      {
+        "step": "Return to details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Successful application",
+        "metric": 63,
+        "value": 0
+      },
+      {
+        "step": "Active arrangement",
+        "metric": 74,
+        "value": 1
+      },
+      {
+        "step": "C5 wins over C4 in light mode count",
+        "metric": 70,
+        "value": 3
+      },
+      {
+        "step": "C5 wins over C4 in light mode first pitch",
+        "metric": 71,
+        "value": 72
+      },
+      {
+        "step": "C5 wins over C4 in light mode first velocity",
+        "metric": 72,
+        "value": 92
+      },
+      {
+        "step": "Open from source details",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Restore all voices",
+        "metric": 68,
+        "value": 0
+      },
+      {
+        "step": "Keep only the raised track",
+        "metric": 65,
+        "value": 1
+      },
+      {
+        "step": "First preset slot",
+        "metric": 73,
+        "value": 1
+      },
+      {
+        "step": "Next preset slot",
+        "metric": 73,
+        "value": 2
+      },
+      {
+        "step": "Store second track in slot two",
+        "metric": 69,
+        "value": 1
+      },
+      {
+        "step": "Leave mixer",
+        "metric": 64,
+        "value": 0
+      },
+      {
+        "step": "Return to details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Successful application",
+        "metric": 63,
+        "value": 0
+      },
+      {
+        "step": "Solo count",
+        "metric": 70,
+        "value": 2
+      },
+      {
+        "step": "Solo first pitch",
+        "metric": 71,
+        "value": 72
+      },
+      {
+        "step": "Solo first velocity",
+        "metric": 72,
+        "value": 92
+      },
+      {
+        "step": "Undo solo count",
+        "metric": 70,
+        "value": 3
+      },
+      {
+        "step": "Undo solo first pitch",
+        "metric": 71,
+        "value": 72
+      },
+      {
+        "step": "Undo solo first velocity",
+        "metric": 72,
+        "value": 92
+      },
+      {
+        "step": "Redo solo count",
+        "metric": 70,
+        "value": 2
+      },
+      {
+        "step": "Redo solo first pitch",
+        "metric": 71,
+        "value": 72
+      },
+      {
+        "step": "Redo solo first velocity",
+        "metric": 72,
+        "value": 92
+      },
+      {
+        "step": "Save mix to project",
+        "metric": 37,
+        "value": 1
+      },
+      {
+        "step": "Empty shortcut profile",
+        "metric": 121,
+        "value": 0
+      },
+      {
+        "step": "Source details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Reopen active mix",
+        "metric": 74,
+        "value": 1
+      },
+      {
+        "step": "Persisted solo count",
+        "metric": 70,
+        "value": 2
+      },
+      {
+        "step": "Persisted solo first pitch",
+        "metric": 71,
+        "value": 72
+      },
+      {
+        "step": "Persisted solo first velocity",
+        "metric": 72,
+        "value": 92
+      },
+      {
+        "step": "Open from source details",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Preset count after restart",
+        "metric": 69,
+        "value": 1
+      },
+      {
+        "step": "All tracks before recall",
+        "metric": 65,
+        "value": 2
+      },
+      {
+        "step": "Select second row after restart",
+        "metric": 66,
+        "value": 1
+      },
+      {
+        "step": "Pick saved slot",
+        "metric": 73,
+        "value": 2
+      },
+      {
+        "step": "Reload solo",
+        "metric": 65,
+        "value": 1
+      },
+      {
+        "step": "Reload octave",
+        "metric": 67,
+        "value": 1
+      },
+      {
+        "step": "Reload full voicing",
+        "metric": 68,
+        "value": 0
+      },
+      {
+        "step": "Cancel recall",
+        "metric": 64,
+        "value": 0
+      },
+      {
+        "step": "Saved MIDI remains active count",
+        "metric": 70,
+        "value": 2
+      },
+      {
+        "step": "Saved MIDI remains active first pitch",
+        "metric": 71,
+        "value": 72
+      },
+      {
+        "step": "Saved MIDI remains active first velocity",
+        "metric": 72,
+        "value": 92
+      },
+      {
+        "step": "Last source",
+        "metric": 31,
+        "value": 3
+      },
+      {
+        "step": "Keyboard opens tracks",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Space enables first track",
+        "metric": 65,
+        "value": 2
+      },
+      {
+        "step": "Arrow restores second octave",
+        "metric": 67,
+        "value": 0
+      },
+      {
+        "step": "Keyboard cancel keeps source",
+        "metric": 31,
+        "value": 3
+      },
+      {
+        "step": "Cancel keyboard mix count",
+        "metric": 70,
+        "value": 2
+      },
+      {
+        "step": "Cancel keyboard mix first pitch",
+        "metric": 71,
+        "value": 72
+      },
+      {
+        "step": "Cancel keyboard mix first velocity",
+        "metric": 72,
+        "value": 92
+      },
+      {
+        "step": "Empty shortcut profile",
+        "metric": 121,
+        "value": 0
+      },
+      {
+        "step": "Source details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Keyboard before editing count",
+        "metric": 70,
+        "value": 24
+      },
+      {
+        "step": "Keyboard before editing first pitch",
+        "metric": 71,
+        "value": 49
+      },
+      {
+        "step": "Keyboard before editing first velocity",
+        "metric": 72,
+        "value": 62
+      },
+      {
+        "step": "Open keyboard edit",
+        "metric": 30,
+        "value": 2
+      },
+      {
+        "step": "Raise keyboard velocity",
+        "metric": 33,
+        "value": 63
+      },
+      {
+        "step": "Edited keyboard count",
+        "metric": 70,
+        "value": 24
+      },
+      {
+        "step": "Edited keyboard first pitch",
+        "metric": 71,
+        "value": 49
+      },
+      {
+        "step": "Edited keyboard first velocity",
+        "metric": 72,
+        "value": 63
+      },
+      {
+        "step": "Open from source details",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Default archive is MidiEvents",
+        "metric": 77,
+        "value": 1
+      },
+      {
+        "step": "One event track",
+        "metric": 65,
+        "value": 1
+      },
+      {
+        "step": "Leave mixer",
+        "metric": 64,
+        "value": 0
+      },
+      {
+        "step": "Return to details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Successful application",
+        "metric": 63,
+        "value": 0
+      },
+      {
+        "step": "Use MidiEvents",
+        "metric": 76,
+        "value": 1
+      },
+      {
+        "step": "Upper voice only count",
+        "metric": 70,
+        "value": 18
+      },
+      {
+        "step": "Upper voice only first pitch",
+        "metric": 71,
+        "value": 68
+      },
+      {
+        "step": "Upper voice only first velocity",
+        "metric": 72,
+        "value": 64
+      },
+      {
+        "step": "Save mix to project",
+        "metric": 37,
+        "value": 1
+      },
+      {
+        "step": "Empty shortcut profile",
+        "metric": 121,
+        "value": 0
+      },
+      {
+        "step": "Source details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Reopened MidiEvents layer",
+        "metric": 76,
+        "value": 1
+      },
+      {
+        "step": "Reopened upper voice count",
+        "metric": 70,
+        "value": 18
+      },
+      {
+        "step": "Reopened upper voice first pitch",
+        "metric": 71,
+        "value": 68
+      },
+      {
+        "step": "Reopened upper voice first velocity",
+        "metric": 72,
+        "value": 64
+      },
+      {
+        "step": "Open from source details",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Select MusicWorkspace.SourceData",
+        "metric": 77,
+        "value": 2
+      },
+      {
+        "step": "Leave mixer",
+        "metric": 64,
+        "value": 0
+      },
+      {
+        "step": "Return to details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Successful application",
+        "metric": 63,
+        "value": 0
+      },
+      {
+        "step": "Use original archived performance",
+        "metric": 76,
+        "value": 2
+      },
+      {
+        "step": "Archive still has both hands count",
+        "metric": 70,
+        "value": 24
+      },
+      {
+        "step": "Archive still has both hands first pitch",
+        "metric": 71,
+        "value": 49
+      },
+      {
+        "step": "Archive still has both hands first velocity",
+        "metric": 72,
+        "value": 62
+      },
+      {
+        "step": "Open from source details",
+        "metric": 64,
+        "value": 1
+      },
+      {
+        "step": "Select keyboard",
+        "metric": 77,
+        "value": 0
+      },
+      {
+        "step": "Leave mixer",
+        "metric": 64,
+        "value": 0
+      },
+      {
+        "step": "Return to details",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Successful application",
+        "metric": 63,
+        "value": 0
+      },
+      {
+        "step": "Back to edited keyboard",
+        "metric": 76,
+        "value": 0
+      },
+      {
+        "step": "Keyboard edits survive source changes count",
+        "metric": 70,
+        "value": 24
+      },
+      {
+        "step": "Keyboard edits survive source changes first pitch",
+        "metric": 71,
+        "value": 49
+      },
+      {
+        "step": "Keyboard edits survive source changes first velocity",
+        "metric": 72,
+        "value": 63
+      },
+      {
+        "step": "Undo keyboard restores archived MIDI",
+        "metric": 76,
+        "value": 2
+      },
+      {
+        "step": "Undo archive restores MidiEvents",
+        "metric": 76,
+        "value": 1
+      },
+      {
+        "step": "Undo to saved revision",
+        "metric": 37,
+        "value": 1
+      },
+      {
+        "step": "Redo to keyboard count",
+        "metric": 70,
+        "value": 24
+      },
+      {
+        "step": "Redo to keyboard first pitch",
+        "metric": 71,
+        "value": 49
+      },
+      {
+        "step": "Redo to keyboard first velocity",
+        "metric": 72,
+        "value": 63
+      }
+    ]
+  }
+}
