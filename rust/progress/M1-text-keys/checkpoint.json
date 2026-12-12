@@ -1,0 +1,1107 @@
+{
+  "commit": "c5316e93e9ef990d0a2011c810ff8a0cdf7e0e11",
+  "runs": {
+    "build": 49029767646,
+    "windows": 49029767642
+  },
+  "artifact": 16640481584,
+  "artifact_sha256": "9ea3d144806a14608d95426253badca6ca6084e2e4b4af48e1976c39f014e984",
+  "tests_per_profile": {
+    "windows": 403,
+    "ubuntu": 362
+  },
+  "window_check_sha256": "8daf54469cb9fcbe509f073082a34eeb12237f5a7942da6f13ff5a7f6fcae612",
+  "exe_sha256": "bac1ec8dcdce35d39c3d565853cfaf33b5d9d3cf50818edf80193cd0bddbe14d",
+  "physical_input": false,
+  "physical_sound": false,
+  "captures": 130,
+  "exits_ok": 58,
+  "paint_test": {
+    "state": "Paused",
+    "width": 1024,
+    "height": 640,
+    "warmup": 3,
+    "captures": 50,
+    "total_ms": 2158.27,
+    "gdi_before": 39,
+    "gdi_after": 39,
+    "identical": true
+  },
+  "resize_checks": 6,
+  "clipped_prints": 0,
+  "black_margin_prints": 0,
+  "published_images": [
+    {
+      "file": "text-source.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "4aca446597f33c2340d0a5a3c065280e90b1057d2ebb9206753476816e838967",
+      "sampled": 5684,
+      "colors": 396,
+      "nonblack": 5684,
+      "bright": 303
+    },
+    {
+      "file": "text-error.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "05f9bb7a802ed9e17ae4c9231ce8763ff5caf4f1af307e03c15758cc32161982",
+      "sampled": 5684,
+      "colors": 352,
+      "nonblack": 5684,
+      "bright": 257
+    },
+    {
+      "file": "text-valid-compact.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "b689f15571765ab402c92bc04f92da3c500dbb8c4d2f5f39551c33b17ddc7d31",
+      "sampled": 5684,
+      "colors": 389,
+      "nonblack": 5684,
+      "bright": 298
+    },
+    {
+      "file": "text-valid.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "b2388537a7152bbd4992688c32120d61d1b4582832a64ec4577cb77b4f65b9e3",
+      "sampled": 11360,
+      "colors": 410,
+      "nonblack": 11360,
+      "bright": 318
+    },
+    {
+      "file": "text-applied.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "75b104ae7a85ec29d6c68d7c5f02291cfb788fba07dedb4c3d15ccf44b455a88",
+      "sampled": 5684,
+      "colors": 401,
+      "nonblack": 5684,
+      "bright": 309
+    },
+    {
+      "file": "notation-bindings.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "f8a1081da542d540eea41d0007960ff872203e961475c8aca99a1845d86ed8f7",
+      "sampled": 5684,
+      "colors": 322,
+      "nonblack": 5684,
+      "bright": 273
+    },
+    {
+      "file": "notation-editing.png",
+      "state": "Ready",
+      "width": 1280,
+      "height": 720,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "02ccd487bb8314f33eaf5b9643e2367fcc7426c6ccee20ba53bf91a8b24f4bbd",
+      "sampled": 11360,
+      "colors": 348,
+      "nonblack": 11360,
+      "bright": 310
+    },
+    {
+      "file": "notation-custom.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "fbccd5a65e6f927e61c1c7e7759283c0845e58cb39896d254a1192dc718b2ada",
+      "sampled": 5684,
+      "colors": 347,
+      "nonblack": 5684,
+      "bright": 263
+    },
+    {
+      "file": "notation-unbound.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "-,-,-",
+      "sha256": "2b576fa76f90f819d51195f499591094c26950e2608b0bc75028a6119e9315f0",
+      "sampled": 5684,
+      "colors": 347,
+      "nonblack": 5684,
+      "bright": 277
+    }
+  ],
+  "wav_same_as_M1_23": {
+    "neon-etude.wav": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65",
+    "return.wav": "b81c710471b0175c37685f7b1e0bba1ba421dd2b0590c7325ff47542da72d358",
+    "guide.wav": "ae059a15fd47cc32b6bc6c85a536e5c33413867393a1666fd4a2c15854cb97b5",
+    "part.wav": "cd69c30627fc15b9154cd27a7c1405066119d3044417b5418df54c9c35301c40",
+    "sound-dusk.wav": "b74c42f899feb09fddfb81def85eb41ceb7c94c57e8673b1e25c6e2a75f7c1d4"
+  },
+  "notation": {
+    "checks": [
+      {
+        "step": "Notes open 1",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Original six",
+        "metric": 70,
+        "value": 6
+      },
+      {
+        "step": "Explicit projection",
+        "metric": 160,
+        "value": 1
+      },
+      {
+        "step": "Original active",
+        "metric": 161,
+        "value": 0
+      },
+      {
+        "step": "Start of draft",
+        "metric": 163,
+        "value": 0
+      },
+      {
+        "step": "UTF-16 after emoji",
+        "metric": 172,
+        "value": 33
+      },
+      {
+        "step": "UTF-8 after emoji",
+        "metric": 163,
+        "value": 48
+      },
+      {
+        "step": "End of music",
+        "metric": 163,
+        "value": 96
+      },
+      {
+        "step": "Scrolled beyond opener",
+        "metric": 163,
+        "value": 146
+      },
+      {
+        "step": "Return to exact opener byte",
+        "metric": 164,
+        "value": 131
+      },
+      {
+        "step": "One bracket selected",
+        "metric": 167,
+        "value": 1
+      },
+      {
+        "step": "No fallback audio",
+        "metric": 170,
+        "value": 0
+      },
+      {
+        "step": "No audition",
+        "metric": 43,
+        "value": 0
+      },
+      {
+        "step": "Reject invalid apply",
+        "metric": 160,
+        "value": 1
+      },
+      {
+        "step": "Preserve active song",
+        "metric": 70,
+        "value": 6
+      },
+      {
+        "step": "Save incomplete draft",
+        "metric": 165,
+        "value": 1
+      },
+      {
+        "step": "Notes open 2",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Reopen raw text",
+        "metric": 160,
+        "value": 1
+      },
+      {
+        "step": "Restored original",
+        "metric": 161,
+        "value": 0
+      },
+      {
+        "step": "All bytes",
+        "metric": 162,
+        "value": 146
+      },
+      {
+        "step": "Same invalid offset",
+        "metric": 164,
+        "value": 131
+      },
+      {
+        "step": "Restored selection",
+        "metric": 167,
+        "value": 1
+      },
+      {
+        "step": "Restored caret",
+        "metric": 163,
+        "value": 132
+      },
+      {
+        "step": "End of chord line",
+        "metric": 163,
+        "value": 134
+      },
+      {
+        "step": "Closed chord",
+        "metric": 162,
+        "value": 147
+      },
+      {
+        "step": "Undo close",
+        "metric": 162,
+        "value": 146
+      },
+      {
+        "step": "Redo close",
+        "metric": 162,
+        "value": 147
+      },
+      {
+        "step": "Search Cyrillic",
+        "metric": 166,
+        "value": 1
+      },
+      {
+        "step": "Full selection",
+        "metric": 167,
+        "value": 18
+      },
+      {
+        "step": "Exit search",
+        "metric": 171,
+        "value": 0
+      },
+      {
+        "step": "Unicode cut",
+        "metric": 162,
+        "value": 129
+      },
+      {
+        "step": "Unicode paste",
+        "metric": 162,
+        "value": 147
+      },
+      {
+        "step": "Audition current draft",
+        "metric": 170,
+        "value": 1
+      },
+      {
+        "step": "Preview in playback",
+        "metric": 58,
+        "value": 2
+      },
+      {
+        "step": "Stop draft",
+        "metric": 170,
+        "value": 0
+      },
+      {
+        "step": "Apply corrected text",
+        "metric": 160,
+        "value": 0
+      },
+      {
+        "step": "Protected source",
+        "metric": 161,
+        "value": 1
+      },
+      {
+        "step": "Added final chord",
+        "metric": 70,
+        "value": 8
+      },
+      {
+        "step": "Persist both versions",
+        "metric": 37,
+        "value": 1
+      },
+      {
+        "step": "Notes open 3",
+        "metric": 30,
+        "value": 1
+      },
+      {
+        "step": "Reopen applied draft",
+        "metric": 160,
+        "value": 0
+      },
+      {
+        "step": "Reopen source backup",
+        "metric": 161,
+        "value": 1
+      },
+      {
+        "step": "Reopen eight notes",
+        "metric": 70,
+        "value": 8
+      },
+      {
+        "step": "Return MIDI",
+        "metric": 161,
+        "value": 0
+      },
+      {
+        "step": "Six notes again",
+        "metric": 70,
+        "value": 6
+      },
+      {
+        "step": "Save restored source",
+        "metric": 37,
+        "value": 1
+      },
+      {
+        "step": "Custom play",
+        "metric": 170,
+        "value": 1
+      },
+      {
+        "step": "Custom stop",
+        "metric": 170,
+        "value": 0
+      }
+    ],
+    "source_sha256": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+    "incomplete_sha256": "3bfc22a816f1b963a4bf6a1c75b9279123de2145cf1c60cd51144b5b0905e034",
+    "applied_sha256": "ad749e8495c28da8a37c31955016c500c99dbd39b4f40f4a8d92c8dbe25d9421",
+    "copy_sha256": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c"
+  },
+  "shortcuts": {
+    "checks": [
+      {
+        "name": "Exactly three defaults",
+        "metric": 121,
+        "index": 0,
+        "value": 3
+      },
+      {
+        "name": "F2 F3 F4",
+        "metric": 122,
+        "index": 0,
+        "value": 113
+      },
+      {
+        "name": "F2 F3 F4",
+        "metric": 122,
+        "index": 1,
+        "value": 114
+      },
+      {
+        "name": "F2 F3 F4",
+        "metric": 122,
+        "index": 2,
+        "value": 115
+      },
+      {
+        "name": "M has no default",
+        "metric": 128,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "name": "E has no default",
+        "metric": 30,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "name": "Open settings with mouse",
+        "metric": 120,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "name": "Await start shortcut",
+        "metric": 124,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "name": "F3 conflict explained",
+        "metric": 125,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "name": "Conflict preserves original",
+        "metric": 126,
+        "index": 0,
+        "value": 113
+      },
+      {
+        "name": "Capture cancelled on blur",
+        "metric": 124,
+        "index": 0,
+        "value": -1
+      },
+      {
+        "name": "F6 replaces F2",
+        "metric": 126,
+        "index": 0,
+        "value": 117
+      },
+      {
+        "name": "Unassign pause using mouse",
+        "metric": 123,
+        "index": 0,
+        "value": 2
+      },
+      {
+        "name": "Escape exits",
+        "metric": 120,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "name": "Cancelled edit restored",
+        "metric": 122,
+        "index": 0,
+        "value": 113
+      },
+      {
+        "name": "Conflicting key needs a decision",
+        "metric": 124,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "name": "Show swap offer",
+        "metric": 125,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "name": "Keep old pause before confirmation",
+        "metric": 126,
+        "index": 1,
+        "value": 114
+      },
+      {
+        "name": "Keep old stop before confirmation",
+        "metric": 126,
+        "index": 2,
+        "value": 115
+      },
+      {
+        "name": "Escape cancels exchange",
+        "metric": 124,
+        "index": 0,
+        "value": -1
+      },
+      {
+        "name": "Cancelling exchange preserves pause",
+        "metric": 126,
+        "index": 1,
+        "value": 114
+      },
+      {
+        "name": "Cancelling exchange preserves stop",
+        "metric": 126,
+        "index": 2,
+        "value": 115
+      },
+      {
+        "name": "Exchange complete",
+        "metric": 124,
+        "index": 0,
+        "value": -1
+      },
+      {
+        "name": "Pause on F4",
+        "metric": 126,
+        "index": 1,
+        "value": 115
+      },
+      {
+        "name": "Stop on F3",
+        "metric": 126,
+        "index": 2,
+        "value": 114
+      },
+      {
+        "name": "No silent unbinding",
+        "metric": 123,
+        "index": 0,
+        "value": 3
+      },
+      {
+        "name": "Active pause unchanged until save",
+        "metric": 122,
+        "index": 1,
+        "value": 114
+      },
+      {
+        "name": "Active stop unchanged until save",
+        "metric": 122,
+        "index": 2,
+        "value": 115
+      },
+      {
+        "name": "Prepare on F12",
+        "metric": 126,
+        "index": 8,
+        "value": 123
+      },
+      {
+        "name": "Exactly four enabled",
+        "metric": 123,
+        "index": 0,
+        "value": 4
+      },
+      {
+        "name": "Save and exit",
+        "metric": 120,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "name": "Persisted custom profile",
+        "metric": 121,
+        "index": 0,
+        "value": 4
+      },
+      {
+        "name": "Start survived restart",
+        "metric": 122,
+        "index": 0,
+        "value": 117
+      },
+      {
+        "name": "Majestic survived restart",
+        "metric": 122,
+        "index": 8,
+        "value": 123
+      },
+      {
+        "name": "Extended is opt in",
+        "metric": 123,
+        "index": 0,
+        "value": 64
+      },
+      {
+        "name": "All cleared",
+        "metric": 123,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "name": "All cleared on save",
+        "metric": 121,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "name": "Completely empty after restart",
+        "metric": 121,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "name": "Notes open with mouse",
+        "metric": 30,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "name": "V disabled in editor",
+        "metric": 33,
+        "index": 0,
+        "value": 62
+      },
+      {
+        "name": "Velocity by focused field",
+        "metric": 33,
+        "index": 0,
+        "value": 63
+      },
+      {
+        "name": "Exported velocity persisted",
+        "metric": 33,
+        "index": 0,
+        "value": 63
+      },
+      {
+        "name": "Original events retained",
+        "metric": 46,
+        "index": 0,
+        "value": 48
+      },
+      {
+        "name": "Reset to legacy defaults",
+        "metric": 121,
+        "index": 0,
+        "value": 3
+      },
+      {
+        "name": "Damaged profile reported",
+        "metric": 129,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "name": "Safe three-key fallback",
+        "metric": 121,
+        "index": 0,
+        "value": 3
+      },
+      {
+        "name": "Explicit save repairs preferences",
+        "metric": 129,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "name": "Every command is present",
+        "metric": 127,
+        "index": 0,
+        "value": 64
+      },
+      {
+        "name": "Accepted keyboard profile",
+        "metric": 129,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "name": "Existing profiles gain no shortcuts",
+        "metric": 121,
+        "index": 0,
+        "value": 3
+      },
+      {
+        "name": "New command off in v1",
+        "metric": 122,
+        "index": 53,
+        "value": 0
+      },
+      {
+        "name": "New command off in v1",
+        "metric": 122,
+        "index": 54,
+        "value": 0
+      },
+      {
+        "name": "New command off in v1",
+        "metric": 122,
+        "index": 55,
+        "value": 0
+      },
+      {
+        "name": "New command off in v1",
+        "metric": 122,
+        "index": 56,
+        "value": 0
+      },
+      {
+        "name": "New command off in v1",
+        "metric": 122,
+        "index": 57,
+        "value": 0
+      },
+      {
+        "name": "New command off in v1",
+        "metric": 122,
+        "index": 58,
+        "value": 0
+      },
+      {
+        "name": "New command off in v1",
+        "metric": 122,
+        "index": 59,
+        "value": 0
+      },
+      {
+        "name": "New command off in v1",
+        "metric": 122,
+        "index": 60,
+        "value": 0
+      },
+      {
+        "name": "New command off in v1",
+        "metric": 122,
+        "index": 61,
+        "value": 0
+      },
+      {
+        "name": "New command off in v1",
+        "metric": 122,
+        "index": 62,
+        "value": 0
+      },
+      {
+        "name": "New command off in v1",
+        "metric": 122,
+        "index": 63,
+        "value": 0
+      },
+      {
+        "name": "Open keyboard preferences",
+        "metric": 120,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "name": "Waiting for audition key",
+        "metric": 124,
+        "index": 0,
+        "value": 54
+      },
+      {
+        "name": "Bare T reserved for typing",
+        "metric": 125,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "name": "T was rejected inside text",
+        "metric": 126,
+        "index": 54,
+        "value": 0
+      },
+      {
+        "name": "Correct binding row",
+        "metric": 124,
+        "index": 0,
+        "value": 53
+      },
+      {
+        "name": "Bound command",
+        "metric": 126,
+        "index": 53,
+        "value": 84
+      },
+      {
+        "name": "Correct binding row",
+        "metric": 124,
+        "index": 0,
+        "value": 54
+      },
+      {
+        "name": "Bound command",
+        "metric": 126,
+        "index": 54,
+        "value": 118
+      },
+      {
+        "name": "Correct binding row",
+        "metric": 124,
+        "index": 0,
+        "value": 55
+      },
+      {
+        "name": "Bound command",
+        "metric": 126,
+        "index": 55,
+        "value": 119
+      },
+      {
+        "name": "Correct binding row",
+        "metric": 124,
+        "index": 0,
+        "value": 56
+      },
+      {
+        "name": "Bound command",
+        "metric": 126,
+        "index": 56,
+        "value": 120
+      },
+      {
+        "name": "Correct binding row",
+        "metric": 124,
+        "index": 0,
+        "value": 57
+      },
+      {
+        "name": "Bound command",
+        "metric": 126,
+        "index": 57,
+        "value": 117
+      },
+      {
+        "name": "Correct binding row",
+        "metric": 124,
+        "index": 0,
+        "value": 58
+      },
+      {
+        "name": "Bound command",
+        "metric": 126,
+        "index": 58,
+        "value": 122
+      },
+      {
+        "name": "Correct binding row",
+        "metric": 124,
+        "index": 0,
+        "value": 59
+      },
+      {
+        "name": "Bound command",
+        "metric": 126,
+        "index": 59,
+        "value": 123
+      },
+      {
+        "name": "Three plus seven bindings",
+        "metric": 123,
+        "index": 0,
+        "value": 10
+      },
+      {
+        "name": "Save text shortcuts",
+        "metric": 121,
+        "index": 0,
+        "value": 10
+      },
+      {
+        "name": "Every command is present",
+        "metric": 127,
+        "index": 0,
+        "value": 64
+      },
+      {
+        "name": "Accepted keyboard profile",
+        "metric": 129,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "name": "Reload text shortcuts",
+        "metric": 121,
+        "index": 0,
+        "value": 10
+      },
+      {
+        "name": "Restored command",
+        "metric": 122,
+        "index": 53,
+        "value": 84
+      },
+      {
+        "name": "Restored command",
+        "metric": 122,
+        "index": 54,
+        "value": 118
+      },
+      {
+        "name": "Restored command",
+        "metric": 122,
+        "index": 55,
+        "value": 119
+      },
+      {
+        "name": "Restored command",
+        "metric": 122,
+        "index": 56,
+        "value": 120
+      },
+      {
+        "name": "Restored command",
+        "metric": 122,
+        "index": 57,
+        "value": 117
+      },
+      {
+        "name": "Restored command",
+        "metric": 122,
+        "index": 58,
+        "value": 122
+      },
+      {
+        "name": "Restored command",
+        "metric": 122,
+        "index": 59,
+        "value": 123
+      },
+      {
+        "name": "Enter Notes",
+        "metric": 30,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "name": "T opens the draft",
+        "metric": 160,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "name": "Opener did not enter a note",
+        "metric": 163,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "name": "Same T types one note",
+        "metric": 162,
+        "index": 0,
+        "value": 49
+      },
+      {
+        "name": "Undo on F11",
+        "metric": 162,
+        "index": 0,
+        "value": 48
+      },
+      {
+        "name": "Redo on F12",
+        "metric": 162,
+        "index": 0,
+        "value": 49
+      },
+      {
+        "name": "Search on F6",
+        "metric": 171,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "name": "Exit search",
+        "metric": 171,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "name": "F2 in text has no playback action",
+        "metric": 170,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "name": "Save on F8",
+        "metric": 165,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "name": "Apply on F9 preserves MIDI",
+        "metric": 161,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "name": "Just one typed note applied",
+        "metric": 70,
+        "index": 0,
+        "value": 7
+      },
+      {
+        "name": "Save without a shortcut",
+        "metric": 37,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "name": "Close Notes",
+        "metric": 30,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "name": "Only three transport keys left",
+        "metric": 123,
+        "index": 0,
+        "value": 3
+      },
+      {
+        "name": "Every command is present",
+        "metric": 127,
+        "index": 0,
+        "value": 64
+      },
+      {
+        "name": "Accepted keyboard profile",
+        "metric": 129,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "name": "Reload v1 without implicit bindings",
+        "metric": 121,
+        "index": 0,
+        "value": 3
+      },
+      {
+        "name": "Unassigned T no longer opens text",
+        "metric": 160,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "name": "Still available by mouse",
+        "metric": 160,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "name": "Unassigned keys cannot apply",
+        "metric": 160,
+        "index": 0,
+        "value": 1
+      },
+      {
+        "name": "Unassigned keys cannot play",
+        "metric": 170,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "name": "Unassigned keys cannot search",
+        "metric": 171,
+        "index": 0,
+        "value": 0
+      },
+      {
+        "name": "Independent source unaffected",
+        "metric": 70,
+        "index": 0,
+        "value": 6
+      }
+    ],
+    "scope": "focused client",
+    "custom_sha256": "480D0FD74418AC42E780C05C6BECF6265128EA9217D684D02CBFE6B508EE81EC",
+    "export_sha256": "9C580DD70802496E058A9686C69AAB4C57DDA67319A0135D1D81C12279ADDD75",
+    "source_sha256": "2FF75D304183291F6470D355AC7EF2B8F982516A4F8514DD74C4957025B401E1"
+  },
+  "first_46_text_checks_identical": true,
+  "byte_identical_projects_to_M1_28": true
+}
