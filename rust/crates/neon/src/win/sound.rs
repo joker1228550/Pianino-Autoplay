@@ -53,6 +53,7 @@ pub struct Panel {
     pub volume: u8,
     pub applied: Tone,
     pub(crate) play_version: bool,
+    game: Option<Arc<pianino_assist::majestic::Review>>,
     base: PathBuf,
     path: PathBuf,
     swapped: bool,
@@ -82,6 +83,7 @@ impl Panel {
             volume: 65,
             applied: Tone::Classic,
             play_version: true,
+            game: None,
             base,
             path: PathBuf::new(),
             swapped: false,
@@ -99,12 +101,14 @@ impl Panel {
             Tone::Classic
         }
     }
-    fn song<'a>(&self, project: &'a Project) -> &'a Song {
-        if self.edited {
-            project.song()
+    fn song<'a>(&'a self, project: &'a Project) -> std::borrow::Cow<'a, Song> {
+        game::piano(if self.edited {
+            self.game
+                .as_ref()
+                .map_or_else(|| project.song(), |v| &v.song)
         } else {
             project.original()
-        }
+        })
     }
     fn restore(&mut self, volume: u8) {
         self.open = true;
@@ -156,7 +160,7 @@ impl Panel {
         .into();
         self.levels = None;
         self.duration = 0;
-        let song = self.song(project).clone();
+        let song = self.song(project).into_owned();
         let bank = bank.clone();
         self.start(move |cancel| {
             compare::analyze(&song, &bank, cancel)
@@ -184,8 +188,14 @@ impl Panel {
         let tone = self.tone();
         self.length();
         let song = self.song(project);
-        let mut player =
-            Player::new(song.clone(), bank.clone(), ci, self.duration, None).map_err(|_| BUSY)?;
+        let mut player = Player::new(
+            song.clone().into_owned(),
+            bank.clone(),
+            ci,
+            self.duration,
+            None,
+        )
+        .map_err(|_| BUSY)?;
         player.set_sound(
             tone,
             levels.gains[usize::from(tone == Tone::Expressive)],
@@ -238,7 +248,7 @@ impl Panel {
     fn export(&mut self, project: &Project, bank: &Arc<Bank>) -> Result<(), String> {
         let levels = self.levels.ok_or(AGAIN)?;
         let tone = self.tone();
-        let song = self.song(project).clone();
+        let song = self.song(project).into_owned();
         let bank = bank.clone();
         let path = self.path.clone();
         self.start(move |cancel| {
@@ -362,6 +372,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     app.hover = None;
     app.shifts = 0;
     let s = &mut app.sound;
+    s.game = app.game.active.clone();
     s.restore(app.player.volume());
     if let Err(e) = s.choose(&app.book.project, &app.bank) {
         s.fail(e);
@@ -394,6 +405,7 @@ fn close(hwnd: Handle, app: &mut App) {
     s.stop();
     s.levels = None;
     s.open = false;
+    s.game = None;
     s.matching = false;
     schedule(hwnd, s);
     sync_layer(hwnd, app);
@@ -427,11 +439,17 @@ fn apply(app: &mut App) -> Result<(), String> {
     } else {
         let frames = levels.frames[i];
         let song = s.song(&app.book.project);
-        let mut next =
-            Player::new(song.clone(), app.bank.clone(), app.ci, frames, None).map_err(|_| BUSY)?;
+        let mut next = Player::new(
+            song.clone().into_owned(),
+            app.bank.clone(),
+            app.ci,
+            frames,
+            None,
+        )
+        .map_err(|_| BUSY)?;
         next.rehearse = app.player.rehearse;
         next.set_sound(tone, levels.gains[i], 0, frames);
-        app.chart = Chart::new(song);
+        app.chart = Chart::new(&song);
         app.player = next;
         app.duration = frames;
         app.frame = 0;
@@ -441,6 +459,9 @@ fn apply(app: &mut App) -> Result<(), String> {
     app.player.set_volume(s.volume);
     s.applied = tone;
     s.play_version = s.edited;
+    if !s.edited {
+        app.game.active = None;
+    }
     Ok(())
 }
 fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {

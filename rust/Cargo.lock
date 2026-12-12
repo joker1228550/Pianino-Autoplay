@@ -5,6 +5,9 @@ version = 4
 [[package]]
 name = "pianino-assist"
 version = "3.18.7"
+dependencies = [
+ "pianino-midi",
+]
 
 [[package]]
 name = "pianino-midi"
@@ -14,6 +17,7 @@ version = "3.18.7"
 name = "pianino-neon"
 version = "3.18.7"
 dependencies = [
+ "pianino-assist",
  "pianino-midi",
  "pianino-output",
  "pianino-preview",

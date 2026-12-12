@@ -1,0 +1,153 @@
+//! Pins from SongRecognitionWorker/advanced-runtime.lock.json, SHA-256
+//! c351993f0a9e176d96cb8c3d6eb2660a19c07f75018ec2f6129c87b0ca7d9605.
+//! Only the eight known byte strings are accepted. This layer returns
+//! verified bytes; it does not construct a model from a safetensors file.
+use crate::check;
+use pianino_midi::project_file::sha256;
+use std::{
+    fs::{self, File},
+    io::Read,
+    path::Path,
+    sync::atomic::AtomicBool,
+};
+
+struct Pin {
+    id: &'static str,
+    revision: &'static str,
+    config: (usize, &'static str),
+    weights: (usize, &'static str),
+}
+
+const MODELS: [Pin; 4] = [
+    Pin {
+        id: "dettato",
+        revision: "a0d1e354d282c4ed458b83b287065587979b053e",
+        config: (
+            915,
+            "d56621d0485d9372c96a5a49279217bed7848b3a6c0290af44caf9f63facb0ff",
+        ),
+        weights: (
+            61227952,
+            "696d22c5341c6e3df1bdb5670cb7945b65aa36f06811dfa5dfe73dc06cd53be5",
+        ),
+    },
+    Pin {
+        id: "dettato-evidence",
+        revision: "5633f28ee330a48bc31bdd3f9f98bb1a71206141",
+        config: (
+            251,
+            "5052292c6442556ffc86a849842b227f8a78a31580caa69b63057b2462c769cd",
+        ),
+        weights: (
+            19731388,
+            "25f06767a6ad72a9d409701b11ae500bd54622b3d7ddde8dd51152a148a3833a",
+        ),
+    },
+    Pin {
+        id: "dettato-grouper",
+        revision: "5a94cea2329f53228d7bcf1fd6a9f8d9778cc75b",
+        config: (
+            2229,
+            "025e37426753b3b6b648d905d004bad94d4bce49f81511d7125fc37dd468e667",
+        ),
+        weights: (
+            11603972,
+            "4d46f18dc59201d4392b5ee31a3e0640ea89268cf1fa7b8b087dcd910193e07c",
+        ),
+    },
+    Pin {
+        id: "dettato-drums",
+        revision: "97801f2328e32e4c87b12586aa81121f62cacacb",
+        config: (
+            1539,
+            "99e1e546a015c9527cde1e58d52e0a6f00ba41f375c685604abd54dd4a0b61e2",
+        ),
+        weights: (
+            20195244,
+            "fbdf6243f721dc2e445270671a9361104028d331b6b9d4641ce24102cdef9613",
+        ),
+    },
+];
+
+pub struct Pair {
+    pub id: &'static str,
+    pub revision: &'static str,
+    pub config: Vec<u8>,
+    pub weights: Vec<u8>,
+}
+
+fn read(path: &Path, (size, hash): (usize, &str), cancel: &AtomicBool) -> Result<Vec<u8>, String> {
+    check(cancel)?;
+    let error = || format!("Не пройдена проверка файла Dettato {}", path.display());
+    if !fs::symlink_metadata(path).is_ok_and(|m| m.is_file() && m.len() == size as u64) {
+        return Err(error());
+    }
+    let mut f = File::open(path).map_err(|_| error())?;
+    let mut data = Vec::new();
+    data.try_reserve_exact(size)
+        .map_err(|_| "Недостаточно памяти для Dettato")?;
+    data.resize(size, 0);
+    for block in data.chunks_mut(1024 * 1024) {
+        check(cancel)?;
+        f.read_exact(block).map_err(|_| error())?;
+    }
+    if f.read(&mut [0]).map_err(|_| error())? != 0 {
+        return Err(error());
+    }
+    check(cancel)?;
+    let digest = sha256(&data);
+    check(cancel)?;
+    if digest
+        .iter()
+        .map(|n| format!("{n:02x}"))
+        .collect::<String>()
+        != hash
+    {
+        return Err(error());
+    }
+    Ok(data)
+}
+
+/// Root is the local models directory. Use verified bytes directly to
+/// avoid reopening files between digest validation and model loading.
+pub fn load(root: &Path, cancel: &AtomicBool) -> Result<Vec<Pair>, String> {
+    check(cancel)?;
+    let mut pairs = Vec::with_capacity(MODELS.len());
+    for pin in MODELS {
+        let dir = root.join(pin.id);
+        if !fs::symlink_metadata(&dir).is_ok_and(|m| m.is_dir()) {
+            return Err(format!("Нет каталога модели Dettato {}", pin.id));
+        }
+        pairs.push(Pair {
+            id: pin.id,
+            revision: pin.revision,
+            config: read(&dir.join("config.json"), pin.config, cancel)?,
+            weights: read(&dir.join("model.safetensors"), pin.weights, cancel)?,
+        });
+    }
+    Ok(pairs)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn all_eight_pins_are_mandatory_and_wrong_hash_is_rejected() {
+        assert_eq!(
+            MODELS
+                .iter()
+                .map(|m| m.config.0 + m.weights.0)
+                .sum::<usize>(),
+            112_763_490
+        );
+        let cancel = AtomicBool::new(false);
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        assert!(load(root, &cancel).is_err());
+        let path = root.join("Cargo.toml");
+        let size = fs::metadata(&path).unwrap().len() as usize;
+        assert!(read(&path, (size, MODELS[0].config.1), &cancel).is_err());
+        assert!(read(&path, (size + 1, MODELS[0].config.1), &cancel).is_err());
+        cancel.store(true, std::sync::atomic::Ordering::Release);
+        assert_eq!(load(root, &cancel).err().as_deref(), Some(crate::CANCELLED));
+    }
+}

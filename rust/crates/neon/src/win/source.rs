@@ -27,6 +27,8 @@ impl Take {
         } else {
             project.song()
         };
+        let playable = game::piano(song);
+        let song = &*playable;
         let duration = Preview::prepare_tone(song, &app.bank, 100, None, None, app.sound.applied)
             .map_err(|_| "Проверьте диапазон, длительность и число звучащих нот")?
             .status()
@@ -101,6 +103,8 @@ fn listen(app: &mut App, k: usize) -> Result<(), &'static str> {
         b.project.clone()
     };
     let song = if k == 0x41 { p.original() } else { p.song() };
+    let playable = game::piano(song);
+    let song = &*playable;
     let duration = Preview::prepare_tone(song, &app.bank, 100, None, None, app.sound.applied)
         .map_err(|_| "Эту версию нельзя воспроизвести. Проверьте состав партии")?
         .status()
@@ -195,6 +199,7 @@ fn command(app: &mut App, k: usize) -> Result<(), &'static str> {
     let next = b.candidate(k)?;
     if next.revision() != b.project.revision() {
         let take = Take::prepare(app, &next)?;
+        app.game.active = None;
         app.book.project = next;
         app.book.changed();
         if app.practice.is_some() && app.state == Phase::Finished {

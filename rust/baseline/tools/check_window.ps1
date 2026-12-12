@@ -2082,6 +2082,157 @@ try {
             physical_sound=$false; input_unchanged=$true
         }
     }
+    # T08. Only owned windows and disposable copies. Capture the prior
+    # representation before each decision, then inspect the actual saved file.
+    $evidence['majestic'] = [ordered]@{
+        checks=[Collections.Generic.List[object]]::new()
+        physical_game=$false
+    }
+    function Wait-PianinoGame([string]$Step, [int]$Metric, [int]$Expected) {
+        $deadline = $clock.ElapsedMilliseconds + 6000
+        do {
+            $value = $window.Rehearsal($Metric)
+            if ($window.Rehearsal(109) -eq 1) { break }
+            if ($value -eq $Expected) {
+                $evidence.majestic.checks.Add([ordered]@{step=$Step; metric=$Metric; value=$value})
+                return
+            }
+            [Threading.Thread]::Sleep(16)
+        } while ($clock.ElapsedMilliseconds -lt $deadline)
+        $size=$window.Client()
+        Save-PianinoFrame game-error $window.State() $size[0] $size[1]
+        throw "T08 $Step. Metric $Metric expected $Expected, observed $value."
+    }
+    $gameInput=Join-Path $profileRoot 'etude.mid'
+    $gameCopy=Join-Path $profileRoot 'etude.majestic.mid'
+    $secondCopy=Join-Path $profileRoot 'etude.majestic.majestic.mid'
+    $fixtureDir=Split-Path -Parent $Midi
+    [IO.File]::Copy((Join-Path $fixtureDir 't08-majestic.mid'),$gameInput)
+    $initialHash=(Get-FileHash -LiteralPath $gameInput).Hash
+    $inputs=@($gameInput,$gameCopy,(Join-Path $fixtureDir 't08-dense.mid'))
+    if ($RecognizedMidi) { $inputs+=$RecognizedMidi }
+    foreach ($inputPath in $inputs) {
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $inputHash=(Get-FileHash -LiteralPath $inputPath).Hash
+        $info.ArgumentList.Clear()
+        foreach ($item in @('--ci',$Bank,$inputPath)) { $info.ArgumentList.Add($item) }
+        $child=[Diagnostics.Process]::Start($info)
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready 'T08 load'
+        Set-PianinoClientSize 1280 720
+        $window.SimulateFocus($true)
+        if ($inputPath -eq $gameInput) {
+            Wait-PianinoGame 'piano without percussion' 111 23
+            Save-PianinoFrame game-ready Ready 1280 720
+            $window.Click(590,196)
+        } else { Send-PianinoKey 0x78 }
+        Wait-PianinoGame 'review visible' 100 1
+        Wait-PianinoGame 'preview calculated' 101 1
+        Wait-PianinoGame 'no pending application' 106 0
+        Wait-PianinoGame 'tempo kept by default' 102 100
+        if ($inputPath -eq $gameInput) {
+            Wait-PianinoGame 'source drums' 112 2
+            Wait-PianinoGame 'added attacks' 103 6
+            Wait-PianinoGame 'source still active' 111 23
+            Save-PianinoFrame game-review Ready 1280 720
+            Send-PianinoKey 0x41
+            Wait-PianinoGame 'before A' 107 1
+            Wait-PianinoGame 'source playing' 108 2
+            Send-PianinoKey 0x27
+            Wait-PianinoGame 'moving reference stops preview' 107 0
+            Send-PianinoKey 0x42
+            Wait-PianinoGame 'after B' 107 2
+            Wait-PianinoGame 'arranged playing' 108 2
+            Send-PianinoKey 0x20
+            Wait-PianinoGame 'pause' 108 3
+            Send-PianinoKey 0x73
+            Wait-PianinoGame 'stop' 107 0
+            Send-PianinoKey 0x54
+            Wait-PianinoGame 'allow slower' 114 1
+            Wait-PianinoGame 'no unwanted slowdown' 102 100
+            Set-PianinoClientSize 880 520
+            Save-PianinoFrame game-review-compact Ready 880 520
+            Send-PianinoKey 0x53
+            Wait-PianinoGame 'save prompt' 105 83
+            Send-PianinoKey 27
+            Wait-PianinoGame 'decline save' 105 0
+            if (Test-Path -LiteralPath $gameCopy) { throw 'T08 save on decline' }
+            Send-PianinoKey 0x53
+            Wait-PianinoGame 'second save prompt' 105 83
+            Send-PianinoKey 13
+            Wait-PianinoGame 'save separate MIDI' 110 1
+            if (!(Test-Path -LiteralPath $gameCopy)) { throw 'T08 no file' }
+            [IO.File]::Copy($gameCopy,(Join-Path $waveDir 'majestic.mid'))
+            Send-PianinoKey 13
+            Wait-PianinoGame 'apply' 106 1
+            Wait-PianinoGame 'keyboard projection' 111 28
+            Set-PianinoClientSize 1280 720
+            Save-PianinoFrame game-applied Ready 1280 720
+            Send-PianinoKey 0x71
+            Wait-PianinoState Playing 'T08 applied playback'
+            Send-PianinoKey 0x73
+            Wait-PianinoState Stopped 'T08 stop'
+            Send-PianinoKey 0x78
+            Wait-PianinoGame 'reopen' 101 1
+            Wait-PianinoGame 'no cumulative taps' 103 6
+            Send-PianinoKey 0x52
+            Wait-PianinoGame 'restore' 106 0
+            Wait-PianinoGame 'source piano notes' 111 23
+        } elseif ($inputPath -eq $gameCopy) {
+            Wait-PianinoGame 'verified marker' 113 6
+            Wait-PianinoGame 'recalculated taps' 103 6
+            Send-PianinoKey 0x53
+            Wait-PianinoGame 'save after restart' 105 83
+            Send-PianinoKey 13
+            Wait-PianinoGame 'second save' 110 1
+            if ((Get-FileHash -LiteralPath $secondCopy).Hash -ne $inputHash) { throw 'T08 accumulated repeats' }
+            Send-PianinoKey 27
+            Wait-PianinoGame 'exit' 100 0
+        } elseif ($inputPath -eq $RecognizedMidi) {
+            Wait-PianinoGame 'T18 acceptable' 104 1
+            Send-PianinoKey 13
+            Wait-PianinoGame 'T18 apply' 106 1
+            Wait-PianinoGame 'T18 no deleted attacks' 111 53
+        } else {
+            Wait-PianinoGame 'dense blocked at full speed' 104 0
+            Save-PianinoFrame game-dense Ready 1280 720
+            Send-PianinoKey 0x54
+            Wait-PianinoGame 'verified slower candidate' 102 46
+            Wait-PianinoGame 'candidate available' 104 1
+            Send-PianinoKey 13
+            Wait-PianinoGame 'explicit tempo prompt' 105 13
+            Save-PianinoFrame game-confirm Ready 1280 720
+            Send-PianinoKey 27
+            Wait-PianinoGame 'cancel tempo change' 105 0
+            Wait-PianinoGame 'not applied' 106 0
+            Send-PianinoKey 27
+            Wait-PianinoGame 'close draft' 100 0
+            Send-PianinoKey 0x78
+            Wait-PianinoGame 'new draft full speed' 102 100
+            Send-PianinoKey 0x54
+            Wait-PianinoGame 'choose again' 102 46
+            Send-PianinoKey 13
+            Wait-PianinoGame 'confirm again' 105 13
+            Send-PianinoKey 13
+            Wait-PianinoGame 'explicitly applied' 106 1
+            Wait-PianinoGame 'all repeats kept' 111 21
+            Send-PianinoKey 8
+            Wait-PianinoGame 'old plan invalidated' 106 0
+            Wait-PianinoGame 'new keyboard checked' 101 1
+            Wait-PianinoGame 'new layout requires approval' 104 0
+            Send-PianinoKey 27
+            Wait-PianinoGame 'close revised preview' 100 0
+        }
+        Wait-PianinoState Ready 'T08 end'
+        Close-PianinoRun Ready
+        if ((Get-FileHash -LiteralPath $inputPath).Hash -ne $inputHash) { throw 'T08 changed input bytes' }
+    }
+    $evidence.majestic['source_sha256']=$initialHash.ToLowerInvariant()
+    $evidence.majestic['copy_sha256']=(Get-FileHash -LiteralPath $gameCopy).Hash.ToLowerInvariant()
+    $evidence.majestic['saved_twice_identical']=$true
+    Write-Host "T08_PASS $($evidence.majestic.checks.Count) Majestic checks with two keyboard layouts"
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence.passed = $true

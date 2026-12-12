@@ -1,0 +1,393 @@
+//! One geometry for painting and mouse input in the Majestic review.
+use super::*;
+use pianino_midi::Song;
+const GOLD: u32 = 0xffcb87;
+const PINK: u32 = 0xff99ae;
+#[derive(Clone, Copy)]
+struct Button(usize, i32, i32, i32, i32);
+impl Button {
+    fn hit(self, x: i32, y: i32) -> bool {
+        (self.1..self.1 + self.3).contains(&x) && (self.2..self.2 + self.4).contains(&y)
+    }
+}
+impl Layout {
+    fn game_entry(&self, app: &App) -> Button {
+        let key = app.keys.0.contains(&9);
+        let width = if self.w < 983 {
+            if key { 148 } else { 116 }
+        } else if key {
+            233
+        } else {
+            200
+        };
+        let x = if self.w < 983 {
+            self.w - 554 - width
+        } else {
+            self.w - 569 - width
+        };
+        let top = if self.h < 680 { 149 } else { 170 };
+        Button(0x78, x, top + 9, width, 34)
+    }
+    pub fn game_open(&self, app: &App, x: i32, y: i32) -> bool {
+        app.practice.is_none()
+            && self.game_entry(app).hit(
+                (x as f32 / self.scale) as i32,
+                (y as f32 / self.scale) as i32,
+            )
+    }
+    fn game_buttons(&self, app: &App) -> Vec<Button> {
+        let (w, h) = (self.w, self.h);
+        let center = w / 2;
+        let foot = h - 68;
+        let p = &app.game;
+        let mut v = vec![Button(27, 34, foot, 130, 42)];
+        if p.confirm != 0 {
+            v.push(Button(13, w - 250, foot, 216, 42));
+            return v;
+        }
+        if p.loading() {
+            return v;
+        }
+        if p.active.is_some() {
+            v.push(Button(0x52, 174, foot, 155, 42))
+        }
+        v.push(Button(0x54, w - 300, 80, 266, 38));
+        if let Some(r) = &p.draft {
+            let height = h - 368;
+            v.extend([
+                Button(0x41, 34, 134, center - 42, height),
+                Button(0x42, center + 8, 134, w - center - 42, height),
+                Button(0x25, 34, h - 224, 40, 32),
+                Button(0x27, 166, h - 224, 40, 32),
+                Button(0x20, 220, h - 224, 144, 32),
+                Button(0x73, 374, h - 224, 108, 32),
+            ]);
+            if r.report.playable() {
+                v.extend([
+                    Button(0x53, w - 415, foot, 176, 42),
+                    Button(13, w - 227, foot, 193, 42),
+                ])
+            }
+        }
+        v
+    }
+    pub fn game_hit(&self, app: &App, x: i32, y: i32) -> Option<usize> {
+        self.game_buttons(app)
+            .into_iter()
+            .find(|b| {
+                b.hit(
+                    (x as f32 / self.scale) as i32,
+                    (y as f32 / self.scale) as i32,
+                )
+            })
+            .map(|b| b.0)
+    }
+}
+
+impl Canvas<'_> {
+    pub(super) fn game_entry(&mut self, app: &App, top: i32) {
+        let Button(_, x, _, w, _) = self.layout.game_entry(app);
+        let text = if self.layout.w < 983 {
+            "Majestic"
+        } else {
+            "Подготовить к игре"
+        };
+        let shortcut = if app.keys.0.contains(&9) {
+            "Ctrl+F9"
+        } else {
+            "F9"
+        };
+        let width = if shortcut == "F9" { 28 } else { 56 };
+        self.label((x, top + 26, w - width - 5), text, 14, 700, WHITE, 1);
+        self.round(x + w - width, top + 16, width, 20, 6, 0x173741);
+        self.label((x + w - width, top + 26, width), shortcut, 12, 700, CYAN, 1)
+    }
+    fn game_music(&mut self, b: Button, song: &Song, app: &App) {
+        let Button(key, x, y, w, h) = b;
+        let second = key == 0x42;
+        let p = &app.game;
+        let r = p.draft.as_ref().unwrap();
+        let active = p.side == key - 0x40 && p.phase.busy();
+        let c = if second { CYAN } else { 0xc3a7ff };
+        self.panel(x, y, w, h, c);
+        self.round(
+            x + 16,
+            y + 12,
+            30,
+            27,
+            8,
+            if active { c } else { mix(SURFACE, c, 1, 6) },
+        );
+        self.label(
+            (x + 16, y + 25, 30),
+            if second { "B" } else { "A" },
+            15,
+            700,
+            if active { BG } else { c },
+            1,
+        );
+        self.label(
+            (x + 58, y + 25, w - 170),
+            if second {
+                "Для Majestic"
+            } else {
+                "До подготовки"
+            },
+            17,
+            700,
+            WHITE,
+            0,
+        );
+        self.label(
+            (x + w - 103, y + 25, 85),
+            &format!("{}%", if second { r.report.speed } else { 100 }),
+            18,
+            700,
+            c,
+            2,
+        );
+        let x0 = x + 19;
+        let y0 = y + 49;
+        let width = w - 38;
+        let height = h - 94;
+        let first = p.anchor;
+        let last = (first + u64::from(song.ppq) * 32)
+            .min(song.duration_ticks)
+            .max(first + 1);
+        for line in 0..=4 {
+            self.bar(x0, y0 + line * height / 4, width, 1, 0x282945)
+        }
+        for line in 0..=8 {
+            self.bar(x0 + line * width / 8, y0, 1, height, 0x282945)
+        }
+        let px = |t: u64| {
+            x0 + ((t.clamp(first, last) - first) as u128 * width as u128 / u128::from(last - first))
+                as i32
+        };
+        for (i, n) in song
+            .notes
+            .iter()
+            .enumerate()
+            .take_while(|(_, n)| n.start_tick < last)
+            .filter(|(_, n)| n.end_tick > first)
+            .take(1200)
+        {
+            let start = px(n.start_tick);
+            let len = (px(n.end_tick) - start - 2).max(2).min(x0 + width - start);
+            let yy = y0 + (108 - i32::from(n.pitch)).clamp(0, 88) * (height - 4) / 88;
+            let col = if second && r.generated[i] {
+                GOLD
+            } else if n.channel == 9 {
+                MUTED
+            } else {
+                c
+            };
+            self.round(start, yy, len, 4, 2, col);
+        }
+        self.label(
+            (x + 18, y + h - 23, w / 2),
+            &format!(
+                "{} нот   /   {}",
+                song.notes.len(),
+                mmss(song.duration_us * u64::from(RATE) / 1_000_000)
+            ),
+            14,
+            600,
+            MUTED,
+            0,
+        );
+        let name = match (active, p.phase) {
+            (true, Phase::Paused) => "Пауза",
+            (true, _) => "Звучит",
+            _ => "Слушать",
+        };
+        self.triangle(x + w - 118, y + h - 23, c);
+        self.label((x + w - 101, y + h - 23, 83), name, 14, 700, c, 1);
+    }
+    pub(super) fn game(&mut self, app: &App) {
+        let (w, h) = (self.layout.w, self.layout.h);
+        let p = &app.game;
+        self.label((298, 32, 230), "Подготовить к игре", 17, 700, WHITE, 0);
+        self.label(
+            (w - 320, 32, 286),
+            if app.keyboard == keys::Mapping::Virtual {
+                "Majestic   /   Virtual Piano"
+            } else {
+                "Majestic   /   Studio"
+            },
+            15,
+            700,
+            CYAN,
+            2,
+        );
+        self.label((36, 99, w - 356), "Сравнение партий", 22, 700, WHITE, 0);
+        let mut status = String::new();
+        let mut color = MUTED;
+        if let Some(review) = &p.draft {
+            let r = &review.report;
+            let frame = app
+                .book
+                .project
+                .song()
+                .tempo_map
+                .tick_to_frame(p.anchor, RATE)
+                .unwrap_or_default();
+            self.label(
+                (75, h - 208, 90),
+                &crate::desk::time(frame),
+                14,
+                600,
+                WHITE,
+                1,
+            );
+            self.label(
+                (495, h - 208, w - 532),
+                if r.added > 0 {
+                    "Золотым отмечены повторы"
+                } else {
+                    "Сравнение с одной позиции"
+                },
+                13,
+                600,
+                GOLD,
+                2,
+            );
+            let col = (w - 68) / 4;
+            let cells = [
+                ("Смена октавы", r.folded),
+                ("Объединено", r.merged),
+                ("Повторы", r.added),
+                ("Ударные", r.drums),
+            ];
+            self.round(34, h - 180, w - 68, 51, 12, 0x171932);
+            for (i, (label, count)) in cells.iter().enumerate() {
+                let left = 34 + i as i32 * col;
+                if i > 0 {
+                    self.bar(left, h - 165, 1, 21, 0x343855)
+                }
+                self.label((left + 15, h - 155, col - 65), label, 14, 600, MUTED, 0);
+                self.label(
+                    (left + col - 65, h - 155, 51),
+                    &count.to_string(),
+                    16,
+                    700,
+                    if i == 2 { GOLD } else { WHITE },
+                    2,
+                );
+            }
+            let late = r.after.late_us as f64 / 1000.;
+            if !r.playable() {
+                color = PINK;
+                status = if r.unavailable + r.after.collisions > 0 {
+                    "Есть недоступные ноты или совпадающие назначения. Проверьте раскладку.".into()
+                } else if p.slower {
+                    "Даже при замедлении партии не хватает времени между нажатиями.".into()
+                } else {
+                    format!(
+                        "Перегрузка на {:.1} с  ·  опоздание {late:.1} мс. Разрешите замедление или измените ноты.",
+                        review.song.notes[r.after.peak_index].start_us as f64 / 1e6
+                    )
+                };
+            } else if r.speed < 100 {
+                color = GOLD;
+                status = format!(
+                    "Предложен темп {}%   /   Максимальное опоздание по плану снизилось с {:.1} до {late:.1} мс",
+                    r.speed,
+                    r.before.late_us as f64 / 1000.
+                );
+            } else if r.rejected || r.grid_limited {
+                status = "Дополнительные повторы ограничены. Приоритет у исходных нот.".into();
+            } else {
+                status = format!(
+                    "Темп сохранён   /   Конфликты клавиш: {}   /   Опоздание по плану: {late:.1} мс   /   Сдвинуто: {}",
+                    r.after.conflicts, r.shifted
+                );
+            }
+            if p.confirm != 0 {
+                color = GOLD;
+                status = if p.confirm == 0x53 {
+                    format!(
+                        "Сохранить копию при темпе {}%?   {}",
+                        r.speed,
+                        p.target.file_name().unwrap_or_default().to_string_lossy()
+                    )
+                } else {
+                    format!(
+                        "Снизить темп до {}% для этой партии? Исходный MIDI сохранится без изменений.",
+                        r.speed
+                    )
+                };
+            }
+        }
+        if p.loading() {
+            self.label(
+                (36, h / 2, w - 72),
+                "Проверяем клавиши, темп и длинные ноты…",
+                17,
+                600,
+                MUTED,
+                1,
+            )
+        }
+        if !p.status.is_empty() {
+            status.clone_from(&p.status);
+            color = if p.error { PINK } else { CYAN }
+        }
+        self.label((36, h - 103, w - 72), &status, 14, 600, color, 0);
+        self.bar(35, h - 82, w - 70, 1, 0x2a2c47);
+        for b in self.layout.game_buttons(app) {
+            let Button(key, x, y, bw, bh) = b;
+            if key == 0x41 || key == 0x42 {
+                let song = if key == 0x41 {
+                    app.book.project.song()
+                } else {
+                    &p.draft.as_ref().unwrap().song
+                };
+                self.game_music(b, song, app);
+                continue;
+            }
+            let text = match key {
+                27 => {
+                    if p.confirm != 0 {
+                        "Отмена  Esc"
+                    } else {
+                        "Назад  Esc"
+                    }
+                }
+                13 => {
+                    if p.confirm != 0 {
+                        "Подтвердить  Enter"
+                    } else {
+                        "Применить  Enter"
+                    }
+                }
+                0x53 => "Сохранить MIDI  S",
+                0x52 => "Вернуть MIDI  R",
+                0x54 => {
+                    if p.slower {
+                        "Сохранить темп  T"
+                    } else {
+                        "Разрешить замедление  T"
+                    }
+                }
+                0x20 => {
+                    if p.phase == Phase::Paused {
+                        "Играть  Space"
+                    } else {
+                        "Пауза  Space"
+                    }
+                }
+                0x73 => "Стоп  F4",
+                0x25 => "−",
+                0x27 => "+",
+                _ => "",
+            };
+            self.cta(x, y, bw, bh, key == 13);
+            self.action_label(
+                (x, y + bh / 2, bw),
+                text,
+                if key == 13 { BG } else { WHITE },
+            );
+        }
+    }
+}

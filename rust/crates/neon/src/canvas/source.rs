@@ -177,6 +177,31 @@ impl Layout {
         if app.staged() {
             return None;
         }
+        let original_index = |idx: usize| -> Option<usize> {
+            let note = if let Some(review) = &app.game.active {
+                *review.sources.get(idx)?.first()?
+            } else if !app.sound.play_version {
+                return b
+                    .project
+                    .original()
+                    .notes
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, n)| n.channel != 9)
+                    .nth(idx)
+                    .map(|v| v.0);
+            } else {
+                b.project
+                    .song()
+                    .notes
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, n)| n.channel != 9)
+                    .nth(idx)?
+                    .0
+            };
+            Some(b.project.info(b.project.id_at(note)?)?.original)
+        };
         let roll = Roll::new(self, app);
         let (start, stop) = keys::studio_window(app.frame, app.duration);
         let tones = app.chart.visible(start, stop);
@@ -187,7 +212,7 @@ impl Layout {
                 let offset = app.chart.notes[i..]
                     .iter()
                     .position(|n| std::ptr::eq(n, tone))?;
-                return Some(SELECT + b.project.info(b.project.id_at(i + offset)?)?.original);
+                return Some(SELECT + original_index(i + offset)?);
             }
         }
         if (self.h - 153 - if self.h < 680 { 76 } else { 96 }..self.h - 169).contains(&y) {
@@ -209,7 +234,7 @@ impl Layout {
                         .enumerate()
                         .filter(|(_, n)| n.pitch == pitch)
                         .min_by_key(|(_, n)| n.start.abs_diff(app.frame))?;
-                    return Some(SELECT + b.project.info(b.project.id_at(i)?)?.original);
+                    return Some(SELECT + original_index(i)?);
                 }
             }
         }

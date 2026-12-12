@@ -5,3 +5,6 @@ edition = "2024"
 rust-version = "1.88"
 publish = false
 description = "Deterministic Pianino Assist scoring, bounded adaptation and practice feedback"
+
+[dependencies]
+pianino-midi = { path = "../midi" }

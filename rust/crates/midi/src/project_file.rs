@@ -314,3 +314,9 @@ fn compress(state: &mut [u32; 8], block: &[u8]) {
         *slot = slot.wrapping_add(v);
     }
 }
+
+/// Publish a separate, parseable MIDI without overwriting a project or source.
+pub fn export_midi_copy(path: &Path, bytes: &[u8]) -> Result<(), &'static str> {
+    crate::parse(bytes).map_err(|_| "Не удалось проверить MIDI для игры")?;
+    publish(path, bytes, None)
+}

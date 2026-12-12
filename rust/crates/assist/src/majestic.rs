@@ -1,0 +1,211 @@
+//! Local, reversible preparation of MIDI for the Majestic keyboard.
+use std::sync::Arc;
+pub mod projection;
+pub mod sustain;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Ord, PartialOrd)]
+pub struct Key {
+    pub code: u8,
+    pub shift: bool,
+}
+
+pub type Layout = [Option<Key>; 128];
+
+mod file;
+mod timing;
+use pianino_midi::{Note, Project, Song};
+pub use timing::{Profile, Timing, analyze};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tempo {
+    Keep,
+    AllowSlower,
+}
+
+#[derive(Debug, Clone)]
+pub struct Report {
+    pub original: usize,
+    pub folded: usize,
+    pub merged: usize,
+    pub shifted: usize,
+    pub drums: usize,
+    pub unavailable: usize,
+    pub clipped: usize,
+    pub restored: usize,
+    pub added: usize,
+    pub dense: usize,
+    pub skipped_conflict: usize,
+    pub grid_limited: bool,
+    pub rejected: bool,
+    pub speed: u16,
+    pub before: Timing,
+    pub after: Timing,
+}
+impl Report {
+    pub fn playable(&self) -> bool {
+        self.unavailable == 0 && self.after.fits()
+    }
+}
+
+#[derive(Debug)]
+pub struct Review {
+    pub report: Report,
+    pub song: Song,
+    /// One group of input indices per exported attack, including generated ones.
+    pub sources: Vec<Arc<[usize]>>,
+    pub generated: Vec<bool>,
+    bytes: Vec<u8>,
+}
+impl Review {
+    pub fn midi(&self) -> Result<&[u8], &'static str> {
+        if !self.report.playable() {
+            return Err("Партия требует проверки темпа и раскладки");
+        }
+        Ok(&self.bytes)
+    }
+    pub fn save(&self, path: &std::path::Path) -> Result<(), &'static str> {
+        pianino_midi::project_file::export_midi_copy(path, self.midi()?)
+    }
+}
+
+pub fn prepare(project: &Project, layout: &Layout, tempo: Tempo) -> Result<Review, &'static str> {
+    let song = project.song();
+    // A saved MIDI is a lossy game projection. Only the exact, unedited
+    // annotated file may be used to recover its generated subdivisions.
+    let recovered = if project.edits().is_empty() {
+        file::recover(project.bytes(), song)
+    } else {
+        None
+    };
+    let (base, links) = match &recovered {
+        Some((input, links)) => (input, Some(links)),
+        None => (song, None),
+    };
+    let mut review = review_song(base, layout, tempo, Profile::default())?;
+    if let Some(links) = links {
+        // Reuse one immutable group for the whole span, even on very long holds.
+        let mut expanded = vec![None; base.notes.len()];
+        for ids in &mut review.sources {
+            *ids = Arc::clone(expanded[ids[0]].get_or_insert_with(|| {
+                ids.iter().flat_map(|i| links[*i].iter().copied()).collect()
+            }));
+        }
+        review.report.restored = song.notes.len() - base.notes.len();
+    }
+    Ok(review)
+}
+
+fn candidate(
+    notes: &[Note],
+    layout: &Layout,
+    profile: Profile,
+    tempo: Tempo,
+) -> Result<(u16, Timing), &'static str> {
+    let base = analyze(notes, layout, 100, profile)?;
+    if base.fits() || tempo == Tempo::Keep {
+        return Ok((100, base));
+    }
+    // Test real candidates, never extrapolate from one late note. Avoid
+    // rescanning all dense inputs for every integer percentage point.
+    let (mut high, mut low) = (100, 100);
+    let mut passing = loop {
+        low = (low * 4 / 5).max(2);
+        let pass = analyze(notes, layout, low, profile)?;
+        if pass.fits() {
+            break pass;
+        }
+        if low == 2 {
+            return Ok((100, base));
+        }
+        high = low;
+    };
+    while high - low > 1 {
+        let mid = (low + high) / 2;
+        let pass = analyze(notes, layout, mid, profile)?;
+        if pass.fits() {
+            low = mid;
+            passing = pass
+        } else {
+            high = mid
+        }
+    }
+    Ok((low, passing))
+}
+
+pub fn review_song(
+    source: &Song,
+    layout: &Layout,
+    tempo: Tempo,
+    profile: Profile,
+) -> Result<Review, &'static str> {
+    let mut projection = projection::group_only(source, layout, 100)?;
+    let before = analyze(&projection.notes, layout, 100, profile)?;
+    if !before.fits() {
+        projection = projection::project(source, layout, 100)?
+    }
+    if projection.notes.is_empty() {
+        return Err("Нет нот для выбранной раскладки");
+    }
+    let (speed, base) = candidate(&projection.notes, layout, profile, tempo)?;
+    let notes = &projection.notes;
+    let mut report = Report {
+        original: source.notes.len(),
+        folded: projection.folded,
+        merged: projection.merged,
+        shifted: projection.shifted,
+        drums: projection.drums,
+        unavailable: projection.unavailable,
+        restored: 0,
+        clipped: 0,
+        added: 0,
+        dense: 0,
+        skipped_conflict: 0,
+        grid_limited: false,
+        rejected: false,
+        speed,
+        before,
+        after: base,
+    };
+    let mut repeats = Vec::new();
+    if report.playable() {
+        let plan = sustain::plan(notes, layout, Some(source), speed, None)?;
+        report.dense = plan.skipped_dense;
+        report.skipped_conflict = plan.skipped_conflict;
+        report.grid_limited = plan.grid_limited;
+        repeats = plan.repeats;
+    }
+    loop {
+        let export = match file::encode(source, &projection, &repeats, speed) {
+            Ok(v) => v,
+            Err(_) if !repeats.is_empty() => {
+                repeats.clear();
+                report.rejected = true;
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
+        // Re-check the actual encoded times, including tempo rounding.
+        let after = analyze(&export.song.notes, layout, 100, profile)?;
+        if !repeats.is_empty() && (!after.fits() || !export.safe_repeats(layout)) {
+            repeats.clear();
+            report.rejected = true;
+            continue;
+        }
+        report.after = after;
+        report.added = repeats.len();
+        report.clipped = export.clipped;
+        let groups: Vec<Arc<[usize]>> = projection.sources.into_iter().map(Arc::from).collect();
+        let sources = export
+            .order
+            .iter()
+            .map(|&i| Arc::clone(&groups[i]))
+            .collect();
+        return Ok(Review {
+            report,
+            song: export.song,
+            sources,
+            generated: export.generated,
+            bytes: export.bytes,
+        });
+    }
+}

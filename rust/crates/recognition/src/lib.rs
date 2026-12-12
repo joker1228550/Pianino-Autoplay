@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 pub mod audio;
 pub mod decode;
+pub mod dettato;
 pub mod writer;
 pub const CANCELLED: &str = "Распознавание отменено";
 pub const SAMPLE_RATE: usize = 22_050;

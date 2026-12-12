@@ -1,6 +1,7 @@
 //! Local Windows preview. Only this window consumes keyboard and mouse input.
 //! The window is owned by this UI thread. No application references cross the ABI.
 pub(crate) mod calibrate;
+pub(crate) mod game;
 mod lesson;
 pub(crate) mod rehearsal;
 pub(crate) mod sound;
@@ -151,6 +152,7 @@ pub struct App {
     pub calibration: calibrate::Panel,
     pub midi: rehearsal::Panel,
     pub sound: sound::Panel,
+    pub game: game::Panel,
     pub book: crate::notes::Book,
     bank: std::sync::Arc<Bank>,
     pending: Option<source::Take>,
@@ -303,7 +305,7 @@ fn open() -> Result<App, String> {
             .to_string_lossy()
             .into_owned()
     };
-    let song = book.project.song().clone();
+    let song = game::piano(book.project.song()).into_owned();
     let bank = std::sync::Arc::new(open_bank(&bank_path, &base.join("bank.bin"), ci)?);
     let duration = Preview::prepare(&song, &bank)?.status().duration;
     let mut chart = Chart::new(&song);
@@ -334,6 +336,7 @@ fn open() -> Result<App, String> {
     Ok(App {
         calibration: calibrate::Panel::default(),
         sound: sound::Panel::new(midi_path.clone()),
+        game: game::Panel::new(midi_path.clone()),
         midi: rehearsal::Panel::new(midi_path, ci),
         book,
         bank,
@@ -395,6 +398,7 @@ fn caption(hwnd: Handle, app: &App) {
 fn sync_layer(hwnd: Handle, app: &mut App) {
     if app.midi.step != 0
         || app.sound.open
+        || app.game.open
         || app.book.open
         || app.calibration.active()
         || !app.placement.visible()
@@ -613,12 +617,21 @@ fn switch_keyboard(hwnd: Handle, app: &mut App) {
     {
         return;
     }
+    let recheck = app.game.active.is_some();
+    if recheck && let Err(e) = game::reset(app) {
+        app.hud_error = Some(e.into());
+        invalidate(hwnd);
+        return;
+    }
     app.keyboard = match app.keyboard {
         keys::Mapping::Studio => keys::Mapping::Virtual,
         keys::Mapping::Virtual => keys::Mapping::Studio,
     };
     app.overlay = canvas::overlay::Storage::default();
     calibrate::reload(hwnd, app);
+    if recheck {
+        game::open(hwnd, app);
+    }
     invalidate(hwnd);
     sync_layer(hwnd, app);
 }
@@ -632,6 +645,35 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     let layout = canvas::Layout::new(rect.r, rect.b, dpi);
     if app.calibration.active() && matches!(msg, 0x08 | 0x10) {
         calibrate::command(hwnd, app, 27);
+    }
+    if msg == 0x8153 && app.ci && wp >= 100 {
+        return Some(game::metric(app, wp));
+    }
+    if app.game.open {
+        match msg {
+            0x08 | 0x05 if msg == 0x08 || wp == 1 => {
+                game::interrupt(app);
+                invalidate(hwnd)
+            }
+            0x100 => {
+                // SAFETY: inspect only modifiers for this window's key event.
+                let modified = unsafe { GetKeyState(0x11) < 0 || GetKeyState(0x12) < 0 };
+                if !modified && (lp & (1 << 30) == 0 || matches!(wp, 0x25 | 0x27)) {
+                    game::command(hwnd, app, wp)
+                }
+                return Some(0);
+            }
+            0x200..=0x202 => {
+                if msg == 0x201
+                    && let Some(k) =
+                        layout.game_hit(app, lp as i16 as i32, (lp >> 16) as i16 as i32)
+                {
+                    game::command(hwnd, app, k)
+                }
+                return Some(0);
+            }
+            _ => {}
+        }
     }
     if msg == 0x8153 && app.ci && wp >= 80 {
         return Some(app.sound.metric(wp, app.player.volume()));
@@ -903,6 +945,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         0x113 if wp == 2 => calibrate::timer(hwnd, app),
         0x113 if wp == 3 => rehearsal::tick(hwnd, app),
         0x113 if wp == 4 => sound::tick(hwnd, app),
+        0x113 if wp == 5 => game::tick(hwnd, app),
         0x100 | 0x104 if msg == 0x100 || (wp == 0x79 && lp & (1 << 29) == 0) => {
             let repeat = lp & (1 << 30) != 0;
             // SAFETY: querying the current window thread's key state only.
@@ -916,6 +959,15 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 if !repeat && !modified && !shift {
                     calibrate::command(hwnd, app, wp);
                 }
+                return Some(0);
+            }
+            if wp == 0x78
+                && !shift
+                && !repeat
+                && !down(0x12)
+                && (!app.keys.0.contains(&9) || down(0x11))
+            {
+                game::open(hwnd, app);
                 return Some(0);
             }
             if wp == 0x77
@@ -1083,6 +1135,10 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 return Some(0);
             }
             if source::available(app) && app.pressed.is_none() {
+                if msg == 0x201 && !app.book.open && layout.game_open(app, x, y) {
+                    game::open(hwnd, app);
+                    return Some(0);
+                }
                 if msg == 0x201 && !app.book.open && layout.sound_open(x, y) {
                     sound::open(hwnd, app);
                     return Some(0);

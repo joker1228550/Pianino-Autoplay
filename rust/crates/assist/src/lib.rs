@@ -22,3 +22,4 @@ pub enum Error {
     Overflow,
     Finished,
 }
+pub mod majestic;

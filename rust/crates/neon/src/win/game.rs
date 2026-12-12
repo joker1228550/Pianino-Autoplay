@@ -1,0 +1,344 @@
+//! F9 prepares a separate MIDI from an immutable project snapshot. This panel
+//! has no game window, input sink or system-wide keyboard access.
+use super::*;
+use pianino_assist::majestic::{self, Review, Tempo};
+use pianino_midi::Song;
+use std::{
+    borrow::Cow,
+    sync::Arc,
+    thread::{self, JoinHandle},
+};
+const TIMER: usize = 5;
+const ERROR: &str = "Не удалось подготовить партию";
+type Work = JoinHandle<Result<Review, &'static str>>;
+
+pub struct Panel {
+    pub open: bool,
+    pub active: Option<Arc<Review>>,
+    pub draft: Option<Arc<Review>>,
+    pub slower: bool,
+    pub confirm: usize,
+    pub side: usize,
+    pub anchor: u64,
+    pub phase: Phase,
+    pub status: String,
+    pub error: bool,
+    pub target: PathBuf,
+    base: PathBuf,
+    job: Option<Work>,
+    player: Option<Player>,
+    saved: usize,
+}
+impl Panel {
+    pub fn new(base: PathBuf) -> Self {
+        Self {
+            open: false,
+            active: None,
+            draft: None,
+            slower: false,
+            confirm: 0,
+            side: 0,
+            anchor: 0,
+            phase: Phase::Ready,
+            status: String::new(),
+            error: false,
+            target: base.clone(),
+            base,
+            job: None,
+            player: None,
+            saved: 0,
+        }
+    }
+    fn stop(&mut self) {
+        if let Some(mut p) = self.player.take() {
+            p.action(2)
+        }
+        self.phase = Phase::Ready;
+        self.side = 0;
+    }
+    fn error(&mut self, e: &str) {
+        self.status = e.into();
+        self.error = true;
+    }
+    pub fn loading(&self) -> bool {
+        self.job.is_some()
+    }
+    fn reserve_name(&mut self) -> Result<(), &'static str> {
+        for n in 1..=1000 {
+            let ext = if n == 1 {
+                "majestic.mid".into()
+            } else {
+                format!("majestic-{n}.mid")
+            };
+            let path = self.base.with_extension(ext);
+            if !path
+                .try_exists()
+                .map_err(|_| "Проверьте доступ к папке исходника")?
+            {
+                self.target = path;
+                return Ok(());
+            }
+        }
+        Err("В этой папке слишком много копий")
+    }
+}
+
+pub(super) fn piano(song: &Song) -> Cow<'_, Song> {
+    if !song.notes.iter().any(|n| n.channel == 9) {
+        return Cow::Borrowed(song);
+    }
+    let mut out = song.clone();
+    out.notes.retain(|n| n.channel != 9);
+    Cow::Owned(out)
+}
+pub(super) fn metric(app: &App, key: usize) -> isize {
+    let p = &app.game;
+    let r = p.draft.as_ref();
+    match key {
+        100 => p.open as isize,
+        101 => r.is_some() as isize,
+        102 => r.map_or(-1, |x| x.report.speed as isize),
+        103 => r.map_or(-1, |x| x.report.added as isize),
+        104 => r.map_or(-1, |x| x.report.playable() as isize),
+        105 => p.confirm as isize,
+        106 => p.active.is_some() as isize,
+        107 => p.side as isize,
+        108 => p.phase as isize,
+        109 => p.error as isize,
+        110 => p.saved as isize,
+        111 => app.chart.notes.len() as isize,
+        112 => r.map_or(-1, |x| x.report.drums as isize),
+        113 => r.map_or(-1, |x| x.report.restored as isize),
+        114 => p.slower as isize,
+        _ => -1,
+    }
+}
+fn build(app: &mut App) -> Result<(), &'static str> {
+    let p = &mut app.game;
+    p.stop();
+    p.draft = None;
+    p.status.clear();
+    p.error = false;
+    let project = app.book.project.clone();
+    let layout = app.keyboard.preparation();
+    let tempo = if p.slower {
+        Tempo::AllowSlower
+    } else {
+        Tempo::Keep
+    };
+    p.job = Some(
+        thread::Builder::new()
+            .name("Majestic".into())
+            .spawn(move || majestic::prepare(&project, &layout, tempo))
+            .map_err(|_| ERROR)?,
+    );
+    Ok(())
+}
+pub(super) fn open(hwnd: Handle, app: &mut App) {
+    if !source::available(app)
+        || app.practice.is_some()
+        || app.book.open
+        || app.pressed.is_some()
+        || app.calibration.active()
+    {
+        return;
+    }
+    app.layer.hide();
+    app.hover = None;
+    app.shifts = 0;
+    let p = &mut app.game;
+    p.open = true;
+    p.confirm = 0;
+    p.anchor = 0;
+    p.slower = p.active.as_ref().is_some_and(|x| x.report.speed != 100);
+    // SAFETY: this timer only polls the owned preparation and A/B players.
+    if unsafe { SetTimer(hwnd, TIMER, 35, 0) } == 0 {
+        p.error("Не удалось запустить таймер окна");
+    } else if let Err(e) = build(app) {
+        app.game.error(e)
+    }
+    invalidate(hwnd)
+}
+fn close(hwnd: Handle, app: &mut App) {
+    let p = &mut app.game;
+    p.stop();
+    p.open = false;
+    p.confirm = 0;
+    p.draft = None;
+    p.job = None;
+    // SAFETY: kill only the F9 timer for this window.
+    unsafe {
+        KillTimer(hwnd, TIMER);
+    }
+    refresh(hwnd, app);
+    sync_layer(hwnd, app);
+}
+pub(super) fn tick(hwnd: Handle, app: &mut App) {
+    let p = &mut app.game;
+    if !p.open {
+        return;
+    }
+    if p.job.as_ref().is_some_and(|x| x.is_finished()) {
+        let job = p.job.take().unwrap();
+        match job.join().unwrap_or(Err(ERROR)) {
+            Ok(review) => p.draft = Some(Arc::new(review)),
+            Err(e) => p.error(e),
+        }
+        invalidate(hwnd);
+    }
+    if let Some(player) = &p.player {
+        let phase = player.read().0;
+        if phase != p.phase {
+            p.phase = phase;
+            if phase == Phase::Error {
+                p.error("Проверьте устройство вывода Windows");
+            }
+            invalidate(hwnd)
+        }
+    }
+}
+pub(super) fn interrupt(app: &mut App) {
+    app.game.confirm = 0;
+    if let Some(p) = &mut app.game.player {
+        p.pause_for_focus()
+    }
+}
+
+fn make(app: &App, song: &Song, from: u64) -> Result<(Player, u64), &'static str> {
+    let song = piano(song);
+    let tone = app.sound.applied;
+    let duration = Preview::prepare_tone(&song, &app.bank, 100, None, None, tone)
+        .map_err(|_| "Слишком много голосов или недопустимая длительность")?
+        .status()
+        .duration;
+    let start = song
+        .tempo_map
+        .tick_to_frame(from, pianino_preview::RATE)
+        .ok_or(ERROR)?;
+    if start >= duration {
+        return Err("Выберите более раннюю позицию");
+    }
+    let mut player = Player::new(song.into_owned(), app.bank.clone(), app.ci, duration, None)
+        .map_err(|_| "Не удалось запустить прослушивание")?;
+    player.set_sound(tone, 1., start, duration);
+    player.set_volume(app.player.volume());
+    Ok((player, duration))
+}
+fn activate(app: &mut App, selection: Option<Arc<Review>>) -> Result<(), &'static str> {
+    let song = selection
+        .as_ref()
+        .map_or_else(|| app.book.project.song(), |r| &r.song);
+    let (mut player, duration) = make(app, song, 0)?;
+    player.rehearse = app.player.rehearse;
+    app.chart = Chart::new(&piano(song));
+    app.duration = duration;
+    app.frame = 0;
+    app.player = player;
+    app.game.active = selection;
+    app.sound.play_version = true;
+    app.overlay = canvas::overlay::Storage::default();
+    Ok(())
+}
+pub(super) fn reset(app: &mut App) -> Result<(), &'static str> {
+    activate(app, None)
+}
+fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
+    let p = &mut app.game;
+    if k == 27 {
+        if p.confirm != 0 {
+            p.confirm = 0;
+            p.status.clear()
+        } else {
+            close(hwnd, app)
+        }
+        return Ok(());
+    }
+    if p.loading() {
+        return Ok(());
+    }
+    let confirmed = p.confirm != 0;
+    let k = if confirmed {
+        if k != 13 {
+            return Ok(());
+        }
+        std::mem::take(&mut p.confirm)
+    } else {
+        k
+    };
+    p.error = false;
+    p.status.clear();
+    if k == 0x54 {
+        p.slower = !p.slower;
+        return build(app);
+    }
+    if k == 0x52 && p.active.is_some() {
+        reset(app)?;
+        close(hwnd, app);
+        return Ok(());
+    }
+    let Some(review) = p.draft.clone() else {
+        return Err(ERROR);
+    };
+    let base = app.book.project.song();
+    match k {
+        0x41 | 0x42 => {
+            p.stop();
+            let song = if k == 0x41 { base } else { &review.song };
+            let (mut player, _) = make(app, song, app.game.anchor)?;
+            player.action(0);
+            app.game.player = Some(player);
+            app.game.side = k - 0x40;
+            app.game.phase = Phase::Opening;
+        }
+        0x25 | 0x27 | 0x24 => {
+            p.stop();
+            let step = u64::from(base.ppq) * 4;
+            p.anchor = match k {
+                0x25 => p.anchor.saturating_sub(step),
+                0x27 if p.anchor + step < base.duration_ticks => p.anchor + step,
+                0x27 => p.anchor,
+                _ => 0,
+            };
+        }
+        0x20 => {
+            if let Some(player) = &mut p.player
+                && matches!(p.phase, Phase::Playing | Phase::Paused)
+            {
+                player.action(1)
+            }
+        }
+        0x73 => p.stop(),
+        13 | 0x53 => {
+            p.stop();
+            if !review.report.playable() {
+                return Err("Партия перегружена. Проверьте темп и повторные ноты");
+            }
+            if k == 0x53 && !confirmed {
+                p.reserve_name()?;
+            }
+            if !confirmed && (review.report.speed != 100 || k == 0x53) {
+                p.confirm = k;
+                return Ok(());
+            }
+            if k == 0x53 {
+                review.save(&p.target)?;
+                p.saved += 1;
+                p.status = format!(
+                    "Сохранено рядом с исходником  ·  {}",
+                    p.target.file_name().unwrap_or_default().to_string_lossy()
+                );
+            } else {
+                activate(app, Some(review))?;
+                close(hwnd, app);
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+pub(super) fn command(hwnd: Handle, app: &mut App, k: usize) {
+    if let Err(e) = key(hwnd, app, k) {
+        app.game.error(e)
+    }
+    invalidate(hwnd)
+}

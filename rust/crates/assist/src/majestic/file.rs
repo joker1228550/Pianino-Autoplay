@@ -1,0 +1,230 @@
+//! Portable SMF 0, one piano. Keep the source PPQ and all tempo changes.
+//! A sequencer-specific bitmap marks only generated note-ons. Bind it to the
+//! entire exported SMF, so any external edits invalidate automatic restoration.
+use super::{Layout, projection::Projection, sustain::Repeat};
+use pianino_midi::{Note, Song, project_file::sha256};
+
+const TAG: &[u8] = b"\x7dPNMS01";
+const BAD: &str = "Не удалось представить игровую партию в MIDI";
+const RANGE: &str = "Слишком большой интервал в MIDI";
+
+pub(super) struct Export {
+    pub song: Song,
+    pub bytes: Vec<u8>,
+    pub order: Vec<usize>,
+    pub generated: Vec<bool>,
+    pub clipped: usize,
+}
+impl Export {
+    pub fn safe_repeats(&self, layout: &Layout) -> bool {
+        let notes = &self.song.notes;
+        let mut next = [u64::MAX; 512];
+        let mut last = [None; 512];
+        let key = |n: &Note| {
+            let key = layout[usize::from(n.pitch)].unwrap();
+            usize::from(key.code) * 2 + usize::from(key.shift)
+        };
+        for (n, &extra) in notes.iter().zip(&self.generated).rev() {
+            let k = key(n);
+            if extra {
+                let limit = next[k].min(last[k].unwrap_or(n.end_us));
+                if limit.saturating_sub(n.start_us) < 2_250_000
+                    || n.end_us.saturating_sub(n.start_us) < 2_000_000
+                {
+                    return false;
+                }
+                last[k] = Some(limit)
+            } else {
+                if last[k].is_some() && n.end_us.saturating_sub(n.start_us) < 2_000_000 {
+                    return false;
+                }
+                next[k] = n.start_us;
+                last[k] = None;
+            }
+        }
+        true
+    }
+}
+
+fn vlq(out: &mut Vec<u8>, value: u64) -> Result<(), &'static str> {
+    if value > 0x0fff_ffff {
+        return Err(RANGE);
+    }
+    for shift in [21, 14, 7] {
+        if value >> shift != 0 {
+            out.push((value >> shift) as u8 | 128)
+        }
+    }
+    out.push(value as u8 & 127);
+    Ok(())
+}
+
+fn position(song: &Song, us: u64) -> Result<u64, &'static str> {
+    let (mut a, mut b) = (0, song.duration_ticks);
+    while a < b {
+        let t = a + (b - a) / 2;
+        if song.tempo_map.tick_to_us(t).ok_or(BAD)? < us {
+            a = t + 1
+        } else {
+            b = t
+        }
+    }
+    if song.tempo_map.tick_to_us(a) != Some(us) {
+        return Err(BAD);
+    }
+    Ok(a)
+}
+
+pub(super) fn encode(
+    source: &Song,
+    p: &Projection,
+    repeats: &[Repeat],
+    speed: u16,
+) -> Result<Export, &'static str> {
+    if p.notes.len() + repeats.len() > pianino_midi::MAX_NOTES {
+        return Err(BAD);
+    }
+    let mut starts: Vec<_> = p
+        .notes
+        .iter()
+        .enumerate()
+        .map(|(i, n)| (n.start_tick, n.pitch, i, false))
+        .collect();
+    for r in repeats {
+        let n = &p.notes[r.index];
+        let tick = position(source, r.at_us)?;
+        if !(n.start_tick < tick && tick < n.end_tick) {
+            return Err(BAD);
+        }
+        starts.push((tick, n.pitch, r.index, true));
+    }
+    starts.sort_unstable();
+    let order = starts.iter().map(|x| x.2).collect();
+    let generated: Vec<_> = starts.iter().map(|x| x.3).collect();
+    let mut events = Vec::with_capacity(2 * starts.len());
+    let mut next = [None; 128];
+    let mut clipped = 0;
+    for &(on, pitch, i, _) in starts.iter().rev() {
+        let n = &p.notes[i];
+        let t = &mut next[pitch as usize];
+        let mut end = n.end_tick;
+        if let Some((when, j)) = *t
+            && when < end
+        {
+            end = when;
+            if j != i {
+                clipped += 1
+            }
+        }
+        if on >= end {
+            return Err(BAD);
+        }
+        *t = Some((on, i));
+        events.push((on, 0x90, pitch, n.velocity));
+        events.push((end, 0x80, pitch, 0));
+    }
+    events.sort_unstable();
+    let mut bytes = b"MThd\0\0\0\x06\0\0\0\x01".to_vec();
+    bytes.extend(source.ppq.to_be_bytes());
+    bytes.extend(b"MTrk\0\0\0\0");
+    let mut seal = None;
+    if !repeats.is_empty() {
+        bytes.extend([0, 255, 127]);
+        let count = generated.len().div_ceil(8);
+        vlq(&mut bytes, (TAG.len() + 32 + count) as u64)?;
+        bytes.extend(TAG);
+        seal = Some(bytes.len());
+        bytes.extend([0; 32]);
+        for part in generated.chunks(8) {
+            bytes.push(
+                part.iter()
+                    .enumerate()
+                    .fold(0u8, |v, (i, &b)| v | ((b as u8) << i)),
+            );
+        }
+    }
+    let mut pos = 0;
+    let mut changes = source.tempo_map.changes().peekable();
+    for (tick, status, pitch, v) in events.into_iter().chain([(p.duration_ticks, 0, 0, 0)]) {
+        while let Some((at, micros)) = changes.next_if(|x| x.0 <= tick) {
+            let tempo = (u64::from(micros) * 100 + u64::from(speed) / 2) / u64::from(speed);
+            if !(1..=0xffffff).contains(&tempo) {
+                return Err("Предложенный темп вне диапазона MIDI");
+            }
+            vlq(&mut bytes, at.checked_sub(pos).ok_or(BAD)?)?;
+            bytes.extend([0xff, 0x51, 3]);
+            bytes.extend(&(tempo as u32).to_be_bytes()[1..]);
+            pos = at;
+        }
+        vlq(&mut bytes, tick.checked_sub(pos).ok_or(BAD)?)?;
+        bytes.extend(if status == 0 {
+            [0xff, 47, 0]
+        } else {
+            [status, pitch, v]
+        });
+        pos = tick;
+    }
+    let len = (bytes.len() - 22) as u32;
+    bytes[18..22].copy_from_slice(&len.to_be_bytes());
+    if let Some(i) = seal {
+        let digest = sha256(&bytes);
+        bytes[i..i + 32].copy_from_slice(&digest)
+    }
+    let song = pianino_midi::parse(&bytes).map_err(|_| BAD)?;
+    if song.notes.len() != generated.len() {
+        return Err(BAD);
+    }
+    Ok(Export {
+        song,
+        bytes,
+        order,
+        generated,
+        clipped,
+    })
+}
+
+pub(super) fn recover(bytes: &[u8], song: &Song) -> Option<(Song, Vec<Vec<usize>>)> {
+    // Require the exact, canonical header, VLQ, marker and checksum. Never
+    // infer a generated attack from pitch, note length or spacing alone.
+    let count = song.notes.len().div_ceil(8);
+    let mut prefix = vec![0, 255, 127];
+    vlq(&mut prefix, (TAG.len() + 32 + count) as u64).ok()?;
+    prefix.extend(TAG);
+    if !bytes.get(22..)?.starts_with(&prefix) {
+        return None;
+    }
+    let i = 22 + prefix.len();
+    let digest = bytes.get(i..i + 32)?;
+    let flags = bytes.get(i + 32..i + 32 + count)?;
+    let mut copy = bytes.to_vec();
+    copy[i..i + 32].fill(0);
+    if sha256(&copy) != digest {
+        return None;
+    }
+    let mut base = song.clone();
+    base.notes.clear();
+    let mut links: Vec<Vec<usize>> = Vec::new();
+    let mut last: [Option<usize>; 128] = [None; 128];
+    for (j, n) in song.notes.iter().enumerate() {
+        let k = n.pitch as usize;
+        if flags[j / 8] & (1 << (j % 8)) == 0 {
+            last[k] = Some(base.notes.len());
+            base.notes.push(n.clone());
+            links.push(vec![j]);
+        } else {
+            let index = last[k]?;
+            let src = &mut base.notes[index];
+            if src.end_tick != n.start_tick
+                || src.velocity != n.velocity
+                || src.channel != n.channel
+                || src.track != n.track
+            {
+                return None;
+            }
+            src.end_tick = n.end_tick;
+            src.end_us = n.end_us;
+            links[index].push(j);
+        }
+    }
+    Some((base, links))
+}

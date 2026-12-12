@@ -9,3 +9,4 @@ publish = false
 pianino-preview = { path = "../preview" }
 pianino-midi = { path = "../midi" }
 pianino-output = { path = "../output" }
+pianino-assist = { path = "../assist" }

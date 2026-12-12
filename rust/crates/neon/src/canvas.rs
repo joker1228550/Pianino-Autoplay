@@ -1,6 +1,7 @@
 //! Double-buffered GDI for the M1 native window. The same layout drives hit
 //! testing and painting. Display time comes from played frames, never a timer.
 mod calibrate;
+mod game;
 mod lesson;
 mod neon;
 pub mod overlay;
@@ -405,7 +406,8 @@ impl Canvas<'_> {
         let (w, h) = (self.layout.w, self.layout.h);
         let compact = h < 680;
         self.bar(0, 0, w + 1, h + 1, BG);
-        let studio = !app.sound.open
+        let studio = !app.game.open
+            && !app.sound.open
             && app.midi.step == 0
             && !app.calibration.active()
             && !app.book.open
@@ -418,6 +420,10 @@ impl Canvas<'_> {
         self.bar(0, 63, w, 1, 0x292743);
         self.brand();
         self.bar(276, 24, 1, 16, 0x42405c);
+        if app.game.open {
+            self.game(app);
+            return;
+        }
         if app.sound.open {
             self.sound(app);
             return;
@@ -572,6 +578,12 @@ impl Canvas<'_> {
                 app.frame,
                 app.player.rehearse,
             )
+        } else if let Some(prepared) = &app.game.active {
+            format!(
+                "Majestic    /    Нот: {}    /    Темп {}%",
+                app.chart.notes.len(),
+                prepared.report.speed
+            )
         } else if app.player.rehearse {
             format!(
                 "MIDI    /    Нот: {}    /    Вступление 3 с",
@@ -640,6 +652,9 @@ impl Canvas<'_> {
             && app.practice.as_ref().is_none_or(|t| t.desk.is_none())
         {
             self.action_label((w - 547, top + 26, 106), "Ноты  E", CYAN);
+            if app.practice.is_none() {
+                self.game_entry(app, top);
+            }
         }
         let channels = app.chart.channels;
         let colors = [CYAN, PURPLE, 0x84addf, 0xf9ba85];

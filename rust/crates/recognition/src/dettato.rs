@@ -1,0 +1,237 @@
+//! Dettato 2.0.1 intermediate stages. Inputs are explicitly separated:
+//! source PCM time (44.1 kHz), retuned pitched audio (16 kHz), probability
+//! maps, and grouped tracks. There is no network inference in this module.
+//! Windowing/decoding adapted from KobiMusic 097b0bd, Apache-2.0.
+//! Changes: bounded Rust CPU operations with cancellation, using the
+//! segment ownership rules from Pianino Studio 3.18.7 dettato_worker.py.
+use crate::{Note, check, writer};
+use std::{
+    collections::BTreeMap,
+    ops::Range,
+    sync::{Arc, atomic::AtomicBool},
+};
+
+pub mod assets;
+pub mod transcriber;
+
+pub const RATE: usize = 44_100;
+const OWNED: usize = 16 * RATE;
+const CONTEXT: usize = 4 * RATE;
+const LIMIT: usize = 200_000;
+const INVALID: &str = "Некорректные данные Dettato";
+
+/// All bounds are in the selected fragment, in real samples, end exclusive.
+#[derive(Debug, PartialEq)]
+pub struct Chunk {
+    pub core: Range<usize>,
+    pub context: Range<usize>,
+}
+
+pub fn chunks(samples: usize) -> Result<Vec<Chunk>, String> {
+    if !(1..=1800 * RATE).contains(&samples) {
+        return Err("Нужна непустая запись длительностью до 30 минут".into());
+    }
+    Ok((0..samples)
+        .step_by(OWNED)
+        .map(|start| {
+            let end = (start + OWNED).min(samples);
+            Chunk {
+                core: start..end,
+                context: start.saturating_sub(CONTEXT)..(end + CONTEXT).min(samples),
+            }
+        })
+        .collect())
+}
+
+/// The rate is that of the original recording, before any conversion.
+pub fn drum_warning(source_rate: Option<u32>) -> Option<&'static str> {
+    match source_rate {
+        None => Some("Ударные пропущены. Исходная частота звука неизвестна."),
+        Some(0..40_000) => Some("Ударные пропущены. Исходная частота звука ниже 40 кГц."),
+        _ => None,
+    }
+}
+
+/// Raw grouped output from one chunk. Times are local to its context.
+/// Rows are onset seconds, release seconds, MIDI pitch and velocity (1..127).
+pub struct Track {
+    pub program: u8,
+    pub drum: bool,
+    pub name: Option<String>,
+    pub notes: Vec<[f64; 4]>,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Event {
+    pub note: Note,
+    pub program: u8,
+    pub drum: bool,
+    pub name: Option<Arc<str>>,
+}
+
+#[derive(Debug)]
+pub struct Stitched {
+    pub notes: Vec<Event>,
+    pub duration: f64,
+    pub duplicates: usize,
+    pub continuations: usize,
+}
+
+impl Stitched {
+    /// As in the worker, no notes means no MIDI file.
+    pub fn midi(&self) -> Result<Option<writer::Dettato>, String> {
+        if self.notes.is_empty() {
+            return Ok(None);
+        }
+        let rows = self
+            .notes
+            .iter()
+            .map(|row| writer::InstrumentNote {
+                note: row.note,
+                program: row.program,
+                drum: row.drum,
+                name: row.name.as_deref(),
+            })
+            .collect::<Vec<_>>();
+        writer::dettato(&rows, self.duration).map(Some)
+    }
+}
+
+fn tick(t: f64) -> f64 {
+    (t * f64::from(writer::TICKS_PER_SECOND)).round_ties_even()
+}
+
+type Key = (u8, bool, u8);
+
+/// Consume one chunk of post-grouping results at a time. The callback may
+/// supply restored tracks. A failed or cancelled chunk yields no partial song.
+pub fn stitch(
+    samples: usize,
+    cancel: &AtomicBool,
+    mut tracks: impl FnMut(&Chunk) -> Result<Vec<Track>, String>,
+) -> Result<Stitched, String> {
+    check(cancel)?;
+    let time = |s: usize| s as f64 / RATE as f64;
+    let mut song = Stitched {
+        notes: Vec::new(),
+        duration: time(samples),
+        duplicates: 0,
+        continuations: 0,
+    };
+    let mut previous: BTreeMap<Key, Vec<usize>> = BTreeMap::new();
+    for chunk in chunks(samples)? {
+        check(cancel)?;
+        let start = time(chunk.core.start);
+        let end = time(chunk.core.end);
+        let left = time(chunk.context.start);
+        let right = time(chunk.context.end);
+        let first = song.notes.len();
+        // Only older chunks can own matching attacks. Do not collapse
+        // simultaneous notes from the current chunk, even on the same key.
+        for track in tracks(&chunk)? {
+            check(cancel)?;
+            if track.program > 127 {
+                return Err(INVALID.into());
+            }
+            let drum = track.drum;
+            let program = if drum { 0 } else { track.program };
+            let name = track
+                .name
+                .map(|s| Arc::<str>::from(s.chars().take(160).collect::<String>()));
+            for (i, row) in track.notes.into_iter().enumerate() {
+                if i % 128 == 0 {
+                    check(cancel)?;
+                }
+                let [on, off, pitch, velocity] = row;
+                if !on.is_finite()
+                    || !off.is_finite()
+                    || pitch.fract() != 0.
+                    || !(0.0..=127.).contains(&pitch)
+                    || !(1.0..=127.).contains(&velocity)
+                {
+                    return Err(INVALID.into());
+                }
+                let pitch = pitch as u8;
+                let velocity = velocity.round_ties_even() as u8;
+                let onset = (left + on).max(0.);
+                let release = (left + off).min(right);
+                if onset >= end || release <= onset || tick(release) <= tick(onset) {
+                    continue;
+                }
+                let mut matches = previous
+                    .get(&(program, drum, pitch))
+                    .into_iter()
+                    .flatten()
+                    .rev();
+                if onset < start {
+                    // A note clipped by the left context can continue an
+                    // older attack. An unmatched context note never starts one.
+                    if let Some(&idx) = matches.find(|&&idx| {
+                        let n = song.notes[idx].note;
+                        n.end >= start - 0.04 && (on <= 0.10 || (n.start - onset).abs() <= 0.04)
+                    }) {
+                        let n = &mut song.notes[idx].note;
+                        if release > n.end {
+                            n.end = release;
+                            song.continuations += 1;
+                        }
+                    }
+                    continue;
+                }
+                if onset - start <= 0.08
+                    && let Some(&idx) =
+                        matches.find(|&&idx| (song.notes[idx].note.start - onset).abs() <= 0.04)
+                {
+                    let n = &mut song.notes[idx].note;
+                    n.end = n.end.max(release);
+                    n.velocity = n.velocity.max(velocity);
+                    song.duplicates += 1;
+                    continue;
+                }
+                if song.notes.len() == LIMIT {
+                    return Err(
+                        "Распознано больше 200 000 нот. Выберите более короткий фрагмент".into(),
+                    );
+                }
+                song.notes.push(Event {
+                    note: Note {
+                        start: onset,
+                        end: release,
+                        pitch,
+                        velocity,
+                    },
+                    program,
+                    drum,
+                    name: name.clone(),
+                });
+            }
+        }
+        // Keep extended sustains, including those spanning several chunks.
+        previous.retain(|_, ids| {
+            ids.retain(|&id| song.notes[id].note.end >= end - 0.08);
+            !ids.is_empty()
+        });
+        for (i, row) in song.notes.iter().enumerate().skip(first) {
+            if row.note.end >= end - 0.08 {
+                previous
+                    .entry((row.program, row.drum, row.note.pitch))
+                    .or_default()
+                    .push(i);
+            }
+        }
+    }
+    check(cancel)?;
+    song.notes.sort_by(|a, b| {
+        a.note
+            .start
+            .total_cmp(&b.note.start)
+            .then(a.program.cmp(&b.program))
+            .then(a.note.pitch.cmp(&b.note.pitch))
+            .then(a.note.end.total_cmp(&b.note.end))
+    });
+    check(cancel)?;
+    Ok(song)
+}
+
+#[cfg(test)]
+mod tests;

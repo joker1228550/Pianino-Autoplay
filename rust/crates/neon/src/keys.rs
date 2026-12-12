@@ -23,6 +23,18 @@ pub enum Mapping {
 }
 
 impl Mapping {
+    #[cfg(any(windows, test))]
+    pub fn preparation(self) -> pianino_assist::majestic::Layout {
+        let mut keys = [None; 128];
+        for code in 1..=53u8 {
+            for shift in [false, true] {
+                if let Some(pitch) = self.pitch(isize::from(code) << 16, shift) {
+                    keys[pitch as usize] = Some(pianino_assist::majestic::Key { code, shift });
+                }
+            }
+        }
+        keys
+    }
     pub fn label(self, pitch: u8) -> Option<&'static str> {
         let (low, legends): (u8, &[u8]) = match self {
             Self::Studio => (LOW, LABEL),
@@ -200,5 +212,125 @@ mod tests {
         assert_eq!(horizon(7 * s, 20 * s, 16 * s), 16 * s);
         assert_eq!(horizon(19 * s, 20 * s, 20 * s), 20 * s);
         assert_eq!(horizon(0, s, 0), s);
+    }
+}
+
+#[cfg(test)]
+mod preparation_tests {
+    use super::*;
+    use pianino_assist::majestic::{Profile, Tempo, analyze, prepare};
+    use pianino_midi::Project;
+    #[test]
+    fn legacy_dense_fixture_keeps_every_attack_and_requires_explicit_tempo_choice() {
+        let project = Project::new(include_bytes!("../../../fixtures/t08-dense.mid")).unwrap();
+        let layout = Mapping::Virtual.preparation();
+        let full = prepare(&project, &layout, Tempo::Keep).unwrap();
+        assert_eq!(full.report.after.late_us, 386200);
+        assert_eq!(full.report.speed, 100);
+        assert!(full.midi().is_err());
+        let slow = prepare(&project, &layout, Tempo::AllowSlower).unwrap();
+        assert!(slow.report.playable());
+        assert_eq!(slow.report.speed, 46);
+        assert_eq!(slow.song.notes.len(), 21);
+        assert_eq!(project.song().notes[1].start_us, 112690);
+        assert_eq!(
+            analyze(&project.song().notes, &layout, 100, Profile::Reliable)
+                .unwrap()
+                .late_us,
+            626200
+        );
+    }
+    #[test]
+    fn same_physical_key_rechecked_against_layout_and_shift() {
+        let mut notes = pianino_midi::parse(include_bytes!("../../../fixtures/t08-majestic.mid"))
+            .unwrap()
+            .notes;
+        notes.truncate(2);
+        notes[0].pitch = 60;
+        notes[1].pitch = 61;
+        notes[1].start_us = notes[0].start_us;
+        let a = analyze(
+            &notes,
+            &Mapping::Virtual.preparation(),
+            100,
+            Profile::Preparation,
+        )
+        .unwrap();
+        assert_eq!((a.conflicts, a.shifts, a.late_us), (1, 1, 32_000));
+        let b = analyze(
+            &notes,
+            &Mapping::Studio.preparation(),
+            100,
+            Profile::Preparation,
+        )
+        .unwrap();
+        assert_eq!((b.conflicts, b.shifts, b.late_us), (0, 0, 0));
+    }
+    #[test]
+    fn game_copy_from_midi_and_recognition_does_not_slow_a_playable_score() {
+        for (file, bytes) in [
+            (
+                "majestic",
+                include_bytes!("../../../fixtures/t08-majestic.mid").as_slice(),
+            ),
+            (
+                "recognized",
+                include_bytes!("../../../fixtures/p06-transcribed.mid").as_slice(),
+            ),
+            (
+                "dettato",
+                include_bytes!("../../../fixtures/dettato.mid").as_slice(),
+            ),
+        ] {
+            let project = Project::new(bytes).unwrap();
+            let layout = Mapping::Virtual.preparation();
+            let first = prepare(&project, &layout, Tempo::AllowSlower).unwrap();
+            println!("{file} {:?} count={}", first.report, first.song.notes.len());
+            assert_eq!(first.report.speed, 100);
+            assert!(first.report.playable());
+            assert!(
+                first
+                    .song
+                    .notes
+                    .iter()
+                    .all(|n| (36..=96).contains(&n.pitch) && n.channel != 9)
+            );
+            if file == "majestic" {
+                // A melodic attack snaps the second group to 4.006 s. A
+                // further group at 6 s would leave less than the 2 s minimum.
+                let times: Vec<_> = first
+                    .song
+                    .notes
+                    .iter()
+                    .zip(&first.generated)
+                    .filter(|(_, b)| **b)
+                    .map(|(n, _)| n.start_us)
+                    .collect();
+                assert_eq!(
+                    times,
+                    [
+                        2_000_000, 2_000_000, 2_000_000, 4_006_000, 4_006_000, 4_006_000
+                    ]
+                );
+                assert_eq!(
+                    (
+                        first.report.folded,
+                        first.report.drums,
+                        first.report.merged,
+                        first.report.added
+                    ),
+                    (2, 2, 1, 6)
+                );
+            }
+            let saved = first.midi().unwrap();
+            let second = prepare(&Project::new(saved).unwrap(), &layout, Tempo::Keep).unwrap();
+            assert_eq!(second.midi().unwrap(), saved);
+            assert_eq!(bytes, project.bytes());
+            if let Some(folder) = std::env::var_os("PIANINO_T08_OUTPUT") {
+                first
+                    .save(&std::path::PathBuf::from(folder).join(format!("{file}.majestic.mid")))
+                    .unwrap()
+            }
+        }
     }
 }
