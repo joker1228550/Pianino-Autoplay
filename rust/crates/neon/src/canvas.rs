@@ -312,10 +312,17 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
     };
     if app.video {
         c.video(app);
-        if app.countdown!=0 {
-            let (x,y)=(layout.w/2,layout.h/2);
-            c.round(x-52,y-52,104,104,52,SURFACE);
-            c.label((x-50,y,100),&app.countdown.to_string(),50,700,WHITE,1);
+        if app.countdown != 0 {
+            let (x, y) = (layout.w / 2, layout.h / 2);
+            c.round(x - 52, y - 52, 104, 104, 52, SURFACE);
+            c.label(
+                (x - 50, y, 100),
+                &app.countdown.to_string(),
+                50,
+                700,
+                WHITE,
+                1,
+            );
         }
     } else {
         c.draw(app);
@@ -392,14 +399,17 @@ impl Canvas<'_> {
             WHITE,
             0,
         );
-        let meta = if let Some(reason)=&app.hud_error {
+        let meta = if let Some(reason) = &app.hud_error {
             reason.clone()
-        } else if app.countdown!=0 {
-            format!("До старта   ·   {} с",app.countdown)
+        } else if app.countdown != 0 {
+            format!("До старта   ·   {} с", app.countdown)
         } else if app.state == Phase::Error {
             "Проверьте аудиовыход Windows и повторите запуск".to_owned()
         } else if app.player.rehearse {
-            format!("MIDI    /    Нот: {}    /    Вступление 3 с",app.chart.notes.len())
+            format!(
+                "MIDI    /    Нот: {}    /    Вступление 3 с",
+                app.chart.notes.len()
+            )
         } else {
             format!(
                 "MIDI    /    Нот: {}    /    Фортепиано",
@@ -675,10 +685,13 @@ impl Canvas<'_> {
         self.circle(xend, h - 117, 6, CYAN);
         self.circle(xend, h - 117, 3, WHITE);
         for (index, (x, bw)) in BUTTONS.into_iter().enumerate() {
-            let paused = matches!(app.state,Phase::Paused|Phase::CountPaused);
+            let paused = matches!(app.state, Phase::Paused | Phase::CountPaused);
             let enabled = match index {
                 0 => !app.state.busy() || app.state == Phase::Stopping,
-                1 => matches!(app.state, Phase::Playing | Phase::Paused | Phase::CountIn | Phase::CountPaused),
+                1 => matches!(
+                    app.state,
+                    Phase::Playing | Phase::Paused | Phase::CountIn | Phase::CountPaused
+                ),
                 _ => app.state.busy() && app.state != Phase::Stopping,
             };
             let main = enabled && (index == 0 || (index == 1 && paused));

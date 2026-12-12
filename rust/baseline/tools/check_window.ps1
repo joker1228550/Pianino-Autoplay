@@ -99,6 +99,22 @@ public sealed class PianinoWindowProbe {
             throw new InvalidOperationException("Child did not answer overlay query " + msg);
         return unchecked((int)result.ToInt64());
     }
+    public void Snapshot() {
+        if (Query(0x8151, IntPtr.Zero, 0) != 1) throw new InvalidOperationException("No submitted HUD frame.");
+    }
+    public static int[] CheckPixels(byte[] bytes) {
+        int edges=0, background=0, ink=0;
+        for (int i=0; i<bytes.Length; i+=4) {
+            int a=bytes[i+3];
+            if (bytes[i]>a || bytes[i+1]>a || bytes[i+2]>a)
+                throw new InvalidOperationException("Invalid premultiplied alpha.");
+            if (a == 0) edges++;
+            else if (a == 255) ink++;
+            else background++;
+        }
+        if (edges==0 || background<100 || ink<100) throw new InvalidOperationException("No alpha coverage in HUD.");
+        return new int[]{edges, background, ink};
+    }
     public int[] HudBehavior() {
         var b = Bounds();
         int xy = ((b[0] + b[2]/2) & 0xffff) | ((b[1] + b[3]/2) << 16);
@@ -190,6 +206,8 @@ $evidence = [ordered]@{
     physical_sound = $false
     actions = [Collections.Generic.List[object]]::new()
     captures = [Collections.Generic.List[object]]::new()
+    hud_capture = 'Submitted BGRA DIB before desktop composition, exported in --ci only'
+    hud_alpha = [Collections.Generic.List[object]]::new()
     hud_captures = [Collections.Generic.List[object]]::new()
     hud_checks = [Collections.Generic.List[object]]::new()
     closed_runs = [Collections.Generic.List[object]]::new()
@@ -262,6 +280,27 @@ function Test-PianinoHud([bool]$Visible, [string]$Action, [string]$FocusBefore) 
 }
 
 function Get-PianinoBitmap($Target, [int]$Width, [int]$Height) {
+    if ($Target -ne $window) {
+        $window.Snapshot()
+        try { $raw = [IO.File]::ReadAllBytes($hudTemp) } finally { [IO.File]::Delete($hudTemp) }
+        if ($raw.Length -ne $Width*$Height*4) { throw 'HUD size changed during export.' }
+        $stats = [PianinoWindowProbe]::CheckPixels($raw)
+        $evidence.hud_alpha.Add([ordered]@{transparent=$stats[0]; translucent=$stats[1]; opaque=$stats[2]})
+        $format = [Drawing.Imaging.PixelFormat]::Format32bppPArgb
+        $bitmap = [Drawing.Bitmap]::new($Width, $Height, $format)
+        try {
+            $rect = [Drawing.Rectangle]::new(0, 0, $Width, $Height)
+            $data = $bitmap.LockBits($rect, [Drawing.Imaging.ImageLockMode]::WriteOnly, $format)
+            try {
+                if ($data.Stride -ne $Width*4) { throw 'Unexpected stride.' }
+                [Runtime.InteropServices.Marshal]::Copy($raw, 0, $data.Scan0, $raw.Length)
+            } finally { $bitmap.UnlockBits($data) }
+            return $bitmap
+        } catch {
+            $bitmap.Dispose()
+            throw
+        }
+    }
     $bitmap = [Drawing.Bitmap]::new($Width, $Height, [Drawing.Imaging.PixelFormat]::Format32bppRgb)
     try {
         $canvas = [Drawing.Graphics]::FromImage($bitmap)
@@ -411,6 +450,8 @@ try {
     if ($priorDpi -eq [IntPtr]::Zero) { throw 'Unable to use physical pixel coordinates.' }
     $info = [Diagnostics.ProcessStartInfo]::new($Exe)
     $info.UseShellExecute = $false
+    $hudTemp = Join-Path $OutputDir ([guid]::NewGuid().ToString() + '.bgra')
+    $info.Environment['PIANINO_HUD_FRAME'] = $hudTemp
     $info.WorkingDirectory = Split-Path -Parent $Exe
     foreach ($item in @('--ci', $Bank, $Midi)) { $info.ArgumentList.Add($item) }
     $child = [Diagnostics.Process]::Start($info)

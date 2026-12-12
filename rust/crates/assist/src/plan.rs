@@ -2,8 +2,8 @@
 //! after tempo-map conversion and unison folding. The software piano has no
 //! physical key conflicts with the player. This does not authorize game input.
 use crate::{
-    Adaptive, Capacity, Error, Level, Outcome, Phrase, Results, Review, Transition, commit_horizon_ms,
-    safe_rest,
+    Adaptive, Capacity, Error, Level, Outcome, Phrase, Results, Review, Transition,
+    commit_horizon_ms, safe_rest,
 };
 use std::collections::{HashSet, VecDeque};
 use std::ops::Range;
@@ -128,7 +128,13 @@ fn variant(
 ) -> Vec<Owner> {
     let mut owners: Vec<_> = notes
         .iter()
-        .map(|n| if n.piano_supported { Owner::Piano } else { Owner::Unavailable })
+        .map(|n| {
+            if n.piano_supported {
+                Owner::Piano
+            } else {
+                Owner::Unavailable
+            }
+        })
         .collect();
     let mut starts = VecDeque::<u64>::new();
     let mut last = [None::<u64>; 128];
@@ -168,22 +174,31 @@ fn variant(
             }
             let n = notes[idx];
             let t = n.start_us;
-            if last[usize::from(input.key)].is_some_and(|p| {
-                t.abs_diff(p) < (cap.repeat_ms * 1000.0).ceil() as u64
-            }) {
+            if last[usize::from(input.key)]
+                .is_some_and(|p| t.abs_diff(p) < (cap.repeat_ms * 1000.0).ceil() as u64)
+            {
                 continue;
             }
             if previous.is_some_and(|(p, at)| {
                 let travel = u64::from(p.key.abs_diff(input.key)) * u64::from(profile.travel_us);
-                let shift = if p.shift == input.shift { 0 } else { u64::from(profile.shift_us) };
+                let shift = if p.shift == input.shift {
+                    0
+                } else {
+                    u64::from(profile.shift_us)
+                };
                 t - at < travel.max(shift)
             }) {
                 continue;
             }
-            if held.iter().any(|(p, _)| p.key == input.key || p.shift != input.shift) {
+            if held
+                .iter()
+                .any(|(p, _)| p.key == input.key || p.shift != input.shift)
+            {
                 continue;
             }
-            let mask = held.iter().fold(1u128 << input.key, |m, (p, _)| m | (1u128 << p.key));
+            let mask = held
+                .iter()
+                .fold(1u128 << input.key, |m, (p, _)| m | (1u128 << p.key));
             if !held.is_empty() && !profile.chords.iter().any(|&c| mask & c == mask) {
                 continue;
             }
@@ -201,7 +216,9 @@ fn variant(
     }
     // Keep both participants for a sparse joint performance when possible.
     if owners.len() > 1 && owners.iter().all(|&o| o == Owner::Human) {
-        if let Some(index) = notes.iter().rposition(|n| n.piano_supported && !n.melody)
+        if let Some(index) = notes
+            .iter()
+            .rposition(|n| n.piano_supported && !n.melody)
             .or_else(|| notes.iter().rposition(|n| n.piano_supported))
         {
             owners[index] = Owner::Piano;
@@ -235,7 +252,8 @@ impl LocalPlan {
             return Err(Error::InvalidNote);
         }
         // Every allowed boundary must reset all inter-key travel budgets.
-        if profile.highest > 127 || profile.lowest > profile.highest
+        if profile.highest > 127
+            || profile.lowest > profile.highest
             || u64::from(profile.travel_us) * 127 > 1_200_000
             || profile.shift_us > 1_200_000
         {
@@ -260,8 +278,10 @@ impl LocalPlan {
             if previous != Some(n.start_us) {
                 simultaneous = 0;
             }
-            if n.pitch > 127 || n.input.is_some_and(|k| k.key > 127)
-                || !ids.insert(n.id) || simultaneous & (1u128 << n.pitch) != 0
+            if n.pitch > 127
+                || n.input.is_some_and(|k| k.key > 127)
+                || !ids.insert(n.id)
+                || simultaneous & (1u128 << n.pitch) != 0
             {
                 return Err(Error::InvalidNote);
             }
@@ -272,7 +292,11 @@ impl LocalPlan {
         }
         let mut fixed: [Vec<Owner>; 5] = std::array::from_fn(|_| Vec::new());
         for level in Level::ALL.into_iter().rev() {
-            let cap = level.limits(profile.notes_per_second, profile.held_keys, profile.repeat_ms)?;
+            let cap = level.limits(
+                profile.notes_per_second,
+                profile.held_keys,
+                profile.repeat_ms,
+            )?;
             let upper = level.next().map(|l| fixed[l as usize].as_slice());
             fixed[level as usize] = variant(&notes, profile, cap, upper);
         }
@@ -336,7 +360,10 @@ impl LocalPlan {
             return Err(Error::InvalidOrder);
         }
         let part = self.parts[index].clone();
-        let n = self.owners[part.clone()].iter().filter(|&&o| o == Owner::Human).count();
+        let n = self.owners[part.clone()]
+            .iter()
+            .filter(|&&o| o == Owner::Human)
+            .count();
         if !interrupted && results.expected() != n as u64 {
             return Err(Error::InvalidNote);
         }
@@ -344,7 +371,12 @@ impl LocalPlan {
         if now_us <= end + 380_000 {
             return Ok(Review::Waiting);
         }
-        let mut phrase = Phrase::new(index as u64, self.levels[index], end as f64 / 1000.0, results);
+        let mut phrase = Phrase::new(
+            index as u64,
+            self.levels[index],
+            end as f64 / 1000.0,
+            results,
+        );
         phrase.interrupted = interrupted;
         let r = self.control.review(phrase, now_us as f64 / 1000.0)?;
         if r != Review::Waiting {
@@ -361,7 +393,10 @@ impl LocalPlan {
             return Transition::AlreadyVisible;
         }
         let horizon = u64::from(commit_horizon_ms(None).unwrap()) * 1000;
-        self.visible_us = self.visible_us.max(now_us.saturating_add(horizon)).max(shown_through_us);
+        self.visible_us = self
+            .visible_us
+            .max(now_us.saturating_add(horizon))
+            .max(shown_through_us);
         let Some(next) = self.control.pending() else {
             return Transition::SamePlan;
         };
@@ -379,7 +414,8 @@ impl LocalPlan {
             }
             let before = count(&self.notes[range.clone()], &self.owners[range.clone()]);
             let after = count(&self.notes[range.clone()], &proposed[range]);
-            if next > self.control.current() && after.peak_density > before.peak_density
+            if next > self.control.current()
+                && after.peak_density > before.peak_density
                 && after.peak_chord > before.peak_chord
             {
                 blocked = Transition::DensityAndChordIncrease;

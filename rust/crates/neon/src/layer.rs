@@ -226,7 +226,11 @@ impl Popup {
                 DestroyWindow(hwnd);
                 return Err("Не удалось связать окно HUD".into());
             }
-            Ok(Self { hwnd, owner, cookie })
+            Ok(Self {
+                hwnd,
+                owner,
+                cookie,
+            })
         }
     }
 
@@ -322,6 +326,27 @@ pub struct Layer {
 }
 
 impl Layer {
+    /// CI-only owner request. Copy the exact premultiplied bytes previously
+    /// submitted to UpdateLayeredWindow, with no new paint or desktop capture.
+    pub fn snapshot(&self) -> Option<()> {
+        use std::io::Write;
+        let p = self.popup.as_ref().filter(|p| p.alive())?;
+        let dib = self.dib.as_ref()?;
+        let [w, h] = dib.size;
+        let dest = std::env::var_os("PIANINO_HUD_FRAME")?;
+        // SAFETY: called synchronously by the owner between paints. Only a
+        // visible, fully submitted frame of the matching window is exported.
+        unsafe {
+            if IsWindowVisible(p.hwnd) == 0 || GetWindowLongPtrW(p.hwnd, USER_DATA) != dib.dc as isize
+            {
+                return None;
+            }
+            GdiFlush();
+            let bytes = std::slice::from_raw_parts(dib.pixels.cast::<u8>(), (w * h * 4) as usize);
+            std::fs::File::create_new(dest).ok()?.write_all(bytes).ok()
+        }
+    }
+
     pub fn hide(&mut self) {
         if let Some(p) = self.popup.as_ref().filter(|p| p.alive()) {
             // SAFETY: SW_HIDE on the UI thread leaves the reusable DIB intact.
@@ -342,7 +367,11 @@ impl Layer {
     ) -> Result<(), String> {
         let [x, y, width, height] = bounds;
         let size = [width, height];
-        if self.popup.as_ref().is_none_or(|p| p.owner != owner || !p.alive()) {
+        if self
+            .popup
+            .as_ref()
+            .is_none_or(|p| p.owner != owner || !p.alive())
+        {
             self.popup = Some(Popup::new(owner)?);
         }
         let hwnd = self.popup.as_ref().expect("popup just created").hwnd;
@@ -363,18 +392,7 @@ impl Layer {
             draw(dib.dc, buf);
             GdiFlush();
             let blend = [0, 0, opacity, 1]; // AC_SRC_OVER, AC_SRC_ALPHA
-            if UpdateLayeredWindow(
-                hwnd,
-                0,
-                &[x, y],
-                &size,
-                dib.dc,
-                &[0, 0],
-                0,
-                &blend,
-                2,
-            ) == 0
-            {
+            if UpdateLayeredWindow(hwnd, 0, &[x, y], &size, dib.dc, &[0, 0], 0, &blend, 2) == 0 {
                 let error = std::io::Error::last_os_error();
                 ShowWindow(hwnd, 0);
                 return Err(format!("Ошибка показа HUD. {error}"));
@@ -394,8 +412,18 @@ mod tests {
 
     #[test]
     fn work_area_clips_negative_origin_and_taskbar() {
-        let work = Rect { l: -1920, t: -100, r: 0, b: 940 };
-        let area = Rect { l: 0, t: 0, r: 1024, b: 768 };
+        let work = Rect {
+            l: -1920,
+            t: -100,
+            r: 0,
+            b: 940,
+        };
+        let area = Rect {
+            l: 0,
+            t: 0,
+            r: 1024,
+            b: 768,
+        };
         assert_eq!(clip([-2000, 300], area, work), Some([-1920, 300, 944, 640]));
         assert_eq!(clip([0, 300], area, work), None);
         assert_eq!(clip([-1100, -868], area, work), None);

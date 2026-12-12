@@ -1,7 +1,9 @@
 //! Local Windows preview. Only this window consumes keyboard and mouse input.
 //! The window is owned by this UI thread. No application references cross the ABI.
 use super::{
-    canvas, hud::Placement, layer,
+    canvas,
+    hud::Placement,
+    layer,
     model::{Chart, Keys},
     runtime::{Phase, Player},
 };
@@ -274,33 +276,33 @@ fn sync_layer(hwnd: Handle, app: &mut App) {
         return;
     }
     // SAFETY: hwnd is the local owner, on the same UI thread.
-    let dpi=unsafe {GetDpiForWindow(hwnd)};
-    let options=app.placement.settings();
-    let Some(bounds)=layer::viewport(hwnd).and_then(|r| options.bounds(r,dpi)) else {
+    let dpi = unsafe { GetDpiForWindow(hwnd) };
+    let options = app.placement.settings();
+    let Some(bounds) = layer::viewport(hwnd).and_then(|r| options.bounds(r, dpi)) else {
         app.layer.hide();
         return;
     };
-    let mut layer=std::mem::take(&mut app.layer);
-    let result=layer.show(hwnd,bounds,options.opacity,|dc,buf| {
-        canvas::overlay::paint(dc,buf,bounds,app);
+    let mut layer = std::mem::take(&mut app.layer);
+    let result = layer.show(hwnd, bounds, options.opacity, |dc, buf| {
+        canvas::overlay::paint(dc, buf, bounds, app);
     });
-    if let Err(reason)=result {
+    if let Err(reason) = result {
         layer.hide();
-        app.hud_error=Some(reason);
+        app.hud_error = Some(reason);
         app.placement.cancel();
-        app.placement.active=false;
+        app.placement.active = false;
         invalidate(hwnd);
     } else if app.hud_error.take().is_some() {
         invalidate(hwnd);
     }
-    app.layer=layer;
+    app.layer = layer;
 }
 
 fn refresh(hwnd: Handle, app: &mut App) {
-    let seconds=app.player.tick(std::time::Instant::now());
+    let seconds = app.player.tick(std::time::Instant::now());
     let (state, frame) = app.player.read();
-    let changed=seconds!=app.countdown || state!=app.state || frame!=app.frame;
-    app.countdown=seconds;
+    let changed = seconds != app.countdown || state != app.state || frame != app.frame;
+    app.countdown = seconds;
     if state != app.state {
         app.state = state;
         caption(hwnd, app);
@@ -323,7 +325,7 @@ fn refresh(hwnd: Handle, app: &mut App) {
         app.frame = frame;
         invalidate(hwnd);
         if app.placement.visible(app.video) {
-            sync_layer(hwnd,app);
+            sync_layer(hwnd, app);
         }
     }
 }
@@ -344,6 +346,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     };
     let layout = canvas::Layout::new(rect.r, rect.b, dpi);
     match msg {
+        0x8151 if app.ci => return Some(isize::from(app.layer.snapshot().is_some())),
         0x0f => {
             // SAFETY: BeginPaint initializes PAINTSTRUCT and is balanced even for an empty clip.
             unsafe {
@@ -356,17 +359,21 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         0x317 | 0x318 => canvas::paint(wp, &layout, app),
         0x14 => return Some(1),
         0x03 | 0x05 => {
-            if msg==0x05 { invalidate(hwnd); }
-            if app.placement.visible(app.video) { sync_layer(hwnd,app); }
+            if msg == 0x05 {
+                invalidate(hwnd);
+            }
+            if app.placement.visible(app.video) {
+                sync_layer(hwnd, app);
+            }
         }
         0x08 if app.placement.editing() => {
             app.placement.cancel();
-            sync_layer(hwnd,app);
+            sync_layer(hwnd, app);
             invalidate(hwnd);
         }
         0x7e => {
             app.cache = canvas::Cache::default();
-            sync_layer(hwnd,app);
+            sync_layer(hwnd, app);
             invalidate(hwnd);
         }
         0x2e0 if lp != 0 => {
@@ -376,7 +383,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 let r = *(lp as *const Rect);
                 SetWindowPos(hwnd, 0, r.l, r.t, r.r - r.l, r.b - r.t, 0x14);
             }
-            sync_layer(hwnd,app);
+            sync_layer(hwnd, app);
             invalidate(hwnd);
         }
         0x24 if lp != 0 => {
@@ -401,12 +408,22 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             let modified = down(0x11) || down(0x12);
             if let Some(k) = app.keys.command(wp, repeat, modified || down(0x10)) {
                 action(hwnd, app, k);
-            } else if !app.video && !modified && (!down(16) || wp==0xbb) && app.placement.key(wp,repeat) {
-                sync_layer(hwnd,app);
+            } else if !app.video
+                && !modified
+                && (!down(16) || wp == 0xbb)
+                && app.placement.key(wp, repeat)
+            {
+                sync_layer(hwnd, app);
                 invalidate(hwnd);
-            } else if !modified && !repeat && !down(16) && wp==0x4d && !app.video && !app.state.busy() {
-                app.player.rehearse=!app.player.rehearse;
-                sync_layer(hwnd,app);
+            } else if !modified
+                && !repeat
+                && !down(16)
+                && wp == 0x4d
+                && !app.video
+                && !app.state.busy()
+            {
+                app.player.rehearse = !app.player.rehearse;
+                sync_layer(hwnd, app);
                 invalidate(hwnd);
             } else if !modified && !repeat && !down(16) && (wp == 0x56 || (app.video && wp == 27)) {
                 app.video = !app.video;
@@ -417,7 +434,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                         ReleaseCapture();
                     }
                 }
-                sync_layer(hwnd,app);
+                sync_layer(hwnd, app);
                 caption(hwnd, app);
                 invalidate(hwnd);
             } else if app.video {

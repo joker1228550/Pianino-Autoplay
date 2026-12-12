@@ -8,7 +8,10 @@ fn note(id: u64, pitch: u8, start_us: u64, duration: u64) -> PartNote {
         pitch,
         start_us,
         end_us: start_us + duration,
-        input: Some(Fingering { key: pitch, shift: false }),
+        input: Some(Fingering {
+            key: pitch,
+            shift: false,
+        }),
         melody: true,
         piano_supported: true,
     }
@@ -85,7 +88,13 @@ fn check(plan: &LocalPlan, profile: &PartProfile, ceiling: Level) {
     assert_eq!(plan.owners().len(), plan.notes().len());
     for (range, &level) in plan.parts().iter().zip(plan.levels()) {
         assert!(level <= ceiling);
-        let cap = level.limits(profile.notes_per_second, profile.held_keys, profile.repeat_ms).unwrap();
+        let cap = level
+            .limits(
+                profile.notes_per_second,
+                profile.held_keys,
+                profile.repeat_ms,
+            )
+            .unwrap();
         let mut assigned: Vec<&PartNote> = Vec::new();
         for i in range.clone() {
             assert_eq!(plan.owners()[i], plan.fixed(level)[i]);
@@ -122,7 +131,10 @@ fn check(plan: &LocalPlan, profile: &PartProfile, ceiling: Level) {
 }
 
 fn human(plan: &LocalPlan, part: usize) -> u32 {
-    plan.owners()[plan.parts()[part].clone()].iter().filter(|&&x| x == Owner::Human).count() as u32
+    plan.owners()[plan.parts()[part].clone()]
+        .iter()
+        .filter(|&&x| x == Owner::Human)
+        .count() as u32
 }
 
 fn results(n: u32, weak: bool) -> Results {
@@ -151,7 +163,11 @@ fn exercise(source: &[PartNote], speed: u16, ceiling: Level, profile: PartProfil
     check(&plan, &profile, ceiling);
     let mut changes = 0;
     for index in 0..plan.parts().len() {
-        let end = notes[plan.parts()[index].clone()].iter().map(|n| n.end_us).max().unwrap();
+        let end = notes[plan.parts()[index].clone()]
+            .iter()
+            .map(|n| n.end_us)
+            .max()
+            .unwrap();
         let now = end + 381_000;
         let n = human(&plan, index);
         let score = results(n, index < 2);
@@ -181,10 +197,20 @@ fn exercise(source: &[PartNote], speed: u16, ceiling: Level, profile: PartProfil
     if profile.notes_per_second == 3.0 {
         assert_eq!(plan.fixed(Level::Easy), plan.fixed(Level::Beginner));
     }
-    let path = plan.levels().iter().map(|&x| char::from(b'0' + x as u8)).collect::<String>();
+    let path = plan
+        .levels()
+        .iter()
+        .map(|&x| char::from(b'0' + x as u8))
+        .collect::<String>();
     let offer = offer.map_or_else(|| "-".to_owned(), |level| format!("{level:?}"));
-    format!("{},{},{},{},{},{changes},{path},{offer}", first.human, first.piano, final_count.human,
-        final_count.peak_density, final_count.peak_chord)
+    format!(
+        "{},{},{},{},{},{changes},{path},{offer}",
+        first.human,
+        first.piano,
+        final_count.human,
+        final_count.peak_density,
+        final_count.peak_chord
+    )
 }
 
 #[test]
@@ -201,7 +227,12 @@ fn t35_all_local_assignments() {
             for level in Level::ALL {
                 let normal = exercise(&source, speed, level, profile(false));
                 let sparse = exercise(&source, speed, level, profile(true));
-                writeln!(csv, "{texture},{speed},{level:?},{},{normal},{sparse}", source.len()).unwrap();
+                writeln!(
+                    csv,
+                    "{texture},{speed},{level:?},{},{normal},{sparse}",
+                    source.len()
+                )
+                .unwrap();
                 assert_eq!(source, untouched);
             }
         }
@@ -233,7 +264,14 @@ fn t36_real_plans_ease_recover_and_only_offer_after_the_end() {
 #[test]
 fn t37_visible_third_phrase_and_two_second_pause_never_reassign_a_shown_attack() {
     let source: Vec<_> = (0..125u64)
-        .map(|i| note(i, 60 + (i % 4) as u8, i / 25 * 10_000_000 + i % 25 * 220_000, 100_000))
+        .map(|i| {
+            note(
+                i,
+                60 + (i % 4) as u8,
+                i / 25 * 10_000_000 + i % 25 * 220_000,
+                100_000,
+            )
+        })
         .collect();
     let mut p = LocalPlan::prepare(&source, &profile(false), 100, None).unwrap();
     let first = results(human(&p, 0), true);
@@ -260,13 +298,19 @@ fn t39_priority_rollover_range_and_tied_holds() {
     let mut input = profile(false);
     input.chords = vec![(1u128 << 60) | (1u128 << 67)];
     let p = LocalPlan::prepare(&notes, &input, 100, None).unwrap();
-    assert_eq!(&p.owners()[..3], &[Owner::Human, Owner::Piano, Owner::Human]);
+    assert_eq!(
+        &p.owners()[..3],
+        &[Owner::Human, Owner::Piano, Owner::Human]
+    );
     notes[0].input.as_mut().unwrap().shift = true;
     notes[2].end_us = notes[36].end_us;
     notes[3].pitch = 32;
     notes[3].piano_supported = false;
     let p = LocalPlan::prepare(&notes, &input, 100, None).unwrap();
-    assert_eq!(&p.owners()[..4], &[Owner::Piano, Owner::Piano, Owner::Human, Owner::Unavailable]);
+    assert_eq!(
+        &p.owners()[..4],
+        &[Owner::Piano, Owner::Piano, Owner::Human, Owner::Unavailable]
+    );
     assert_eq!(p.parts().len(), 5);
     assert!(!p.counts().playable());
 }
@@ -277,8 +321,14 @@ fn t39_invalid_and_unplayable_inputs_are_explicit() {
     let result = |notes: &[PartNote]| LocalPlan::prepare(notes, &input, 100, None);
     let attack = note(0, 60, 0, 100_000);
     assert!(matches!(result(&[attack, attack]), Err(Error::InvalidNote)));
-    assert!(matches!(result(&[note(1, 61, 1, 1), attack]), Err(Error::InvalidOrder)));
-    assert!(matches!(result(&[note(0, 60, 0, 0)]), Err(Error::InvalidTime)));
+    assert!(matches!(
+        result(&[note(1, 61, 1, 1), attack]),
+        Err(Error::InvalidOrder)
+    ));
+    assert!(matches!(
+        result(&[note(0, 60, 0, 0)]),
+        Err(Error::InvalidTime)
+    ));
     assert!(!result(&[attack]).unwrap().counts().playable());
     let mut many: Vec<_> = (0..100).map(|p| note(p, p as u8, 0, 400_000)).collect();
     for n in &mut many {

@@ -32,7 +32,12 @@ impl Phase {
     pub fn busy(self) -> bool {
         matches!(
             self,
-            Self::Opening | Self::Playing | Self::Paused | Self::Stopping | Self::CountIn | Self::CountPaused
+            Self::Opening
+                | Self::Playing
+                | Self::Paused
+                | Self::Stopping
+                | Self::CountIn
+                | Self::CountPaused
         )
     }
 }
@@ -165,7 +170,14 @@ impl Player {
 
     pub fn read(&self) -> (Phase, u64) {
         if let Some(c) = &self.count {
-            return (if c.paused(){Phase::CountPaused}else{Phase::CountIn}, 0);
+            return (
+                if c.paused() {
+                    Phase::CountPaused
+                } else {
+                    Phase::CountIn
+                },
+                0,
+            );
         }
         let Some(run) = &self.run else {
             return (self.idle, 0);
@@ -224,10 +236,10 @@ impl Player {
     }
 
     pub fn action(&mut self, key: usize) {
-        self.command(key,Instant::now());
+        self.command(key, Instant::now());
     }
 
-    fn command(&mut self,key:usize,now:Instant) {
+    fn command(&mut self, key: usize, now: Instant) {
         if let Some(c) = &mut self.count {
             match key {
                 1 => c.toggle(now),
@@ -244,7 +256,7 @@ impl Player {
         match key {
             0 if !phase.busy() || phase == Phase::Stopping => {
                 if self.rehearse {
-                    self.count=Some(CountIn::start(now));
+                    self.count = Some(CountIn::start(now));
                     return;
                 }
                 self.enqueue();
@@ -462,37 +474,39 @@ mod tests {
 
     #[test]
     fn stopping_in_intro_or_on_its_pause_never_enqueues_audio() {
-        for pause in [false,true] {
-            let mut p=fixture();
-            p.rehearse=true;
-            let now=Instant::now();
-            p.command(0,now);
-            assert_eq!(p.tick(now),3);
-            if pause {p.command(1,now);}
-            p.command(2,now+Duration::from_millis(2_999));
-            p.tick(now+Duration::from_secs(100));
+        for pause in [false, true] {
+            let mut p = fixture();
+            p.rehearse = true;
+            let now = Instant::now();
+            p.command(0, now);
+            assert_eq!(p.tick(now), 3);
+            if pause {
+                p.command(1, now);
+            }
+            p.command(2, now + Duration::from_millis(2_999));
+            p.tick(now + Duration::from_secs(100));
             assert!(p.mailbox.take().is_none());
-            assert_eq!(p.read(),(Phase::Stopped,0));
+            assert_eq!(p.read(), (Phase::Stopped, 0));
         }
     }
 
     #[test]
     fn paused_count_in_is_shared_and_enqueues_exactly_once() {
-        let mut p=fixture();
-        p.rehearse=true;
-        let now=Instant::now();
-        let at=|ms| now+Duration::from_millis(ms);
-        p.command(0,now);
-        p.command(0,at(800));
-        p.command(1,at(1120));
-        assert_eq!(p.tick(at(10_000)),2);
+        let mut p = fixture();
+        p.rehearse = true;
+        let now = Instant::now();
+        let at = |ms| now + Duration::from_millis(ms);
+        p.command(0, now);
+        p.command(0, at(800));
+        p.command(1, at(1120));
+        assert_eq!(p.tick(at(10_000)), 2);
         assert!(!p.needs_poll(p.read().0));
-        assert_eq!(p.read(),(Phase::CountPaused,0));
-        p.command(1,at(10_000));
-        assert_eq!(p.tick(at(11_879)),1);
+        assert_eq!(p.read(), (Phase::CountPaused, 0));
+        p.command(1, at(10_000));
+        assert_eq!(p.tick(at(11_879)), 1);
         assert!(p.mailbox.take().is_none());
-        assert_eq!(p.tick(at(11_880)),0);
-        assert_eq!(p.read().0,Phase::Opening);
+        assert_eq!(p.tick(at(11_880)), 0);
+        assert_eq!(p.read().0, Phase::Opening);
         assert!(p.mailbox.take().is_some());
         p.tick(at(12_500));
         assert!(p.mailbox.take().is_none());
