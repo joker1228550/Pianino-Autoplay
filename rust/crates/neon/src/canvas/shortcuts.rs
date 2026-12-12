@@ -9,7 +9,9 @@ impl Layout {
     pub fn shortcut_controls(&self, p: &Editor) -> Vec<Area> {
         let (w, h) = (self.w, self.h);
         let mut v = Vec::new();
-        let dy = ((h - 209) / 8).clamp(35, 57);
+        // Reserve the full hint line above the footer even at 850 × 500.
+        // The actions on the right keep their own seven-row spacing.
+        let dy = ((h - 218) / GROUPS.len() as i32).clamp(28, 56);
         for i in 0..GROUPS.len() {
             v.push(Area(C::Group(i), 36, 118 + i as i32 * dy, 202, dy - 4));
         }
@@ -136,8 +138,9 @@ impl Canvas<'_> {
             CYAN,
             2,
         );
-        self.label((43, 90, 196), "Разделы", 14, 700, MUTED, 0);
-        self.label((275, 90, w - 480), GROUPS[p.group], 17, 700, WHITE, 0);
+        self.label((49, 90, 118), "Разделы", 14, 700, MUTED, 0);
+        self.label((167, 90, 63), "Задано", 13, 600, MUTED, 2);
+        self.label((275, 90, w - 680), GROUPS[p.group], 17, 700, WHITE, 0);
         self.label(
             (w - 400, 90, 354),
             if p.swap.is_some() {
@@ -151,16 +154,20 @@ impl Canvas<'_> {
             2,
         );
         let step = ((h - 211) / 7).clamp(40, 66);
-        self.bar(252, 82, 1, h - 198, BORDER);
+        let mut counts = [(0, 0); GROUPS.len()];
+        for (action, key) in ACTIONS.iter().zip(p.draft.0) {
+            let (assigned, total) = &mut counts[action.group];
+            *assigned += i32::from(key != 0);
+            *total += 1;
+        }
+        self.bar(252, 82, 1, h - 188, BORDER);
         for Area(c, x, y, bw, bh) in self.layout.shortcut_controls(p) {
             let focus = c == p.focus;
             let hot = Some(c) == p.hover;
             let mut ink = WHITE;
             let mut fill = SURFACE;
-            let mut align = 1;
             let title = match c {
                 C::Group(i) => {
-                    align = 0;
                     if p.group == i {
                         fill = 0x13323d;
                         ink = CYAN
@@ -249,8 +256,24 @@ impl Canvas<'_> {
                 );
             }
             self.round(x, y, bw, bh, 9, fill);
-            if align == 0 {
-                self.label((x + 12, y + bh / 2, bw - 20), &title, 14, 700, ink, 0);
+            if let C::Group(i) = c {
+                let (assigned, total) = counts[i];
+                if p.group == i {
+                    self.round(x + 5, y + 5, 3, bh - 10, 2, CYAN);
+                }
+                self.label((x + 13, y + bh / 2, bw - 56), &title, 14, 700, ink, 0);
+                self.label(
+                    (x + bw - 42, y + bh / 2, 33),
+                    &format!("{assigned}/{total}"),
+                    13,
+                    600,
+                    if assigned == 0 && p.group != i {
+                        0x858fb4
+                    } else {
+                        ink
+                    },
+                    2,
+                );
             } else {
                 self.label(
                     (x, y + bh / 2, bw),
@@ -271,6 +294,8 @@ impl Canvas<'_> {
         }
         let info = if !p.notice.is_empty() {
             p.notice.as_str()
+        } else if p.listening.is_some_and(|i| ACTIONS[i].scope == sc::TEXT) {
+            "F1–F24 или Ctrl с буквой, цифрой, Enter или F1–F24.  Del — убрать, Esc — отменить."
         } else if p.listening.is_some() {
             "F1–F24, буквы, цифры или Ctrl с клавишей.  Del — убрать, Esc — отменить."
         } else if p.draft == app.keys {
@@ -312,6 +337,44 @@ impl Canvas<'_> {
                 if id == 0x804 { 0xd4c5ff } else { CYAN },
                 1,
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_group_is_reachable_above_the_footer_at_each_size() {
+        for (w, h, dpi) in [
+            (850, 500, 96),
+            (880, 520, 96),
+            (1280, 720, 96),
+            (1280, 720, 144),
+            (1920, 1080, 192),
+            (2560, 1440, 192),
+        ] {
+            let layout = Layout::new(w, h, dpi);
+            let mut panel = Editor::new(sc::Bindings::extended());
+            for i in 0..GROUPS.len() {
+                panel.select(i);
+                let areas = layout.shortcut_controls(&panel);
+                for &Area(c, x, y, width, height) in &areas {
+                    if matches!(c, C::Group(_) | C::Bind(_) | C::Clear(_)) {
+                        assert!(y >= 116 && y + height <= layout.h - 99);
+                        assert!(height >= 24);
+                    }
+                    assert_eq!(
+                        layout.shortcut_hit(
+                            &panel,
+                            layout.px(x + width / 2),
+                            layout.px(y + height / 2)
+                        ),
+                        Some(c)
+                    );
+                }
+            }
         }
     }
 }

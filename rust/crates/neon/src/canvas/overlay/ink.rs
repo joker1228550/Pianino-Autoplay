@@ -98,12 +98,28 @@ impl HudFace<'_> {
     // real (possibly translucent) background. No ClearType colour fringes.
     pub fn text(
         &mut self,
-        (x, y, width): (i32, i32, i32),
+        pos: (i32, i32, i32),
         text: &str,
         size: i32,
         weight: i32,
         color: u32,
         align: i32,
+    ) {
+        self.draw_text(pos, text, (size, weight), color, align, false);
+    }
+    // The editor has already segmented the text. One cell may contain
+    // multiple code points, for example a Cyrillic letter and a breve.
+    pub fn cell(&mut self, pos: (i32, i32, i32), text: &str, size: i32, color: u32) {
+        self.draw_text(pos, text, (size, 700), color, 1, true);
+    }
+    fn draw_text(
+        &mut self,
+        (x, y, width): (i32, i32, i32),
+        text: &str,
+        (size, weight): (i32, i32),
+        color: u32,
+        align: i32,
+        cell: bool,
     ) {
         if text.is_empty() || width < 1 {
             return;
@@ -111,7 +127,7 @@ impl HudFace<'_> {
         let s = self.scale;
         let max_width = ((width as f32 * s).round() as i32).max(1);
         let px = (size as f32 * s * 4.).round().max(16.) as i32;
-        let Some(mask) = self.letters.get(text, px, weight, max_width) else {
+        let Some(mask) = self.letters.get(text, px, weight, max_width, cell) else {
             return;
         };
         let left = (x as f32 * s).round() as i32 + (max_width - mask.w) * align / 2;
@@ -167,7 +183,7 @@ impl Mask {
 }
 #[derive(Default)]
 pub(in crate::canvas) struct Letters {
-    masks: BTreeMap<(i32, i32, i32), BTreeMap<String, Mask>>,
+    masks: BTreeMap<(i32, i32, i32, bool), BTreeMap<String, Mask>>,
     stored: usize,
     fonts: BTreeMap<(i32, i32), H>,
     tiles: BTreeMap<(i32, i32), Dib>,
@@ -183,13 +199,20 @@ impl Drop for Letters {
     }
 }
 impl Letters {
-    fn get(&mut self, label: &str, px: i32, weight: i32, max_width: i32) -> Option<&Mask> {
+    fn get(
+        &mut self,
+        label: &str,
+        px: i32,
+        weight: i32,
+        max_width: i32,
+        cell: bool,
+    ) -> Option<&Mask> {
         // Elapsed time and score can change indefinitely.
         if self.stored >= 512 {
             self.masks.clear();
             self.stored = 0;
         }
-        let entries = self.masks.entry((px, weight, max_width)).or_default();
+        let entries = self.masks.entry((px, weight, max_width, cell)).or_default();
         if !entries.contains_key(label) {
             let face = if weight == 500 {
                 "Unbounded"
@@ -224,7 +247,7 @@ impl Letters {
             let h = (px * 2 + 3) / 4;
             // DrawText with DT_END_ELLIPSIS can turn a single @, % or W
             // into dots. Give the glyph its natural width, then fit its ink.
-            let single = label.len() == 1;
+            let single = cell || label.chars().nth(1).is_none();
             let limit = if single { max_width.max(h) } else { max_width };
             // Bucket backing DIBs to reuse them across the different label
             // widths of the studio, editor, training, and MIDI views.
@@ -301,10 +324,10 @@ mod tests {
                             })
                             .collect::<Vec<_>>()
                     };
-                    let natural = rows(letters.get(symbol, px, 700, 40).unwrap());
+                    let natural = rows(letters.get(symbol, px, 700, 40, false).unwrap());
                     assert!(natural.iter().any(|&a| a > 0.));
                     for width in [5, 8, 11] {
-                        let fitted = letters.get(symbol, px, 700, width).unwrap();
+                        let fitted = letters.get(symbol, px, 700, width, false).unwrap();
                         assert!(fitted.w <= width);
                         let ink = rows(fitted);
                         assert_eq!(natural.len(), ink.len());
@@ -314,6 +337,33 @@ mod tests {
                                 .all(|(a, b)| (a - b).abs() <= 0.501),
                             "{symbol} at {width}"
                         );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn cyrillic_score_cells_fit_the_whole_glyph_without_ellipsis() {
+        let mut letters = Letters::default();
+        for (size, width) in [(17, 12), (19, 13)] {
+            for symbol in ["Э", "Ф", "Д", "Ж", "ю", "ы", "и\u{306}", "Е\u{308}"] {
+                let px = size * 4;
+                let natural = letters.get(symbol, px, 700, 48, true).unwrap();
+                assert!(natural.coverage.iter().any(|&a| a > 0));
+                for span in [5, width] {
+                    let natural = letters.get(symbol, px, 700, 48, true).unwrap();
+                    let mut expected = Mask {
+                        w: natural.w,
+                        h: natural.h,
+                        coverage: natural.coverage.clone(),
+                    };
+                    expected.fit(span);
+                    let actual = letters.get(symbol, px, 700, span, true).unwrap();
+                    assert_eq!(actual.coverage, expected.coverage, "{symbol} at {span}");
+                    if symbol.chars().count() == 1 {
+                        let scalar = letters.get(symbol, px, 700, span, false).unwrap();
+                        assert_eq!(scalar.coverage, expected.coverage, "{symbol} at {span}");
                     }
                 }
             }

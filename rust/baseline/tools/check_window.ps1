@@ -135,6 +135,12 @@ public sealed class PianinoWindowProbe {
     public void Snapshot() {
         if (Query(0x8151, IntPtr.Zero, 0) != 1) throw new InvalidOperationException("No submitted HUD frame.");
     }
+    public void Letter(uint key, char letter) {
+        int data = 1 | ((int)MapVirtualKeyW(key, 0) << 16);
+        Query(0x0100u, new IntPtr((int)key), data);
+        Query(0x0102u, new IntPtr((int)letter), data);
+        Query(0x0101u, new IntPtr((int)key), data | unchecked((int)0xC0000000));
+    }
     public void TypeScore(string text) {
         foreach (char unit in text) Query(0x0102u, new IntPtr((int)unit), 1);
     }
@@ -4038,6 +4044,120 @@ Version: 3.2
         }
     }
     Write-Host "M1_TEXT_PASS $($evidence.notation.checks.Count) checks"
+    # Settings regression. The v1 file repaired earlier contains only F2/F3/F4.
+    $priorKeys=(Get-FileHash -LiteralPath $settings).Hash
+    $settingsInput=Join-Path $profileRoot 'Notation-keys.mid'
+    [IO.File]::Copy((Join-Path $fixtureDir 't10-chords.mid'),$settingsInput)
+    $startKeys=$klog.Count
+    foreach($scenario in @('Configure','Use','Removed')) {
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        foreach($item in @('--ci',$Bank,$settingsInput)){$info.ArgumentList.Add($item)}
+        $child=[Diagnostics.Process]::Start($info)
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready "Text settings $scenario"
+        Set-PianinoClientSize 1280 720
+        $window.SimulateFocus($true)
+        Assert-Shortcut 127 64 'Every command is present'
+        Assert-Shortcut 129 0 'Accepted keyboard profile'
+        if($scenario -eq 'Configure') {
+            Assert-Shortcut 121 3 'Existing profiles gain no shortcuts'
+            foreach($n in 53..63) {Assert-Shortcut 122 0 'New command off in v1' $n}
+            $window.ClickSync(900,117)
+            Assert-Shortcut 120 1 'Open keyboard preferences'
+            Set-PianinoClientSize 880 520
+            $window.ClickSync(137,371)
+            $window.ClickSync(629,181)
+            Assert-Shortcut 124 54 'Waiting for audition key'
+            $window.Tap(0x54)
+            Assert-Shortcut 125 1 'Bare T reserved for typing'
+            Assert-Shortcut 126 0 'T was rejected inside text' 54
+            $window.Tap(27)
+            $bindings=@(0x54,0x76,0x77,0x78,0x75,0x7a,0x7b)
+            foreach($i in 0..6) {
+                if($i -eq 5) {
+                    Save-PianinoFrame notation-bindings Ready 880 520
+                    $window.ClickSync(137,401)
+                }
+                $window.ClickSync(629,(137+44*($i%5)))
+                Assert-Shortcut 124 (53+$i) 'Correct binding row'
+                $window.Tap($bindings[$i])
+                Assert-Shortcut 126 $bindings[$i] 'Bound command' (53+$i)
+            }
+            Assert-Shortcut 123 10 'Three plus seven bindings'
+            Set-PianinoClientSize 1280 720
+            Save-PianinoFrame notation-editing Ready 1280 720
+            $window.ClickSync(1150,675)
+            Assert-Shortcut 121 10 'Save text shortcuts'
+            Close-PianinoRun Ready
+            if([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($settings),0,8) -ne 'PNSHORT2'){throw 'Expected v2 keyboard profile'}
+        } elseif($scenario -eq 'Use') {
+            Assert-Shortcut 121 10 'Reload text shortcuts'
+            foreach($i in 0..6){Assert-Shortcut 122 $bindings[$i] 'Restored command' (53+$i)}
+            $window.ClickSync(779,196)
+            Assert-Shortcut 30 1 'Enter Notes'
+            $window.Letter(0x54,'t')
+            Assert-Shortcut 160 1 'T opens the draft'
+            Assert-Shortcut 163 0 'Opener did not enter a note'
+            $beforeLetter=$window.Practice(162,0)
+            $window.Letter(0x54,'t')
+            Assert-Shortcut 162 ($beforeLetter+1) 'Same T types one note'
+            $window.Tap(0x7a)
+            Assert-Shortcut 162 $beforeLetter 'Undo on F11'
+            $window.Tap(0x7b)
+            Assert-Shortcut 162 ($beforeLetter+1) 'Redo on F12'
+            $window.Tap(0x75)
+            Assert-Shortcut 171 1 'Search on F6'
+            $window.Tap(27)
+            Assert-Shortcut 171 0 'Exit search'
+            $window.Tap(0x71)
+            if($window.State() -ne 'Ready'){throw 'Studio started while typing'}
+            Assert-Shortcut 170 0 'F2 in text has no playback action'
+            $window.Tap(0x76)
+            Wait-PianinoText 'Custom play' 170 1
+            $window.Tap(0x76)
+            Wait-PianinoText 'Custom stop' 170 0
+            Set-PianinoClientSize 880 520
+            Save-PianinoFrame notation-custom Ready 880 520
+            $window.Tap(0x77)
+            Assert-Shortcut 165 1 'Save on F8'
+            $window.Tap(0x78)
+            Assert-Shortcut 161 1 'Apply on F9 preserves MIDI'
+            Assert-Shortcut 70 7 'Just one typed note applied'
+            $window.ClickSync(411,471)
+            Assert-Shortcut 37 1 'Save without a shortcut'
+            $window.Tap(27)
+            Assert-Shortcut 30 0 'Close Notes'
+            Set-PianinoClientSize 1280 720
+            $window.ClickSync(900,117)
+            $window.ClickSync(137,541)
+            foreach($row in 0..4){$window.ClickSync(1180,(148+66*$row))}
+            $window.ClickSync(137,591)
+            foreach($row in 0..1){$window.ClickSync(1180,(148+66*$row))}
+            Assert-Shortcut 123 3 'Only three transport keys left'
+            $window.ClickSync(1150,675)
+            Close-PianinoRun Ready
+            if((Get-FileHash -LiteralPath $settings).Hash -ne $priorKeys){throw 'Removing text commands failed to restore v1 bytes'}
+        } else {
+            Assert-Shortcut 121 3 'Reload v1 without implicit bindings'
+            $window.ClickSync(779,196)
+            $window.Letter(0x54,'t')
+            Assert-Shortcut 160 0 'Unassigned T no longer opens text'
+            Set-PianinoClientSize 880 520
+            $window.ClickSync(430,398)
+            Assert-Shortcut 160 1 'Still available by mouse'
+            foreach($key in 0x75,0x76,0x77,0x78,0x7a,0x7b){$window.Tap($key)}
+            Assert-Shortcut 160 1 'Unassigned keys cannot apply'
+            Assert-Shortcut 170 0 'Unassigned keys cannot play'
+            Assert-Shortcut 171 0 'Unassigned keys cannot search'
+            Assert-Shortcut 70 6 'Independent source unaffected'
+            Save-PianinoFrame notation-unbound Ready 880 520
+            Close-PianinoRun Ready
+        }
+    }
+    Write-Host "M1_TEXT_KEYS_PASS $($klog.Count-$startKeys) profile checks"
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

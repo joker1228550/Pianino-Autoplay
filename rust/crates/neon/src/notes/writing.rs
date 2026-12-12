@@ -26,6 +26,7 @@ pub const PLAY: usize = OPEN + 10;
 pub const SAVE: usize = OPEN + 11;
 pub const APPLY: usize = OPEN + 12;
 pub const BODY: usize = OPEN + 13;
+pub const SELECT_ALL: usize = OPEN + 14;
 
 pub struct Editor {
     pub pad: Pad,
@@ -39,6 +40,7 @@ pub struct Editor {
     pub dragging: bool,
     pub surrogate: Option<u16>,
     pub skip_enter: bool,
+    pub suppress_scan: Option<isize>,
     pub restored_top: Option<usize>,
     baseline: String,
 }
@@ -68,6 +70,7 @@ impl Editor {
             dragging: false,
             surrogate: None,
             skip_enter: false,
+            suppress_scan: None,
             restored_top: Some(snapshot.top),
             baseline: snapshot.text,
         }

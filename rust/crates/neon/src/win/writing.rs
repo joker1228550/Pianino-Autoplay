@@ -181,32 +181,43 @@ fn type_text(app: &mut App, s: &str) -> Result<(), String> {
 fn key(hwnd: Handle, app: &mut App, k: usize, repeat: bool) -> Result<(), String> {
     // SAFETY: synchronous thread-local modifier state for this WM_KEYDOWN.
     let down = |vk| unsafe { GetKeyState(vk) < 0 };
-    let ctrl = down(17) && !down(18);
+    // AltGr input belongs to WM_CHAR. Do not consume menu/system shortcuts.
+    if down(18) || down(91) || down(92) || k > 255 {
+        return Ok(());
+    }
+    let ctrl = down(17);
     let shift = down(16);
+    let chord = k as u16 | if ctrl { sc::CTRL } else { 0 };
+    let command = if shift {
+        None
+    } else {
+        app.keys.resolve(sc::TEXT, chord)
+    };
     let e = app.book.text.as_mut().unwrap();
+    e.suppress_scan = None;
     e.skip_enter = k == 13;
     if k == 9 {
         e.tab(shift);
         return Ok(());
     }
     if e.find {
-        match (ctrl, k) {
-            (_, 27) => {
+        match (command, ctrl, k) {
+            (_, false, 27) => {
                 e.find = false;
                 e.status.clear();
                 return Ok(());
             }
-            (_, 13) => return press(hwnd, app, if shift { PREV } else { NEXT }),
-            (_, 8) | (true, 0x41) => {
+            (_, false, 13) => return press(hwnd, app, if shift { PREV } else { NEXT }),
+            (_, false, 8) | (Some(SELECT_ALL), _, _) => {
                 let mut q = e.pad.query().to_owned();
-                if ctrl {
+                if command == Some(SELECT_ALL) {
                     q.clear()
                 } else {
                     q.truncate(q.len() - e.pad.query_tail(1).len());
                 }
                 return set_query(e, &q);
             }
-            (true, 0x56) => return type_text(app, &clipboard::paste(hwnd)?),
+            (Some(PASTE), _, _) if !repeat => return type_text(app, &clipboard::paste(hwnd)?),
             _ => return Ok(()),
         }
     }
@@ -231,19 +242,14 @@ fn key(hwnd: Handle, app: &mut App, k: usize, repeat: bool) -> Result<(), String
         e.pad.move_caret(m, shift);
         return Ok(());
     }
-    let action = match (ctrl, k) {
-        (true, 0x41) => {
+    let action = match (command, ctrl, k) {
+        (Some(SELECT_ALL), _, _) => {
+            e.confirm = 0;
             e.pad.select_all();
             return Ok(());
         }
-        (true, 0x58) => CUT,
-        (true, 0x43) => COPY,
-        (true, 0x56) => PASTE,
-        (true, 0x46) => FIND,
-        (true, 0x53) => SAVE,
-        (true, 0x5a) if !shift => UNDO,
-        (true, 0x59 | 0x5a) => REDO,
-        (_, 8 | 0x2e) => {
+        (Some(id), _, _) => id,
+        (_, false, 8 | 0x2e) => {
             if k == 8 {
                 e.pad.backspace()
             } else {
@@ -253,10 +259,9 @@ fn key(hwnd: Handle, app: &mut App, k: usize, repeat: bool) -> Result<(), String
             stop(app);
             return Ok(());
         }
-        (_, 27) => BACK,
-        (_, 13) if e.focused != 0 => e.focused,
-        (true, 13) => APPLY,
-        (false, 13) => return type_text(app, "\n"),
+        (_, false, 27) => BACK,
+        (_, false, 13) if e.focused != 0 => e.focused,
+        (_, false, 13) => return type_text(app, "\n"),
         _ => return Ok(()),
     };
     if !repeat || matches!(action, UNDO | REDO) {
@@ -335,8 +340,22 @@ pub(super) fn route(
         e.pad.restore_top(top)
     }
     let result = match msg {
-        0x100 => key(hwnd, app, wp, lp & (1 << 30) != 0),
+        0x100 | 0x104 if msg == 0x100 || (wp == 0x79 && lp & (1 << 29) == 0) => {
+            key(hwnd, app, wp, lp & (1 << 30) != 0)
+        }
         0x102 => {
+            if e.suppress_scan
+                .take()
+                .is_some_and(|scan| scan == (lp >> 16) & 255)
+            {
+                return true;
+            }
+            // Ctrl+digits may still produce a printable character on some
+            // layouts. AltGr (Ctrl+Alt) remains available to the user.
+            // SAFETY: the calling window processes its own local input.
+            if unsafe { GetKeyState(17) < 0 && GetKeyState(18) >= 0 } {
+                return true;
+            }
             let Some(c) = e.char_unit(wp as u16) else {
                 return true;
             };
@@ -360,6 +379,7 @@ pub(super) fn route(
         }
         8 => {
             e.surrogate = None;
+            e.suppress_scan = None;
             e.dragging = false;
             e.confirm = 0;
             stop(app);

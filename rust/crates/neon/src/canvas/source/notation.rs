@@ -2,7 +2,8 @@
 //! reads the pad's grapheme cells and the most recent diagnostic.
 use super::*;
 use crate::notes::writing::{
-    APPLY, BACK, BODY, COPY, CUT, Editor, FIND, NEXT, PASTE, PLAY, PREV, REDO, SAVE, UNDO,
+    APPLY, BACK, BODY, COPY, CUT, Editor, FIND, NEXT, PASTE, PLAY, PREV, REDO, SAVE, SELECT_ALL,
+    UNDO,
 };
 
 const INSET: i32 = 36;
@@ -27,7 +28,7 @@ impl Layout {
         let bottom = self.h - 49;
         let search = (w / 3).clamp(300, 400);
         [
-            Button(BACK, 36, bottom, 128, "Назад  Esc"),
+            Button(BACK, 36, bottom, 128, "Назад"),
             Button(UNDO, 36, 131, 105, "Отменить"),
             Button(REDO, 149, 131, 108, "Повторить"),
             Button(CUT, 277, 131, 98, "Вырезать"),
@@ -37,8 +38,8 @@ impl Layout {
             Button(PREV, w - 122, 89, 39, "↑"),
             Button(NEXT, w - 75, 89, 39, "↓"),
             Button(PLAY, 176, bottom, 138, "Слушать"),
-            Button(SAVE, w - 469, bottom, 232, "Сохранить черновик  Ctrl+S"),
-            Button(APPLY, w - 225, bottom, 189, "Применить  Ctrl+Enter"),
+            Button(SAVE, w - 469, bottom, 232, "Сохранить черновик"),
+            Button(APPLY, w - 225, bottom, 189, "Применить"),
         ]
     }
 
@@ -118,6 +119,12 @@ impl Syntax {
     }
 }
 
+// A toolbar command can be narrower than its accelerator. Leave room
+// for both lines instead of dropping an assigned key from the button.
+fn stacked(w: i32, word: &str, key: &str) -> bool {
+    !key.is_empty() && cap_width(key, w - 24 - word.chars().count() as i32 * 8) == 0
+}
+
 impl Canvas<'_> {
     pub(super) fn notation(&mut self, app: &App) {
         let e = app.book.text.as_ref().unwrap();
@@ -142,6 +149,7 @@ impl Canvas<'_> {
         self.label((622, 131, w - 658), &position, 14, 600, MUTED, 2);
         self.score_lines(e, syntax);
         self.notation_help();
+        let hint;
         let (status, color) = if let Some(issue) = &e.error {
             (issue.message.as_str(), ROSE)
         } else if !e.status.is_empty() {
@@ -152,10 +160,16 @@ impl Canvas<'_> {
                 MUTED,
             )
         } else {
-            (
-                "Ctrl+Z   Отменить      Ctrl+Y   Повторить      Ctrl+F   Поиск      Колесо мыши   Прокрутка",
-                MUTED,
-            )
+            let key = app.keys.label(sc::TEXT, SELECT_ALL);
+            hint = if key.is_empty() {
+                "Выделяйте текст мышью или стрелками с Shift. Колесо мыши прокручивает текст."
+                    .to_owned()
+            } else {
+                format!(
+                    "{key}   Выделить всё      Shift + стрелки   Выделить фрагмент      Колесо мыши   Прокрутка"
+                )
+            };
+            (hint.as_str(), MUTED)
         };
         self.label((37, h - 84, w - 74), status, 14, 600, color, 0);
     }
@@ -203,8 +217,15 @@ impl Canvas<'_> {
             self.round(x - 2, y - half - 2, w + 4, half * 2 + 4, 13, edge);
         }
         self.cta(x, y - half, w, half * 2, primary);
+        let key = if e.find && id != PASTE {
+            String::new()
+        } else if id == BACK {
+            "Esc".to_owned()
+        } else {
+            app.keys.label(sc::TEXT, id)
+        };
         if id == FIND {
-            self.writing_search(e, x, y, w);
+            self.writing_search(e, x, y, w, key);
             return;
         }
         let idle = match id {
@@ -233,23 +254,36 @@ impl Canvas<'_> {
                 },
                 if primary { BG } else { GOLD },
             );
-        } else if id == PLAY {
+            return;
+        }
+        let (x, w, name) = if id == PLAY {
             if e.playing {
                 self.round(x + 18, y - 6, 12, 12, 3, CYAN);
             } else {
                 self.triangle(x + 18, y, CYAN);
             }
-            self.action_label(
-                (x + 24, y, w - 28),
-                if e.playing { "Стоп" } else { name },
-                ink,
+            (x + 24, w - 28, if e.playing { "Стоп" } else { name })
+        } else {
+            (x, w, name)
+        };
+        if key.is_empty() {
+            self.action_label((x, y, w), name, ink);
+        } else if stacked(w, name, &key) {
+            self.label((x + 3, y - 6, w - 6), name, 13, 700, ink, 1);
+            self.label(
+                (x + 3, y + 7, w - 6),
+                &key,
+                11,
+                700,
+                if primary || idle { ink } else { CYAN },
+                1,
             );
         } else {
-            self.action_label((x, y, w), name, ink);
+            self.action_label((x, y, w), &format!("{name}  {key}"), ink);
         }
     }
 
-    fn writing_search(&mut self, e: &Editor, x: i32, y: i32, w: i32) {
+    fn writing_search(&mut self, e: &Editor, x: i32, y: i32, w: i32, key: String) {
         let p = &e.pad;
         let empty = p.query().is_empty();
         let ink = if e.find { CYAN } else { MUTED };
@@ -267,7 +301,9 @@ impl Canvas<'_> {
             0
         };
         let count = if empty {
-            "Ctrl+F".to_owned()
+            key
+        } else if current == 0 {
+            format!("Найдено  {}", matches.len())
         } else {
             format!("{current} / {}", matches.len())
         };
@@ -379,7 +415,14 @@ impl Canvas<'_> {
                     self.bar(px, y + ch - 3, span, 2, ROSE);
                 }
                 if !matches!(glyph, " " | "\t") {
-                    self.label((px, middle, span), glyph, size, 700, ink, 1);
+                    HudFace {
+                        pixels: self.bitmap.pixels_mut(),
+                        width: self.layout.width,
+                        height: self.layout.height,
+                        scale: self.layout.scale,
+                        letters: self.letters,
+                    }
+                    .cell((px, middle, span), glyph, size, ink);
                 }
             }
             let end_col = if row + 1 < pad.line_count() && pad.line(row + 1).start == line.end {

@@ -386,7 +386,17 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
         sc::SOUND => sound::command(hwnd, app, command),
         sc::MIDI => rehearsal::command(hwnd, app, command),
         sc::CAL => calibrate::command(hwnd, app, command),
-        sc::NOTES | sc::EDIT | sc::ARCHIVE => source::handle(hwnd, app, command),
+        sc::NOTES | sc::EDIT | sc::ARCHIVE => {
+            source::handle(hwnd, app, command);
+            // TranslateMessage already queued the character of the key
+            // that opened the editor. Never let it edit the new document.
+            if command == crate::notes::writing::OPEN
+                && matches!(wp, 0x30..=0x39 | 0x41..=0x5a | 8)
+                && let Some(e) = &mut app.book.text
+            {
+                e.suppress_scan = Some((lp >> 16) & 255);
+            }
+        }
         sc::LESSON | sc::REVIEW => {
             lesson::handle(hwnd, app, if command == sc::START { 13 } else { command })
         }

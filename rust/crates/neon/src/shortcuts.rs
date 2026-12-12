@@ -1,5 +1,6 @@
 //! All optional shortcuts belong to a view. Mouse and accessibility commands
 //! use the same action IDs, without simulating a user's physical keystrokes.
+use crate::notes::writing;
 use std::{
     fs,
     io::{Read, Write},
@@ -18,6 +19,7 @@ pub const HUD: Scope = 128;
 pub const CAL: Scope = 256;
 pub const REVIEW: Scope = 512;
 pub const ARCHIVE: Scope = 1024;
+pub const TEXT: Scope = 2048;
 #[cfg(windows)]
 pub const STREAMS: usize = 0x805;
 #[cfg(windows)]
@@ -31,7 +33,7 @@ pub const FILE: usize = 0x801;
 pub const EXPORT: usize = 0x802;
 pub const POLICY: usize = 0x803;
 pub const CTRL: u16 = 256;
-pub const GROUPS: [&str; 8] = [
+pub const GROUPS: [&str; 10] = [
     "Воспроизведение",
     "Студия",
     "Сравнение",
@@ -40,6 +42,8 @@ pub const GROUPS: [&str; 8] = [
     "MIDI и звук",
     "Тренировка",
     "Разбор",
+    "Текст нот",
+    "Правка текста",
 ];
 #[derive(Clone, Copy)]
 pub struct Action {
@@ -114,13 +118,27 @@ pub const ACTIONS: &[Action] = &[
     item(7, REVIEW, 0x33, 0x33, "Третий фрагмент"),
     item(7, SOUND, 0x53, 0x53, "Версия для прослушивания"),
     item(7, HUD, 0x52, 0x52, "Движение нот в HUD"),
+    // Append only. The first 53 entries are the original PNSHORT1 wire order.
+    item(8, NOTES, writing::OPEN, CTRL + 0x54, "Как текст"),
+    item(8, TEXT, writing::PLAY, 0x74, "Прослушать или остановить"),
+    item(8, TEXT, writing::SAVE, CTRL + 0x53, "Сохранить черновик"),
+    item(8, TEXT, writing::APPLY, CTRL + 13, "Применить текст"),
+    item(8, TEXT, writing::FIND, CTRL + 0x46, "Поиск"),
+    item(9, TEXT, writing::UNDO, CTRL + 0x5a, "Отменить правку"),
+    item(9, TEXT, writing::REDO, CTRL + 0x59, "Вернуть правку"),
+    item(9, TEXT, writing::CUT, CTRL + 0x58, "Вырезать"),
+    item(9, TEXT, writing::COPY, CTRL + 0x43, "Копировать"),
+    item(9, TEXT, writing::PASTE, CTRL + 0x56, "Вставить"),
+    item(9, TEXT, writing::SELECT_ALL, CTRL + 0x41, "Выделить всё"),
 ];
+const LEGACY_COUNT: usize = 53;
 pub const COUNT: usize = ACTIONS.len();
 pub fn name(key: u16) -> String {
     let vk = key & 255;
     let s = match vk {
         0 => return String::new(),
         8 => "Backspace".into(),
+        13 if key == CTRL + 13 => "Enter".into(),
         33 => "PgUp".into(),
         34 => "PgDn".into(),
         35 => "End".into(),
@@ -174,7 +192,18 @@ impl Bindings {
     pub fn set(&mut self, i: usize, k: u16) -> Result<(), String> {
         let a = ACTIONS[i];
         if k != 0 {
-            if k >= 512 || name(k).is_empty() {
+            if a.scope == TEXT {
+                let vk = k & 255;
+                let allowed = matches!(vk, 0x70..=0x87)
+                    || k & CTRL != 0 && matches!(vk, 13 | 0x30..=0x39 | 0x41..=0x5a);
+                if !allowed || k >= 512 {
+                    return Err(
+                        "В тексте работают F1–F24 и Ctrl с F1–F24, буквой, цифрой или Enter".into(),
+                    );
+                }
+            } else if k == CTRL + 13 {
+                return Err("Ctrl+Enter доступно только в редакторе текста".into());
+            } else if k >= 512 || name(k).is_empty() {
                 return Err("Выберите F1–F24, букву, цифру или сочетание с Ctrl".into());
             }
             if k < CTRL {
@@ -241,15 +270,27 @@ impl Bindings {
         }
     }
     fn bytes(&self) -> Vec<u8> {
-        let mut data = b"PNSHORT1".to_vec();
-        for k in self.0 {
+        // A profile that does not use the new commands remains byte-identical
+        // to the old format, including its digest.
+        let (magic, count) = if self.0[LEGACY_COUNT..].iter().all(|&k| k == 0) {
+            (b"PNSHORT1", LEGACY_COUNT)
+        } else {
+            (b"PNSHORT2", COUNT)
+        };
+        let mut data = magic.to_vec();
+        for k in &self.0[..count] {
             data.extend_from_slice(&k.to_le_bytes());
         }
         data.extend_from_slice(&pianino_midi::project_file::sha256(&data));
         data
     }
     fn decode(data: &[u8]) -> Option<Self> {
-        if data.len() != 8 + 2 * COUNT + 32 || !data.starts_with(b"PNSHORT1") {
+        let count = match data.get(..8)? {
+            b"PNSHORT1" => LEGACY_COUNT,
+            b"PNSHORT2" => COUNT,
+            _ => return None,
+        };
+        if data.len() != 8 + 2 * count + 32 {
             return None;
         }
         let (head, digest) = data.split_at(data.len() - 32);
@@ -411,7 +452,7 @@ mod tests {
         let b = Bindings::default();
         assert_eq!(b.count(), 3);
         for scope in [
-            STUDIO, HUD, MIDI, CAL, SOUND, LESSON, REVIEW, GAME, NOTES, EDIT, ARCHIVE,
+            STUDIO, HUD, MIDI, CAL, SOUND, LESSON, REVIEW, GAME, NOTES, EDIT, ARCHIVE, TEXT,
         ] {
             for k in 0..512 {
                 let x = b.resolve(scope, k);
@@ -428,6 +469,135 @@ mod tests {
         assert_eq!(name(CTRL + 135), "Ctrl+F24");
         assert!(location().is_none_or(|p| p.is_absolute()));
     }
+    #[test]
+    fn extended_text_commands_are_scoped_and_opt_in() {
+        let defaults = Bindings::default();
+        let mut expanded = Bindings::extended();
+        assert_eq!(&GROUPS[8..], &["Текст нот", "Правка текста"]);
+        assert_eq!(expanded.count(), 64);
+        assert_eq!(name(CTRL + 13), "Ctrl+Enter");
+        assert!(name(13).is_empty());
+        assert_eq!(expanded.resolve(NOTES, CTRL + 0x54), Some(writing::OPEN));
+        assert_eq!(defaults.resolve(NOTES, CTRL + 0x54), None);
+        assert_eq!(expanded.resolve(TEXT, CTRL + 0x54), None);
+        for (key, command) in [
+            (0x74, writing::PLAY),
+            (CTRL + 0x53, writing::SAVE),
+            (CTRL + 13, writing::APPLY),
+            (CTRL + 0x46, writing::FIND),
+            (CTRL + 0x5a, writing::UNDO),
+            (CTRL + 0x59, writing::REDO),
+            (CTRL + 0x58, writing::CUT),
+            (CTRL + 0x43, writing::COPY),
+            (CTRL + 0x56, writing::PASTE),
+            (CTRL + 0x41, writing::SELECT_ALL),
+        ] {
+            assert_eq!(expanded.resolve(TEXT, key), Some(command));
+            assert_eq!(expanded.label(TEXT, command), name(key));
+            assert_eq!(defaults.resolve(TEXT, key), None);
+            assert_eq!(expanded.resolve(NOTES, key), None);
+        }
+        assert_eq!(expanded.resolve(MIDI, 0x74), Some(0x74));
+        expanded.override_transport([5, 3, 4]);
+        assert_eq!(expanded.resolve(STUDIO, 0x74), Some(START));
+        assert_eq!(expanded.resolve(TEXT, 0x74), Some(writing::PLAY));
+    }
+
+    #[test]
+    fn text_bindings_keep_typing_and_navigation_free() {
+        let empty = Bindings::empty();
+        for (i, action) in ACTIONS.iter().enumerate() {
+            let mut b = empty;
+            if action.scope != TEXT {
+                assert!(b.set(i, CTRL + 13).is_err());
+                assert_eq!(b, empty);
+                continue;
+            }
+            let mut accepted = 0;
+            for k in (1..512).chain([512, 0x270, u16::MAX]) {
+                let allowed = matches!(k, 0x70..=0x87 | 0x170..=0x187 | 0x10d |
+                                          0x130..=0x139 | 0x141..=0x15a);
+                assert_eq!(b.set(i, k).is_ok(), allowed, "row {i}, key {k}");
+                if allowed {
+                    accepted += 1;
+                    assert_eq!(b.resolve(TEXT, k), Some(action.command));
+                    b.set(i, 0).unwrap();
+                }
+                assert_eq!(b, empty);
+            }
+            assert_eq!(accepted, 85);
+        }
+    }
+
+    #[test]
+    fn text_exchange_between_groups_requires_confirmation() {
+        let initial = Bindings::extended();
+        let mut e = Editor::new(initial);
+        let edit = ACTIONS
+            .iter()
+            .position(|a| a.command == writing::COPY)
+            .unwrap();
+        let apply = ACTIONS
+            .iter()
+            .position(|a| a.command == writing::APPLY)
+            .unwrap();
+        e.select(9);
+        assert!(e.rows().any(|i| i == edit));
+        e.listening = Some(edit);
+        e.bind(edit, CTRL + 13);
+        assert_eq!(e.swap, Some(apply));
+        assert_eq!(e.draft, initial);
+        e.confirm_swap();
+        assert_eq!(e.draft.resolve(TEXT, CTRL + 13), Some(writing::COPY));
+        assert_eq!(e.draft.resolve(TEXT, CTRL + 0x43), Some(writing::APPLY));
+        assert_eq!(e.draft.count(), COUNT);
+        assert_eq!(Bindings::decode(&e.draft.bytes()), Some(e.draft));
+    }
+
+    #[test]
+    fn legacy_profile_keeps_hash_and_never_enables_text_implicitly() {
+        // M1.28 extended profile, independent of the current ACTIONS list.
+        let keys: [u16; 53] = [
+            113, 114, 115, 77, 45, 36, 335, 69, 120, 119, 118, 117, 8, 65, 66, 84, 76, 83, 82, 82,
+            83, 73, 85, 90, 89, 82, 71, 81, 86, 76, 68, 79, 88, 70, 116, 68, 80, 82, 83, 72, 87,
+            66, 33, 34, 78, 76, 84, 48, 49, 50, 51, 83, 82,
+        ];
+        let mut old = b"PNSHORT1".to_vec();
+        old.extend(keys.into_iter().flat_map(u16::to_le_bytes));
+        old.extend([
+            6, 140, 130, 178, 10, 62, 191, 247, 18, 177, 20, 247, 144, 133, 242, 95, 159, 116, 224,
+            181, 151, 51, 33, 39, 85, 98, 230, 86, 16, 94, 137, 22,
+        ]);
+        let legacy = Bindings::decode(&old).unwrap();
+        assert_eq!(&legacy.0[..53], &keys);
+        assert_eq!(legacy.count(), 53);
+        assert_eq!(legacy.bytes(), old);
+        assert_eq!(legacy.resolve(NOTES, CTRL + 0x54), None);
+        assert!((0..512).all(|k| legacy.resolve(TEXT, k).is_none()));
+        for (i, action) in ACTIONS.iter().enumerate().skip(53) {
+            let mut changed = legacy;
+            changed.set(i, action.key).unwrap();
+            let upgraded = changed.bytes();
+            assert!(upgraded.starts_with(b"PNSHORT2"));
+            assert_eq!(upgraded.len(), 8 + 64 * 2 + 32);
+            assert_eq!(Bindings::decode(&upgraded), Some(changed));
+            changed.set(i, 0).unwrap();
+            assert_eq!(changed.bytes(), old);
+        }
+        for mut data in [old, Bindings::extended().bytes()] {
+            data[7] ^= 3; // Valid checksum paired with the wrong version's length.
+            data.truncate(data.len() - 32);
+            data.extend_from_slice(&pianino_midi::project_file::sha256(&data));
+            assert!(Bindings::decode(&data).is_none());
+        }
+        let mut invalid = legacy;
+        invalid.0[53] = CTRL + 13;
+        assert!(Bindings::decode(&invalid.bytes()).is_none());
+        invalid.0[53] = 0;
+        invalid.0[54] = 0x41;
+        assert!(Bindings::decode(&invalid.bytes()).is_none());
+    }
+
     #[test]
     fn keyboard_navigation_capture_and_scope_conflicts() {
         let mut e = Editor::new(Bindings::default());
@@ -457,7 +627,7 @@ mod tests {
         assert_eq!(b.count(), COUNT);
         for (i, a) in ACTIONS.iter().enumerate() {
             for scope in [
-                STUDIO, HUD, MIDI, CAL, SOUND, LESSON, REVIEW, GAME, NOTES, EDIT, ARCHIVE,
+                STUDIO, HUD, MIDI, CAL, SOUND, LESSON, REVIEW, GAME, NOTES, EDIT, ARCHIVE, TEXT,
             ] {
                 if a.scope & scope != 0 {
                     assert_eq!(b.resolve(scope, b.0[i]), Some(a.command));
