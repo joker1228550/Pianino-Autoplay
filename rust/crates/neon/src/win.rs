@@ -154,6 +154,8 @@ pub struct App {
     pub chart: Chart,
     pub title: String,
     pub keys: Keys,
+    pub keyboard: keys::Mapping,
+    shifts: u8,
     pub duration: u64,
     pub ci: bool,
     pub video: bool,
@@ -195,6 +197,16 @@ fn open() -> Result<App, String> {
         args.next();
         keys = Keys::parse(&args.next().ok_or("Укажите клавиши")?.to_string_lossy())?;
     }
+    let keyboard = if args.peek().is_some_and(|a| a == "--layout") {
+        args.next();
+        match args.next().and_then(|v| v.into_string().ok()).as_deref() {
+            Some("studio") => keys::Mapping::Studio,
+            Some("virtual") => keys::Mapping::Virtual,
+            _ => return Err("Выберите раскладку virtual или studio".into()),
+        }
+    } else {
+        keys::Mapping::Virtual
+    };
     let part = if args.peek().is_some_and(|a| a == "--part") {
         args.next();
         Some(
@@ -286,6 +298,8 @@ fn open() -> Result<App, String> {
         chart,
         title,
         keys,
+        keyboard,
+        shifts: 0,
         ci,
         video: false,
         polling: false,
@@ -311,7 +325,7 @@ fn caption(hwnd: Handle, app: &App) {
     } else if app.video {
         "Pianino Studio · Для видео · Esc — назад".to_owned()
     } else {
-        "Pianino Studio · H — ноты · P — настройка · M — отсчёт · V — для видео".to_owned()
+        "Pianino Studio · Ins — оверлей · Home — настройка · Backspace — раскладка · M — отсчёт · End — для видео".to_owned()
     };
     // SAFETY: UI thread owns the window and the temporary UTF-16 string.
     unsafe {
@@ -511,6 +525,25 @@ fn pause_practice(hwnd: Handle, app: &mut App) {
         refresh(hwnd, app);
     }
 }
+fn shift_mask(lp: isize) -> u8 {
+    if (lp >> 16) & 255 == 54 { 2 } else { 1 }
+}
+fn switch_keyboard(hwnd: Handle, app: &mut App) {
+    if app.state.busy()
+        || app.video
+        || app.placement.editing()
+        || app.practice.as_ref().is_some_and(|t| t.panel().is_some())
+    {
+        return;
+    }
+    app.keyboard = match app.keyboard {
+        keys::Mapping::Studio => keys::Mapping::Virtual,
+        keys::Mapping::Virtual => keys::Mapping::Studio,
+    };
+    app.overlay = canvas::overlay::Storage::default();
+    invalidate(hwnd);
+    sync_layer(hwnd, app);
+}
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
     let mut rect = Rect::default();
     // SAFETY: all message-specific pointers below are used only during this call.
@@ -605,6 +638,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             }
         }
         0x08 => {
+            app.shifts = 0;
             if let Some(t) = &mut app.practice {
                 t.focused = false;
             }
@@ -617,7 +651,11 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             return None;
         }
         0x101 | 0x105 => {
-            if let (Some(t), Some(note)) = (&mut app.practice, keys::pitch(lp)) {
+            if wp == 16 {
+                app.shifts &= !shift_mask(lp);
+            }
+            if let Some(t) = &mut app.practice {
+                let note = app.keyboard.held(lp, &t.held)?;
                 // Even after Shift, Alt, HUD editing or a phase change the
                 // key-up belongs to the original physical note.
                 if t.held.edge(note, false, false) {
@@ -663,18 +701,40 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             // SAFETY: querying the current window thread's key state only.
             let down = |k| unsafe { GetKeyState(k) < 0 };
             let modified = down(0x11) || down(0x12);
+            if wp == 16 {
+                app.shifts |= shift_mask(lp);
+            }
+            let shift = app.shifts != 0 || down(16);
+            let virtual_play = app.practice.is_some()
+                && app.state.busy()
+                && app.keyboard == keys::Mapping::Virtual;
+            if !modified && wp == 8 && !repeat && !shift {
+                switch_keyboard(hwnd, app);
+                return Some(0);
+            }
             if !modified && (!down(16) || wp == 0xbb) && lesson::key(hwnd, app, wp, repeat) {
                 return Some(0);
             }
             if app.practice.as_ref().is_some_and(|t| t.panel().is_some()) {
                 return Some(0);
             }
-            if app.practice.is_some() && !modified && !down(16) && !app.placement.editing() {
-                if let Some(note) = keys::pitch(lp) {
+            if app.practice.is_some() && !modified && !app.placement.editing() {
+                if app.state.busy()
+                    && app.state != Phase::Paused
+                    && app.state != Phase::CountPaused
+                    && let Some(note) = app.keyboard.pitch(lp, shift)
+                {
+                    if app
+                        .practice
+                        .as_ref()
+                        .is_some_and(|t| app.keyboard.held(lp, &t.held).is_some())
+                    {
+                        return Some(0);
+                    }
                     note_down(hwnd, app, note, repeat);
                     return Some(0);
                 }
-                if !repeat && !app.state.busy() && !app.video && !lesson::running(app) {
+                if !repeat && !shift && !app.state.busy() && !app.video && !lesson::running(app) {
                     let t = app.practice.as_ref()?;
                     let speed = t.session.speed();
                     let choice = match wp {
@@ -704,7 +764,16 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                     }
                 }
             }
-            if let Some(k) = app.keys.command(wp, repeat, modified || down(0x10)) {
+            let wp = match wp {
+                0x2d => 0x48,
+                0x24 => 0x50,
+                0x23 => 0x56,
+                _ => wp,
+            };
+            if let Some(k) = app
+                .keys
+                .command(wp, repeat, modified || (shift && !virtual_play))
+            {
                 if app.practice.is_some() && app.placement.editing() && k <= 1 {
                     app.placement.cancel();
                 }
@@ -770,6 +839,10 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         0x200..=0x202 if !app.video => {
             let x = (lp as i16) as i32;
             let y = ((lp >> 16) as i16) as i32;
+            if layout.mapping_hit(x, y) && msg == 0x201 {
+                switch_keyboard(hwnd, app);
+                return Some(0);
+            }
             let panel = app.practice.as_ref().is_some_and(|t| t.panel().is_some());
             let hit = layout
                 .lesson_hit(app, x, y)
@@ -849,7 +922,7 @@ pub fn launch() -> Result<(), String> {
     let title = wide(if app.ci {
         "Pianino Studio | M1 | Ready"
     } else {
-        "Pianino Studio · H — ноты · P — настройка · M — отсчёт · V — для видео"
+        "Pianino Studio · Ins — оверлей · Home — настройка · Backspace — раскладка · M — отсчёт · End — для видео"
     });
     APP.with(|slot| slot.replace(Some(app)));
     let class_name = wide("Pianino.Neon.Preview.M1");

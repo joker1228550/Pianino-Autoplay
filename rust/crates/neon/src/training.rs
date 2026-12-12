@@ -225,15 +225,22 @@ impl Training {
         }
         Ok(())
     }
-    pub fn cue(&self, chart: &Chart) -> Option<&'static str> {
+    pub fn cue(&self, chart: &Chart, keyboard: keys::Mapping) -> Option<&'static str> {
         // Do not announce an uncommitted future note through a long rest.
         let end = chart.notes.partition_point(|n| n.start <= self.through);
         chart.notes[self.next.min(end)..end]
             .iter()
             .find(|n| n.voice == 0)
-            .and_then(|n| keys::label(n.pitch))
+            .and_then(|n| keyboard.label(n.pitch))
     }
-    pub fn status(&self, chart: &Chart, state: Phase, frame: u64, count: bool) -> String {
+    pub fn status(
+        &self,
+        chart: &Chart,
+        keyboard: keys::Mapping,
+        state: Phase,
+        frame: u64,
+        count: bool,
+    ) -> String {
         if let Some(msg) = self.notice {
             return msg.into();
         }
@@ -258,7 +265,7 @@ impl Training {
         }
         let hits = score.results.hits();
         let total = s.total();
-        let cue = self.cue(chart).unwrap_or("—");
+        let cue = self.cue(chart, keyboard).unwrap_or("—");
         match state {
             Phase::Playing | Phase::Paused => {
                 let detail = if state == Phase::Paused {

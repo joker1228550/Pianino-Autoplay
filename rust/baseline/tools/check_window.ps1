@@ -393,9 +393,30 @@ function Save-PianinoFrame([string]$Name, [string]$State, [int]$Width, [int]$Hei
         if ($Hud) {
             $ink = $evidence.hud_alpha[-1]
             $entry['note_pixels'] = @($ink.cyan_notes, $ink.purple_notes, $ink.purple_keys)
-            if ($Name -eq 'hud-practice' -and
+            if ($Name -in @('hud-virtual','hud-sharp','hud-practice') -and
                 ($ink.cyan_notes -eq 0 -or $ink.purple_notes -ne 0 -or $ink.purple_keys -ne 0)) {
                 throw 'Assist HUD must show player notes only, with no backing key highlights.'
+            }
+            if ($Name -eq 'hud-virtual') {
+                $n = 0
+                foreach ($white in 0..35) {
+                    foreach ($black in @($false,$true)) {
+                        if ($black -and ($white -eq 35 -or ($white%7) -in @(2,6))) { continue }
+                        $cx = 24 + 20*$white + $(if ($black) {20} else {9})
+                        $cy = $(if ($black) {196} else {221})
+                        $mark=0
+                        foreach ($x in ($cx-4)..($cx+4)) {
+                            foreach ($y in ($cy-7)..($cy+7)) {
+                                $pixel=$bitmap.GetPixel([int]($x*$Width/768),[int]($y*$Height/256))
+                                if (($black -and $pixel.G -gt 130) -or (!$black -and $pixel.G -lt 125)) { $mark++ }
+                            }
+                        }
+                        if ($mark -lt 2) { throw "Missing legend for key $n ($cx,$cy), contrast pixels $mark" }
+                        $n++
+                    }
+                }
+                if ($n -ne 61) { throw 'Wrong Virtual Piano key count' }
+                $entry['key_labels']=$n
             }
             if ($Name -eq 'hud-playing' -and ($ink.cyan_notes -eq 0 -or $ink.purple_notes -eq 0)) {
                 throw 'Normal HUD lost a MIDI part.'
@@ -764,17 +785,24 @@ try {
     # Send focus messages to the child only. All notes use WM_KEYDOWN/UP.
     $window.SimulateFocus($true)
     Test-PianinoPractice 'Initial split' 0 0 100
+    $focus = $window.FocusState()
+    Send-PianinoKey 0x48
+    Test-PianinoHud $true 'Virtual Piano ready' $focus
+    Save-PianinoFrame hud-virtual Ready -Hud
     Send-PianinoKey 0x71
     Wait-PianinoState Playing 'Start accompaniment'
     [void]$window.WaitForFrame(340)
-    $window.Key(0x36,$false,$false)
-    $window.Key(0x36,$true,$false)
-    $window.Key(0x36,$false,$false)
+    $window.Key(0x10,$false,$false)
+    $window.Key(0x47,$false,$false)
+    $window.Key(0x10,$false,$true)
+    $window.Key(0x47,$true,$false)
+    $window.Key(0x47,$false,$false)
     Test-PianinoPractice 'First F sharp, hold, autorepeat, duplicate' 1 0 100 1
+    Save-PianinoFrame hud-sharp Playing -Hud
     $window.SimulateFocus($false)
     Wait-PianinoState Paused 'Focus loss on held key'
     $frozen = $window.Practice(0,0)
-    Send-PianinoKey 0x34
+    Send-PianinoKey 0x46
     $window.SimulateFocus($true)
     Start-Sleep -Milliseconds 300
     Wait-PianinoState Paused 'Focus restored without resume'
@@ -782,17 +810,17 @@ try {
     if ($window.Practice(0,0) -ne $frozen) { throw 'Audio clock advanced on pause.' }
     Send-PianinoKey 0x72
     Wait-PianinoState Playing 'Resume practice'
-    $window.Key(0x36,$true,$false)
-    $window.Key(0x36,$false,$true)
+    $window.Key(0x47,$true,$false)
+    $window.Key(0x47,$false,$true)
     [void]$window.WaitForFrame(897)
-    Send-PianinoKey 0x34
+    Send-PianinoKey 0x46
     Test-PianinoPractice 'New E after resume' 2 0 100
     Save-PianinoFrame live Playing 1366 768
     $focus = $window.FocusState()
-    Send-PianinoKey 0x48
     Test-PianinoHud $true 'Practice HUD' $focus
     Save-PianinoFrame hud-practice Playing -Hud
-    Send-PianinoKey 0x41
+    Send-PianinoKey 0x48
+    Test-PianinoHud $true 'H is a playable note during Assist' $focus
     Test-PianinoPractice 'Wrong pitch, no duplicate credit' 2 1 100
     Send-PianinoKey 0x73
     Wait-PianinoState Stopped 'Stop accompaniment'
@@ -821,10 +849,15 @@ try {
     $bytes.AddRange([byte[]](0,255,47,0))
     [IO.File]::WriteAllBytes($exercise,$bytes.ToArray())
     $info.ArgumentList.Clear()
-    foreach ($item in @('--ci','--part','easy',$Bank,$exercise)) { $info.ArgumentList.Add($item) }
+    foreach ($item in @('--ci','--layout','studio','--part','easy',$Bank,$exercise)) { $info.ArgumentList.Add($item) }
     $child=[Diagnostics.Process]::Start($info)
     $window=Get-PianinoWindow
     Wait-PianinoState Ready 'Eight attacks'
+    Send-PianinoKey 0x48
+    Test-PianinoHud $true 'Studio layout' ($window.FocusState())
+    Save-PianinoFrame hud-studio Ready -Hud
+    Send-PianinoKey 0x48
+    Test-PianinoHud $false 'Hide Studio layout' ($window.FocusState())
     Set-PianinoClientSize 1024 640
     $window.SimulateFocus($true)
     foreach($attempt in @(@(6,100),@(7,100),@(8,70),@(8,85))) {
@@ -864,7 +897,7 @@ try {
         planned_offsets_ms=@(-65,65)
     }
     $info.ArgumentList.Clear()
-    foreach ($item in @('--ci','--part','easy',$Bank,$fourBars)) { $info.ArgumentList.Add($item) }
+    foreach ($item in @('--ci','--layout','studio','--part','easy',$Bank,$fourBars)) { $info.ArgumentList.Add($item) }
     $child = [Diagnostics.Process]::Start($info)
     $window = Get-PianinoWindow
     Wait-PianinoState Ready 'T27 four-bar performance'
@@ -1043,7 +1076,7 @@ try {
     if ($bytes.Count -ne 799) {throw 'Unexpected adaptive track length.'}
     [IO.File]::WriteAllBytes($song,$bytes.ToArray())
     $info.ArgumentList.Clear()
-    foreach ($item in @('--ci','--part','easy',$Bank,$song)) { $info.ArgumentList.Add($item) }
+    foreach ($item in @('--ci','--layout','studio','--part','easy',$Bank,$song)) { $info.ArgumentList.Add($item) }
     $child=[Diagnostics.Process]::Start($info)
     $window=Get-PianinoWindow
     Wait-PianinoState Ready 'Adaptive six-phrase fixture'

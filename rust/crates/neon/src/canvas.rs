@@ -113,6 +113,10 @@ impl Layout {
             .round()
             .clamp(0., 100.) as u8
     }
+    pub fn mapping_hit(&self, x: i32, y: i32) -> bool {
+        (self.px(self.w - 155)..self.px(self.w - 25)).contains(&x)
+            && (self.px(12)..self.px(52)).contains(&y)
+    }
     pub fn hit(&self, x: i32, y: i32) -> Option<usize> {
         let y = (y as f32 / self.scale) as i32;
         let x = (x as f32 / self.scale) as i32;
@@ -371,7 +375,11 @@ impl Canvas<'_> {
         };
         self.label((w - 353, 32, 177), output, 14, 600, MUTED, 2);
         self.bar(w - 157, 25, 1, 14, 0x384565);
-        self.label((w - 146, 32, 110), "44,1 кГц · PCM", 14, 600, MUTED, 2);
+        let legend = match app.keyboard {
+            keys::Mapping::Virtual => "Virtual Piano",
+            keys::Mapping::Studio => "Studio · 37",
+        };
+        self.label((w - 151, 32, 115), legend, 14, 700, CYAN, 2);
         if let Some(t) = &app.practice {
             if let Some(d) = t.panel() {
                 self.lesson(app, t, d);
@@ -419,7 +427,13 @@ impl Canvas<'_> {
         } else if app.state == Phase::Error {
             "Проверьте аудиовыход Windows и повторите запуск".to_owned()
         } else if let Some(t) = &app.practice {
-            t.status(&app.chart, app.state, app.frame, app.player.rehearse)
+            t.status(
+                &app.chart,
+                app.keyboard,
+                app.state,
+                app.frame,
+                app.player.rehearse,
+            )
         } else if app.player.rehearse {
             format!(
                 "MIDI    /    Нот: {}    /    Вступление 3 с",
@@ -450,7 +464,7 @@ impl Canvas<'_> {
         self.round(32, top, w - 64, bottom - top, 18, BORDER);
         self.round(33, top + 1, w - 66, bottom - top - 2, 17, SURFACE);
         if let Some(t) = &app.practice {
-            let next = t.cue(&app.chart);
+            let next = t.cue(&app.chart, app.keyboard);
             let heading = if app.state == Phase::Finished {
                 if let Some(offer) = t.session.offer().filter(|_| t.hints) {
                     let total = t.session.offer_total().unwrap_or_default();
@@ -606,17 +620,26 @@ impl Canvas<'_> {
         }
         self.bar(xplay - 1, y0, 2, y1 - y0 + 3, CYAN);
         self.circle(xplay, y0, 4, CYAN);
-        let keys = Keyboard::new(app.chart.low, app.chart.high, 54, w - 108);
+        let keys = Keyboard::new(
+            app.chart.low,
+            if app.keyboard == keys::Mapping::Virtual && app.practice.is_some() {
+                app.chart.high.max(96)
+            } else {
+                app.chart.high
+            },
+            54,
+            w - 108,
+        );
         self.played(app, &mut lit);
         self.keyboard(keys, &lit, ky, bottom - 16);
         if app.practice.is_some() {
-            self.legends(keys, ky, bottom - 16);
+            self.legends(keys, ky, bottom - 16, app.keyboard, &lit);
         }
     }
 
     fn played(&self, app: &App, lit: &mut [u32; 128]) {
         if let Some(t) = &app.practice {
-            for pitch in 48..=84 {
+            for pitch in 36..=96 {
                 if t.held.contains(pitch) {
                     lit[usize::from(pitch)] = CYAN;
                 }
@@ -624,20 +647,31 @@ impl Canvas<'_> {
         }
     }
 
-    fn legends(&mut self, keyboard: Keyboard, top: i32, bottom: i32) {
+    fn legends(
+        &mut self,
+        keyboard: Keyboard,
+        top: i32,
+        bottom: i32,
+        mapping: keys::Mapping,
+        lit: &[u32; 128],
+    ) {
         let h = bottom - top;
-        for pitch in 48..=84 {
+        for pitch in 36..=96 {
             let k = keyboard.key(pitch);
             if k.width < 10 {
                 continue;
             }
-            let color = if k.black { WHITE } else { 0x13223b };
+            let color = if k.black && lit[usize::from(pitch)] == 0 {
+                WHITE
+            } else {
+                0x13223b
+            };
             let y = if k.black {
                 top + h / 4
             } else {
                 bottom - h / 5 - 2
             };
-            if let Some(key) = keys::label(pitch) {
+            if let Some(key) = mapping.label(pitch) {
                 self.label((k.x, y, k.width), key, 12, 700, color, 1);
             }
         }

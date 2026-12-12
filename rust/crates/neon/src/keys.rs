@@ -1,6 +1,6 @@
 //! Physical positions on the local keyboard (US legends, set 1). The letter
 //! printed by the current Windows layout is deliberately not used for pitch.
-//! H, P, V, M and N are reserved for the studio. No global input hooks.
+//! During Virtual Piano play, letter shortcuts yield to notes. No global hooks.
 use pianino_preview::RATE;
 
 const LOW: u8 = 48;
@@ -10,33 +10,81 @@ const SCAN: [u8; 37] = [
 ];
 const LABEL: &[u8; 37] = b"ASDFGJKL;',.QWERTYUIO[]\\`1234567890-=";
 
-pub fn label(pitch: u8) -> Option<&'static str> {
-    let i = usize::from(pitch.checked_sub(LOW)?);
-    std::str::from_utf8(LABEL.get(i..=i)?).ok()
+// White keys from C2 to C7. Lowercase and uppercase are different pitches.
+// Derive the input from the same symbols displayed by the HUD, independently
+// of character translation, Caps Lock and the current Windows language.
+const VIRTUAL: &[u8; 61] = b"1!2@34$5%6^78*9(0qQwWeErtTyYuiIoOpPasSdDfgGhHjJklLzZxcCvVbBnm";
+const DIGITS: &[u8; 10] = b"!@#$%^&*()";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mapping {
+    Virtual,
+    Studio,
 }
 
-pub fn pitch(data: isize) -> Option<u8> {
-    // Ignore extended keys. For example the keypad's slash isn't a letter.
-    if data & (1 << 24) != 0 {
-        return None;
+impl Mapping {
+    pub fn label(self, pitch: u8) -> Option<&'static str> {
+        let (low, legends): (u8, &[u8]) = match self {
+            Self::Studio => (LOW, LABEL),
+            Self::Virtual => (36, VIRTUAL),
+        };
+        let i = usize::from(pitch.checked_sub(low)?);
+        std::str::from_utf8(legends.get(i..=i)?).ok()
     }
-    let scan = ((data >> 16) & 255) as u8;
-    SCAN.iter().position(|&k| k == scan).map(|i| LOW + i as u8)
+
+    pub fn pitch(self, data: isize, shifted: bool) -> Option<u8> {
+        if data & (1 << 24) != 0 {
+            return None;
+        }
+        let scan = ((data >> 16) & 255) as u8;
+        if self == Self::Studio {
+            if shifted {
+                return None;
+            }
+            return SCAN.iter().position(|&k| k == scan).map(|i| LOW + i as u8);
+        }
+        let key = match scan {
+            2..=11 if shifted => DIGITS[usize::from(scan - 2)],
+            2..=11 => b"1234567890"[usize::from(scan - 2)],
+            16..=25 => b"qwertyuiop"[usize::from(scan - 16)],
+            30..=38 => b"asdfghjkl"[usize::from(scan - 30)],
+            44..=50 => b"zxcvbnm"[usize::from(scan - 44)],
+            _ => return None,
+        };
+        let symbol = if shifted {
+            key.to_ascii_uppercase()
+        } else {
+            key
+        };
+        VIRTUAL
+            .iter()
+            .position(|&k| k == symbol)
+            .map(|i| 36 + i as u8)
+    }
+
+    // A key-up remains paired with the original key-down even if Shift was
+    // released first. Never re-trigger the other pitch of the same key.
+    pub fn held(self, data: isize, held: &Held) -> Option<u8> {
+        [false, true]
+            .into_iter()
+            .filter_map(|shift| self.pitch(data, shift))
+            .find(|&p| held.contains(p))
+    }
 }
 
 #[derive(Default)]
 pub struct Held(u64);
 impl Held {
     pub fn contains(&self, pitch: u8) -> bool {
-        (LOW..=84).contains(&pitch) && self.0 & (1 << (pitch - LOW)) != 0
+        (36..=96).contains(&pitch) && self.0 & (1 << (pitch - 36)) != 0
     }
     // Keep key-down identity separate from attack matching. A held wrong key
     // cannot turn into a valid attack by waiting for the playhead to catch up.
     pub fn edge(&mut self, note: u8, down: bool, repeated: bool) -> bool {
-        if !(LOW..=84).contains(&note) || (down && repeated) || down == self.contains(note) {
+        if !(36..=96).contains(&note) || (down && repeated) || down == self.contains(note) {
             return false;
         }
-        self.0 ^= 1 << (note - LOW);
+        self.0 ^= 1 << (note - 36);
         true
     }
     pub fn clear(&mut self) {
@@ -70,7 +118,40 @@ pub fn horizon(frame: u64, duration: u64, video: bool, queued_through: u64) -> u
 mod tests {
     use super::*;
     #[test]
+    fn virtual_piano_uses_36_white_and_25_shifted_keys() {
+        let m = Mapping::Virtual;
+        let mut all = std::collections::BTreeSet::new();
+        let mut n = [0, 0];
+        for scan in 0..=255 {
+            let key = scan << 16;
+            for shift in [false, true] {
+                assert_eq!(m.pitch(key | (1 << 24), shift), None);
+                if let Some(p) = m.pitch(key, shift) {
+                    assert_eq!(shift, matches!(p % 12, 1 | 3 | 6 | 8 | 10));
+                    assert!(all.insert(p));
+                    assert_eq!(m.label(p).unwrap().len(), 1);
+                    n[shift as usize] += 1;
+                    let mut held = Held::default();
+                    assert!(held.edge(p, true, false));
+                    assert_eq!(m.held(key, &held), Some(p));
+                    assert!(held.edge(p, false, false));
+                    assert_eq!(m.held(key, &held), None);
+                }
+            }
+        }
+        assert_eq!(n, [36, 25]);
+        assert_eq!(all, (36..=96).collect());
+        assert_eq!(m.label(60), Some("t"));
+        assert_eq!(m.label(78), Some("G"));
+        assert_eq!(m.pitch(34 << 16, true), Some(78));
+        assert_eq!(m.pitch(34 << 16, false), Some(77));
+        assert_eq!(m.pitch(4 << 16, true), None);
+        assert_eq!((m.label(35), m.label(97)), (None, None));
+    }
+    #[test]
     fn keyboard_is_bijective_across_all_three_octaves_and_skips_controls() {
+        let label = |p| Mapping::Studio.label(p);
+        let pitch = |d| Mapping::Studio.pitch(d, false);
         let mut seen = std::collections::BTreeSet::new();
         for midi in 48..=84 {
             let legend = label(midi).unwrap();
