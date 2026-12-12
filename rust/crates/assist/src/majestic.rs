@@ -97,7 +97,7 @@ pub fn prepare_with_profile(
     let song = project.song();
     // Archived indices only identify the unedited projection. Undo can
     // restore that projection, even though the revision counter has advanced.
-    let recovered = if !project.edits().is_empty() {
+    let recovered = if !project.edits().is_empty() || project.mix().current.active() {
         None
     } else if let Some(sheet) = project.sheet() {
         sheet

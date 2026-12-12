@@ -1,8 +1,10 @@
 //! Source inspection and draft editing reuse the studio surface. Buttons
 //! and keyboard commands share IDs. Hit-testing uses logical, DPI-free units.
 mod selection;
+mod tracks;
 use super::*;
 use crate::notes::selection::PICK;
+use crate::notes::tracks::OPEN;
 use crate::{
     desk::pitch,
     notes::{Book, FIELD, FIELDS, SELECT},
@@ -50,6 +52,9 @@ impl Layout {
     fn source_column(&self) -> i32 {
         (self.w * 29 / 100).clamp(267, 395)
     }
+    fn tracks_left(&self) -> i32 {
+        (self.w - 660).clamp(214, 430)
+    }
     fn source_buttons(&self, app: &App) -> Vec<Button> {
         let (w, h) = (self.w, self.h);
         let b = &app.book;
@@ -72,7 +77,7 @@ impl Layout {
                 w - 232,
                 h - 49,
                 196,
-                if b.pick_focus {
+                if b.pick_focus || b.track_focus {
                     "Правка"
                 } else if draft {
                     "Применить  Enter"
@@ -116,7 +121,7 @@ impl Layout {
                 },
             ));
         } else if !draft
-            && b.project.sheet().is_some_and(|s| {
+            && b.root().sheet().is_some_and(|s| {
                 !s.events.is_empty()
                     || s.workspace
                         .as_ref()
@@ -157,6 +162,20 @@ impl Layout {
                 out.push(Button(FIELD + 2 * i + 1, x + span - 46, cy, 34, "+"));
             }
         } else {
+            if b.has_tracks() {
+                let left = self.tracks_left();
+                out.push(Button(
+                    OPEN,
+                    left,
+                    y,
+                    (w - 510 - left).min(150),
+                    if b.track_focus {
+                        "Дорожки  Enter"
+                    } else {
+                        "Дорожки"
+                    },
+                ));
+            }
             if b.links().len() > 1 {
                 out.push(Button(
                     9,
@@ -201,7 +220,7 @@ impl Layout {
                 w - 198,
                 h - 122,
                 162,
-                if b.project.sheet().is_some() {
+                if b.root().sheet().is_some() {
                     "Копия нот"
                 } else {
                     "Копия MIDI"
@@ -239,6 +258,9 @@ impl Layout {
         let b = &app.book;
         if b.streams {
             return self.archive_hit(app, x, y);
+        }
+        if let Some(r) = &b.rack {
+            return self.track_hit(app, r, x, y);
         }
         if b.selecting() {
             return self.pick_hit(b, x, y);
@@ -358,6 +380,10 @@ impl Canvas<'_> {
     }
 
     pub(super) fn source(&mut self, app: &App) {
+        if let Some(r) = &app.book.rack {
+            self.tracks(app, r);
+            return;
+        }
         if app.book.selecting() {
             self.pick_notes(app);
             return;
@@ -372,12 +398,19 @@ impl Canvas<'_> {
         let y = (64 + top) / 2;
         let id = b.id();
         let draft = b.draft.is_some();
+        let tracks = !draft && b.has_tracks();
         let title = if b.batch.is_some() {
             "Групповая правка".into()
         } else if draft && w < 1000 && app.audition.is_some() {
             "Правка ноты".into()
         } else if draft {
             format!("Правка ноты   ·   Дорожка {}", id.track + 1)
+        } else if b.layers.active == 1 {
+            "MIDI".into()
+        } else if b.layers.active == 2 {
+            "Архив".into()
+        } else if tracks && w < 970 {
+            "Нота".into()
         } else {
             "Источник ноты".into()
         };
@@ -393,10 +426,12 @@ impl Canvas<'_> {
             (
                 114,
                 y,
-                w - if app.audition.is_some() || (!draft && b.project.sheet().is_some()) {
-                    627
+                if tracks {
+                    self.layout.tracks_left() - 126
+                } else if app.audition.is_some() || (!draft && b.root().sheet().is_some()) {
+                    w - 627
                 } else {
-                    473
+                    w - 473
                 },
             ),
             &title,
@@ -453,6 +488,8 @@ impl Canvas<'_> {
             }
         } else if let Some(warning) = b.project.export_warning() {
             warning.into()
+        } else if tracks {
+            "← →  Выбрать ноту     ·     Shift + Tab  Выбрать действие     ·     Копия сохраняет исходный файл".into()
         } else {
             "← →  Выбрать ноту     ·     Shift + Tab  Перейти к выделению     ·     Копия сохраняет исходный файл".into()
         };
@@ -510,10 +547,16 @@ impl Canvas<'_> {
                 .as_ref()
                 .is_some_and(|(which, _)| usize::from(*which) + 0x40 == k)
                 || (k == 0x47 && b.group)
-                || (k == PICK && b.pick_focus);
-            let disabled =
-                (k == 0x5a && !b.project.can_undo()) || (k == 0x59 && !b.project.can_redo());
-            let strong = if b.pick_focus { k == PICK } else { k == 13 };
+                || (k == PICK && b.pick_focus)
+                || (k == OPEN && b.track_focus);
+            let disabled = (k == 0x5a && !b.can_undo()) || (k == 0x59 && !b.can_redo());
+            let strong = if b.track_focus {
+                k == OPEN
+            } else if b.pick_focus {
+                k == PICK
+            } else {
+                k == 13
+            };
             let hovered = app.hover == Some(k + 4) && !disabled;
             let ink = if strong {
                 BG

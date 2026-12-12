@@ -26,7 +26,7 @@ impl Layout {
             buttons.push(Control(sc::STOP, self.w - 185, self.h - 50, 149, "Стоп"));
         }
         for (i, which) in SOURCES.into_iter().enumerate() {
-            if legacy_stream::count(&app.book.project, which) == 0 {
+            if legacy_stream::count(app.book.root(), which) == 0 {
                 continue;
             }
             let (x, y, w, h) = self.archive_card(i);
@@ -80,7 +80,7 @@ impl Canvas<'_> {
             let (x, y, width, height) = self.layout.archive_card(i);
             let color = if i == 0 { PURPLE } else { CYAN };
             let accent = mix(SURFACE, color, 1, 6);
-            let count = legacy_stream::count(&b.project, which);
+            let count = legacy_stream::count(b.root(), which);
             self.panel(x, y, width, height, color);
             self.round(x + 20, y + 18, 34, 30, 9, accent);
             self.label(

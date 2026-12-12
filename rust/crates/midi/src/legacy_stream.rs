@@ -99,7 +99,7 @@ fn delta(out: &mut Vec<u8>, mut ticks: u64) {
     vlq(out, ticks);
 }
 
-fn smf(messages: &[Event], end_ms: f64) -> Result<Vec<u8>, &'static str> {
+fn smf(messages: &[Event], end_ms: f64, tracks: bool) -> Result<Vec<u8>, &'static str> {
     if messages.is_empty() || messages.len() > MAX_EVENTS || !(0.0..=DAY).contains(&end_ms) {
         return Err(INVALID);
     }
@@ -108,7 +108,7 @@ fn smf(messages: &[Event], end_ms: f64) -> Result<Vec<u8>, &'static str> {
     bytes.extend(PPQ.to_be_bytes());
     bytes.extend(b"MTrk\0\0\0\0");
     bytes.extend([0, 0xff, 0x51, 3, 0x07, 0xa1, 0x20]); // 500000 us/quarter
-    if messages.iter().any(|e| e.track_index != -1) {
+    if tracks || messages.iter().any(|e| e.track_index != -1) {
         // Non-commercial ID, schema and two 7-bit bytes (MSB first) per
         // channel event, in order. Zero means unspecified, n+1 means track n.
         let tag = b"\x7dPNTR01";
@@ -172,7 +172,13 @@ pub fn encode(project: &Project, stream: Stream) -> Result<Vec<u8>, String> {
         }
         .into());
     }
-    smf(messages, duration(project, stream)?).map_err(Into::into)
+    smf(messages, duration(project, stream)?, false).map_err(Into::into)
+}
+
+/// A working copy for the track editor. Include the track map even when
+/// only the channel fallback was stored. Normal MIDI export is unchanged.
+pub fn encode_tracks(project: &Project, stream: Stream) -> Result<Vec<u8>, String> {
+    smf(events(project, stream), duration(project, stream)?, true).map_err(Into::into)
 }
 
 /// Write a verified .mid at a new path, without replacing an existing file.

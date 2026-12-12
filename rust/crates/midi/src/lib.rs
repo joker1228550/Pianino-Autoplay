@@ -15,9 +15,11 @@ pub mod legacy;
 pub mod legacy_export;
 pub mod legacy_stream;
 mod meter;
+pub mod mix;
 pub mod project_file;
 mod reader;
 pub mod take;
+pub mod tracks;
 
 pub use editor::{Edit, NoteId, Project, SourceInfo};
 pub use meter::Bar;

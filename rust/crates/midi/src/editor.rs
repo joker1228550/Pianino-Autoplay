@@ -1,6 +1,11 @@
 //! P01 / P08. An immutable SMF archive, a sparse edit layer, then a new
 //! projection. Neither song indices nor pitches identify historical notes.
-use crate::{MAX_NOTES, Note, Song};
+use crate::{
+    MAX_NOTES, Note, Song,
+    mix::{Mix, Mixer},
+    tracks::Catalog,
+};
+use std::sync::OnceLock;
 use std::{
     collections::{BTreeMap, VecDeque},
     ops::Range,
@@ -113,6 +118,7 @@ pub struct SourceInfo {
 
 #[derive(Debug)]
 struct Archive {
+    catalog: OnceLock<Result<Catalog, &'static str>>,
     bytes: Vec<u8>,
     song: Song,
     ids: Vec<NoteId>,
@@ -122,7 +128,21 @@ struct Archive {
 }
 
 type Edits = BTreeMap<NoteId, Edit>;
-type Step = Arc<Vec<(NoteId, Edit, Edit)>>;
+#[derive(Debug)]
+struct Delta {
+    notes: Vec<(NoteId, Edit, Edit)>,
+    mix: Option<(Arc<Mixer>, Arc<Mixer>)>,
+}
+impl Delta {
+    fn len(&self) -> usize {
+        self.notes.len()
+            + self
+                .mix
+                .as_ref()
+                .map_or(0, |(a, b)| a.weight() + b.weight())
+    }
+}
+type Step = Arc<Delta>;
 
 #[derive(Debug)]
 struct Projection {
@@ -134,23 +154,41 @@ struct Projection {
 }
 
 impl Projection {
-    fn build(a: &Archive, edits: &Edits) -> Result<Self, &'static str> {
+    fn build(
+        a: &Archive,
+        edits: &Edits,
+        layer: Option<(&Catalog, &Mix)>,
+    ) -> Result<Self, &'static str> {
         let mut info = Vec::with_capacity(a.ids.len());
         let mut order = Vec::with_capacity(a.ids.len());
-        let mut duration = a.song.duration_ticks;
         for (i, note) in a.song.notes.iter().enumerate() {
             let edit = edits.get(&a.ids[i]).copied().unwrap_or_default();
-            let edited = if edit == Edit::default() {
+            let mut edited = if edit == Edit::default() {
                 note.clone()
             } else {
                 edit.apply(note, &a.song)?
             };
+            let mut muted = false;
+            if let Some((c, m)) = layer
+                && edited.channel != 9
+            {
+                let id = c.ids[i];
+                muted = !m.enabled(id);
+                if !muted && !edit.excluded {
+                    edited.pitch = edited
+                        .pitch
+                        .checked_add_signed(m.octave(id) * 12)
+                        .filter(|&p| p < 128)
+                        .ok_or("Перенос выводит ноту за диапазон MIDI. Уменьшите сдвиг октавы")?;
+                }
+            }
             let reason = if edit.excluded {
                 Some("Исключено вручную")
+            } else if muted {
+                Some("Дорожка выключена в варианте")
             } else if edited.start_us == edited.end_us {
                 Some("Нулевая длительность")
             } else {
-                duration = duration.max(edited.end_tick);
                 order.push(i);
                 (edited.channel == 9)
                     .then_some("Ударные остаются в MIDI. В фортепианную партию не входят")
@@ -170,6 +208,38 @@ impl Projection {
         // Stable file order for simultaneous notes, even after dragging
         // notes that originally began at different times to the same tick.
         order.sort_unstable_by_key(|&i| (info[i].edited.start_tick, a.ids[i]));
+        // Keep the highest melodic attack per exact tick, retaining the
+        // strongest velocity on ties. Already held voices keep their releases.
+        if layer.is_some_and(|(_, m)| m.light) {
+            let mut start = 0;
+            while start < order.len() {
+                let mut end = start + 1;
+                while end < order.len()
+                    && info[order[start]].edited.start_tick == info[order[end]].edited.start_tick
+                {
+                    end += 1;
+                }
+                let chord = &order[start..end];
+                start = end;
+                let lead = chord
+                    .iter()
+                    .copied()
+                    .filter(|&i| info[i].edited.channel != 9)
+                    .max_by_key(|&i| {
+                        let n = &info[i].edited;
+                        (n.pitch, n.velocity, std::cmp::Reverse(i))
+                    });
+                for &i in chord {
+                    if info[i].edited.channel != 9 && Some(i) != lead {
+                        info[i].reason = Some("Пропущено в облегчённом аккорде")
+                    }
+                }
+            }
+            order.retain(|&i| info[i].edited.channel == 9 || info[i].reason.is_none());
+        }
+        let duration = order.iter().fold(a.song.duration_ticks, |end, &i| {
+            end.max(info[i].edited.end_tick)
+        });
         let mut song = Song {
             format: a.song.format,
             track_count: a.song.track_count,
@@ -255,6 +325,7 @@ pub struct Project {
     archive: Arc<Archive>,
     view: Arc<Projection>,
     edits: Arc<Edits>,
+    mixer: Arc<Mixer>,
     undo: VecDeque<Step>,
     redo: Vec<Step>,
     stored: usize,
@@ -317,6 +388,7 @@ impl Project {
             }
         }
         let archive = Arc::new(Archive {
+            catalog: OnceLock::new(),
             bytes: bytes.to_vec(),
             song,
             ids,
@@ -324,11 +396,12 @@ impl Project {
             pairs,
             sheet,
         });
-        let view = Arc::new(Projection::build(&archive, &edits)?);
+        let view = Arc::new(Projection::build(&archive, &edits, None)?);
         Ok(Self {
             archive,
             view,
             edits: Arc::new(edits),
+            mixer: Arc::default(),
             undo: VecDeque::new(),
             redo: Vec::new(),
             stored: 0,
@@ -387,8 +460,49 @@ impl Project {
         !self.redo.is_empty()
     }
     pub fn export_warning(&self) -> Option<&'static str> {
-        (!self.edits.is_empty())
+        (!self.edits.is_empty() || !self.mixer.is_empty())
             .then_some("Сохраняйте проект .pianino, чтобы сохранить исходник и правки")
+    }
+
+    pub fn catalog(&self) -> Result<&Catalog, &'static str> {
+        self.archive
+            .catalog
+            .get_or_init(|| crate::tracks::catalog(self))
+            .as_ref()
+            .map_err(|s| *s)
+    }
+    pub fn mix(&self) -> &Mixer {
+        &self.mixer
+    }
+    fn project_view(&self, edits: &Edits, mixer: &Mixer) -> Result<Arc<Projection>, &'static str> {
+        let layer = if mixer.current.active() {
+            Some((self.catalog()?, &mixer.current))
+        } else {
+            None
+        };
+        let view = Projection::build(&self.archive, edits, layer)?;
+        if layer.is_some() && view.song.notes.iter().all(|n| n.channel == 9) {
+            return Err("В выбранных дорожках нет звучащих нот");
+        }
+        Ok(Arc::new(view))
+    }
+    pub(crate) fn restore_mix(&mut self, mixer: Mixer) -> Result<(), &'static str> {
+        if !mixer.is_empty() {
+            mixer.check(self.catalog()?)?;
+        }
+        let view = self.project_view(&self.edits, &mixer)?;
+        self.mixer = Arc::new(mixer);
+        self.view = view;
+        Ok(())
+    }
+    pub fn set_mix(&mut self, mixer: Mixer) -> Result<bool, &'static str> {
+        if &mixer == self.mix() {
+            return Ok(false);
+        }
+        if !mixer.is_empty() {
+            mixer.check(self.catalog()?)?;
+        }
+        self.commit(Vec::new(), Some(mixer))
     }
 
     /// Each selection is one atomic undo step. A default override removes
@@ -413,26 +527,44 @@ impl Project {
         if step.is_empty() {
             return Ok(false);
         }
+        self.commit(step, None)
+    }
+    fn commit(
+        &mut self,
+        mut notes: Vec<(NoteId, Edit, Edit)>,
+        mixer: Option<Mixer>,
+    ) -> Result<bool, &'static str> {
+        notes.shrink_to_fit();
+        let step = Delta {
+            notes,
+            mix: mixer.map(|m| (self.mixer.clone(), Arc::new(m))),
+        };
         self.apply(&step, true)?;
         self.redo.clear();
         self.stored += step.len();
-        step.shrink_to_fit();
         self.undo.push_back(Arc::new(step));
         // Bound retained deltas, without splitting a multi-note operation.
-        while self.undo.len() > 256 || self.stored > 2 * MAX_NOTES {
+        while self.undo.len() > 256 || (self.stored > 2 * MAX_NOTES && self.undo.len() > 1) {
             self.stored -= self.undo.pop_front().expect("non-empty history").len();
         }
         Ok(true)
     }
 
-    fn apply(&mut self, step: &[(NoteId, Edit, Edit)], forward: bool) -> Result<(), &'static str> {
+    fn apply(&mut self, delta: &Delta, forward: bool) -> Result<(), &'static str> {
+        let mixer = delta
+            .mix
+            .as_ref()
+            .map_or(&self.mixer, |(a, b)| if forward { b } else { a });
+        let step = &delta.notes;
         let updates = step
             .iter()
             .map(|&(id, before, after)| (id, if forward { after } else { before }));
         // Bulk initialization and whole-project reset can build their
         // ordered sparse map directly, without cloning the previous one.
-        let edits = if self.edits.is_empty() || step.len() == self.ids().len() {
-            updates.filter(|&(_, e)| e != Edit::default()).collect()
+        let edits = if step.is_empty() {
+            self.edits.clone()
+        } else if self.edits.is_empty() || step.len() == self.ids().len() {
+            Arc::new(updates.filter(|&(_, e)| e != Edit::default()).collect())
         } else {
             let mut next = (*self.edits).clone();
             for (id, edit) in updates {
@@ -442,12 +574,17 @@ impl Project {
                     next.insert(id, edit);
                 }
             }
-            next
+            Arc::new(next)
         };
-        let view = Projection::build(&self.archive, &edits)?;
+        let view = if step.is_empty() && mixer.current == self.mixer.current {
+            self.view.clone()
+        } else {
+            self.project_view(&edits, mixer)?
+        };
         self.revision = self.revision.checked_add(1).ok_or(OVERFLOW)?;
-        self.edits = Arc::new(edits);
-        self.view = Arc::new(view);
+        self.edits = edits;
+        self.mixer = mixer.clone();
+        self.view = view;
         Ok(())
     }
 
@@ -474,7 +611,18 @@ impl Project {
     }
 
     pub fn reset(&mut self) -> Result<bool, &'static str> {
-        let clear: Vec<_> = self.edits.keys().map(|&id| (id, Edit::default())).collect();
-        self.set(&clear)
+        if self.edits.is_empty() && !self.mixer.current.active() {
+            return Ok(false);
+        }
+        let clear = self
+            .edits
+            .iter()
+            .map(|(&id, &edit)| (id, edit, Edit::default()))
+            .collect();
+        let mixer = self.mixer.current.active().then(|| Mixer {
+            current: Mix::default(),
+            slots: self.mixer.slots.clone(),
+        });
+        self.commit(clear, mixer)
     }
 }

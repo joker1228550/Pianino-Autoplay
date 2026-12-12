@@ -1,6 +1,8 @@
 //! P01/P08 prototype. Deterministic little-endian envelope: schema, source
 //! kind, mapping version, three lengths, original digest, UTF-8 basename,
 //! exact SMF or original sheet, sorted edits, then the revision digest of all preceding bytes.
+//! Schema 02 appends track settings before that digest. Schema 03 binds
+//! independent stream projects to the same archived keyboard document.
 //! No external paths are consulted. Transient undo and playback are excluded.
 use crate::{Edit, MAX_FILE_BYTES, MAX_NOTES, NoteId, Project};
 use std::{
@@ -10,12 +12,18 @@ use std::{
     path::Path,
 };
 
+mod layers;
+mod mixer;
+pub use layers::{MAX_LAYER_BYTES, decode_layers, save_layers};
+
 const MAGIC: &[u8; 8] = b"PNPROJ01";
+const MIXED: &[u8; 8] = b"PNPROJ02";
 const PLAN: u32 = 1;
 const HEADER: usize = 8 + 4 + 4 + 3 * 4 + 32;
 const RECORD: usize = 30;
 const MAX_NAME: usize = 1024;
-pub const MAX_PROJECT_BYTES: usize = HEADER + MAX_NAME + MAX_FILE_BYTES + RECORD * MAX_NOTES + 32;
+pub const MAX_PROJECT_BYTES: usize =
+    HEADER + MAX_NAME + MAX_FILE_BYTES + RECORD * MAX_NOTES + mixer::MAX_BYTES + 32;
 const INVALID: &str = "Повреждён проект Pianino";
 const CONFLICT: &str = "Файл изменён или уже существует. Сохраните копию под другим именем";
 const IO: &str = "Ошибка доступа к файлу. Проверьте папку и свободное место";
@@ -49,9 +57,16 @@ fn encode(project: &Project, name: &str) -> Result<(Vec<u8>, [u8; 32]), &'static
     if source.len() > MAX_FILE_BYTES || edits.len() > MAX_NOTES {
         return Err(INVALID);
     }
-    let mut data =
-        Vec::with_capacity(HEADER + name.len() + source.len() + RECORD * edits.len() + 32);
-    data.extend(MAGIC);
+    let settings = mixer::encode(project.mix())?;
+    if !settings.is_empty() && project.sheet().is_some() {
+        return Err(INVALID);
+    }
+    let size = HEADER + name.len() + source.len() + RECORD * edits.len() + settings.len() + 32;
+    if size > MAX_PROJECT_BYTES {
+        return Err(INVALID);
+    }
+    let mut data = Vec::with_capacity(size);
+    data.extend(if settings.is_empty() { MAGIC } else { MIXED });
     data.extend(if project.sheet().is_some() {
         b"NOTE"
     } else {
@@ -75,17 +90,22 @@ fn encode(project: &Project, name: &str) -> Result<(Vec<u8>, [u8; 32]), &'static
         data.push(e.transpose as u8);
         data.push(u8::from(e.excluded) | (u8::from(e.free) << 1));
     }
+    data.extend(settings);
     let revision = sha256(&data);
     data.extend(revision);
     Ok((data, revision))
 }
 
 fn verify(bytes: &[u8]) -> Result<(&[u8], [u8; 32]), &'static str> {
-    if !(HEADER + 32..=MAX_PROJECT_BYTES).contains(&bytes.len()) {
-        return Err(INVALID);
-    }
-    if !bytes.starts_with(MAGIC) {
+    let limit = if bytes.starts_with(layers::MAGIC) {
+        MAX_LAYER_BYTES
+    } else if bytes.starts_with(MAGIC) || bytes.starts_with(MIXED) {
+        MAX_PROJECT_BYTES
+    } else {
         return Err("Неизвестная версия проекта Pianino");
+    };
+    if !(HEADER + 32..=limit).contains(&bytes.len()) {
+        return Err(INVALID);
     }
     let (payload, digest) = bytes.split_last_chunk::<32>().ok_or(INVALID)?;
     if &sha256(payload) != digest {
@@ -101,6 +121,9 @@ fn take<const N: usize>(data: &mut &[u8]) -> Result<[u8; N], &'static str> {
 }
 
 pub fn decode(bytes: &[u8]) -> Result<Loaded, &'static str> {
+    if bytes.starts_with(layers::MAGIC) {
+        return Err("Этот проект нужно открыть вместе с его MIDI-слоями");
+    }
     let (payload, revision) = verify(bytes)?;
     let mut r = &payload[MAGIC.len()..];
     let kind = take::<4>(&mut r)?;
@@ -110,13 +133,17 @@ pub fn decode(bytes: &[u8]) -> Result<Loaded, &'static str> {
     let mut length = || take(&mut r).map(|b| u32::from_le_bytes(b) as usize);
     let (name_len, source_len, count) = (length()?, length()?, length()?);
     let original = take::<32>(&mut r)?;
-    if name_len > MAX_NAME
-        || source_len > MAX_FILE_BYTES
-        || count > MAX_NOTES
-        || r.len() != name_len + source_len + count * RECORD
-    {
+    if name_len > MAX_NAME || source_len > MAX_FILE_BYTES || count > MAX_NOTES {
         return Err(INVALID);
     }
+    let (r, settings) = r
+        .split_at_checked(name_len + source_len + count * RECORD)
+        .ok_or(INVALID)?;
+    let mix = match (payload.starts_with(MIXED), &kind) {
+        (true, b"MIDI") => Some(mixer::decode(settings)?),
+        (false, _) if settings.is_empty() => None,
+        _ => return Err(INVALID),
+    };
     let (label, rest) = r.split_at(name_len);
     let name = std::str::from_utf8(label).map_err(|_| INVALID)?;
     check_name(name)?;
@@ -152,27 +179,31 @@ pub fn decode(bytes: &[u8]) -> Result<Loaded, &'static str> {
             },
         );
     }
+    let mut project = if &kind == b"NOTE" {
+        Project::restore_sheet(source, edits)
+            .map_err(|_| "Не удалось восстановить файл нот из проекта")?
+    } else {
+        Project::restore(source, edits)?
+    };
+    if let Some(mix) = mix {
+        project.restore_mix(mix)?;
+    }
     Ok(Loaded {
-        project: if &kind == b"NOTE" {
-            Project::restore_sheet(source, edits)
-                .map_err(|_| "Не удалось восстановить файл нот из проекта")?
-        } else {
-            Project::restore(source, edits)?
-        },
+        project,
         name: name.to_owned(),
         revision,
     })
 }
 
-fn read(path: &Path) -> Result<Vec<u8>, &'static str> {
+fn read(path: &Path, limit: usize) -> Result<Vec<u8>, &'static str> {
     let meta = fs::symlink_metadata(path).map_err(|_| IO)?;
-    if !meta.is_file() || meta.len() > MAX_PROJECT_BYTES as u64 {
+    if !meta.is_file() || meta.len() > limit as u64 {
         return Err(INVALID);
     }
     let mut bytes = Vec::with_capacity(meta.len() as usize);
     File::open(path)
         .map_err(|_| IO)?
-        .take(MAX_PROJECT_BYTES as u64 + 1)
+        .take(limit as u64 + 1)
         .read_to_end(&mut bytes)
         .map_err(|_| IO)?;
     if bytes.len() as u64 != meta.len() {
@@ -182,7 +213,7 @@ fn read(path: &Path) -> Result<Vec<u8>, &'static str> {
 }
 
 pub fn load(path: &Path) -> Result<Loaded, &'static str> {
-    decode(&read(path)?)
+    decode(&read(path, MAX_PROJECT_BYTES)?)
 }
 
 /// The same-directory staging file also serializes cooperating writers.
@@ -214,7 +245,7 @@ pub(super) fn publish(
     let commit = || {
         written.map_err(|_| IO)?;
         if let Some(token) = expected {
-            let old = read(path)?;
+            let old = read(path, MAX_LAYER_BYTES)?;
             let (payload, revision) = verify(&old)?;
             if revision != token
                 || payload[HEADER - 32..HEADER] != bytes[HEADER - 32..HEADER]

@@ -2,6 +2,7 @@
 //! exclusion. A draft is a sparse change set. Opening a card costs no reprojection.
 mod batch;
 pub mod selection;
+pub mod tracks;
 use batch::Batch;
 use pianino_midi::{Edit, Note, NoteId, Project, SourceInfo, project_file};
 use selection::Selection;
@@ -46,7 +47,10 @@ pub struct Book {
     name: String,
     path: PathBuf,
     disk: Option<[u8; 32]>,
-    saved_edits: std::collections::BTreeMap<NoteId, Edit>,
+    saved_edits: tracks::Stamp,
+    pub layers: tracks::Layers,
+    pub rack: Option<tracks::Rack>,
+    pub track_focus: bool,
     pub saved: bool,
     pub open: bool,
     pub streams: bool,
@@ -64,10 +68,12 @@ pub struct Book {
 }
 impl Book {
     pub fn read(path: &Path, bytes: &[u8]) -> Result<Self, String> {
-        let (project, name, path, disk) = if project_file::is_project(bytes) {
-            let file = project_file::decode(bytes)?;
+        let (root, extra, active, name, path, disk) = if project_file::is_project(bytes) {
+            let (file, extra, active) = project_file::decode_layers(bytes)?;
             (
                 file.project,
+                extra,
+                active,
                 file.name,
                 path.to_owned(),
                 Some(file.revision),
@@ -79,22 +85,28 @@ impl Book {
                 .to_string_lossy()
                 .into_owned();
             let out = path.with_extension("pianino");
-            (Project::open(bytes)?, name, out, None)
+            (Project::open(bytes)?, [None, None], 0, name, out, None)
         };
+        let stream_stats = [
+            StreamStats::summarize(root.sheet().map_or(&[], |s| s.events.as_slice())),
+            StreamStats::summarize(
+                root.sheet()
+                    .and_then(|s| s.workspace.as_ref())
+                    .map_or(&[], |ws| ws.source_events.as_slice()),
+            ),
+        ];
+        let [events, source] = extra;
+        let mut layers = tracks::Layers::new([Some(root), events, source], active);
+        let project = layers.pool[active].take().ok_or("Нет активной партии")?;
         if project.song().notes.is_empty() {
             return Err("В партии нет звучащих нот".into());
         }
-        Ok(Self {
-            stream_stats: [
-                StreamStats::summarize(project.sheet().map_or(&[], |s| s.events.as_slice())),
-                StreamStats::summarize(
-                    project
-                        .sheet()
-                        .and_then(|s| s.workspace.as_ref())
-                        .map_or(&[], |ws| ws.source_events.as_slice()),
-                ),
-            ],
-            saved_edits: project.edits().clone(),
+        let mut book = Self {
+            stream_stats,
+            layers,
+            rack: None,
+            track_focus: false,
+            saved_edits: Default::default(),
             project,
             name,
             path,
@@ -113,7 +125,9 @@ impl Book {
             message: None,
             error: false,
             export_note: None,
-        })
+        };
+        book.saved_edits = book.stamp();
+        Ok(book)
     }
     pub fn id(&self) -> NoteId {
         self.project.ids()[self.cursor]
@@ -131,11 +145,12 @@ impl Book {
         self.draft.unwrap_or_else(|| self.project.edit(self.id()))
     }
     pub fn dirty(&self) -> bool {
-        self.batch.as_ref().is_some_and(Batch::dirty)
+        self.rack.as_ref().is_some_and(tracks::Rack::dirty)
+            || self.batch.as_ref().is_some_and(Batch::dirty)
             || self
                 .draft
                 .is_some_and(|draft| draft != self.project.edit(self.id()))
-            || (!self.saved && &self.saved_edits != self.project.edits())
+            || (!self.saved && !self.matches_saved())
     }
     pub fn audition_start(&self) -> Result<u64, &'static str> {
         let tick = self.original().start_tick;
@@ -149,23 +164,29 @@ impl Book {
             .saturating_sub(u64::from(pianino_preview::RATE) / 3))
     }
     pub fn changed(&mut self) {
-        self.saved = self.disk.is_some() && &self.saved_edits == self.project.edits();
+        self.saved = self.disk.is_some() && self.matches_saved();
     }
     pub fn save(&mut self) -> Result<(), &'static str> {
-        self.disk = Some(project_file::save(
+        self.disk = Some(project_file::save_layers(
             &self.path,
-            &self.project,
+            self.root(),
+            [1, 2].map(|i| {
+                self.layer(i).filter(|p| {
+                    self.layers.active == i || !p.edits().is_empty() || !p.mix().is_empty()
+                })
+            }),
+            self.layers.active,
             &self.name,
             self.disk,
         )?);
-        self.saved_edits = self.project.edits().clone();
+        self.saved_edits = self.stamp();
         self.saved = true;
         self.message =
             Some("Проект .pianino сохранён рядом с исходником. Для продолжения откройте его.");
         Ok(())
     }
     pub fn export(&mut self) -> Result<(), &'static str> {
-        let ext = if self.project.sheet().is_none() {
+        let ext = if self.root().sheet().is_none() {
             "original.mid"
         } else if Path::new(&self.name)
             .extension()
@@ -175,7 +196,7 @@ impl Book {
         } else {
             "original.txt"
         };
-        project_file::export_original(&self.path.with_extension(ext), &self.project)?;
+        project_file::export_original(&self.path.with_extension(ext), self.root())?;
         self.message = Some(match ext {
             "original.mid" => "Сохранена точная копия исходника .original.mid без правок",
             "original.autoplay" => "Сохранена точная копия .original.autoplay без правок",
@@ -440,6 +461,7 @@ impl Book {
         let e = self.edit();
         let n = self.original();
         match k {
+            64..=77 => self.track_metric(k),
             60 => self
                 .selection
                 .as_ref()
@@ -455,8 +477,8 @@ impl Book {
             35 => isize::from(e.excluded),
             36 => self.links().len() as isize,
             37 => isize::from(self.saved),
-            38 => isize::from(self.project.can_undo()),
-            39 => isize::from(self.project.can_redo()),
+            38 => isize::from(self.can_undo()),
+            39 => isize::from(self.can_redo()),
             40 => e.transpose as isize,
             41 => e.offset as isize,
             42 => self.project.edits().len() as isize,

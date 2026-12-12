@@ -834,7 +834,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             }
             return None;
         }
-        0x20a if app.book.selecting() => {
+        0x20a if app.book.selecting() || app.book.rack.is_some() => {
             source::handle(hwnd, app, if ((wp >> 16) as i16) > 0 { 0x21 } else { 0x22 });
             return Some(0);
         }

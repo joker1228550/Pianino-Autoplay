@@ -83,6 +83,32 @@ impl<'a> Cursor<'a> {
 }
 
 pub(super) fn read(bytes: &[u8]) -> Result<Input, Error> {
+    scan::<true>(bytes, |_, _, _| Ok(()))
+}
+
+/// Observe the validated channel stream in file order, including messages
+/// omitted from the piano view. Never collect a second copy of that view.
+pub(super) enum Detail<'a> {
+    Sequencer(&'a [u8]),
+    Channel {
+        port: u8,
+        status: u8,
+        data1: u8,
+        data2: u8,
+    },
+}
+
+pub(super) fn inspect<'a>(
+    bytes: &'a [u8],
+    visit: impl FnMut(u64, NoteId, Detail<'a>) -> Result<(), &'static str>,
+) -> Result<(), Error> {
+    scan::<false>(bytes, visit).map(drop)
+}
+
+fn scan<'a, const COLLECT: bool>(
+    bytes: &'a [u8],
+    mut visit: impl FnMut(u64, NoteId, Detail<'a>) -> Result<(), &'static str>,
+) -> Result<Input, Error> {
     if bytes.len() > MAX_FILE_BYTES {
         return Err(Error::at(0, "file size limit"));
     }
@@ -132,7 +158,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<Input, Error> {
         if track >= track_count {
             return Err(Error::at(offset, "excess MTrk chunk"));
         }
-        read_track(chunk, track, &mut input)?;
+        read_track::<COLLECT>(chunk, track, &mut input, &mut visit)?;
         track += 1;
     }
     if track != track_count {
@@ -141,7 +167,12 @@ pub(super) fn read(bytes: &[u8]) -> Result<Input, Error> {
     Ok(input)
 }
 
-fn read_track(mut c: Cursor<'_>, track: u16, input: &mut Input) -> Result<(), Error> {
+fn read_track<'a, const COLLECT: bool>(
+    mut c: Cursor<'a>,
+    track: u16,
+    input: &mut Input,
+    visit: &mut impl FnMut(u64, NoteId, Detail<'a>) -> Result<(), &'static str>,
+) -> Result<(), Error> {
     let mut tick = 0u64;
     let mut running = None;
     let mut port = 0;
@@ -208,6 +239,11 @@ fn read_track(mut c: Cursor<'_>, track: u16, input: &mut Input) -> Result<(), Er
                         port = data[0];
                         continue;
                     }
+                    0x7f => {
+                        visit(tick, id, Detail::Sequencer(data))
+                            .map_err(|reason| Error::at(offset, reason))?;
+                        continue;
+                    }
                     _ => continue,
                 }
             }
@@ -230,10 +266,22 @@ fn read_track(mut c: Cursor<'_>, track: u16, input: &mut Input) -> Result<(), Er
                     (first, c.data()?)
                 };
                 let kind = status & 0xf0;
-                if kind == 0xc0 || kind == 0xd0 {
-                    continue; // Program change and channel pressure have one data byte.
-                }
-                let data2 = c.data()?;
+                let data2 = if matches!(kind, 0xc0 | 0xd0) {
+                    0
+                } else {
+                    c.data()?
+                };
+                visit(
+                    tick,
+                    id,
+                    Detail::Channel {
+                        port,
+                        status,
+                        data1,
+                        data2,
+                    },
+                )
+                .map_err(|reason| Error::at(offset, reason))?;
                 let key = Key {
                     channel: status & 15,
                     pitch: data1,
@@ -262,13 +310,15 @@ fn read_track(mut c: Cursor<'_>, track: u16, input: &mut Input) -> Result<(), Er
                 }
             }
         };
-        input.events.push(Event {
-            tick,
-            offset,
-            end_offset: c.offset,
-            id,
-            message,
-        });
+        if COLLECT {
+            input.events.push(Event {
+                tick,
+                offset,
+                end_offset: c.offset,
+                id,
+                message,
+            });
+        }
     }
     Err(Error::at(c.offset, "missing End of Track"))
 }

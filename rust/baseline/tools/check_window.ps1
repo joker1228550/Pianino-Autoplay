@@ -3493,6 +3493,236 @@ Version: 3.2
     $archive.outputs['manual_input']=$handHash
     $archive.outputs['manual_copy']=$copyHash
     Write-Host 'M1_MANUAL_EXPORT_PASS 6 hand-played C4 notes after edit, export, restart and preparation'
+    # M1.24. The two-track unison and a 3.2 sheet with three distinct
+    # sources. Each project must be usable without its original file.
+    $mixMidi=Join-Path $profileRoot 'Две дорожки.mid'
+    $mixSheet=Join-Path $profileRoot 'Дорожки 3.2.autoplay'
+    $mixProject=[IO.Path]::ChangeExtension($mixMidi,'pianino')
+    $mixLegacy=[IO.Path]::ChangeExtension($mixSheet,'pianino')
+    [IO.File]::WriteAllBytes($mixMidi,$head + $chunk + $track1.Length + $track1 + $chunk + $track2.Length + $track2)
+    [IO.File]::Copy((Join-Path $fixtureDir 't05-streams.autoplay'),$mixSheet)
+    $evidence['tracks']=[ordered]@{
+        midi_sha256=(Get-FileHash -LiteralPath $mixMidi).Hash.ToLowerInvariant()
+        sheet_sha256=(Get-FileHash -LiteralPath $mixSheet).Hash.ToLowerInvariant()
+        checks=[Collections.Generic.List[object]]::new()
+    }
+    if ($evidence.tracks.midi_sha256 -ne $evidence.editor.source_sha256 -or
+        $evidence.tracks.sheet_sha256 -ne $archive.outputs['t05-streams']) {
+        throw 'Track inputs differ from the earlier unison or archive fixture.'
+    }
+    function Wait-PianinoTrack([string]$Step,[int]$Metric,[int]$Expected) {
+        $deadline=$clock.ElapsedMilliseconds+3500
+        do {
+            $got=$window.Practice($Metric,0)
+            if ($got -eq $Expected) {
+                $evidence.tracks.checks.Add([ordered]@{step=$Step;metric=$Metric;value=$got})
+                return
+            }
+            Start-Sleep -Milliseconds 12
+        } while ($clock.ElapsedMilliseconds -lt $deadline)
+        $size=$window.Client()
+        Save-PianinoFrame tracks-error $window.State() $size[0] $size[1]
+        throw "Tracks $Step. Metric $Metric expected $Expected, observed $got."
+    }
+    function Test-PianinoScore([string]$Step,[int]$Count,[int]$Pitch,[int]$Velocity) {
+        Wait-PianinoTrack "$Step count" 70 $Count
+        Wait-PianinoTrack "$Step first pitch" 71 $Pitch
+        Wait-PianinoTrack "$Step first velocity" 72 $Velocity
+    }
+    function Open-PianinoTracks {
+        $window.ClickSync(500,110)
+        Wait-PianinoTrack 'Open from source details' 64 1
+    }
+    function Apply-PianinoTracks {
+        $window.Tap(13)
+        Wait-PianinoTrack 'Leave mixer' 64 0
+        Wait-PianinoTrack 'Return to details' 30 1
+        Wait-PianinoTrack 'Successful application' 63 0
+    }
+    $keyProfile='-,-,-'
+    foreach ($mixPath in @($mixMidi,$mixProject,$mixSheet,$mixLegacy)) {
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        foreach ($item in @('--ci','--keys',$keyProfile,$Bank,$mixPath)) { $info.ArgumentList.Add($item) }
+        $child=[Diagnostics.Process]::Start($info)
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready "Tracks $([IO.Path]::GetFileName($mixPath))"
+        Set-PianinoClientSize 1280 720
+        $window.SimulateFocus($true)
+        Wait-PianinoTrack 'Empty shortcut profile' 121 0
+        if ($window.Practice(30,0) -eq 0) { $window.ClickSync(779,196) }
+        Wait-PianinoTrack 'Source details' 30 1
+        if ($mixPath -eq $mixMidi) {
+            Test-PianinoScore 'Full MIDI' 4 60 88
+            Open-PianinoTracks
+            Wait-PianinoTrack 'Full arrangement' 65 2
+            Wait-PianinoTrack 'First track' 66 0
+            Wait-PianinoTrack 'No initial octave shift' 67 0
+            Wait-PianinoTrack 'All voices' 68 0
+            Wait-PianinoTrack 'No saved presets' 69 0
+            Save-PianinoFrame tracks-before Ready 1280 720
+            Set-PianinoClientSize 880 520
+            Save-PianinoFrame tracks-before-compact Ready 880 520
+            Set-PianinoClientSize 1280 720
+            $window.ClickSync(63,228)
+            $window.ClickSync(63,276)
+            Wait-PianinoTrack 'Both tracks unchecked' 65 0
+            $window.Tap(13)
+            Wait-PianinoTrack 'Reject silent mix' 63 1
+            Wait-PianinoTrack 'Keep draft on error' 64 1
+            $window.ClickSync(260,143)
+            Wait-PianinoTrack 'Melody and bass' 65 2
+            $window.ClickSync(63,228)
+            Wait-PianinoTrack 'Solo second track' 65 1
+            $window.Tap(27)
+            Wait-PianinoTrack 'Discard draft' 64 0
+            Wait-PianinoTrack 'No committed mix' 74 0
+            Test-PianinoScore 'Cancel restores full MIDI' 4 60 88
+            Open-PianinoTracks
+            Wait-PianinoTrack 'Cancel kept both tracks' 65 2
+            $window.ClickSync(180,276)
+            Wait-PianinoTrack 'Move to second track' 66 1
+            $window.ClickSync(788,276)
+            Wait-PianinoTrack 'Lower one octave' 67 -1
+            $window.ClickSync(898,276)
+            Wait-PianinoTrack 'Compensate octave shift' 67 0
+            $window.ClickSync(898,276)
+            Wait-PianinoTrack 'Raise second track' 67 1
+            $window.ClickSync(420,143)
+            Wait-PianinoTrack 'Highest simultaneous voice' 68 1
+            Wait-PianinoTrack 'Light mode keeps both tracks' 65 2
+            Save-PianinoFrame tracks Ready 1280 720
+            Set-PianinoClientSize 880 520
+            Save-PianinoFrame tracks-compact Ready 880 520
+            foreach ($side in 1,2) {
+                $x=if ($side -eq 1) { 430 } else { 565 }
+                $window.ClickSync($x,93)
+                Wait-PianinoTrack "Audition $side" 43 $side
+                Wait-PianinoTrack "Common anchor $side" 75 0
+                Wait-PianinoTrack "Playback starts at anchor $side" 44 0
+                Wait-PianinoTrack "Playing $side" 58 2
+                $window.ClickSync(693,93)
+                Wait-PianinoTrack "Pause $side" 58 3
+                $window.ClickSync(693,93)
+                Wait-PianinoTrack "Resume $side" 58 2
+                $window.ClickSync(801,93)
+                Wait-PianinoTrack "Stop $side" 43 0
+                Wait-PianinoTrack "Retain draft $side" 64 1
+            }
+            Test-PianinoScore 'Audition leaves project untouched' 4 60 88
+            Apply-PianinoTracks
+            Wait-PianinoTrack 'Active arrangement' 74 1
+            Test-PianinoScore 'C5 wins over C4 in light mode' 3 72 92
+            Set-PianinoClientSize 1280 720
+            Open-PianinoTracks
+            $window.ClickSync(420,143)
+            Wait-PianinoTrack 'Restore all voices' 68 0
+            $window.ClickSync(63,228)
+            Wait-PianinoTrack 'Keep only the raised track' 65 1
+            Wait-PianinoTrack 'First preset slot' 73 1
+            $window.ClickSync(1204,260)
+            Wait-PianinoTrack 'Next preset slot' 73 2
+            $window.ClickSync(1045,310)
+            Wait-PianinoTrack 'Store second track in slot two' 69 1
+            Apply-PianinoTracks
+            Test-PianinoScore 'Solo' 2 72 92
+            $window.ClickSync(230,671)
+            Test-PianinoScore 'Undo solo' 3 72 92
+            $window.ClickSync(333,671)
+            Test-PianinoScore 'Redo solo' 2 72 92
+        } elseif ($mixPath -eq $mixProject) {
+            Wait-PianinoTrack 'Reopen active mix' 74 1
+            Test-PianinoScore 'Persisted solo' 2 72 92
+            Open-PianinoTracks
+            Wait-PianinoTrack 'Preset count after restart' 69 1
+            $window.ClickSync(90,143)
+            Wait-PianinoTrack 'All tracks before recall' 65 2
+            $window.ClickSync(180,276)
+            Wait-PianinoTrack 'Select second row after restart' 66 1
+            $window.ClickSync(1204,260)
+            Wait-PianinoTrack 'Pick saved slot' 73 2
+            $window.ClickSync(1165,310)
+            Wait-PianinoTrack 'Reload solo' 65 1
+            $window.ClickSync(180,276)
+            Wait-PianinoTrack 'Reload octave' 67 1
+            Wait-PianinoTrack 'Reload full voicing' 68 0
+            $window.Tap(27)
+            Wait-PianinoTrack 'Cancel recall' 64 0
+            Test-PianinoScore 'Saved MIDI remains active' 2 72 92
+            # Last note is a single attack, so Tab navigates actions.
+            $window.Tap(0x23)
+            Wait-PianinoTrack 'Last source' 31 3
+            $window.Tap(9)
+            $window.Tap(9)
+            $window.Tap(13)
+            Wait-PianinoTrack 'Keyboard opens tracks' 64 1
+            $window.Tap(32)
+            Wait-PianinoTrack 'Space enables first track' 65 2
+            $window.Tap(0x28)
+            $window.Tap(0x25)
+            Wait-PianinoTrack 'Arrow restores second octave' 67 0
+            $window.Tap(27)
+            Wait-PianinoTrack 'Keyboard cancel keeps source' 31 3
+            Test-PianinoScore 'Cancel keyboard mix' 2 72 92
+        } elseif ($mixPath -eq $mixSheet) {
+            Test-PianinoScore 'Keyboard before editing' 24 49 62
+            $window.ClickSync(1150,671)
+            Wait-PianinoTrack 'Open keyboard edit' 30 2
+            $window.ClickSync(606,348)
+            Wait-PianinoTrack 'Raise keyboard velocity' 33 63
+            $window.ClickSync(1150,671)
+            Test-PianinoScore 'Edited keyboard' 24 49 63
+            Open-PianinoTracks
+            Wait-PianinoTrack 'Default archive is MidiEvents' 77 1
+            Wait-PianinoTrack 'One event track' 65 1
+            Apply-PianinoTracks
+            Wait-PianinoTrack 'Use MidiEvents' 76 1
+            Test-PianinoScore 'Upper voice only' 18 68 64
+        } else {
+            Wait-PianinoTrack 'Reopened MidiEvents layer' 76 1
+            Test-PianinoScore 'Reopened upper voice' 18 68 64
+            Open-PianinoTracks
+            $window.ClickSync(1194,198)
+            Wait-PianinoTrack 'Select MusicWorkspace.SourceData' 77 2
+            Save-PianinoFrame tracks-archive Ready 1280 720
+            Apply-PianinoTracks
+            Wait-PianinoTrack 'Use original archived performance' 76 2
+            Test-PianinoScore 'Archive still has both hands' 24 49 62
+            Open-PianinoTracks
+            $window.ClickSync(1000,198)
+            Wait-PianinoTrack 'Select keyboard' 77 0
+            Apply-PianinoTracks
+            Wait-PianinoTrack 'Back to edited keyboard' 76 0
+            Test-PianinoScore 'Keyboard edits survive source changes' 24 49 63
+            $window.ClickSync(230,671)
+            Wait-PianinoTrack 'Undo keyboard restores archived MIDI' 76 2
+            $window.ClickSync(230,671)
+            Wait-PianinoTrack 'Undo archive restores MidiEvents' 76 1
+            Wait-PianinoTrack 'Undo to saved revision' 37 1
+            $window.ClickSync(333,671)
+            $window.ClickSync(333,671)
+            Test-PianinoScore 'Redo to keyboard' 24 49 63
+        }
+        $oldSheet=$mixPath -eq $mixSheet -or $mixPath -eq $mixLegacy
+        $digest=if ($oldSheet) { $evidence.tracks.sheet_sha256 } else { $evidence.tracks.midi_sha256 }
+        if ($mixPath -eq $mixMidi -or $mixPath -eq $mixSheet) {
+            $window.ClickSync(461,671)
+            Wait-PianinoTrack 'Save mix to project' 37 1
+            Close-PianinoRun Ready
+            if ((Get-FileHash -LiteralPath $mixPath).Hash -ne $digest) { throw 'Mixer modified an input.' }
+            # Remove only this run's disposable source, before opening the project.
+            Remove-Item -LiteralPath $mixPath
+        } else {
+            $window.ClickSync(1160,598)
+            $ext=if ($oldSheet) { 'original.autoplay' } else { 'original.mid' }
+            $original=[IO.Path]::ChangeExtension($mixPath,$ext)
+            if ((Get-FileHash -LiteralPath $original).Hash -ne $digest) { throw 'Mixer lost original file bytes.' }
+            Close-PianinoRun Ready
+        }
+    }
+    Write-Host "M1_TRACKS_PASS $($evidence.tracks.checks.Count) checks, two tracks, presets, audition and three 3.2 sources"
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

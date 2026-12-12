@@ -1,6 +1,7 @@
 //! Build a replacement completely before publishing it. An existing Assist
 //! score remains attached to the played version until the next full start.
 use super::*;
+use crate::notes::tracks as t;
 use pianino_midi::{Project, project_file};
 use pianino_preview::RATE;
 use std::sync::Arc;
@@ -82,7 +83,7 @@ impl Take {
     }
 }
 pub(super) fn read(path: &Path) -> Result<crate::notes::Book, String> {
-    let bytes = read_file(path, project_file::MAX_PROJECT_BYTES)?;
+    let bytes = read_file(path, project_file::MAX_LAYER_BYTES)?;
     crate::notes::Book::read(path, &bytes)
 }
 pub(super) fn available(app: &App) -> bool {
@@ -176,6 +177,21 @@ fn batch_range_tracks_both_edits_and_clamps_to_the_playable_side() {
 
 fn listen(app: &mut App, k: usize) -> Result<(), &'static str> {
     let b = &app.book;
+    if let Some(r) = &b.rack {
+        let p = if k == t::A {
+            r.base.clone()
+        } else {
+            r.draft()?
+        };
+        let (mut player, duration) = game::make(app, p.song(), 0)?;
+        if r.anchor >= duration {
+            return Err("Выберите более раннее начало фрагмента");
+        }
+        player.audition(r.anchor..duration)?;
+        player.action(0);
+        app.audition = Some((if k == t::A { 1 } else { 2 }, player));
+        return Ok(());
+    }
     let batch = b.batch.is_some();
     let p = if batch || (k == 0x42 && b.draft.is_some()) {
         b.candidate(13)?
@@ -272,14 +288,14 @@ fn stream(app: &mut App, k: usize) -> Result<(), String> {
             .book
             .stream_path(which)
             .ok_or("Слишком много копий в папке")?;
-        legacy_stream::save(&path, &app.book.project, which)?;
+        legacy_stream::save(&path, app.book.root(), which)?;
         app.book.export_note = Some(format!(
             "Сохранено рядом с проектом   ·   {}",
             path.file_name().unwrap_or_default().to_string_lossy()
         ));
         return Ok(());
     }
-    let bytes = legacy_stream::encode(&app.book.project, which)?;
+    let bytes = legacy_stream::encode(app.book.root(), which)?;
     let project =
         Project::new(&bytes).map_err(|_| "Не удалось прочитать MIDI для прослушивания")?;
     if project.song().notes.iter().all(|n| n.channel == 9) {
@@ -304,6 +320,14 @@ fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
         b.open = true;
         return Ok(());
     }
+    if b.rack.is_some() {
+        return match k {
+            t::A | t::B => listen(app, k),
+            t::APPLY => apply(app, k),
+            sc::STOP => Ok(()),
+            _ => b.rack_action(k, client_layout(hwnd).track_page()),
+        };
+    }
     if b.streams {
         if let Err(err) = stream(app, k) {
             app.book.export_note = Some(err);
@@ -323,11 +347,18 @@ fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
     }
     if b.draft.is_none() {
         if k == FOCUS || (k == 9 && b.links().len() < 2) {
-            b.pick_focus = !b.pick_focus;
+            let tracks = b.has_tracks() && b.pick_focus;
+            b.pick_focus = !b.pick_focus && !b.track_focus;
+            b.track_focus = tracks;
             return Ok(());
         }
         let pick = k == PICK || (b.pick_focus && k == 13);
+        let tracks = k == t::OPEN || (b.track_focus && k == 13);
         b.pick_focus = false;
+        b.track_focus = false;
+        if tracks {
+            return b.open_rack();
+        }
         if pick {
             b.pick();
             return Ok(());
@@ -375,15 +406,17 @@ fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
             }
         }
     }
-    let next = b.candidate(k)?;
-    if next.revision() != b.project.revision() {
-        if next.song().notes.iter().all(|n| n.channel == 9) {
+    apply(app, k)
+}
+
+fn apply(app: &mut App, k: usize) -> Result<(), &'static str> {
+    if let Some(update) = app.book.prepare_update(k)? {
+        if update.next.song().notes.iter().all(|n| n.channel == 9) {
             return Err("Оставьте в партии хотя бы одну мелодическую ноту");
         }
-        let take = Take::prepare(app, &next)?;
+        let take = Take::prepare(app, &update.next)?;
         app.game.active = None;
-        app.book.project = next;
-        app.book.changed();
+        app.book.publish(update);
         if app.practice.is_some() && app.state == Phase::Finished {
             app.pending = Some(take);
             app.book.message =
@@ -397,6 +430,7 @@ fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
             });
         }
     }
+    app.book.rack = None;
     app.book.finish_draft();
     Ok(())
 }
@@ -404,6 +438,11 @@ pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
     if !available(app) {
         return;
     }
+    let k = if k == 13 {
+        app.book.rack.as_ref().map_or(k, |r| r.focus)
+    } else {
+        k
+    };
     if !app.book.streams {
         if k == sc::PAUSE {
             if let Some((_, player)) = &mut app.audition {
