@@ -1,8 +1,10 @@
 //! The source cursor follows the original event, even after reordering or
 //! exclusion. A draft is a sparse change set. Opening a card costs no reprojection.
 mod batch;
+pub mod pad;
 pub mod selection;
 pub mod tracks;
+pub mod writing;
 use batch::Batch;
 use pianino_midi::{Edit, Note, NoteId, Project, SourceInfo, project_file};
 use selection::Selection;
@@ -42,6 +44,11 @@ impl StreamStats {
     }
 }
 pub struct Book {
+    pub text: Option<writing::Editor>,
+    pub text_focus: bool,
+    pub backup: Option<Box<Book>>,
+    script: Option<project_file::writing::Draft>,
+    switched: bool,
     pub stream_stats: [StreamStats; 2],
     pub project: Project,
     name: String,
@@ -67,7 +74,7 @@ pub struct Book {
     pub export_note: Option<String>,
 }
 impl Book {
-    pub fn read(path: &Path, bytes: &[u8]) -> Result<Self, String> {
+    fn plain(path: &Path, bytes: &[u8]) -> Result<Self, String> {
         let (root, extra, active, name, path, disk) = if project_file::is_project(bytes) {
             let (file, extra, active) = project_file::decode_layers(bytes)?;
             (
@@ -102,6 +109,11 @@ impl Book {
             return Err("В партии нет звучащих нот".into());
         }
         let mut book = Self {
+            text: None,
+            text_focus: false,
+            backup: None,
+            script: None,
+            switched: false,
             stream_stats,
             layers,
             rack: None,
@@ -145,7 +157,9 @@ impl Book {
         self.draft.unwrap_or_else(|| self.project.edit(self.id()))
     }
     pub fn dirty(&self) -> bool {
-        self.rack.as_ref().is_some_and(tracks::Rack::dirty)
+        self.switched
+            || self.text.as_ref().is_some_and(|e| !e.saved)
+            || self.rack.as_ref().is_some_and(tracks::Rack::dirty)
             || self.batch.as_ref().is_some_and(Batch::dirty)
             || self
                 .draft
@@ -164,24 +178,11 @@ impl Book {
             .saturating_sub(u64::from(pianino_preview::RATE) / 3))
     }
     pub fn changed(&mut self) {
-        self.saved = self.disk.is_some() && self.matches_saved();
+        self.saved = !self.switched && self.disk.is_some() && self.matches_saved();
     }
     pub fn save(&mut self) -> Result<(), &'static str> {
-        self.disk = Some(project_file::save_layers(
-            &self.path,
-            self.root(),
-            [1, 2].map(|i| {
-                self.layer(i).filter(|p| {
-                    self.layers.active == i
-                        || !p.edits().is_empty()
-                        || !p.mix().is_empty()
-                        || !p.bookmarks().is_empty()
-                })
-            }),
-            self.layers.active,
-            &self.name,
-            self.disk,
-        )?);
+        self.disk = Some(self.save_book()?);
+        self.switched = false;
         self.saved_edits = self.stamp();
         self.saved = true;
         self.message =
@@ -189,7 +190,7 @@ impl Book {
         Ok(())
     }
     pub fn export(&mut self) -> Result<(), &'static str> {
-        let ext = if self.root().sheet().is_none() {
+        let ext = if self.original_book().root().sheet().is_none() {
             "original.mid"
         } else if Path::new(&self.name)
             .extension()
@@ -199,7 +200,7 @@ impl Book {
         } else {
             "original.txt"
         };
-        project_file::export_original(&self.path.with_extension(ext), self.root())?;
+        project_file::export_original(&self.path.with_extension(ext), self.original_book().root())?;
         self.message = Some(match ext {
             "original.mid" => "Сохранена точная копия исходника .original.mid без правок",
             "original.autoplay" => "Сохранена точная копия .original.autoplay без правок",

@@ -17,6 +17,7 @@ pub mod legacy_export;
 pub mod legacy_stream;
 mod meter;
 pub mod mix;
+pub mod notation;
 pub mod project_file;
 mod reader;
 pub mod take;

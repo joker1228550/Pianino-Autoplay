@@ -1,0 +1,381 @@
+//! Local input for an explicit notation draft. While editing, even keys
+//! with custom studio bindings are text. No system-wide hooks or hotkeys.
+use super::*;
+use crate::notes::{pad::Motion, writing::*};
+
+pub(super) fn activate(app: &mut App, take: source::Take) {
+    if app.practice.is_some() && app.state == Phase::Finished {
+        app.pending = Some(take);
+        app.book.message = Some("Разбор сохранён. Изменения прозвучат при следующем запуске.");
+    } else {
+        take.activate(app)
+    }
+}
+
+pub(super) fn metric(app: &App, k: usize) -> isize {
+    let b = &app.book;
+    if k == 160 {
+        return b.text.is_some() as isize;
+    }
+    if k == 161 {
+        return b.backup.is_some() as isize;
+    }
+    let Some(e) = &b.text else { return -1 };
+    match k {
+        162 => e.pad.text().len() as isize,
+        163 => e.pad.caret() as isize,
+        164 => e.error.as_ref().map_or(-1, |i| i.start as isize),
+        165 => e.saved as isize,
+        166 => e.pad.matches().len() as isize,
+        167 => e.pad.selected().len() as isize,
+        168 => e.pad.top() as isize,
+        169 => e.focused as isize,
+        170 => e.playing as isize,
+        171 => e.find as isize,
+        172 => e.pad.to_utf16(e.pad.caret()) as isize,
+        173 => e.pad.line_count() as isize,
+        _ => -1,
+    }
+}
+
+fn stop(app: &mut App) {
+    source::stop(app);
+    if let Some(e) = &mut app.book.text {
+        e.playing = false;
+    }
+}
+
+fn press(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
+    let playing = app.audition.is_some();
+    if !matches!(k, COPY | FIND | PREV | NEXT) {
+        stop(app)
+    }
+    let b = &mut app.book;
+    let Some(e) = &mut b.text else { return Ok(()) };
+    let confirmed = std::mem::take(&mut e.confirm) == k;
+    e.focused = 0;
+    if !matches!(k, FIND | PREV | NEXT) {
+        e.find = false
+    }
+    match k {
+        BACK => {
+            if !e.saved && !confirmed {
+                e.confirm = k;
+                e.error = None;
+                e.status =
+                    "Сохраните черновик или снова нажмите Esc, чтобы отменить правки текста."
+                        .into();
+                return Ok(());
+            }
+            b.close_text();
+            b.message = Some("Редактор закрыт. Звучит последняя применённая партия.");
+        }
+        UNDO | REDO => {
+            if if k == UNDO {
+                e.pad.undo()
+            } else {
+                e.pad.redo()
+            } {
+                e.edited()
+            }
+        }
+        CUT | COPY => {
+            if !e.pad.selected().is_empty() {
+                clipboard::copy(hwnd, e.pad.selected())?;
+                if k == CUT {
+                    e.pad.cut();
+                    e.edited()
+                } else {
+                    e.status = "Выделенный текст скопирован".into()
+                }
+            }
+        }
+        PASTE => {
+            let value = clipboard::paste(hwnd)?;
+            e.pad.replace(&value)?;
+            e.edited();
+        }
+        FIND => {
+            e.find = true;
+            e.status = "Введите запрос. Enter ищет дальше, Shift + Enter возвращает назад.".into()
+        }
+        PREV | NEXT => {
+            if !e.pad.find_next(k == PREV) {
+                e.status = "Совпадений нет".into()
+            } else {
+                e.status.clear()
+            }
+        }
+        SAVE => {
+            e.error = pianino_midi::notation::compile(e.pad.text()).err();
+            b.save()?;
+            let e = b.text.as_mut().unwrap();
+            e.status = if e.error.is_some() {
+                "Черновик сохранён с ошибкой. «Слушать» покажет её место."
+            } else {
+                "Черновик сохранён в .pianino. Для изменения партии нажмите «Применить»."
+            }
+            .into();
+        }
+        PLAY if playing => e.status = "Прослушивание остановлено".into(),
+        APPLY | PLAY => {
+            let Some(project) = e.check() else {
+                return Ok(());
+            };
+            if k == PLAY {
+                let (mut player, _) = game::make(app, project.song(), 0)?;
+                player.action(0);
+                app.audition = Some((6, player));
+                let e = app.book.text.as_mut().unwrap();
+                e.playing = true;
+                e.status = "Звучит текстовый черновик".into();
+            } else {
+                if b.backup.is_some()
+                    && (!b.project.edits().is_empty()
+                        || !b.project.mix().is_empty()
+                        || !b.project.bookmarks().is_empty())
+                    && !confirmed
+                {
+                    e.confirm = k;
+                    e.status="Ещё раз «Применить» заменит правки и закладки текстовой партии. Исходник сохранится.".into();
+                    return Ok(());
+                }
+                let take = source::Take::prepare(app, &project)?;
+                app.book.apply_text(&project)?;
+                app.game.active = None;
+                activate(app, take);
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+fn set_query(e: &mut Editor, s: &str) -> Result<(), String> {
+    if s.len() > crate::notes::pad::MAX_BYTES {
+        return Err("Слишком длинный запрос".into());
+    }
+    e.pad.set_query(s);
+    e.status = if s.is_empty() {
+        "Введите текст для поиска".into()
+    } else {
+        format!(
+            "Совпадений  {}     Enter   Далее     Shift + Enter   Назад",
+            e.pad.matches().len()
+        )
+    };
+    Ok(())
+}
+fn type_text(app: &mut App, s: &str) -> Result<(), String> {
+    stop(app);
+    let e = app.book.text.as_mut().unwrap();
+    if e.find {
+        let mut query = e.pad.query().to_owned();
+        query.push_str(s);
+        return set_query(e, &query);
+    }
+    e.pad.replace(s)?;
+    e.edited();
+    Ok(())
+}
+
+fn key(hwnd: Handle, app: &mut App, k: usize, repeat: bool) -> Result<(), String> {
+    // SAFETY: synchronous thread-local modifier state for this WM_KEYDOWN.
+    let down = |vk| unsafe { GetKeyState(vk) < 0 };
+    let ctrl = down(17) && !down(18);
+    let shift = down(16);
+    let e = app.book.text.as_mut().unwrap();
+    e.skip_enter = k == 13;
+    if k == 9 {
+        e.tab(shift);
+        return Ok(());
+    }
+    if e.find {
+        match (ctrl, k) {
+            (_, 27) => {
+                e.find = false;
+                e.status.clear();
+                return Ok(());
+            }
+            (_, 13) => return press(hwnd, app, if shift { PREV } else { NEXT }),
+            (_, 8) | (true, 0x41) => {
+                let mut q = e.pad.query().to_owned();
+                if ctrl {
+                    q.clear()
+                } else {
+                    q.truncate(q.len() - e.pad.query_tail(1).len());
+                }
+                return set_query(e, &q);
+            }
+            (true, 0x56) => return type_text(app, &clipboard::paste(hwnd)?),
+            _ => return Ok(()),
+        }
+    }
+    let movement = match (ctrl, k) {
+        (true, 0x25) => Some(Motion::WordLeft),
+        (true, 0x27) => Some(Motion::WordRight),
+        (true, 0x24) => Some(Motion::Start),
+        (true, 0x23) => Some(Motion::Finish),
+        (_, 0x25) => Some(Motion::Left),
+        (_, 0x27) => Some(Motion::Right),
+        (_, 0x26) => Some(Motion::Up),
+        (_, 0x28) => Some(Motion::Down),
+        (_, 0x24) => Some(Motion::Home),
+        (_, 0x23) => Some(Motion::End),
+        (_, 0x21) => Some(Motion::PageUp),
+        (_, 0x22) => Some(Motion::PageDown),
+        _ => None,
+    };
+    if let Some(m) = movement {
+        e.focused = 0;
+        e.confirm = 0;
+        e.pad.move_caret(m, shift);
+        return Ok(());
+    }
+    let action = match (ctrl, k) {
+        (true, 0x41) => {
+            e.pad.select_all();
+            return Ok(());
+        }
+        (true, 0x58) => CUT,
+        (true, 0x43) => COPY,
+        (true, 0x56) => PASTE,
+        (true, 0x46) => FIND,
+        (true, 0x53) => SAVE,
+        (true, 0x5a) if !shift => UNDO,
+        (true, 0x59 | 0x5a) => REDO,
+        (_, 8 | 0x2e) => {
+            if k == 8 {
+                e.pad.backspace()
+            } else {
+                e.pad.delete()
+            }
+            e.edited();
+            stop(app);
+            return Ok(());
+        }
+        (_, 27) => BACK,
+        (_, 13) if e.focused != 0 => e.focused,
+        (true, 13) => APPLY,
+        (false, 13) => return type_text(app, "\n"),
+        _ => return Ok(()),
+    };
+    if !repeat || matches!(action, UNDO | REDO) {
+        press(hwnd, app, action)?
+    }
+    Ok(())
+}
+
+fn pointer(
+    hwnd: Handle,
+    app: &mut App,
+    l: &canvas::Layout,
+    msg: u32,
+    wp: usize,
+    lp: isize,
+) -> Result<(), String> {
+    let (x, y) = (lp as i16 as i32, (lp >> 16) as i16 as i32);
+    let hit = l.note_hit(app, x, y);
+    let e = app.book.text.as_mut().unwrap();
+    if msg == 0x202 {
+        if e.dragging {
+            e.dragging = false;
+            // SAFETY: this window captured the mouse at the start of this drag.
+            unsafe {
+                ReleaseCapture();
+            }
+        }
+        return Ok(());
+    }
+    if msg == 0x201 && hit != Some(BODY) {
+        return if let Some(k) = hit {
+            press(hwnd, app, k)
+        } else {
+            Ok(())
+        };
+    }
+    if msg == 0x201 || (e.dragging && wp & 1 != 0) {
+        let (x, y) = l.logical_point(x, y);
+        let (left, top, cw, ch, cols, rows) = l.text_grid();
+        if msg == 0x201 {
+            e.dragging = true;
+            e.find = false;
+            e.focused = 0;
+            e.confirm = 0;
+            // SAFETY: only this window's own left-button selection.
+            unsafe {
+                SetCapture(hwnd);
+            }
+        }
+        if y < top {
+            e.pad.scroll(-1)
+        } else if y >= top + rows as i32 * ch {
+            e.pad.scroll(1)
+        }
+        let row = ((y - top) / ch).clamp(0, rows as i32 - 1) as usize;
+        let col = ((x - left + cw / 2) / cw).clamp(0, cols as i32) as usize;
+        e.pad
+            .select_hit(e.pad.top() + row, col, msg != 0x201 || wp & 4 != 0);
+    }
+    app.hover = hit.map(|k| k + 4);
+    Ok(())
+}
+
+pub(super) fn route(
+    hwnd: Handle,
+    app: &mut App,
+    l: &canvas::Layout,
+    msg: u32,
+    wp: usize,
+    lp: isize,
+) -> bool {
+    let e = app.book.text.as_mut().unwrap();
+    let (_, _, _, _, cols, rows) = l.text_grid();
+    e.pad.layout(cols, rows);
+    if let Some(top) = e.restored_top.take() {
+        e.pad.restore_top(top)
+    }
+    let result = match msg {
+        0x100 => key(hwnd, app, wp, lp & (1 << 30) != 0),
+        0x102 => {
+            let Some(c) = e.char_unit(wp as u16) else {
+                return true;
+            };
+            let skip = std::mem::take(&mut e.skip_enter);
+            if c == '\r' && !skip {
+                type_text(app, "\n")
+            } else if c.is_control() {
+                return true;
+            } else {
+                type_text(app, c.encode_utf8(&mut [0; 4]))
+            }
+        }
+        0x200..=0x202 => pointer(hwnd, app, l, msg, wp, lp),
+        0x20a => {
+            e.pad.scroll(if ((wp >> 16) as i16) > 0 { -3 } else { 3 });
+            Ok(())
+        }
+        0x215 => {
+            e.dragging = false;
+            return false;
+        }
+        8 => {
+            e.surrogate = None;
+            e.dragging = false;
+            e.confirm = 0;
+            stop(app);
+            return false;
+        }
+        _ => return false,
+    };
+    if let Err(err) = result
+        && let Some(e) = &mut app.book.text
+    {
+        e.error = None;
+        e.status = err
+    }
+    if msg != 0x200 {
+        refresh(hwnd, app);
+    }
+    invalidate(hwnd);
+    true
+}

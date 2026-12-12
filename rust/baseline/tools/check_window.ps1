@@ -135,6 +135,9 @@ public sealed class PianinoWindowProbe {
     public void Snapshot() {
         if (Query(0x8151, IntPtr.Zero, 0) != 1) throw new InvalidOperationException("No submitted HUD frame.");
     }
+    public void TypeScore(string text) {
+        foreach (char unit in text) Query(0x0102u, new IntPtr((int)unit), 1);
+    }
     public void Tap(uint key) {
         int data = 1 | ((int)MapVirtualKeyW(key, 0) << 16);
         Query(0x0100u, new IntPtr((int)key), data);
@@ -3896,6 +3899,145 @@ Version: 3.2
     }
     $evidence.majestic['tail_sha256']=(Get-FileHash -LiteralPath $tailNext).Hash.ToLowerInvariant()
     Write-Host "M1_TAILS_PASS $($evidence.majestic.checks.Count-$tailBefore) checks"
+    # T07. Real WM_CHAR input, including a surrogate pair and comments,
+    # remains local to the draft even with the extended shortcut profile.
+    $evidence['notation']=[ordered]@{checks=[Collections.Generic.List[object]]::new()}
+    function Wait-PianinoText([string]$Step,[int]$Metric,[int]$Expected) {
+        $deadline=$clock.ElapsedMilliseconds+3500
+        do {
+            $got=$window.Practice($Metric,0)
+            if ($got -eq $Expected) {
+                $evidence.notation.checks.Add([ordered]@{step=$Step;metric=$Metric;value=$got})
+                return
+            }
+            Start-Sleep -Milliseconds 12
+        } while ($clock.ElapsedMilliseconds -lt $deadline)
+        $size=$window.Client()
+        Save-PianinoFrame text-failure $window.State() $size[0] $size[1]
+        throw "Notation $Step. Metric $Metric expected $Expected, observed $got."
+    }
+    $textFile=Join-Path $profileRoot 'Writing.mid'
+    $textProject=[IO.Path]::ChangeExtension($textFile,'pianino')
+    [IO.File]::Copy((Join-Path $fixtureDir 't10-chords.mid'),$textFile)
+    $evidence.notation['source_sha256']=(Get-FileHash -LiteralPath $textFile).Hash.ToLowerInvariant()
+    foreach ($pass in 1..3) {
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        $inputPath=if($pass -eq 1){$textFile}else{$textProject}
+        foreach ($item in @('--ci','--extended-keys',$Bank,$inputPath)) { $info.ArgumentList.Add($item) }
+        $child=[Diagnostics.Process]::Start($info)
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready "Notation $pass"
+        Set-PianinoClientSize 1280 720
+        $window.SimulateFocus($true)
+        if($pass -ne 2 -and $window.Practice(30,0) -eq 0){$window.ClickSync(779,196)}
+        Wait-PianinoText "Notes open $pass" 30 1
+        Set-PianinoClientSize 880 520
+        if ($pass -eq 1) {
+            Wait-PianinoText 'Original six' 70 6
+            Save-PianinoFrame text-source Ready 880 520
+            $window.ClickSync(430,398)
+            Wait-PianinoText 'Explicit projection' 160 1
+            Wait-PianinoText 'Original active' 161 0
+            Wait-PianinoText 'Start of draft' 163 0
+            $n=$window.Practice(162,0)
+            $header="; Этюд 🎹   Два голоса`r<bpm=120>`r"
+            $window.TypeScore($header)
+            Wait-PianinoText 'UTF-16 after emoji' 172 $header.Length
+            Wait-PianinoText 'UTF-8 after emoji' 163 ([Text.Encoding]::UTF8.GetByteCount($header))
+            $window.Tap(0x22)
+            $window.Tap(0x23)
+            $n+=[Text.Encoding]::UTF8.GetByteCount($header)
+            Wait-PianinoText 'End of music' 163 $n
+            $tail="`r; Финальный аккорд`r"
+            $n+=[Text.Encoding]::UTF8.GetByteCount($tail)
+            $window.TypeScore($tail+'[tu'+("`r"*12))
+            Wait-PianinoText 'Scrolled beyond opener' 163 ($n+15)
+            if($window.Practice(168,0) -lt 2){throw 'T07 did not cross a page'}
+            $window.ClickSync(240,471)
+            Wait-PianinoText 'Return to exact opener byte' 164 $n
+            Wait-PianinoText 'One bracket selected' 167 1
+            Wait-PianinoText 'No fallback audio' 170 0
+            Wait-PianinoText 'No audition' 43 0
+            $window.ClickSync(747,471)
+            Wait-PianinoText 'Reject invalid apply' 160 1
+            Wait-PianinoText 'Preserve active song' 70 6
+            Save-PianinoFrame text-error Ready 880 520
+            $window.ClickSync(545,471)
+            Wait-PianinoText 'Save incomplete draft' 165 1
+            $evidence.notation['incomplete_sha256']=(Get-FileHash -LiteralPath $textProject).Hash.ToLowerInvariant()
+            Close-PianinoRun Ready
+            if((Get-FileHash -LiteralPath $textFile).Hash -ne $evidence.notation.source_sha256){throw 'T07 changed input'}
+            # Only remove this disposable copy after closing the process.
+            Remove-Item -LiteralPath $textFile
+        } elseif($pass -eq 2) {
+            Wait-PianinoText 'Reopen raw text' 160 1
+            Wait-PianinoText 'Restored original' 161 0
+            Wait-PianinoText 'All bytes' 162 ($n+15)
+            Wait-PianinoText 'Same invalid offset' 164 $n
+            Wait-PianinoText 'Restored selection' 167 1
+            Wait-PianinoText 'Restored caret' 163 ($n+1)
+            $window.Tap(0x23)
+            Wait-PianinoText 'End of chord line' 163 ($n+3)
+            $window.TypeScore(']')
+            Wait-PianinoText 'Closed chord' 162 ($n+16)
+            $window.ClickSync(90,131)
+            Wait-PianinoText 'Undo close' 162 ($n+15)
+            $window.ClickSync(200,131)
+            Wait-PianinoText 'Redo close' 162 ($n+16)
+            $window.ClickSync(650,89)
+            $window.TypeScore('Финальный')
+            Wait-PianinoText 'Search Cyrillic' 166 1
+            $window.ClickSync(824,89)
+            Wait-PianinoText 'Full selection' 167 18
+            $window.Tap(27)
+            Wait-PianinoText 'Exit search' 171 0
+            # Touch the Windows clipboard only in the isolated hosted runner.
+            if ($env:GITHUB_ACTIONS -eq 'true' -and $env:RUNNER_ENVIRONMENT -eq 'github-hosted') {
+                $window.ClickSync(445,131)
+                $window.ClickSync(325,131)
+                Wait-PianinoText 'Unicode cut' 162 ($n-2)
+                $window.ClickSync(560,131)
+                Wait-PianinoText 'Unicode paste' 162 ($n+16)
+            }
+            $window.Tap(0x21)
+            $window.ClickSync(240,471)
+            Wait-PianinoText 'Audition current draft' 170 1
+            Wait-PianinoText 'Preview in playback' 58 2
+            $window.ClickSync(240,471)
+            Wait-PianinoText 'Stop draft' 170 0
+            Save-PianinoFrame text-valid-compact Ready 880 520
+            Set-PianinoClientSize 1280 720
+            Save-PianinoFrame text-valid Ready 1280 720
+            Set-PianinoClientSize 880 520
+            $window.ClickSync(757,471)
+            Wait-PianinoText 'Apply corrected text' 160 0
+            Wait-PianinoText 'Protected source' 161 1
+            Wait-PianinoText 'Added final chord' 70 8
+            $window.Tap(0x53)
+            Wait-PianinoText 'Persist both versions' 37 1
+            $evidence.notation['applied_sha256']=(Get-FileHash -LiteralPath $textProject).Hash.ToLowerInvariant()
+            Close-PianinoRun Ready
+        } else {
+            Wait-PianinoText 'Reopen applied draft' 160 0
+            Wait-PianinoText 'Reopen source backup' 161 1
+            Wait-PianinoText 'Reopen eight notes' 70 8
+            Save-PianinoFrame text-applied Ready 880 520
+            $window.ClickSync(590,398)
+            Wait-PianinoText 'Return MIDI' 161 0
+            Wait-PianinoText 'Six notes again' 70 6
+            $window.ClickSync(760,398)
+            $original=[IO.Path]::ChangeExtension($textProject,'original.mid')
+            $evidence.notation['copy_sha256']=(Get-FileHash -LiteralPath $original).Hash.ToLowerInvariant()
+            if($evidence.notation.copy_sha256 -ne $evidence.notation.source_sha256){throw 'T07 source differs'}
+            $window.Tap(0x53)
+            Wait-PianinoText 'Save restored source' 37 1
+            Close-PianinoRun Ready
+        }
+    }
+    Write-Host "M1_TEXT_PASS $($evidence.notation.checks.Count) checks"
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

@@ -1,6 +1,7 @@
 //! Local Windows preview. Only this window consumes keyboard and mouse input.
 //! The window is owned by this UI thread. No application references cross the ABI.
 pub(crate) mod calibrate;
+mod clipboard;
 mod document;
 pub(crate) mod game;
 mod lesson;
@@ -9,6 +10,7 @@ pub(crate) mod rehearsal;
 mod shortcuts;
 pub(crate) mod sound;
 mod source;
+mod writing;
 use super::{
     canvas,
     hud::Placement,
@@ -713,6 +715,12 @@ fn client_layout(hwnd: Handle) -> canvas::Layout {
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
     let layout = client_layout(hwnd);
+    if msg == 0x8152 && app.ci && (160..=179).contains(&wp) {
+        return Some(writing::metric(app, wp));
+    }
+    if app.book.text.is_some() && writing::route(hwnd, app, &layout, msg, wp, lp) {
+        return Some(0);
+    }
     if msg == 0x8152 && app.ci && wp >= 140 {
         return Some(manual::metric(app, wp, lp as u8));
     }
@@ -817,7 +825,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             source::stop(app);
             pause_practice(hwnd, app);
             let message = wide(
-                "Закрыть окно и потерять несохранённые правки?\n\nЧтобы сохранить их, нажмите «Отмена». В карточке ноты выберите «Применить», затем «Сохранить».",
+                "Закрыть окно и потерять несохранённые правки?\n\nЧтобы сохранить их, нажмите «Отмена». В редакторе сохраните черновик, в карточке ноты выберите «Применить», затем «Сохранить».",
             );
             // SAFETY: both UTF-16 buffers live for the modal call. The owner
             // thread holds the app borrow while dispatch is suspended.

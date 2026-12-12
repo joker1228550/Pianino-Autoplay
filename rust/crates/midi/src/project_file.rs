@@ -5,6 +5,8 @@
 //! independent stream projects to the same archived keyboard document.
 //! Schema 04 adds original-row bookmarks to a single project or to a child
 //! of schema 03. Without bookmarks we continue emitting 01 or 02 unchanged.
+//! Schema 05 stores a raw notation draft alongside the source project and
+//! an optional, independently validated last playable text performance.
 //! No external paths are consulted. Transient undo and playback are excluded.
 use crate::{Bookmarks, Edit, MAX_FILE_BYTES, MAX_NOTES, NoteId, Project};
 use std::{
@@ -16,7 +18,8 @@ use std::{
 
 mod layers;
 mod mixer;
-pub use layers::{MAX_LAYER_BYTES, decode_layers, save_layers};
+pub mod writing;
+pub use layers::{MAX_LAYER_BYTES, decode_layers, encode_layers, save_layers};
 
 const MAGIC: &[u8; 8] = b"PNPROJ01";
 const MIXED: &[u8; 8] = b"PNPROJ02";
@@ -133,7 +136,9 @@ fn encode(project: &Project, name: &str) -> Result<(Vec<u8>, [u8; 32]), &'static
 }
 
 fn verify(bytes: &[u8]) -> Result<(&[u8], [u8; 32]), &'static str> {
-    let limit = if bytes.starts_with(layers::MAGIC) {
+    let limit = if bytes.starts_with(writing::MAGIC) {
+        writing::MAX_BYTES
+    } else if bytes.starts_with(layers::MAGIC) {
         MAX_LAYER_BYTES
     } else if bytes.starts_with(MAGIC) || bytes.starts_with(MIXED) || bytes.starts_with(MARKED) {
         MAX_PROJECT_BYTES
@@ -157,6 +162,9 @@ fn take<const N: usize>(data: &mut &[u8]) -> Result<[u8; N], &'static str> {
 }
 
 pub fn decode(bytes: &[u8]) -> Result<Loaded, &'static str> {
+    if bytes.starts_with(writing::MAGIC) {
+        return Err("Этот проект нужно открыть вместе с его текстовым черновиком");
+    }
     if bytes.starts_with(layers::MAGIC) {
         return Err("Этот проект нужно открыть вместе с его MIDI-слоями");
     }
@@ -296,7 +304,7 @@ pub(super) fn publish(
     let commit = || {
         written.map_err(|_| IO)?;
         if let Some(token) = expected {
-            let old = read(path, MAX_LAYER_BYTES)?;
+            let old = read(path, writing::MAX_BYTES)?;
             let (payload, revision) = verify(&old)?;
             if revision != token
                 || payload[HEADER - 32..HEADER] != bytes[HEADER - 32..HEADER]

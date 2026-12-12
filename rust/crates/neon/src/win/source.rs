@@ -83,7 +83,7 @@ impl Take {
     }
 }
 pub(super) fn read(path: &Path) -> Result<crate::notes::Book, String> {
-    let bytes = read_file(path, project_file::MAX_LAYER_BYTES)?;
+    let bytes = read_file(path, project_file::writing::MAX_BYTES)?;
     crate::notes::Book::read(path, &bytes)
 }
 pub(super) fn available(app: &App) -> bool {
@@ -271,6 +271,15 @@ pub(super) fn watch(hwnd: Handle, app: &mut App) -> bool {
     if phase.busy() {
         return true;
     }
+    if let Some(t) = &mut app.book.text {
+        t.playing = false;
+        t.status = if phase == Phase::Error {
+            "Вывод звука прерван"
+        } else {
+            "Прослушивание завершено"
+        }
+        .into();
+    }
     if phase == Phase::Error {
         app.book.message = Some("Проверьте устройство Windows. Прослушивание прервано");
         app.book.error = true;
@@ -377,8 +386,23 @@ fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
     if b.draft.is_none() {
         if k == FOCUS || (k == 9 && b.links().len() < 2) {
             let tracks = b.has_tracks() && b.pick_focus;
-            b.pick_focus = !b.pick_focus && !b.track_focus;
+            let text = b.track_focus || (!b.has_tracks() && b.pick_focus);
+            b.pick_focus = !b.pick_focus && !b.track_focus && !b.text_focus;
             b.track_focus = tracks;
+            b.text_focus = text;
+            return Ok(());
+        }
+        let writing = k == crate::notes::writing::OPEN || (b.text_focus && k == 13);
+        b.text_focus = false;
+        if writing {
+            b.pick_focus = false;
+            b.track_focus = false;
+            if let Err(e) = b.open_text() {
+                b.export_note = Some(e);
+                b.error = true;
+            } else if k == 13 {
+                b.text.as_mut().unwrap().skip_enter = true;
+            }
             return Ok(());
         }
         let pick = k == PICK || (b.pick_focus && k == 13);
@@ -439,6 +463,15 @@ fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
 }
 
 fn apply(app: &mut App, k: usize) -> Result<(), &'static str> {
+    if k == 0x52
+        && let Some(original) = app.book.backup.as_deref()
+    {
+        let take = Take::prepare(app, &original.project)?;
+        app.book.return_source();
+        app.game.active = None;
+        super::writing::activate(app, take);
+        return Ok(());
+    }
     if let Some(update) = app.book.prepare_update(k)? {
         if app.book.same_audio(&update) {
             app.book.publish(update);

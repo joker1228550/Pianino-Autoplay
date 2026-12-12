@@ -1,0 +1,368 @@
+//! Text editing independent of the window. All offsets are global UTF-8 bytes
+//! unless explicitly marked UTF-16. The text is kept verbatim, including CRLF.
+mod grapheme;
+mod navigation;
+#[cfg(test)]
+mod tests;
+mod unicode;
+
+use grapheme::Cell;
+pub use navigation::Motion;
+use std::collections::VecDeque;
+use std::ops::Range;
+
+pub const MAX_BYTES: usize = 2_000_000;
+const HISTORY_BYTES: usize = 8 * MAX_BYTES;
+const HISTORY_LIMIT: usize = 4096;
+
+#[derive(Clone, Copy, Debug, Default)]
+struct Cursor {
+    anchor: usize,
+    caret: usize,
+    // A soft break shares one byte offset between two visual positions.
+    upstream: bool,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct View {
+    cursor: Cursor,
+    first_byte: usize,
+    visible: bool,
+}
+
+#[derive(Clone, Debug)]
+struct Change {
+    at: usize,
+    removed: String,
+    inserted: String,
+    before: View,
+    after: View,
+}
+impl Change {
+    fn size(&self) -> usize {
+        self.removed.len() + self.inserted.len()
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Pad {
+    text: String,
+    cells: Vec<Cell>,
+    starts: Vec<usize>,
+    cols: usize,
+    rows: usize,
+    top: usize,
+    cursor: Cursor,
+    preferred_col: Option<usize>,
+    query: String,
+    query_starts: Vec<u32>,
+    matches: Vec<Range<usize>>,
+    history: VecDeque<Change>,
+    history_bytes: usize,
+    applied: usize,
+}
+
+impl Pad {
+    pub fn new(text: String) -> Self {
+        let mut pad = Self {
+            text,
+            cells: Vec::new(),
+            starts: Vec::new(),
+            cols: 80,
+            rows: 1,
+            top: 0,
+            cursor: Cursor::default(),
+            preferred_col: None,
+            query: String::new(),
+            query_starts: Vec::new(),
+            matches: Vec::new(),
+            history: VecDeque::new(),
+            history_bytes: 0,
+            applied: 0,
+        };
+        pad.rebuild();
+        pad
+    }
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+    pub fn anchor(&self) -> usize {
+        self.cursor.anchor
+    }
+    pub fn caret(&self) -> usize {
+        self.cursor.caret
+    }
+    pub fn selection(&self) -> Range<usize> {
+        self.anchor().min(self.caret())..self.anchor().max(self.caret())
+    }
+    pub fn selected(&self) -> &str {
+        &self.text[self.selection()]
+    }
+    pub fn select_all(&mut self) {
+        self.select(0, self.text.len());
+    }
+    pub fn select(&mut self, anchor: usize, caret: usize) {
+        let (anchor, caret) = match anchor.cmp(&caret) {
+            std::cmp::Ordering::Less => (self.floor(anchor), self.ceil(caret)),
+            std::cmp::Ordering::Greater => (self.ceil(anchor), self.floor(caret)),
+            std::cmp::Ordering::Equal => (self.floor(anchor), self.floor(caret)),
+        };
+        self.set_cursor(Cursor {
+            anchor,
+            caret,
+            upstream: false,
+        });
+    }
+    fn set_cursor(&mut self, cursor: Cursor) {
+        self.preferred_col = None;
+        self.cursor = cursor;
+        self.reveal();
+    }
+    fn view(&self) -> View {
+        View {
+            cursor: self.cursor,
+            first_byte: self.line(self.top).start,
+            visible: (self.top..self.top.saturating_add(self.rows))
+                .contains(&self.position(self.caret()).0),
+        }
+    }
+    fn restore(&mut self, view: View) {
+        self.rebuild();
+        self.preferred_col = None;
+        self.cursor = view.cursor;
+        self.restore_top(self.row(self.index(view.first_byte)));
+        if view.visible {
+            self.reveal();
+        }
+    }
+    fn rebuild(&mut self) {
+        grapheme::scan(&self.text, &mut self.cells);
+        self.wrap();
+        self.search();
+    }
+    fn index(&self, byte: usize) -> usize {
+        self.cells.partition_point(|c| c.byte as usize <= byte) - 1
+    }
+    fn byte(&self, idx: usize) -> usize {
+        self.cells[idx].byte as usize
+    }
+    fn floor(&self, byte: usize) -> usize {
+        self.byte(self.index(byte))
+    }
+    fn ceil(&self, byte: usize) -> usize {
+        self.byte(
+            self.cells
+                .partition_point(|c| (c.byte as usize) < byte.min(self.text.len())),
+        )
+    }
+    // Platform offsets may refer to scalar boundaries inside a single cluster.
+    // Only cursor/selection operations expand to whole graphemes.
+    pub fn to_utf16(&self, byte: usize) -> usize {
+        let mut end = byte.min(self.text.len());
+        while !self.text.is_char_boundary(end) {
+            end -= 1;
+        }
+        let cell = self.cells[self.index(end)];
+        let units = cell.units as usize + self.text[cell.byte as usize..end].encode_utf16().count();
+        debug_assert_eq!(self.from_utf16(units), end);
+        units
+    }
+    #[allow(clippy::wrong_self_convention)]
+    pub fn from_utf16(&self, units: usize) -> usize {
+        let cell = self.cells[self.cells.partition_point(|c| c.units as usize <= units) - 1];
+        let mut left = units - cell.units as usize;
+        let mut byte = cell.byte as usize;
+        for ch in self.text[byte..].chars() {
+            if ch.len_utf16() > left {
+                break;
+            }
+            left -= ch.len_utf16();
+            byte += ch.len_utf8();
+        }
+        byte
+    }
+
+    pub fn replace(&mut self, text: &str) -> Result<(), &'static str> {
+        let range = self.selection();
+        if (self.text.len() - range.len()).saturating_add(text.len()) > MAX_BYTES {
+            return Err("Текст длиннее 2 000 000 байт");
+        }
+        self.edit(range, text);
+        Ok(())
+    }
+    pub fn cut(&mut self) -> String {
+        let text = self.selected().to_owned();
+        self.edit(self.selection(), "");
+        text
+    }
+    pub fn backspace(&mut self) {
+        let mut range = self.selection();
+        if range.is_empty() {
+            range.start = self.byte(self.index(range.start).saturating_sub(1));
+        }
+        self.edit(range, "");
+    }
+    pub fn delete(&mut self) {
+        let mut range = self.selection();
+        if range.is_empty() && range.end < self.text.len() {
+            range.end = self.byte(self.index(range.end) + 1);
+        }
+        self.edit(range, "");
+    }
+
+    fn edit(&mut self, range: Range<usize>, text: &str) {
+        if &self.text[range.clone()] == text {
+            if !range.is_empty() {
+                self.select(range.end, range.end);
+            }
+            return;
+        }
+        let before = self.view();
+        let removed = self.text[range.clone()].to_owned();
+        let at = range.start;
+        self.text.replace_range(range, text);
+        self.rebuild();
+        // A paste or deletion can join neighbours into a different cluster.
+        // Undo therefore stores the exact splice, not the snapped selection.
+        let caret = self.ceil(at + text.len());
+        self.set_cursor(Cursor {
+            anchor: caret,
+            caret,
+            upstream: false,
+        });
+        let change = Change {
+            at,
+            removed,
+            inserted: text.to_owned(),
+            before,
+            after: self.view(),
+        };
+        for old in self.history.drain(self.applied..) {
+            self.history_bytes -= old.size();
+        }
+        self.history_bytes += change.size();
+        self.history.push_back(change);
+        while self.history.len() > HISTORY_LIMIT || self.history_bytes > HISTORY_BYTES {
+            self.history_bytes -= self.history.pop_front().unwrap().size();
+        }
+        self.applied = self.history.len();
+    }
+    pub fn can_undo(&self) -> bool {
+        self.applied > 0
+    }
+    pub fn can_redo(&self) -> bool {
+        self.applied < self.history.len()
+    }
+    pub fn undo(&mut self) -> bool {
+        if !self.can_undo() {
+            return false;
+        }
+        self.applied -= 1;
+        let change = &self.history[self.applied];
+        self.text.replace_range(
+            change.at..change.at + change.inserted.len(),
+            &change.removed,
+        );
+        let before = change.before;
+        self.restore(before);
+        true
+    }
+    pub fn redo(&mut self) -> bool {
+        if !self.can_redo() {
+            return false;
+        }
+        let change = &self.history[self.applied];
+        self.applied += 1;
+        self.text.replace_range(
+            change.at..change.at + change.removed.len(),
+            &change.inserted,
+        );
+        let after = change.after;
+        self.restore(after);
+        true
+    }
+
+    pub fn query(&self) -> &str {
+        &self.query
+    }
+    /// Last n complete graphemes, shared by the search display and Backspace.
+    pub fn query_tail(&self, n: usize) -> &str {
+        let index = self.query_starts.len().saturating_sub(n);
+        let start = self
+            .query_starts
+            .get(index)
+            .map_or(self.query.len(), |&i| i as usize);
+        &self.query[start..]
+    }
+    pub fn matches(&self) -> &[Range<usize>] {
+        &self.matches
+    }
+    pub fn set_query(&mut self, query: &str) {
+        if self.query != query {
+            query.clone_into(&mut self.query);
+            self.query_starts.clear();
+            self.query_starts.extend(grapheme::starts(query));
+            self.search();
+        }
+    }
+    fn search(&mut self) {
+        self.matches.clear();
+        let q = self.query.as_bytes();
+        if q.is_empty() || q.len() > self.text.len() {
+            return;
+        }
+        // KMP lets us reject a partial cluster without skipping an overlapping
+        // valid hit (e.g. adjacent flags with a shared regional indicator).
+        let mut prefix = vec![0; q.len()];
+        let mut matched = 0;
+        for i in 1..q.len() {
+            while matched != 0 && q[matched] != q[i] {
+                matched = prefix[matched - 1];
+            }
+            matched += usize::from(q[matched] == q[i]);
+            prefix[i] = matched;
+        }
+        matched = 0;
+        let (mut left, mut right) = (0, 0);
+        for (i, &byte) in self.text.as_bytes().iter().enumerate() {
+            while matched != 0 && q[matched] != byte {
+                matched = prefix[matched - 1];
+            }
+            matched += usize::from(q[matched] == byte);
+            if matched != q.len() {
+                continue;
+            }
+            let end = i + 1;
+            let at = end - q.len();
+            while self.byte(left) < at {
+                left += 1;
+            }
+            while self.byte(right) < end {
+                right += 1;
+            }
+            if self.byte(left) == at && self.byte(right) == end {
+                self.matches.push(at..end);
+                matched = 0;
+            } else {
+                matched = prefix[matched - 1];
+            }
+        }
+    }
+    pub fn find_next(&mut self, backwards: bool) -> bool {
+        if self.matches.is_empty() {
+            return false;
+        }
+        let sel = self.selection();
+        let i = if backwards {
+            self.matches
+                .partition_point(|m| m.end <= sel.start)
+                .checked_sub(1)
+                .unwrap_or(self.matches.len() - 1)
+        } else {
+            self.matches.partition_point(|m| m.start < sel.end) % self.matches.len()
+        };
+        let found = self.matches[i].clone();
+        self.select(found.start, found.end);
+        true
+    }
+}

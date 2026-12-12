@@ -115,7 +115,7 @@ fn delta(out: &mut Vec<u8>, mut ticks: u64) {
     vlq(out, ticks);
 }
 
-fn smf(messages: &[Event], end_ms: f64, tracks: bool) -> Result<Vec<u8>, &'static str> {
+pub(crate) fn smf(messages: &[Event], end_ms: f64, tracks: bool) -> Result<Vec<u8>, &'static str> {
     if messages.is_empty() || messages.len() > MAX_EVENTS || !(0.0..=DAY).contains(&end_ms) {
         return Err(INVALID);
     }

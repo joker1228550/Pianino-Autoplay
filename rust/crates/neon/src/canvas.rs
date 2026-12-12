@@ -136,6 +136,12 @@ impl Layout {
             scale,
         }
     }
+    pub fn logical_point(&self, x: i32, y: i32) -> (i32, i32) {
+        (
+            (x as f32 / self.scale) as i32,
+            (y as f32 / self.scale) as i32,
+        )
+    }
     fn px(&self, x: i32) -> i32 {
         (x as f32 * self.scale).round() as i32
     }
@@ -499,7 +505,20 @@ impl Canvas<'_> {
             self.round(419, 20, 65, 24, 8, 0x15363e);
             self.label((419, 32, 65), "Assist", 13, 700, CYAN, 1);
         } else {
-            self.label((298, 32, 151), "Предпросмотр", 16, 600, WHITE, 0);
+            self.label(
+                (298, 32, 151),
+                if app.book.text.is_some() {
+                    "Редактор нот"
+                } else if app.book.backup.is_some() {
+                    "Партия из текста"
+                } else {
+                    "Предпросмотр"
+                },
+                16,
+                600,
+                WHITE,
+                0,
+            );
         }
         if !ready && w >= 1050 {
             let output = if app.ci {

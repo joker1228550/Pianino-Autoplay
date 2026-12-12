@@ -2,7 +2,7 @@
 //! the source hash in the single-project header position so publication
 //! can check the original even when changing between schemas 01 and 03.
 use super::{
-    HEADER, INVALID, Loaded, MAX_PROJECT_BYTES, decode, encode, publish, save, sha256, take, verify,
+    HEADER, INVALID, Loaded, MAX_PROJECT_BYTES, decode, encode, publish, sha256, take, verify,
 };
 use crate::{
     Project,
@@ -42,9 +42,23 @@ pub fn save_layers(
     name: &str,
     expected: Option<[u8; 32]>,
 ) -> Result<[u8; 32], &'static str> {
+    let bytes = encode_layers(root, extra, active, name)?;
+    let revision = *bytes.last_chunk::<32>().ok_or(INVALID)?;
+    publish(path, &bytes, expected)?;
+    Ok(revision)
+}
+
+/// Build the exact same single or layered file in memory, including its
+/// revision digest. This allows a draft to retain the source verbatim.
+pub fn encode_layers(
+    root: &Project,
+    extra: [Option<&Project>; 2],
+    active: usize,
+    name: &str,
+) -> Result<Vec<u8>, &'static str> {
     check_active(active, extra.map(|p| p.is_some()))?;
     if extra.iter().all(Option::is_none) {
-        return save(path, root, name, expected);
+        return encode(root, name).map(|(bytes, _)| bytes);
     }
     if root.sheet().is_none() {
         return Err(WRONG_SOURCE);
@@ -67,8 +81,7 @@ pub fn save_layers(
     }
     let revision = sha256(&bytes);
     bytes.extend(revision);
-    publish(path, &bytes, expected)?;
-    Ok(revision)
+    Ok(bytes)
 }
 
 /// Also opens single projects. Never recursively parse a layered project

@@ -1,5 +1,6 @@
 //! Source inspection and draft editing reuse the studio surface. Buttons
 //! and keyboard commands share IDs. Hit-testing uses logical, DPI-free units.
+mod notation;
 mod selection;
 mod tracks;
 use super::*;
@@ -55,6 +56,14 @@ impl Layout {
     fn tracks_left(&self) -> i32 {
         (self.w - 660).clamp(214, 430)
     }
+    fn writing_left(&self, b: &Book) -> i32 {
+        self.w
+            - if b.project.sheet().is_some() {
+                670
+            } else {
+                515
+            }
+    }
     fn source_buttons(&self, app: &App) -> Vec<Button> {
         let (w, h) = (self.w, self.h);
         let b = &app.book;
@@ -77,7 +86,7 @@ impl Layout {
                 w - 232,
                 h - 49,
                 196,
-                if b.pick_focus || b.track_focus {
+                if b.pick_focus || b.track_focus || b.text_focus {
                     "Правка"
                 } else if draft {
                     "Применить  Enter"
@@ -205,11 +214,26 @@ impl Layout {
                 },
             ));
             out.push(Button(
+                crate::notes::writing::OPEN,
+                self.writing_left(b),
+                h - 122,
+                137,
+                if b.text_focus {
+                    "Текст  Enter"
+                } else if b.backup.is_some() {
+                    "Текст нот"
+                } else {
+                    "Как текст…"
+                },
+            ));
+            out.push(Button(
                 0x52,
                 w - 370,
                 h - 122,
                 164,
-                if b.project.sheet().is_some() {
+                if b.backup.is_some() && b.original_book().project.sheet().is_some()
+                    || b.project.sheet().is_some()
+                {
                     "Вернуть ноты"
                 } else {
                     "Вернуть MIDI"
@@ -220,7 +244,7 @@ impl Layout {
                 w - 198,
                 h - 122,
                 162,
-                if b.root().sheet().is_some() {
+                if b.original_book().root().sheet().is_some() {
                     "Копия нот"
                 } else {
                     "Копия MIDI"
@@ -256,6 +280,9 @@ impl Layout {
         let x = (x as f32 / self.scale) as i32;
         let y = (y as f32 / self.scale) as i32;
         let b = &app.book;
+        if b.text.is_some() {
+            return self.text_hit(app, x, y);
+        }
         if b.streams {
             return self.archive_hit(app, x, y);
         }
@@ -380,6 +407,10 @@ impl Canvas<'_> {
     }
 
     pub(super) fn source(&mut self, app: &App) {
+        if app.book.text.is_some() {
+            self.notation(app);
+            return;
+        }
         if let Some(r) = &app.book.rack {
             self.tracks(app, r);
             return;
@@ -514,17 +545,19 @@ impl Canvas<'_> {
             } else {
                 "Исходник"
             };
+            let room = self.layout.writing_left(b) - 50;
+            let detail = if room >= 312 {
+                format!("{info}    ·    Изменено нот  {}", b.project.edits().len())
+            } else if b.saved {
+                "Сохранено".to_owned()
+            } else if b.dirty() {
+                "Есть правки".to_owned()
+            } else {
+                "Исходник".to_owned()
+            };
             self.label(
-                (
-                    37,
-                    h - 122,
-                    w - if b.project.sheet().is_some() {
-                        574
-                    } else {
-                        424
-                    },
-                ),
-                &format!("{info}    ·    Изменено нот  {}", b.project.edits().len()),
+                (37, h - 122, room),
+                &detail,
                 14,
                 700,
                 if b.saved { CYAN } else { MUTED },
@@ -547,9 +580,12 @@ impl Canvas<'_> {
                 .is_some_and(|(which, _)| usize::from(*which) + 0x40 == k)
                 || (k == 0x47 && b.group)
                 || (k == PICK && b.pick_focus)
-                || (k == OPEN && b.track_focus);
+                || (k == OPEN && b.track_focus)
+                || (k == crate::notes::writing::OPEN && b.text_focus);
             let disabled = (k == 0x5a && !b.can_undo()) || (k == 0x59 && !b.can_redo());
-            let strong = if b.track_focus {
+            let strong = if b.text_focus {
+                k == crate::notes::writing::OPEN
+            } else if b.track_focus {
                 k == OPEN
             } else if b.pick_focus {
                 k == PICK
