@@ -1,0 +1,194 @@
+{
+  "code": "4afa5a6148d2ddebef2c08245fb0c3cafa3dc2a2",
+  "checks": 48983190971,
+  "window": 48983190958,
+  "jobs": {
+    "verify": 150660579905,
+    "windows-2022": 150660581116,
+    "ubuntu-24.04": 150660581509
+  },
+  "artifacts_sha256": {
+    "16620139313": "fa093c1a4ce7b8a69b1ad74cfbe92541bfe5a6d4aeee1ad4c47b713d44c71a7a",
+    "16620915288": "003b13aaca20c14e92ea330c1311e310176c5f299b4e76b91d26a2515c1aa016",
+    "16619739852": "b90288e2d5fcf9759cd8d3cbc5be13989436941634ef3b41e6f5646993e0d5c7"
+  },
+  "per_profile": {
+    "windows": 313,
+    "ubuntu": 282
+  },
+  "wasapi_additional": 1,
+  "source_counts": {
+    "16620915288": 124,
+    "16619739852": 124
+  },
+  "captures": 87,
+  "hud_captures": 13,
+  "closed_runs": 37,
+  "exe_sha256": "6700f4bc62f3fa302bbe4740202e2e11cfa698bcea7eb1ea4c0466918b2a4633",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "physical_input": false,
+  "physical_sound": false,
+  "majestic": {
+    "checks": [
+      {
+        "step": "T25 draft",
+        "metric": 101,
+        "value": 1
+      },
+      {
+        "step": "Changes by mouse",
+        "metric": 119,
+        "value": 1
+      },
+      {
+        "step": "First source",
+        "metric": 120,
+        "value": 0
+      },
+      {
+        "step": "One attack plus two repeats",
+        "metric": 122,
+        "value": 3
+      },
+      {
+        "step": "Two inputs for same attack",
+        "metric": 123,
+        "value": 2
+      },
+      {
+        "step": "Original group attack",
+        "metric": 124,
+        "value": 0
+      },
+      {
+        "step": "First linked repeat",
+        "metric": 121,
+        "value": 7
+      },
+      {
+        "step": "Only generated attacks are labeled",
+        "metric": 124,
+        "value": 1
+      },
+      {
+        "step": "Second source",
+        "metric": 120,
+        "value": 2
+      },
+      {
+        "step": "Repeat retained on Tab",
+        "metric": 121,
+        "value": 7
+      },
+      {
+        "step": "Second linked repeat by mouse",
+        "metric": 121,
+        "value": 14
+      },
+      {
+        "step": "First source by mouse",
+        "metric": 120,
+        "value": 0
+      },
+      {
+        "step": "Repeat retained by mouse",
+        "metric": 121,
+        "value": 14
+      },
+      {
+        "step": "Previous change wraps",
+        "metric": 120,
+        "value": 21
+      },
+      {
+        "step": "Percussion",
+        "metric": 120,
+        "value": 13
+      },
+      {
+        "step": "No output for drums",
+        "metric": 122,
+        "value": 0
+      },
+      {
+        "step": "Choose source of unison",
+        "metric": 120,
+        "value": 2
+      },
+      {
+        "step": "T25 draft",
+        "metric": 101,
+        "value": 1
+      },
+      {
+        "step": "Changes by keyboard",
+        "metric": 119,
+        "value": 1
+      },
+      {
+        "step": "First cursor on overloaded input",
+        "metric": 120,
+        "value": 20
+      },
+      {
+        "step": "Overloaded output",
+        "metric": 121,
+        "value": 20
+      },
+      {
+        "step": "Leave comparison",
+        "metric": 119,
+        "value": 0
+      },
+      {
+        "step": "Draft retained",
+        "metric": 101,
+        "value": 1
+      },
+      {
+        "step": "Recalculate at suggested speed",
+        "metric": 102,
+        "value": 46
+      },
+      {
+        "step": "New navigation index",
+        "metric": 120,
+        "value": 0
+      },
+      {
+        "step": "No apply at slower tempo",
+        "metric": 106,
+        "value": 0
+      },
+      {
+        "step": "Last source after recalculation",
+        "metric": 120,
+        "value": 20
+      },
+      {
+        "step": "Draft cancelled",
+        "metric": 100,
+        "value": 0
+      }
+    ],
+    "physical_game": false,
+    "game-save": [
+      2963,
+      2167
+    ],
+    "game-confirm": [
+      676,
+      676
+    ],
+    "source_sha256": "4c4775e94fd44cb9913e4c7097d304d838d3a6fc8f9189647b73a61630873797",
+    "copy_sha256": "aa67b16f88517a727fa2e2b7eba93bd818fd87807558da22e99c6b19a34568d6",
+    "saved_twice_identical": true
+  },
+  "images": {
+    "changes-group.png": "fa240615006f923a56fc1fcb3504c0b437daf006578c8629d33c23b355cbec79",
+    "changes-repeat.png": "3eb3f4b2797808db0a7af358dd23dd0708ac584fa02a919163312174a2097166",
+    "changes-drums.png": "e7d429a848b7223434d536c8a2401e672a008bf7f835630bd49cc2872cd55971",
+    "changes-peak.png": "2720adf537747a71c0c56bc37e044dbacac9d14111fad0f95659caaebd850e44",
+    "changes-slower.png": "07b2b24323daff865507a28e46bd6570a6e424436e0f464ff7b5c03e6c10b3f2"
+  }
+}
