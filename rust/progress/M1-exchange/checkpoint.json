@@ -1,0 +1,568 @@
+{
+  "code": "eb8094fa8797a410f1646cfb389e64202aa2d8e6",
+  "checks": 48976507920,
+  "window": 48976507927,
+  "jobs": {
+    "windows-2022": 150639095208,
+    "ubuntu-24.04": 150639095519,
+    "verify": 150639095302
+  },
+  "artifacts_sha256": {
+    "16617887086": "ec6086d4503224057c8904d43393d83ef595585319bfb8b7eafd12785afc1131",
+    "16617462750": "44bf3327c15a91bf58fc3bacef5c44db3468f34f113bc3b5aa83a1cf69557a57",
+    "16617947438": "378a9ab3f9435a1af897278dd2db9495317dd9b57f4ef3d2a269902bdd2a2064"
+  },
+  "rs_files_per_os": 118,
+  "per_profile": {
+    "windows": 294,
+    "ubuntu": 264
+  },
+  "wasapi_additional": 1,
+  "old_wav_sha256": {
+    "dettato": "a1b9d92fa7dc0025c65e20bdb157f8d88f6c4dc2e550c2e0c84f6b1c6855edbf",
+    "basic-pitch": "bb0ba38c8db74b11c49d0f19960948f18f6762fc562cc98093f9d43332f664f3",
+    "neon-etude": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65",
+    "part": "cd69c30627fc15b9154cd27a7c1405066119d3044417b5418df54c9c35301c40",
+    "guide": "ae059a15fd47cc32b6bc6c85a536e5c33413867393a1666fd4a2c15854cb97b5"
+  },
+  "export_csv_sha256": "424c61f387ffce4f8ed0af24fd7842a6b60653422ecd346125d5414df4343718",
+  "keys": {
+    "commands": 53,
+    "options_each": 132,
+    "round_trips": 488,
+    "assigned": 6716,
+    "blocked": 280,
+    "confirmed_exchanges": 432,
+    "refused_exchanges": 201
+  },
+  "edits": {
+    "inputs": 30,
+    "both_retained": 15,
+    "made_manual": 15
+  },
+  "windows": {
+    "window_check_sha256": "1eb60e8d5bd7421eb5fbc8566cd48510ad2a2d02fca7107dbc82cb9c33b8d16e",
+    "images": 87,
+    "closed": 33,
+    "key_checks": 47,
+    "archive_checks": 40,
+    "paint": {
+      "state": "Paused",
+      "width": 1024,
+      "height": 640,
+      "warmup": 3,
+      "captures": 50,
+      "total_ms": 2396.35,
+      "gdi_before": 39,
+      "gdi_after": 39,
+      "identical": true
+    },
+    "resize": 6,
+    "legacy_reader": [
+      "3.18.7 SongDocumentCodec.cs SHA256=23f7defd3c37c7469267ce0202721e79def05824a4ac0d5974852267b7f872d3 (isolated reader and notation, test DTOs)",
+      "PASS 3.1 before Load ReadJsonDocument BuildTimedNotation TimedNotes MidiEvents SHA256=B7F91C64BBDC7D5ECFC424834F90A4DF2BE390E996BE519A7822A091F70C3031",
+      "PASS 3.1 after Load ReadJsonDocument BuildTimedNotation TimedNotes MidiEvents SHA256=20FD98B38B4001AD23F2AD400CED8C54F7BB0D26B5F7C87E8BE406BFA8677A91",
+      "PASS 3.2 before Load ReadJsonDocument BuildTimedNotation TimedNotes MidiEvents SHA256=DEAB3B1DAD45EA0E92BEC4137F8ACBE40D68289517C0267A5B4BBEF44274FCFA",
+      "PASS 3.2 after Load ReadJsonDocument BuildTimedNotation TimedNotes MidiEvents SHA256=C935E5879040EB7AAD3FB471165A720447B2035BDE4DAB30CCC1EB9182E11FEF"
+    ],
+    "hud_mouse": [
+      45,
+      50,
+      95,
+      92
+    ],
+    "scope": "focused client",
+    "physical_input": false,
+    "physical_sound": false,
+    "physical_midi": false,
+    "captures": [
+      {
+        "file": "exchange-hud.png",
+        "state": "Paused",
+        "width": 1024,
+        "height": 640,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "1549a962f244f193dde88f27ec365139f36f122a8bc936b1e018a750953364f1",
+        "sampled": 8094,
+        "colors": 323,
+        "nonblack": 8094,
+        "bright": 690
+      },
+      {
+        "file": "exchange-take.png",
+        "state": "Ready",
+        "width": 1280,
+        "height": 720,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "bf4c9636140706e86c6dc654678e996a0a16ec8a711f92bbe9e6860eb1e8f8d2",
+        "sampled": 11360,
+        "colors": 365,
+        "nonblack": 11360,
+        "bright": 270
+      },
+      {
+        "file": "exchange-offer.png",
+        "state": "Ready",
+        "width": 1280,
+        "height": 720,
+        "dpi": 96,
+        "keys": "Defaults",
+        "sha256": "4d1620bf941a893a597a12806f60476e4213500c86d45f4f76415686fb5dc8ea",
+        "sampled": 11360,
+        "colors": 356,
+        "nonblack": 11360,
+        "bright": 322
+      },
+      {
+        "file": "exchange-small.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "Defaults",
+        "sha256": "173e9bf13c1884286622ec3dfc466390c217bc084619152b815342b3309ca0d7",
+        "sampled": 5684,
+        "colors": 354,
+        "nonblack": 5684,
+        "bright": 298
+      },
+      {
+        "file": "exchange-note.png",
+        "state": "Ready",
+        "width": 1280,
+        "height": 720,
+        "dpi": 96,
+        "keys": "Damaged",
+        "sha256": "a4d0130e9ea744669c2cca3c5b101dfbccb6f8160379b049b0315a38185f4027",
+        "sampled": 11360,
+        "colors": 447,
+        "nonblack": 11360,
+        "bright": 328
+      },
+      {
+        "file": "exchange-kept.png",
+        "state": "Ready",
+        "width": 1280,
+        "height": 720,
+        "dpi": 96,
+        "keys": "Damaged",
+        "sha256": "49cab5e0491ab79921fadfb9098ac6c1780fbbf639091aa296686026d650bb5e",
+        "sampled": 11360,
+        "colors": 413,
+        "nonblack": 11360,
+        "bright": 282
+      },
+      {
+        "file": "exchange-reopened.png",
+        "state": "Ready",
+        "width": 1280,
+        "height": 720,
+        "dpi": 96,
+        "keys": "Damaged",
+        "sha256": "91ee8ba8bdd978b32d32d20f9112cf665424212508dbb55ed80b8cecc5eb043a",
+        "sampled": 11360,
+        "colors": 435,
+        "nonblack": 11360,
+        "bright": 308
+      }
+    ],
+    "shortcuts": [
+      [
+        "Exactly three defaults",
+        3
+      ],
+      [
+        "F2 F3 F4",
+        113
+      ],
+      [
+        "F2 F3 F4",
+        114
+      ],
+      [
+        "F2 F3 F4",
+        115
+      ],
+      [
+        "M has no default",
+        0
+      ],
+      [
+        "E has no default",
+        0
+      ],
+      [
+        "Open settings with mouse",
+        1
+      ],
+      [
+        "Await start shortcut",
+        0
+      ],
+      [
+        "F3 conflict explained",
+        1
+      ],
+      [
+        "Conflict preserves original",
+        113
+      ],
+      [
+        "Capture cancelled on blur",
+        -1
+      ],
+      [
+        "F6 replaces F2",
+        117
+      ],
+      [
+        "Unassign pause using mouse",
+        2
+      ],
+      [
+        "Escape exits",
+        0
+      ],
+      [
+        "Cancelled edit restored",
+        113
+      ],
+      [
+        "Conflicting key needs a decision",
+        1
+      ],
+      [
+        "Show swap offer",
+        1
+      ],
+      [
+        "Keep old pause before confirmation",
+        114
+      ],
+      [
+        "Keep old stop before confirmation",
+        115
+      ],
+      [
+        "Escape cancels exchange",
+        -1
+      ],
+      [
+        "Cancelling exchange preserves pause",
+        114
+      ],
+      [
+        "Cancelling exchange preserves stop",
+        115
+      ],
+      [
+        "Exchange complete",
+        -1
+      ],
+      [
+        "Pause on F4",
+        115
+      ],
+      [
+        "Stop on F3",
+        114
+      ],
+      [
+        "No silent unbinding",
+        3
+      ],
+      [
+        "Active pause unchanged until save",
+        114
+      ],
+      [
+        "Active stop unchanged until save",
+        115
+      ],
+      [
+        "Prepare on F12",
+        123
+      ],
+      [
+        "Exactly four enabled",
+        4
+      ],
+      [
+        "Save and exit",
+        0
+      ],
+      [
+        "Persisted custom profile",
+        4
+      ],
+      [
+        "Start survived restart",
+        117
+      ],
+      [
+        "Majestic survived restart",
+        123
+      ],
+      [
+        "Extended is opt in",
+        53
+      ],
+      [
+        "All cleared",
+        0
+      ],
+      [
+        "All cleared on save",
+        0
+      ],
+      [
+        "Completely empty after restart",
+        0
+      ],
+      [
+        "Notes open with mouse",
+        1
+      ],
+      [
+        "V disabled in editor",
+        62
+      ],
+      [
+        "Velocity by focused field",
+        63
+      ],
+      [
+        "Exported velocity persisted",
+        63
+      ],
+      [
+        "Original events retained",
+        48
+      ],
+      [
+        "Reset to legacy defaults",
+        3
+      ],
+      [
+        "Damaged profile reported",
+        1
+      ],
+      [
+        "Safe three-key fallback",
+        3
+      ],
+      [
+        "Explicit save repairs preferences",
+        0
+      ]
+    ],
+    "archive": [
+      [
+        "t05-streams defaults",
+        3
+      ],
+      [
+        "Inspect notes",
+        1
+      ],
+      [
+        "Hear selection",
+        2
+      ],
+      [
+        "Pause selection",
+        3
+      ],
+      [
+        "Continue by mouse",
+        2
+      ],
+      [
+        "Stop by mouse",
+        0
+      ],
+      [
+        "Hear draft",
+        2
+      ],
+      [
+        "Pause draft by mouse",
+        3
+      ],
+      [
+        "Stop draft by key",
+        0
+      ],
+      [
+        "Keyboard document has its own messages",
+        36
+      ],
+      [
+        "Open archive",
+        1
+      ],
+      [
+        "A and B disabled by default",
+        0
+      ],
+      [
+        "Document selected",
+        3
+      ],
+      [
+        "Document playing",
+        2
+      ],
+      [
+        "F3 pauses",
+        3
+      ],
+      [
+        "Resume by mouse",
+        2
+      ],
+      [
+        "Source selected",
+        4
+      ],
+      [
+        "Source playing",
+        2
+      ],
+      [
+        "F4 stops",
+        0
+      ],
+      [
+        "Narrow source",
+        4
+      ],
+      [
+        "Narrow playback",
+        2
+      ],
+      [
+        "Narrow mouse stop",
+        0
+      ],
+      [
+        "Return to notes",
+        0
+      ],
+      [
+        "Remain on original",
+        1
+      ],
+      [
+        "Close notes",
+        0
+      ],
+      [
+        "t08-owned defaults",
+        3
+      ],
+      [
+        "t08-unmarked defaults",
+        3
+      ],
+      [
+        "manual open",
+        1
+      ],
+      [
+        "manual before",
+        72
+      ],
+      [
+        "manual numpad plus",
+        73
+      ],
+      [
+        "manual numpad minus",
+        72
+      ],
+      [
+        "manual edited",
+        73
+      ],
+      [
+        "prepared open",
+        1
+      ],
+      [
+        "prepared before",
+        84
+      ],
+      [
+        "prepared numpad plus",
+        85
+      ],
+      [
+        "prepared numpad minus",
+        84
+      ],
+      [
+        "prepared edited",
+        85
+      ],
+      [
+        "reopen open",
+        1
+      ],
+      [
+        "Edited split velocity",
+        85
+      ],
+      [
+        "Manual note also preserved",
+        73
+      ]
+    ],
+    "outputs": {
+      "events": "4BD7E67F1F5BF16FB6790E3E5EE37514863FB538FDD1AEA6B1206C817FD29404",
+      "workspace": "F237C329A02B76CA9B2D5DF2F3C7D0A1E347E38A046284C51A0E7FC148B149EF",
+      "events-2": "4BD7E67F1F5BF16FB6790E3E5EE37514863FB538FDD1AEA6B1206C817FD29404",
+      "t05-streams": "600EB83DAC4BF18F5F2EC302E73FB5374EB861D46F34F742412A27606D83CD3E",
+      "t08-owned": "FF209C1486BD3B96BEE0AA5EE71FC83A35DA0C49C3AC26107E94F31831F33469",
+      "t08-unmarked": "AFBEB79C8E10F418185323D72E008BEECAE8E9AE7990BD90462FD500F745D3A1",
+      "manual": "6E3BA6BD1F592C42E491F3BAB40AFE038907A750930BF5AE33CB0573461F701E",
+      "prepared": "A331D4F4F605FC320DEB8BE4E562D5EB9716F4629743A01F3C02DE4F849F0642"
+    },
+    "rehearsal": [
+      [
+        "Pause original",
+        3
+      ],
+      [
+        "Resume original",
+        2
+      ],
+      [
+        "Stop original",
+        0
+      ],
+      [
+        "Pause take",
+        3
+      ],
+      [
+        "Resume take",
+        2
+      ],
+      [
+        "Stop take",
+        0
+      ]
+    ]
+  },
+  "sha256": {
+    "edits.csv": "f2547e1707260f8012daa91b14ddee804cf363f6eb9a78d1dac73fd2de1e696b",
+    "exchange-hud.png": "1549a962f244f193dde88f27ec365139f36f122a8bc936b1e018a750953364f1",
+    "exchange-reopened.png": "91ee8ba8bdd978b32d32d20f9112cf665424212508dbb55ed80b8cecc5eb043a",
+    "exchange-small.png": "173e9bf13c1884286622ec3dfc466390c217bc084619152b815342b3309ca0d7",
+    "keys.csv": "efb46e995d26933faae7b78365b4c165df6d6549b51c68da0d13d17da0ada190",
+    "keys.rs": "d3eef95df516781b3d0ae8203190644364c0cf81df8672d606060ba23a57e942"
+  }
+}
