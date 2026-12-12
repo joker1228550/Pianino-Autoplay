@@ -117,8 +117,9 @@ public sealed class PianinoWindowProbe {
     public void Snapshot() {
         if (Query(0x8151, IntPtr.Zero, 0) != 1) throw new InvalidOperationException("No submitted HUD frame.");
     }
-    public static int[] CheckPixels(byte[] bytes) {
+    public static int[] CheckPixels(byte[] bytes, int width, int height) {
         int edges=0, background=0, ink=0;
+        int cyanNotes=0, purpleNotes=0, purpleKeys=0;
         for (int i=0; i<bytes.Length; i+=4) {
             int a=bytes[i+3];
             if (bytes[i]>a || bytes[i+1]>a || bytes[i+2]>a)
@@ -126,9 +127,19 @@ public sealed class PianinoWindowProbe {
             if (a == 0) edges++;
             else if (a == 255) ink++;
             else background++;
+            // Exclude header (purple pause icon) and progress strip. The
+            // etude uses cyan and purple for its two parts at all speeds.
+            int y=(i/4/width)*256/height;
+            int b=bytes[i], g=bytes[i+1], r=bytes[i+2];
+            bool purple=r>g && b>r+25 && b>=130;
+            if (y>=60 && y<177) {
+                if (g>r+60 && b>=130 && g>110) cyanNotes++;
+                if (purple) purpleNotes++;
+            }
+            if (y>=183 && y<232 && purple) purpleKeys++;
         }
         if (edges==0 || background<100 || ink<100) throw new InvalidOperationException("No alpha coverage in HUD.");
-        return new int[]{edges, background, ink};
+        return new int[]{edges, background, ink, cyanNotes, purpleNotes, purpleKeys};
     }
     public int[] HudBehavior() {
         var b = Bounds();
@@ -301,8 +312,11 @@ function Get-PianinoBitmap($Target, [int]$Width, [int]$Height) {
         $window.Snapshot()
         try { $raw = [IO.File]::ReadAllBytes($hudTemp) } finally { [IO.File]::Delete($hudTemp) }
         if ($raw.Length -ne $Width*$Height*4) { throw 'HUD size changed during export.' }
-        $stats = [PianinoWindowProbe]::CheckPixels($raw)
-        $evidence.hud_alpha.Add([ordered]@{transparent=$stats[0]; translucent=$stats[1]; opaque=$stats[2]})
+        $stats = [PianinoWindowProbe]::CheckPixels($raw, $Width, $Height)
+        $evidence.hud_alpha.Add([ordered]@{
+            transparent=$stats[0]; translucent=$stats[1]; opaque=$stats[2]
+            cyan_notes=$stats[3]; purple_notes=$stats[4]; purple_keys=$stats[5]
+        })
         $format = [Drawing.Imaging.PixelFormat]::Format32bppPArgb
         $bitmap = [Drawing.Bitmap]::new($Width, $Height, $format)
         try {
@@ -375,6 +389,17 @@ function Save-PianinoFrame([string]$Name, [string]$State, [int]$Width, [int]$Hei
             file="$Name.png"; state=$State; width=$Width; height=$Height; dpi=$size[2]
             keys=$keyProfile; video=$Video
             sha256=$hash; sampled=$sampled; colors=$colors.Count; nonblack=$nonblack; bright=$bright
+        }
+        if ($Hud) {
+            $ink = $evidence.hud_alpha[-1]
+            $entry['note_pixels'] = @($ink.cyan_notes, $ink.purple_notes, $ink.purple_keys)
+            if ($Name -eq 'hud-practice' -and
+                ($ink.cyan_notes -eq 0 -or $ink.purple_notes -ne 0 -or $ink.purple_keys -ne 0)) {
+                throw 'Assist HUD must show player notes only, with no backing key highlights.'
+            }
+            if ($Name -eq 'hud-playing' -and ($ink.cyan_notes -eq 0 -or $ink.purple_notes -eq 0)) {
+                throw 'Normal HUD lost a MIDI part.'
+            }
         }
         if ($FreezeMs -gt 0) {
             Start-Sleep -Milliseconds $FreezeMs

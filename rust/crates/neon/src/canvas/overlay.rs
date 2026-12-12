@@ -191,7 +191,8 @@ impl Canvas<'_> {
         };
         let y = |t: u64| 176 - (t.saturating_sub(origin).min(range) * 115 / range) as i32;
         let mut lit = [0u32; 128];
-        for n in app.chart.visible(current, origin + range) {
+        let assist = app.practice.is_some();
+        for n in app.chart.hud_notes(current, origin + range, assist) {
             let key = keys.key(n.pitch);
             let live = n.start <= current && matches!(app.state, Phase::Playing | Phase::Paused);
             let color = [CYAN, PURPLE, 0x84addf, 0xf9ba85][usize::from(n.voice % 4)];
@@ -214,10 +215,9 @@ impl Canvas<'_> {
                 mix(0x0a1224, shade, 27, 100),
             );
             self.round(x, a, breadth, len, 3, shade);
-            if app.practice.is_some() && n.voice == 0 {
+            if assist {
                 self.bar(x, a, breadth.min(2), len, WHITE);
-            }
-            if live && (app.practice.is_none() || n.voice != 0) {
+            } else if live {
                 lit[usize::from(n.pitch)] = color;
                 self.bar(x, 174, breadth, 3, WHITE);
             }

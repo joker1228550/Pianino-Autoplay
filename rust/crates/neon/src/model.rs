@@ -101,6 +101,13 @@ impl Chart {
             .iter()
             .filter(move |n| n.end > from && from < until)
     }
+
+    /// Training::assign maps the current player's part to voice 0. Outside
+    /// Assist voices are MIDI channels, all of which belong in the HUD.
+    pub fn hud_notes(&self, from: u64, until: u64, assist: bool) -> impl Iterator<Item = &Tone> {
+        self.visible(from, until)
+            .filter(move |n| !assist || n.voice == 0)
+    }
 }
 
 #[cfg(test)]
@@ -131,6 +138,38 @@ mod tests {
             assert!(!chart.visible(n.end, n.end + 1).any(|x| std::ptr::eq(x, n)));
             assert!(!chart.visible(0, n.start).any(|x| std::ptr::eq(x, n)));
         }
+    }
+
+    #[test]
+    fn assist_hud_follows_ownership_even_for_unisons_and_long_tails() {
+        let tone = |start, end, voice| Tone {
+            start,
+            end,
+            pitch: 60,
+            voice,
+            velocity: 90,
+        };
+        let mut chart = Chart {
+            notes: vec![tone(0, 90, 1), tone(5, 30, 0), tone(40, 50, 1)],
+            ends: vec![90, 90, 90],
+            channels: [true; 16],
+            low: 60,
+            high: 60,
+        };
+        let starts = |c: &Chart, from, until, assist| {
+            c.hud_notes(from, until, assist)
+                .map(|n| n.start)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(starts(&chart, 10, 45, true), [5]);
+        assert!(starts(&chart, 30, 45, true).is_empty());
+        assert_eq!(starts(&chart, 10, 45, false), [0, 5, 40]);
+        assert_eq!(chart.visible(10, 45).count(), 3);
+        chart.notes[2].voice = 0;
+        assert!(starts(&chart, 30, 40, true).is_empty());
+        assert_eq!(starts(&chart, 30, 45, true), [40]);
+        chart.notes[2].voice = 1;
+        assert!(starts(&chart, 30, 45, true).is_empty());
     }
 }
 
