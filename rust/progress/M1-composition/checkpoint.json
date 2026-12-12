@@ -1,0 +1,448 @@
+{
+  "commit": "dd652d2e6c6d7aec9bccaf3d4f3855b16ea620b3",
+  "runs": {
+    "build": 49032831896,
+    "windows": 49032831815
+  },
+  "artifact": 16642315275,
+  "artifact_sha256": "192166f557dd8963196998b27356974754dfa78b23b0d5b3b05b80caba9ee7a5",
+  "tests_per_profile": {
+    "windows": 416,
+    "ubuntu": 372
+  },
+  "window_check_sha256": "ab736173f44148ea98e9b1b4f6d84a4f51dc6e3531e4f60c7b43503399f71ee8",
+  "captures": 145,
+  "client": 132,
+  "hud": 13,
+  "exits_ok": 64,
+  "wav_same_as_M1_23": {
+    "neon-etude.wav": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65",
+    "return.wav": "b81c710471b0175c37685f7b1e0bba1ba421dd2b0590c7325ff47542da72d358",
+    "guide.wav": "ae059a15fd47cc32b6bc6c85a536e5c33413867393a1666fd4a2c15854cb97b5",
+    "part.wav": "cd69c30627fc15b9154cd27a7c1405066119d3044417b5418df54c9c35301c40",
+    "sound-dusk.wav": "b74c42f899feb09fddfb81def85eb41ceb7c94c57e8673b1e25c6e2a75f7c1d4"
+  },
+  "images": {
+    "new-reopened.png": "014eeda257a0a32514e23a5a4efdec6ae252e917249903a6b7fb8413c85eda62",
+    "new-majestic.png": "0365187faabb7f356d9a40826704ac34c41e3d3620997d516e246d19d69d38ca",
+    "new-empty.png": "5cec6a6309a9e1c8fd809ef299e9002f4f78344d5715b48f19c42131f6aa0198",
+    "new-conflict.png": "6b1d71edf127cac6cf1955f291df29edaf7a2aabde2dc8b50f0f61872569822c",
+    "new-studio-wide.png": "277b94ec6a0bd4b057e087bbdefea9ffbabb962669aa7cf7a431947d67e117ff",
+    "new-applied.png": "5ce7d1a1b692911c4e744c763b66c507eee15368acf6b809e3ea87bc53be888a",
+    "new-studio.png": "ffec31d7404b80b5470e6d59b26c29a12b5d381bcaa052a5d8ae97c31446d367"
+  },
+  "exe_sha256": "14dc67b0755f6deaa1131e562df75506ae87075f2c7a778798c4fd42a5186486",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "physical_input": false,
+  "physical_sound": false,
+  "clipped_prints": 0,
+  "black_margin_prints": 0,
+  "composition": {
+    "clipboard": true,
+    "native_picker": false,
+    "source_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+    "draft_sha256": "44279d5a8da6d44d66e1173cfd2620470e101dc1882ff0358fdfc960224dde93",
+    "project_sha256": "dabb0214503ea315dfceef2f1d39c966d9c1aecbc907d13b056621115288c54a",
+    "midi_sha256": "9fbd55b0bc5a3a133a7be867bd02f2c3b96ef7b04218a674df7f8631f6edd161",
+    "notation_checks": 60,
+    "majestic_checks": 6
+  },
+  "text_checks": [
+    {
+      "step": "New original cursor",
+      "metric": 31,
+      "value": 1
+    },
+    {
+      "step": "New edit committed only in memory",
+      "metric": 42,
+      "value": 1
+    },
+    {
+      "step": "New cannot discard an unsaved edit",
+      "metric": 160,
+      "value": 0
+    },
+    {
+      "step": "New preserves velocity",
+      "metric": 33,
+      "value": 79
+    },
+    {
+      "step": "New undo original velocity",
+      "metric": 33,
+      "value": 78
+    },
+    {
+      "step": "New redo available",
+      "metric": 39,
+      "value": 1
+    },
+    {
+      "step": "New independent draft",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "New starts empty",
+      "metric": 162,
+      "value": 0
+    },
+    {
+      "step": "New typed first line",
+      "metric": 162,
+      "value": 18
+    },
+    {
+      "step": "New phrase selected",
+      "metric": 167,
+      "value": 18
+    },
+    {
+      "step": "New first Esc keeps the draft",
+      "metric": 162,
+      "value": 18
+    },
+    {
+      "step": "New cancelled to studio",
+      "metric": 30,
+      "value": 0
+    },
+    {
+      "step": "New restored original notes",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "New restored cursor",
+      "metric": 31,
+      "value": 1
+    },
+    {
+      "step": "New preserved redo stack",
+      "metric": 39,
+      "value": 1
+    },
+    {
+      "step": "New reopened clean",
+      "metric": 162,
+      "value": 0
+    },
+    {
+      "step": "New pasted whole line",
+      "metric": 162,
+      "value": 49
+    },
+    {
+      "step": "New paste undone in one operation",
+      "metric": 162,
+      "value": 31
+    },
+    {
+      "step": "New exact UTF-8 after insertion",
+      "metric": 163,
+      "value": 49
+    },
+    {
+      "step": "New exact UTF-16 after insertion",
+      "metric": 172,
+      "value": 36
+    },
+    {
+      "step": "New incomplete chord",
+      "metric": 164,
+      "value": 47
+    },
+    {
+      "step": "New no previous etude audio",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "New invalid apply keeps the draft",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "New invalid apply kept old notes",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "New drop preserved selection",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "New drop preserved caret",
+      "metric": 163,
+      "value": 48
+    },
+    {
+      "step": "New collision keeps dirty state",
+      "metric": 165,
+      "value": 0
+    },
+    {
+      "step": "New collision keeps selection",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "New saved incomplete draft",
+      "metric": 165,
+      "value": 1
+    },
+    {
+      "step": "New saved draft back to original",
+      "metric": 30,
+      "value": 0
+    },
+    {
+      "step": "New original redo remains",
+      "metric": 39,
+      "value": 1
+    },
+    {
+      "step": "New drop restored independent draft",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "New drop restored exact text",
+      "metric": 162,
+      "value": 49
+    },
+    {
+      "step": "New drop restored selected bracket",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "New drop returned to etude",
+      "metric": 30,
+      "value": 0
+    },
+    {
+      "step": "New drop kept original cursor",
+      "metric": 31,
+      "value": 1
+    },
+    {
+      "step": "New drop kept original redo",
+      "metric": 39,
+      "value": 1
+    },
+    {
+      "step": "New restart in editor",
+      "metric": 160,
+      "value": 1
+    },
+    {
+      "step": "New restart still detached",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "New restart raw length",
+      "metric": 162,
+      "value": 49
+    },
+    {
+      "step": "New restart cursor",
+      "metric": 163,
+      "value": 48
+    },
+    {
+      "step": "New restart invalid bracket",
+      "metric": 164,
+      "value": 47
+    },
+    {
+      "step": "New restart selection",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "New correction undone",
+      "metric": 162,
+      "value": 49
+    },
+    {
+      "step": "New correction redone",
+      "metric": 162,
+      "value": 50
+    },
+    {
+      "step": "New preview plays corrected score",
+      "metric": 170,
+      "value": 1
+    },
+    {
+      "step": "New preview plays text",
+      "metric": 43,
+      "value": 6
+    },
+    {
+      "step": "New preview stopped",
+      "metric": 170,
+      "value": 0
+    },
+    {
+      "step": "New apply conflict leaves draft open",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "New apply conflict preserves cursor",
+      "metric": 163,
+      "value": 63
+    },
+    {
+      "step": "New apply conflict stays dirty",
+      "metric": 165,
+      "value": 0
+    },
+    {
+      "step": "New applied independent score",
+      "metric": 160,
+      "value": 0
+    },
+    {
+      "step": "New applied note card",
+      "metric": 30,
+      "value": 1
+    },
+    {
+      "step": "New applied without old etude backup",
+      "metric": 161,
+      "value": 0
+    },
+    {
+      "step": "New applied two notes",
+      "metric": 70,
+      "value": 2
+    },
+    {
+      "step": "New applied saved project",
+      "metric": 37,
+      "value": 1
+    },
+    {
+      "step": "New restart applied score in studio",
+      "metric": 30,
+      "value": 0
+    },
+    {
+      "step": "New restart two attacks",
+      "metric": 70,
+      "value": 2
+    },
+    {
+      "step": "New restart active C4",
+      "metric": 71,
+      "value": 60
+    },
+    {
+      "step": "New restart original velocity",
+      "metric": 72,
+      "value": 81
+    },
+    {
+      "step": "IME notes",
+      "metric": 30,
+      "value": 1
+    },
+    {
+      "step": "IME notation",
+      "metric": 160,
+      "value": 1
+    },
+    {
+      "step": "IME started",
+      "metric": 174,
+      "value": 1
+    },
+    {
+      "step": "IME no temporary letters or Enter",
+      "metric": 162,
+      "value": 30
+    },
+    {
+      "step": "IME cursor stable",
+      "metric": 163,
+      "value": 0
+    },
+    {
+      "step": "IME did not move focus",
+      "metric": 169,
+      "value": 0
+    },
+    {
+      "step": "IME no preview",
+      "metric": 170,
+      "value": 0
+    },
+    {
+      "step": "IME still in editor",
+      "metric": 160,
+      "value": 1
+    },
+    {
+      "step": "IME ended",
+      "metric": 174,
+      "value": 0
+    },
+    {
+      "step": "IME delayed Enter ignored",
+      "metric": 162,
+      "value": 30
+    },
+    {
+      "step": "IME mixed UTF-16",
+      "metric": 172,
+      "value": 10
+    },
+    {
+      "step": "IME mixed UTF-8",
+      "metric": 163,
+      "value": 18
+    },
+    {
+      "step": "IME layout notification",
+      "metric": 174,
+      "value": 0
+    },
+    {
+      "step": "IME split surrogate rejected",
+      "metric": 172,
+      "value": 10
+    },
+    {
+      "step": "IME focus loss",
+      "metric": 174,
+      "value": 0
+    },
+    {
+      "step": "IME input resumed",
+      "metric": 172,
+      "value": 11
+    },
+    {
+      "step": "IME preview works after composition",
+      "metric": 170,
+      "value": 1
+    },
+    {
+      "step": "IME stop",
+      "metric": 170,
+      "value": 0
+    },
+    {
+      "step": "IME saved",
+      "metric": 165,
+      "value": 1
+    }
+  ],
+  "hud_checks": []
+}
