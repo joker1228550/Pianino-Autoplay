@@ -1,0 +1,85 @@
+{
+  "code": "b5df29d519051e0e88540669d90910bcb64d2402",
+  "branch": "implementation/neon-studio-20261207",
+  "rust": "1.88.0",
+  "workflows": [
+    "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/48946045166",
+    "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/48946045241"
+  ],
+  "artifacts": {
+    "windows": "16604905764",
+    "linux": "16604389381",
+    "frames": "16604941163"
+  },
+  "debug_release_per_profile": {
+    "windows-2022": 95,
+    "ubuntu-24.04": 82
+  },
+  "source_files_per_platform": 39,
+  "window": {
+    "actions": 70,
+    "practice": 31,
+    "captures": 23,
+    "hud_checks": 16,
+    "clean_runs": 6,
+    "review_checks": 71,
+    "review_elapsed_ms": 23937,
+    "elapsed_ms": 146693,
+    "counters": {
+      "state": "Paused",
+      "width": 1024,
+      "height": 640,
+      "warmup": 3,
+      "captures": 50,
+      "total_ms": 2249.12,
+      "gdi_before": 23,
+      "gdi_after": 23,
+      "identical": true
+    }
+  },
+  "loop": {
+    "takes": 20,
+    "frames": 6179560,
+    "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+    "mismatches": 0,
+    "clipped": 0
+  },
+  "limits": [
+    "Local training only, piano note duration without controller or pedal reconstruction",
+    "No physical input or hardware WASAPI output on Windows runner (0x80070490)",
+    "Synthetic focus and key messages in the native client, timed output",
+    "Review, hand overrides and repeats in memory only"
+  ],
+  "sha256": {
+    "accepted.png": "b4f0f2d9a59421241f324fd39dd57e1765fabd46303261b6a3f47555113ec868",
+    "bench.csv": "d79e72a465c32fa5f2d423dd87245260a2cddbe6941adf7c848bb4544ae204dc",
+    "bench.rs": "32fa74a658fb6b535f92f7c5886a56427f35c5927871afd3854b4c549a0290db",
+    "compact.png": "01274fd306a93ad83f6ba9c0fbfa09f4d2b22dfe24fa9c1e743205d71a91725e",
+    "drill-compact.png": "f3631fbf8c3b40148ed4791c1f144c6454cafa45655fe42ffb7c19f5fb597138",
+    "drill.png": "64bf01f50fa093489a30f9909c857346e6f31f4844df6586c28cda5021706fc6",
+    "faster.png": "f26fe82e36bec4f9710e4011f90be5dc16d8847a92d2c6c3e3ffcba0a5ca3c63",
+    "goal.png": "ca831ab383dc9e194d429fc5df6860cd42fcf8cf6ef059035caf3fe7457bd029",
+    "hud-count.png": "ed6e4ec06186b09c7a8074c2eeab1ac2e6612017396e9066f56671f232f331e3",
+    "hud-paused.png": "3187cf0fd3a934fd933284323dc341df4a55498e4d487b805efb52d3f85e8998",
+    "hud-playing.png": "9dac16bf58ba7e348e6d070485ea445b03ad4a35b8e75bc8a445ba4f46147a0e",
+    "hud-practice.png": "cea28d6d7ee46e6521f5908c0a5d8f141e1481fb7d815bd05ba4bbfc02870100",
+    "hud-settings.png": "4012bbe8c14958bacd7af338109622e19e96b497b10b4b9f8a1fab3b7b3aa847",
+    "live.png": "1ffa7c25f71d9c7205fdbb0abf9e6aa209d78bd91eb204ad916d741f9ceda348",
+    "loop.csv": "54ca8ea382a5302ddc6c2be38eab79b0208743619bb967e800e989832967f493",
+    "offer.png": "236dcd63d1e61a483e6fac9ea7008be7fb84e3ee91bc8b2d6326ac370e5cb7f6",
+    "paused.png": "b12f6c93ce48c7acc5ba809429fd4bd0f814c756c4872c073e97bfff842a0cc7",
+    "playing.png": "cde6a91077268541711305fc158c97ba6ddf45a92b90372b40910db99610ccd7",
+    "practice.png": "b1ba5e9005a152bde6b7ba5caf3849bcaf106b481d31173925f357c83707650d",
+    "progress.png": "40523788ac1b2fec37366501687f72b7e92a8d07c4e2506021311ca8058265dd",
+    "ready.png": "0632f537163dc4c59ee9d4bb9c78830621ff2739be887064ea349ffd725daf8e",
+    "receipt.json": "384b57b5ad74551aa00f570cea30b8c6913e226ecf975827a903d3588cacd91d",
+    "review-compact.png": "bca67320868641c611f6f6b8b74718e1d9295c26d3e071a7a867ce21307edcfa",
+    "review.csv": "6ce4ac76ebbe42ea62b66f5ff8784d3eb41c4c8e3870fa6fd3031067eba68d0d",
+    "review.png": "5cab3d9a7d375bdac3d68660251a511a7ab0c4be716575e4e005cad0e525a9ac",
+    "simplified.png": "fb5e5bb50d17898f7fc93763dd391472321df8edf340317568b3865939096c1b",
+    "stems.json": "da73c41f31dd5ad595cd4694b08efafb99d178450c765e291458192087c30956",
+    "stopped.png": "72c9d6d785a13a5720bc047ebd79cf301b2ba8854741e2d4e4015f112eb916fe",
+    "video.png": "dc717a669f3c6970bd8f1e7d96269a5b7675ac655a3bb4fe817a11e390e5981b",
+    "window-check.json": "256edd9600fe238d10e7c8f8faed27d61a331908645d53f586ecf0ae05b272a4"
+  }
+}
