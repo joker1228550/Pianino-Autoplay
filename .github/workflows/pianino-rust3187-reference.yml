@@ -7,6 +7,7 @@ on:
       - ".github/workflows/pianino-rust3187-reference.yml"
       - "rust/baseline/tools/reference_render.py"
       - "rust/baseline/tools/check_window.ps1"
+      - "rust/baseline/tools/check_stems.py"
       - "rust/crates/neon/**"
       - "rust/crates/output/**"
       - "rust/crates/assist/**"
@@ -67,8 +68,10 @@ jobs:
             & "$path/pianino-probe.exe" "--$stem" easy "$root/piano.bin" $midi "$root/proof/$stem.wav"
             if ($LASTEXITCODE -ne 0) { throw "Practice export failed" }
           }
+          python -B rust/baseline/tools/check_stems.py "$root/proof"
+          if ($LASTEXITCODE -ne 0) { throw "Accompaniment reconstruction failed" }
           ./rust/baseline/tools/check_window.ps1 -Exe "$path/pianino-neon.exe" -Bank "$root/piano.bin" -Midi "$midi" -OutputDir "$root/proof/window"
-      - name: Save only the test receipt, miniature and owned client area
+      - name: Save the receipts, etude stems and owned window frames
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -76,7 +79,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           path: |
-            ${{ runner.temp }}/reference3187/proof/receipt.json
+            ${{ runner.temp }}/reference3187/proof/*.json
             ${{ runner.temp }}/reference3187/proof/*.wav
             ${{ runner.temp }}/reference3187/proof/window/*.png
             ${{ runner.temp }}/reference3187/proof/window/*.json

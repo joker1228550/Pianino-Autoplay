@@ -111,7 +111,7 @@ pub struct Player {
 }
 
 impl Player {
-    pub fn new(song: Song, bank: Bank, simulation: bool, duration:u64) -> Result<Self, String> {
+    pub fn new(song: Song, bank: Bank, simulation: bool, duration: u64) -> Result<Self, String> {
         let mailbox = Arc::new(Mailbox::default());
         let requests = mailbox.clone();
         let gate = Arc::new(StartGate::default());

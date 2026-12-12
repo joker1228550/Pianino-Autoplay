@@ -138,9 +138,12 @@ impl Canvas<'_> {
                 self.round(32 + 5 * i as i32, 32 - h / 2, 3, h, 2, ink);
             }
         }
-        let status = if let Some((level,_,_))=app.practice.filter(|_| app.state==Phase::Playing) {
-            level
-        } else {status};
+        let status =
+            if let Some((level, _, _)) = app.practice.filter(|_| app.state == Phase::Playing) {
+                level
+            } else {
+                status
+            };
         self.label((72, 32, 185), status, 17, 700, ink, 0);
         self.bar(267, 23, 1, 18, 0x3a4d66);
         self.label(
@@ -198,8 +201,8 @@ impl Canvas<'_> {
                 mix(0x0a1224, shade, 27, 100),
             );
             self.round(x, a, breadth, len, 3, shade);
-            if app.practice.is_some() && n.voice==0 {
-                self.bar(x,a,breadth.min(2),len,WHITE);
+            if app.practice.is_some() && n.voice == 0 {
+                self.bar(x, a, breadth.min(2), len, WHITE);
             }
             if live {
                 lit[usize::from(n.pitch)] = color;

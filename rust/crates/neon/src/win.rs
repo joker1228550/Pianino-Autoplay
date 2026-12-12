@@ -182,10 +182,17 @@ fn open() -> Result<App, String> {
         args.next();
         keys = Keys::parse(&args.next().ok_or("Укажите клавиши")?.to_string_lossy())?;
     }
-    let part=if args.peek().is_some_and(|a|a=="--part") {
+    let part = if args.peek().is_some_and(|a| a == "--part") {
         args.next();
-        Some(args.next().ok_or("Укажите уровень")?.to_string_lossy().into_owned())
-    }else{None};
+        Some(
+            args.next()
+                .ok_or("Укажите уровень")?
+                .to_string_lossy()
+                .into_owned(),
+        )
+    } else {
+        None
+    };
     let base = std::env::current_exe()
         .map_err(|e| e.to_string())?
         .parent()
@@ -216,16 +223,18 @@ fn open() -> Result<App, String> {
     let bank = Bank::decode(&read_file(&bank_path, 28_681_288)?)?;
     let duration = Preview::prepare(&song, &bank)?.status().duration;
     let mut chart = Chart::new(&song);
-    let (song,practice)=if let Some(name)=part {
-        let p=pianino_preview::practice::split(&song,&name)?;
-        let meta=(p.level.label(),p.guide.notes.len(),p.backing.notes.len());
-        chart.channels=[false;16];
-        for (note,human) in chart.notes.iter_mut().zip(&p.assigned) {
-            note.voice=u8::from(!human);
-            chart.channels[usize::from(note.voice)]=true;
+    let (song, practice) = if let Some(name) = part {
+        let p = pianino_preview::practice::split(&song, &name)?;
+        let meta = (p.level.label(), p.guide.notes.len(), p.backing.notes.len());
+        chart.channels = [false; 16];
+        for (note, human) in chart.notes.iter_mut().zip(&p.assigned) {
+            note.voice = u8::from(!human);
+            chart.channels[usize::from(note.voice)] = true;
         }
-        (p.backing,Some(meta))
-    }else{(song,None)};
+        (p.backing, Some(meta))
+    } else {
+        (song, None)
+    };
     for font in [
         "Manrope-Regular",
         "Manrope-SemiBold",
@@ -241,7 +250,7 @@ fn open() -> Result<App, String> {
         }
     }
     Ok(App {
-        player: Player::new(song, bank, ci,duration)?,
+        player: Player::new(song, bank, ci, duration)?,
         practice,
         layer: layer::Layer::default(),
         placement: Placement::default(),
