@@ -1,0 +1,11 @@
+[package]
+name = "pianino-neon"
+version = "3.18.7"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+
+[dependencies]
+pianino-preview = { path = "../preview" }
+pianino-midi = { path = "../midi" }
+pianino-output = { path = "../output" }

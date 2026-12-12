@@ -1,5 +1,5 @@
 use pianino_output::{Engine, Output, Sink, Source, StartGate, State};
-use pianino_preview::{bank::Bank, Preview};
+use pianino_preview::{Preview, bank::Bank};
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -80,7 +80,11 @@ impl Sink for Fake {
     fn padding(&self) -> Result<usize, String> {
         self.fault("padding")?;
         let p = self.0.borrow();
-        Ok(if p.invalid_padding { usize::MAX } else { p.queue.len() })
+        Ok(if p.invalid_padding {
+            usize::MAX
+        } else {
+            p.queue.len()
+        })
     }
 
     fn submit(&mut self, pcm: &[i16]) -> Result<(), String> {
@@ -250,12 +254,24 @@ fn bounded_prefill_and_smooth_muting_leave_the_musical_clock_intact() {
 fn endpoints_must_be_empty_and_bounded() {
     for slots in [0, usize::MAX] {
         let device = Fake::new(slots);
-        let source = Ramp { cursor: 0, length: 1 };
+        let source = Ramp {
+            cursor: 0,
+            length: 1,
+        };
         assert!(Engine::new(source, device).is_err());
     }
     let device = Fake::new(4);
     device.0.borrow_mut().queue.push_back(3);
-    assert!(Engine::new(Ramp { cursor: 0, length: 1 }, device).is_err());
+    assert!(
+        Engine::new(
+            Ramp {
+                cursor: 0,
+                length: 1
+            },
+            device
+        )
+        .is_err()
+    );
 }
 
 // A miniature synthetic bank matching the 66-region PNPIANO1 contract.

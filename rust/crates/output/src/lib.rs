@@ -33,9 +33,12 @@ impl StartGate {
     }
 
     pub fn request(&self) -> u64 {
-        let previous = self.0.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
-            Some(n.wrapping_add(2) | 1)
-        }).expect("infallible generation update");
+        let previous = self
+            .0
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+                Some(n.wrapping_add(2) | 1)
+            })
+            .expect("infallible generation update");
         previous.wrapping_add(2) | 1
     }
 
@@ -122,7 +125,12 @@ impl<R: Source, S: Sink> Engine<R, S> {
             source,
             sink,
             capacity,
-            status: Status { state: State::Ready, position: 0, duration, queued: 0 },
+            status: Status {
+                state: State::Ready,
+                position: 0,
+                duration,
+                queued: 0,
+            },
             submitted: 0,
             samples: [0; CHUNK],
             gain: 1.0,

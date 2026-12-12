@@ -6,6 +6,9 @@ on:
     paths:
       - ".github/workflows/pianino-rust3187-reference.yml"
       - "rust/baseline/tools/reference_render.py"
+      - "rust/baseline/tools/check_window.ps1"
+      - "rust/crates/neon/**"
+      - "rust/crates/output/**"
   workflow_dispatch:
 
 permissions:
@@ -38,7 +41,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Source map mismatch" }
       - name: Build only the Rust preview in release mode
         working-directory: rust
-        run: cargo build --frozen --release --bin pianino-probe
+        run: cargo build --frozen --release --bin pianino-probe --bin pianino-neon
       - name: Compare three renders using the verified stock piano
         shell: pwsh
         working-directory: rust
@@ -46,7 +49,20 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           python baseline/tools/reference_render.py "$root/CandidateA" target/release/pianino-probe.exe "$root/proof"
           if ($LASTEXITCODE -ne 0) { throw "Reference render failed" }
-      - name: Save only the test receipt and the original miniature
+      - name: Check the actual Neon client with a clocked test output
+        shell: pwsh
+        timeout-minutes: 3
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          $assets = Join-Path $root 'CandidateA/Tower Unite Instrument Autoplayer'
+          $path = (Resolve-Path 'rust/target/release').Path
+          Copy-Item -Recurse "$assets/GUI/Assets/Fonts3180" "$path/fonts"
+          python -c "import gzip,sys,pathlib; pathlib.Path(sys.argv[2]).write_bytes(gzip.decompress(pathlib.Path(sys.argv[1]).read_bytes()))" "$assets/Core/Assets/PianoSamples315.bin.gz" "$root/piano.bin"
+          if ($LASTEXITCODE -ne 0) { throw "Piano resource unavailable" }
+          $midi = (Resolve-Path 'rust/fixtures/neon-etude.mid').Path
+          ./rust/baseline/tools/check_window.ps1 -Exe "$path/pianino-neon.exe" -Bank "$root/piano.bin" -Midi "$midi" -OutputDir "$root/proof/window"
+      - name: Save only the test receipt, miniature and owned client area
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: windows-piano-proof-${{ github.run_id }}-${{ github.run_attempt }}
@@ -55,3 +71,5 @@ jobs:
           path: |
             ${{ runner.temp }}/reference3187/proof/receipt.json
             ${{ runner.temp }}/reference3187/proof/neon-etude.wav
+            ${{ runner.temp }}/reference3187/proof/window/*.png
+            ${{ runner.temp }}/reference3187/proof/window/*.json

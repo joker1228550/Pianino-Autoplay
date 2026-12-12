@@ -103,7 +103,8 @@ struct Device {
 #[repr(C)]
 struct Client {
     _unknown: Unknown,
-    initialize: unsafe extern "system" fn(Object, i32, u32, i64, i64, *const Wave, *const Guid) -> Hr,
+    initialize:
+        unsafe extern "system" fn(Object, i32, u32, i64, i64, *const Wave, *const Guid) -> Hr,
     buffer_size: QueryFrames,
     _latency: *const c_void,
     padding: QueryFrames,
@@ -270,7 +271,10 @@ impl Wasapi {
         let mut minimum = 0;
         // SAFETY: both outputs point to full-sized REFERENCE_TIME values.
         unsafe {
-            check((v.periods)(this, &mut period, &mut minimum), "GetDevicePeriod")?;
+            check(
+                (v.periods)(this, &mut period, &mut minimum),
+                "GetDevicePeriod",
+            )?;
         }
         if period <= 0 || rate == 0 || channels == 0 {
             return Err("WASAPI · неверный период или формат устройства".into());

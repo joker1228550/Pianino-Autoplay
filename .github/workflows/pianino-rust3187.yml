@@ -64,7 +64,7 @@ jobs:
           mkdir -p evidence
           rustc -Vv > evidence/rustc.txt
           git rev-parse HEAD > evidence/commit.txt
-          for f in target/release/pianino-probe target/release/pianino-probe.exe; do
+          for f in target/release/pianino-probe target/release/pianino-probe.exe target/release/pianino-neon.exe; do
             if [[ -f "$f" ]]; then cp "$f" evidence/; fi
           done
       - name: Keep evidence and internal test executable
