@@ -1,4 +1,4 @@
-"""Audit the 64 keyboard commands and, optionally, Unicode 15.1 boundaries."""
+"""Audit keyboard commands and, optionally, Unicode 15.1 boundaries."""
 import argparse
 import hashlib
 import os
@@ -47,6 +47,7 @@ if __name__ == "__main__":
     parser.add_argument("--unicode", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--latency", action="store_true")
+    parser.add_argument("--expected", type=Path, help="Reference CSV for the current command set")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
@@ -55,7 +56,7 @@ if __name__ == "__main__":
         if args.output:
             with args.output.open("xb") as out:
                 out.write(data)
-        elif data != (HERE / "profiles.csv").read_bytes():
+        elif data != (args.expected or HERE.parent / "M1-project-copy" / "profiles.csv").read_bytes():
             raise SystemExit("Profile results changed")
         else:
-            print("All rows match profiles.csv")
+            print("All rows match the reference CSV")

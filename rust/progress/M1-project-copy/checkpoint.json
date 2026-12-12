@@ -1,0 +1,2432 @@
+{
+  "commit": "603b897f713209bbefd00a62d901fca5f2aa9c89",
+  "runs": {
+    "build": 49034878869,
+    "windows": 49034878853
+  },
+  "artifact": 16642402555,
+  "artifact_sha256": "6edeb7e25243e5cef3f9bfd797f07840a60208da7537941ae5ef7e7126eb9cf4",
+  "tests_per_profile": {
+    "windows": 425,
+    "ubuntu": 381
+  },
+  "window_check_sha256": "15ae87e4be0de850a7c7709db77889fee1f38a2f6bba48d4585e1c42eb57abb1",
+  "captures": 160,
+  "client": 147,
+  "hud": 13,
+  "exits_ok": 72,
+  "wav_same_as_M1_23": {
+    "neon-etude.wav": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65",
+    "return.wav": "b81c710471b0175c37685f7b1e0bba1ba421dd2b0590c7325ff47542da72d358",
+    "guide.wav": "ae059a15fd47cc32b6bc6c85a536e5c33413867393a1666fd4a2c15854cb97b5",
+    "part.wav": "cd69c30627fc15b9154cd27a7c1405066119d3044417b5418df54c9c35301c40",
+    "sound-dusk.wav": "b74c42f899feb09fddfb81def85eb41ceb7c94c57e8673b1e25c6e2a75f7c1d4"
+  },
+  "images": {
+    "copy-conflict.png": "3c6326c43d1ef48a3014d20bc3700c332d103e8936b6d364dea32d6cabfe42d0",
+    "notation-bindings.png": "955b4ffaa6f3417a2041d8235b242ae868357c368696b56fae1deaf906cb06ea",
+    "copy-saved.png": "2892bb6c4418d8d83972461424b5e91181fc7b53bd84ad964232aab107761925",
+    "switch-solo.png": "7206e586d62b270c47a3fa24879f16a0f50758c7597f5c246019feff23f671c2",
+    "notation-unbound.png": "83944935780b343701e9faf6fe05e7f82416bfb068e72e65c794b88209b81439",
+    "text-valid-compact.png": "5827434b4d2073319f5566b7f4f3545f2c2592e8e7610d5392ed5fdec5720528",
+    "plain-stale.png": "915fc8abb2155f27fda3586ec59b95c3010c19428366594b65436138e0f20437",
+    "text-valid.png": "94028cea49892bf1884e9ba4eb5806465c5beff4ffb29abb742ea46997928aef"
+  },
+  "exe_sha256": "fc171256b1550ceaef4d5a43a1370e3ad896e5000d34b066ff92239ab5453655",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "physical_input": false,
+  "physical_sound": false,
+  "clipped_prints": 0,
+  "black_margin_prints": 0,
+  "composition": {
+    "clipboard": true,
+    "native_picker": false,
+    "source_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+    "draft_sha256": "44279d5a8da6d44d66e1173cfd2620470e101dc1882ff0358fdfc960224dde93",
+    "project_sha256": "dabb0214503ea315dfceef2f1d39c966d9c1aecbc907d13b056621115288c54a",
+    "midi_sha256": "9fbd55b0bc5a3a133a7be867bd02f2c3b96ef7b04218a674df7f8631f6edd161",
+    "notation_checks": 60,
+    "majestic_checks": 6
+  },
+  "plain_text": {
+    "source_sha256": "9fef5c018ab7b0f7db693bc552f0255f5983db070f172ed27c2d5eefe7f74ba5",
+    "native_picker": false,
+    "draft_sha256": "bb97de21a05be7b44bc25cc3e420914e9219665384eb190b1a91f9731a84a768",
+    "copied_draft_sha256": "0a3f27b3a543a28de1f230b892be4a88a5dc75ba3412eaec034edd8ec71cd3cf",
+    "project_sha256": "f74484e3531b8f3c9060855cd5a27f0e03132ae3d6634ec0c6d1bee67b60e0e8"
+  },
+  "latency_host": {
+    "os": "Microsoft Windows NT 10.0.20348.0",
+    "cpu": "AMD64 Family 25 Model 17 Stepping 1, AuthenticAMD",
+    "logical_cores": 4,
+    "image": "20261207.389.1",
+    "ci": true
+  },
+  "text_latency": [
+    {
+      "mode": "full-a",
+      "source_sha256": "812d9204b5ed2100db83d11cbd3d9d2b606cd31e4f1ab6fa36fa53b659a6e957",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "bytes_before": 1999946,
+      "search": "t",
+      "method": "Synchronous WM_CHAR and pending client repaint (RedrawWindow)",
+      "physical_input": false,
+      "display_presentation": false,
+      "warmup": 3,
+      "characters": " y u i | [to] p o i | u y [tu] i o | p [io] u y t [tu]",
+      "frequency_hz": 10000000,
+      "samples": [
+        {
+          "bytes": 1999950,
+          "char": "u",
+          "matches": 1,
+          "edit_ticks": 420,
+          "total_ticks": 677
+        },
+        {
+          "bytes": 1999951,
+          "char": " ",
+          "matches": 1,
+          "edit_ticks": 1466,
+          "total_ticks": 1573
+        },
+        {
+          "bytes": 1999952,
+          "char": "i",
+          "matches": 1,
+          "edit_ticks": 427,
+          "total_ticks": 687
+        },
+        {
+          "bytes": 1999953,
+          "char": " ",
+          "matches": 1,
+          "edit_ticks": 482,
+          "total_ticks": 1094
+        },
+        {
+          "bytes": 1999954,
+          "char": "|",
+          "matches": 1,
+          "edit_ticks": 445,
+          "total_ticks": 689
+        },
+        {
+          "bytes": 1999955,
+          "char": " ",
+          "matches": 1,
+          "edit_ticks": 505,
+          "total_ticks": 767
+        },
+        {
+          "bytes": 1999956,
+          "char": "[",
+          "matches": 1,
+          "edit_ticks": 488,
+          "total_ticks": 739
+        },
+        {
+          "bytes": 1999957,
+          "char": "t",
+          "matches": 2,
+          "edit_ticks": 497,
+          "total_ticks": 833
+        },
+        {
+          "bytes": 1999958,
+          "char": "o",
+          "matches": 2,
+          "edit_ticks": 350,
+          "total_ticks": 577
+        },
+        {
+          "bytes": 1999959,
+          "char": "]",
+          "matches": 2,
+          "edit_ticks": 343,
+          "total_ticks": 558
+        },
+        {
+          "bytes": 1999960,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 491,
+          "total_ticks": 754
+        },
+        {
+          "bytes": 1999961,
+          "char": "p",
+          "matches": 2,
+          "edit_ticks": 382,
+          "total_ticks": 626
+        },
+        {
+          "bytes": 1999962,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 357,
+          "total_ticks": 580
+        },
+        {
+          "bytes": 1999963,
+          "char": "o",
+          "matches": 2,
+          "edit_ticks": 649,
+          "total_ticks": 754
+        },
+        {
+          "bytes": 1999964,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 700,
+          "total_ticks": 1040
+        },
+        {
+          "bytes": 1999965,
+          "char": "i",
+          "matches": 2,
+          "edit_ticks": 643,
+          "total_ticks": 1206
+        },
+        {
+          "bytes": 1999966,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 417,
+          "total_ticks": 816
+        },
+        {
+          "bytes": 1999967,
+          "char": "|",
+          "matches": 2,
+          "edit_ticks": 387,
+          "total_ticks": 774
+        },
+        {
+          "bytes": 1999968,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 329,
+          "total_ticks": 515
+        },
+        {
+          "bytes": 1999969,
+          "char": "u",
+          "matches": 2,
+          "edit_ticks": 327,
+          "total_ticks": 539
+        },
+        {
+          "bytes": 1999970,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 338,
+          "total_ticks": 527
+        },
+        {
+          "bytes": 1999971,
+          "char": "y",
+          "matches": 2,
+          "edit_ticks": 327,
+          "total_ticks": 519
+        },
+        {
+          "bytes": 1999972,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 501,
+          "total_ticks": 839
+        },
+        {
+          "bytes": 1999973,
+          "char": "[",
+          "matches": 2,
+          "edit_ticks": 345,
+          "total_ticks": 553
+        },
+        {
+          "bytes": 1999974,
+          "char": "t",
+          "matches": 3,
+          "edit_ticks": 324,
+          "total_ticks": 526
+        },
+        {
+          "bytes": 1999975,
+          "char": "u",
+          "matches": 3,
+          "edit_ticks": 420,
+          "total_ticks": 1070
+        },
+        {
+          "bytes": 1999976,
+          "char": "]",
+          "matches": 3,
+          "edit_ticks": 379,
+          "total_ticks": 634
+        },
+        {
+          "bytes": 1999977,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 346,
+          "total_ticks": 546
+        },
+        {
+          "bytes": 1999978,
+          "char": "i",
+          "matches": 3,
+          "edit_ticks": 517,
+          "total_ticks": 961
+        },
+        {
+          "bytes": 1999979,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 520,
+          "total_ticks": 747
+        },
+        {
+          "bytes": 1999980,
+          "char": "o",
+          "matches": 3,
+          "edit_ticks": 483,
+          "total_ticks": 927
+        },
+        {
+          "bytes": 1999981,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 329,
+          "total_ticks": 539
+        },
+        {
+          "bytes": 1999982,
+          "char": "|",
+          "matches": 3,
+          "edit_ticks": 335,
+          "total_ticks": 541
+        },
+        {
+          "bytes": 1999983,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 430,
+          "total_ticks": 668
+        },
+        {
+          "bytes": 1999984,
+          "char": "p",
+          "matches": 3,
+          "edit_ticks": 484,
+          "total_ticks": 814
+        },
+        {
+          "bytes": 1999985,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 393,
+          "total_ticks": 793
+        },
+        {
+          "bytes": 1999986,
+          "char": "[",
+          "matches": 3,
+          "edit_ticks": 464,
+          "total_ticks": 871
+        },
+        {
+          "bytes": 1999987,
+          "char": "i",
+          "matches": 3,
+          "edit_ticks": 346,
+          "total_ticks": 563
+        },
+        {
+          "bytes": 1999988,
+          "char": "o",
+          "matches": 3,
+          "edit_ticks": 465,
+          "total_ticks": 778
+        },
+        {
+          "bytes": 1999989,
+          "char": "]",
+          "matches": 3,
+          "edit_ticks": 331,
+          "total_ticks": 536
+        },
+        {
+          "bytes": 1999990,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 336,
+          "total_ticks": 547
+        },
+        {
+          "bytes": 1999991,
+          "char": "u",
+          "matches": 3,
+          "edit_ticks": 370,
+          "total_ticks": 610
+        },
+        {
+          "bytes": 1999992,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 341,
+          "total_ticks": 536
+        },
+        {
+          "bytes": 1999993,
+          "char": "y",
+          "matches": 3,
+          "edit_ticks": 334,
+          "total_ticks": 544
+        },
+        {
+          "bytes": 1999994,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 331,
+          "total_ticks": 523
+        },
+        {
+          "bytes": 1999995,
+          "char": "t",
+          "matches": 4,
+          "edit_ticks": 556,
+          "total_ticks": 1109
+        },
+        {
+          "bytes": 1999996,
+          "char": " ",
+          "matches": 4,
+          "edit_ticks": 353,
+          "total_ticks": 572
+        },
+        {
+          "bytes": 1999997,
+          "char": "[",
+          "matches": 4,
+          "edit_ticks": 345,
+          "total_ticks": 527
+        },
+        {
+          "bytes": 1999998,
+          "char": "t",
+          "matches": 5,
+          "edit_ticks": 336,
+          "total_ticks": 525
+        },
+        {
+          "bytes": 1999999,
+          "char": "u",
+          "matches": 5,
+          "edit_ticks": 701,
+          "total_ticks": 1022
+        },
+        {
+          "bytes": 2000000,
+          "char": "]",
+          "matches": 5,
+          "edit_ticks": 508,
+          "total_ticks": 918
+        }
+      ],
+      "median_ms": 0.0677,
+      "p95_ms": 0.1109,
+      "max_ms": 0.1573
+    },
+    {
+      "mode": "indexed-a",
+      "source_sha256": "812d9204b5ed2100db83d11cbd3d9d2b606cd31e4f1ab6fa36fa53b659a6e957",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "bytes_before": 1999946,
+      "search": "t",
+      "method": "Synchronous WM_CHAR and pending client repaint (RedrawWindow)",
+      "physical_input": false,
+      "display_presentation": false,
+      "warmup": 3,
+      "characters": " y u i | [to] p o i | u y [tu] i o | p [io] u y t [tu]",
+      "frequency_hz": 10000000,
+      "samples": [
+        {
+          "bytes": 1999950,
+          "char": "u",
+          "matches": 1,
+          "edit_ticks": 322,
+          "total_ticks": 527
+        },
+        {
+          "bytes": 1999951,
+          "char": " ",
+          "matches": 1,
+          "edit_ticks": 343,
+          "total_ticks": 547
+        },
+        {
+          "bytes": 1999952,
+          "char": "i",
+          "matches": 1,
+          "edit_ticks": 326,
+          "total_ticks": 527
+        },
+        {
+          "bytes": 1999953,
+          "char": " ",
+          "matches": 1,
+          "edit_ticks": 324,
+          "total_ticks": 530
+        },
+        {
+          "bytes": 1999954,
+          "char": "|",
+          "matches": 1,
+          "edit_ticks": 332,
+          "total_ticks": 714
+        },
+        {
+          "bytes": 1999955,
+          "char": " ",
+          "matches": 1,
+          "edit_ticks": 357,
+          "total_ticks": 568
+        },
+        {
+          "bytes": 1999956,
+          "char": "[",
+          "matches": 1,
+          "edit_ticks": 336,
+          "total_ticks": 538
+        },
+        {
+          "bytes": 1999957,
+          "char": "t",
+          "matches": 2,
+          "edit_ticks": 337,
+          "total_ticks": 536
+        },
+        {
+          "bytes": 1999958,
+          "char": "o",
+          "matches": 2,
+          "edit_ticks": 336,
+          "total_ticks": 535
+        },
+        {
+          "bytes": 1999959,
+          "char": "]",
+          "matches": 2,
+          "edit_ticks": 332,
+          "total_ticks": 536
+        },
+        {
+          "bytes": 1999960,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 352,
+          "total_ticks": 552
+        },
+        {
+          "bytes": 1999961,
+          "char": "p",
+          "matches": 2,
+          "edit_ticks": 329,
+          "total_ticks": 534
+        },
+        {
+          "bytes": 1999962,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 329,
+          "total_ticks": 531
+        },
+        {
+          "bytes": 1999963,
+          "char": "o",
+          "matches": 2,
+          "edit_ticks": 353,
+          "total_ticks": 569
+        },
+        {
+          "bytes": 1999964,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 333,
+          "total_ticks": 645
+        },
+        {
+          "bytes": 1999965,
+          "char": "i",
+          "matches": 2,
+          "edit_ticks": 332,
+          "total_ticks": 549
+        },
+        {
+          "bytes": 1999966,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 335,
+          "total_ticks": 535
+        },
+        {
+          "bytes": 1999967,
+          "char": "|",
+          "matches": 2,
+          "edit_ticks": 331,
+          "total_ticks": 527
+        },
+        {
+          "bytes": 1999968,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 331,
+          "total_ticks": 529
+        },
+        {
+          "bytes": 1999969,
+          "char": "u",
+          "matches": 2,
+          "edit_ticks": 341,
+          "total_ticks": 543
+        },
+        {
+          "bytes": 1999970,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 329,
+          "total_ticks": 531
+        },
+        {
+          "bytes": 1999971,
+          "char": "y",
+          "matches": 2,
+          "edit_ticks": 329,
+          "total_ticks": 525
+        },
+        {
+          "bytes": 1999972,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 338,
+          "total_ticks": 553
+        },
+        {
+          "bytes": 1999973,
+          "char": "[",
+          "matches": 2,
+          "edit_ticks": 327,
+          "total_ticks": 522
+        },
+        {
+          "bytes": 1999974,
+          "char": "t",
+          "matches": 3,
+          "edit_ticks": 325,
+          "total_ticks": 518
+        },
+        {
+          "bytes": 1999975,
+          "char": "u",
+          "matches": 3,
+          "edit_ticks": 633,
+          "total_ticks": 1181
+        },
+        {
+          "bytes": 1999976,
+          "char": "]",
+          "matches": 3,
+          "edit_ticks": 608,
+          "total_ticks": 937
+        },
+        {
+          "bytes": 1999977,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 607,
+          "total_ticks": 1148
+        },
+        {
+          "bytes": 1999978,
+          "char": "i",
+          "matches": 3,
+          "edit_ticks": 550,
+          "total_ticks": 896
+        },
+        {
+          "bytes": 1999979,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 497,
+          "total_ticks": 714
+        },
+        {
+          "bytes": 1999980,
+          "char": "o",
+          "matches": 3,
+          "edit_ticks": 416,
+          "total_ticks": 620
+        },
+        {
+          "bytes": 1999981,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 421,
+          "total_ticks": 634
+        },
+        {
+          "bytes": 1999982,
+          "char": "|",
+          "matches": 3,
+          "edit_ticks": 381,
+          "total_ticks": 581
+        },
+        {
+          "bytes": 1999983,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 408,
+          "total_ticks": 616
+        },
+        {
+          "bytes": 1999984,
+          "char": "p",
+          "matches": 3,
+          "edit_ticks": 426,
+          "total_ticks": 654
+        },
+        {
+          "bytes": 1999985,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 401,
+          "total_ticks": 632
+        },
+        {
+          "bytes": 1999986,
+          "char": "[",
+          "matches": 3,
+          "edit_ticks": 405,
+          "total_ticks": 620
+        },
+        {
+          "bytes": 1999987,
+          "char": "i",
+          "matches": 3,
+          "edit_ticks": 428,
+          "total_ticks": 639
+        },
+        {
+          "bytes": 1999988,
+          "char": "o",
+          "matches": 3,
+          "edit_ticks": 371,
+          "total_ticks": 585
+        },
+        {
+          "bytes": 1999989,
+          "char": "]",
+          "matches": 3,
+          "edit_ticks": 381,
+          "total_ticks": 591
+        },
+        {
+          "bytes": 1999990,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 412,
+          "total_ticks": 615
+        },
+        {
+          "bytes": 1999991,
+          "char": "u",
+          "matches": 3,
+          "edit_ticks": 417,
+          "total_ticks": 605
+        },
+        {
+          "bytes": 1999992,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 378,
+          "total_ticks": 577
+        },
+        {
+          "bytes": 1999993,
+          "char": "y",
+          "matches": 3,
+          "edit_ticks": 335,
+          "total_ticks": 526
+        },
+        {
+          "bytes": 1999994,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 332,
+          "total_ticks": 520
+        },
+        {
+          "bytes": 1999995,
+          "char": "t",
+          "matches": 4,
+          "edit_ticks": 339,
+          "total_ticks": 530
+        },
+        {
+          "bytes": 1999996,
+          "char": " ",
+          "matches": 4,
+          "edit_ticks": 329,
+          "total_ticks": 523
+        },
+        {
+          "bytes": 1999997,
+          "char": "[",
+          "matches": 4,
+          "edit_ticks": 334,
+          "total_ticks": 524
+        },
+        {
+          "bytes": 1999998,
+          "char": "t",
+          "matches": 5,
+          "edit_ticks": 330,
+          "total_ticks": 510
+        },
+        {
+          "bytes": 1999999,
+          "char": "u",
+          "matches": 5,
+          "edit_ticks": 332,
+          "total_ticks": 527
+        },
+        {
+          "bytes": 2000000,
+          "char": "]",
+          "matches": 5,
+          "edit_ticks": 320,
+          "total_ticks": 505
+        }
+      ],
+      "median_ms": 0.0547,
+      "p95_ms": 0.0937,
+      "max_ms": 0.1181
+    },
+    {
+      "mode": "indexed-b",
+      "source_sha256": "812d9204b5ed2100db83d11cbd3d9d2b606cd31e4f1ab6fa36fa53b659a6e957",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "bytes_before": 1999946,
+      "search": "t",
+      "method": "Synchronous WM_CHAR and pending client repaint (RedrawWindow)",
+      "physical_input": false,
+      "display_presentation": false,
+      "warmup": 3,
+      "characters": " y u i | [to] p o i | u y [tu] i o | p [io] u y t [tu]",
+      "frequency_hz": 10000000,
+      "samples": [
+        {
+          "bytes": 1999950,
+          "char": "u",
+          "matches": 1,
+          "edit_ticks": 340,
+          "total_ticks": 538
+        },
+        {
+          "bytes": 1999951,
+          "char": " ",
+          "matches": 1,
+          "edit_ticks": 352,
+          "total_ticks": 560
+        },
+        {
+          "bytes": 1999952,
+          "char": "i",
+          "matches": 1,
+          "edit_ticks": 344,
+          "total_ticks": 549
+        },
+        {
+          "bytes": 1999953,
+          "char": " ",
+          "matches": 1,
+          "edit_ticks": 329,
+          "total_ticks": 531
+        },
+        {
+          "bytes": 1999954,
+          "char": "|",
+          "matches": 1,
+          "edit_ticks": 332,
+          "total_ticks": 535
+        },
+        {
+          "bytes": 1999955,
+          "char": " ",
+          "matches": 1,
+          "edit_ticks": 347,
+          "total_ticks": 546
+        },
+        {
+          "bytes": 1999956,
+          "char": "[",
+          "matches": 1,
+          "edit_ticks": 326,
+          "total_ticks": 522
+        },
+        {
+          "bytes": 1999957,
+          "char": "t",
+          "matches": 2,
+          "edit_ticks": 325,
+          "total_ticks": 529
+        },
+        {
+          "bytes": 1999958,
+          "char": "o",
+          "matches": 2,
+          "edit_ticks": 333,
+          "total_ticks": 536
+        },
+        {
+          "bytes": 1999959,
+          "char": "]",
+          "matches": 2,
+          "edit_ticks": 343,
+          "total_ticks": 557
+        },
+        {
+          "bytes": 1999960,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 341,
+          "total_ticks": 535
+        },
+        {
+          "bytes": 1999961,
+          "char": "p",
+          "matches": 2,
+          "edit_ticks": 324,
+          "total_ticks": 500
+        },
+        {
+          "bytes": 1999962,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 337,
+          "total_ticks": 539
+        },
+        {
+          "bytes": 1999963,
+          "char": "o",
+          "matches": 2,
+          "edit_ticks": 336,
+          "total_ticks": 528
+        },
+        {
+          "bytes": 1999964,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 329,
+          "total_ticks": 528
+        },
+        {
+          "bytes": 1999965,
+          "char": "i",
+          "matches": 2,
+          "edit_ticks": 321,
+          "total_ticks": 516
+        },
+        {
+          "bytes": 1999966,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 332,
+          "total_ticks": 542
+        },
+        {
+          "bytes": 1999967,
+          "char": "|",
+          "matches": 2,
+          "edit_ticks": 329,
+          "total_ticks": 531
+        },
+        {
+          "bytes": 1999968,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 329,
+          "total_ticks": 540
+        },
+        {
+          "bytes": 1999969,
+          "char": "u",
+          "matches": 2,
+          "edit_ticks": 325,
+          "total_ticks": 504
+        },
+        {
+          "bytes": 1999970,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 322,
+          "total_ticks": 529
+        },
+        {
+          "bytes": 1999971,
+          "char": "y",
+          "matches": 2,
+          "edit_ticks": 324,
+          "total_ticks": 519
+        },
+        {
+          "bytes": 1999972,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 327,
+          "total_ticks": 524
+        },
+        {
+          "bytes": 1999973,
+          "char": "[",
+          "matches": 2,
+          "edit_ticks": 329,
+          "total_ticks": 524
+        },
+        {
+          "bytes": 1999974,
+          "char": "t",
+          "matches": 3,
+          "edit_ticks": 333,
+          "total_ticks": 531
+        },
+        {
+          "bytes": 1999975,
+          "char": "u",
+          "matches": 3,
+          "edit_ticks": 331,
+          "total_ticks": 539
+        },
+        {
+          "bytes": 1999976,
+          "char": "]",
+          "matches": 3,
+          "edit_ticks": 351,
+          "total_ticks": 555
+        },
+        {
+          "bytes": 1999977,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 326,
+          "total_ticks": 523
+        },
+        {
+          "bytes": 1999978,
+          "char": "i",
+          "matches": 3,
+          "edit_ticks": 332,
+          "total_ticks": 527
+        },
+        {
+          "bytes": 1999979,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 397,
+          "total_ticks": 590
+        },
+        {
+          "bytes": 1999980,
+          "char": "o",
+          "matches": 3,
+          "edit_ticks": 320,
+          "total_ticks": 513
+        },
+        {
+          "bytes": 1999981,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 325,
+          "total_ticks": 498
+        },
+        {
+          "bytes": 1999982,
+          "char": "|",
+          "matches": 3,
+          "edit_ticks": 322,
+          "total_ticks": 521
+        },
+        {
+          "bytes": 1999983,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 338,
+          "total_ticks": 518
+        },
+        {
+          "bytes": 1999984,
+          "char": "p",
+          "matches": 3,
+          "edit_ticks": 331,
+          "total_ticks": 525
+        },
+        {
+          "bytes": 1999985,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 319,
+          "total_ticks": 517
+        },
+        {
+          "bytes": 1999986,
+          "char": "[",
+          "matches": 3,
+          "edit_ticks": 327,
+          "total_ticks": 522
+        },
+        {
+          "bytes": 1999987,
+          "char": "i",
+          "matches": 3,
+          "edit_ticks": 412,
+          "total_ticks": 658
+        },
+        {
+          "bytes": 1999988,
+          "char": "o",
+          "matches": 3,
+          "edit_ticks": 335,
+          "total_ticks": 552
+        },
+        {
+          "bytes": 1999989,
+          "char": "]",
+          "matches": 3,
+          "edit_ticks": 324,
+          "total_ticks": 524
+        },
+        {
+          "bytes": 1999990,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 321,
+          "total_ticks": 520
+        },
+        {
+          "bytes": 1999991,
+          "char": "u",
+          "matches": 3,
+          "edit_ticks": 327,
+          "total_ticks": 525
+        },
+        {
+          "bytes": 1999992,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 325,
+          "total_ticks": 506
+        },
+        {
+          "bytes": 1999993,
+          "char": "y",
+          "matches": 3,
+          "edit_ticks": 327,
+          "total_ticks": 518
+        },
+        {
+          "bytes": 1999994,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 322,
+          "total_ticks": 517
+        },
+        {
+          "bytes": 1999995,
+          "char": "t",
+          "matches": 4,
+          "edit_ticks": 318,
+          "total_ticks": 513
+        },
+        {
+          "bytes": 1999996,
+          "char": " ",
+          "matches": 4,
+          "edit_ticks": 364,
+          "total_ticks": 556
+        },
+        {
+          "bytes": 1999997,
+          "char": "[",
+          "matches": 4,
+          "edit_ticks": 336,
+          "total_ticks": 528
+        },
+        {
+          "bytes": 1999998,
+          "char": "t",
+          "matches": 5,
+          "edit_ticks": 338,
+          "total_ticks": 523
+        },
+        {
+          "bytes": 1999999,
+          "char": "u",
+          "matches": 5,
+          "edit_ticks": 1508,
+          "total_ticks": 1769
+        },
+        {
+          "bytes": 2000000,
+          "char": "]",
+          "matches": 5,
+          "edit_ticks": 366,
+          "total_ticks": 595
+        }
+      ],
+      "median_ms": 0.0528,
+      "p95_ms": 0.0595,
+      "max_ms": 0.1769
+    },
+    {
+      "mode": "full-b",
+      "source_sha256": "812d9204b5ed2100db83d11cbd3d9d2b606cd31e4f1ab6fa36fa53b659a6e957",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "bytes_before": 1999946,
+      "search": "t",
+      "method": "Synchronous WM_CHAR and pending client repaint (RedrawWindow)",
+      "physical_input": false,
+      "display_presentation": false,
+      "warmup": 3,
+      "characters": " y u i | [to] p o i | u y [tu] i o | p [io] u y t [tu]",
+      "frequency_hz": 10000000,
+      "samples": [
+        {
+          "bytes": 1999950,
+          "char": "u",
+          "matches": 1,
+          "edit_ticks": 564,
+          "total_ticks": 1020
+        },
+        {
+          "bytes": 1999951,
+          "char": " ",
+          "matches": 1,
+          "edit_ticks": 570,
+          "total_ticks": 1030
+        },
+        {
+          "bytes": 1999952,
+          "char": "i",
+          "matches": 1,
+          "edit_ticks": 534,
+          "total_ticks": 984
+        },
+        {
+          "bytes": 1999953,
+          "char": " ",
+          "matches": 1,
+          "edit_ticks": 538,
+          "total_ticks": 1003
+        },
+        {
+          "bytes": 1999954,
+          "char": "|",
+          "matches": 1,
+          "edit_ticks": 1047,
+          "total_ticks": 1375
+        },
+        {
+          "bytes": 1999955,
+          "char": " ",
+          "matches": 1,
+          "edit_ticks": 600,
+          "total_ticks": 1049
+        },
+        {
+          "bytes": 1999956,
+          "char": "[",
+          "matches": 1,
+          "edit_ticks": 377,
+          "total_ticks": 596
+        },
+        {
+          "bytes": 1999957,
+          "char": "t",
+          "matches": 2,
+          "edit_ticks": 553,
+          "total_ticks": 1011
+        },
+        {
+          "bytes": 1999958,
+          "char": "o",
+          "matches": 2,
+          "edit_ticks": 622,
+          "total_ticks": 1010
+        },
+        {
+          "bytes": 1999959,
+          "char": "]",
+          "matches": 2,
+          "edit_ticks": 597,
+          "total_ticks": 1028
+        },
+        {
+          "bytes": 1999960,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 603,
+          "total_ticks": 1082
+        },
+        {
+          "bytes": 1999961,
+          "char": "p",
+          "matches": 2,
+          "edit_ticks": 545,
+          "total_ticks": 994
+        },
+        {
+          "bytes": 1999962,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 763,
+          "total_ticks": 1122
+        },
+        {
+          "bytes": 1999963,
+          "char": "o",
+          "matches": 2,
+          "edit_ticks": 768,
+          "total_ticks": 1202
+        },
+        {
+          "bytes": 1999964,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 500,
+          "total_ticks": 836
+        },
+        {
+          "bytes": 1999965,
+          "char": "i",
+          "matches": 2,
+          "edit_ticks": 511,
+          "total_ticks": 912
+        },
+        {
+          "bytes": 1999966,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 484,
+          "total_ticks": 884
+        },
+        {
+          "bytes": 1999967,
+          "char": "|",
+          "matches": 2,
+          "edit_ticks": 463,
+          "total_ticks": 856
+        },
+        {
+          "bytes": 1999968,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 464,
+          "total_ticks": 876
+        },
+        {
+          "bytes": 1999969,
+          "char": "u",
+          "matches": 2,
+          "edit_ticks": 463,
+          "total_ticks": 858
+        },
+        {
+          "bytes": 1999970,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 523,
+          "total_ticks": 868
+        },
+        {
+          "bytes": 1999971,
+          "char": "y",
+          "matches": 2,
+          "edit_ticks": 474,
+          "total_ticks": 858
+        },
+        {
+          "bytes": 1999972,
+          "char": " ",
+          "matches": 2,
+          "edit_ticks": 463,
+          "total_ticks": 846
+        },
+        {
+          "bytes": 1999973,
+          "char": "[",
+          "matches": 2,
+          "edit_ticks": 534,
+          "total_ticks": 1001
+        },
+        {
+          "bytes": 1999974,
+          "char": "t",
+          "matches": 3,
+          "edit_ticks": 538,
+          "total_ticks": 871
+        },
+        {
+          "bytes": 1999975,
+          "char": "u",
+          "matches": 3,
+          "edit_ticks": 501,
+          "total_ticks": 921
+        },
+        {
+          "bytes": 1999976,
+          "char": "]",
+          "matches": 3,
+          "edit_ticks": 474,
+          "total_ticks": 844
+        },
+        {
+          "bytes": 1999977,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 547,
+          "total_ticks": 895
+        },
+        {
+          "bytes": 1999978,
+          "char": "i",
+          "matches": 3,
+          "edit_ticks": 526,
+          "total_ticks": 954
+        },
+        {
+          "bytes": 1999979,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 605,
+          "total_ticks": 933
+        },
+        {
+          "bytes": 1999980,
+          "char": "o",
+          "matches": 3,
+          "edit_ticks": 456,
+          "total_ticks": 830
+        },
+        {
+          "bytes": 1999981,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 525,
+          "total_ticks": 971
+        },
+        {
+          "bytes": 1999982,
+          "char": "|",
+          "matches": 3,
+          "edit_ticks": 465,
+          "total_ticks": 858
+        },
+        {
+          "bytes": 1999983,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 467,
+          "total_ticks": 853
+        },
+        {
+          "bytes": 1999984,
+          "char": "p",
+          "matches": 3,
+          "edit_ticks": 467,
+          "total_ticks": 853
+        },
+        {
+          "bytes": 1999985,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 341,
+          "total_ticks": 544
+        },
+        {
+          "bytes": 1999986,
+          "char": "[",
+          "matches": 3,
+          "edit_ticks": 348,
+          "total_ticks": 568
+        },
+        {
+          "bytes": 1999987,
+          "char": "i",
+          "matches": 3,
+          "edit_ticks": 349,
+          "total_ticks": 559
+        },
+        {
+          "bytes": 1999988,
+          "char": "o",
+          "matches": 3,
+          "edit_ticks": 336,
+          "total_ticks": 547
+        },
+        {
+          "bytes": 1999989,
+          "char": "]",
+          "matches": 3,
+          "edit_ticks": 531,
+          "total_ticks": 872
+        },
+        {
+          "bytes": 1999990,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 476,
+          "total_ticks": 859
+        },
+        {
+          "bytes": 1999991,
+          "char": "u",
+          "matches": 3,
+          "edit_ticks": 470,
+          "total_ticks": 875
+        },
+        {
+          "bytes": 1999992,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 349,
+          "total_ticks": 568
+        },
+        {
+          "bytes": 1999993,
+          "char": "y",
+          "matches": 3,
+          "edit_ticks": 507,
+          "total_ticks": 748
+        },
+        {
+          "bytes": 1999994,
+          "char": " ",
+          "matches": 3,
+          "edit_ticks": 474,
+          "total_ticks": 895
+        },
+        {
+          "bytes": 1999995,
+          "char": "t",
+          "matches": 4,
+          "edit_ticks": 339,
+          "total_ticks": 545
+        },
+        {
+          "bytes": 1999996,
+          "char": " ",
+          "matches": 4,
+          "edit_ticks": 475,
+          "total_ticks": 872
+        },
+        {
+          "bytes": 1999997,
+          "char": "[",
+          "matches": 4,
+          "edit_ticks": 484,
+          "total_ticks": 892
+        },
+        {
+          "bytes": 1999998,
+          "char": "t",
+          "matches": 5,
+          "edit_ticks": 352,
+          "total_ticks": 567
+        },
+        {
+          "bytes": 1999999,
+          "char": "u",
+          "matches": 5,
+          "edit_ticks": 489,
+          "total_ticks": 810
+        },
+        {
+          "bytes": 2000000,
+          "char": "]",
+          "matches": 5,
+          "edit_ticks": 454,
+          "total_ticks": 1201
+        }
+      ],
+      "median_ms": 0.0875,
+      "p95_ms": 0.1201,
+      "max_ms": 0.1375
+    }
+  ],
+  "notation_pixels_before": "09eee62c56bdc152f7aab245553b6ff405e39cc3ee4b961b69c63a6c128a14c4",
+  "notation_pixels_after": "fd8b56198b4460961248620e596bb243aac5b3fa5e5e77f81bcc3b5d3d9de15e",
+  "project_copy": {
+    "source_sha256": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+    "native_picker": false,
+    "draft_sha256": "2a358ffd6e756c3ec5783ed9f6c356917a776e5d3e83695c70a9cd3eee6e7bc0",
+    "returned_sha256": "f3cc5fd9423c29c79df2c0d325d9bdaa6d0214e2a05a82aadffe7d5551c6b70e",
+    "checks": 23
+  },
+  "text_checks": [
+    {
+      "step": "New original cursor",
+      "metric": 31,
+      "value": 1
+    },
+    {
+      "step": "New edit committed only in memory",
+      "metric": 42,
+      "value": 1
+    },
+    {
+      "step": "New cannot discard an unsaved edit",
+      "metric": 160,
+      "value": 0
+    },
+    {
+      "step": "New preserves velocity",
+      "metric": 33,
+      "value": 79
+    },
+    {
+      "step": "New undo original velocity",
+      "metric": 33,
+      "value": 78
+    },
+    {
+      "step": "New redo available",
+      "metric": 39,
+      "value": 1
+    },
+    {
+      "step": "New independent draft",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "New starts empty",
+      "metric": 162,
+      "value": 0
+    },
+    {
+      "step": "New typed first line",
+      "metric": 162,
+      "value": 18
+    },
+    {
+      "step": "New phrase selected",
+      "metric": 167,
+      "value": 18
+    },
+    {
+      "step": "New first Esc keeps the draft",
+      "metric": 162,
+      "value": 18
+    },
+    {
+      "step": "New cancelled to studio",
+      "metric": 30,
+      "value": 0
+    },
+    {
+      "step": "New restored original notes",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "New restored cursor",
+      "metric": 31,
+      "value": 1
+    },
+    {
+      "step": "New preserved redo stack",
+      "metric": 39,
+      "value": 1
+    },
+    {
+      "step": "New reopened clean",
+      "metric": 162,
+      "value": 0
+    },
+    {
+      "step": "New pasted whole line",
+      "metric": 162,
+      "value": 49
+    },
+    {
+      "step": "New paste undone in one operation",
+      "metric": 162,
+      "value": 31
+    },
+    {
+      "step": "New exact UTF-8 after insertion",
+      "metric": 163,
+      "value": 49
+    },
+    {
+      "step": "New exact UTF-16 after insertion",
+      "metric": 172,
+      "value": 36
+    },
+    {
+      "step": "New incomplete chord",
+      "metric": 164,
+      "value": 47
+    },
+    {
+      "step": "New no previous etude audio",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "New invalid apply keeps the draft",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "New invalid apply kept old notes",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "New drop preserved selection",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "New drop preserved caret",
+      "metric": 163,
+      "value": 48
+    },
+    {
+      "step": "New collision keeps dirty state",
+      "metric": 165,
+      "value": 0
+    },
+    {
+      "step": "New collision keeps selection",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "New saved incomplete draft",
+      "metric": 165,
+      "value": 1
+    },
+    {
+      "step": "New saved draft back to original",
+      "metric": 30,
+      "value": 0
+    },
+    {
+      "step": "New original redo remains",
+      "metric": 39,
+      "value": 1
+    },
+    {
+      "step": "New drop restored independent draft",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "New drop restored exact text",
+      "metric": 162,
+      "value": 49
+    },
+    {
+      "step": "New drop restored selected bracket",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "New drop returned to etude",
+      "metric": 30,
+      "value": 0
+    },
+    {
+      "step": "New drop kept original cursor",
+      "metric": 31,
+      "value": 1
+    },
+    {
+      "step": "New drop kept original redo",
+      "metric": 39,
+      "value": 1
+    },
+    {
+      "step": "New restart in editor",
+      "metric": 160,
+      "value": 1
+    },
+    {
+      "step": "New restart still detached",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "New restart raw length",
+      "metric": 162,
+      "value": 49
+    },
+    {
+      "step": "New restart cursor",
+      "metric": 163,
+      "value": 48
+    },
+    {
+      "step": "New restart invalid bracket",
+      "metric": 164,
+      "value": 47
+    },
+    {
+      "step": "New restart selection",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "New correction undone",
+      "metric": 162,
+      "value": 49
+    },
+    {
+      "step": "New correction redone",
+      "metric": 162,
+      "value": 50
+    },
+    {
+      "step": "New preview plays corrected score",
+      "metric": 170,
+      "value": 1
+    },
+    {
+      "step": "New preview plays text",
+      "metric": 43,
+      "value": 6
+    },
+    {
+      "step": "New preview stopped",
+      "metric": 170,
+      "value": 0
+    },
+    {
+      "step": "New apply conflict leaves draft open",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "New apply conflict preserves cursor",
+      "metric": 163,
+      "value": 63
+    },
+    {
+      "step": "New apply conflict stays dirty",
+      "metric": 165,
+      "value": 0
+    },
+    {
+      "step": "New applied independent score",
+      "metric": 160,
+      "value": 0
+    },
+    {
+      "step": "New applied note card",
+      "metric": 30,
+      "value": 1
+    },
+    {
+      "step": "New applied without old etude backup",
+      "metric": 161,
+      "value": 0
+    },
+    {
+      "step": "New applied two notes",
+      "metric": 70,
+      "value": 2
+    },
+    {
+      "step": "New applied saved project",
+      "metric": 37,
+      "value": 1
+    },
+    {
+      "step": "New restart applied score in studio",
+      "metric": 30,
+      "value": 0
+    },
+    {
+      "step": "New restart two attacks",
+      "metric": 70,
+      "value": 2
+    },
+    {
+      "step": "New restart active C4",
+      "metric": 71,
+      "value": 60
+    },
+    {
+      "step": "New restart original velocity",
+      "metric": 72,
+      "value": 81
+    },
+    {
+      "step": "IME notes",
+      "metric": 30,
+      "value": 1
+    },
+    {
+      "step": "IME notation",
+      "metric": 160,
+      "value": 1
+    },
+    {
+      "step": "IME drag cannot change selection",
+      "metric": 167,
+      "value": 0
+    },
+    {
+      "step": "IME started",
+      "metric": 174,
+      "value": 1
+    },
+    {
+      "step": "IME no temporary letters or Enter",
+      "metric": 162,
+      "value": 30
+    },
+    {
+      "step": "IME cursor stable",
+      "metric": 163,
+      "value": 0
+    },
+    {
+      "step": "IME did not move focus",
+      "metric": 169,
+      "value": 0
+    },
+    {
+      "step": "IME no preview",
+      "metric": 170,
+      "value": 0
+    },
+    {
+      "step": "IME still in editor",
+      "metric": 160,
+      "value": 1
+    },
+    {
+      "step": "IME ended",
+      "metric": 174,
+      "value": 0
+    },
+    {
+      "step": "IME delayed Enter ignored",
+      "metric": 162,
+      "value": 30
+    },
+    {
+      "step": "IME mixed UTF-16",
+      "metric": 172,
+      "value": 10
+    },
+    {
+      "step": "IME mixed UTF-8",
+      "metric": 163,
+      "value": 18
+    },
+    {
+      "step": "IME layout notification",
+      "metric": 174,
+      "value": 0
+    },
+    {
+      "step": "IME split surrogate rejected",
+      "metric": 172,
+      "value": 10
+    },
+    {
+      "step": "IME focus loss",
+      "metric": 174,
+      "value": 0
+    },
+    {
+      "step": "IME input resumed",
+      "metric": 172,
+      "value": 11
+    },
+    {
+      "step": "IME preview works after composition",
+      "metric": 170,
+      "value": 1
+    },
+    {
+      "step": "IME stop",
+      "metric": 170,
+      "value": 0
+    },
+    {
+      "step": "IME saved",
+      "metric": 165,
+      "value": 1
+    },
+    {
+      "step": "Plain text detached",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "Plain BOM decoded",
+      "metric": 162,
+      "value": 3
+    },
+    {
+      "step": "Plain incomplete first character",
+      "metric": 164,
+      "value": 0
+    },
+    {
+      "step": "Plain saved standalone",
+      "metric": 165,
+      "value": 1
+    },
+    {
+      "step": "Plain corrected",
+      "metric": 162,
+      "value": 4
+    },
+    {
+      "step": "Plain stale draft refused",
+      "metric": 165,
+      "value": 0
+    },
+    {
+      "step": "Plain occupied copy refused",
+      "metric": 165,
+      "value": 0
+    },
+    {
+      "step": "Plain Save As",
+      "metric": 165,
+      "value": 1
+    },
+    {
+      "step": "Plain Save As caret",
+      "metric": 163,
+      "value": 4
+    },
+    {
+      "step": "Plain old undo retained",
+      "metric": 162,
+      "value": 3
+    },
+    {
+      "step": "Plain undo is dirty",
+      "metric": 165,
+      "value": 0
+    },
+    {
+      "step": "Plain redo to new baseline",
+      "metric": 165,
+      "value": 1
+    },
+    {
+      "step": "Plain copy became a new score",
+      "metric": 160,
+      "value": 0
+    },
+    {
+      "step": "Plain new chord",
+      "metric": 70,
+      "value": 2
+    },
+    {
+      "step": "Plain restart score",
+      "metric": 30,
+      "value": 0
+    },
+    {
+      "step": "Plain independent MIDI",
+      "metric": 70,
+      "value": 2
+    },
+    {
+      "step": "Plain independent pitch",
+      "metric": 71,
+      "value": 60
+    },
+    {
+      "step": "Latency scanner full-a",
+      "metric": 176,
+      "value": 1
+    },
+    {
+      "step": "Latency standalone text",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "Latency all bytes",
+      "metric": 162,
+      "value": 1999946
+    },
+    {
+      "step": "Latency one initial match",
+      "metric": 166,
+      "value": 1
+    },
+    {
+      "step": "Latency positioned at end",
+      "metric": 163,
+      "value": 1999946
+    },
+    {
+      "step": "Latency selection cleared",
+      "metric": 167,
+      "value": 0
+    },
+    {
+      "step": "Latency exact text limit",
+      "metric": 162,
+      "value": 2000000
+    },
+    {
+      "step": "Latency overflow leaves caret",
+      "metric": 163,
+      "value": 2000000
+    },
+    {
+      "step": "Latency overflow leaves text",
+      "metric": 162,
+      "value": 2000000
+    },
+    {
+      "step": "Latency overflow keeps matches",
+      "metric": 166,
+      "value": 5
+    },
+    {
+      "step": "Latency undo last accepted character",
+      "metric": 162,
+      "value": 1999999
+    },
+    {
+      "step": "Latency redo last accepted character",
+      "metric": 162,
+      "value": 2000000
+    },
+    {
+      "step": "Latency scanner indexed-a",
+      "metric": 176,
+      "value": 0
+    },
+    {
+      "step": "Latency standalone text",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "Latency all bytes",
+      "metric": 162,
+      "value": 1999946
+    },
+    {
+      "step": "Latency one initial match",
+      "metric": 166,
+      "value": 1
+    },
+    {
+      "step": "Latency positioned at end",
+      "metric": 163,
+      "value": 1999946
+    },
+    {
+      "step": "Latency selection cleared",
+      "metric": 167,
+      "value": 0
+    },
+    {
+      "step": "Latency exact text limit",
+      "metric": 162,
+      "value": 2000000
+    },
+    {
+      "step": "Latency overflow leaves caret",
+      "metric": 163,
+      "value": 2000000
+    },
+    {
+      "step": "Latency overflow leaves text",
+      "metric": 162,
+      "value": 2000000
+    },
+    {
+      "step": "Latency overflow keeps matches",
+      "metric": 166,
+      "value": 5
+    },
+    {
+      "step": "Latency undo last accepted character",
+      "metric": 162,
+      "value": 1999999
+    },
+    {
+      "step": "Latency redo last accepted character",
+      "metric": 162,
+      "value": 2000000
+    },
+    {
+      "step": "Latency scanner indexed-b",
+      "metric": 176,
+      "value": 0
+    },
+    {
+      "step": "Latency standalone text",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "Latency all bytes",
+      "metric": 162,
+      "value": 1999946
+    },
+    {
+      "step": "Latency one initial match",
+      "metric": 166,
+      "value": 1
+    },
+    {
+      "step": "Latency positioned at end",
+      "metric": 163,
+      "value": 1999946
+    },
+    {
+      "step": "Latency selection cleared",
+      "metric": 167,
+      "value": 0
+    },
+    {
+      "step": "Latency exact text limit",
+      "metric": 162,
+      "value": 2000000
+    },
+    {
+      "step": "Latency overflow leaves caret",
+      "metric": 163,
+      "value": 2000000
+    },
+    {
+      "step": "Latency overflow leaves text",
+      "metric": 162,
+      "value": 2000000
+    },
+    {
+      "step": "Latency overflow keeps matches",
+      "metric": 166,
+      "value": 5
+    },
+    {
+      "step": "Latency undo last accepted character",
+      "metric": 162,
+      "value": 1999999
+    },
+    {
+      "step": "Latency redo last accepted character",
+      "metric": 162,
+      "value": 2000000
+    },
+    {
+      "step": "Latency scanner full-b",
+      "metric": 176,
+      "value": 1
+    },
+    {
+      "step": "Latency standalone text",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "Latency all bytes",
+      "metric": 162,
+      "value": 1999946
+    },
+    {
+      "step": "Latency one initial match",
+      "metric": 166,
+      "value": 1
+    },
+    {
+      "step": "Latency positioned at end",
+      "metric": 163,
+      "value": 1999946
+    },
+    {
+      "step": "Latency selection cleared",
+      "metric": 167,
+      "value": 0
+    },
+    {
+      "step": "Latency exact text limit",
+      "metric": 162,
+      "value": 2000000
+    },
+    {
+      "step": "Latency overflow leaves caret",
+      "metric": 163,
+      "value": 2000000
+    },
+    {
+      "step": "Latency overflow leaves text",
+      "metric": 162,
+      "value": 2000000
+    },
+    {
+      "step": "Latency overflow keeps matches",
+      "metric": 166,
+      "value": 5
+    },
+    {
+      "step": "Latency undo last accepted character",
+      "metric": 162,
+      "value": 1999999
+    },
+    {
+      "step": "Latency redo last accepted character",
+      "metric": 162,
+      "value": 2000000
+    },
+    {
+      "step": "Copy active layer",
+      "metric": 70,
+      "value": 8
+    },
+    {
+      "step": "Copy original layer",
+      "metric": 161,
+      "value": 1
+    },
+    {
+      "step": "Copy projected draft",
+      "metric": 175,
+      "value": 0
+    },
+    {
+      "step": "Copy incomplete draft selection",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "Copy conflict is dirty",
+      "metric": 165,
+      "value": 0
+    },
+    {
+      "step": "Copy conflict keeps selection",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "Copy cannot replace occupied name",
+      "metric": 165,
+      "value": 0
+    },
+    {
+      "step": "Copy saved by extended shortcut",
+      "metric": 165,
+      "value": 1
+    },
+    {
+      "step": "Copy cursor unchanged",
+      "metric": 163,
+      "value": 40
+    },
+    {
+      "step": "Copy selection unchanged",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "Copy active layer",
+      "metric": 70,
+      "value": 8
+    },
+    {
+      "step": "Copy original layer",
+      "metric": 161,
+      "value": 1
+    },
+    {
+      "step": "Copy restarted in editor",
+      "metric": 160,
+      "value": 1
+    },
+    {
+      "step": "Copy exact caret",
+      "metric": 163,
+      "value": 40
+    },
+    {
+      "step": "Copy exact byte count",
+      "metric": 162,
+      "value": 148
+    },
+    {
+      "step": "Copy selection reopened",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "Copy restore MIDI",
+      "metric": 161,
+      "value": 0
+    },
+    {
+      "step": "Copy restore six original notes",
+      "metric": 70,
+      "value": 6
+    },
+    {
+      "step": "Copy resaved source",
+      "metric": 37,
+      "value": 1
+    },
+    {
+      "step": "Switch ready",
+      "metric": 30,
+      "value": 0
+    },
+    {
+      "step": "Switch loaded saved solo",
+      "metric": 70,
+      "value": 2
+    },
+    {
+      "step": "Switch saved pitch",
+      "metric": 71,
+      "value": 72
+    },
+    {
+      "step": "Switch actual playing chart uses solo",
+      "metric": 178,
+      "value": 2
+    }
+  ],
+  "hud_checks": [
+    "New HUD visible before composing",
+    "New HUD hidden during composition",
+    "New HUD restored after cancellation",
+    "New HUD dismissed"
+  ]
+}
