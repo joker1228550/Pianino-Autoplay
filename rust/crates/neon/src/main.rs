@@ -3,6 +3,10 @@
 #[cfg(windows)]
 mod canvas;
 #[cfg(any(windows, test))]
+mod hud;
+#[cfg(windows)]
+mod layer;
+#[cfg(any(windows, test))]
 mod model;
 #[cfg(windows)]
 mod runtime;

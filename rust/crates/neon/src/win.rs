@@ -1,7 +1,7 @@
 //! Local Windows preview. Only this window consumes keyboard and mouse input.
 //! The window is owned by this UI thread. No application references cross the ABI.
 use super::{
-    canvas,
+    canvas, hud::Placement, layer,
     model::{Chart, Keys},
     runtime::{Phase, Player},
 };
@@ -129,6 +129,11 @@ pub fn report(s: &str) {
 
 pub struct App {
     pub player: Player,
+    layer: layer::Layer,
+    pub placement: Placement,
+    pub overlay: canvas::overlay::Storage,
+    pub hud_error: Option<String>,
+    pub countdown: u8,
     pub cache: canvas::Cache,
     pub chart: Chart,
     pub title: String,
@@ -220,6 +225,11 @@ fn open() -> Result<App, String> {
     }
     Ok(App {
         player: Player::new(song, bank, ci)?,
+        layer: layer::Layer::default(),
+        placement: Placement::default(),
+        overlay: canvas::overlay::Storage::default(),
+        hud_error: None,
+        countdown: 0,
         cache: canvas::Cache::default(),
         duration,
         chart,
@@ -250,7 +260,7 @@ fn caption(hwnd: Handle, app: &App) {
     } else if app.video {
         "Pianino Studio · Для видео · Esc — назад".to_owned()
     } else {
-        "Pianino Studio · Предпросмотр · V — для видео".to_owned()
+        "Pianino Studio · H — ноты · P — настройка · M — отсчёт · V — для видео".to_owned()
     };
     // SAFETY: UI thread owns the window and the temporary UTF-16 string.
     unsafe {
@@ -258,8 +268,39 @@ fn caption(hwnd: Handle, app: &App) {
     }
 }
 
+fn sync_layer(hwnd: Handle, app: &mut App) {
+    if !app.placement.visible(app.video) {
+        app.layer.hide();
+        return;
+    }
+    // SAFETY: hwnd is the local owner, on the same UI thread.
+    let dpi=unsafe {GetDpiForWindow(hwnd)};
+    let options=app.placement.settings();
+    let Some(bounds)=layer::viewport(hwnd).and_then(|r| options.bounds(r,dpi)) else {
+        app.layer.hide();
+        return;
+    };
+    let mut layer=std::mem::take(&mut app.layer);
+    let result=layer.show(hwnd,bounds,options.opacity,|dc,buf| {
+        canvas::overlay::paint(dc,buf,bounds,app);
+    });
+    if let Err(reason)=result {
+        layer.hide();
+        app.hud_error=Some(reason);
+        app.placement.cancel();
+        app.placement.active=false;
+        invalidate(hwnd);
+    } else if app.hud_error.take().is_some() {
+        invalidate(hwnd);
+    }
+    app.layer=layer;
+}
+
 fn refresh(hwnd: Handle, app: &mut App) {
+    let seconds=app.player.tick(std::time::Instant::now());
     let (state, frame) = app.player.read();
+    let changed=seconds!=app.countdown || state!=app.state || frame!=app.frame;
+    app.countdown=seconds;
     if state != app.state {
         app.state = state;
         caption(hwnd, app);
@@ -278,9 +319,12 @@ fn refresh(hwnd: Handle, app: &mut App) {
             }
         }
     }
-    if frame != app.frame {
+    if changed {
         app.frame = frame;
         invalidate(hwnd);
+        if app.placement.visible(app.video) {
+            sync_layer(hwnd,app);
+        }
     }
 }
 
@@ -311,9 +355,18 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         }
         0x317 | 0x318 => canvas::paint(wp, &layout, app),
         0x14 => return Some(1),
-        0x05 => invalidate(hwnd),
+        0x03 | 0x05 => {
+            if msg==0x05 { invalidate(hwnd); }
+            if app.placement.visible(app.video) { sync_layer(hwnd,app); }
+        }
+        0x08 if app.placement.editing() => {
+            app.placement.cancel();
+            sync_layer(hwnd,app);
+            invalidate(hwnd);
+        }
         0x7e => {
             app.cache = canvas::Cache::default();
+            sync_layer(hwnd,app);
             invalidate(hwnd);
         }
         0x2e0 if lp != 0 => {
@@ -323,6 +376,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 let r = *(lp as *const Rect);
                 SetWindowPos(hwnd, 0, r.l, r.t, r.r - r.l, r.b - r.t, 0x14);
             }
+            sync_layer(hwnd,app);
             invalidate(hwnd);
         }
         0x24 if lp != 0 => {
@@ -347,6 +401,13 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             let modified = down(0x11) || down(0x12);
             if let Some(k) = app.keys.command(wp, repeat, modified || down(0x10)) {
                 action(hwnd, app, k);
+            } else if !app.video && !modified && (!down(16) || wp==0xbb) && app.placement.key(wp,repeat) {
+                sync_layer(hwnd,app);
+                invalidate(hwnd);
+            } else if !modified && !repeat && !down(16) && wp==0x4d && !app.video && !app.state.busy() {
+                app.player.rehearse=!app.player.rehearse;
+                sync_layer(hwnd,app);
+                invalidate(hwnd);
             } else if !modified && !repeat && !down(16) && (wp == 0x56 || (app.video && wp == 27)) {
                 app.video = !app.video;
                 app.hover = None;
@@ -356,6 +417,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                         ReleaseCapture();
                     }
                 }
+                sync_layer(hwnd,app);
                 caption(hwnd, app);
                 invalidate(hwnd);
             } else if app.video {
@@ -444,7 +506,7 @@ pub fn launch() -> Result<(), String> {
     let title = wide(if app.ci {
         "Pianino Studio | M1 | Ready"
     } else {
-        "Pianino Studio · Предпросмотр · V — для видео"
+        "Pianino Studio · H — ноты · P — настройка · M — отсчёт · V — для видео"
     });
     APP.with(|slot| slot.replace(Some(app)));
     let class_name = wide("Pianino.Neon.Preview.M1");

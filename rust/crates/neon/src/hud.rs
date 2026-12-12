@@ -1,0 +1,203 @@
+//! Overlay state never owns the playback clock or changes note assignments.
+use std::time::{Duration, Instant};
+
+pub struct CountIn {
+    remaining: Duration,
+    since: Option<Instant>,
+}
+
+impl CountIn {
+    pub fn start(now: Instant) -> Self {
+        Self { remaining: Duration::from_secs(3), since: Some(now) }
+    }
+
+    fn left(&self, now: Instant) -> Duration {
+        match self.since {
+            Some(s) => self.remaining.saturating_sub(now.saturating_duration_since(s)),
+            None => self.remaining,
+        }
+    }
+
+    pub fn paused(&self) -> bool {
+        self.since.is_none()
+    }
+
+    pub fn seconds(&self, now: Instant) -> u8 {
+        self.left(now).as_nanos().div_ceil(1_000_000_000) as u8
+    }
+
+    pub fn toggle(&mut self, now: Instant) {
+        if self.paused() {
+            self.since = Some(now);
+        } else {
+            self.remaining = self.left(now);
+            self.since = None;
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Options {
+    // Relative positions in the space remaining after scaling.
+    x: i32,
+    y: i32,
+    zoom: i32,
+    pub opacity: u8,
+    pub still: bool,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Self { x: 50, y: 45, zoom: 100, opacity: 245, still: false }
+    }
+}
+
+impl Options {
+    pub fn bounds(&self, area: [i32; 4], dpi: u32) -> Option<[i32; 4]> {
+        let [x,y,w,h] = area;
+        if w < 360 || h < 160 { return None; }
+        let width = (768 * dpi.clamp(72,384) as i32 * self.zoom / 9600)
+            .clamp(352, 2048).min(w-8).min((h-8)*3);
+        let height = width / 3;
+        let left = x+4+(w-width-8)*self.x/100;
+        let top = y+4+(h-height-8)*self.y/100;
+        Some([left,top,width,height])
+    }
+}
+
+#[derive(Default)]
+pub struct Placement {
+    pub active: bool,
+    pub saved: Options,
+    draft: Option<Options>,
+}
+
+impl Placement {
+    pub fn visible(&self, video: bool) -> bool {
+        !video && (self.active || self.editing())
+    }
+
+    pub fn editing(&self) -> bool { self.draft.is_some() }
+
+    pub fn settings(&self) -> Options { self.draft.unwrap_or(self.saved) }
+
+    pub fn cancel(&mut self) { self.draft = None; }
+
+    // Commands here are local to the focused owner. Previewing a position
+    // must never silently enable permanent display.
+    pub fn key(&mut self, key: usize, repeated: bool) -> bool {
+        if key == 0x48 && !repeated {
+            self.cancel();
+            self.active = !self.active;
+            return true;
+        }
+        if key == 0x50 && !repeated && !self.editing() {
+            self.draft=Some(self.saved);
+            return true;
+        }
+        let Some(v) = self.draft.as_mut() else { return false; };
+        match key {
+            0x25 => v.x = (v.x-5).max(0),
+            0x27 => v.x = (v.x+5).min(100),
+            0x26 => v.y = (v.y-5).max(0),
+            0x28 => v.y = (v.y+5).min(100),
+            0x6b | 0xbb => v.zoom = (v.zoom+5).min(150),
+            0x6d | 0xbd => v.zoom = (v.zoom-5).max(70),
+            0x21 => v.opacity = v.opacity.saturating_add(10),
+            0x22 => v.opacity = v.opacity.saturating_sub(10).max(120),
+            0x52 if !repeated => v.still = !v.still,
+            13 if !repeated => { self.saved=*v; self.cancel(); }
+            27 if !repeated => self.cancel(),
+            _ => {}
+        }
+        true
+    }
+}
+
+/// Convert the native DIB (BGRX) into premultiplied BGRA. Unpainted
+/// corners stay transparent. High-luminance marks keep their contrast.
+pub fn premultiply(pixels: &mut [u32]) {
+    for p in pixels {
+        let rgb=*p & 0xffffff;
+        *p=match rgb {
+            0=>0,
+            0x101a30 | 0x0a1224 | 0x111d34 => {
+                let rb=(((rgb & 0xff00ff)*212)>>8)&0xff00ff;
+                let g=(((rgb & 0xff00)*212)>>8)&0xff00;
+                0xd4000000 | rb | g
+            }
+            _ => 0xff000000 | rgb,
+        };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exact_three_seconds_and_arbitrarily_long_pause() {
+        let start=Instant::now();
+        let at=|ms| start+Duration::from_millis(ms);
+        let mut c=CountIn::start(start);
+        assert_eq!(c.seconds(at(999)),3);
+        assert_eq!(c.seconds(at(1000)),2);
+        c.toggle(at(1200));
+        assert!(c.paused());
+        assert_eq!(c.seconds(at(100_000)),2);
+        c.toggle(at(100_000));
+        assert_eq!(c.seconds(at(101_799)),1);
+        assert_eq!(c.seconds(at(101_800)),0);
+    }
+
+    #[test]
+    fn preview_cancel_restore_and_video_do_not_change_visibility_preference() {
+        let mut p=Placement::default();
+        let base=p.settings();
+        assert!(!p.visible(false));
+        assert!(p.key(0x50,false));
+        assert!(p.key(0x27,false));
+        assert!(p.visible(false));
+        assert_ne!(p.settings(),base);
+        assert!(p.key(27,false));
+        assert_eq!(p.settings(),base);
+        assert!(!p.visible(false));
+        for key in [0x50,0x52,0x22,13] {p.key(key,false);}
+        assert!(!p.visible(false));
+        assert!(p.saved.still && p.saved.opacity<base.opacity);
+        assert!(p.key(0x48,false));
+        assert!(!p.visible(true));
+        assert!(p.visible(false));
+        assert!(!p.key(0x48,true));
+        assert!(p.visible(false));
+    }
+
+    #[test]
+    fn settings_stay_inside_visible_area_when_monitor_changes() {
+        let mut p=Placement::default();
+        p.key(0x50,false);
+        for key in [0x25,0x26,0x6b,0x27,0x28,0x6d,0x21,0x22] {
+            for _ in 0..40 { p.key(key,true); }
+            assert!(p.settings().opacity >=120);
+            for dpi in [96,120,144,192,384] {
+                for a in [[-1920,12,1750,930],[65,-761,730,550],[0,0,360,160]] {
+                    let [x,y,w,h]=p.settings().bounds(a,dpi).unwrap();
+                    assert!(x>=a[0] && y>=a[1] && x+w<=a[0]+a[2] && y+h<=a[1]+a[3]);
+                }
+            }
+        }
+        assert!(p.settings().bounds([0,0,120,25],96).is_none());
+    }
+
+    #[test]
+    fn premultiplied_dib_has_transparent_corners_translucent_panel_and_opaque_ink() {
+        let mut pixels=[0,0x101a30,0x0a1224,0x111d34,0x53e6e9,0xffffffff];
+        premultiply(&mut pixels);
+        assert_eq!(pixels[0],0);
+        assert_eq!(pixels[4],0xff53e6e9);
+        assert_eq!(pixels[1]>>24,212);
+        for p in pixels {
+            assert!([0,8,16].iter().all(|shift| ((p>>shift)&255)<=p>>24));
+        }
+    }
+}

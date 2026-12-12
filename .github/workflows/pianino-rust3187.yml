@@ -42,14 +42,16 @@ jobs:
           cargo -V
           cargo tree --workspace --frozen
       - name: Run unit, integration and doc tests
-        run: cargo test --workspace --frozen
+        run: |
+          mkdir -p evidence
+          PIANINO_MATRIX_REPORT="$GITHUB_WORKSPACE/rust/evidence/matrix-debug.csv" cargo test --workspace --frozen
       - name: Check Windows endpoint availability without starting audio
         if: runner.os == 'Windows'
         run: cargo test -p pianino-output --frozen wasapi_endpoint_probe -- --nocapture
       - name: Build independent release profile
         run: |
           cargo build --workspace --release --frozen
-          cargo test --workspace --release --frozen
+          PIANINO_MATRIX_REPORT="$GITHUB_WORKSPACE/rust/evidence/matrix-release.csv" cargo test --workspace --release --frozen
       - name: Lint all targets
         if: always()
         run: cargo clippy --workspace --all-targets --frozen -- -D warnings

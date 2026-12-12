@@ -4,10 +4,12 @@
 
 mod adaptive;
 mod feedback;
+mod plan;
 mod score;
 
 pub use adaptive::*;
 pub use feedback::*;
+pub use plan::*;
 pub use score::*;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

@@ -1,0 +1,417 @@
+//! Preparation for local Assist. Input is a list of unique musical attacks
+//! after tempo-map conversion and unison folding. The software piano has no
+//! physical key conflicts with the player. This does not authorize game input.
+use crate::{
+    Adaptive, Capacity, Error, Level, Outcome, Phrase, Results, Review, Transition, commit_horizon_ms,
+    safe_rest,
+};
+use std::collections::{HashSet, VecDeque};
+use std::ops::Range;
+
+const GROUP: u64 = 12_000;
+const WINDOW: u64 = 1_012_000;
+const MAX_US: u64 = 4 * 3600 * 1_000_000;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Fingering {
+    /// Index in the calibrated keyboard layout, in 0..128.
+    pub key: u8,
+    pub shift: bool,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct PartNote {
+    pub id: u64,
+    pub pitch: u8,
+    pub start_us: u64,
+    pub end_us: u64,
+    pub input: Option<Fingering>,
+    pub melody: bool,
+    pub piano_supported: bool,
+}
+
+#[derive(Clone, Debug)]
+pub struct PartProfile {
+    pub notes_per_second: f64,
+    pub held_keys: u32,
+    pub repeat_ms: f64,
+    pub lowest: u8,
+    pub highest: u8,
+    /// Minimum travel time per physical position between attack groups.
+    pub travel_us: u32,
+    pub shift_us: u32,
+    /// A chord must be a subset of a measured rollover mask.
+    pub chords: Vec<u128>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Owner {
+    Human,
+    Piano,
+    Unavailable,
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct PartCounts {
+    pub human: usize,
+    pub piano: usize,
+    pub unavailable: usize,
+    /// Saturates at 97. The playback preflight also checks release tails.
+    pub peak_piano: usize,
+    pub peak_density: usize,
+    pub peak_chord: usize,
+}
+
+impl PartCounts {
+    pub fn playable(self) -> bool {
+        self.human > 0 && self.piano > 0 && self.unavailable == 0 && self.peak_piano <= 96
+    }
+}
+
+fn count(notes: &[PartNote], owners: &[Owner]) -> PartCounts {
+    let mut out = PartCounts::default();
+    let mut tails = Vec::new();
+    let mut attacks = VecDeque::new();
+    let mut chord = VecDeque::new();
+    for (n, owner) in notes.iter().zip(owners) {
+        match owner {
+            Owner::Human => {
+                out.human += 1;
+                let t = n.start_us;
+                attacks.push_back(t);
+                chord.push_back(t);
+                while t - attacks[0] >= WINDOW {
+                    attacks.pop_front();
+                }
+                while t - chord[0] > GROUP {
+                    chord.pop_front();
+                }
+                out.peak_density = out.peak_density.max(attacks.len());
+                out.peak_chord = out.peak_chord.max(chord.len());
+            }
+            Owner::Piano => {
+                out.piano += 1;
+                // 97 already fails preflight, even if many more overlap.
+                if out.peak_piano <= 96 {
+                    tails.retain(|&end| end > n.start_us);
+                    tails.push(n.end_us);
+                    out.peak_piano = out.peak_piano.max(tails.len());
+                }
+            }
+            Owner::Unavailable => out.unavailable += 1,
+        }
+    }
+    out
+}
+
+fn split(notes: &[PartNote], repeat_ms: f64) -> Vec<Range<usize>> {
+    let mut segments = Vec::new();
+    let mut first = 0;
+    let mut end = 0;
+    for (i, n) in notes.iter().enumerate() {
+        let rest = n.start_us.saturating_sub(end) as f64 / 1000.0;
+        if segments.len() < 255 && safe_rest(i - first, rest, repeat_ms) {
+            segments.push(first..i);
+            first = i;
+        }
+        end = end.max(n.end_us);
+    }
+    segments.push(first..notes.len());
+    segments
+}
+
+fn variant(
+    notes: &[PartNote],
+    profile: &PartProfile,
+    cap: Capacity,
+    upper: Option<&[Owner]>,
+) -> Vec<Owner> {
+    let mut owners: Vec<_> = notes
+        .iter()
+        .map(|n| if n.piano_supported { Owner::Piano } else { Owner::Unavailable })
+        .collect();
+    let mut starts = VecDeque::<u64>::new();
+    let mut last = [None::<u64>; 128];
+    let mut held = Vec::<(Fingering, u64)>::new();
+    let mut previous = None::<(Fingering, u64)>;
+    let mut group = Vec::new();
+    let mut selected = Vec::with_capacity(10);
+    let mut i = 0;
+    while i < notes.len() {
+        let anchor = notes[i].start_us;
+        // Use the earliest onset to conservatively budget the entire group.
+        while starts.front().is_some_and(|&t| anchor - t >= WINDOW) {
+            starts.pop_front();
+        }
+        held.retain(|&(_, end)| end > anchor);
+        group.clear();
+        while i < notes.len() && notes[i].start_us - anchor <= GROUP {
+            let n = notes[i];
+            if let Some(input) = n.input {
+                if (profile.lowest..=profile.highest).contains(&n.pitch)
+                    && upper.is_none_or(|plan| plan[i] == Owner::Human)
+                {
+                    let jump = previous.map_or(0, |(p, _)| p.key.abs_diff(input.key));
+                    group.push((!n.melody, jump, n.id, i, input));
+                }
+            }
+            i += 1;
+        }
+        group.sort_unstable_by_key(|&(backing, jump, id, _, _)| (backing, jump, id));
+        let mut latest = previous;
+        selected.clear();
+        for &(_, _, _, idx, input) in &group {
+            if starts.len() + selected.len() >= cap.density as usize
+                || held.len() >= cap.held_keys as usize
+            {
+                break;
+            }
+            let n = notes[idx];
+            let t = n.start_us;
+            if last[usize::from(input.key)].is_some_and(|p| {
+                t.abs_diff(p) < (cap.repeat_ms * 1000.0).ceil() as u64
+            }) {
+                continue;
+            }
+            if previous.is_some_and(|(p, at)| {
+                let travel = u64::from(p.key.abs_diff(input.key)) * u64::from(profile.travel_us);
+                let shift = if p.shift == input.shift { 0 } else { u64::from(profile.shift_us) };
+                t - at < travel.max(shift)
+            }) {
+                continue;
+            }
+            if held.iter().any(|(p, _)| p.key == input.key || p.shift != input.shift) {
+                continue;
+            }
+            let mask = held.iter().fold(1u128 << input.key, |m, (p, _)| m | (1u128 << p.key));
+            if !held.is_empty() && !profile.chords.iter().any(|&c| mask & c == mask) {
+                continue;
+            }
+            owners[idx] = Owner::Human;
+            last[usize::from(input.key)] = Some(t);
+            held.push((input, n.end_us));
+            selected.push(t);
+            if latest.is_none_or(|(_, at)| t > at) {
+                latest = Some((input, t));
+            }
+        }
+        previous = latest;
+        selected.sort_unstable();
+        starts.extend(selected.iter().copied());
+    }
+    // Keep both participants for a sparse joint performance when possible.
+    if owners.len() > 1 && owners.iter().all(|&o| o == Owner::Human) {
+        if let Some(index) = notes.iter().rposition(|n| n.piano_supported && !n.melody)
+            .or_else(|| notes.iter().rposition(|n| n.piano_supported))
+        {
+            owners[index] = Owner::Piano;
+        }
+    }
+    owners
+}
+
+/// Five variants prepared together. Lower levels can only remove player
+/// attacks from the immediately higher plan. No timing is edited at runtime.
+pub struct LocalPlan {
+    notes: Vec<PartNote>,
+    fixed: [Vec<Owner>; 5],
+    parts: Vec<Range<usize>>,
+    levels: Vec<Level>,
+    owners: Vec<Owner>,
+    control: Adaptive,
+    visible_us: u64,
+    paused: bool,
+    reviewed: usize,
+}
+
+impl LocalPlan {
+    pub fn prepare(
+        source: &[PartNote],
+        profile: &PartProfile,
+        speed_percent: u16,
+        selected: Option<Level>,
+    ) -> Result<Self, Error> {
+        if source.is_empty() || source.len() > 250_000 {
+            return Err(Error::InvalidNote);
+        }
+        // Every allowed boundary must reset all inter-key travel budgets.
+        if profile.highest > 127 || profile.lowest > profile.highest
+            || u64::from(profile.travel_us) * 127 > 1_200_000
+            || profile.shift_us > 1_200_000
+        {
+            return Err(Error::InvalidProfile);
+        }
+        if !matches!(speed_percent, 50 | 70 | 85 | 100) {
+            return Err(Error::InvalidTime);
+        }
+        let mut notes = source.to_vec();
+        let mut ids = HashSet::with_capacity(notes.len());
+        let speed = u64::from(speed_percent);
+        let scale = |us: u64| (us * 100 + speed / 2) / speed;
+        let mut simultaneous = 0u128;
+        let mut previous = None;
+        for n in &mut notes {
+            if n.start_us >= n.end_us || n.end_us > MAX_US || scale(n.end_us) > MAX_US {
+                return Err(Error::InvalidTime);
+            }
+            if previous.is_some_and(|t| t > n.start_us) {
+                return Err(Error::InvalidOrder);
+            }
+            if previous != Some(n.start_us) {
+                simultaneous = 0;
+            }
+            if n.pitch > 127 || n.input.is_some_and(|k| k.key > 127)
+                || !ids.insert(n.id) || simultaneous & (1u128 << n.pitch) != 0
+            {
+                return Err(Error::InvalidNote);
+            }
+            simultaneous |= 1u128 << n.pitch;
+            previous = Some(n.start_us);
+            n.start_us = scale(n.start_us);
+            n.end_us = scale(n.end_us);
+        }
+        let mut fixed: [Vec<Owner>; 5] = std::array::from_fn(|_| Vec::new());
+        for level in Level::ALL.into_iter().rev() {
+            let cap = level.limits(profile.notes_per_second, profile.held_keys, profile.repeat_ms)?;
+            let upper = level.next().map(|l| fixed[l as usize].as_slice());
+            fixed[level as usize] = variant(&notes, profile, cap, upper);
+        }
+        let parts = split(&notes, profile.repeat_ms);
+        let initial = selected.unwrap_or_default();
+        Ok(Self {
+            notes,
+            owners: fixed[initial as usize].clone(),
+            fixed,
+            levels: vec![initial; parts.len()],
+            parts,
+            control: Adaptive::new(initial),
+            visible_us: 0,
+            paused: false,
+            reviewed: 0,
+        })
+    }
+
+    pub fn notes(&self) -> &[PartNote] {
+        &self.notes
+    }
+
+    pub fn owners(&self) -> &[Owner] {
+        &self.owners
+    }
+
+    pub fn fixed(&self, level: Level) -> &[Owner] {
+        &self.fixed[level as usize]
+    }
+
+    pub fn parts(&self) -> &[Range<usize>] {
+        &self.parts
+    }
+
+    pub fn levels(&self) -> &[Level] {
+        &self.levels
+    }
+
+    pub fn counts(&self) -> PartCounts {
+        count(&self.notes, &self.owners)
+    }
+
+    pub fn set_paused(&mut self, paused: bool) {
+        self.paused = paused;
+        self.control.set_paused(paused);
+    }
+
+    /// Review completed phrases in order. Results must belong to the actual
+    /// human part, unless a device loss invalidated this phrase.
+    pub fn review(
+        &mut self,
+        index: usize,
+        results: Results,
+        interrupted: bool,
+        now_us: u64,
+    ) -> Result<Review, Error> {
+        if index < self.reviewed {
+            return Ok(Review::AlreadyReviewed);
+        }
+        if index != self.reviewed || index >= self.parts.len() {
+            return Err(Error::InvalidOrder);
+        }
+        let part = self.parts[index].clone();
+        let n = self.owners[part.clone()].iter().filter(|&&o| o == Owner::Human).count();
+        if !interrupted && results.expected() != n as u64 {
+            return Err(Error::InvalidNote);
+        }
+        let end = self.notes[part].iter().map(|n| n.end_us).max().unwrap();
+        if now_us <= end + 380_000 {
+            return Ok(Review::Waiting);
+        }
+        let mut phrase = Phrase::new(index as u64, self.levels[index], end as f64 / 1000.0, results);
+        phrase.interrupted = interrupted;
+        let r = self.control.review(phrase, now_us as f64 / 1000.0)?;
+        if r != Review::Waiting {
+            self.reviewed += 1;
+            self.visible_us = self.visible_us.max(now_us);
+        }
+        Ok(r)
+    }
+
+    /// Call when the look-ahead changes, and again after each review.
+    /// Once visible, an attack stays committed even if the view is shortened.
+    pub fn adapt(&mut self, now_us: u64, shown_through_us: u64) -> Transition {
+        if self.paused {
+            return Transition::AlreadyVisible;
+        }
+        let horizon = u64::from(commit_horizon_ms(None).unwrap()) * 1000;
+        self.visible_us = self.visible_us.max(now_us.saturating_add(horizon)).max(shown_through_us);
+        let Some(next) = self.control.pending() else {
+            return Transition::SamePlan;
+        };
+        let mut blocked = Transition::NoRest;
+        for (index, part) in self.parts.iter().enumerate().skip(self.reviewed.max(1)) {
+            if self.notes[part.start].start_us <= self.visible_us {
+                blocked = Transition::AlreadyVisible;
+                continue;
+            }
+            let proposed = self.fixed(next);
+            let range = part.clone();
+            if proposed[range.clone()] == self.owners[range.clone()] {
+                blocked = Transition::SamePlan;
+                continue;
+            }
+            let before = count(&self.notes[range.clone()], &self.owners[range.clone()]);
+            let after = count(&self.notes[range.clone()], &proposed[range]);
+            if next > self.control.current() && after.peak_density > before.peak_density
+                && after.peak_chord > before.peak_chord
+            {
+                blocked = Transition::DensityAndChordIncrease;
+                continue;
+            }
+            let from = part.start;
+            let mut candidate = self.owners.clone();
+            candidate[from..].copy_from_slice(&proposed[from..]);
+            if !count(&self.notes, &candidate).playable() {
+                return Transition::Unsafe;
+            }
+            self.levels[index..].fill(self.control.commit(Transition::Safe));
+            self.owners = candidate;
+            return Transition::Safe;
+        }
+        blocked
+    }
+
+    pub fn finish(&mut self, outcome: Outcome) -> Option<Level> {
+        let mut transition = Transition::Unsafe;
+        if self.reviewed == self.parts.len() && self.counts().playable() {
+            if let Some(level) = self.control.ceiling().next() {
+                let next = self.fixed(level);
+                transition = if next == self.fixed(self.control.ceiling()) {
+                    Transition::SamePlan
+                } else if count(&self.notes, next).playable() {
+                    Transition::Safe
+                } else {
+                    Transition::Unsafe
+                };
+            }
+        }
+        self.control.finish(outcome, transition)
+    }
+}

@@ -21,6 +21,20 @@ using System.Threading;
 public sealed class PianinoWindowProbe {
     [StructLayout(LayoutKind.Sequential)]
     private struct Rect { public int L,T,R,B; }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct GuiInfo {
+        public uint Size, Flags;
+        public IntPtr Active, Focus, Capture, MenuOwner, MoveSize, Caret;
+        public Rect CaretRect;
+    }
+    [DllImport("user32.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
+    private static extern IntPtr FindWindowExW(IntPtr parent, IntPtr after, string name, string title);
+    [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr w, uint command);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr w);
+    [DllImport("user32.dll")] private static extern bool GetGUIThreadInfo(uint thread, ref GuiInfo info);
+    [DllImport("user32.dll", ExactSpelling=true)] private static extern IntPtr GetWindowLongPtrW(IntPtr w, int index);
+    [DllImport("user32.dll", ExactSpelling=true)]
+    private static extern IntPtr SendMessageTimeoutW(IntPtr w, uint msg, IntPtr wp, IntPtr lp, uint flags, uint ms, out IntPtr result);
     [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr w, out Rect r);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr w, out Rect r);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr w, out uint pid);
@@ -45,6 +59,56 @@ public sealed class PianinoWindowProbe {
         uint pid;
         if (child.HasExited || handle == IntPtr.Zero || GetWindowThreadProcessId(handle, out pid) == 0 || pid != child.Id)
             throw new InvalidOperationException("Window is no longer owned by the test process.");
+    }
+    // Only inspect a visible instance of our class in the specific child.
+    // Queries and frame capture go to neither the desktop nor other processes.
+    public PianinoWindowProbe Hud() {
+        CheckOwner();
+        IntPtr candidate = IntPtr.Zero;
+        PianinoWindowProbe result = null;
+        while ((candidate = FindWindowExW(IntPtr.Zero, candidate, "Pianino.Neon.Hud.M1", null)) != IntPtr.Zero) {
+            uint pid;
+            if (GetWindowThreadProcessId(candidate, out pid) == 0 || pid != child.Id || !IsWindowVisible(candidate)) continue;
+            if (GetWindow(candidate, 4) != handle) throw new InvalidOperationException("HUD has unexpected owner.");
+            if (result != null) throw new InvalidOperationException("Duplicate visible HUD for a single player.");
+            result = new PianinoWindowProbe(child, candidate);
+        }
+        return result;
+    }
+    public string FocusState() {
+        CheckOwner();
+        uint pid;
+        uint thread = GetWindowThreadProcessId(handle, out pid);
+        var info = new GuiInfo { Size = (uint)Marshal.SizeOf<GuiInfo>() };
+        if (thread == 0 || !GetGUIThreadInfo(thread, ref info)) throw new InvalidOperationException("No owner GUI thread.");
+        // A host with no active input desktop can report null focus.
+        if ((info.Active != IntPtr.Zero && info.Active != handle) || (info.Focus != IntPtr.Zero && info.Focus != handle))
+            throw new InvalidOperationException("The overlay took activation or focus.");
+        return (info.Active == handle ? "active" : "inactive") + "/" + (info.Focus == handle ? "focused" : "unfocused");
+    }
+    public int[] Bounds() {
+        CheckOwner();
+        Rect r;
+        if (!GetWindowRect(handle, out r)) throw new InvalidOperationException("GetWindowRect failed.");
+        return new int[]{r.L, r.T, r.R-r.L, r.B-r.T};
+    }
+    private int Query(uint msg, IntPtr wp, int lp) {
+        CheckOwner();
+        IntPtr result;
+        if (SendMessageTimeoutW(handle, msg, wp, new IntPtr(lp), 0x23, 2000, out result) == IntPtr.Zero)
+            throw new InvalidOperationException("Child did not answer overlay query " + msg);
+        return unchecked((int)result.ToInt64());
+    }
+    public int[] HudBehavior() {
+        var b = Bounds();
+        int xy = ((b[0] + b[2]/2) & 0xffff) | ((b[1] + b[3]/2) << 16);
+        var style = unchecked((int)GetWindowLongPtrW(handle, -20).ToInt64());
+        const int required = 0x08000000 | 0x00080000 | 0x80 | 0x20;
+        if ((style & required) != required) throw new InvalidOperationException("Missing noninteractive layered popup styles.");
+        int hit = Query(0x0084, IntPtr.Zero, xy);
+        int activate = Query(0x0021, handle, (0x0201 << 16) | 1);
+        if (hit != -1 || activate != 3) throw new InvalidOperationException("Expected HTTRANSPARENT and MA_NOACTIVATE.");
+        return new int[]{style, hit, activate};
     }
     private string Title() {
         CheckOwner();
@@ -126,6 +190,8 @@ $evidence = [ordered]@{
     physical_sound = $false
     actions = [Collections.Generic.List[object]]::new()
     captures = [Collections.Generic.List[object]]::new()
+    hud_captures = [Collections.Generic.List[object]]::new()
+    hud_checks = [Collections.Generic.List[object]]::new()
     closed_runs = [Collections.Generic.List[object]]::new()
     closed_cleanly = $false
     passed = $false
@@ -168,19 +234,61 @@ function Set-PianinoClientSize([int]$Width, [int]$Height) {
     throw "Expected client ${Width}x${Height}, observed $($size[0])x$($size[1])."
 }
 
-function Save-PianinoFrame([string]$Name, [string]$State, [int]$Width, [int]$Height, [bool]$Video = $false) {
-    $size = $window.Client()
-    if ($size[0] -ne $Width -or $size[1] -ne $Height -or $size[2] -le 0 -or
-        $window.State() -ne $State -or $window.IsVideo() -ne $Video) {
-        throw "Unexpected state or client size before $Name."
-    }
+function Test-PianinoHud([bool]$Visible, [string]$Action, [string]$FocusBefore) {
+    $deadline = $clock.ElapsedMilliseconds + 3000
+    do {
+        $hud = $window.Hud()
+        if (($null -ne $hud) -eq $Visible) {
+            $entry = [ordered]@{
+                ms=$clock.ElapsedMilliseconds; action=$Action; keys=$keyProfile; visible=$Visible
+                state=$window.State(); video=$window.IsVideo(); focus_before=$FocusBefore
+            }
+            if ($Visible) {
+                $behavior = $hud.HudBehavior()
+                $entry['bounds'] = $hud.Bounds()
+                $entry['ex_style'] = '0x{0:X8}' -f $behavior[0]
+                $entry['hit_test'] = $behavior[1]
+                $entry['mouse_activate'] = $behavior[2]
+            }
+            $entry['focus_after'] = $window.FocusState()
+            if ($FocusBefore -ne $entry.focus_after) { throw "Focus changed during $Action." }
+            $evidence.hud_checks.Add($entry)
+            Write-Host "HUD $Action -> visible=$Visible $($entry.focus_after)"
+            return
+        }
+        Start-Sleep -Milliseconds 20
+    } while ($clock.ElapsedMilliseconds -lt $deadline)
+    throw "Timeout waiting for HUD visible=$Visible after $Action"
+}
+
+function Get-PianinoBitmap($Target, [int]$Width, [int]$Height) {
     $bitmap = [Drawing.Bitmap]::new($Width, $Height, [Drawing.Imaging.PixelFormat]::Format32bppRgb)
     try {
         $canvas = [Drawing.Graphics]::FromImage($bitmap)
         try {
             $dc = $canvas.GetHdc()
-            try { $window.Capture($dc) } finally { $canvas.ReleaseHdc($dc) }
+            try { $Target.Capture($dc) } finally { $canvas.ReleaseHdc($dc) }
         } finally { $canvas.Dispose() }
+        return $bitmap
+    } catch {
+        $bitmap.Dispose()
+        throw
+    }
+}
+
+function Save-PianinoFrame([string]$Name, [string]$State, [int]$Width, [int]$Height,
+                           [bool]$Video = $false, [switch]$Hud, [int]$FreezeMs = 0) {
+    $target = $window
+    if ($Hud) { $target = $window.Hud() }
+    if ($null -eq $target) { throw "No visible target for $Name." }
+    $size = $target.Client()
+    if ($Hud) { $Width = $size[0]; $Height = $size[1] }
+    if ($size[0] -ne $Width -or $size[1] -ne $Height -or $size[2] -le 0 -or
+        $window.State() -ne $State -or $window.IsVideo() -ne $Video) {
+        throw "Unexpected state or client size before $Name."
+    }
+    $bitmap = Get-PianinoBitmap $target $Width $Height
+    try {
         if ($window.State() -ne $State -or $window.IsVideo() -ne $Video) {
             throw "Unexpected transition during $Name."
         }
@@ -207,11 +315,30 @@ function Save-PianinoFrame([string]$Name, [string]$State, [int]$Width, [int]$Hei
         if ($Name -eq 'playing' -and $hash -eq $evidence.captures[0].sha256) {
             throw 'Client did not change between ready and playing.'
         }
-        $evidence.captures.Add([ordered]@{
+        $entry = [ordered]@{
             file="$Name.png"; state=$State; width=$Width; height=$Height; dpi=$size[2]
             keys=$keyProfile; video=$Video
             sha256=$hash; sampled=$sampled; colors=$colors.Count; nonblack=$nonblack; bright=$bright
-        })
+        }
+        if ($FreezeMs -gt 0) {
+            Start-Sleep -Milliseconds $FreezeMs
+            if ($window.State() -ne $State -or $null -eq $window.Hud()) {
+                throw "HUD or phase changed while paused in $Name"
+            }
+            $again = Get-PianinoBitmap $target $Width $Height
+            try {
+                $stream = [IO.MemoryStream]::new()
+                try {
+                    $again.Save($stream, [Drawing.Imaging.ImageFormat]::Png)
+                    $stream.Position = 0
+                    $nextHash = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash.ToLowerInvariant()
+                } finally { $stream.Dispose() }
+            } finally { $again.Dispose() }
+            if ($nextHash -ne $hash) { throw "Paused HUD changed during $Name." }
+            $entry['pause_ms'] = $FreezeMs
+            $entry['repeat_sha256'] = $nextHash
+        }
+        if ($Hud) { $evidence.hud_captures.Add($entry) } else { $evidence.captures.Add($entry) }
         Write-Host "Captured $Name ${Width}x${Height} at $($size[2]) DPI."
     } finally { $bitmap.Dispose() }
 }
@@ -310,8 +437,38 @@ try {
     Set-PianinoClientSize 1024 640
     Save-PianinoFrame compact Paused 1024 640
     Test-PianinoPaint
+    $focus = $window.FocusState()
+    Test-PianinoHud $false 'Initial state' $focus
+    Send-PianinoKey 0x48
+    Test-PianinoHud $true 'H while paused' $focus
+    Save-PianinoFrame hud-paused Paused -Hud -FreezeMs 350
+    $original = $window.Hud().Bounds()
+    Send-PianinoKey 0x50
+    Send-PianinoKey 0x27
+    Send-PianinoKey 0x27
+    Send-PianinoKey 0x28
+    Send-PianinoKey 0x28
+    Start-Sleep -Milliseconds 200
+    Test-PianinoHud $true 'P and arrow keys' $focus
+    $moved = $window.Hud().Bounds()
+    if ($moved[0] -eq $original[0] -and $moved[1] -eq $original[1]) { throw 'HUD did not move.' }
+    Send-PianinoKey 0x1B
+    Start-Sleep -Milliseconds 180
+    Test-PianinoHud $true 'Escape restores position' $focus
+    if (($window.Hud().Bounds() -join ',') -ne ($original -join ',')) { throw 'Position was not restored.' }
+    Send-PianinoKey 0x48
+    Test-PianinoHud $false 'H hide' $focus
+    Send-PianinoKey 0x48
+    Test-PianinoHud $true 'H restore' $focus
     Send-PianinoKey 0x72
     Wait-PianinoState Playing 'F3 resume'
+    Start-Sleep -Milliseconds 350
+    Save-PianinoFrame hud-playing Playing -Hud
+    if ($evidence.hud_captures[0].sha256 -eq $evidence.hud_captures[1].sha256) {
+        throw 'HUD did not change after resume.'
+    }
+    Send-PianinoKey 0x48
+    Test-PianinoHud $false 'Hide during playback' $focus
     Send-PianinoKey 0x73
     Wait-PianinoState Stopped F4
     Start-Sleep -Milliseconds 150
@@ -337,6 +494,43 @@ try {
     Send-PianinoKey 0x09
     Send-PianinoKey 0x0D
     Wait-PianinoState Stopped 'Tab Enter stop'
+
+    # The manual rehearsal count-in and the music share one control path.
+    $focus = $window.FocusState()
+    Send-PianinoKey 0x4D
+    Send-PianinoKey 0x48
+    Test-PianinoHud $true 'Show before count-in' $focus
+    $countStart = $clock.ElapsedMilliseconds
+    Send-PianinoKey 0x71
+    Wait-PianinoState CountIn 'F2 count-in'
+    Start-Sleep -Milliseconds 320
+    Send-PianinoKey 0x72
+    Wait-PianinoState CountPaused 'F3 freeze count-in'
+    $pauseStart = $clock.ElapsedMilliseconds
+    Save-PianinoFrame hud-count CountPaused -Hud -FreezeMs 1280
+    $pauseMs = $clock.ElapsedMilliseconds - $pauseStart
+    Send-PianinoKey 0x72
+    Wait-PianinoState CountIn 'F3 resume count-in'
+    Wait-PianinoState Playing 'Count-in completed'
+    $activeMs = $clock.ElapsedMilliseconds - $countStart - $pauseMs
+    $evidence['count_in'] = [ordered]@{active_ms=$activeMs; paused_ms=$pauseMs; nominal_ms=3000}
+    if ($activeMs -lt 2850 -or $activeMs -gt 4800) {
+        throw "Unexpected active count-in duration $activeMs ms"
+    }
+    Send-PianinoKey 0x73
+    Wait-PianinoState Stopped 'Stop after count-in'
+    Send-PianinoKey 0x71
+    Wait-PianinoState CountIn 'F2 second count-in'
+    Send-PianinoKey 0x72
+    Wait-PianinoState CountPaused 'Pause second count-in'
+    Send-PianinoKey 0x73
+    Wait-PianinoState Stopped 'F4 cancel pending count-in'
+    $deadline = $clock.ElapsedMilliseconds + 3300
+    do {
+        Start-Sleep -Milliseconds 50
+        if ($window.State() -ne 'Stopped') { throw 'Cancelled count-in started late.' }
+    } while ($clock.ElapsedMilliseconds -lt $deadline)
+    $evidence.count_in['cancelled_without_restart_ms'] = 3300
     Close-PianinoRun Stopped
     $window = $null
     $child.Dispose()
@@ -350,6 +544,9 @@ try {
     $window = Get-PianinoWindow
     Wait-PianinoState Ready 'Remapped launch'
     Set-PianinoClientSize 1280 720
+    $focus = $window.FocusState()
+    Send-PianinoKey 0x48
+    Test-PianinoHud $true 'H in remapped profile' $focus
     Send-PianinoKey 0x71
     Start-Sleep -Milliseconds 200
     if ($window.State() -ne 'Ready') { throw 'Default F2 started playback in the F6 profile.' }
@@ -364,25 +561,35 @@ try {
     Wait-PianinoState Playing 'Rapid F4 pair'
     $remaining = 1250 - ($clock.ElapsedMilliseconds - $playStart)
     if ($remaining -gt 0) { Start-Sleep -Milliseconds $remaining }
+    Test-PianinoHud $true 'HUD before video view' $focus
     Send-PianinoKey 0x56
     Wait-PianinoState Playing 'V enter video' $true
+    Test-PianinoHud $false 'Video hides HUD' $focus
     Send-PianinoKey 0x73
     Wait-PianinoState Paused 'F4 pause in video' $true
     Save-PianinoFrame video Paused 1280 720 $true
     Send-PianinoKey 0x1B
     Wait-PianinoState Paused 'Escape restore while paused'
+    Test-PianinoHud $true 'Escape restores paused HUD' $focus
     Send-PianinoKey 0x56
     Wait-PianinoState Paused 'V return to video' $true
+    Test-PianinoHud $false 'Video hides HUD again' $focus
     Send-PianinoKey 0x72
     Wait-PianinoState Stopped 'F3 stop in video' $true
     Send-PianinoKey 0x1B
     Wait-PianinoState Stopped 'Escape restore after stop'
+    Test-PianinoHud $true 'Escape restores stopped HUD' $focus
+    Send-PianinoKey 0x75
+    Wait-PianinoState Playing 'F6 with visible HUD'
+    Send-PianinoKey 0x72
+    Wait-PianinoState Stopped 'F3 stop with visible HUD'
+    Test-PianinoHud $true 'HUD after remapped stop' $focus
     Send-PianinoKey 0x75
     Wait-PianinoState Playing 'F6 restart'
     Close-PianinoRun Playing
     $evidence.closed_cleanly = $true
     $evidence.passed = $true
-    Write-Host 'M1_WINDOW_PASS 6 client images, mouse, remapped controls, video and both clean exits.'
+    Write-Host 'M1_WINDOW_PASS 6 client and 3 HUD images, focus, position, count-in, mouse, remapped controls, video and both clean exits.'
 } catch {
     $evidence.failure = $_.Exception.Message
     throw

@@ -1,4 +1,5 @@
 //! The UI never owns COM objects. Shutdown briefly waits for worker cleanup.
+use crate::hud::CountIn;
 use pianino_midi::Song;
 use pianino_output::{Output, Sink, StartGate, State, wasapi::Wasapi};
 use pianino_preview::{Preview, RATE, bank::Bank};
@@ -24,12 +25,14 @@ pub enum Phase {
     Finished,
     Error,
     Stopping,
+    CountIn,
+    CountPaused,
 }
 impl Phase {
     pub fn busy(self) -> bool {
         matches!(
             self,
-            Self::Opening | Self::Playing | Self::Paused | Self::Stopping
+            Self::Opening | Self::Playing | Self::Paused | Self::Stopping | Self::CountIn | Self::CountPaused
         )
     }
 }
@@ -92,6 +95,9 @@ impl Mailbox {
 }
 
 pub struct Player {
+    pub rehearse: bool,
+    count: Option<CountIn>,
+    idle: Phase,
     gate: Arc<StartGate>,
     run: Option<Arc<Run>>,
     worker: Option<JoinHandle<()>>,
@@ -146,6 +152,9 @@ impl Player {
             })
             .map_err(|e| e.to_string())?;
         Ok(Self {
+            rehearse: false,
+            count: None,
+            idle: Phase::Ready,
             worker: Some(handle),
             mailbox,
             gate,
@@ -155,8 +164,11 @@ impl Player {
     }
 
     pub fn read(&self) -> (Phase, u64) {
+        if let Some(c) = &self.count {
+            return (if c.paused(){Phase::CountPaused}else{Phase::CountIn}, 0);
+        }
         let Some(run) = &self.run else {
-            return (Phase::Ready, 0);
+            return (self.idle, 0);
         };
         if self.worker.as_ref().is_some_and(JoinHandle::is_finished) {
             return (Phase::Error, 0);
@@ -181,7 +193,7 @@ impl Player {
                 r.applied.load(Acquire) != r.toggles.load(Acquire) || self.read().0 != Phase::Paused
             });
         }
-        phase.busy()
+        phase.busy() && phase != Phase::CountPaused
     }
 
     pub fn volume(&self) -> u8 {
@@ -190,13 +202,52 @@ impl Player {
     pub fn set_volume(&self, level: u8) {
         self.volume.store(level.min(100), Release);
     }
+    fn enqueue(&mut self) {
+        let run = Arc::new(Run::new(self.gate.request()));
+        self.mailbox.request(run.clone());
+        self.run = Some(run);
+    }
+
+    // The sole count-in belongs to the transport. Neither HUD nor video can
+    // start a second count. The UI timer samples elapsed time, never adds it.
+    pub fn tick(&mut self, now: Instant) -> u8 {
+        if let Some(c) = &self.count {
+            let left = c.seconds(now);
+            if left != 0 || c.paused() {
+                return left.max(1);
+            }
+            self.count = None;
+            self.enqueue();
+            self.wake();
+        }
+        0
+    }
+
     pub fn action(&mut self, key: usize) {
+        self.command(key,Instant::now());
+    }
+
+    fn command(&mut self,key:usize,now:Instant) {
+        if let Some(c) = &mut self.count {
+            match key {
+                1 => c.toggle(now),
+                2 => {
+                    self.count = None;
+                    self.run = None;
+                    self.idle = Phase::Stopped;
+                }
+                _ => {}
+            }
+            return;
+        }
         let (phase, _) = self.read();
         match key {
             0 if !phase.busy() || phase == Phase::Stopping => {
-                let run = Arc::new(Run::new(self.gate.request()));
-                self.mailbox.request(run.clone());
-                self.run = Some(run);
+                if self.rehearse {
+                    self.count=Some(CountIn::start(now));
+                    return;
+                }
+                self.enqueue();
             }
             1 if matches!(phase, Phase::Playing | Phase::Paused) => {
                 if let Some(run) = &self.run {
@@ -208,6 +259,10 @@ impl Player {
             }
             _ => return,
         }
+        self.wake();
+    }
+
+    fn wake(&self) {
         if let Some(worker) = &self.worker {
             worker.thread().unpark();
         }
@@ -346,6 +401,9 @@ mod tests {
         Player {
             gate: Arc::new(StartGate::new()),
             run: None,
+            rehearse: false,
+            count: None,
+            idle: Phase::Ready,
             worker: None,
             mailbox: Arc::new(Mailbox::default()),
             volume: Arc::new(AtomicU8::new(65)),
@@ -400,5 +458,43 @@ mod tests {
         run.publish(Phase::Error, 0);
         assert_eq!(p.read(), (Phase::Error, 0));
         assert!(!p.needs_poll(Phase::Error));
+    }
+
+    #[test]
+    fn stopping_in_intro_or_on_its_pause_never_enqueues_audio() {
+        for pause in [false,true] {
+            let mut p=fixture();
+            p.rehearse=true;
+            let now=Instant::now();
+            p.command(0,now);
+            assert_eq!(p.tick(now),3);
+            if pause {p.command(1,now);}
+            p.command(2,now+Duration::from_millis(2_999));
+            p.tick(now+Duration::from_secs(100));
+            assert!(p.mailbox.take().is_none());
+            assert_eq!(p.read(),(Phase::Stopped,0));
+        }
+    }
+
+    #[test]
+    fn paused_count_in_is_shared_and_enqueues_exactly_once() {
+        let mut p=fixture();
+        p.rehearse=true;
+        let now=Instant::now();
+        let at=|ms| now+Duration::from_millis(ms);
+        p.command(0,now);
+        p.command(0,at(800));
+        p.command(1,at(1120));
+        assert_eq!(p.tick(at(10_000)),2);
+        assert!(!p.needs_poll(p.read().0));
+        assert_eq!(p.read(),(Phase::CountPaused,0));
+        p.command(1,at(10_000));
+        assert_eq!(p.tick(at(11_879)),1);
+        assert!(p.mailbox.take().is_none());
+        assert_eq!(p.tick(at(11_880)),0);
+        assert_eq!(p.read().0,Phase::Opening);
+        assert!(p.mailbox.take().is_some());
+        p.tick(at(12_500));
+        assert!(p.mailbox.take().is_none());
     }
 }
