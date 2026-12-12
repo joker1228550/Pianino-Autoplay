@@ -1,0 +1,135 @@
+{
+  "schema": "pianino.m1.window.v1",
+  "commit": "981ea6c1ce5f1cf91c4511b8f4caeac700126052",
+  "exe_sha256": "e529047e2bc0ba61fb076fe14d97639ce4377d1dc3cabf41e0c9f24a4bde79cf",
+  "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "capture": "PrintWindow/PW_CLIENTONLY + PW_RENDERFULLCONTENT",
+  "input": "Window messages to the child process only",
+  "physical_input": false,
+  "physical_sound": false,
+  "actions": [
+    {
+      "ms": 99,
+      "action": "Launch",
+      "state": "Ready",
+      "keys": "F2,F3,F4",
+      "video": false
+    },
+    {
+      "ms": 518,
+      "action": "Stop disabled before start",
+      "state": "Ready",
+      "keys": "F2,F3,F4",
+      "video": false
+    },
+    {
+      "ms": 878,
+      "action": "F2",
+      "state": "Playing",
+      "keys": "F2,F3,F4",
+      "video": false
+    },
+    {
+      "ms": 2113,
+      "action": "F3",
+      "state": "Paused",
+      "keys": "F2,F3,F4",
+      "video": false
+    },
+    {
+      "ms": 2395,
+      "action": "F3 repeat ignored",
+      "state": "Paused",
+      "keys": "F2,F3,F4",
+      "video": false
+    }
+  ],
+  "captures": [
+    {
+      "file": "ready.png",
+      "state": "Ready",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "video": false,
+      "sha256": "81bc772dc7320e88d4e23988753bf426fb03b93c16269a61d7f49bdaa6175a1a",
+      "sampled": 12920,
+      "colors": 530,
+      "nonblack": 12920,
+      "bright": 1413
+    },
+    {
+      "file": "playing.png",
+      "state": "Playing",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "video": false,
+      "sha256": "fb54c1d6f277eccafdf2009a2b87c81970146921fd611238e3971040aa9109a4",
+      "sampled": 12920,
+      "colors": 530,
+      "nonblack": 12920,
+      "bright": 1366
+    },
+    {
+      "file": "paused.png",
+      "state": "Paused",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "video": false,
+      "sha256": "a8b15a5eba057c2aa1c4dd2fa85e33a004d6d72df20d151206b4f696c42a908f",
+      "sampled": 12920,
+      "colors": 540,
+      "nonblack": 12920,
+      "bright": 1442
+    },
+    {
+      "file": "compact.png",
+      "state": "Paused",
+      "width": 1024,
+      "height": 640,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "video": false,
+      "sha256": "77f3b19211c42597eef0e9d04f996b50c7e39be1853b3f5f970974a49a5d0979",
+      "sampled": 8094,
+      "colors": 430,
+      "nonblack": 8094,
+      "bright": 746
+    }
+  ],
+  "practice": [],
+  "hud_capture": "Submitted BGRA DIB before desktop composition, exported in --ci only",
+  "hud_alpha": [],
+  "hud_captures": [],
+  "hud_checks": [],
+  "closed_runs": [],
+  "closed_cleanly": false,
+  "passed": false,
+  "paint_test": {
+    "state": "Paused",
+    "width": 1024,
+    "height": 640,
+    "warmup": 3,
+    "captures": 50,
+    "total_ms": 2235.47,
+    "gdi_before": 23,
+    "gdi_after": 23,
+    "identical": true
+  },
+  "resize_checks": [
+    {
+      "cycle": 1,
+      "file": "paused.png",
+      "sha256": "210aaac0dea6b87d9df0afe3ecb26eb809658b9e85fe0b8b6b697817ee584684",
+      "identical": false
+    }
+  ],
+  "failure": "Changed first paused capture during resize cycle 1 at paused.png.",
+  "elapsed_ms": 5372
+}
