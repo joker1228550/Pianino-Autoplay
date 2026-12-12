@@ -59,9 +59,9 @@ impl Layout {
     fn writing_left(&self, b: &Book) -> i32 {
         self.w
             - if b.project.sheet().is_some() {
-                670
+                698
             } else {
-                515
+                543
             }
     }
     fn source_buttons(&self, app: &App) -> Vec<Button> {
@@ -217,7 +217,7 @@ impl Layout {
                 crate::notes::writing::OPEN,
                 self.writing_left(b),
                 h - 122,
-                137,
+                165,
                 if b.text_focus {
                     "Текст  Enter"
                 } else if b.backup.is_some() {
@@ -630,9 +630,12 @@ impl Canvas<'_> {
                 }
             }
             let pad = if audition { 27 } else { 0 };
-            let caption = app
-                .keys
-                .caption(if draft { sc::EDIT } else { sc::NOTES }, k, name);
+            let caption = if k == crate::notes::writing::OPEN && b.text_focus {
+                name.to_owned()
+            } else {
+                app.keys
+                    .caption(if draft { sc::EDIT } else { sc::NOTES }, k, name)
+            };
             self.action_label((x + pad, y, width - pad), &caption, ink);
         }
     }

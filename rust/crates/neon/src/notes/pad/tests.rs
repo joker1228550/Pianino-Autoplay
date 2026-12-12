@@ -330,3 +330,80 @@ fn query_backspace_and_display_share_whole_clusters() {
     }
     assert_eq!(p.query_tail(1), "");
 }
+
+#[test]
+fn random_splices_match_full_unicode_layout_and_search() {
+    let mut seed = 0x94937d58a22651b2u64;
+    let mut pick = |n: usize| {
+        seed ^= seed << 17;
+        seed ^= seed >> 7;
+        seed ^= seed << 13;
+        seed as usize % n
+    };
+    let chunks = [
+        "",
+        "q",
+        "qq",
+        "we",
+        "а",
+        "\r",
+        "\n",
+        "\r\n",
+        "\t",
+        "\u{301}",
+        "🎹",
+        "👩🏽‍🎤",
+        "\u{200d}",
+        "🇬",
+        "🇧",
+        "\u{600}",
+        "\u{915}\u{94d}",
+        "क",
+        "가",
+    ];
+    let queries = ["q", "q", "", "qq", "qqq", "🇧🇧", "🎹", "\r", "\n"];
+    let mut p = Pad::new("q qqq w я ".repeat(18));
+    for step in 0..3000 {
+        if step % 37 == 0 {
+            p.layout(1 + pick(40), 1 + pick(9));
+            p.set_query(queries[pick(queries.len())]);
+        }
+        let start = pick(p.cells.len());
+        let stop = (start + pick(3)).min(p.cells.len() - 1);
+        p.select(p.byte(start), p.byte(stop));
+        let value = chunks[pick(chunks.len())];
+        if value == p.selected() {
+            continue;
+        }
+        let before = p.text().to_owned();
+        let after = format!(
+            "{}{}{}",
+            &before[..p.selection().start],
+            value,
+            &before[p.selection().end..]
+        );
+        p.replace(value).unwrap();
+        for phase in 0..3 {
+            let expected = match phase {
+                1 => {
+                    assert!(p.undo());
+                    &before
+                }
+                2 => {
+                    assert!(p.redo());
+                    &after
+                }
+                _ => &after,
+            };
+            let mut full = Pad::new(expected.clone());
+            full.layout(p.cols, p.rows);
+            full.set_query(p.query());
+            assert_eq!(p.text(), expected);
+            assert_eq!(p.cells, full.cells, "step {step}, phase {phase}");
+            assert_eq!(p.starts, full.starts);
+            assert_eq!(p.matches(), full.matches());
+            assert!(p.top() < p.line_count());
+            assert_eq!(p.from_utf16(p.to_utf16(p.caret())), p.caret());
+        }
+    }
+}

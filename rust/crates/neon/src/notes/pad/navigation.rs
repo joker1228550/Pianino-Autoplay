@@ -40,8 +40,12 @@ impl Pad {
     pub(super) fn wrap(&mut self) {
         self.starts.clear();
         self.starts.push(0);
+        self.wrap_from(0);
+    }
+    pub(super) fn wrap_from(&mut self, row: usize) {
+        self.starts.truncate(row + 1);
         let mut col = 0;
-        for i in 0..self.cells.len() - 1 {
+        for i in self.starts[row]..self.cells.len() - 1 {
             let cell = &mut self.cells[i];
             cell.col = col as u32;
             if cell.width() == 0 {

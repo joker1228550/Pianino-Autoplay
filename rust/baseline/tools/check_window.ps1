@@ -4158,6 +4158,73 @@ Version: 3.2
         }
     }
     Write-Host "M1_TEXT_KEYS_PASS $($klog.Count-$startKeys) profile checks"
+    # T07/T08 transition. One sheet, the same part through the notation
+    # editor and the previous independent MIDI export must agree.
+    $longInput=Join-Path $profileRoot 'Phrase.autoplay'
+    $longProject=[IO.Path]::ChangeExtension($longInput,'pianino')
+    $longOutput=[IO.Path]::ChangeExtension($longInput,'majestic.mid')
+    [IO.File]::Copy((Join-Path $fixtureDir 't08-tail.autoplay'),$longInput)
+    $longDigest=(Get-FileHash -LiteralPath $longInput).Hash
+    foreach($inputPath in @($longInput,$longProject)){
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        foreach($item in @('--ci','--extended-keys',$Bank,$inputPath)){$info.ArgumentList.Add($item)}
+        $child=[Diagnostics.Process]::Start($info)
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready 'T07 to T08'
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        if($inputPath -eq $longInput){
+            $window.Tap(0x45)
+            Wait-PianinoText 'Phrase source' 30 1
+            Wait-PianinoText 'Phrase two independent attacks' 70 2
+            Save-PianinoFrame phrase-source Ready 880 520
+            $window.ClickSync(265,398)
+            Wait-PianinoText 'Phrase as text' 160 1
+            $window.TypeScore("; Долгая до и короткая ми`r")
+            Wait-PianinoText 'Phrase comment entered' 165 0
+            $window.ClickSync(240,471)
+            Wait-PianinoText 'Phrase preview' 170 1
+            Wait-PianinoText 'Phrase audio' 58 2
+            $window.ClickSync(240,471)
+            Wait-PianinoText 'Phrase stop' 170 0
+            Save-PianinoFrame phrase-text Ready 880 520
+            $window.ClickSync(757,471)
+            Wait-PianinoText 'Phrase active' 161 1
+            Wait-PianinoText 'Phrase preserves note count' 70 2
+            $window.Tap(0x53)
+            Wait-PianinoText 'Phrase saved' 37 1
+            Close-PianinoRun Ready
+            if((Get-FileHash -LiteralPath $longInput).Hash -ne $longDigest){throw 'T07 to T08 changed the source'}
+            Remove-Item -LiteralPath $longInput
+        }else{
+            Wait-PianinoText 'Phrase from saved text' 161 1
+            Wait-PianinoText 'Phrase studio after restart' 30 0
+            $window.Tap(0x78)
+            Wait-PianinoGame 'Phrase preparation' 101 1
+            Wait-PianinoGame 'Phrase ordinary projection' 103 0
+            Wait-PianinoGame 'Phrase original tempo' 102 100
+            Save-PianinoFrame phrase-classic Ready 880 520
+            $window.ClickSync(248,99)
+            Wait-PianinoGame 'Phrase separate taps' 103 2
+            Wait-PianinoGame 'Phrase option selected' 128 1
+            Wait-PianinoGame 'Phrase preview has not changed the part' 111 2
+            Save-PianinoFrame phrase-repeats Ready 880 520
+            $window.Tap(0x53)
+            Wait-PianinoGame 'Phrase confirm copy' 105 83
+            $window.Tap(13)
+            Wait-PianinoGame 'Phrase saved MIDI' 110 1
+            $evidence.majestic['notation_sha256']=(Get-FileHash -LiteralPath $longOutput).Hash.ToLowerInvariant()
+            if($evidence.majestic.notation_sha256 -ne $evidence.majestic.tail_sha256){throw 'T07/T08 timing changed after applying text'}
+            $window.Tap(13)
+            Wait-PianinoGame 'Phrase applied' 106 1
+            Wait-PianinoGame 'Phrase four attacks' 111 4
+            Close-PianinoRun Ready
+        }
+    }
+    Write-Host 'M1_TEXT_TAILS_PASS identical prepared MIDI from text and the source sheet'
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

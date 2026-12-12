@@ -127,7 +127,6 @@ impl Pad {
         }
     }
     fn restore(&mut self, view: View) {
-        self.rebuild();
         self.preferred_col = None;
         self.cursor = view.cursor;
         self.restore_top(self.row(self.index(view.first_byte)));
@@ -139,6 +138,69 @@ impl Pad {
         grapheme::scan(&self.text, &mut self.cells);
         self.wrap();
         self.search();
+    }
+    // The text has already changed. Reuse its two untouched runs of cells
+    // only when both old endpoints and the intervening Unicode state are known.
+    fn refresh(&mut self, at: usize, removed: usize, inserted: usize) {
+        // Keep the temporary cell buffer small on large pastes.
+        if inserted > 16_384 {
+            self.rebuild();
+            return;
+        }
+        let first = self.index(at);
+        let next = self.index(at + removed);
+        let last = self.cells.len() - 1;
+        let left = first.saturating_sub(1);
+        let right = (next + 1).min(last);
+        let start = self.byte(left);
+        if self.byte(first) != at
+            || self.byte(next) != at + removed
+            || (first > 0 && !grapheme::resets(&self.text[start..]))
+            || (next < last && !grapheme::resets(&self.text[at + inserted..]))
+        {
+            self.rebuild();
+            return;
+        }
+        // Include the first unchanged starter on the right. Even if the
+        // replacement ends in Prepend, context agrees after this cluster.
+        let old_end = self.byte(right);
+        let end = old_end - removed + inserted;
+        let row = self.row(left.saturating_sub(1));
+        let mut changed = Vec::new();
+        grapheme::scan(&self.text[start..end], &mut changed);
+        let units = self.cells[left].units;
+        let old_units = self.cells[right].units;
+        let new_units = units + changed.pop().unwrap().units;
+        for c in &mut changed {
+            c.byte += start as u32;
+            c.units += units;
+        }
+        let suffix = left + changed.len();
+        self.cells.splice(left..right, changed);
+        for c in &mut self.cells[suffix..] {
+            c.byte = c.byte - old_end as u32 + end as u32;
+            c.units = c.units - old_units + new_units;
+        }
+        self.wrap_from(row);
+        // A single-byte hit cannot overlap another. Longer patterns can
+        // change the entire sequence of accepted matches, so replay KMP.
+        if self.query.len() != 1 {
+            self.search();
+            return;
+        }
+        let lo = self.matches.partition_point(|m| m.start < start);
+        let hi = self.matches.partition_point(|m| m.start < old_end);
+        for m in &mut self.matches[hi..] {
+            m.start = m.start - old_end + end;
+            m.end = m.start + 1;
+        }
+        let byte = self.query.as_bytes()[0];
+        let hits = self.cells[left..=suffix].windows(2).filter_map(|pair| {
+            let pos = pair[0].byte as usize;
+            (pair[1].byte == pair[0].byte + 1 && self.text.as_bytes()[pos] == byte)
+                .then_some(pos..pos + 1)
+        });
+        self.matches.splice(lo..hi, hits);
     }
     fn index(&self, byte: usize) -> usize {
         self.cells.partition_point(|c| c.byte as usize <= byte) - 1
@@ -221,7 +283,7 @@ impl Pad {
         let removed = self.text[range.clone()].to_owned();
         let at = range.start;
         self.text.replace_range(range, text);
-        self.rebuild();
+        self.refresh(at, removed.len(), text.len());
         // A paste or deletion can join neighbours into a different cluster.
         // Undo therefore stores the exact splice, not the snapped selection.
         let caret = self.ceil(at + text.len());
@@ -264,6 +326,7 @@ impl Pad {
             &change.removed,
         );
         let before = change.before;
+        self.refresh(change.at, change.inserted.len(), change.removed.len());
         self.restore(before);
         true
     }
@@ -278,6 +341,7 @@ impl Pad {
             &change.inserted,
         );
         let after = change.after;
+        self.refresh(change.at, change.removed.len(), change.inserted.len());
         self.restore(after);
         true
     }

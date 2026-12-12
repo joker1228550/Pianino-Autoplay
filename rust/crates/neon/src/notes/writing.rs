@@ -383,4 +383,62 @@ mod tests {
         assert_eq!(e.char_unit(0xdfb9), None);
         assert!(!b.dirty());
     }
+    #[test]
+    fn typed_long_note_survives_a_project_restart_and_majestic_repreparation() {
+        use crate::keys::Mapping;
+        use pianino_assist::majestic::{Clock, Profile, Tempo, prepare, prepare_with_tails};
+        let raw = include_bytes!("../../../../fixtures/t08-tail.autoplay");
+        let dir = std::env::temp_dir().join(format!("pianino-text-tail-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let mut book = Book::read(&dir.join("long.autoplay"), raw).unwrap();
+        book.open_text().unwrap();
+        let editor = book.text.as_mut().unwrap();
+        let generated = editor.check().unwrap();
+        editor.pad.select_all();
+        editor
+            .pad
+            .replace(
+                "; Две ноты. Держать клавишу в игре не нужно.\r\nt<1000,7000,81> u<6000,250,72>",
+            )
+            .unwrap();
+        editor.edited();
+        let typed = editor.check().unwrap();
+        assert_eq!(generated.bytes(), typed.bytes());
+        book.apply_text(&typed).unwrap();
+        book.save().unwrap();
+        let mut book = reopen(&book);
+        assert!(book.backup.is_some());
+        let original = book.original_book().root();
+        assert_eq!(original.bytes(), raw);
+        let active = &book.project;
+        assert_eq!(active.bytes(), typed.bytes());
+        for mapping in [Mapping::Studio, Mapping::Virtual] {
+            let layout = mapping.preparation();
+            let classic = prepare(active, &layout, Tempo::Keep).unwrap();
+            assert_eq!(classic.report.clock, Clock::Onsets);
+            assert_eq!(classic.generated, [false, false]);
+            for extra in [false, true] {
+                let arrange = |p: &Project| {
+                    prepare_with_tails(p, &layout, Tempo::Keep, Profile::Preparation, Some(extra))
+                        .unwrap()
+                };
+                let expected = arrange(original);
+                let got = arrange(active);
+                assert_eq!(expected.generated, got.generated);
+                assert_eq!(expected.midi().unwrap(), got.midi().unwrap());
+                assert_eq!(got.report.added, if extra { 2 } else { 0 });
+                let mut copy = Project::new(got.midi().unwrap()).unwrap();
+                for _ in 0..5 {
+                    let again = prepare(&copy, &layout, Tempo::Keep).unwrap();
+                    assert_eq!(again.report.restored, got.report.added);
+                    assert_eq!(again.midi().unwrap(), got.midi().unwrap());
+                    copy = Project::new(again.midi().unwrap()).unwrap();
+                }
+            }
+        }
+        book.return_source();
+        book.save().unwrap();
+        assert_eq!(reopen(&book).root().bytes(), raw);
+        fs::remove_dir_all(dir).unwrap();
+    }
 }

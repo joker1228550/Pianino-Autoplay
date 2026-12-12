@@ -77,7 +77,7 @@ impl State {
 
 // Sized for the two-million-byte editor limit. The final sentinel permits
 // direct indexing of the position after each cluster, even on an empty page.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct Cell {
     pub byte: u32,
     pub units: u32,
@@ -101,11 +101,23 @@ pub(super) fn starts(text: &str) -> impl Iterator<Item = u32> + '_ {
         .filter_map(move |(n, c)| (!state.push(properties(c)) || n == 0).then_some(n as u32))
 }
 
+// Such a starter clears all context used by State::push (including the
+// regional-indicator count and the pictograph and Indic lookbehinds).
+pub(super) fn resets(text: &str) -> bool {
+    text.chars()
+        .next()
+        .is_some_and(|c| properties(c) & !WIDE == 0)
+}
+
 pub(super) fn scan(text: &str, cells: &mut Vec<Cell>) {
     cells.clear();
     let capacity = text.chars().count() + 1;
     if capacity > cells.capacity() {
-        cells.reserve_exact(capacity.next_multiple_of(1024));
+        cells.reserve_exact(if capacity < 1024 {
+            capacity
+        } else {
+            capacity.next_multiple_of(1024)
+        });
     }
     let mut state = State::default();
     let mut units = 0;

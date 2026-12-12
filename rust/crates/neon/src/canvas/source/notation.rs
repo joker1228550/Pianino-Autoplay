@@ -37,7 +37,7 @@ impl Layout {
             Button(FIND, w - 130 - search, 89, search, "Поиск"),
             Button(PREV, w - 122, 89, 39, "↑"),
             Button(NEXT, w - 75, 89, 39, "↓"),
-            Button(PLAY, 176, bottom, 138, "Слушать"),
+            Button(PLAY, 176, bottom, 162, "Слушать"),
             Button(SAVE, w - 469, bottom, 232, "Сохранить черновик"),
             Button(APPLY, w - 225, bottom, 189, "Применить"),
         ]
@@ -258,11 +258,11 @@ impl Canvas<'_> {
         }
         let (x, w, name) = if id == PLAY {
             if e.playing {
-                self.round(x + 18, y - 6, 12, 12, 3, CYAN);
+                self.round(x + 15, y - 6, 12, 12, 3, CYAN);
             } else {
-                self.triangle(x + 18, y, CYAN);
+                self.triangle(x + 15, y, CYAN);
             }
-            (x + 24, w - 28, if e.playing { "Стоп" } else { name })
+            (x + 36, w - 40, if e.playing { "Стоп" } else { name })
         } else {
             (x, w, name)
         };
