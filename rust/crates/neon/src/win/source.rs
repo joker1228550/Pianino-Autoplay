@@ -12,9 +12,22 @@ pub(super) struct Take {
     duration: u64,
 }
 impl Take {
+    pub(super) fn retone(&mut self, tone: pianino_preview::Tone, frames: u64) {
+        self.player.set_sound(tone, 1., 0, frames);
+        if let Some(t) = &mut self.practice {
+            t.length = frames;
+            self.duration = pianino_preview::scaled_frame(frames, t.session.speed());
+        } else {
+            self.duration = frames;
+        }
+    }
     fn prepare(app: &App, project: &Project) -> Result<Self, &'static str> {
-        let song = project.song();
-        let duration = Preview::prepare(song, &app.bank)
+        let song = if app.practice.is_none() && !app.sound.play_version {
+            project.original()
+        } else {
+            project.song()
+        };
+        let duration = Preview::prepare_tone(song, &app.bank, 100, None, None, app.sound.applied)
             .map_err(|_| "Проверьте диапазон, длительность и число звучащих нот")?
             .status()
             .duration;
@@ -38,6 +51,7 @@ impl Take {
         let mask = practice.as_ref().map(|t| t.session.assigned().to_vec());
         let mut player = Player::new(song.clone(), Arc::clone(&app.bank), app.ci, duration, mask)
             .map_err(|_| "Не удалось открыть проигрыватель")?;
+        player.set_sound(app.sound.applied, 1., 0, duration);
         let duration = if let Some(t) = &mut practice {
             t.apply(&mut chart, &mut player)?
         } else {
@@ -88,7 +102,7 @@ fn listen(app: &mut App, k: usize) -> Result<(), &'static str> {
         b.project.clone()
     };
     let song = if k == 0x41 { p.original() } else { p.song() };
-    let duration = Preview::prepare(song, &app.bank)
+    let duration = Preview::prepare_tone(song, &app.bank, 100, None, None, app.sound.applied)
         .map_err(|_| "Эту версию нельзя воспроизвести. Проверьте состав партии")?
         .status()
         .duration;
@@ -112,6 +126,7 @@ fn listen(app: &mut App, k: usize) -> Result<(), &'static str> {
         Some(mask.clone()),
     )
     .map_err(|_| "Ошибка запуска прослушивания")?;
+    player.set_sound(app.sound.applied, 1., 0, duration);
     player.configure_range(100, mask, Some(from..end))?;
     player.set_volume(app.player.volume());
     player.action(0);

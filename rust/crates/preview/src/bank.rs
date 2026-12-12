@@ -149,7 +149,17 @@ impl Voice<'_> {
     /// Age is an absolute 44,100 Hz output frame relative to note-on.
     /// No envelope is applied here; the transport controls key release.
     pub fn sample(&self, age_frames: u64) -> f32 {
-        let mut phase = age_frames as f64 * self.step;
+        self.sample_at(age_frames as f64)
+    }
+
+    /// Multiply the stock linear response by a gentle taper, preserving
+    /// the recorded velocity split and the full-scale attack at 127.
+    pub(super) fn shape_velocity(&mut self, velocity: u8) {
+        self.gain *= 0.5 + 0.5 * f32::from(velocity) / 127.0;
+    }
+
+    pub(super) fn sample_at(&self, age_frames: f64) -> f32 {
+        let mut phase = age_frames * self.step;
         let (limit, wrap) = if let Some((start, end)) = self.looping {
             if phase >= end as f64 {
                 phase = start as f64 + (phase - end as f64) % (end - start) as f64;

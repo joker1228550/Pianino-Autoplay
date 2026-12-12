@@ -1,11 +1,17 @@
 #![forbid(unsafe_code)]
 //! Offline verification harness only. No installation or audio device required.
 
-use pianino_preview::{Preview, RATE, bank::Bank};
+use pianino_preview::{
+    Preview, RATE, Tone,
+    bank::Bank,
+    compare,
+    wav::{self, header},
+};
 use std::error::Error;
 use std::fs::{self, File};
-use std::io::{self, BufWriter, Read, Write};
+use std::io::{BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
@@ -24,19 +30,10 @@ fn read_bounded(path: &Path, limit: usize) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
-fn header(out: &mut impl Write, frames: u64) -> io::Result<()> {
-    let size = frames
-        .checked_mul(2)
-        .and_then(|n| u32::try_from(n).ok())
-        .filter(|&n| n <= u32::MAX - 36)
-        .ok_or(io::ErrorKind::InvalidInput)?;
-    out.write_all(b"RIFF")?;
-    out.write_all(&(36 + size).to_le_bytes())?;
-    out.write_all(b"WAVEfmt \x10\0\0\0\x01\0\x01\0")?;
-    out.write_all(&RATE.to_le_bytes())?;
-    out.write_all(&(2 * RATE).to_le_bytes())?;
-    out.write_all(b"\x02\0\x10\0data")?;
-    out.write_all(&size.to_le_bytes())
+enum Mode<'a> {
+    Full,
+    Stem { guide: bool, level: &'a str },
+    Matched(Tone),
 }
 
 fn run() -> Result<()> {
@@ -44,8 +41,16 @@ fn run() -> Result<()> {
         .skip(1)
         .map(PathBuf::from)
         .collect::<Vec<_>>();
-    let (bank_path, input, output, stem) = match paths.as_slice() {
-        [bank, input, out] => (bank, input, out, None),
+    let (bank_path, input, output, mode) = match paths.as_slice() {
+        [bank, input, out] => (bank, input, out, Mode::Full),
+        [mode, choice, bank, input, out] if mode == Path::new("--matched") => {
+            let tone = match choice.to_str() {
+                Some("classic") => Tone::Classic,
+                Some("expressive") => Tone::Expressive,
+                _ => return Err("expected classic or expressive".into()),
+            };
+            (bank, input, out, Mode::Matched(tone))
+        }
         [mode, level, bank, input, out]
             if mode == Path::new("--part") || mode == Path::new("--guide") =>
         {
@@ -53,14 +58,14 @@ fn run() -> Result<()> {
                 bank,
                 input,
                 out,
-                Some((
-                    mode == Path::new("--guide"),
-                    level.to_str().ok_or("invalid level")?,
-                )),
+                Mode::Stem {
+                    guide: mode == Path::new("--guide"),
+                    level: level.to_str().ok_or("invalid level")?,
+                },
             )
         }
         _ => return Err(
-            "usage: pianino-probe [--part|--guide level] <bank.bin> <input.mid> <new-output.wav>"
+            "usage: pianino-probe [--part|--guide level | --matched classic|expressive] <bank.bin> <input.mid> <new-output.wav>"
                 .into(),
         ),
     };
@@ -69,7 +74,23 @@ fn run() -> Result<()> {
     }
     let song = pianino_midi::parse(&read_bounded(input, pianino_midi::MAX_FILE_BYTES)?)?;
     let bank = Bank::decode(&read_bounded(bank_path, 28_681_288)?)?;
-    let (song, original_duration) = if let Some((guide, level)) = stem {
+    if let Mode::Matched(tone) = mode {
+        // No tags, mode-specific names or duration differences inside the
+        // blind pair. The operator supplies separate anonymous file names.
+        let cancel = AtomicBool::new(false);
+        let levels = compare::analyze(&song, &bank, &cancel)?;
+        let mut preview = compare::plan(&song, &bank, levels, tone)?;
+        preview.pad_to(levels.longest())?;
+        wav::export(output, preview, &cancel)?;
+        println!(
+            "notes={} frames={} sample_rate={} clipped=0",
+            song.notes.len(),
+            levels.longest(),
+            RATE
+        );
+        return Ok(());
+    }
+    let (song, original_duration) = if let Mode::Stem { guide, level } = mode {
         let len = Preview::prepare(&song, &bank)?.status().duration;
         let p = pianino_preview::practice::split(&song, level)?;
         (if guide { p.guide } else { p.backing }, len)

@@ -8,6 +8,7 @@
 
 use std::collections::{BTreeMap, VecDeque};
 use std::fmt;
+use std::sync::Arc;
 
 mod editor;
 mod meter;
@@ -63,6 +64,9 @@ pub struct Note {
     pub pitch: u8,
     pub velocity: u8,
     pub release_velocity: u8,
+    /// Number of earlier note-offs in the merged source. Preserved across
+    /// edits and stem splits to order same-tick pedal changes and releases.
+    pub release_order: u32,
     /// Zero-based channel and track of the attack.
     pub channel: u8,
     pub track: u16,
@@ -73,11 +77,38 @@ pub struct Note {
     pub end_us: u64,
 }
 
+/// Piano automation, in source order within each tick. Both the SMF port
+/// number and the channel are part of the route, independently of track.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Control {
+    pub tick: u64,
+    pub port: u8,
+    pub channel: u8,
+    /// Apply this event before a note-off at this tick if this value
+    /// is less than or equal to that note's zero-based release order.
+    pub prior_releases: u32,
+    pub message: ControlMessage,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ControlMessage {
+    Change(u8, u8),
+    PitchBend(u16),
+}
+
+impl Song {
+    pub fn controls(&self) -> &[Control] {
+        &self.tempo_map.controls
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TempoMap {
     ppq: u16,
     segments: Vec<Segment>,
     meters: Vec<meter::Meter>,
+    // Share the immutable source timeline between document projections.
+    controls: Arc<Vec<Control>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -94,6 +125,7 @@ impl TempoMap {
         Self {
             ppq,
             meters: Vec::new(),
+            controls: Arc::default(),
             segments: vec![Segment {
                 tick: 0,
                 numerator: 0,
@@ -168,6 +200,7 @@ enum Message {
     Meter(meter::Signature),
     Attack(Key, u8),
     Release(Key, u8),
+    Control(u8, u8, ControlMessage),
 }
 
 struct Event {
@@ -192,6 +225,8 @@ fn decode(bytes: &[u8], mut provenance: Option<&mut Vec<editor::Pair>>) -> Resul
     input.events.sort_unstable_by_key(|e| (e.tick, e.offset));
     let mut tempo_map = TempoMap::new(input.ppq);
     let mut notes = Vec::with_capacity(input.attacks);
+    let mut controls = Vec::new();
+    let mut releases = 0;
     let mut active: BTreeMap<Key, VecDeque<(usize, usize)>> = BTreeMap::new();
 
     for event in input.events {
@@ -199,6 +234,13 @@ fn decode(bytes: &[u8], mut provenance: Option<&mut Vec<editor::Pair>>) -> Resul
             .tick_to_us(event.tick)
             .ok_or_else(|| Error::at(event.offset, "timestamp overflow"))?;
         match event.message {
+            Message::Control(port, channel, message) => controls.push(Control {
+                tick: event.tick,
+                prior_releases: releases,
+                port,
+                channel,
+                message,
+            }),
             Message::Tempo(value) => tempo_map.change(event.tick, value),
             Message::Meter(signature) => {
                 if input.meters_valid {
@@ -224,6 +266,7 @@ fn decode(bytes: &[u8], mut provenance: Option<&mut Vec<editor::Pair>>) -> Resul
                     pitch: key.pitch,
                     velocity,
                     release_velocity: 0,
+                    release_order: 0,
                     channel: key.channel,
                     track: event.id.track,
                     port: key.port,
@@ -247,6 +290,8 @@ fn decode(bytes: &[u8], mut provenance: Option<&mut Vec<editor::Pair>>) -> Resul
                     };
                 }
                 notes[index].release_velocity = velocity;
+                notes[index].release_order = releases;
+                releases += 1;
                 notes[index].end_tick = event.tick;
                 notes[index].end_us = at;
                 if queue.is_empty() {
@@ -261,6 +306,7 @@ fn decode(bytes: &[u8], mut provenance: Option<&mut Vec<editor::Pair>>) -> Resul
     let duration_us = tempo_map
         .tick_to_us(input.end_tick)
         .ok_or_else(|| Error::at(bytes.len(), "duration overflow"))?;
+    tempo_map.controls = Arc::new(controls);
     Ok(Song {
         format: input.format,
         track_count: input.track_count,

@@ -2,7 +2,7 @@
 use crate::hud::CountIn;
 use pianino_midi::Song;
 use pianino_output::{Output, Sink, StartGate, State, wasapi::Wasapi};
-use pianino_preview::{Preview, RATE, bank::Bank, live, scaled_frame};
+use pianino_preview::{Preview, RATE, Tone, bank::Bank, live, scaled_frame};
 use std::cell::Cell;
 use std::ops::Range;
 use std::sync::{
@@ -80,7 +80,26 @@ impl Run {
     }
 }
 
+/// Immutable request. A later toggle must not affect an opening device.
+#[derive(Clone, Copy)]
+struct Sound {
+    tone: Tone,
+    gain: f32,
+    anchor: u64,
+}
+impl Default for Sound {
+    fn default() -> Self {
+        Self {
+            tone: Tone::Classic,
+            gain: 1.,
+            anchor: 0,
+        }
+    }
+}
+
 struct Job {
+    sound: Sound,
+    length: u64,
     run: Arc<Run>,
     speed: u8,
     monitor: Option<live::Receiver>,
@@ -110,6 +129,7 @@ impl Mailbox {
 }
 
 pub struct Player {
+    sound: Sound,
     pub rehearse: bool,
     count: Option<CountIn>,
     assigned: Option<Vec<bool>>,
@@ -150,6 +170,8 @@ impl Player {
             .spawn(move || {
                 while !requests.closing.load(Acquire) {
                     let Some(Job {
+                        sound,
+                        length,
                         run,
                         speed,
                         monitor,
@@ -163,21 +185,32 @@ impl Player {
                         run.publish(Phase::Stopped, 0);
                         continue;
                     }
-                    let prepared = match range {
-                        Some(range) => Preview::prepare_range(&song, &bank, speed, monitor, range),
-                        None => Preview::prepare_at(&song, &bank, speed, monitor).and_then(
-                            |mut preview| {
-                                preview.pad_to(scaled_frame(duration, speed))?;
+                    let full = range.is_none();
+                    let prepared =
+                        Preview::prepare_tone(&song, &bank, speed, monitor, range, sound.tone)
+                            .and_then(|mut preview| {
+                                if full {
+                                    preview.pad_to(scaled_frame(length, speed))?;
+                                }
+                                if sound.anchor >= preview.status().duration {
+                                    return Err("invalid audition position");
+                                }
+                                preview.set_gain(sound.gain);
                                 Ok(preview)
-                            },
-                        ),
-                    };
+                            });
                     let result = prepared.map_err(String::from).and_then(|preview| {
                         if !check.is_current(run.id) {
                             return Ok(());
                         }
                         if simulation {
-                            drive(preview, TimedSink::new(), &run, &check, &level)
+                            drive(
+                                preview,
+                                sound.anchor,
+                                TimedSink::new(),
+                                &run,
+                                &check,
+                                &level,
+                            )
                         } else {
                             let opened = Wasapi::open();
                             if !check.is_current(run.id) {
@@ -187,7 +220,7 @@ impl Player {
                             // Publish from the actual stream before Playing. A
                             // different device never inherits an old correction.
                             let _ = run.output.set(stream.profile_key());
-                            drive(preview, stream, &run, &check, &level)
+                            drive(preview, sound.anchor, stream, &run, &check, &level)
                         }
                     });
                     // A failure to flush an active stream is observable even
@@ -201,6 +234,7 @@ impl Player {
             })
             .map_err(|e| e.to_string())?;
         Ok(Self {
+            sound: Sound::default(),
             assigned,
             duration,
             range: None,
@@ -259,6 +293,11 @@ impl Player {
             });
         }
         phase.busy() && phase != Phase::CountPaused
+    }
+
+    pub fn set_sound(&mut self, tone: Tone, gain: f32, anchor: u64, length: u64) {
+        self.sound = Sound { tone, gain, anchor };
+        self.duration = length;
     }
 
     pub fn volume(&self) -> u8 {
@@ -362,6 +401,8 @@ impl Player {
         let (input, monitor) = self.assigned.as_deref().map(live::channel).unzip();
         self.input = input;
         self.mailbox.request(Job {
+            sound: self.sound,
+            length: self.duration,
             run: run.clone(),
             speed: self.speed,
             range: self.range.clone(),
@@ -454,6 +495,7 @@ impl Drop for Player {
 
 fn drive<S: Sink>(
     preview: Preview<'_>,
+    anchor: u64,
     sink: S,
     run: &Run,
     gate: &StartGate,
@@ -461,6 +503,9 @@ fn drive<S: Sink>(
 ) -> Result<(), String> {
     let mut out = Output::new(preview, sink)?;
     out.set_volume(volume.load(Acquire))?;
+    if anchor != 0 {
+        out.cue(anchor)?;
+    }
     // Focus can be lost before WASAPI has opened. In that case never
     // start the endpoint, even briefly, until an explicit resume.
     while gate.is_current(run.id) {
@@ -499,7 +544,7 @@ fn drive<S: Sink>(
             State::Finished => Phase::Finished,
             _ => return Err("invalid transport state".into()),
         };
-        run.publish(phase, s.position);
+        run.publish(phase, s.position.saturating_sub(anchor));
         run.applied.store(toggles, Release);
         if done {
             return Ok(());
@@ -574,6 +619,7 @@ mod tests {
     /// interleavings deterministic without sleeps or a sound device.
     fn fixture() -> Player {
         Player {
+            sound: Sound::default(),
             assigned: None,
             duration: 10 * u64::from(RATE),
             range: None,

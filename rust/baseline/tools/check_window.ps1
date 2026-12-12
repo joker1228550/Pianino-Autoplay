@@ -1838,6 +1838,216 @@ try {
     $evidence.rehearsal['elapsed_ms'] = $clock.ElapsedMilliseconds - $rehearsalStart
     Write-Host "T29_PASS $($evidence.rehearsal.checks.Count) checks, two synthetic MIDI inputs, isolated saved take."
 
+    # P06 / T30. Exercise the real stock-bank export from an owned window.
+    # The audition device is still the --ci clock. No physical audio claim.
+    $child.Dispose()
+    $child = $null
+    $window = $null
+    $soundStart = $clock.ElapsedMilliseconds
+    $fixture = Join-Path (Split-Path -Parent $Midi) 'p06-dusk.mid'
+    $dusk = Join-Path $profileRoot 'dusk.mid'
+    $wav = Join-Path $profileRoot 'dusk.wav'
+    $nextWav = Join-Path $profileRoot 'dusk-2.wav'
+    [IO.File]::Copy($fixture, $dusk)
+    $info.ArgumentList.Clear()
+    foreach ($item in @('--ci', $Bank, $dusk)) { $info.ArgumentList.Add($item) }
+    $evidence['sound'] = [ordered]@{
+        source_sha256=(Get-FileHash -LiteralPath $fixture).Hash.ToLowerInvariant()
+        bank='Stock piano'; physical_sound=$false; human_listening=$false
+        checks=[Collections.Generic.List[object]]::new()
+    }
+    function Wait-PianinoSound([string]$Step, [int]$Metric, [int]$Expected) {
+        $deadline = $clock.ElapsedMilliseconds + 6000
+        do {
+            $value = $window.Rehearsal($Metric)
+            if ($window.Rehearsal(89) -eq 1) { break }
+            if ($value -eq $Expected) {
+                $evidence.sound.checks.Add([ordered]@{
+                    step=$Step; metric=$Metric; value=$value; ms=$clock.ElapsedMilliseconds
+                })
+                return
+            }
+            [Threading.Thread]::Sleep(10)
+        } while ($clock.ElapsedMilliseconds -lt $deadline)
+        $size = $window.Client()
+        if ($window.State() -eq 'Ready') {
+            Save-PianinoFrame sound-error Ready $size[0] $size[1]
+        }
+        throw "T30 $Step. Metric $Metric expected $Expected, observed $value. Error flag $($window.Rehearsal(89))."
+    }
+    function Test-PianinoWave([string]$Path) {
+        # The last CC64 lift at 10.600 seconds starts a 600 ms release.
+        # Legacy rendering ends at 10.970 s. Zero-padding must not pass.
+        $frames = 493920
+        $data = [IO.File]::ReadAllBytes($Path)
+        if ($data.Length -ne (44 + $frames * 2) -or
+            [Text.Encoding]::ASCII.GetString($data,0,4) -ne 'RIFF' -or
+            [BitConverter]::ToUInt32($data,4) -ne ($data.Length - 8) -or
+            [Text.Encoding]::ASCII.GetString($data,8,8) -ne 'WAVEfmt ' -or
+            [BitConverter]::ToUInt32($data,16) -ne 16 -or
+            [BitConverter]::ToUInt16($data,20) -ne 1 -or
+            [BitConverter]::ToUInt16($data,22) -ne 1 -or
+            [BitConverter]::ToUInt32($data,24) -ne 44100 -or
+            [BitConverter]::ToUInt32($data,28) -ne 88200 -or
+            [BitConverter]::ToUInt16($data,32) -ne 2 -or
+            [BitConverter]::ToUInt16($data,34) -ne 16 -or
+            [Text.Encoding]::ASCII.GetString($data,36,4) -ne 'data' -or
+            [BitConverter]::ToUInt32($data,40) -ne ($data.Length - 44)) {
+            throw 'T30 expected the full 11.2 s expressive WAV in mono PCM16 at 44100 Hz.'
+        }
+        $nonzero = 0
+        for ($i = 44 + 2 * 483777; $i -lt $data.Length; $i += 2) {
+            if ([BitConverter]::ToInt16($data,$i) -ne 0) { $nonzero++ }
+        }
+        if ($nonzero -eq 0) { throw 'T30 pedal tail contains only silence.' }
+        $evidence.sound['frames'] = $frames
+        $evidence.sound['tail_nonzero_frames_after_10970ms'] = $nonzero
+        $evidence.sound['wav_sha256'] = (Get-FileHash -LiteralPath $Path).Hash.ToLowerInvariant()
+        $pcm = [IO.MemoryStream]::new($data,44,$data.Length - 44,$false)
+        try {
+            $evidence.sound['pcm_sha256'] = (Get-FileHash -InputStream $pcm -Algorithm SHA256).Hash.ToLowerInvariant()
+        } finally { $pcm.Dispose() }
+    }
+    $child = [Diagnostics.Process]::Start($info)
+    $window = Get-PianinoWindow
+    Wait-PianinoState Ready 'T30 isolated stock piano'
+    Set-PianinoClientSize 1280 720
+    $window.SimulateFocus($true)
+    Wait-PianinoSound 'No panel at launch' 80 0
+    Wait-PianinoSound 'Classic is the default' 92 0
+    Wait-PianinoSound 'Initial player volume' 93 65
+    Save-PianinoFrame sound-ready Ready 1280 720
+    $window.Tap(0x77)
+    Wait-PianinoSound 'F8 opens comparison' 80 1
+    Wait-PianinoSound 'Matching complete' 81 0
+    Wait-PianinoSound 'Classic A initially selected' 82 0
+    Wait-PianinoSound 'Game version selected independently' 91 1
+    Wait-PianinoSound 'Opening comparison is silent' 85 0
+    Save-PianinoFrame sound Ready 1280 720
+    Set-PianinoClientSize 880 520
+    Save-PianinoFrame sound-compact Ready 880 520
+    $window.Tap(0x53)
+    Wait-PianinoSound 'S switches to original MIDI' 91 0
+    Wait-PianinoSound 'Matching after source switch' 81 0
+    Wait-PianinoSound 'Source switch leaves A selected' 82 0
+    $window.Tap(0x26)
+    Wait-PianinoSound 'Draft volume increased' 86 70
+    $window.Tap(0x27)
+    Wait-PianinoSound 'Right selects five seconds' 84 220500
+    $window.Tap(0x41)
+    Wait-PianinoSound 'A plays' 85 2
+    Wait-PianinoSound 'A starts in the pitch bend' 84 220500
+    $window.Tap(0x72)
+    Wait-PianinoSound 'F3 pauses A' 85 3
+    $window.Click(700,185)
+    Wait-PianinoSound 'Click compact B' 82 1
+    Wait-PianinoSound 'B plays' 85 2
+    Wait-PianinoSound 'B uses the same point' 84 220500
+    Wait-PianinoSound 'B preserves original MIDI selection' 91 0
+    $window.Tap(0x72)
+    Wait-PianinoSound 'F3 pauses B' 85 3
+    Save-PianinoFrame sound-paused Ready 880 520
+    $window.Tap(0x72)
+    Wait-PianinoSound 'F3 resumes B' 85 2
+    $window.Tap(0x73)
+    Wait-PianinoSound 'F4 ends audition' 85 4
+    $window.Tap(0x1B)
+    Wait-PianinoSound 'Escape cancels the draft' 80 0
+    Wait-PianinoSound 'Original tone restored' 92 0
+    Wait-PianinoSound 'Player volume restored' 93 65
+    Set-PianinoClientSize 1280 720
+    $window.Tap(0x77)
+    Wait-PianinoSound 'Reopen after cancellation' 80 1
+    Wait-PianinoSound 'Ready for blind comparison' 81 0
+    Wait-PianinoSound 'Source selection restored' 91 1
+    Wait-PianinoSound 'Draft volume restored' 86 65
+    Wait-PianinoSound 'Classic selected again' 82 0
+    $window.Tap(0x48)
+    Wait-PianinoSound 'H hides tone names' 83 1
+    Wait-PianinoSound 'Blind levels ready' 81 0
+    $window.Tap(0x57)
+    Wait-PianinoSound 'Blind export is unavailable' 87 0
+    $window.Tap(0x0D)
+    Wait-PianinoSound 'Blind Enter does not apply' 80 1
+    Wait-PianinoSound 'Names remain hidden' 83 1
+    $window.Tap(0x41)
+    Wait-PianinoSound 'Anonymous A plays' 85 2
+    Wait-PianinoSound 'Anonymous A selected' 82 0
+    $window.Tap(0x42)
+    Wait-PianinoSound 'Anonymous B selected' 82 1
+    Wait-PianinoSound 'Anonymous B plays' 85 2
+    $window.Tap(0x72)
+    Wait-PianinoSound 'Pause without revealing names' 85 3
+    Save-PianinoFrame sound-blind Ready 1280 720
+    $window.Tap(0x73)
+    Wait-PianinoSound 'Stop before revealing' 85 4
+    $window.Tap(0x48)
+    Wait-PianinoSound 'H reveals tone names' 83 0
+    Wait-PianinoSound 'Comparison ready after reveal' 81 0
+    $window.Tap(0x42)
+    Wait-PianinoSound 'Choose expressive B explicitly' 82 1
+    Wait-PianinoSound 'Audition the selected tone' 85 2
+    $window.Tap(0x73)
+    Wait-PianinoSound 'Stop before export' 85 4
+    $window.Tap(0x57)
+    Wait-PianinoSound 'W opens export summary' 87 1
+    Wait-PianinoSound 'Full expressive duration including release' 94 493920
+    Wait-PianinoSound 'No export before Enter' 90 0
+    if ([IO.File]::Exists($wav)) { throw 'T30 wrote WAV before confirmation.' }
+    Save-PianinoFrame sound-export Ready 1280 720
+    Set-PianinoClientSize 880 520
+    Save-PianinoFrame sound-export-compact Ready 880 520
+    $window.Click(734,470)
+    Wait-PianinoSound 'Explicitly save one WAV' 90 1
+    Wait-PianinoSound 'Export worker finished' 88 0
+    Wait-PianinoSound 'Return from export summary' 87 0
+    Test-PianinoWave $wav
+    Save-PianinoFrame sound-saved Ready 880 520
+    $window.Tap(0x57)
+    Wait-PianinoSound 'Second export confirmation' 87 1
+    $window.Tap(0x1B)
+    Wait-PianinoSound 'Back without another file' 87 0
+    Wait-PianinoSound 'Keep comparison open' 80 1
+    Wait-PianinoSound 'Only one successful export' 90 1
+    Wait-PianinoSound 'Export did not apply draft' 92 0
+    $window.Tap(0x28)
+    Wait-PianinoSound 'Lower draft volume' 86 60
+    $window.Tap(0x0D)
+    Wait-PianinoSound 'Enter applies selection' 80 0
+    Wait-PianinoSound 'Expressive tone applied to main player' 92 1
+    Wait-PianinoSound 'Apply commits draft volume' 93 60
+    $window.Tap(0x77)
+    Wait-PianinoSound 'Open applied settings' 80 1
+    Wait-PianinoSound 'Applied selection ready' 81 0
+    Wait-PianinoSound 'Retain expressive tone' 82 1
+    Wait-PianinoSound 'Retain monitor level' 86 60
+    $window.Tap(0x1B)
+    Wait-PianinoSound 'Return to studio' 80 0
+    Close-PianinoRun Ready
+    $evidence.sound['source_after_sha256'] = (Get-FileHash -LiteralPath $dusk).Hash.ToLowerInvariant()
+    if ($evidence.sound.source_after_sha256 -ne $evidence.sound.source_sha256 -or
+        (Get-FileHash -LiteralPath $fixture).Hash -ne $evidence.sound.source_sha256) {
+        throw 'T30 modified MIDI bytes.'
+    }
+    if ((Get-FileHash -LiteralPath $wav).Hash -ne $evidence.sound.wav_sha256 -or
+        [IO.File]::Exists($nextWav) -or [IO.Directory]::GetFiles($profileRoot, '*.wav').Length -ne 1 -or
+        [IO.Directory]::GetFiles($profileRoot, '*.partial').Length -ne 0) {
+        throw 'T30 cancelled export modified the first file or left another file behind.'
+    }
+    $evidence.sound['cancelled_at_confirmation'] = $true
+    # The pinned workflow collects WAVs in proof/ alongside its window/
+    # subdirectory. A local invocation writes exclusively under OutputDir.
+    $waveDir = $OutputDir
+    if ($env:GITHUB_ACTIONS -eq 'true' -and $env:RUNNER_TEMP) {
+        $proof = Join-Path $env:RUNNER_TEMP 'reference3187/proof'
+        if ($OutputDir -eq [IO.Path]::GetFullPath((Join-Path $proof 'window'))) {
+            $waveDir = $proof
+        }
+    }
+    [IO.File]::Copy($wav, (Join-Path $waveDir 'sound-dusk.wav'))
+    $evidence.sound['elapsed_ms'] = $clock.ElapsedMilliseconds - $soundStart
+    Write-Host "T30_PASS $($evidence.sound.checks.Count) checks, expressive WAV SHA-256 $($evidence.sound.wav_sha256)"
+
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence.passed = $true

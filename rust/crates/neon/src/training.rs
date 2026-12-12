@@ -25,7 +25,7 @@ pub struct Training {
     pub desk: Option<Desk>,
     pub restored: bool,
     pub original: Vec<(u64, u64)>,
-    length: u64,
+    pub(crate) length: u64,
     next: usize,
     // An early, already matched attack is never the next instruction.
     matched: [Option<u64>; 128],

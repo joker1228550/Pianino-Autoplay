@@ -5,6 +5,7 @@ mod lesson;
 mod neon;
 pub mod overlay;
 mod rehearsal;
+mod sound;
 mod source;
 use crate::layer::Dib;
 use crate::{
@@ -89,6 +90,24 @@ pub struct Layout {
     scale: f32,
 }
 
+// Reserve space for both Ctrl shortcuts before placing the calibration
+// target. Narrow clients keep an action name alongside each accelerator.
+#[derive(Clone, Copy)]
+struct HeaderAction {
+    left: i32,
+    right: i32,
+    label: &'static str,
+}
+impl HeaderAction {
+    fn hit(self, layout: &Layout, x: i32, y: i32) -> bool {
+        (layout.px(self.left)..layout.px(self.right)).contains(&x)
+            && (layout.px(13)..layout.px(51)).contains(&y)
+    }
+    fn room(self, key_width: i32) -> i32 {
+        self.right - self.left - 14 - key_width
+    }
+}
+
 impl Layout {
     pub fn new(w: i32, h: i32, dpi: u32) -> Self {
         let scale = (dpi as f32 / 96.0)
@@ -115,8 +134,32 @@ impl Layout {
             app,
         )
     }
+    fn header_actions(&self) -> [HeaderAction; 2] {
+        let (left, right, label) = match self.w {
+            ..932 => (284, 409, "Играть"),
+            932..1000 => (293, 486, "Играть самому"),
+            _ => (293, 515, "Играть самому"),
+        };
+        let start = (right + 8).max(self.w - 501);
+        let end = self.w - 325;
+        [
+            HeaderAction { left, right, label },
+            HeaderAction {
+                left: start,
+                right: end,
+                label: if end - start >= 150 {
+                    "Звучание"
+                } else {
+                    "Звук"
+                },
+            },
+        ]
+    }
+    pub fn sound_open(&self, x: i32, y: i32) -> bool {
+        self.header_actions()[1].hit(self, x, y)
+    }
     pub fn rehearsal_open(&self, x: i32, y: i32) -> bool {
-        (self.px(293)..self.px(515)).contains(&x) && (self.px(13)..self.px(51)).contains(&y)
+        self.header_actions()[0].hit(self, x, y)
     }
     fn slider(&self) -> (i32, i32) {
         (self.w - 225, self.w - 93)
@@ -378,7 +421,8 @@ impl Canvas<'_> {
         let (w, h) = (self.layout.w, self.layout.h);
         let compact = h < 680;
         self.bar(0, 0, w + 1, h + 1, BG);
-        let studio = app.midi.step == 0
+        let studio = !app.sound.open
+            && app.midi.step == 0
             && !app.calibration.active()
             && !app.book.open
             && app.practice.as_ref().is_none_or(|t| t.panel().is_none());
@@ -390,6 +434,10 @@ impl Canvas<'_> {
         self.bar(0, 63, w, 1, 0x292743);
         self.brand();
         self.bar(276, 24, 1, 16, 0x42405c);
+        if app.sound.open {
+            self.sound(app);
+            return;
+        }
         if app.midi.step != 0 {
             self.label((298, 32, 237), "Играть самому", 16, 600, WHITE, 0);
             self.round(450, 20, 63, 24, 8, 0x15363e);
@@ -411,33 +459,38 @@ impl Canvas<'_> {
         }
         let ready =
             studio && !app.state.busy() && app.practice.as_ref().is_none_or(|t| t.desk.is_none());
-        let view = if ready {
-            "Играть самому"
-        } else if app.practice.is_some() {
-            "Тренировка"
-        } else {
-            "Предпросмотр"
-        };
-        self.label((298, 32, 151), view, 16, 600, WHITE, 0);
         if ready {
-            self.round(450, 21, 58, 22, 6, 0x292944);
-            self.label(
-                (450, 32, 58),
-                if app.keys.0.contains(&7) {
-                    "Ctrl+F7"
-                } else {
-                    "F7"
-                },
-                12,
-                700,
-                MUTED,
-                1,
-            );
+            let [midi, sound] = self.layout.header_actions();
+            for (slot, key, ink) in [(midi, 7, WHITE), (sound, 8, CYAN)] {
+                let modified = app.keys.0.contains(&key);
+                let shortcut = match (key, modified) {
+                    (7, true) => "Ctrl+F7",
+                    (7, false) => "F7",
+                    (_, true) => "Ctrl+F8",
+                    (_, false) => "F8",
+                };
+                let wide_midi = key == 7 && w >= 1000;
+                let kw = if wide_midi || modified { 56 } else { 30 };
+                let x = slot.right - kw - 4;
+                self.label(
+                    (slot.left + 4, 32, slot.room(kw)),
+                    slot.label,
+                    if wide_midi { 16 } else { 14 },
+                    if key == 7 { 600 } else { 700 },
+                    ink,
+                    if wide_midi { 0 } else { 2 },
+                );
+                self.round(x, 21, kw, 22, 6, 0x292944);
+                self.label((x, 32, kw), shortcut, 12, 700, MUTED, 1);
+            }
         } else if app.practice.is_some() {
+            self.label((298, 32, 120), "Тренировка", 16, 600, WHITE, 0);
             self.round(419, 20, 65, 24, 8, 0x15363e);
             self.label((419, 32, 65), "Assist", 13, 700, CYAN, 1);
+        } else {
+            self.label((298, 32, 151), "Предпросмотр", 16, 600, WHITE, 0);
         }
-        if w >= 1050 {
+        if !ready && w >= 1050 {
             let output = if app.ci {
                 "Тестовый выход"
             } else {
@@ -1063,6 +1116,42 @@ impl Canvas<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ready_header_keeps_midi_sound_and_calibration_separate() {
+        for w in 850..=1051 {
+            let layout = Layout::new(w, 640, 96);
+            let [midi, sound] = layout.header_actions();
+            // Both keycaps may show Ctrl simultaneously.
+            assert!(midi.room(56) >= if w < 932 { 55 } else { 123 });
+            assert!(sound.room(56) >= if sound.label == "Звук" { 38 } else { 80 });
+            assert!(midi.right + 8 <= sound.left && sound.right <= w - 325);
+        }
+        for w in [
+            850, 864, 880, 931, 932, 999, 1000, 1024, 1050, 1280, 1366, 1920,
+        ] {
+            for dpi in [96, 120, 144, 168, 192] {
+                let layout = Layout::new(w, 640, dpi);
+                let [midi, sound] = layout.header_actions();
+                let y = layout.px(32);
+                for x in 0..w {
+                    let is_midi = layout.rehearsal_open(x, y);
+                    let is_sound = layout.sound_open(x, y);
+                    if is_midi || is_sound {
+                        assert!(!(is_midi && is_sound));
+                        assert!(!layout.calibration_open(x, y));
+                        assert!(!layout.mapping_hit(x, y));
+                    }
+                }
+                for x in [midi.left + 4, midi.right - 5] {
+                    assert!(layout.rehearsal_open(layout.px(x), y));
+                }
+                for x in [sound.left + 4, sound.right - 5] {
+                    assert!(layout.sound_open(layout.px(x), y));
+                }
+            }
+        }
+    }
 
     #[test]
     fn keyboard_focus_and_pointer_targets_share_the_layout_at_each_scale() {

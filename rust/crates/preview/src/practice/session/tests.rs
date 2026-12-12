@@ -11,6 +11,7 @@ pub(super) fn song(events: impl IntoIterator<Item = (u64, u8)>) -> Song {
             pitch,
             velocity: 80,
             release_velocity: 0,
+            release_order: 0,
             channel: 0,
             track: 0,
             port: 0,

@@ -1,6 +1,6 @@
 use super::{
-    Error, Event, Key, MAX_EVENTS, MAX_FILE_BYTES, MAX_METER_EVENTS, MAX_NOTES, MAX_TEMPO_EVENTS,
-    MAX_TRACKS, Message, NoteId, meter::Signature,
+    ControlMessage, Error, Event, Key, MAX_EVENTS, MAX_FILE_BYTES, MAX_METER_EVENTS, MAX_NOTES,
+    MAX_TEMPO_EVENTS, MAX_TRACKS, Message, NoteId, meter::Signature,
 };
 
 pub(super) struct Input {
@@ -248,6 +248,16 @@ fn read_track(mut c: Cursor<'_>, track: u16, input: &mut Input) -> Result<(), Er
                         Message::Attack(key, data2)
                     }
                     0x80 | 0x90 => Message::Release(key, data2),
+                    // Data Entry, volume, expression, pedal, NRPN/RPN
+                    // selectors and Reset All Controllers.
+                    0xb0 if matches!(data1, 6 | 7 | 11 | 38 | 64 | 98..=101 | 121) => {
+                        Message::Control(port, key.channel, ControlMessage::Change(data1, data2))
+                    }
+                    0xe0 => Message::Control(
+                        port,
+                        key.channel,
+                        ControlMessage::PitchBend(u16::from(data1) | (u16::from(data2) << 7)),
+                    ),
                     _ => continue,
                 }
             }

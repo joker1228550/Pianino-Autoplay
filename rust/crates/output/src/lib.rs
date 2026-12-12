@@ -309,6 +309,23 @@ impl<R: Source, S: Sink> Engine<R, S> {
 }
 
 impl<S: Sink> Engine<Preview<'_>, S> {
+    /// Cue an idle, offline-planned audition. No sound is submitted until
+    /// play_guarded. Unlike a practice loop, this keeps all release tails.
+    pub fn cue(&mut self, position: u64) -> Result<(), String> {
+        if self.status.state != State::Ready
+            || self.source.monitoring()
+            || position >= self.status.duration
+        {
+            return Err("cannot cue this preview".into());
+        }
+        self.source.seek(position)?;
+        self.source.play();
+        self.submitted = position;
+        self.status.position = position;
+        self.status.state = State::Paused;
+        Ok(())
+    }
+
     /// Practice pauses must not replay a previously held live key when the
     /// window regains focus. Reconstruct *only* the backing from the played
     /// cursor. The ordinary preview keeps its exact pending PCM as before.

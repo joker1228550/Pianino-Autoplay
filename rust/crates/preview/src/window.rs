@@ -32,7 +32,24 @@ impl<'a> Preview<'a> {
         receiver: Option<live::Receiver>,
         range: Range<u64>,
     ) -> Result<Self, &'static str> {
-        let mut out = Self::prepare(song, bank)?;
+        Self::prepare_tone(
+            song,
+            bank,
+            speed,
+            receiver,
+            Some(range),
+            crate::Tone::Classic,
+        )
+    }
+
+    pub(super) fn in_window(
+        self,
+        bank: &'a Bank,
+        speed: u8,
+        receiver: Option<live::Receiver>,
+        range: Range<u64>,
+    ) -> Result<Self, &'static str> {
+        let mut out = self;
         out.duration = range_duration(&range, out.duration, speed)?;
         // Use an internal origin so the sustain starts at its true age,
         // preserving pitch, sample phase and the release envelope on seek.
@@ -52,6 +69,9 @@ impl<'a> Preview<'a> {
         for event in &mut out.plan {
             event.start = map(event.start);
             event.off = map(event.off);
+        }
+        for curve in &mut out.curves {
+            curve.retime(map);
         }
         // Earlier releases stay outside the exercise. Only held tones enter
         // here and never require another note-on from the player.

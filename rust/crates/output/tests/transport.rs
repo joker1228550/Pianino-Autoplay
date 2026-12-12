@@ -384,3 +384,44 @@ fn pause_on_an_empty_device_queue_cannot_resume_a_held_monitor_voice() {
     device.consume(256);
     assert!(device.0.borrow().played[512..].iter().all(|&s| s == 0));
 }
+
+#[test]
+fn cue_is_silent_then_plays_the_exact_suffix_with_bends_and_pedal_tails() {
+    use pianino_preview::Tone;
+    let bank = std::env::var_os("PIANINO_LOOP_BANK")
+        .map(|p| Bank::decode(&std::fs::read(p).unwrap()).unwrap())
+        .unwrap_or_else(piano);
+    let song = pianino_midi::parse(include_bytes!("../../../fixtures/p06-dusk.mid")).unwrap();
+    for tone in [Tone::Classic, Tone::Expressive] {
+        let plan = || Preview::prepare_tone(&song, &bank, 100, None, None, tone).unwrap();
+        let mut original = plan();
+        let frames = original.status().duration;
+        let mut pcm = vec![0; frames as usize];
+        original.play();
+        assert_eq!(original.render(&mut pcm), pcm.len());
+        for from in [44_100, 72_765, 220_500, 440_999, frames - 8_024, frames - 1] {
+            let device = Fake::new(997);
+            let mut out = Output::new(plan(), device.clone()).unwrap();
+            assert!(out.cue(frames).is_err());
+            out.cue(from).unwrap();
+            assert!(device.0.borrow().queue.is_empty());
+            assert_eq!(device.0.borrow().starts, 0);
+            assert_eq!(out.status().position, from);
+            let gate = StartGate::default();
+            let id = gate.request();
+            assert!(out.play_guarded(&gate, id).unwrap());
+            assert!(out.cue(3).is_err());
+            device.consume(79);
+            out.pause_session().unwrap();
+            out.play().unwrap();
+            for _ in 0..1000 {
+                device.consume(643);
+                if out.pump().unwrap() {
+                    break;
+                }
+            }
+            assert_eq!(out.status().state, State::Finished);
+            assert_eq!(device.0.borrow().played.as_slice(), &pcm[from as usize..]);
+        }
+    }
+}

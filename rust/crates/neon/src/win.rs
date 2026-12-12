@@ -3,6 +3,7 @@
 pub(crate) mod calibrate;
 mod lesson;
 pub(crate) mod rehearsal;
+pub(crate) mod sound;
 mod source;
 use super::{
     canvas,
@@ -149,6 +150,7 @@ pub struct App {
     pub player: Player,
     pub calibration: calibrate::Panel,
     pub midi: rehearsal::Panel,
+    pub sound: sound::Panel,
     pub book: crate::notes::Book,
     bank: std::sync::Arc<Bank>,
     pending: Option<source::Take>,
@@ -193,6 +195,41 @@ fn read_file(p: &Path, limit: usize) -> Result<Vec<u8>, String> {
         return Err("Файл изменён во время чтения".into());
     }
     Ok(bytes)
+}
+
+fn open_bank(requested: &Path, default: &Path, ci: bool) -> Result<Bank, String> {
+    // The Neon prototype labels the stock bank explicitly. Never substitute
+    // an unrelated sample file or a different bank without a user's choice.
+    const STOCK: [u8; 32] = [
+        50, 147, 94, 118, 71, 89, 189, 150, 232, 81, 49, 136, 63, 97, 55, 111, 203, 78, 105, 100,
+        207, 232, 189, 114, 214, 184, 209, 204, 81, 202, 205, 182,
+    ];
+    let read = |path: &Path| -> Result<Bank, String> {
+        let bytes = read_file(path, 28_681_288)?;
+        if pianino_midi::project_file::sha256(&bytes) != STOCK {
+            return Err("Файл не совпадает со штатным банком Pianino 3.18.7".into());
+        }
+        Bank::decode(&bytes).map_err(String::from)
+    };
+    match read(requested) {
+        Ok(bank) => Ok(bank),
+        Err(reason) if requested != default && !ci && default.is_file() => {
+            let text = wide(&format!(
+                "{reason}\n\nИспользовать штатный bank.bin рядом с программой?"
+            ));
+            // SAFETY: both strings live for the modal prompt, before the
+            // main window or any audio thread has started. Default is No.
+            if unsafe { MessageBoxW(0, text.as_ptr(), wide("Звучание").as_ptr(), 0x124) } == 6
+            {
+                read(default)
+            } else {
+                Err("Банк не выбран. Воспроизведение не запущено".into())
+            }
+        }
+        Err(reason) => Err(format!(
+            "{reason}\nУкажите штатный банк или поместите bank.bin рядом с программой."
+        )),
+    }
 }
 
 fn open() -> Result<App, String> {
@@ -268,7 +305,7 @@ fn open() -> Result<App, String> {
             .into_owned()
     };
     let song = book.project.song().clone();
-    let bank = std::sync::Arc::new(Bank::decode(&read_file(&bank_path, 28_681_288)?)?);
+    let bank = std::sync::Arc::new(open_bank(&bank_path, &base.join("bank.bin"), ci)?);
     let duration = Preview::prepare(&song, &bank)?.status().duration;
     let mut chart = Chart::new(&song);
     let mut practice = part
@@ -297,6 +334,7 @@ fn open() -> Result<App, String> {
     }
     Ok(App {
         calibration: calibrate::Panel::default(),
+        sound: sound::Panel::new(midi_path.clone()),
         midi: rehearsal::Panel::new(midi_path, ci),
         book,
         bank,
@@ -346,7 +384,7 @@ fn caption(hwnd: Handle, app: &App) {
     } else if app.video {
         "Pianino Studio · Для видео · Esc — назад".to_owned()
     } else {
-        "Pianino Studio · Ins — оверлей · Home — настройка · Backspace — раскладка · M — отсчёт · End — для видео".to_owned()
+        "Pianino Studio · F8 — звучание · Ins — оверлей · Home — настройка · Backspace — раскладка · M — отсчёт · End — для видео".to_owned()
     };
     // SAFETY: UI thread owns the window and the temporary UTF-16 string.
     unsafe {
@@ -356,6 +394,7 @@ fn caption(hwnd: Handle, app: &App) {
 
 fn sync_layer(hwnd: Handle, app: &mut App) {
     if app.midi.step != 0
+        || app.sound.open
         || app.book.open
         || app.calibration.active()
         || !app.placement.visible(app.video)
@@ -594,6 +633,33 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     let layout = canvas::Layout::new(rect.r, rect.b, dpi);
     if app.calibration.active() && matches!(msg, 0x08 | 0x10) {
         calibrate::command(hwnd, app, 27);
+    }
+    if msg == 0x8153 && app.ci && wp >= 80 {
+        return Some(app.sound.metric(wp, app.player.volume()));
+    }
+    if app.sound.open {
+        match msg {
+            0x10 if sound::closing(hwnd, app) => return Some(0),
+            0x08 | 0x05 if msg == 0x08 || wp == 1 => sound::pause(hwnd, app),
+            0x100 => {
+                // SAFETY: check only modifiers in this window's input queue.
+                let modified = unsafe { GetKeyState(0x11) < 0 || GetKeyState(0x12) < 0 };
+                if !modified && (lp & (1 << 30) == 0 || matches!(wp, 0x25..=0x28)) {
+                    sound::command(hwnd, app, wp);
+                }
+                return Some(0);
+            }
+            0x200..=0x202 => {
+                if msg == 0x201
+                    && let Some(key) =
+                        layout.sound_hit(app, lp as i16 as i32, (lp >> 16) as i16 as i32)
+                {
+                    sound::command(hwnd, app, key);
+                }
+                return Some(0);
+            }
+            _ => {}
+        }
     }
     if app.midi.step != 0 {
         match msg {
@@ -837,6 +903,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         0x113 if wp == 1 => refresh(hwnd, app),
         0x113 if wp == 2 => calibrate::timer(hwnd, app),
         0x113 if wp == 3 => rehearsal::tick(hwnd, app),
+        0x113 if wp == 4 => sound::tick(hwnd, app),
         0x100 | 0x104 if msg == 0x100 || (wp == 0x79 && lp & (1 << 29) == 0) => {
             let repeat = lp & (1 << 30) != 0;
             // SAFETY: querying the current window thread's key state only.
@@ -850,6 +917,15 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 if !repeat && !modified && !shift {
                     calibrate::command(hwnd, app, wp);
                 }
+                return Some(0);
+            }
+            if wp == 0x77
+                && !shift
+                && !repeat
+                && !down(0x12)
+                && (!app.keys.0.contains(&8) || down(0x11))
+            {
+                sound::open(hwnd, app);
                 return Some(0);
             }
             if wp == 0x76
@@ -1035,6 +1111,10 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 return Some(0);
             }
             if source::available(app) && app.pressed.is_none() {
+                if msg == 0x201 && !app.book.open && layout.sound_open(x, y) {
+                    sound::open(hwnd, app);
+                    return Some(0);
+                }
                 if msg == 0x201 && !app.book.open && layout.rehearsal_open(x, y) {
                     rehearsal::open(hwnd, app);
                     return Some(0);
@@ -1149,7 +1229,7 @@ pub fn launch() -> Result<(), String> {
     let title = wide(if app.ci {
         "Pianino Studio | M1 | Ready"
     } else {
-        "Pianino Studio · Ins — оверлей · Home — настройка · Backspace — раскладка · M — отсчёт · End — для видео"
+        "Pianino Studio · F8 — звучание · Ins — оверлей · Home — настройка · Backspace — раскладка · M — отсчёт · End — для видео"
     });
     APP.with(|slot| slot.replace(Some(app)));
     let class_name = wide("Pianino.Neon.Preview.M1");

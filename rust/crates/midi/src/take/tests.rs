@@ -71,13 +71,29 @@ fn t29_same_name_one_channel_pedal_disconnect_and_restore() {
     assert_eq!(restored.smf().unwrap(), bytes);
 
     let raw = parse(&bytes).unwrap();
-    assert_eq!(raw, restored.song(true, false).unwrap());
+    // The local take already folds pedal into note lengths when enabled.
+    // Reapplying the archived CC64 here would defeat the off switch.
+    let mut expected = raw.clone();
+    assert_eq!(
+        raw.controls()
+            .iter()
+            .map(|c| (c.tick, c.channel, c.prior_releases, c.message))
+            .collect::<Vec<_>>(),
+        [
+            (8820, 2, 0, crate::ControlMessage::Change(64, 63)),
+            (8820, 2, 1, crate::ControlMessage::Change(64, 64)),
+            (22050, 2, 4, crate::ControlMessage::Change(64, 0))
+        ]
+    );
+    expected.tempo_map.controls = Default::default();
+    assert_eq!(expected, restored.song(true, false).unwrap());
     assert_eq!(raw.duration_us, 500_000);
     assert_eq!(raw.notes.len(), 4);
     assert!(raw.notes.iter().all(|n| n.channel == 2));
     let no_pedal = raw.notes.iter().map(|n| n.end_tick).collect::<Vec<_>>();
     assert_eq!(no_pedal, [8820, 8820, 22050, 17640]);
     let piano = restored.song(true, true).unwrap();
+    assert!(piano.controls().is_empty());
     let render = piano
         .notes
         .iter()

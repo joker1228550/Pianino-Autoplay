@@ -3,8 +3,11 @@
 //! No device access, input hooks, network, or file operations in the mixer.
 
 pub mod bank;
+pub mod compare;
+mod expression;
 pub mod live;
 pub mod practice;
+pub mod wav;
 mod window;
 pub use window::range_duration;
 
@@ -12,11 +15,20 @@ use bank::{Bank, Voice};
 use pianino_midi::Song;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
+use std::ops::Range;
 
 pub const RATE: u32 = 44_100;
 pub const RELEASE: u64 = 26_460;
 pub const MAX_VOICES: usize = 96;
 const SONG_LIMIT: u64 = RATE as u64 * 60 * 60 * 4;
+
+/// A rendering choice only. Existing entry points always select Classic.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Tone {
+    #[default]
+    Classic,
+    Expressive,
+}
 
 /// Scale absolute musical positions exactly once, with halves rounded up.
 /// Invalid speeds are rejected by the preflight before playback.
@@ -29,6 +41,7 @@ struct Event<'a> {
     start: u64,
     off: u64,
     voice: Voice<'a>,
+    curve: usize,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,6 +71,8 @@ pub struct Preview<'a> {
     position: u64,
     state: State,
     clipped: u64,
+    gain: f32,
+    curves: Vec<expression::Curve>,
 }
 
 impl<'a> Preview<'a> {
@@ -72,6 +87,23 @@ impl<'a> Preview<'a> {
         speed: u8,
         receiver: Option<live::Receiver>,
     ) -> Result<Self, &'static str> {
+        Self::prepare_tone(song, bank, speed, receiver, None, Tone::Classic)
+    }
+
+    /// Compile the same immutable source for audition, practice or export.
+    /// Range bounds are absolute unscaled positions, as in prepare_range.
+    pub fn prepare_tone(
+        song: &Song,
+        bank: &'a Bank,
+        speed: u8,
+        receiver: Option<live::Receiver>,
+        range: Option<Range<u64>>,
+        tone: Tone,
+    ) -> Result<Self, &'static str> {
+        if let Some(range) = range {
+            let full = Self::prepare_tone(song, bank, 100, None, None, tone)?;
+            return full.in_window(bank, speed, receiver, range);
+        }
         if !matches!(speed, 50 | 70 | 85 | 100) {
             return Err("invalid practice speed");
         }
@@ -87,6 +119,9 @@ impl<'a> Preview<'a> {
             return Err("invalid note count");
         }
         let mut plan = Vec::with_capacity(song.notes.len());
+        let automation = (tone == Tone::Expressive)
+            .then(|| expression::Builder::prepare(song, frame))
+            .transpose()?;
         let mut busy = BinaryHeap::new();
         let mut previous = 0;
         for n in &song.notes {
@@ -94,10 +129,18 @@ impl<'a> Preview<'a> {
                 return Err("percussion is not supported by the piano preview");
             }
             let start = frame(n.start_tick)?;
-            let off = frame(n.end_tick)?;
-            if off <= start || start < previous || n.end_tick > song.duration_ticks {
+            let key_up = frame(n.end_tick)?;
+            if key_up <= start || start < previous || n.end_tick > song.duration_ticks {
                 return Err("invalid or sub-frame note");
             }
+            let (curve, release) = automation
+                .as_ref()
+                .map_or((0, n.end_tick), |a| a.resolve(n));
+            let off = if release == n.end_tick {
+                key_up
+            } else {
+                frame(release)?
+            };
             previous = start;
             while busy.peek().is_some_and(|&Reverse(end)| end <= start) {
                 busy.pop();
@@ -107,10 +150,18 @@ impl<'a> Preview<'a> {
             }
             busy.push(Reverse(off + RELEASE));
             duration = duration.max(off + RELEASE);
-            let voice = bank
+            let mut voice = bank
                 .voice(n.pitch, n.velocity)
                 .ok_or("invalid piano note")?;
-            plan.push(Event { start, off, voice });
+            if tone == Tone::Expressive {
+                voice.shape_velocity(n.velocity);
+            }
+            plan.push(Event {
+                start,
+                off,
+                voice,
+                curve,
+            });
         }
         let monitor = receiver
             .map(|input| live::Monitor::new(input, &plan, bank, 0))
@@ -125,6 +176,8 @@ impl<'a> Preview<'a> {
             position: 0,
             state: State::Ready,
             clipped: 0,
+            gain: 1.0,
+            curves: automation.map_or_else(Vec::new, expression::Builder::finish),
         })
     }
 
@@ -153,6 +206,16 @@ impl<'a> Preview<'a> {
 
     pub fn clipped(&self) -> u64 {
         self.clipped
+    }
+
+    /// Static, pre-quantization attenuation for matched listening. The live
+    /// device's independent volume ramp remains in the output adapter.
+    pub fn set_gain(&mut self, gain: f32) {
+        self.gain = if gain.is_nan() {
+            0.0
+        } else {
+            gain.clamp(0.0, 1.0)
+        };
     }
 
     pub fn play(&mut self) {
@@ -217,6 +280,23 @@ impl<'a> Preview<'a> {
     /// Fill mono PCM and return the number of advancing song frames.
     /// Pending attacks and post-release voices are half-open intervals.
     pub fn render(&mut self, output: &mut [i16]) -> usize {
+        self.render_with(output, |_| {})
+    }
+
+    /// Keep offline peak/RMS analysis on the exact pre-quantization path.
+    pub(crate) fn render_measure(
+        &mut self,
+        output: &mut [i16],
+        sum_sq: &mut f64,
+        peak: &mut f32,
+    ) -> usize {
+        self.render_with(output, |level| {
+            *sum_sq += f64::from(level) * f64::from(level);
+            *peak = peak.max(level.abs());
+        })
+    }
+
+    fn render_with(&mut self, output: &mut [i16], mut measure: impl FnMut(f32)) -> usize {
         if self.state != State::Playing {
             output.fill(0);
             return 0;
@@ -250,6 +330,10 @@ impl<'a> Preview<'a> {
             samples.fill(0.0);
             for &id in &self.active {
                 let e = &self.plan[id];
+                if let Some(curve) = self.curves.get(e.curve) {
+                    curve.mix(e, at, samples);
+                    continue;
+                }
                 for (i, sum) in samples.iter_mut().enumerate() {
                     let t = at + i as u64;
                     let env = (RELEASE - t.saturating_sub(e.off)) as f32 / RELEASE as f32;
@@ -266,7 +350,9 @@ impl<'a> Preview<'a> {
                 .iter_mut()
                 .zip(samples.iter())
             {
-                let pcm = (sum * 0.65 * 32767.0).round();
+                let level = sum * 0.65 * self.gain;
+                measure(level);
+                let pcm = (level * 32767.0).round();
                 if !(-32768.0..=32767.0).contains(&pcm) {
                     self.clipped += 1;
                 }
