@@ -250,7 +250,13 @@ impl Inventory {
     }
 }
 
-const FLAGS: [&str; 5] = ["--profile", "--settings", "--playlist", "--browser", "--logs"];
+const FLAGS: [&str; 5] = [
+    "--profile",
+    "--settings",
+    "--playlist",
+    "--browser",
+    "--logs",
+];
 const LEGACY_ENV: [&str; 5] = [
     "PIANINO_PROFILE_ROOT",
     "PIANINO_SETTINGS_PROFILE",
@@ -377,9 +383,12 @@ mod tests {
         let report = Inventory::discover(&roots);
         assert!(report.historical);
         assert!(!roots.common.exists());
-        assert!(report.probes.iter().any(|p| {
-            p.role == "historical-settings" && p.state == State::Directory
-        }));
+        assert!(
+            report
+                .probes
+                .iter()
+                .any(|p| { p.role == "historical-settings" && p.state == State::Directory })
+        );
         assert!(report.probes.iter().any(|p| p.role == "stock-playlist"));
         assert!(!roots.app.join("portable.mode").exists());
         assert!(!roots.app.join("Cache").exists());
@@ -394,7 +403,12 @@ mod tests {
         fs::write(&marker, b"").unwrap();
         let report = Inventory::discover(&roots);
         assert!(!report.historical);
-        assert!(!report.probes.iter().any(|p| p.role.starts_with("historical-")));
+        assert!(
+            !report
+                .probes
+                .iter()
+                .any(|p| p.role.starts_with("historical-"))
+        );
         fs::remove_file(marker).unwrap();
         let journal = roots.settings.join("storage-migration3174.json");
         let data = b"{ deliberately invalid";
@@ -444,13 +458,14 @@ mod tests {
         let root = f.0.join("External");
         let app = f.0.join("App").into_os_string();
         let local = f.0.join("Local").into_os_string();
-        let r = parse([app.clone(), local.clone(), "--legacy-env".into()], |key| {
-            match key {
+        let r = parse(
+            [app.clone(), local.clone(), "--legacy-env".into()],
+            |key| match key {
                 "PIANINO_PROFILE_ROOT" => Some(root.clone().into_os_string()),
                 "PIANINO_SETTINGS_PROFILE" => Some("   ".into()),
                 _ => None,
-            }
-        })
+            },
+        )
         .unwrap();
         assert!(r.explicit);
         assert_eq!(r.common, root);
