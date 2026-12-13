@@ -1,0 +1,259 @@
+//! Classic, single-disk library bundles. No member name is used as a filesystem
+//! path. Validate the entire directory and local record layout before inflating.
+use pianino_midi::deflate::{crc32, raw};
+use std::collections::{BTreeMap, BTreeSet};
+
+#[cfg(test)]
+mod tests;
+
+const MIB: usize = 1024 * 1024;
+const MAX_TOTAL: usize = 1024 * MIB;
+const MAX_FILES: usize = 30_001;
+/// Includes space for the headers, descriptors and DEFLATE overhead.
+pub const MAX_ARCHIVE: usize = MAX_TOTAL + 16 * MIB;
+
+const BAD: &str = "Повреждена структура ZIP-архива библиотеки.";
+const FEATURE: &str = "Неподдерживаемые параметры ZIP. Используйте обычный ZIP без шифрования и дополнительных полей.";
+const NAME: &str = "В ZIP найдено недопустимое имя, папка или ссылка.";
+const DUPLICATE: &str = "В ZIP повторяется имя файла.";
+const MANIFEST: &str = "В ZIP нет файла library.json.";
+const LIMIT: &str = "Превышен предел размера ZIP, файла или числа записей библиотеки.";
+const MEMORY: &str = "Недостаточно памяти для архива библиотеки.";
+const DESCRIPTOR: u16 = 8;
+
+fn member_limit(name: &str) -> Result<usize, &'static str> {
+    if name == "library.json" {
+        return Ok(16 * MIB);
+    }
+    let (folder, file) = name.split_once('/').ok_or(NAME)?;
+    let (id, extension) = file.split_once('.').ok_or(NAME)?;
+    if !id.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(NAME);
+    }
+    match (folder, id.len(), extension) {
+        ("songs", 32, "autoplay" | "mid" | "midi" | "pianino" | "txt") => Ok(32 * MIB),
+        ("covers", 32, "image") => Ok(2 * MIB),
+        ("originals", 64, "mid") => Ok(128 * MIB),
+        _ => Err(NAME),
+    }
+}
+
+#[derive(Default)]
+struct Budget {
+    names: BTreeSet<String>,
+    total: usize,
+}
+
+impl Budget {
+    fn add(&mut self, name: &str, size: usize) -> Result<(), &'static str> {
+        if size > member_limit(name)? || size > MAX_TOTAL - self.total {
+            return Err(LIMIT);
+        }
+        if !self.names.insert(name.to_ascii_lowercase()) {
+            return Err(DUPLICATE);
+        }
+        self.total += size;
+        Ok(())
+    }
+
+    fn finish(self) -> Result<usize, &'static str> {
+        self.names
+            .contains("library.json")
+            .then_some(self.total)
+            .ok_or(MANIFEST)
+    }
+}
+
+// Offsets below are constants into already checked fixed-size headers.
+fn word(header: &[u8], at: usize) -> u16 {
+    u16::from_le_bytes(header[at..at + 2].try_into().unwrap())
+}
+
+fn dword(header: &[u8], at: usize) -> u32 {
+    u32::from_le_bytes(header[at..at + 4].try_into().unwrap())
+}
+
+struct Member<'a> {
+    name: &'a str,
+    header: &'a [u8; 46],
+    offset: usize,
+    size: usize,
+    body: &'a [u8],
+}
+
+impl<'a> Member<'a> {
+    fn local(&mut self, record: &'a [u8]) -> Result<(), &'static str> {
+        let (h, tail) = record.split_first_chunk::<30>().ok_or(BAD)?;
+        let c = self.header;
+        if &h[..4] != b"PK\x03\x04" || h[4..14] != c[6..16] || h[26..30] != c[28..32] {
+            return Err(BAD);
+        }
+        let bytes = tail.strip_prefix(self.name.as_bytes()).ok_or(BAD)?;
+        let (body, descriptor) = bytes.split_at_checked(dword(c, 20) as usize).ok_or(BAD)?;
+        // A streaming writer may omit the three fields in the local header
+        // only when the descriptor contains them. Use its exact span, since
+        // the CRC itself can equal the optional descriptor signature.
+        let fields = &c[16..28];
+        if word(h, 6) & DESCRIPTOR == 0 {
+            if !descriptor.is_empty() || &h[14..26] != fields {
+                return Err(BAD);
+            }
+        } else if (h[14..26] != [0; 12] && &h[14..26] != fields)
+            || !(descriptor == fields || descriptor.strip_prefix(b"PK\x07\x08") == Some(fields))
+        {
+            return Err(BAD);
+        }
+        self.body = body;
+        Ok(())
+    }
+}
+
+fn directory(data: &[u8]) -> Result<Vec<Member<'_>>, &'static str> {
+    if data.len() > MAX_ARCHIVE {
+        return Err(LIMIT);
+    }
+    // The bundle profile has no archive or member comments, ZIP64,
+    // alternative Unicode paths, extra fields or self-extracting prefix.
+    let (prefix, end) = data.split_last_chunk::<22>().ok_or(BAD)?;
+    if &end[..4] != b"PK\x05\x06"
+        || end[4..8] != [0; 4]
+        || word(end, 8) != word(end, 10)
+        || word(end, 20) != 0
+    {
+        return Err(BAD);
+    }
+    let count = word(end, 10) as usize;
+    if count > MAX_FILES {
+        return Err(LIMIT);
+    }
+    let (records, mut central) = prefix
+        .split_at_checked(dword(end, 16) as usize)
+        .ok_or(BAD)?;
+    if central.len() != dword(end, 12) as usize || central.len() < count * 46 {
+        return Err(BAD);
+    }
+    let mut members = Vec::with_capacity(count);
+    let mut budget = Budget::default();
+    for _ in 0..count {
+        let (h, rest) = central.split_first_chunk::<46>().ok_or(BAD)?;
+        if &h[..4] != b"PK\x01\x02" {
+            return Err(BAD);
+        }
+        let method = word(h, 10);
+        let options = if method == 8 { 6 } else { 0 };
+        if word(h, 6) > 20
+            || !matches!(method, 0 | 8)
+            || word(h, 8) & !(0x800 | DESCRIPTOR | options) != 0
+            || h[30..36] != [0; 6]
+        {
+            return Err(FEATURE);
+        }
+        // Reject directories, volume labels, reparse points, symbolic links,
+        // devices and other special Unix file types regardless of creator OS.
+        let attrs = dword(h, 38);
+        if attrs & 0x418 != 0 || !matches!(attrs >> 28, 0 | 8) {
+            return Err(NAME);
+        }
+        let (name, next) = rest.split_at_checked(word(h, 28) as usize).ok_or(BAD)?;
+        let name = std::str::from_utf8(name).map_err(|_| NAME)?;
+        let size = dword(h, 24) as usize;
+        budget.add(name, size)?;
+        if method == 0 && size != dword(h, 20) as usize {
+            return Err(BAD);
+        }
+        members.push(Member {
+            name,
+            header: h,
+            offset: dword(h, 42) as usize,
+            size,
+            body: &[],
+        });
+        central = next;
+    }
+    budget.finish()?;
+    if !central.is_empty() {
+        return Err(BAD);
+    }
+    // A central directory need not list members in physical order.
+    // Every byte before it must belong to exactly one local record.
+    members.sort_unstable_by_key(|entry| entry.offset);
+    let mut stop = records.len();
+    for member in members.iter_mut().rev() {
+        member.local(records.get(member.offset..stop).ok_or(BAD)?)?;
+        stop = member.offset;
+    }
+    if stop != 0 {
+        return Err(BAD);
+    }
+    Ok(members)
+}
+
+pub fn read(data: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, String> {
+    let mut files = BTreeMap::new();
+    for member in directory(data)? {
+        let bytes = if word(member.header, 10) == 8 {
+            raw(member.body, member.size)?
+        } else {
+            let mut bytes = Vec::new();
+            bytes.try_reserve_exact(member.size).map_err(|_| MEMORY)?;
+            bytes.extend_from_slice(member.body);
+            bytes
+        };
+        if crc32(&bytes) != dword(member.header, 16) {
+            return Err(format!("Не совпадает CRC-32 файла {}.", member.name));
+        }
+        files.insert(member.name.to_owned(), bytes);
+    }
+    Ok(files)
+}
+
+/// Deterministic STORE. All allowed names are ASCII, at most 78 bytes.
+/// The file and size limits keep every offset well within a 32-bit ZIP.
+pub fn write(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<u8>, String> {
+    if files.len() > MAX_FILES {
+        return Err(LIMIT.into());
+    }
+    let mut budget = Budget::default();
+    let mut overhead = 22;
+    for (name, bytes) in files {
+        budget.add(name, bytes.len())?;
+        overhead += 30 + 46 + 2 * name.len();
+    }
+    let len = budget.finish()? + overhead;
+    let mut out = Vec::new();
+    out.try_reserve_exact(len).map_err(|_| MEMORY)?;
+    let mut central = Vec::new();
+    for (name, bytes) in files {
+        let offset = out.len() as u32;
+        let size = (bytes.len() as u32).to_le_bytes();
+        let mut local = [0u8; 30];
+        local[..4].copy_from_slice(b"PK\x03\x04");
+        local[4] = 20;
+        local[12] = 33; // 1980-01-01
+        local[14..18].copy_from_slice(&crc32(bytes).to_le_bytes());
+        local[18..22].copy_from_slice(&size);
+        local[22..26].copy_from_slice(&size);
+        local[26..28].copy_from_slice(&(name.len() as u16).to_le_bytes());
+        out.extend_from_slice(&local);
+        out.extend_from_slice(name.as_bytes());
+        out.extend_from_slice(bytes);
+        let mut h = [0u8; 46];
+        h[..4].copy_from_slice(b"PK\x01\x02");
+        h[4] = 20;
+        h[6..32].copy_from_slice(&local[4..30]);
+        h[42..].copy_from_slice(&offset.to_le_bytes());
+        central.extend_from_slice(&h);
+        central.extend_from_slice(name.as_bytes());
+    }
+    let offset = out.len() as u32;
+    out.extend_from_slice(&central);
+    out.extend_from_slice(b"PK\x05\x06\0\0\0\0");
+    for _ in 0..2 {
+        out.extend_from_slice(&(files.len() as u16).to_le_bytes());
+    }
+    out.extend_from_slice(&(central.len() as u32).to_le_bytes());
+    out.extend_from_slice(&offset.to_le_bytes());
+    out.extend_from_slice(&[0; 2]);
+    debug_assert_eq!(out.len(), len);
+    Ok(out)
+}

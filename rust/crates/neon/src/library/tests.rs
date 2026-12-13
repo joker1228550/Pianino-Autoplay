@@ -197,6 +197,10 @@ fn ten_thousand_rows_limit_and_full_group_recovery() {
     let all: Vec<_> = lib.songs().iter().map(|s| s.id).collect();
     let before = lib.songs().to_vec();
     assert!(lib.add(vec![track(&dir, 10001)]).is_err());
+    assert_eq!(
+        lib.plan_merge(&[incoming(&dir, 10001)], &[]).unwrap_err(),
+        FULL
+    );
     lib.remove(&all).unwrap();
     assert!(lib.songs().is_empty());
     let mut lib = Library::open(dir.clone()).unwrap();
@@ -662,9 +666,219 @@ fn set_and_total_link_limits_are_atomic_including_hidden_members() {
     let before = fs::read(&lib.path).unwrap();
     assert!(lib.create_set("Ещё", &[]).is_err());
     assert_eq!(lib.add_to_set(101, &[1]).unwrap_err(), LINK_FULL);
+    assert_eq!(
+        lib.plan_merge(&[], &[group("Ещё", &[])]).unwrap_err(),
+        SET_FULL
+    );
+    assert_eq!(
+        lib.plan_merge(&[incoming(&dir, 1)], &[group("101", &[0])])
+            .unwrap_err(),
+        LINK_FULL
+    );
     assert_eq!(fs::read(&lib.path).unwrap(), before);
     lib.move_between(1, 101, &[1]).unwrap();
     lib.undo_exclude().unwrap();
     assert_eq!(fs::read(&lib.path).unwrap(), before);
     fs::remove_dir_all(dir).unwrap();
+}
+
+fn incoming(dir: &Path, n: u32) -> Incoming {
+    Incoming {
+        path: dir.join(format!("Импорт {n}.mid")),
+        digest: sha256(&n.to_le_bytes()),
+        title: format!("Вариант {n}"),
+        favorite: true,
+        checked: true,
+        tags: vec!["Ночной этюд".into()],
+    }
+}
+
+fn group(name: &str, rows: &[usize]) -> Membership {
+    Membership {
+        name: name.into(),
+        rows: rows.to_vec(),
+    }
+}
+
+#[test]
+fn merge_planning_is_read_only_and_duplicate_rows_share_one_id() {
+    let dir = temp("merge");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    assert_eq!(lib.directory(), dir);
+    let a = incoming(&dir, 1);
+    let mut duplicate = a.clone();
+    duplicate.path = dir.join("Вторая копия.mid");
+    duplicate.title = "Не использовать".into();
+    duplicate.tags.clear();
+    let rows = [a.clone(), incoming(&dir, 2), duplicate];
+    let sets = [
+        group("Сцена", &[2]),
+        group("сцена", &[0, 1]),
+        group("Пустая", &[]),
+    ];
+    let plan = lib.clone().plan_merge(&rows, &sets).unwrap();
+    assert_eq!(
+        (plan.added, plan.existing, plan.created_sets, plan.conflicts),
+        (2, 1, 2, 0)
+    );
+    assert_eq!(plan.install, [true, true, false]);
+    assert!(!dir.exists() && lib.songs().is_empty());
+    fs::create_dir(&dir).unwrap();
+    for n in 1u32..=2 {
+        fs::write(&rows[n as usize - 1].path, n.to_le_bytes()).unwrap();
+    }
+    lib.apply_merge(plan).unwrap();
+    let mut again = Library::open(dir.clone()).unwrap();
+    assert_eq!(again.songs().len(), 2);
+    assert_eq!(again.songs()[0].title, a.title);
+    assert_eq!(again.songs()[0].path, a.path);
+    assert!(again.checked(1) && again.songs()[0].favorite);
+    assert_eq!(again.tags(1), a.tags);
+    assert_eq!(again.sets()[0].title, "Сцена");
+    assert_eq!(again.sets()[0].members, BTreeSet::from([1, 2]));
+    assert!(again.sets()[1].members.is_empty());
+    let before = fs::read(&again.path).unwrap();
+    let plan = again.plan_merge(&rows, &sets).unwrap();
+    assert_eq!(
+        (plan.added, plan.existing, plan.created_sets, plan.conflicts),
+        (0, 3, 0, 0)
+    );
+    assert_eq!(plan.install, [false; 3]);
+    again.apply_merge(plan).unwrap();
+    assert_eq!(fs::read(&again.path).unwrap(), before);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn merge_reconnects_only_bad_or_missing_sources_and_restores_local_edits() {
+    let dir = temp("merge-local");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=5).map(|i| track(&dir, i)).collect()).unwrap();
+    for n in [1u32, 2, 3] {
+        let path = track(&dir, n).0;
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, n.to_le_bytes()).unwrap();
+    }
+    fs::write(track(&dir, 2).0, b"changed").unwrap();
+    lib.rename(4, "Моя пьеса").unwrap();
+    lib.edit_tags(&[1, 4], "Свой тег", TagEdit::Replace)
+        .unwrap();
+    lib.create_set("Старая", &[1, 3, 4, 5]).unwrap();
+    lib.remove(&[3, 4, 5]).unwrap();
+    let rows: Vec<_> = (1..=4).map(|i| incoming(&dir, i)).collect();
+    let plan = lib.plan_merge(&rows, &[group("СТАРАЯ", &[1])]).unwrap();
+    assert_eq!(plan.install, [false, true, false, true]);
+    assert_eq!(
+        (plan.added, plan.existing, plan.conflicts, plan.created_sets),
+        (2, 2, 4, 0)
+    );
+    for n in [2u32, 4] {
+        fs::write(incoming(&dir, n).path, n.to_le_bytes()).unwrap();
+    }
+    lib.apply_merge(plan).unwrap();
+    let mut again = Library::open(dir.clone()).unwrap();
+    assert_eq!(fs::read(track(&dir, 2).0).unwrap(), b"changed");
+    assert_eq!(again.songs()[0].path, track(&dir, 1).0);
+    assert_eq!(again.songs()[1].path, rows[1].path);
+    assert_eq!(again.songs()[2].path, track(&dir, 3).0);
+    assert_eq!(again.songs()[3].path, rows[3].path);
+    assert_eq!(again.songs()[3].title, "Моя пьеса");
+    assert_eq!(again.tags(4), ["Свой тег"]);
+    assert!(!again.checked(4) && !again.songs()[3].favorite);
+    again.undo().unwrap();
+    assert_eq!(again.songs()[4].id, 5);
+    assert_eq!(again.sets()[0].members, BTreeSet::from([1, 2, 3, 4, 5]));
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn merge_preserves_independent_undo_and_explicitly_imported_links() {
+    let dir = temp("merge-undo");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=4).map(|i| track(&dir, i)).collect()).unwrap();
+    let a = lib.create_set("A", &[1, 2, 3]).unwrap();
+    let b = lib.create_set("B", &[]).unwrap();
+    lib.move_between(a, b, &[1, 2, 3]).unwrap();
+    lib.remove(&[4]).unwrap();
+    let rows = [incoming(&dir, 1), incoming(&dir, 2)];
+    let plan = lib
+        .plan_merge(&rows, &[group("a", &[0]), group("b", &[1])])
+        .unwrap();
+    lib.apply_merge(plan).unwrap();
+    let mut again = Library::open(dir.clone()).unwrap();
+    assert!(again.can_undo() && again.can_undo_exclude());
+    again.undo_exclude().unwrap();
+    again.undo().unwrap();
+    assert_eq!(again.sets()[0].members, BTreeSet::from([1, 2, 3]));
+    assert_eq!(again.sets()[1].members, BTreeSet::from([1, 2]));
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn stale_merge_cannot_replace_another_library_or_later_changes() {
+    let dir = temp("merge-conflict");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    let rows = [incoming(&dir, 1)];
+    let mut elsewhere = Library::open(dir.join("elsewhere")).unwrap();
+    let plan = lib.clone().plan_merge(&rows, &[]).unwrap();
+    assert_eq!(elsewhere.apply_merge(plan).unwrap_err(), CONFLICT);
+    assert!(!dir.exists());
+    let stale = lib.clone().plan_merge(&rows, &[]).unwrap();
+    lib.add(vec![track(&dir, 2)]).unwrap();
+    assert_eq!(lib.apply_merge(stale).unwrap_err(), CONFLICT);
+    let plan = lib.plan_merge(&rows, &[]).unwrap();
+    let noop = lib.plan_merge(&[], &[]).unwrap();
+    let mut writer = Library::open(dir.clone()).unwrap();
+    writer.rename(1, "Сохраняем новое название").unwrap();
+    let current = fs::read(&lib.path).unwrap();
+    assert_eq!(lib.apply_merge(plan).unwrap_err(), CONFLICT);
+    assert_eq!(lib.apply_merge(noop).unwrap_err(), CONFLICT);
+    assert_eq!(fs::read(&lib.path).unwrap(), current);
+    assert_eq!(lib.songs().len(), 1);
+    assert!(!dir.join("music.pnlib.writing").exists());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn invalid_merge_never_truncates_or_partially_applies_groups() {
+    let dir = temp("merge-invalid");
+    let lib = Library::open(dir.clone()).unwrap();
+    let first = incoming(&dir, 1);
+    let mut second = incoming(&dir, 2);
+    second.path = first.path.clone();
+    assert!(lib.plan_merge(&[first.clone(), second], &[]).is_err());
+    let rows = [first];
+    for invalid in [
+        group("Сбой", &[1]),
+        group(&"я".repeat(65), &[]),
+        group(" ", &[]),
+    ] {
+        assert!(
+            lib.plan_merge(&rows, &[group("До", &[0]), invalid])
+                .is_err()
+        );
+    }
+    for tags in [
+        vec!["Я".repeat(33)],
+        vec!["a,b".into()],
+        vec!["а".into(), "А".into()],
+        (0..=TAG_LIMIT).map(|n| n.to_string()).collect(),
+    ] {
+        let mut bad = rows[0].clone();
+        bad.tags = tags;
+        assert_eq!(
+            lib.plan_merge(&[rows[0].clone(), bad], &[]).unwrap_err(),
+            BAD_TAG
+        );
+    }
+    let too_many = (0..=SET_LIMIT)
+        .map(|n| group(&n.to_string(), &[]))
+        .collect::<Vec<_>>();
+    assert_eq!(lib.plan_merge(&rows, &too_many).unwrap_err(), SET_FULL);
+    assert_eq!(
+        lib.plan_merge(&rows, &[group("Для сцены", &vec![0; LINK_LIMIT + 1])])
+            .unwrap_err(),
+        LINK_FULL
+    );
+    assert!(lib.songs().is_empty() && !dir.exists());
 }

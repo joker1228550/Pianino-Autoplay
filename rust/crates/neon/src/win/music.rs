@@ -17,7 +17,9 @@ use std::{
 };
 
 mod sets;
+mod transfer;
 pub use sets::{Picker, SetAction};
+pub use transfer::{Command, Stage, Transfer};
 
 pub(super) const TIMER: usize = 7;
 type Files = Vec<(PathBuf, [u8; 32])>;
@@ -28,6 +30,7 @@ pub enum Action {
     Insert,
     Append,
     Queue,
+    Archive,
     Add,
     Search,
     Sets,
@@ -72,6 +75,7 @@ pub struct Card {
     pub tag_page: usize,
 }
 pub struct Panel {
+    pub transfer: Option<Transfer>,
     pub picker: Option<Picker>,
     pub card: Option<Card>,
     pub lib: Library,
@@ -158,6 +162,7 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
         return if k == 190 { 0 } else { -1 };
     };
     match k {
+        250..=260 => transfer::metric(app, p, k),
         240..=249 => p.set_metric(k),
         237 => p.card.as_ref().map_or(-1, |c| c.tag_page as isize),
         230 => p.card.is_some() as isize,
@@ -224,6 +229,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         }
     };
     let mut p = Panel {
+        transfer: None,
         picker: None,
         card: None,
         lib,
@@ -349,6 +355,10 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
         stop_timer(hwnd);
         return;
     };
+    if p.transfer.is_some() {
+        transfer::tick(hwnd, app);
+        return;
+    }
     if !p.scan.as_ref().is_some_and(|s| s.job.is_finished()) {
         return;
     }
@@ -483,6 +493,10 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
             );
         }
         Queue => playlist::open(hwnd, app)?,
+        Archive => {
+            p.transfer = Some(Transfer::new(app.last_import.is_some()));
+            p.focus = Archive;
+        }
         Add => {
             let paths = if app.ci {
                 std::env::var_os("PIANINO_LIBRARY_INPUT")
@@ -615,6 +629,7 @@ fn key(p: &mut Panel, wp: usize, page: usize) -> Option<Action> {
                 Insert,
                 Append,
                 Queue,
+                Archive,
                 Favorite,
                 Name,
                 Remove,
@@ -674,6 +689,9 @@ pub(super) fn route(
     wp: usize,
     lp: isize,
 ) -> bool {
+    if app.music.as_ref().is_some_and(|p| p.transfer.is_some()) {
+        return transfer::route(hwnd, app, l, msg, wp, lp);
+    }
     if app.music.as_ref().is_some_and(|p| p.deck.open) {
         return playlist::route(hwnd, app, l, msg, wp, lp);
     }

@@ -6111,6 +6111,269 @@ Version: 3.2
     $evidence.sets['clean_exits']=$evidence.closed_runs.Count-$setsRuns
     Write-Host "M1_SETS_PASS $($evidence.sets.checks) checks, $($evidence.sets.clean_exits) clean exits"
 
+
+    # M1.44. Keep the export, restored index and failed imports separate.
+    $keyProfile='F2,F3,F4'
+    $bundleRoot=[IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Обмен библиотеками')).FullName
+    $bundleShown=Join-Path $bundleRoot 'На экране.pianino.zip'
+    $bundleFull=Join-Path $bundleRoot 'Вся музыка.pianino.zip'
+    $bundleDamaged=Join-Path $bundleRoot 'Неполная копия.zip'
+    $bundleReport=Join-Path $bundleRoot 'Отчёт.txt'
+    $bundleChecks=$evidence.notation.checks.Count
+    $bundleRuns=$evidence.closed_runs.Count
+    $evidence['bundle']=[ordered]@{source_sha256=$qHashes;native_picker=$false}
+    function Get-PianinoBundleHash([string]$Path){
+        (Get-FileHash -LiteralPath $Path).Hash.ToLowerInvariant()
+    }
+    function Get-PianinoBundleTree([string]$Root){
+        # Include directories to catch empty staging folders left on failure.
+        $items=foreach($item in (Get-ChildItem -LiteralPath $Root -Force -Recurse | Sort-Object FullName)){
+            $key=[IO.Path]::GetRelativePath($Root,$item.FullName)
+            if($item.PSIsContainer){$key+'/'}else{$key+' '+(Get-PianinoBundleHash $item.FullName)}
+        }
+        $items -join '|'
+    }
+    function Test-PianinoBundleZip([string]$Path,[string[]]$Names,[int]$SetCount){
+        $archive=[IO.Compression.ZipFile]::OpenRead($Path)
+        try{
+            $reader=[IO.StreamReader]::new($archive.GetEntry('library.json').Open(),[Text.Encoding]::UTF8)
+            try{$manifest=$reader.ReadToEnd() | ConvertFrom-Json}finally{$reader.Dispose()}
+            if($manifest.Version -ne 2 -or $manifest.Songs.Count -ne $Names.Length -or
+               $manifest.Collections.Count -ne $SetCount){throw "Bundle wrong inventory $Path"}
+            $ids=@()
+            foreach($name in $Names){
+                $title=[IO.Path]::GetFileNameWithoutExtension($name)
+                $matchesByTitle=@($manifest.Songs | Where-Object { $_.Entry.Title -ceq $title })
+                if($matchesByTitle.Count -ne 1){throw "Bundle missing or repeated title $title"}
+                $part=$matchesByTitle[0]
+                $ids+=$part.Entry.Id
+                $member=$archive.GetEntry('songs/'+$part.Entry.FileName)
+                $stream=$member.Open()
+                try{$payload=(Get-FileHash -InputStream $stream -Algorithm SHA256).Hash}finally{$stream.Dispose()}
+                if($payload -ne $qHashes[$name] -or $part.FileHash -ne $payload){throw "Bundle changed $name"}
+                if($name -eq '01 Этюд.mid' -and (!$part.Entry.IsFavourite -or !$part.Entry.CheckedInStudio -or
+                   ($part.Entry.Tags -join ',') -cne 'Разбор,Дебют')){throw 'Bundle lost song annotations'}
+            }
+            $concert=@($manifest.Collections | Where-Object { $_.Name -ceq 'Программа' })
+            if($concert.Count -ne 1 -or (Compare-Object $ids $concert[0].EntryIds)){
+                throw 'Bundle membership differs from exported songs'
+            }
+            if($SetCount -eq 2 -and ($manifest.Collections[1].Name -cne 'Пустая' -or
+               $manifest.Collections[1].EntryIds.Count -ne 0)){throw 'Bundle lost empty collection'}
+        }finally{$archive.Dispose()}
+    }
+    function Open-PianinoBundle([string]$Step){
+        $window.ClickSync(615,32)
+        Wait-PianinoText "Bundle $Step panel" 250 1
+    }
+    foreach($stage in 'Export','Import','Repeat','Changed','Damaged'){
+        $indexName=switch($stage){
+            'Export' {'Источник'}
+            'Import' {'Получатель'}
+            'Repeat' {'Получатель'}
+            default {'Проверка отказа'}
+        }
+        $bundleIndex=[IO.Directory]::CreateDirectory((Join-Path $bundleRoot $indexName)).FullName
+        $bundleInput=if($stage -in 'Changed','Damaged'){$bundleDamaged}else{$bundleFull}
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        foreach($item in @('--ci',$Bank,$Midi)){$info.ArgumentList.Add($item)}
+        $envPaths=@{
+            PIANINO_LIBRARY_DIR=$bundleIndex
+            PIANINO_LIBRARY_INPUT=$qFolder
+            PIANINO_BUNDLE_SHOWN=$bundleShown
+            PIANINO_BUNDLE_FULL=$bundleFull
+            PIANINO_BUNDLE_IMPORT=$bundleInput
+            PIANINO_BUNDLE_REPORT=$bundleReport
+        }
+        foreach($key in $envPaths.Keys){$info.Environment[$key]=$envPaths[$key]}
+        try{$child=[Diagnostics.Process]::Start($info)}
+        finally{foreach($key in $envPaths.Keys){[void]$info.Environment.Remove($key)}}
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready "Bundle $stage"
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        $bundleOldNotes=$window.Practice(70,0)
+        $bundleOldChart=$window.Practice(178,0)
+        $window.ClickSync(620,175)
+        Wait-PianinoText "Bundle $stage music" 190 1
+        if($stage -eq 'Export'){
+            $window.ClickSync(108,94)
+            Wait-PianinoText 'Bundle three sources' 191 3
+            Wait-PianinoText 'Bundle sources ready' 198 0
+            $window.ClickSync(230,170)
+            $window.ClickSync(510,130)
+            $window.ClickSync(235,472)
+            $window.TypeScore('Разбор, Дебют')
+            $window.Letter(13,[char]13)
+            Wait-PianinoText 'Bundle source tags' 233 2
+            $window.ClickSync(510,130)
+            $window.ClickSync(775,472)
+            Wait-PianinoText 'Bundle source reviewed' 232 1
+            $window.ClickSync(435,94)
+            $window.ClickSync(250,94)
+            $window.TypeScore('Программа')
+            $window.Letter(13,[char]13)
+            Wait-PianinoText 'Bundle source set members' 244 3
+            $window.ClickSync(95,94)
+            $window.TypeScore('Пустая')
+            $window.Letter(13,[char]13)
+            Wait-PianinoText 'Bundle empty set' 244 0
+            $window.ClickSync(95,472)
+            $window.ClickSync(230,170)
+            $window.ClickSync(55,250)
+            $window.ClickSync(205,472)
+            Wait-PianinoText 'Bundle two favorites' 195 2
+            $window.ClickSync(625,94)
+            Wait-PianinoText 'Bundle visible pair' 192 2
+            Wait-PianinoText 'Bundle only one marked' 193 1
+            $bundleBefore=Get-PianinoBundleTree $bundleIndex
+            Open-PianinoBundle 'export'
+            Wait-PianinoText 'Bundle start without pending operation' 251 0
+            $window.ClickSync(130,94)
+            Wait-PianinoText 'Bundle shown preview' 251 2
+            Wait-PianinoText 'Bundle both visible songs' 252 2
+            Wait-PianinoText 'Bundle projected membership' 253 1
+            Save-PianinoFrame bundle-shown Ready 880 520
+            $window.ClickSync(100,472)
+            Wait-PianinoText 'Bundle cancel returns to choices' 251 0
+            Wait-PianinoText 'Bundle cancel keeps panel' 250 1
+            if(Test-Path -LiteralPath $bundleShown){throw 'Bundle cancel created archive'}
+            $window.ClickSync(130,94)
+            Wait-PianinoText 'Bundle second preview' 251 2
+            if(Test-Path -LiteralPath $bundleShown){throw 'Bundle archive written before confirmation'}
+            $window.Letter(13,[char]13)
+            Wait-PianinoText 'Bundle Enter publishes shown' 251 4
+            Test-PianinoBundleZip $bundleShown @('01 Этюд.mid','03 Архив.autoplay') 1
+            $evidence.bundle['shown_sha256']=Get-PianinoBundleHash $bundleShown
+            $window.ClickSync(130,94)
+            Wait-PianinoText 'Bundle occupied export refused' 251 5
+            Wait-PianinoText 'Bundle occupied export message' 260 1
+            if((Get-PianinoBundleHash $bundleShown) -ne $evidence.bundle.shown_sha256){throw 'Bundle overwrote existing export'}
+            $window.ClickSync(340,94)
+            Wait-PianinoText 'Bundle full preview' 251 2
+            Wait-PianinoText 'Bundle full ignores filter' 252 3
+            Wait-PianinoText 'Bundle full includes empty set' 253 2
+            if(Test-Path -LiteralPath $bundleFull){throw 'Bundle premature full copy'}
+            Save-PianinoFrame bundle-full Ready 880 520
+            $window.ClickSync(742,472)
+            Wait-PianinoText 'Bundle full export committed' 251 4
+            Test-PianinoBundleZip $bundleFull @($qSources.Keys) 2
+            $evidence.bundle['full_sha256']=Get-PianinoBundleHash $bundleFull
+            if((Get-PianinoBundleTree $bundleIndex) -cne $bundleBefore){throw 'Bundle export changed original library'}
+            [IO.File]::Copy($bundleFull,$bundleDamaged)
+        }elseif($stage -in 'Import','Repeat'){
+            $repeat=$stage -eq 'Repeat'
+            if($repeat){
+                Wait-PianinoText 'Bundle restored library persists' 191 3
+                $window.ClickSync(230,170)
+                $window.ClickSync(328,472)
+                $window.TypeScore('Моя редакция')
+                $window.Letter(13,[char]13)
+                Wait-PianinoText 'Bundle manual title saved' 199 0
+            }else{
+                Wait-PianinoText 'Bundle recipient initially empty' 191 0
+            }
+            $bundleBefore=Get-PianinoBundleTree $bundleIndex
+            Open-PianinoBundle $stage
+            Wait-PianinoText "Bundle $stage no old report" 258 0
+            $window.ClickSync(550,94)
+            Wait-PianinoText "Bundle $stage preview" 251 2
+            Wait-PianinoText "Bundle $stage song count" 252 3
+            Wait-PianinoText "Bundle $stage collection count" 253 2
+            Wait-PianinoText "Bundle $stage additions" 254 $(if($repeat){0}else{3})
+            Wait-PianinoText "Bundle $stage existing" 255 $(if($repeat){3}else{0})
+            Wait-PianinoText "Bundle $stage conflicts" 256 ([int]$repeat)
+            Wait-PianinoText "Bundle $stage new collections" 257 $(if($repeat){0}else{2})
+            Wait-PianinoText "Bundle $stage no report before confirmation" 258 0
+            if((Get-PianinoBundleTree $bundleIndex) -cne $bundleBefore){throw "Bundle $stage preview wrote files"}
+            if($repeat){Save-PianinoFrame bundle-conflict Ready 880 520}
+            else{Save-PianinoFrame bundle-import Ready 880 520}
+            $window.ClickSync(742,472)
+            Wait-PianinoText "Bundle $stage committed" 251 4
+            Wait-PianinoText "Bundle $stage report available" 258 1
+            Wait-PianinoText "Bundle $stage no duplicate songs" 191 3
+            Wait-PianinoText "Bundle $stage checked flag" 232 1
+            Wait-PianinoText "Bundle $stage favorite flags" 195 2
+            Wait-PianinoText "Bundle $stage both collections" 242 2
+            if($repeat){
+                if((Get-PianinoBundleTree $bundleIndex) -cne $bundleBefore){throw 'Bundle repeat changed local files or manual metadata'}
+            }else{
+                $window.ClickSync(740,94)
+                Wait-PianinoText 'Bundle last report open' 251 6
+                Wait-PianinoText 'Bundle report has all songs' 252 3
+                if(Test-Path -LiteralPath $bundleReport){throw 'Bundle report written automatically'}
+                Save-PianinoFrame bundle-report Ready 880 520
+                $window.ClickSync(742,472)
+                Wait-PianinoText 'Bundle report saved explicitly' 259 1
+                $reportText=[IO.File]::ReadAllText($bundleReport,[Text.Encoding]::UTF8)
+                if(!$reportText.Contains('Импорт') -or !$reportText.Contains('Этюд') -or !$reportText.Contains('Архив')){
+                    throw 'Bundle saved report omits imported songs'
+                }
+                $evidence.bundle['report_sha256']=Get-PianinoBundleHash $bundleReport
+            }
+        }else{
+            Wait-PianinoText "Bundle $stage fresh index" 191 0
+            $bundleBefore=Get-PianinoBundleTree $bundleIndex
+            Open-PianinoBundle $stage
+            $window.ClickSync(550,94)
+            if($stage -eq 'Changed'){
+                Wait-PianinoText 'Bundle intact temporary archive preview' 251 2
+                # Our Store writer has neither a comment nor data descriptors.
+                # The last payload ends exactly at the central directory.
+                $zipBytes=[IO.File]::ReadAllBytes($bundleDamaged)
+                $central=[BitConverter]::ToUInt32($zipBytes,$zipBytes.Length-6)
+                if($central -lt 1 -or [BitConverter]::ToUInt32($zipBytes,$central) -ne 0x02014b50){throw 'Bundle invalid test fixture'}
+                $zipBytes[$central-1]=$zipBytes[$central-1] -bxor 1
+                [IO.File]::WriteAllBytes($bundleDamaged,$zipBytes)
+                $window.ClickSync(742,472)
+            }
+            Wait-PianinoText "Bundle $stage rejected" 251 5
+            Wait-PianinoText "Bundle $stage failure message" 260 1
+            Wait-PianinoText "Bundle $stage no partial import" 191 0
+            Wait-PianinoText "Bundle $stage no report" 258 0
+            if((Get-PianinoBundleTree $bundleIndex) -cne $bundleBefore){throw "Bundle $stage changed target"}
+            if($stage -eq 'Damaged'){Save-PianinoFrame bundle-rejected Ready 880 520}
+        }
+        $window.ClickSync(100,472)
+        Wait-PianinoText "Bundle $stage back to music" 250 0
+        if($stage -in 'Import','Repeat'){
+            if($stage -eq 'Repeat'){
+                $window.ClickSync(275,94)
+                $window.TypeScore('Моя редакция')
+                Wait-PianinoText 'Bundle manual title retained' 192 1
+            }else{
+                $window.ClickSync(275,94)
+                $window.TypeScore('дебют')
+                Wait-PianinoText 'Bundle imported tag searchable' 192 1
+            }
+            Wait-PianinoText "Bundle $stage both tags retained" 233 2
+            $window.ClickSync(335,130)
+            $window.ClickSync(435,94)
+            Wait-PianinoText "Bundle $stage concert restored" 244 3
+            $window.ClickSync(210,210)
+            Wait-PianinoText "Bundle $stage empty collection restored" 244 0
+            $window.ClickSync(95,472)
+        }
+        $window.ClickSync(90,472)
+        Wait-PianinoText "Bundle $stage library closed" 190 0
+        Wait-PianinoState Ready "Bundle $stage studio restored"
+        Wait-PianinoText "Bundle $stage studio attacks" 70 $bundleOldNotes
+        Wait-PianinoText "Bundle $stage studio chart" 178 $bundleOldChart
+        Wait-PianinoText "Bundle $stage no audition" 43 0
+        Close-PianinoRun Ready
+        foreach($name in $qSources.Keys){
+            if((Get-PianinoBundleHash (Join-Path $qFolder $name)) -ne $qHashes[$name]){throw "Bundle $stage source changed $name"}
+        }
+        if((Get-PianinoBundleHash $bundleFull) -ne $evidence.bundle.full_sha256){throw "Bundle $stage full archive changed"}
+        if((Get-PianinoBundleHash $bundleShown) -ne $evidence.bundle.shown_sha256){throw "Bundle $stage filtered archive changed"}
+    }
+    $evidence.bundle['checks']=$evidence.notation.checks.Count-$bundleChecks
+    $evidence.bundle['clean_exits']=$evidence.closed_runs.Count-$bundleRuns
+    Write-Host "M1_BUNDLE_PASS $($evidence.bundle.checks) checks, $($evidence.bundle.clean_exits) clean exits"
+
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

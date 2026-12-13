@@ -4,7 +4,7 @@
 mod composition;
 mod recovery;
 use super::{Book, pad::Pad};
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 pub use composition::Input;
 use composition::Origin;
 use pianino_midi::{

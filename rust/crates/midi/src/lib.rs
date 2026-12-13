@@ -11,6 +11,7 @@ use std::fmt;
 use std::sync::Arc;
 
 mod bookmarks;
+pub mod deflate;
 mod editor;
 pub mod legacy;
 pub mod legacy_export;

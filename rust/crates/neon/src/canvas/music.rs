@@ -28,9 +28,10 @@ impl Layout {
             ];
         }
         vec![
-            (Insert, 299, 32, 158, "Следующими"),
-            (Append, 467, 32, 115, "В конец"),
-            (Queue, w - 194, 32, 158, "Очередь"),
+            (Insert, 299, 32, 133, "Следующими"),
+            (Append, 442, 32, 111, "В конец"),
+            (Archive, 563, 32, 90, "ZIP…"),
+            (Queue, w - 186, 32, 150, "Очередь"),
             (Add, 36, 94, 149, "+ Добавить…"),
             (
                 All,
@@ -239,10 +240,18 @@ impl Canvas<'_> {
                 self.label((w - 89, y + 19, 40), "★", 17, 700, 0xffce89, 1);
             }
         }
+        self.label(
+            (36, h - 112, 136),
+            &format!("Выбрано  {}", view.marked.len()),
+            13,
+            600,
+            CYAN,
+            0,
+        );
         if let Some(song) = view.song(&p.lib, view.current) {
             self.label(
-                (36, h - 117, w - 72),
-                &tail(&song.path.to_string_lossy(), ((w - 76) / 10) as usize),
+                (176, h - 112, w - 212),
+                &tail(&song.path.to_string_lossy(), ((w - 216) / 10) as usize),
                 13,
                 600,
                 MUTED,
@@ -252,6 +261,10 @@ impl Canvas<'_> {
     }
     pub(super) fn music(&mut self, p: &Panel) {
         let (w, h) = (self.layout.w, self.layout.h);
+        if let Some(transfer) = &p.transfer {
+            self.transfer(transfer);
+            return;
+        }
         if let Some(sets) = &p.picker {
             self.sets(p, sets);
             return;
@@ -266,15 +279,6 @@ impl Canvas<'_> {
         }
         if p.name.is_some() {
             self.label((298, 32, w - 334), "Моя музыка", 18, 700, WHITE, 0);
-        } else {
-            self.label(
-                (584, 32, w - 782),
-                &format!("✓ {}", p.view.marked.len()),
-                14,
-                600,
-                CYAN,
-                1,
-            );
         }
         if let Some(name) = &p.name {
             self.panel(36, 127, w - 72, 169, PURPLE);

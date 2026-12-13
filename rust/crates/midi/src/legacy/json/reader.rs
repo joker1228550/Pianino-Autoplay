@@ -4,13 +4,13 @@ use std::{borrow::Cow, collections::HashSet};
 
 pub(crate) type Read<T> = Result<T, &'static str>;
 
-pub(crate) struct Reader<'a> {
+pub struct Reader<'a> {
     rest: &'a str,
     pub(crate) path: String,
 }
 
 impl<'a> Reader<'a> {
-    pub(crate) fn new(text: &'a str) -> Self {
+    pub fn new(text: &'a str) -> Self {
         Self {
             rest: text,
             path: String::new(),
@@ -25,7 +25,7 @@ impl<'a> Reader<'a> {
         self.rest = self.rest.trim_start_matches([' ', '\n', '\r', '\t']);
     }
 
-    pub(crate) fn finish(&mut self) -> Read<()> {
+    pub fn finish(&mut self) -> Read<()> {
         self.space();
         if !self.rest.is_empty() {
             return Err("Лишние данные после документа");
@@ -42,7 +42,7 @@ impl<'a> Reader<'a> {
         }
     }
 
-    pub(crate) fn boolean(&mut self) -> Read<bool> {
+    pub fn boolean(&mut self) -> Read<bool> {
         self.space();
         if self.take("true") {
             Ok(true)
@@ -53,7 +53,7 @@ impl<'a> Reader<'a> {
         }
     }
 
-    pub(crate) fn null(&mut self) -> bool {
+    pub fn null(&mut self) -> bool {
         self.space();
         self.take("null")
     }
@@ -94,7 +94,7 @@ impl<'a> Reader<'a> {
         }
     }
 
-    pub(crate) fn string(&mut self) -> Read<Cow<'a, str>> {
+    pub fn string(&mut self) -> Read<Cow<'a, str>> {
         self.space();
         if !self.take("\"") {
             return Err("Ожидается строка");
@@ -133,7 +133,8 @@ impl<'a> Reader<'a> {
         Ok(())
     }
 
-    fn number(&mut self) -> Read<&'a str> {
+    /// Return a validated numeric token for callers requiring an exact integer.
+    pub fn number(&mut self) -> Read<&'a str> {
         self.space();
         let initial = self.rest;
         self.take("-");
@@ -164,7 +165,7 @@ impl<'a> Reader<'a> {
         Ok(n as i32)
     }
 
-    pub(crate) fn real(&mut self) -> Read<f64> {
+    pub fn real(&mut self) -> Read<f64> {
         let raw = self.number()?;
         let value = raw.parse::<f64>().map_err(|_| "Неверная запись числа")?;
         if !value.is_finite()
@@ -179,7 +180,7 @@ impl<'a> Reader<'a> {
         Ok(value)
     }
 
-    pub(crate) fn array(&mut self, mut item: impl FnMut(&mut Self) -> Read<()>) -> Read<()> {
+    pub fn array(&mut self, mut item: impl FnMut(&mut Self) -> Read<()>) -> Read<()> {
         self.space();
         if !self.take("[") {
             return Err("Ожидается массив");
@@ -202,7 +203,7 @@ impl<'a> Reader<'a> {
         Ok(())
     }
 
-    pub(crate) fn object(
+    pub fn object(
         &mut self,
         required: &[&str],
         mut field: impl FnMut(&mut Self, &str) -> Read<()>,
@@ -253,7 +254,7 @@ impl<'a> Reader<'a> {
         Ok(())
     }
 
-    pub(crate) fn skip(&mut self, depth: usize) -> Read<()> {
+    pub fn skip(&mut self, depth: usize) -> Read<()> {
         if depth >= 32 {
             return Err("Слишком глубокая вложенность JSON");
         }

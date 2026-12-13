@@ -15,6 +15,7 @@ mod sets;
 mod shortcuts;
 mod sound;
 mod source;
+mod transfer;
 mod versions;
 use crate::layer::Dib;
 use crate::shortcuts as sc;

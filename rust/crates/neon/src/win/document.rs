@@ -54,14 +54,46 @@ pub(super) fn enable(hwnd: Handle) {
     unsafe { DragAcceptFiles(hwnd, 1) }
 }
 
+#[derive(Clone, Copy)]
 enum Dialog {
+    ImportZip,
+    ExportZip,
+    Report,
     Open,
     Create,
     SaveAs,
 }
 
+pub(super) fn pick_bundle(
+    hwnd: Handle,
+    import: bool,
+    report: bool,
+) -> Result<Option<PathBuf>, String> {
+    pick(
+        hwnd,
+        if report {
+            Dialog::Report
+        } else if import {
+            Dialog::ImportZip
+        } else {
+            Dialog::ExportZip
+        },
+    )
+}
 fn pick(hwnd: Handle, mode: Dialog) -> Result<Option<PathBuf>, String> {
     let (filter, title) = match mode {
+        Dialog::ImportZip => (
+            wide("Библиотеки Pianino\0*.pianino.zip;*.zip\0"),
+            wide("Импортировать библиотеку"),
+        ),
+        Dialog::ExportZip => (
+            wide("Библиотека Pianino\0*.pianino.zip\0"),
+            wide("Экспорт · выберите свободное имя"),
+        ),
+        Dialog::Report => (
+            wide("Текстовый отчёт\0*.txt\0"),
+            wide("Отчёт импорта · выберите свободное имя"),
+        ),
         Dialog::Open => (
             wide("Партии Pianino\0*.mid;*.midi;*.txt;*.autoplay;*.pianino\0Все файлы\0*.*\0"),
             wide("Открыть партию"),
@@ -75,7 +107,11 @@ fn pick(hwnd: Handle, mode: Dialog) -> Result<Option<PathBuf>, String> {
             wide("Новая композиция · выберите свободное имя"),
         ),
     };
-    let extension = wide("pianino");
+    let extension = wide(match mode {
+        Dialog::ExportZip => "pianino.zip",
+        Dialog::Report => "txt",
+        _ => "pianino",
+    });
     let mut buf = vec![0u16; 32768];
     // SAFETY: every field is an integer or raw pointer, with zero denoting
     // an unused option. The Unicode buffers live through this modal call.
@@ -91,12 +127,12 @@ fn pick(hwnd: Handle, mode: Dialog) -> Result<Option<PathBuf>, String> {
     // reserved on publish, so never promise an overwrite in the dialog.
     dialog.flags = 0x80000 | 0x02000000 | 0x800 | 8 | 4;
     let ok = match mode {
-        Dialog::Open => {
+        Dialog::Open | Dialog::ImportZip => {
             dialog.flags |= 0x1000;
             // SAFETY: live buffers with capacities in UTF-16 units.
             unsafe { GetOpenFileNameW(&mut dialog) }
         }
-        Dialog::Create | Dialog::SaveAs => {
+        Dialog::Create | Dialog::SaveAs | Dialog::ExportZip | Dialog::Report => {
             dialog.default_ext = extension.as_ptr();
             dialog.flags |= 0x10000; // OFN_NOTESTFILECREATE
             // SAFETY: same buffers and a live NUL-terminated default extension.

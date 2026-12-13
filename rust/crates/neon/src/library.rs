@@ -143,11 +143,251 @@ impl Index {
     }
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Library {
     path: PathBuf,
     revision: Option<Digest>,
     index: Index,
+}
+
+/// The importer supplies a fresh local destination and a digest of validated
+/// bytes. Neither filenames nor ordinal numbers from the archive are IDs.
+#[derive(Clone, Debug)]
+pub struct Incoming {
+    pub path: PathBuf,
+    pub digest: [u8; 32],
+    pub title: String,
+    pub favorite: bool,
+    pub checked: bool,
+    pub tags: Vec<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Membership {
+    pub name: String,
+    pub rows: Vec<usize>,
+}
+
+#[derive(Debug)]
+pub struct Merge {
+    /// New and restored active songs. Reconnecting an active song keeps its ID.
+    pub added: usize,
+    pub existing: usize,
+    pub created_sets: usize,
+    pub conflicts: usize,
+    /// Indexed by incoming row. Install each true row exclusively before apply.
+    pub install: Vec<bool>,
+    path: PathBuf,
+    revision: Option<Digest>,
+    next: Index,
+    encoded: Vec<u8>,
+}
+
+impl Incoming {
+    fn validate(&self) -> Result<(), &'static str> {
+        if !valid_title(&self.title) {
+            return Err("Проверьте название композиции в архиве.");
+        }
+        let mut seen = HashSet::new();
+        if self.tags.len() > TAG_LIMIT
+            || self
+                .tags
+                .iter()
+                .any(|t| !valid_tag(t) || !seen.insert(t.to_lowercase()))
+        {
+            return Err(BAD_TAG);
+        }
+        Ok(())
+    }
+}
+
+fn source_matches(song: &Song) -> bool {
+    use pianino_midi::project_file::writing::MAX_BYTES as MAX_SONG;
+    if !fs::symlink_metadata(&song.path).is_ok_and(|m| m.is_file() && m.len() <= MAX_SONG as u64) {
+        return false;
+    }
+    let mut bytes = Vec::new();
+    File::open(&song.path)
+        .and_then(|file| file.take(MAX_SONG as u64 + 1).read_to_end(&mut bytes))
+        .is_ok_and(|len| len <= MAX_SONG && sha256(&bytes) == song.digest)
+}
+
+impl Index {
+    fn merge_sets(&mut self, groups: &[Membership], ids: &[Id]) -> Result<(), &'static str> {
+        let mut names: HashMap<_, _> = self
+            .sets
+            .iter()
+            .enumerate()
+            .map(|(i, s)| (s.title.to_lowercase(), i))
+            .collect();
+        let mut budget = LINK_LIMIT;
+        for group in groups {
+            budget = budget.checked_sub(group.rows.len()).ok_or(LINK_FULL)?;
+            if !valid_set_title(&group.name) {
+                return Err("Проверьте название подборки в архиве.");
+            }
+            let key = group.name.to_lowercase();
+            let i = if let Some(&i) = names.get(&key) {
+                i
+            } else {
+                if self.sets.len() == SET_LIMIT {
+                    return Err(SET_FULL);
+                }
+                let id = self.next_set;
+                self.next_set = id.checked_add(1).ok_or(SET_FULL)?;
+                let i = self.sets.len();
+                self.sets.push(Set {
+                    id,
+                    title: group.name.clone(),
+                    members: BTreeSet::new(),
+                });
+                names.insert(key, i);
+                i
+            };
+            let set = &mut self.sets[i];
+            for &row in &group.rows {
+                let &id = ids.get(row).ok_or(UNKNOWN)?;
+                set.members.insert(id);
+                if let Some(undo) = &mut self.exclusion {
+                    // An explicit import of a link supersedes only that link.
+                    // Undoing an earlier move must not erase imported membership.
+                    if undo.from == set.id {
+                        undo.removed.remove(&id);
+                        undo.added.remove(&id);
+                    } else if undo.to == Some(set.id) {
+                        undo.added.remove(&id);
+                    }
+                }
+            }
+        }
+        if self
+            .exclusion
+            .as_ref()
+            .is_some_and(|undo| undo.removed.is_empty())
+        {
+            self.exclusion = None;
+        }
+        Ok(())
+    }
+}
+
+impl Library {
+    pub fn directory(&self) -> &Path {
+        self.path.parent().expect("library filename")
+    }
+
+    /// May run on a worker's clone. No directories or files are created here.
+    pub fn plan_merge(&self, entries: &[Incoming], groups: &[Membership]) -> Result<Merge, String> {
+        if entries.len() > LIMIT {
+            return Err(FULL.into());
+        }
+        if groups.len() > SET_LIMIT {
+            return Err(SET_FULL.into());
+        }
+        let mut next = self.index.clone();
+        let mut live = HashMap::new();
+        let mut paths = HashMap::new();
+        for (i, song) in self.songs().iter().enumerate() {
+            live.insert(song.digest, i);
+            paths.insert(path_key(&song.path)?, song.digest);
+        }
+        let removed: HashMap<_, _> = self.index.removed.iter().map(|s| (s.digest, s)).collect();
+        let mut ids = Vec::with_capacity(entries.len());
+        let mut install = vec![false; entries.len()];
+        let mut seen = HashMap::new();
+        let mut conflicts = 0;
+        let mut budget = MAX_BYTES;
+        for (row, entry) in entries.iter().enumerate() {
+            entry.validate()?;
+            let key = path_key(&entry.path)?;
+            if let Some(&id) = seen.get(&entry.digest) {
+                ids.push(id);
+                continue;
+            }
+            let pos = live.get(&entry.digest).copied();
+            if pos.is_none() && next.songs.len() == LIMIT {
+                return Err(FULL.into());
+            }
+            let known = pos
+                .map(|i| &self.songs()[i])
+                .or_else(|| removed.get(&entry.digest).copied());
+            let mut song = if let Some(old) = known {
+                if old.title != entry.title
+                    || old.favorite != entry.favorite
+                    || self.checked(old.id) != entry.checked
+                    || self.tags(old.id) != entry.tags
+                {
+                    conflicts += 1;
+                }
+                old.clone()
+            } else {
+                let id = next.next;
+                next.next = id.checked_add(1).ok_or(FULL)?;
+                if entry.checked || !entry.tags.is_empty() {
+                    next.details.insert(
+                        id,
+                        Details {
+                            checked: entry.checked,
+                            tags: entry.tags.clone(),
+                        },
+                    );
+                }
+                Song {
+                    id,
+                    title: entry.title.clone(),
+                    favorite: entry.favorite,
+                    path: entry.path.clone(),
+                    digest: entry.digest,
+                }
+            };
+            if !known.is_some_and(source_matches) {
+                budget = budget
+                    .checked_sub(entry.path.as_os_str().len())
+                    .ok_or(SIZE)?;
+                if paths
+                    .insert(key, entry.digest)
+                    .is_some_and(|old| old != entry.digest)
+                {
+                    return Err(CHANGED.into());
+                }
+                song.path.clone_from(&entry.path);
+                install[row] = true;
+            } else if pos.is_none() && paths.insert(path_key(&song.path)?, song.digest).is_some() {
+                return Err(CHANGED.into());
+            }
+            seen.insert(song.digest, song.id);
+            ids.push(song.id);
+            if let Some(i) = pos {
+                next.songs[i] = song;
+            } else {
+                next.songs.push(song);
+            }
+        }
+        next.removed.retain(|s| !seen.contains_key(&s.digest));
+        next.songs.sort_unstable_by_key(|s| s.id);
+        next.merge_sets(groups, &ids)?;
+        let encoded = next.encode()?;
+        let added = next.songs.len() - self.songs().len();
+        Ok(Merge {
+            added,
+            existing: entries.len() - added,
+            conflicts,
+            install,
+            created_sets: next.sets.len() - self.sets().len(),
+            path: self.path.clone(),
+            revision: self.revision,
+            next,
+            encoded,
+        })
+    }
+
+    /// Publish only the index. The caller owns staging and rollback of files.
+    pub fn apply_merge(&mut self, plan: Merge) -> Result<(), String> {
+        if plan.path != self.path || plan.revision != self.revision {
+            return Err(CONFLICT.into());
+        }
+        self.publish(plan.next, Some(plan.encoded))
+    }
 }
 
 fn valid_title(title: &str) -> bool {
@@ -605,6 +845,10 @@ impl Library {
 
     fn commit(&mut self, mut next: Index) -> Result<(), String> {
         next.details.retain(|_, m| m.checked || !m.tags.is_empty());
+        self.publish(next, None)
+    }
+
+    fn publish(&mut self, next: Index, encoded: Option<Vec<u8>>) -> Result<(), String> {
         let verify = || {
             if read(&self.path)?.as_deref().map(digest) != self.revision {
                 return Err(CONFLICT);
@@ -614,7 +858,10 @@ impl Library {
         if next == self.index {
             return verify().map_err(Into::into);
         }
-        let data = next.encode()?;
+        let data = match encoded {
+            Some(data) => data,
+            None => next.encode()?,
+        };
         fs::create_dir_all(self.path.parent().ok_or(ACCESS)?).map_err(|_| ACCESS)?;
         // An exclusive same-directory stage serializes cooperating writers.
         // Keep pre-existing stages, even if left behind by a crashed process.

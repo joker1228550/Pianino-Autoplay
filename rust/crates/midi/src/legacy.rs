@@ -7,6 +7,9 @@ use std::borrow::Cow;
 pub(crate) mod json;
 pub(crate) mod text;
 
+/// The same forward-only JSON grammar is used for portable library manifests.
+pub use json::reader::Reader as JsonReader;
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Parsed {
     pub version: &'static str,
