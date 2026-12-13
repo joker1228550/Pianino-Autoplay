@@ -129,7 +129,11 @@ impl Job {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Cache {
     Absent,
-    Verified { completed: u32, total: u32, bytes: u64 },
+    Verified {
+        completed: u32,
+        total: u32,
+        bytes: u64,
+    },
 }
 
 impl Cache {
@@ -145,14 +149,25 @@ impl Cache {
         }
         match lines.as_slice() {
             ["status=checkpoint-absent", "writes=none", "activation=none"] => Ok(Self::Absent),
-            ["status=checkpoint-verified", completed, total, bytes, "writes=none", "activation=none"] => {
+            [
+                "status=checkpoint-verified",
+                completed,
+                total,
+                bytes,
+                "writes=none",
+                "activation=none",
+            ] => {
                 let completed = number(completed, "windows.completed=", 1100)? as u32;
                 let total = number(total, "windows.total=", 1100)? as u32;
                 let bytes = number(bytes, "cache.bytes=", 192 * 1024 * 1024)?;
                 if total == 0 || completed > total || bytes == 0 {
                     return Err(BAD);
                 }
-                Ok(Self::Verified { completed, total, bytes })
+                Ok(Self::Verified {
+                    completed,
+                    total,
+                    bytes,
+                })
             }
             _ => Err(BAD),
         }
@@ -168,7 +183,9 @@ impl Cache {
     pub fn label(self) -> String {
         match self {
             Self::Absent => "Кэша нет. Можно начать с сохранением окон.".into(),
-            Self::Verified { completed, total, .. } => {
+            Self::Verified {
+                completed, total, ..
+            } => {
                 format!("Контрольные точки проверены: {completed}/{total}.")
             }
         }
@@ -258,7 +275,11 @@ impl Progress {
                 self.total,
                 self.restored,
                 self.done - self.restored,
-                if self.done == self.total && live { " · обработка" } else { "" }
+                if self.done == self.total && live {
+                    " · обработка"
+                } else {
+                    ""
+                }
             )
         } else {
             format!(
@@ -466,17 +487,20 @@ mod tests {
 
     #[test]
     fn checkpoint_receipt_and_progress_fail_closed() {
-        let absent = Cache::parse("status=checkpoint-absent\nwrites=none\nactivation=none\n").unwrap();
+        let absent =
+            Cache::parse("status=checkpoint-absent\nwrites=none\nactivation=none\n").unwrap();
         assert!(absent.allows(Action::RunCheckpoint));
         assert!(!absent.allows(Action::Resume));
         let text = "status=checkpoint-verified\nwindows.completed=2\nwindows.total=7\ncache.bytes=200000\nwrites=none\nactivation=none\n";
         let cache = Cache::parse(text).unwrap();
         assert!(cache.allows(Action::Resume));
         assert!(!cache.allows(Action::RunCheckpoint));
-        for bad in [text.replace("completed=2", "completed=8"),
-                    text.replace("total=7", "total=07"),
-                    text.replace("bytes=200000", "bytes=0"),
-                    format!("{text}unexpected\n")] {
+        for bad in [
+            text.replace("completed=2", "completed=8"),
+            text.replace("total=7", "total=07"),
+            text.replace("bytes=200000", "bytes=0"),
+            format!("{text}unexpected\n"),
+        ] {
             assert!(Cache::parse(&bad).is_err());
         }
         let mut p = Progress::default();
@@ -492,7 +516,11 @@ mod tests {
         assert!(mixed.invalid);
         p.observe("checkpoint-error=refused;next=explicit-fresh-run");
         assert!(p.label(false).contains("с нуля"));
-        let mut job = Job { id: ID.into(), attempt: Some(1), phase: Phase::Queued };
+        let mut job = Job {
+            id: ID.into(),
+            attempt: Some(1),
+            phase: Phase::Queued,
+        };
         assert!(job.allows(Action::RunCheckpoint, false));
         assert!(!job.allows(Action::Resume, false));
         job.attempt = Some(2);

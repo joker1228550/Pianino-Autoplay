@@ -383,14 +383,19 @@ impl Panel {
                 usable && row.is_some_and(|j| j.allows(action, !stopped)),
             );
         }
-        for (id, action) in [(SAVE_WINDOWS, Action::RunCheckpoint), (RESUME, Action::Resume)] {
+        for (id, action) in [
+            (SAVE_WINDOWS, Action::RunCheckpoint),
+            (RESUME, Action::Resume),
+        ] {
             enabled(
                 hwnd,
                 id,
-                usable && row.is_some_and(|j| j.allows(action, !stopped))
-                    && self.checked_cache.as_ref().is_some_and(|(job, cache)| {
-                        Some(job) == row && cache.allows(action)
-                    }),
+                usable
+                    && row.is_some_and(|j| j.allows(action, !stopped))
+                    && self
+                        .checked_cache
+                        .as_ref()
+                        .is_some_and(|(job, cache)| Some(job) == row && cache.allows(action)),
             );
         }
         enabled(
@@ -486,7 +491,11 @@ impl Panel {
         {
             self.verified = None;
         }
-        if self.checked_cache.as_ref().is_some_and(|(j, _)| !self.rows.contains(j)) {
+        if self
+            .checked_cache
+            .as_ref()
+            .is_some_and(|(j, _)| !self.rows.contains(j))
+        {
             self.checked_cache = None;
         }
     }
@@ -609,9 +618,10 @@ impl Panel {
             return Err("Действие недоступно для текущей попытки.".into());
         }
         if matches!(action, Action::RunCheckpoint | Action::Resume)
-            && !self.checked_cache.as_ref().is_some_and(|(checked, cache)| {
-                checked == &job && cache.allows(action)
-            })
+            && !self
+                .checked_cache
+                .as_ref()
+                .is_some_and(|(checked, cache)| checked == &job && cache.allows(action))
         {
             return Err("Сначала проверьте контрольные точки выбранной задачи.".into());
         }
@@ -622,11 +632,14 @@ impl Panel {
             self.checked_cache = None;
             self.worker = Some(spawn_worker(self.exe.clone(), a, job)?);
             self.last_poll = Instant::now();
-            notice(hwnd, match action {
-                Action::RunCheckpoint => "Запуск с сохранением окон. Можно отменить.",
-                Action::Resume => "Продолжение после проверки кэша. Можно отменить.",
-                _ => "Распознавание с нуля. Можно отменить.",
-            });
+            notice(
+                hwnd,
+                match action {
+                    Action::RunCheckpoint => "Запуск с сохранением окон. Можно отменить.",
+                    Action::Resume => "Продолжение после проверки кэша. Можно отменить.",
+                    _ => "Распознавание с нуля. Можно отменить.",
+                },
+            );
         } else {
             let task = if action == Action::Verify {
                 self.verified = None;
@@ -693,7 +706,10 @@ impl Panel {
                 },
                 (Task::Checkpoints(_), Err(_)) => {
                     self.checked_cache = None;
-                    notice(hwnd, "Контрольные точки недоступны или повреждены. Обычный запуск сохранён.");
+                    notice(
+                        hwnd,
+                        "Контрольные точки недоступны или повреждены. Обычный запуск сохранён.",
+                    );
                 }
                 (Task::Export, Ok(_)) => {
                     notice(
@@ -811,9 +827,27 @@ fn controls() -> [Control; 27] {
         c(PLAN, "BUTTON", "Проверить", BUTTON, [516, 168, 110, 26]),
         c(ADD, "BUTTON", "Добавить", BUTTON, [636, 168, 112, 26]),
         c(LIST, "LISTBOX", "", LIST_STYLE, [16, 206, 732, 110]),
-        c(CHECK_CACHE, "BUTTON", "Проверить контрольные точки", BUTTON, [16, 324, 238, 30]),
-        c(SAVE_WINDOWS, "BUTTON", "Запуск с сохранением", BUTTON, [263, 324, 238, 30]),
-        c(RESUME, "BUTTON", "Продолжить из кэша", BUTTON, [510, 324, 238, 30]),
+        c(
+            CHECK_CACHE,
+            "BUTTON",
+            "Проверить контрольные точки",
+            BUTTON,
+            [16, 324, 238, 30],
+        ),
+        c(
+            SAVE_WINDOWS,
+            "BUTTON",
+            "Запуск с сохранением",
+            BUTTON,
+            [263, 324, 238, 30],
+        ),
+        c(
+            RESUME,
+            "BUTTON",
+            "Продолжить из кэша",
+            BUTTON,
+            [510, 324, 238, 30],
+        ),
         c(REFRESH, "BUTTON", "Обновить", BUTTON, [16, 362, 100, 30]),
         c(RUN, "BUTTON", "С нуля", BUTTON, [126, 362, 100, 30]),
         c(CANCEL, "BUTTON", "Отменить", BUTTON, [236, 362, 100, 30]),
