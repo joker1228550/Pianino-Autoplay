@@ -165,6 +165,20 @@ public sealed class PianinoWindowProbe {
     }
     [DllImport("user32.dll", ExactSpelling=true)]
     private static extern bool RedrawWindow(IntPtr window, IntPtr rect, IntPtr region, uint flags);
+    [DllImport("user32.dll", ExactSpelling=true)]
+    private static extern bool GetUpdateRect(IntPtr window, IntPtr rect, bool erase);
+    // SetWindowPos synchronously delivers WM_SIZE. Finish the pending repaint
+    // and let the owning thread acknowledge it before querying controls.
+    public bool ResizeComplete(int width, int height) {
+        CheckOwner();
+        const uint noChildren = 0x0040, updateNow = 0x0100;
+        if (!RedrawWindow(handle, IntPtr.Zero, IntPtr.Zero, noChildren | updateNow))
+            throw new InvalidOperationException("Could not repaint the resized client.");
+        if (GetUpdateRect(handle, IntPtr.Zero, false)) return false;
+        Query(0u, IntPtr.Zero, 0); // WM_NULL after the update region has been consumed.
+        int[] size = Client();
+        return size[0] == width && size[1] == height && size[2] > 0;
+    }
     // Stopwatch spans the owned cross-process WM_CHAR and a synchronous
     // repaint of the client. It does not measure hardware or DWM presentation.
     public long[] EditThenPaint(char unit, int expectedBytes) {
@@ -386,6 +400,7 @@ $evidence = [ordered]@{
     hud_captures = [Collections.Generic.List[object]]::new()
     hud_checks = [Collections.Generic.List[object]]::new()
     closed_runs = [Collections.Generic.List[object]]::new()
+    resize_checks = 0
     closed_cleanly = $false
     passed = $false
 }
@@ -418,11 +433,11 @@ function Set-PianinoClientSize([int]$Width, [int]$Height) {
     $deadline = $clock.ElapsedMilliseconds + 4500
     do {
         $size = $window.Client()
-        if ($size[0] -eq $Width -and $size[1] -eq $Height) {
-            Start-Sleep -Milliseconds 130
+        if ($size[0] -eq $Width -and $size[1] -eq $Height -and $window.ResizeComplete($Width,$Height)) {
+            $evidence.resize_checks++
             return
         }
-        Start-Sleep -Milliseconds 30
+        Start-Sleep -Milliseconds 10
     } while ($clock.ElapsedMilliseconds -lt $deadline)
     throw "Expected client ${Width}x${Height}, observed $($size[0])x$($size[1])."
 }
