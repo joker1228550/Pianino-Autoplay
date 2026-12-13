@@ -461,7 +461,7 @@ pub(super) fn stage(
     Ok(())
 }
 
-pub(super) fn check(output: &Path, expected: &str) -> Result<()> {
+fn load_checked(output: &Path, expected: &str) -> Result<Archive> {
     checked_path(output)?;
     let dir = destination::Directory::acquire(output)?;
     let manifest = read(&output.join(MARKER), 8192)?;
@@ -493,8 +493,47 @@ pub(super) fn check(output: &Path, expected: &str) -> Result<()> {
     }
     archive.verify(output, true)?;
     dir.check()?;
+    Ok(archive)
+}
+
+pub(super) fn check(output: &Path, expected: &str) -> Result<()> {
+    load_checked(output, expected)?;
     println!("Архив черновиков проверен, рабочий профиль не изменён.");
     Ok(())
+}
+
+/// Select exact, already verified native project images. Never open a path
+/// named by the operator or inside the legacy JSON. An unavailable or
+/// duplicated choice refuses the whole request before a working copy exists.
+pub(super) fn selected(
+    output: &Path,
+    expected: &str,
+    names: &[&str],
+) -> Result<Vec<Vec<u8>>> {
+    let mut archive = load_checked(output, expected)?;
+    names
+        .iter()
+        .map(|name| {
+            if selection_label(name).is_none() {
+                return Err(BAD.into());
+            }
+            archive.files.remove(*name).ok_or_else(|| BAD.into())
+        })
+        .collect()
+}
+
+pub(super) fn selection_label(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "primary.pianino" => "Основной черновик",
+        "primary-score.pianino" => "Основная партия",
+        "primary-text.pianino" => "Основной текст",
+        "primary-midi.pianino" => "Основная копия MIDI",
+        "backup.pianino" => "Резервный черновик",
+        "backup-score.pianino" => "Резервная партия",
+        "backup-text.pianino" => "Резервный текст",
+        "backup-midi.pianino" => "Резервная копия MIDI",
+        _ => return None,
+    })
 }
 
 #[cfg(test)]

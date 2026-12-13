@@ -11,15 +11,21 @@ use crate::{
 const INITIAL: &str = "initial-native.manifest";
 const APPLIED: &str = "applied-recovery.manifest";
 const PROFILE: &str = "PianinoStudio/NeonPreview";
+const APPLIED_LIMIT: u64 = 16 * 1024;
+
+#[path = "draft_history.rs"]
+mod draft_history;
+pub(in crate::plan) use draft_history::command as draft_history_command;
 
 struct Manual {
-    title: &'static str,
+    title: String,
     bytes: Vec<u8>,
 }
 
 struct Application {
-    offer: Offer,
-    manifest: Vec<u8>,
+    native_digest: Digest,
+    offer_digest: Option<Digest>,
+    session: Session,
     initial: native::Initial,
     choice: Option<Choice>,
     manuals: Vec<Manual>,
@@ -49,7 +55,10 @@ fn manual(
     if restored.project.bytes() != source || restored.recovery_bytes()? != bytes {
         return Err(BAD.into());
     }
-    Ok(Some(Manual { title, bytes }))
+    Ok(Some(Manual {
+        title: title.into(),
+        bytes,
+    }))
 }
 
 impl Application {
@@ -116,8 +125,9 @@ impl Application {
             return Err(BAD.into());
         }
         Ok(Self {
-            offer,
-            manifest,
+            native_digest: offer.native,
+            offer_digest: Some(sha256(&manifest)),
+            session: offer.session,
             initial,
             choice,
             manuals,
@@ -125,12 +135,24 @@ impl Application {
         })
     }
 
+    fn without_offer(native_path: &Path, hash: &str) -> Result<Self> {
+        Ok(Self {
+            native_digest: revision_check::hash(hash)?,
+            offer_digest: None,
+            session: Session::Missing,
+            initial: native::Initial::load(native_path, hash)?,
+            choice: None,
+            manuals: Vec::new(),
+            opened: None,
+        })
+    }
+
     fn receipt(&self) -> Vec<u8> {
         let mut result = format!(
             "PIANINO-APPLIED-RECOVERY-1\nnative.sha256={}\noffer.sha256={}\nsession={}\n",
-            hex(&self.offer.native),
-            hex(&sha256(&self.manifest)),
-            self.offer.session.text()
+            hex(&self.native_digest),
+            opt_hash(self.offer_digest),
+            self.session.text()
         );
         for entry in &self.manuals {
             writeln!(result, "manual.sha256={}", hex(&sha256(&entry.bytes))).unwrap();
@@ -139,7 +161,7 @@ impl Application {
         result.into_bytes()
     }
 
-    fn verify(&self, output: &Path, ready: bool) -> Result<()> {
+    fn verify(&self, output: &Path, receipt: Option<&[u8]>) -> Result<()> {
         let root = destination::Directory::acquire(output)?;
         let wrapper = destination::Directory::acquire(&output.join("PianinoStudio"))?;
         let profile = output.join(PROFILE);
@@ -150,9 +172,9 @@ impl Application {
         }
         let mut root_files = destination::Files::default();
         root_files.record(INITIAL, &initial)?;
-        if ready {
-            let marker = read(&output.join(APPLIED), MANIFEST_LIMIT)?;
-            if marker != self.receipt() {
+        if let Some(receipt) = receipt {
+            let marker = read(&output.join(APPLIED), APPLIED_LIMIT)?;
+            if marker != receipt {
                 return Err(BAD.into());
             }
             root_files.record(APPLIED, &marker)?;
@@ -190,7 +212,10 @@ impl Application {
                     .iter()
                     .find(|entry| entry.title == expected.title && entry.reason == Reason::Manual)
                     .ok_or(BAD)?;
-                let raw = read(&versions.join(entry.name()), LIMIT + 8192)?;
+                let raw = read(
+                    &versions.join(entry.name()),
+                    pianino_midi::project_file::writing::MAX_BYTES as u64 + 8192,
+                )?;
                 if history.load(entry)? != expected.bytes {
                     return Err(BAD.into());
                 }
@@ -221,21 +246,20 @@ fn verify_choice(choice: Choice, lib: &Library, archived: &[u8]) -> Result<()> {
     Ok(())
 }
 
-pub(in crate::plan) fn apply(
+/// The same publication path is used by the session-only and combined
+/// history commands. A failed operation cannot publish the readiness marker.
+/// An existing root (including an interrupted preparation) is never reused.
+fn publish(
+    app: &Application,
     native_path: &Path,
-    hash: &str,
-    archive: &Path,
-    expected: &str,
     output: &Path,
+    receipt: &[u8],
+    recheck: impl Fn() -> Result<()>,
     check_only: bool,
 ) -> Result<()> {
-    first_start::isolated(output)?;
-    for source in [native_path, archive] {
-        first_start::outside_lab(source, output)?;
+    if receipt.len() as u64 > APPLIED_LIMIT {
+        return Err(BAD.into());
     }
-    let native_guard = destination::Directory::acquire(native_path)?;
-    let archive_guard = destination::Directory::acquire(archive)?;
-    let app = Application::load(native_path, hash, archive, expected)?;
     if !check_only {
         if state(output) != State::Missing {
             return Err("Для применения нужен новый отдельный каталог.".into());
@@ -269,7 +293,7 @@ pub(in crate::plan) fn apply(
             let history = History::new(versions);
             for manual in &app.manuals {
                 guard.check()?;
-                history.put(&manual.bytes, Reason::Manual, manual.title)?;
+                history.put(&manual.bytes, Reason::Manual, &manual.title)?;
             }
             guard.check()?;
         }
@@ -278,20 +302,51 @@ pub(in crate::plan) fn apply(
         wrapper.check()?;
         target.check()?;
         music_guard.check()?;
-        app.verify(output, false)?;
-        native::check(native_path, hash)?;
-        check(archive, expected)?;
-        native_guard.check()?;
-        archive_guard.check()?;
+        app.verify(output, None)?;
+        recheck()?;
+        parent.check()?;
         root.check()?;
-        bundle::create(&output.join(APPLIED), &app.receipt())?;
+        wrapper.check()?;
+        target.check()?;
+        music_guard.check()?;
+        bundle::create(&output.join(APPLIED), receipt)?;
     }
-    app.verify(output, true)?;
-    native::check(native_path, hash)?;
-    check(archive, expected)?;
-    native_guard.check()?;
-    archive_guard.check()?;
-    println!("Применение SHA-256: {}", hex(&sha256(&app.receipt())));
+    app.verify(output, Some(receipt))?;
+    recheck()?;
+    Ok(())
+}
+
+pub(in crate::plan) fn apply(
+    native_path: &Path,
+    hash: &str,
+    archive: &Path,
+    expected: &str,
+    output: &Path,
+    check_only: bool,
+) -> Result<()> {
+    first_start::isolated(output)?;
+    for source in [native_path, archive] {
+        first_start::outside_lab(source, output)?;
+    }
+    let native_guard = destination::Directory::acquire(native_path)?;
+    let archive_guard = destination::Directory::acquire(archive)?;
+    let app = Application::load(native_path, hash, archive, expected)?;
+    let receipt = app.receipt();
+    publish(
+        &app,
+        native_path,
+        output,
+        &receipt,
+        || {
+            native::check(native_path, hash)?;
+            check(archive, expected)?;
+            native_guard.check()?;
+            archive_guard.check()?;
+            Ok(())
+        },
+        check_only,
+    )?;
+    println!("Применение SHA-256: {}", hex(&sha256(&receipt)));
     println!("Копия готова только для явного открытия сеанса. Автозапуска нет.");
     Ok(())
 }

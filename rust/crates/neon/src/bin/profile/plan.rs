@@ -525,6 +525,9 @@ fn build_inner(
 }
 
 pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), String>> {
+    if let Some(result) = recovery_offer::draft_history_command(args) {
+        return Some(result);
+    }
     let command = args.first()?.to_str()?;
     let count = match command {
         "--init-switch-lab" | "--plan-legacy-draft" => 2,
