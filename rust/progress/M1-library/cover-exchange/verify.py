@@ -111,6 +111,10 @@ def source_label(n):
         return f"HTTPS · image-{n}.example.org".encode()
     if n % 8 == 2:
         return f"MusicBrainz · Автор · Альбом 🎹 · 11111111-2222-3333-4444-{n:012d}".encode()
+    if n % 16 == 4:
+        return "Страница · onlinesequencer.net".encode()
+    if n % 16 == 6:
+        return "Страница · www.virtualpiano.net".encode()
     return None
 
 
@@ -188,25 +192,35 @@ def scenario(work, other, archive, sources):
     stamped = {p for p in saved if saved[p] != updated[p]}
     assert updated.keys() == saved.keys()
     assert len(stamped) == (32 if count == 128 else 1) and stamped <= local
+    # M1.60 signs another 16 manual selections. The original 33 labels
+    # across both libraries and all unrelated records must remain untouched.
+    operation("pages", old)
+    combined = snapshot(old)
+    assert combined.keys() == updated.keys()
+    pages = {p for p in updated if updated[p] != combined[p]}
+    assert len(pages) == (16 if count == 128 else 0) and pages <= local - stamped
     for n, row in enumerate(auto[0]["Songs"]):
         expected_label = source_label(n)
         if not expected_label:
             continue
-        name, = [p for p in stamped if row["FileHash"] in p.name]
+        records = pages if n % 16 in (4, 6) else stamped
+        name, = [p for p in records if row["FileHash"] in p.name]
         raw = (old / name).read_bytes()
         assert raw.startswith(b"PNCOVER2") and raw[48] == 1
         assert sha256(raw[:-32]).digest() == raw[-32:]
         length, = struct.unpack("<H", raw[49:51])
         assert raw[51:51 + length] == expected_label
         assert raw[51 + length:-32] == png(n, True)
-    saved = updated
+    saved = combined
     operation("attribute", old)
+    operation("pages", old)
     operation("repeat", old, archive)
     assert snapshot(old) == saved
     protected.extend((origin, local_zip))
     with unread(*protected):
         exported = check(old, outgoing, changed=True, labels=True)
     assert exported == without_labels
+    assert all(source_label(n) not in exported for n in range(count) if source_label(n))
     with unread(*protected, old):
         transfer("import", fresh, outgoing)
         received = snapshot(fresh)
@@ -269,7 +283,7 @@ def scenario(work, other, archive, sources):
     print(f"PASS songs={count} files={len(initial)}+{len(local)} auto={len(baseline)} "
           f"sha256={sha256(baseline).hexdigest()} mixed={len(exported)} "
           f"sha256={sha256(exported).hexdigest()} rejections=5 old_opens=0 reset=identical "
-          f"labels={len(stamped)} private_zip_unchanged=true", flush=True)
+          f"labels={len(stamped)} pages={len(pages)} private_zip_unchanged=true", flush=True)
 
 
 def main():

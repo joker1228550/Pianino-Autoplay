@@ -69,10 +69,12 @@ fn main() {
                 1 => save(Mode::Hidden, None).unwrap(),
                 _ => (),
             },
-            "attribute" => {
-                let label = match index % 8 {
-                    0 => format!("HTTPS · image-{index}.example.org"),
-                    2 => format!(
+            "attribute" | "pages" => {
+                let label = match (command.as_str(), index % 16) {
+                    ("pages", 4) => "Страница · onlinesequencer.net".to_owned(),
+                    ("pages", 6) => "Страница · www.virtualpiano.net".to_owned(),
+                    ("attribute", 0 | 8) => format!("HTTPS · image-{index}.example.org"),
+                    ("attribute", 2 | 10) => format!(
                         "MusicBrainz · Автор · Альбом 🎹 · 11111111-2222-3333-4444-{index:012}"
                     ),
                     _ => continue,

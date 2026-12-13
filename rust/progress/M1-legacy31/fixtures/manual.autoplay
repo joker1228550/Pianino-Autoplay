@@ -1,0 +1,16 @@
+Version: 3.1
+{
+  "Format": "3.1",
+  "Notes": "q{[we];1}t;q",
+  "NormalDelayMs": 240,
+  "FastDelayMs": 90,
+  "SingleKeyHoldMs": 37,
+  "ChordInternalDelayMs": 8,
+  "MaxNotesPerBurst": 5,
+  "BurstGapMs": 15,
+  "Delays": [{"Character": ";", "Milliseconds": 73}],
+  "Mappings": [{"From": "q", "To": "t"}, {"From": "t", "To": "y"}],
+  "TimedNotes": [],
+  "DurationMs": 0,
+  "TimingReferenceNormalMs": 200
+}

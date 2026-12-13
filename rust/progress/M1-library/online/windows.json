@@ -1,0 +1,1190 @@
+{
+  "commit": "43da0f380b29db3e714245723f6faa9cce931cf0",
+  "runs": {
+    "build": 49084902133,
+    "windows": 49084902131
+  },
+  "artifact": 16663829018,
+  "artifact_sha256": "6a40b0417de8a4faadda67d9ae9e0628d6cab7ca9f546ecb84a18430856b2707",
+  "window_check_sha256": "86d414dda8e2ad9b27b647758738593c2756a248490ac5ee7f4046dd97e6790c",
+  "exe_sha256": "4bb904eee2ed5eb1fb4946be226dbeb63e3ad1943e9f858a94ac612d1b3f78cf",
+  "tests_per_profile": {
+    "windows": 620,
+    "ubuntu": 552
+  },
+  "captures": 253,
+  "exits_ok": 117,
+  "images": {
+    "library-empty.png": "bb6671ff76639e68a230588e89fd04977694f9db9dbaf096bb996af3a92177a6",
+    "library-import.png": "aed6d62f6addf34121186168db453f2506c916c536217279da18e5c11e91869b",
+    "library-wide.png": "afe3d22636af0de9d5bc08fb188b4e19c6ebda693a74b9d5eb7659d104e21cb9",
+    "chooser-files.png": "af9c5ab58a6410365bdbf4c17610b547178c12dc5a6ba4924f2c43b7e7f3a75c",
+    "chooser-folder.png": "752ad3948e404d8ff2eb00d3fb02c6400d9d42eef1fcdf126f79fbca802e7553",
+    "intake-mixed.png": "e3fc4bfd64dbe133ca82ae2d6df761786ffe7abaefbabe15d7edaf700f2a67f0",
+    "intake-rejected.png": "bab89b65f3aff1650a90233ac14e0908e212398852d0fb75f7a63b7b6860cac7",
+    "intake-scanning.png": "9b315f1cea27eecd19ea06bcd8c4481c13b239c13d1a10aa93194ce3b1d1c3d8",
+    "intake-wide.png": "63684783b4da80c87c689e3a0c39973baf9e056ff716df050f8f5a782ba8dd5b",
+    "intake-cancelled.png": "6e9c7d5d5167f5f3571dbe5cebedc006999898eaf90945b18bd254d3e82eb860"
+  },
+  "editor": {
+    "passed": true,
+    "closed_cleanly": true,
+    "physical_input": false,
+    "physical_sound": false,
+    "online": {
+      "physical_input": false,
+      "system_clipboard": false,
+      "simulated_replies": true,
+      "song_sha256": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+      "local_sha256": "5ea650b3a53dd77a67d791d5aaf5905762a08e4ea43c32d777e779816fb302ed",
+      "fixture_sha256": "4bac5db5db1b974c8a09d0dca2f241bd8664132d12d98bbac74ece8ded4c8f7b",
+      "dialogs": [
+        {
+          "system_dialog": true,
+          "owner_verified": true,
+          "folder": false,
+          "command": 2,
+          "cancelled": true,
+          "file_count": 0,
+          "names_verified": false,
+          "elapsed_ms": 380
+        },
+        {
+          "system_dialog": true,
+          "owner_verified": true,
+          "folder": false,
+          "command": 1,
+          "cancelled": false,
+          "file_count": 1,
+          "names_verified": true,
+          "elapsed_ms": 329
+        }
+      ],
+      "index_sha256": "3867b91cb8d4f3d188a4d9dff4288d344ff8d60c2d7db4270432bafbdd7535e5",
+      "png_sha256": "53f49432248eaeaaaa64f11d18262406caf985b323fa1c3ebaa24f1e237f2ca8",
+      "musicbrainz_sha256": "16f112ace5a3aa3b8b830a2f20e0cdcde61b19891d4c358298a2301a35959d16",
+      "final_index_sha256": "3867b91cb8d4f3d188a4d9dff4288d344ff8d60c2d7db4270432bafbdd7535e5",
+      "page_sha256": "714fb3db40b712404b945290c6aae76918d24a2ced0af0b7d961374595ae6c31",
+      "direct_sha256": "6ce1b8aa1a8da6f7b16c9af5b25a0e3514c92458f008390ccff973bbf9529bb8",
+      "restored_sha256": "6ce1b8aa1a8da6f7b16c9af5b25a0e3514c92458f008390ccff973bbf9529bb8",
+      "checks": 180,
+      "clean_exits": 3
+    },
+    "captures": [
+      {
+        "file": "online-native.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "feb4abb5a4e42758eb443db8d4a4da4af44b2f7003af5d9be0e44e12b8c4bafe",
+        "sampled": 5684,
+        "colors": 366,
+        "nonblack": 5684,
+        "bright": 466
+      },
+      {
+        "file": "online-dib.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "877a06b9229470b710db6a7c42d336a07b7db47747ecab61058c3dabc0ca1ed8",
+        "sampled": 5684,
+        "colors": 366,
+        "nonblack": 5684,
+        "bright": 466
+      },
+      {
+        "file": "online-choices.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "6f8a760014afa43dcde0daf3693ebe5a2fee9097a25f29edaeeaf6808818397b",
+        "sampled": 5684,
+        "colors": 293,
+        "nonblack": 5684,
+        "bright": 196
+      },
+      {
+        "file": "online-exact.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "27841ac94ba4c645293d9d609ad2d3f89273327b8a40eaa8f42e462efd80f50c",
+        "sampled": 5684,
+        "colors": 363,
+        "nonblack": 5684,
+        "bright": 387
+      },
+      {
+        "file": "online-wide.png",
+        "state": "Ready",
+        "width": 1280,
+        "height": 720,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "1355ca6ae050af7b13d7fc467b38201601603606a83cf705f43bacb78c34bd88",
+        "sampled": 11360,
+        "colors": 438,
+        "nonblack": 11360,
+        "bright": 893
+      },
+      {
+        "file": "online-draft.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "b8796f226e5d11f7bc011efbe229205ac17cfadb2f3500abdc2f7c192f04801d",
+        "sampled": 5684,
+        "colors": 368,
+        "nonblack": 5684,
+        "bright": 477
+      },
+      {
+        "file": "online-reopened.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "4d3ce28ce0b39748aadca8e9028ef3fd98c24518c43fa74dd66e26d79dbc3a31",
+        "sampled": 5684,
+        "colors": 363,
+        "nonblack": 5684,
+        "bright": 398
+      },
+      {
+        "file": "online-rejected.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "3ede7724aaae8b57058384bfc26ca2c761f076ed52a799101bca130eed95b943",
+        "sampled": 5684,
+        "colors": 310,
+        "nonblack": 5684,
+        "bright": 275
+      },
+      {
+        "file": "online-page.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "79a28d3df455fdfd1ed453e7139235163826e803d73fff29740c0cba14cf0740",
+        "sampled": 5684,
+        "colors": 362,
+        "nonblack": 5684,
+        "bright": 429
+      },
+      {
+        "file": "online-page-origin.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "2b6a90f7b464a987ba2d58f77ebbf70d2bb7bca92b3f08e98c135792d1859518",
+        "sampled": 5684,
+        "colors": 356,
+        "nonblack": 5684,
+        "bright": 381
+      },
+      {
+        "file": "online-link.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "a24c3aa6f92748654ef98a1781f0c10838580df65782b69c14c2c1181799a995",
+        "sampled": 5684,
+        "colors": 360,
+        "nonblack": 5684,
+        "bright": 437
+      },
+      {
+        "file": "online-link-draft.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "c6ac88793336f9c6ec4d941b0a4ee42913e33b1642a1afc6d0cbc7f594d564b5",
+        "sampled": 5684,
+        "colors": 362,
+        "nonblack": 5684,
+        "bright": 468
+      },
+      {
+        "file": "online-restored.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "52da42a394b7cd5e5f4009876c0cb2e04c3d851601cbdd004a0db839e2210c98",
+        "sampled": 5684,
+        "colors": 357,
+        "nonblack": 5684,
+        "bright": 389
+      }
+    ],
+    "notation": {
+      "checks": [
+        {
+          "step": "Online Search library",
+          "metric": 190,
+          "value": 1
+        },
+        {
+          "step": "Online empty library",
+          "metric": 191,
+          "value": 0
+        },
+        {
+          "step": "Online imported title",
+          "metric": 191,
+          "value": 1
+        },
+        {
+          "step": "Online import complete",
+          "metric": 198,
+          "value": 0
+        },
+        {
+          "step": "Online initial list",
+          "metric": 295,
+          "value": 0
+        },
+        {
+          "step": "Online initial stored mode",
+          "metric": 296,
+          "value": 0
+        },
+        {
+          "step": "Online initial thumbnail",
+          "metric": 297,
+          "value": 0
+        },
+        {
+          "step": "Online initial idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online initial selected ID",
+          "metric": 263,
+          "value": 1
+        },
+        {
+          "step": "Online initial selection",
+          "metric": 193,
+          "value": 1
+        },
+        {
+          "step": "Online local editor",
+          "metric": 295,
+          "value": 1
+        },
+        {
+          "step": "Online local editor ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online local editor origin",
+          "metric": 308,
+          "value": 0
+        },
+        {
+          "step": "Online picker cancelled",
+          "metric": 302,
+          "value": 0
+        },
+        {
+          "step": "Online picker idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online picker clean",
+          "metric": 197,
+          "value": 0
+        },
+        {
+          "step": "Online native in editor",
+          "metric": 304,
+          "value": 0
+        },
+        {
+          "step": "Online native draft",
+          "metric": 301,
+          "value": 1
+        },
+        {
+          "step": "Online native preview",
+          "metric": 302,
+          "value": 1
+        },
+        {
+          "step": "Online native ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online native origin",
+          "metric": 308,
+          "value": 0
+        },
+        {
+          "step": "Online native healthy",
+          "metric": 197,
+          "value": 0
+        },
+        {
+          "step": "Online nativeCancel list",
+          "metric": 295,
+          "value": 0
+        },
+        {
+          "step": "Online nativeCancel stored mode",
+          "metric": 296,
+          "value": 0
+        },
+        {
+          "step": "Online nativeCancel thumbnail",
+          "metric": 297,
+          "value": 0
+        },
+        {
+          "step": "Online nativeCancel idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online nativeCancel selected ID",
+          "metric": 263,
+          "value": 1
+        },
+        {
+          "step": "Online nativeCancel selection",
+          "metric": 193,
+          "value": 1
+        },
+        {
+          "step": "Online clipboard editor",
+          "metric": 295,
+          "value": 1
+        },
+        {
+          "step": "Online clipboard editor ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online clipboard editor origin",
+          "metric": 308,
+          "value": 0
+        },
+        {
+          "step": "Online dib in editor",
+          "metric": 304,
+          "value": 0
+        },
+        {
+          "step": "Online dib draft",
+          "metric": 301,
+          "value": 1
+        },
+        {
+          "step": "Online dib preview",
+          "metric": 302,
+          "value": 1
+        },
+        {
+          "step": "Online dib ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online dib origin",
+          "metric": 308,
+          "value": 0
+        },
+        {
+          "step": "Online dib healthy",
+          "metric": 197,
+          "value": 0
+        },
+        {
+          "step": "Online dibCancel list",
+          "metric": 295,
+          "value": 0
+        },
+        {
+          "step": "Online dibCancel stored mode",
+          "metric": 296,
+          "value": 0
+        },
+        {
+          "step": "Online dibCancel thumbnail",
+          "metric": 297,
+          "value": 0
+        },
+        {
+          "step": "Online dibCancel idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online dibCancel selected ID",
+          "metric": 263,
+          "value": 1
+        },
+        {
+          "step": "Online dibCancel selection",
+          "metric": 193,
+          "value": 1
+        },
+        {
+          "step": "Online artist editor",
+          "metric": 295,
+          "value": 1
+        },
+        {
+          "step": "Online artist editor ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online artist editor origin",
+          "metric": 308,
+          "value": 0
+        },
+        {
+          "step": "Online search entered",
+          "metric": 304,
+          "value": 1
+        },
+        {
+          "step": "Online ambiguous rows",
+          "metric": 305,
+          "value": 2
+        },
+        {
+          "step": "Online ambiguous confirm",
+          "metric": 309,
+          "value": 1
+        },
+        {
+          "step": "Online ambiguous idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online ambiguous no preview",
+          "metric": 306,
+          "value": 0
+        },
+        {
+          "step": "Online delayed selection",
+          "metric": 307,
+          "value": 2
+        },
+        {
+          "step": "Online cancelled search",
+          "metric": 304,
+          "value": 0
+        },
+        {
+          "step": "Online cancelled idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online cancelled no draft",
+          "metric": 302,
+          "value": 0
+        },
+        {
+          "step": "Online cancelled no origin",
+          "metric": 308,
+          "value": 0
+        },
+        {
+          "step": "Online exact entered",
+          "metric": 304,
+          "value": 1
+        },
+        {
+          "step": "Online exact rows",
+          "metric": 305,
+          "value": 2
+        },
+        {
+          "step": "Online exact automatic",
+          "metric": 309,
+          "value": 0
+        },
+        {
+          "step": "Online exact selected",
+          "metric": 307,
+          "value": 1
+        },
+        {
+          "step": "Online exact preview",
+          "metric": 306,
+          "value": 1
+        },
+        {
+          "step": "Online exact ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online brainz in editor",
+          "metric": 304,
+          "value": 0
+        },
+        {
+          "step": "Online brainz draft",
+          "metric": 301,
+          "value": 1
+        },
+        {
+          "step": "Online brainz preview",
+          "metric": 302,
+          "value": 1
+        },
+        {
+          "step": "Online brainz ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online brainz origin",
+          "metric": 308,
+          "value": 1
+        },
+        {
+          "step": "Online brainz healthy",
+          "metric": 197,
+          "value": 0
+        },
+        {
+          "step": "Online not committed",
+          "metric": 296,
+          "value": 0
+        },
+        {
+          "step": "Online saved list",
+          "metric": 295,
+          "value": 0
+        },
+        {
+          "step": "Online saved stored mode",
+          "metric": 296,
+          "value": 1
+        },
+        {
+          "step": "Online saved thumbnail",
+          "metric": 297,
+          "value": 1
+        },
+        {
+          "step": "Online saved idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online saved selected ID",
+          "metric": 263,
+          "value": 1
+        },
+        {
+          "step": "Online saved selection",
+          "metric": 193,
+          "value": 1
+        },
+        {
+          "step": "Online Search healthy",
+          "metric": 197,
+          "value": 0
+        },
+        {
+          "step": "Online Search back",
+          "metric": 190,
+          "value": 0
+        },
+        {
+          "step": "Online Search score",
+          "metric": 70,
+          "value": 83
+        },
+        {
+          "step": "Online Search silent",
+          "metric": 43,
+          "value": 0
+        },
+        {
+          "step": "Online Link library",
+          "metric": 190,
+          "value": 1
+        },
+        {
+          "step": "Online reopened list",
+          "metric": 295,
+          "value": 0
+        },
+        {
+          "step": "Online reopened stored mode",
+          "metric": 296,
+          "value": 1
+        },
+        {
+          "step": "Online reopened thumbnail",
+          "metric": 297,
+          "value": 1
+        },
+        {
+          "step": "Online reopened idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online reopened selected ID",
+          "metric": 263,
+          "value": 1
+        },
+        {
+          "step": "Online reopened selection",
+          "metric": 193,
+          "value": 1
+        },
+        {
+          "step": "Online reopened editor",
+          "metric": 295,
+          "value": 1
+        },
+        {
+          "step": "Online reopened editor ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online reopened editor origin",
+          "metric": 308,
+          "value": 1
+        },
+        {
+          "step": "Online private link",
+          "metric": 304,
+          "value": 2
+        },
+        {
+          "step": "Online private no old preview",
+          "metric": 306,
+          "value": 0
+        },
+        {
+          "step": "Online private rejected",
+          "metric": 197,
+          "value": 1
+        },
+        {
+          "step": "Online private idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online private empty",
+          "metric": 306,
+          "value": 0
+        },
+        {
+          "step": "Online private back",
+          "metric": 304,
+          "value": 0
+        },
+        {
+          "step": "Online private kept draft",
+          "metric": 308,
+          "value": 1
+        },
+        {
+          "step": "Online redirect link",
+          "metric": 304,
+          "value": 2
+        },
+        {
+          "step": "Online redirect no old preview",
+          "metric": 306,
+          "value": 0
+        },
+        {
+          "step": "Online redirect rejected",
+          "metric": 197,
+          "value": 1
+        },
+        {
+          "step": "Online redirect idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online redirect empty",
+          "metric": 306,
+          "value": 0
+        },
+        {
+          "step": "Online redirect back",
+          "metric": 304,
+          "value": 0
+        },
+        {
+          "step": "Online redirect kept draft",
+          "metric": 308,
+          "value": 1
+        },
+        {
+          "step": "Online missing link",
+          "metric": 304,
+          "value": 2
+        },
+        {
+          "step": "Online missing no old preview",
+          "metric": 306,
+          "value": 0
+        },
+        {
+          "step": "Online missing rejected",
+          "metric": 197,
+          "value": 1
+        },
+        {
+          "step": "Online missing idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online missing empty",
+          "metric": 306,
+          "value": 0
+        },
+        {
+          "step": "Online missing back",
+          "metric": 304,
+          "value": 0
+        },
+        {
+          "step": "Online missing kept draft",
+          "metric": 308,
+          "value": 1
+        },
+        {
+          "step": "Online noArt link",
+          "metric": 304,
+          "value": 2
+        },
+        {
+          "step": "Online noArt page",
+          "metric": 304,
+          "value": 3
+        },
+        {
+          "step": "Online noArt no old preview",
+          "metric": 306,
+          "value": 0
+        },
+        {
+          "step": "Online noArt rejected",
+          "metric": 197,
+          "value": 1
+        },
+        {
+          "step": "Online noArt idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online noArt empty",
+          "metric": 306,
+          "value": 0
+        },
+        {
+          "step": "Online noArt back",
+          "metric": 304,
+          "value": 0
+        },
+        {
+          "step": "Online noArt kept draft",
+          "metric": 308,
+          "value": 1
+        },
+        {
+          "step": "Online source link",
+          "metric": 304,
+          "value": 2
+        },
+        {
+          "step": "Online source page",
+          "metric": 304,
+          "value": 3
+        },
+        {
+          "step": "Online source no old preview",
+          "metric": 306,
+          "value": 0
+        },
+        {
+          "step": "Online source successful",
+          "metric": 306,
+          "value": 1
+        },
+        {
+          "step": "Online source complete",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online source healthy",
+          "metric": 197,
+          "value": 0
+        },
+        {
+          "step": "Online sequence in editor",
+          "metric": 304,
+          "value": 0
+        },
+        {
+          "step": "Online sequence draft",
+          "metric": 301,
+          "value": 1
+        },
+        {
+          "step": "Online sequence preview",
+          "metric": 302,
+          "value": 1
+        },
+        {
+          "step": "Online sequence ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online sequence origin",
+          "metric": 308,
+          "value": 3
+        },
+        {
+          "step": "Online sequence healthy",
+          "metric": 197,
+          "value": 0
+        },
+        {
+          "step": "Online pageSaved list",
+          "metric": 295,
+          "value": 0
+        },
+        {
+          "step": "Online pageSaved stored mode",
+          "metric": 296,
+          "value": 1
+        },
+        {
+          "step": "Online pageSaved thumbnail",
+          "metric": 297,
+          "value": 1
+        },
+        {
+          "step": "Online pageSaved idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online pageSaved selected ID",
+          "metric": 263,
+          "value": 1
+        },
+        {
+          "step": "Online pageSaved selection",
+          "metric": 193,
+          "value": 1
+        },
+        {
+          "step": "Online pageReopened editor",
+          "metric": 295,
+          "value": 1
+        },
+        {
+          "step": "Online pageReopened editor ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online pageReopened editor origin",
+          "metric": 308,
+          "value": 3
+        },
+        {
+          "step": "Online direct link",
+          "metric": 304,
+          "value": 2
+        },
+        {
+          "step": "Online direct no old preview",
+          "metric": 306,
+          "value": 0
+        },
+        {
+          "step": "Online direct successful",
+          "metric": 306,
+          "value": 1
+        },
+        {
+          "step": "Online direct complete",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online direct healthy",
+          "metric": 197,
+          "value": 0
+        },
+        {
+          "step": "Online website in editor",
+          "metric": 304,
+          "value": 0
+        },
+        {
+          "step": "Online website draft",
+          "metric": 301,
+          "value": 1
+        },
+        {
+          "step": "Online website preview",
+          "metric": 302,
+          "value": 1
+        },
+        {
+          "step": "Online website ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online website origin",
+          "metric": 308,
+          "value": 2
+        },
+        {
+          "step": "Online website healthy",
+          "metric": 197,
+          "value": 0
+        },
+        {
+          "step": "Online replaced list",
+          "metric": 295,
+          "value": 0
+        },
+        {
+          "step": "Online replaced stored mode",
+          "metric": 296,
+          "value": 1
+        },
+        {
+          "step": "Online replaced thumbnail",
+          "metric": 297,
+          "value": 1
+        },
+        {
+          "step": "Online replaced idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online replaced selected ID",
+          "metric": 263,
+          "value": 1
+        },
+        {
+          "step": "Online replaced selection",
+          "metric": 193,
+          "value": 1
+        },
+        {
+          "step": "Online Link healthy",
+          "metric": 197,
+          "value": 0
+        },
+        {
+          "step": "Online Link back",
+          "metric": 190,
+          "value": 0
+        },
+        {
+          "step": "Online Link score",
+          "metric": 70,
+          "value": 83
+        },
+        {
+          "step": "Online Link silent",
+          "metric": 43,
+          "value": 0
+        },
+        {
+          "step": "Online Restore library",
+          "metric": 190,
+          "value": 1
+        },
+        {
+          "step": "Online persisted list",
+          "metric": 295,
+          "value": 0
+        },
+        {
+          "step": "Online persisted stored mode",
+          "metric": 296,
+          "value": 1
+        },
+        {
+          "step": "Online persisted thumbnail",
+          "metric": 297,
+          "value": 1
+        },
+        {
+          "step": "Online persisted idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online persisted selected ID",
+          "metric": 263,
+          "value": 1
+        },
+        {
+          "step": "Online persisted selection",
+          "metric": 193,
+          "value": 1
+        },
+        {
+          "step": "Online restored editor",
+          "metric": 295,
+          "value": 1
+        },
+        {
+          "step": "Online restored editor ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online restored editor origin",
+          "metric": 308,
+          "value": 2
+        },
+        {
+          "step": "Online unchanged list",
+          "metric": 295,
+          "value": 0
+        },
+        {
+          "step": "Online unchanged stored mode",
+          "metric": 296,
+          "value": 1
+        },
+        {
+          "step": "Online unchanged thumbnail",
+          "metric": 297,
+          "value": 1
+        },
+        {
+          "step": "Online unchanged idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Online unchanged selected ID",
+          "metric": 263,
+          "value": 1
+        },
+        {
+          "step": "Online unchanged selection",
+          "metric": 193,
+          "value": 1
+        },
+        {
+          "step": "Online Restore healthy",
+          "metric": 197,
+          "value": 0
+        },
+        {
+          "step": "Online Restore back",
+          "metric": 190,
+          "value": 0
+        },
+        {
+          "step": "Online Restore score",
+          "metric": 70,
+          "value": 83
+        },
+        {
+          "step": "Online Restore silent",
+          "metric": 43,
+          "value": 0
+        }
+      ]
+    }
+  },
+  "paint_test": {
+    "state": "Paused",
+    "width": 1024,
+    "height": 640,
+    "warmup": 3,
+    "captures": 50,
+    "total_ms": 2017.11,
+    "gdi_before": 41,
+    "gdi_after": 41,
+    "identical": true
+  },
+  "elapsed_ms": 271209,
+  "resize_acknowledged": 179,
+  "clipped_prints": 0,
+  "black_margin_prints": 0,
+  "client_only_recoveries": 0,
+  "client_surfaces": [
+    {
+      "name": "queue-order",
+      "width": 880,
+      "height": 520,
+      "matched": 457600,
+      "recovered": false
+    },
+    {
+      "name": "queue-wide",
+      "width": 1280,
+      "height": 720,
+      "matched": 921600,
+      "recovered": false
+    }
+  ],
+  "public_reference": {
+    "results": [
+      "M1_LIVE_RESULTS rows=24 decision=Confirm(Incomplete)",
+      "M1_LIVE_FRONT release=081afabc-b8ee-4c18-9d19-9c09915fc139 bytes=47200 png=318213 tile=96x95"
+    ],
+    "metadata": true,
+    "decoded_front": true
+  },
+  "preview": "877a06b9229470b710db6a7c42d336a07b7db47747ecab61058c3dabc0ca1ed8"
+}

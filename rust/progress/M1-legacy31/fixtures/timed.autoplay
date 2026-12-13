@@ -1,0 +1,21 @@
+Version: 3.1
+{
+  "Format": "3.1",
+  "Notes": "1[wt]s",
+  "NormalDelayMs": 300,
+  "FastDelayMs": 120,
+  "SingleKeyHoldMs": 25,
+  "ChordInternalDelayMs": 8,
+  "MaxNotesPerBurst": 5,
+  "BurstGapMs": 15,
+  "Delays": [],
+  "Mappings": [{"From": "1", "To": "q"}],
+  "TimedNotes": [
+    {"StartMs": 500.25, "DurationMs": 45, "MidiNoteNumber": 72, "Velocity": 96, "Character": "s"},
+    {"StartMs": 250.125, "DurationMs": 21.5, "MidiNoteNumber": 60, "Velocity": 67, "Character": "t"},
+    {"StartMs": 0, "DurationMs": 80, "MidiNoteNumber": 36, "Velocity": 40, "Character": "1"},
+    {"StartMs": 250.125, "DurationMs": 60.75, "MidiNoteNumber": 55, "Velocity": 88, "Character": "w"}
+  ],
+  "DurationMs": 620.5,
+  "TimingReferenceNormalMs": 200
+}
