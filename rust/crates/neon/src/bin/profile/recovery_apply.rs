@@ -267,6 +267,7 @@ fn publish(
         let parent = destination::Directory::acquire(output.parent().ok_or(BAD)?)?;
         fs::create_dir(output).map_err(|_| BAD)?;
         let root = destination::Directory::acquire(output)?;
+        super::super::publication::boundary(APPLIED, "root-created")?;
         let wrapper_path = output.join("PianinoStudio");
         fs::create_dir(&wrapper_path).map_err(|_| BAD)?;
         let wrapper = destination::Directory::acquire(&wrapper_path)?;
@@ -309,7 +310,7 @@ fn publish(
         wrapper.check()?;
         target.check()?;
         music_guard.check()?;
-        bundle::create(&output.join(APPLIED), receipt)?;
+        super::super::publication::ready(&root, output, APPLIED, receipt)?;
     }
     app.verify(output, Some(receipt))?;
     recheck()?;

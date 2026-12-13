@@ -14,6 +14,11 @@ mod legacy_library;
 mod native;
 #[path = "provenance.rs"]
 mod provenance;
+#[path = "publication.rs"]
+mod publication;
+#[cfg(test)]
+#[path = "publication_tests.rs"]
+mod publication_tests;
 #[path = "recovery_offer.rs"]
 mod recovery_offer;
 #[path = "revision.rs"]

@@ -58,6 +58,10 @@ impl Directory {
         Ok(guard)
     }
 
+    pub(super) fn owns(&self, path: &Path) -> bool {
+        self.path == path
+    }
+
     pub(super) fn check(&self) -> Result<(), &'static str> {
         if state(&self.path) != State::Directory
             || fs::canonicalize(&self.path).ok().as_ref() != Some(&self.canonical)

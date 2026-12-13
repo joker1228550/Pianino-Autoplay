@@ -146,6 +146,7 @@ pub(super) fn prepare(
     let parent = destination::Directory::acquire(output.parent().ok_or(BAD)?)?;
     fs::create_dir(output).map_err(|_| BAD)?;
     let root = destination::Directory::acquire(output)?;
+    super::publication::boundary(READY, "root-created")?;
     let wrapper_path = output.join("PianinoStudio");
     fs::create_dir(&wrapper_path).map_err(|_| BAD)?;
     let wrapper = destination::Directory::acquire(&wrapper_path)?;
@@ -160,7 +161,7 @@ pub(super) fn prepare(
     bundle::create(&output.join(INITIAL), initial.manifest())?;
     inspect(output, &bytes, false)?;
     root.check()?;
-    bundle::create(&output.join(READY), &bytes)?;
+    super::publication::ready(&root, output, READY, &bytes)?;
     let hash = hex(&sha256(&bytes));
     check(output, &hash)?;
     println!("Первый запуск SHA-256: {hash}");

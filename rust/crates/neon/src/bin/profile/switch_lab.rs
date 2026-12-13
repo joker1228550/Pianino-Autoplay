@@ -3,7 +3,7 @@
 //! are moved, overwritten or deleted. The single commit point is a same-volume
 //! no-replace rename; the chain, not a timestamp or a temporary file, selects
 //! the current snapshot. Recovery preserves abandoned prepared records.
-use super::{comparable, destination, directory_identity, hex, native, probe, revision_check};
+use super::{comparable, destination, directory_identity, hex, native, probe, publication::{move_new, sync_dir}, revision_check};
 use crate::{State, bundle, checked_path, redirected, state, verify};
 use pianino_midi::project_file::sha256;
 use std::{
@@ -54,72 +54,6 @@ fn isolated(path: &Path) -> Result<()> {
         }
     }
     Ok(())
-}
-
-fn sync_dir(path: &Path) -> Result<()> {
-    #[cfg(unix)]
-    File::open(path)
-        .and_then(|f| f.sync_all())
-        .map_err(|_| "Не подтверждена запись каталога; проверьте журнал.")?;
-    #[cfg(not(unix))]
-    let _ = path;
-    Ok(())
-}
-
-// Never replace a destination, even if it appeared after the preflight.
-// The caller retains directory guards and the exclusive cooperating lock.
-#[cfg(windows)]
-fn move_new(from: &Path, to: &Path) -> Result<()> {
-    use std::os::windows::ffi::OsStrExt;
-    #[link(name = "kernel32")]
-    unsafe extern "system" {
-        fn MoveFileExW(from: *const u16, to: *const u16, flags: u32) -> i32;
-    }
-    let source = fs::canonicalize(from).map_err(|_| BAD)?;
-    let target = fs::canonicalize(to.parent().ok_or(BAD)?)
-        .map_err(|_| BAD)?
-        .join(to.file_name().ok_or(BAD)?);
-    let wide = |p: &Path| {
-        p.as_os_str()
-            .encode_wide()
-            .chain(Some(0))
-            .collect::<Vec<_>>()
-    };
-    let from = wide(&source);
-    let to = wide(&target);
-    // SAFETY: both nul-terminated paths live through the call. No replace,
-    // no cross-volume copy, MOVEFILE_WRITE_THROUGH.
-    if unsafe { MoveFileExW(from.as_ptr(), to.as_ptr(), 8) } == 0 {
-        return Err("Не удалось атомарно опубликовать запись; проверьте журнал.".into());
-    }
-    Ok(())
-}
-
-#[cfg(target_os = "linux")]
-fn move_new(from: &Path, to: &Path) -> Result<()> {
-    use std::{ffi::CString, os::unix::ffi::OsStrExt};
-    unsafe extern "C" {
-        fn renameat2(
-            olddirfd: i32,
-            oldpath: *const std::ffi::c_char,
-            newdirfd: i32,
-            newpath: *const std::ffi::c_char,
-            flags: u32,
-        ) -> i32;
-    }
-    let from = CString::new(from.as_os_str().as_bytes()).map_err(|_| BAD)?;
-    let to = CString::new(to.as_os_str().as_bytes()).map_err(|_| BAD)?;
-    // SAFETY: both C strings live through the call. AT_FDCWD is -100,
-    // RENAME_NOREPLACE is 1; a filesystem without support must fail closed.
-    if unsafe { renameat2(-100, from.as_ptr(), -100, to.as_ptr(), 1) } != 0 {
-        return Err("Не удалось атомарно опубликовать запись; проверьте журнал.".into());
-    }
-    Ok(())
-}
-
-#[cfg(not(any(windows, target_os = "linux")))]
-fn move_new(_: &Path, _: &Path) -> Result<()> {
-    Err("Атомарное переключение на этой ОС не проверено.".into())
 }
 
 // flock belongs to the open file description, not to a descriptor number.

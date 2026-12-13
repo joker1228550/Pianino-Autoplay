@@ -442,6 +442,7 @@ pub(super) fn stage(
     let parent = destination::Directory::acquire(output.parent().ok_or(BAD)?)?;
     fs::create_dir(output).map_err(|_| BAD)?;
     let dir = destination::Directory::acquire(output)?;
+    super::publication::boundary(MARKER, "root-created")?;
     for (name, data) in &archive.files {
         parent.check()?;
         dir.check()?;
@@ -455,7 +456,7 @@ pub(super) fn stage(
     }
     parent.check()?;
     dir.check()?;
-    bundle::create(&output.join(MARKER), &manifest)?;
+    super::publication::ready(&dir, output, MARKER, &manifest)?;
     check(output, expected)?;
     println!("Созданы отдельные копии. Автоматического восстановления и проигрывания нет.");
     Ok(())

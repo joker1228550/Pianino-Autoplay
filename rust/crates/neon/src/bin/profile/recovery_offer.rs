@@ -459,6 +459,7 @@ pub(super) fn stage(
     let parent = destination::Directory::acquire(output.parent().ok_or(BAD)?)?;
     fs::create_dir(output).map_err(|_| BAD)?;
     let root = destination::Directory::acquire(output)?;
+    super::publication::boundary(MARKER, "root-created")?;
     for (name, data) in &result.files {
         parent.check()?;
         root.check()?;
@@ -471,7 +472,7 @@ pub(super) fn stage(
     }
     parent.check()?;
     root.check()?;
-    bundle::create(&output.join(MARKER), &bytes)?;
+    super::publication::ready(&root, output, MARKER, &bytes)?;
     check(output, expected)?;
     println!(
         "Создан отдельный архив восстановления. Автоматического открытия или проигрывания нет."

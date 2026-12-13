@@ -1,0 +1,272 @@
+//! Run the real preparation paths in separate test processes. No hooks in
+//! the shipping binary, no external drive or installed profile touched.
+use super::*;
+use crate::Overrides;
+use std::{
+    process::{Command, Output},
+    sync::atomic::{AtomicUsize, Ordering},
+};
+
+const ID: &str = "00000000000000000000000000000001";
+const SCORE: &[u8] = include_bytes!("../../../../../fixtures/t08-tail.autoplay");
+const SETTINGS: &[u8] = br#"{"Format":1,"Application":"Tower_Unite_Instrument_Autoplayer.Properties.Settings","Release":"3.18.7","Values":{}}"#;
+const WORKER: &str = "plan::publication_tests::worker";
+
+struct Fixture(PathBuf);
+impl Fixture {
+    fn new() -> Self {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let root = std::env::temp_dir().join(format!(
+            "pn-crash-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&root).unwrap();
+        fs::create_dir_all(root.join("App/UserData/playlist")).unwrap();
+        fs::create_dir(root.join("Local")).unwrap();
+        fs::create_dir(root.join("draft")).unwrap();
+        let f = Self(root);
+        let roots = f.roots();
+        fs::write(roots.settings.join("settings.json"), SETTINGS).unwrap();
+        fs::write(roots.settings.join("lastsession.autoplay"), SCORE).unwrap();
+        fs::write(roots.playlist.join(format!("{ID}.autoplay")), SCORE).unwrap();
+        fs::write(
+            roots.playlist.join("library.json"),
+            format!(
+                r#"{{"Version":1,"Entries":[{{"Id":"{ID}","FileName":"{ID}.autoplay","Title":"Этюд","ContentHash":"{}"}}],"LegacyImported":true,"Repeat":"None","Shuffle":false}}"#,
+                hex(&sha256(SCORE))
+            ),
+        )
+        .unwrap();
+        fs::write(
+            roots.playlist.join("workspace.json"),
+            br#"{"Version":1,"Collections":[]}"#,
+        )
+        .unwrap();
+        let document = std::str::from_utf8(SCORE).unwrap().split_once('\n').unwrap().1.trim();
+        let snapshot = format!(r#"{{"Document":{document},"RawNotation":"[tu","HasRawDraft":true}}"#);
+        // Use the shared JSON quoting grammar from the fixture, not a real
+        // user document. These bytes are intentionally small.
+        let quoted = snapshot.replace('\\', "\\\\").replace('"', "\\\"").replace('\n', "\\n").replace('\r', "\\r");
+        fs::write(
+            f.0.join("draft/previous-studio.json"),
+            format!(r#"{{"Version":1,"Snapshot":"{quoted}","Sha256":"{}"}}"#, hex(&sha256(snapshot.as_bytes()))),
+        )
+        .unwrap();
+        f
+    }
+
+    fn roots(&self) -> Roots {
+        Roots::new(self.0.join("App"), self.0.join("Local"), Overrides::default()).unwrap()
+    }
+
+    fn candidate(&self, output: &Path) -> Result<(), String> {
+        let roots = self.roots();
+        let active = self.0.join("Active");
+        let plan = build_candidate(&roots, &Inventory::discover(&roots), &active, false)?;
+        let hash = hex(&plan.fingerprint());
+        stage(&roots, &active, false, plan, output, &hash).map_err(str::to_owned)
+    }
+
+    fn marker(&self, directory: &str, name: &str) -> String {
+        hex(&sha256(&fs::read(self.0.join(directory).join(name)).unwrap()))
+    }
+
+    fn stored(&self, name: &str) -> String {
+        fs::read_to_string(self.0.join(name)).unwrap()
+    }
+
+    fn run(&self, operation: &str, output: &Path) -> Result<(), String> {
+        let roots = self.roots();
+        let native = self.0.join("Native");
+        match operation {
+            "candidate" => self.candidate(output),
+            "native" => super::native::materialize(
+                &self.0.join("Candidate"), &self.marker("Candidate", "candidate.manifest"), output,
+            ),
+            "first" => first_start::prepare(
+                &native, &self.marker("Native", "native.manifest"), output, None,
+            ),
+            "offer" => recovery_offer::stage(
+                &native, &self.marker("Native", "native.manifest"), &roots.settings, &roots.playlist,
+                output, &self.stored("offer.sha"),
+            ),
+            "draft" => draft_archive::stage(
+                &self.0.join("draft"), None, &self.stored("draft.sha"), output,
+            ),
+            "applied" => recovery_offer::apply(
+                &native, &self.marker("Native", "native.manifest"),
+                &self.0.join("Offer"), &self.marker("Offer", "recovery.manifest"), output, false,
+            ),
+            "plan-offer" => recovery_offer::plan(
+                &native, &self.marker("Native", "native.manifest"), &roots.settings, &roots.playlist,
+            ),
+            "plan-draft" => draft_archive::plan(&self.0.join("draft"), None),
+            _ => panic!("unexpected operation"),
+        }
+    }
+
+    fn check(&self, operation: &str, output: &Path, hash: &str) -> Result<(), String> {
+        match operation {
+            "candidate" => super::revision_check::check(output, hash).map_err(str::to_owned),
+            "native" => super::native::check(output, hash),
+            "first" => first_start::check(output, hash),
+            "offer" => recovery_offer::check(output, hash),
+            "draft" => draft_archive::check(output, hash),
+            "applied" => recovery_offer::apply(
+                &self.0.join("Native"), &self.marker("Native", "native.manifest"),
+                &self.0.join("Offer"), &self.marker("Offer", "recovery.manifest"), output, true,
+            ),
+            _ => panic!("unexpected check"),
+        }
+    }
+
+    fn child(&self, operation: &str, output: &Path, fault: Option<(&str, &str)>) -> Output {
+        let mut command = Command::new(std::env::current_exe().unwrap());
+        command.args(["--exact", WORKER, "--ignored", "--nocapture"])
+            .env("PN_PUBLICATION_TEST_ROOT", &self.0)
+            .env("PN_PUBLICATION_TEST_OPERATION", operation)
+            .env("PN_PUBLICATION_TEST_OUTPUT", output)
+            .env_remove("PN_PUBLICATION_TEST_STOP")
+            .env_remove("PN_PUBLICATION_TEST_FAIL");
+        if let Some((kind, phase)) = fault {
+            command.env(kind, phase);
+        }
+        command.output().unwrap()
+    }
+
+    fn plan_hash(&self, operation: &str, prefix: &str, name: &str) {
+        let child = self.child(operation, &self.0, None);
+        assert!(child.status.success(), "{child:?}");
+        let report = String::from_utf8(child.stdout).unwrap();
+        let hash = report.lines().find_map(|line| line.strip_prefix(prefix)).unwrap();
+        revision_check::hash(hash).unwrap();
+        fs::write(self.0.join(name), hash).unwrap();
+    }
+
+    fn baseline(&self) {
+        self.candidate(&self.0.join("Candidate")).unwrap();
+        self.run("native", &self.0.join("Native")).unwrap();
+        self.plan_hash("plan-offer", "Восстановление SHA-256: ", "offer.sha");
+        self.run("offer", &self.0.join("Offer")).unwrap();
+        self.plan_hash("plan-draft", "Черновики SHA-256: ", "draft.sha");
+        self.run("draft", &self.0.join("Draft")).unwrap();
+    }
+}
+
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        fs::remove_dir_all(&self.0).unwrap();
+    }
+}
+
+fn snapshot(path: &Path) -> std::collections::BTreeMap<PathBuf, (u64, [u8; 32])> {
+    fn visit(root: &Path, folder: &Path, out: &mut std::collections::BTreeMap<PathBuf, (u64, [u8; 32])>) {
+        for item in fs::read_dir(folder).unwrap() {
+            let path = item.unwrap().path();
+            if path.is_dir() {
+                visit(root, &path, out);
+            } else {
+                let bytes = fs::read(&path).unwrap();
+                out.insert(path.strip_prefix(root).unwrap().to_owned(), (bytes.len() as u64, sha256(&bytes)));
+            }
+        }
+    }
+    let mut out = std::collections::BTreeMap::new();
+    visit(path, path, &mut out);
+    out
+}
+
+#[test]
+#[ignore]
+fn worker() {
+    // Parent owns cleanup. A process exit deliberately bypasses Drop.
+    let fixture = std::mem::ManuallyDrop::new(Fixture(PathBuf::from(std::env::var_os("PN_PUBLICATION_TEST_ROOT").unwrap())));
+    let operation = std::env::var("PN_PUBLICATION_TEST_OPERATION").unwrap();
+    let output = PathBuf::from(std::env::var_os("PN_PUBLICATION_TEST_OUTPUT").unwrap());
+    if let Err(error) = fixture.run(&operation, &output) {
+        eprintln!("{error}");
+        std::process::exit(87);
+    }
+}
+
+#[test]
+fn abrupt_exit_and_partial_write_at_every_receipt_boundary() {
+    let f = Fixture::new();
+    f.baseline();
+    let sources = ["App", "Candidate", "Native", "Offer", "draft", "Draft"];
+    let before: Vec<_> = sources.iter().map(|p| snapshot(&f.0.join(p))).collect();
+    for (operation, marker) in [
+        ("candidate", "candidate.manifest"),
+        ("native", "native.manifest"),
+        ("first", "first-start.manifest"),
+        ("offer", "recovery.manifest"),
+        ("draft", "draft.manifest"),
+        ("applied", "applied-recovery.manifest"),
+    ] {
+        for phase in ["root-created", "payload-verified", "partial-receipt", "prepared", "renamed", "published"] {
+            let output = f.0.join(format!("{operation}-{phase}"));
+            let child = f.child(operation, &output, Some(("PN_PUBLICATION_TEST_STOP", &format!("{marker}:{phase}"))));
+            assert_eq!(child.status.code(), Some(86), "{operation}/{phase}: {child:?}");
+            let committed = matches!(phase, "renamed" | "published");
+            let pending = output.join(format!("{marker}.pending"));
+            let final_path = output.join(marker);
+            assert_eq!(final_path.is_file(), committed, "{operation}/{phase}");
+            assert_eq!(pending.is_file(), matches!(phase, "partial-receipt" | "prepared"));
+            let hash = if committed { hex(&sha256(&fs::read(&final_path).unwrap())) } else { "0".repeat(64) };
+            assert_eq!(f.check(operation, &output, &hash).is_ok(), committed, "{operation}/{phase}");
+            let incomplete = snapshot(&output);
+            assert!(f.run(operation, &output).is_err());
+            assert_eq!(snapshot(&output), incomplete, "attempt was reused");
+        }
+        // Inject a write failure after a real short write, before sync.
+        let output = f.0.join(format!("{operation}-write-failure"));
+        let child = f.child(operation, &output, Some(("PN_PUBLICATION_TEST_FAIL", &format!("{marker}:partial-receipt"))));
+        assert_eq!(child.status.code(), Some(87), "{child:?}");
+        assert!(!output.join(marker).exists() && output.join(format!("{marker}.pending")).is_file());
+        assert!(f.check(operation, &output, &"0".repeat(64)).is_err());
+        let retry = f.0.join(format!("{operation}-retry"));
+        f.run(operation, &retry).unwrap();
+        let hash = hex(&sha256(&fs::read(retry.join(marker)).unwrap()));
+        f.check(operation, &retry, &hash).unwrap();
+    }
+    assert_eq!(sources.iter().map(|p| snapshot(&f.0.join(p))).collect::<Vec<_>>(), before);
+    assert!(!f.0.join("Active").exists());
+}
+
+#[test]
+fn missing_parent_occupied_output_and_unavailable_source_are_read_only() {
+    let f = Fixture::new();
+    f.baseline();
+    let occupied = f.0.join("Занято");
+    fs::write(&occupied, b"keep").unwrap();
+    assert!(f.run("first", &occupied).is_err());
+    assert_eq!(fs::read(&occupied).unwrap(), b"keep");
+    let absent = f.0.join("not-mounted/working");
+    assert!(f.run("first", &absent).is_err());
+    assert!(!f.0.join("not-mounted").exists());
+    let before = snapshot(&f.0.join("Native"));
+    fs::rename(f.0.join("Native"), f.0.join("Offline")).unwrap();
+    let output = f.0.join("NoSource");
+    let result = first_start::prepare(&f.0.join("Native"), &"0".repeat(64), &output, None);
+    assert!(result.is_err() && !output.exists());
+    fs::rename(f.0.join("Offline"), f.0.join("Native")).unwrap();
+    assert_eq!(snapshot(&f.0.join("Native")), before);
+}
+
+#[cfg(windows)]
+#[test]
+fn exclusive_windows_source_handle_refuses_recovery_without_output() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let f = Fixture::new();
+    f.baseline();
+    let primary = f.0.join("draft/previous-studio.json");
+    let original = fs::read(&primary).unwrap();
+    let locked = fs::OpenOptions::new().read(true).share_mode(0).open(&primary).unwrap();
+    let output = f.0.join("Locked");
+    assert!(f.run("draft", &output).is_err());
+    assert!(!output.exists());
+    drop(locked);
+    assert_eq!(fs::read(&primary).unwrap(), original);
+    f.run("draft", &output).unwrap();
+}

@@ -465,6 +465,7 @@ pub(super) fn materialize(path: &Path, expected: &str, output: &Path) -> Result<
     let parent_guard = destination::Directory::acquire(parent)?;
     fs::create_dir(output).map_err(|_| BAD)?;
     let output_guard = destination::Directory::acquire(output)?;
+    super::publication::boundary("native.manifest", "root-created")?;
     let music = output.join("Music");
     fs::create_dir(&music).map_err(|_| BAD)?;
     let music_guard = destination::Directory::acquire(&music)?;
@@ -540,7 +541,7 @@ pub(super) fn materialize(path: &Path, expected: &str, output: &Path) -> Result<
     if let Some((_, guard)) = owned {
         guard.check()?;
     }
-    bundle::create(&output.join("native.manifest"), &result.bytes)?;
+    super::publication::ready(&output_guard, output, "native.manifest", &result.bytes)?;
     let hash = hex(&sha256(&result.bytes));
     check(output, &hash)?;
     println!("Нативная ревизия SHA-256: {hash}");

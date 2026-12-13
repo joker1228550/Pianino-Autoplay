@@ -102,6 +102,7 @@ pub(super) fn stage(
     fs::create_dir(destination).map_err(|_| "Не удалось создать каталог ревизии.")?;
     ensure_directory(destination, &identity)?;
     let root_guard = destination::Directory::acquire(destination)?;
+    super::publication::boundary("candidate.manifest", "root-created")?;
     parent_guard.check()?;
     let songs_dir = destination.join("songs");
     fs::create_dir(&songs_dir).map_err(|_| "Не удалось создать каталог песен.")?;
@@ -202,9 +203,9 @@ pub(super) fn stage(
     parent_guard.check()?;
     root_guard.check()?;
     songs_guard.check()?;
-    write_new(
+    super::publication::ready(
+        &root_guard,
         destination,
-        &identity,
         "candidate.manifest",
         manifest.as_bytes(),
     )?;
