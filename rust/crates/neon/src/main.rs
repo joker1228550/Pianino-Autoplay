@@ -52,7 +52,13 @@ mod runtime;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod session;
 #[cfg(any(windows, test))]
+mod shortcut_bindings;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod shortcuts;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod text_commands;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod thumbnails;

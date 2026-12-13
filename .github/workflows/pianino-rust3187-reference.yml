@@ -10,6 +10,7 @@ on:
       - "rust/baseline/tools/library_*.ps1"
       - "rust/baseline/tools/library_scale_fixture.py"
       - "rust/baseline/tools/package_portable.py"
+      - "rust/baseline/tools/profile_plan.py"
       - "rust/baseline/tools/interop/**"
       - "rust/baseline/tools/check_stems.py"
       - "rust/crates/neon/**"
@@ -51,7 +52,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Source map mismatch" }
       - name: Build Rust preview and recognition probes in release mode
         working-directory: rust
-        run: cargo build --frozen --release --bin pianino-probe --bin pianino-neon --bin pianino-recognize
+        run: cargo build --frozen --release --bin pianino-probe --bin pianino-neon --bin pianino-recognize --bin pianino-profile
       - name: Compare three renders using the verified stock piano
         id: render
         shell: pwsh
@@ -60,6 +61,12 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           python baseline/tools/reference_render.py "$root/CandidateA" target/release/pianino-probe.exe "$root/proof"
           if ($LASTEXITCODE -ne 0) { throw "Reference render failed" }
+      - name: Compare migration proposals with the pinned legacy hotkey resolver
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python -B rust/baseline/tools/profile_plan.py "$root" rust/target/release/pianino-profile.exe "$root/proof/profile-plan.json"
+          if ($LASTEXITCODE -ne 0) { throw "Legacy profile proposal comparison failed" }
       - name: Check ZIP exchange with the pinned 3.18.7 library service
         shell: pwsh
         timeout-minutes: 3

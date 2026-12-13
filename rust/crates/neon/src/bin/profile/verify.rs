@@ -12,7 +12,7 @@ const LIMIT: u64 = 16 * 1024 * 1024;
 const SECTION: &str = "Tower_Unite_Instrument_Autoplayer.Properties.Settings";
 
 #[derive(Debug, PartialEq, Eq)]
-enum Schema {
+pub(super) enum Schema {
     Settings { release: String, values: usize },
     Migration { completed: bool, mappings: usize },
     JsonUnchecked,
@@ -22,13 +22,13 @@ enum Schema {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-struct Snapshot {
-    bytes: u64,
-    digest: [u8; 32],
-    schema: Schema,
+pub(super) struct Snapshot {
+    pub(super) bytes: u64,
+    pub(super) digest: [u8; 32],
+    pub(super) schema: Schema,
 }
 
-fn eligible(probe: &Probe) -> bool {
+pub(super) fn eligible(probe: &Probe) -> bool {
     matches!(
         probe.role,
         "settings-file" | "playlist-file" | "legacy-migration-journal"
@@ -169,7 +169,7 @@ fn same_stamp(a: &Metadata, b: &Metadata) -> bool {
         .is_some_and(|time| b.modified().ok() == Some(time))
 }
 
-fn read_stable(probe: &Probe) -> Result<Vec<u8>, &'static str> {
+pub(super) fn read_stable(probe: &Probe) -> Result<Vec<u8>, &'static str> {
     let State::File(expected) = probe.state else {
         return Err("Это не доступный обычный файл.");
     };
@@ -222,7 +222,10 @@ fn read_stable(probe: &Probe) -> Result<Vec<u8>, &'static str> {
     Ok(bytes)
 }
 
-fn settings(r: &mut JsonReader<'_>) -> Result<Schema, &'static str> {
+pub(super) fn settings(
+    r: &mut JsonReader<'_>,
+    mut visit: impl FnMut(&str, &str),
+) -> Result<Schema, &'static str> {
     let mut format = false;
     let mut application = false;
     let mut release = String::new();
@@ -243,7 +246,8 @@ fn settings(r: &mut JsonReader<'_>) -> Result<Schema, &'static str> {
                 if values > 128 || name.is_empty() || name.encode_utf16().count() > 128 {
                     return Err("Некорректные имена настроек.");
                 }
-                r.string()?;
+                let value = r.string()?;
+                visit(name, &value);
                 Ok(())
             })?,
             _ => r.skip(1)?,
@@ -320,7 +324,7 @@ fn migration(r: &mut JsonReader<'_>) -> Result<Schema, &'static str> {
     })
 }
 
-fn classify(probe: &Probe, bytes: &[u8]) -> Schema {
+pub(super) fn classify(probe: &Probe, bytes: &[u8]) -> Schema {
     let Some(name) = probe.path.file_name().and_then(|n| n.to_str()) else {
         return Schema::Invalid;
     };
@@ -334,7 +338,7 @@ fn classify(probe: &Probe, bytes: &[u8]) -> Schema {
     };
     let mut reader = JsonReader::new(text);
     let parsed = match name {
-        "settings.json" => settings(&mut reader),
+        "settings.json" => settings(&mut reader, |_, _| {}),
         "storage-migration3174.json" => migration(&mut reader),
         _ => reader.skip(0).map(|_| Schema::JsonUnchecked),
     };
@@ -344,7 +348,7 @@ fn classify(probe: &Probe, bytes: &[u8]) -> Schema {
     }
 }
 
-fn inspect(probe: &Probe) -> Result<Snapshot, &'static str> {
+pub(super) fn inspect(probe: &Probe) -> Result<Snapshot, &'static str> {
     let bytes = read_stable(probe)?;
     Ok(Snapshot {
         bytes: bytes.len() as u64,

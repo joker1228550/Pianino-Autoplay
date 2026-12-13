@@ -1,5 +1,13 @@
 //! Read-only discovery of legacy profile roots. No migration or activation.
 //! The operator supplies the application and LocalAppData roots explicitly.
+#[path = "profile/plan.rs"]
+mod plan;
+#[path = "../shortcut_bindings.rs"]
+#[allow(dead_code)]
+mod shortcut_bindings;
+#[path = "../text_commands.rs"]
+#[allow(dead_code)]
+mod text_commands;
 #[path = "profile/verify.rs"]
 mod verify;
 use std::{
@@ -29,6 +37,8 @@ struct Roots {
     logs: PathBuf,
     explicit: bool,
     verify: bool,
+    plan: Option<PathBuf>,
+    use_backup: bool,
 }
 
 fn checked_path(path: &Path) -> Result<PathBuf, &'static str> {
@@ -84,6 +94,8 @@ impl Roots {
             logs,
             explicit,
             verify: false,
+            plan: None,
+            use_backup: false,
         })
     }
 }
@@ -287,8 +299,25 @@ fn parse(
     let mut choices: [Option<PathBuf>; 5] = Default::default();
     let mut inherit = false;
     let mut verify_files = false;
+    let mut plan = None;
+    let mut use_backup = false;
     while let Some(flag) = args.next() {
         let name = flag.to_str().ok_or("Неизвестный параметр.")?;
+        if name == "--plan" {
+            if plan.is_some() {
+                return Err("Повторный параметр.");
+            }
+            let path = args.next().ok_or("Не указан целевой профиль Rust.")?;
+            plan = Some(checked_path(Path::new(&path))?);
+            continue;
+        }
+        if name == "--use-backup" {
+            if use_backup {
+                return Err("Повторный параметр.");
+            }
+            use_backup = true;
+            continue;
+        }
         if name == "--verify" {
             if verify_files {
                 return Err("Повторный параметр.");
@@ -334,7 +363,15 @@ fn parse(
             logs,
         },
     )?;
+    if verify_files && plan.is_some() {
+        return Err("Выберите --verify или --plan.");
+    }
+    if use_backup && plan.is_none() {
+        return Err("--use-backup требует --plan.");
+    }
     roots.verify = verify_files;
+    roots.plan = plan;
+    roots.use_backup = use_backup;
     Ok(roots)
 }
 
@@ -345,7 +382,8 @@ fn main() {
             eprintln!(
                 "{message}\nИспользование: pianino-profile <App> <LocalAppData> \
                  [--profile путь] [--settings путь] [--playlist путь] \
-                 [--browser путь] [--logs путь] или --legacy-env; [--verify]"
+                 [--browser путь] [--logs путь] или --legacy-env; \
+                 [--verify | --plan <NeonPreview> [--use-backup]]"
             );
             std::process::exit(2);
         }
@@ -360,7 +398,20 @@ fn main() {
     for probe in &result.probes {
         println!("{}\t{:?}\t{:?}", probe.role, probe.state, probe.path);
     }
-    if roots.verify {
+    if let Some(target) = &roots.plan {
+        match plan::build(&roots, &result, target, roots.use_backup) {
+            Ok(plan) => {
+                plan.print();
+                if plan.blocked {
+                    std::process::exit(3);
+                }
+            }
+            Err(reason) => {
+                eprintln!("План не построен: {reason}");
+                std::process::exit(3);
+            }
+        }
+    } else if roots.verify {
         let failed = verify::report(&result);
         println!("Перенос не выполнен. Отчёт не является разрешением на запись.");
         if failed {
