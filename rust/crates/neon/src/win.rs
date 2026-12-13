@@ -744,7 +744,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     }
     if msg == 0x8152
         && app.ci
-        && ((190..=200).contains(&wp) || (230..=237).contains(&wp) || (240..=260).contains(&wp))
+        && ((190..=200).contains(&wp) || (230..=237).contains(&wp) || (240..=276).contains(&wp))
     {
         return Some(music::metric(app, wp));
     }

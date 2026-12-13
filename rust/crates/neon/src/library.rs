@@ -21,6 +21,7 @@ type Digest = [u8; 32];
 const MAGIC: &[u8; 8] = b"PNMUSIC1";
 const ANNOTATED: &[u8; 8] = b"PNMUSIC2";
 const WITH_SETS: &[u8; 8] = b"PNMUSIC3";
+const ORDERED: &[u8; 8] = b"PNMUSIC4";
 const SET_LIMIT: usize = 256;
 const LINK_LIMIT: usize = 100_000;
 const NO_SET: &str = "Выберите существующую подборку.";
@@ -125,6 +126,9 @@ struct Index {
     next_set: Id,
     sets: Vec<Set>,
     exclusion: Option<Exclusion>,
+    // Zero is the library. A missing key means ascending ID, independently
+    // for each set. Invisible slots survive both kinds of undo.
+    orders: BTreeMap<Id, Vec<Id>>,
 }
 
 impl Index {
@@ -138,6 +142,43 @@ impl Index {
             undo.added.retain(|id| !ids.contains(id));
             if undo.removed.is_empty() {
                 self.exclusion = None;
+            }
+        }
+    }
+
+    /// Canonical order of every slot, including the ones temporarily hidden.
+    fn slots(&self, owner: Id) -> Option<Vec<Id>> {
+        if owner == 0 {
+            let mut ids: Vec<_> = self
+                .songs
+                .iter()
+                .chain(&self.removed)
+                .map(|s| s.id)
+                .collect();
+            if !self.removed.is_empty() {
+                ids.sort_unstable();
+            }
+            return Some(ids);
+        }
+        let set = self.sets.iter().find(|s| s.id == owner)?;
+        if let Some(undo) = self.exclusion.as_ref().filter(|u| u.from == owner) {
+            return Some(set.members.union(&undo.removed).copied().collect());
+        }
+        Some(set.members.iter().copied().collect())
+    }
+
+    /// Drop expired slots and append new members. Returning to insertion
+    /// order removes the override and restores the previous on-disk format.
+    fn reconcile_orders(&mut self) {
+        for (owner, mut order) in std::mem::take(&mut self.orders) {
+            let Some(slots) = self.slots(owner) else {
+                continue;
+            };
+            let mut remaining: HashSet<_> = slots.iter().copied().collect();
+            order.retain(|id| remaining.remove(id));
+            order.extend(slots.iter().filter(|id| remaining.contains(id)).copied());
+            if order != slots {
+                self.orders.insert(owner, order);
             }
         }
     }
@@ -214,6 +255,7 @@ fn source_matches(song: &Song) -> bool {
 
 impl Index {
     fn merge_sets(&mut self, groups: &[Membership], ids: &[Id]) -> Result<(), &'static str> {
+        let first_new = self.next_set;
         let mut names: HashMap<_, _> = self
             .sets
             .iter()
@@ -247,7 +289,11 @@ impl Index {
             let set = &mut self.sets[i];
             for &row in &group.rows {
                 let &id = ids.get(row).ok_or(UNKNOWN)?;
-                set.members.insert(id);
+                if set.members.insert(id) && set.id >= first_new {
+                    // On first import, preserve the order inside this set even
+                    // when it differs from the order of the exported songs.
+                    self.orders.entry(set.id).or_default().push(id);
+                }
                 if let Some(undo) = &mut self.exclusion {
                     // An explicit import of a link supersedes only that link.
                     // Undoing an earlier move must not erase imported membership.
@@ -366,6 +412,7 @@ impl Library {
         next.removed.retain(|s| !seen.contains_key(&s.digest));
         next.songs.sort_unstable_by_key(|s| s.id);
         next.merge_sets(groups, &ids)?;
+        next.reconcile_orders();
         let encoded = next.encode()?;
         let added = next.songs.len() - self.songs().len();
         Ok(Merge {
@@ -444,6 +491,7 @@ impl Library {
                     next_set: 1,
                     sets: Vec::new(),
                     exclusion: None,
+                    orders: BTreeMap::new(),
                 },
                 None,
             ),
@@ -457,6 +505,55 @@ impl Library {
 
     pub fn songs(&self) -> &[Song] {
         &self.index.songs
+    }
+
+    /// Visible order before applying search, favorites or title sorting.
+    /// songs() itself always remains in ID order for binary search.
+    pub fn ordered_ids(&self, set: Option<Id>) -> Vec<Id> {
+        let scope = match set {
+            None => None,
+            Some(id) => match self.sets().iter().find(|s| s.id == id) {
+                Some(s) => Some(s),
+                None => return Vec::new(),
+            },
+        };
+        let live = |id: &Id| self.songs().binary_search_by_key(id, |s| s.id).is_ok();
+        if let Some(order) = self.index.orders.get(&set.unwrap_or(0)) {
+            return order
+                .iter()
+                .copied()
+                .filter(|id| scope.is_none_or(|s| s.members.contains(id)) && live(id))
+                .collect();
+        }
+        match scope {
+            None => self.songs().iter().map(|s| s.id).collect(),
+            Some(s) => s.members.iter().copied().filter(live).collect(),
+        }
+    }
+
+    pub fn shift_song(&mut self, set: Option<Id>, id: Id, down: bool) -> Result<(), String> {
+        let visible = self.ordered_ids(set);
+        let pos = visible.iter().position(|&song| song == id).ok_or(UNKNOWN)?;
+        let neighbor = if down {
+            *visible
+                .get(pos + 1)
+                .ok_or("Композиция уже последняя в списке.")?
+        } else {
+            visible[pos
+                .checked_sub(1)
+                .ok_or("Композиция уже первая в списке.")?]
+        };
+        let owner = set.unwrap_or(0);
+        let mut next = self.index.clone();
+        let order = next
+            .orders
+            .entry(owner)
+            .or_insert_with(|| self.index.slots(owner).expect("visible song"));
+        // Swap two live slots, never move an entry that is awaiting undo.
+        let a = order.iter().position(|&song| song == id).ok_or(BAD)?;
+        let b = order.iter().position(|&song| song == neighbor).ok_or(BAD)?;
+        order.swap(a, b);
+        self.commit(next)
     }
 
     pub fn sets(&self) -> &[Set] {
@@ -845,6 +942,7 @@ impl Library {
 
     fn commit(&mut self, mut next: Index) -> Result<(), String> {
         next.details.retain(|_, m| m.checked || !m.tags.is_empty());
+        next.reconcile_orders();
         self.publish(next, None)
     }
 
@@ -914,7 +1012,9 @@ impl Library {
 // u64 ID, u8 checked, u8 tag count, then tags prefixed by u8 byte lengths).
 // PNMUSIC3 allows an empty metadata block and appends sets in ID order,
 // then one optional exclusion/move. ID 0 denotes an absent source or target.
-// With no sets or metadata, continue emitting exactly PNMUSIC1.
+// PNMUSIC4 permits zero sets and adds a nonempty table of overrides:
+// u32 count, then u64 owner and u32 length followed by u64 song IDs.
+// With no overrides, continue emitting exactly PNMUSIC1, 2 or 3.
 fn digest(data: &[u8]) -> Digest {
     *data.last_chunk().expect("encoded or verified library")
 }
@@ -1000,10 +1100,10 @@ impl Index {
         Ok(())
     }
 
-    fn read_sets(&mut self, data: &mut &[u8], ids: &HashSet<Id>) -> Option<()> {
+    fn read_sets(&mut self, data: &mut &[u8], ids: &HashSet<Id>, ordered: bool) -> Option<()> {
         self.next_set = u64::from_le_bytes(*field(data)?);
         let count = u32::from_le_bytes(*field(data)?) as usize;
-        if !(1..=SET_LIMIT).contains(&count) {
+        if count > SET_LIMIT || count == 0 && (!ordered || self.next_set != 1) {
             return None;
         }
         let mut titles = HashSet::new();
@@ -1058,8 +1158,44 @@ impl Index {
         Some(())
     }
 
+    fn read_orders(&mut self, data: &mut &[u8]) -> Option<()> {
+        let count = u32::from_le_bytes(*field(data)?) as usize;
+        if count == 0 || count > self.sets.len() + 1 {
+            return None;
+        }
+        let mut previous = None;
+        for _ in 0..count {
+            let owner = u64::from_le_bytes(*field(data)?);
+            if previous.is_some_and(|id| id >= owner) {
+                return None;
+            }
+            previous = Some(owner);
+            let length = u32::from_le_bytes(*field(data)?) as usize;
+            let slots = self.slots(owner)?;
+            if length != slots.len() {
+                return None;
+            }
+            let mut order = Vec::with_capacity(length);
+            for _ in 0..length {
+                order.push(u64::from_le_bytes(*field(data)?));
+            }
+            if order == slots {
+                return None;
+            }
+            let mut sorted = order.clone();
+            sorted.sort_unstable();
+            if sorted != slots {
+                return None;
+            }
+            self.orders.insert(owner, order);
+        }
+        Some(())
+    }
+
     fn encode(&self) -> Result<Vec<u8>, &'static str> {
-        let mut data = if !self.sets.is_empty() {
+        let mut data = if !self.orders.is_empty() {
+            ORDERED
+        } else if !self.sets.is_empty() {
             WITH_SETS
         } else if self.details.is_empty() {
             MAGIC
@@ -1082,7 +1218,7 @@ impl Index {
                 data.extend(s.as_bytes());
             }
         }
-        if !self.details.is_empty() || !self.sets.is_empty() {
+        if !self.details.is_empty() || !self.sets.is_empty() || !self.orders.is_empty() {
             data.extend((self.details.len() as u32).to_le_bytes());
             for (id, m) in &self.details {
                 data.extend(id.to_le_bytes());
@@ -1096,8 +1232,21 @@ impl Index {
                 }
             }
         }
-        if !self.sets.is_empty() {
+        if !self.sets.is_empty() || !self.orders.is_empty() {
             self.write_sets(&mut data)?;
+        }
+        if !self.orders.is_empty() {
+            data.extend((self.orders.len() as u32).to_le_bytes());
+            for (owner, order) in &self.orders {
+                data.extend(owner.to_le_bytes());
+                data.extend((order.len() as u32).to_le_bytes());
+                for id in order {
+                    data.extend(id.to_le_bytes());
+                }
+            }
+            if data.len() + 32 > MAX_BYTES {
+                return Err(SIZE);
+            }
         }
         data.extend(sha256(&data));
         Ok(data)
@@ -1105,7 +1254,7 @@ impl Index {
 
     fn decode(mut data: &[u8]) -> Option<Self> {
         let schema = field::<8>(&mut data)?;
-        if schema != MAGIC && schema != ANNOTATED && schema != WITH_SETS {
+        if schema != MAGIC && schema != ANNOTATED && schema != WITH_SETS && schema != ORDERED {
             return None;
         }
         let next = u64::from_le_bytes(*field(&mut data)?);
@@ -1200,9 +1349,13 @@ impl Index {
             next_set: 1,
             sets: Vec::new(),
             exclusion: None,
+            orders: BTreeMap::new(),
         };
-        if schema == WITH_SETS {
-            index.read_sets(&mut data, &ids)?;
+        if schema == WITH_SETS || schema == ORDERED {
+            index.read_sets(&mut data, &ids, schema == ORDERED)?;
+        }
+        if schema == ORDERED {
+            index.read_orders(&mut data)?;
         }
         data.is_empty().then_some(index)
     }

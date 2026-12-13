@@ -205,11 +205,7 @@ impl Panel {
                     "Название подборки изменено."
                 } else {
                     let ids: Vec<_> = if op == Save {
-                        self.view
-                            .rows
-                            .iter()
-                            .map(|&i| self.lib.songs()[i].id)
-                            .collect()
+                        self.view.visible_ids(&self.lib)
                     } else {
                         vec![]
                     };
@@ -239,11 +235,7 @@ impl Panel {
             AddVisible | AddMarked | Move | Exclude => {
                 let id = target?;
                 let ids = if op == AddVisible {
-                    self.view
-                        .rows
-                        .iter()
-                        .map(|&i| self.lib.songs()[i].id)
-                        .collect()
+                    self.view.visible_ids(&self.lib)
                 } else {
                     self.view.ids()
                 };

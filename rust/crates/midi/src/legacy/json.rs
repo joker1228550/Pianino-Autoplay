@@ -33,7 +33,16 @@ const REQUIRED: &[&str] = &[
     "TimingReferenceNormalMs",
 ];
 
-pub(super) fn parse(input: &str, version: &'static str) -> Result<Parsed, String> {
+#[cfg(test)]
+fn parse(input: &str, version: &'static str) -> Result<Parsed, String> {
+    load(input, version, None)
+}
+
+pub(super) fn load(
+    input: &str,
+    version: &'static str,
+    fingerprint: Option<&mut [u8; 32]>,
+) -> Result<Parsed, String> {
     if !matches!(version, "3.1" | "3.2") {
         return Err("Неизвестная версия JSON".into());
     }
@@ -45,7 +54,7 @@ pub(super) fn parse(input: &str, version: &'static str) -> Result<Parsed, String
             input.len() - reader.remaining()
         )
     })?;
-    doc.prepare(version)
+    doc.prepare(version, fingerprint)
 }
 
 #[derive(Default)]
@@ -54,6 +63,9 @@ struct Document<'a> {
     normal: u32,
     fast: u32,
     hold: u32,
+    chord_delay: u32,
+    burst_notes: u32,
+    burst_gap: u32,
     reference: u32,
     duration: f64,
     delays: Vec<(char, u32)>,
@@ -83,12 +95,9 @@ impl<'a> Document<'a> {
                 "FastDelayMs" => doc.fast = r.int(1, 3_600_000)? as u32,
                 "SingleKeyHoldMs" => doc.hold = r.int(1, 10_000)? as u32,
                 "TimingReferenceNormalMs" => doc.reference = r.int(1, 3_600_000)? as u32,
-                "ChordInternalDelayMs" | "BurstGapMs" => {
-                    r.int(0, 10_000)?;
-                }
-                "MaxNotesPerBurst" => {
-                    r.int(1, 128)?;
-                }
+                "ChordInternalDelayMs" => doc.chord_delay = r.int(0, 10_000)? as u32,
+                "MaxNotesPerBurst" => doc.burst_notes = r.int(1, 128)? as u32,
+                "BurstGapMs" => doc.burst_gap = r.int(0, 10_000)? as u32,
                 "DurationMs" => doc.duration = time(r)?,
                 "Delays" => r.array(|r| {
                     if doc.delays.len() >= 65_536 {
@@ -193,7 +202,17 @@ impl<'a> Document<'a> {
         Ok(doc)
     }
 
-    fn prepare(mut self, version: &'static str) -> Result<Parsed, String> {
+    fn prepare(
+        mut self,
+        version: &'static str,
+        fingerprint: Option<&mut [u8; 32]>,
+    ) -> Result<Parsed, String> {
+        let settings = [
+            self.hold,
+            self.chord_delay,
+            self.burst_notes,
+            self.burst_gap,
+        ];
         if self.notes.is_empty() {
             if self.plan.is_some() {
                 return Err("Для MajesticSustain нет партии TimedNotes".into());
@@ -214,6 +233,9 @@ impl<'a> Document<'a> {
             )?;
             parsed.profile = self.profile;
             parsed.workspace = self.workspace;
+            if let Some(out) = fingerprint {
+                *out = super::fingerprint::notation(&parsed, settings);
+            }
             return Ok(parsed);
         }
         text::validate(&self.delays, &self.mappings)?;
@@ -244,13 +266,22 @@ impl<'a> Document<'a> {
         if notation(&self.notes) != self.notation {
             return Err("Текст Notes не соответствует точной партии TimedNotes".into());
         }
-        // Fingerprints and the old adapter refer to source pitches and
-        // unscaled times, before playback mappings and tempo adjustments.
+        let scale = f64::from(self.normal) / f64::from(self.reference);
+        // The old duplicate check scales the sorted source notes, before
+        // playback mappings or sustain revalidation can change them.
+        if let Some(out) = fingerprint {
+            *out = super::fingerprint::digest(
+                &self.notes,
+                self.duration,
+                scale,
+                settings,
+                self.profile.as_ref(),
+            );
+        }
         let provenance = sustain::check(&mut self)?;
         // Resolve each original once. A->B and B->C is not A->C. The
         // original MidiEvents remain on the source clock, without remapping.
         let mappings: HashMap<_, _> = self.mappings.into_iter().collect();
-        let scale = f64::from(self.normal) / f64::from(self.reference);
         let mut duration_ms = self.duration * scale;
         for note in &mut self.notes {
             if let Some(&target) = mappings.get(&note.character) {

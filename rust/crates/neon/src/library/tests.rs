@@ -882,3 +882,227 @@ fn invalid_merge_never_truncates_or_partially_applies_groups() {
     );
     assert!(lib.songs().is_empty() && !dir.exists());
 }
+
+#[test]
+fn manual_order_is_local_to_each_list_and_reverts_to_the_exact_legacy_schema() {
+    let dir = temp("manual-order");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=4).map(|n| track(&dir, n)).collect()).unwrap();
+    for schema in [MAGIC, ANNOTATED, WITH_SETS] {
+        if schema == ANNOTATED {
+            lib.verify(&[1], true).unwrap();
+        }
+        if schema == WITH_SETS {
+            lib.create_set("Утро", &[4, 1, 2]).unwrap();
+            lib.create_set("Вечер", &[2, 1, 4]).unwrap();
+        }
+        let before = fs::read(&lib.path).unwrap();
+        assert_eq!(&before[..8], schema);
+        lib.shift_song(None, 2, false).unwrap();
+        assert_eq!(&fs::read(&lib.path).unwrap()[..8], ORDERED);
+        assert_eq!(lib.ordered_ids(None), [2, 1, 3, 4]);
+        assert_eq!(
+            lib.songs().iter().map(|s| s.id).collect::<Vec<_>>(),
+            [1, 2, 3, 4]
+        );
+        let mut reload = Library::open(dir.clone()).unwrap();
+        assert_eq!(reload.index, lib.index);
+        if schema == WITH_SETS {
+            assert_eq!(reload.ordered_ids(Some(1)), [1, 2, 4]);
+            reload.shift_song(Some(1), 2, true).unwrap();
+            reload.shift_song(Some(2), 1, true).unwrap();
+            reload = Library::open(dir.clone()).unwrap();
+            assert_eq!(reload.ordered_ids(Some(1)), [1, 4, 2]);
+            assert_eq!(reload.ordered_ids(Some(2)), [2, 1, 4]);
+            assert_eq!(reload.ordered_ids(None), [2, 1, 3, 4]);
+            reload.shift_song(Some(1), 2, false).unwrap();
+            reload.shift_song(Some(2), 1, false).unwrap();
+        }
+        reload.shift_song(None, 2, true).unwrap();
+        assert_eq!(fs::read(&lib.path).unwrap(), before);
+        lib = reload;
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn manual_order_skip_hidden_slots_and_undo_in_either_sequence() {
+    let dir = temp("hidden-slots");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=5).map(|n| track(&dir, n)).collect()).unwrap();
+    let a = lib.create_set("Источник", &[1, 2, 3, 4]).unwrap();
+    let b = lib.create_set("Цель", &[2, 5]).unwrap();
+    lib.shift_song(None, 1, true).unwrap();
+    lib.shift_song(Some(a), 4, false).unwrap();
+    lib.shift_song(Some(b), 2, true).unwrap();
+    let before = fs::read(&lib.path).unwrap();
+    for deletion_first in [true, false] {
+        lib.move_between(a, b, &[2, 4]).unwrap();
+        lib.remove(&[1, 2]).unwrap();
+        lib = Library::open(dir.clone()).unwrap();
+        assert_eq!(lib.ordered_ids(Some(a)), [3]);
+        assert_eq!(lib.ordered_ids(Some(b)), [5, 4]);
+        assert_eq!(lib.ordered_ids(None), [3, 4, 5]);
+        if deletion_first {
+            lib.undo().unwrap();
+            lib = Library::open(dir.clone()).unwrap();
+            lib.undo_exclude().unwrap();
+        } else {
+            lib.undo_exclude().unwrap();
+            lib = Library::open(dir.clone()).unwrap();
+            lib.undo().unwrap();
+        }
+        assert_eq!(fs::read(&lib.path).unwrap(), before);
+    }
+    lib.remove(&[1]).unwrap();
+    lib.exclude(a, &[4]).unwrap();
+    lib.shift_song(None, 2, true).unwrap();
+    lib.shift_song(Some(a), 3, false).unwrap();
+    lib = Library::open(dir.clone()).unwrap();
+    lib.undo().unwrap();
+    lib.undo_exclude().unwrap();
+    assert_eq!(lib.ordered_ids(None), [3, 1, 2, 4, 5]);
+    assert_eq!(lib.ordered_ids(Some(a)), [1, 3, 4, 2]);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn manual_order_forgets_expired_links_and_appends_only_new_members() {
+    let dir = temp("order-expiry");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=5).map(|n| track(&dir, n)).collect()).unwrap();
+    let a = lib.create_set("Выбор", &[1, 2, 4]).unwrap();
+    lib.shift_song(Some(a), 4, false).unwrap();
+    lib.shift_song(None, 2, true).unwrap();
+    lib.add_to_set(a, &[1, 3]).unwrap();
+    lib.add(vec![track(&dir, 6)]).unwrap();
+    assert_eq!(lib.ordered_ids(Some(a)), [1, 4, 2, 3]);
+    assert_eq!(lib.ordered_ids(None), [1, 3, 2, 4, 5, 6]);
+    lib.exclude(a, &[4]).unwrap();
+    lib.exclude(a, &[2]).unwrap();
+    lib.remove(&[3]).unwrap();
+    lib.remove(&[5]).unwrap();
+    lib = Library::open(dir.clone()).unwrap();
+    lib.undo().unwrap();
+    lib.undo_exclude().unwrap();
+    assert_eq!(lib.ordered_ids(Some(a)), [1, 2]);
+    assert_eq!(lib.ordered_ids(None), [1, 2, 4, 5, 6]);
+    assert!(lib.index.orders.is_empty());
+    lib.shift_song(Some(a), 1, true).unwrap();
+    lib.delete_set(a).unwrap();
+    let new = lib.create_set("Без прежнего порядка", &[2, 1]).unwrap();
+    assert_eq!(lib.ordered_ids(Some(new)), [1, 2]);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn manual_order_rejects_boundaries_unknown_rows_and_stale_writes() {
+    let dir = temp("order-stale");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=3).map(|n| track(&dir, n)).collect()).unwrap();
+    let set = lib.create_set("Первая", &[2, 3]).unwrap();
+    let before = lib.index.clone();
+    let bytes = fs::read(&lib.path).unwrap();
+    for (owner, id, down) in [
+        (None, 1, false),
+        (None, 3, true),
+        (Some(set), 2, false),
+        (Some(set), 3, true),
+        (Some(set), 1, true),
+        (Some(0), 1, true),
+        (Some(2), 1, false),
+        (None, 9, true),
+    ] {
+        assert!(lib.shift_song(owner, id, down).is_err());
+    }
+    assert!(lib.ordered_ids(Some(0)).is_empty());
+    assert_eq!(lib.index, before);
+    assert_eq!(fs::read(&lib.path).unwrap(), bytes);
+    let mut other = Library::open(dir.clone()).unwrap();
+    other.shift_song(None, 1, true).unwrap();
+    assert_eq!(lib.shift_song(Some(set), 2, true).unwrap_err(), CONFLICT);
+    assert_eq!(lib.index, before);
+    assert_eq!(Library::open(dir.clone()).unwrap().index, other.index);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn merge_imports_row_order_for_new_sets_and_keeps_local_order_on_reimport() {
+    let dir = temp("order-import");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    let rows: Vec<_> = (1..=4).map(|n| incoming(&dir, n)).collect();
+    fs::create_dir_all(&dir).unwrap();
+    let plan = lib
+        .plan_merge(&rows, &[group("Программа", &[3, 0, 1, 3])])
+        .unwrap();
+    for n in 1u32..=4 {
+        fs::write(&rows[n as usize - 1].path, n.to_le_bytes()).unwrap();
+    }
+    lib.apply_merge(plan).unwrap();
+    lib = Library::open(dir.clone()).unwrap();
+    assert_eq!(lib.ordered_ids(Some(1)), [4, 1, 2]);
+    lib.shift_song(None, 2, true).unwrap();
+    lib.shift_song(Some(1), 1, true).unwrap();
+    let reordered = [
+        rows[1].clone(),
+        rows[3].clone(),
+        rows[2].clone(),
+        rows[0].clone(),
+    ];
+    let groups = [
+        group("программа", &[3, 1, 2, 0]),
+        group("Новая", &[2, 3, 0]),
+    ];
+    let plan = lib.plan_merge(&reordered, &groups).unwrap();
+    lib.apply_merge(plan).unwrap();
+    lib = Library::open(dir.clone()).unwrap();
+    assert_eq!(lib.ordered_ids(None), [1, 3, 2, 4]);
+    assert_eq!(lib.ordered_ids(Some(1)), [4, 2, 1, 3]);
+    assert_eq!(lib.ordered_ids(Some(2)), [3, 1, 2]);
+    let saved = fs::read(&lib.path).unwrap();
+    let plan = lib.plan_merge(&reordered, &groups).unwrap();
+    lib.apply_merge(plan).unwrap();
+    assert_eq!(fs::read(&lib.path).unwrap(), saved);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn manual_order_rejects_rehashed_wrong_owners_and_non_permutations() {
+    let dir = temp("order-corrupt");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add((1..=3).map(|n| track(&dir, n)).collect()).unwrap();
+    let set = lib.create_set("Первая", &[1, 3]).unwrap();
+    let start = fs::read(&lib.path).unwrap().len() - 32;
+    lib.shift_song(None, 1, true).unwrap();
+    lib.shift_song(Some(set), 1, true).unwrap();
+    let mut data = fs::read(&lib.path).unwrap();
+    data.truncate(data.len() - 32);
+    // u32 count, global [2,1,3], set 1 [3,1].
+    assert_eq!(data.len() - start, 68);
+    for n in start..data.len() {
+        assert!(Index::decode(&data[..n]).is_none());
+    }
+    for (at, value) in [
+        (0, 0),
+        (0, 3),
+        (4, 2),
+        (12, 255),
+        (16, 1),
+        (24, 7),
+        (40, 0),
+        (40, 2),
+        (48, 3),
+        (52, 2),
+        (60, 3),
+    ] {
+        let mut corrupt = data.clone();
+        corrupt[start + at] = value;
+        corrupt.extend(sha256(&corrupt));
+        fs::write(&lib.path, corrupt).unwrap();
+        assert!(Library::open(dir.clone()).is_err(), "offset {at}");
+    }
+    data[start + 16] = 1;
+    data[start + 24] = 2;
+    assert!(Index::decode(&data).is_none());
+    fs::remove_dir_all(dir).unwrap();
+}

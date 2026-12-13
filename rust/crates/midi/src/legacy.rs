@@ -4,8 +4,11 @@
 use crate::{MAX_FILE_BYTES, MAX_NOTES, Note, Song, TempoMap};
 use std::borrow::Cow;
 
+mod fingerprint;
 pub(crate) mod json;
 pub(crate) mod text;
+
+pub use fingerprint::keyboard_fingerprint;
 
 /// The same forward-only JSON grammar is used for portable library manifests.
 pub use json::reader::Reader as JsonReader;
@@ -212,6 +215,10 @@ pub(crate) fn unicode(bytes: &[u8]) -> Result<Cow<'_, str>, &'static str> {
 }
 
 pub fn parse(bytes: &[u8]) -> Result<Parsed, String> {
+    load(bytes, None)
+}
+
+fn load(bytes: &[u8], fingerprint: Option<&mut [u8; 32]>) -> Result<Parsed, String> {
     if bytes.len() > MAX_FILE_BYTES {
         return Err("Файл нот превышает 32 МБ".into());
     }
@@ -223,9 +230,15 @@ pub fn parse(bytes: &[u8]) -> Result<Parsed, String> {
         .strip_prefix(PREFIX)
         .ok_or("Откройте MIDI, проект .pianino или документ нот с заголовком Version")?;
     let parsed = match v {
-        "3.2" => json::parse(body, "3.2")?,
-        "3.1" => json::parse(body, "3.1")?,
-        "2.1" | "2.2a" | "2.2b" | "2.2c" | "3.0" => text::parse(&input)?,
+        "3.2" => json::load(body, "3.2", fingerprint)?,
+        "3.1" => json::load(body, "3.1", fingerprint)?,
+        "2.1" | "2.2a" | "2.2b" | "2.2c" | "3.0" => {
+            let parsed = text::parse(&input)?;
+            if let Some(out) = fingerprint {
+                *out = fingerprint::notation(&parsed, [25, 8, 5, 15]);
+            }
+            parsed
+        }
         _ => {
             return Err(
                 "Неизвестная версия документа нот. Исходный файл сохранён без изменений".into(),

@@ -1,0 +1,342 @@
+use super::*;
+use std::fs;
+#[test]
+fn sort_retains_reverse_range_and_all_is_limited_to_visible_rows() {
+    let dir = std::env::temp_dir().join(format!("pn-view-sort-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    let mut v = View::default();
+    v.rebuild(&lib, None);
+    v.toggle_all(&lib);
+    v.resort(&lib);
+    v.reset_filters(&lib);
+    assert!(!v.all_marked() && v.ids().is_empty() && v.selected(&lib).is_none());
+    v.resort(&lib);
+    lib.add(
+        ["Я 🎹", "Б 🎹", "Г 🎹", "А 🎹", "Д 🎹", "В"]
+            .into_iter()
+            .enumerate()
+            .map(|(i, n)| (dir.join(format!("{n}.mid")), [i as u8 + 1; 32]))
+            .collect(),
+    )
+    .unwrap();
+    let ids: Vec<_> = lib.songs().iter().map(|s| s.id).collect();
+    lib.favorite(&[ids[0], ids[1], ids[2], ids[3], ids[5]], true)
+        .unwrap();
+    v.favorites = true;
+    v.query = "🎹".into();
+    v.rebuild(&lib, Some(ids[3]));
+    v.select(&lib, 1, false, true);
+    assert_eq!(v.ids(), ids[1..=3]);
+    v.resort(&lib);
+    assert_eq!(v.rows, [3, 1, 2, 0]);
+    assert_eq!(v.ids(), ids[1..=3]);
+    assert_eq!((v.anchor, v.current), (0, 1));
+    v.select(&lib, 3, false, true);
+    v.resort(&lib);
+    assert_eq!((v.anchor, v.current), (3, 0));
+    assert_eq!(v.selected(&lib), Some(ids[0]));
+    assert!(v.all_marked());
+    v.resort(&lib);
+    v.select(&lib, 2, false, true);
+    assert_eq!(v.ids(), ids[1..=3]);
+    v.toggle_all(&lib);
+    assert!(v.all_marked());
+    assert_eq!(v.ids(), ids[..4]);
+    v.toggle_all(&lib);
+    v.resort(&lib);
+    assert!(v.ids().is_empty() && !v.all_marked());
+    assert_eq!(v.selected(&lib), Some(ids[2]));
+    v.resort(&lib);
+    v.toggle_all(&lib);
+    v.reset_filters(&lib);
+    assert!(v.query.is_empty() && !v.favorites && v.alphabetical);
+    assert_eq!(v.rows, [3, 1, 5, 2, 4, 0]);
+    assert_eq!(v.ids(), [ids[2]]);
+    assert_eq!((v.current, v.anchor), (3, 3));
+    v.query = "нет совпадений".into();
+    v.filter(&lib, None);
+    v.toggle_all(&lib);
+    assert!(!v.all_marked());
+    v.reset_filters(&lib);
+    assert_eq!(v.ids(), [ids[3]]);
+    fs::remove_dir_all(dir).unwrap();
+}
+#[test]
+fn filter_sort_and_group_actions_track_ids_and_clear_hidden_targets() {
+    let dir = std::env::temp_dir().join(format!("pn-view-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    let files = ["Янтарь 🎹", "Альт", "Бас", "Голос"]
+        .into_iter()
+        .enumerate()
+        .map(|(i, n)| (dir.join(format!("{n}.mid")), [i as u8 + 1; 32]))
+        .collect();
+    lib.add(files).unwrap();
+    let ids: Vec<_> = lib.songs().iter().map(|s| s.id).collect();
+    let mut v = View::default();
+    v.rebuild(&lib, None);
+    v.alphabetical = true;
+    v.filter(&lib, Some(ids[0]));
+    assert_eq!(v.current, 3);
+    v.select(&lib, 1, false, true);
+    assert_eq!(v.marked.len(), 3);
+    assert!(!v.marked.contains(&ids[1]));
+    v.query = "🎹 ЯНТ".into();
+    v.filter(&lib, None);
+    assert_eq!(v.ids(), [ids[0]]);
+    lib.favorite(&v.ids(), true).unwrap();
+    v.favorites = true;
+    v.query.clear();
+    v.rebuild(&lib, None);
+    assert_eq!(v.rows.len(), 1);
+    v.query = "Другое".into();
+    v.filter(&lib, None);
+    assert!(v.marked.is_empty() && v.unique(&lib).is_err());
+    v.query.clear();
+    v.favorites = false;
+    v.alphabetical = false;
+    v.filter(&lib, None);
+    assert_eq!(v.rows, [0, 1, 2, 3]);
+    v.select(&lib, 1, true, false);
+    v.select(&lib, 0, true, false);
+    assert_eq!(v.unique(&lib).unwrap().id, ids[1]);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn metadata_selection_follows_visible_order_and_reapplies_all_filters() {
+    let dir = std::env::temp_dir().join(format!("pn-view-details-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add(
+        ["Январь", "Июнь", "Май", "Март"]
+            .into_iter()
+            .enumerate()
+            .map(|(i, n)| (dir.join(format!("{n}.mid")), [i as u8 + 1; 32]))
+            .collect(),
+    )
+    .unwrap();
+    let ids: Vec<_> = lib.songs().iter().map(|s| s.id).collect();
+    lib.edit_tags(&ids, "Концерт, Полночь", crate::library::TagEdit::Add)
+        .unwrap();
+    lib.verify(&ids[1..2], true).unwrap();
+    lib.favorite(&ids[..3], true).unwrap();
+    let mut v = View {
+        query: "ПОЛНОЧЬ Концерт mid".into(),
+        favorites: true,
+        unchecked: true,
+        ..View::default()
+    };
+    v.rebuild(&lib, None);
+    v.resort(&lib);
+    v.toggle_all(&lib);
+    let order: Vec<_> = v.marked_songs(&lib).iter().map(|s| s.id).collect();
+    assert_eq!(order, [ids[2], ids[0]]);
+    lib.rename_group(&order, "Вальс").unwrap();
+    v.rebuild(&lib, Some(ids[0]));
+    assert_eq!(v.current, 1);
+    assert_eq!(v.song(&lib, 0).unwrap().title, "Вальс 01");
+    lib.verify(&order, true).unwrap();
+    v.rebuild(&lib, Some(ids[0]));
+    assert!(v.rows.is_empty() && v.marked.is_empty());
+    v.reset_filters(&lib);
+    assert!(!v.unchecked && v.rows.len() == 4 && v.marked.len() == 1);
+    v.query = "02 январь концерт".into();
+    v.filter(&lib, None);
+    assert_eq!(v.ids(), [ids[0]]);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn active_set_intersects_tags_favorites_review_and_keeps_hidden_rows_out() {
+    let dir = std::env::temp_dir().join(format!("pn-view-sets-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add(
+        ["Я", "А", "Б", "Ж", "К", "М"]
+            .into_iter()
+            .enumerate()
+            .map(|(i, n)| (dir.join(format!("{n}.mid")), [i as u8 + 1; 32]))
+            .collect(),
+    )
+    .unwrap();
+    let ids: Vec<_> = lib.songs().iter().map(|s| s.id).collect();
+    let set = lib.create_set("Концерт", &ids[..5]).unwrap();
+    lib.edit_tags(
+        &[ids[0], ids[1], ids[2], ids[3], ids[5]],
+        "Сцена",
+        crate::library::TagEdit::Add,
+    )
+    .unwrap();
+    lib.favorite(&[ids[0], ids[1], ids[2], ids[4], ids[5]], true)
+        .unwrap();
+    lib.verify(&[ids[2]], true).unwrap();
+    let mut v = View {
+        query: "СЦЕНА".into(),
+        favorites: true,
+        unchecked: true,
+        set: Some(set),
+        ..View::default()
+    };
+    v.rebuild(&lib, None);
+    v.toggle_all(&lib);
+    v.resort(&lib);
+    assert_eq!(v.rows, [1, 0]);
+    assert_eq!(v.ids(), ids[..2]);
+    lib.exclude(set, &v.ids()).unwrap();
+    v.filter(&lib, None);
+    assert!(v.rows.is_empty() && v.ids().is_empty());
+    assert_eq!(v.set, Some(set));
+    lib.undo_exclude().unwrap();
+    v.filter(&lib, Some(ids[0]));
+    assert_eq!(v.rows, [1, 0]);
+    assert_eq!(v.ids(), [ids[0]]);
+    lib.delete_set(set).unwrap();
+    v.filter(&lib, Some(ids[0]));
+    assert_eq!(v.set, None);
+    assert_eq!(v.rows, [1, 5, 0]);
+    assert_eq!(v.ids(), [ids[0]]);
+    v.reset_filters(&lib);
+    assert_eq!(v.rows.len(), 6);
+    assert!(v.alphabetical);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+fn four(case: &str) -> (std::path::PathBuf, Library, View) {
+    let dir = std::env::temp_dir().join(format!("pn-view-{case}-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add(
+        ["Январь", "Апрель", "Март", "Декабрь"]
+            .into_iter()
+            .enumerate()
+            .map(|(i, n)| (dir.join(format!("{n}.mid")), [i as u8 + 1; 32]))
+            .collect(),
+    )
+    .unwrap();
+    let mut view = View::default();
+    view.rebuild(&lib, Some(2));
+    (dir, lib, view)
+}
+
+#[test]
+fn moving_one_mark_keeps_focus_range_anchor_and_both_edges() {
+    let (dir, mut lib, mut v) = four("move");
+    // Ctrl removes the mark at the cursor, leaving the original mark on 2.
+    v.select(&lib, 0, true, false);
+    v.select(&lib, 0, true, false);
+    assert_eq!(v.selected(&lib), Some(1));
+    assert_eq!(v.ids(), [2]);
+    v.reorder(&mut lib, true).unwrap();
+    assert_eq!(v.visible_ids(&lib), [1, 3, 2, 4]);
+    assert_eq!(v.selected(&lib), Some(2));
+    assert_eq!((v.current, v.anchor), (2, 2));
+    v.reorder(&mut lib, true).unwrap();
+    assert!(v.reorder(&mut lib, true).is_err());
+    assert_eq!(v.visible_ids(&lib), [1, 3, 4, 2]);
+    assert_eq!(v.ids(), [2]);
+    v.resort(&lib);
+    assert_eq!(v.visible_ids(&lib), [2, 4, 3, 1]);
+    assert_eq!((v.current, v.anchor), (0, 0));
+    v.select(&lib, 2, false, true);
+    v.resort(&lib);
+    assert_eq!(v.visible_ids(&lib), [1, 3, 4, 2]);
+    assert_eq!(v.ids(), [2, 3, 4]);
+    assert_eq!((v.current, v.anchor), (1, 3));
+    v.select(&lib, 0, false, false);
+    assert!(v.reorder(&mut lib, false).is_err());
+    assert_eq!(v.visible_ids(&lib), [1, 3, 4, 2]);
+    assert_eq!(v.ids(), [1]);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn collection_and_library_keep_independent_orders_across_masks() {
+    let (dir, mut lib, mut v) = four("set-order");
+    let a = lib.create_set("Первая", &[1, 3, 4]).unwrap();
+    let b = lib.create_set("Вторая", &[1, 3, 4]).unwrap();
+    lib.favorite(&[1, 3], true).unwrap();
+    lib.verify(&[1], true).unwrap();
+    v.reorder(&mut lib, true).unwrap();
+    v.set = Some(a);
+    v.filter(&lib, Some(3));
+    v.reorder(&mut lib, false).unwrap();
+    assert_eq!(v.visible_ids(&lib), [3, 1, 4]);
+    assert_eq!(v.selected(&lib), Some(3));
+    assert_eq!(v.ids(), [3]);
+    v.query = "MID".into();
+    v.favorites = true;
+    v.filter(&lib, Some(1));
+    assert_eq!(v.visible_ids(&lib), [3, 1]);
+    v.unchecked = true;
+    v.filter(&lib, None);
+    assert_eq!(v.visible_ids(&lib), [3]);
+    v.query.clear();
+    v.favorites = false;
+    v.unchecked = false;
+    v.filter(&lib, None);
+    v.resort(&lib);
+    assert_eq!(v.visible_ids(&lib), [4, 3, 1]);
+    v.resort(&lib);
+    assert_eq!(v.visible_ids(&lib), [3, 1, 4]);
+    // A song awaiting library undo occupies a slot but is not a row.
+    lib.remove(&[1]).unwrap();
+    v.rebuild(&lib, Some(3));
+    assert_eq!(v.visible_ids(&lib), [3, 4]);
+    v.reorder(&mut lib, true).unwrap();
+    assert_eq!(v.visible_ids(&lib), [4, 3]);
+    lib.undo().unwrap();
+    v.rebuild(&lib, Some(3));
+    assert_eq!(v.visible_ids(&lib), [4, 1, 3]);
+    assert_eq!(v.current, 2);
+    v.set = Some(b);
+    v.filter(&lib, None);
+    assert_eq!(v.visible_ids(&lib), [1, 3, 4]);
+    v.reset_filters(&lib);
+    assert_eq!(v.visible_ids(&lib), [1, 3, 2, 4]);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn filters_empty_and_multiple_marks_cannot_move_or_change_focus() {
+    let (dir, mut lib, mut v) = four("masks");
+    lib.favorite(&[2], true).unwrap();
+    let before = fs::read(dir.join("music.pnlib")).unwrap();
+    for (query, favorites, unchecked, alphabetical) in [
+        ("АПР", false, false, false),
+        (" ", false, false, false),
+        ("", true, false, false),
+        ("", false, true, false),
+        ("", false, false, true),
+    ] {
+        v.query = query.into();
+        v.favorites = favorites;
+        v.unchecked = unchecked;
+        v.alphabetical = alphabetical;
+        v.filter(&lib, Some(2));
+        assert_eq!(v.ids(), [2]);
+        let pos = (v.current, v.anchor);
+        let rows = v.visible_ids(&lib);
+        for down in [false, true] {
+            assert!(v.reorder(&mut lib, down).is_err());
+            assert_eq!(v.visible_ids(&lib), rows);
+            assert_eq!(v.ids(), [2]);
+            assert_eq!((v.current, v.anchor), pos);
+        }
+    }
+    v.resort(&lib);
+    v.toggle_all(&lib);
+    assert!(v.reorder(&mut lib, true).is_err());
+    v.toggle_all(&lib);
+    assert!(v.reorder(&mut lib, false).is_err());
+    assert_eq!(v.visible_ids(&lib), [1, 2, 3, 4]);
+    v.select(&lib, 1, false, false);
+    fs::write(dir.join("music.pnlib.writing"), b"busy").unwrap();
+    assert!(v.reorder(&mut lib, true).is_err());
+    assert_eq!(v.visible_ids(&lib), [1, 2, 3, 4]);
+    assert_eq!(v.ids(), [2]);
+    assert_eq!((v.current, v.anchor), (1, 1));
+    assert_eq!(fs::read(dir.join("music.pnlib")).unwrap(), before);
+    fs::remove_dir_all(dir).unwrap();
+}

@@ -199,13 +199,7 @@ fn act(hwnd: Handle, app: &mut App, a: Command, n: usize) -> Result<(), String> 
                 return Ok(());
             };
             let lib = p.lib.clone();
-            let shown = (a == Shown).then(|| {
-                p.view
-                    .rows
-                    .iter()
-                    .map(|&i| lib.songs()[i].id)
-                    .collect::<Vec<_>>()
-            });
+            let shown = (a == Shown).then(|| p.view.visible_ids(&lib));
             let stop = t.stop.clone();
             t.spawn(hwnd, Stage::Checking, move || {
                 let plan = if a == Import {

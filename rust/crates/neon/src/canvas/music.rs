@@ -27,7 +27,7 @@ impl Layout {
                 (Name, 269, b, 122, "Сохранить"),
             ];
         }
-        vec![
+        let mut buttons = vec![
             (Insert, 299, 32, 133, "Следующими"),
             (Append, 442, 32, 111, "В конец"),
             (Archive, 563, 32, 90, "ZIP…"),
@@ -47,6 +47,7 @@ impl Layout {
             (Reset, 245, 130, 167, "Сбросить фильтры"),
             (Details, 424, 130, 138, "Сведения…"),
             (Review, 572, 130, 153, "На проверку"),
+            (Arrange, 730, 130, w - 766, "Порядок…"),
             (Search, 195, 94, w - 674, "Найти музыку"),
             (Sets, w - 469, 94, 120, "Подборки"),
             (Starred, w - 339, 94, 148, "Избранное"),
@@ -97,14 +98,36 @@ impl Layout {
                     "Открыть"
                 },
             ),
-        ]
+        ];
+        if p.arranging && !p.busy() {
+            buttons.retain(|btn| btn.2 != b && !matches!(btn.0, Insert | Append));
+            buttons.push((Duplicates, 299, 32, 254, "Найти одинаковые партии"));
+            buttons.extend([
+                (Back, 36, b, 126, "К списку"),
+                (Up, 172, b, 118, "Выше"),
+                (Down, 300, b, 118, "Ниже"),
+                (
+                    Clear,
+                    428,
+                    b,
+                    197,
+                    if p.clearing() {
+                        "Подтвердить"
+                    } else {
+                        "Очистить список…"
+                    },
+                ),
+                (Restore, 635, b, w - 671, "Вернуть"),
+            ]);
+        }
+        buttons
     }
     pub fn music_hit(&self, p: &Panel, x: i32, y: i32) -> Option<Action> {
         let (x, y) = self.logical_point(x, y);
         if let Some(b) = self.music_buttons(p).into_iter().find(|&(a, l, t, w, _)| {
             (l..l + w).contains(&x)
                 && (y - t).abs()
-                    <= if matches!(a, All | Reset | Details | Review) {
+                    <= if matches!(a, All | Reset | Details | Review | Arrange) {
                         12
                     } else {
                         18
@@ -194,14 +217,6 @@ impl Canvas<'_> {
             self.label((60, 242, w - 120), b, 14, 600, MUTED, 1);
             return;
         }
-        self.label(
-            (732, 130, w - 768),
-            &format!("{} / {total}", view.current + 1),
-            13,
-            600,
-            MUTED,
-            2,
-        );
         for i in first..(first + n).min(total) {
             let s = view.song(&p.lib, i).unwrap();
             let y = TOP + (i - first) as i32 * HEIGHT;
@@ -241,8 +256,12 @@ impl Canvas<'_> {
             }
         }
         self.label(
-            (36, h - 112, 136),
-            &format!("Выбрано  {}", view.marked.len()),
+            (36, h - 112, 248),
+            &format!(
+                "{} / {total}     ·     Выбрано  {}",
+                view.current + 1,
+                view.marked.len()
+            ),
             13,
             600,
             CYAN,
@@ -250,8 +269,8 @@ impl Canvas<'_> {
         );
         if let Some(song) = view.song(&p.lib, view.current) {
             self.label(
-                (176, h - 112, w - 212),
-                &tail(&song.path.to_string_lossy(), ((w - 216) / 10) as usize),
+                (289, h - 112, w - 325),
+                &tail(&song.path.to_string_lossy(), ((w - 330) / 10) as usize),
                 13,
                 600,
                 MUTED,
@@ -261,6 +280,10 @@ impl Canvas<'_> {
     }
     pub(super) fn music(&mut self, p: &Panel) {
         let (w, h) = (self.layout.w, self.layout.h);
+        if let Some(a) = &p.audit {
+            self.audit(a);
+            return;
+        }
         if let Some(transfer) = &p.transfer {
             self.transfer(transfer);
             return;
@@ -322,7 +345,7 @@ impl Canvas<'_> {
                 p.message.as_str(),
                 if p.error {
                     0xff92a5
-                } else if p.removing() {
+                } else if p.removing() || p.clearing() {
                     0xffce89
                 } else {
                     CYAN
@@ -332,8 +355,23 @@ impl Canvas<'_> {
             ("Enter сохраняет название, Esc отменяет ввод.", MUTED)
         } else if p.busy() {
             ("Проверяем файлы. Esc отменяет импорт.", CYAN)
+        } else if p.arranging
+            && (p.view.favorites
+                || p.view.unchecked
+                || p.view.alphabetical
+                || !p.view.query.is_empty())
+        {
+            (
+                "Для перестановки отключите фильтры и сортировку по алфавиту.",
+                MUTED,
+            )
         } else if let Some(title) = &active_set {
             (title.as_str(), CYAN)
+        } else if p.arranging {
+            (
+                "Выберите одну композицию для перемещения. Очистка затронет весь показанный список.",
+                MUTED,
+            )
         } else {
             (
                 "Пробел   Выделить      Shift + ↑ ↓   Диапазон      Enter   Открыть      Esc   Назад",
@@ -342,11 +380,12 @@ impl Canvas<'_> {
         };
         self.label((36, h - 91, w - 72), tip, 14, 600, ink, 0);
         for (a, x, y, width, label) in self.layout.music_buttons(p) {
-            if matches!(a, All | Reset | Details | Review) {
+            if matches!(a, All | Reset | Details | Review | Arrange) {
                 let enabled = match a {
                     All => !p.view.rows.is_empty(),
                     Details => !p.view.marked.is_empty(),
                     Review => !p.lib.songs().is_empty(),
+                    Arrange => true,
                     _ => {
                         p.view.set.is_some()
                             || p.view.favorites
@@ -357,7 +396,7 @@ impl Canvas<'_> {
                 if p.focus == a {
                     self.round(x, y - 12, width, 24, 7, 0x333051);
                 }
-                let active = a == Review && p.view.unchecked;
+                let active = a == Review && p.view.unchecked || a == Arrange && p.arranging;
                 if active {
                     self.round(x + 2, y - 10, width - 4, 20, 6, CYAN);
                 }
@@ -393,14 +432,15 @@ impl Canvas<'_> {
                 || a == Starred && p.view.favorites
                 || a == Sort && p.view.alphabetical;
             let primary = a == Open && p.view.marked.len() == 1 || a == Name && p.name.is_some();
-            if p.focus == a || active || (a == Remove && p.removing()) {
+            let warning = a == Remove && p.removing() || a == Clear && p.clearing();
+            if p.focus == a || active || warning {
                 self.round(
                     x - 2,
                     y - 20,
                     width + 4,
                     40,
                     12,
-                    if a == Remove && p.removing() {
+                    if warning {
                         0xffce89
                     } else if active {
                         CYAN
@@ -424,7 +464,9 @@ impl Canvas<'_> {
                     0,
                 );
             } else {
-                let disabled = (a == Undo && !p.lib.can_undo()) || (a == Open && !primary);
+                let disabled = (a == Undo && !p.lib.can_undo())
+                    || (a == Restore && !p.restorable())
+                    || (a == Open && !primary);
                 let label = if a == Queue {
                     format!("Очередь  {}", p.deck.queue.items.len())
                 } else if a == Starred {

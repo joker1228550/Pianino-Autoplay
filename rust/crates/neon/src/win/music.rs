@@ -16,6 +16,8 @@ use std::{
     thread::JoinHandle,
 };
 
+mod audit;
+pub use audit::Audit;
 mod sets;
 mod transfer;
 pub use sets::{Picker, SetAction};
@@ -31,6 +33,12 @@ pub enum Action {
     Append,
     Queue,
     Archive,
+    Duplicates,
+    Arrange,
+    Up,
+    Down,
+    Clear,
+    Restore,
     Add,
     Search,
     Sets,
@@ -56,6 +64,7 @@ pub enum Action {
 use Action::*;
 #[derive(PartialEq, Eq)]
 enum Confirm {
+    Clear(Option<Id>, Vec<Id>),
     Remove(Vec<Id>),
     Changed(Id, [u8; 32]),
 }
@@ -75,6 +84,8 @@ pub struct Card {
     pub tag_page: usize,
 }
 pub struct Panel {
+    pub audit: Option<Audit>,
+    pub arranging: bool,
     pub transfer: Option<Transfer>,
     pub picker: Option<Picker>,
     pub card: Option<Card>,
@@ -92,6 +103,16 @@ pub struct Panel {
     scan: Option<Scan>,
 }
 impl Panel {
+    pub fn clearing(&self) -> bool {
+        matches!(self.confirm, Some(Confirm::Clear(..)))
+    }
+    pub fn restorable(&self) -> bool {
+        if self.view.set.is_some() {
+            self.lib.can_undo_exclude()
+        } else {
+            self.lib.can_undo()
+        }
+    }
     pub fn busy(&self) -> bool {
         self.scan.is_some()
     }
@@ -162,6 +183,17 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
         return if k == 190 { 0 } else { -1 };
     };
     match k {
+        270..=276 => audit::metric(p, k),
+        261 => p.arranging as isize,
+        262 => p.clearing() as isize,
+        263 => p.view.selected(&p.lib).unwrap_or(0) as isize,
+        264..=266 => p.view.song(&p.lib, k - 264).map_or(0, |s| s.id as isize),
+        267 => p.view.set.unwrap_or(0) as isize,
+        268 => p.restorable() as isize,
+        269 => match &p.confirm {
+            Some(Confirm::Clear(_, ids)) => ids.len() as isize,
+            _ => 0,
+        },
         250..=260 => transfer::metric(app, p, k),
         240..=249 => p.set_metric(k),
         237 => p.card.as_ref().map_or(-1, |c| c.tag_page as isize),
@@ -229,6 +261,8 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         }
     };
     let mut p = Panel {
+        audit: None,
+        arranging: false,
         transfer: None,
         picker: None,
         card: None,
@@ -355,6 +389,10 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
         stop_timer(hwnd);
         return;
     };
+    if let Some(a) = &mut p.audit {
+        a.tick(hwnd);
+        return;
+    }
     if p.transfer.is_some() {
         transfer::tick(hwnd, app);
         return;
@@ -475,6 +513,82 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
             task.cancelled.store(true, Ordering::Relaxed);
             p.notice("Импорт отменён. Список не изменился.", false);
         }
+        Arrange | Back if p.arranging => {
+            p.arranging = false;
+            p.focus = Arrange;
+        }
+        Arrange => {
+            p.arranging = true;
+            p.focus = Row(p.view.current);
+        }
+        Up | Down => {
+            p.view.reorder(&mut p.lib, a == Down)?;
+            p.focus = Row(p.view.current);
+            let scope = if p.view.set.is_some() {
+                "В подборке"
+            } else {
+                "В библиотеке"
+            };
+            p.notice(
+                format!(
+                    "{scope} позиция {} из {}.",
+                    p.view.current + 1,
+                    p.view.rows.len()
+                ),
+                false,
+            );
+        }
+        Clear => {
+            let set = p.view.set;
+            let ids = if set.is_some() {
+                p.lib.ordered_ids(set)
+            } else {
+                p.view.visible_ids(&p.lib)
+            };
+            if ids.is_empty() {
+                return Err("Список уже пуст.".into());
+            }
+            let count = ids.len();
+            if !matches!(&confirmed,Some(Confirm::Clear(scope,previous)) if *scope==set && previous==&ids)
+            {
+                let scope = if set.is_some() {
+                    format!(
+                        "Очистить всю подборку, включая скрытые записи ({count})? Музыка останется в библиотеке."
+                    )
+                } else if count == p.lib.songs().len() {
+                    format!(
+                        "Очистить всю библиотеку ({count})? Файлы останутся на диске. Доступна отмена."
+                    )
+                } else {
+                    format!(
+                        "Убрать из библиотеки все показанные записи ({count})? Остальные записи и файлы сохранятся."
+                    )
+                };
+                p.confirm = Some(Confirm::Clear(set, ids));
+                p.focus = Clear;
+                p.notice(scope, false);
+                return Ok(());
+            }
+            if let Some(id) = set {
+                p.lib.exclude(id, &ids)?
+            } else {
+                p.lib.remove(&ids)?
+            }
+            p.rebuild(None);
+            p.notice(
+                format!("Убрано записей  {count}. Файлы сохранены. Нажмите «Вернуть» для отмены."),
+                false,
+            );
+        }
+        Restore => {
+            if p.view.set.is_some() {
+                p.lib.undo_exclude()?
+            } else {
+                p.lib.undo()?
+            }
+            p.rebuild(selected);
+            p.notice("Последняя удалённая группа восстановлена.", false);
+        }
         Back => close(hwnd, app),
         Insert | Append => {
             let songs = p.view.marked_songs(&p.lib);
@@ -493,6 +607,7 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
             );
         }
         Queue => playlist::open(hwnd, app)?,
+        Duplicates => audit::start_audit(hwnd, p)?,
         Archive => {
             p.transfer = Some(Transfer::new(app.last_import.is_some()));
             p.focus = Archive;
@@ -614,6 +729,28 @@ fn key(p: &mut Panel, wp: usize, page: usize) -> Option<Action> {
             }
         } else if p.name.is_some() {
             &[Name, Back]
+        } else if p.arranging && !p.busy() {
+            &[
+                Add,
+                Search,
+                Sets,
+                Starred,
+                Sort,
+                All,
+                Reset,
+                Details,
+                Review,
+                Arrange,
+                Row(p.view.current),
+                Duplicates,
+                Queue,
+                Archive,
+                Up,
+                Down,
+                Clear,
+                Restore,
+                Back,
+            ]
         } else {
             &[
                 Add,
@@ -625,6 +762,7 @@ fn key(p: &mut Panel, wp: usize, page: usize) -> Option<Action> {
                 Reset,
                 Details,
                 Review,
+                Arrange,
                 Row(p.view.current),
                 Insert,
                 Append,
@@ -689,6 +827,12 @@ pub(super) fn route(
     wp: usize,
     lp: isize,
 ) -> bool {
+    if let Some(p) = &mut app.music
+        && p.audit.is_some()
+    {
+        return audit::route(hwnd, p, l, msg, wp, lp);
+    }
+
     if app.music.as_ref().is_some_and(|p| p.transfer.is_some()) {
         return transfer::route(hwnd, app, l, msg, wp, lp);
     }

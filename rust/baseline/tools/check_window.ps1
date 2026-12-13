@@ -6374,6 +6374,375 @@ Version: 3.2
     $evidence.bundle['clean_exits']=$evidence.closed_runs.Count-$bundleRuns
     Write-Host "M1_BUNDLE_PASS $($evidence.bundle.checks) checks, $($evidence.bundle.clean_exits) clean exits"
 
+
+    # M1.45. Exercise two independent orders, scopes of Clear and durable undo.
+    $keyProfile='F2,F3,F4'
+    $orderIndex=[IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Порядок композиций')).FullName
+    $orderPath=Join-Path $orderIndex 'music.pnlib'
+    $orderChecks=$evidence.notation.checks.Count
+    $orderRuns=$evidence.closed_runs.Count
+    $evidence['order']=[ordered]@{source_sha256=$qHashes;library_ids=@(2,1,3);set_ids=@(1,3,2)}
+    function Get-PianinoOrderHash {
+        (Get-FileHash -LiteralPath $orderPath).Hash.ToLowerInvariant()
+    }
+    function Test-PianinoOrderHash([string]$Step,[string]$Expected){
+        $actual=Get-PianinoOrderHash
+        if($actual -ne $Expected){throw "Order $Step index mismatch $actual"}
+    }
+    function Test-PianinoOrderRows([string]$Step,[int[]]$Ids,[int]$Selected){
+        Wait-PianinoText "Order $Step count" 192 $Ids.Length
+        for($i=0;$i -lt 3;$i++){
+            $expectedId=if($i -lt $Ids.Length){$Ids[$i]}else{0}
+            Wait-PianinoText "Order $Step row $($i+1)" (264+$i) $expectedId
+        }
+        Wait-PianinoText "Order $Step selected ID" 263 $Selected
+        Wait-PianinoText "Order $Step marked" 193 ([int]($Selected -ne 0))
+    }
+    function Open-PianinoOrderSet([string]$Step,[int]$Row,[int]$Count){
+        $window.ClickSync(435,94)
+        Wait-PianinoText "Order $Step picker" 240 1
+        Wait-PianinoText "Order $Step both lists" 242 2
+        $window.ClickSync(210,(170+40*$Row))
+        Wait-PianinoText "Order $Step members" 244 $Count
+        $window.ClickSync(230,472)
+        Wait-PianinoText "Order $Step picker closed" 240 0
+        Wait-PianinoText "Order $Step active set" 267 ($Row+1)
+        Wait-PianinoText "Order $Step mode retained" 261 1
+    }
+    foreach($stage in 'Move','LibraryUndo','SetUndo'){
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        foreach($item in @('--ci',$Bank,$Midi)){$info.ArgumentList.Add($item)}
+        $info.Environment['PIANINO_LIBRARY_DIR']=$orderIndex
+        $info.Environment['PIANINO_LIBRARY_INPUT']=$qFolder
+        try{$child=[Diagnostics.Process]::Start($info)}
+        finally{
+            [void]$info.Environment.Remove('PIANINO_LIBRARY_DIR')
+            [void]$info.Environment.Remove('PIANINO_LIBRARY_INPUT')
+        }
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready "Order $stage"
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        $orderOldNotes=$window.Practice(70,0)
+        $orderOldChart=$window.Practice(178,0)
+        $window.ClickSync(620,175)
+        Wait-PianinoText "Order $stage library" 190 1
+        Wait-PianinoText "Order $stage normal controls" 261 0
+        Wait-PianinoText "Order $stage no pending action" 262 0
+        Wait-PianinoText "Order $stage unfiltered" 267 0
+        if($stage -eq 'Move'){
+            Wait-PianinoText 'Order new index' 191 0
+            $window.ClickSync(108,94)
+            Wait-PianinoText 'Order three songs imported' 191 3
+            Wait-PianinoText 'Order scan done' 198 0
+            $window.ClickSync(230,170)
+            $window.ClickSync(55,250)
+            $window.ClickSync(205,472)
+            Wait-PianinoText 'Order two favorites' 195 2
+            $window.ClickSync(435,94)
+            Wait-PianinoText 'Order create collections' 240 1
+            foreach($title in 'Сцена','Репетиция'){
+                $window.ClickSync(250,94)
+                Wait-PianinoText "Order $title title field" 241 1
+                $window.TypeScore($title)
+                $window.Letter(13,[char]13)
+                Wait-PianinoText "Order $title saved" 241 0
+                Wait-PianinoText "Order $title includes every song" 244 3
+            }
+            $window.ClickSync(95,472)
+            Wait-PianinoText 'Order lists saved' 240 0
+            $window.ClickSync(230,210)
+            Test-PianinoOrderRows 'original' @(1,2,3) 2
+            $evidence.order['original_sha256']=Get-PianinoOrderHash
+        }
+        $window.ClickSync(780,130)
+        Wait-PianinoText "Order $stage mode" 261 1
+        if($stage -eq 'Move'){
+            Open-PianinoOrderSet 'first collection' 0 3
+            $window.ClickSync(360,472)
+            Test-PianinoOrderRows 'set down' @(1,3,2) 2
+            Wait-PianinoText 'Order selected moved to last' 194 2
+            $window.ClickSync(230,472)
+            Test-PianinoOrderRows 'set up' @(1,2,3) 2
+            $window.ClickSync(360,472)
+            $window.ClickSync(335,130)
+            Wait-PianinoText 'Order leave collection' 267 0
+            Test-PianinoOrderRows 'library independent' @(1,2,3) 2
+            $orderSetOnly=Get-PianinoOrderHash
+            if($orderSetOnly -eq $evidence.order.original_sha256){throw 'Order set movement not persisted'}
+            $evidence.order['set_only_sha256']=$orderSetOnly
+            $window.ClickSync(230,472)
+            Test-PianinoOrderRows 'library up' @(2,1,3) 2
+            Wait-PianinoText 'Order selected moved to first' 194 0
+            $window.ClickSync(360,472)
+            Test-PianinoOrderRows 'library down' @(1,2,3) 2
+            $window.ClickSync(230,472)
+            Test-PianinoOrderRows 'library final' @(2,1,3) 2
+            $orderBase=Get-PianinoOrderHash
+            if($orderBase -eq $orderSetOnly){throw 'Order library movement not persisted'}
+            $evidence.order['before_clear_sha256']=$orderBase
+            Save-PianinoFrame order-library Ready 880 520
+
+            $window.ClickSync(55,210)
+            Wait-PianinoText 'Order group marked' 193 2
+            $window.ClickSync(360,472)
+            Wait-PianinoText 'Order ambiguous group move rejected' 197 1
+            Test-PianinoOrderHash 'group movement' $orderBase
+            $window.ClickSync(230,170)
+            Wait-PianinoText 'Order selection clears error' 197 0
+            $window.ClickSync(775,94)
+            Test-PianinoOrderRows 'alphabetic' @(1,2,3) 2
+            $window.ClickSync(230,472)
+            Wait-PianinoText 'Order sorted movement refused' 197 1
+            Test-PianinoOrderHash 'sorted movement' $orderBase
+            $window.ClickSync(775,94)
+            Test-PianinoOrderRows 'manual again' @(2,1,3) 2
+            $window.ClickSync(780,130)
+            Wait-PianinoText 'Order second toggle restores normal controls' 261 0
+            $window.ClickSync(625,94)
+            $window.ClickSync(780,130)
+            Test-PianinoOrderRows 'favorites only' @(1,3) 1
+            $window.ClickSync(360,472)
+            Wait-PianinoText 'Order filtered movement refused' 197 1
+            Test-PianinoOrderHash 'filtered movement' $orderBase
+
+            $window.ClickSync(530,472)
+            Wait-PianinoText 'Order first clear requests confirmation' 262 1
+            Wait-PianinoText 'Order two visible despite one mark' 269 2
+            $window.SimulateFocus($false)
+            $window.SimulateFocus($true)
+            Wait-PianinoText 'Order loss of focus cancels clear' 262 0
+            $window.ClickSync(530,472)
+            Wait-PianinoText 'Order focus return needs another confirmation' 262 1
+            $window.ClickSync(230,210)
+            Wait-PianinoText 'Order selecting another row cancels clear' 262 0
+            Test-PianinoOrderRows 'clear canceled' @(1,3) 3
+            Test-PianinoOrderHash 'canceled clear' $orderBase
+            $window.ClickSync(530,472)
+            Wait-PianinoText 'Order confirm visible clear' 262 1
+            Wait-PianinoText 'Order both favorites in confirmation' 269 2
+            Save-PianinoFrame order-clear-visible Ready 880 520
+            $window.ClickSync(530,472)
+            Wait-PianinoText 'Order confirmation consumed' 262 0
+            Wait-PianinoText 'Order hidden track still in library' 191 1
+            Wait-PianinoText 'Order both visible favorites removed' 195 0
+            Wait-PianinoText 'Order library undo offered' 268 1
+            $window.ClickSync(335,130)
+            Test-PianinoOrderRows 'hidden survivor' @(2) 2
+            $evidence.order['cleared_library_sha256']=Get-PianinoOrderHash
+            if($evidence.order.cleared_library_sha256 -eq $orderBase){throw 'Order library clear not persisted'}
+        }elseif($stage -eq 'LibraryUndo'){
+            Test-PianinoOrderHash 'library clear persisted' $evidence.order.cleared_library_sha256
+            Test-PianinoOrderRows 'survivor after launch' @(2) 2
+            Wait-PianinoText 'Order library undo after launch' 268 1
+            $window.ClickSync(748,472)
+            Wait-PianinoText 'Order library undo consumed' 268 0
+            Test-PianinoOrderRows 'library undo' @(2,1,3) 2
+            Test-PianinoOrderHash 'library undo' $orderBase
+            $evidence.order['restored_library_sha256']=Get-PianinoOrderHash
+            Open-PianinoOrderSet 'persisted set' 0 3
+            Test-PianinoOrderRows 'collection independent' @(1,3,2) 2
+            Wait-PianinoText 'Order current ID follows set switch' 194 2
+            $window.ClickSync(275,94)
+            $window.TypeScore('закат')
+            Test-PianinoOrderRows 'single match' @(2) 2
+            $window.ClickSync(530,472)
+            Wait-PianinoText 'Order confirm whole set' 262 1
+            Wait-PianinoText 'Order all members even under search' 269 3
+            Test-PianinoOrderHash 'set confirmation' $orderBase
+            Save-PianinoFrame order-clear-set Ready 880 520
+            $window.ClickSync(530,472)
+            Wait-PianinoText 'Order clear membership only' 191 3
+            Wait-PianinoText 'Order empty set after clear' 192 0
+            Wait-PianinoText 'Order set undo available' 268 1
+            Wait-PianinoText 'Order no library deletion' 196 0
+            $window.ClickSync(335,130)
+            Wait-PianinoText 'Order undo scoped to set' 268 0
+            Test-PianinoOrderRows 'library intact' @(2,1,3) 2
+            Open-PianinoOrderSet 'other set intact' 1 3
+            Test-PianinoOrderRows 'other set preserved' @(1,2,3) 2
+            $evidence.order['cleared_set_sha256']=Get-PianinoOrderHash
+            if($evidence.order.cleared_set_sha256 -eq $orderBase){throw 'Order set clear not persisted'}
+        }else{
+            Test-PianinoOrderHash 'set clear persisted' $evidence.order.cleared_set_sha256
+            Test-PianinoOrderRows 'first manual ID after launch' @(2,1,3) 2
+            Wait-PianinoText 'Order library has no pending undo' 268 0
+            Open-PianinoOrderSet 'empty after launch' 0 0
+            Test-PianinoOrderRows 'empty list' @() 0
+            Wait-PianinoText 'Order set undo after launch' 268 1
+            $window.ClickSync(748,472)
+            Wait-PianinoText 'Order set undo consumed' 268 0
+            Test-PianinoOrderRows 'set undo' @(1,3,2) 1
+            Test-PianinoOrderHash 'set undo' $orderBase
+            $evidence.order['restored_set_sha256']=Get-PianinoOrderHash
+            Save-PianinoFrame order-restored Ready 880 520
+            $window.ClickSync(335,130)
+            Test-PianinoOrderRows 'return follows ID' @(2,1,3) 1
+            $window.ClickSync(530,472)
+            Wait-PianinoText 'Order clear all requires confirmation' 269 3
+            $window.ClickSync(530,472)
+            Wait-PianinoText 'Order all removed' 191 0
+            Wait-PianinoText 'Order clear all reversible' 268 1
+            $window.ClickSync(748,472)
+            Test-PianinoOrderRows 'undo all' @(2,1,3) 2
+            Test-PianinoOrderHash 'undo all' $orderBase
+            $window.Tap(27)
+        }
+        if($stage -ne 'SetUndo'){$window.ClickSync(99,472)}
+        Wait-PianinoText "Order $stage left order mode" 261 0
+        Wait-PianinoText "Order $stage library still open" 190 1
+        $window.ClickSync(90,472)
+        Wait-PianinoText "Order $stage library closed" 190 0
+        Wait-PianinoState Ready "Order $stage studio restored"
+        Wait-PianinoText "Order $stage studio attacks" 70 $orderOldNotes
+        Wait-PianinoText "Order $stage studio chart" 178 $orderOldChart
+        Wait-PianinoText "Order $stage no audition" 43 0
+        Close-PianinoRun Ready
+        foreach($name in $qSources.Keys){
+            if((Get-FileHash -LiteralPath (Join-Path $qFolder $name)).Hash -ne $qHashes[$name]){
+                throw "Order $stage source changed $name"
+            }
+        }
+    }
+    $evidence.order['checks']=$evidence.notation.checks.Count-$orderChecks
+    $evidence.order['clean_exits']=$evidence.closed_runs.Count-$orderRuns
+    Write-Host "M1_ORDER_PASS $($evidence.order.checks) checks, $($evidence.order.clean_exits) clean exits"
+
+
+    # M1.46. The audit must check every library entry, regardless of the current view.
+    $keyProfile='F2,F3,F4'
+    $auditChecks=$evidence.notation.checks.Count
+    $auditRuns=$evidence.closed_runs.Count
+    $auditRoot=[IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Поиск совпадений')).FullName
+    $auditIndex=[IO.Directory]::CreateDirectory((Join-Path $auditRoot 'Индекс')).FullName
+    $auditFolder=[IO.Directory]::CreateDirectory((Join-Path $auditRoot 'Источники')).FullName
+    $auditPath=Join-Path $auditIndex 'music.pnlib'
+    $auditFixture=Join-Path $fixtureDir 't08-tail.autoplay'
+    function Get-PianinoAuditHash([string]$Path){
+        (Get-FileHash -LiteralPath $Path).Hash.ToLowerInvariant()
+    }
+    $auditBytes=[IO.File]::ReadAllBytes($auditFixture)
+    $auditText=[Text.Encoding]::ASCII.GetString($auditBytes)
+    # Change the document duration and the first TimedNotes duration only.
+    # The last MidiEvents TimeMs value remains 7000 in all four documents.
+    if($auditText -match '[^\x00-\x7f]' -or ($auditBytes -gt 127).Count -ne 0 -or
+       [regex]::Matches($auditText,'"DurationMs":7000,').Count -ne 2){
+        throw 'Audit unexpected t08-tail fixture'
+    }
+    $auditLong=$auditText.Replace('"DurationMs":7000,','"DurationMs":7100,')
+    $auditSongs=[ordered]@{
+        '01 Утро.autoplay'=$auditText
+        '02 Луна.autoplay'=$auditText+[char]10
+        '03 Дождь.autoplay'=$auditLong
+        '04 Рассвет.autoplay'=$auditLong+' '
+    }
+    $auditHashes=[ordered]@{}
+    foreach($name in $auditSongs.Keys){
+        $part=Join-Path $auditFolder $name
+        [IO.File]::WriteAllText($part,$auditSongs[$name],[Text.Encoding]::ASCII)
+        $auditHashes[$name]=Get-PianinoAuditHash $part
+    }
+    if(@($auditHashes.Values | Sort-Object -Unique).Count -ne 4 -or
+       $auditHashes['01 Утро.autoplay'] -ne (Get-PianinoAuditHash $auditFixture)){
+        throw 'Audit expected four different documents including one exact fixture copy'
+    }
+    $evidence['audit']=[ordered]@{source_sha256=$auditHashes}
+    function Test-PianinoAuditView([string]$Step){
+        Wait-PianinoText "Audit $Step report closed" 270 0
+        Wait-PianinoText "Audit $Step mode retained" 261 1
+        Wait-PianinoText "Audit $Step library count" 191 4
+        Wait-PianinoText "Audit $Step one search result" 192 1
+        Wait-PianinoText "Audit $Step one marked" 193 1
+        Wait-PianinoText "Audit $Step retained focus" 263 2
+        Wait-PianinoText "Audit $Step visible ID" 264 2
+    }
+    function Open-PianinoAudit([string]$Step,[int]$Read,[int]$Groups,[int]$Members,[int]$Failures){
+        $window.ClickSync(400,32)
+        Wait-PianinoText "Audit $Step report open" 270 1
+        # Small files may finish before the first poll. Wait for the terminal report.
+        Wait-PianinoText "Audit $Step complete" 271 2
+        Wait-PianinoText "Audit $Step successfully checked" 272 $Read
+        Wait-PianinoText "Audit $Step groups" 273 $Groups
+        Wait-PianinoText "Audit $Step members" 274 $Members
+        Wait-PianinoText "Audit $Step unavailable" 275 $Failures
+        Wait-PianinoText "Audit $Step entire library" 276 4
+        $hash=Get-PianinoAuditHash $auditPath
+        if($hash -ne $evidence.audit.index_sha256){throw "Audit $Step changed the index"}
+        $evidence.audit[$Step]=[ordered]@{read=$Read;groups=$Groups;members=$Members;errors=$Failures;index_sha256=$hash}
+    }
+
+    $window=$null
+    $child.Dispose()
+    $child=$null
+    $info.ArgumentList.Clear()
+    foreach($item in @('--ci',$Bank,$Midi)){$info.ArgumentList.Add($item)}
+    $info.Environment['PIANINO_LIBRARY_DIR']=$auditIndex
+    $info.Environment['PIANINO_LIBRARY_INPUT']=$auditFolder
+    try{$child=[Diagnostics.Process]::Start($info)}
+    finally{
+        [void]$info.Environment.Remove('PIANINO_LIBRARY_DIR')
+        [void]$info.Environment.Remove('PIANINO_LIBRARY_INPUT')
+    }
+    $window=Get-PianinoWindow
+    Wait-PianinoState Ready 'Audit start'
+    Set-PianinoClientSize 880 520
+    $window.SimulateFocus($true)
+    $auditOldNotes=$window.Practice(70,0)
+    $auditOldChart=$window.Practice(178,0)
+    $window.ClickSync(620,175)
+    Wait-PianinoText 'Audit library' 190 1
+    Wait-PianinoText 'Audit empty index' 191 0
+    $window.ClickSync(108,94)
+    Wait-PianinoText 'Audit four distinct byte hashes accepted' 191 4
+    Wait-PianinoText 'Audit import finished' 198 0
+    $evidence.audit['index_sha256']=Get-PianinoAuditHash $auditPath
+    $window.ClickSync(275,94)
+    $window.TypeScore('луна')
+    $window.ClickSync(780,130)
+    Test-PianinoAuditView 'before scan'
+    Open-PianinoAudit 'complete' 4 2 4 0
+    Save-PianinoFrame audit-group Ready 880 520
+    $window.ClickSync(100,472)
+    Test-PianinoAuditView 'after back'
+
+    $auditFourth=Join-Path $auditFolder '04 Рассвет.autoplay'
+    $auditAway=Join-Path $auditRoot 'Временно недоступна.autoplay'
+    [IO.File]::Move($auditFourth,$auditAway)
+    try{
+        Open-PianinoAudit 'missing' 3 1 2 1
+        Save-PianinoFrame audit-missing Ready 880 520
+    }finally{
+        [IO.File]::Move($auditAway,$auditFourth)
+    }
+    $window.Tap(27)
+    Test-PianinoAuditView 'after Escape'
+    $window.Tap(27)
+    Wait-PianinoText 'Audit leave order mode' 261 0
+    Wait-PianinoText 'Audit library retained' 190 1
+    Wait-PianinoText 'Audit search preserved' 192 1
+    Wait-PianinoText 'Audit selection preserved' 263 2
+    $window.ClickSync(90,472)
+    Wait-PianinoText 'Audit library closed' 190 0
+    Wait-PianinoState Ready 'Audit studio restored'
+    Wait-PianinoText 'Audit studio attacks' 70 $auditOldNotes
+    Wait-PianinoText 'Audit studio chart' 178 $auditOldChart
+    Wait-PianinoText 'Audit no audition' 43 0
+    Close-PianinoRun Ready
+    $evidence.audit['final_index_sha256']=Get-PianinoAuditHash $auditPath
+    if($evidence.audit.final_index_sha256 -ne $evidence.audit.index_sha256){throw 'Audit index changed on close'}
+    $auditAfter=[ordered]@{}
+    foreach($name in $auditSongs.Keys){
+        $auditAfter[$name]=Get-PianinoAuditHash (Join-Path $auditFolder $name)
+        if($auditAfter[$name] -ne $auditHashes[$name]){throw "Audit source changed $name"}
+    }
+    $evidence.audit['final_source_sha256']=$auditAfter
+    $evidence.audit['checks']=$evidence.notation.checks.Count-$auditChecks
+    $evidence.audit['clean_exits']=$evidence.closed_runs.Count-$auditRuns
+    Write-Host "M1_AUDIT_PASS $($evidence.audit.checks) checks, $($evidence.audit.clean_exits) clean exits"
+
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

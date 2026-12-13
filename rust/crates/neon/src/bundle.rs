@@ -44,11 +44,14 @@ pub struct Summary {
 }
 impl Summary {
     pub fn heading(&self) -> String {
+        let size = if self.bytes < MIB {
+            format!("{} Б", self.bytes)
+        } else {
+            format!("{:.2} МиБ", self.bytes as f64 / MIB as f64).replace('.', ",")
+        };
         format!(
-            "Композиций  {}     Подборок  {}     Размер ZIP  {:.2} МиБ",
-            self.count,
-            self.sets,
-            self.bytes as f64 / MIB as f64
+            "Композиций  {}     Подборок  {}     Размер ZIP  {size}",
+            self.count, self.sets
         )
     }
     pub fn details(&self) -> String {
@@ -120,7 +123,7 @@ fn path_ok(path: &Path) -> Result<(), String> {
     }
     Ok(())
 }
-fn read(path: &Path, limit: usize) -> Result<Vec<u8>, String> {
+pub(crate) fn read(path: &Path, limit: usize) -> Result<Vec<u8>, String> {
     let m = fs::symlink_metadata(path).map_err(|_| IO)?;
     if !m.is_file() {
         return Err("Нужен обычный файл без перенаправления.".into());
@@ -354,18 +357,22 @@ pub fn export(
         return Err(EXISTS.into());
     }
     let songs = lib.songs();
-    let ordered: Vec<_> = match shown {
-        None => songs.iter().collect(),
-        Some(ids) => ids
-            .iter()
-            .map(|id| {
-                songs
-                    .binary_search_by_key(id, |s| s.id)
-                    .map(|i| &songs[i])
-                    .map_err(|_| CHANGED)
-            })
-            .collect::<Result<_, _>>()?,
+    let all;
+    let ids = if let Some(ids) = shown {
+        ids
+    } else {
+        all = lib.ordered_ids(None);
+        &all
     };
+    let ordered: Vec<_> = ids
+        .iter()
+        .map(|id| {
+            songs
+                .binary_search_by_key(id, |s| s.id)
+                .map(|i| &songs[i])
+                .map_err(|_| CHANGED)
+        })
+        .collect::<Result<_, _>>()?;
     if ordered.is_empty() {
         return Err("Нет композиций для экспорта.".into());
     }
@@ -407,8 +414,8 @@ pub fn export(
     }
     let mut groups = vec![];
     for set in lib.sets() {
-        let members: Vec<_> = set
-            .members
+        let members: Vec<_> = lib
+            .ordered_ids(Some(set.id))
             .iter()
             .filter_map(|id| lookup.get(id).cloned())
             .collect();

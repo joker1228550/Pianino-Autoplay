@@ -71,7 +71,10 @@ fn mixed_archive_preserves_unfinished_text_selected_draft_and_local_metadata() {
         (result.count, result.sets, result.added, result.new_sets),
         (3, 2, 3, 2)
     );
-    assert!(result.heading().contains("МиБ") && result.details().contains("Новых"));
+    assert!(
+        result.heading().ends_with(&format!("{} Б", result.bytes))
+            && result.details().contains("Новых")
+    );
     let mut target = f.target();
     assert_eq!(target.songs().len(), 3);
     for s in target.songs() {
@@ -189,4 +192,77 @@ fn interrupted_index_write_and_concurrent_edit_remove_only_staged_music() {
     assert!(lib.songs().is_empty());
     assert_eq!(f.target().sets()[0].title, "Другой процесс");
     assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+}
+
+#[test]
+fn independent_library_and_collection_orders_survive_export_and_local_reordering() {
+    let f = Temp::new();
+    let mut lib = f.source();
+    let id = lib.songs()[1].id;
+    let set = Some(lib.sets()[0].id);
+    lib.shift_song(None, id, false).unwrap();
+    lib.shift_song(set, id, true).unwrap();
+    let titles = |lib: &Library, set: Option<Id>| {
+        lib.ordered_ids(set)
+            .into_iter()
+            .map(|id| {
+                lib.songs()
+                    .iter()
+                    .find(|s| s.id == id)
+                    .unwrap()
+                    .title
+                    .clone()
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(titles(&lib, None), ["Набросок", "Один", "Правки"]);
+    assert_eq!(titles(&lib, set), ["Один", "Правки", "Набросок"]);
+    export(&lib, None, f.zip(), &GO)
+        .unwrap()
+        .apply(&mut lib)
+        .unwrap();
+    let mut dest = f.target();
+    import(&dest, f.zip(), &GO)
+        .unwrap()
+        .apply(&mut dest)
+        .unwrap();
+    let mut dest = f.target();
+    let group = Some(dest.sets()[0].id);
+    assert_eq!(titles(&dest, None), titles(&lib, None));
+    assert_eq!(titles(&dest, group), titles(&lib, set));
+    let path = f.0.join("Копия.zip");
+    export(&dest, None, path.clone(), &GO)
+        .unwrap()
+        .apply(&mut dest)
+        .unwrap();
+    assert_eq!(fs::read(path).unwrap(), fs::read(f.zip()).unwrap());
+    let first = dest.ordered_ids(group)[0];
+    dest.shift_song(group, first, true).unwrap();
+    let before = fs::read(dest.directory().join("music.pnlib")).unwrap();
+    import(&dest, f.zip(), &GO)
+        .unwrap()
+        .apply(&mut dest)
+        .unwrap();
+    assert_eq!(titles(&dest, group), ["Правки", "Один", "Набросок"]);
+    assert_eq!(
+        before,
+        fs::read(dest.directory().join("music.pnlib")).unwrap()
+    );
+}
+
+#[test]
+fn preview_sizes_do_not_round_small_archives_to_zero() {
+    for (bytes, size) in [
+        (1, "1 Б"),
+        (3872, "3872 Б"),
+        (MIB - 1, "1048575 Б"),
+        (MIB, "1,00 МиБ"),
+        (MIB + MIB / 4, "1,25 МиБ"),
+    ] {
+        let s = Summary {
+            bytes,
+            ..Summary::default()
+        };
+        assert!(s.heading().ends_with(size));
+    }
 }
