@@ -14,6 +14,35 @@ permissions:
   contents: read
 
 jobs:
+  # Formatting is architecture independent. Test the exact committed bytes
+  # in both build jobs, and run one pinned formatter concurrently.
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Verify formatting and retain exact source-only patch
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo fmt --all
+          git diff --no-ext-diff --no-color -- '*.rs' > "$RUNNER_TEMP/rustfmt.patch"
+          echo 'PN_RUSTFMT_PATCH_BEGIN'
+          cat "$RUNNER_TEMP/rustfmt.patch"
+          echo 'PN_RUSTFMT_PATCH_END'
+          git diff --exit-code --stat -- '*.rs'
+      - name: Keep exact formatter output
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-format-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/rustfmt.patch
+            rust/crates/**/*.rs
   rust:
     strategy:
       fail-fast: false
@@ -55,11 +84,6 @@ jobs:
       - name: Lint all targets
         if: always()
         run: cargo clippy --workspace --all-targets --frozen -- -D warnings
-      - name: Verify formatting and keep proposed formatting on failure
-        if: always()
-        run: |
-          cargo fmt --all
-          git diff --exit-code --stat -- '*.rs'
       - name: Collect test outputs
         if: always()
         run: |
