@@ -15,6 +15,7 @@ use std::{
 };
 
 #[cfg(test)]
+#[path = "session/tests.rs"]
 mod tests;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
