@@ -31,6 +31,8 @@ mod revision_check;
 mod settings_review;
 #[path = "songs.rs"]
 mod songs;
+#[path = "storage.rs"]
+mod storage;
 #[path = "switch_lab.rs"]
 mod switch_lab;
 
@@ -538,6 +540,7 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
     let command = args.first()?.to_str()?;
     let count = match command {
         "--inspect-preparation" => 4,
+        "--storage-usage" => 3,
         "--init-switch-lab" | "--plan-legacy-draft" => 2,
         "--switch-status" if args.len() == 3 => 3,
         "--switch-status" => 2,
@@ -563,6 +566,7 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
     };
     Some((|| match command {
         "--inspect-preparation" => preparation_status::report(path, text(2)?, text(3)?),
+        "--storage-usage" => storage::report(path, text(2)?),
         "--init-switch-lab" => switch_lab::init(path),
         "--switch-status" => switch_lab::status(
             path,
