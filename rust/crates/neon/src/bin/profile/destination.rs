@@ -75,7 +75,7 @@ impl Directory {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Files(BTreeMap<String, (u64, [u8; 32])>);
 
 impl Files {
@@ -116,10 +116,21 @@ impl Files {
         child: Option<&str>,
         marker: Option<&str>,
     ) -> Result<(), &'static str> {
+        self.confirm_children(dir, &child.into_iter().collect::<Vec<_>>(), marker)
+    }
+
+    pub(super) fn confirm_children(
+        &self,
+        dir: &Directory,
+        children: &[&str],
+        marker: Option<&str>,
+    ) -> Result<(), &'static str> {
         dir.check()?;
         let mut expected: BTreeSet<_> = self.0.keys().map(String::as_str).collect();
-        if let Some(child) = child {
-            expected.insert(child);
+        for child in children {
+            if !expected.insert(child) {
+                return Err(CHANGED);
+            }
         }
         if let Some(marker) = marker {
             expected.insert(marker);
@@ -137,7 +148,7 @@ impl Files {
                 }
                 continue;
             }
-            if child == Some(name) {
+            if children.contains(&name) {
                 if state(&entry.path()) != State::Directory {
                     return Err(CHANGED);
                 }

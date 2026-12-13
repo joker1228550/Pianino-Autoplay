@@ -352,6 +352,39 @@ impl Initial {
             .find(|song| self.0.origins.get(&song.id).is_some_and(|id| id == old))
     }
 
+    /// Recheck every original byte, allowing only the separately verified
+    /// session file and manual history directory in a fresh recovery copy.
+    pub(super) fn check_working(
+        &self,
+        target: &Path,
+        session: Option<&[u8]>,
+        history: bool,
+    ) -> Result<(), String> {
+        let snapshot = &self.0;
+        let root = destination::Directory::acquire(target)?;
+        let music = destination::Directory::acquire(&target.join("Music"))?;
+        let assets =
+            destination::Directory::acquire(&target.join("Music").join(&snapshot.folder))?;
+        let children: &[&str] = if history {
+            &["Music", "Versions"]
+        } else {
+            &["Music"]
+        };
+        let mut music_files = snapshot.music_files.clone();
+        if let Some(bytes) = session {
+            music_files.record("studio.pns", bytes)?;
+        }
+        snapshot.root_files.confirm_children(&root, children, None)?;
+        music_files.confirm_with(&music, Some(&snapshot.folder), None)?;
+        snapshot.assets.confirm_with(&assets, None, None)?;
+        let lib = Library::open(target.join("Music"))?;
+        lib.verify_current()?;
+        root.check()?;
+        music.check()?;
+        assets.check()?;
+        Ok(())
+    }
+
     pub(super) fn copy_into(&self, source: &Path, target: &Path) -> Result<(), String> {
         let snapshot = &self.0;
         let source_root = destination::Directory::acquire(source)?;

@@ -531,6 +531,7 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
         "--rollback-lab" | "--check-first-start" | "--check-recovery" => 3,
         "--recover-switch-lab" | "--prepare-first-start" | "--prepare-selected-start" => 4,
         "--switch-lab" | "--plan-recovery" => 5,
+        "--apply-recovery" | "--check-applied-recovery" => 6,
         "--stage-recovery" => 7,
         _ => return None,
     };
@@ -573,6 +574,14 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
             text(6)?,
         ),
         "--check-recovery" => recovery_offer::check(path, text(2)?),
+        "--apply-recovery" | "--check-applied-recovery" => recovery_offer::apply(
+            path,
+            text(2)?,
+            Path::new(&args[3]),
+            text(4)?,
+            Path::new(&args[5]),
+            command == "--check-applied-recovery",
+        ),
         _ => unreachable!(),
     })())
 }

@@ -494,6 +494,10 @@ pub(super) fn check(output: &Path, expected: &str) -> Result<()> {
     Ok(())
 }
 
+#[path = "recovery_apply.rs"]
+mod recovery_apply;
+pub(super) use recovery_apply::apply;
+
 #[cfg(test)]
 mod tests {
     use super::*;

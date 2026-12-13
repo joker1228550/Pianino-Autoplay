@@ -137,7 +137,7 @@ def switch_lab(exe, work, candidate, receipt, first, first_hash, first_start_roo
             "external_head_truncation_refused": True, "actual_profile_activated": False}
 
 
-def recovery_offer(exe, work, native, native_hash, profile, rows, native_id):
+def recovery_offer(exe, work, native, native_hash, profile, rows, native_id, first_start_root):
     # Exercise the actual .NET workspace/session writer. Destructive
     # scenarios use a separate synthetic copy; original is never edited.
     original = snapshot(profile)
@@ -214,8 +214,60 @@ def recovery_offer(exe, work, native, native_hash, profile, rows, native_id):
     command([exe, "--check-native", native, native_hash], 0)
     require(snapshot(profile) == original, "Recovery changed the legacy profile")
     print("M1_RECOVERY_OFFER_PASS actual .NET session, exact primary/backup, changed-ID refusal, detached readback")
+    recovered = first_start_root / "Recovered"
+    args = [native, native_hash, out, current, recovered]
+    apply = [exe, "--apply-recovery"]
+    check_applied = [exe, "--check-applied-recovery", *args]
+    native_before = snapshot(native)
+    archive_before = snapshot(out)
+    command([*apply, native, native_hash, out, "0" * 64, recovered], 3)
+    require(not recovered.exists(), "Wrong offer hash created a profile")
+    command([*apply, native, native_hash, out, current, out / "nested"], 3)
+    require(not (out / "nested").exists(), "Recovery wrote inside source archive")
+    command([*apply, *args], 0)
+    command(check_applied, 0)
+    prepared = recovered / "PianinoStudio/NeonPreview"
+    session = prepared / "Music/studio.pns"
+    payload = (b"PNSTUD01" + b"\x01" + native_id.to_bytes(8, "little") +
+               bytes.fromhex(rows[0]["FileHash"]) + (5534).to_bytes(8, "little"))
+    require(session.read_bytes() == payload + bytes.fromhex(digest(payload)),
+            "Native session contains wrong identity, position or extra flags")
+    versions = list((prepared / "Versions").glob("*.pnversion"))
+    require(len(versions) == 2, "Manual primary and backup not kept separately")
+    expected_legacy = {primary_bytes, (out / "lastsession-backup.autoplay").read_bytes()}
+    actual_legacy = set()
+    for version in versions:
+        raw = version.read_bytes()
+        require(raw.startswith(b"PNRCOV01") and raw[28] == 4, "Version is not manual")
+        size = int.from_bytes(raw[24:28], "little")
+        title_len = int.from_bytes(raw[61:63], "little")
+        header_end = 63 + title_len
+        data = raw[header_end + 32:]
+        require(len(data) == size and digest(data) == raw[29:61].hex() and
+                digest(raw[:header_end]) == raw[header_end:header_end + 32].hex(),
+                "Version header or content hash differs")
+        matches = [item for item in expected_legacy if item in data]
+        require(len(matches) == 1, "Original legacy document not embedded exactly")
+        actual_legacy.add(matches[0])
+    require(actual_legacy == expected_legacy, "Primary/backup collapsed")
+    unchanged = snapshot(recovered)
+    command([*apply, *args], 3)
+    require(snapshot(recovered) == unchanged, "Repeated apply overwrote a working copy")
+    for path in (session, versions[0], recovered / "applied-recovery.manifest"):
+        saved = path.read_bytes()
+        path.write_bytes(saved[:-1] + bytes([saved[-1] ^ 1]))
+        command(check_applied, 3)
+        path.write_bytes(saved)
+        command(check_applied, 0)
+    initial = {p: v[0] for p, v in snapshot(native).items() if p != "native.manifest"}
+    actual = {p: v[0] for p, v in snapshot(prepared).items()
+              if p != "Music/studio.pns" and not p.startswith("Versions/")}
+    require(initial == actual and snapshot(native) == native_before and
+            snapshot(out) == archive_before, "Recovery changed native bytes or source archives")
+    print("M1_RECOVERY_APPLY_PASS exact mapped cue, two manual versions, no overwrite, tamper refusal")
     return {"recovery_sha256": current, "recovery_documents": 3, "legacy_session_revision": 7,
-            "proposed_frame": 5534, "recovery_source_unchanged": True, "recovery_activated": False}
+            "proposed_frame": 5534, "recovery_source_unchanged": True, "recovery_activated": False,
+            "recovery_applied": True, "recovery_manual_versions": 2}
 
 
 def run(exe, work, first_start_root=None):
@@ -368,7 +420,7 @@ def run(exe, work, first_start_root=None):
                    .splitlines()[7].split(";")[1].split("=")[1])
     favorites = sum(int(row["Entry"]["IsFavourite"]) for row in rows)
     recovery = recovery_offer(exe, work, work / "Switch-lab/revisions/rev-b",
-                              switching["first_start_native_sha256"], profile, rows, first_id)
+                              switching["first_start_native_sha256"], profile, rows, first_id, first_start_root)
     require(snapshot(candidate) == staged and snapshot(profile) == before and not target.exists(),
             "Switching changed original or active profile")
     return {"schema": "pianino.profile-disk-proof.v1", **switching, **mapping, **preferences, **recovery, "map_tamper_refused": True,

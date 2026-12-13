@@ -51,7 +51,7 @@ pub struct Entry {
 }
 
 impl Entry {
-    fn name(&self) -> String {
+    pub(crate) fn name(&self) -> String {
         format!("pn-{:016x}.pnversion", self.serial)
     }
     fn header(&self) -> Vec<u8> {
