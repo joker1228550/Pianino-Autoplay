@@ -314,7 +314,7 @@ public sealed class PianinoWindowProbe {
     [DllImport("gdi32.dll")] private static extern uint GetPixel(IntPtr dc, int x, int y);
     [DllImport("gdi32.dll")] private static extern bool SetPixelV(IntPtr dc, int x, int y, uint color);
     [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
-    public static int clipped, blackMargins;
+    public static int clipped, blackMargins, clientOnlyRecoveries;
     // Some Windows runners clear the off-desktop part of the destination
     // to black instead of leaving the marker untouched. Check the entire
     // outer edge on an oversized client only. Actual Neon edges are colored.
@@ -367,13 +367,31 @@ public sealed class PianinoWindowProbe {
             // complete capture against the reference without masking regions.
             Rect rect;
             if (!GetClientRect(handle, out rect)) throw new InvalidOperationException("No client.");
+            bool oversized = rect.R > GetSystemMetrics(78) || rect.B > GetSystemMetrics(79);
             for (int attempt=0; ; attempt++) {
-                const uint marker = 0x00FF00;
+                const uint marker = 0x00FF00, clientOnly = 1, fullContent = 2;
+                // A stale off-desktop surface can stay clipped across calls
+                // with PW_RENDERFULLCONTENT. Only after observing a crop,
+                // request a fresh client print on alternate attempts.
+                bool fresh = oversized && attempt % 2 == 1;
+                if (fresh) {
+                    const uint invalidate = 0x0001, noChildren = 0x0040, updateNow = 0x0100;
+                    if (!RedrawWindow(handle, IntPtr.Zero, IntPtr.Zero, invalidate | noChildren | updateNow))
+                        throw new InvalidOperationException("Could not redraw the clipped client.");
+                    Query(0u, IntPtr.Zero, 0);
+                    int[] size = Client();
+                    if (size[0] != rect.R || size[1] != rect.B)
+                        throw new InvalidOperationException("Client size changed during capture.");
+                }
                 if (!SetPixelV(dc, rect.R-1, rect.B-1, marker))
                     throw new InvalidOperationException("Invalid client capture extent.");
-                if (!PrintWindow(handle, dc, 1 | 2)) throw new InvalidOperationException("PrintWindow failed.");
+                if (!PrintWindow(handle, dc, fresh ? clientOnly : clientOnly | fullContent))
+                    throw new InvalidOperationException("PrintWindow failed.");
                 bool black=ClearedEdge(dc, rect);
-                if (!black && GetPixel(dc, rect.R-1, rect.B-1) != marker) break;
+                if (!black && GetPixel(dc, rect.R-1, rect.B-1) != marker) {
+                    if (fresh) clientOnlyRecoveries++;
+                    break;
+                }
                 if (black) blackMargins++;
                 clipped++;
                 // Wait at most 1.2 s for the compositor after a resize. Never
@@ -428,7 +446,7 @@ $evidence = [ordered]@{
     exe_sha256 = (Get-FileHash -LiteralPath $Exe).Hash.ToLowerInvariant()
     midi_sha256 = (Get-FileHash -LiteralPath $Midi).Hash.ToLowerInvariant()
     bank_sha256 = (Get-FileHash -LiteralPath $Bank).Hash.ToLowerInvariant()
-    capture = 'PrintWindow/PW_CLIENTONLY + PW_RENDERFULLCONTENT'
+    capture = 'PrintWindow/PW_CLIENTONLY + PW_RENDERFULLCONTENT, PW_CLIENTONLY on oversized crop recovery'
     input = 'Window messages to the child process only'
     physical_input = $false
     physical_sound = $false
@@ -7428,6 +7446,7 @@ Version: 3.2
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins
+    $evidence['client_only_recoveries'] = [PianinoWindowProbe]::clientOnlyRecoveries
     $evidence.passed = $true
     Write-Host "M1_WINDOW_PASS $($evidence.captures.Count) client and $($evidence.hud_captures.Count) HUD images, practice, focus, pause, duplicates, Virtual Piano, P04 calibration, T25 sources, T32 project restart, T27 review and retry, adaptive handoff, offer and $($evidence.closed_runs.Count) clean exits."
 } catch {
