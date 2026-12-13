@@ -174,4 +174,74 @@ function Test-PianinoMigratedStartup {
     $proof['checks']=$evidence.notation.checks.Count-$before
     $proof['clean_ci_exits']=$evidence.closed_runs.Count-$runs
     Write-Host "M1_MIGRATED_START_PASS ordinary launch, $($proof.checks) checks, $($proof.clean_ci_exits) clean exits, isolated edits and explicit session"
+    # Apply recovery only in its own third copy. The regular first-start
+    # control above still has no imported session or prior history.
+    $recovered=Join-Path $FirstStart 'Recovered'
+    $restoredProfile=Join-Path $recovered 'PianinoStudio/NeonPreview'
+    $restoredMusic=Join-Path $restoredProfile 'Music'
+    $restoredVersions=Join-Path $restoredProfile 'Versions'
+    $manuals=@(Get-ChildItem -LiteralPath $restoredVersions -Filter '*.pnversion' -File)
+    if ($manuals.Count -ne 2 -or !$disk.recovery_applied) { throw 'No verified recovery copy' }
+    $manualHashes=@{}
+    foreach ($manual in $manuals) {
+        $manualHashes[$manual.FullName]=(Get-FileHash -LiteralPath $manual.FullName).Hash
+    }
+    $referenceStamp=Get-StartStamp $reference
+    $recoveryChecks=$evidence.notation.checks.Count
+    $recoveryRuns=$evidence.closed_runs.Count
+    $evidence['applied_recovery']=[ordered]@{explicit=$false;manual_versions=2;frame=[int]$disk.proposed_frame}
+    $launch.Environment['LOCALAPPDATA']=$recovered
+    $launch.Environment['PIANINO_LIBRARY_DIR']=$restoredMusic
+    $launch.Environment['PIANINO_RECOVERY_DIR']=$restoredVersions
+    $child=[Diagnostics.Process]::Start($launch)
+    try {
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready 'Applied recovery empty startup'
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        Wait-PianinoText 'Applied recovery home' 315 1
+        Wait-PianinoText 'Applied recovery not opened' 286 0
+        Wait-PianinoText 'Applied recovery no automatic cue' 0 0
+        Wait-PianinoText 'Applied recovery no automatic audio' 43 0
+        $window.ClickSync(440,347)
+        Wait-PianinoText 'Applied recovery real history panel' 180 1
+        Wait-PianinoText 'Applied recovery both manual versions' 181 2
+        Save-PianinoFrame applied-recovery-versions Ready 880 520
+        $window.Tap(27)
+        Wait-PianinoText 'Applied recovery history closed' 180 0
+        $window.ClickSync(165,347)
+        Wait-PianinoText 'Applied recovery real library' 190 1
+        $window.ClickSync(232,32)
+        Wait-PianinoText 'Applied recovery explicit choice' 281 1
+        Wait-PianinoText 'Applied recovery mapped ID' 282 $firstId
+        Wait-PianinoText 'Applied recovery mapped frame' 283 ([int]$disk.proposed_frame)
+        Wait-PianinoText 'Applied recovery no imported draft pin' 284 0
+        Wait-PianinoText 'Applied recovery choice valid' 285 0
+        Save-PianinoFrame applied-recovery-choice Ready 880 520
+        $window.ClickSync(699,194)
+        Wait-PianinoText 'Applied recovery library closed' 190 0
+        Wait-PianinoText 'Applied recovery document opened' 315 0
+        Wait-PianinoText 'Applied recovery native link' 286 $firstId
+        Wait-PianinoText 'Applied recovery exact note count' 70 $firstNotes
+        Wait-PianinoText 'Applied recovery exact cue' 0 ([int]$disk.proposed_frame)
+        Wait-PianinoText 'Applied recovery silent' 43 0
+        Start-Sleep -Milliseconds 100
+        Wait-PianinoState Ready 'Applied recovery never started playback'
+        Wait-PianinoText 'Applied recovery cue remains stable' 0 ([int]$disk.proposed_frame)
+        Save-PianinoFrame applied-recovery-opened Ready 880 520
+        Close-PianinoRun Ready
+    } finally {
+        if (!$child.HasExited) { $child.Kill(); [void]$child.WaitForExit(5000) }
+        $child.Dispose()
+    }
+    foreach ($file in $manualHashes.Keys) {
+        if ((Get-FileHash -LiteralPath $file).Hash -ne $manualHashes[$file]) {
+            throw 'Opening the recovered session changed a protected manual version'
+        }
+    }
+    if ((Get-StartStamp $reference) -cne $referenceStamp) { throw 'Recovery touched the independent reference' }
+    $evidence.applied_recovery.explicit=$true
+    $evidence.applied_recovery['checks']=$evidence.notation.checks.Count-$recoveryChecks
+    $evidence.applied_recovery['clean_ci_exits']=$evidence.closed_runs.Count-$recoveryRuns
+    Write-Host "M1_RECOVERY_APPLY_WINDOW_PASS $($evidence.applied_recovery.checks) checks; manual history and explicit silent cue"
 }

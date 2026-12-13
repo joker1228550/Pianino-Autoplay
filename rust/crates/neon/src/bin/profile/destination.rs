@@ -116,7 +116,10 @@ impl Files {
         child: Option<&str>,
         marker: Option<&str>,
     ) -> Result<(), &'static str> {
-        self.confirm_children(dir, &child.into_iter().collect::<Vec<_>>(), marker)
+        match child {
+            Some(name) => self.confirm_children(dir, &[name], marker),
+            None => self.confirm_children(dir, &[], marker),
+        }
     }
 
     pub(super) fn confirm_children(

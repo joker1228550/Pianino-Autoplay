@@ -224,6 +224,15 @@ def recovery_offer(exe, work, native, native_hash, profile, rows, native_id, fir
     require(not recovered.exists(), "Wrong offer hash created a profile")
     command([*apply, native, native_hash, out, current, out / "nested"], 3)
     require(not (out / "nested").exists(), "Recovery wrote inside source archive")
+    forged = work / "Forged-offer"
+    shutil.copytree(out, forged)
+    altered = marker.decode("utf-8").replace(
+        "session=choice:" + old + ":" + str(native_id) + ":",
+        "session=choice:" + old + ":" + str(native_id + 1) + ":")
+    require(altered.encode("utf-8") != marker, "Failed to forge a mismatched ID")
+    (forged / "recovery.manifest").write_bytes(altered.encode("utf-8"))
+    command([*apply, native, native_hash, forged, digest(altered.encode("utf-8")), recovered], 3)
+    require(not recovered.exists(), "Rehashed incorrect identity was accepted")
     command([*apply, *args], 0)
     command(check_applied, 0)
     prepared = recovered / "PianinoStudio/NeonPreview"
@@ -261,7 +270,8 @@ def recovery_offer(exe, work, native, native_hash, profile, rows, native_id, fir
         command(check_applied, 0)
     initial = {p: v[0] for p, v in snapshot(native).items() if p != "native.manifest"}
     actual = {p: v[0] for p, v in snapshot(prepared).items()
-              if p != "Music/studio.pns" and not p.startswith("Versions/")}
+              if Path(p).as_posix() != "Music/studio.pns"
+              and not Path(p).as_posix().startswith("Versions/")}
     require(initial == actual and snapshot(native) == native_before and
             snapshot(out) == archive_before, "Recovery changed native bytes or source archives")
     print("M1_RECOVERY_APPLY_PASS exact mapped cue, two manual versions, no overwrite, tamper refusal")
