@@ -151,14 +151,15 @@ fn public_page_reference() {
             "https://virtualpiano.net/music-sheet/twinkle-twinkle-little-star/",
         ),
     ] {
-        let result = picture(&Source::Live, &Picture::Page(url.into()), &cancelled)
-            .and_then(|(bytes, origin)| {
+        let result = picture(&Source::Live, &Picture::Page(url.into()), &cancelled).and_then(
+            |(bytes, origin)| {
                 let png = crate::win::music::codec::normalize(&bytes)?;
                 let image = crate::win::music::codec::thumbnail(&png)?;
                 let (w, h, _) = image.data();
                 assert_eq!(origin, format!("Страница · {host}"));
                 Ok((bytes.len(), png.len(), w, h))
-            });
+            },
+        );
         match result {
             Ok((bytes, png, w, h)) => {
                 println!("M1_PAGE_FRONT {host} bytes={bytes} png={png} tile={w}x{h}");
