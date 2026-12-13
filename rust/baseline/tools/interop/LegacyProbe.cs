@@ -138,6 +138,17 @@ internal static class LegacyProbe
         library = new PlaylistLibrary(paths.Playlist);
         Check(library.Repeat == "One" && library.Shuffle, "Playback options not persisted");
         CheckLibrary(library, workspace, metadata, source);
+        var entries = library.Entries;
+        workspace.SaveSession(new PlaylistSessionState {
+            Revision = 7, OpenedId = entries[0].Id, SelectedId = entries[1].Id,
+            PositionMs = 125.5, Search = "PN_PRIVATE_SESSION_SEARCH", Sort = 2, TopIndex = 1
+        });
+        workspace = new PlaylistWorkspace(paths.Playlist);
+        Check(workspace.SessionSnapshot3130.OpenedId == entries[0].Id &&
+            workspace.SessionSnapshot3130.PositionMs == 125.5, "Legacy session writer did not persist");
+        // Exact legacy sheet bytes, independent primary/backup fixtures.
+        File.Copy(library.ResolvePath(entries[0]), Path.Combine(paths.Settings, "lastsession.autoplay"));
+        File.Copy(library.ResolvePath(entries[1]), Path.Combine(paths.Settings, "lastsession.autoplay.bak"));
         LibraryBundleService.ExportAsync(output, library, workspace, library.Entries, metadata, request, Token)
             .GetAwaiter().GetResult();
         var saved = Manifest(output);

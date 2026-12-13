@@ -283,8 +283,10 @@ fn resolve(
     let Some(workspace) = workspace else {
         return Ok(missing);
     };
-    let Ok(Some(saved)) = disk::session(workspace) else {
-        return Ok(review);
+    let saved = match disk::session(workspace) {
+        Ok(Some(saved)) => saved,
+        Ok(None) => return Ok(missing),
+        Err(_) => return Ok(review),
     };
     if saved.opened.is_empty() {
         return Ok(missing);
@@ -433,6 +435,27 @@ mod tests {
         for pos in [-1.0, f64::NAN, f64::INFINITY, 1000.1] {
             assert_eq!(cue(pos, 1_000_000), None);
         }
+    }
+
+    #[test]
+    fn pinned_workspace_session_returns_only_opened_identity_and_position() {
+        let valid = br#"{"Version":1,"Collections":[],"Queue":["not-a-command"],"Session":{"Revision":7,"SelectedId":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","OpenedId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","Search":"private text","Sort":2,"TopIndex":9,"PositionMs":125.5}}"#;
+        let saved = disk::session(valid).unwrap().unwrap();
+        assert_eq!(saved.opened, "a".repeat(32));
+        assert_eq!(saved.revision, 7);
+        assert_eq!(saved.position_ms, 125.5);
+        let text = std::str::from_utf8(valid).unwrap();
+        for bad in [
+            text.replace("125.5", "1e-999"),
+            text.replace("125.5", "-1"),
+            text.replace("125.5", "86400001"),
+            text.replace("private text", &"x".repeat(513)),
+            text.replace(&"a".repeat(32), "../outside"),
+            text.replace("\"Sort\":2", "\"Sort\":4"),
+        ] {
+            assert!(disk::session(bad.as_bytes()).is_err());
+        }
+        assert!(disk::session(br#"{"Version":1,"Collections":[]}"#).unwrap().is_none());
     }
 
     #[test]

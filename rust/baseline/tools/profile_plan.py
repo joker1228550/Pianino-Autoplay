@@ -19,6 +19,7 @@ PINS = {
     "Core/WorkspaceMigration3174.cs": "2c12f1ba7beddabeea5dc4129b147138cc8c0ea9764b23ef4f9913d83508ac50",
     "GUI/StudioHotkeyDefaults31710.cs": "132cc66095e52905e825b3e7288497eb86968555b024e181553fb0e732f5156e",
     "Core/PlaylistPlaybackOrder.cs": "78d40e80e65d9823ae20a574ccab247f2ecf93660895d7feb06e255a482eebb6",
+    "Core/PlaylistWorkspace.cs": "179f7443cfa72d87bc0c349eb8036e815cb0811ac4d37e62663454e4464e0493",
 }
 PROBE = """using System;
 using System.Globalization;

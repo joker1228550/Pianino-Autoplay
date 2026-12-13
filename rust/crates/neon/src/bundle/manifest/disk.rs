@@ -161,7 +161,7 @@ pub(crate) fn session(data: &[u8]) -> Read<Option<SavedSession>> {
                                 }
                             }
                             "PositionMs" => {
-                                saved.position_ms = r.number()?.parse::<f64>().map_err(|_| BAD_GROUP)?;
+                                saved.position_ms = r.real()?;
                                 if !saved.position_ms.is_finite()
                                     || !(0.0..=86_400_000.0).contains(&saved.position_ms)
                                 {

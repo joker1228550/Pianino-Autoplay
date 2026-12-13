@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import shutil
 import sys
 import zipfile
 from pathlib import Path
@@ -134,6 +135,87 @@ def switch_lab(exe, work, candidate, receipt, first, first_hash, first_start_roo
             "switch_head": h4, "switch_commits": 4, "stale_rejected": True,
             "corrupt_current_refused": True, "rollback": True, "partial_preserved": True,
             "external_head_truncation_refused": True, "actual_profile_activated": False}
+
+
+def recovery_offer(exe, work, native, native_hash, profile, rows, native_id):
+    # Exercise the actual .NET workspace/session writer. Destructive
+    # scenarios use a separate synthetic copy; original is never edited.
+    original = snapshot(profile)
+    local = work / "Recovery-legacy"
+    settings_dir = local / "settings"
+    playlist_dir = local / "playlist"
+    settings_dir.mkdir(parents=True)
+    playlist_dir.mkdir()
+    for name in ("lastsession.autoplay", "lastsession.autoplay.bak"):
+        shutil.copy2(profile / "settings" / name, settings_dir / name)
+    old = rows[0]["Entry"]["Id"]
+    for name in ("library.json", "workspace.json", old + ".autoplay"):
+        shutil.copy2(profile / "playlist" / name, playlist_dir / name)
+    args = [native, native_hash, settings_dir, playlist_dir]
+    def plan():
+        report = command([exe, "--plan-recovery", *args], 0)
+        hashes = re.findall(r"^Восстановление SHA-256: ([0-9a-f]{64})$", report, re.MULTILINE)
+        require(len(hashes) == 1 and "PN_PRIVATE_SESSION_SEARCH" not in report,
+                "Recovery plan missing or private search leaked")
+        return hashes[0], report
+    current, report = plan()
+    require("session=choice:" + old + ":" + str(native_id) + ":" + rows[0]["FileHash"] + ":5534:7" in report,
+            "Wrong saved session ID, content, position or revision")
+    require("primary=valid:" in report and "backup=valid:" in report, "Missing lastsession documents")
+    require(plan()[0] == current, "Nonrepeatable recovery plan")
+    stage = [exe, "--stage-recovery", *args]
+    out = work / "Recovery-offer"
+    pristine = snapshot(local)
+    command([*stage, out, "0" * 64], 3)
+    require(not out.exists() and snapshot(local) == pristine, "Wrong confirmation wrote files")
+    # A changed current library file cannot be mapped only by GUID.
+    song = playlist_dir / (old + ".autoplay")
+    original_song = song.read_bytes()
+    song.write_bytes((settings_dir / "lastsession.autoplay.bak").read_bytes())
+    changed, review = plan()
+    require(changed != current and "session=review" in review and "opened=missing" in review,
+            "Changed composition was accepted by old ID alone")
+    command([*stage, out, current], 3)
+    require(not out.exists(), "Stale plan produced output")
+    song.write_bytes(original_song)
+    require(plan()[0] == current, "Restored source did not restore plan")
+    # Both copies are separate. A broken primary must not silently turn
+    # the backup into the primary. Stage the explicit recovery offer.
+    primary = settings_dir / "lastsession.autoplay"
+    primary_bytes = primary.read_bytes()
+    primary.write_bytes(b"invalid legacy sheet")
+    broken, review = plan()
+    require("primary=invalid:" in review and "backup=valid:" in review, "Backup was silently adopted")
+    command([*stage, out, current], 3)
+    require(not out.exists(), "Corrupt source accepted old plan")
+    primary.write_bytes(primary_bytes)
+    command([*stage, out, current], 0)
+    marker = (out / "recovery.manifest").read_bytes()
+    require(digest(marker) == current, "Recovery receipt differs")
+    require((out / "lastsession.autoplay").read_bytes() == primary_bytes and
+            (out / "lastsession-backup.autoplay").read_bytes() ==
+            (settings_dir / "lastsession.autoplay.bak").read_bytes() and
+            (out / "opened.autoplay").read_bytes() == original_song, "Recovery document bytes changed")
+    require(set(p.name for p in out.iterdir()) ==
+            {"lastsession.autoplay", "lastsession-backup.autoplay", "opened.autoplay", "recovery.manifest"},
+            "Unexpected session or command file")
+    command([*stage, out, current], 3)
+    local.rename(work / "Recovery-unavailable")
+    verify = [exe, "--check-recovery", out]
+    command([*verify, current], 0)
+    command([*verify, "0" * 64], 3)
+    opened = out / "opened.autoplay"
+    damaged = bytearray(opened.read_bytes())
+    damaged[-1] ^= 1
+    opened.write_bytes(damaged)
+    command([*verify, current], 3)
+    opened.write_bytes(original_song)
+    command([*verify, current], 0)
+    command([exe, "--check-native", native, native_hash], 0)
+    require(snapshot(profile) == original, "Recovery changed the legacy profile")
+    print("M1_RECOVERY_OFFER_PASS actual .NET session, exact primary/backup, changed-ID refusal, detached readback")
+    return {"recovery_sha256": current, "recovery_documents": 3, "legacy_session_revision": 7,
+            "proposed_frame": 5534, "recovery_source_unchanged": True, "recovery_activated": False}
 
 
 def run(exe, work, first_start_root=None):
@@ -285,9 +367,11 @@ def run(exe, work, first_start_root=None):
     first_id = int((first_start / "migration-map.v1").read_text(encoding="utf-8")
                    .splitlines()[7].split(";")[1].split("=")[1])
     favorites = sum(int(row["Entry"]["IsFavourite"]) for row in rows)
+    recovery = recovery_offer(exe, work, work / "Switch-lab/revisions/rev-b",
+                              switching["first_start_native_sha256"], profile, rows, first_id)
     require(snapshot(candidate) == staged and snapshot(profile) == before and not target.exists(),
             "Switching changed original or active profile")
-    return {"schema": "pianino.profile-disk-proof.v1", **switching, **mapping, **preferences, "map_tamper_refused": True,
+    return {"schema": "pianino.profile-disk-proof.v1", **switching, **mapping, **preferences, **recovery, "map_tamper_refused": True,
             "settings_and_queue_tamper_refused": True, "commit": os.environ.get("GITHUB_SHA"),
             "plan_sha256": sha, "archive_sha256": digest(archive.read_bytes()),
             "revision_sha256": receipt, "readback": True, "tamper_refused": True,
