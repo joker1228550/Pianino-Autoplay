@@ -128,7 +128,10 @@ fn inspect(
     let mut info_budget = LIMIT;
     for song in lib.songs() {
         let hash = hex(&song.digest);
-        let info = read(&dir.join(format!("{hash}.info")), (16 * 1024 * 1024).min(info_budget))?;
+        let info = read(
+            &dir.join(format!("{hash}.info")),
+            (16 * 1024 * 1024).min(info_budget),
+        )?;
         info_budget = info_budget.checked_sub(info.len() as u64).ok_or(BAD)?;
         let sidecar = manifest::parse(&info)?;
         if sidecar.tracks.len() != 1 || !sidecar.groups.is_empty() {
@@ -460,8 +463,15 @@ mod tests {
         assert_eq!(fs::read(&song.path).unwrap(), SCORE);
         let map = fs::read(out.join(provenance::NAME)).unwrap();
         let map_text = std::str::from_utf8(&map).unwrap();
-        assert!(map_text.contains(&format!("song={ID};native={};sha256={}", song.id, hex(&sha256(SCORE)))));
-        assert!(map_text.contains(&format!("collection=00000000000000000000000000000002;native={};members=-", lib.sets()[0].id)));
+        assert!(map_text.contains(&format!(
+            "song={ID};native={};sha256={}",
+            song.id,
+            hex(&sha256(SCORE))
+        )));
+        assert!(map_text.contains(&format!(
+            "collection=00000000000000000000000000000002;native={};members=-",
+            lib.sets()[0].id
+        )));
         assert!(map_text.contains(&format!("deferred_sha256={}", hex(&sha256(LOOSE)))));
         assert!(!map_text.contains("old-removed.mid"));
         let native = fs::read(out.join("native.manifest")).unwrap();
@@ -486,7 +496,9 @@ mod tests {
         assert!(check(&moved, &receipt).is_err());
         fs::write(&path, original).unwrap();
         let map_path = moved.join(provenance::NAME);
-        let damaged_map = String::from_utf8(map.clone()).unwrap().replace("members=-", "members=1");
+        let damaged_map = String::from_utf8(map.clone())
+            .unwrap()
+            .replace("members=-", "members=1");
         fs::write(&map_path, damaged_map).unwrap();
         assert!(check(&moved, &receipt).is_err());
         fs::write(&map_path, &map).unwrap();

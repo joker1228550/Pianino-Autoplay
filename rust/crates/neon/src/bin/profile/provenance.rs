@@ -3,7 +3,10 @@
 //! or the values of unconverted settings. The native manifest binds this
 //! mapping to the entire snapshot, including its sidecars.
 use super::{hex, revision_check};
-use crate::{library::{Id, Library}, profile_manifest::Manifest};
+use crate::{
+    library::{Id, Library},
+    profile_manifest::Manifest,
+};
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
     fmt::Write,
@@ -85,12 +88,19 @@ impl Mapping {
             writeln!(
                 text,
                 "song={};native={};sha256={}",
-                song.legacy, song.native, hex(&song.digest)
+                song.legacy,
+                song.native,
+                hex(&song.digest)
             )
             .unwrap();
         }
         for group in &self.groups {
-            write!(text, "collection={};native={};members=", group.legacy, group.native).unwrap();
+            write!(
+                text,
+                "collection={};native={};members=",
+                group.legacy, group.native
+            )
+            .unwrap();
             if group.members.is_empty() {
                 text.push('-');
             } else {
@@ -128,7 +138,9 @@ impl Mapping {
         let tracks: usize = number(field(lines.next(), "tracks=")?)?;
         let groups: usize = number(field(lines.next(), "collections=")?)?;
         let deferred: usize = number(field(lines.next(), "deferred=")?)?;
-        if !(1..=10_000).contains(&tracks) || groups > 256 || deferred > 10_000
+        if !(1..=10_000).contains(&tracks)
+            || groups > 256
+            || deferred > 10_000
             || tracks + deferred > 10_000
         {
             return Err(BAD);
@@ -144,12 +156,17 @@ impl Mapping {
             let legacy = legacy_id(legacy)?;
             let native = native_id(native)?;
             let digest = digest(hash)?;
-            if !old_ids.insert(legacy.to_ascii_lowercase()) || !ids.insert(native)
+            if !old_ids.insert(legacy.to_ascii_lowercase())
+                || !ids.insert(native)
                 || !digests.insert(digest)
             {
                 return Err(BAD);
             }
-            songs.push(Song { legacy, native, digest });
+            songs.push(Song {
+                legacy,
+                native,
+                digest,
+            });
         }
         let mut collections = Vec::with_capacity(groups);
         old_ids.clear();
@@ -176,7 +193,11 @@ impl Mapping {
                     members.push(id);
                 }
             }
-            collections.push(Group { legacy, native, members });
+            collections.push(Group {
+                legacy,
+                native,
+                members,
+            });
         }
         let mut outside = BTreeSet::new();
         for _ in 0..deferred {
@@ -185,7 +206,13 @@ impl Mapping {
                 return Err(BAD);
             }
         }
-        let map = Self { source, archive, songs, groups: collections, deferred: outside };
+        let map = Self {
+            source,
+            archive,
+            songs,
+            groups: collections,
+            deferred: outside,
+        };
         // Enforce one byte-exact representation, including line endings,
         // field order and sorted hashes. No unrecognized or repeated fields.
         if lines.next().is_some() || map.encode()? != bytes {
@@ -201,8 +228,10 @@ impl Mapping {
         deferred: usize,
         origins: &HashMap<Id, String>,
     ) -> Result<()> {
-        if self.source != source || self.deferred.len() != deferred
-            || self.songs.len() != lib.songs().len() || self.groups.len() != lib.sets().len()
+        if self.source != source
+            || self.deferred.len() != deferred
+            || self.songs.len() != lib.songs().len()
+            || self.groups.len() != lib.sets().len()
             || origins.len() != self.songs.len()
         {
             return Err(BAD);
@@ -213,7 +242,8 @@ impl Mapping {
         }
         let local: HashMap<_, _> = lib.songs().iter().map(|song| (song.id, song)).collect();
         for (id, row) in order.into_iter().zip(&self.songs) {
-            if row.native != id || local.get(&id).is_none_or(|song| song.digest != row.digest)
+            if row.native != id
+                || local.get(&id).is_none_or(|song| song.digest != row.digest)
                 || origins.get(&id) != Some(&row.legacy)
             {
                 return Err(BAD);
@@ -247,27 +277,47 @@ pub(super) fn build(
     let mut remaining: BTreeSet<_> = all.iter().copied().collect();
     for row in &original.tracks {
         let song = local.get(&row.digest).ok_or(BAD)?;
-        if !remaining.remove(&row.digest) || ids.insert(row.id.as_str(), song.id).is_some()
-            || row.title != song.title || row.favorite != song.favorite
-            || row.checked != lib.checked(song.id) || row.tags != lib.tags(song.id)
+        if !remaining.remove(&row.digest)
+            || ids.insert(row.id.as_str(), song.id).is_some()
+            || row.title != song.title
+            || row.favorite != song.favorite
+            || row.checked != lib.checked(song.id)
+            || row.tags != lib.tags(song.id)
         {
             return Err(BAD);
         }
-        songs.push(Song { legacy: row.id.clone(), native: song.id, digest: row.digest });
+        songs.push(Song {
+            legacy: row.id.clone(),
+            native: song.id,
+            digest: row.digest,
+        });
     }
     if lib.ordered_ids(None) != songs.iter().map(|row| row.native).collect::<Vec<_>>() {
         return Err(BAD);
     }
     let mut groups = Vec::new();
     for (row, set) in original.groups.iter().zip(lib.sets()) {
-        let members = row.members.iter().map(|id| ids.get(id.as_str()).copied().ok_or(BAD))
+        let members = row
+            .members
+            .iter()
+            .map(|id| ids.get(id.as_str()).copied().ok_or(BAD))
             .collect::<Result<Vec<_>>>()?;
         if row.name != set.title || members != lib.ordered_ids(Some(set.id)) {
             return Err(BAD);
         }
-        groups.push(Group { legacy: row.id.clone(), native: set.id, members });
+        groups.push(Group {
+            legacy: row.id.clone(),
+            native: set.id,
+            members,
+        });
     }
-    let map = Mapping { source, archive, songs, groups, deferred: remaining };
+    let map = Mapping {
+        source,
+        archive,
+        songs,
+        groups,
+        deferred: remaining,
+    };
     let bytes = map.encode()?;
     if Mapping::parse(&bytes)? != map {
         return Err(BAD);
@@ -295,12 +345,28 @@ mod tests {
             source: [1; 32],
             archive: [2; 32],
             songs: vec![
-                Song { legacy: "a".repeat(32), native: 7, digest: [3; 32] },
-                Song { legacy: "b".repeat(32), native: 9, digest: [4; 32] },
+                Song {
+                    legacy: "a".repeat(32),
+                    native: 7,
+                    digest: [3; 32],
+                },
+                Song {
+                    legacy: "b".repeat(32),
+                    native: 9,
+                    digest: [4; 32],
+                },
             ],
             groups: vec![
-                Group { legacy: "c".repeat(32), native: 5, members: vec![9, 7] },
-                Group { legacy: "d".repeat(32), native: 6, members: vec![] },
+                Group {
+                    legacy: "c".repeat(32),
+                    native: 5,
+                    members: vec![9, 7],
+                },
+                Group {
+                    legacy: "d".repeat(32),
+                    native: 6,
+                    members: vec![],
+                },
             ],
             deferred: BTreeSet::from([[5; 32], [6; 32]]),
         };
