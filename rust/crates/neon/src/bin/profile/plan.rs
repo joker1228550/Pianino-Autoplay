@@ -1,5 +1,7 @@
 //! A read-only, repeatable migration proposal. Never create the target,
 //! apply settings, copy files, follow old references or start old software.
+#[path = "revision.rs"]
+mod revision;
 #[path = "songs.rs"]
 mod songs;
 
@@ -19,6 +21,7 @@ const VERSION: &str = "PauseHotkeyMigrationVersion31710";
 pub(super) struct Plan {
     lines: Vec<String>,
     pub(super) blocked: bool,
+    payload: Option<revision::Payload>,
 }
 
 impl Plan {
@@ -321,6 +324,9 @@ fn plan_keys(plan: &mut Plan, budget: &mut Budget, draft: &KeyDraft, target: &Pa
     if matches!(status, KeysStatus::Conflict | KeysStatus::Unreadable) {
         plan.block(line);
     } else {
+        if let Some(payload) = &mut plan.payload {
+            payload.shortcuts = Some(existing.unwrap_or_else(|| candidate.bindings.bytes()));
+        }
         plan.add(line);
     }
 }
@@ -331,11 +337,42 @@ pub(super) fn build(
     target: &Path,
     backup: bool,
 ) -> Result<Plan, &'static str> {
+    build_inner(roots, inventory, target, backup, false)
+}
+
+pub(super) fn build_candidate(
+    roots: &Roots,
+    inventory: &Inventory,
+    target: &Path,
+    backup: bool,
+) -> Result<Plan, &'static str> {
+    build_inner(roots, inventory, target, backup, true)
+}
+
+pub(super) fn stage(
+    roots: &Roots,
+    target: &Path,
+    backup: bool,
+    plan: Plan,
+    destination: &Path,
+    expected: &str,
+) -> Result<(), &'static str> {
+    revision::stage(roots, target, backup, plan, destination, expected)
+}
+
+fn build_inner(
+    roots: &Roots,
+    inventory: &Inventory,
+    target: &Path,
+    backup: bool,
+    capture: bool,
+) -> Result<Plan, &'static str> {
     checked_path(target)?;
     target_check(roots, target)?;
     let mut plan = Plan {
         lines: Vec::new(),
         blocked: false,
+        payload: capture.then(revision::Payload::default),
     };
     plan.add(format!("Целевой профиль (без записи): {target:?}"));
     plan.add(format!("Источник настроек: {:?}", roots.settings));

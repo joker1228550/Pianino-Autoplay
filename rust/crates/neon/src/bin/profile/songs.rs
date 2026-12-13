@@ -123,6 +123,9 @@ pub(super) fn scan(root: &Path, plan: &mut Plan, budget: &mut Budget) {
             bytes.len(),
             hex(&digest)
         ));
+        if let Some(payload) = &mut plan.payload {
+            payload.add_song(name.to_string_lossy().into_owned(), digest, kind, bytes);
+        }
     }
     if state(root) != State::Directory || fs::canonicalize(root).ok().as_ref() != Some(&canonical) {
         plan.block("Песни: корень изменился при проверке.".into());
@@ -160,6 +163,7 @@ mod tests {
         Plan {
             lines: Vec::new(),
             blocked: false,
+            payload: None,
         }
     }
     const MIDI: &[u8] =

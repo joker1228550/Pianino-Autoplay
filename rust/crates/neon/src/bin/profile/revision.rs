@@ -1,0 +1,270 @@
+//! Explicit staging only: the source snapshot and active profile stay read-only.
+//! No activation, library index, unknown settings, or jobs are copied.
+use super::{Plan, build, comparable, directory_identity, hex, probe, target_check};
+use crate::{Inventory, Roots, State, checked_path, state, verify};
+use pianino_midi::project_file::sha256;
+use std::{
+    collections::BTreeMap,
+    fmt::Write as _,
+    fs,
+    io::Write as _,
+    path::Path,
+};
+
+struct Song {
+    bytes: Vec<u8>,
+    kind: &'static str,
+}
+
+#[derive(Default)]
+pub(super) struct Payload {
+    pub(super) shortcuts: Option<Vec<u8>>,
+    songs: BTreeMap<[u8; 32], Song>,
+    names: Vec<(String, [u8; 32])>,
+}
+
+impl Payload {
+    pub(super) fn add_song(
+        &mut self,
+        name: String,
+        digest: [u8; 32],
+        kind: &'static str,
+        bytes: Vec<u8>,
+    ) {
+        self.names.push((name, digest));
+        self.songs.entry(digest).or_insert(Song { bytes, kind });
+    }
+}
+
+fn ensure_directory(path: &Path, identity: &Path) -> Result<(), &'static str> {
+    if state(path) != State::Directory
+        || comparable(directory_identity(path)?) != identity
+    {
+        return Err("Каталог ревизии изменился.");
+    }
+    Ok(())
+}
+
+fn write_new(
+    directory: &Path,
+    identity: &Path,
+    name: &str,
+    bytes: &[u8],
+) -> Result<(), &'static str> {
+    ensure_directory(directory, identity)?;
+    let path = directory.join(name);
+    if state(&path) != State::Missing {
+        return Err("Файл ревизии уже существует.");
+    }
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&path)
+        .map_err(|_| "Не удалось создать новый файл ревизии.")?;
+    file.write_all(bytes)
+        .and_then(|()| file.sync_all())
+        .map_err(|_| "Не удалось записать файл ревизии.")?;
+    drop(file);
+    ensure_directory(directory, identity)?;
+    let checked = verify::read_stable(&probe(path, "staged-file"))?;
+    if checked != bytes {
+        return Err("Файл ревизии не совпал после записи.");
+    }
+    Ok(())
+}
+
+pub(super) fn stage(
+    roots: &Roots,
+    target: &Path,
+    backup: bool,
+    mut plan: Plan,
+    destination: &Path,
+    expected: &str,
+) -> Result<(), &'static str> {
+    let fingerprint = hex(&plan.fingerprint());
+    if plan.blocked || fingerprint != expected {
+        return Err("План заблокирован или изменился. Повторите предпросмотр.");
+    }
+    let payload = plan.payload.take().ok_or("Нет снимка кандидата.")?;
+    let shortcuts = payload.shortcuts.ok_or("Нет проверенных назначений.")?;
+    drop(plan);
+    checked_path(destination)?;
+    target_check(roots, destination)?;
+    let identity = comparable(directory_identity(destination)?);
+    let active = comparable(directory_identity(target)?);
+    if identity.starts_with(&active) || active.starts_with(&identity) {
+        return Err("Ревизия пересекается с активным профилем.");
+    }
+    let parent = destination.parent().ok_or("Не указан каталог ревизии.")?;
+    if state(destination) != State::Missing || state(parent) != State::Directory {
+        return Err("Нужен новый каталог с существующим родителем.");
+    }
+    // No recursive creation, replacement, cleanup of pre-existing paths or
+    // activation. An interrupted attempt remains an incomplete revision.
+    fs::create_dir(destination).map_err(|_| "Не удалось создать каталог ревизии.")?;
+    ensure_directory(destination, &identity)?;
+    let songs_dir = destination.join("songs");
+    fs::create_dir(&songs_dir).map_err(|_| "Не удалось создать каталог песен.")?;
+    let songs_identity = comparable(directory_identity(&songs_dir)?);
+    if songs_identity.parent() != Some(identity.as_path()) {
+        return Err("Каталог песен находится вне ревизии.");
+    }
+    write_new(destination, &identity, "shortcuts.v1", &shortcuts)?;
+    let mut manifest = format!(
+        "PIANINO-INACTIVE-REVISION-1\nplan={fingerprint}\nshortcuts.sha256={}\n",
+        hex(&sha256(&shortcuts))
+    );
+    writeln!(&mut manifest, "library=deferred").unwrap();
+    for (digest, song) in &payload.songs {
+        if sha256(&song.bytes) != *digest {
+            return Err("Снимок песни изменился.");
+        }
+        let extension = if song.kind == "Legacy" {
+            "autoplay"
+        } else {
+            "mid"
+        };
+        let filename = format!("{}.{extension}", hex(digest));
+        write_new(&songs_dir, &songs_identity, &filename, &song.bytes)?;
+        writeln!(&mut manifest, "file={filename}; bytes={}", song.bytes.len()).unwrap();
+    }
+    for (name, digest) in &payload.names {
+        writeln!(&mut manifest, "source={name:?}; sha256={}", hex(digest)).unwrap();
+    }
+    drop(payload.songs);
+    // Recheck the selected sources and the active target before marking the
+    // candidate ready. Only the original captured bytes were written.
+    let after = build(roots, &Inventory::discover(roots), target, backup)?;
+    if after.blocked || hex(&after.fingerprint()) != fingerprint {
+        return Err("Источник или активный профиль изменился; ревизия неполная.");
+    }
+    ensure_directory(&songs_dir, &songs_identity)?;
+    write_new(destination, &identity, "candidate.manifest", manifest.as_bytes())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Overrides, shortcut_bindings::Bindings};
+    use std::{path::PathBuf, sync::atomic::{AtomicUsize, Ordering}};
+
+    const MIDI: &[u8] =
+        b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x0c\0\x90\x3c\x40\x60\x80\x3c\0\0\xff\x2f\0";
+    const SETTINGS: &[u8] = br#"{"Format":1,"Application":"Tower_Unite_Instrument_Autoplayer.Properties.Settings","Release":"3.18.7","Values":{"GetSongBpmApiKey":"SECRET_SENTINEL"}}"#;
+
+    struct Fixture(PathBuf);
+    impl Fixture {
+        fn new() -> Self {
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            let root = std::env::temp_dir().join(format!(
+                "pianino-revision-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            fs::create_dir(&root).unwrap();
+            fs::create_dir_all(root.join("App/UserData/playlist")).unwrap();
+            fs::create_dir(root.join("Local")).unwrap();
+            fs::write(root.join("App/UserData/settings.json"), SETTINGS).unwrap();
+            Self(root)
+        }
+
+        fn roots(&self) -> Roots {
+            Roots::new(
+                self.0.join("App"),
+                self.0.join("Local"),
+                Overrides::default(),
+            )
+            .unwrap()
+        }
+
+        fn plan(&self) -> Plan {
+            let roots = self.roots();
+            super::super::build_candidate(
+                &roots,
+                &Inventory::discover(&roots),
+                &self.0.join("Active"),
+                false,
+            )
+            .unwrap()
+        }
+
+        fn stage(&self, destination: &Path, expected: &str) -> Result<(), &'static str> {
+            stage(
+                &self.roots(),
+                &self.0.join("Active"),
+                false,
+                self.plan(),
+                destination,
+                expected,
+            )
+        }
+    }
+
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            fs::remove_dir_all(&self.0).unwrap();
+        }
+    }
+
+    #[test]
+    fn stage_only_verified_payload_preserves_active_and_originals() {
+        let f = Fixture::new();
+        let roots = f.roots();
+        let song = roots.playlist.join("one.mid");
+        fs::write(&song, MIDI).unwrap();
+        fs::write(roots.playlist.join("two.MIDI"), MIDI).unwrap();
+        fs::write(roots.playlist.join("catalog-download-queue.json"), b"PRIVATE_QUEUE").unwrap();
+        let active = f.0.join("Active");
+        fs::create_dir(&active).unwrap();
+        let mut bindings = Bindings::default();
+        bindings.set(6, crate::shortcut_bindings::CTRL + 0x4f).unwrap();
+        let saved = bindings.bytes();
+        fs::write(active.join("shortcuts.v1"), &saved).unwrap();
+        let preview = build(&roots, &Inventory::discover(&roots), &active, false).unwrap();
+        let hash = hex(&preview.fingerprint());
+        assert_eq!(hash, hex(&f.plan().fingerprint()));
+        let dest = f.0.join("Candidate");
+        f.stage(&dest, &hash).unwrap();
+        assert_eq!(fs::read(dest.join("shortcuts.v1")).unwrap(), saved);
+        assert_eq!(fs::read(active.join("shortcuts.v1")).unwrap(), saved);
+        assert_eq!(fs::read(&song).unwrap(), MIDI);
+        assert_eq!(fs::read(roots.settings.join("settings.json")).unwrap(), SETTINGS);
+        let files = fs::read_dir(dest.join("songs")).unwrap().count();
+        assert_eq!(files, 1);
+        assert_eq!(
+            fs::read(dest.join("songs").join(format!("{}.mid", hex(&sha256(MIDI))))).unwrap(),
+            MIDI
+        );
+        let manifest = fs::read_to_string(dest.join("candidate.manifest")).unwrap();
+        assert!(manifest.contains("one.mid") && manifest.contains("two.MIDI"));
+        assert!(manifest.contains("library=deferred"));
+        assert!(!manifest.contains("SECRET_SENTINEL") && !manifest.contains("PRIVATE_QUEUE"));
+        assert!(!dest.join("settings.json").exists());
+        assert!(!dest.join("Music").exists());
+        assert!(!dest.join("catalog-download-queue.json").exists());
+        assert!(f.stage(&dest, &hash).is_err());
+        assert_eq!(fs::read_to_string(dest.join("candidate.manifest")).unwrap(), manifest);
+    }
+
+    #[test]
+    fn changed_plan_blocked_index_and_overlapping_roots_never_create_candidate() {
+        let f = Fixture::new();
+        let roots = f.roots();
+        let dest = f.0.join("Candidate");
+        let old = hex(&f.plan().fingerprint());
+        fs::write(roots.playlist.join("new.mid"), MIDI).unwrap();
+        assert!(f.stage(&dest, &old).is_err());
+        assert!(!dest.exists());
+        let now = hex(&f.plan().fingerprint());
+        assert!(f.stage(&roots.settings.join("Candidate"), &now).is_err());
+        assert!(!roots.settings.join("Candidate").exists());
+        assert!(f.stage(&f.0.join("Active"), &now).is_err());
+        assert!(!f.0.join("Active").exists());
+        fs::create_dir_all(f.0.join("Active/Music")).unwrap();
+        fs::write(f.0.join("Active/Music/music.pnlib"), b"keep").unwrap();
+        let blocked = hex(&f.plan().fingerprint());
+        assert!(f.stage(&dest, &blocked).is_err());
+        assert!(!dest.exists());
+        assert_eq!(fs::read(f.0.join("Active/Music/music.pnlib")).unwrap(), b"keep");
+    }
+}

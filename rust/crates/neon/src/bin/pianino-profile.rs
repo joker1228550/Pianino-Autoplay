@@ -1,4 +1,4 @@
-//! Read-only discovery of legacy profile roots. No migration or activation.
+//! Discover legacy roots and explicitly stage a verified, inactive revision.
 //! The operator supplies the application and LocalAppData roots explicitly.
 #[path = "profile/plan.rs"]
 mod plan;
@@ -27,6 +27,12 @@ struct Overrides {
 }
 
 #[derive(Debug)]
+struct StageRequest {
+    directory: PathBuf,
+    fingerprint: String,
+}
+
+#[derive(Debug)]
 struct Roots {
     app: PathBuf,
     local: PathBuf,
@@ -38,6 +44,7 @@ struct Roots {
     explicit: bool,
     verify: bool,
     plan: Option<PathBuf>,
+    stage: Option<StageRequest>,
     use_backup: bool,
 }
 
@@ -95,6 +102,7 @@ impl Roots {
             explicit,
             verify: false,
             plan: None,
+            stage: None,
             use_backup: false,
         })
     }
@@ -300,6 +308,7 @@ fn parse(
     let mut inherit = false;
     let mut verify_files = false;
     let mut plan = None;
+    let mut stage = None;
     let mut use_backup = false;
     while let Some(flag) = args.next() {
         let name = flag.to_str().ok_or("Неизвестный параметр.")?;
@@ -309,6 +318,26 @@ fn parse(
             }
             let path = args.next().ok_or("Не указан целевой профиль Rust.")?;
             plan = Some(checked_path(Path::new(&path))?);
+            continue;
+        }
+        if name == "--stage" {
+            if stage.is_some() {
+                return Err("Повторный параметр.");
+            }
+            let path = args.next().ok_or("Не указан каталог ревизии.")?;
+            let fingerprint = args
+                .next()
+                .and_then(|value| value.into_string().ok())
+                .ok_or("Не указан SHA-256 подтверждённого плана.")?;
+            if fingerprint.len() != 64
+                || !fingerprint.bytes().all(|b| b.is_ascii_hexdigit())
+            {
+                return Err("Некорректный SHA-256 плана.");
+            }
+            stage = Some(StageRequest {
+                directory: checked_path(Path::new(&path))?,
+                fingerprint: fingerprint.to_ascii_lowercase(),
+            });
             continue;
         }
         if name == "--use-backup" {
@@ -369,7 +398,11 @@ fn parse(
     if use_backup && plan.is_none() {
         return Err("--use-backup требует --plan.");
     }
+    if stage.is_some() && plan.is_none() {
+        return Err("--stage требует --plan.");
+    }
     roots.verify = verify_files;
+    roots.stage = stage;
     roots.plan = plan;
     roots.use_backup = use_backup;
     Ok(roots)
@@ -383,7 +416,8 @@ fn main() {
                 "{message}\nИспользование: pianino-profile <App> <LocalAppData> \
                  [--profile путь] [--settings путь] [--playlist путь] \
                  [--browser путь] [--logs путь] или --legacy-env; \
-                 [--verify | --plan <NeonPreview> [--use-backup]]"
+                 [--verify | --plan <NeonPreview> [--use-backup] \
+                 [--stage <новый каталог> <SHA-256 плана>]]"
             );
             std::process::exit(2);
         }
@@ -399,11 +433,30 @@ fn main() {
         println!("{}\t{:?}\t{:?}", probe.role, probe.state, probe.path);
     }
     if let Some(target) = &roots.plan {
-        match plan::build(&roots, &result, target, roots.use_backup) {
+        let proposed = if roots.stage.is_some() {
+            plan::build_candidate(&roots, &result, target, roots.use_backup)
+        } else {
+            plan::build(&roots, &result, target, roots.use_backup)
+        };
+        match proposed {
             Ok(plan) => {
                 plan.print();
                 if plan.blocked {
                     std::process::exit(3);
+                }
+                if let Some(request) = &roots.stage {
+                    if let Err(reason) = plan::stage(
+                        &roots,
+                        target,
+                        roots.use_backup,
+                        plan,
+                        &request.directory,
+                        &request.fingerprint,
+                    ) {
+                        eprintln!("Ревизия не готова: {reason}");
+                        std::process::exit(3);
+                    }
+                    println!("Создана отдельная неактивная ревизия. Индекс не переносился.");
                 }
             }
             Err(reason) => {
@@ -587,6 +640,38 @@ mod tests {
         for path in [r"\\host\share", r"C:\data:stream", r"C:\dir."] {
             assert!(checked_path(Path::new(path)).is_err());
         }
+    }
+
+    #[test]
+    fn stage_requires_explicit_plan_directory_and_digest() {
+        let f = Fixture::new();
+        let app = f.0.join("App").into_os_string();
+        let local = f.0.join("Local").into_os_string();
+        let target = f.0.join("Rust").into_os_string();
+        let dest = f.0.join("Candidate").into_os_string();
+        let hash = "a".repeat(64);
+        let args = [
+            app.clone(),
+            local.clone(),
+            "--plan".into(),
+            target,
+            "--stage".into(),
+            dest.clone(),
+            hash.clone().into(),
+        ];
+        let roots = parse(args.clone(), |_| None).unwrap();
+        assert_eq!(roots.stage.unwrap().fingerprint, hash);
+        let mut invalid = args;
+        invalid[6] = "wrong".into();
+        assert!(parse(invalid, |_| None).is_err());
+        assert!(
+            parse(
+                [app, local, "--stage".into(), dest, hash.into()],
+                |_| None
+            )
+            .is_err()
+        );
+        assert!(!f.0.join("Candidate").exists());
     }
 
     #[test]
