@@ -10,9 +10,7 @@ const MIDI: &str = "transcription.mid";
 fn verified_files(output: &Path, receipt: &[u8], marked: bool) -> Result<Outcome> {
     let guard = Directory::acquire(output)?;
     let spec_bytes = read(&output.join("job.manifest"), 4096)?;
-    let mut lines = std::str::from_utf8(&spec_bytes)
-        .map_err(|_| BAD)?
-        .lines();
+    let mut lines = std::str::from_utf8(&spec_bytes).map_err(|_| BAD)?.lines();
     if lines.next() != Some("PIANINO-RECOGNITION-JOB-1") {
         return Err(BAD.into());
     }
@@ -48,13 +46,7 @@ fn verified_files(output: &Path, receipt: &[u8], marked: bool) -> Result<Outcome
     Ok(result)
 }
 
-pub(super) fn export(
-    root: &Path,
-    id: &str,
-    n: u32,
-    expected: &str,
-    output: &Path,
-) -> Result<()> {
+pub(super) fn export(root: &Path, id: &str, n: u32, expected: &str, output: &Path) -> Result<()> {
     first_start::isolated(output)?;
     first_start::outside_lab(root, output)?;
     if state(output) != State::Missing {

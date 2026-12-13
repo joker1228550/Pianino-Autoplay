@@ -923,7 +923,9 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
         "--recognition-recover" => recover(root, text(2)?, n()?),
         "--recognition-retry" => retry(root, text(2)?, n()?),
         "--recognition-check-result" => check_result(root, text(2)?, n()?),
-        "--recognition-export-result" => result_export::export(root, text(2)?, n()?, text(4)?, Path::new(&args[5])),
+        "--recognition-export-result" => {
+            result_export::export(root, text(2)?, n()?, text(4)?, Path::new(&args[5]))
+        }
         "--recognition-check-export" => result_export::check(root, text(2)?),
         _ => unreachable!(),
     })())

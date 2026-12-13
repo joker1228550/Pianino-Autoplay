@@ -202,7 +202,9 @@ fn result_is_exact_and_ready_never_reuses_or_overwrites_attempt() {
     assert!(!out.exists());
     let digest = hex(&sha256(&expected));
     result_export::export(&f.queue, ID, 1, &digest, &out).unwrap();
-    let receipt = hex(&sha256(&fs::read(out.join("recognition-result.manifest")).unwrap()));
+    let receipt = hex(&sha256(
+        &fs::read(out.join("recognition-result.manifest")).unwrap(),
+    ));
     assert_eq!(fs::read(out.join("transcription.mid")).unwrap(), expected);
     assert!(!out.join("input.wav").exists());
     assert!(result_export::export(&f.queue, ID, 1, &digest, &out).is_err());
