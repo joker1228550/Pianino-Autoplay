@@ -10,7 +10,9 @@ const LIMIT: u64 = 160 * 1024 * 1024;
 
 fn hash(value: &str) -> Result<[u8; 32], &'static str> {
     if value.len() != 64
-        || !value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        || !value
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
     {
         return Err(BAD);
     }
@@ -58,12 +60,17 @@ fn parse(bytes: &[u8]) -> Result<Receipt, &'static str> {
     let mut root = destination::Files::default();
     let mut songs = destination::Files::default();
     root.record_hash("shortcuts.v1", shortcut_size, shortcut)?;
-    if lines.peek().is_some_and(|l| l.starts_with("active_library=")) {
+    if lines
+        .peek()
+        .is_some_and(|l| l.starts_with("active_library="))
+    {
         hash(field(lines.next(), "active_library=preserved; sha256=")?)?;
     }
     let library = lines.next().ok_or(BAD)?;
     if library != "library=deferred" {
-        let value = library.strip_prefix("library=portable; sha256=").ok_or(BAD)?;
+        let value = library
+            .strip_prefix("library=portable; sha256=")
+            .ok_or(BAD)?;
         let (digest, size) = value.split_once("; bytes=").ok_or(BAD)?;
         let size = sized(size, LIMIT)?;
         budget = budget.checked_sub(size).ok_or(BAD)?;

@@ -346,13 +346,8 @@ mod tests {
         assert!(ordinary.lines.join("\n").contains("metadata_conflict=1"));
         roots.keep_active_library = true;
         let make_plan = || {
-            super::super::build_candidate(
-                &roots,
-                &Inventory::discover(&roots),
-                &active,
-                false,
-            )
-            .unwrap()
+            super::super::build_candidate(&roots, &Inventory::discover(&roots), &active, false)
+                .unwrap()
         };
         let confirmed = make_plan();
         assert!(!confirmed.blocked);
@@ -394,7 +389,9 @@ mod tests {
         let check = || super::super::check_revision(&dest, &receipt);
         check().unwrap();
         assert!(super::super::check_revision(&dest, &"0".repeat(64)).is_err());
-        let song = dest.join("songs").join(format!("{}.mid", hex(&sha256(MIDI))));
+        let song = dest
+            .join("songs")
+            .join(format!("{}.mid", hex(&sha256(MIDI))));
         let mut changed = MIDI.to_vec();
         changed[24] ^= 1;
         fs::write(&song, changed).unwrap();
