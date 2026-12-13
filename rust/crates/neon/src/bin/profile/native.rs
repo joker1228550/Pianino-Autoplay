@@ -1,6 +1,6 @@
 //! Materialize only the explicitly indexed library, into a new detached
 //! directory. Never edit the legacy source, active index or launcher settings.
-use super::{comparable, destination, directory_identity, hex, probe, revision_check};
+use super::{comparable, destination, directory_identity, hex, probe, provenance, revision_check};
 use crate::{
     State, bundle, checked_path,
     library::{Library, migration::Snapshot},
@@ -10,7 +10,7 @@ use crate::{
 };
 use pianino_midi::project_file::sha256;
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     fs,
     path::{Path, PathBuf},
     sync::atomic::AtomicBool,
@@ -56,7 +56,13 @@ struct Inspection {
     lib: Library,
 }
 
-fn inspect(path: &Path, source: &str, deferred: usize, marker: bool) -> Result<Inspection, String> {
+fn inspect(
+    path: &Path,
+    source: &str,
+    deferred: usize,
+    marker: bool,
+    mapped: bool,
+) -> Result<Inspection, String> {
     revision_check::hash(source)?;
     if deferred > 10_000 {
         return Err(BAD.into());
@@ -70,6 +76,13 @@ fn inspect(path: &Path, source: &str, deferred: usize, marker: bool) -> Result<I
     }
     let mut root_files = destination::Files::default();
     root_files.record("shortcuts.v1", &keys)?;
+    let mapping = if mapped {
+        let bytes = read(&path.join(provenance::NAME), provenance::LIMIT)?;
+        root_files.record(provenance::NAME, &bytes)?;
+        Some(bytes)
+    } else {
+        None
+    };
     root_files.confirm_with(&root, Some("Music"), marker.then_some("native.manifest"))?;
     let index = read(&music.join("music.pnlib"), 32 * 1024 * 1024)?;
     if !index.starts_with(b"PNMUSIC5") {
@@ -110,10 +123,13 @@ fn inspect(path: &Path, source: &str, deferred: usize, marker: bool) -> Result<I
     let guard = destination::Directory::acquire(&dir)?;
     // Derive attachment membership from every validated sidecar. An extra
     // plausible-looking image or MIDI is not part of this native revision.
-    let mut checks = std::collections::HashMap::new();
+    let mut checks = HashMap::new();
+    let mut origins = HashMap::new();
+    let mut info_budget = LIMIT;
     for song in lib.songs() {
         let hash = hex(&song.digest);
-        let info = read(&dir.join(format!("{hash}.info")), 16 * 1024 * 1024)?;
+        let info = read(&dir.join(format!("{hash}.info")), (16 * 1024 * 1024).min(info_budget))?;
+        info_budget = info_budget.checked_sub(info.len() as u64).ok_or(BAD)?;
         let sidecar = manifest::parse(&info)?;
         if sidecar.tracks.len() != 1 || !sidecar.groups.is_empty() {
             return Err(BAD.into());
@@ -128,6 +144,7 @@ fn inspect(path: &Path, source: &str, deferred: usize, marker: bool) -> Result<I
         {
             return Err(BAD.into());
         }
+        origins.insert(song.id, track.id.clone());
         checks.insert(format!("{hash}.info"), sha256(&info));
         if let Some(cover) = track.cover {
             let name = format!("{hash}.image");
@@ -140,12 +157,15 @@ fn inspect(path: &Path, source: &str, deferred: usize, marker: bool) -> Result<I
             checks.insert(name, original);
         }
     }
+    if let Some(bytes) = &mapping {
+        provenance::verify(bytes, source, deferred, &lib, &origins)?;
+    }
     let mut music_files = destination::Files::default();
     music_files.record("music.pnlib", &index)?;
     music_files.confirm_with(&music_guard, Some(&folder), None)?;
     let mut assets = destination::Files::default();
     let mut budget = LIMIT
-        .checked_sub((keys.len() + index.len()) as u64)
+        .checked_sub((keys.len() + index.len() + mapping.as_ref().map_or(0, Vec::len)) as u64)
         .ok_or(BAD)?;
     let mut actual = HashSet::new();
     for entry in fs::read_dir(&dir).map_err(|_| BAD)? {
@@ -188,8 +208,9 @@ fn inspect(path: &Path, source: &str, deferred: usize, marker: bool) -> Result<I
     music_files.confirm_with(&music_guard, Some(&folder), None)?;
     root_files.confirm_with(&root, Some("Music"), marker.then_some("native.manifest"))?;
     lib.verify_current()?;
-    let bytes = format!(
-        "PIANINO-NATIVE-LIBRARY-1\nsource={source}\ntracks={}\ncollections={}\ndeferred={deferred}\nfolder={folder}\nroot.sha256={}\nindex.sha256={}\nassets.sha256={}\n",
+    let version = if mapped { 2 } else { 1 };
+    let mut bytes = format!(
+        "PIANINO-NATIVE-LIBRARY-{version}\nsource={source}\ntracks={}\ncollections={}\ndeferred={deferred}\nfolder={folder}\nroot.sha256={}\nindex.sha256={}\nassets.sha256={}\n",
         lib.songs().len(),
         lib.sets().len(),
         root_files.fingerprint(),
@@ -197,6 +218,9 @@ fn inspect(path: &Path, source: &str, deferred: usize, marker: bool) -> Result<I
         assets.fingerprint()
     )
     .into_bytes();
+    if let Some(mapping) = mapping {
+        bytes.extend_from_slice(format!("map.sha256={}\n", hex(&sha256(&mapping))).as_bytes());
+    }
     Ok(Inspection { bytes, lib })
 }
 
@@ -209,9 +233,11 @@ pub(super) fn check(path: &Path, expected: &str) -> Result<(), String> {
     }
     let text = std::str::from_utf8(&bytes).map_err(|_| BAD)?;
     let mut lines = text.lines();
-    if lines.next() != Some("PIANINO-NATIVE-LIBRARY-1") {
-        return Err(BAD.into());
-    }
+    let mapped = match lines.next() {
+        Some("PIANINO-NATIVE-LIBRARY-1") => false,
+        Some("PIANINO-NATIVE-LIBRARY-2") => true,
+        _ => return Err(BAD.into()),
+    };
     let source = lines
         .next()
         .and_then(|s| s.strip_prefix("source="))
@@ -221,7 +247,7 @@ pub(super) fn check(path: &Path, expected: &str) -> Result<(), String> {
         .and_then(|s| s.strip_prefix("deferred="))
         .and_then(|s| s.parse().ok())
         .ok_or(BAD)?;
-    let result = inspect(path, source, deferred, true)?;
+    let result = inspect(path, source, deferred, true, mapped)?;
     if result.bytes != bytes || read(&path.join("native.manifest"), 4096)? != bytes {
         return Err(BAD.into());
     }
@@ -319,11 +345,16 @@ pub(super) fn materialize(path: &Path, expected: &str, output: &Path) -> Result<
     if summary.incomplete() {
         return Err("Вложения не завершены. Ревизия не готова.".into());
     }
+    lib.verify_current()?;
+    let map = provenance::build(expected, digest, &doc, &lib, &verified.digests)?;
+    output_guard.check()?;
+    bundle::create(&output.join(provenance::NAME), &map)?;
     drop(lib);
-    let result = inspect(output, expected, deferred, false)?;
+    let result = inspect(output, expected, deferred, false, true)?;
     bundle::verify_migrated(&result.lib, &data, &stop)?;
-    let after = inspect(output, expected, deferred, false)?;
+    let after = inspect(output, expected, deferred, false, true)?;
     if result.bytes != after.bytes
+        || read(&output.join(provenance::NAME), provenance::LIMIT)? != map
         || read(&output.join("shortcuts.v1"), 4096)? != verified.shortcuts
     {
         return Err(BAD.into());
@@ -427,7 +458,14 @@ mod tests {
         assert_eq!(lib.sets().len(), 1);
         assert!(lib.sets()[0].members.is_empty());
         assert_eq!(fs::read(&song.path).unwrap(), SCORE);
+        let map = fs::read(out.join(provenance::NAME)).unwrap();
+        let map_text = std::str::from_utf8(&map).unwrap();
+        assert!(map_text.contains(&format!("song={ID};native={};sha256={}", song.id, hex(&sha256(SCORE)))));
+        assert!(map_text.contains(&format!("collection=00000000000000000000000000000002;native={};members=-", lib.sets()[0].id)));
+        assert!(map_text.contains(&format!("deferred_sha256={}", hex(&sha256(LOOSE)))));
+        assert!(!map_text.contains("old-removed.mid"));
         let native = fs::read(out.join("native.manifest")).unwrap();
+        assert!(native.starts_with(b"PIANINO-NATIVE-LIBRARY-2\n"));
         assert!(
             std::str::from_utf8(&native)
                 .unwrap()
@@ -447,6 +485,19 @@ mod tests {
         fs::write(&path, damaged).unwrap();
         assert!(check(&moved, &receipt).is_err());
         fs::write(&path, original).unwrap();
+        let map_path = moved.join(provenance::NAME);
+        let damaged_map = String::from_utf8(map.clone()).unwrap().replace("members=-", "members=1");
+        fs::write(&map_path, damaged_map).unwrap();
+        assert!(check(&moved, &receipt).is_err());
+        fs::write(&map_path, &map).unwrap();
         check(&moved, &receipt).unwrap();
+        // Existing V1 snapshots remain readable under their original format;
+        // absence of the new map cannot silently downgrade a V2 receipt.
+        fs::remove_file(&map_path).unwrap();
+        assert!(check(&moved, &receipt).is_err());
+        fs::remove_file(moved.join("native.manifest")).unwrap();
+        let previous = inspect(&moved, &hex(&sha256(&marker)), 1, false, false).unwrap();
+        bundle::create(&moved.join("native.manifest"), &previous.bytes).unwrap();
+        check(&moved, &hex(&sha256(&previous.bytes))).unwrap();
     }
 }

@@ -8,6 +8,8 @@ mod destination;
 mod legacy_library;
 #[path = "native.rs"]
 mod native;
+#[path = "provenance.rs"]
+mod provenance;
 #[path = "revision.rs"]
 mod revision;
 #[path = "revision_check.rs"]
