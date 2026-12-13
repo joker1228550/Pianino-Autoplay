@@ -2,7 +2,10 @@
 //! time, immutable input images and numbered attempts. No automatic restart,
 //! model download, network, old profile access or deletion of failed work.
 //! This is the CLI backend, not a desktop task scheduler.
-use super::{destination::Directory, first_start, hex, probe, publication, recognition_status, revision_check, switch_lab};
+use super::{
+    destination::Directory, first_start, hex, probe, publication, recognition_status,
+    revision_check, switch_lab,
+};
 use crate::{State, bundle, checked_path, state, verify};
 use pianino_midi::project_file::sha256;
 use pianino_recognition::{CANCELLED, Model, PIN, SAMPLE_RATE, audio, writer};
@@ -10,13 +13,17 @@ use std::{
     ffi::OsString,
     fs,
     path::{Path, PathBuf},
-    sync::{atomic::{AtomicBool, Ordering}, mpsc},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
     time::{Duration, Instant},
 };
 
 const BAD: &str = "Очередь или попытка распознавания неполна, повреждена или изменена.";
 const STALE: &str = "Выберите актуальный номер попытки; прежнее состояние не изменено.";
-const ROOT: &[u8] = b"PIANINO-RECOGNITION-QUEUE-1\nengine=basic-pitch\nsource=local-wav\nstartup=manual\n";
+const ROOT: &[u8] =
+    b"PIANINO-RECOGNITION-QUEUE-1\nengine=basic-pitch\nsource=local-wav\nstartup=manual\n";
 const QUEUE_LOCK: &[u8] = b"PIANINO-RECOGNITION-QUEUE-LOCK-1\n";
 const ATTEMPT_LOCK: &[u8] = b"PIANINO-RECOGNITION-ATTEMPT-LOCK-1\n";
 const MAX_WAV: u64 = 512 * 1024 * 1024;
@@ -28,11 +35,17 @@ type Digest = [u8; 32];
 type Result<T> = std::result::Result<T, String>;
 
 fn read(path: &Path, limit: u64) -> Result<Vec<u8>> {
-    Ok(verify::read_stable_limited(&probe(path.to_owned(), "recognition-queue"), limit)?)
+    Ok(verify::read_stable_limited(
+        &probe(path.to_owned(), "recognition-queue"),
+        limit,
+    )?)
 }
 
 fn field<'a>(lines: &mut impl Iterator<Item = &'a str>, key: &str) -> Result<&'a str> {
-    lines.next().and_then(|s| s.strip_prefix(key)).ok_or_else(|| BAD.into())
+    lines
+        .next()
+        .and_then(|s| s.strip_prefix(key))
+        .ok_or_else(|| BAD.into())
 }
 
 fn number(value: &str, limit: u64) -> Result<u64> {
@@ -70,7 +83,11 @@ impl Queue {
         first_start::isolated(path)?;
         let root = Directory::acquire(path)?;
         let jobs = Directory::acquire(&path.join("jobs"))?;
-        let queue = Self { path: path.to_owned(), root, jobs };
+        let queue = Self {
+            path: path.to_owned(),
+            root,
+            jobs,
+        };
         queue.check()?;
         Ok(queue)
     }
@@ -176,7 +193,13 @@ impl Job {
         let bytes = read(&path.join("job.manifest"), 4096)?;
         let spec = Spec::decode(&bytes, id)?;
         let attempts = Directory::acquire(&path.join("attempts"))?;
-        let job = Self { path: path.to_owned(), guard, attempts, spec, hash: sha256(&bytes) };
+        let job = Self {
+            path: path.to_owned(),
+            guard,
+            attempts,
+            spec,
+            hash: sha256(&bytes),
+        };
         job.check()?;
         Ok(job)
     }
@@ -209,7 +232,11 @@ impl Job {
             let entry = entry.map_err(|_| BAD)?;
             let name = entry.file_name().into_string().map_err(|_| BAD)?;
             let n: u32 = name.parse().map_err(|_| BAD)?;
-            if n == 0 || n > MAX_ATTEMPTS || attempt_name(n) != name || state(&entry.path()) != State::Directory {
+            if n == 0
+                || n > MAX_ATTEMPTS
+                || attempt_name(n) != name
+                || state(&entry.path()) != State::Directory
+            {
                 return Err(BAD.into());
             }
             found.push(n);
@@ -225,7 +252,9 @@ impl Job {
     fn validate_previous(&self, current: u32) -> Result<()> {
         for n in 1..current {
             if !Attempt::open(self, n)?.status()?.retryable() {
-                return Err("История попыток не согласована; автоматического восстановления нет.".into());
+                return Err(
+                    "История попыток не согласована; автоматического восстановления нет.".into(),
+                );
             }
         }
         Ok(())
@@ -260,7 +289,11 @@ fn attempt_name(n: u32) -> String {
 }
 
 fn marker(job: Digest, n: u32, phase: &str) -> Vec<u8> {
-    format!("PIANINO-RECOGNITION-ATTEMPT-1\njob.sha256={}\nattempt={n}\nphase={phase}\n", hex(&job)).into_bytes()
+    format!(
+        "PIANINO-RECOGNITION-ATTEMPT-1\njob.sha256={}\nattempt={n}\nphase={phase}\n",
+        hex(&job)
+    )
+    .into_bytes()
 }
 
 fn plan(root: &Path, wav: &Path) -> Result<()> {
@@ -269,7 +302,12 @@ fn plan(root: &Path, wav: &Path) -> Result<()> {
     let bytes = read(wav, MAX_WAV)?;
     let pcm = audio::read_wav_bytes(&bytes, &AtomicBool::new(false))?;
     queue.check()?;
-    println!("PIANINO-RECOGNITION-ADD-PLAN-1\ninput.bytes={}\ninput.sha256={}\nsamples={}\nengine=basic-pitch\nwrites=none", bytes.len(), hex(&sha256(&bytes)), pcm.len());
+    println!(
+        "PIANINO-RECOGNITION-ADD-PLAN-1\ninput.bytes={}\ninput.sha256={}\nsamples={}\nengine=basic-pitch\nwrites=none",
+        bytes.len(),
+        hex(&sha256(&bytes)),
+        pcm.len()
+    );
     Ok(())
 }
 
@@ -306,7 +344,11 @@ fn add(root: &Path, id: &str, wav: &Path, expected: &str) -> Result<()> {
     if read(&path.join("input.wav"), MAX_WAV)? != bytes {
         return Err(BAD.into());
     }
-    let spec = Spec { id: id.to_owned(), bytes: bytes.len() as u64, input: hash };
+    let spec = Spec {
+        id: id.to_owned(),
+        bytes: bytes.len() as u64,
+        input: hash,
+    };
     queue.check()?;
     publication::ready(&guard, &path, "job.manifest", &spec.encode())?;
     let job = queue.job(id)?;
@@ -346,7 +388,15 @@ impl Phase {
     }
 
     fn terminal(self) -> bool {
-        matches!(self, Self::Ready | Self::NoNotes | Self::Failed | Self::Cancelled | Self::Interrupted | Self::TimedOut)
+        matches!(
+            self,
+            Self::Ready
+                | Self::NoNotes
+                | Self::Failed
+                | Self::Cancelled
+                | Self::Interrupted
+                | Self::TimedOut
+        )
     }
 
     fn retryable(self) -> bool {
@@ -364,7 +414,13 @@ struct Outcome {
 }
 impl Outcome {
     fn empty(phase: Phase) -> Self {
-        Self { phase, samples: 0, notes: 0, size: 0, result: [0; 32] }
+        Self {
+            phase,
+            samples: 0,
+            notes: 0,
+            size: 0,
+            result: [0; 32],
+        }
     }
 
     fn encode(&self, job: Digest, n: u32) -> Vec<u8> {
@@ -381,8 +437,17 @@ impl Outcome {
             return Err(BAD.into());
         }
         let status = field(&mut lines, "status=")?;
-        let phase = [Phase::Ready, Phase::NoNotes, Phase::Failed, Phase::Cancelled, Phase::Interrupted, Phase::TimedOut]
-            .into_iter().find(|phase| phase.text() == status).ok_or(BAD)?;
+        let phase = [
+            Phase::Ready,
+            Phase::NoNotes,
+            Phase::Failed,
+            Phase::Cancelled,
+            Phase::Interrupted,
+            Phase::TimedOut,
+        ]
+        .into_iter()
+        .find(|phase| phase.text() == status)
+        .ok_or(BAD)?;
         let value = Self {
             phase,
             samples: number(field(&mut lines, "samples=")?, (SAMPLE_RATE * 1800) as u64)?,
@@ -391,8 +456,12 @@ impl Outcome {
             result: revision_check::hash(field(&mut lines, "result.sha256=")?)?,
         };
         let valid = match value.phase {
-            Phase::Ready => value.samples > 0 && value.notes > 0 && value.size > 0 && value.result != [0; 32],
-            Phase::NoNotes => value.samples > 0 && value.notes == 0 && value.size == 0 && value.result == [0; 32],
+            Phase::Ready => {
+                value.samples > 0 && value.notes > 0 && value.size > 0 && value.result != [0; 32]
+            }
+            Phase::NoNotes => {
+                value.samples > 0 && value.notes == 0 && value.size == 0 && value.result == [0; 32]
+            }
             _ => value == Self::empty(value.phase),
         };
         if !valid || value.encode(job, n) != bytes {
@@ -412,7 +481,12 @@ struct Attempt {
 impl Attempt {
     fn open(job: &Job, n: u32) -> Result<Self> {
         let path = job.path.join("attempts").join(attempt_name(n));
-        Ok(Self { guard: Directory::acquire(&path)?, path, job: job.hash, n })
+        Ok(Self {
+            guard: Directory::acquire(&path)?,
+            path,
+            job: job.hash,
+            n,
+        })
     }
 
     fn lock(&self) -> Result<switch_lab::Lock> {
@@ -421,7 +495,12 @@ impl Attempt {
     }
 
     fn mark(&self, phase: &str) -> Result<()> {
-        publication::ready(&self.guard, &self.path, &format!("{phase}.manifest"), &marker(self.job, self.n, phase))?;
+        publication::ready(
+            &self.guard,
+            &self.path,
+            &format!("{phase}.manifest"),
+            &marker(self.job, self.n, phase),
+        )?;
         Ok(())
     }
 
@@ -445,7 +524,12 @@ impl Attempt {
     }
 
     fn publish_outcome(&self, name: &str, outcome: &Outcome) -> Result<()> {
-        publication::ready(&self.guard, &self.path, name, &outcome.encode(self.job, self.n))?;
+        publication::ready(
+            &self.guard,
+            &self.path,
+            name,
+            &outcome.encode(self.job, self.n),
+        )?;
         Ok(())
     }
 
@@ -460,13 +544,17 @@ impl Attempt {
                 return Err(BAD.into());
             }
             let outcome = Outcome::decode(&read(&file, 4096)?, self.job, self.n)?;
-            if name == "recovered.manifest" && !matches!(outcome.phase, Phase::Interrupted | Phase::Cancelled) {
+            if name == "recovered.manifest"
+                && !matches!(outcome.phase, Phase::Interrupted | Phase::Cancelled)
+            {
                 return Err(BAD.into());
             }
             if outcome.phase == Phase::Ready {
                 let bytes = read(&self.path.join("transcription.mid"), MAX_MIDI)?;
-                if bytes.len() as u64 != outcome.size || sha256(&bytes) != outcome.result
-                    || pianino_midi::parse(&bytes).map(|song| song.notes.len() as u64) != Ok(outcome.notes)
+                if bytes.len() as u64 != outcome.size
+                    || sha256(&bytes) != outcome.result
+                    || pianino_midi::parse(&bytes).map(|song| song.notes.len() as u64)
+                        != Ok(outcome.notes)
                 {
                     return Err("Сохранённый MIDI повреждён; результат не подтверждён.".into());
                 }
@@ -510,7 +598,9 @@ impl Attempt {
 
 fn list(root: &Path) -> Result<()> {
     let queue = Queue::open(root)?;
-    println!("PIANINO-NATIVE-RECOGNITION-QUEUE-1\nstartup=manual\nlive-worker=not-observed\ninput-integrity=check-on-run-or-check-result");
+    println!(
+        "PIANINO-NATIVE-RECOGNITION-QUEUE-1\nstartup=manual\nlive-worker=not-observed\ninput-integrity=check-on-run-or-check-result"
+    );
     for id in queue.ids()? {
         let path = queue.path.join("jobs").join(&id);
         if state(&path.join("job.manifest")) == State::Missing {
@@ -526,7 +616,11 @@ fn list(root: &Path) -> Result<()> {
         for generation in 1..=n {
             let a = Attempt::open(&job, generation)?;
             let phase = a.status()?;
-            println!("job={id};attempt={generation};status={};current={}", phase.text(), generation == n);
+            println!(
+                "job={id};attempt={generation};status={};current={}",
+                phase.text(),
+                generation == n
+            );
         }
     }
     queue.check()?;
@@ -535,8 +629,14 @@ fn list(root: &Path) -> Result<()> {
 }
 
 enum Analysis {
-    Notes { samples: usize, notes: usize, midi: Vec<u8> },
-    Empty { samples: usize },
+    Notes {
+        samples: usize,
+        notes: usize,
+        midi: Vec<u8>,
+    },
+    Empty {
+        samples: usize,
+    },
     Failed,
     Cancelled,
 }
@@ -561,7 +661,11 @@ fn infer(model: &Path, bytes: &[u8], stop: &AtomicBool) -> Analysis {
         if pianino_midi::parse(&midi).map(|song| song.notes.len()) != Ok(notes.len()) {
             return Err(BAD.into());
         }
-        Ok(Analysis::Notes { samples: pcm.len(), notes: notes.len(), midi })
+        Ok(Analysis::Notes {
+            samples: pcm.len(),
+            notes: notes.len(),
+            midi,
+        })
     };
     match run() {
         Ok(result) => result,
@@ -570,7 +674,12 @@ fn infer(model: &Path, bytes: &[u8], stop: &AtomicBool) -> Analysis {
     }
 }
 
-fn run_with(root: &Path, id: &str, n: u32, work: impl FnOnce(&[u8], &AtomicBool) -> Analysis) -> Result<Phase> {
+fn run_with(
+    root: &Path,
+    id: &str,
+    n: u32,
+    work: impl FnOnce(&[u8], &AtomicBool) -> Analysis,
+) -> Result<Phase> {
     let queue = Queue::open(root)?;
     // One worker and no concurrent queue mutations until the terminal
     // receipt is durable. A separate short lease serializes cancel/commit.
@@ -596,16 +705,18 @@ fn run_with(root: &Path, id: &str, n: u32, work: impl FnOnce(&[u8], &AtomicBool)
             let timed_out = &timed_out;
             move || {
                 let start = Instant::now();
-                while let Err(mpsc::RecvTimeoutError::Timeout) = receiver.recv_timeout(Duration::from_millis(15)) {
-                if attempt.cancel_signal() {
-                    stop.store(true, Ordering::Release);
-                    break;
-                }
-                if start.elapsed() >= MAX_RUNTIME {
-                    timed_out.store(true, Ordering::Release);
-                    stop.store(true, Ordering::Release);
-                    break;
-                }
+                while let Err(mpsc::RecvTimeoutError::Timeout) =
+                    receiver.recv_timeout(Duration::from_millis(15))
+                {
+                    if attempt.cancel_signal() {
+                        stop.store(true, Ordering::Release);
+                        break;
+                    }
+                    if start.elapsed() >= MAX_RUNTIME {
+                        timed_out.store(true, Ordering::Release);
+                        stop.store(true, Ordering::Release);
+                        break;
+                    }
                 }
             }
         });
@@ -634,12 +745,27 @@ fn run_with(root: &Path, id: &str, n: u32, work: impl FnOnce(&[u8], &AtomicBool)
         match result {
             Analysis::Cancelled => Outcome::empty(Phase::Cancelled),
             Analysis::Failed => Outcome::empty(Phase::Failed),
-            Analysis::Empty { samples } => Outcome { samples: samples as u64, ..Outcome::empty(Phase::NoNotes) },
-            Analysis::Notes { samples, notes, midi } => {
-                if midi.len() as u64 > MAX_MIDI || pianino_midi::parse(&midi).map(|song| song.notes.len()) != Ok(notes) {
+            Analysis::Empty { samples } => Outcome {
+                samples: samples as u64,
+                ..Outcome::empty(Phase::NoNotes)
+            },
+            Analysis::Notes {
+                samples,
+                notes,
+                midi,
+            } => {
+                if midi.len() as u64 > MAX_MIDI
+                    || pianino_midi::parse(&midi).map(|song| song.notes.len()) != Ok(notes)
+                {
                     return Err(BAD.into());
                 }
-                let outcome = Outcome { phase: Phase::Ready, samples: samples as u64, notes: notes as u64, size: midi.len() as u64, result: sha256(&midi) };
+                let outcome = Outcome {
+                    phase: Phase::Ready,
+                    samples: samples as u64,
+                    notes: notes as u64,
+                    size: midi.len() as u64,
+                    result: sha256(&midi),
+                };
                 bundle::create(&attempt.path.join("transcription.mid"), &midi)?;
                 if read(&attempt.path.join("transcription.mid"), MAX_MIDI)? != midi {
                     return Err(BAD.into());
@@ -698,7 +824,11 @@ fn recover(root: &Path, id: &str, n: u32) -> Result<()> {
     if !matches!(attempt.status()?, Phase::Running | Phase::CancelPending) {
         return Err(STALE.into());
     }
-    let phase = if attempt.cancel_signal() { Phase::Cancelled } else { Phase::Interrupted };
+    let phase = if attempt.cancel_signal() {
+        Phase::Cancelled
+    } else {
+        Phase::Interrupted
+    };
     attempt.publish_outcome("recovered.manifest", &Outcome::empty(phase))?;
     println!("status={}\nactivation=none", phase.text());
     Ok(())
@@ -720,7 +850,10 @@ fn retry(root: &Path, id: &str, n: u32) -> Result<()> {
     }
     job.input()?;
     job.new_attempt(n + 1)?;
-    println!("job={id}\nattempt={}\nstatus=queued\nactivation=none", n + 1);
+    println!(
+        "job={id}\nattempt={}\nstatus=queued\nactivation=none",
+        n + 1
+    );
     Ok(())
 }
 
@@ -734,7 +867,12 @@ fn check_result(root: &Path, id: &str, n: u32) -> Result<()> {
         return Err(BAD.into());
     }
     job.input()?;
-    println!("status=verified\nnotes={}\nsamples={}\nresult.sha256={}\nwrites=none", outcome.notes, outcome.samples, hex(&outcome.result));
+    println!(
+        "status=verified\nnotes={}\nsamples={}\nresult.sha256={}\nwrites=none",
+        outcome.notes,
+        outcome.samples,
+        hex(&outcome.result)
+    );
     Ok(())
 }
 
@@ -744,11 +882,16 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
         "--recognition-init" | "--recognition-list" => 2,
         "--recognition-plan" => 3,
         "--recognition-add" | "--recognition-run" => 5,
-        "--recognition-cancel" | "--recognition-recover" | "--recognition-retry" | "--recognition-check-result" => 4,
+        "--recognition-cancel"
+        | "--recognition-recover"
+        | "--recognition-retry"
+        | "--recognition-check-result" => 4,
         _ => return None,
     };
     if args.len() != count {
-        return Some(Err("Неверное число аргументов очереди распознавания.".into()));
+        return Some(Err(
+            "Неверное число аргументов очереди распознавания.".into()
+        ));
     }
     let root = Path::new(&args[1]);
     let text = |i: usize| args[i].to_str().ok_or_else(|| BAD.to_owned());

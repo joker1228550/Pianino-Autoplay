@@ -144,7 +144,9 @@ fn check_lock(file: &mut File, path: &Path, canonical: &Path, signature: &[u8]) 
     #[cfg(unix)]
     {
         let again = File::open(path).map_err(|_| BAD)?;
-        if !verify::same_identity(file, &again) || state(path) != State::File(signature.len() as u64) {
+        if !verify::same_identity(file, &again)
+            || state(path) != State::File(signature.len() as u64)
+        {
             return Err(BAD.into());
         }
     }

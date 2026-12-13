@@ -45,7 +45,12 @@ impl Fixture {
         bytes.resize(4454, 0);
         fs::write(&wav, &bytes).unwrap();
         add(&queue, ID, &wav, &hex(&sha256(&bytes))).unwrap();
-        Self { root, queue, wav, bytes }
+        Self {
+            root,
+            queue,
+            wav,
+            bytes,
+        }
     }
 
     fn phase(&self, n: u32) -> Phase {
@@ -55,7 +60,11 @@ impl Fixture {
     }
 
     fn attempt(&self, n: u32) -> PathBuf {
-        self.queue.join("jobs").join(ID).join("attempts").join(attempt_name(n))
+        self.queue
+            .join("jobs")
+            .join(ID)
+            .join("attempts")
+            .join(attempt_name(n))
     }
 
     fn child(&self, n: u32) -> Worker {
@@ -67,11 +76,15 @@ impl Fixture {
             .env("PN_QUEUE_TEST_READY", &ready)
             .stdout(Stdio::null())
             .stderr(Stdio::null())
-            .spawn().unwrap();
+            .spawn()
+            .unwrap();
         let mut worker = Worker(child);
         let deadline = Instant::now() + Duration::from_secs(10);
         while !ready.is_file() {
-            assert!(worker.0.try_wait().unwrap().is_none(), "Worker failed before start");
+            assert!(
+                worker.0.try_wait().unwrap().is_none(),
+                "Worker failed before start"
+            );
             assert!(Instant::now() < deadline, "Worker did not acquire lease");
             thread::sleep(Duration::from_millis(10));
         }
@@ -102,14 +115,21 @@ fn recognized() -> Analysis {
         pitch: 60,
         velocity: 70,
     }];
-    Analysis::Notes { samples: 2205, notes: 1, midi: writer::basic(&notes, 0.1).unwrap() }
+    Analysis::Notes {
+        samples: 2205,
+        notes: 1,
+        midi: writer::basic(&notes, 0.1).unwrap(),
+    }
 }
 
 #[test]
 #[ignore]
 fn worker() {
     let root = PathBuf::from(std::env::var_os("PN_QUEUE_TEST_ROOT").unwrap());
-    let n = std::env::var("PN_QUEUE_TEST_ATTEMPT").unwrap().parse().unwrap();
+    let n = std::env::var("PN_QUEUE_TEST_ATTEMPT")
+        .unwrap()
+        .parse()
+        .unwrap();
     let signal = PathBuf::from(std::env::var_os("PN_QUEUE_TEST_READY").unwrap());
     let phase = run_with(&root, ID, n, |_, stop| {
         fs::write(signal, b"started").unwrap();
@@ -117,8 +137,13 @@ fn worker() {
         while !stop.load(Ordering::Acquire) && Instant::now() < deadline {
             thread::sleep(Duration::from_millis(10));
         }
-        if stop.load(Ordering::Acquire) { Analysis::Cancelled } else { Analysis::Failed }
-    }).unwrap();
+        if stop.load(Ordering::Acquire) {
+            Analysis::Cancelled
+        } else {
+            Analysis::Failed
+        }
+    })
+    .unwrap();
     assert_eq!(phase, Phase::Cancelled);
 }
 
@@ -155,7 +180,8 @@ fn result_is_exact_and_ready_never_reuses_or_overwrites_attempt() {
         assert_eq!(bytes, f.bytes);
         assert!(!stop.load(Ordering::Acquire));
         recognized()
-    }).unwrap();
+    })
+    .unwrap();
     assert_eq!(phase, Phase::Ready);
     check_result(&f.queue, ID, 1).unwrap();
     let midi = f.attempt(1).join("transcription.mid");
@@ -203,7 +229,10 @@ fn real_second_process_cancel_and_forced_exit_recover_only_by_explicit_request()
     assert_eq!(f.phase(2), Phase::Interrupted);
     retry(&f.queue, ID, 2).unwrap();
     assert_eq!(f.phase(3), Phase::Queued);
-    assert_eq!(run_with(&f.queue, ID, 3, |_, _| Analysis::Empty { samples: 2205 }).unwrap(), Phase::NoNotes);
+    assert_eq!(
+        run_with(&f.queue, ID, 3, |_, _| Analysis::Empty { samples: 2205 }).unwrap(),
+        Phase::NoNotes
+    );
     assert!(!f.attempt(3).join("transcription.mid").exists());
 }
 
@@ -223,7 +252,15 @@ fn interrupted_publication_and_failed_model_keep_old_attempts() {
     assert_eq!(fs::read(&pending).unwrap(), b"partial terminal");
     assert_eq!(f.phase(1), Phase::Interrupted);
     retry(&f.queue, ID, 1).unwrap();
-    assert_eq!(run_with(&f.queue, ID, 2, |bytes, stop| infer(&f.root.join("absent.onnx"), bytes, stop)).unwrap(), Phase::Failed);
+    assert_eq!(
+        run_with(&f.queue, ID, 2, |bytes, stop| infer(
+            &f.root.join("absent.onnx"),
+            bytes,
+            stop
+        ))
+        .unwrap(),
+        Phase::Failed
+    );
     retry(&f.queue, ID, 2).unwrap();
     assert_eq!(f.phase(3), Phase::Queued);
     assert_eq!(f.phase(1), Phase::Interrupted);
