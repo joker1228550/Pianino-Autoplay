@@ -217,6 +217,23 @@ fn pass_624_retry_keeps_manual_edits_and_commits_ordered_groups_together() {
     fs::write(&busy, b"other writer").unwrap();
     let pending = case.retry();
     assert!(pending.incomplete());
+    for i in pending.count..pending.rows.len() {
+        assert!(
+            pending
+                .display_row(i)
+                .ends_with("запись индекса не завершена.")
+        );
+        assert!(!pending.display_row(i).contains(".writing"));
+    }
+    let txt = case.root.join("Занято.txt");
+    pending.save_report(&txt).unwrap();
+    assert_eq!(
+        fs::read_to_string(txt)
+            .unwrap()
+            .matches("music.pnlib.writing")
+            .count(),
+        2
+    );
     assert_eq!(fs::read(&busy).unwrap(), b"other writer");
     assert_eq!(fs::read(index).unwrap(), original);
     assert!(case.open().sets().is_empty());

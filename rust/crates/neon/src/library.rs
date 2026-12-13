@@ -16,6 +16,8 @@ use std::{
 mod tests;
 
 pub type Id = u64;
+pub(crate) const WRITE_BUSY: &str =
+    "В папке есть незавершённая запись music.pnlib.writing. Индекс не изменён.";
 type Digest = [u8; 32];
 
 const MAGIC: &[u8; 8] = b"PNMUSIC1";
@@ -1257,9 +1259,7 @@ impl Library {
             opts.mode(0o600);
         }
         let mut file = opts.open(&stage).map_err(|e| match e.kind() {
-            io::ErrorKind::AlreadyExists => {
-                "В папке есть незавершённая запись music.pnlib.writing. Индекс не изменён."
-            }
+            io::ErrorKind::AlreadyExists => WRITE_BUSY,
             _ => ACCESS,
         })?;
         let result: Result<(), String> = (|| {

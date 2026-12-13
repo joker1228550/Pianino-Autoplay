@@ -123,7 +123,7 @@ impl Canvas<'_> {
         if let Some(s) = &t.summary {
             self.label((56, 185, w - 112), &s.heading(), 15, 600, WHITE, 0);
             self.label((56, 212, w - 112), &s.details(), 14, 600, MUTED, 0);
-            for (i, row) in s.rows.iter().skip(t.offset).take(n).enumerate() {
+            for (i, index) in (t.offset..s.rows.len()).take(n).enumerate() {
                 let cy = TOP + i as i32 * STEP + 12;
                 self.label(
                     (53, cy, 48),
@@ -133,7 +133,7 @@ impl Canvas<'_> {
                     MUTED,
                     2,
                 );
-                self.label((117, cy, w - 178), row, 15, 600, WHITE, 0);
+                self.label((117, cy, w - 178), &s.display_row(index), 15, 600, WHITE, 0);
             }
             if t.offset > 0 || s.rows.len() > n {
                 // Keep the page range clear of Retry at the minimum width.

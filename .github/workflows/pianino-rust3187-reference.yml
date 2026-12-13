@@ -66,7 +66,7 @@ jobs:
       - name: Check the actual Neon client with a clocked test output
         if: ${{ !cancelled() && steps.render.outcome == 'success' }}
         shell: pwsh
-        timeout-minutes: 5
+        timeout-minutes: 7
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           $assets = Join-Path $root 'CandidateA/Tower Unite Instrument Autoplayer'

@@ -37,6 +37,7 @@ pub(super) struct Pending {
     groups: Vec<Membership>,
     repairs: Vec<Repair>,
     original_rows: Vec<String>,
+    index_busy: bool,
 }
 
 impl Plan {
@@ -147,6 +148,7 @@ impl Install {
                 groups,
                 repairs,
                 original_rows,
+                index_busy: false,
             }
             .update(&mut s, None);
         }
@@ -168,7 +170,8 @@ impl Pending {
             self.groups.len()
         )
     }
-    fn update(self, s: &mut Summary, group_error: Option<String>) {
+    fn update(mut self, s: &mut Summary, group_error: Option<String>) {
+        self.index_busy = group_error.as_deref() == Some(crate::library::WRITE_BUSY);
         s.rows.clone_from(&self.original_rows);
         for (item, error) in self.outstanding() {
             let kind = if item.name.ends_with(".info") {
@@ -243,6 +246,23 @@ impl Pending {
 }
 
 impl Summary {
+    /// Keep the actionable reason visible at 880 px. Saved reports retain
+    /// the exact staging filename and the full diagnostic in summary.rows.
+    #[cfg(any(windows, test))]
+    pub fn display_row(&self, i: usize) -> std::borrow::Cow<'_, str> {
+        if i >= self.count
+            && let Some(pending) = &self.pending
+            && pending.index_busy
+        {
+            return format!(
+                "{}   ·   Отложена — запись индекса не завершена.",
+                pending.original_rows[i]
+            )
+            .into();
+        }
+        self.rows[i].as_str().into()
+    }
+
     pub fn incomplete(&self) -> bool {
         self.pending.is_some()
     }
