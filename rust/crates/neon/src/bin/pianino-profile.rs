@@ -1,5 +1,7 @@
 //! Discover legacy roots and explicitly stage a verified, inactive revision.
 //! The operator supplies the application and LocalAppData roots explicitly.
+#[path = "profile/plan.rs"]
+mod plan;
 #[path = "../bundle/image.rs"]
 #[allow(dead_code)]
 mod profile_image;
@@ -9,8 +11,6 @@ mod profile_manifest;
 #[path = "../bundle/zip.rs"]
 #[allow(dead_code)]
 mod profile_zip;
-#[path = "profile/plan.rs"]
-mod plan;
 #[path = "../shortcut_bindings.rs"]
 #[allow(dead_code)]
 mod shortcut_bindings;

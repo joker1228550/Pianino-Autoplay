@@ -49,6 +49,10 @@ try {
     python -B "$PSScriptRoot/../profile_disk.py" (Join-Path (Get-Location) 'target/release/pianino-profile.exe') $work (Join-Path (Split-Path -Parent $Receipt) 'profile-disk.json')
     if ($LASTEXITCODE -ne 0) { throw 'Direct legacy disk migration failed' }
     $disk = Invoke-PianinoExchange 'disk'
+    & "$work/bin/LegacyProbe.exe" --metadata "$work/profile-meta" "$work/rust.zip" "$work/metadata-reference.json"
+    if ($LASTEXITCODE -ne 0) { throw 'Legacy metadata fixture failed' }
+    python -B "$PSScriptRoot/../profile_metadata.py" (Join-Path (Get-Location) 'target/release/pianino-profile.exe') $work (Join-Path (Split-Path -Parent $Receipt) 'profile-metadata.json')
+    if ($LASTEXITCODE -ne 0) { throw 'Legacy metadata migration failed' }
     [ordered]@{
         commit=$env:GITHUB_SHA
         probe_sha256=(Get-ExchangeDigest 'bin/LegacyProbe.exe')

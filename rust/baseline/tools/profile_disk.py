@@ -50,8 +50,20 @@ def run(exe, work):
             require(a["Entry"]["Title"] == b["Entry"]["Title"], "Title changed")
             require(a["Entry"]["Tags"] == b["Entry"]["Tags"], "Tags changed")
             require(a["Entry"]["IsFavourite"] == b["Entry"]["IsFavourite"], "Favourite changed")
-            for name in ("CoverHash", "OriginalIncluded"):
-                require(a.get(name, "") == b.get(name, ""), "Attachment identity changed")
+            # .NET serializes absent artwork as null; Rust omits the field.
+            # Only null/missing/empty string are equivalent, not invalid types.
+            def cover_identity(row):
+                value = row.get("CoverHash")
+                if value is None or value == "":
+                    return None
+                require(isinstance(value, str) and len(value) == 64 and
+                        all(c in "0123456789abcdef" for c in value), "Invalid cover hash")
+                return value
+            require(cover_identity(a) == cover_identity(b), "Cover hash changed")
+            require(type(a["OriginalIncluded"]) is bool and type(b["OriginalIncluded"]) is bool
+                    and a["OriginalIncluded"] == b["OriginalIncluded"], "Original attachment changed")
+        require(set(zip_.namelist()) == set(reference.namelist()), "Attachment membership changed")
+        require(len(zip_.namelist()) == len(set(zip_.namelist())), "Duplicate ZIP member")
         for name in zip_.namelist():
             if name != "library.json":
                 require(zip_.read(name) == reference.read(name), "Attachment bytes changed")

@@ -174,10 +174,7 @@ pub(super) fn read_stable(probe: &Probe) -> Result<Vec<u8>, &'static str> {
 }
 
 // The larger limit is used only to read back our newly created archive.
-pub(super) fn read_stable_limited(
-    probe: &Probe,
-    limit: u64,
-) -> Result<Vec<u8>, &'static str> {
+pub(super) fn read_stable_limited(probe: &Probe, limit: u64) -> Result<Vec<u8>, &'static str> {
     let State::File(expected) = probe.state else {
         return Err("Это не доступный обычный файл.");
     };

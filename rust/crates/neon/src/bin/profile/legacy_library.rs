@@ -1,7 +1,9 @@
 //! Read a closed legacy library, build a portable candidate using the
 //! existing checked manifest and ZIP codecs, never activate or follow Source.
+#[path = "metadata.rs"]
+mod metadata;
 use super::{Budget, Plan, hex, probe};
-use crate::{Roots, State, profile_image, profile_manifest as manifest, profile_zip as zip, state};
+use crate::{Roots, State, profile_manifest as manifest, profile_zip as zip, state};
 use manifest::{Manifest, disk};
 use pianino_midi::{Project, project_file::sha256};
 use std::{
@@ -16,89 +18,13 @@ fn required(path: &Path, budget: &mut Budget) -> Read<Vec<u8>> {
     budget.read(&probe(path.to_owned(), "legacy-library-attachment"))
 }
 
-// Stable keys in SongTitleResolver.Identity. No URL is opened. The numeric
-// Online Sequencer identity is canonical; other web metadata needs review.
-fn identity(row: &disk::DiskTrack) -> Read<String> {
-    let source = row.source.to_ascii_lowercase();
-    for prefix in ["https://onlinesequencer.net/", "https://www.onlinesequencer.net/"] {
-        if let Some(rest) = source.strip_prefix(prefix) {
-            let id = rest.split(['/', '?', '#']).next().unwrap_or_default();
-            if !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit()) {
-                return Ok(format!("url:https://onlinesequencer.net/{id}"));
-            }
-            return Err("Веб-сведения требуют отдельной сверки.");
-        }
-    }
-    if source.starts_with("https://virtualpiano.net")
-        || source.starts_with("https://www.virtualpiano.net")
-        || source.starts_with("https://onlinesequencer.net")
-        || source.starts_with("https://www.onlinesequencer.net")
-    {
-        return Err("Веб-сведения требуют отдельной сверки.");
-    }
-    Ok(row.track.original_hash().map_or_else(
-        || format!("entry:{}", row.track.id),
-        |hash| format!("content:sha256:{}", hex(&hash)),
-    ))
-}
-
-fn cover_name(name: &str, key: &str) -> Read<String> {
-    let prefix = format!("user-{key}-");
-    let short = name
-        .strip_prefix(&prefix)
-        .and_then(|s| s.strip_suffix(".image"))
-        .filter(|s| s.len() == 16 && s.bytes().all(|b| b.is_ascii_hexdigit()))
-        .ok_or("Недопустимое имя пользовательской обложки.")?;
-    Ok(short.to_ascii_lowercase())
-}
-
-fn appearance(
-    roots: &Roots,
-    row: &mut disk::DiskTrack,
-    files: &mut Files,
-    budget: &mut Budget,
-) -> Read<()> {
-    let identity = identity(row)?;
-    let key = hex(&sha256(identity.as_bytes()));
-    let root = roots.settings.join("workspace/metadata");
-    let path = root.join(format!("{key}.json"));
-    if state(&path) == State::Missing {
-        if row.expects_cover() || state(&path.with_extension("json.bak")) != State::Missing {
-            return Err("Сведения или обложка отсутствуют; резервная копия не выбирается автоматически.");
-        }
-        return Ok(());
-    }
-    let metadata = required(&path, budget)?;
-    let value = disk::appearance(&metadata, &identity)?;
-    let cover = if value.hidden {
-        None
-    } else if !value.user_cover.is_empty() {
-        let short = cover_name(&value.user_cover, &key)?;
-        let data = required(&root.join("covers").join(&value.user_cover), budget)?;
-        let digest = sha256(&data);
-        if data.len() > 2 * 1024 * 1024
-            || !profile_image::valid(&data)
-            || !hex(&digest).starts_with(&short)
-        {
-            return Err("Пользовательская обложка не прошла проверку.");
-        }
-        files.insert(format!("covers/{}.image", row.track.id), data);
-        Some(digest)
-    } else if !value.auto_cover.is_empty() || row.expects_cover() {
-        return Err("Автоматическая обложка: требуется проверка отдельного CacheScope.");
-    } else {
-        None
-    };
-    row.apply_appearance(value, cover);
-    Ok(())
-}
-
 fn track(
     roots: &Roots,
     row: &mut disk::DiskTrack,
     files: &mut Files,
     budget: &mut Budget,
     seen: &mut HashSet<[u8; 32]>,
+    evidence: &mut metadata::Evidence,
 ) -> Read<()> {
     let filename = format!("{}.autoplay", row.track.id);
     let data = required(&roots.playlist.join(&filename), budget)?;
@@ -135,7 +61,7 @@ fn track(
         row.track.original = Some(hash);
     }
     files.insert(format!("songs/{filename}"), data);
-    appearance(roots, row, files, budget)
+    metadata::apply(roots, row, files, budget, evidence)
 }
 
 // Native library limits are intentionally checked before offering a ZIP.
@@ -167,6 +93,7 @@ struct Archive {
     covers: usize,
     originals: usize,
     trash: usize,
+    evidence: metadata::Evidence,
 }
 
 fn archive(
@@ -179,8 +106,9 @@ fn archive(
     let groups = workspace.map(disk::groups).transpose()?.unwrap_or_default();
     let mut files = Files::new();
     let mut seen = HashSet::new();
+    let mut evidence = metadata::Evidence::default();
     for row in &mut index.tracks {
-        track(roots, row, &mut files, budget, &mut seen)?;
+        track(roots, row, &mut files, budget, &mut seen, &mut evidence)?;
     }
     let m = Manifest {
         tracks: index.tracks.into_iter().map(|row| row.track).collect(),
@@ -209,6 +137,7 @@ fn archive(
         covers,
         originals,
         trash: index.trash,
+        evidence,
     })
 }
 
@@ -247,10 +176,24 @@ pub(super) fn prepare(
         }
     }
     match archive(roots, index, workspace, budget) {
-        Ok(Archive { bytes, tracks, sets, covers, originals, trash }) => {
+        Ok(Archive {
+            bytes,
+            tracks,
+            sets,
+            covers,
+            originals,
+            trash,
+            evidence,
+        }) => {
             plan.add(format!(
                 "Библиотека ZIP: tracks={tracks}; collections={sets}; covers={covers}; originals={originals}; trash_deferred={trash}; bytes={}; SHA-256={}",
                 bytes.len(), hex(&sha256(&bytes))
+            ));
+            plan.add(format!(
+                "Сведения: fallback={}; automatic={}; SHA-256={}",
+                evidence.fallback,
+                evidence.automatic,
+                hex(&evidence.digest())
             ));
             if let Some(payload) = &mut plan.payload {
                 payload.library = Some(bytes);
@@ -302,7 +245,7 @@ mod tests {
     fn index(cover: bool) -> String {
         format!(r#"{{"Version":1,"LegacyImported":true,"Repeat":"None","Shuffle":false,
             "Entries":[
-            {{"Id":"{A}","FileName":"{A}.autoplay","Title":"Первый","ContentHash":"{}","Tags":["тема"],"IsFavourite":true,"HasCover":{cover},"Source":"private-path"}},
+            {{"Id":"{A}","FileName":"{A}.autoplay","Title":"Первый","ContentHash":"{}","Tags":["тема"],"IsFavourite":true,"HasCover":{cover},"Source":"C:/Music/private-path.mid"}},
             {{"Id":"{B}","FileName":"{B}.autoplay","Title":"Второй","ContentHash":"{}"}}],
             "Trash":[]}}"#, hex(&sha256(SONG)), hex(&sha256(OTHER)))
     }
@@ -346,6 +289,65 @@ mod tests {
         // A changed attachment can never silently produce a successful plan.
         fs::write(metadata.join("covers").join(name), b"bad").unwrap();
         assert!(archive(&roots, index(true).as_bytes(), Some(workspace().as_bytes()), &mut Budget(128 * 1024 * 1024)).is_err());
+    }
+
+    #[test]
+    fn fallback_automatic_cover_is_scoped_and_stable_record_wins() {
+        let fixture = Fixture::new();
+        let roots = fixture.roots();
+        fs::write(roots.playlist.join(format!("{A}.autoplay")), SONG).unwrap();
+        fs::write(roots.playlist.join(format!("{B}.autoplay")), OTHER).unwrap();
+        let old = "file:C:/MUSIC/PRIVATE-PATH.MID";
+        let key = hex(&sha256(old.as_bytes()));
+        let name = format!("auto-{key}-{}.image", &hex(&sha256(PNG))[..16]);
+        let root = roots.settings.join("workspace/metadata");
+        let cache = roots
+            .app
+            .join("Cache/profiles")
+            .join(metadata::cache_scope(&roots).unwrap())
+            .join("covers");
+        fs::create_dir_all(&cache).unwrap();
+        fs::write(cache.join(&name), PNG).unwrap();
+        let record = root.join(format!("{key}.json"));
+        let old_json = format!(
+            r#"{{"Version":1,"Identity":"{old}","Revision":1,"KnownTitle":"Прежнее","AutoCoverFile":"{name}"}}"#
+        );
+        fs::write(&record, &old_json).unwrap();
+        let run = || {
+            archive(
+                &roots,
+                index(true).as_bytes(),
+                Some(workspace().as_bytes()),
+                &mut Budget(128 * 1024 * 1024),
+            )
+        };
+        let result = run().unwrap();
+        assert_eq!((result.evidence.fallback, result.evidence.automatic), (1, 1));
+        assert_eq!(zip::read(&result.bytes).unwrap()[&format!("covers/{A}.image")], PNG);
+        // Even a semantically irrelevant metadata change changes the proof.
+        fs::write(&record, format!("{old_json} ")).unwrap();
+        let changed = run().unwrap();
+        assert_eq!(changed.bytes, result.bytes);
+        assert_ne!(changed.evidence.digest(), result.evidence.digest());
+        // A different profile's cache cannot satisfy a missing attachment.
+        let wrong = roots.app.join("Cache/profiles/wrong/covers");
+        fs::create_dir_all(&wrong).unwrap();
+        fs::rename(cache.join(&name), wrong.join(&name)).unwrap();
+        assert!(run().is_err());
+        // A committed hide supersedes the old record and requires no cache.
+        let stable = format!("entry:{A}");
+        let stable_key = hex(&sha256(stable.as_bytes()));
+        fs::write(
+            root.join(format!("{stable_key}.json")),
+            format!(r#"{{"Version":1,"Identity":"{stable}","Revision":2,"CoverHidden":true}}"#),
+        )
+        .unwrap();
+        let hidden = run().unwrap();
+        assert_eq!((hidden.covers, hidden.evidence.fallback, hidden.evidence.automatic), (0, 0, 0));
+        let files = zip::read(&hidden.bytes).unwrap();
+        assert!(!files.contains_key(&format!("covers/{A}.image")));
+        assert!(std::str::from_utf8(&files["library.json"]).unwrap().contains(r#""CoverHidden":true"#));
+        assert_eq!(fs::read(&record).unwrap(), format!("{old_json} ").as_bytes());
     }
 
     #[test]

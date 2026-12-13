@@ -101,6 +101,7 @@ pub(crate) fn groups(data: &[u8]) -> Read<Vec<Group>> {
 
 #[derive(Default)]
 pub(crate) struct Appearance {
+    pub revision: i64,
     title: String,
     known: String,
     artist: String,
@@ -127,7 +128,8 @@ pub(crate) fn appearance(data: &[u8], identity: &str) -> Read<Appearance> {
                 }
             }
             "Revision" => {
-                if r.number()?.parse::<u64>().is_err() {
+                result.revision = r.number()?.parse::<i64>().map_err(|_| BAD_TRACK)?;
+                if result.revision < 0 {
                     return Err(BAD_TRACK);
                 }
             }

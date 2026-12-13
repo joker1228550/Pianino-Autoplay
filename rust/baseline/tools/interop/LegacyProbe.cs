@@ -145,11 +145,61 @@ internal static class LegacyProbe
             "3.18.7 export differs from the imported library");
     }
 
+    // A separate, entirely synthetic profile, using the real metadata store.
+    private static void MetadataCase(string root, string input, string receipt)
+    {
+        var paths = Isolate(root);
+        var library = new PlaylistLibrary(paths.Playlist);
+        var workspace = new PlaylistWorkspace(paths.Playlist);
+        var metadata = Metadata(paths);
+        Func<PlaylistEntry, SongMetadataRequest> request = e => SongMetadataRequest.ForLibraryEntry(e, paths.Playlist);
+        var imported = LibraryBundleService.ImportAsync(input, library, workspace, metadata, request, Token)
+            .GetAwaiter().GetResult();
+        Check(!imported.HasIncomplete && library.Entries.Length == 2, "Metadata fixture import");
+        var entries = library.Entries;
+        var store = new SongMetadataStore(paths.Metadata, automaticCoverDirectory: paths.AutomaticCovers);
+        var first = request(entries[0]);
+        byte[] png = store.Read(first).CoverBytes;
+        Check(SongMetadataStore.ValidCover(png), "Fixture artwork missing");
+        store.Remember(first, new SongMetadata { CoverBytes = png, Title = "Автообложка" }, null, true);
+        var automatic = store.SetCoverHidden(first, false);
+        Check(automatic.HasCover && !automatic.IsUserCover, "Automatic cover fixture");
+
+        var second = request(entries[1]);
+        string stable = Path.Combine(paths.Metadata, SongMetadataStore.Hash(second.Identity) + ".json");
+        // Remove only the isolated fixture's stable metadata. Write an older
+        // record through the original store, without triggering its adoption.
+        foreach (string p in new[] { stable, stable + ".bak" })
+            if (File.Exists(p)) File.Delete(p);
+        var old = new SongMetadataRequest { Source = second.LegacySource, FilePath = second.FilePath };
+        Check(old.Identity != second.Identity, "Legacy identity must differ");
+        store.SetUserTitle(old, "Прежнее название");
+        var fallback = store.SetUserCover(old, png);
+        Check(fallback.IsUserTitle && fallback.IsUserCover && fallback.HasCover && !File.Exists(stable),
+            "Legacy record was not isolated");
+        string scope = WorkspaceStorage.CacheScope(paths.Application, paths.Settings, paths.Playlist);
+        Check(Path.GetFileName(paths.CacheProfile) == scope, "Cache scope mismatch");
+        var rows = new[] {
+            new { Id = entries[0].Id, Title = automatic.Title, CoverHash = OriginalMidiArchive.Hash(automatic.CoverBytes),
+                UserCover = automatic.IsUserCover, UserTitle = automatic.IsUserTitle },
+            new { Id = entries[1].Id, Title = fallback.Title, CoverHash = OriginalMidiArchive.Hash(fallback.CoverBytes),
+                UserCover = fallback.IsUserCover, UserTitle = fallback.IsUserTitle }
+        };
+        var proof = new { Scope = scope, Rows = rows };
+        File.WriteAllText(receipt, new JavaScriptSerializer().Serialize(proof), new UTF8Encoding(false));
+        Console.WriteLine("PASS MetadataCase scoped automatic cover and legacy manual cover");
+    }
+
     public static int Main(string[] args)
     {
         try
         {
             Check(args.Length == 4, "Expected profile, v1 input, new export, Neon 2 input");
+            if (args[0] == "--metadata")
+            {
+                MetadataCase(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), Path.GetFullPath(args[3]));
+                return 0;
+            }
             Run(Path.GetFullPath(args[0]), Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), Path.GetFullPath(args[3]));
             Console.WriteLine("PASS LegacyProbe 3.18.7 added=2 repeated=2 collectionsIn=2 collectionsOut=1 cover=1 original=1 v2Rejected=1");
             return 0;
