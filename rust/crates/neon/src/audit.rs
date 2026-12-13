@@ -156,8 +156,20 @@ mod tests {
                     .unwrap()
                     .as_nanos()
             ));
-            fs::create_dir(&dir).unwrap();
-            Self(dir)
+            Self::reserve(dir)
+        }
+        fn reserve(base: PathBuf) -> Self {
+            // Parallel Windows tests can observe exactly the same system time.
+            // Only a successful create_dir grants ownership for Drop.
+            for n in 0..64 {
+                let path = base.with_extension(n.to_string());
+                match fs::create_dir(&path) {
+                    Ok(()) => return Self(path),
+                    Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                    Err(e) => panic!("cannot create {path:?}: {e}"),
+                }
+            }
+            panic!("no free test directory for {base:?}")
         }
         fn with(&self, files: &[(&str, &[u8])]) -> Library {
             let mut lib = Library::open(self.0.join("index")).unwrap();
@@ -179,6 +191,22 @@ mod tests {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
         }
+    }
+    #[test]
+    fn simultaneous_audits_never_share_or_delete_a_preexisting_directory() {
+        let root = Temp::new();
+        let base = root.0.join("same-clock-tick");
+        let occupied = base.with_extension("0");
+        fs::create_dir(&occupied).unwrap();
+        let sentinel = occupied.join("keep");
+        fs::write(&sentinel, b"prior").unwrap();
+        let a = Temp::reserve(base.clone());
+        let b = Temp::reserve(base);
+        assert_ne!(a.0, b.0);
+        drop(a);
+        assert!(b.0.is_dir());
+        drop(b);
+        assert_eq!(fs::read(sentinel).unwrap(), b"prior");
     }
     #[test]
     fn legacy_equality_crosses_names_and_headers_but_preserves_tail_and_timing() {
