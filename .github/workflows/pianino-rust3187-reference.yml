@@ -8,6 +8,8 @@ on:
       - "rust/baseline/tools/reference_render.py"
       - "rust/baseline/tools/check_window.ps1"
       - "rust/baseline/tools/library_*.ps1"
+      - "rust/baseline/tools/library_scale_fixture.py"
+      - "rust/baseline/tools/package_portable.py"
       - "rust/baseline/tools/interop/**"
       - "rust/baseline/tools/check_stems.py"
       - "rust/crates/neon/**"
@@ -98,6 +100,12 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Recognition cancellation or output handling failed" }
           } finally { Pop-Location }
           ./rust/baseline/tools/check_window.ps1 -Exe "$path/pianino-neon.exe" -Bank "$root/piano.bin" -Midi "$midi" -OutputDir "$root/proof/window" -RecognizedMidi $transcribed
+      - name: Package the exact tested portable binary
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python -B rust/baseline/tools/package_portable.py rust/target/release/pianino-neon.exe "$root/piano.bin" "$root/proof/window/window-check.json" $env:GITHUB_SHA "$root/proof/Pianino_Studio_3.18.7_Rust_Portable.zip"
+          if ($LASTEXITCODE -ne 0) { throw "Portable package verification failed" }
       - name: Save the receipts, etude stems and owned window frames
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -109,5 +117,6 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/*.json
             ${{ runner.temp }}/reference3187/proof/*.wav
             ${{ runner.temp }}/reference3187/proof/*.mid
+            ${{ runner.temp }}/reference3187/proof/*.zip
             ${{ runner.temp }}/reference3187/proof/window/*.png
             ${{ runner.temp }}/reference3187/proof/window/*.json

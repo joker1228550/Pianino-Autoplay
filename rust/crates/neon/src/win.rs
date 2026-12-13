@@ -230,7 +230,10 @@ fn open_bank(requested: &Path, default: &Path, ci: bool) -> Result<Bank, String>
     ];
     let read = |path: &Path| -> Result<Bank, String> {
         let bytes = read_file(path, 28_681_288).map_err(|e| {
-            format!("Не удалось прочитать звуковой банк:\n{}\n{e}", path.display())
+            format!(
+                "Не удалось прочитать звуковой банк:\n{}\n{e}",
+                path.display()
+            )
         })?;
         if pianino_midi::project_file::sha256(&bytes) != STOCK {
             return Err("Файл не совпадает со штатным банком Pianino 3.18.7".into());

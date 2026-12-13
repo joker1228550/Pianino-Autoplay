@@ -1,0 +1,114 @@
+"""Package exactly the binary that passed the Windows portable startup probe.
+
+No publishing or signing. The stock CC0 bank is the only external resource.
+"""
+import argparse
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import struct
+import tempfile
+from zipfile import ZIP_DEFLATED, ZipFile
+
+BANK = "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+README = """Pianino Studio 3.18.7 Rust — внутренняя тестовая сборка
+
+Распакуйте архив целиком. Запустите Pianino_Studio.exe двойным щелчком.
+bank.bin должен лежать рядом с программой. Внешний MIDI для старта не нужен.
+Кнопка «Открыть» позволяет выбрать собственную композицию.
+Для пустого текстового черновика используйте «+ Новая партия» или --new.
+Тестовая сборка без цифровой подписи, не установщик и не официальное обновление.
+Не заменяйте исходную программу. Пользовательские данные Rust хранятся отдельно
+в %LOCALAPPDATA%\\PianinoStudio\\NeonPreview.
+Встроенный этюд используется до выбора своей партии.
+Штатный звуковой банк: FreePats Upright Piano KW (CC0-1.0).
+Лицензия: https://creativecommons.org/publicdomain/zero/1.0/
+Шрифты не входят в архив; используются доступные шрифты Windows.
+Физический вывод звука и приём игры ещё требуют отдельной проверки.
+"""
+
+
+def digest(data):
+    return sha256(data).hexdigest()
+
+
+def validate(exe, bank, proof, commit):
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError("invalid commit")
+    if len(exe) < 64 or exe[:2] != b"MZ":
+        raise ValueError("expected a Windows EXE")
+    offset, = struct.unpack_from("<I", exe, 60)
+    if offset > len(exe) - 26 or exe[offset:offset + 4] != b"PE\0\0":
+        raise ValueError("invalid PE header")
+    if struct.unpack_from("<H", exe, offset + 4)[0] != 0x8664:
+        raise ValueError("expected Windows x64")
+    if struct.unpack_from("<H", exe, offset + 24)[0] != 0x20B:
+        raise ValueError("expected PE32+")
+    if digest(bank) != BANK or not bank.startswith(b"PNPIANO1"):
+        raise ValueError("wrong stock bank")
+    if (proof.get("commit") != commit or proof.get("passed") is not True
+            or proof.get("closed_cleanly") is not True
+            or proof.get("exe_sha256", "").lower() != digest(exe)
+            or proof.get("bank_sha256", "").lower() != BANK):
+        raise ValueError("binary, bank or commit does not match the successful window receipt")
+    startup = proof.get("portable_startup", {})
+    if (startup.get("ordinary_launch") is not True
+            or startup.get("external_midi") is not False
+            or startup.get("bank_sha256", "").lower() != BANK
+            or startup.get("clean_ci_exits") != 4
+            or startup.get("rejected") != ["MissingScore", "WrongBank", "MissingBank", "NewWithScore"]):
+        raise ValueError("missing successful two-file startup evidence")
+
+
+def package(exe_path, bank_path, receipt, commit, output):
+    exe = exe_path.read_bytes()
+    bank = bank_path.read_bytes()
+    proof = json.loads(receipt.read_text(encoding="utf-8-sig"))
+    validate(exe, bank, proof, commit)
+    files = {
+        "Pianino_Studio.exe": exe,
+        "bank.bin": bank,
+        "README_RU.txt": README.encode("utf-8"),
+        "build.json": (json.dumps({
+            "version": "3.18.7",
+            "commit": commit,
+            "unsigned": True,
+            "ordinary_start_without_external_midi": True,
+            "window_receipt_sha256": digest(receipt.read_bytes()),
+            "exe_sha256": digest(exe),
+            "bank_sha256": BANK,
+        }, indent=2, ensure_ascii=False) + "\n").encode("utf-8"),
+    }
+    files["SHA256SUMS.txt"] = "".join(
+        f"{digest(data)}  {name}\n" for name, data in files.items()
+    ).encode("ascii")
+    if output.exists():
+        raise FileExistsError(output)
+    # Publish only after the ZIP has been read back and verified. A hard link
+    # refuses to overwrite an existing file even if it appears during packing.
+    with tempfile.TemporaryDirectory(dir=output.parent) as folder:
+        temporary = Path(folder) / "portable.zip"
+        with ZipFile(temporary, "x", compression=ZIP_DEFLATED) as archive:
+            for name, data in files.items():
+                archive.writestr(name, data)
+        with ZipFile(temporary) as archive:
+            if archive.namelist() != list(files) or archive.testzip() is not None:
+                raise ValueError("invalid portable ZIP")
+            for name, data in files.items():
+                if digest(archive.read(name)) != digest(data):
+                    raise ValueError("portable ZIP member mismatch")
+        os.link(temporary, output)
+    print(f"M1_PORTABLE_PACKAGE {output.name} sha256={digest(output.read_bytes())}")
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("exe", type=Path)
+    p.add_argument("bank", type=Path)
+    p.add_argument("receipt", type=Path)
+    p.add_argument("commit")
+    p.add_argument("output", type=Path)
+    a = p.parse_args()
+    package(a.exe, a.bank, a.receipt, a.commit, a.output)
