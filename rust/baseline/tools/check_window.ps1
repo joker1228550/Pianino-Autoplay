@@ -648,6 +648,12 @@ function Get-PianinoBitmap($Target, [int]$Width, [int]$Height, [string]$FrameNam
     }
 }
 
+function Get-PianinoCaptureReceipt([string]$Name) {
+    $matches=@($evidence.captures | Where-Object { $_.file -ceq "$Name.png" })
+    if ($matches.Count -ne 1) { throw "Expected exactly one reference frame: $Name" }
+    return $matches[0]
+}
+
 function Save-PianinoFrame([string]$Name, [string]$State, [int]$Width, [int]$Height,
                            [switch]$Hud, [int]$FreezeMs = 0) {
     $target = $window
@@ -709,7 +715,7 @@ function Save-PianinoFrame([string]$Name, [string]$State, [int]$Width, [int]$Hei
         $file = Join-Path $OutputDir "$Name.png"
         $bitmap.Save($file, [Drawing.Imaging.ImageFormat]::Png)
         $hash = (Get-FileHash -LiteralPath $file).Hash.ToLowerInvariant()
-        if ($Name -eq 'playing' -and $hash -eq $evidence.captures[0].sha256) {
+        if ($Name -eq 'playing' -and $hash -eq (Get-PianinoCaptureReceipt 'ready').sha256) {
             throw 'Client did not change between ready and playing.'
         }
         $entry = [ordered]@{
@@ -797,8 +803,8 @@ function Save-PianinoFrame([string]$Name, [string]$State, [int]$Width, [int]$Hei
 function Test-PianinoResize {
     $evidence['resize_checks'] = [Collections.Generic.List[object]]::new()
     foreach ($cycle in 1..3) {
-        foreach ($index in 2,3) {
-            $expected = $evidence.captures[$index]
+        foreach ($referenceName in 'paused','compact') {
+            $expected = Get-PianinoCaptureReceipt $referenceName
             Set-PianinoClientSize $expected.width $expected.height
             if ($window.State() -ne 'Paused') { throw 'Resize resumed playback.' }
             $bitmap = Get-PianinoBitmap $window $expected.width $expected.height
@@ -846,7 +852,7 @@ function Test-PianinoPaint {
         } finally { $graphics.Dispose() }
         $copy = Join-Path $OutputDir 'pause-repeat.png'
         $bitmap.Save($copy, [Drawing.Imaging.ImageFormat]::Png)
-        if ((Get-FileHash -LiteralPath $copy).Hash -ne $evidence.captures[3].sha256) {
+        if ((Get-FileHash -LiteralPath $copy).Hash -ne (Get-PianinoCaptureReceipt 'compact').sha256) {
             throw 'Paused image changed during repeated paint.'
         }
         Remove-Item -LiteralPath $copy
