@@ -1,11 +1,99 @@
 """Verify direct migration against a synthetic library written by the pinned .NET probe."""
 import json
 import os
+import re
 import sys
 import zipfile
 from pathlib import Path
 
 from profile_plan import command, digest, fingerprint, native_receipt, require, revision_receipt, settings, snapshot
+
+
+def switch_report(text, generation, current, previous):
+    def field(name):
+        values = re.findall(r"^Switch " + re.escape(name) + r": (.+)$", text, re.MULTILINE)
+        require(len(values) == 1, "Incomplete switch report: " + name)
+        return values[0]
+    require(field("generation") == str(generation), "Wrong committed generation")
+    require(field("current") == current and field("previous") == previous, "Wrong selection")
+    head = field("HEAD SHA-256")
+    require(re.fullmatch(r"[0-9a-f]{64}", head), "Invalid journal HEAD")
+    return head
+
+
+def switch_lab(exe, work, candidate, receipt, first, first_hash):
+    lab = work / "Switch-lab"
+    command([exe, "--init-switch-lab", lab], 0)
+    command([exe, "--init-switch-lab", lab], 3)
+    revisions = lab / "revisions"
+    a = revisions / "rev-a"
+    b = revisions / "rev-b"
+    first.rename(a)
+    b_hash = native_receipt(command([exe, "--materialize-library", candidate, receipt, b], 0), b)
+    a_tag = "rev-a:" + first_hash
+    b_tag = "rev-b:" + b_hash
+    before = snapshot(revisions)
+    journal = lab / "journal"
+    zero = "0" * 64
+    read = [exe, "--switch-status", lab]
+    select = [exe, "--switch-lab", lab]
+    rollback = [exe, "--rollback-lab", lab]
+    recover = [exe, "--recover-switch-lab", lab]
+    require(switch_report(command(read, 0), 0, "-", "-") == zero, "Nonempty initial journal")
+    command([*select, "../rev-a", first_hash, zero], 3)
+    command([*select, "rev-a", zero, zero], 3)
+    require(not list(journal.iterdir()), "Invalid selection published")
+    h1 = switch_report(command([*select, "rev-a", first_hash, zero], 0), 1, a_tag, "-")
+    require(digest((journal / "00000001.commit").read_bytes()) == h1, "First HEAD differs")
+    command([*select, "rev-b", b_hash, zero], 3)
+    h2 = switch_report(command([*select, "rev-b", b_hash, h1], 0), 2, b_tag, a_tag)
+    require(h1 != h2, "No new selection")
+    require(snapshot(revisions) == before, "Switch wrote native data")
+    command([*read, h1], 3)
+    require(switch_report(command([*read, h2], 0), 2, b_tag, a_tag) == h2, "Wrong reopened HEAD")
+    # Simulate a damaged current revision. No automatic fallback is allowed;
+    # an explicit rollback may still select the independently verified previous one.
+    cover = next((b / "Music").glob("pn-import-*/*.image"))
+    original = cover.read_bytes()
+    damaged = bytearray(original)
+    damaged[0] ^= 1
+    cover.write_bytes(damaged)
+    command([*read, h2], 3)
+    h3 = switch_report(command([*rollback, h2], 0), 3, a_tag, b_tag)
+    command([*rollback, h3], 3)
+    require(digest((journal / "00000003.commit").read_bytes()) == h3, "Failed rollback changed HEAD")
+    cover.write_bytes(original)
+    require({p: v[0] for p, v in snapshot(revisions).items()} ==
+            {p: v[0] for p, v in before.items()}, "Switch changed native bytes")
+    # A partial prepared record survives for explicit recovery; it must
+    # never become a selected revision or advance the committed head.
+    partial = journal / "pending"
+    payload = b"PIANINO-SWITCH-COMMIT-1\\npartial"
+    partial.write_bytes(payload)
+    pending = digest(payload)
+    command([*read, h3], 3)
+    command([*rollback, h3], 3)
+    command([*recover, h3, zero], 3)
+    require(partial.read_bytes() == payload, "Rejected recovery changed pending")
+    require(switch_report(command([*recover, h3, pending], 0), 3, a_tag, b_tag) == h3,
+            "Recovery advanced HEAD")
+    require(not partial.exists() and (lab / "recovery" / (pending + ".pending")).read_bytes() == payload,
+            "Recovery evidence lost")
+    h4 = switch_report(command([*rollback, h3], 0), 4, b_tag, a_tag)
+    require(switch_report(command([*read, h4], 0), 4, b_tag, a_tag) == h4, "Reopened rollback differs")
+    require(len(list(journal.glob("*.commit"))) == 4, "Unexpected commit count")
+    # Internal integrity plus external HEAD: truncation of a valid tail
+    # cannot be detected by the chain alone.
+    last = journal / "00000004.commit"
+    saved = last.read_bytes()
+    last.unlink()
+    command([*read, h4], 3)
+    last.write_bytes(saved)
+    command([*read, h4], 0)
+    print("M1_SWITCH_LAB_PASS 4 commits, stale HEAD, explicit rollback, damage, partial recovery")
+    return {"switch_head": h4, "switch_commits": 4, "stale_rejected": True,
+            "corrupt_current_refused": True, "rollback": True, "partial_preserved": True,
+            "external_head_truncation_refused": True, "actual_profile_activated": False}
 
 
 def run(exe, work):
@@ -115,7 +203,10 @@ def run(exe, work):
     command([exe, "--check-native", moved, native_hash], 3)
     attachments[0].write_bytes(original)
     command([exe, "--check-native", moved, native_hash], 0)
-    return {"schema": "pianino.profile-disk-proof.v1", "commit": os.environ.get("GITHUB_SHA"),
+    switching = switch_lab(exe, work, candidate, receipt, moved, native_hash)
+    require(snapshot(candidate) == staged and snapshot(profile) == before and not target.exists(),
+            "Switching changed original or active profile")
+    return {"schema": "pianino.profile-disk-proof.v1", **switching, "commit": os.environ.get("GITHUB_SHA"),
             "plan_sha256": sha, "archive_sha256": digest(archive.read_bytes()),
             "revision_sha256": receipt, "readback": True, "tamper_refused": True,
             "native_sha256": native_hash, "native_relocated": True, "native_tamper_refused": True,

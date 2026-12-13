@@ -1356,6 +1356,26 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
     if msg == 0x815a && wp == 0 && lp == 0 {
         return isize::from(ci_direct_client(hwnd).is_some());
     }
+    // Cross-process WM_IME_CHAR can involve system IME message conversion.
+    // In CI deliver that exact native message from the owning GUI thread,
+    // with no APP borrow held, and require its synchronous acknowledgement.
+    if msg == 0x815b && lp == 1 && wp <= u16::MAX as usize {
+        let enabled = APP.with(|slot| {
+            slot.try_borrow().ok().is_some_and(|a| {
+                a.as_ref().is_some_and(|app| app.ci && app.book.text.is_some()
+                    && app.music.is_none() && app.history.panel.is_none())
+            })
+        });
+        if enabled {
+            // SAFETY: this is the owner HWND and a scalar UTF-16 unit.
+            // No pointer or OS-specific IME buffer crosses processes.
+            unsafe {
+                SendMessageW(hwnd, ime::CHARACTER, wp, lp);
+            }
+            return 1;
+        }
+        return 0;
+    }
     // The compact layout changes every column. Windows must not preserve
     // pixels from the previous client when shrinking across a display edge.
     if msg == 0x46 && lp != 0 {

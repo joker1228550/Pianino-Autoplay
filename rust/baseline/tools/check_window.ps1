@@ -157,7 +157,11 @@ public sealed class PianinoWindowProbe {
         Query(active ? 0x010Du : 0x010Eu, IntPtr.Zero, 0);
     }
     public void Converted(string text) {
-        foreach(char unit in text) Query(0x0286u, new IntPtr((int)unit), 1);
+        // Owner-thread SendMessageW delivers the actual WM_IME_CHAR.
+        // Every UTF-16 unit must be acknowledged, including surrogates.
+        foreach(char unit in text)
+            if (Query(0x815Bu, new IntPtr((int)unit), 1) != 1)
+                throw new InvalidOperationException("IME owner-thread delivery refused.");
     }
     public void LayoutNotification() {
         CheckOwner();

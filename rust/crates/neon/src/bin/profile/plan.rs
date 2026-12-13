@@ -700,7 +700,9 @@ mod tests {
 pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), String>> {
     let command = args.first()?.to_str()?;
     let count = match command {
-        "--init-switch-lab" | "--switch-status" => 2,
+        "--init-switch-lab" => 2,
+        "--switch-status" if args.len() == 3 => 3,
+        "--switch-status" => 2,
         "--rollback-lab" => 3,
         "--recover-switch-lab" => 4,
         "--switch-lab" => 5,
@@ -713,7 +715,7 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
     let text = |index: usize| args[index].to_str().ok_or_else(|| "Нужен Unicode аргумент.".to_owned());
     Some((|| match command {
         "--init-switch-lab" => switch_lab::init(path),
-        "--switch-status" => switch_lab::status(path),
+        "--switch-status" => switch_lab::status(path, if args.len() == 3 { Some(text(2)?) } else { None }),
         "--switch-lab" => switch_lab::select(path, text(2)?, text(3)?, text(4)?),
         "--rollback-lab" => switch_lab::rollback(path, text(2)?),
         "--recover-switch-lab" => switch_lab::recover(path, text(2)?, text(3)?),

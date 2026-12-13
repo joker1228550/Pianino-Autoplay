@@ -7,6 +7,7 @@ use super::{comparable, destination, directory_identity, hex, native, probe, rev
 use crate::{State, bundle, checked_path, redirected, state, verify};
 use pianino_midi::project_file::sha256;
 use std::{
+    collections::HashMap,
     fs::{self, File, OpenOptions},
     io::Read,
     path::{Path, PathBuf},
@@ -137,7 +138,7 @@ fn lock(path: &Path) -> Result<File> {
         if unsafe { flock(file.as_raw_fd(), 2 | 4) } != 0 {
             return Err(BUSY.into());
         }
-        return check_lock(file, path, &canonical);
+        check_lock(file, path, &canonical)
     }
     #[cfg(windows)]
     {
@@ -351,7 +352,7 @@ impl Lab {
         self.path.join("journal/pending")
     }
 
-    fn head(&self) -> Result<Head> {
+    fn journal(&self) -> Result<(Head, HashMap<String, [u8; 32]>)> {
         self.check()?;
         let dir = self.path.join("journal");
         let mut count = 0u32;
@@ -375,11 +376,21 @@ impl Lab {
             }
         }
         let mut head = Head::default();
+        let mut identities = HashMap::new();
         for generation in 1..=count {
             head = advance(&head, &read(&dir.join(commit_name(generation)), MAX_RECORD)?)?;
+            if let Some(rev) = &head.current {
+                if identities.insert(rev.id.clone(), rev.manifest).is_some_and(|old| old != rev.manifest) {
+                    return Err("Имя ревизии повторно связано с другим манифестом.".into());
+                }
+            }
         }
         self.check()?;
-        Ok(head)
+        Ok((head, identities))
+    }
+
+    fn head(&self) -> Result<Head> {
+        self.journal().map(|(head, _)| head)
     }
 
     fn pending_bytes(&self) -> Result<Option<Vec<u8>>> {
@@ -433,8 +444,14 @@ impl Lab {
         validate: impl Fn() -> Result<()>,
         boundary: impl Fn(Phase),
     ) -> Result<Head> {
-        if self.pending_bytes()?.is_some() || self.head()? != *head {
+        let (actual, identities) = self.journal()?;
+        if self.pending_bytes()?.is_some() || actual != *head {
             return Err("Есть незавершённая запись или изменился HEAD.".into());
+        }
+        if next.as_ref().is_some_and(|rev| {
+            identities.get(&rev.id).is_some_and(|old| *old != rev.manifest)
+        }) {
+            return Err("Имя уже связано с другой ревизией. Выберите новое имя.".into());
         }
         let bytes = record(head, action, next)?;
         validate()?;
@@ -500,12 +517,22 @@ enum Phase {
     Published,
 }
 
-pub(super) fn status(path: &Path) -> Result<()> {
+pub(super) fn status(path: &Path, expected: Option<&str>) -> Result<()> {
     let lab = Lab::open(path)?;
     let head = lab.head()?;
     lab.report(&head)?;
+    // An independently retained HEAD also detects removal of the final
+    // valid commit(s), which internal chain checks alone cannot detect.
+    if let Some(expected) = expected {
+        if digest(expected)? != head.hash {
+            return Err(STALE.into());
+        }
+    }
     // Never auto-fallback to a different revision after corruption.
     lab.verify_revision(&head.current)?;
+    if lab.pending_bytes()?.is_some() {
+        return Err("Незавершённая запись требует явного восстановления.".into());
+    }
     println!("Стенд проверен. Приложение не переключалось.");
     Ok(())
 }
@@ -583,6 +610,7 @@ mod tests {
         assert!(lab.require_head(&hex(&ZERO)).is_err());
         let h2 = lab.commit(&h1, Action::Select, &b, || Ok(()), |_| {}).unwrap();
         assert_eq!(h2.previous, a);
+        assert!(lab.commit(&h2, Action::Select, &revision("rev-a", 9), || Ok(()), |_| {}).is_err());
         let h3 = lab.commit(&h2, Action::Rollback, &a, || Ok(()), |_| {}).unwrap();
         assert_eq!(h3.current, a);
         assert_eq!(h3.previous, b);
@@ -606,6 +634,10 @@ mod tests {
     fn crash_worker() {
         let path = PathBuf::from(std::env::var_os("PN_SWITCH_TEST_ROOT").unwrap());
         let phase = std::env::var("PN_SWITCH_TEST_PHASE").unwrap();
+        if phase == "busy" {
+            assert!(Lab::open(&path).is_err());
+            std::process::exit(87);
+        }
         let lab = Lab::open(&path).unwrap();
         let head = lab.head().unwrap();
         let target = revision("rev-next", 7);
@@ -617,6 +649,21 @@ mod tests {
             }
         }).unwrap();
         panic!("fault boundary not reached");
+    }
+
+    #[test]
+    fn second_process_cannot_open_locked_journal() {
+        let f = Fixture::new();
+        let lab = Lab::open(&f.0).unwrap();
+        let child = Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "plan::switch_lab::tests::crash_worker", "--ignored", "--nocapture"])
+            .env("PN_SWITCH_TEST_ROOT", &f.0)
+            .env("PN_SWITCH_TEST_PHASE", "busy")
+            .output().unwrap();
+        assert_eq!(child.status.code(), Some(87), "{:?}", child);
+        assert_eq!(lab.head().unwrap(), Head::default());
+        drop(lab);
+        assert!(Lab::open(&f.0).is_ok());
     }
 
     #[test]
