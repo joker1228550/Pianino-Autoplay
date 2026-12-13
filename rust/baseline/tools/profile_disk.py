@@ -3,7 +3,9 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
+import time
 import zipfile
 from pathlib import Path
 
@@ -563,6 +565,84 @@ def preparation_status(exe, work, first_start_root, candidate, native, draft):
             "preparation_status_source_required": True}
 
 
+def storage_maintenance(exe, work, native):
+    app = work / "Storage-portable"
+    scope = (work / "portable-cache-scope.txt").read_text(encoding="utf-8")
+    framed = "pianino-cache-scope-1\n12:APP:USERDATA21:APP:USERDATA/PLAYLIST"
+    require(scope == digest(framed.encode("utf-8"))[:32], "Portable scope differs from actual .NET")
+    cache = app / "Cache/profiles" / scope
+    catalog, covers = cache / "catalog", cache / "covers"
+    pages, images = sorted(catalog.glob("*.page.json")), sorted(covers.glob("auto-*.image"))
+    require(len(pages) == 2 and len(images) == 1, "Missing actual legacy cache writer output")
+    for path in [app / "UserData/playlist/keep.mid",
+                 app / "UserData/workspace/song-recognition/checkpoint.json",
+                 app / "UserData/diagnostics/game-audio/record.wav",
+                 app / "UserData/exports/song.pianino",
+                 catalog / "os-9.song.json", catalog / "view.json",
+                 catalog / ("f" * 64 + ".page.json"),
+                 covers / ("user-" + "a" * 64 + "-" + "b" * 16 + ".image"),
+                 covers / ("auto-" + "a" * 64 + "-" + "b" * 16 + ".image"),
+                 app / "Cache/profiles/other/catalog" / pages[0].name]:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"protected")
+    shutil.copyfile(pages[0], pages[0].with_suffix(".json.bak"))
+    initial = snapshot(app)
+    expected_bytes = sum(path.stat().st_size for path in pages + images)
+    usage = command([exe, "--storage-usage", app, "legacy-app"], 0)
+    require("complete=true\n" in usage and f"total.files={len(initial)}\n" in usage and
+            f"total.logical-bytes={sum(p.stat().st_size for p in app.rglob('*') if p.is_file())}\n" in usage,
+            "Logical size report differs")
+    for category in ["music", "recognition-protected", "recordings", "exports",
+                     "catalog-cache", "cover-cache", "other-profile-protected"]:
+        require(f"category={category};" in usage, "Missing protected storage category")
+    native_before = snapshot(native)
+    require("category=music;" in command([exe, "--storage-usage", native, "native"], 0),
+            "Native inventory absent")
+
+    def plan():
+        text = command([exe, "--plan-cache-cleanup", app, "pages,covers"], 0)
+        match = re.findall(r"^plan.sha256=([0-9a-f]{64})$", text, re.MULTILINE)
+        require(len(match) == 1 and "eligible.files=3\n" in text and
+                f"eligible.logical-bytes={expected_bytes}\n" in text and
+                "PN_PRIVATE_CACHE_QUERY" not in text, "Wrong cleanup proposal")
+        return match[0]
+
+    sha = plan()
+    require(plan() == sha and snapshot(app) == initial, "Plan changed cache")
+    apply = [exe, "--apply-cache-cleanup", app, "pages,covers"]
+    command([*apply, "0" * 64, "-"], 3)
+    require(snapshot(app) == initial, "Wrong receipt removed files")
+    ready, release = work / "cache-lease-ready", work / "cache-lease-release"
+    with subprocess.Popen([str(work / "bin/LegacyProbe.exe"), "--cache-lease",
+                           str(catalog), str(ready), str(release)]) as child:
+        try:
+            deadline = time.monotonic() + 8
+            while not ready.exists() and child.poll() is None and time.monotonic() < deadline:
+                time.sleep(.02)
+            require(ready.exists() and child.poll() is None, "Legacy lease not acquired")
+            command([*apply, sha, "-"], 3)
+        finally:
+            release.write_text("release", encoding="utf-8")
+            require(child.wait(timeout=10) == 0, "Legacy lease fixture failed")
+    require(snapshot(app) == initial, "Active lease allowed cleanup")
+    stop = work / "cache-cleanup-stop"
+    stop.write_text("stop", encoding="utf-8")
+    cancelled = command([*apply, sha, stop], 0)
+    require("cancelled=true\n" in cancelled and "removed.files=0\n" in cancelled and
+            snapshot(app) == initial, "Cancellation altered cache")
+    result = command([*apply, sha, "-"], 0)
+    require("removed.files=3\n" in result and f"removed.logical-bytes={expected_bytes}\n" in result and
+            "skipped.changed-or-in-use=0\n" in result, "Cache result differs")
+    removed = {str(p.relative_to(app)) for p in pages + images}
+    require(snapshot(app) == {name: row for name, row in initial.items() if name not in removed},
+            "Cleanup changed protected files, backups, or another scope")
+    command([*apply, sha, "-"], 3)
+    require(snapshot(native) == native_before, "Storage maintenance changed native revision")
+    print("M1_STORAGE_MAINTENANCE_PASS actual .NET cache, portable scope, exact accounting, legacy lease, cancel, protected files and stale plan")
+    return {"storage_maintenance": True, "storage_removed_files": 3,
+            "storage_removed_logical_bytes": expected_bytes, "storage_legacy_lease_refused": True}
+
+
 def run(exe, work, first_start_root=None):
     first_start_root = first_start_root or work / "FirstStart"
     profile = work / "profile"
@@ -720,7 +800,8 @@ def run(exe, work, first_start_root=None):
                             switching["first_start_native_sha256"], recovery["recovery_sha256"])
     status = preparation_status(exe, work, first_start_root, candidate,
                                 work / "Switch-lab/revisions/rev-b", drafts)
-    return {"schema": "pianino.profile-disk-proof.v1", **switching, **mapping, **preferences, **recovery, **drafts, **status, "map_tamper_refused": True,
+    maintenance = storage_maintenance(exe, work, work / "Switch-lab/revisions/rev-b")
+    return {"schema": "pianino.profile-disk-proof.v1", **switching, **mapping, **preferences, **recovery, **drafts, **status, **maintenance, "map_tamper_refused": True,
             "settings_and_queue_tamper_refused": True, "commit": os.environ.get("GITHUB_SHA"),
             "plan_sha256": sha, "archive_sha256": digest(archive.read_bytes()),
             "revision_sha256": receipt, "readback": True, "tamper_refused": True,

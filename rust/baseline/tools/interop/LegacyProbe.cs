@@ -173,6 +173,8 @@ internal static class LegacyProbe
         Check(row != null && draftHistory.Load().HasRawDraft &&
             draftHistory.Load().RawNotation == rawDraft.RawNotation && versions.List().Count == 2,
             "Legacy draft/history writer did not persist");
+        StorageCase(Path.Combine(Path.GetDirectoryName(root), "Storage-portable"),
+            request(entries[0]), metadata.ReadAsync(request(entries[0]), Token).GetAwaiter().GetResult().CoverBytes);
         LibraryBundleService.ExportAsync(output, library, workspace, library.Entries, metadata, request, Token)
             .GetAwaiter().GetResult();
         var saved = Manifest(output);
@@ -183,6 +185,45 @@ internal static class LegacyProbe
             && saved.Songs[0].Title == "Мой дуэт" && saved.Songs[0].UserTitle
             && saved.Songs[0].CoverHash == source.Songs[0].CoverHash && saved.Songs[0].OriginalIncluded,
             "3.18.7 export differs from the imported library");
+    }
+
+    // Actual writer and scope resolver, no network or live profile.
+    private static void StorageCase(string app, SongMetadataRequest request, byte[] png)
+    {
+        string settings = Directory.CreateDirectory(Path.Combine(app, "UserData")).FullName;
+        string playlist = Directory.CreateDirectory(Path.Combine(settings, "playlist")).FullName;
+        string scope = WorkspaceStorage.CacheScope(app, settings, playlist);
+        string cache = Path.Combine(app, "Cache", "profiles", scope);
+        string catalog = Path.Combine(cache, "catalog");
+        string covers = Path.Combine(cache, "covers");
+        var disk = new OnlineCatalogDiskStore(Path.Combine(playlist, "catalog"), cacheDirectory: catalog);
+        for (int page = 1; page <= 2; page++)
+        {
+            var query = new OnlineSequencerCatalogQuery { Search = "PN_PRIVATE_CACHE_QUERY", Page = page };
+            var value = new OnlineSequencerCatalogPage { Page = page };
+            value.Items.Add(new OnlineSequencerCatalogItem { Id = 100 + page, Title = "Тест", Author = "Автор" });
+            disk.StorePage(query, value, Token);
+        }
+        var store = new SongMetadataStore(Path.Combine(settings, "workspace", "metadata"), automaticCoverDirectory: covers);
+        Check(SongMetadataStore.ValidCover(png), "Storage fixture cover missing");
+        store.Remember(request, new SongMetadata { CoverBytes = png, Title = "Автообложка" }, null, true);
+        Check(Directory.GetFiles(catalog, "*.page.json").Length == 2 &&
+            Directory.GetFiles(covers, "auto-*.image").Length == 1, "Legacy cache fixtures missing");
+        File.WriteAllText(Path.Combine(Path.GetDirectoryName(app), "portable-cache-scope.txt"), scope, new UTF8Encoding(false));
+    }
+
+    private static void HoldCacheLease(string directory, string ready, string release)
+    {
+        using (ApplicationCacheStorage311.AcquireLease(directory))
+        {
+            File.WriteAllText(ready, "held");
+            var deadline = DateTime.UtcNow.AddSeconds(25);
+            while (!File.Exists(release))
+            {
+                Check(DateTime.UtcNow < deadline, "Cache test lease timed out");
+                Thread.Sleep(20);
+            }
+        }
     }
 
     // A separate, entirely synthetic profile, using the real metadata store.
@@ -235,6 +276,11 @@ internal static class LegacyProbe
         try
         {
             Check(args.Length == 4, "Expected profile, v1 input, new export, Neon 2 input");
+            if (args[0] == "--cache-lease")
+            {
+                HoldCacheLease(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), Path.GetFullPath(args[3]));
+                return 0;
+            }
             if (args[0] == "--metadata")
             {
                 MetadataCase(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), Path.GetFullPath(args[3]));

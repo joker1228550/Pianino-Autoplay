@@ -5,7 +5,7 @@
 //! the legacy .pianino-cache.lock sharing protocol and file-handle deletion.
 use super::{destination, hex, revision_check, storage};
 use crate::{State, checked_path, redirected, state, verify};
-use pianino_midi::project_file::sha256;
+use pianino_midi::{legacy::JsonReader, project_file::sha256};
 use std::{
     fs::{self, File, OpenOptions},
     io::Read,
@@ -70,6 +70,84 @@ impl Category {
                 .and_then(|s| s.strip_suffix(".image"))
                 .and_then(|s| s.split_once('-'))
                 .is_some_and(|(key, hash)| lower_hex(key, 64) && lower_hex(hash, 16)),
+        }
+    }
+}
+
+// A familiar filename alone is insufficient evidence of a legacy cache.
+fn page_matches(name: &str, bytes: &[u8]) -> bool {
+    fn decode(name: &str, bytes: &[u8]) -> std::result::Result<(), &'static str> {
+        const INVALID: &str = "Некорректная страница.";
+        let text = std::str::from_utf8(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes)).map_err(|_| INVALID)?;
+        let mut reader = JsonReader::new(text);
+        let mut query = String::new();
+        let mut page = 0u32;
+        reader.object(&["Version", "QueryUrl", "SavedUtcTicks", "Page"], |r, key| {
+            match key {
+                "Version" if r.number()? == "1" => (),
+                "Version" => return Err(INVALID),
+                "QueryUrl" => query = r.string()?.into_owned(),
+                "SavedUtcTicks" => {
+                    if r.number()?.parse::<u64>().map_err(|_| INVALID)? > 3155378975999999999 {
+                        return Err(INVALID);
+                    }
+                }
+                "Page" => r.object(&["Page", "HasMore", "Items"], |r, key| {
+                    match key {
+                        "Page" => page = r.number()?.parse().map_err(|_| INVALID)?,
+                        "HasMore" => { r.boolean()?; }
+                        "Items" => {
+                            let mut count = 0;
+                            r.array(|r| {
+                                count += 1;
+                                if count > 500 { return Err(INVALID); }
+                                r.object(&["Id", "Title", "Author", "CoverUrl", "Duration", "Notes", "Plays", "HasDuration", "HasNotes", "HasPlays"], |r, key| {
+                                    match key {
+                                        "Id" => { if r.number()?.parse::<u32>().map_err(|_| INVALID)? == 0 { return Err(INVALID); } }
+                                        "Notes" | "Plays" => { r.number()?.parse::<u32>().map_err(|_| INVALID)?; }
+                                        "Title" | "Author" | "CoverUrl" | "Duration" => {
+                                            if !r.null() { r.string()?; }
+                                        }
+                                        "HasDuration" | "HasNotes" | "HasPlays" => { r.boolean()?; }
+                                        _ => return Err(INVALID),
+                                    }
+                                    Ok(())
+                                })
+                            })?;
+                        }
+                        _ => return Err(INVALID),
+                    }
+                    Ok(())
+                })?,
+                _ => return Err(INVALID),
+            }
+            Ok(())
+        })?;
+        reader.finish()?;
+        let query_page = query.rsplit_once("&page=").and_then(|(_, value)| value.parse::<u32>().ok());
+        if query.len() > 4096
+            || !query.starts_with("https://onlinesequencer.net/sequences?search=")
+            || !(1..=10000).contains(&page)
+            || query_page != Some(page)
+            || name != format!("{}.page.json", hex(&sha256(query.as_bytes())))
+        {
+            return Err(INVALID);
+        }
+        Ok(())
+    }
+    decode(name, bytes).is_ok()
+}
+
+fn content_matches(category: Category, name: &str, bytes: &[u8], digest: &[u8; 32]) -> bool {
+    match category {
+        Category::Pages => page_matches(name, bytes),
+        Category::Covers => {
+            let image = bytes.starts_with(b"\x89PNG\r\n\x1a\n")
+                || bytes.starts_with(b"\xff\xd8\xff")
+                || bytes.starts_with(b"GIF87a")
+                || bytes.starts_with(b"GIF89a")
+                || bytes.starts_with(b"BM");
+            image && name.ends_with(&format!("-{}.image", &hex(digest)[..16]))
         }
     }
 }
@@ -176,7 +254,8 @@ struct Stamp {
     hash: [u8; 32],
 }
 
-fn stamp(handle: &File, path: &Path, limit: u64) -> Result<Stamp> {
+fn stamp(handle: &File, path: &Path, category: Category) -> Result<Stamp> {
+    let limit = category.limit();
     let canonical = fs::canonicalize(path).map_err(|_| BAD)?;
     let meta = handle.metadata().map_err(|_| BAD)?;
     if !meta.is_file()
@@ -206,12 +285,17 @@ fn stamp(handle: &File, path: &Path, limit: u64) -> Result<Stamp> {
     {
         return Err(BAD.into());
     }
+    let hash = sha256(&bytes);
+    let name = path.file_name().and_then(|s| s.to_str()).ok_or(BAD)?;
+    if !category.accepts(name) || !content_matches(category, name, &bytes, &hash) {
+        return Err(BAD.into());
+    }
     Ok(Stamp {
         size: meta.len(),
         modified: modified.duration_since(UNIX_EPOCH).map_err(|_| BAD)?.as_nanos(),
         volume,
         file,
-        hash: sha256(&bytes),
+        hash,
     })
 }
 
@@ -285,7 +369,7 @@ impl Plan {
                 area.guard.check()?;
                 let path = area.path.join(&name);
                 let item = open_candidate(&path)
-                    .and_then(|handle| stamp(&handle, &path, area.category.limit()));
+                    .and_then(|handle| stamp(&handle, &path, area.category));
                 let Ok(stamp) = item else {
                     skipped += 1;
                     continue;
@@ -396,7 +480,7 @@ fn remove(area: &Area, candidate: &Candidate) -> Result<()> {
         .custom_flags(0x00200000)
         .open(&path)
         .map_err(|_| BAD)?;
-    if stamp(&handle, &path, area.category.limit())? != candidate.stamp {
+    if stamp(&handle, &path, area.category)? != candidate.stamp {
         return Err(BAD.into());
     }
     area.guard.check()?;
@@ -511,9 +595,10 @@ mod tests {
             self.0.join("Cache/profiles").join(storage::portable_scope()).join(category.folder())
         }
 
-        fn page(&self, digit: char, bytes: &[u8]) -> PathBuf {
-            let path = self.area(Category::Pages).join(format!("{}.page.json", digit.to_string().repeat(64)));
-            fs::write(&path, bytes).unwrap();
+        fn page(&self, page: u32) -> PathBuf {
+            let query = format!("https://onlinesequencer.net/sequences?search=fixture&sort=1&date=1&type=1&page={page}");
+            let path = self.area(Category::Pages).join(format!("{}.page.json", hex(&sha256(query.as_bytes()))));
+            fs::write(&path, format!(r#"{{"Version":1,"QueryUrl":"{query}","SavedUtcTicks":1,"Page":{{"Page":{page},"HasMore":false,"Items":[]}}}}"#)).unwrap();
             path
         }
     }
@@ -527,7 +612,8 @@ mod tests {
     #[test]
     fn only_writer_names_in_exact_portable_scope_are_candidates() {
         let f = Fixture::new();
-        let page = f.page('a', b"page");
+        let page = f.page(1);
+        let original = fs::read(&page).unwrap();
         let pages = f.area(Category::Pages);
         for name in ["os-1.song.json", "view.json", "unknown", "other.page.json"] {
             fs::write(pages.join(name), b"keep").unwrap();
@@ -541,7 +627,7 @@ mod tests {
         fs::remove_file(alias).unwrap();
         let first = Plan::build(&cache).unwrap();
         assert_eq!(first.candidates.len(), 1);
-        assert_eq!(first.bytes, 4);
+        assert_eq!(first.bytes, original.len() as u64);
         assert_eq!(first.digest, Plan::build(&cache).unwrap().digest);
         fs::write(&page, b"edit").unwrap();
         assert_ne!(first.digest, Plan::build(&cache).unwrap().digest);
@@ -554,27 +640,30 @@ mod tests {
     fn cancellation_and_locked_file_preserve_remaining_and_protected_data() {
         use std::os::windows::fs::OpenOptionsExt;
         let f = Fixture::new();
-        let a = f.page('a', b"first");
-        let b = f.page('b', b"second");
-        let c = f.page('c', b"third");
+        for page in 1..=3 {
+            f.page(page);
+        }
         let keep = f.0.join("UserData/playlist/original.mid");
         fs::write(&keep, b"keep").unwrap();
         let cache = Cache::open(&f.0, &[Category::Pages]).unwrap();
         let plan = Plan::build(&cache).unwrap();
+        let paths: Vec<_> = plan.candidates.iter().map(|row| cache.areas[row.area].path.join(&row.name)).collect();
+        assert_eq!(paths.len(), 3);
+        let original_b = fs::read(&paths[1]).unwrap();
         let guard = lease(&cache.areas[0]).unwrap();
         assert!(lease(&cache.areas[0]).is_err());
-        let locked = OpenOptions::new().read(true).share_mode(0).open(&b).unwrap();
+        let locked = OpenOptions::new().read(true).share_mode(0).open(&paths[1]).unwrap();
         let mut calls = 0;
         let result = execute(&cache, &plan, || { calls += 1; calls > 2 }).unwrap();
         assert_eq!(result.removed, 1);
-        assert_eq!(result.bytes, 5);
+        assert_eq!(result.bytes, plan.candidates[0].stamp.size);
         assert_eq!(result.failed, 1);
         assert_eq!(result.remaining, 1);
         assert!(result.cancelled);
-        assert!(!a.exists() && c.exists());
+        assert!(!paths[0].exists() && paths[2].exists());
         drop(locked);
         drop(guard);
-        assert_eq!(fs::read(b).unwrap(), b"second");
+        assert_eq!(fs::read(&paths[1]).unwrap(), original_b);
         assert_eq!(fs::read(keep).unwrap(), b"keep");
         assert_ne!(plan.digest, Plan::build(&cache).unwrap().digest);
     }
