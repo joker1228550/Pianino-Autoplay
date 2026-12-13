@@ -164,7 +164,10 @@ impl Scan {
                     self.unavailable += 1;
                     continue;
                 };
-                let usage = self.groups.entry(category(mode, relative, scope)).or_default();
+                let usage = self
+                    .groups
+                    .entry(category(mode, relative, scope))
+                    .or_default();
                 usage.files += 1;
                 usage.bytes = usage.bytes.saturating_add(meta.len());
             } else {
@@ -190,14 +193,20 @@ pub(super) fn report(root: &Path, mode: &str) -> Result<(), String> {
     for (name, value) in scan.groups {
         total.files += value.files;
         total.bytes = total.bytes.saturating_add(value.bytes);
-        println!("category={name};files={};logical-bytes={}", value.files, value.bytes);
+        println!(
+            "category={name};files={};logical-bytes={}",
+            value.files, value.bytes
+        );
     }
     println!("total.files={}", total.files);
     println!("total.logical-bytes={}", total.bytes);
     println!("skipped.links={}", scan.links);
     println!("skipped.unavailable={}", scan.unavailable);
     println!("limited={}", scan.limited);
-    println!("complete={}", !scan.limited && scan.unavailable == 0 && scan.links == 0);
+    println!(
+        "complete={}",
+        !scan.limited && scan.unavailable == 0 && scan.links == 0
+    );
     println!("allocation=not-measured");
     println!("snapshot=non-atomic");
     println!("writes=none");
@@ -213,16 +222,30 @@ mod tests {
     fn usage_counts_fixed_areas_and_unknown_without_following_links() {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let root = std::env::temp_dir().join(format!(
-            "pn-usage-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)
+            "pn-usage-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
         ));
         fs::create_dir(&root).unwrap();
         let scope = portable_scope();
         for (path, data) in [
             ("UserData/playlist/keep.mid".to_owned(), b"abc".as_slice()),
-            ("UserData/workspace/original-midi/one.mid".to_owned(), b"12345".as_slice()),
-            ("UserData/workspace/song-recognition/checkpoint".to_owned(), b"abcde".as_slice()),
-            (format!("Cache/profiles/{scope}/covers/cover.image"), b"12".as_slice()),
-            ("Cache/profiles/other/covers/keep".to_owned(), b"9876".as_slice()),
+            (
+                "UserData/workspace/original-midi/one.mid".to_owned(),
+                b"12345".as_slice(),
+            ),
+            (
+                "UserData/workspace/song-recognition/checkpoint".to_owned(),
+                b"abcde".as_slice(),
+            ),
+            (
+                format!("Cache/profiles/{scope}/covers/cover.image"),
+                b"12".as_slice(),
+            ),
+            (
+                "Cache/profiles/other/covers/keep".to_owned(),
+                b"9876".as_slice(),
+            ),
         ] {
             let file = root.join(path);
             fs::create_dir_all(file.parent().unwrap()).unwrap();
@@ -248,8 +271,17 @@ mod tests {
     #[test]
     fn protected_classes_do_not_rely_on_extensions() {
         let scope = portable_scope();
-        assert_eq!(category(Mode::Native, Path::new("Music/asset.tmp"), &scope), "music");
-        assert_eq!(category(Mode::Native, Path::new("Versions/old.pending"), &scope), "versions");
-        assert_eq!(category(Mode::Native, Path::new("unknown/image.png"), &scope), "unknown-protected");
+        assert_eq!(
+            category(Mode::Native, Path::new("Music/asset.tmp"), &scope),
+            "music"
+        );
+        assert_eq!(
+            category(Mode::Native, Path::new("Versions/old.pending"), &scope),
+            "versions"
+        );
+        assert_eq!(
+            category(Mode::Native, Path::new("unknown/image.png"), &scope),
+            "unknown-protected"
+        );
     }
 }
