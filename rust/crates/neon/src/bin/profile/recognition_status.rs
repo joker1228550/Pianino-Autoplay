@@ -9,12 +9,23 @@ use std::{collections::BTreeSet, fmt::Write as _, path::Path};
 const LIMIT: u64 = 4 * 1024 * 1024;
 const BAD: &str = "Некорректная история распознавания.";
 const STATES: [&str; 10] = [
-    "queued", "preparing", "downloading", "recognizing", "finalizing", "ready",
-    "no-notes", "failed", "cancelled", "interrupted",
+    "queued",
+    "preparing",
+    "downloading",
+    "recognizing",
+    "finalizing",
+    "ready",
+    "no-notes",
+    "failed",
+    "cancelled",
+    "interrupted",
 ];
 
 pub(super) fn guid(value: &str) -> bool {
-    value.len() == 32 && value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    value.len() == 32
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 pub(super) fn text(bytes: &[u8]) -> Result<&str, &'static str> {
@@ -82,8 +93,11 @@ fn parse(bytes: &[u8], root: &Path) -> Result<Summary, &'static str> {
                     }
                     Ok(())
                 })?;
-                if !guid(&id) || status >= STATES.len() || attempt > 1_000_000
-                    || (projection && mode != 1) || !ids.insert(id.clone())
+                if !guid(&id)
+                    || status >= STATES.len()
+                    || attempt > 1_000_000
+                    || (projection && mode != 1)
+                    || !ids.insert(id.clone())
                 {
                     return Err(BAD);
                 }
@@ -130,7 +144,9 @@ pub(super) fn inspect(root: &Path) -> Result<Inspection, String> {
                 binding.push(0);
             }
             State::File(size) if size <= LIMIT => {
-                if let Ok(bytes) = verify::read_stable_limited(&probe(path, "recognition-queue"), LIMIT) {
+                if let Ok(bytes) =
+                    verify::read_stable_limited(&probe(path, "recognition-queue"), LIMIT)
+                {
                     binding.push(1);
                     binding.extend(sha256(&bytes));
                     if let Ok(summary) = parse(&bytes, root) {
@@ -162,10 +178,16 @@ pub(super) fn inspect(root: &Path) -> Result<Inspection, String> {
     let lock = root.join("queue.lock");
     let lease = match state(&lock) {
         State::Missing => "missing",
-        State::File(0) if verify::read_stable_limited(&probe(lock, "queue-lease"), 0).is_ok() => "readable-not-proof-of-idle",
+        State::File(0) if verify::read_stable_limited(&probe(lock, "queue-lease"), 0).is_ok() => {
+            "readable-not-proof-of-idle"
+        }
         _ => "busy-or-unavailable",
     };
-    writeln!(text, "lease={lease}\nlive-worker=not-observed\nbackup-selection=none\nwrites=none").unwrap();
+    writeln!(
+        text,
+        "lease={lease}\nlive-worker=not-observed\nbackup-selection=none\nwrites=none"
+    )
+    .unwrap();
     Ok(Inspection { text, binding })
 }
 
