@@ -1,5 +1,14 @@
 //! Discover legacy roots and explicitly stage a verified, inactive revision.
 //! The operator supplies the application and LocalAppData roots explicitly.
+#[path = "../bundle/image.rs"]
+#[allow(dead_code)]
+mod profile_image;
+#[path = "../bundle/manifest.rs"]
+#[allow(dead_code)]
+mod profile_manifest;
+#[path = "../bundle/zip.rs"]
+#[allow(dead_code)]
+mod profile_zip;
 #[path = "profile/plan.rs"]
 mod plan;
 #[path = "../shortcut_bindings.rs"]
@@ -329,9 +338,7 @@ fn parse(
                 .next()
                 .and_then(|value| value.into_string().ok())
                 .ok_or("Не указан SHA-256 подтверждённого плана.")?;
-            if fingerprint.len() != 64
-                || !fingerprint.bytes().all(|b| b.is_ascii_hexdigit())
-            {
+            if fingerprint.len() != 64 || !fingerprint.bytes().all(|b| b.is_ascii_hexdigit()) {
                 return Err("Некорректный SHA-256 плана.");
             }
             stage = Some(StageRequest {
@@ -456,7 +463,7 @@ fn main() {
                         eprintln!("Ревизия не готова: {reason}");
                         std::process::exit(3);
                     }
-                    println!("Создана отдельная неактивная ревизия. Индекс не переносился.");
+                    println!("Создана отдельная неактивная ревизия. Активный индекс не изменён.");
                 }
             }
             Err(reason) => {
@@ -664,13 +671,7 @@ mod tests {
         let mut invalid = args;
         invalid[6] = "wrong".into();
         assert!(parse(invalid, |_| None).is_err());
-        assert!(
-            parse(
-                [app, local, "--stage".into(), dest, hash.into()],
-                |_| None
-            )
-            .is_err()
-        );
+        assert!(parse([app, local, "--stage".into(), dest, hash.into()], |_| None).is_err());
         assert!(!f.0.join("Candidate").exists());
     }
 

@@ -5,7 +5,13 @@ use pianino_midi::legacy::JsonReader as Reader;
 use std::{collections::HashSet, fmt::Write};
 
 #[cfg(test)]
+#[path = "manifest/tests.rs"]
 mod tests;
+
+// Also included by the offline profile utility, not by the UI.
+#[allow(dead_code)]
+#[path = "manifest/disk.rs"]
+pub(crate) mod disk;
 
 type Digest = [u8; 32];
 type Read<T> = Result<T, &'static str>;
@@ -233,7 +239,7 @@ fn date(r: &mut Reader<'_>) -> Read<Option<i64>> {
         .ok_or("Неверная дата .NET в library.json.")
 }
 
-fn entry(r: &mut Reader<'_>, t: &mut Track) -> Read<()> {
+fn entry(r: &mut Reader<'_>, t: &mut Track, mut source: Option<&mut String>) -> Read<()> {
     let mut filename = String::new();
     let e = &mut t.extra;
     r.object(&["Id", "FileName", "Title", "ContentHash"], |r, key| {
@@ -250,7 +256,10 @@ fn entry(r: &mut Reader<'_>, t: &mut Track) -> Read<()> {
             }
             "Kind" => e.kind = optional(r, 64)?,
             "Source" => {
-                optional(r, 8192)?;
+                let value = optional(r, 8192)?;
+                if let Some(target) = source.as_deref_mut() {
+                    *target = value;
+                }
             }
             "LastError" => {
                 optional(r, 2048)?;
@@ -307,7 +316,7 @@ fn track(r: &mut Reader<'_>) -> Read<Track> {
     let mut included = false;
     r.object(&["Entry", "FileHash"], |r, key| {
         match key {
-            "Entry" => entry(r, &mut t)?,
+            "Entry" => entry(r, &mut t, None)?,
             "FileHash" => t.digest = hash(&r.string()?, true)?,
             "OriginalIncluded" => included = r.boolean()?,
             "CoverHash" => {

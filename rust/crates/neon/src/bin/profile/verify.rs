@@ -170,11 +170,19 @@ fn same_stamp(a: &Metadata, b: &Metadata) -> bool {
 }
 
 pub(super) fn read_stable(probe: &Probe) -> Result<Vec<u8>, &'static str> {
+    read_stable_limited(probe, LIMIT)
+}
+
+// The larger limit is used only to read back our newly created archive.
+pub(super) fn read_stable_limited(
+    probe: &Probe,
+    limit: u64,
+) -> Result<Vec<u8>, &'static str> {
     let State::File(expected) = probe.state else {
         return Err("Это не доступный обычный файл.");
     };
-    if expected > LIMIT {
-        return Err("Превышен предел проверки 16 МиБ.");
+    if expected > limit {
+        return Err("Превышен предел проверки файла.");
     }
     if state(&probe.path) != probe.state {
         return Err("Метаданные изменились после обнаружения.");
@@ -195,7 +203,7 @@ pub(super) fn read_stable(probe: &Probe) -> Result<Vec<u8>, &'static str> {
     }
     let mut bytes = Vec::with_capacity(expected as usize);
     (&file)
-        .take(LIMIT + 1)
+        .take(limit + 1)
         .read_to_end(&mut bytes)
         .map_err(|_| "Не удалось прочитать файл.")?;
     let after = file.metadata().map_err(|_| "Дескриптор недоступен.")?;

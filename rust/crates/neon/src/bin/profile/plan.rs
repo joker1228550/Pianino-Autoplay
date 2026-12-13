@@ -1,5 +1,7 @@
 //! A read-only, repeatable migration proposal. Never create the target,
 //! apply settings, copy files, follow old references or start old software.
+#[path = "legacy_library.rs"]
+mod legacy_library;
 #[path = "revision.rs"]
 mod revision;
 #[path = "songs.rs"]
@@ -384,6 +386,8 @@ fn build_inner(
         "settings.json"
     });
     let mut draft = None;
+    let mut disk_index = None;
+    let mut disk_workspace = None;
     let mut budget = Budget(TOTAL_LIMIT);
     for entry in inventory.probes.iter().filter(|p| verify::eligible(p)) {
         if entry.path.file_name().is_some_and(|name| {
@@ -424,6 +428,12 @@ fn build_inner(
         ) {
             plan.block("Нужно проверить схему или состояние журнала.".into());
         }
+        if entry.path == roots.playlist.join("library.json") {
+            disk_index = Some(bytes.clone());
+        }
+        if entry.path == roots.playlist.join("workspace.json") {
+            disk_workspace = Some(bytes.clone());
+        }
         if entry.path == selected {
             match key_preview(&bytes) {
                 Ok(preview) => draft = Some(preview),
@@ -447,6 +457,13 @@ fn build_inner(
             "Индекс Rust: {status:?}; требуется отдельное согласование слияния."
         )),
     }
+    legacy_library::prepare(
+        roots,
+        disk_index.as_deref(),
+        disk_workspace.as_deref(),
+        &mut plan,
+        &mut budget,
+    );
     songs::scan(&roots.playlist, &mut plan, &mut budget);
     plan.add(format!(
         "Прочитано по бюджету: {} байт.",
@@ -457,7 +474,7 @@ fn build_inner(
             .into(),
     );
     plan.add(
-        "Сведения library.json, подборки, история и прочие схемы ещё требуют преобразования."
+        "Перенос активного индекса, корзины, очереди и остальных настроек не выполняется."
             .into(),
     );
     Ok(plan)

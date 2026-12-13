@@ -4,6 +4,7 @@ use pianino_midi::deflate::{crc32, raw};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[cfg(test)]
+#[path = "zip/tests.rs"]
 mod tests;
 
 const MIB: usize = 1024 * 1024;

@@ -3,13 +3,7 @@
 use super::{Plan, build, comparable, directory_identity, hex, probe, target_check};
 use crate::{Inventory, Roots, State, checked_path, state, verify};
 use pianino_midi::project_file::sha256;
-use std::{
-    collections::BTreeMap,
-    fmt::Write as _,
-    fs,
-    io::Write as _,
-    path::Path,
-};
+use std::{collections::BTreeMap, fmt::Write as _, fs, io::Write as _, path::Path};
 
 struct Song {
     bytes: Vec<u8>,
@@ -19,6 +13,7 @@ struct Song {
 #[derive(Default)]
 pub(super) struct Payload {
     pub(super) shortcuts: Option<Vec<u8>>,
+    pub(super) library: Option<Vec<u8>>,
     songs: BTreeMap<[u8; 32], Song>,
     names: Vec<(String, [u8; 32])>,
 }
@@ -37,9 +32,7 @@ impl Payload {
 }
 
 fn ensure_directory(path: &Path, identity: &Path) -> Result<(), &'static str> {
-    if state(path) != State::Directory
-        || comparable(directory_identity(path)?) != identity
-    {
+    if state(path) != State::Directory || comparable(directory_identity(path)?) != identity {
         return Err("Каталог ревизии изменился.");
     }
     Ok(())
@@ -66,7 +59,7 @@ fn write_new(
         .map_err(|_| "Не удалось записать файл ревизии.")?;
     drop(file);
     ensure_directory(directory, identity)?;
-    let checked = verify::read_stable(&probe(path, "staged-file"))?;
+    let checked = verify::read_stable_limited(&probe(path, "staged-file"), bytes.len() as u64)?;
     if checked != bytes {
         return Err("Файл ревизии не совпал после записи.");
     }
@@ -114,7 +107,18 @@ pub(super) fn stage(
         "PIANINO-INACTIVE-REVISION-1\nplan={fingerprint}\nshortcuts.sha256={}\n",
         hex(&sha256(&shortcuts))
     );
-    writeln!(&mut manifest, "library=deferred").unwrap();
+    if let Some(archive) = &payload.library {
+        write_new(destination, &identity, "library.pianino.zip", archive)?;
+        writeln!(
+            &mut manifest,
+            "library=portable; sha256={}; bytes={}",
+            hex(&sha256(archive)),
+            archive.len()
+        )
+        .unwrap();
+    } else {
+        writeln!(&mut manifest, "library=deferred").unwrap();
+    }
     for (digest, song) in &payload.songs {
         if sha256(&song.bytes) != *digest {
             return Err("Снимок песни изменился.");
@@ -139,14 +143,22 @@ pub(super) fn stage(
         return Err("Источник или активный профиль изменился; ревизия неполная.");
     }
     ensure_directory(&songs_dir, &songs_identity)?;
-    write_new(destination, &identity, "candidate.manifest", manifest.as_bytes())
+    write_new(
+        destination,
+        &identity,
+        "candidate.manifest",
+        manifest.as_bytes(),
+    )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::{Overrides, shortcut_bindings::Bindings};
-    use std::{path::PathBuf, sync::atomic::{AtomicUsize, Ordering}};
+    use std::{
+        path::PathBuf,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
 
     const MIDI: &[u8] =
         b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x0c\0\x90\x3c\x40\x60\x80\x3c\0\0\xff\x2f\0";
@@ -213,11 +225,17 @@ mod tests {
         let song = roots.playlist.join("one.mid");
         fs::write(&song, MIDI).unwrap();
         fs::write(roots.playlist.join("two.MIDI"), MIDI).unwrap();
-        fs::write(roots.playlist.join("catalog-download-queue.json"), b"PRIVATE_QUEUE").unwrap();
+        fs::write(
+            roots.playlist.join("catalog-download-queue.json"),
+            b"PRIVATE_QUEUE",
+        )
+        .unwrap();
         let active = f.0.join("Active");
         fs::create_dir(&active).unwrap();
         let mut bindings = Bindings::default();
-        bindings.set(6, crate::shortcut_bindings::CTRL + 0x4f).unwrap();
+        bindings
+            .set(6, crate::shortcut_bindings::CTRL + 0x4f)
+            .unwrap();
         let saved = bindings.bytes();
         fs::write(active.join("shortcuts.v1"), &saved).unwrap();
         let preview = build(&roots, &Inventory::discover(&roots), &active, false).unwrap();
@@ -228,11 +246,18 @@ mod tests {
         assert_eq!(fs::read(dest.join("shortcuts.v1")).unwrap(), saved);
         assert_eq!(fs::read(active.join("shortcuts.v1")).unwrap(), saved);
         assert_eq!(fs::read(&song).unwrap(), MIDI);
-        assert_eq!(fs::read(roots.settings.join("settings.json")).unwrap(), SETTINGS);
+        assert_eq!(
+            fs::read(roots.settings.join("settings.json")).unwrap(),
+            SETTINGS
+        );
         let files = fs::read_dir(dest.join("songs")).unwrap().count();
         assert_eq!(files, 1);
         assert_eq!(
-            fs::read(dest.join("songs").join(format!("{}.mid", hex(&sha256(MIDI))))).unwrap(),
+            fs::read(
+                dest.join("songs")
+                    .join(format!("{}.mid", hex(&sha256(MIDI))))
+            )
+            .unwrap(),
             MIDI
         );
         let manifest = fs::read_to_string(dest.join("candidate.manifest")).unwrap();
@@ -243,7 +268,10 @@ mod tests {
         assert!(!dest.join("Music").exists());
         assert!(!dest.join("catalog-download-queue.json").exists());
         assert!(f.stage(&dest, &hash).is_err());
-        assert_eq!(fs::read_to_string(dest.join("candidate.manifest")).unwrap(), manifest);
+        assert_eq!(
+            fs::read_to_string(dest.join("candidate.manifest")).unwrap(),
+            manifest
+        );
     }
 
     #[test]
@@ -265,6 +293,9 @@ mod tests {
         let blocked = hex(&f.plan().fingerprint());
         assert!(f.stage(&dest, &blocked).is_err());
         assert!(!dest.exists());
-        assert_eq!(fs::read(f.0.join("Active/Music/music.pnlib")).unwrap(), b"keep");
+        assert_eq!(
+            fs::read(f.0.join("Active/Music/music.pnlib")).unwrap(),
+            b"keep"
+        );
     }
 }
