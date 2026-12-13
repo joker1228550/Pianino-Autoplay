@@ -4,6 +4,8 @@
 mod conflicts;
 #[path = "destination.rs"]
 mod destination;
+#[path = "first_start.rs"]
+mod first_start;
 #[path = "legacy_library.rs"]
 mod legacy_library;
 #[path = "native.rs"]
@@ -524,8 +526,8 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
         "--init-switch-lab" => 2,
         "--switch-status" if args.len() == 3 => 3,
         "--switch-status" => 2,
-        "--rollback-lab" => 3,
-        "--recover-switch-lab" => 4,
+        "--rollback-lab" | "--check-first-start" => 3,
+        "--recover-switch-lab" | "--prepare-first-start" | "--prepare-selected-start" => 4,
         "--switch-lab" => 5,
         _ => return None,
     };
@@ -551,6 +553,9 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
         "--switch-lab" => switch_lab::select(path, text(2)?, text(3)?, text(4)?),
         "--rollback-lab" => switch_lab::rollback(path, text(2)?),
         "--recover-switch-lab" => switch_lab::recover(path, text(2)?, text(3)?),
+        "--prepare-first-start" => first_start::prepare(path, text(2)?, Path::new(&args[3]), None),
+        "--prepare-selected-start" => switch_lab::prepare_start(path, text(2)?, Path::new(&args[3])),
+        "--check-first-start" => first_start::check(path, text(2)?),
         _ => unreachable!(),
     })())
 }

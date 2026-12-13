@@ -159,6 +159,34 @@ impl Files {
         dir.check()
     }
 
+    /// Copy the exact previously verified inventory into a new, guarded
+    /// directory. Never hard-link mutable working data to a sealed revision.
+    pub(super) fn copy_into(
+        &self,
+        source: &Directory,
+        output: &Directory,
+    ) -> Result<(), String> {
+        for (name, (size, digest)) in &self.0 {
+            if name.is_empty() || name.contains(['/', '\\', ':']) || name == "." || name == ".." {
+                return Err(CHANGED.into());
+            }
+            source.check()?;
+            output.check()?;
+            let probe = probe(source.path.join(name), "first-start-copy");
+            if probe.state != State::File(*size) {
+                return Err(CHANGED.into());
+            }
+            let bytes = verify::read_stable_limited(&probe, *size)?;
+            if sha256(&bytes) != *digest {
+                return Err(CHANGED.into());
+            }
+            source.check()?;
+            output.check()?;
+            crate::bundle::create(&output.path.join(name), &bytes)?;
+        }
+        Ok(())
+    }
+
     pub(super) fn fingerprint(&self) -> String {
         let mut bytes = b"pianino-revision-files-v1\0".to_vec();
         for (name, (size, digest)) in &self.0 {

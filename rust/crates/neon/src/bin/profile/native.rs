@@ -57,6 +57,10 @@ fn folder_ok(name: &str) -> bool {
 struct Inspection {
     bytes: Vec<u8>,
     lib: Library,
+    folder: String,
+    root_files: destination::Files,
+    music_files: destination::Files,
+    assets: destination::Files,
 }
 
 fn inspect(
@@ -257,17 +261,19 @@ fn inspect(
     if let Some(review) = review {
         bytes.extend_from_slice(format!("settings.sha256={}\n", hex(&sha256(&review))).as_bytes());
     }
-    Ok(Inspection { bytes, lib })
+    Ok(Inspection {
+        bytes,
+        lib,
+        folder,
+        root_files,
+        music_files,
+        assets,
+    })
 }
 
-pub(super) fn check(path: &Path, expected: &str) -> Result<(), String> {
+fn inspect_manifest(path: &Path, bytes: &[u8], marker: bool) -> Result<Inspection, String> {
     checked_path(path)?;
-    let expected = revision_check::hash(expected)?;
-    let bytes = read(&path.join("native.manifest"), 4096)?;
-    if sha256(&bytes) != expected {
-        return Err(BAD.into());
-    }
-    let text = std::str::from_utf8(&bytes).map_err(|_| BAD)?;
+    let text = std::str::from_utf8(bytes).map_err(|_| BAD)?;
     let mut lines = text.lines();
     let version = match lines.next() {
         Some("PIANINO-NATIVE-LIBRARY-1") => 1,
@@ -284,16 +290,78 @@ pub(super) fn check(path: &Path, expected: &str) -> Result<(), String> {
         .and_then(|s| s.strip_prefix("deferred="))
         .and_then(|s| s.parse().ok())
         .ok_or(BAD)?;
-    let result = inspect(path, source, deferred, true, version)?;
-    if result.bytes != bytes || read(&path.join("native.manifest"), 4096)? != bytes {
+    let result = inspect(path, source, deferred, marker, version)?;
+    if result.bytes != bytes {
         return Err(BAD.into());
     }
+    Ok(result)
+}
+
+fn load_confirmed(path: &Path, expected: &str) -> Result<Inspection, String> {
+    checked_path(path)?;
+    let expected = revision_check::hash(expected)?;
+    let bytes = read(&path.join("native.manifest"), 4096)?;
+    if sha256(&bytes) != expected {
+        return Err(BAD.into());
+    }
+    let result = inspect_manifest(path, &bytes, true)?;
+    if read(&path.join("native.manifest"), 4096)? != bytes {
+        return Err(BAD.into());
+    }
+    Ok(result)
+}
+
+pub(super) fn check(path: &Path, expected: &str) -> Result<(), String> {
+    let result = load_confirmed(path, expected)?;
     println!(
-        "Нативная библиотека проверена: tracks={}; collections={}; deferred={deferred}. Без активации.",
+        "Нативная библиотека проверена: tracks={}; collections={}. Без активации.",
         result.lib.songs().len(),
         result.lib.sets().len()
     );
     Ok(())
+}
+
+/// A previously verified immutable native revision. Its manifest is kept
+/// outside the mutable studio directory, never used as a live readiness flag.
+pub(super) struct Initial(Inspection);
+
+impl Initial {
+    pub(super) fn load(path: &Path, expected: &str) -> Result<Self, String> {
+        load_confirmed(path, expected).map(Self)
+    }
+
+    pub(super) fn manifest(&self) -> &[u8] {
+        &self.0.bytes
+    }
+
+    pub(super) fn copy_into(&self, source: &Path, target: &Path) -> Result<(), String> {
+        let snapshot = &self.0;
+        let source_root = destination::Directory::acquire(source)?;
+        let source_music = destination::Directory::acquire(&source.join("Music"))?;
+        let source_assets = destination::Directory::acquire(&source.join("Music").join(&snapshot.folder))?;
+        let output = destination::Directory::acquire(target)?;
+        fs::create_dir(target.join("Music")).map_err(|_| BAD)?;
+        let music = destination::Directory::acquire(&target.join("Music"))?;
+        let asset_path = target.join("Music").join(&snapshot.folder);
+        fs::create_dir(&asset_path).map_err(|_| BAD)?;
+        let assets = destination::Directory::acquire(&asset_path)?;
+        snapshot.root_files.copy_into(&source_root, &output)?;
+        snapshot.music_files.copy_into(&source_music, &music)?;
+        snapshot.assets.copy_into(&source_assets, &assets)?;
+        source_root.check()?;
+        source_music.check()?;
+        source_assets.check()?;
+        output.check()?;
+        music.check()?;
+        assets.check()?;
+        check_initial(target, self.manifest())?;
+        check(source, &hex(&sha256(self.manifest())))?;
+        Ok(())
+    }
+}
+
+pub(super) fn check_initial(path: &Path, manifest: &[u8]) -> Result<(), String> {
+    inspect_manifest(path, manifest, false).map(|_| ())
 }
 
 pub(super) fn materialize(path: &Path, expected: &str, output: &Path) -> Result<(), String> {
@@ -538,6 +606,27 @@ mod tests {
         );
         let receipt = hex(&sha256(&native));
         drop(lib);
+        let first = dir.join("FirstStart");
+        assert!(super::super::first_start::prepare(&out, &"0".repeat(64), &first, None).is_err());
+        assert!(!first.exists());
+        super::super::first_start::prepare(&out, &receipt, &first, None).unwrap();
+        let first_marker = fs::read(first.join("first-start.manifest")).unwrap();
+        let first_hash = hex(&sha256(&first_marker));
+        super::super::first_start::check(&first, &first_hash).unwrap();
+        let working = first.join("PianinoStudio/NeonPreview");
+        assert!(!working.join("native.manifest").exists());
+        assert!(!working.join("Music/studio.pns").exists());
+        assert_eq!(fs::read(first.join("initial-native.manifest")).unwrap(), native);
+        let mut copy = Library::open(working.join("Music")).unwrap();
+        let id = copy.songs()[0].id;
+        copy.favorite(&[id], false).unwrap();
+        drop(copy);
+        let copy = Library::open(working.join("Music")).unwrap();
+        assert!(!copy.songs()[0].favorite);
+        assert!(super::super::first_start::check(&first, &first_hash).is_err());
+        assert!(super::super::first_start::prepare(&out, &receipt, &first, None).is_err());
+        check(&out, &receipt).unwrap();
+        assert!(Library::open(out.join("Music")).unwrap().songs()[0].favorite);
         fs::rename(&stage, dir.join("Unavailable")).unwrap();
         let moved = dir.join("Moved");
         fs::rename(&out, &moved).unwrap();

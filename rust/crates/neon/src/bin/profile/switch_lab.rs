@@ -623,6 +623,27 @@ pub(super) fn rollback(path: &Path, expected: &str) -> Result<()> {
     Ok(())
 }
 
+pub(super) fn prepare_start(path: &Path, expected: &str, output: &Path) -> Result<()> {
+    let lab = Lab::open(path)?;
+    let head = lab.require_head(expected)?;
+    if lab.pending_bytes()?.is_some() {
+        return Err("Незавершённая запись требует явного восстановления.".into());
+    }
+    let selected = head.current.as_ref().ok_or("Стенд не содержит выбранной ревизии.")?;
+    super::first_start::outside_lab(path, output)?;
+    lab.verify_revision(&head.current)?;
+    super::first_start::prepare(
+        &path.join("revisions").join(&selected.id),
+        &hex(&selected.manifest),
+        output,
+        Some(head.hash),
+    )?;
+    if lab.require_head(expected)? != head || lab.pending_bytes()?.is_some() {
+        return Err(STALE.into());
+    }
+    Ok(())
+}
+
 pub(super) fn recover(path: &Path, expected: &str, pending_hash: &str) -> Result<()> {
     let lab = Lab::open(path)?;
     let head = lab.recover(expected, pending_hash)?;
