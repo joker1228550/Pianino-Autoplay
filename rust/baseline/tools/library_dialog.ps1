@@ -34,6 +34,7 @@ public sealed class PianinoLibraryDialog {
     readonly IntPtr owner;
     readonly uint thread;
     readonly bool folder;
+    readonly bool cover;
     readonly string title;
     bool Owned(IntPtr w) {
         uint pid;
@@ -52,9 +53,11 @@ public sealed class PianinoLibraryDialog {
         GetWindowTextW(w, buf, buf.Capacity);
         return buf.ToString() == title;
     }
-    public PianinoLibraryDialog(Process process, IntPtr window, bool folder) {
+    public PianinoLibraryDialog(Process process, IntPtr window, bool folder, bool cover) {
         this.folder = folder;
-        title = folder ? "Моя музыка · добавить папку" : "Моя музыка · добавить файлы";
+        this.cover = cover;
+        title = cover ? "Выберите обложку" :
+            folder ? "Моя музыка · добавить папку" : "Моя музыка · добавить файлы";
         child = process;
         owner = window;
         uint pid;
@@ -93,15 +96,16 @@ public sealed class PianinoLibraryDialog {
         }, IntPtr.Zero);
         return known != IntPtr.Zero ? known : alternatives == 1 ? candidate : IntPtr.Zero;
     }
-    static string Names(string[] paths) {
-        if (paths == null || paths.Length < 2)
-            throw new ArgumentException("Multiple files required.");
+    string Names(string[] paths) {
+        if (paths == null || (cover ? paths.Length != 1 : paths.Length < 2))
+            throw new ArgumentException("Unexpected number of files for this chooser.");
         string directory = Path.GetDirectoryName(paths[0]);
         foreach (string path in paths) {
             if (!Path.IsPathFullyQualified(path) || !File.Exists(path) ||
                 !String.Equals(Path.GetDirectoryName(path), directory, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Expected existing files from the initial folder.");
         }
+        if (cover) return paths[0];
         return String.Join(" ", paths.Select(path => "\"" + Path.GetFileName(path) + "\""));
     }
     public int Run(bool cancel, string[] paths) {
@@ -162,9 +166,11 @@ function Invoke-PianinoLibraryDialog {
         [Parameter(Mandatory,ParameterSetName='Cancel')]
         [Parameter(ParameterSetName='Folder')][switch]$Cancel,
         [Parameter(Mandatory,ParameterSetName='Folder')][switch]$Folder,
+        [Parameter(ParameterSetName='Cancel')]
+        [Parameter(ParameterSetName='Open')][switch]$Cover,
         [Parameter(Mandatory,ParameterSetName='Open')][string[]]$Paths
     )
-    $probe = [PianinoLibraryDialog]::new($Process,$Owner,[bool]$Folder)
+    $probe = [PianinoLibraryDialog]::new($Process,$Owner,[bool]$Folder,[bool]$Cover)
     $watch = [Diagnostics.Stopwatch]::StartNew()
     $id = $probe.Run([bool]$Cancel, $Paths)
     [ordered]@{

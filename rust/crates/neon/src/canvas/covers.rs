@@ -10,6 +10,7 @@ use crate::{
     },
 };
 use Button::*;
+mod online;
 
 type Control = (Button, i32, i32, i32, &'static str);
 impl Layout {
@@ -22,7 +23,7 @@ impl Layout {
             b: self.px(top + 37),
         }
     }
-    fn cover_controls(&self) -> [Control; 6] {
+    fn cover_controls(&self) -> [Control; 8] {
         let x = 326;
         let width = ((self.w - x - 78) / 2).min(280);
         let right = x + width + 14;
@@ -32,6 +33,8 @@ impl Layout {
             (Clipboard, right, 190, width, "Из буфера обмена"),
             (Hide, x, 248, width, "Скрыть обложку"),
             (Auto, right, 248, width, "Авто из архива"),
+            (Search, x, 300, width, "Поиск обложки"),
+            (Link, right, 300, width, "По ссылке"),
             (Cancel, 36, bottom, 145, "Отмена"),
             (Apply, self.w - 208, bottom, 172, "Применить"),
         ]
@@ -125,6 +128,10 @@ impl Canvas<'_> {
         self.cover_picture(82, y + 3, 31, p.art.get(id));
     }
     pub(super) fn cover_editor(&mut self, p: &Panel, e: &Editor) {
+        if let Some(online) = &e.online {
+            self.online_editor(p, e, online);
+            return;
+        }
         let (w, h) = (self.layout.w, self.layout.h);
         self.label((298, 32, w - 334), "Обложка композиции", 18, 700, WHITE, 0);
         self.panel(36, 88, w - 72, 280, PURPLE);
@@ -147,19 +154,12 @@ impl Canvas<'_> {
             0,
         );
         self.label(
-            (326, 301, w - 390),
-            "«Авто» вернёт обложку из архива, если она есть.",
+            (326, 341, w - 390),
+            e.origin()
+                .unwrap_or("«Авто» вернёт обложку из архива, если она есть."),
             14,
             500,
-            MUTED,
-            0,
-        );
-        self.label(
-            (326, 327, w - 390),
-            "Исходные файлы останутся без изменений.",
-            14,
-            500,
-            MUTED,
+            if e.origin().is_some() { CYAN } else { MUTED },
             0,
         );
         let (tip, color) = if e.saving {

@@ -218,7 +218,7 @@ const MAX_PICTURE: usize = 16 * 1024 * 1024;
 // CF_DIB contains a packed BITMAPINFOHEADER and no BITMAPFILEHEADER.
 // Validate the palette, optional RGB masks and every padded scanline.
 // Never pass trailing allocator bytes or linked profiles to the decoder.
-fn bitmap(dib: &[u8]) -> Result<Vec<u8>, &'static str> {
+pub(super) fn bitmap(dib: &[u8]) -> Result<Vec<u8>, &'static str> {
     if dib.len() < 40 {
         return Err(BAD_PICTURE);
     }

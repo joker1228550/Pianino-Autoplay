@@ -16,7 +16,9 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="pn-releases-") as tmp:
         work = Path(tmp)
         for name in ("lib.rs", "parse.rs", "tests.rs", "requests.rs"):
-            shutil.copyfile(HERE / name, work / name)
+            src = HERE.parents[2] / "crates/neon/src"
+            original = src / "releases.rs" if name == "lib.rs" else src / "releases" / name
+            shutil.copyfile(original, work / name)
         (work / "Cargo.toml").write_text(f"""[package]
 name="pianino-release-selection"
 version="3.18.7"

@@ -50,13 +50,15 @@ fn main() {
         match command.as_str() {
             "read" => {
                 let original = covers::automatic(&folder, song).unwrap();
-                let local = covers::load(&folder, song).unwrap();
+                let (local, source_label) = covers::load_with_origin(&folder, song).unwrap();
+                assert_eq!(source_label, covers::origin(&folder, song).unwrap());
                 println!(
-                    "{} {:?} {} {}",
+                    "{} {:?} {} {} {}",
                     song.path.file_stem().unwrap().to_str().unwrap(),
                     local.mode,
                     digest(original.as_deref()),
                     digest(local.bytes.as_deref()),
+                    digest(source_label.as_deref().map(str::as_bytes)),
                 );
             }
             "mix" => match index % 4 {
@@ -67,6 +69,25 @@ fn main() {
                 1 => save(Mode::Hidden, None).unwrap(),
                 _ => (),
             },
+            "attribute" => {
+                let label = match index % 8 {
+                    0 => format!("HTTPS · image-{index}.example.org"),
+                    2 => format!(
+                        "MusicBrainz · Автор · Альбом 🎹 · 11111111-2222-3333-4444-{index:012}"
+                    ),
+                    _ => continue,
+                };
+                let bytes = covers::load(&folder, song).unwrap().bytes.unwrap();
+                covers::save_with_origin(
+                    &folder,
+                    song,
+                    Mode::Manual,
+                    Some(&bytes),
+                    Some(&label),
+                    &stop,
+                )
+                .unwrap();
+            }
             "reset" => save(Mode::Auto, None).unwrap(),
             "reject-reset" => {
                 let old = covers::load(&folder, song).unwrap();

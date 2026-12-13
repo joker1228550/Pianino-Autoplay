@@ -1,5 +1,6 @@
 //! One bounded off-thread job for the current page or editor. A new page
 //! invalidates previous replies but never starts a second decoder concurrently.
+pub(crate) mod online;
 use super::{Panel, codec};
 use crate::{
     bundle::covers::{self as store, Mode, Stored},
@@ -10,6 +11,10 @@ use crate::{
         App, GetKeyState, Handle, InvalidateRect, KillTimer, SetTimer, clipboard, document,
         invalidate, read_file,
     },
+};
+use crate::{
+    network::{self, Picture, Source},
+    releases::{Search as Results, requests::Target},
 };
 use pianino_midi::project_file::sha256;
 use std::{
@@ -34,6 +39,8 @@ pub enum Button {
     Clipboard,
     Hide,
     Auto,
+    Search,
+    Link,
     Cancel,
     Apply,
 }
@@ -45,6 +52,7 @@ struct Candidate {
     image: Option<Image>,
     key: Option<Key>,
     png: Option<Arc<[u8]>>,
+    origin: Option<String>,
 }
 impl Candidate {
     fn read(value: Stored, known: Option<Key>, keep: bool) -> Result<Self, String> {
@@ -58,6 +66,7 @@ impl Candidate {
             mode: value.mode,
             key,
             image,
+            origin: None,
             png: if keep {
                 value.bytes.map(Arc::from)
             } else {
@@ -68,6 +77,7 @@ impl Candidate {
 }
 
 pub struct Editor {
+    pub online: Option<online::Online>,
     song: Song,
     draft: Candidate,
     pub focus: Button,
@@ -76,6 +86,9 @@ pub struct Editor {
     pub loading: bool,
 }
 impl Editor {
+    pub fn origin(&self) -> Option<&str> {
+        self.draft.origin.as_deref()
+    }
     pub fn title(&self) -> &str {
         &self.song.title
     }
@@ -101,6 +114,9 @@ enum Work {
     Page(Vec<(Song, Option<Key>)>),
     Local(PathBuf),
     Paste(Handle),
+    Dib(PathBuf),
+    Lookup(Source, Target, [String; 3]),
+    Fetch(Source, Picture),
     Current(Song),
     Original(Song),
     Save(Song, Candidate),
@@ -108,23 +124,28 @@ enum Work {
 enum Answer {
     Page(Vec<(Id, Result<Candidate, String>)>),
     Preview(Candidate, bool),
+    Found(Results),
+    Download(Candidate),
     Saved(Candidate),
 }
 
 fn work(dir: &Path, job: Work, cancelled: &AtomicBool) -> Result<Answer, String> {
-    let manual = |bytes: Vec<u8>| {
+    let manual = |bytes: Vec<u8>, origin: Option<String>| -> Result<Answer, String> {
         let bytes = Some(codec::normalize(&bytes)?);
-        Ok(Answer::Preview(
-            Candidate::read(
-                Stored {
-                    mode: Mode::Manual,
-                    bytes,
-                },
-                None,
-                true,
-            )?,
+        let mut c = Candidate::read(
+            Stored {
+                mode: Mode::Manual,
+                bytes,
+            },
+            None,
             true,
-        ))
+        )?;
+        if let Some(label) = origin {
+            c.origin = Some(label);
+            Ok(Answer::Download(c))
+        } else {
+            Ok(Answer::Preview(c, true))
+        }
     };
     match job {
         Work::Page(items) => {
@@ -146,13 +167,31 @@ fn work(dir: &Path, job: Work, cancelled: &AtomicBool) -> Result<Answer, String>
             manual(
                 read_file(&path, MAX_INPUT)
                     .map_err(|_| "Не удалось прочитать файл. Допускается до 16 МиБ.")?,
+                None,
             )
         }
-        Work::Paste(hwnd) => manual(clipboard::image(hwnd)?),
-        Work::Current(song) => Ok(Answer::Preview(
-            Candidate::read(store::load(dir, &song)?, None, false)?,
-            false,
-        )),
+        Work::Paste(hwnd) => manual(clipboard::image(hwnd)?, None),
+        Work::Dib(path) => {
+            let bmp = read_file(&path, MAX_INPUT)?;
+            let dib = bmp.get(14..).ok_or(BAD)?;
+            manual(clipboard::bitmap(dib)?, None)
+        }
+        Work::Current(song) => {
+            let (stored, origin) = store::load_with_origin(dir, &song)?;
+            let mut c = Candidate::read(stored, None, false)?;
+            c.origin = origin;
+            Ok(Answer::Preview(c, false))
+        }
+        Work::Lookup(source, target, fields) => {
+            network::search(&source, target, &fields, cancelled).map(Answer::Found)
+        }
+        Work::Fetch(source, picture) => {
+            let (bytes, label) = network::picture(&source, &picture, cancelled)?;
+            if cancelled.load(Ordering::Acquire) {
+                return Err(BAD.into());
+            }
+            manual(bytes, Some(label))
+        }
         Work::Original(song) => {
             let bytes = store::automatic(dir, &song)?;
             Ok(Answer::Preview(
@@ -168,13 +207,24 @@ fn work(dir: &Path, job: Work, cancelled: &AtomicBool) -> Result<Answer, String>
             ))
         }
         Work::Save(song, candidate) => {
-            store::save_cancelable(
-                dir,
-                &song,
-                candidate.mode,
-                candidate.png.as_deref(),
-                cancelled,
-            )?;
+            if candidate.origin.is_some() {
+                store::save_with_origin(
+                    dir,
+                    &song,
+                    candidate.mode,
+                    candidate.png.as_deref(),
+                    candidate.origin.as_deref(),
+                    cancelled,
+                )?;
+            } else {
+                store::save_cancelable(
+                    dir,
+                    &song,
+                    candidate.mode,
+                    candidate.png.as_deref(),
+                    cancelled,
+                )?;
+            }
             Ok(Answer::Saved(candidate))
         }
     }
@@ -221,6 +271,7 @@ impl Art {
             301 => e.map_or(-1, |e| e.mode() as isize),
             302 => e.and_then(Editor::image).is_some() as isize,
             303 => self.cycles as isize,
+            304..=309 => online::metric(k, e),
             _ => -1,
         }
     }
@@ -436,7 +487,7 @@ pub(crate) fn force(hwnd: Handle, app: &mut App, l: &Layout) -> isize {
     1
 }
 
-fn receive(hwnd: Handle, p: &mut Panel, l: &Layout, result: Answer) {
+fn receive(hwnd: Handle, p: &mut Panel, l: &Layout, result: Answer, ci: bool) {
     match result {
         Answer::Page(rows) => {
             for (id, result) in rows {
@@ -461,6 +512,8 @@ fn receive(hwnd: Handle, p: &mut Panel, l: &Layout, result: Answer) {
                 }
             }
         }
+        Answer::Found(results) => online::found(hwnd, p, ci, results),
+        Answer::Download(c) => online::downloaded(hwnd, p, c),
         Answer::Preview(candidate, dirty) => {
             if let Some(e) = &mut p.art.editor {
                 e.draft = candidate;
@@ -495,7 +548,7 @@ pub(crate) fn tick(hwnd: Handle, app: &mut App, l: &Layout) {
         let result = task.thread.join().unwrap_or_else(|_| Err(BAD.into()));
         if !task.cancel.load(Ordering::Acquire) {
             match result {
-                Ok(answer) => receive(hwnd, p, l, answer),
+                Ok(answer) => receive(hwnd, p, l, answer, app.ci),
                 Err(e) => failed(hwnd, p, e),
             }
         }
@@ -519,6 +572,7 @@ pub(super) fn open(p: &mut Panel, index: usize) -> Result<(), String> {
     };
     p.art.cancel();
     p.art.editor = Some(Editor {
+        online: None,
         song: song.clone(),
         draft,
         dirty: false,
@@ -526,7 +580,7 @@ pub(super) fn open(p: &mut Panel, index: usize) -> Result<(), String> {
         saving: false,
         focus: File,
     });
-    if current.is_none() || failed {
+    if current.is_none() || current == Some(Mode::Manual) || failed {
         p.art.request(Work::Current(song));
     }
     Ok(())
@@ -570,7 +624,18 @@ fn act(hwnd: Handle, p: &mut Panel, ci: bool, b: Button) -> Result<(), String> {
                 p.art.request(Work::Local(path));
             }
         }
-        Clipboard if ci => return Err("В тестовом режиме буфер обмена отключён.".into()),
+        Search | Link => {
+            let direct = b == Link;
+            if !editor.loading {
+                editor.online = Some(online::Online::new(direct, editor.title()));
+            }
+        }
+        Clipboard if ci => {
+            let Source::Fixture(path) = Source::editor(ci)? else {
+                return Err(BAD.into());
+            };
+            p.art.request(Work::Dib(path));
+        }
         Clipboard => p.art.request(Work::Paste(hwnd)),
     }
     Ok(())
@@ -586,6 +651,9 @@ pub(super) fn route(
     lp: isize,
 ) -> bool {
     let editor = p.art.editor.as_mut().unwrap();
+    if editor.online.is_some() {
+        return online::route(hwnd, p, ci, l, msg, wp, lp);
+    }
     let action = match msg {
         0x10 => return editor.saving,
         0x233 => {
@@ -597,14 +665,14 @@ pub(super) fn route(
             27 => Some(Cancel),
             13 | 32 => Some(editor.focus),
             9 | 0x25..=0x28 => {
-                let order = [File, Clipboard, Hide, Auto, Cancel, Apply];
+                let order = [File, Clipboard, Hide, Auto, Search, Link, Cancel, Apply];
                 let i = order
                     .iter()
                     .position(|&a| a == editor.focus)
                     .unwrap_or_default();
                 // SAFETY: query a modifier on the current keyboard thread.
                 let back = matches!(wp, 0x25 | 0x26) || wp == 9 && unsafe { GetKeyState(16) } < 0;
-                editor.focus = order[(i + if back { 5 } else { 1 }) % 6];
+                editor.focus = order[(i + if back { order.len() - 1 } else { 1 }) % order.len()];
                 invalidate(hwnd);
                 None
             }

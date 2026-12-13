@@ -17,7 +17,7 @@ use std::{
 };
 
 mod audit;
-mod codec;
+pub(crate) mod codec;
 pub(crate) mod covers;
 mod resume;
 pub use audit::Audit;
@@ -214,7 +214,7 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
         return if k == 190 { 0 } else { -1 };
     };
     match k {
-        295..=303 => p.art.metric(k, p.view.selected(&p.lib)),
+        295..=309 => p.art.metric(k, p.view.selected(&p.lib)),
         288 => p.progress().map_or(0, |v| v.0 as isize),
         289 => p.progress().map_or(0, |v| v.1 as isize),
         291 => isize::from(p.message.starts_with("Добавлено или восстановлено  0.")),

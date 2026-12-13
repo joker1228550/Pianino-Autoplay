@@ -108,6 +108,7 @@ pub struct Dispatcher {
     cooldown: Option<(Instant, Duration)>,
 }
 impl Dispatcher {
+    #[cfg(test)]
     pub fn set_offline(&mut self, offline: bool) {
         self.offline = offline;
         if offline {
@@ -191,8 +192,8 @@ impl Drop for Dispatcher {
 
 #[cfg(test)]
 mod tests {
+    use super::super::Decision;
     use super::*;
-    use crate::Decision;
     const A: Target = Target {
         id: 1,
         digest: [1; 32],

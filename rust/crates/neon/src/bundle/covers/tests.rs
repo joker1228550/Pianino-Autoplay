@@ -288,3 +288,151 @@ fn refuse_redirected_storage_and_import_directory() {
     assert!(automatic(lib.directory(), song).is_err());
     assert!(bundle::export(&lib, None, f.0.join("export.zip"), &STOP).is_err());
 }
+
+const WEB: &str = "HTTPS · img.example.org";
+const RELEASE: &str = "MusicBrainz · Аня и Лея · Этюд 🎹 · 11111111-2222-3333-4444-555555555555";
+
+#[test]
+fn origin_changes_independently_of_pixels_and_stays_out_of_zip() {
+    let f = Temp::new();
+    let mut lib = f.imported();
+    let dir = f.dir();
+    let song = lib.songs()[0].clone();
+    let path = file(&dir, &song);
+    let assign = |label| save_with_origin(&dir, &song, Mode::Manual, Some(RED), Some(label), &STOP);
+    assert_eq!(origin(&dir, &song).unwrap(), None);
+    save(&lib, Mode::Manual, Some(RED)).unwrap();
+    let old = fs::read(&path).unwrap();
+    assert_eq!(&old[..8], b"PNCOVER1");
+    let archive = f.export(&mut lib);
+    let mut last = old.clone();
+    for label in [WEB, RELEASE] {
+        assign(label).unwrap();
+        let raw = fs::read(&path).unwrap();
+        assert_ne!(last, raw);
+        assert_eq!(&raw[..8], b"PNCOVER2");
+        let (body, checksum) = raw.split_at(raw.len() - 32);
+        assert_eq!(sha256(body), checksum);
+        let modified = fs::metadata(&path).unwrap().modified().unwrap();
+        assign(label).unwrap();
+        assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), modified);
+        let mut reopened = Library::open(dir.clone()).unwrap();
+        let (saved, attribution) = load_with_origin(&dir, &reopened.songs()[0]).unwrap();
+        assert_eq!(saved.bytes.as_deref(), Some(RED));
+        assert_eq!(attribution.as_deref(), Some(label));
+        assert_eq!(origin(&dir, &song).unwrap(), attribution);
+        assert_eq!(f.export(&mut reopened), archive);
+        last = raw;
+    }
+    save(&lib, Mode::Manual, Some(RED)).unwrap();
+    assert_eq!(fs::read(&path).unwrap(), old);
+    assert_eq!(origin(&dir, &song).unwrap(), None);
+    for mode in [Mode::Hidden, Mode::Auto] {
+        assign(RELEASE).unwrap();
+        save(&lib, mode, None).unwrap();
+        let (stored, label) = load_with_origin(&dir, &song).unwrap();
+        assert_eq!(stored.mode, mode);
+        assert_eq!(label, None);
+    }
+    assert!(!path.exists());
+}
+
+#[test]
+fn source_label_rejects_urls_credentials_invalid_ids_and_oversize_attribution() {
+    let f = Temp::new();
+    let lib = f.external();
+    let (dir, song) = (lib.directory(), &lib.songs()[0]);
+    let assign = |mode, png, label| save_with_origin(dir, song, mode, png, Some(label), &STOP);
+    let oversized = RELEASE.replace("Этюд", &"a".repeat(MAX_ORIGIN));
+    for label in [
+        "",
+        "file:///tmp/cover.png",
+        "https://img.example.org",
+        "HTTPS · https://example.org/path",
+        "HTTPS · img.example.org?token=secret",
+        "HTTPS · img.example.org:443",
+        "HTTPS · user:password@slides.example.org",
+        "HTTPS · 10.0.0.1",
+        "HTTPS · .example.org",
+        "HTTPS · img.example.local",
+        "HTTPS · abc.localhost",
+        "HTTPS · img.example.org\n",
+        "HTTPS · -invalid.org",
+        "HTTPS · invalid-.org",
+        "MusicBrainz · Исполнитель · Альбом · ../invalid",
+        "MusicBrainz · https://example.org/?token=123 · 11111111-2222-3333-4444-555555555555",
+        "MusicBrainz · Автор · 00000000-0000-0000-0000-000000000000",
+        &oversized,
+    ] {
+        assert_eq!(
+            assign(Mode::Manual, Some(RED), label).unwrap_err(),
+            INVALID_ORIGIN
+        );
+    }
+    for mode in [Mode::Auto, Mode::Hidden] {
+        assert_eq!(assign(mode, None, WEB).unwrap_err(), INVALID_ORIGIN);
+    }
+    assert!(!dir.join("pn-covers").exists());
+    let mut exact = RELEASE.to_owned();
+    exact.insert_str(
+        "MusicBrainz · ".len(),
+        &"a".repeat(MAX_ORIGIN - exact.len()),
+    );
+    assign(Mode::Manual, Some(RED), &exact).unwrap();
+    assert_eq!(origin(dir, song).unwrap(), Some(exact));
+}
+
+#[test]
+fn damaged_attribution_and_forged_lengths_never_publish_or_erase_a_choice() {
+    let f = Temp::new();
+    let lib = f.external();
+    let (dir, song) = (lib.directory(), &lib.songs()[0]);
+    let path = file(dir, song);
+    save_with_origin(dir, song, Mode::Manual, Some(RED), Some(WEB), &STOP).unwrap();
+    let raw = fs::read(&path).unwrap();
+    for n in 0..raw.len() {
+        assert!(parse(song, &raw[..n]).is_err());
+    }
+    let (body, _) = raw.split_at(raw.len() - 32);
+    let mut broken = raw.clone();
+    broken[HEADER + 2 + WEB.len() - 1] = b'x';
+    fs::write(&path, &broken).unwrap();
+    assert!(origin(dir, song).is_err());
+    assert!(load(dir, song).is_err());
+    assert!(bundle::export(&lib, None, f.0.join("damaged.zip"), &STOP).is_err());
+    assert!(save(&lib, Mode::Auto, None).is_err());
+    assert_eq!(fs::read(&path).unwrap(), broken);
+    for mutation in [0, 1, 2, 3, 4, 5] {
+        let mut forged = body.to_vec();
+        match mutation {
+            0 => forged.truncate(HEADER + 1),
+            1 => forged[HEADER..HEADER + 2].copy_from_slice(&u16::MAX.to_le_bytes()),
+            2 => forged[HEADER + 2] = 255,
+            3 => forged[HEADER + 2 + WEB.len() - 1] = b'?',
+            4 => forged[48] = 2,
+            _ => forged[HEADER..HEADER + 2].fill(0),
+        }
+        forged.extend(sha256(&forged));
+        assert!(parse(song, &forged).is_err());
+    }
+}
+
+#[test]
+fn cancellation_or_existing_writer_cannot_change_only_an_origin() {
+    let f = Temp::new();
+    let lib = f.external();
+    let (dir, song) = (lib.directory(), &lib.songs()[0]);
+    let path = file(dir, song);
+    let assign =
+        |label, stop| save_with_origin(dir, song, Mode::Manual, Some(RED), Some(label), stop);
+    assign(RELEASE, &STOP).unwrap();
+    let before = fs::read(&path).unwrap();
+    let cancelled = AtomicBool::new(true);
+    assert!(assign(WEB, &cancelled).is_err());
+    let stage = path.with_extension("writing");
+    fs::write(&stage, b"preserve").unwrap();
+    assert_eq!(assign(WEB, &STOP).unwrap_err(), BUSY);
+    assert_eq!(fs::read(&path).unwrap(), before);
+    assert_eq!(fs::read(&stage).unwrap(), b"preserve");
+    assert_eq!(origin(dir, song).unwrap().as_deref(), Some(RELEASE));
+}

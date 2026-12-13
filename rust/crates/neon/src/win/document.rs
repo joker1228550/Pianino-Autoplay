@@ -69,6 +69,16 @@ enum Dialog {
 
 pub(super) fn pick_cover(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
     if ci {
+        if let Some(path) = std::env::var_os("PIANINO_COVER_NATIVE_PICKER") {
+            let initial = wide(path.to_str().ok_or(BAD_PATH)?);
+            if !music_path(&initial[..initial.len() - 1])?.is_dir() {
+                return Err(BAD_PATH.into());
+            }
+            let selected = pick_at(hwnd, Dialog::Cover, Some(&initial))?;
+            return Ok(
+                checked_selection(selected.into_iter().collect(), Some(&initial), false)?.pop(),
+            );
+        }
         return Ok(std::env::var_os("PIANINO_COVER_INPUT").map(PathBuf::from));
     }
     pick(hwnd, Dialog::Cover)
@@ -97,6 +107,9 @@ pub(super) fn pick_bundle(
     )
 }
 fn pick(hwnd: Handle, mode: Dialog) -> Result<Option<PathBuf>, String> {
+    pick_at(hwnd, mode, None)
+}
+fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option<PathBuf>, String> {
     let (filter, title) = match mode {
         Dialog::Cover => (
             wide("Обложки\0*.png;*.jpg;*.jpeg;*.bmp;*.gif\0"),
@@ -143,6 +156,9 @@ fn pick(hwnd: Handle, mode: Dialog) -> Result<Option<PathBuf>, String> {
     dialog.file = buf.as_mut_ptr();
     dialog.max_file = buf.len() as u32;
     dialog.title = title.as_ptr();
+    if let Some(path) = initial {
+        dialog.folder = path.as_ptr();
+    }
     // Keep CWD and the recent-file list unchanged. A new name is
     // reserved on publish, so never promise an overwrite in the dialog.
     dialog.flags = 0x80000 | 0x02000000 | 0x800 | 8 | 4;

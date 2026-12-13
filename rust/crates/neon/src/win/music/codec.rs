@@ -100,14 +100,14 @@ fn fit((w, h): Size, edge: u32) -> Size {
     (scaled(w), scaled(h))
 }
 
-pub(super) fn thumbnail(bytes: &[u8]) -> Result<Image, String> {
+pub(crate) fn thumbnail(bytes: &[u8]) -> Result<Image, String> {
     let (format, size) = inspect(bytes)?;
     let target = fit(size, u32::from(EDGE));
     let pixels = wic::decode(bytes, format, size, target)?;
     Image::new(target.0 as u16, target.1 as u16, pixels).ok_or_else(|| INVALID.to_owned())
 }
 
-pub(super) fn normalize(bytes: &[u8]) -> Result<Vec<u8>, String> {
+pub(crate) fn normalize(bytes: &[u8]) -> Result<Vec<u8>, String> {
     let (format, size) = inspect(bytes)?;
     let target = fit(size, 512);
     let pixels = wic::decode(bytes, format, size, target)?;

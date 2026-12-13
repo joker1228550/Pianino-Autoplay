@@ -11,6 +11,7 @@ use std::{
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Credit<'a> {
     Performer(&'a str),
+    #[allow(dead_code)]
     Uploader(&'a str),
     Unknown,
 }

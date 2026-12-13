@@ -106,6 +106,14 @@ def snapshot_inputs(paths):
             for p in paths}
 
 
+def source_label(n):
+    if n % 8 == 0:
+        return f"HTTPS · image-{n}.example.org".encode()
+    if n % 8 == 2:
+        return f"MusicBrainz · Автор · Альбом 🎹 · 11111111-2222-3333-4444-{n:012d}".encode()
+    return None
+
+
 def scenario(work, other, archive, sources):
     with zipfile.ZipFile(archive) as z:
         count = len(json.loads(z.read("library.json"))["Songs"])
@@ -126,7 +134,7 @@ def scenario(work, other, archive, sources):
     def transfer(command, profile, path):
         subprocess.run([work / "volume", command, profile, path, str(count)], cwd=work, check=True)
 
-    def check(profile, destination, *, changed=False, received=False):
+    def check(profile, destination, *, changed=False, received=False, labels=False):
         # Read the application choices, then independently verify every member
         # and the complete JSON. Reimported overrides become archived defaults.
         before = snapshot(profile)
@@ -134,7 +142,9 @@ def scenario(work, other, archive, sources):
         doc, members = mixed if changed else auto
         assert len(rows) == count
         for n, line in enumerate(rows):
-            song, mode, default, visible = line.split()
+            song, mode, default, visible, label_hash = line.split()
+            label = source_label(n) if labels else None
+            assert label_hash == (sha256(label).hexdigest() if label else "-")
             item = doc["Songs"][n]
             assert song == item["FileHash"]
             original = item if received else auto[0]["Songs"][n]
@@ -170,9 +180,33 @@ def scenario(work, other, archive, sources):
     assert snapshot(old) == saved
     operation("repeat", old, archive)
     assert snapshot(old) == saved
-    protected.append(origin)
+    # M1.59 updates only the display label of selected manual covers.
+    local_zip = folder / "local.zip"
+    without_labels = check(old, local_zip, changed=True)
+    operation("attribute", old)
+    updated = snapshot(old)
+    stamped = {p for p in saved if saved[p] != updated[p]}
+    assert updated.keys() == saved.keys()
+    assert len(stamped) == (32 if count == 128 else 1) and stamped <= local
+    for n, row in enumerate(auto[0]["Songs"]):
+        expected_label = source_label(n)
+        if not expected_label:
+            continue
+        name, = [p for p in stamped if row["FileHash"] in p.name]
+        raw = (old / name).read_bytes()
+        assert raw.startswith(b"PNCOVER2") and raw[48] == 1
+        assert sha256(raw[:-32]).digest() == raw[-32:]
+        length, = struct.unpack("<H", raw[49:51])
+        assert raw[51:51 + length] == expected_label
+        assert raw[51 + length:-32] == png(n, True)
+    saved = updated
+    operation("attribute", old)
+    operation("repeat", old, archive)
+    assert snapshot(old) == saved
+    protected.extend((origin, local_zip))
     with unread(*protected):
-        exported = check(old, outgoing, changed=True)
+        exported = check(old, outgoing, changed=True, labels=True)
+    assert exported == without_labels
     with unread(*protected, old):
         transfer("import", fresh, outgoing)
         received = snapshot(fresh)
@@ -219,13 +253,13 @@ def scenario(work, other, archive, sources):
     reject("default", image)
     reject("missing", missing)
     with unread(*protected, old):
-        assert check(target, folder / "second.zip", changed=True) == exported
+        assert check(target, folder / "second.zip", changed=True, labels=True) == exported
     assert snapshot(old) == saved
     shutil.rmtree(old)
     shutil.copytree(target, back)
     assert snapshot(back) == saved
     with unread(*protected, target):
-        assert check(back, folder / "back.zip", changed=True) == exported
+        assert check(back, folder / "back.zip", changed=True, labels=True) == exported
         operation("reset", back)
         assert snapshot(back) == initial
         assert check(back, folder / "reset.zip") == baseline
@@ -234,7 +268,8 @@ def scenario(work, other, archive, sources):
     assert origin.read_bytes() == baseline and outgoing.read_bytes() == exported
     print(f"PASS songs={count} files={len(initial)}+{len(local)} auto={len(baseline)} "
           f"sha256={sha256(baseline).hexdigest()} mixed={len(exported)} "
-          f"sha256={sha256(exported).hexdigest()} rejections=5 old_opens=0 reset=identical", flush=True)
+          f"sha256={sha256(exported).hexdigest()} rejections=5 old_opens=0 reset=identical "
+          f"labels={len(stamped)} private_zip_unchanged=true", flush=True)
 
 
 def main():

@@ -5513,6 +5513,10 @@ Version: 3.2
     Test-PianinoLibraryChoice
     . "$PSScriptRoot/library_covers.ps1"
     Test-PianinoLibraryCovers
+    . "$PSScriptRoot/library_online.ps1"
+    Test-PianinoLibraryOnline
+    . "$PSScriptRoot/library_reference.ps1"
+    Test-PianinoPublicReference
 
     # M1.41. Four launches share only this test library and its queue.
     $qRoot=[IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Проверка очереди')).FullName
