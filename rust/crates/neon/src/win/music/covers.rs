@@ -156,8 +156,8 @@ fn work(dir: &Path, job: Work, cancelled: &AtomicBool) -> Result<Answer, String>
                 if cancelled.load(Ordering::Acquire) {
                     break;
                 }
-                let result =
-                    store::load(dir, &song).and_then(|value| Candidate::read(value, &cached, false));
+                let result = store::load(dir, &song)
+                    .and_then(|value| Candidate::read(value, &cached, false));
                 replies.push((song.id, result));
             }
             Ok(Answer::Page(replies))

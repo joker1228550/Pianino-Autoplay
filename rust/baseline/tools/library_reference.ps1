@@ -17,5 +17,14 @@ function Test-PianinoPublicReference {
             metadata=[bool]($results -match '^M1_LIVE_RESULTS ')
             decoded_front=[bool]($results -match '^M1_LIVE_FRONT ')
         }
+        $test = 'network::tests::public_page_reference'
+        $lines = @(cargo test --release --frozen -p pianino-neon --bin pianino-neon -- --exact $test --ignored --nocapture)
+        $lines | ForEach-Object { Write-Host $_ }
+        if ($LASTEXITCODE -ne 0 -or !($lines -match 'test result: ok\. 1 passed')) {
+            throw 'Rust public source page probe failed to execute.'
+        }
+        $results = @($lines -match '^M1_PAGE_')
+        if ($results.Count -ne 2) { throw 'Missing provider observations.' }
+        $evidence['public_pages']=[ordered]@{results=$results;decoded=@($results -match '^M1_PAGE_FRONT ').Count}
     } finally { Pop-Location }
 }

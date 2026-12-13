@@ -138,3 +138,32 @@ fn only_composition_pages_can_supply_art() {
         CANCEL
     );
 }
+
+#[cfg(windows)]
+#[test]
+#[ignore = "Optional provider page probe, only public fixed links."]
+fn public_page_reference() {
+    let cancelled = AtomicBool::new(false);
+    for (host, url) in [
+        ("onlinesequencer.net", "https://onlinesequencer.net/318601"),
+        (
+            "virtualpiano.net",
+            "https://virtualpiano.net/music-sheet/twinkle-twinkle-little-star/",
+        ),
+    ] {
+        let result = picture(&Source::Live, &Picture::Page(url.into()), &cancelled)
+            .and_then(|(bytes, origin)| {
+                let png = crate::win::music::codec::normalize(&bytes)?;
+                let image = crate::win::music::codec::thumbnail(&png)?;
+                let (w, h, _) = image.data();
+                assert_eq!(origin, format!("Страница · {host}"));
+                Ok((bytes.len(), png.len(), w, h))
+            });
+        match result {
+            Ok((bytes, png, w, h)) => {
+                println!("M1_PAGE_FRONT {host} bytes={bytes} png={png} tile={w}x{h}");
+            }
+            Err(reason) => println!("M1_PAGE_UNAVAILABLE {host} {reason}"),
+        }
+    }
+}
