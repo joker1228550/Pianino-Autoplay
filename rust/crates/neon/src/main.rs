@@ -45,10 +45,10 @@ mod notes;
 mod queue;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
-mod recovery;
+mod recognition_ui;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
-mod recognition_ui;
+mod recovery;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod releases;

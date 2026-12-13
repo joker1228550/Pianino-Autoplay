@@ -88,7 +88,9 @@ impl Job {
             Action::Run => !owned_worker && n > 0 && self.phase == Phase::Queued,
             Action::Cancel => n > 0 && matches!(self.phase, Phase::Queued | Phase::Running),
             Action::Recover => {
-                !owned_worker && n > 0 && matches!(self.phase, Phase::Running | Phase::CancelPending)
+                !owned_worker
+                    && n > 0
+                    && matches!(self.phase, Phase::Running | Phase::CancelPending)
             }
             Action::Retry => {
                 !owned_worker
@@ -109,7 +111,9 @@ impl Job {
 }
 
 fn hex(s: &str, length: usize) -> bool {
-    s.len() == length && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    s.len() == length
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 pub fn hash(s: &str, name: &str) -> Result<String, &'static str> {
@@ -148,9 +152,7 @@ pub fn parse(s: &str) -> Result<Vec<Job>, &'static str> {
             .ok_or(BAD)?;
         let (attempt, phase, current) = match fields.as_slice() {
             [_, "status=preparation-incomplete"] => (None, Phase::Incomplete, true),
-            [_, "attempt=0", "status=preparation-incomplete"] => {
-                (Some(0), Phase::Incomplete, true)
-            }
+            [_, "attempt=0", "status=preparation-incomplete"] => (Some(0), Phase::Incomplete, true),
             [_, attempt, status, current] => {
                 let raw = attempt.strip_prefix("attempt=").ok_or(BAD)?;
                 let n: u32 = raw.parse().map_err(|_| BAD)?;

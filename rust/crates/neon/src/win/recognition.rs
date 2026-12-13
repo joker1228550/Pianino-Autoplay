@@ -192,14 +192,15 @@ impl Panel {
     }
 
     fn root(&self) -> Result<&Path> {
-        self.root.as_deref().ok_or_else(|| "Подключите отдельную очередь.".into())
+        self.root
+            .as_deref()
+            .ok_or_else(|| "Подключите отдельную очередь.".into())
     }
 
     fn update(&self, hwnd: Handle) {
         let idle = self.pending.is_none();
         let stopped = self.worker.is_none();
-        let bound = self.root.is_some()
-            && path(hwnd, ROOT).ok().as_deref() == self.root.as_deref();
+        let bound = self.root.is_some() && path(hwnd, ROOT).ok().as_deref() == self.root.as_deref();
         let usable = self.fresh && idle && bound;
         enabled(hwnd, ROOT, idle && stopped);
         enabled(hwnd, CONNECT, idle && stopped);
@@ -214,9 +215,10 @@ impl Panel {
             ADD,
             usable
                 && stopped
-                && self.proposal.as_ref().is_some_and(|p| {
-                    path(hwnd, WAV).ok().as_ref() == Some(&p.path)
-                }),
+                && self
+                    .proposal
+                    .as_ref()
+                    .is_some_and(|p| path(hwnd, WAV).ok().as_ref() == Some(&p.path)),
         );
         let row = self.row(hwnd);
         for (id, action) in [
@@ -235,30 +237,26 @@ impl Panel {
         enabled(
             hwnd,
             EXPORT,
-            usable
-                && stopped
-                && self
-                    .verified
-                    .as_ref()
-                    .is_some_and(|(j, _)| Some(j) == row),
+            usable && stopped && self.verified.as_ref().is_some_and(|(j, _)| Some(j) == row),
         );
-        let detail = match row {
-            Some(j) => format!(
-                "{} · попытка {} · {}",
-                j.id,
-                j.attempt.map_or_else(|| "—".into(), |n| n.to_string()),
-                if !bound || !self.fresh {
-                    "Список не подтверждён"
-                } else if self.worker.as_ref().is_some_and(|(active, _)| {
-                    active.id == j.id && active.attempt == j.attempt
-                }) {
-                    "Фоновая команда выполняется в этом окне"
-                } else {
-                    j.phase.label()
-                },
-            ),
-            None => "Выберите задачу. Автозапуск выключен.".into(),
-        };
+        let detail =
+            match row {
+                Some(j) => format!(
+                    "{} · попытка {} · {}",
+                    j.id,
+                    j.attempt.map_or_else(|| "—".into(), |n| n.to_string()),
+                    if !bound || !self.fresh {
+                        "Список не подтверждён"
+                    } else if self.worker.as_ref().is_some_and(|(active, _)| {
+                        active.id == j.id && active.attempt == j.attempt
+                    }) {
+                        "Фоновая команда выполняется в этом окне"
+                    } else {
+                        j.phase.label()
+                    },
+                ),
+                None => "Выберите задачу. Автозапуск выключен.".into(),
+            };
         put(hwnd, DETAIL, &detail);
     }
 
@@ -469,27 +467,28 @@ impl Panel {
                     self.fresh = false;
                     notice(hwnd, &err);
                 }
-                (Task::Plan(path), Ok(text)) => {
-                    match protocol::hash(&text, "input.sha256") {
-                        Ok(hash) if text.lines().next() == Some("PIANINO-RECOGNITION-ADD-PLAN-1")
-                            && text.lines().any(|l| l == "writes=none") => {
-                            notice(hwnd, &format!("WAV проверен · SHA-256: {hash}"));
-                            self.proposal = Some(Proposal { path, hash });
-                        }
-                        _ => notice(hwnd, "План WAV не подтверждён."),
+                (Task::Plan(path), Ok(text)) => match protocol::hash(&text, "input.sha256") {
+                    Ok(hash)
+                        if text.lines().next() == Some("PIANINO-RECOGNITION-ADD-PLAN-1")
+                            && text.lines().any(|l| l == "writes=none") =>
+                    {
+                        notice(hwnd, &format!("WAV проверен · SHA-256: {hash}"));
+                        self.proposal = Some(Proposal { path, hash });
                     }
-                }
-                (Task::Verify(job), Ok(text)) => {
-                    match protocol::hash(&text, "result.sha256") {
-                        Ok(hash) if text.lines().any(|l| l == "status=verified") => {
-                            notice(hwnd, &format!("MIDI проверен · SHA-256: {hash}"));
-                            self.verified = Some((job, hash));
-                        }
-                        _ => notice(hwnd, "Результат не подтверждён."),
+                    _ => notice(hwnd, "План WAV не подтверждён."),
+                },
+                (Task::Verify(job), Ok(text)) => match protocol::hash(&text, "result.sha256") {
+                    Ok(hash) if text.lines().any(|l| l == "status=verified") => {
+                        notice(hwnd, &format!("MIDI проверен · SHA-256: {hash}"));
+                        self.verified = Some((job, hash));
                     }
-                }
+                    _ => notice(hwnd, "Результат не подтверждён."),
+                },
                 (Task::Export, Ok(_)) => {
-                    notice(hwnd, "Экспорт проверен. MIDI сохранён, воспроизведение не запущено.");
+                    notice(
+                        hwnd,
+                        "Экспорт проверен. MIDI сохранён, воспроизведение не запущено.",
+                    );
                 }
                 (Task::Change, Ok(_)) => {
                     self.fresh = false;
@@ -556,14 +555,38 @@ fn controls() -> [Control; 23] {
         rect,
     };
     [
-        c(201, "STATIC", "Изолированная локальная очередь · Basic Pitch", 0, [16, 12, 732, 24]),
-        c(202, "STATIC", "Корень очереди (отдельная папка):", 0, [16, 40, 732, 19]),
+        c(
+            201,
+            "STATIC",
+            "Изолированная локальная очередь · Basic Pitch",
+            0,
+            [16, 12, 732, 24],
+        ),
+        c(
+            202,
+            "STATIC",
+            "Корень очереди (отдельная папка):",
+            0,
+            [16, 40, 732, 19],
+        ),
         c(ROOT, "EDIT", "", EDIT, [16, 60, 490, 26]),
         c(CONNECT, "BUTTON", "Подключить", BUTTON, [516, 60, 110, 26]),
         c(INIT, "BUTTON", "Создать новую", BUTTON, [636, 60, 112, 26]),
-        c(203, "STATIC", "Путь к закреплённой модели ONNX:", 0, [16, 94, 732, 19]),
+        c(
+            203,
+            "STATIC",
+            "Путь к закреплённой модели ONNX:",
+            0,
+            [16, 94, 732, 19],
+        ),
         c(MODEL, "EDIT", "", EDIT, [16, 114, 732, 26]),
-        c(204, "STATIC", "Локальный WAV (проверка, затем явное добавление):", 0, [16, 148, 732, 19]),
+        c(
+            204,
+            "STATIC",
+            "Локальный WAV (проверка, затем явное добавление):",
+            0,
+            [16, 148, 732, 19],
+        ),
         c(WAV, "EDIT", "", EDIT, [16, 168, 490, 26]),
         c(PLAN, "BUTTON", "Проверить WAV", BUTTON, [516, 168, 110, 26]),
         c(ADD, "BUTTON", "Добавить", BUTTON, [636, 168, 112, 26]),
@@ -571,14 +594,44 @@ fn controls() -> [Control; 23] {
         c(REFRESH, "BUTTON", "Обновить", BUTTON, [16, 362, 114, 30]),
         c(RUN, "BUTTON", "Запустить", BUTTON, [139, 362, 114, 30]),
         c(CANCEL, "BUTTON", "Отменить", BUTTON, [262, 362, 114, 30]),
-        c(RECOVER, "BUTTON", "Восстановить", BUTTON, [385, 362, 114, 30]),
+        c(
+            RECOVER,
+            "BUTTON",
+            "Восстановить",
+            BUTTON,
+            [385, 362, 114, 30],
+        ),
         c(RETRY, "BUTTON", "Повторить", BUTTON, [508, 362, 114, 30]),
-        c(VERIFY, "BUTTON", "Проверить MIDI", BUTTON, [631, 362, 117, 30]),
-        c(205, "STATIC", "Экспорт в новый каталог (без исходного аудио):", 0, [16, 401, 732, 19]),
+        c(
+            VERIFY,
+            "BUTTON",
+            "Проверить MIDI",
+            BUTTON,
+            [631, 362, 117, 30],
+        ),
+        c(
+            205,
+            "STATIC",
+            "Экспорт в новый каталог (без исходного аудио):",
+            0,
+            [16, 401, 732, 19],
+        ),
         c(OUTPUT, "EDIT", "", EDIT, [16, 421, 609, 26]),
-        c(EXPORT, "BUTTON", "Экспорт MIDI", BUTTON, [636, 421, 112, 26]),
+        c(
+            EXPORT,
+            "BUTTON",
+            "Экспорт MIDI",
+            BUTTON,
+            [636, 421, 112, 26],
+        ),
         c(DETAIL, "STATIC", "", 0, [16, 458, 732, 22]),
-        c(STATUS, "STATIC", "Подключите или создайте отдельную очередь.", 0, [16, 484, 732, 48]),
+        c(
+            STATUS,
+            "STATIC",
+            "Подключите или создайте отдельную очередь.",
+            0,
+            [16, 484, 732, 48],
+        ),
     ]
 }
 
@@ -600,16 +653,27 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             let id = wp & 0xffff;
             let code = (wp >> 16) & 0xffff;
             let button = code == 0
-                && matches!(id, CONNECT | INIT | PLAN | ADD | REFRESH | RUN | CANCEL | RECOVER | RETRY | VERIFY | EXPORT);
+                && matches!(
+                    id,
+                    CONNECT
+                        | INIT
+                        | PLAN
+                        | ADD
+                        | REFRESH
+                        | RUN
+                        | CANCEL
+                        | RECOVER
+                        | RETRY
+                        | VERIFY
+                        | EXPORT
+                );
             let edit = code == 0x300 && matches!(id, ROOT | MODEL | WAV | OUTPUT);
             if button || edit || id == LIST && code == 1 {
                 PANEL.with(|slot| {
                     if let Ok(mut slot) = slot.try_borrow_mut()
                         && let Some(p) = slot.as_mut()
                     {
-                        if button
-                            && let Err(err) = p.dispatch(hwnd, id)
-                        {
+                        if button && let Err(err) = p.dispatch(hwnd, id) {
                             notice(hwnd, &err);
                         }
                         p.update(hwnd);
@@ -637,10 +701,15 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
         }
         0x10 => {
             let busy = PANEL.with(|slot| {
-                slot.borrow().as_ref().is_some_and(|p| p.worker.is_some() || p.pending.is_some())
+                slot.borrow()
+                    .as_ref()
+                    .is_some_and(|p| p.worker.is_some() || p.pending.is_some())
             });
             if busy {
-                notice(hwnd, "Дождитесь команды или отмените распознавание перед закрытием.");
+                notice(
+                    hwnd,
+                    "Дождитесь команды или отмените распознавание перед закрытием.",
+                );
             } else {
                 // SAFETY: WM_CLOSE belongs to this top-level window.
                 unsafe { DestroyWindow(hwnd) };
