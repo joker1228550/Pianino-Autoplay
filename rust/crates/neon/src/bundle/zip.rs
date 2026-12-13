@@ -43,6 +43,7 @@ fn member_limit(name: &str) -> Result<usize, &'static str> {
 enum Format {
     Library,
     Diagnostics,
+    AudioEvidence,
 }
 
 impl Format {
@@ -56,27 +57,32 @@ impl Format {
                 "runtime.txt" => Ok(32 * MIB),
                 _ => Err(NAME),
             },
+            Self::AudioEvidence => match name {
+                "report.txt" | "capture.txt" | "recognition.txt" => Ok(MIB),
+                "capture.wav" | "heard.mid" => Ok(32 * MIB),
+                _ => Err(NAME),
+            },
         }
     }
 
     fn total_limit(self) -> usize {
         match self {
             Self::Library => MAX_TOTAL,
-            Self::Diagnostics => 32 * MIB,
+            Self::Diagnostics | Self::AudioEvidence => 32 * MIB,
         }
     }
 
     fn archive_limit(self) -> usize {
         match self {
             Self::Library => MAX_ARCHIVE,
-            Self::Diagnostics => 32 * MIB + 4096,
+            Self::Diagnostics | Self::AudioEvidence => 32 * MIB + 4096,
         }
     }
 
     fn required(self) -> &'static str {
         match self {
             Self::Library => "library.json",
-            Self::Diagnostics => "report.txt",
+            Self::Diagnostics | Self::AudioEvidence => "report.txt",
         }
     }
 }
@@ -196,7 +202,7 @@ fn directory_as(data: &[u8], format: Format) -> Result<Vec<Member<'_>>, &'static
         let options = if method == 8 { 6 } else { 0 };
         if word(h, 6) > 20
             || !matches!(method, 0 | 8)
-            || (matches!(format, Format::Diagnostics) && method != 0)
+            || (!matches!(format, Format::Library) && method != 0)
             || word(h, 8) & !(0x800 | DESCRIPTOR | options) != 0
             || h[30..36] != [0; 6]
         {
@@ -251,6 +257,11 @@ pub(crate) fn read_diagnostics(data: &[u8]) -> Result<BTreeMap<String, Vec<u8>>,
     read_as(data, Format::Diagnostics)
 }
 
+#[allow(dead_code)]
+pub(crate) fn read_audio_evidence(data: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, String> {
+    read_as(data, Format::AudioEvidence)
+}
+
 fn read_as(data: &[u8], format: Format) -> Result<BTreeMap<String, Vec<u8>>, String> {
     let mut files = BTreeMap::new();
     for member in directory_as(data, format)? {
@@ -279,6 +290,11 @@ pub fn write(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<u8>, String> {
 #[allow(dead_code)]
 pub(crate) fn write_diagnostics(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<u8>, String> {
     write_as(files, Format::Diagnostics)
+}
+
+#[allow(dead_code)]
+pub(crate) fn write_audio_evidence(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<u8>, String> {
+    write_as(files, Format::AudioEvidence)
 }
 
 fn write_as(files: &BTreeMap<String, Vec<u8>>, format: Format) -> Result<Vec<u8>, String> {

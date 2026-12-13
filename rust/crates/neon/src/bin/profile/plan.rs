@@ -1,5 +1,7 @@
 //! A read-only, repeatable migration proposal. Never create the target,
 //! apply settings, copy files, follow old references or start old software.
+#[path = "audio_evidence.rs"]
+mod audio_evidence;
 #[path = "cache_cleanup.rs"]
 mod cache_cleanup;
 #[path = "conflicts.rs"]
@@ -25,6 +27,8 @@ mod publication;
 #[cfg(test)]
 #[path = "publication_tests.rs"]
 mod publication_tests;
+#[path = "recognition_status.rs"]
+mod recognition_status;
 #[path = "recovery_offer.rs"]
 mod recovery_offer;
 #[path = "revision.rs"]
@@ -543,7 +547,10 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
     }
     let command = args.first()?.to_str()?;
     let count = match command {
-        "--inspect-preparation" | "--plan-diagnostics" => 4,
+        "--inspect-preparation" | "--plan-diagnostics" | "--plan-audio-evidence" => 4,
+        "--export-audio-evidence" => 6,
+        "--check-audio-evidence" => 3,
+        "--inspect-audio-take" | "--inspect-recognition" => 2,
         "--export-diagnostics" => 6,
         "--check-diagnostics" => 3,
         "--storage-usage" | "--plan-cache-cleanup" => 3,
@@ -583,6 +590,18 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
             }
         }
         "--check-diagnostics" => diagnostic_export::check(path, text(2)?),
+        "--inspect-audio-take" => audio_evidence::inspect(path),
+        "--inspect-recognition" => recognition_status::report(path),
+        "--plan-audio-evidence" | "--export-audio-evidence" => {
+            let queue = (args[2] != "-").then(|| Path::new(&args[2]));
+            let selection = text(3)?;
+            if command == "--plan-audio-evidence" {
+                audio_evidence::plan(path, queue, selection)
+            } else {
+                audio_evidence::export(path, queue, selection, text(4)?, Path::new(&args[5]))
+            }
+        }
+        "--check-audio-evidence" => audio_evidence::check(path, text(2)?),
         "--storage-usage" => storage::report(path, text(2)?),
         "--plan-cache-cleanup" => cache_cleanup::plan(path, text(2)?),
         "--apply-cache-cleanup" => {

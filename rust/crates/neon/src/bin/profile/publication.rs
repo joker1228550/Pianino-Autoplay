@@ -22,7 +22,7 @@ pub(super) const MARKERS: [&str; 5] = [
 pub(super) const APPLIED: &str = "applied-recovery.manifest";
 
 pub(super) fn recognized(marker: &str) -> bool {
-    MARKERS.contains(&marker) || matches!(marker, APPLIED | "diagnostics.manifest")
+    MARKERS.contains(&marker) || matches!(marker, APPLIED | "diagnostics.manifest" | "audio-evidence.manifest")
 }
 
 pub(super) fn sync_dir(path: &Path) -> Result<(), &'static str> {
