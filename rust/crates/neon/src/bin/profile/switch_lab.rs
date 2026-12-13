@@ -64,7 +64,7 @@ fn isolated(path: &Path) -> Result<()> {
 // A concurrent fork can briefly retain a CLOEXEC descriptor until exec.
 // Release our lock explicitly on normal Drop, rather than relying on the
 // last inherited descriptor closing. Abrupt exit still uses OS cleanup.
-struct Lock {
+pub(super) struct Lock {
     _file: File,
 }
 
@@ -87,7 +87,12 @@ impl Drop for Lock {
 }
 
 fn lock(path: &Path) -> Result<Lock> {
-    if state(path) != State::File(LOCK.len() as u64) {
+    acquire_lock(path, LOCK)
+}
+
+/// Shared cooperating process lease. The OS releases it on process exit.
+pub(super) fn acquire_lock(path: &Path, signature: &[u8]) -> Result<Lock> {
+    if signature.len() > 128 || state(path) != State::File(signature.len() as u64) {
         return Err(BAD.into());
     }
     let canonical = fs::canonicalize(path).map_err(|_| BAD)?;
@@ -107,7 +112,7 @@ fn lock(path: &Path) -> Result<Lock> {
             return Err(BUSY.into());
         }
         let mut lock = Lock { _file: file };
-        check_lock(&mut lock._file, path, &canonical)?;
+        check_lock(&mut lock._file, path, &canonical, signature)?;
         Ok(lock)
     }
     #[cfg(windows)]
@@ -115,31 +120,31 @@ fn lock(path: &Path) -> Result<Lock> {
         let mut lock = Lock {
             _file: options.open(path).map_err(|_| BUSY)?,
         };
-        check_lock(&mut lock._file, path, &canonical)?;
+        check_lock(&mut lock._file, path, &canonical, signature)?;
         Ok(lock)
     }
     #[cfg(not(any(windows, target_os = "linux")))]
     Err("Блокировка стенда на этой ОС не проверена.".into())
 }
 
-fn check_lock(file: &mut File, path: &Path, canonical: &Path) -> Result<()> {
+fn check_lock(file: &mut File, path: &Path, canonical: &Path, signature: &[u8]) -> Result<()> {
     let meta = file.metadata().map_err(|_| BAD)?;
     if !meta.is_file()
         || redirected(&meta)
-        || meta.len() != LOCK.len() as u64
+        || meta.len() != signature.len() as u64
         || !verify::same_open_path(file, canonical)
     {
         return Err(BAD.into());
     }
     let mut bytes = Vec::new();
     file.take(128).read_to_end(&mut bytes).map_err(|_| BAD)?;
-    if bytes != LOCK {
+    if bytes != signature {
         return Err(BAD.into());
     }
     #[cfg(unix)]
     {
         let again = File::open(path).map_err(|_| BAD)?;
-        if !verify::same_identity(file, &again) || state(path) != State::File(LOCK.len() as u64) {
+        if !verify::same_identity(file, &again) || state(path) != State::File(signature.len() as u64) {
             return Err(BAD.into());
         }
     }

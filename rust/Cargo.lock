@@ -21,6 +21,7 @@ dependencies = [
  "pianino-midi",
  "pianino-output",
  "pianino-preview",
+ "pianino-recognition",
 ]
 
 [[package]]

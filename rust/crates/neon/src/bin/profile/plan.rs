@@ -27,6 +27,8 @@ mod publication;
 #[cfg(test)]
 #[path = "publication_tests.rs"]
 mod publication_tests;
+#[path = "recognition_queue.rs"]
+mod recognition_queue;
 #[path = "recognition_status.rs"]
 mod recognition_status;
 #[path = "recovery_offer.rs"]
@@ -542,6 +544,9 @@ fn build_inner(
 }
 
 pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), String>> {
+    if let Some(result) = recognition_queue::command(args) {
+        return Some(result);
+    }
     if let Some(result) = recovery_offer::draft_history_command(args) {
         return Some(result);
     }

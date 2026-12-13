@@ -1,0 +1,753 @@
+//! Explicit native local recognition queue. One cooperating process at a
+//! time, immutable input images and numbered attempts. No automatic restart,
+//! model download, network, old profile access or deletion of failed work.
+//! This is the CLI backend, not a desktop task scheduler.
+use super::{destination::Directory, first_start, hex, probe, publication, recognition_status, revision_check, switch_lab};
+use crate::{State, bundle, checked_path, state, verify};
+use pianino_midi::project_file::sha256;
+use pianino_recognition::{CANCELLED, Model, PIN, SAMPLE_RATE, audio, writer};
+use std::{
+    ffi::OsString,
+    fs,
+    path::{Path, PathBuf},
+    sync::{atomic::{AtomicBool, Ordering}, mpsc},
+    time::{Duration, Instant},
+};
+
+const BAD: &str = "Очередь или попытка распознавания неполна, повреждена или изменена.";
+const STALE: &str = "Выберите актуальный номер попытки; прежнее состояние не изменено.";
+const ROOT: &[u8] = b"PIANINO-RECOGNITION-QUEUE-1\nengine=basic-pitch\nsource=local-wav\nstartup=manual\n";
+const QUEUE_LOCK: &[u8] = b"PIANINO-RECOGNITION-QUEUE-LOCK-1\n";
+const ATTEMPT_LOCK: &[u8] = b"PIANINO-RECOGNITION-ATTEMPT-LOCK-1\n";
+const MAX_WAV: u64 = 512 * 1024 * 1024;
+const MAX_MIDI: u64 = 32 * 1024 * 1024;
+const MAX_JOBS: usize = 128;
+const MAX_ATTEMPTS: u32 = 64;
+const MAX_RUNTIME: Duration = Duration::from_secs(1800);
+type Digest = [u8; 32];
+type Result<T> = std::result::Result<T, String>;
+
+fn read(path: &Path, limit: u64) -> Result<Vec<u8>> {
+    Ok(verify::read_stable_limited(&probe(path.to_owned(), "recognition-queue"), limit)?)
+}
+
+fn field<'a>(lines: &mut impl Iterator<Item = &'a str>, key: &str) -> Result<&'a str> {
+    lines.next().and_then(|s| s.strip_prefix(key)).ok_or_else(|| BAD.into())
+}
+
+fn number(value: &str, limit: u64) -> Result<u64> {
+    let n: u64 = value.parse().map_err(|_| BAD)?;
+    if n > limit || n.to_string() != value {
+        return Err(BAD.into());
+    }
+    Ok(n)
+}
+
+fn id_ok(id: &str) -> Result<()> {
+    if !recognition_status::guid(id) {
+        return Err("Нужен идентификатор из 32 строчных шестнадцатеричных символов.".into());
+    }
+    Ok(())
+}
+
+fn outside_file(root: &Path, file: &Path) -> Result<()> {
+    checked_path(file)?;
+    let root = super::comparable(super::directory_identity(root)?);
+    let file = super::comparable(fs::canonicalize(file).map_err(|_| BAD)?);
+    if file.starts_with(&root) {
+        return Err("Исходный файл должен находиться вне очереди.".into());
+    }
+    Ok(())
+}
+
+struct Queue {
+    path: PathBuf,
+    root: Directory,
+    jobs: Directory,
+}
+impl Queue {
+    fn open(path: &Path) -> Result<Self> {
+        first_start::isolated(path)?;
+        let root = Directory::acquire(path)?;
+        let jobs = Directory::acquire(&path.join("jobs"))?;
+        let queue = Self { path: path.to_owned(), root, jobs };
+        queue.check()?;
+        Ok(queue)
+    }
+
+    fn check(&self) -> Result<()> {
+        self.root.check()?;
+        self.jobs.check()?;
+        if read(&self.path.join("recognition-queue.manifest"), 4096)? != ROOT {
+            return Err(BAD.into());
+        }
+        Ok(())
+    }
+
+    fn lock(&self) -> Result<switch_lab::Lock> {
+        self.check()?;
+        switch_lab::acquire_lock(&self.path.join("queue.lock"), QUEUE_LOCK)
+    }
+
+    fn ids(&self) -> Result<Vec<String>> {
+        self.check()?;
+        let mut ids = Vec::new();
+        for item in fs::read_dir(self.path.join("jobs")).map_err(|_| BAD)? {
+            if ids.len() >= MAX_JOBS {
+                return Err("Превышен предел очереди: 128 задач.".into());
+            }
+            let item = item.map_err(|_| BAD)?;
+            let id = item.file_name().into_string().map_err(|_| BAD)?;
+            id_ok(&id)?;
+            if state(&item.path()) != State::Directory {
+                return Err(BAD.into());
+            }
+            ids.push(id);
+        }
+        ids.sort_unstable();
+        self.check()?;
+        Ok(ids)
+    }
+
+    fn job(&self, id: &str) -> Result<Job> {
+        id_ok(id)?;
+        self.check()?;
+        Job::load(&self.path.join("jobs").join(id), id)
+    }
+}
+
+fn init(path: &Path) -> Result<()> {
+    first_start::isolated(path)?;
+    if state(path) != State::Missing {
+        return Err("Очереди нужен новый отдельный каталог.".into());
+    }
+    let parent = Directory::acquire(path.parent().ok_or(BAD)?)?;
+    fs::create_dir(path).map_err(|_| BAD)?;
+    let root = Directory::acquire(path)?;
+    fs::create_dir(path.join("jobs")).map_err(|_| BAD)?;
+    bundle::create(&path.join("queue.lock"), QUEUE_LOCK)?;
+    root.check()?;
+    parent.check()?;
+    publication::ready(&root, path, "recognition-queue.manifest", ROOT)?;
+    Queue::open(path)?.check()?;
+    println!("Создана отдельная очередь. Автозапуск выключен.");
+    Ok(())
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Spec {
+    id: String,
+    bytes: u64,
+    input: Digest,
+}
+impl Spec {
+    fn encode(&self) -> Vec<u8> {
+        format!("PIANINO-RECOGNITION-JOB-1\nid={}\ninput.bytes={}\ninput.sha256={}\nengine=basic-pitch\nmodel.sha256={PIN}\nselection=whole-wav\n",
+            self.id, self.bytes, hex(&self.input)).into_bytes()
+    }
+
+    fn decode(bytes: &[u8], id: &str) -> Result<Self> {
+        let mut lines = std::str::from_utf8(bytes).map_err(|_| BAD)?.lines();
+        if lines.next() != Some("PIANINO-RECOGNITION-JOB-1") || field(&mut lines, "id=")? != id {
+            return Err(BAD.into());
+        }
+        let spec = Self {
+            id: id.to_owned(),
+            bytes: number(field(&mut lines, "input.bytes=")?, MAX_WAV)?,
+            input: revision_check::hash(field(&mut lines, "input.sha256=")?)?,
+        };
+        if spec.bytes < 44 || spec.encode() != bytes {
+            return Err(BAD.into());
+        }
+        Ok(spec)
+    }
+}
+
+struct Job {
+    path: PathBuf,
+    guard: Directory,
+    attempts: Directory,
+    spec: Spec,
+    hash: Digest,
+}
+impl Job {
+    fn load(path: &Path, id: &str) -> Result<Self> {
+        let guard = Directory::acquire(path)?;
+        let bytes = read(&path.join("job.manifest"), 4096)?;
+        let spec = Spec::decode(&bytes, id)?;
+        let attempts = Directory::acquire(&path.join("attempts"))?;
+        let job = Self { path: path.to_owned(), guard, attempts, spec, hash: sha256(&bytes) };
+        job.check()?;
+        Ok(job)
+    }
+
+    fn check(&self) -> Result<()> {
+        self.guard.check()?;
+        self.attempts.check()?;
+        if read(&self.path.join("job.manifest"), 4096)? != self.spec.encode() {
+            return Err(BAD.into());
+        }
+        Ok(())
+    }
+
+    fn input(&self) -> Result<Vec<u8>> {
+        self.check()?;
+        let bytes = read(&self.path.join("input.wav"), MAX_WAV)?;
+        if bytes.len() as u64 != self.spec.bytes || sha256(&bytes) != self.spec.input {
+            return Err("Сохранённый WAV изменён; анализ не запущен.".into());
+        }
+        Ok(bytes)
+    }
+
+    fn generations(&self) -> Result<u32> {
+        self.check()?;
+        let mut found = Vec::new();
+        for entry in fs::read_dir(self.path.join("attempts")).map_err(|_| BAD)? {
+            if found.len() >= MAX_ATTEMPTS as usize {
+                return Err(BAD.into());
+            }
+            let entry = entry.map_err(|_| BAD)?;
+            let name = entry.file_name().into_string().map_err(|_| BAD)?;
+            let n: u32 = name.parse().map_err(|_| BAD)?;
+            if n == 0 || n > MAX_ATTEMPTS || attempt_name(n) != name || state(&entry.path()) != State::Directory {
+                return Err(BAD.into());
+            }
+            found.push(n);
+        }
+        found.sort_unstable();
+        if found.iter().copied().ne(1..=found.len() as u32) {
+            return Err(BAD.into());
+        }
+        self.check()?;
+        Ok(found.len() as u32)
+    }
+
+    fn current(&self, generation: u32) -> Result<Attempt> {
+        if generation == 0 || self.generations()? != generation {
+            return Err(STALE.into());
+        }
+        Attempt::open(self, generation)
+    }
+
+    fn new_attempt(&self, n: u32) -> Result<()> {
+        if n == 0 || n > MAX_ATTEMPTS || n != self.generations()? + 1 {
+            return Err(STALE.into());
+        }
+        let path = self.path.join("attempts").join(attempt_name(n));
+        fs::create_dir(&path).map_err(|_| BAD)?;
+        let guard = Directory::acquire(&path)?;
+        bundle::create(&path.join("transition.lock"), ATTEMPT_LOCK)?;
+        let bytes = marker(self.hash, n, "queued");
+        self.check()?;
+        publication::ready(&guard, &path, "queued.manifest", &bytes)?;
+        Ok(())
+    }
+}
+
+fn attempt_name(n: u32) -> String {
+    format!("{n:08}")
+}
+
+fn marker(job: Digest, n: u32, phase: &str) -> Vec<u8> {
+    format!("PIANINO-RECOGNITION-ATTEMPT-1\njob.sha256={}\nattempt={n}\nphase={phase}\n", hex(&job)).into_bytes()
+}
+
+fn plan(root: &Path, wav: &Path) -> Result<()> {
+    let queue = Queue::open(root)?;
+    outside_file(root, wav)?;
+    let bytes = read(wav, MAX_WAV)?;
+    let pcm = audio::read_wav_bytes(&bytes, &AtomicBool::new(false))?;
+    queue.check()?;
+    println!("PIANINO-RECOGNITION-ADD-PLAN-1\ninput.bytes={}\ninput.sha256={}\nsamples={}\nengine=basic-pitch\nwrites=none", bytes.len(), hex(&sha256(&bytes)), pcm.len());
+    Ok(())
+}
+
+fn add(root: &Path, id: &str, wav: &Path, expected: &str) -> Result<()> {
+    id_ok(id)?;
+    let queue = Queue::open(root)?;
+    let _lock = queue.lock()?;
+    outside_file(root, wav)?;
+    let bytes = read(wav, MAX_WAV)?;
+    let hash = sha256(&bytes);
+    if revision_check::hash(expected)? != hash {
+        return Err("WAV изменился; повторите просмотр.".into());
+    }
+    // Validate the exact in-memory source through the real WAV decoder.
+    audio::read_wav_bytes(&bytes, &AtomicBool::new(false))?;
+    let ids = queue.ids()?;
+    if ids.len() >= MAX_JOBS || ids.iter().any(|name| name == id) {
+        return Err("Идентификатор занят или очередь заполнена.".into());
+    }
+    for old in ids {
+        let path = queue.path.join("jobs").join(&old);
+        if state(&path.join("job.manifest")) == State::Missing {
+            continue; // preserve the incomplete preparation, never reuse it
+        }
+        if queue.job(&old)?.spec.input == hash {
+            return Err("Точный WAV уже представлен в очереди; используйте повтор задачи.".into());
+        }
+    }
+    let path = queue.path.join("jobs").join(id);
+    fs::create_dir(&path).map_err(|_| BAD)?;
+    let guard = Directory::acquire(&path)?;
+    fs::create_dir(path.join("attempts")).map_err(|_| BAD)?;
+    bundle::create(&path.join("input.wav"), &bytes)?;
+    if read(&path.join("input.wav"), MAX_WAV)? != bytes {
+        return Err(BAD.into());
+    }
+    let spec = Spec { id: id.to_owned(), bytes: bytes.len() as u64, input: hash };
+    queue.check()?;
+    publication::ready(&guard, &path, "job.manifest", &spec.encode())?;
+    let job = queue.job(id)?;
+    job.new_attempt(1)?;
+    println!("job={id}\nattempt=1\nstatus=queued\nactivation=none");
+    Ok(())
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Phase {
+    Incomplete,
+    Queued,
+    Running,
+    CancelPending,
+    Ready,
+    NoNotes,
+    Failed,
+    Cancelled,
+    Interrupted,
+    TimedOut,
+}
+
+impl Phase {
+    fn text(self) -> &'static str {
+        match self {
+            Self::Incomplete => "preparation-incomplete",
+            Self::Queued => "queued",
+            Self::Running => "running-or-interrupted",
+            Self::CancelPending => "cancel-requested",
+            Self::Ready => "ready",
+            Self::NoNotes => "no-notes",
+            Self::Failed => "failed",
+            Self::Cancelled => "cancelled",
+            Self::Interrupted => "interrupted",
+            Self::TimedOut => "timed-out",
+        }
+    }
+
+    fn terminal(self) -> bool {
+        matches!(self, Self::Ready | Self::NoNotes | Self::Failed | Self::Cancelled | Self::Interrupted | Self::TimedOut)
+    }
+
+    fn retryable(self) -> bool {
+        self != Self::Ready && (self.terminal() || self == Self::Incomplete)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Outcome {
+    phase: Phase,
+    samples: u64,
+    notes: u64,
+    size: u64,
+    result: Digest,
+}
+impl Outcome {
+    fn empty(phase: Phase) -> Self {
+        Self { phase, samples: 0, notes: 0, size: 0, result: [0; 32] }
+    }
+
+    fn encode(&self, job: Digest, n: u32) -> Vec<u8> {
+        format!("PIANINO-RECOGNITION-OUTCOME-1\njob.sha256={}\nattempt={n}\nstatus={}\nsamples={}\nnotes={}\nresult.bytes={}\nresult.sha256={}\n",
+            hex(&job), self.phase.text(), self.samples, self.notes, self.size, hex(&self.result)).into_bytes()
+    }
+
+    fn decode(bytes: &[u8], job: Digest, n: u32) -> Result<Self> {
+        let mut lines = std::str::from_utf8(bytes).map_err(|_| BAD)?.lines();
+        if lines.next() != Some("PIANINO-RECOGNITION-OUTCOME-1")
+            || revision_check::hash(field(&mut lines, "job.sha256=")?)? != job
+            || number(field(&mut lines, "attempt=")?, MAX_ATTEMPTS as u64)? != n as u64
+        {
+            return Err(BAD.into());
+        }
+        let status = field(&mut lines, "status=")?;
+        let phase = [Phase::Ready, Phase::NoNotes, Phase::Failed, Phase::Cancelled, Phase::Interrupted, Phase::TimedOut]
+            .into_iter().find(|phase| phase.text() == status).ok_or(BAD)?;
+        let value = Self {
+            phase,
+            samples: number(field(&mut lines, "samples=")?, (SAMPLE_RATE * 1800) as u64)?,
+            notes: number(field(&mut lines, "notes=")?, 100_000)?,
+            size: number(field(&mut lines, "result.bytes=")?, MAX_MIDI)?,
+            result: revision_check::hash(field(&mut lines, "result.sha256=")?)?,
+        };
+        let valid = match value.phase {
+            Phase::Ready => value.samples > 0 && value.notes > 0 && value.size > 0 && value.result != [0; 32],
+            Phase::NoNotes => value.samples > 0 && value.notes == 0 && value.size == 0 && value.result == [0; 32],
+            _ => value == Self::empty(value.phase),
+        };
+        if !valid || value.encode(job, n) != bytes {
+            return Err(BAD.into());
+        }
+        Ok(value)
+    }
+}
+
+struct Attempt {
+    path: PathBuf,
+    guard: Directory,
+    job: Digest,
+    n: u32,
+}
+
+impl Attempt {
+    fn open(job: &Job, n: u32) -> Result<Self> {
+        let path = job.path.join("attempts").join(attempt_name(n));
+        Ok(Self { guard: Directory::acquire(&path)?, path, job: job.hash, n })
+    }
+
+    fn lock(&self) -> Result<switch_lab::Lock> {
+        self.guard.check()?;
+        switch_lab::acquire_lock(&self.path.join("transition.lock"), ATTEMPT_LOCK)
+    }
+
+    fn mark(&self, phase: &str) -> Result<()> {
+        publication::ready(&self.guard, &self.path, &format!("{phase}.manifest"), &marker(self.job, self.n, phase))?;
+        Ok(())
+    }
+
+    fn has(&self, phase: &str) -> Result<bool> {
+        let file = self.path.join(format!("{phase}.manifest"));
+        if state(&file) == State::Missing {
+            return Ok(false);
+        }
+        if read(&file, 4096)? != marker(self.job, self.n, phase) {
+            return Err(BAD.into());
+        }
+        Ok(true)
+    }
+
+    fn pending(&self, phase: &str) -> bool {
+        state(&self.path.join(format!("{phase}.manifest.pending"))) != State::Missing
+    }
+
+    fn cancel_signal(&self) -> bool {
+        state(&self.path.join("cancel.manifest")) != State::Missing || self.pending("cancel")
+    }
+
+    fn publish_outcome(&self, name: &str, outcome: &Outcome) -> Result<()> {
+        publication::ready(&self.guard, &self.path, name, &outcome.encode(self.job, self.n))?;
+        Ok(())
+    }
+
+    fn outcome(&self) -> Result<Option<Outcome>> {
+        let mut found = None;
+        for name in ["outcome.manifest", "recovered.manifest"] {
+            let file = self.path.join(name);
+            if state(&file) == State::Missing {
+                continue;
+            }
+            if found.is_some() {
+                return Err(BAD.into());
+            }
+            let outcome = Outcome::decode(&read(&file, 4096)?, self.job, self.n)?;
+            if name == "recovered.manifest" && !matches!(outcome.phase, Phase::Interrupted | Phase::Cancelled) {
+                return Err(BAD.into());
+            }
+            if outcome.phase == Phase::Ready {
+                let bytes = read(&self.path.join("transcription.mid"), MAX_MIDI)?;
+                if bytes.len() as u64 != outcome.size || sha256(&bytes) != outcome.result
+                    || pianino_midi::parse(&bytes).map(|song| song.notes.len() as u64) != Ok(outcome.notes)
+                {
+                    return Err("Сохранённый MIDI повреждён; результат не подтверждён.".into());
+                }
+            }
+            found = Some(outcome);
+        }
+        Ok(found)
+    }
+
+    fn status(&self) -> Result<Phase> {
+        self.guard.check()?;
+        if !self.has("queued")? {
+            return Ok(Phase::Incomplete);
+        }
+        let started = self.has("started")?;
+        let cancelled = self.has("cancel")?;
+        if let Some(value) = self.outcome()? {
+            if !started && !matches!(value.phase, Phase::Cancelled | Phase::Interrupted) {
+                return Err(BAD.into());
+            }
+            if value.phase == Phase::Ready && cancelled {
+                return Err(BAD.into());
+            }
+            return Ok(value.phase);
+        }
+        if self.pending("recovered") {
+            return Ok(Phase::Interrupted);
+        }
+        if cancelled || self.pending("cancel") {
+            return Ok(Phase::CancelPending);
+        }
+        if started || self.pending("started") || self.pending("outcome") {
+            return Ok(Phase::Running);
+        }
+        if state(&self.path.join("transcription.mid")) != State::Missing {
+            return Err(BAD.into());
+        }
+        Ok(Phase::Queued)
+    }
+}
+
+fn list(root: &Path) -> Result<()> {
+    let queue = Queue::open(root)?;
+    println!("PIANINO-NATIVE-RECOGNITION-QUEUE-1\nstartup=manual\nlive-worker=not-observed");
+    for id in queue.ids()? {
+        let path = queue.path.join("jobs").join(&id);
+        if state(&path.join("job.manifest")) == State::Missing {
+            println!("job={id};status=preparation-incomplete");
+            continue;
+        }
+        let job = queue.job(&id)?;
+        let n = job.generations()?;
+        if n == 0 {
+            println!("job={id};attempt=0;status=preparation-incomplete");
+        }
+        for generation in 1..=n {
+            let a = Attempt::open(&job, generation)?;
+            let phase = a.status()?;
+            println!("job={id};attempt={generation};status={};current={}", phase.text(), generation == n);
+        }
+    }
+    queue.check()?;
+    println!("writes=none");
+    Ok(())
+}
+
+enum Analysis {
+    Notes { samples: usize, notes: usize, midi: Vec<u8> },
+    Empty { samples: usize },
+    Failed,
+    Cancelled,
+}
+
+fn infer(model: &Path, bytes: &[u8], stop: &AtomicBool) -> Analysis {
+    let run = || -> Result<Analysis> {
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
+        let model = Model::load(&read(model, 230_444)?)?;
+        let pcm = audio::read_wav_bytes(bytes, stop)?;
+        let notes = model.recognize(&pcm, stop, |done, total| {
+            println!("stage=inference;done={done};total={total}");
+        })?;
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
+        if notes.is_empty() {
+            return Ok(Analysis::Empty { samples: pcm.len() });
+        }
+        let midi = writer::basic(&notes, pcm.len() as f64 / SAMPLE_RATE as f64)?;
+        if pianino_midi::parse(&midi).map(|song| song.notes.len()) != Ok(notes.len()) {
+            return Err(BAD.into());
+        }
+        Ok(Analysis::Notes { samples: pcm.len(), notes: notes.len(), midi })
+    };
+    match run() {
+        Ok(result) => result,
+        Err(error) if error == CANCELLED => Analysis::Cancelled,
+        Err(_) => Analysis::Failed, // never persist private exception strings
+    }
+}
+
+fn run_with(root: &Path, id: &str, n: u32, work: impl FnOnce(&[u8], &AtomicBool) -> Analysis) -> Result<Phase> {
+    let queue = Queue::open(root)?;
+    // One worker and no concurrent queue mutations until the terminal
+    // receipt is durable. A separate short lease serializes cancel/commit.
+    let _lock = queue.lock()?;
+    let job = queue.job(id)?;
+    let attempt = job.current(n)?;
+    {
+        let _transition = attempt.lock()?;
+        if attempt.status()? != Phase::Queued {
+            return Err(STALE.into());
+        }
+        attempt.mark("started")?;
+    }
+    let input = job.input()?;
+    let stop = AtomicBool::new(false);
+    let timed_out = AtomicBool::new(false);
+    let (done, receiver) = mpsc::channel();
+    let result = std::thread::scope(|scope| {
+        scope.spawn(|| {
+            let start = Instant::now();
+            while let Err(mpsc::RecvTimeoutError::Timeout) = receiver.recv_timeout(Duration::from_millis(15)) {
+                if attempt.cancel_signal() {
+                    stop.store(true, Ordering::Release);
+                    break;
+                }
+                if start.elapsed() >= MAX_RUNTIME {
+                    timed_out.store(true, Ordering::Release);
+                    stop.store(true, Ordering::Release);
+                    break;
+                }
+            }
+        });
+        let result = work(&input, &stop);
+        let _ = done.send(());
+        result
+    });
+    // No unchecked private path or external executable is ever invoked.
+    // All cancellation requests are ordered against this final commit.
+    let _transition = attempt.lock()?;
+    let phase = attempt.status()?;
+    if !matches!(phase, Phase::Running | Phase::CancelPending) {
+        return Err(STALE.into());
+    }
+    queue.check()?;
+    job.check()?;
+    if job.input()? != input {
+        return Err(BAD.into());
+    }
+    let outcome = if attempt.cancel_signal() {
+        Outcome::empty(Phase::Cancelled)
+    } else if timed_out.load(Ordering::Acquire) {
+        Outcome::empty(Phase::TimedOut)
+    } else {
+        match result {
+            Analysis::Cancelled => Outcome::empty(Phase::Cancelled),
+            Analysis::Failed => Outcome::empty(Phase::Failed),
+            Analysis::Empty { samples } => Outcome { samples: samples as u64, ..Outcome::empty(Phase::NoNotes) },
+            Analysis::Notes { samples, notes, midi } => {
+                if midi.len() as u64 > MAX_MIDI || pianino_midi::parse(&midi).map(|song| song.notes.len()) != Ok(notes) {
+                    return Err(BAD.into());
+                }
+                let outcome = Outcome { phase: Phase::Ready, samples: samples as u64, notes: notes as u64, size: midi.len() as u64, result: sha256(&midi) };
+                bundle::create(&attempt.path.join("transcription.mid"), &midi)?;
+                if read(&attempt.path.join("transcription.mid"), MAX_MIDI)? != midi {
+                    return Err(BAD.into());
+                }
+                outcome
+            }
+        }
+    };
+    let encoded = outcome.encode(job.hash, n);
+    Outcome::decode(&encoded, job.hash, n)?;
+    attempt.publish_outcome("outcome.manifest", &outcome)?;
+    if attempt.status()? != outcome.phase {
+        return Err(BAD.into());
+    }
+    Ok(outcome.phase)
+}
+
+fn run(root: &Path, id: &str, n: u32, model: &Path) -> Result<()> {
+    checked_path(model)?;
+    let phase = run_with(root, id, n, |bytes, stop| infer(model, bytes, stop))?;
+    println!("job={id}\nattempt={n}\nstatus={}", phase.text());
+    Ok(())
+}
+
+fn cancel(root: &Path, id: &str, n: u32) -> Result<()> {
+    let queue = Queue::open(root)?;
+    let job = queue.job(id)?;
+    let attempt = job.current(n)?;
+    let _transition = attempt.lock()?;
+    if job.generations()? != n {
+        return Err(STALE.into());
+    }
+    let phase = attempt.status()?;
+    if !matches!(phase, Phase::Queued | Phase::Running | Phase::CancelPending) {
+        return Err(STALE.into());
+    }
+    if !attempt.cancel_signal() {
+        attempt.mark("cancel")?;
+    }
+    if phase == Phase::Queued {
+        attempt.publish_outcome("outcome.manifest", &Outcome::empty(Phase::Cancelled))?;
+        println!("status=cancelled");
+    } else {
+        println!("status=cancel-requested");
+    }
+    Ok(())
+}
+
+fn recover(root: &Path, id: &str, n: u32) -> Result<()> {
+    let queue = Queue::open(root)?;
+    // An active cooperating worker must hold this lease. No PID guessing.
+    let _lock = queue.lock()?;
+    let job = queue.job(id)?;
+    let attempt = job.current(n)?;
+    let _transition = attempt.lock()?;
+    if !matches!(attempt.status()?, Phase::Running | Phase::CancelPending) {
+        return Err(STALE.into());
+    }
+    let phase = if attempt.cancel_signal() { Phase::Cancelled } else { Phase::Interrupted };
+    attempt.publish_outcome("recovered.manifest", &Outcome::empty(phase))?;
+    println!("status={}\nactivation=none", phase.text());
+    Ok(())
+}
+
+fn retry(root: &Path, id: &str, n: u32) -> Result<()> {
+    let queue = Queue::open(root)?;
+    let _lock = queue.lock()?;
+    let job = queue.job(id)?;
+    if n == 0 {
+        if job.generations()? != 0 {
+            return Err(STALE.into());
+        }
+    } else {
+        let attempt = job.current(n)?;
+        if !attempt.status()?.retryable() {
+            return Err("Сначала завершите или явно восстановите текущую попытку.".into());
+        }
+    }
+    job.input()?;
+    job.new_attempt(n + 1)?;
+    println!("job={id}\nattempt={}\nstatus=queued\nactivation=none", n + 1);
+    Ok(())
+}
+
+fn check_result(root: &Path, id: &str, n: u32) -> Result<()> {
+    let queue = Queue::open(root)?;
+    let job = queue.job(id)?;
+    let attempt = job.current(n)?;
+    let _transition = attempt.lock()?;
+    let outcome = attempt.outcome()?.ok_or(BAD)?;
+    if attempt.status()? != Phase::Ready {
+        return Err(BAD.into());
+    }
+    job.input()?;
+    println!("status=verified\nnotes={}\nsamples={}\nresult.sha256={}\nwrites=none", outcome.notes, outcome.samples, hex(&outcome.result));
+    Ok(())
+}
+
+pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
+    let command = args.first()?.to_str()?;
+    let count = match command {
+        "--recognition-init" | "--recognition-list" => 2,
+        "--recognition-plan" => 3,
+        "--recognition-add" | "--recognition-run" => 5,
+        "--recognition-cancel" | "--recognition-recover" | "--recognition-retry" | "--recognition-check-result" => 4,
+        _ => return None,
+    };
+    if args.len() != count {
+        return Some(Err("Неверное число аргументов очереди распознавания.".into()));
+    }
+    let root = Path::new(&args[1]);
+    let text = |i: usize| args[i].to_str().ok_or_else(|| BAD.to_owned());
+    let n = || -> Result<u32> { Ok(number(text(3)?, MAX_ATTEMPTS as u64)? as u32) };
+    Some((|| match command {
+        "--recognition-init" => init(root),
+        "--recognition-list" => list(root),
+        "--recognition-plan" => plan(root, Path::new(&args[2])),
+        "--recognition-add" => add(root, text(2)?, Path::new(&args[3]), text(4)?),
+        "--recognition-run" => run(root, text(2)?, n()?, Path::new(&args[4])),
+        "--recognition-cancel" => cancel(root, text(2)?, n()?),
+        "--recognition-recover" => recover(root, text(2)?, n()?),
+        "--recognition-retry" => retry(root, text(2)?, n()?),
+        "--recognition-check-result" => check_result(root, text(2)?, n()?),
+        _ => unreachable!(),
+    })())
+}
+
+#[cfg(test)]
+#[path = "recognition_queue_tests.rs"]
+mod tests;

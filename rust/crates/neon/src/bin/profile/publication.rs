@@ -25,7 +25,16 @@ pub(super) fn recognized(marker: &str) -> bool {
     MARKERS.contains(&marker)
         || matches!(
             marker,
-            APPLIED | "diagnostics.manifest" | "audio-evidence.manifest"
+            APPLIED
+                | "diagnostics.manifest"
+                | "audio-evidence.manifest"
+                | "recognition-queue.manifest"
+                | "job.manifest"
+                | "queued.manifest"
+                | "started.manifest"
+                | "cancel.manifest"
+                | "outcome.manifest"
+                | "recovered.manifest"
         )
 }
 

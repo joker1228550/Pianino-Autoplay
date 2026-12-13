@@ -324,6 +324,13 @@ fn decimate(
 
 /// Preserve mono 22.05 kHz samples, average stereo channels and decimate
 /// 44.1 kHz at even frame positions. No automatic trimming or normalization.
+/// Decode the exact confirmed input image, without reopening a user path.
+pub fn read_wav_bytes(bytes: &[u8], cancel: &AtomicBool) -> Result<Vec<f32>, String> {
+    let mut input = std::io::Cursor::new(bytes);
+    let (format, frames) = directory(&mut input, bytes.len() as u64, cancel)?;
+    decimate(&mut input, format, frames, cancel)
+}
+
 pub fn read_wav(path: &Path, cancel: &AtomicBool) -> Result<Vec<f32>, String> {
     check(cancel)?;
     if !fs::metadata(path).map_err(|_| READ)?.is_file() {
