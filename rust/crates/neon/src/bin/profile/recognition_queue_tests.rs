@@ -20,6 +20,10 @@ struct Fixture {
 }
 impl Fixture {
     fn new() -> Self {
+        Self::with_samples(2205)
+    }
+
+    fn with_samples(samples: usize) -> Self {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let root = std::env::temp_dir().join(format!(
             "pn-recognition-{}-{}",
@@ -31,7 +35,8 @@ impl Fixture {
         init(&queue).unwrap();
         let wav = root.join("Музыка.wav");
         let mut bytes = b"RIFF".to_vec();
-        bytes.extend((36u32 + 4410).to_le_bytes());
+        let pcm_bytes = (samples * 2) as u32;
+        bytes.extend((36u32 + pcm_bytes).to_le_bytes());
         bytes.extend(b"WAVEfmt ");
         bytes.extend(16u32.to_le_bytes());
         bytes.extend(1u16.to_le_bytes());
@@ -41,8 +46,8 @@ impl Fixture {
         bytes.extend(2u16.to_le_bytes());
         bytes.extend(16u16.to_le_bytes());
         bytes.extend(b"data");
-        bytes.extend(4410u32.to_le_bytes());
-        bytes.resize(4454, 0);
+        bytes.extend(pcm_bytes.to_le_bytes());
+        bytes.resize(44 + pcm_bytes as usize, 0);
         fs::write(&wav, &bytes).unwrap();
         add(&queue, ID, &wav, &hex(&sha256(&bytes))).unwrap();
         Self {
@@ -308,4 +313,54 @@ fn worker_waits_for_the_cancellation_writers_short_lease() {
     }
     assert_eq!(f.phase(1), Phase::Cancelled);
     assert!(!f.attempt(1).join("transcription.mid").exists());
+}
+
+#[test]
+fn native_checkpoint_store_preserves_pending_and_refuses_corruption() {
+    use pianino_recognition::{
+        Activations, HOP,
+        checkpoint::{Identity, Windows},
+    };
+    let f = Fixture::with_samples(HOP + 1);
+    let q = Queue::open(&f.queue).unwrap();
+    let _lease = q.lock().unwrap();
+    let job = q.job(ID).unwrap();
+    let stop = AtomicBool::new(false);
+    let pcm = audio::read_wav_bytes(&job.input().unwrap(), &stop).unwrap();
+    let identity = || Identity::new(job.hash, job.spec.input, &pcm, &stop).unwrap();
+    let mut cache = recognition_checkpoint::Store::open(&job, 1, false, identity()).unwrap();
+    let map = |n| Activations {
+        notes: vec![[0.25; 88]; n],
+        onsets: vec![[0.5; 88]; n],
+    };
+    assert!(cache.read(0).unwrap().is_none());
+    cache.save(0, &map(142)).unwrap();
+    assert_eq!(cache.completed(), 1);
+    assert_eq!(cache.total(), 2);
+    let dir = job.path.join("basic-pitch-checkpoints");
+    let pending = dir.join("window-000001-attempt-00000001.pending");
+    fs::write(&pending, b"partial").unwrap();
+    let first = fs::read(dir.join("window-000000.pchk")).unwrap();
+    drop(cache);
+    assert!(recognition_checkpoint::Store::open(&job, 2, false, identity()).is_err());
+    let mut cache = recognition_checkpoint::Store::open(&job, 2, true, identity()).unwrap();
+    cache.validate_all(&stop).unwrap();
+    assert_eq!(cache.read(0).unwrap().unwrap().notes, map(142).notes);
+    assert!(cache.read(1).unwrap().is_none());
+    cache.save(1, &map(1)).unwrap();
+    assert_eq!(cache.completed(), 2);
+    assert_eq!(fs::read(&pending).unwrap(), b"partial");
+    assert_eq!(fs::read(dir.join("window-000000.pchk")).unwrap(), first);
+    assert!(cache.save(0, &map(142)).is_err());
+    let file = dir.join("window-000001.pchk");
+    let mut bad = fs::read(&file).unwrap();
+    *bad.last_mut().unwrap() ^= 1;
+    fs::write(&file, &bad).unwrap();
+    drop(cache);
+    let mut cache = recognition_checkpoint::Store::open(&job, 3, true, identity()).unwrap();
+    assert!(cache.validate_all(&stop).is_err());
+    assert!(cache.read(1).is_err());
+    assert_eq!(fs::read(&file).unwrap(), bad);
+    assert!(recognition_checkpoint::Store::open(&job, 3, true,
+        Identity::new(job.hash, [9; 32], &pcm, &stop).unwrap()).is_err());
 }

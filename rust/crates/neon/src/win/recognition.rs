@@ -1010,7 +1010,9 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
         && ci == "--ci"
         && flag == "--layout-dpi"
     {
-        let dpi = dpi.to_str().and_then(|n| n.parse::<u32>().ok())
+        let dpi = dpi
+            .to_str()
+            .and_then(|n| n.parse::<u32>().ok())
             .filter(|n| matches!(n, 96 | 120 | 144))
             .ok_or("Допустимые масштабы стенда: 96, 120, 144.")?;
         PREVIEW_DPI.set(Some(dpi));
@@ -1068,7 +1070,8 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
                 "Pianino Studio · Стенд масштаба"
             } else {
                 "Pianino Studio · Распознавание"
-            }).as_ptr(),
+            })
+            .as_ptr(),
             WINDOW_STYLE,
             i32::MIN,
             i32::MIN,

@@ -131,6 +131,11 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
                 or ui.get("neon_sha256") != digest(exe)
                 or ui.get("worker_sha256") != digest(worker)):
             raise ValueError("missing exact native recognition window/worker receipt")
+        probe = native.get("checkpoint_probe", {})
+        if (probe.get("passed") is not True or probe.get("computed_windows") != 1
+                or probe.get("restored_windows") != 1 or probe.get("recomputed_windows") != 0
+                or probe.get("tamper_refused") is not True or probe.get("source_unchanged") is not True):
+            raise ValueError("missing native checkpoint inference evidence")
         previews = ui.get("layout_previews", [])
         if ([p.get("layout_dpi") for p in previews] != [96, 120, 144]
                 or any(p.get("preview_only") is not True or p.get("controls") != 24

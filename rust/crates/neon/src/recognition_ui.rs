@@ -319,8 +319,10 @@ mod tests {
                 assert!(CLIENT_HEIGHT * actual as i32 / 96 <= height);
                 if actual < dpi {
                     let next = actual as i32 + 1;
-                    assert!(CLIENT_WIDTH * next / 96 > width - 1
-                        || CLIENT_HEIGHT * next / 96 > height - 1);
+                    assert!(
+                        CLIENT_WIDTH * next / 96 > width - 1
+                            || CLIENT_HEIGHT * next / 96 > height - 1
+                    );
                 }
             }
         }

@@ -657,17 +657,40 @@ enum Analysis {
 }
 
 fn infer(model: &Path, bytes: &[u8], stop: &AtomicBool) -> Analysis {
+    infer_inner(model, bytes, stop, None)
+}
+
+fn infer_inner(
+    model: &Path,
+    bytes: &[u8],
+    stop: &AtomicBool,
+    checkpoints: Option<(&Job, u32, bool)>,
+) -> Analysis {
     let run = || -> Result<Analysis> {
         if stop.load(Ordering::Acquire) {
             return Err(CANCELLED.into());
         }
         let model = Model::load(&read(model, 230_444)?)?;
         let pcm = audio::read_wav_bytes(bytes, stop)?;
-        let notes = model.recognize(&pcm, stop, |done, total| {
-            use std::io::Write;
-            println!("stage=inference;done={done};total={total}");
-            let _ = std::io::stdout().flush();
-        })?;
+        let notes = if let Some((job, attempt, resume)) = checkpoints {
+            use pianino_recognition::checkpoint::Identity;
+            let identity = Identity::new(job.hash, job.spec.input, &pcm, stop)?;
+            let mut cache = recognition_checkpoint::Store::open(job, attempt, resume, identity)?;
+            println!("checkpoint.mode={}", if resume { "resume" } else { "new" });
+            println!("checkpoint.windows.available={}", cache.completed());
+            model.recognize_with(&pcm, stop, &mut cache, |done, total, restored| {
+                use std::io::Write;
+                println!("stage=checkpoint;done={done};total={total};source={}",
+                         if restored { "restored" } else { "computed" });
+                let _ = std::io::stdout().flush();
+            })?
+        } else {
+            model.recognize(&pcm, stop, |done, total| {
+                use std::io::Write;
+                println!("stage=inference;done={done};total={total}");
+                let _ = std::io::stdout().flush();
+            })?
+        };
         if stop.load(Ordering::Acquire) {
             return Err(CANCELLED.into());
         }
@@ -687,7 +710,13 @@ fn infer(model: &Path, bytes: &[u8], stop: &AtomicBool) -> Analysis {
     match run() {
         Ok(result) => result,
         Err(error) if error == CANCELLED => Analysis::Cancelled,
-        Err(_) => Analysis::Failed, // never persist private exception strings
+        Err(_) => {
+            if checkpoints.is_some() {
+                // No private error/path in the durable outcome or stdout.
+                println!("checkpoint-error=refused;next=explicit-fresh-run");
+            }
+            Analysis::Failed
+        }
     }
 }
 
@@ -696,6 +725,15 @@ fn run_with(
     id: &str,
     n: u32,
     work: impl FnOnce(&[u8], &AtomicBool) -> Analysis,
+) -> Result<Phase> {
+    run_context(root, id, n, |_, bytes, stop| work(bytes, stop))
+}
+
+fn run_context(
+    root: &Path,
+    id: &str,
+    n: u32,
+    work: impl FnOnce(&Job, &[u8], &AtomicBool) -> Analysis,
 ) -> Result<Phase> {
     let queue = Queue::open(root)?;
     // One worker and no concurrent queue mutations until the terminal
@@ -737,7 +775,7 @@ fn run_with(
                 }
             }
         });
-        let result = work(&input, &stop);
+        let result = work(&job, &input, &stop);
         let _ = done.send(());
         result
     });
@@ -803,6 +841,15 @@ fn run_with(
 fn run(root: &Path, id: &str, n: u32, model: &Path) -> Result<()> {
     checked_path(model)?;
     let phase = run_with(root, id, n, |bytes, stop| infer(model, bytes, stop))?;
+    println!("job={id}\nattempt={n}\nstatus={}", phase.text());
+    Ok(())
+}
+
+fn run_checkpoint(root: &Path, id: &str, n: u32, model: &Path, resume: bool) -> Result<()> {
+    checked_path(model)?;
+    let phase = run_context(root, id, n, |job, bytes, stop| {
+        infer_inner(model, bytes, stop, Some((job, n, resume)))
+    })?;
     println!("job={id}\nattempt={n}\nstatus={}", phase.text());
     Ok(())
 }
@@ -898,13 +945,14 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
     let count = match command {
         "--recognition-init" | "--recognition-list" => 2,
         "--recognition-plan" => 3,
-        "--recognition-add" | "--recognition-run" => 5,
+        "--recognition-add" | "--recognition-run" | "--recognition-run-checkpoint" | "--recognition-resume" => 5,
         "--recognition-export-result" => 6,
         "--recognition-check-export" => 3,
         "--recognition-cancel"
         | "--recognition-recover"
         | "--recognition-retry"
-        | "--recognition-check-result" => 4,
+        | "--recognition-check-result"
+        | "--recognition-checkpoints" => 4,
         _ => return None,
     };
     if args.len() != count {
@@ -921,6 +969,10 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
         "--recognition-plan" => plan(root, Path::new(&args[2])),
         "--recognition-add" => add(root, text(2)?, Path::new(&args[3]), text(4)?),
         "--recognition-run" => run(root, text(2)?, n()?, Path::new(&args[4])),
+        "--recognition-run-checkpoint" | "--recognition-resume" => run_checkpoint(
+            root, text(2)?, n()?, Path::new(&args[4]), command == "--recognition-resume",
+        ),
+        "--recognition-checkpoints" => recognition_checkpoint::inspect(root, text(2)?, n()?),
         "--recognition-cancel" => cancel(root, text(2)?, n()?),
         "--recognition-recover" => recover(root, text(2)?, n()?),
         "--recognition-retry" => retry(root, text(2)?, n()?),
@@ -932,6 +984,9 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
         _ => unreachable!(),
     })())
 }
+
+#[path = "recognition_checkpoint.rs"]
+mod recognition_checkpoint;
 
 #[path = "recognition_result.rs"]
 mod result_export;

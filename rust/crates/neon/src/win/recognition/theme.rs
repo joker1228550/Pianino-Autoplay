@@ -26,7 +26,12 @@ struct DrawItem {
 
 #[link(name = "user32")]
 unsafe extern "system" {
-    fn SystemParametersInfoW(action: u32, param: u32, data: *mut std::ffi::c_void, flags: u32) -> i32;
+    fn SystemParametersInfoW(
+        action: u32,
+        param: u32,
+        data: *mut std::ffi::c_void,
+        flags: u32,
+    ) -> i32;
     fn GetSysColor(index: i32) -> u32;
     fn GetDlgCtrlID(hwnd: Handle) -> i32;
     fn FillRect(dc: Handle, rect: *const Rect, brush: Handle) -> i32;
@@ -144,7 +149,11 @@ fn draw_button(item: &DrawItem) {
         c.border
     };
     let ink = if disabled {
-        if high { unsafe { GetSysColor(17) } } else { c.muted }
+        if high {
+            unsafe { GetSysColor(17) }
+        } else {
+            c.muted
+        }
     } else if pressed {
         c.pressed_text
     } else if primary && !high {
@@ -154,7 +163,11 @@ fn draw_button(item: &DrawItem) {
     } else {
         c.text
     };
-    let fill = if pressed && !disabled { c.pressed } else { c.button };
+    let fill = if pressed && !disabled {
+        c.pressed
+    } else {
+        c.button
+    };
     let mut label = [0u16; 256];
     // SAFETY: DRAWITEMSTRUCT and its HDC are valid for this synchronous
     // message. Save/restore DC state; stock brushes and the control's font

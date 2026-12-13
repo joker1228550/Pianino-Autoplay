@@ -79,10 +79,8 @@ fn reference_and_cancellation() {
     });
     assert_eq!(n.unwrap_err(), pianino_recognition::CANCELLED);
     stop.store(false, Ordering::Release);
-    assert!(
-        m.recognize(&[0.; 22050], &stop, |_, _| {})
-            .unwrap()
-            .is_empty()
-    );
+    // The one-second real-model silence regression now runs in the
+    // durable native queue checkpoint probe of the same Windows workflow.
+    // It also proves exact restoration without a second graph evaluation.
     assert!(m.recognize(&[f32::NAN], &stop, |_, _| {}).is_err());
 }

@@ -41,10 +41,9 @@ get_client = api("GetClientRect", W.BOOL, W.HWND, C.POINTER(W.RECT))
 client_to_screen = api("ClientToScreen", W.BOOL, W.HWND, C.POINTER(W.POINT))
 get_dpi = api("GetDpiForWindow", W.UINT, W.HWND)
 set_dpi = api("SetThreadDpiAwarenessContext", W.HANDLE, W.HANDLE)
-get_dc = api("GetDC", W.HDC, W.HWND)
-release_dc = api("ReleaseDC", C.c_int, W.HWND, W.HDC)
 print_window = api("PrintWindow", W.BOOL, W.HWND, W.HDC, W.UINT)
 get_object = api("GetObjectW", C.c_int, W.HANDLE, C.c_int, C.c_void_p, dll=G)
+create_font = api("CreateFontIndirectW", W.HANDLE, C.c_void_p, dll=G)
 select_object = api("SelectObject", W.HANDLE, W.HDC, W.HANDLE, dll=G)
 text_extent = api("GetTextExtentPoint32W", W.BOOL, W.HDC, W.LPCWSTR,
                   C.c_int, C.POINTER(W.SIZE), dll=G)
@@ -213,9 +212,16 @@ class Window:
             height, = struct.unpack_from("<i", logfont.raw)
             check(height == -(14 * layout_dpi // 96), f"Wrong font scale for {id}")
             if id in labels:
-                dc = get_dc(hwnd)
-                check(dc, f"Cannot measure label {id}")
-                old = select_object(dc, font)
+                # A foreign process's HFONT can be queried but cannot
+                # reliably be selected into our GDI DC. Recreate the
+                # exact read-back LOGFONTW locally, not a guessed font.
+                local_font = create_font(logfont)
+                check(local_font, f"Cannot recreate measured font {id}")
+                dc = create_dc(None)
+                if not dc:
+                    delete_object(local_font)
+                    raise AssertionError(f"Cannot create measurement DC {id}")
+                old = select_object(dc, local_font)
                 try:
                     label = self.text(id)
                     size = W.SIZE()
@@ -228,7 +234,8 @@ class Window:
                 finally:
                     if old:
                         select_object(dc, old)
-                    release_dc(hwnd, dc)
+                    delete_dc(dc)
+                    delete_object(local_font)
         return {"dpi": dpi, "layout_dpi": layout_dpi, "client": [client.right, client.bottom],
                 "controls": len(rects), "overlaps": 0, "labels_fitted": len(labels),
                 "fonts_checked": len(rects), "preview_only": self.layout_dpi is not None}

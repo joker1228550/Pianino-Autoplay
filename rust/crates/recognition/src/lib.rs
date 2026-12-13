@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 pub mod audio;
+pub mod checkpoint;
 pub mod decode;
 pub mod dettato;
 pub mod writer;
@@ -67,6 +68,18 @@ impl Model {
         cancel: &AtomicBool,
         mut progress: impl FnMut(usize, usize),
     ) -> Result<Activations, String> {
+        self.infer_with(pcm, cancel, None, |done, total, _| progress(done, total))
+    }
+
+    /// Optional native checkpoints contain the exact trimmed activations.
+    /// Progress distinguishes restored windows from freshly evaluated ones.
+    pub fn infer_with(
+        &self,
+        pcm: &[f32],
+        cancel: &AtomicBool,
+        cache: Option<&mut dyn checkpoint::Windows>,
+        progress: impl FnMut(usize, usize, bool),
+    ) -> Result<Activations, String> {
         check(cancel)?;
         if pcm.is_empty() || pcm.len() > SAMPLE_RATE * 1800 {
             return Err("Допустима запись длительностью до 30 минут".into());
@@ -77,26 +90,23 @@ impl Model {
                 return Err("Недопустимое значение в звуковой записи".into());
             }
         }
-        let n = frames_for(pcm.len());
-        let count = n.div_ceil(KEPT);
-        let mut notes = Vec::with_capacity(n);
-        let mut onsets = Vec::with_capacity(n);
         let mut data = vec![0.; WINDOW];
-        for i in 0..count {
-            check(cancel)?;
+        checkpoint::collect(pcm.len(), cancel, cache, |i, frames| {
             window_into(pcm, i, data.as_mut_slice().try_into().unwrap());
             let out = self.window(&data, cancel)?;
-            let end = TRIM + KEPT.min(n - i * KEPT);
-            for j in TRIM..end {
+            let mut map = Activations {
+                notes: Vec::with_capacity(frames),
+                onsets: Vec::with_capacity(frames),
+            };
+            for j in TRIM..TRIM + frames {
                 let range = 88 * j..88 * (j + 1);
-                notes.push(out.notes[range.clone()].try_into().unwrap());
-                onsets.push(out.onsets[range].try_into().unwrap());
+                map.notes.push(out.notes[range.clone()].try_into().unwrap());
+                map.onsets.push(out.onsets[range].try_into().unwrap());
             }
-            progress(i + 1, count);
-        }
-        check(cancel)?;
-        Ok(Activations { notes, onsets })
+            Ok(map)
+        }, progress)
     }
+
     pub fn recognize(
         &self,
         pcm: &[f32],
@@ -104,6 +114,17 @@ impl Model {
         progress: impl FnMut(usize, usize),
     ) -> Result<Vec<Note>, String> {
         let map = self.infer(pcm, cancel, progress)?;
+        decode::decode(map.notes, map.onsets, pcm, cancel)
+    }
+
+    pub fn recognize_with(
+        &self,
+        pcm: &[f32],
+        cancel: &AtomicBool,
+        cache: &mut dyn checkpoint::Windows,
+        progress: impl FnMut(usize, usize, bool),
+    ) -> Result<Vec<Note>, String> {
+        let map = self.infer_with(pcm, cancel, Some(cache), progress)?;
         decode::decode(map.notes, map.onsets, pcm, cancel)
     }
 }

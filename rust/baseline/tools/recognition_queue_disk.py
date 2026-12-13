@@ -30,6 +30,55 @@ def command(exe, *args, code=0):
     return proc.stdout
 
 
+def checkpoint_probe(exe, model, queue):
+    # The previous direct P06 test already evaluated this exact duration of
+    # silence. Run it here once through the actual queue and then restore
+    # the same activation window without a second model evaluation.
+    root = queue.with_name("Native-checkpoint-proof")
+    silence = root.with_name("Native-checkpoint-silence.wav")
+    with wave.open(str(silence), "wb") as audio:
+        audio.setnchannels(1)
+        audio.setsampwidth(2)
+        audio.setframerate(22050)
+        audio.writeframes(b"\0" * 44100)
+    source = silence.read_bytes()
+    command(exe, "--recognition-init", root)
+    command(exe, "--recognition-add", root, ID, silence, digest(source))
+    job = root / "jobs" / ID
+    cache = job / "basic-pitch-checkpoints"
+    first = command(exe, "--recognition-run-checkpoint", root, ID, 1, model)
+    require("stage=checkpoint;done=1;total=1;source=computed\n" in first
+            and "status=no-notes\n" in first, "Silence checkpoint inference")
+    verified = command(exe, "--recognition-checkpoints", root, ID, 1)
+    require("windows.completed=1\n" in verified and "windows.total=1\n" in verified
+            and "writes=none\n" in verified, "Checkpoint inspection")
+    before = snapshot(cache)
+    block = cache / "window-000000.pchk"
+    original = block.read_bytes()
+    require(original.startswith(b"PNBPCHK1") and len(original) < 16 * 1024 * 1024,
+            "Wrong native checkpoint envelope")
+    command(exe, "--recognition-retry", root, ID, 1)
+    resumed = command(exe, "--recognition-resume", root, ID, 2, model)
+    require("stage=checkpoint;done=1;total=1;source=restored\n" in resumed
+            and "source=computed" not in resumed and "status=no-notes\n" in resumed
+            and snapshot(cache) == before, "Checkpoint was recomputed or changed")
+    require(not (job / "attempts/00000002/transcription.mid").exists(),
+            "Silence incorrectly produced MIDI")
+    block.write_bytes(original[:-1] + bytes([original[-1] ^ 1]))
+    damaged = snapshot(cache)
+    command(exe, "--recognition-checkpoints", root, ID, 2, code=3)
+    command(exe, "--recognition-retry", root, ID, 2)
+    refused = command(exe, "--recognition-resume", root, ID, 3, model)
+    require("checkpoint-error=refused;next=explicit-fresh-run\n" in refused
+            and "status=failed\n" in refused and "source=computed" not in refused
+            and snapshot(cache) == damaged, "Corrupt checkpoint silently recalculated")
+    require(silence.read_bytes() == source, "Source audio changed")
+    print("M1_BASIC_PITCH_CHECKPOINT_PASS actual pinned silence, zero recomputed windows, tamper refusal")
+    return {"passed": True, "computed_windows": 1, "restored_windows": 1,
+            "recomputed_windows": 0, "tamper_refused": True,
+            "cache_sha256": digest(original), "source_unchanged": True}
+
+
 def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
     source = wav.read_bytes()
     fixture = expected.read_bytes()
@@ -262,6 +311,7 @@ if __name__ == "__main__":
                 previews.append(geo)
         result["native_ui"]["layout_previews"] = previews
         print("M1_RECOGNITION_NEON_PASS native frames and 96/120/144 layout previews")
+        result["checkpoint_probe"] = checkpoint_probe(exe, model, queue)
     else:
         result = run(exe, model, wav, expected, queue, output)
     with proof.open("x", encoding="utf-8") as file:

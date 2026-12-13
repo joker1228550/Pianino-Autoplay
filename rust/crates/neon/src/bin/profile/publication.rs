@@ -36,6 +36,7 @@ pub(super) fn recognized(marker: &str) -> bool {
                 | "outcome.manifest"
                 | "recovered.manifest"
                 | "recognition-result.manifest"
+                | "basic-pitch-checkpoints.manifest"
         )
 }
 
