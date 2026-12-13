@@ -361,6 +361,13 @@ fn native_checkpoint_store_preserves_pending_and_refuses_corruption() {
     assert!(cache.validate_all(&stop).is_err());
     assert!(cache.read(1).is_err());
     assert_eq!(fs::read(&file).unwrap(), bad);
-    assert!(recognition_checkpoint::Store::open(&job, 3, true,
-        Identity::new(job.hash, [9; 32], &pcm, &stop).unwrap()).is_err());
+    assert!(
+        recognition_checkpoint::Store::open(
+            &job,
+            3,
+            true,
+            Identity::new(job.hash, [9; 32], &pcm, &stop).unwrap()
+        )
+        .is_err()
+    );
 }

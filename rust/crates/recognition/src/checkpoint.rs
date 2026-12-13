@@ -137,9 +137,9 @@ impl Identity {
         {
             return Err(BAD.into());
         }
-        let mut values = bytes[HEADER..].chunks_exact(4).map(|v| {
-            f32::from_bits(u32::from_le_bytes(v.try_into().unwrap()))
-        });
+        let mut values = bytes[HEADER..]
+            .chunks_exact(4)
+            .map(|v| f32::from_bits(u32::from_le_bytes(v.try_into().unwrap())));
         let mut matrix = || {
             (0..frames)
                 .map(|_| std::array::from_fn(|_| values.next().unwrap()))
@@ -280,10 +280,13 @@ mod tests {
             if self.0.contains_key(&i) {
                 return Err(BAD.into());
             }
-            self.0.insert(i, Activations {
-                notes: map.notes.clone(),
-                onsets: map.onsets.clone(),
-            });
+            self.0.insert(
+                i,
+                Activations {
+                    notes: map.notes.clone(),
+                    onsets: map.onsets.clone(),
+                },
+            );
             Ok(())
         }
     }
@@ -293,22 +296,34 @@ mod tests {
         let stop = AtomicBool::new(false);
         let samples = 2 * HOP + 257;
         let mut store = Store::default();
-        let interrupted = collect(samples, &stop, Some(&mut store),
-            |i, n| Ok(fake(i, n)), |done, _, restored| {
+        let interrupted = collect(
+            samples,
+            &stop,
+            Some(&mut store),
+            |i, n| Ok(fake(i, n)),
+            |done, _, restored| {
                 assert!(!restored);
                 if done == 2 {
                     stop.store(true, Ordering::Release);
                 }
-            });
+            },
+        );
         assert!(interrupted.is_err());
         assert_eq!(store.0.len(), 2);
         stop.store(false, Ordering::Release);
         let mut calculated = Vec::new();
         let mut observed = Vec::new();
-        let resumed = collect(samples, &stop, Some(&mut store), |i, n| {
-            calculated.push(i);
-            Ok(fake(i, n))
-        }, |done, total, restored| observed.push((done, total, restored))).unwrap();
+        let resumed = collect(
+            samples,
+            &stop,
+            Some(&mut store),
+            |i, n| {
+                calculated.push(i);
+                Ok(fake(i, n))
+            },
+            |done, total, restored| observed.push((done, total, restored)),
+        )
+        .unwrap();
         assert_eq!(calculated, vec![2]);
         assert_eq!(observed, vec![(1, 3, true), (2, 3, true), (3, 3, false)]);
         let fresh = collect(samples, &stop, None, |i, n| Ok(fake(i, n)), |_, _, _| {}).unwrap();

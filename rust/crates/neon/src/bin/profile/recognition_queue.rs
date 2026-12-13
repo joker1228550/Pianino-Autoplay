@@ -680,8 +680,10 @@ fn infer_inner(
             println!("checkpoint.windows.available={}", cache.completed());
             model.recognize_with(&pcm, stop, &mut cache, |done, total, restored| {
                 use std::io::Write;
-                println!("stage=checkpoint;done={done};total={total};source={}",
-                         if restored { "restored" } else { "computed" });
+                println!(
+                    "stage=checkpoint;done={done};total={total};source={}",
+                    if restored { "restored" } else { "computed" }
+                );
                 let _ = std::io::stdout().flush();
             })?
         } else {
@@ -945,7 +947,10 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
     let count = match command {
         "--recognition-init" | "--recognition-list" => 2,
         "--recognition-plan" => 3,
-        "--recognition-add" | "--recognition-run" | "--recognition-run-checkpoint" | "--recognition-resume" => 5,
+        "--recognition-add"
+        | "--recognition-run"
+        | "--recognition-run-checkpoint"
+        | "--recognition-resume" => 5,
         "--recognition-export-result" => 6,
         "--recognition-check-export" => 3,
         "--recognition-cancel"
@@ -970,7 +975,11 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
         "--recognition-add" => add(root, text(2)?, Path::new(&args[3]), text(4)?),
         "--recognition-run" => run(root, text(2)?, n()?, Path::new(&args[4])),
         "--recognition-run-checkpoint" | "--recognition-resume" => run_checkpoint(
-            root, text(2)?, n()?, Path::new(&args[4]), command == "--recognition-resume",
+            root,
+            text(2)?,
+            n()?,
+            Path::new(&args[4]),
+            command == "--recognition-resume",
         ),
         "--recognition-checkpoints" => recognition_checkpoint::inspect(root, text(2)?, n()?),
         "--recognition-cancel" => cancel(root, text(2)?, n()?),

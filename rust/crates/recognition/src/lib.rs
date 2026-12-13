@@ -91,20 +91,26 @@ impl Model {
             }
         }
         let mut data = vec![0.; WINDOW];
-        checkpoint::collect(pcm.len(), cancel, cache, |i, frames| {
-            window_into(pcm, i, data.as_mut_slice().try_into().unwrap());
-            let out = self.window(&data, cancel)?;
-            let mut map = Activations {
-                notes: Vec::with_capacity(frames),
-                onsets: Vec::with_capacity(frames),
-            };
-            for j in TRIM..TRIM + frames {
-                let range = 88 * j..88 * (j + 1);
-                map.notes.push(out.notes[range.clone()].try_into().unwrap());
-                map.onsets.push(out.onsets[range].try_into().unwrap());
-            }
-            Ok(map)
-        }, progress)
+        checkpoint::collect(
+            pcm.len(),
+            cancel,
+            cache,
+            |i, frames| {
+                window_into(pcm, i, data.as_mut_slice().try_into().unwrap());
+                let out = self.window(&data, cancel)?;
+                let mut map = Activations {
+                    notes: Vec::with_capacity(frames),
+                    onsets: Vec::with_capacity(frames),
+                };
+                for j in TRIM..TRIM + frames {
+                    let range = 88 * j..88 * (j + 1);
+                    map.notes.push(out.notes[range.clone()].try_into().unwrap());
+                    map.onsets.push(out.onsets[range].try_into().unwrap());
+                }
+                Ok(map)
+            },
+            progress,
+        )
     }
 
     pub fn recognize(

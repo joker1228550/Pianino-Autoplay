@@ -30,12 +30,7 @@ pub(super) struct Store {
 }
 
 impl Store {
-    pub(super) fn open(
-        job: &Job,
-        attempt: u32,
-        resume: bool,
-        identity: Identity,
-    ) -> Result<Self> {
+    pub(super) fn open(job: &Job, attempt: u32, resume: bool, identity: Identity) -> Result<Self> {
         job.check()?;
         let path = job.path.join(DIR);
         if resume {
@@ -88,7 +83,10 @@ impl Store {
             let State::File(size) = state(&entry.path()) else {
                 return Err(INVALID.into());
             };
-            bytes = bytes.checked_add(size).filter(|v| *v <= MAX_TOTAL).ok_or(INVALID)?;
+            bytes = bytes
+                .checked_add(size)
+                .filter(|v| *v <= MAX_TOTAL)
+                .ok_or(INVALID)?;
             if name == MANIFEST {
                 continue;
             }
@@ -111,7 +109,9 @@ impl Store {
                 // A prior attempt may have been killed during publication.
                 // Its exact pending bytes are retained, never read as data.
                 if i >= self.identity.windows()
-                    || n == 0 || n >= self.attempt || n > MAX_ATTEMPTS
+                    || n == 0
+                    || n >= self.attempt
+                    || n > MAX_ATTEMPTS
                     || name != pending_name(i, n)
                     || size > self.identity.encoded_size(i)? as u64
                     || !pending.insert(n)
@@ -180,7 +180,9 @@ impl Windows for Store {
             return Err(INVALID.into());
         }
         let data = self.identity.encode(index, map)?;
-        let bytes = self.bytes.checked_add(data.len() as u64)
+        let bytes = self
+            .bytes
+            .checked_add(data.len() as u64)
             .filter(|v| *v <= MAX_TOTAL)
             .ok_or(INVALID)?;
         let pending = self.path.join(pending_name(index, self.attempt));
@@ -223,7 +225,9 @@ pub(super) fn inspect(root: &Path, id: &str, n: u32) -> Result<()> {
     job.check()?;
     println!(
         "status=checkpoint-verified\nwindows.completed={}\nwindows.total={}\ncache.bytes={}\nwrites=none\nactivation=none",
-        store.completed(), store.total(), store.bytes()
+        store.completed(),
+        store.total(),
+        store.bytes()
     );
     Ok(())
 }
