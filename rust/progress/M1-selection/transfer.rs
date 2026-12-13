@@ -1,6 +1,12 @@
 struct Summary {
     rows: Vec<()>,
     importing: bool,
+    incomplete: bool,
+}
+impl Summary {
+    fn incomplete(&self) -> bool {
+        self.incomplete
+    }
 }
 pub struct Transfer {
     stage: Stage,
@@ -15,12 +21,16 @@ fn check_state(l: &Layout, t: &Transfer) -> usize {
     let bottom = l.h - 48;
     let pager = count > page || t.offset != 0;
     let commit = t.summary.is_some() && matches!(t.stage, Stage::Preview | Stage::Report);
+    let retry = t.stage == Stage::Report && t.summary.as_ref().is_some_and(|s| s.incomplete);
     let mut visible = vec![Shown, Full, Import, Last, Leave];
     if pager {
         visible.extend([Prev, Next]);
     }
     if commit {
         visible.push(Apply);
+    }
+    if retry {
+        visible.push(Retry);
     }
     let buttons = l.transfer_buttons(t);
     assert_eq!(buttons.iter().map(|b| b.0).collect::<Vec<_>>(), visible);
@@ -45,7 +55,11 @@ fn check_state(l: &Layout, t: &Transfer) -> usize {
                 Stage::Preview if t.summary.as_ref().unwrap().importing => "Импортировать",
                 _ => "Сохранить ZIP",
             };
-            assert_eq!(buttons.last().unwrap().4, label);
+            assert_eq!(buttons.iter().find(|b| b.0 == Apply).unwrap().4, label);
+        }
+        if retry {
+            active.push(Retry);
+            assert_eq!(buttons.last().unwrap().4, "Повторить");
         }
     }
     assert_eq!(l.transfer_actions(t), active);
@@ -82,6 +96,7 @@ fn check_state(l: &Layout, t: &Transfer) -> usize {
         (Prev, 240, bottom),
         (Next, 355, bottom),
         (Apply, l.w - 135, bottom),
+        (Retry, l.w - 338, bottom),
     ] {
         point(x, y, Some(a));
     }
@@ -111,6 +126,7 @@ pub fn check(l: &Layout) -> usize {
             summary: Some(Summary {
                 rows: vec![(); compact + 1],
                 importing: true,
+                incomplete: true,
             }),
         };
         hits += check_state(l, &t);
@@ -130,13 +146,16 @@ pub fn check(l: &Layout) -> usize {
                 },
             );
         }
-        for (stage, importing) in [
-            (Stage::Preview, false),
-            (Stage::Preview, true),
-            (Stage::Applying, true),
-            (Stage::Done, false),
-            (Stage::Done, true),
-            (Stage::Report, true),
+        for (stage, importing, incomplete) in [
+            (Stage::Preview, false, false),
+            (Stage::Preview, true, false),
+            (Stage::Applying, true, false),
+            (Stage::Applying, true, true),
+            (Stage::Done, false, false),
+            (Stage::Done, true, false),
+            (Stage::Done, true, true),
+            (Stage::Report, true, false),
+            (Stage::Report, true, true),
         ] {
             for count in [0, 1, page, page + 1, 2 * page, 10_256] {
                 let mut t = Transfer {
@@ -146,6 +165,7 @@ pub fn check(l: &Layout) -> usize {
                     summary: Some(Summary {
                         rows: vec![(); count],
                         importing,
+                        incomplete,
                     }),
                 };
                 let end = count.saturating_sub(1) / page * page;

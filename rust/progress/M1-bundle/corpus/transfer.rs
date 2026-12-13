@@ -5,6 +5,7 @@ mod collection;
 mod library;
 #[allow(unused_imports)]
 mod notes;
+mod repair;
 mod shortcuts;
 
 use collection::View;
@@ -162,6 +163,7 @@ fn main() {
     match std::env::args().nth(1).as_deref() {
         Some("export") => export(),
         Some("restore") => restore(),
+        Some("repair") => repair::run(),
         _ => panic!("use verify.py"),
     }
 }

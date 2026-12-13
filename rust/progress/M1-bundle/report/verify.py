@@ -64,7 +64,20 @@ def verify(evidence):
         ("Bundle report saved explicitly", 259, 1),
     ]
     check(observations[:len(expected)] == expected, "M1.44 report checks")
-    print("M1.44: 6 report observations and screenshot verified. Selective retry remains open.")
+    print("M1.44: 6 report observations and screenshot verified.")
+    proof = json.loads((HERE / "checkpoint.json").read_bytes())
+    for name in ("retry-pending.png", "retry-busy.png", "retry-conflict.png", "retry-done.png"):
+        verified(HERE / name, proof["images"][name])
+    tests = (RUST / "crates/neon/src/bundle/retry_tests.rs").read_text(encoding="utf-8")
+    for n in range(620, 630):
+        check(tests.count(f"fn pass_{n}_") == 1, f"test for line {n}")
+    check(proof["retry"]["checks"] == len(proof["retry_checks"]) == 41, "retry checks")
+    check(proof["retry"]["repaired_sha256"] == proof["retry"]["recovered_sha256"], "repair differed")
+    check(proof["retry"]["preserved_conflict_sha256"] == sha256(b"local edits").hexdigest(), "local edit")
+    for row in proof["retry_frames"]:
+        check(row["sha256"] == proof["images"][row["file"]], "frame hash")
+        check((row["width"], row["height"], row["dpi"]) == (880, 520, 96), "frame size")
+    print("M1.49: 10 mapped Rust tests, 41 recorded observations and 4 frames verified.")
 
 
 if __name__ == "__main__":

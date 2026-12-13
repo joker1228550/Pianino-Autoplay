@@ -29,7 +29,8 @@ def build(tmp):
             shutil.copytree(src / name, tmp / name)
     with (tmp / "notes/writing.rs").open("a", encoding="utf8") as f:
         f.write("\n#[cfg(not(windows))]\npub use composition::Input;\n")
-    shutil.copyfile(HERE / "transfer.rs", tmp / "transfer.rs")
+    for name in ("transfer.rs", "repair.rs"):
+        shutil.copyfile(HERE / name, tmp / name)
     binary = tmp / ("transfer.exe" if os.name == "nt" else "transfer")
     lib = target / "release"
     cmd = ["rustc", "--edition=2024", "-O", "-C", "overflow-checks=yes",

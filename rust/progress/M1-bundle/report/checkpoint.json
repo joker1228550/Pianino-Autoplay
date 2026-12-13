@@ -1,0 +1,623 @@
+{
+  "commit": "e1e487e4f72a36059db4f9617cf12cdbdb701bb2",
+  "runs": {
+    "build": 49054079860,
+    "windows": 49054079874
+  },
+  "artifact": 16650509581,
+  "artifact_sha256": "0bcc309dba0fc2cc160797b14041e9e11deb39b4159c279145fa64da25116514",
+  "tests_per_profile": {
+    "windows": 561,
+    "ubuntu": 505
+  },
+  "window_check_sha256": "6422ed321bb70330e3ed5e18d5a617fce32579eacb0af1ef687f27f8533410d7",
+  "captures": 219,
+  "client": 206,
+  "hud": 13,
+  "exits_ok": 107,
+  "wav_same_as_M1_23": {
+    "neon-etude.wav": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65",
+    "return.wav": "b81c710471b0175c37685f7b1e0bba1ba421dd2b0590c7325ff47542da72d358",
+    "guide.wav": "ae059a15fd47cc32b6bc6c85a536e5c33413867393a1666fd4a2c15854cb97b5",
+    "part.wav": "cd69c30627fc15b9154cd27a7c1405066119d3044417b5418df54c9c35301c40",
+    "sound-dusk.wav": "b74c42f899feb09fddfb81def85eb41ceb7c94c57e8673b1e25c6e2a75f7c1d4"
+  },
+  "prepared_midi_sha256": "9fbd55b0bc5a3a133a7be867bd02f2c3b96ef7b04218a674df7f8631f6edd161",
+  "images": {
+    "retry-busy.png": "e9c1c4c7959e2069362e484c5b9c0190c9bfa803a164c7d6f9e8c2e477cda859",
+    "retry-conflict.png": "38787875fd0ebf6e3371a10b66f1d9f9137e7ee2b9cf1cdf5c830086d99585bd",
+    "retry-done.png": "ba9ad87b2d513cf3eaa35acfa17bf21e02dbaef470db8e7650f9141f310bf0de",
+    "retry-pending.png": "8bb1f4cfeb2bbc22291f5445909f792451b2cdbc78b13312bd14cad5be0c7088"
+  },
+  "exe_sha256": "e6d6480bb64a5d4113121ae5300fd434407d7e6848ca6a8d7c7d72b05146b171",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "physical_input": false,
+  "physical_sound": false,
+  "clipped_prints": 0,
+  "black_margin_prints": 0,
+  "client_only_recoveries": 0,
+  "workspace": {
+    "native_picker": false,
+    "source_sha256": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+    "idle_count": 1,
+    "named_sha256": "b8a5041cc78738aec8cf02da431af1babdd277aee948153d17539cc7c043d2b8",
+    "close_sha256": "1e3c8b3fcbcd2c1c0b1b793ceb0db995bb318b62f7865c07e9e059be05e1290a",
+    "protected_sha256": "68fedb2bf2e9e7e5dc4629558ab571ee0bcf9b3f926547b993a5d333bfbfa350",
+    "exported_midi_sha256": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+    "layers_sha256": "10e740739c30973e7cfe0f85b9005c235d22acaf90237a1a4333d83230181709",
+    "checks": 91,
+    "clean_exits": 5
+  },
+  "library": {
+    "source_sha256": {
+      "Мои композиции\\01 Этюд.mid": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+      "Мои композиции\\02 Архив.autoplay": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+      "Мои композиции\\03 Буквы.txt": "6f64280a51df63e962c74a8d3717c58454310f0f98b221fd828c9d8ee49ba46d",
+      "Мои композиции\\04 Архив дубль.autoplay": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+      "05 Новинка.mid": "17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421",
+      "06 Повреждение.mid": "74931df2eb07d43c9705ddd7eae9edcd0af17cda5d3683dcd6bd0cbe190a47bb"
+    },
+    "native_picker": false,
+    "folder_files": 4,
+    "distinct": 3,
+    "unchanged_on_duplicate": true,
+    "before_removal_sha256": "f6940d69f2f402ded01e94331102a28a7bcfcb3c937769bdebc8fedd2e88e763",
+    "removed_sha256": "566b30474d8c42c91506a0414a209d19cc542cda37150a8ef5854bd4055a95a9",
+    "after_undo_sha256": "f6940d69f2f402ded01e94331102a28a7bcfcb3c937769bdebc8fedd2e88e763",
+    "after_rejection_sha256": "f6940d69f2f402ded01e94331102a28a7bcfcb3c937769bdebc8fedd2e88e763",
+    "checks": 115,
+    "clean_exits": 3
+  },
+  "queue": {
+    "source_sha256": {
+      "01 Этюд.mid": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+      "02 Закат.mid": "17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421",
+      "03 Архив.autoplay": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    "order": [
+      3,
+      1,
+      2
+    ],
+    "duration_ms_Build": 18570,
+    "protected_sha256": "b4e6202b43f051b81de1a3e7f78af0fa6c1e47f17391d18e2a1b8d0c9d285627",
+    "paused_frame": 29483,
+    "shuffled": [
+      3,
+      2,
+      1
+    ],
+    "duration_ms_Resume": 21070,
+    "resumed_frame": 38685,
+    "duration_ms_normal": 20670,
+    "natural_transition_ms": 2174,
+    "escape_frame": 13017,
+    "duration_ms_Offline": 20670,
+    "duration_ms_Remap": 18570,
+    "checks": 174,
+    "clean_exits": 4
+  },
+  "metadata": {
+    "source_sha256": {
+      "01 Этюд.mid": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+      "02 Закат.mid": "17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421",
+      "03 Архив.autoplay": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    "before_removal_sha256": "17db14a0e5a67ed7a6d9e211801c09146b456cb521ae59272ae3bfb7129ca743",
+    "removed_sha256": "d4f663d12fbe6e068d44ac6d84a6121df90416548eb2317f4e1c6ab380055235",
+    "after_undo_sha256": "17db14a0e5a67ed7a6d9e211801c09146b456cb521ae59272ae3bfb7129ca743",
+    "checks": 245,
+    "clean_exits": 3
+  },
+  "sets": {
+    "source_sha256": {
+      "01 Этюд.mid": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+      "02 Закат.mid": "17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421",
+      "03 Архив.autoplay": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    "before_transfer_sha256": "7daa820d09bafc7dab2273f6131d6923bfa925fc2b51fa3ce4c3120afee8cc9e",
+    "after_undo_sha256": "7daa820d09bafc7dab2273f6131d6923bfa925fc2b51fa3ce4c3120afee8cc9e",
+    "checks": 186,
+    "clean_exits": 3
+  },
+  "bundle": {
+    "source_sha256": {
+      "01 Этюд.mid": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+      "02 Закат.mid": "17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421",
+      "03 Архив.autoplay": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    "native_picker": false,
+    "shown_sha256": "623535d29f497d0ca7ac0b118b3d72f1c731698b02b2388391571ff7d4b17e99",
+    "full_sha256": "9815cc5986710f559bbe8f3386d4a0ccf042c4c39d75ae7a25ed61e9f70a5d9a",
+    "report_sha256": "782510f9eab97a8113ea356a053a8994dc90eb30ff75589899bc4d95ed052345",
+    "checks": 113,
+    "clean_exits": 5
+  },
+  "order": {
+    "source_sha256": {
+      "01 Этюд.mid": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+      "02 Закат.mid": "17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421",
+      "03 Архив.autoplay": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    "library_ids": [
+      2,
+      1,
+      3
+    ],
+    "set_ids": [
+      1,
+      3,
+      2
+    ],
+    "original_sha256": "9588b7f3de7b7b9d2fe46c21cd0fa7d0dfa6eb99709fe6d9a50a2ad2c19fe4b1",
+    "set_only_sha256": "ae956d58d8506baa9ffa9911c0e556900280ecce432608a4fe7557d13d897537",
+    "before_clear_sha256": "5fafebee6d04a23820562f2741cca17688c30d833fa69f5d737d404866de551e",
+    "cleared_library_sha256": "c4c1709fd16d633605c3c549c7cb721f5af09b90a798cc4d7b79faf8c6842801",
+    "restored_library_sha256": "5fafebee6d04a23820562f2741cca17688c30d833fa69f5d737d404866de551e",
+    "cleared_set_sha256": "4f677b53ac8c5f228cb3f345465692421c192ea5cbb955c18f4f3d518a981f2e",
+    "restored_set_sha256": "5fafebee6d04a23820562f2741cca17688c30d833fa69f5d737d404866de551e",
+    "checks": 243,
+    "clean_exits": 3
+  },
+  "audit": {
+    "source_sha256": {
+      "01 Утро.autoplay": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+      "02 Луна.autoplay": "d6fb0e89225b2641d52e63cbd63c5321641d7919e0e7f50d6409c364ca3d6f7f",
+      "03 Дождь.autoplay": "d26d7d769540e7b66abbd45cc5f1299548a46e38aca4049e033f7234f7da033d",
+      "04 Рассвет.autoplay": "ca4b3ceae4d968db405f91aafb915a89142ac1f9f61f60a1f0e2a3cf34f6b3e4"
+    },
+    "index_sha256": "af7fee1e7b0b457a6cc0c34b3f3de54b2e6bc24e06613d99d476bdb7a6f4088f",
+    "complete": {
+      "read": 4,
+      "groups": 2,
+      "members": 4,
+      "errors": 0,
+      "index_sha256": "af7fee1e7b0b457a6cc0c34b3f3de54b2e6bc24e06613d99d476bdb7a6f4088f"
+    },
+    "missing": {
+      "read": 3,
+      "groups": 1,
+      "members": 2,
+      "errors": 1,
+      "index_sha256": "af7fee1e7b0b457a6cc0c34b3f3de54b2e6bc24e06613d99d476bdb7a6f4088f"
+    },
+    "final_index_sha256": "af7fee1e7b0b457a6cc0c34b3f3de54b2e6bc24e06613d99d476bdb7a6f4088f",
+    "final_source_sha256": {
+      "01 Утро.autoplay": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+      "02 Луна.autoplay": "d6fb0e89225b2641d52e63cbd63c5321641d7919e0e7f50d6409c364ca3d6f7f",
+      "03 Дождь.autoplay": "d26d7d769540e7b66abbd45cc5f1299548a46e38aca4049e033f7234f7da033d",
+      "04 Рассвет.autoplay": "ca4b3ceae4d968db405f91aafb915a89142ac1f9f61f60a1f0e2a3cf34f6b3e4"
+    },
+    "checks": 47,
+    "clean_exits": 1
+  },
+  "studio_save": {
+    "score_sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+    "midi_sha256": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+    "wrong_sha256": "17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421",
+    "native_picker": false,
+    "first_project_sha256": "a6ed6ac67193bc2a7d742d48db5166cd8a194cb6db15b7cc751bf4e8460e15df",
+    "first_index_sha256": "f4eb540cfffede8f1063fbeeacab5c8db2e45a48ad1e740abcd996c852fba539",
+    "repeat_unchanged": true,
+    "before_move_sha256": "c06af25b12319c9f902cee7925c8dab107bb20712d70a7ed5a1b30740caccfa9",
+    "moved_index_sha256": "4b64edd3d56971ed6b082ce385b968f7b2627d9bf8563e7de4bd59c939ab1c70",
+    "second_project_sha256": "1234f7892e67a8ec5e4fa1a3391fcb5a07fcb7e087df27a6fb921259493f37f9",
+    "final_index_sha256": "f830e9c6bc3bf476cdd031d706ecb34f2a9ecbcf5d186d20d184baa091a5e2d6",
+    "checks": 131,
+    "clean_exits": 3
+  },
+  "session": {
+    "first_sha256": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+    "second_sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+    "startup_sha256": "17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421",
+    "native_picker": false,
+    "index_sha256": "7fcc8633e5083b84e3d6d97bef199fb2755a509e2b2d4d3d341341fadc60d354",
+    "pin_sha256": "b87042c925e595cb16684627a6a9a43a6c91b3f70a0f83e2d7b76b41cc611f5d",
+    "paused_frame": 13692,
+    "paused_sha256": "72bcdbad71bc9047b200e64de9a33f85f0fe1010e89b02dbb254b76d2e33530f",
+    "latest_version_sha256": "4f101f39e424766f9e159195e648ebca014f6191e74a051ac0a69bad0ac59b2b",
+    "copy_sha256": "b87042c925e595cb16684627a6a9a43a6c91b3f70a0f83e2d7b76b41cc611f5d",
+    "newer_sha256": "a46d9e2c75de85a41c422bdf9e3d8cc7a9d724b1ab0447065b3b65200233c00d",
+    "substitution_sha256": "3da5d8d6bfce03c17b3301607059c5e71ebb42f3b22d217e28c6a38fbe0fc2bc",
+    "first_playing_frame": 14577,
+    "continued_frame": 18727,
+    "after_stale_close_sha256": "a46d9e2c75de85a41c422bdf9e3d8cc7a9d724b1ab0447065b3b65200233c00d",
+    "final_index_sha256": "7fcc8633e5083b84e3d6d97bef199fb2755a509e2b2d4d3d341341fadc60d354",
+    "checks": 100,
+    "clean_exits": 4
+  },
+  "retry": {
+    "before_sha256": "0aae1da12de5f9bd69388c1c07a800d70fc7e56c43fa6fec38f56fcf4ff55c47",
+    "archive_sha256": "9815cc5986710f559bbe8f3386d4a0ccf042c4c39d75ae7a25ed61e9f70a5d9a",
+    "initial_info": 2,
+    "injected_info_failure": true,
+    "first_report_sha256": "867594d0387707cfbbb690d4f59e8f0adaa4050655e43615c5567fdfa6c80273",
+    "recovered_sha256": "1bfce7af4ae5fdb975e61e83d5fe6ab39eb763d2c6e635bcef6152269c3695af",
+    "preserved_conflict_sha256": "740c8f06b0198cff300f106443b7a20ca8f481936a5827e09b2521f63bcc968f",
+    "repaired_sha256": "1bfce7af4ae5fdb975e61e83d5fe6ab39eb763d2c6e635bcef6152269c3695af",
+    "after_sha256": "af7a519519c5b0b7baed2b326385200e47f9ba5b58418ee56e5725dbeff43e56",
+    "untouched_files": 6,
+    "checks": 41,
+    "clean_exits": 1
+  },
+  "retry_checks": [
+    {
+      "step": "Retry fresh profile",
+      "metric": 191,
+      "value": 0
+    },
+    {
+      "step": "Retry panel",
+      "metric": 250,
+      "value": 1
+    },
+    {
+      "step": "Retry original plan",
+      "metric": 251,
+      "value": 2
+    },
+    {
+      "step": "Retry two planned sets",
+      "metric": 257,
+      "value": 2
+    },
+    {
+      "step": "Retry no failed files yet",
+      "metric": 287,
+      "value": 0
+    },
+    {
+      "step": "Retry music committed",
+      "metric": 251,
+      "value": 4
+    },
+    {
+      "step": "Retry music kept",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Retry no partial sets",
+      "metric": 242,
+      "value": 0
+    },
+    {
+      "step": "Retry two sets deferred",
+      "metric": 257,
+      "value": 0
+    },
+    {
+      "step": "Retry incomplete result",
+      "metric": 287,
+      "value": 1
+    },
+    {
+      "step": "Retry incomplete report",
+      "metric": 251,
+      "value": 6
+    },
+    {
+      "step": "Retry action available",
+      "metric": 287,
+      "value": 1
+    },
+    {
+      "step": "Retry first TXT saved",
+      "metric": 259,
+      "value": 1
+    },
+    {
+      "step": "Retry changed archive rejected",
+      "metric": 251,
+      "value": 5
+    },
+    {
+      "step": "Retry clear archive error",
+      "metric": 260,
+      "value": 1
+    },
+    {
+      "step": "Retry prior report retained",
+      "metric": 258,
+      "value": 1
+    },
+    {
+      "step": "Retry reopen after error",
+      "metric": 251,
+      "value": 6
+    },
+    {
+      "step": "Retry pending after error",
+      "metric": 287,
+      "value": 1
+    },
+    {
+      "step": "Retry index busy report",
+      "metric": 251,
+      "value": 6
+    },
+    {
+      "step": "Retry sets still pending",
+      "metric": 287,
+      "value": 1
+    },
+    {
+      "step": "Retry index busy no sets",
+      "metric": 242,
+      "value": 0
+    },
+    {
+      "step": "Retry replaced sidecar report",
+      "metric": 251,
+      "value": 6
+    },
+    {
+      "step": "Retry replaced sidecar still pending",
+      "metric": 287,
+      "value": 1
+    },
+    {
+      "step": "Retry replaced sidecar no new sets",
+      "metric": 257,
+      "value": 0
+    },
+    {
+      "step": "Retry replaced sidecar no published sets",
+      "metric": 242,
+      "value": 0
+    },
+    {
+      "step": "Retry missing sidecar repaired report",
+      "metric": 251,
+      "value": 6
+    },
+    {
+      "step": "Retry repaired sidecar index still pending",
+      "metric": 287,
+      "value": 1
+    },
+    {
+      "step": "Retry repaired sidecar no partial sets",
+      "metric": 242,
+      "value": 0
+    },
+    {
+      "step": "Retry final report",
+      "metric": 251,
+      "value": 6
+    },
+    {
+      "step": "Retry no remaining work",
+      "metric": 287,
+      "value": 0
+    },
+    {
+      "step": "Retry both sets in result",
+      "metric": 257,
+      "value": 2
+    },
+    {
+      "step": "Retry both sets in library",
+      "metric": 242,
+      "value": 2
+    },
+    {
+      "step": "Retry no duplicate songs",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Retry new report unsaved",
+      "metric": 259,
+      "value": 0
+    },
+    {
+      "step": "Retry completed report retained without ZIP",
+      "metric": 251,
+      "value": 6
+    },
+    {
+      "step": "Retry no redundant action",
+      "metric": 287,
+      "value": 0
+    },
+    {
+      "step": "Retry back to music",
+      "metric": 250,
+      "value": 0
+    },
+    {
+      "step": "Retry full collection",
+      "metric": 244,
+      "value": 3
+    },
+    {
+      "step": "Retry empty collection",
+      "metric": 244,
+      "value": 0
+    },
+    {
+      "step": "Retry back to studio",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Retry no playback",
+      "metric": 43,
+      "value": 0
+    }
+  ],
+  "hud_mouse": [
+    45,
+    50,
+    95,
+    92
+  ],
+  "resize_acknowledged": 163,
+  "resize_checks": [
+    {
+      "cycle": 1,
+      "file": "paused.png",
+      "sha256": "b35a3078ba5ef6520d51efb8bb93ac30dd240b5deafaf947e7c748c3b5181967",
+      "identical": true
+    },
+    {
+      "cycle": 1,
+      "file": "compact.png",
+      "sha256": "eacbfe7d879d42f5321c42b7d1f64e102f1d2fa6a4a6034e98c8af60257a3538",
+      "identical": true
+    },
+    {
+      "cycle": 2,
+      "file": "paused.png",
+      "sha256": "b35a3078ba5ef6520d51efb8bb93ac30dd240b5deafaf947e7c748c3b5181967",
+      "identical": true
+    },
+    {
+      "cycle": 2,
+      "file": "compact.png",
+      "sha256": "eacbfe7d879d42f5321c42b7d1f64e102f1d2fa6a4a6034e98c8af60257a3538",
+      "identical": true
+    },
+    {
+      "cycle": 3,
+      "file": "paused.png",
+      "sha256": "b35a3078ba5ef6520d51efb8bb93ac30dd240b5deafaf947e7c748c3b5181967",
+      "identical": true
+    },
+    {
+      "cycle": 3,
+      "file": "compact.png",
+      "sha256": "eacbfe7d879d42f5321c42b7d1f64e102f1d2fa6a4a6034e98c8af60257a3538",
+      "identical": true
+    }
+  ],
+  "session_frames": [
+    {
+      "file": "resume-choices.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "36bce1530721ff22a51cb3252529375a3d1beafb546e375db8cbe8244c0e98d9",
+      "sampled": 5684,
+      "colors": 339,
+      "nonblack": 5684,
+      "bright": 202
+    },
+    {
+      "file": "resume-draft.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "ba499c4215f86366a61a02345359e87f7c9a05bec5c191bdcd7fbe293b44660f",
+      "sampled": 5684,
+      "colors": 370,
+      "nonblack": 5684,
+      "bright": 600
+    },
+    {
+      "file": "resume-changed.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "7323edfe1a3f7218ed89f8f5a60b96e8a9fffc095312ef7fb4708cd3ab26b26d",
+      "sampled": 5684,
+      "colors": 335,
+      "nonblack": 5684,
+      "bright": 212
+    },
+    {
+      "file": "resume-ready.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "0a39df41f322717435449722e6d12dac28cc696aff1ad1b27ec0b4a358b9f1da",
+      "sampled": 5684,
+      "colors": 381,
+      "nonblack": 5684,
+      "bright": 656
+    }
+  ],
+  "retry_frames": [
+    {
+      "file": "retry-pending.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "8bb1f4cfeb2bbc22291f5445909f792451b2cdbc78b13312bd14cad5be0c7088",
+      "sampled": 5684,
+      "colors": 338,
+      "nonblack": 5684,
+      "bright": 385
+    },
+    {
+      "file": "retry-busy.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "e9c1c4c7959e2069362e484c5b9c0190c9bfa803a164c7d6f9e8c2e477cda859",
+      "sampled": 5684,
+      "colors": 331,
+      "nonblack": 5684,
+      "bright": 342
+    },
+    {
+      "file": "retry-conflict.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "38787875fd0ebf6e3371a10b66f1d9f9137e7ee2b9cf1cdf5c830086d99585bd",
+      "sampled": 5684,
+      "colors": 337,
+      "nonblack": 5684,
+      "bright": 382
+    },
+    {
+      "file": "retry-done.png",
+      "state": "Ready",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "keys": "F2,F3,F4",
+      "sha256": "ba9ad87b2d513cf3eaa35acfa17bf21e02dbaef470db8e7650f9141f310bf0de",
+      "sampled": 5684,
+      "colors": 321,
+      "nonblack": 5684,
+      "bright": 300
+    }
+  ],
+  "elapsed_ms": 281347,
+  "paint_test": {
+    "state": "Paused",
+    "width": 1024,
+    "height": 640,
+    "warmup": 3,
+    "captures": 50,
+    "total_ms": 2211.57,
+    "gdi_before": 41,
+    "gdi_after": 41,
+    "identical": true
+  },
+  "latency_host": {
+    "os": "Microsoft Windows NT 10.0.20348.0",
+    "cpu": "Intel64 Family 6 Model 106 Stepping 6, GenuineIntel",
+    "logical_cores": 4,
+    "image": "20261207.389.1",
+    "ci": true
+  },
+  "last_exit_ms": 281328
+}

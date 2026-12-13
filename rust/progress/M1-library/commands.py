@@ -1,4 +1,4 @@
-"""Reconcile the original 41 command IDs with the M1.40–M1.48 Windows runs."""
+"""Reconcile the original 41 command IDs with the M1.40–M1.49 Windows runs."""
 import json
 from pathlib import Path
 import sys
@@ -202,12 +202,55 @@ position_steps = [
     *restored("Reset second", 2, 2, cue), ("Reset second archive", 46, 4),
     ("F4 before playback cleared cue", 0, 0),
 ]
-for event, (step, metric, value) in zip(session_events, draft_steps + position_steps, strict=True):
-    expected = ("Session " + step, metric, value)
-    actual = (event["step"], event["metric"], event["value"])
-    if actual != expected or actual[0] in checks:
-        raise ValueError(("Unexpected or duplicate session observation", actual, expected))
-    checks[actual[0]] = actual[2]
+
+
+def ordered_checks(prefix, observations, steps):
+    for event, (step, metric, value) in zip(observations, steps, strict=True):
+        expected = (prefix + step, metric, value)
+        actual = (event["step"], event["metric"], event["value"])
+        if actual != expected or actual[0] in checks:
+            raise ValueError(("Unexpected or duplicate observation", actual, expected))
+        checks[actual[0]] = actual[2]
+
+
+ordered_checks("Session ", session_events, draft_steps + position_steps)
+
+retry_proof = json.loads((root / "../M1-bundle/report/checkpoint.json").read_text(encoding="utf-8"))
+retry = retry_proof["retry"]
+retry_events = retry_proof["retry_checks"]
+assert retry["clean_exits"] == 1 and retry["checks"] == len(retry_events)
+assert retry["injected_info_failure"] is True
+assert retry["initial_info"] == 2 and retry["untouched_files"] == 6
+assert retry["archive_sha256"] == bundle["full_sha256"]
+assert retry["repaired_sha256"] == retry["recovered_sha256"]
+assert retry["preserved_conflict_sha256"] == "740c8f06b0198cff300f106443b7a20ca8f481936a5827e09b2521f63bcc968f"
+# The first .info by digest belongs to 02 Закат.mid. Its complete contents
+# are the v2 manifest with only that song and an empty Collections array.
+assert retry["recovered_sha256"] == "1bfce7af4ae5fdb975e61e83d5fe6ab39eb763d2c6e635bcef6152269c3695af"
+# Original CRLF report for Повтор.zip, with one failed file and two deferred sets.
+assert retry["first_report_sha256"] == "867594d0387707cfbbb690d4f59e8f0adaa4050655e43615c5567fdfa6c80273"
+retry_hashes = {retry[k + "_sha256"] for k in ("before", "after", "archive", "recovered", "first_report")}
+assert len(retry_hashes) == 5 and all(len(bytes.fromhex(h)) == 32 for h in retry_hashes)
+retry_steps = [
+    ("fresh profile", 191, 0), ("panel", 250, 1), ("original plan", 251, 2),
+    ("two planned sets", 257, 2), ("no failed files yet", 287, 0),
+    ("music committed", 251, 4), ("music kept", 191, 3), ("no partial sets", 242, 0),
+    ("two sets deferred", 257, 0), ("incomplete result", 287, 1),
+    ("incomplete report", 251, 6), ("action available", 287, 1), ("first TXT saved", 259, 1),
+    ("changed archive rejected", 251, 5), ("clear archive error", 260, 1),
+    ("prior report retained", 258, 1), ("reopen after error", 251, 6), ("pending after error", 287, 1),
+    ("index busy report", 251, 6), ("sets still pending", 287, 1), ("index busy no sets", 242, 0),
+    ("replaced sidecar report", 251, 6), ("replaced sidecar still pending", 287, 1),
+    ("replaced sidecar no new sets", 257, 0), ("replaced sidecar no published sets", 242, 0),
+    ("missing sidecar repaired report", 251, 6), ("repaired sidecar index still pending", 287, 1),
+    ("repaired sidecar no partial sets", 242, 0),
+    ("final report", 251, 6), ("no remaining work", 287, 0), ("both sets in result", 257, 2),
+    ("both sets in library", 242, 2), ("no duplicate songs", 191, 3), ("new report unsaved", 259, 0),
+    ("completed report retained without ZIP", 251, 6), ("no redundant action", 287, 0),
+    ("back to music", 250, 0), ("full collection", 244, 3), ("empty collection", 244, 0),
+    ("back to studio", 190, 0), ("no playback", 43, 0),
+]
+ordered_checks("Retry ", retry_events, retry_steps)
 
 
 # Only report a route when the corresponding runtime checks are present.
@@ -406,15 +449,19 @@ paths = {
           "Bundle intact temporary archive preview": 2, "Bundle Changed rejected": 5,
           "Bundle Changed no partial import": 0, "Bundle Damaged rejected": 5,
           "Bundle Damaged no partial import": 0}),
-    38: ("Часть", "Отчёт о трёх песнях открыт и сохранён в TXT. [Выборочный повтор](../M1-bundle/report/README.md) переноса сведений и подборок из отчёта пока недоступен.",
+    38: ("Сценарий", "После отказа из-за подмены ZIP прежний отчёт о трёх песнях снова открылся. "
+         "При заблокированном индексе команда «Повторить» восстановила сведения о партии «02 Закат». "
+         "При подмене сведений файл остался без изменений. После освобождения имени обе подборки добавились без дублей песен. "
+         "Итоговый отчёт без ошибок открылся и после удаления ZIP. Первый TXT остался без изменений.",
          {"Bundle Import no old report": 0, "Bundle Import no report before confirmation": 0,
           "Bundle Import report available": 1, "Bundle last report open": 6,
           "Bundle report has all songs": 3, "Bundle report saved explicitly": 1,
-          "Bundle Changed no report": 0, "Bundle Damaged no report": 0}),
+          "Bundle Changed no report": 0, "Bundle Damaged no report": 0,
+          **{"Retry " + step: value for step, _, value in retry_steps}}),
     39: ("Часть", "При ошибке отклонена вся группа. Ручной выбор файлов в Проводнике не проверен.",
          {"Library import error shown in Russian without technical English": 1,
           "Library invalid batch reports error": 1, "Library valid prefix not searchable": 0}),
-    40: ("Часть", "Из папки приняты три уникальные записи. Путь передан стендом.",
+    40: ("Часть", "Из папки приняты три уникальные записи. Путь передан стендом. [Проверка сканера и отмены](folders/README.md) выполнена отдельно без Проводника.",
          {"Library three distinct inputs": 3, "Library no duplicate rows": 3}),
     41: ("Сценарий", "В пустой подборке сохранён проект с двумя нотами и четырьмя событиями MIDI. "
          "Повтор не изменил файлы. Второй проект открылся без исходного MIDI с прежним ID и отметкой «Избранное».",
@@ -436,24 +483,28 @@ paths = {
 scenarios = sum(status == "Сценарий" for status, _, _ in paths.values())
 partial = sum(status == "Часть" for status, _, _ in paths.values())
 lines = [
-    "# M1.48 · Сверка действий «Моей музыки»",
+    "# M1.49 · Сверка действий «Моей музыки»",
     "",
     "[Исходные ID](../../baseline/commands.json) · [Библиотека и история](../M1-selection/checkpoint.json) · "
     "[Очередь](../M1-queue/checkpoint.json) · [Сведения](../M1-metadata/checkpoint.json) · "
     "[Подборки](../M1-sets/checkpoint.json) · [ZIP](../M1-bundle/checkpoint.json) · "
     "[Порядок и совпадения](../M1-order/checkpoint.json) · "
     "[Сохранение и поиск файла](../M1-studio-library/checkpoint.json) · "
-    "[Возврат к работе](../M1-session/checkpoint.json) · [Масштабирование](scale/README.md)",
+    "[Возврат к работе](../M1-session/checkpoint.json) · [Повтор из отчёта](../M1-bundle/report/checkpoint.json) · "
+    "[Масштабирование](scale/README.md)",
     "",
     f"Всего 41 команда. «Сценарий» — {scenarios}, «Часть» — {partial}, «Открыто» — {41 - scenarios - partial}.",
     "",
     "В окне проверен ZIP версии 2 с MIDI и .autoplay. Пути переданы стендом. "
     "[Отдельный прогон на 128 партиях](../M1-bundle/corpus/README.md) выполнен без окна. "
-    "Совместимость с архивом, созданным самой программой 3.18.7, требует отдельной проверки.",
+    "[Проверка с сервисом 3.18.7](../M1-bundle/interop/README.md) охватывает две партии, обложку и оригинал MIDI.",
     "",
     "Для команд 7 и 18 проверены четыре запуска студии с тестовым выводом звука. "
     "Смену записи сеанса воспроизвели заменой файла между показом и подтверждением. "
     "Путь для восстановления передан стендом. Одновременная работа двух окон и ручной выбор в Проводнике не проверялись.",
+    "",
+    "Для команды 38 стенд вызвал сбой записи одного файла `.info` и передал пути ZIP и TXT. "
+    "Выборочный повтор проверен в одном запуске студии. Диалоги выбора и сохранения файлов в Windows не проверялись.",
     "",
     "Статус относится только к описанному действию. Физический звук, ввод с реальной клавиатуры и полное совпадение "
     "меню и назначений требуют отдельных проверок. Для сверки запустите "

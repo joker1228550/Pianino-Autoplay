@@ -1,0 +1,17 @@
+{
+  "commit": "e1e487e4f72a36059db4f9617cf12cdbdb701bb2",
+  "probe_sha256": "8ccfff59853efecd6d333d33af896c15df76a3ed6ba9d651cb3ba32b5ca4120a",
+  "rust_sha256": "d64f84f2d63b166570119591a880ed7cb3a0874b07bc774edcaee1beedd2ad88",
+  "neon2_sha256": "74a27775be37856b26c648e24ca5ad8044ab21a93778cf908d47a8b293f18da6",
+  "legacy_sha256": "4338619aaa23baa22210f28dbccffa3083191c37f5211514992622e7030354b1",
+  "legacy": "PASS LegacyProbe 3.18.7 added=2 repeated=2 collectionsIn=2 collectionsOut=1 cover=1 original=1 v2Rejected=1",
+  "rust": "INTEROP_OK legacy=true songs=2 collections=1 name=Мой дуэт cover=83ae701beb4a9d367d0bf92f2556dc31909904ab78b3259d8f212a16a3b0ef69 midi=17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421 score1=4130b3f56d341c4d4f610ab90c4750d405f70c791d458b92eb9dc3f1e5aa3e7d score2=a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+  "elapsed_ms": 61791,
+  "receipt_sha256": "65c75faaa7b42c7c4df31ab69e15b1152527d3d0efe9ea2f7d75eedcc034d745",
+  "runs": {
+    "build": 49054079860,
+    "windows": 49054079874
+  },
+  "artifact": 16650509581,
+  "artifact_sha256": "0bcc309dba0fc2cc160797b14041e9e11deb39b4159c279145fa64da25116514"
+}

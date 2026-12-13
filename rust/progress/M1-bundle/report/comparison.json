@@ -1,0 +1,26 @@
+{
+  "before": {
+    "commit": "a88e26a19c60f05c7e02087c84d82739cfe1c63f",
+    "windows": 49052953710,
+    "artifact": 16650895875,
+    "png_sha256": "bc8a9a05c55a7686dad9b59af70ff6cb9a1e7b0d60f73a5ecdb4fa6d23fa005c"
+  },
+  "after": {
+    "commit": "e1e487e4f72a36059db4f9617cf12cdbdb701bb2",
+    "windows": 49054079874,
+    "artifact": 16650509581,
+    "png_sha256": "e9c1c4c7959e2069362e484c5b9c0190c9bfa803a164c7d6f9e8c2e477cda859"
+  },
+  "width": 880,
+  "height": 520,
+  "dpi": 96,
+  "changed_rgb_pixels": 6998,
+  "changed_bbox_xyxy_exclusive": [
+    118,
+    341,
+    818,
+    387
+  ],
+  "other_report_images_unchanged": 3,
+  "retry_checks_identical": true
+}
