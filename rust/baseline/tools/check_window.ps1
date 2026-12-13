@@ -172,10 +172,17 @@ public sealed class PianinoWindowProbe {
     public bool ResizeComplete(int width, int height) {
         CheckOwner();
         const uint noChildren = 0x0040, updateNow = 0x0100;
-        if (!RedrawWindow(handle, IntPtr.Zero, IntPtr.Zero, noChildren | updateNow))
-            throw new InvalidOperationException("Could not repaint the resized client.");
-        if (GetUpdateRect(handle, IntPtr.Zero, false)) return false;
-        Query(0u, IntPtr.Zero, 0); // WM_NULL after the update region has been consumed.
+        if (width > GetSystemMetrics(78) || height > GetSystemMetrics(79)) {
+            // Off-desktop pixels rely on the compositor. A synchronous redraw
+            // of the visible region alone can leave an oversized capture black.
+            // Keep the original settling interval and all edge/hash checks.
+            Thread.Sleep(130);
+        } else {
+            if (!RedrawWindow(handle, IntPtr.Zero, IntPtr.Zero, noChildren | updateNow))
+                throw new InvalidOperationException("Could not repaint the resized client.");
+            if (GetUpdateRect(handle, IntPtr.Zero, false)) return false;
+        }
+        Query(0u, IntPtr.Zero, 0); // WM_NULL acknowledged by the owner thread.
         int[] size = Client();
         return size[0] == width && size[1] == height && size[2] > 0;
     }
