@@ -512,10 +512,21 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
         return Some(Err("Неверное число аргументов стенда переключения.".into()));
     }
     let path = Path::new(&args[1]);
-    let text = |index: usize| args[index].to_str().ok_or_else(|| "Нужен Unicode аргумент.".to_owned());
+    let text = |index: usize| {
+        args[index]
+            .to_str()
+            .ok_or_else(|| "Нужен Unicode аргумент.".to_owned())
+    };
     Some((|| match command {
         "--init-switch-lab" => switch_lab::init(path),
-        "--switch-status" => switch_lab::status(path, if args.len() == 3 { Some(text(2)?) } else { None }),
+        "--switch-status" => switch_lab::status(
+            path,
+            if args.len() == 3 {
+                Some(text(2)?)
+            } else {
+                None
+            },
+        ),
         "--switch-lab" => switch_lab::select(path, text(2)?, text(3)?, text(4)?),
         "--rollback-lab" => switch_lab::rollback(path, text(2)?),
         "--recover-switch-lab" => switch_lab::recover(path, text(2)?, text(3)?),

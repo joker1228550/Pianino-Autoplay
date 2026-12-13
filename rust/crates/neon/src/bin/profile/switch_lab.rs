@@ -37,7 +37,10 @@ fn digest(value: &str) -> Result<[u8; 32]> {
 
 fn isolated(path: &Path) -> Result<()> {
     checked_path(path)?;
-    if path.file_name().is_none_or(|n| n.eq_ignore_ascii_case("NeonPreview")) {
+    if path
+        .file_name()
+        .is_none_or(|n| n.eq_ignore_ascii_case("NeonPreview"))
+    {
         return Err("Укажите отдельный стенд, не рабочий профиль.".into());
     }
     if let Some(local) = std::env::var_os("LOCALAPPDATA") {
@@ -76,7 +79,12 @@ fn move_new(from: &Path, to: &Path) -> Result<()> {
     let target = fs::canonicalize(to.parent().ok_or(BAD)?)
         .map_err(|_| BAD)?
         .join(to.file_name().ok_or(BAD)?);
-    let wide = |p: &Path| p.as_os_str().encode_wide().chain(Some(0)).collect::<Vec<_>>();
+    let wide = |p: &Path| {
+        p.as_os_str()
+            .encode_wide()
+            .chain(Some(0))
+            .collect::<Vec<_>>()
+    };
     let from = wide(&source);
     let to = wide(&target);
     // SAFETY: both nul-terminated paths live through the call. No replace,
@@ -152,13 +160,18 @@ fn lock(path: &Path) -> Result<File> {
 
 fn check_lock(mut file: File, path: &Path, canonical: &Path) -> Result<File> {
     let meta = file.metadata().map_err(|_| BAD)?;
-    if !meta.is_file() || redirected(&meta) || meta.len() != LOCK.len() as u64
+    if !meta.is_file()
+        || redirected(&meta)
+        || meta.len() != LOCK.len() as u64
         || !verify::same_open_path(&file, canonical)
     {
         return Err(BAD.into());
     }
     let mut bytes = Vec::new();
-    (&mut file).take(128).read_to_end(&mut bytes).map_err(|_| BAD)?;
+    (&mut file)
+        .take(128)
+        .read_to_end(&mut bytes)
+        .map_err(|_| BAD)?;
     if bytes != LOCK {
         return Err(BAD.into());
     }
@@ -178,7 +191,9 @@ fn id_ok(id: &str) -> bool {
     id.len() <= 48
         && id.starts_with("rev-")
         && id.len() > 4
-        && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
         && !id.ends_with('-')
 }
 
@@ -192,7 +207,10 @@ impl Revision {
         if !id_ok(id) {
             return Err("Нужно локальное имя rev-... без путей и пробелов.".into());
         }
-        Ok(Self { id: id.into(), manifest: digest(hash)? })
+        Ok(Self {
+            id: id.into(),
+            manifest: digest(hash)?,
+        })
     }
 
     fn text(&self) -> String {
@@ -235,7 +253,8 @@ impl Action {
 }
 
 fn record(head: &Head, action: Action, next: &Option<Revision>) -> Result<Vec<u8>> {
-    if head.generation >= MAX_GENERATION || *next == head.current
+    if head.generation >= MAX_GENERATION
+        || *next == head.current
         || match action {
             Action::Select => next.is_none(),
             Action::Rollback => head.generation == 0 || *next != head.previous,
@@ -256,7 +275,10 @@ fn record(head: &Head, action: Action, next: &Option<Revision>) -> Result<Vec<u8
 }
 
 fn field<'a>(lines: &mut impl Iterator<Item = &'a str>, prefix: &str) -> Result<&'a str> {
-    lines.next().and_then(|s| s.strip_prefix(prefix)).ok_or_else(|| BAD.into())
+    lines
+        .next()
+        .and_then(|s| s.strip_prefix(prefix))
+        .ok_or_else(|| BAD.into())
 }
 
 fn advance(head: &Head, bytes: &[u8]) -> Result<Head> {
@@ -274,12 +296,19 @@ fn advance(head: &Head, bytes: &[u8]) -> Result<Head> {
     };
     let current = parse_selection(field(&mut lines, "current=")?)?;
     let previous = parse_selection(field(&mut lines, "previous=")?)?;
-    if generation != head.generation + 1 || parent != head.hash
-        || previous != head.current || record(head, action, &current)? != bytes
+    if generation != head.generation + 1
+        || parent != head.hash
+        || previous != head.current
+        || record(head, action, &current)? != bytes
     {
         return Err(BAD.into());
     }
-    Ok(Head { generation, hash: sha256(bytes), current, previous })
+    Ok(Head {
+        generation,
+        hash: sha256(bytes),
+        current,
+        previous,
+    })
 }
 
 fn commit_name(generation: u32) -> String {
@@ -367,7 +396,11 @@ impl Lab {
                 }
                 continue;
             }
-            let num: u32 = name.strip_suffix(".commit").ok_or(BAD)?.parse().map_err(|_| BAD)?;
+            let num: u32 = name
+                .strip_suffix(".commit")
+                .ok_or(BAD)?
+                .parse()
+                .map_err(|_| BAD)?;
             if num == 0 || num > MAX_GENERATION || commit_name(num) != name {
                 return Err(BAD.into());
             }
@@ -379,9 +412,14 @@ impl Lab {
         let mut head = Head::default();
         let mut identities = HashMap::new();
         for generation in 1..=count {
-            head = advance(&head, &read(&dir.join(commit_name(generation)), MAX_RECORD)?)?;
+            head = advance(
+                &head,
+                &read(&dir.join(commit_name(generation)), MAX_RECORD)?,
+            )?;
             if head.current.as_ref().is_some_and(|rev| {
-                identities.insert(rev.id.clone(), rev.manifest).is_some_and(|old| old != rev.manifest)
+                identities
+                    .insert(rev.id.clone(), rev.manifest)
+                    .is_some_and(|old| old != rev.manifest)
             }) {
                 return Err("Имя ревизии повторно связано с другим манифестом.".into());
             }
@@ -450,7 +488,9 @@ impl Lab {
             return Err("Есть незавершённая запись или изменился HEAD.".into());
         }
         if next.as_ref().is_some_and(|rev| {
-            identities.get(&rev.id).is_some_and(|old| *old != rev.manifest)
+            identities
+                .get(&rev.id)
+                .is_some_and(|old| *old != rev.manifest)
         }) {
             return Err("Имя уже связано с другой ревизией. Выберите новое имя.".into());
         }
@@ -469,7 +509,10 @@ impl Lab {
         if self.head()? != *head || self.pending_bytes()?.as_ref() != Some(&bytes) {
             return Err(STALE.into());
         }
-        let committed = self.path.join("journal").join(commit_name(head.generation + 1));
+        let committed = self
+            .path
+            .join("journal")
+            .join(commit_name(head.generation + 1));
         move_new(&pending, &committed)?;
         boundary(Phase::Published);
         sync_dir(&self.path.join("journal"))?;
@@ -505,7 +548,10 @@ impl Lab {
         }
         sync_dir(&self.path.join("recovery"))?;
         sync_dir(&self.path.join("journal"))?;
-        if read(&target, MAX_RECORD)? != bytes || self.head()? != head || self.pending_bytes()?.is_some() {
+        if read(&target, MAX_RECORD)? != bytes
+            || self.head()? != head
+            || self.pending_bytes()?.is_some()
+        {
             return Err(BAD.into());
         }
         Ok(head)
@@ -524,7 +570,11 @@ pub(super) fn status(path: &Path, expected: Option<&str>) -> Result<()> {
     lab.report(&head)?;
     // An independently retained HEAD also detects removal of the final
     // valid commit(s), which internal chain checks alone cannot detect.
-    if expected.map(digest).transpose()?.is_some_and(|hash| hash != head.hash) {
+    if expected
+        .map(digest)
+        .transpose()?
+        .is_some_and(|hash| hash != head.hash)
+    {
         return Err(STALE.into());
     }
     // Never auto-fallback to a different revision after corruption.
@@ -540,10 +590,16 @@ pub(super) fn select(path: &Path, id: &str, hash: &str, expected: &str) -> Resul
     let lab = Lab::open(path)?;
     let head = lab.require_head(expected)?;
     let next = Some(Revision::new(id, hash)?);
-    let result = lab.commit(&head, Action::Select, &next, || {
-        lab.verify_revision(&head.current)?;
-        lab.verify_revision(&next)
-    }, |_| {})?;
+    let result = lab.commit(
+        &head,
+        Action::Select,
+        &next,
+        || {
+            lab.verify_revision(&head.current)?;
+            lab.verify_revision(&next)
+        },
+        |_| {},
+    )?;
     lab.report(&result)?;
     println!("Указатель стенда переключён. Рабочий профиль не изменён.");
     Ok(())
@@ -555,7 +611,13 @@ pub(super) fn rollback(path: &Path, expected: &str) -> Result<()> {
     let next = head.previous.clone();
     // The current snapshot can be damaged: do not overwrite or delete it.
     // Validate the actual rollback target, not the broken current data.
-    let result = lab.commit(&head, Action::Rollback, &next, || lab.verify_revision(&next), |_| {})?;
+    let result = lab.commit(
+        &head,
+        Action::Rollback,
+        &next,
+        || lab.verify_revision(&next),
+        |_| {},
+    )?;
     lab.report(&result)?;
     println!("Указатель стенда возвращён. Все ревизии сохранены.");
     Ok(())
@@ -572,14 +634,19 @@ pub(super) fn recover(path: &Path, expected: &str, pending_hash: &str) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{process::Command, sync::atomic::{AtomicUsize, Ordering}};
+    use std::{
+        process::Command,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
 
     struct Fixture(PathBuf);
     impl Fixture {
         fn new() -> Self {
             static NEXT: AtomicUsize = AtomicUsize::new(0);
             let path = std::env::temp_dir().join(format!(
-                "pn-switch-lab-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)
+                "pn-switch-lab-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
             ));
             init(&path).unwrap();
             Self(path)
@@ -592,7 +659,10 @@ mod tests {
     }
 
     fn revision(id: &str, byte: u8) -> Option<Revision> {
-        Some(Revision { id: id.into(), manifest: [byte; 32] })
+        Some(Revision {
+            id: id.into(),
+            manifest: [byte; 32],
+        })
     }
 
     #[test]
@@ -604,13 +674,28 @@ mod tests {
         assert!(Lab::open(&f.0).is_err());
         let empty = lab.head().unwrap();
         assert_eq!(empty.hash, ZERO);
-        let h1 = lab.commit(&empty, Action::Select, &a, || Ok(()), |_| {}).unwrap();
+        let h1 = lab
+            .commit(&empty, Action::Select, &a, || Ok(()), |_| {})
+            .unwrap();
         assert_eq!(h1.current, a);
         assert!(lab.require_head(&hex(&ZERO)).is_err());
-        let h2 = lab.commit(&h1, Action::Select, &b, || Ok(()), |_| {}).unwrap();
+        let h2 = lab
+            .commit(&h1, Action::Select, &b, || Ok(()), |_| {})
+            .unwrap();
         assert_eq!(h2.previous, a);
-        assert!(lab.commit(&h2, Action::Select, &revision("rev-a", 9), || Ok(()), |_| {}).is_err());
-        let h3 = lab.commit(&h2, Action::Rollback, &a, || Ok(()), |_| {}).unwrap();
+        assert!(
+            lab.commit(
+                &h2,
+                Action::Select,
+                &revision("rev-a", 9),
+                || Ok(()),
+                |_| {}
+            )
+            .is_err()
+        );
+        let h3 = lab
+            .commit(&h2, Action::Rollback, &a, || Ok(()), |_| {})
+            .unwrap();
         assert_eq!(h3.current, a);
         assert_eq!(h3.previous, b);
         assert_eq!(h3.generation, 3);
@@ -640,13 +725,20 @@ mod tests {
         let lab = Lab::open(&path).unwrap();
         let head = lab.head().unwrap();
         let target = revision("rev-next", 7);
-        lab.commit(&head, Action::Select, &target, || Ok(()), |at| {
-            if (at == Phase::Prepared && phase == "prepared")
-                || (at == Phase::Published && phase == "published")
-            {
-                std::process::exit(86);
-            }
-        }).unwrap();
+        lab.commit(
+            &head,
+            Action::Select,
+            &target,
+            || Ok(()),
+            |at| {
+                if (at == Phase::Prepared && phase == "prepared")
+                    || (at == Phase::Published && phase == "published")
+                {
+                    std::process::exit(86);
+                }
+            },
+        )
+        .unwrap();
         panic!("fault boundary not reached");
     }
 
@@ -655,10 +747,16 @@ mod tests {
         let f = Fixture::new();
         let lab = Lab::open(&f.0).unwrap();
         let child = Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", "plan::switch_lab::tests::crash_worker", "--ignored", "--nocapture"])
+            .args([
+                "--exact",
+                "plan::switch_lab::tests::crash_worker",
+                "--ignored",
+                "--nocapture",
+            ])
             .env("PN_SWITCH_TEST_ROOT", &f.0)
             .env("PN_SWITCH_TEST_PHASE", "busy")
-            .output().unwrap();
+            .output()
+            .unwrap();
         assert_eq!(child.status.code(), Some(87), "{child:?}");
         assert_eq!(lab.head().unwrap(), Head::default());
         drop(lab);
@@ -671,13 +769,27 @@ mod tests {
             let f = Fixture::new();
             let first = revision("rev-first", 3);
             let lab = Lab::open(&f.0).unwrap();
-            let h1 = lab.commit(&lab.head().unwrap(), Action::Select, &first, || Ok(()), |_| {}).unwrap();
+            let h1 = lab
+                .commit(
+                    &lab.head().unwrap(),
+                    Action::Select,
+                    &first,
+                    || Ok(()),
+                    |_| {},
+                )
+                .unwrap();
             drop(lab);
             let child = Command::new(std::env::current_exe().unwrap())
-                .args(["--exact", "plan::switch_lab::tests::crash_worker", "--ignored", "--nocapture"])
+                .args([
+                    "--exact",
+                    "plan::switch_lab::tests::crash_worker",
+                    "--ignored",
+                    "--nocapture",
+                ])
                 .env("PN_SWITCH_TEST_ROOT", &f.0)
                 .env("PN_SWITCH_TEST_PHASE", phase)
-                .output().unwrap();
+                .output()
+                .unwrap();
             assert_eq!(child.status.code(), Some(86), "{child:?}");
             let lab = Lab::open(&f.0).unwrap();
             let head = lab.head().unwrap();
@@ -687,7 +799,10 @@ mod tests {
                 let hash = hex(&sha256(&pending));
                 assert!(lab.recover(&hex(&head.hash), &hex(&ZERO)).is_err());
                 assert_eq!(lab.recover(&hex(&head.hash), &hash).unwrap(), h1);
-                assert_eq!(fs::read(f.0.join("recovery").join(format!("{hash}.pending"))).unwrap(), pending);
+                assert_eq!(
+                    fs::read(f.0.join("recovery").join(format!("{hash}.pending"))).unwrap(),
+                    pending
+                );
                 assert!(lab.pending_bytes().unwrap().is_none());
             } else {
                 assert_eq!(head.generation, 2);
@@ -705,10 +820,22 @@ mod tests {
         let bytes = b"PIANINO-SWITCH-COMMIT-1\npartial";
         bundle::create(&lab.pending(), bytes).unwrap();
         let empty = lab.head().unwrap();
-        assert!(lab.commit(&empty, Action::Select, &revision("rev-new", 4), || Ok(()), |_| {}).is_err());
+        assert!(
+            lab.commit(
+                &empty,
+                Action::Select,
+                &revision("rev-new", 4),
+                || Ok(()),
+                |_| {}
+            )
+            .is_err()
+        );
         let hash = hex(&sha256(bytes));
         assert_eq!(lab.recover(&hex(&ZERO), &hash).unwrap(), empty);
-        assert_eq!(fs::read(f.0.join("recovery").join(format!("{hash}.pending"))).unwrap(), bytes);
+        assert_eq!(
+            fs::read(f.0.join("recovery").join(format!("{hash}.pending"))).unwrap(),
+            bytes
+        );
         assert!(lab.pending_bytes().unwrap().is_none());
     }
 }

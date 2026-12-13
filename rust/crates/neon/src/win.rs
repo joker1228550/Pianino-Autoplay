@@ -1362,8 +1362,12 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
     if msg == 0x815b && lp == 1 && wp <= u16::MAX as usize {
         let enabled = APP.with(|slot| {
             slot.try_borrow().ok().is_some_and(|a| {
-                a.as_ref().is_some_and(|app| app.ci && app.book.text.is_some()
-                    && app.music.is_none() && app.history.panel.is_none())
+                a.as_ref().is_some_and(|app| {
+                    app.ci
+                        && app.book.text.is_some()
+                        && app.music.is_none()
+                        && app.history.panel.is_none()
+                })
             })
         });
         if enabled {
