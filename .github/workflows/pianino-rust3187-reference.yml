@@ -13,6 +13,7 @@ on:
       - "rust/baseline/tools/profile_plan.py"
       - "rust/baseline/tools/profile_disk.py"
       - "rust/baseline/tools/diagnostic_disk.py"
+      - "rust/baseline/tools/recognition_queue_disk.py"
       - "rust/baseline/tools/profile_metadata.py"
       - "rust/baseline/tools/profile_corpus.py"
       - "rust/baseline/tools/interop/**"
@@ -108,8 +109,8 @@ jobs:
           $transcribed = Join-Path $root 'proof/dusk.mid'
           & "$path/pianino-probe.exe" "$root/piano.bin" "rust/fixtures/p06-dusk.mid" $env:PIANINO_PITCH_TEST_WAV
           if ($LASTEXITCODE -ne 0) { throw "Reference input failed" }
-          & "$path/pianino-recognize.exe" --basic-pitch $env:PIANINO_PITCH_MODEL $env:PIANINO_PITCH_TEST_WAV $transcribed
-          if ($LASTEXITCODE -ne 0) { throw "Basic Pitch inference failed" }
+          python -B rust/baseline/tools/recognition_queue_disk.py "$path/pianino-profile.exe" $env:PIANINO_PITCH_MODEL $env:PIANINO_PITCH_TEST_WAV "rust/fixtures/p06-transcribed.mid" "$root/native-recognition" $transcribed "$root/proof/native-recognition.json"
+          if ($LASTEXITCODE -ne 0) { throw "Native queued Basic Pitch inference failed" }
           if ((Get-FileHash $transcribed).Hash -ne (Get-FileHash 'rust/fixtures/p06-transcribed.mid').Hash) { throw "Unexpected Basic Pitch MIDI" }
           & "$path/pianino-probe.exe" "$root/piano.bin" $transcribed "$root/proof/return.wav"
           if ($LASTEXITCODE -ne 0) { throw "Recognized song playback failed" }
