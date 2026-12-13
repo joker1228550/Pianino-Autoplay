@@ -1,0 +1,43 @@
+{
+  "commit": "37e9539584f41afc1c5b28bf355b0d3bfe1ec487",
+  "runs": {
+    "build": 49078852429,
+    "windows": 49078852428
+  },
+  "artifact": 16660639893,
+  "artifact_sha256": "d0b76974ac5be1c752dbe5228577d82b4867bba2654d8627db65b171b8ad67b0",
+  "receipt_sha256": "b3c6e51f4864b5f005d9ca891d3363e2ccaf06aafcae8bfbb45a2016acefa69b",
+  "window_passed": false,
+  "failure": "Exception calling \"Capture\" with \"1\" argument(s): \"PrintWindow clipped 1280x720 repeatedly, desktop 1024x768, cleared edge True.\"",
+  "next_frame": "queue-wide.png",
+  "last_client_frame": "queue-order.png",
+  "client_frames": 174,
+  "closed_runs": 83,
+  "last_checks": [
+    {
+      "step": "Queue insert preserves frame",
+      "metric": 223,
+      "value": 29521
+    },
+    {
+      "step": "Queue default repeat off",
+      "metric": 216,
+      "value": 0
+    },
+    {
+      "step": "Queue repeat one",
+      "metric": 216,
+      "value": 1
+    },
+    {
+      "step": "Queue repeat all",
+      "metric": 216,
+      "value": 2
+    },
+    {
+      "step": "Queue duration scan after insert",
+      "metric": 224,
+      "value": 1
+    }
+  ]
+}

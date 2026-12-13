@@ -1,0 +1,61 @@
+{
+  "commit": "11af9ea7556037a91617424d2dcd1dc795f09ad2",
+  "runs": {
+    "build": 49079747102,
+    "windows": 49079747216
+  },
+  "artifact": 16662185888,
+  "artifact_sha256": "006cb6c27939507361461f8486a2a71ca6cf1adec0dd363c3d0491282b89ac47",
+  "window_check_sha256": "b7629731aefa7de95364718c8d329bab28cd49925595ffc6a40bacee8b677551",
+  "exe_sha256": "3c918c5c3cb96abc816460adc06b0d316019c2fd55bad747bf6312a1ca472d9f",
+  "tests_per_profile": {
+    "windows": 567,
+    "ubuntu": 509
+  },
+  "captures": 226,
+  "exits_ok": 110,
+  "images": {
+    "library-empty.png": "bb6671ff76639e68a230588e89fd04977694f9db9dbaf096bb996af3a92177a6",
+    "library-import.png": "fcaeac83560d37d5015f331abca4dd3c1230d9e9ad20b1f04ac6c335c2eac68d",
+    "library-wide.png": "47ceb62605a57c885ec4a7b128aef45d899f9be91c1cfb2e1f20c71ee01bd383",
+    "chooser-files.png": "0a8128d17cccfc7ae4a4b8e839415d811222b8b7b8a5f061c1b90ecd50c453df",
+    "chooser-folder.png": "f80b684c90b68cd836bc584ba1f715fd7d8b215049b3dc9bcbbc2c828d4533db",
+    "intake-mixed.png": "9886ea1d699eadc97fcd06461b5fa6713defe4be850eb23f608e378fb1a3c44c",
+    "intake-rejected.png": "86eead3fe34d9d042da1607541240816a454d1a24946cbd52db0819cd992ab2a",
+    "intake-scanning.png": "ecb52377328a8de5ba8abc861a301c390f1cfaba5cda25cbb813020bf0d4ae45",
+    "intake-wide.png": "3d08d49817852b110412ea54bd7af22fdb97a30ba60832b8dd57c6f5a3221497",
+    "intake-cancelled.png": "938fbdc326357cab1afb905e5d41feb1c71bce15a4c0f899f6c245d49969b0a7"
+  },
+  "paint_test": {
+    "state": "Paused",
+    "width": 1024,
+    "height": 640,
+    "warmup": 3,
+    "captures": 50,
+    "total_ms": 1856.94,
+    "gdi_before": 41,
+    "gdi_after": 41,
+    "identical": true
+  },
+  "elapsed_ms": 281100,
+  "resize_acknowledged": 168,
+  "clipped_prints": 0,
+  "black_margin_prints": 0,
+  "client_only_recoveries": 0,
+  "client_surfaces": [
+    {
+      "name": "queue-order",
+      "width": 880,
+      "height": 520,
+      "matched": 457600,
+      "recovered": false
+    },
+    {
+      "name": "queue-wide",
+      "width": 1280,
+      "height": 720,
+      "matched": 921600,
+      "recovered": false
+    }
+  ]
+}

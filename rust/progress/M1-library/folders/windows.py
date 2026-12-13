@@ -60,7 +60,7 @@ def expected():
     return {"Choice": choice, "Intake": intake + end("Reopen")}
 
 
-def verify(d):
+def verify_runtime(d):
     choice, intake = d["choice"], d["intake"]
     check(not choice["physical_input"] and not intake["physical_explorer"], "input mode")
     check((choice["clean_exits"], intake["clean_exits"]) == (1, 2), "process count")
@@ -82,6 +82,10 @@ def verify(d):
         check(intake[key+"_sha256"] == intake["renamed_sha256"], key)
     check((intake["scan_barrier_after"],intake["scan_total"]) == (1,3), "barrier")
     check(len(intake["source_sha256"]) == 13, "all inputs")
+
+
+def verify(d):
+    verify_runtime(d)
     check(len(d["images"]) == 13, "comparison and window screenshots")
     for name,h in d["images"].items():
         check(digest((HERE / name).read_bytes()) == h, name)
