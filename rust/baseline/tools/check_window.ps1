@@ -6743,6 +6743,247 @@ Version: 3.2
     $evidence.audit['clean_exits']=$evidence.closed_runs.Count-$auditRuns
     Write-Host "M1_AUDIT_PASS $($evidence.audit.checks) checks, $($evidence.audit.clean_exits) clean exits"
 
+
+    # M1.47. Only disposable MIDI copies move. All three runs share one private index.
+    $keyProfile='F2,F3,F4'
+    $studioChecks=$evidence.notation.checks.Count
+    $studioRuns=$evidence.closed_runs.Count
+    $studioRoot=[IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Запись из студии')).FullName
+    $studioIndex=[IO.Directory]::CreateDirectory((Join-Path $studioRoot 'Music')).FullName
+    $studioPath=Join-Path $studioIndex 'music.pnlib'
+    $studioFolder=[IO.Directory]::CreateDirectory((Join-Path $studioRoot 'Новая папка')).FullName
+    $studioScore=Join-Path $studioRoot 'Утро.autoplay'
+    $studioOriginal=Join-Path $studioRoot 'Старая запись.mid'
+    $studioMoved=Join-Path $studioFolder 'Переехавший этюд.midi'
+    $studioWrong=Join-Path $studioRoot 'Другая мелодия.mid'
+    $studioHeld=Join-Path $studioRoot 'Отложенный этюд.mid'
+    [IO.File]::Copy((Join-Path $fixtureDir 't08-tail.autoplay'),$studioScore)
+    [IO.File]::Copy((Join-Path $fixtureDir 't10-chords.mid'),$studioOriginal)
+    [IO.File]::Copy((Join-Path $fixtureDir 'p06-dusk.mid'),$studioMoved)
+    function Get-PianinoStudioHash([string]$Path){
+        (Get-FileHash -LiteralPath $Path).Hash.ToLowerInvariant()
+    }
+    $evidence['studio_save']=[ordered]@{
+        score_sha256=Get-PianinoStudioHash $studioScore
+        midi_sha256=Get-PianinoStudioHash $studioOriginal
+        wrong_sha256=Get-PianinoStudioHash $studioMoved
+        native_picker=$false
+    }
+    if($evidence.studio_save.midi_sha256 -eq $evidence.studio_save.wrong_sha256){
+        throw 'StudioSave expected different MIDI files'
+    }
+    function Get-PianinoStudioProjects {
+        [IO.Directory]::GetFiles($studioIndex,'*.pianino',[IO.SearchOption]::AllDirectories) | Sort-Object
+    }
+    function Get-PianinoStudioStamp {
+        # Include names, bytes and last-write times so even an identical rewrite fails.
+        $records=foreach($path in @($studioPath)+@(Get-PianinoStudioProjects)){
+            "$path|$(Get-PianinoStudioHash $path)|$([IO.File]::GetLastWriteTimeUtc($path).Ticks)"
+        }
+        $records -join "`n"
+    }
+    function Test-PianinoStudioProject([string]$Path,[string]$Source){
+        $bytes=[IO.File]::ReadAllBytes($Path)
+        $original=[Convert]::ToHexString([IO.File]::ReadAllBytes($Source))
+        if([Text.Encoding]::ASCII.GetString($bytes,0,6) -cne 'PNPROJ' -or
+           -not [Convert]::ToHexString($bytes).Contains($original)){
+            throw 'StudioSave missing project signature or embedded original'
+        }
+    }
+    function Open-PianinoStudioMusic([string]$Step,[int]$Linked){
+        $window.ClickSync(620,175)
+        Wait-PianinoText "StudioSave $Step library" 190 1
+        Wait-PianinoText "StudioSave $Step bound ID" 278 $Linked
+        Wait-PianinoText "StudioSave $Step fresh session" 280 0
+        Wait-PianinoText "StudioSave $Step idle" 198 0
+        Wait-PianinoText "StudioSave $Step no prompt" 277 0
+    }
+    function Save-PianinoStudioMusic([string]$Step,[int]$Id,[int]$Count,[int]$SetId){
+        $before=Get-PianinoStudioStamp
+        $window.ClickSync(751,32)
+        Wait-PianinoText "StudioSave $Step confirmation" 277 1
+        Wait-PianinoText "StudioSave $Step no early save" 280 ($Count-1)
+        if((Get-PianinoStudioStamp) -cne $before){throw "StudioSave $Step changed disk before confirmation"}
+        if($Step -eq 'first'){Save-PianinoFrame studio-confirm Ready 880 520}
+        $window.ClickSync(751,32)
+        Wait-PianinoText "StudioSave $Step prompt consumed" 277 0
+        Wait-PianinoText "StudioSave $Step applied" 280 $Count
+        Wait-PianinoText "StudioSave $Step finished" 198 0
+        Wait-PianinoText "StudioSave $Step no error" 197 0
+        Wait-PianinoText "StudioSave $Step order controls" 261 1
+        Wait-PianinoText "StudioSave $Step current set" 267 $SetId
+        Wait-PianinoText "StudioSave $Step selected ID" 263 $Id
+        Wait-PianinoText "StudioSave $Step bound ID" 278 $Id
+        Wait-PianinoText "StudioSave $Step one marked" 193 1
+        Wait-PianinoText "StudioSave $Step catalog size" 191 $Id
+        Wait-PianinoText "StudioSave $Step visible rows" 192 $Id
+        Wait-PianinoText "StudioSave $Step project count" 279 $Id
+        if(@(Get-PianinoStudioProjects).Count -ne $Id){throw "StudioSave $Step unexpected project files"}
+    }
+    function Open-PianinoStudioSong([string]$Step,[int]$Id,[int]$Notes,[int]$Events){
+        $window.ClickSync(230,(170+40*($Id-1)))
+        Wait-PianinoText "StudioSave $Step selected" 263 $Id
+        $window.ClickSync(755,472)
+        Wait-PianinoText "StudioSave $Step opened" 190 0
+        Wait-PianinoState Ready "StudioSave $Step ready"
+        Wait-PianinoText "StudioSave $Step notes" 70 $Notes
+        Wait-PianinoText "StudioSave $Step archive events" 46 $Events
+        Wait-PianinoText "StudioSave $Step playback chart" 178 $Notes
+        Wait-PianinoText "StudioSave $Step no audition" 43 0
+    }
+    foreach($stage in 'Store','Reopen','Standalone'){
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        $info.ArgumentList.Clear()
+        $studioInput=if($stage -eq 'Store'){$studioScore}else{$Midi}
+        foreach($item in @('--ci',$Bank,$studioInput)){$info.ArgumentList.Add($item)}
+        $info.Environment['PIANINO_LIBRARY_DIR']=$studioIndex
+        if($stage -eq 'Store'){
+            $info.Environment['PIANINO_LIBRARY_INPUT']=$studioOriginal
+            $info.Environment['PIANINO_MUSIC_LOCATE']=$studioMoved
+        }
+        try{$child=[Diagnostics.Process]::Start($info)}
+        finally{
+            foreach($entry in 'PIANINO_LIBRARY_DIR','PIANINO_LIBRARY_INPUT','PIANINO_MUSIC_LOCATE'){
+                [void]$info.Environment.Remove($entry)
+            }
+        }
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready "StudioSave $stage"
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        Open-PianinoStudioMusic $stage 0
+        if($stage -eq 'Store'){
+            Wait-PianinoText 'StudioSave source notes' 70 2
+            Wait-PianinoText 'StudioSave source events' 46 4
+            Wait-PianinoText 'StudioSave private library empty' 191 0
+            $window.ClickSync(435,94)
+            Wait-PianinoText 'StudioSave picker' 240 1
+            $window.ClickSync(95,94)
+            Wait-PianinoText 'StudioSave create empty set' 241 1
+            $window.TypeScore('Соло')
+            $window.Letter(13,[char]13)
+            Wait-PianinoText 'StudioSave name accepted' 241 0
+            Wait-PianinoText 'StudioSave set starts empty' 244 0
+            $window.ClickSync(230,472)
+            Wait-PianinoText 'StudioSave set active' 267 1
+            $window.ClickSync(625,94)
+            $window.ClickSync(275,94)
+            $window.TypeScore('несуществующее')
+            $window.ClickSync(780,130)
+            Wait-PianinoText 'StudioSave order open' 261 1
+            Save-PianinoStudioMusic first 1 1 1
+            $studioFirst=@(Get-PianinoStudioProjects)[0]
+            Test-PianinoStudioProject $studioFirst $studioScore
+            $evidence.studio_save['first_project_sha256']=Get-PianinoStudioHash $studioFirst
+            $evidence.studio_save['first_index_sha256']=Get-PianinoStudioHash $studioPath
+            $studioFirstStamp=Get-PianinoStudioStamp
+            Save-PianinoFrame studio-saved Ready 880 520
+            Save-PianinoStudioMusic repeat 1 2 1
+            if((Get-PianinoStudioStamp) -cne $studioFirstStamp){throw 'StudioSave repeated save rewrote project or index'}
+            $evidence.studio_save['repeat_unchanged']=$true
+            $window.ClickSync(99,472)
+            Wait-PianinoText 'StudioSave leave order' 261 0
+            $window.ClickSync(335,130)
+            Wait-PianinoText 'StudioSave all songs' 267 0
+            $window.ClickSync(108,94)
+            Wait-PianinoText 'StudioSave MIDI imported' 191 2
+            Wait-PianinoText 'StudioSave scan complete' 198 0
+            $window.ClickSync(230,210)
+            Wait-PianinoText 'StudioSave moved song selected' 263 2
+            $window.ClickSync(205,472)
+            Wait-PianinoText 'StudioSave favorite before move' 195 1
+            $studioBeforeMove=Get-PianinoStudioStamp
+            $evidence.studio_save['before_move_sha256']=Get-PianinoStudioHash $studioPath
+            [IO.File]::Move($studioOriginal,$studioHeld)
+            $window.ClickSync(755,472)
+            Wait-PianinoText 'StudioSave missing source refused' 197 1
+            Wait-PianinoText 'StudioSave missing source retains studio' 278 1
+            $window.ClickSync(780,130)
+            Wait-PianinoText 'StudioSave locate controls' 261 1
+            Wait-PianinoText 'StudioSave previous error cleared' 197 0
+            $window.ClickSync(590,32)
+            Wait-PianinoText 'StudioSave different valid MIDI refused' 197 1
+            Wait-PianinoText 'StudioSave rejected lookup done' 198 0
+            Wait-PianinoText 'StudioSave rejected lookup retains selection' 263 2
+            Wait-PianinoText 'StudioSave rejected lookup retains binding' 278 1
+            Wait-PianinoText 'StudioSave rejected lookup retains events' 46 4
+            if((Get-PianinoStudioStamp) -cne $studioBeforeMove){throw 'StudioSave rejected lookup changed files'}
+            Save-PianinoFrame studio-wrong-file Ready 880 520
+            [IO.File]::Move($studioMoved,$studioWrong)
+            [IO.File]::Move($studioHeld,$studioMoved)
+            $window.ClickSync(590,32)
+            Wait-PianinoText 'StudioSave exact lookup done' 198 0
+            Wait-PianinoText 'StudioSave relocated exact bytes' 197 0
+            Wait-PianinoText 'StudioSave moved ID retained' 263 2
+            Wait-PianinoText 'StudioSave locate did not switch studio' 278 1
+            Wait-PianinoText 'StudioSave moved favorite' 195 1
+            Wait-PianinoText 'StudioSave no new row' 191 2
+            Wait-PianinoText 'StudioSave no new project' 279 1
+            $evidence.studio_save['moved_index_sha256']=Get-PianinoStudioHash $studioPath
+            if($evidence.studio_save.moved_index_sha256 -eq $evidence.studio_save.before_move_sha256){
+                throw 'StudioSave exact lookup did not persist the new path'
+            }
+            Save-PianinoFrame studio-located Ready 880 520
+            $window.ClickSync(99,472)
+            Wait-PianinoText 'StudioSave leave locate' 261 0
+            $window.ClickSync(90,472)
+            Wait-PianinoText 'StudioSave leave catalog' 190 0
+        }elseif($stage -eq 'Reopen'){
+            Wait-PianinoText 'StudioSave restart two entries' 191 2
+            Wait-PianinoText 'StudioSave restart one project' 279 1
+            if((Get-PianinoStudioHash $studioPath) -ne $evidence.studio_save.moved_index_sha256){
+                throw 'StudioSave unexpected index after restart'
+            }
+            $window.ClickSync(435,94)
+            Wait-PianinoText 'StudioSave persisted set' 244 1
+            $window.ClickSync(230,472)
+            Wait-PianinoText 'StudioSave persisted set open' 267 1
+            Wait-PianinoText 'StudioSave set contains only project' 192 1
+            Open-PianinoStudioSong 'saved score' 1 2 4
+            Wait-PianinoText 'StudioSave original first pitch' 71 60
+            Save-PianinoFrame studio-reopened Ready 880 520
+            Open-PianinoStudioMusic 'after score' 1
+            Open-PianinoStudioSong 'relocated MIDI' 2 6 -1
+            Open-PianinoStudioMusic 'after MIDI' 2
+            $window.ClickSync(230,170)
+            Wait-PianinoText 'StudioSave different row highlighted' 263 1
+            $window.ClickSync(780,130)
+            Save-PianinoStudioMusic convert 2 1 0
+            Wait-PianinoText 'StudioSave converted favorite retained' 195 1
+            $studioSecond=@(Get-PianinoStudioProjects | Where-Object {$_ -ne $studioFirst})[0]
+            Test-PianinoStudioProject $studioSecond $studioMoved
+            $evidence.studio_save['second_project_sha256']=Get-PianinoStudioHash $studioSecond
+            $evidence.studio_save['final_index_sha256']=Get-PianinoStudioHash $studioPath
+            $studioFinalStamp=Get-PianinoStudioStamp
+            Save-PianinoFrame studio-converted Ready 880 520
+            $window.ClickSync(99,472)
+            Wait-PianinoText 'StudioSave leave conversion' 261 0
+            $window.ClickSync(90,472)
+            Wait-PianinoText 'StudioSave leave converted catalog' 190 0
+        }else{
+            Wait-PianinoText 'StudioSave both projects on disk' 279 2
+            Wait-PianinoText 'StudioSave two stable IDs' 191 2
+            Wait-PianinoText 'StudioSave persisted favorite' 195 1
+            Open-PianinoStudioSong 'self-contained MIDI project' 2 6 -1
+            if((Get-PianinoStudioStamp) -cne $studioFinalStamp){throw 'StudioSave opening project changed files'}
+        }
+        Close-PianinoRun Ready
+        if($stage -eq 'Reopen'){[IO.File]::Move($studioMoved,$studioHeld)}
+        $remaining=if($stage -eq 'Store'){$studioMoved}else{$studioHeld}
+        if([IO.File]::Exists($studioOriginal) -or
+           (Get-PianinoStudioHash $studioScore) -ne $evidence.studio_save.score_sha256 -or
+           (Get-PianinoStudioHash $remaining) -ne $evidence.studio_save.midi_sha256 -or
+           (Get-PianinoStudioHash $studioWrong) -ne $evidence.studio_save.wrong_sha256 -or
+           (Get-PianinoStudioHash $studioFirst) -ne $evidence.studio_save.first_project_sha256){
+            throw "StudioSave $stage unexpectedly changed a source or the first project"
+        }
+    }
+    $evidence.studio_save['checks']=$evidence.notation.checks.Count-$studioChecks
+    $evidence.studio_save['clean_exits']=$evidence.closed_runs.Count-$studioRuns
+    Write-Host "M1_STUDIO_SAVE_PASS $($evidence.studio_save.checks) checks, $($evidence.studio_save.clean_exits) clean exits"
+
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

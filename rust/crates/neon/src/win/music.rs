@@ -19,6 +19,7 @@ use std::{
 mod audit;
 pub use audit::Audit;
 mod sets;
+mod storage;
 mod transfer;
 pub use sets::{Picker, SetAction};
 pub use transfer::{Command, Stage, Transfer};
@@ -34,6 +35,8 @@ pub enum Action {
     Queue,
     Archive,
     Duplicates,
+    Locate,
+    SaveStudio,
     Arrange,
     Up,
     Down,
@@ -64,6 +67,7 @@ pub enum Action {
 use Action::*;
 #[derive(PartialEq, Eq)]
 enum Confirm {
+    Studio(Option<(Id, [u8; 32])>, Option<Id>),
     Clear(Option<Id>, Vec<Id>),
     Remove(Vec<Id>),
     Changed(Id, [u8; 32]),
@@ -84,6 +88,8 @@ pub struct Card {
     pub tag_page: usize,
 }
 pub struct Panel {
+    writer: Option<storage::Writer>,
+    saves: usize,
     pub audit: Option<Audit>,
     pub arranging: bool,
     pub transfer: Option<Transfer>,
@@ -103,6 +109,9 @@ pub struct Panel {
     scan: Option<Scan>,
 }
 impl Panel {
+    pub fn saving(&self) -> bool {
+        matches!(self.confirm, Some(Confirm::Studio(..)))
+    }
     pub fn clearing(&self) -> bool {
         matches!(self.confirm, Some(Confirm::Clear(..)))
     }
@@ -183,6 +192,19 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
         return if k == 190 { 0 } else { -1 };
     };
     match k {
+        277 => p.saving() as isize,
+        278 => app.music_link.map_or(0, |s| s.0 as isize),
+        279 => p
+            .lib
+            .songs()
+            .iter()
+            .filter(|s| {
+                s.path
+                    .extension()
+                    .is_some_and(|e| e.eq_ignore_ascii_case("pianino"))
+            })
+            .count() as isize,
+        280 => p.saves as isize,
         270..=276 => audit::metric(p, k),
         261 => p.arranging as isize,
         262 => p.clearing() as isize,
@@ -215,7 +237,7 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
         195 => p.favorite_count as isize,
         196 => p.lib.can_undo() as isize,
         197 => p.error as isize,
-        198 => p.busy() as isize,
+        198 => (p.busy() || p.writer.is_some()) as isize,
         199 => p.name.is_some() as isize,
         200 => isize::from(
             p.error
@@ -261,6 +283,8 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         }
     };
     let mut p = Panel {
+        writer: None,
+        saves: 0,
         audit: None,
         arranging: false,
         transfer: None,
@@ -389,6 +413,10 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
         stop_timer(hwnd);
         return;
     };
+    if p.writer.is_some() {
+        storage::finish(hwnd, app);
+        return;
+    }
     if let Some(a) = &mut p.audit {
         a.tick(hwnd);
         return;
@@ -463,6 +491,7 @@ fn load_song(hwnd: Handle, app: &mut App, confirmed: Option<Confirm>) -> Result<
         (Input::Score(book), Some(t)) => {
             document::install(hwnd, app, s.path, *book, t);
             app.title = s.title;
+            app.music_link = Some((s.id, digest));
         }
         (Input::Draft(e), None) => app.book.begin_composition(*e)?,
         _ => unreachable!(),
@@ -607,6 +636,54 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
             );
         }
         Queue => playlist::open(hwnd, app)?,
+        Locate => {
+            let id = p.view.unique(&p.lib)?.id;
+            if let Some(path) = document::locate(hwnd, app.ci)? {
+                storage::start_write(hwnd, p, storage::Task::Locate(id, path))?;
+            }
+        }
+        SaveStudio => {
+            let link = app
+                .music_link
+                .filter(|(id, _)| p.lib.songs().iter().any(|s| s.id == *id));
+            let set = p.view.set;
+            let expected = Confirm::Studio(link, set);
+            if confirmed != Some(expected) {
+                let scope = if set.is_some() {
+                    " и включить в подборку"
+                } else {
+                    ""
+                };
+                let verb = if link.is_some() {
+                    "Обновить связанную запись"
+                } else {
+                    "Сохранить партию из студии"
+                };
+                p.confirm = Some(Confirm::Studio(link, set));
+                p.focus = SaveStudio;
+                p.notice(
+                    format!("{verb}{scope}? Исходные файлы останутся без изменений."),
+                    false,
+                );
+                return Ok(());
+            }
+            let bytes = app.book.recovery_bytes()?;
+            let title = if app.title.trim().is_empty() {
+                "Композиция".to_string()
+            } else {
+                app.title.clone()
+            };
+            storage::start_write(
+                hwnd,
+                p,
+                storage::Task::Save {
+                    bytes,
+                    title,
+                    link,
+                    set,
+                },
+            )?;
+        }
         Duplicates => audit::start_audit(hwnd, p)?,
         Archive => {
             p.transfer = Some(Transfer::new(app.last_import.is_some()));
@@ -743,8 +820,8 @@ fn key(p: &mut Panel, wp: usize, page: usize) -> Option<Action> {
                 Arrange,
                 Row(p.view.current),
                 Duplicates,
-                Queue,
-                Archive,
+                Locate,
+                SaveStudio,
                 Up,
                 Down,
                 Clear,
@@ -827,6 +904,13 @@ pub(super) fn route(
     wp: usize,
     lp: isize,
 ) -> bool {
+    if app.music.as_ref().is_some_and(|p| p.writer.is_some()) {
+        if msg == 0x233 {
+            let _ = document::music_drop(wp);
+            return true;
+        }
+        return matches!(msg,0x10|0x100..=0x105|0x200..=0x20e|ime::CHARACTER);
+    }
     if let Some(p) = &mut app.music
         && p.audit.is_some()
     {

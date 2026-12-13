@@ -1106,3 +1106,243 @@ fn manual_order_rejects_rehashed_wrong_owners_and_non_permutations() {
     assert!(Index::decode(&data).is_none());
     fs::remove_dir_all(dir).unwrap();
 }
+
+fn snapshot(text: &str) -> Vec<u8> {
+    use pianino_midi::project_file::writing::{Draft, encode_loose};
+    encode_loose(&Draft {
+        text: text.into(),
+        anchor: 0,
+        caret: text.len(),
+        top: 0,
+        resume: true,
+    })
+    .unwrap()
+}
+
+fn files(dir: &Path) -> BTreeSet<PathBuf> {
+    fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect()
+}
+
+#[test]
+fn snapshots_keep_local_identity_order_and_each_previous_file() {
+    let dir = temp("snapshot");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    let a = snapshot("[qw");
+    let b = snapshot("[qwe]");
+    let id = lib.save_snapshot(&a, " Первая ", None, None).unwrap();
+    let first = lib.songs()[0].path.clone();
+    assert_eq!(first.parent(), Some(dir.as_path()));
+    assert_eq!(first.extension().unwrap(), "pianino");
+    assert_eq!(fs::read(&first).unwrap(), a);
+    lib.add(vec![track(&dir, 3)]).unwrap();
+    let set = lib.create_set("Вечер", &[2]).unwrap();
+    lib.rename(id, "Моё имя").unwrap();
+    lib.favorite(&[id], true).unwrap();
+    lib.edit_tags(&[id], "Оперы", TagEdit::Add).unwrap();
+    lib.verify(&[id], true).unwrap();
+    let before = files(&dir);
+    assert_eq!(lib.save_snapshot(&a, "Дубль", None, Some(set)).unwrap(), id);
+    assert_eq!(files(&dir), before);
+    assert!(lib.checked(id));
+    assert_eq!(lib.ordered_ids(Some(set)), [id, 2]);
+    lib.shift_song(None, id, true).unwrap();
+    lib.shift_song(Some(set), id, true).unwrap();
+    let other = lib.create_set("Соло", &[]).unwrap();
+    assert_eq!(
+        lib.save_snapshot(&b, "Другой заголовок", Some((id, sha256(&a))), Some(other))
+            .unwrap(),
+        id
+    );
+    let again = Library::open(dir.clone()).unwrap();
+    assert_eq!(again.index, lib.index);
+    let saved = &again.songs()[0];
+    assert_eq!(saved.id, id);
+    assert_eq!(saved.title, "Моё имя");
+    assert!(saved.favorite && !again.checked(id));
+    assert_eq!(again.tags(id), ["Оперы"]);
+    assert_eq!(saved.digest, sha256(&b));
+    assert_ne!(saved.path, first);
+    assert_eq!(fs::read(first).unwrap(), a);
+    assert_eq!(fs::read(&saved.path).unwrap(), b);
+    assert_eq!(again.ordered_ids(None), [2, id]);
+    assert_eq!(again.ordered_ids(Some(set)), [2, id]);
+    assert_eq!(again.ordered_ids(Some(other)), [id]);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn saving_from_external_file_never_writes_to_it_or_steals_another_digest() {
+    let dir = temp("bound");
+    let mut lib = Library::open(dir.join("music")).unwrap();
+    let input = dir.join("Мой проект.pianino");
+    let a = snapshot("q");
+    let b = snapshot("w");
+    let c = snapshot("e");
+    fs::create_dir(&dir).unwrap();
+    fs::write(&input, &a).unwrap();
+    lib.add(vec![(input.clone(), sha256(&a))]).unwrap();
+    let id = lib.save_snapshot(&b, "Другая", None, None).unwrap();
+    let bound = Some((1, sha256(&a)));
+    assert!(lib.save_snapshot(&b, "Дубль", bound, None).is_err());
+    lib.remove(&[id]).unwrap();
+    let before = files(lib.directory());
+    let index = lib.index.clone();
+    assert!(lib.save_snapshot(&b, "Дубль", bound, None).is_err());
+    assert!(
+        lib.save_snapshot(&c, "Другая", Some((1, sha256(&b))), None)
+            .is_err()
+    );
+    assert!(
+        lib.save_snapshot(&c, "Другая", Some((id, sha256(&b))), None)
+            .is_err()
+    );
+    assert!(lib.save_snapshot(&c, "Другая", bound, Some(999)).is_err());
+    assert!(lib.save_snapshot(&c, "  ", None, None).is_err());
+    fs::write(&input, b"outside edit").unwrap();
+    assert_eq!(
+        lib.save_snapshot(&c, "Другая", bound, None).unwrap_err(),
+        OLD_SOURCE
+    );
+    assert_eq!(fs::read(&input).unwrap(), b"outside edit");
+    fs::remove_file(&input).unwrap();
+    assert_eq!(
+        lib.save_snapshot(&c, "Другая", bound, None).unwrap_err(),
+        OLD_SOURCE
+    );
+    assert_eq!(files(lib.directory()), before);
+    assert_eq!(lib.index, index);
+    fs::write(&input, &a).unwrap();
+    assert_eq!(lib.save_snapshot(&c, "Другая", bound, None).unwrap(), 1);
+    assert_eq!(fs::read(&input).unwrap(), a);
+    assert_eq!(lib.songs()[0].path.parent(), Some(lib.directory()));
+    assert_eq!(lib.save_snapshot(&b, "Копия", None, None).unwrap(), id);
+    assert!(!lib.can_undo());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn snapshot_rolls_back_on_failed_publish_and_foreign_revision() {
+    let dir = temp("rollback");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    let a = snapshot("q");
+    let b = snapshot("w");
+    let id = lib.save_snapshot(&a, "Тема", None, None).unwrap();
+    let set = lib.create_set("Соло", &[]).unwrap();
+    let mut stale = lib.clone();
+    let before = lib.index.clone();
+    let stage = dir.join("music.pnlib.writing");
+    fs::write(&stage, b"foreign").unwrap();
+    let listing = files(&dir);
+    let bound = Some((id, sha256(&a)));
+    for assoc in [None, bound] {
+        assert!(lib.save_snapshot(&b, "Тема", assoc, Some(set)).is_err());
+        assert_eq!(lib.index, before);
+        assert_eq!(files(&dir), listing);
+        assert_eq!(Library::open(dir.clone()).unwrap().index, before);
+        assert_eq!(fs::read(&stage).unwrap(), b"foreign");
+    }
+    fs::remove_file(stage).unwrap();
+    lib.rename(id, "Изменено другим окном").unwrap();
+    let listing = files(&dir);
+    assert_eq!(
+        stale
+            .save_snapshot(&b, "Тема", bound, Some(set))
+            .unwrap_err(),
+        CONFLICT
+    );
+    assert_eq!(stale.index, before);
+    assert_eq!(files(&dir), listing);
+    assert_eq!(Library::open(dir.clone()).unwrap().index, lib.index);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn snapshot_repairs_missing_unbound_copy_and_resolves_only_its_exclusion() {
+    let dir = temp("repair");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    let a = snapshot("q");
+    let id = lib.save_snapshot(&a, "Тема", None, None).unwrap();
+    let old = lib.songs()[0].path.clone();
+    lib.add(vec![track(&dir, 3)]).unwrap();
+    let set = lib.create_set("Соло", &[id, 2]).unwrap();
+    lib.exclude(set, &[id, 2]).unwrap();
+    lib.remove(&[id]).unwrap();
+    fs::remove_file(&old).unwrap();
+    assert_eq!(lib.save_snapshot(&a, "Дубль", None, Some(set)).unwrap(), id);
+    assert!(!old.exists());
+    assert_eq!(fs::read(&lib.songs()[0].path).unwrap(), a);
+    assert_eq!(lib.ordered_ids(Some(set)), [id]);
+    let mut again = Library::open(dir.clone()).unwrap();
+    again.undo_exclude().unwrap();
+    assert_eq!(again.ordered_ids(Some(set)), [id, 2]);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn relink_requires_matching_bytes_format_and_an_unoccupied_path() {
+    let dir = temp("relink");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    let old = dir.join("one.mid");
+    let other = dir.join("other.mid");
+    let renamed = dir.join("Новая.MIDI");
+    lib.add(vec![
+        (old.clone(), sha256(b"same")),
+        (other.clone(), sha256(b"other")),
+    ])
+    .unwrap();
+    lib.favorite(&[1], true).unwrap();
+    lib.verify(&[1], true).unwrap();
+    lib.edit_tags(&[1], "Этюд", TagEdit::Add).unwrap();
+    lib.create_set("Соло", &[1]).unwrap();
+    let wrong = renamed.with_extension("txt");
+    fs::write(&other, b"same").unwrap();
+    fs::write(&wrong, b"same").unwrap();
+    assert!(lib.relink(1, other.clone()).is_err());
+    lib.remove(&[2]).unwrap();
+    let mut expected = lib.index.clone();
+    for path in [&other, &wrong, &renamed, &dir] {
+        assert!(lib.relink(1, path.clone()).is_err());
+    }
+    fs::write(&renamed, b"wrong").unwrap();
+    assert!(lib.relink(1, renamed.clone()).is_err());
+    fs::write(&renamed, b"same").unwrap();
+    assert!(lib.relink(999, renamed.clone()).is_err());
+    assert_eq!(lib.index, expected);
+    assert_eq!(Library::open(dir.clone()).unwrap().index, expected);
+    lib.relink(1, renamed.clone()).unwrap();
+    expected.songs[0].path = renamed;
+    assert_eq!(Library::open(dir.clone()).unwrap().index, expected);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn imported_sidecars_cannot_be_detached_by_update_or_relink() {
+    let dir = temp("sidecar");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    let a = snapshot("q");
+    let hash = sha256(&a);
+    let base: String = hash.iter().map(|b| format!("{b:02x}")).collect();
+    let imports = dir.join("pn-import-test");
+    let path = imports.join(format!("{base}.pianino"));
+    fs::create_dir_all(&imports).unwrap();
+    fs::write(&path, &a).unwrap();
+    fs::write(path.with_extension("info"), b"details").unwrap();
+    lib.add(vec![(path.clone(), hash)]).unwrap();
+    let copy = dir.join("copy.pianino");
+    fs::write(&copy, &a).unwrap();
+    let before = lib.index.clone();
+    let bound = Some((1, hash));
+    assert_eq!(lib.save_snapshot(&a, "Тема", bound, None).unwrap(), 1);
+    assert_eq!(
+        lib.save_snapshot(&snapshot("w"), "Тема", bound, None)
+            .unwrap_err(),
+        BUNDLED
+    );
+    assert_eq!(lib.relink(1, copy).unwrap_err(), BUNDLED);
+    assert_eq!(lib.index, before);
+    assert_eq!(fs::read(path.with_extension("info")).unwrap(), b"details");
+    fs::remove_dir_all(dir).unwrap();
+}

@@ -64,6 +64,13 @@ enum Dialog {
     SaveAs,
 }
 
+pub(super) fn locate(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
+    if ci {
+        Ok(std::env::var_os("PIANINO_MUSIC_LOCATE").map(PathBuf::from))
+    } else {
+        pick(hwnd, Dialog::Open)
+    }
+}
 pub(super) fn pick_bundle(
     hwnd: Handle,
     import: bool,
@@ -469,6 +476,7 @@ fn change(hwnd: Handle, app: &mut App, request: Request) -> Result<(), String> {
 /// Saving under a different name keeps the player, practice, history
 /// and current settings. Future exports follow the newly selected file.
 pub(super) fn retarget(app: &mut App, path: PathBuf) {
+    app.music_link = None;
     app.title = path
         .file_stem()
         .unwrap_or_default()
@@ -483,6 +491,7 @@ pub(super) fn install(hwnd: Handle, app: &mut App, path: PathBuf, book: Book, ta
     let mut sound = sound::Panel::new(path.clone());
     sound.applied = app.sound.applied;
     // No fallible work below this line. The new song starts from Ready.
+    app.music_link = None;
     app.title = title(&path, &book);
     app.midi = rehearsal::Panel::new(path.clone(), app.ci);
     app.game = game::Panel::new(path);

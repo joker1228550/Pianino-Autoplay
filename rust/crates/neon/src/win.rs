@@ -184,6 +184,7 @@ pub struct App {
     pub binding_error: Option<String>,
     pub history: versions::History,
     pub music: Option<music::Panel>,
+    music_link: Option<(crate::library::Id, [u8; 32])>,
     last_import: Option<crate::bundle::Summary>,
     pub keyboard: keys::Mapping,
     shifts: u8,
@@ -392,6 +393,7 @@ fn open() -> Result<App, String> {
         binding_error,
         history: versions::History::new(ci),
         music: None,
+        music_link: None,
         last_import: None,
         keyboard,
         shifts: 0,
@@ -744,7 +746,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     }
     if msg == 0x8152
         && app.ci
-        && ((190..=200).contains(&wp) || (230..=237).contains(&wp) || (240..=276).contains(&wp))
+        && ((190..=200).contains(&wp) || (230..=237).contains(&wp) || (240..=280).contains(&wp))
     {
         return Some(music::metric(app, wp));
     }

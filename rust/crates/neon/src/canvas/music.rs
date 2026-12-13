@@ -47,7 +47,7 @@ impl Layout {
             (Reset, 245, 130, 167, "Сбросить фильтры"),
             (Details, 424, 130, 138, "Сведения…"),
             (Review, 572, 130, 153, "На проверку"),
-            (Arrange, 730, 130, w - 766, "Порядок…"),
+            (Arrange, 730, 130, w - 766, "Действия…"),
             (Search, 195, 94, w - 674, "Найти музыку"),
             (Sets, w - 469, 94, 120, "Подборки"),
             (Starred, w - 339, 94, 148, "Избранное"),
@@ -100,8 +100,22 @@ impl Layout {
             ),
         ];
         if p.arranging && !p.busy() {
-            buttons.retain(|btn| btn.2 != b && !matches!(btn.0, Insert | Append));
-            buttons.push((Duplicates, 299, 32, 254, "Найти одинаковые партии"));
+            buttons.retain(|btn| btn.2 != b && !matches!(btn.0, Insert | Append | Archive | Queue));
+            buttons.extend([
+                (Duplicates, 299, 32, 210, "Одинаковые партии"),
+                (Locate, 519, 32, 145, "Найти файл…"),
+                (
+                    SaveStudio,
+                    674,
+                    32,
+                    w - 710,
+                    if p.saving() {
+                        "Подтвердить"
+                    } else {
+                        "Из студии…"
+                    },
+                ),
+            ]);
             buttons.extend([
                 (Back, 36, b, 126, "К списку"),
                 (Up, 172, b, 118, "Выше"),
@@ -345,7 +359,7 @@ impl Canvas<'_> {
                 p.message.as_str(),
                 if p.error {
                     0xff92a5
-                } else if p.removing() || p.clearing() {
+                } else if p.removing() || p.clearing() || p.saving() {
                     0xffce89
                 } else {
                     CYAN
@@ -432,7 +446,9 @@ impl Canvas<'_> {
                 || a == Starred && p.view.favorites
                 || a == Sort && p.view.alphabetical;
             let primary = a == Open && p.view.marked.len() == 1 || a == Name && p.name.is_some();
-            let warning = a == Remove && p.removing() || a == Clear && p.clearing();
+            let warning = a == Remove && p.removing()
+                || a == Clear && p.clearing()
+                || a == SaveStudio && p.saving();
             if p.focus == a || active || warning {
                 self.round(
                     x - 2,

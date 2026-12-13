@@ -44,6 +44,8 @@ const CHANGED: &str =
     "Содержимое файла изменилось. Откройте его отдельно и подтвердите обновление.";
 const DUPLICATE: &str = "Эта версия уже есть в библиотеке или в группе для восстановления.";
 const INVALID_PATH: &str = "Выберите локальный файл музыки с полным путём.";
+const BUNDLED: &str = "Путь записи из ZIP связан со сведениями, обложкой и оригиналом MIDI. Чтобы не потерять их, сохраните отдельную копию проекта.";
+const OLD_SOURCE: &str = "Исходный файл изменился или недоступен. Восстановите связь с прежней версией или откройте изменённый файл заново.";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Song {
@@ -320,6 +322,217 @@ impl Index {
 impl Library {
     pub fn directory(&self) -> &Path {
         self.path.parent().expect("library filename")
+    }
+
+    // A ZIP import's manifest and optional assets are resolved relative to
+    // the original digest-named file. Moving only the song would orphan them.
+    fn bundled(&self, song: &Song) -> bool {
+        song.path.parent().is_some_and(|dir| {
+            dir.parent() == Some(self.directory())
+                && dir
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|s| s.starts_with("pn-import-"))
+                && song
+                    .path
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .is_some_and(|s| {
+                        let base: String = song.digest.iter().map(|b| format!("{b:02x}")).collect();
+                        s.eq_ignore_ascii_case(&base)
+                    })
+        })
+    }
+
+    /// The caller supplies a validated Book recovery image. Titles are
+    /// metadata only, never part of a path. Reusing a digest keeps local edits.
+    pub fn save_snapshot(
+        &mut self,
+        bytes: &[u8],
+        title: &str,
+        associated: Option<(Id, [u8; 32])>,
+        set: Option<Id>,
+    ) -> Result<Id, String> {
+        use pianino_midi::project_file;
+        if bytes.len() > project_file::writing::MAX_BYTES || !project_file::is_project(bytes) {
+            return Err("Для сохранения в библиотеке нужен проект Pianino.".into());
+        }
+        let digest = sha256(bytes);
+        let same = self
+            .songs()
+            .iter()
+            .chain(&self.index.removed)
+            .find(|s| s.digest == digest);
+        let old = if let Some((id, expected)) = associated {
+            let song = self
+                .songs()
+                .iter()
+                .find(|s| s.id == id && s.digest == expected)
+                .ok_or(CONFLICT)?;
+            if same.is_some_and(|s| s.id != id) {
+                return Err(DUPLICATE.into());
+            }
+            Some(song)
+        } else {
+            same
+        };
+        let mut next = self.index.clone();
+        let mut song = if let Some(s) = old {
+            s.clone()
+        } else {
+            let title = title.trim();
+            if !valid_title(title) {
+                return Err("Введите название от 1 до 1 024 байт UTF-8 в одну строку.".into());
+            }
+            let id = next.next;
+            next.next = id.checked_add(1).ok_or(FULL)?;
+            Song {
+                id,
+                title: title.into(),
+                path: PathBuf::new(),
+                favorite: false,
+                digest,
+            }
+        };
+        let id = song.id;
+        let position = next.songs.binary_search_by_key(&id, |s| s.id);
+        if position.is_err() && next.songs.len() == LIMIT {
+            return Err(FULL.into());
+        }
+        if let Some(set) = set {
+            next.set_mut(set)?.members.insert(id);
+            if next.exclusion.as_ref().is_some_and(|u| u.from == set) {
+                next.forget_exclusions(&HashSet::from([id]));
+            }
+        }
+        let changed = song.digest != digest;
+        let mut write = old.is_none() || changed;
+        if let Some(old) = old {
+            if !source_matches(old) {
+                // Only an unbound exact duplicate may repair a missing file.
+                // Never silently redirect an edited song or a live association.
+                if associated.is_some()
+                    || !matches!(fs::symlink_metadata(&old.path),
+                    Err(e) if e.kind() == io::ErrorKind::NotFound)
+                {
+                    return Err(OLD_SOURCE.into());
+                }
+                write = true;
+            }
+            if write && self.bundled(old) {
+                return Err(BUNDLED.into());
+            }
+            if position.is_err() && !write {
+                let key = path_key(&old.path)?;
+                if self
+                    .songs()
+                    .iter()
+                    .any(|s| path_key(&s.path).as_ref() == Ok(&key))
+                {
+                    return Err(CHANGED.into());
+                }
+            }
+        }
+        if changed && let Some(details) = next.details.get_mut(&id) {
+            details.checked = false;
+        }
+        song.digest = digest;
+        if write {
+            song.path = self.store_snapshot(id, bytes)?;
+        }
+        match position {
+            Ok(i) => next.songs[i] = song.clone(),
+            Err(i) => {
+                next.removed.retain(|s| s.id != id);
+                next.songs.insert(i, song.clone());
+            }
+        }
+        if let Err(error) = self.commit(next) {
+            // Do not unlink a replacement supplied by a different writer.
+            if write && source_matches(&song) && fs::remove_file(&song.path).is_err() {
+                return Err(format!(
+                    "{error} Не удалось удалить созданную копию проекта."
+                ));
+            }
+            return Err(error);
+        }
+        Ok(id)
+    }
+
+    fn store_snapshot(&self, id: Id, bytes: &[u8]) -> Result<PathBuf, String> {
+        use std::time::{SystemTime, UNIX_EPOCH};
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let reserved = self
+            .songs()
+            .iter()
+            .chain(&self.index.removed)
+            .map(|s| path_key(&s.path))
+            .collect::<Result<HashSet<_>, _>>()?;
+        let mut opts = File::options();
+        opts.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            opts.mode(0o600);
+        }
+        for n in 0..64 {
+            let path = self
+                .directory()
+                .join(format!("pn-song-{id}-{stamp:x}-{n}.pianino"));
+            if reserved.contains(&path_key(&path)?) {
+                continue;
+            }
+            fs::create_dir_all(self.directory()).map_err(|_| ACCESS)?;
+            let mut file = match opts.open(&path) {
+                Ok(file) => file,
+                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+                Err(_) => return Err(ACCESS.into()),
+            };
+            let written = file.write_all(bytes).and_then(|_| file.sync_all());
+            drop(file);
+            if written.is_err() {
+                let _ = fs::remove_file(path);
+                return Err(ACCESS.into());
+            }
+            return Ok(path);
+        }
+        Err(ACCESS.into())
+    }
+
+    /// A move changes only the path. The selected file must be the same
+    /// kind and contain exactly the bytes last accepted for this ID.
+    pub fn relink(&mut self, id: Id, path: PathBuf) -> Result<(), String> {
+        let key = path_key(&path)?;
+        let mut next = self.index.clone();
+        let song = next.songs.iter_mut().find(|s| s.id == id).ok_or(UNKNOWN)?;
+        for other in self.songs().iter().chain(&self.index.removed) {
+            if other.id != id && path_key(&other.path)? == key {
+                return Err("Этот путь уже занят другой записью библиотеки.".into());
+            }
+        }
+        let kind = |p: &Path| match p.extension()?.to_str()?.to_ascii_lowercase().as_str() {
+            "mid" | "midi" => Some("mid"),
+            "pianino" => Some("pianino"),
+            "autoplay" => Some("autoplay"),
+            "txt" => Some("txt"),
+            _ => None,
+        };
+        if kind(&path).is_none() || kind(&path) != kind(&song.path) {
+            return Err("Выберите файл того же формата, что и исходная композиция.".into());
+        }
+        if path != song.path && self.bundled(song) {
+            return Err(BUNDLED.into());
+        }
+        song.path = path;
+        if !source_matches(song) {
+            return Err(
+                "Файл недоступен или его содержимое отличается от исходной композиции.".into(),
+            );
+        }
+        self.commit(next)
     }
 
     /// May run on a worker's clone. No directories or files are created here.
