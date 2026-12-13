@@ -1,0 +1,177 @@
+# Combined with the pinned .NET migration scenario. Launch the exact
+# executable against a separate, verified mutable copy, never the snapshot.
+function Test-PianinoMigratedStartup {
+    $disk=Get-Content -LiteralPath (Join-Path (Split-Path -Parent $OutputDir) 'profile-disk.json') -Raw | ConvertFrom-Json
+    $receipt=[string]$disk.first_start_sha256
+    $reference=Join-Path $FirstStart 'Reference'
+    $working=Join-Path $FirstStart 'Working'
+    $profile=Join-Path $working 'PianinoStudio/NeonPreview'
+    $music=Join-Path $profile 'Music'
+    $profileExe=Join-Path (Split-Path -Parent $Exe) 'pianino-profile.exe'
+    function Confirm-Initial([string]$Path,[bool]$Expected) {
+        & $profileExe --check-first-start $Path $receipt | Out-Host
+        if (($LASTEXITCODE -eq 0) -ne $Expected) { throw 'Unexpected first-start integrity result' }
+        if (!$Expected -and $LASTEXITCODE -ne 3) { throw 'Unexpected first-start failure code' }
+    }
+    function Get-StartStamp([string]$Path) {
+        $lines=foreach ($file in (Get-ChildItem -LiteralPath $Path -File -Recurse | Sort-Object FullName)) {
+            "$([IO.Path]::GetRelativePath($Path,$file.FullName))|$((Get-FileHash -LiteralPath $file.FullName).Hash)|$($file.LastWriteTimeUtc.Ticks)"
+        }
+        $lines -join "`n"
+    }
+    Confirm-Initial $reference $true
+    Confirm-Initial $working $true
+    $referenceStamp=Get-StartStamp $reference
+    $originalStamp=Get-StartStamp $working
+    $proof=[ordered]@{
+        receipt_sha256=$receipt
+        native_sha256=$disk.first_start_native_sha256
+        ordinary_launch=$false
+        initial_session_absent=$true
+        original_snapshot_unchanged=$false
+        working_copy_changed=$false
+        restored_only_on_request=$false
+    }
+    $evidence['migrated_startup']=$proof
+    if ([IO.File]::Exists((Join-Path $music 'studio.pns'))) { throw 'Old session carried into first start' }
+    $before=$evidence.notation.checks.Count
+    $runs=$evidence.closed_runs.Count
+    $keyProfile='Migrated F2,F3,F4'
+    $launch=[Diagnostics.ProcessStartInfo]::new($Exe)
+    $launch.UseShellExecute=$false
+    $launch.WorkingDirectory=Split-Path -Parent $Exe
+    foreach ($key in @($launch.Environment.Keys)) {
+        if ($key.StartsWith('PIANINO_') -and $key -notin @('PIANINO_CLIENT_FRAME','PIANINO_DIRECT_CLIENT_FRAME')) {
+            [void]$launch.Environment.Remove($key)
+        }
+    }
+    $launch.Environment['LOCALAPPDATA']=$working
+    $launch.Environment['PIANINO_OFFLINE_METADATA']='1'
+    # Ordinary home launch through the real LOCALAPPDATA resolver. No
+    # document, demo, playback, fixture inputs or legacy tasks.
+    $launch.ArgumentList.Add($Bank)
+    $child=[Diagnostics.Process]::Start($launch)
+    try {
+        $deadline=$clock.ElapsedMilliseconds+8000
+        do {
+            $child.Refresh()
+            if ($child.HasExited) { throw "Migrated ordinary start exited $($child.ExitCode)" }
+            if ($child.MainWindowTitle.StartsWith('Pianino Studio ·')) { break }
+            Start-Sleep -Milliseconds 20
+        } while ($clock.ElapsedMilliseconds -lt $deadline)
+        if (!$child.MainWindowTitle.StartsWith('Pianino Studio ·')) { throw 'No migrated ordinary window' }
+        if (!$child.CloseMainWindow() -or !$child.WaitForExit(5000) -or $child.ExitCode -ne 0) { throw 'Migrated ordinary close failed' }
+        $proof.ordinary_launch=$true
+    } finally {
+        if (!$child.HasExited) { $child.Kill(); [void]$child.WaitForExit(5000) }
+        $child.Dispose()
+    }
+    if ((Get-StartStamp $working) -cne $originalStamp) { throw 'Ordinary empty startup changed the prepared copy' }
+    Confirm-Initial $working $true
+    # CI output is clocked, but all reads/writes use the same working
+    # profile paths as the ordinary launch. Never use --extended-keys.
+    $launch.Environment['PIANINO_LIBRARY_DIR']=$music
+    $launch.Environment['PIANINO_RECOVERY_DIR']=Join-Path $profile 'Versions'
+    $launch.ArgumentList.Clear()
+    foreach ($arg in @('--ci',$Bank)) { $launch.ArgumentList.Add($arg) }
+    $favorites=[int]$disk.initial_favorites
+    $editedFavorites=$favorites + $(if ($disk.first_favorite) {-1} else {1})
+    $firstId=[int]$disk.first_native_id
+    $firstNotes=[int]$disk.first_notes
+    if ($firstNotes -le 0 -or $firstId -le 0) { throw 'Invalid fixture identity' }
+    foreach ($stage in 'Edit','Reopen') {
+        $child=[Diagnostics.Process]::Start($launch)
+        try {
+            $window=Get-PianinoWindow
+            Wait-PianinoState Ready "Migrated $stage empty studio"
+            Set-PianinoClientSize 880 520
+            $window.SimulateFocus($true)
+            Wait-PianinoText 'Migrated home' 315 1
+            Wait-PianinoText 'Migrated no notes' 70 0
+            Wait-PianinoText 'Migrated no position' 0 0
+            Wait-PianinoText 'Migrated no audition' 43 0
+            Wait-PianinoText 'Migrated no linked track' 286 0
+            $window.Tap(0x71)
+            Wait-PianinoState Ready 'Migrated F2 ignored on empty home'
+            $window.ClickSync(165,347)
+            Wait-PianinoText 'Migrated actual library opened' 190 1
+            Wait-PianinoText 'Migrated library count' 191 2
+            Wait-PianinoText 'Migrated favorites persisted' 195 $(if ($stage -eq 'Edit') {$favorites} else {$editedFavorites})
+            $window.ClickSync(230,170)
+            Wait-PianinoText 'Migrated first native ID' 263 $firstId
+            if ($stage -eq 'Edit') {
+                $window.ClickSync(205,472)
+                Wait-PianinoText 'Migrated change only working favorite' 195 $editedFavorites
+                Save-PianinoFrame migrated-library Ready 880 520
+            }
+            $window.ClickSync(735,32)
+            Wait-PianinoText 'Migrated queue open' 210 1
+            Wait-PianinoText 'Migrated queue empty' 211 0
+            Wait-PianinoText 'Migrated queue no current' 212 0
+            Wait-PianinoText 'Migrated queue ready' 215 0
+            Wait-PianinoText 'Migrated queue no cue' 223 0
+            Wait-PianinoText 'Migrated repeat preference' 216 $(if ($stage -eq 'Edit') {1} else {2})
+            Wait-PianinoText 'Migrated shuffle preference' 217 $(if ($stage -eq 'Edit') {1} else {0})
+            Wait-PianinoText 'Migrated queue healthy' 219 0
+            if ($stage -eq 'Edit') {
+                $window.ClickSync(100,94)
+                Wait-PianinoText 'Migrated new repeat' 216 2
+                $window.ClickSync(260,94)
+                Wait-PianinoText 'Migrated new shuffle' 217 0
+                Save-PianinoFrame migrated-empty-queue Ready 880 520
+            }
+            $window.Tap(27)
+            Wait-PianinoText 'Migrated back to library' 210 0
+            Wait-PianinoText 'Migrated library retained' 190 1
+            if ($stage -eq 'Edit') {
+                $window.ClickSync(230,170)
+                Wait-PianinoText 'Migrated open selected ID' 263 $firstId
+                $window.ClickSync(755,472)
+            } else {
+                $window.ClickSync(232,32)
+                Wait-PianinoText 'Migrated explicit session dialog' 281 1
+                Wait-PianinoText 'Migrated new session only' 282 $firstId
+                Wait-PianinoText 'Migrated session zero cue' 283 0
+                Save-PianinoFrame migrated-session-choice Ready 880 520
+                $window.ClickSync(699,194)
+            }
+            Wait-PianinoText 'Migrated library closed' 190 0
+            Wait-PianinoText 'Migrated document opened' 315 0
+            Wait-PianinoText 'Migrated native link retained' 286 $firstId
+            Wait-PianinoText 'Migrated exact score notes' 70 $firstNotes
+            Wait-PianinoText 'Migrated explicit opening silent' 43 0
+            Wait-PianinoText 'Migrated explicit opening position' 0 0
+            Start-Sleep -Milliseconds 100
+            Wait-PianinoState Ready 'Migrated no automatic playback'
+            Wait-PianinoText 'Migrated position stays zero' 0 0
+            if ($stage -eq 'Reopen') {
+                $proof.restored_only_on_request=$true
+                Save-PianinoFrame migrated-session-opened Ready 880 520
+            }
+            Close-PianinoRun Ready
+        } finally {
+            if (!$child.HasExited) { $child.Kill(); [void]$child.WaitForExit(5000) }
+            $child.Dispose()
+        }
+        if (![IO.File]::Exists((Join-Path $music 'studio.pns'))) { throw 'New session not persisted in working copy' }
+        if ((Get-StartStamp $reference) -cne $referenceStamp) { throw 'Working edits changed reference copy' }
+    }
+    Confirm-Initial $reference $true
+    Confirm-Initial $working $false
+    if ((Get-StartStamp $working) -ceq $originalStamp) { throw 'Working edits were not persisted' }
+    # All initial files except mutable index/queue must retain exact bytes.
+    $original=Join-Path $reference 'PianinoStudio/NeonPreview'
+    foreach ($file in (Get-ChildItem -LiteralPath $original -File -Recurse)) {
+        $relative=[IO.Path]::GetRelativePath($original,$file.FullName)
+        if ($relative -in @('Music\music.pnlib','Music\queue.pnq')) { continue }
+        $copy=Join-Path $profile $relative
+        if (![IO.File]::Exists($copy) -or (Get-FileHash -LiteralPath $copy).Hash -ne (Get-FileHash -LiteralPath $file.FullName).Hash) {
+            throw "Working edit changed immutable input bytes: $relative"
+        }
+    }
+    $proof.original_snapshot_unchanged=$true
+    $proof.working_copy_changed=$true
+    $proof['checks']=$evidence.notation.checks.Count-$before
+    $proof['clean_ci_exits']=$evidence.closed_runs.Count-$runs
+    Write-Host "M1_MIGRATED_START_PASS ordinary launch, $($proof.checks) checks, $($proof.clean_ci_exits) clean exits, isolated edits and explicit session"
+}

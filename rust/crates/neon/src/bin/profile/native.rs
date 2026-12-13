@@ -58,6 +58,7 @@ struct Inspection {
     bytes: Vec<u8>,
     lib: Library,
     folder: String,
+    deferred: usize,
     root_files: destination::Files,
     music_files: destination::Files,
     assets: destination::Files,
@@ -265,6 +266,7 @@ fn inspect(
         bytes,
         lib,
         folder,
+        deferred,
         root_files,
         music_files,
         assets,
@@ -314,9 +316,10 @@ fn load_confirmed(path: &Path, expected: &str) -> Result<Inspection, String> {
 pub(super) fn check(path: &Path, expected: &str) -> Result<(), String> {
     let result = load_confirmed(path, expected)?;
     println!(
-        "Нативная библиотека проверена: tracks={}; collections={}. Без активации.",
+        "Нативная библиотека проверена: tracks={}; collections={}; deferred={}. Без активации.",
         result.lib.songs().len(),
-        result.lib.sets().len()
+        result.lib.sets().len(),
+        result.deferred
     );
     Ok(())
 }

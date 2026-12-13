@@ -21,7 +21,7 @@ def switch_report(text, generation, current, previous):
     return head
 
 
-def switch_lab(exe, work, candidate, receipt, first, first_hash):
+def switch_lab(exe, work, candidate, receipt, first, first_hash, first_start_root):
     lab = work / "Switch-lab"
     command([exe, "--init-switch-lab", lab], 0)
     command([exe, "--init-switch-lab", lab], 3)
@@ -73,6 +73,9 @@ def switch_lab(exe, work, candidate, receipt, first, first_hash):
     pending = digest(payload)
     command([*read, h3], 3)
     command([*rollback, h3], 3)
+    unavailable = work / "Pending-first-start"
+    command([exe, "--prepare-selected-start", lab, h3, unavailable], 3)
+    require(not unavailable.exists(), "Pending journal produced a working copy")
     command([*recover, h3, zero], 3)
     require(partial.read_bytes() == payload, "Rejected recovery changed pending")
     require(switch_report(command([*recover, h3, pending], 0), 3, a_tag, b_tag) == h3,
@@ -91,12 +94,50 @@ def switch_lab(exe, work, candidate, receipt, first, first_hash):
     last.write_bytes(saved)
     command([*read, h4], 0)
     print("M1_SWITCH_LAB_PASS 4 commits, stale HEAD, explicit rollback, damage, partial recovery")
-    return {"switch_head": h4, "switch_commits": 4, "stale_rejected": True,
+    first_start_root.mkdir()
+    initial = snapshot(lab)
+    bad = first_start_root / "Invalid"
+    prepare = [exe, "--prepare-selected-start", lab]
+    command([*prepare, h1, bad], 3)
+    require(not bad.exists(), "Stale HEAD produced working copy")
+    command([*prepare, h4, lab / "Nested"], 3)
+    require(not (lab / "Nested").exists(), "Working copy overlaps switch lab")
+    proofs = []
+    for name in ("Reference", "Working"):
+        output = first_start_root / name
+        text = command([*prepare, h4, output], 0)
+        hashes = re.findall(r"^Первый запуск SHA-256: ([0-9a-f]{64})$", text, re.MULTILINE)
+        require(len(hashes) == 1, "Missing first-start receipt")
+        marker = (output / "first-start.manifest").read_bytes()
+        require(digest(marker) == hashes[0], "First-start receipt differs")
+        require(marker.decode("utf-8").splitlines() == [
+            "PIANINO-FIRST-START-1", "native.sha256=" + b_hash,
+            "selection=" + h4, "profile=PianinoStudio/NeonPreview",
+            "startup=empty-studio", "active-jobs=excluded", "scope=initial-copy-only",
+        ], "Wrong first-start origin or scope")
+        require((output / "initial-native.manifest").read_bytes() ==
+                (b / "native.manifest").read_bytes(), "Initial native receipt changed")
+        profile = output / "PianinoStudio/NeonPreview"
+        expected = {p: v[0] for p, v in snapshot(b).items() if p != "native.manifest"}
+        require({p: v[0] for p, v in snapshot(profile).items()} == expected,
+                "Working copy differs from confirmed native files")
+        require(not (profile / "Music/studio.pns").exists(), "Old session carried into first start")
+        command([exe, "--check-first-start", output, hashes[0]], 0)
+        command([exe, "--check-first-start", output, zero], 3)
+        command([*prepare, h4, output], 3)
+        proofs.append(hashes[0])
+    require(proofs[0] == proofs[1], "Copies of one revision have different receipts")
+    require(snapshot(lab) == initial, "Preparing a working copy changed the immutable lab")
+    print("M1_FIRST_START_COPY_PASS two independent copies, exact origin, stale and pending refused")
+    return {"first_start_sha256": proofs[0], "first_start_native_sha256": b_hash,
+            "first_start_copies": 2, "first_start_origin_unchanged": True,
+            "switch_head": h4, "switch_commits": 4, "stale_rejected": True,
             "corrupt_current_refused": True, "rollback": True, "partial_preserved": True,
             "external_head_truncation_refused": True, "actual_profile_activated": False}
 
 
-def run(exe, work):
+def run(exe, work, first_start_root=None):
+    first_start_root = first_start_root or work / "FirstStart"
     profile = work / "profile"
     source = profile / "settings"
     playlist = profile / "playlist"
@@ -239,7 +280,11 @@ def run(exe, work):
     command([exe, "--check-native", moved, native_hash], 3)
     attachments[0].write_bytes(original)
     command([exe, "--check-native", moved, native_hash], 0)
-    switching = switch_lab(exe, work, candidate, receipt, moved, native_hash)
+    switching = switch_lab(exe, work, candidate, receipt, moved, native_hash, first_start_root)
+    first_start = first_start_root / "Working/PianinoStudio/NeonPreview"
+    first_id = int((first_start / "migration-map.v1").read_text(encoding="utf-8")
+                   .splitlines()[7].split(";")[1].split("=")[1])
+    favorites = sum(int(row["Entry"]["IsFavourite"]) for row in rows)
     require(snapshot(candidate) == staged and snapshot(profile) == before and not target.exists(),
             "Switching changed original or active profile")
     return {"schema": "pianino.profile-disk-proof.v1", **switching, **mapping, **preferences, "map_tamper_refused": True,
@@ -248,12 +293,15 @@ def run(exe, work):
             "revision_sha256": receipt, "readback": True, "tamper_refused": True,
             "native_sha256": native_hash, "native_relocated": True, "native_tamper_refused": True,
             "songs": 2, "collections": 2, "empty_collections": 1, "covers": 1, "originals": 1,
+            "initial_favorites": favorites, "first_favorite": rows[0]["Entry"]["IsFavourite"],
+            "first_native_id": first_id, "first_notes": rows[0]["Entry"]["Notes"],
             "source_unchanged": True, "active_unchanged": True, "activated": False, "passed": True}
 
 
 if __name__ == "__main__":
-    exe, work, output = (Path(p).resolve() for p in sys.argv[1:])
-    proof = run(exe, work)
+    exe, work, output, *extra = (Path(p).resolve() for p in sys.argv[1:])
+    require(len(extra) <= 1, "Unexpected first-start destination")
+    proof = run(exe, work, extra[0] if extra else None)
     with output.open("x", encoding="utf-8") as file:
         json.dump(proof, file, ensure_ascii=False, indent=2)
         file.write("\n")

@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$SourceRoot,
-    [Parameter(Mandatory)][string]$Receipt
+    [Parameter(Mandatory)][string]$Receipt,
+    [string]$FirstStart
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -46,7 +47,9 @@ try {
     $back = Get-ExchangeDigest 'legacy.zip'
     $rust = Invoke-PianinoExchange 'receive'
     if ((Get-ExchangeDigest 'legacy.zip') -ne $back) { throw 'Rust modified the legacy ZIP' }
-    python -B "$PSScriptRoot/../profile_disk.py" (Join-Path (Get-Location) 'target/release/pianino-profile.exe') $work (Join-Path (Split-Path -Parent $Receipt) 'profile-disk.json')
+    $diskArgs=@((Join-Path (Get-Location) 'target/release/pianino-profile.exe'), $work, (Join-Path (Split-Path -Parent $Receipt) 'profile-disk.json'))
+    if ($FirstStart) { $diskArgs += $FirstStart }
+    python -B "$PSScriptRoot/../profile_disk.py" @diskArgs
     if ($LASTEXITCODE -ne 0) { throw 'Direct legacy disk migration failed' }
     $disk = Invoke-PianinoExchange 'disk'
     & "$work/bin/LegacyProbe.exe" --metadata "$work/profile-meta" "$work/rust.zip" "$work/metadata-reference.json"

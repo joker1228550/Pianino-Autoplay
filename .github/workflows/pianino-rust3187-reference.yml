@@ -75,7 +75,7 @@ jobs:
         timeout-minutes: 3
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
-          ./rust/baseline/tools/interop/run.ps1 -SourceRoot "$root/CandidateA" -Receipt "$root/proof/exchange.json"
+          ./rust/baseline/tools/interop/run.ps1 -SourceRoot "$root/CandidateA" -Receipt "$root/proof/exchange.json" -FirstStart "$root/first-start"
       - name: Check the original 128 stock scores through direct migration and restore
         if: ${{ !cancelled() && steps.render.outcome == 'success' }}
         shell: pwsh
@@ -117,7 +117,7 @@ jobs:
             cargo test -p pianino-recognition --release --frozen --test command -- --ignored
             if ($LASTEXITCODE -ne 0) { throw "Recognition cancellation or output handling failed" }
           } finally { Pop-Location }
-          ./rust/baseline/tools/check_window.ps1 -Exe "$path/pianino-neon.exe" -Bank "$root/piano.bin" -Midi "$midi" -OutputDir "$root/proof/window" -RecognizedMidi $transcribed
+          ./rust/baseline/tools/check_window.ps1 -Exe "$path/pianino-neon.exe" -Bank "$root/piano.bin" -Midi "$midi" -OutputDir "$root/proof/window" -RecognizedMidi $transcribed -FirstStart "$root/first-start"
       - name: Package the exact tested portable binary
         shell: pwsh
         run: |

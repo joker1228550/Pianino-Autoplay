@@ -6,7 +6,8 @@ param(
     [Parameter(Mandatory)][string]$Bank,
     [Parameter(Mandatory)][string]$Midi,
     [Parameter(Mandatory)][string]$OutputDir,
-    [string]$RecognizedMidi
+    [string]$RecognizedMidi,
+    [string]$FirstStart
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -1008,6 +1009,10 @@ try {
     . "$PSScriptRoot/library_startup.ps1"
     Test-PianinoPortableStartup
     $evidence.portable_startup['observations']=@($evidence.notation.checks.ToArray())
+    if ($FirstStart) {
+        . "$PSScriptRoot/library_migrated_start.ps1"
+        Test-PianinoMigratedStartup
+    }
     [IO.Directory]::Delete($profileRoot,$true)
     $profileRoot=$null
     foreach ($item in @('--ci','--extended-keys', $Bank, $Midi)) { $info.ArgumentList.Add($item) }
