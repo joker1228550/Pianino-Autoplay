@@ -91,7 +91,8 @@ def verify(d):
         check(digest((HERE / name).read_bytes()) == h, name)
 
 
-def archive(path, d):
+def archive(path, d, counts=(213, 13, 110)):
+    client, hud, exits = counts
     check(digest(path.read_bytes()) == d["artifact_sha256"], "wrong Actions ZIP")
     with zipfile.ZipFile(path) as z:
         raw = z.read("window/window-check.json")
@@ -106,14 +107,14 @@ def archive(path, d):
             observed = [x for x in source["notation"]["checks"] if x["step"].startswith(name+" ")]
             check(observed == d[name.lower()+"_checks"], name)
         frames = source["captures"] + source["hud_captures"]
-        check((len(source["captures"]),len(source["hud_captures"])) == (213,13), "capture count")
-        check(len({f["file"] for f in frames}) == d["captures"] == 226, "unique pictures")
+        check((len(source["captures"]),len(source["hud_captures"])) == (client, hud), "capture count")
+        check(len({f["file"] for f in frames}) == d["captures"] == client + hud, "unique pictures")
         for f in frames:
             name = f["file"]
             check(digest(z.read("window/"+name)) == f["sha256"], name)
             if name in d["images"]:
                 check(d["images"][name] == f["sha256"] and f["dpi"] == 96, name)
-        check(len(source["closed_runs"]) == d["exits_ok"] == 110 and
+        check(len(source["closed_runs"]) == d["exits_ok"] == exits and
               all(r["exit_code"] == 0 for r in source["closed_runs"]), "process exits")
         check(len(d["resize_checks"]) == 6 and all(r["identical"] for r in d["resize_checks"]), "resizes")
         paint = d["paint_test"]
@@ -133,7 +134,7 @@ def archive(path, d):
         check(exchange["commit"] == d["commit"], "service commit")
         for key in ("rust","legacy","rust_sha256","neon2_sha256"):
             check(exchange[key] == original[key], "3.18.7 "+key)
-        print("PASS Windows receipt, 226 images, 110 exits, resizes, GDI, WAV, MIDI, ZIP, retry")
+        print(f"PASS Windows receipt, {client + hud} images, {exits} exits, resizes, GDI, WAV, MIDI, ZIP, retry")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,1173 @@
+{
+  "commit": "77e7a37a3fd4e00310deb656236b341d9c22e55b",
+  "runs": {
+    "build": 49082057682,
+    "windows": 49082057704
+  },
+  "artifact": 16662788722,
+  "artifact_sha256": "ebfd7406fa417ba2f360e3205ef51970cb8c40f0b1fd157185d763fe35b0cc34",
+  "window_check_sha256": "4485db7f01ae6cef5b85009b4b3b3693855e52a4f9863fd08bf67610a608fb7e",
+  "exe_sha256": "348db75a37497b119b382b3fc15b5b0fe65df1fcdd40368096c2351eae07397e",
+  "tests_per_profile": {
+    "windows": 581,
+    "ubuntu": 517
+  },
+  "captures": 240,
+  "exits_ok": 114,
+  "images": {
+    "library-empty.png": "bb6671ff76639e68a230588e89fd04977694f9db9dbaf096bb996af3a92177a6",
+    "library-import.png": "e61b2ee61555d15d564eae63f6dd8e80c032ff6c410d82fc123d32ad5deaa52a",
+    "library-wide.png": "53e2977ff3210a642ea7dfb6bfea3873f05f7baebfb85df04426ee505232d46b",
+    "chooser-files.png": "af9c5ab58a6410365bdbf4c17610b547178c12dc5a6ba4924f2c43b7e7f3a75c",
+    "chooser-folder.png": "752ad3948e404d8ff2eb00d3fb02c6400d9d42eef1fcdf126f79fbca802e7553",
+    "intake-mixed.png": "f8aba885633ea7a8277bdcdda0955545c7c121e00b3de5ec2486bd26579101d8",
+    "intake-rejected.png": "0e40a64f04f4f62f07d9afcafeaeb36a0471345ad714c6d546184d5f50cc1efb",
+    "intake-scanning.png": "65c3df7a60d23181493ac1f63576c1463e42ea10556e36990444354e0b23f15d",
+    "intake-wide.png": "08f359e91b7928bf32b64705730f72abab38c5924b1bdf9f73e0cd80e8ca54a6",
+    "intake-cancelled.png": "c2ca887eccbb96f448594bd3266722121363de99993da5ea30a395ec0eac1e8a"
+  },
+  "editor": {
+    "passed": true,
+    "closed_cleanly": true,
+    "physical_input": false,
+    "physical_sound": false,
+    "covers": {
+      "physical_input": false,
+      "native_picker": false,
+      "song_sha256": {
+        "01 Этюд.mid": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+        "02 Архив.autoplay": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+        "03 Буквы.txt": "50081f4813613056a796de9cae9d956c4894d8563383457e5d4294696c16469b"
+      },
+      "pixels": [
+        {
+          "name": "covers-before",
+          "warm": 0,
+          "mint": 0,
+          "stray": 0
+        },
+        {
+          "name": "covers-manual",
+          "warm": 169,
+          "mint": 0,
+          "stray": 0
+        },
+        {
+          "name": "covers-repeat",
+          "warm": 169,
+          "mint": 0,
+          "stray": 0
+        },
+        {
+          "name": "covers-wide",
+          "warm": 169,
+          "mint": 0,
+          "stray": 0
+        },
+        {
+          "name": "covers-reopened",
+          "warm": 169,
+          "mint": 0,
+          "stray": 0
+        },
+        {
+          "name": "covers-cancelled",
+          "warm": 169,
+          "mint": 0,
+          "stray": 0
+        },
+        {
+          "name": "covers-replaced",
+          "warm": 0,
+          "mint": 167,
+          "stray": 0
+        },
+        {
+          "name": "covers-hidden",
+          "warm": 0,
+          "mint": 0,
+          "stray": 0
+        },
+        {
+          "name": "covers-auto-empty",
+          "warm": 0,
+          "mint": 0,
+          "stray": 0
+        },
+        {
+          "name": "covers-import",
+          "warm": 169,
+          "mint": 0,
+          "stray": 0
+        },
+        {
+          "name": "covers-archive-auto",
+          "warm": 169,
+          "mint": 0,
+          "stray": 0
+        }
+      ],
+      "index_sha256": "3d57dbafeef92b49b890525b20df6924599455436443b614046b9ef707e1f255",
+      "warm_bmp_sha256": "4bac5db5db1b974c8a09d0dca2f241bd8664132d12d98bbac74ece8ded4c8f7b",
+      "unchanged_refreshes": 50,
+      "completed_cycles": 50,
+      "new_reads": 50,
+      "extra_row_changes": 0,
+      "unchanged_frame_sha256": "bc782ae8956512670b1b7995a981797a3fbb62277ce770a82a55c90d5566da7c",
+      "png_sha256": "53f49432248eaeaaaa64f11d18262406caf985b323fa1c3ebaa24f1e237f2ca8",
+      "png_bytes": 2427,
+      "zip_sha256": "9c22412c04bc60d0188d322a726d45628db65e07f94d0befa4e7121ee2bee098",
+      "final_index_sha256": "3d57dbafeef92b49b890525b20df6924599455436443b614046b9ef707e1f255",
+      "mint_bmp_sha256": "5ea650b3a53dd77a67d791d5aaf5905762a08e4ea43c32d777e779816fb302ed",
+      "checks": 164,
+      "clean_exits": 4
+    },
+    "captures": [
+      {
+        "file": "covers-before.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "ce7637fc5804741038c217c3ab708cc11ba5e3926143b74b22fc743ab243111a",
+        "sampled": 5684,
+        "colors": 317,
+        "nonblack": 5684,
+        "bright": 262
+      },
+      {
+        "file": "covers-invalid.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "22150b211d8d404670e27f55c141b48699d63e8b894d36148d5fd35847ae990a",
+        "sampled": 5684,
+        "colors": 309,
+        "nonblack": 5684,
+        "bright": 182
+      },
+      {
+        "file": "covers-preview.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "1c965ed1ffe19819d540c0e8c2c79f46278460780abf2ee08aae49dd73520c5a",
+        "sampled": 5684,
+        "colors": 366,
+        "nonblack": 5684,
+        "bright": 467
+      },
+      {
+        "file": "covers-manual.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "bc782ae8956512670b1b7995a981797a3fbb62277ce770a82a55c90d5566da7c",
+        "sampled": 5684,
+        "colors": 323,
+        "nonblack": 5684,
+        "bright": 262
+      },
+      {
+        "file": "covers-repeat.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "bc782ae8956512670b1b7995a981797a3fbb62277ce770a82a55c90d5566da7c",
+        "sampled": 5684,
+        "colors": 323,
+        "nonblack": 5684,
+        "bright": 262
+      },
+      {
+        "file": "covers-wide.png",
+        "state": "Ready",
+        "width": 1280,
+        "height": 720,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "becdd15baaa3c56a23fae2f9143efc3d6632eb7e42d7d14ae7118ca0368d8e6f",
+        "sampled": 11360,
+        "colors": 334,
+        "nonblack": 11360,
+        "bright": 449
+      },
+      {
+        "file": "covers-reopened.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "0f11413f8ce2abc57b82231bb1f03cfc1e63a774cca112fb85c7ee15f9d96f5a",
+        "sampled": 5684,
+        "colors": 320,
+        "nonblack": 5684,
+        "bright": 258
+      },
+      {
+        "file": "covers-replace-preview.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "b38635a6506a3ef691f6ebfccfa77950d5041f85faf5cb6e5b22dd5ed4cf259b",
+        "sampled": 5684,
+        "colors": 366,
+        "nonblack": 5684,
+        "bright": 467
+      },
+      {
+        "file": "covers-cancelled.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "0f11413f8ce2abc57b82231bb1f03cfc1e63a774cca112fb85c7ee15f9d96f5a",
+        "sampled": 5684,
+        "colors": 320,
+        "nonblack": 5684,
+        "bright": 258
+      },
+      {
+        "file": "covers-replaced.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "dd34fee89d4b56839f7ee503dd2946941ed6b84b7520e88cfa2c74298d906246",
+        "sampled": 5684,
+        "colors": 323,
+        "nonblack": 5684,
+        "bright": 262
+      },
+      {
+        "file": "covers-hidden.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "6f0e043e678b0d25539cc8d57df37ea4bf0b2c6e57e8b8ea6c27009ffbb11617",
+        "sampled": 5684,
+        "colors": 317,
+        "nonblack": 5684,
+        "bright": 254
+      },
+      {
+        "file": "covers-auto-empty.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "6f0e043e678b0d25539cc8d57df37ea4bf0b2c6e57e8b8ea6c27009ffbb11617",
+        "sampled": 5684,
+        "colors": 317,
+        "nonblack": 5684,
+        "bright": 254
+      },
+      {
+        "file": "covers-import.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "4312f2bc1f0c119c4b0b3712ef9617d4e36b07d3b8e30124cf327de76b7fca1b",
+        "sampled": 5684,
+        "colors": 324,
+        "nonblack": 5684,
+        "bright": 284
+      },
+      {
+        "file": "covers-archive-auto.png",
+        "state": "Ready",
+        "width": 880,
+        "height": 520,
+        "dpi": 96,
+        "keys": "F2,F3,F4",
+        "sha256": "f691e7b9d3e700b4453a2450ff5e88c4ca11f6aca8df04440fd50f525142c2e8",
+        "sampled": 5684,
+        "colors": 328,
+        "nonblack": 5684,
+        "bright": 288
+      }
+    ],
+    "notation": {
+      "checks": [
+        {
+          "step": "Covers Install library",
+          "metric": 190,
+          "value": 1
+        },
+        {
+          "step": "Covers initial empty",
+          "metric": 191,
+          "value": 0
+        },
+        {
+          "step": "Covers imported three",
+          "metric": 191,
+          "value": 3
+        },
+        {
+          "step": "Covers import complete",
+          "metric": 198,
+          "value": 0
+        },
+        {
+          "step": "Covers initial list",
+          "metric": 295,
+          "value": 0
+        },
+        {
+          "step": "Covers initial stored mode",
+          "metric": 296,
+          "value": 0
+        },
+        {
+          "step": "Covers initial thumbnail",
+          "metric": 297,
+          "value": 0
+        },
+        {
+          "step": "Covers initial worker idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers initial selected ID",
+          "metric": 263,
+          "value": 1
+        },
+        {
+          "step": "Covers initial focused index",
+          "metric": 194,
+          "value": 0
+        },
+        {
+          "step": "Covers initial selection",
+          "metric": 193,
+          "value": 1
+        },
+        {
+          "step": "Covers broken panel open",
+          "metric": 295,
+          "value": 1
+        },
+        {
+          "step": "Covers broken panel ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers broken input rejected",
+          "metric": 197,
+          "value": 1
+        },
+        {
+          "step": "Covers broken decoder idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers broken no preview",
+          "metric": 302,
+          "value": 0
+        },
+        {
+          "step": "Covers broken retained list mode",
+          "metric": 296,
+          "value": 0
+        },
+        {
+          "step": "Covers broken list",
+          "metric": 295,
+          "value": 0
+        },
+        {
+          "step": "Covers broken stored mode",
+          "metric": 296,
+          "value": 0
+        },
+        {
+          "step": "Covers broken thumbnail",
+          "metric": 297,
+          "value": 0
+        },
+        {
+          "step": "Covers broken worker idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers broken selected ID",
+          "metric": 263,
+          "value": 1
+        },
+        {
+          "step": "Covers broken focused index",
+          "metric": 194,
+          "value": 0
+        },
+        {
+          "step": "Covers broken selection",
+          "metric": 193,
+          "value": 1
+        },
+        {
+          "step": "Covers first panel open",
+          "metric": 295,
+          "value": 1
+        },
+        {
+          "step": "Covers first panel ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers first manual candidate",
+          "metric": 301,
+          "value": 1
+        },
+        {
+          "step": "Covers first preview ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers first preview pixels",
+          "metric": 302,
+          "value": 1
+        },
+        {
+          "step": "Covers first valid",
+          "metric": 197,
+          "value": 0
+        },
+        {
+          "step": "Covers preview has not committed",
+          "metric": 296,
+          "value": 0
+        },
+        {
+          "step": "Covers committed list",
+          "metric": 295,
+          "value": 0
+        },
+        {
+          "step": "Covers committed stored mode",
+          "metric": 296,
+          "value": 1
+        },
+        {
+          "step": "Covers committed thumbnail",
+          "metric": 297,
+          "value": 1
+        },
+        {
+          "step": "Covers committed worker idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers committed selected ID",
+          "metric": 263,
+          "value": 1
+        },
+        {
+          "step": "Covers committed focused index",
+          "metric": 194,
+          "value": 0
+        },
+        {
+          "step": "Covers committed selection",
+          "metric": 193,
+          "value": 1
+        },
+        {
+          "step": "Covers export archive panel",
+          "metric": 250,
+          "value": 1
+        },
+        {
+          "step": "Covers export archive preview",
+          "metric": 251,
+          "value": 2
+        },
+        {
+          "step": "Covers export all tracks",
+          "metric": 252,
+          "value": 3
+        },
+        {
+          "step": "Covers export archive complete",
+          "metric": 251,
+          "value": 4
+        },
+        {
+          "step": "Covers export archive closed",
+          "metric": 250,
+          "value": 0
+        },
+        {
+          "step": "Covers Install healthy",
+          "metric": 197,
+          "value": 0
+        },
+        {
+          "step": "Covers Install back to studio",
+          "metric": 190,
+          "value": 0
+        },
+        {
+          "step": "Covers Install score unchanged",
+          "metric": 70,
+          "value": 83
+        },
+        {
+          "step": "Covers Install no playback",
+          "metric": 43,
+          "value": 0
+        },
+        {
+          "step": "Covers Replace library",
+          "metric": 190,
+          "value": 1
+        },
+        {
+          "step": "Covers saved three",
+          "metric": 191,
+          "value": 3
+        },
+        {
+          "step": "Covers reopened list",
+          "metric": 295,
+          "value": 0
+        },
+        {
+          "step": "Covers reopened stored mode",
+          "metric": 296,
+          "value": 1
+        },
+        {
+          "step": "Covers reopened thumbnail",
+          "metric": 297,
+          "value": 1
+        },
+        {
+          "step": "Covers reopened worker idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers reopened selected ID",
+          "metric": 263,
+          "value": 1
+        },
+        {
+          "step": "Covers reopened focused index",
+          "metric": 194,
+          "value": 0
+        },
+        {
+          "step": "Covers reopened selection",
+          "metric": 193,
+          "value": 1
+        },
+        {
+          "step": "Covers cancel panel open",
+          "metric": 295,
+          "value": 1
+        },
+        {
+          "step": "Covers cancel panel ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers cancel manual candidate",
+          "metric": 301,
+          "value": 1
+        },
+        {
+          "step": "Covers cancel preview ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers cancel preview pixels",
+          "metric": 302,
+          "value": 1
+        },
+        {
+          "step": "Covers cancel valid",
+          "metric": 197,
+          "value": 0
+        },
+        {
+          "step": "Covers cancelled list",
+          "metric": 295,
+          "value": 0
+        },
+        {
+          "step": "Covers cancelled stored mode",
+          "metric": 296,
+          "value": 1
+        },
+        {
+          "step": "Covers cancelled thumbnail",
+          "metric": 297,
+          "value": 1
+        },
+        {
+          "step": "Covers cancelled worker idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers cancelled selected ID",
+          "metric": 263,
+          "value": 1
+        },
+        {
+          "step": "Covers cancelled focused index",
+          "metric": 194,
+          "value": 0
+        },
+        {
+          "step": "Covers cancelled selection",
+          "metric": 193,
+          "value": 1
+        },
+        {
+          "step": "Covers second panel open",
+          "metric": 295,
+          "value": 1
+        },
+        {
+          "step": "Covers second panel ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers second manual candidate",
+          "metric": 301,
+          "value": 1
+        },
+        {
+          "step": "Covers second preview ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers second preview pixels",
+          "metric": 302,
+          "value": 1
+        },
+        {
+          "step": "Covers second valid",
+          "metric": 197,
+          "value": 0
+        },
+        {
+          "step": "Covers replaced list",
+          "metric": 295,
+          "value": 0
+        },
+        {
+          "step": "Covers replaced stored mode",
+          "metric": 296,
+          "value": 1
+        },
+        {
+          "step": "Covers replaced thumbnail",
+          "metric": 297,
+          "value": 1
+        },
+        {
+          "step": "Covers replaced worker idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers replaced selected ID",
+          "metric": 263,
+          "value": 1
+        },
+        {
+          "step": "Covers replaced focused index",
+          "metric": 194,
+          "value": 0
+        },
+        {
+          "step": "Covers replaced selection",
+          "metric": 193,
+          "value": 1
+        },
+        {
+          "step": "Covers hide panel open",
+          "metric": 295,
+          "value": 1
+        },
+        {
+          "step": "Covers hide panel ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers hide hide candidate",
+          "metric": 301,
+          "value": 2
+        },
+        {
+          "step": "Covers hide hidden preview",
+          "metric": 302,
+          "value": 0
+        },
+        {
+          "step": "Covers hide list",
+          "metric": 295,
+          "value": 0
+        },
+        {
+          "step": "Covers hide stored mode",
+          "metric": 296,
+          "value": 2
+        },
+        {
+          "step": "Covers hide thumbnail",
+          "metric": 297,
+          "value": 0
+        },
+        {
+          "step": "Covers hide worker idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers hide selected ID",
+          "metric": 263,
+          "value": 1
+        },
+        {
+          "step": "Covers hide focused index",
+          "metric": 194,
+          "value": 0
+        },
+        {
+          "step": "Covers hide selection",
+          "metric": 193,
+          "value": 1
+        },
+        {
+          "step": "Covers Replace healthy",
+          "metric": 197,
+          "value": 0
+        },
+        {
+          "step": "Covers Replace back to studio",
+          "metric": 190,
+          "value": 0
+        },
+        {
+          "step": "Covers Replace score unchanged",
+          "metric": 70,
+          "value": 83
+        },
+        {
+          "step": "Covers Replace no playback",
+          "metric": 43,
+          "value": 0
+        },
+        {
+          "step": "Covers Restore library",
+          "metric": 190,
+          "value": 1
+        },
+        {
+          "step": "Covers hidden three",
+          "metric": 191,
+          "value": 3
+        },
+        {
+          "step": "Covers persisted list",
+          "metric": 295,
+          "value": 0
+        },
+        {
+          "step": "Covers persisted stored mode",
+          "metric": 296,
+          "value": 2
+        },
+        {
+          "step": "Covers persisted thumbnail",
+          "metric": 297,
+          "value": 0
+        },
+        {
+          "step": "Covers persisted worker idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers persisted selected ID",
+          "metric": 263,
+          "value": 1
+        },
+        {
+          "step": "Covers persisted focused index",
+          "metric": 194,
+          "value": 0
+        },
+        {
+          "step": "Covers persisted selection",
+          "metric": 193,
+          "value": 1
+        },
+        {
+          "step": "Covers original panel open",
+          "metric": 295,
+          "value": 1
+        },
+        {
+          "step": "Covers original panel ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers original auto candidate",
+          "metric": 301,
+          "value": 0
+        },
+        {
+          "step": "Covers original auto preview",
+          "metric": 302,
+          "value": 0
+        },
+        {
+          "step": "Covers original resolved",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers original list",
+          "metric": 295,
+          "value": 0
+        },
+        {
+          "step": "Covers original stored mode",
+          "metric": 296,
+          "value": 0
+        },
+        {
+          "step": "Covers original thumbnail",
+          "metric": 297,
+          "value": 0
+        },
+        {
+          "step": "Covers original worker idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers original selected ID",
+          "metric": 263,
+          "value": 1
+        },
+        {
+          "step": "Covers original focused index",
+          "metric": 194,
+          "value": 0
+        },
+        {
+          "step": "Covers original selection",
+          "metric": 193,
+          "value": 1
+        },
+        {
+          "step": "Covers Restore healthy",
+          "metric": 197,
+          "value": 0
+        },
+        {
+          "step": "Covers Restore back to studio",
+          "metric": 190,
+          "value": 0
+        },
+        {
+          "step": "Covers Restore score unchanged",
+          "metric": 70,
+          "value": 83
+        },
+        {
+          "step": "Covers Restore no playback",
+          "metric": 43,
+          "value": 0
+        },
+        {
+          "step": "Covers Import library",
+          "metric": 190,
+          "value": 1
+        },
+        {
+          "step": "Covers clean target",
+          "metric": 191,
+          "value": 0
+        },
+        {
+          "step": "Covers import archive panel",
+          "metric": 250,
+          "value": 1
+        },
+        {
+          "step": "Covers import archive preview",
+          "metric": 251,
+          "value": 2
+        },
+        {
+          "step": "Covers import all tracks",
+          "metric": 252,
+          "value": 3
+        },
+        {
+          "step": "Covers import archive complete",
+          "metric": 251,
+          "value": 4
+        },
+        {
+          "step": "Covers import archive closed",
+          "metric": 250,
+          "value": 0
+        },
+        {
+          "step": "Covers imported all",
+          "metric": 191,
+          "value": 3
+        },
+        {
+          "step": "Covers imported list",
+          "metric": 295,
+          "value": 0
+        },
+        {
+          "step": "Covers imported stored mode",
+          "metric": 296,
+          "value": 0
+        },
+        {
+          "step": "Covers imported thumbnail",
+          "metric": 297,
+          "value": 1
+        },
+        {
+          "step": "Covers imported worker idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers imported selected ID",
+          "metric": 263,
+          "value": 1
+        },
+        {
+          "step": "Covers imported focused index",
+          "metric": 194,
+          "value": 0
+        },
+        {
+          "step": "Covers imported selection",
+          "metric": 193,
+          "value": 1
+        },
+        {
+          "step": "Covers archived panel open",
+          "metric": 295,
+          "value": 1
+        },
+        {
+          "step": "Covers archived panel ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers archived hide candidate",
+          "metric": 301,
+          "value": 2
+        },
+        {
+          "step": "Covers archived hidden preview",
+          "metric": 302,
+          "value": 0
+        },
+        {
+          "step": "Covers archived list",
+          "metric": 295,
+          "value": 0
+        },
+        {
+          "step": "Covers archived stored mode",
+          "metric": 296,
+          "value": 2
+        },
+        {
+          "step": "Covers archived thumbnail",
+          "metric": 297,
+          "value": 0
+        },
+        {
+          "step": "Covers archived worker idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers archived selected ID",
+          "metric": 263,
+          "value": 1
+        },
+        {
+          "step": "Covers archived focused index",
+          "metric": 194,
+          "value": 0
+        },
+        {
+          "step": "Covers archived selection",
+          "metric": 193,
+          "value": 1
+        },
+        {
+          "step": "Covers recovered panel open",
+          "metric": 295,
+          "value": 1
+        },
+        {
+          "step": "Covers recovered panel ready",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers recovered auto candidate",
+          "metric": 301,
+          "value": 0
+        },
+        {
+          "step": "Covers recovered auto preview",
+          "metric": 302,
+          "value": 1
+        },
+        {
+          "step": "Covers recovered resolved",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers recovered list",
+          "metric": 295,
+          "value": 0
+        },
+        {
+          "step": "Covers recovered stored mode",
+          "metric": 296,
+          "value": 0
+        },
+        {
+          "step": "Covers recovered thumbnail",
+          "metric": 297,
+          "value": 1
+        },
+        {
+          "step": "Covers recovered worker idle",
+          "metric": 298,
+          "value": 0
+        },
+        {
+          "step": "Covers recovered selected ID",
+          "metric": 263,
+          "value": 1
+        },
+        {
+          "step": "Covers recovered focused index",
+          "metric": 194,
+          "value": 0
+        },
+        {
+          "step": "Covers recovered selection",
+          "metric": 193,
+          "value": 1
+        },
+        {
+          "step": "Covers Import healthy",
+          "metric": 197,
+          "value": 0
+        },
+        {
+          "step": "Covers Import back to studio",
+          "metric": 190,
+          "value": 0
+        },
+        {
+          "step": "Covers Import score unchanged",
+          "metric": 70,
+          "value": 83
+        },
+        {
+          "step": "Covers Import no playback",
+          "metric": 43,
+          "value": 0
+        }
+      ]
+    }
+  },
+  "paint_test": {
+    "state": "Paused",
+    "width": 1024,
+    "height": 640,
+    "warmup": 3,
+    "captures": 50,
+    "total_ms": 1828.09,
+    "gdi_before": 41,
+    "gdi_after": 41,
+    "identical": true
+  },
+  "elapsed_ms": 288585,
+  "resize_acknowledged": 174,
+  "clipped_prints": 18,
+  "black_margin_prints": 18,
+  "client_only_recoveries": 0,
+  "client_surfaces": [
+    {
+      "name": "covers-wide",
+      "width": 1280,
+      "height": 720,
+      "matched": 710184,
+      "recovered": true
+    },
+    {
+      "name": "queue-order",
+      "width": 880,
+      "height": 520,
+      "matched": 457600,
+      "recovered": false
+    },
+    {
+      "name": "queue-wide",
+      "width": 1280,
+      "height": 720,
+      "matched": 710184,
+      "recovered": true
+    }
+  ]
+}

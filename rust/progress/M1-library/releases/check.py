@@ -15,7 +15,7 @@ def run(*args, work):
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="pn-releases-") as tmp:
         work = Path(tmp)
-        for name in ("lib.rs", "parse.rs", "tests.rs"):
+        for name in ("lib.rs", "parse.rs", "tests.rs", "requests.rs"):
             shutil.copyfile(HERE / name, work / name)
         (work / "Cargo.toml").write_text(f"""[package]
 name="pianino-release-selection"

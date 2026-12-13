@@ -2,6 +2,7 @@
 //! Only the parser can construct a release link. Keep the full identity for a
 //! future preview so a page change cannot retarget an earlier selection.
 mod parse;
+pub mod requests;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt::Write,
@@ -176,6 +177,7 @@ impl<'a> Query<'a> {
         let mut complete = page.complete;
         let mut exact_ids = BTreeSet::new();
         let mut seen = BTreeSet::new();
+        let mut editions = BTreeSet::new();
         for r in page.recordings {
             let exact_title = title == identity(&r.title);
             let exact_artist = !artist.is_empty() && artist == identity(&r.artist);
@@ -189,6 +191,12 @@ impl<'a> Query<'a> {
             }
             let alternate = r.video || !r.disambiguation.trim().is_empty() || version(&r.title);
             for rel in r.releases {
+                // Repetition can hide an omitted edition, including one that
+                // does not survive the local album filter.
+                if !editions.insert((r.id.clone(), rel.id.clone())) || rel.status.trim().is_empty()
+                {
+                    complete = false;
+                }
                 if !album.is_empty() && album != identity(&rel.title) {
                     continue;
                 }
@@ -208,13 +216,7 @@ impl<'a> Query<'a> {
                     release: rel.id,
                 };
                 let key = (item.recording.clone(), item.release.clone());
-                if let Some(prior) = unique.get(&key) {
-                    if prior != &item {
-                        complete = false;
-                    }
-                } else {
-                    unique.insert(key, item);
-                }
+                unique.entry(key).or_insert(item);
             }
         }
         let mut candidates: Vec<Candidate> = unique.into_values().collect();

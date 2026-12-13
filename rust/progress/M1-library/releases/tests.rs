@@ -191,6 +191,14 @@ fn disambiguation_before_display_limit_and_after_album_filter() {
     let single = multiple(&[edition(2, 3).replace("Official", "Bootleg"), edition(5, 3)]);
     assert_eq!(single.decision, Automatic);
     assert_eq!(single.candidates[0].release(), uuid(5));
+    assert_eq!(
+        multiple(&[edition(2, 3), edition(2, 3)]).decision,
+        Confirm(Incomplete)
+    );
+    assert_eq!(
+        multiple(&[edition(2, 3), edition(4, 3).replace("Official", "")]).decision,
+        Confirm(Incomplete)
+    );
     let long = multiple(&(1..=25).map(|i| edition(i, 3)).collect::<Vec<_>>());
     assert_eq!(long.candidates.len(), 24);
     assert_eq!(long.decision, Confirm(Incomplete));

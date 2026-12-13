@@ -11,7 +11,7 @@ BASE = runpy.run_path(str(FOLDERS / "windows.py"))
 check, digest = BASE["check"], BASE["digest"]
 
 
-def verify(path, proof):
+def verify(path, proof, counts=(213, 13, 110)):
     previous = json.loads((FOLDERS / "checkpoint.json").read_bytes())
     BASE["verify"](previous)
     check(digest(path.read_bytes()) == proof["artifact_sha256"], "artifact SHA-256")
@@ -51,9 +51,9 @@ def verify(path, proof):
     data = {**source, **proof, "choice_checks": previous["choice_checks"],
             "intake_checks": previous["intake_checks"]}
     BASE["verify_runtime"](data)
-    BASE["archive"](path, data)
+    BASE["archive"](path, data, counts)
     check(len(data["images"]) == 10, "library frames")
-    print("PASS M1.54, submitted client, same 82 observations and sources, studio, session, undo and queue")
+    print("PASS submitted client, same 82 observations and sources, studio, session, undo and queue")
 
 
 if __name__ == "__main__":
