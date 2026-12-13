@@ -322,7 +322,9 @@ mod writer {
         let bad = || io::Error::other("Invalid diagnostic directory");
         if !path.is_absolute()
             || path.components().any(|c| c == Component::ParentDir)
-            || path.to_str().is_none_or(|s| s.chars().any(char::is_control))
+            || path
+                .to_str()
+                .is_none_or(|s| s.chars().any(char::is_control))
         {
             return Err(bad());
         }
@@ -491,19 +493,39 @@ mod writer {
             if let Some(sender) = self.sender.take() {
                 if self.previous.is_none() && kind != Kind::StartupFailed {
                     good &= sender
-                        .send(Event { kind: Kind::Started, time_ms: clock(), state, lost: 0 })
+                        .send(Event {
+                            kind: Kind::Started,
+                            time_ms: clock(),
+                            state,
+                            lost: 0,
+                        })
                         .is_ok();
                 }
                 if self.lost != 0 && kind != Kind::StartupFailed {
                     good &= sender
-                        .send(Event { kind: Kind::LostEvents, time_ms: clock(), state, lost: self.lost })
+                        .send(Event {
+                            kind: Kind::LostEvents,
+                            time_ms: clock(),
+                            state,
+                            lost: self.lost,
+                        })
                         .is_ok();
                 }
-                good &= sender.send(Event { kind, time_ms: clock(), state, lost: 0 }).is_ok();
+                good &= sender
+                    .send(Event {
+                        kind,
+                        time_ms: clock(),
+                        state,
+                        lost: 0,
+                    })
+                    .is_ok();
             } else {
                 good = false;
             }
-            let written = self.worker.take().is_some_and(|worker| worker.join().is_ok_and(|r| r.is_ok()));
+            let written = self
+                .worker
+                .take()
+                .is_some_and(|worker| worker.join().is_ok_and(|r| r.is_ok()));
             good && written
         }
     }
@@ -515,14 +537,35 @@ pub(crate) use writer::Logger;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{fs, sync::atomic::{AtomicUsize, Ordering}};
+    use std::{
+        fs,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
 
     #[test]
     fn journal_checks_all_records_without_accepting_an_arbitrary_suffix() {
-        let state = Snapshot { dpi: 120, backend: 2, buffer_frames: 512, volume: 65, queue_items: 2, ..Snapshot::default() };
+        let state = Snapshot {
+            dpi: 120,
+            backend: 2,
+            buffer_frames: 512,
+            volume: 65,
+            queue_items: 2,
+            ..Snapshot::default()
+        };
         let mut bytes = header(123);
-        for (index, kind) in [Kind::Started, Kind::Changed, Kind::Closed].into_iter().enumerate() {
-            bytes.extend(record(index as u64 + 1, Event { kind, time_ms: 124 + index as u64, state, lost: 0 }));
+        for (index, kind) in [Kind::Started, Kind::Changed, Kind::Closed]
+            .into_iter()
+            .enumerate()
+        {
+            bytes.extend(record(
+                index as u64 + 1,
+                Event {
+                    kind,
+                    time_ms: 124 + index as u64,
+                    state,
+                    lost: 0,
+                },
+            ));
         }
         let decoded = decode(&bytes).unwrap();
         assert_eq!(decoded.records, 3);
@@ -539,20 +582,36 @@ mod tests {
     #[test]
     fn actual_local_writer_keeps_entire_session_and_distinct_files() {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let dir = std::env::temp_dir().join(format!("pn-diag-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+        let dir = std::env::temp_dir().join(format!(
+            "pn-diag-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
         fs::create_dir(&dir).unwrap();
         let mut first = Logger::start(dir.clone()).unwrap();
         first.observe(Snapshot::default());
-        first.observe(Snapshot { phase: 2, ..Snapshot::default() });
-        first.observe(Snapshot { phase: 2, ..Snapshot::default() });
+        first.observe(Snapshot {
+            phase: 2,
+            ..Snapshot::default()
+        });
+        first.observe(Snapshot {
+            phase: 2,
+            ..Snapshot::default()
+        });
         assert!(first.finish(Kind::Closed, Snapshot::default()));
         let second = Logger::start(dir.clone()).unwrap();
         assert!(second.finish(Kind::StartupFailed, Snapshot::default()));
-        let logs: Vec<_> = fs::read_dir(&dir).unwrap().map(|entry| decode(&fs::read(entry.unwrap().path()).unwrap()).unwrap()).collect();
+        let logs: Vec<_> = fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| decode(&fs::read(entry.unwrap().path()).unwrap()).unwrap())
+            .collect();
         assert_eq!(logs.len(), 2);
         assert!(logs.iter().all(|log| !log.incomplete));
         assert!(logs.iter().any(|log| log.records == 3));
-        assert!(logs.iter().any(|log| log.text.contains("kind=startup-failed")));
+        assert!(
+            logs.iter()
+                .any(|log| log.text.contains("kind=startup-failed"))
+        );
         fs::remove_dir_all(dir).unwrap();
     }
 }

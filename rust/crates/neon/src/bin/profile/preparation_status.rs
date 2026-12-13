@@ -145,10 +145,23 @@ pub(super) fn diagnostic_summary(path: &Path) -> Result<String, String> {
     use std::fmt::Write as _;
     checked_path(path)?;
     let mut report = String::from("origin=explicit-preparation-root\n");
-    for kind in [Kind::Candidate, Kind::Native, Kind::FirstStart, Kind::Recovery, Kind::Draft, Kind::Applied] {
+    for kind in [
+        Kind::Candidate,
+        Kind::Native,
+        Kind::FirstStart,
+        Kind::Recovery,
+        Kind::Draft,
+        Kind::Applied,
+    ] {
         let status = inspect(path, kind, None);
-        writeln!(report, "kind={};status={};pending-bytes={}",
-            kind.marker(), status.code, status.pending.unwrap_or(0)).unwrap();
+        writeln!(
+            report,
+            "kind={};status={};pending-bytes={}",
+            kind.marker(),
+            status.code,
+            status.pending.unwrap_or(0)
+        )
+        .unwrap();
     }
     Ok(report)
 }

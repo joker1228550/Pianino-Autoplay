@@ -59,7 +59,9 @@ impl Category {
     fn accepts(self, name: &str) -> bool {
         fn lower_hex(text: &str, length: usize) -> bool {
             text.len() == length
-                && text.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+                && text
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
         }
         match self {
             Self::Pages => name
@@ -78,53 +80,96 @@ impl Category {
 fn page_matches(name: &str, bytes: &[u8]) -> bool {
     fn decode(name: &str, bytes: &[u8]) -> std::result::Result<(), &'static str> {
         const INVALID: &str = "Некорректная страница.";
-        let text = std::str::from_utf8(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes)).map_err(|_| INVALID)?;
+        let text = std::str::from_utf8(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes))
+            .map_err(|_| INVALID)?;
         let mut reader = JsonReader::new(text);
         let mut query = String::new();
         let mut page = 0u32;
-        reader.object(&["Version", "QueryUrl", "SavedUtcTicks", "Page"], |r, key| {
-            match key {
-                "Version" if r.number()? == "1" => (),
-                "Version" => return Err(INVALID),
-                "QueryUrl" => query = r.string()?.into_owned(),
-                "SavedUtcTicks" => {
-                    if r.number()?.parse::<u64>().map_err(|_| INVALID)? > 3155378975999999999 {
-                        return Err(INVALID);
-                    }
-                }
-                "Page" => r.object(&["Page", "HasMore", "Items"], |r, key| {
-                    match key {
-                        "Page" => page = r.number()?.parse().map_err(|_| INVALID)?,
-                        "HasMore" => { r.boolean()?; }
-                        "Items" => {
-                            let mut count = 0;
-                            r.array(|r| {
-                                count += 1;
-                                if count > 500 { return Err(INVALID); }
-                                r.object(&["Id", "Title", "Author", "CoverUrl", "Duration", "Notes", "Plays", "Downloads", "HasDuration", "HasNotes", "HasPlays", "HasDownloads"], |r, key| {
-                                    match key {
-                                        "Id" => { if r.number()?.parse::<u32>().map_err(|_| INVALID)? == 0 { return Err(INVALID); } }
-                                        "Notes" | "Plays" | "Downloads" => { r.number()?.parse::<u32>().map_err(|_| INVALID)?; }
-                                        "Title" | "Author" | "CoverUrl" | "Duration" => {
-                                            if !r.null() { r.string()?; }
-                                        }
-                                        "HasDuration" | "HasNotes" | "HasPlays" | "HasDownloads" => { r.boolean()?; }
-                                        _ => return Err(INVALID),
-                                    }
-                                    Ok(())
-                                })
-                            })?;
+        reader.object(
+            &["Version", "QueryUrl", "SavedUtcTicks", "Page"],
+            |r, key| {
+                match key {
+                    "Version" if r.number()? == "1" => (),
+                    "Version" => return Err(INVALID),
+                    "QueryUrl" => query = r.string()?.into_owned(),
+                    "SavedUtcTicks" => {
+                        if r.number()?.parse::<u64>().map_err(|_| INVALID)? > 3155378975999999999 {
+                            return Err(INVALID);
                         }
-                        _ => return Err(INVALID),
                     }
-                    Ok(())
-                })?,
-                _ => return Err(INVALID),
-            }
-            Ok(())
-        })?;
+                    "Page" => r.object(&["Page", "HasMore", "Items"], |r, key| {
+                        match key {
+                            "Page" => page = r.number()?.parse().map_err(|_| INVALID)?,
+                            "HasMore" => {
+                                r.boolean()?;
+                            }
+                            "Items" => {
+                                let mut count = 0;
+                                r.array(|r| {
+                                    count += 1;
+                                    if count > 500 {
+                                        return Err(INVALID);
+                                    }
+                                    r.object(
+                                        &[
+                                            "Id",
+                                            "Title",
+                                            "Author",
+                                            "CoverUrl",
+                                            "Duration",
+                                            "Notes",
+                                            "Plays",
+                                            "Downloads",
+                                            "HasDuration",
+                                            "HasNotes",
+                                            "HasPlays",
+                                            "HasDownloads",
+                                        ],
+                                        |r, key| {
+                                            match key {
+                                                "Id" => {
+                                                    if r.number()?
+                                                        .parse::<u32>()
+                                                        .map_err(|_| INVALID)?
+                                                        == 0
+                                                    {
+                                                        return Err(INVALID);
+                                                    }
+                                                }
+                                                "Notes" | "Plays" | "Downloads" => {
+                                                    r.number()?
+                                                        .parse::<u32>()
+                                                        .map_err(|_| INVALID)?;
+                                                }
+                                                "Title" | "Author" | "CoverUrl" | "Duration" => {
+                                                    if !r.null() {
+                                                        r.string()?;
+                                                    }
+                                                }
+                                                "HasDuration" | "HasNotes" | "HasPlays"
+                                                | "HasDownloads" => {
+                                                    r.boolean()?;
+                                                }
+                                                _ => return Err(INVALID),
+                                            }
+                                            Ok(())
+                                        },
+                                    )
+                                })?;
+                            }
+                            _ => return Err(INVALID),
+                        }
+                        Ok(())
+                    })?,
+                    _ => return Err(INVALID),
+                }
+                Ok(())
+            },
+        )?;
         reader.finish()?;
-        let query_page = query.rsplit_once("&page=").and_then(|(_, value)| value.parse::<u32>().ok());
+        let query_page = query
+            .rsplit_once("&page=")
+            .and_then(|(_, value)| value.parse::<u32>().ok());
         if query.len() > 4096
             || !query.starts_with("https://onlinesequencer.net/sequences?search=")
             || !(1..=10000).contains(&page)
@@ -191,7 +236,11 @@ impl Cache {
             if !matches!(state(&path.join(LOCK)), State::File(_)) {
                 return Err("Нет существующей блокировки выбранного кэша 3.18.7.".into());
             }
-            areas.push(Area { category, path, guard });
+            areas.push(Area {
+                category,
+                path,
+                guard,
+            });
         }
         let cache = Self {
             guards,
@@ -274,7 +323,10 @@ fn stamp(handle: &File, path: &Path, category: Category) -> Result<Stamp> {
     }
     let modified = meta.modified().map_err(|_| BAD)?;
     let mut bytes = Vec::with_capacity(meta.len() as usize);
-    handle.take(limit + 1).read_to_end(&mut bytes).map_err(|_| BAD)?;
+    handle
+        .take(limit + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|_| BAD)?;
     let after = handle.metadata().map_err(|_| BAD)?;
     if bytes.len() as u64 != meta.len()
         || after.len() != meta.len()
@@ -292,7 +344,10 @@ fn stamp(handle: &File, path: &Path, category: Category) -> Result<Stamp> {
     }
     Ok(Stamp {
         size: meta.len(),
-        modified: modified.duration_since(UNIX_EPOCH).map_err(|_| BAD)?.as_nanos(),
+        modified: modified
+            .duration_since(UNIX_EPOCH)
+            .map_err(|_| BAD)?
+            .as_nanos(),
         volume,
         file,
         hash,
@@ -369,8 +424,8 @@ impl Plan {
             for name in names {
                 area.guard.check()?;
                 let path = area.path.join(&name);
-                let item = open_candidate(&path)
-                    .and_then(|handle| stamp(&handle, &path, area.category));
+                let item =
+                    open_candidate(&path).and_then(|handle| stamp(&handle, &path, area.category));
                 let Ok(stamp) = item else {
                     skipped += 1;
                     continue;
@@ -410,7 +465,10 @@ impl Plan {
             let rows = self.candidates.iter().filter(|row| row.area == index);
             let count = rows.clone().count();
             let bytes: u64 = rows.map(|row| row.stamp.size).sum();
-            println!("category={};files={count};logical-bytes={bytes}", area.category.label());
+            println!(
+                "category={};files={count};logical-bytes={bytes}",
+                area.category.label()
+            );
         }
         println!("eligible.files={}", self.candidates.len());
         println!("eligible.logical-bytes={}", self.bytes);
@@ -495,7 +553,8 @@ fn remove(area: &Area, candidate: &Candidate) -> Result<()> {
     // SAFETY: handle has DELETE access; one-byte BOOLEAN lives through call.
     if unsafe {
         SetFileInformationByHandle(handle.as_raw_handle(), 4, (&delete as *const u8).cast(), 1)
-    } == 0 {
+    } == 0
+    {
         return Err(BAD.into());
     }
     drop(handle);
@@ -517,11 +576,7 @@ struct Outcome {
 }
 
 #[cfg(windows)]
-fn execute(
-    cache: &Cache,
-    plan: &Plan,
-    mut stop: impl FnMut() -> bool,
-) -> Outcome {
+fn execute(cache: &Cache, plan: &Plan, mut stop: impl FnMut() -> bool) -> Outcome {
     let mut result = Outcome::default();
     for (index, row) in plan.candidates.iter().enumerate() {
         if stop() {
@@ -544,7 +599,12 @@ fn execute(
     result
 }
 
-pub(super) fn apply(app: &Path, selection: &str, expected: &str, cancel: Option<&Path>) -> Result<()> {
+pub(super) fn apply(
+    app: &Path,
+    selection: &str,
+    expected: &str,
+    cancel: Option<&Path>,
+) -> Result<()> {
     let expected = revision_check::hash(expected)?;
     if let Some(cancel) = cancel {
         checked_path(cancel)?;
@@ -573,7 +633,9 @@ pub(super) fn apply(app: &Path, selection: &str, expected: &str, cancel: Option<
         if current.digest != expected {
             return Err("План очистки изменился. Ничего не удалено.".into());
         }
-        let outcome = execute(&cache, &current, || cancel.is_some_and(|p| state(p) != State::Missing));
+        let outcome = execute(&cache, &current, || {
+            cancel.is_some_and(|p| state(p) != State::Missing)
+        });
         drop(leases);
         println!("PIANINO-PORTABLE-CACHE-RESULT-1");
         println!("removed.files={}", outcome.removed);
@@ -599,7 +661,9 @@ mod tests {
         fn new() -> Self {
             static NEXT: AtomicUsize = AtomicUsize::new(0);
             let root = std::env::temp_dir().join(format!(
-                "pn-cleanup-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)
+                "pn-cleanup-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
             ));
             fs::create_dir(&root).unwrap();
             fs::create_dir_all(root.join("UserData/playlist")).unwrap();
@@ -613,12 +677,19 @@ mod tests {
         }
 
         fn area(&self, category: Category) -> PathBuf {
-            self.0.join("Cache/profiles").join(storage::portable_scope()).join(category.folder())
+            self.0
+                .join("Cache/profiles")
+                .join(storage::portable_scope())
+                .join(category.folder())
         }
 
         fn page(&self, page: u32) -> PathBuf {
-            let query = format!("https://onlinesequencer.net/sequences?search=fixture&sort=1&date=1&type=1&page={page}");
-            let path = self.area(Category::Pages).join(format!("{}.page.json", hex(&sha256(query.as_bytes()))));
+            let query = format!(
+                "https://onlinesequencer.net/sequences?search=fixture&sort=1&date=1&type=1&page={page}"
+            );
+            let path = self
+                .area(Category::Pages)
+                .join(format!("{}.page.json", hex(&sha256(query.as_bytes()))));
             fs::write(&path, format!(r#"{{"Version":1,"QueryUrl":"{query}","SavedUtcTicks":1,"Page":{{"Page":{page},"HasMore":false,"Items":[{{"Id":17,"Title":"Тест","Author":"Автор","CoverUrl":null,"Duration":"","Notes":0,"Plays":12,"Downloads":3,"HasDuration":false,"HasNotes":false,"HasPlays":true,"HasDownloads":true}}]}}}}"#)).unwrap();
             path
         }
@@ -653,7 +724,11 @@ mod tests {
         fs::write(&page, b"edit").unwrap();
         assert_ne!(first.digest, Plan::build(&cache).unwrap().digest);
         assert_eq!(fs::read(page).unwrap(), b"edit");
-        assert!(!Category::Covers.accepts(&format!("user-{}-{}.image", "a".repeat(64), "b".repeat(16))));
+        assert!(!Category::Covers.accepts(&format!(
+            "user-{}-{}.image",
+            "a".repeat(64),
+            "b".repeat(16)
+        )));
     }
 
     #[cfg(windows)]
@@ -668,14 +743,25 @@ mod tests {
         fs::write(&keep, b"keep").unwrap();
         let cache = Cache::open(&f.0, &[Category::Pages]).unwrap();
         let plan = Plan::build(&cache).unwrap();
-        let paths: Vec<_> = plan.candidates.iter().map(|row| cache.areas[row.area].path.join(&row.name)).collect();
+        let paths: Vec<_> = plan
+            .candidates
+            .iter()
+            .map(|row| cache.areas[row.area].path.join(&row.name))
+            .collect();
         assert_eq!(paths.len(), 3);
         let original_b = fs::read(&paths[1]).unwrap();
         let guard = lease(&cache.areas[0]).unwrap();
         assert!(lease(&cache.areas[0]).is_err());
-        let locked = OpenOptions::new().read(true).share_mode(0).open(&paths[1]).unwrap();
+        let locked = OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&paths[1])
+            .unwrap();
         let mut calls = 0;
-        let result = execute(&cache, &plan, || { calls += 1; calls > 2 });
+        let result = execute(&cache, &plan, || {
+            calls += 1;
+            calls > 2
+        });
         assert_eq!(result.removed, 1);
         assert_eq!(result.bytes, plan.candidates[0].stamp.size);
         assert_eq!(result.failed, 1);

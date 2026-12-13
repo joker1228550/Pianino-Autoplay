@@ -50,10 +50,12 @@ impl Format {
         match self {
             Self::Library => member_limit(name),
             Self::Diagnostics => match name {
-                "report.txt" | "system.txt" | "queue.txt" | "storage.txt" | "attempts.txt" => Ok(1024 * 1024),
+                "report.txt" | "system.txt" | "queue.txt" | "storage.txt" | "attempts.txt" => {
+                    Ok(1024 * 1024)
+                }
                 "runtime.txt" => Ok(32 * MIB),
                 _ => Err(NAME),
-            }
+            },
         }
     }
 

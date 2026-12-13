@@ -3,13 +3,13 @@
 #[path = "../bundle.rs"]
 #[allow(dead_code)]
 mod bundle;
+#[path = "../diagnostics.rs"]
+#[allow(dead_code)]
+mod diagnostics;
 #[cfg(test)]
 #[path = "../keys.rs"]
 #[allow(dead_code)]
 mod keys;
-#[path = "../diagnostics.rs"]
-#[allow(dead_code)]
-mod diagnostics;
 #[path = "../library.rs"]
 #[allow(dead_code)]
 mod library;

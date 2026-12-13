@@ -434,7 +434,10 @@ fn diagnostic_logger(ci: bool) -> Option<crate::diagnostics::Logger> {
 
 fn diagnostic_snapshot(hwnd: Handle, app: &App) -> crate::diagnostics::Snapshot {
     let (queue_phase, queue_items) = app.music.as_ref().map_or((255, u16::MAX), |panel| {
-        (panel.deck.phase as u8, panel.deck.queue.items.len().min(10_000) as u16)
+        (
+            panel.deck.phase as u8,
+            panel.deck.queue.items.len().min(10_000) as u16,
+        )
     });
     // SAFETY: the borrowed UI window is owned by the current thread.
     let dpi = unsafe { GetDpiForWindow(hwnd) };
@@ -447,15 +450,44 @@ fn diagnostic_snapshot(hwnd: Handle, app: &App) -> crate::diagnostics::Snapshot 
         | (u16::from(app.game.error) << 6)
         | (u16::from(app.sound.error) << 7)
         | (u16::from(app.music.as_ref().is_some_and(|m| m.error || m.deck.error)) << 8);
-    let mode = if app.manual.is_some() { 2 } else if app.practice.is_some() { 1 } else if app.game.open { 3 } else if app.book.text.is_some() { 4 } else { 0 };
+    let mode = if app.manual.is_some() {
+        2
+    } else if app.practice.is_some() {
+        1
+    } else if app.game.open {
+        3
+    } else if app.book.text.is_some() {
+        4
+    } else {
+        0
+    };
     crate::diagnostics::Snapshot {
         phase: app.player.read().0 as u8,
         mode,
-        dpi: u16::try_from(dpi).ok().filter(|d| (48..=768).contains(d)).unwrap_or(0),
-        backend: if app.ci { 1 } else if app.player.output_key().is_some() { 2 } else { 0 },
+        dpi: u16::try_from(dpi)
+            .ok()
+            .filter(|d| (48..=768).contains(d))
+            .unwrap_or(0),
+        backend: if app.ci {
+            1
+        } else if app.player.output_key().is_some() {
+            2
+        } else {
+            0
+        },
         buffer_frames: app.player.output_key().map_or(0, |key| key.1),
         volume: app.player.volume(),
-        midi: if app.midi.step == 3 { 3 } else if app.midi.verified { 2 } else if app.midi.step == 2 { 1 } else if app.midi.step > 3 { 4 } else { 0 },
+        midi: if app.midi.step == 3 {
+            3
+        } else if app.midi.verified {
+            2
+        } else if app.midi.step == 2 {
+            1
+        } else if app.midi.step > 3 {
+            4
+        } else {
+            0
+        },
         queue_phase,
         queue_items,
         flags,
@@ -1483,7 +1515,10 @@ pub fn launch() -> Result<(), String> {
         Err(error) => {
             let ci = std::env::args_os().any(|arg| arg == "--ci");
             if let Some(logger) = diagnostic_logger(ci) {
-                let _ = logger.finish(crate::diagnostics::Kind::StartupFailed, crate::diagnostics::Snapshot::default());
+                let _ = logger.finish(
+                    crate::diagnostics::Kind::StartupFailed,
+                    crate::diagnostics::Snapshot::default(),
+                );
             }
             return Err(error);
         }

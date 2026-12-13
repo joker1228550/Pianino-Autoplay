@@ -197,7 +197,8 @@ pub(super) fn report_text(root: &Path, mode: &str) -> Result<String, String> {
             report,
             "category={name};files={};logical-bytes={}",
             value.files, value.bytes
-        ).unwrap();
+        )
+        .unwrap();
     }
     writeln!(
         report,

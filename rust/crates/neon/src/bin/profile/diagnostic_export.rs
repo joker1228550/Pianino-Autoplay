@@ -1,10 +1,17 @@
 //! Confirmed local export of typed diagnostics. Sources are explicit.
 //! Raw legacy logs, documents, credentials, browser data, WAV/MIDI and
 //! model/worker inputs are never selected implicitly.
-use super::{destination, first_start, hex, preparation_status, probe, publication, revision_check, storage};
+use super::{
+    destination, first_start, hex, preparation_status, probe, publication, revision_check, storage,
+};
 use crate::{State, bundle, checked_path, diagnostics, state, verify};
 use pianino_midi::project_file::sha256;
-use std::{collections::{BTreeMap, BTreeSet}, fmt::Write as _, fs, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fmt::Write as _,
+    fs,
+    path::Path,
+};
 
 const BAD: &str = "Диагностический отчёт неполон, изменён или недоступен.";
 const MARKER: &str = "diagnostics.manifest";
@@ -15,7 +22,10 @@ type Result<T> = std::result::Result<T, String>;
 type Files = BTreeMap<String, Vec<u8>>;
 
 fn read(path: &Path, limit: u64) -> Result<Vec<u8>> {
-    Ok(verify::read_stable_limited(&probe(path.to_owned(), "diagnostic-source"), limit)?)
+    Ok(verify::read_stable_limited(
+        &probe(path.to_owned(), "diagnostic-source"),
+        limit,
+    )?)
 }
 
 fn queue(profile: &Path) -> String {
@@ -34,8 +44,14 @@ fn queue(profile: &Path) -> String {
             crate::queue::Repeat::One => "one",
             crate::queue::Repeat::All => "all",
         };
-        writeln!(text, "status=valid\nitems={}\nselected={}\nrepeat={repeat}\nshuffle={}",
-            queue.items.len(), queue.current.is_some(), queue.shuffle).unwrap();
+        writeln!(
+            text,
+            "status=valid\nitems={}\nselected={}\nrepeat={repeat}\nshuffle={}",
+            queue.items.len(),
+            queue.current.is_some(),
+            queue.shuffle
+        )
+        .unwrap();
     } else {
         text.push_str("status=needs-review\n");
     }
@@ -44,13 +60,20 @@ fn queue(profile: &Path) -> String {
 }
 
 fn journal_name(name: &str) -> bool {
-    let Some(value) = name.strip_prefix("session-").and_then(|s| s.strip_suffix(".pndiag")) else {
+    let Some(value) = name
+        .strip_prefix("session-")
+        .and_then(|s| s.strip_suffix(".pndiag"))
+    else {
         return false;
     };
     let parts: Vec<_> = value.split('-').collect();
-    parts.len() == 3 && parts.iter().zip([32, 8, 2]).all(|(part, len)| {
-        part.len() == len && part.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-    })
+    parts.len() == 3
+        && parts.iter().zip([32, 8, 2]).all(|(part, len)| {
+            part.len() == len
+                && part
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        })
 }
 
 fn runtime(profile: &Path) -> Result<String> {
@@ -98,7 +121,10 @@ fn runtime(profile: &Path) -> Result<String> {
             continue;
         };
         if text.len().saturating_add(log.text.len()) > diagnostics::MAX_EXPORT - 2048 {
-            return Err("Все выбранные журналы не помещаются; исходники сохранены, экспорт не урезан.".into());
+            return Err(
+                "Все выбранные журналы не помещаются; исходники сохранены, экспорт не урезан."
+                    .into(),
+            );
         }
         included += 1;
         incomplete += usize::from(log.incomplete);
@@ -152,14 +178,18 @@ fn legacy_log_status(profile: &Path) -> String {
             unavailable += 1;
         }
     }
-    format!("legacy-log-files={count}\nlegacy-log-logical-bytes={bytes}\nlegacy-log-unavailable={unavailable}\nlegacy-log-contents=excluded-untyped\n")
+    format!(
+        "legacy-log-files={count}\nlegacy-log-logical-bytes={bytes}\nlegacy-log-unavailable={unavailable}\nlegacy-log-contents=excluded-untyped\n"
+    )
 }
 
 fn sections(selection: &str) -> Result<BTreeSet<&str>> {
     let mut result = BTreeSet::new();
     for name in selection.split(',') {
-        if !matches!(name, "system" | "queue" | "runtime" | "storage" | "attempts")
-            || !result.insert(name)
+        if !matches!(
+            name,
+            "system" | "queue" | "runtime" | "storage" | "attempts"
+        ) || !result.insert(name)
         {
             return Err("Выберите system,queue,runtime,storage,attempts без повторов.".into());
         }
@@ -172,7 +202,13 @@ fn manifest(files: &Files) -> Vec<u8> {
     report.push_str("scope=redacted-local-only\nprivate-attachments=excluded\nnetwork=none\n");
     for (name, bytes) in files {
         if name != "report.txt" {
-            writeln!(report, "file={name};{};{}", bytes.len(), hex(&sha256(bytes))).unwrap();
+            writeln!(
+                report,
+                "file={name};{};{}",
+                bytes.len(),
+                hex(&sha256(bytes))
+            )
+            .unwrap();
         }
     }
     report.into_bytes()
@@ -190,7 +226,9 @@ impl Plan {
         let root = destination::Directory::acquire(profile)?;
         let selected = sections(selection)?;
         if selected.contains("attempts") != attempt.is_some() {
-            return Err("Для attempts нужен отдельно указанный каталог попытки; иначе укажите -.".into());
+            return Err(
+                "Для attempts нужен отдельно указанный каталог попытки; иначе укажите -.".into(),
+            );
         }
         let mut files = Files::new();
         for name in selected {
@@ -226,7 +264,11 @@ impl Plan {
         }
         frame.extend_from_slice(&sha256(&archive));
         root.check()?;
-        Ok(Self { files, archive, confirmation: sha256(&frame) })
+        Ok(Self {
+            files,
+            archive,
+            confirmation: sha256(&frame),
+        })
     }
 
     fn print(&self) {
@@ -247,8 +289,12 @@ pub(super) fn plan(profile: &Path, selection: &str, attempt: Option<&Path>) -> R
 }
 
 fn receipt(archive: &[u8]) -> Vec<u8> {
-    format!("PIANINO-DIAGNOSTIC-EXPORT-1\narchive.bytes={}\narchive.sha256={}\nnetwork=none\n",
-        archive.len(), hex(&sha256(archive))).into_bytes()
+    format!(
+        "PIANINO-DIAGNOSTIC-EXPORT-1\narchive.bytes={}\narchive.sha256={}\nnetwork=none\n",
+        archive.len(),
+        hex(&sha256(archive))
+    )
+    .into_bytes()
 }
 
 fn verify_archive(output: &Path, marked: bool, expected: Option<&[u8]>) -> Result<Vec<u8>> {
@@ -274,7 +320,13 @@ fn verify_archive(output: &Path, marked: bool, expected: Option<&[u8]>) -> Resul
     Ok(bytes)
 }
 
-pub(super) fn export(profile: &Path, selection: &str, attempt: Option<&Path>, expected: &str, output: &Path) -> Result<()> {
+pub(super) fn export(
+    profile: &Path,
+    selection: &str,
+    attempt: Option<&Path>,
+    expected: &str,
+    output: &Path,
+) -> Result<()> {
     first_start::isolated(output)?;
     first_start::outside_lab(profile, output)?;
     if let Some(path) = attempt {
@@ -336,11 +388,19 @@ mod tests {
 
     #[test]
     fn empty_invalid_and_duplicate_sections_are_refused() {
-        for selection in ["", "runtime,runtime", "system,../logs", "cookies", "runtime,"] {
+        for selection in [
+            "",
+            "runtime,runtime",
+            "system,../logs",
+            "cookies",
+            "runtime,",
+        ] {
             assert!(sections(selection).is_err());
         }
         assert!(sections("system,queue,runtime").is_ok());
-        assert!(journal_name("session-00000000000000000000000000000000-00000001-00.pndiag"));
+        assert!(journal_name(
+            "session-00000000000000000000000000000000-00000001-00.pndiag"
+        ));
         assert!(!journal_name("password.pndiag"));
     }
 }
