@@ -297,4 +297,102 @@ function Test-PianinoMigratedStartup {
     $evidence.migrated_draft['checks']=$evidence.notation.checks.Count-$draftChecks
     $evidence.migrated_draft['clean_ci_exits']=$evidence.closed_runs.Count-$draftRuns
     Write-Host "M1_DRAFT_ARCHIVE_WINDOW_PASS $($evidence.migrated_draft.checks) checks, exact raw text, valid score and separate MIDI"
+    # Now use the real Versions panel to restore an explicitly selected
+    # migrated manual draft. Do not open the external .pianino directly.
+    $historyRoot=Join-Path $FirstStart 'RecoveredHistory'
+    $historyProfile=Join-Path $historyRoot 'PianinoStudio/NeonPreview'
+    $historyVersions=Join-Path $historyProfile 'Versions'
+    $restoredProject=Join-Path $historyRoot 'Восстановленный черновик.pianino'
+    $versionFiles=@(Get-ChildItem -LiteralPath $historyVersions -Filter '*.pnversion' -File | Sort-Object Name -Descending)
+    if (!$disk.draft_history -or $versionFiles.Count -ne [int]$disk.draft_history_count) { throw 'No verified combined manual history' }
+    $targetIndex=-1
+    $historyHashes=@{}
+    for ($i=0;$i -lt $versionFiles.Count;$i++) {
+        $file=$versionFiles[$i]
+        if ($file.Name -ceq [string]$disk.draft_history_ui_file) { $targetIndex=$i }
+        $historyHashes[$file.FullName]=(Get-FileHash -LiteralPath $file.FullName).Hash
+    }
+    if ($targetIndex -lt 0) { throw 'Selected manual history row missing' }
+    $checks=$evidence.notation.checks.Count
+    $runs=$evidence.closed_runs.Count
+    $evidence['draft_history']=[ordered]@{explicit=$false;manual_versions=$versionFiles.Count}
+    $launch.Environment['LOCALAPPDATA']=$historyRoot
+    $launch.Environment['PIANINO_LIBRARY_DIR']=Join-Path $historyProfile 'Music'
+    $launch.Environment['PIANINO_RECOVERY_DIR']=$historyVersions
+    $launch.Environment['PIANINO_RESTORE_PROJECT']=$restoredProject
+    $launch.ArgumentList.Clear()
+    foreach ($arg in @('--ci',$Bank)) { $launch.ArgumentList.Add($arg) }
+    $child=[Diagnostics.Process]::Start($launch)
+    try {
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready 'Draft history starts empty'
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        Wait-PianinoText 'Draft history home' 315 1
+        Wait-PianinoText 'Draft history no automatic link' 286 0
+        Wait-PianinoText 'Draft history no automatic cue' 0 0
+        Wait-PianinoText 'Draft history no automatic audio' 43 0
+        $window.ClickSync(440,347)
+        Wait-PianinoText 'Draft history real panel' 180 1
+        Wait-PianinoText 'Draft history all manual rows' 181 $versionFiles.Count
+        $window.Tap(0x24)
+        for ($i=0;$i -lt $targetIndex;$i++) { $window.Tap(0x28) }
+        Wait-PianinoText 'Draft history correct selected row' 182 $targetIndex
+        Save-PianinoFrame draft-history-list Ready 880 520
+        [IO.File]::WriteAllText($restoredProject,'occupied')
+        $window.ClickSync(747,472)
+        Wait-PianinoText 'Draft history occupied target refused' 184 1
+        Wait-PianinoText 'Draft history conflict keeps panel' 180 1
+        if ([IO.File]::ReadAllText($restoredProject) -cne 'occupied') { throw 'History overwrote an existing project' }
+        [IO.File]::Delete($restoredProject)
+        $window.ClickSync(747,472)
+        Wait-PianinoText 'Draft history explicit restore closes panel' 180 0
+        Wait-PianinoText 'Draft history editor reopened' 160 1
+        Wait-PianinoText 'Draft history exact raw text length' 162 ([int]$disk.draft_raw_bytes)
+        Wait-PianinoText 'Draft history raw cursor' 163 0
+        Wait-PianinoText 'Draft history exact invalid chord' 164 ([int]$disk.draft_raw_bytes-3)
+        Wait-PianinoText 'Draft history clean restored document' 165 1
+        Wait-PianinoText 'Draft history no imported library link' 286 0
+        Wait-PianinoText 'Draft history silent' 43 0
+        Wait-PianinoText 'Draft history zero cue' 0 0
+        $restoredNotes=$window.Practice(70,0)
+        if ($restoredNotes -le 0) { throw 'Last valid music not restored' }
+        if ((Get-FileHash -LiteralPath $restoredProject).Hash -ne [string]$disk.draft_history_ui_payload_sha256) { throw 'Manual restore changed exact project bytes' }
+        Save-PianinoFrame draft-history-restored Ready 880 520
+        $window.ClickSync(747,471)
+        Wait-PianinoText 'Draft history invalid apply refused' 160 1
+        Wait-PianinoText 'Draft history last valid score retained' 70 $restoredNotes
+        Wait-PianinoText 'Draft history invalid apply silent' 43 0
+        Close-PianinoRun Ready
+    } finally {
+        if (!$child.HasExited) { $child.Kill(); [void]$child.WaitForExit(5000) }
+        $child.Dispose()
+        [void]$launch.Environment.Remove('PIANINO_RESTORE_PROJECT')
+    }
+    # Verify exact persisted file by ordinary reader after a separate restart.
+    $launch.ArgumentList.Clear()
+    foreach ($arg in @('--ci',$Bank,$restoredProject)) { $launch.ArgumentList.Add($arg) }
+    $child=[Diagnostics.Process]::Start($launch)
+    try {
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready 'Draft history project restart'
+        Set-PianinoClientSize 880 520
+        Wait-PianinoText 'Draft history restarted raw editor' 160 1
+        Wait-PianinoText 'Draft history restarted exact raw text' 162 ([int]$disk.draft_raw_bytes)
+        Wait-PianinoText 'Draft history restarted exact score' 70 $restoredNotes
+        Wait-PianinoText 'Draft history restarted silent' 43 0
+        Close-PianinoRun Ready
+    } finally {
+        if (!$child.HasExited) { $child.Kill(); [void]$child.WaitForExit(5000) }
+        $child.Dispose()
+    }
+    foreach ($file in $historyHashes.Keys) {
+        if ((Get-FileHash -LiteralPath $file).Hash -ne $historyHashes[$file]) { throw 'Manual history changed after restore' }
+    }
+    if ((Get-FileHash -LiteralPath $restoredProject).Hash -ne [string]$disk.draft_history_ui_payload_sha256) { throw 'Restart changed recovered draft' }
+    if ((Get-StartStamp $reference) -cne $referenceStamp) { throw 'Draft history touched independent reference' }
+    $evidence.draft_history.explicit=$true
+    $evidence.draft_history['checks']=$evidence.notation.checks.Count-$checks
+    $evidence.draft_history['clean_ci_exits']=$evidence.closed_runs.Count-$runs
+    Write-Host "M1_DRAFT_HISTORY_WINDOW_PASS $($evidence.draft_history.checks) checks; exact manual restoration, occupied target, restart"
 }

@@ -280,7 +280,7 @@ def recovery_offer(exe, work, native, native_hash, profile, rows, native_id, fir
             "recovery_applied": True, "recovery_manual_versions": 2}
 
 
-def draft_recovery(exe, work, first_start_root):
+def draft_recovery(exe, work, first_start_root, native, native_hash, recovery_hash):
     source = work / "draft-fixture"
     draft = source / "draft"
     versions = source / "versions"
@@ -379,9 +379,135 @@ def draft_recovery(exe, work, first_start_root):
         proofs[name] = digest((ui / name).read_bytes())
         require(proofs[name] == digest((out / name).read_bytes()), "Window fixture differs")
     print("M1_DRAFT_ARCHIVE_PASS actual .NET writer, raw notation, separate MIDI, primary/backup, indexed history, detached readback")
+    history = apply_draft_history(exe, work, first_start_root, native, native_hash,
+                                  recovery_hash, out, expected, hist, hsha)
     return {"draft_archive": True, "draft_raw_sha256": digest(snap["RawNotation"].encode("utf-8")),
             "draft_raw_bytes": len(snap["RawNotation"].encode("utf-8")), "draft_ui_sha256": proofs,
-            "draft_sha256": expected, "selected_version_sha256": hsha, "draft_source_unchanged": True}
+            "draft_sha256": expected, "selected_version_sha256": hsha, "draft_source_unchanged": True,
+            **history}
+
+
+def apply_draft_history(exe, work, first_start_root, native, native_hash,
+                        recovery_hash, draft, draft_hash, hist, hist_hash):
+    offer = work / "Recovery-offer"
+    recovered = first_start_root / "Recovered/PianinoStudio/NeonPreview"
+    destination = first_start_root / "RecoveredHistory"
+    roots = [native, offer, draft, hist]
+    before = [snapshot(path) for path in roots]
+    old_working = snapshot(recovered)
+    common = [native, native_hash, offer, recovery_hash]
+    selected = [draft, draft_hash, "primary.pianino,primary-midi.pianino",
+                hist, hist_hash, "primary.pianino"]
+    wanted = [(draft, draft_hash, "primary.pianino", "Основной черновик"),
+              (draft, draft_hash, "primary-midi.pianino", "Основная копия MIDI"),
+              (hist, hist_hash, "primary.pianino", "Основной черновик")]
+
+    def planned(common, selection):
+        report = command([exe, "--plan-draft-history", *common, *selection], 0)
+        matches = re.findall(r"^История SHA-256: ([0-9a-f]{64})$", report, re.MULTILINE)
+        require(len(matches) == 1 and "PN_PRIVATE_DRAFT_SOURCE" not in report and
+                "Черновик 🎹" not in report and "PN_PRIVATE_SESSION_SEARCH" not in report,
+                "Draft history plan missing or leaked private data")
+        return matches[0], report
+
+    def version_rows(directory):
+        rows = {}
+        for file in sorted(directory.glob("*.pnversion")):
+            raw = file.read_bytes()
+            require(raw.startswith(b"PNRCOV01") and raw[28] == 4, "Nonmanual history entry")
+            size = int.from_bytes(raw[24:28], "little")
+            title_len = int.from_bytes(raw[61:63], "little")
+            end = 63 + title_len
+            title = raw[63:end].decode("utf-8")
+            payload = raw[end + 32:]
+            require(title not in rows and len(payload) == size and
+                    digest(raw[:end]) == raw[end:end + 32].hex() and
+                    digest(payload) == raw[29:61].hex(),
+                    "Manual version header, identity or exact payload differs")
+            rows[title] = (file, payload)
+        return rows
+
+    def native_files(profile):
+        return {Path(p).as_posix(): v[0] for p, v in snapshot(profile).items()
+                if not Path(p).as_posix().startswith("Versions/")
+                and Path(p).as_posix() != "Music/studio.pns"}
+
+    plan_hash, report = planned(common, selected)
+    require(planned(common, selected)[0] == plan_hash, "Nonrepeatable history choice")
+    require(not destination.exists() and snapshot(recovered) == old_working,
+            "Planning modified the working copy")
+    for i, (path, sha, name, _) in enumerate(wanted, 1):
+        require(f"selection={i:02};{sha};{name};{digest((path / name).read_bytes())}\n" in report,
+                "History plan not bound to exact project")
+    require("selection=04;" not in report and ";backup.pianino;" not in report,
+            "Unselected project was included")
+    apply = [exe, "--apply-draft-history", *common]
+    check = [exe, "--check-draft-history", *common]
+    command([*apply, destination, "0" * 64, *selected], 3)
+    command([*apply, destination, plan_hash, draft, draft_hash, "primary.pianino"], 3)
+    command([*apply, destination, plan_hash, draft, draft_hash, "primary.pianino,primary.pianino"], 3)
+    command([*apply, destination, plan_hash, draft, draft_hash, "../primary.pianino"], 3)
+    command([*apply, destination, plan_hash, draft, draft_hash, "primary-text.pianino"], 3)
+    require(not destination.exists(), "Refused selection wrote a profile")
+    command([*apply, draft / "Nested", plan_hash, *selected], 3)
+    require(not (draft / "Nested").exists(), "History preparation overlaps archive")
+    tampered = work / "Tampered-draft-history"
+    shutil.copytree(draft, tampered)
+    project = tampered / "primary.pianino"
+    raw = project.read_bytes()
+    project.write_bytes(raw[:-1] + bytes([raw[-1] ^ 1]))
+    command([*apply, destination, plan_hash, tampered, draft_hash,
+             "primary.pianino,primary-midi.pianino", hist, hist_hash, "primary.pianino"], 3)
+    require(not destination.exists(), "Damaged archive was applied")
+    # Preserve old immutable source and old recovery copy; write only new root.
+    command([*apply, destination, plan_hash, *selected], 0)
+    command([*check, destination, plan_hash, *selected], 0)
+    marker = (destination / "applied-recovery.manifest").read_bytes()
+    require(marker.startswith(b"PIANINO-APPLIED-DRAFT-HISTORY-1\n")
+            and digest(marker) == plan_hash, "Wrong combined receipt")
+    profile = destination / "PianinoStudio/NeonPreview"
+    require(native_files(profile) == native_files(recovered), "Library/queue/assets changed")
+    require((profile / "Music/studio.pns").read_bytes() ==
+            (recovered / "Music/studio.pns").read_bytes(), "Confirmed session changed")
+    rows = version_rows(profile / "Versions")
+    old = version_rows(recovered / "Versions")
+    require(len(rows) == 5 and len(old) == 2, "Manual versions omitted or duplicated")
+    for title, (_, payload) in old.items():
+        require(rows[title][1] == payload, "Prior recovery document changed")
+    for i, (path, _, name, label) in enumerate(wanted, 1):
+        title = f"Перенос {i:02} · {label}"
+        require(rows[title][1] == (path / name).read_bytes(), "Wrong selected history project")
+    raw_title = "Перенос 01 · Основной черновик"
+    raw_file, raw_project = rows[raw_title]
+    prepared = snapshot(destination)
+    command([*apply, destination, plan_hash, *selected], 3)
+    require(snapshot(destination) == prepared, "Existing recovered history overwritten")
+    data = raw_file.read_bytes()
+    raw_file.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
+    command([*check, destination, plan_hash, *selected], 3)
+    raw_file.write_bytes(data)
+    command([*check, destination, plan_hash, *selected], 0)
+    # History-only profile intentionally has no imported session.
+    standalone = work / "History-only"
+    standalone_common = [native, native_hash, "-", "-"]
+    standalone_choice = [draft, draft_hash, "backup.pianino"]
+    standalone_hash, _ = planned(standalone_common, standalone_choice)
+    command([exe, "--apply-draft-history", *standalone_common,
+             standalone, standalone_hash, *standalone_choice], 0)
+    command([exe, "--check-draft-history", *standalone_common,
+             standalone, standalone_hash, *standalone_choice], 0)
+    solo = standalone / "PianinoStudio/NeonPreview"
+    solo_rows = version_rows(solo / "Versions")
+    require(not (solo / "Music/studio.pns").exists() and native_files(solo) == native_files(recovered)
+            and len(solo_rows) == 1 and solo_rows["Перенос 01 · Резервный черновик"][1]
+            == (draft / "backup.pianino").read_bytes(), "History-only copy imported extra data")
+    require([snapshot(path) for path in roots] == before and snapshot(recovered) == old_working,
+            "History integration changed source or previous working copy")
+    print("M1_DRAFT_HISTORY_PASS selected two archives, five exact manual versions, session optional, stale/duplicate/corrupt selection refused")
+    return {"draft_history": True, "draft_history_sha256": plan_hash,
+            "draft_history_count": len(rows), "draft_history_selected": 3,
+            "draft_history_ui_file": raw_file.name, "draft_history_ui_payload_sha256": digest(raw_project),
+            "draft_history_only_sha256": standalone_hash}
 
 
 def run(exe, work, first_start_root=None):
@@ -537,7 +663,8 @@ def run(exe, work, first_start_root=None):
                               switching["first_start_native_sha256"], profile, rows, first_id, first_start_root)
     require(snapshot(candidate) == staged and snapshot(profile) == before and not target.exists(),
             "Switching changed original or active profile")
-    drafts = draft_recovery(exe, work, first_start_root)
+    drafts = draft_recovery(exe, work, first_start_root, work / "Switch-lab/revisions/rev-b",
+                            switching["first_start_native_sha256"], recovery["recovery_sha256"])
     return {"schema": "pianino.profile-disk-proof.v1", **switching, **mapping, **preferences, **recovery, **drafts, "map_tamper_refused": True,
             "settings_and_queue_tamper_refused": True, "commit": os.environ.get("GITHUB_SHA"),
             "plan_sha256": sha, "archive_sha256": digest(archive.read_bytes()),
