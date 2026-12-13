@@ -76,6 +76,27 @@ impl Fixture {
         fs::read_to_string(self.0.join(name)).unwrap()
     }
 
+    fn history(&self, command: &str, output: Option<&Path>) -> Result<(), String> {
+        use std::ffi::OsString;
+        let mut args: Vec<OsString> = vec![
+            command.into(),
+            self.0.join("Native").into_os_string(),
+            self.marker("Native", "native.manifest").into(),
+            self.0.join("Offer").into_os_string(),
+            self.marker("Offer", "recovery.manifest").into(),
+        ];
+        if let Some(output) = output {
+            args.push(output.as_os_str().to_owned());
+            args.push(self.stored("history.sha").into());
+        }
+        args.extend([
+            self.0.join("DraftArchive").into_os_string(),
+            self.marker("DraftArchive", "draft.manifest").into(),
+            "primary.pianino".into(),
+        ]);
+        switch_command(&args).expect("recognized history command")
+    }
+
     fn run(&self, operation: &str, output: &Path) -> Result<(), String> {
         let roots = self.roots();
         let native = self.0.join("Native");
@@ -102,6 +123,8 @@ impl Fixture {
                 &native, &self.marker("Native", "native.manifest"), &roots.settings, &roots.playlist,
             ),
             "plan-draft" => draft_archive::plan(&self.0.join("draft"), None),
+            "plan-history" => self.history("--plan-draft-history", None),
+            "history" => self.history("--apply-draft-history", Some(output)),
             _ => panic!("unexpected operation"),
         }
     }
@@ -117,6 +140,7 @@ impl Fixture {
                 &self.0.join("Native"), &self.marker("Native", "native.manifest"),
                 &self.0.join("Offer"), &self.marker("Offer", "recovery.manifest"), output, true,
             ),
+            "history" => self.history("--check-draft-history", Some(output)),
             _ => panic!("unexpected check"),
         }
     }
@@ -150,7 +174,8 @@ impl Fixture {
         self.plan_hash("plan-offer", "Восстановление SHA-256: ", "offer.sha");
         self.run("offer", &self.0.join("Offer")).unwrap();
         self.plan_hash("plan-draft", "Черновики SHA-256: ", "draft.sha");
-        self.run("draft", &self.0.join("Draft")).unwrap();
+        self.run("draft", &self.0.join("DraftArchive")).unwrap();
+        self.plan_hash("plan-history", "История SHA-256: ", "history.sha");
     }
 }
 
@@ -194,7 +219,7 @@ fn worker() {
 fn abrupt_exit_and_partial_write_at_every_receipt_boundary() {
     let f = Fixture::new();
     f.baseline();
-    let sources = ["App", "Candidate", "Native", "Offer", "draft", "Draft"];
+    let sources = ["App", "Candidate", "Native", "Offer", "draft", "DraftArchive"];
     let before: Vec<_> = sources.iter().map(|p| snapshot(&f.0.join(p))).collect();
     for (operation, marker) in [
         ("candidate", "candidate.manifest"),
@@ -203,6 +228,7 @@ fn abrupt_exit_and_partial_write_at_every_receipt_boundary() {
         ("offer", "recovery.manifest"),
         ("draft", "draft.manifest"),
         ("applied", "applied-recovery.manifest"),
+        ("history", "applied-recovery.manifest"),
     ] {
         for phase in ["root-created", "payload-verified", "partial-receipt", "prepared", "renamed", "published"] {
             let output = f.0.join(format!("{operation}-{phase}"));
@@ -246,9 +272,10 @@ fn missing_parent_occupied_output_and_unavailable_source_are_read_only() {
     assert!(f.run("first", &absent).is_err());
     assert!(!f.0.join("not-mounted").exists());
     let before = snapshot(&f.0.join("Native"));
+    let hash = f.marker("Native", "native.manifest");
     fs::rename(f.0.join("Native"), f.0.join("Offline")).unwrap();
     let output = f.0.join("NoSource");
-    let result = first_start::prepare(&f.0.join("Native"), &"0".repeat(64), &output, None);
+    let result = first_start::prepare(&f.0.join("Native"), &hash, &output, None);
     assert!(result.is_err() && !output.exists());
     fs::rename(f.0.join("Offline"), f.0.join("Native")).unwrap();
     assert_eq!(snapshot(&f.0.join("Native")), before);
@@ -269,4 +296,28 @@ fn exclusive_windows_source_handle_refuses_recovery_without_output() {
     drop(locked);
     assert_eq!(fs::read(&primary).unwrap(), original);
     f.run("draft", &output).unwrap();
+}
+
+#[test]
+fn publication_never_replaces_a_final_or_pending_name() {
+    let f = Fixture::new();
+    let output = f.0.join("Манифест");
+    fs::create_dir(&output).unwrap();
+    let root = destination::Directory::acquire(&output).unwrap();
+    let marker = output.join("draft.manifest");
+    let pending = output.join("draft.manifest.pending");
+    fs::write(&marker, b"original-final").unwrap();
+    assert!(publication::ready(&root, &output, "draft.manifest", b"new").is_err());
+    assert!(!pending.exists());
+    fs::write(&pending, b"original-pending").unwrap();
+    // Exercise the same no-replace syscall used by the commit path if a
+    // competing destination appeared after preflight.
+    assert!(publication::move_new(&pending, &marker).is_err());
+    assert_eq!(fs::read(&marker).unwrap(), b"original-final");
+    assert_eq!(fs::read(&pending).unwrap(), b"original-pending");
+    fs::remove_file(&marker).unwrap();
+    assert!(publication::ready(&root, &output, "draft.manifest", b"new").is_err());
+    assert_eq!(fs::read(&pending).unwrap(), b"original-pending");
+    assert!(!marker.exists());
+    drop(root);
 }

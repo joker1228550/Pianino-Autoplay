@@ -510,7 +510,7 @@ def apply_draft_history(exe, work, first_start_root, native, native_hash,
             "draft_history_only_sha256": standalone_hash}
 
 
-def preparation_status(exe, work, first_start_root, candidate, native, draft, history):
+def preparation_status(exe, work, first_start_root, candidate, native, draft):
     """Inspect exact real preparation outputs without mutating or trusting markers alone."""
     def report(path, kind, expected, status):
         text = command([exe, "--inspect-preparation", path, kind, expected], 0)
@@ -719,7 +719,7 @@ def run(exe, work, first_start_root=None):
     drafts = draft_recovery(exe, work, first_start_root, work / "Switch-lab/revisions/rev-b",
                             switching["first_start_native_sha256"], recovery["recovery_sha256"])
     status = preparation_status(exe, work, first_start_root, candidate,
-                                work / "Switch-lab/revisions/rev-b", drafts, recovery)
+                                work / "Switch-lab/revisions/rev-b", drafts)
     return {"schema": "pianino.profile-disk-proof.v1", **switching, **mapping, **preferences, **recovery, **drafts, **status, "map_tamper_refused": True,
             "settings_and_queue_tamper_refused": True, "commit": os.environ.get("GITHUB_SHA"),
             "plan_sha256": sha, "archive_sha256": digest(archive.read_bytes()),
