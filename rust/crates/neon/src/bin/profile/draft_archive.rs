@@ -505,11 +505,7 @@ pub(super) fn check(output: &Path, expected: &str) -> Result<()> {
 /// Select exact, already verified native project images. Never open a path
 /// named by the operator or inside the legacy JSON. An unavailable or
 /// duplicated choice refuses the whole request before a working copy exists.
-pub(super) fn selected(
-    output: &Path,
-    expected: &str,
-    names: &[&str],
-) -> Result<Vec<Vec<u8>>> {
+pub(super) fn selected(output: &Path, expected: &str, names: &[&str]) -> Result<Vec<Vec<u8>>> {
     let mut archive = load_checked(output, expected)?;
     names
         .iter()

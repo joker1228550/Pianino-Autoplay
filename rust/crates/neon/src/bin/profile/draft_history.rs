@@ -57,7 +57,9 @@ impl<'a> Request<'a> {
         };
         let tail = args.get(first..).ok_or(BAD)?;
         if tail.is_empty() || tail.len() % 3 != 0 || tail.len() / 3 > MAX_ARCHIVES {
-            return Err("Выберите от одного до восьми архивов: каталог, SHA-256, имена проектов.".into());
+            return Err(
+                "Выберите от одного до восьми архивов: каталог, SHA-256, имена проектов.".into(),
+            );
         }
         let native = Path::new(args.get(1).ok_or(BAD)?);
         let hash = arg(args, 2)?;
@@ -146,8 +148,7 @@ impl<'a> Request<'a> {
         let mut ordinal = 0;
         for selection in &self.selections {
             let hash = hex(&selection.digest);
-            let projects =
-                draft_archive::selected(selection.archive, &hash, &selection.names)?;
+            let projects = draft_archive::selected(selection.archive, &hash, &selection.names)?;
             for (name, bytes) in selection.names.iter().zip(projects) {
                 total = total.checked_add(bytes.len()).ok_or(BAD)?;
                 if total > MAX_SELECTED_BYTES {
