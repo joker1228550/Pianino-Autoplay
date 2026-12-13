@@ -47,10 +47,20 @@ unsafe extern "system" {
 unsafe extern "system" {
     fn GetStockObject(kind: i32) -> Handle;
     fn CreateFontW(
-        height: i32, width: i32, escapement: i32, orientation: i32,
-        weight: i32, italic: u32, underline: u32, strikeout: u32,
-        charset: u32, out_precision: u32, clip_precision: u32,
-        quality: u32, pitch_and_family: u32, face: *const u16,
+        height: i32,
+        width: i32,
+        escapement: i32,
+        orientation: i32,
+        weight: i32,
+        italic: u32,
+        underline: u32,
+        strikeout: u32,
+        charset: u32,
+        out_precision: u32,
+        clip_precision: u32,
+        quality: u32,
+        pitch_and_family: u32,
+        face: *const u16,
     ) -> Handle;
     fn DeleteObject(object: Handle) -> i32;
 }
@@ -218,7 +228,11 @@ fn spawn_worker(exe: PathBuf, args: Vec<OsString>, job: Job) -> Result<Worker> {
             }
         })
         .map_err(|_| "Не удалось создать фоновую задачу.")?;
-    Ok(Worker { job, work, progress })
+    Ok(Worker {
+        job,
+        work,
+        progress,
+    })
 }
 
 fn args(command: &str, root: &Path) -> Vec<OsString> {
@@ -329,35 +343,32 @@ impl Panel {
             EXPORT,
             usable && stopped && self.verified.as_ref().is_some_and(|(j, _)| Some(j) == row),
         );
-        let detail =
-            match row {
-                Some(j) => format!(
-                    "{} · попытка {} · {}",
-                    j.id,
-                    j.attempt.map_or_else(|| "—".into(), |n| n.to_string()),
-                    if !bound || !self.fresh {
-                        "Список не подтверждён"
-                    } else if self.worker.as_ref().is_some_and(|active| {
-                        active.job.id == j.id && active.job.attempt == j.attempt
-                    }) {
-                        "Фоновая команда выполняется в этом окне"
-                    } else {
-                        j.phase.label()
-                    },
-                ),
-                None => "Выберите задачу. Автозапуск выключен.".into(),
-            };
-        put(hwnd, DETAIL, &detail);
-        let same_attempt = |job: &Job| {
-            row.is_some_and(|j| j.id == job.id && j.attempt == job.attempt)
+        let detail = match row {
+            Some(j) => format!(
+                "{} · попытка {} · {}",
+                j.id,
+                j.attempt.map_or_else(|| "—".into(), |n| n.to_string()),
+                if !bound || !self.fresh {
+                    "Список не подтверждён"
+                } else if self.worker.as_ref().is_some_and(|active| {
+                    active.job.id == j.id && active.job.attempt == j.attempt
+                }) {
+                    "Фоновая команда выполняется в этом окне"
+                } else {
+                    j.phase.label()
+                },
+            ),
+            None => "Выберите задачу. Автозапуск выключен.".into(),
         };
+        put(hwnd, DETAIL, &detail);
+        let same_attempt =
+            |job: &Job| row.is_some_and(|j| j.id == job.id && j.attempt == job.attempt);
         let progress = if !bound {
             Progress::default().label(false)
         } else if let Some(w) = self.worker.as_ref().filter(|w| same_attempt(&w.job)) {
-            w.progress.lock().map_or_else(
-                |_| "Прогресс окон не подтверждён".into(),
-                |p| p.label(true),
-            )
+            w.progress
+                .lock()
+                .map_or_else(|_| "Прогресс окон не подтверждён".into(), |p| p.label(true))
         } else if let Some((_, p)) = self.progress.as_ref().filter(|(j, _)| same_attempt(j)) {
             p.label(false)
         } else {
@@ -613,11 +624,15 @@ impl Panel {
         }
         if self.worker.as_ref().is_some_and(|w| w.work.is_finished()) {
             let w = self.worker.take().expect("finished");
-            let result = w.work
+            let result = w
+                .work
                 .join()
                 .unwrap_or_else(|_| Err("Фоновое распознавание прервано.".into()));
             let progress = w.progress.lock().map_or(
-                Progress { invalid: true, ..Progress::default() },
+                Progress {
+                    invalid: true,
+                    ..Progress::default()
+                },
                 |p| *p,
             );
             self.progress = Some((w.job, progress));
@@ -775,15 +790,34 @@ fn layout(hwnd: Handle, dpi: u32) {
     // Segoe UI follows the monitor's DPI rather than retaining a tiny stock
     // font after a DPI transition. All child controls share one owned HFONT.
     let font = unsafe {
-        CreateFontW(-scale(14, dpi), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0,
-                    wide("Segoe UI").as_ptr())
+        CreateFontW(
+            -scale(14, dpi),
+            0,
+            0,
+            0,
+            400,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            5,
+            0,
+            wide("Segoe UI").as_ptr(),
+        )
     };
     for c in controls() {
         let [x, y, w, h] = c.rect.map(|v| scale(v, dpi));
         // SAFETY: only children of the current owner-thread window.
         unsafe {
             MoveWindow(item(hwnd, c.id), x, y, w, h, 1);
-            SendMessageW(item(hwnd, c.id), 0x30, if font == 0 { GetStockObject(17) } else { font }, 1);
+            SendMessageW(
+                item(hwnd, c.id),
+                0x30,
+                if font == 0 { GetStockObject(17) } else { font },
+                1,
+            );
         }
     }
     PANEL.with(|slot| {
