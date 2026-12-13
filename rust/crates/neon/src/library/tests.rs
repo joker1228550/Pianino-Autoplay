@@ -168,7 +168,7 @@ fn reject_corruption_and_invalid_records_even_after_rehashing() {
     }
     data.truncate(data.len() - 32);
     for n in 0..data.len() {
-        assert!(Index::decode(&data[..n]).is_none());
+        assert!(Index::decode(&data[..n], &dir).is_none());
     }
     for offset in [0, 16, 20, 31, 32, 68, 69] {
         let mut bad = data.clone();
@@ -179,7 +179,7 @@ fn reject_corruption_and_invalid_records_even_after_rehashing() {
     }
     let mut dup = lib.index.clone();
     dup.songs[1].id = 1;
-    let bytes = dup.encode().unwrap();
+    let bytes = dup.encode(&dir).unwrap();
     fs::write(&lib.path, bytes).unwrap();
     assert!(Library::open(dir.clone()).is_err());
     fs::remove_dir_all(dir).unwrap();
@@ -414,9 +414,9 @@ fn metadata_block_rejects_missing_ids_duplicates_bad_tags_and_truncation() {
     assert!(Library::open(dir.clone()).is_err());
     data[start + 15] ^= 1;
     data.truncate(data.len() - 32);
-    assert_eq!(Index::decode(&data), Some(lib.index));
+    assert_eq!(Index::decode(&data, &dir), Some(lib.index));
     for n in start..data.len() {
-        assert!(Index::decode(&data[..n]).is_none());
+        assert!(Index::decode(&data[..n], &dir).is_none());
     }
     // Recalculate a valid SHA-256 after each corruption. Structural checks
     // must still reject duplicate tag names, duplicate IDs and unknown IDs.
@@ -605,7 +605,7 @@ fn rehashed_invalid_set_ids_titles_members_and_undo_are_rejected() {
     let mut data = fs::read(&lib.path).unwrap();
     data.truncate(data.len() - 32);
     for n in start..data.len() {
-        assert!(Index::decode(&data[..n]).is_none());
+        assert!(Index::decode(&data[..n], &dir).is_none());
     }
     // Four bytes of empty metadata, next set ID, count, A={1}, B={2,3},
     // then the inverse move from B to A for song 2.
@@ -1080,7 +1080,7 @@ fn manual_order_rejects_rehashed_wrong_owners_and_non_permutations() {
     // u32 count, global [2,1,3], set 1 [3,1].
     assert_eq!(data.len() - start, 68);
     for n in start..data.len() {
-        assert!(Index::decode(&data[..n]).is_none());
+        assert!(Index::decode(&data[..n], &dir).is_none());
     }
     for (at, value) in [
         (0, 0),
@@ -1103,7 +1103,7 @@ fn manual_order_rejects_rehashed_wrong_owners_and_non_permutations() {
     }
     data[start + 16] = 1;
     data[start + 24] = 2;
-    assert!(Index::decode(&data).is_none());
+    assert!(Index::decode(&data, &dir).is_none());
     fs::remove_dir_all(dir).unwrap();
 }
 
@@ -1584,5 +1584,111 @@ fn pending_sets_can_be_deferred_without_replanning_songs_or_exposing_any_group_e
     );
     again.rename(1, "Иная версия").unwrap();
     assert_eq!(again.without_pending_sets(stale).unwrap_err(), CONFLICT);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn moving_profile_preserves_hidden_snapshot_and_independent_external_song() {
+    let root = temp("move");
+    let dir = root.join("Музыка");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    let bytes = snapshot("qwe");
+    let id = lib.save_snapshot(&bytes, "Проект", None, None).unwrap();
+    let name = lib.songs()[0].path.file_name().unwrap().to_owned();
+    // A generated-looking basename outside the index directory stays absolute.
+    let external = root.join("pn-song-2-abc-0.pianino");
+    fs::write(&external, snapshot("q")).unwrap();
+    lib.add(vec![(external.clone(), sha256(&snapshot("q")))])
+        .unwrap();
+    lib.favorite(&[id], true).unwrap();
+    let set = lib.create_set("Сцена", &[id, 2]).unwrap();
+    lib.shift_song(Some(set), id, true).unwrap();
+    lib.remove(&[id]).unwrap();
+    let raw = fs::read(&lib.path).unwrap();
+    assert!(raw.starts_with(PORTABLE));
+    drop(lib);
+    let moved = root.join("Смена папки 🎹");
+    fs::rename(&dir, &moved).unwrap();
+    let mut lib = Library::open(moved.clone()).unwrap();
+    assert_eq!(fs::read(&lib.path).unwrap(), raw);
+    assert_eq!(lib.songs()[0].path, external);
+    lib.undo().unwrap();
+    assert_eq!(lib.ordered_ids(Some(set)), [2, id]);
+    assert_eq!(lib.songs()[0].path, moved.join(name));
+    assert!(lib.songs()[0].favorite);
+    assert_eq!(fs::read(&lib.songs()[0].path).unwrap(), bytes);
+    assert_eq!(lib.songs()[1].path, external);
+    assert_eq!(Library::open(moved).unwrap().index, lib.index);
+    assert!(!dir.exists());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn legacy_snapshot_upgrades_on_real_edit_only_in_original_profile() {
+    let dir = temp("legacy-path");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    let a = snapshot("q");
+    let id = lib.save_snapshot(&a, "Песня", None, None).unwrap();
+    // Serialize with no local matches to reproduce the former absolute layout.
+    let original = lib.index.encode(&dir.join("other")).unwrap();
+    assert!(original.starts_with(MAGIC));
+    fs::write(&lib.path, &original).unwrap();
+    let mut lib = Library::open(dir.clone()).unwrap();
+    assert_eq!(lib.save_snapshot(&a, "Песня", None, None).unwrap(), id);
+    assert_eq!(fs::read(&lib.path).unwrap(), original);
+    lib.favorite(&[id], true).unwrap();
+    let upgraded = fs::read(&lib.path).unwrap();
+    assert!(upgraded.starts_with(PORTABLE));
+    assert_eq!(Library::open(dir.clone()).unwrap().index, lib.index);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn portable_paths_are_canonical_and_reject_traversal_even_with_a_new_checksum() {
+    let dir = temp("validate");
+    let mut lib = Library::open(dir.clone()).unwrap();
+    let id = lib
+        .save_snapshot(&snapshot("q"), "Имя", None, None)
+        .unwrap();
+    let song = &lib.songs()[0];
+    let name = managed_path(song, &dir).unwrap();
+    let raw = fs::read(&lib.path).unwrap();
+    let start = raw.len() - 32 - name.len() - 4;
+    assert_eq!(&raw[start + 4..raw.len() - 32], name.as_bytes());
+    for n in 0..raw.len() - 32 {
+        assert!(Index::decode(&raw[..n], &dir).is_none());
+    }
+    let hash: String = song.digest.iter().map(|b| format!("{b:02x}")).collect();
+    let local = format!("pn-import-123-4-0/{hash}.mid");
+    assert!(managed_name(&local, id, &song.digest));
+    assert!(!managed_name(&local, id, &[0; 32]));
+    for bad in [
+        "../part.mid",
+        r"..\piece.mid",
+        "./song",
+        "pn-song-1-1-64.pianino",
+        "pn-song-2-ab-0.pianino",
+        "pn-song-1-ff-+2.pianino",
+        "pn-song-01-2-1.pianino",
+        "pn-song-1-11-01.pianino",
+        "pn-song-1-11-2.pianino:stream",
+        &format!("pn-import-123-4-0/../{hash}.mid"),
+        &format!("pn-import-123-4-0/{hash}.exe"),
+        &format!("pn-import-123-4-0/{hash}.mid/extra"),
+        &format!("pn-import-123-4-0/{}.mid", "0".repeat(64)),
+        &format!("pn-import-123-4-0//{hash}.mid"),
+    ] {
+        let mut damaged = raw[..start].to_vec();
+        damaged.extend((bad.len() as u32).to_le_bytes());
+        damaged.extend(bad.as_bytes());
+        damaged.extend(sha256(&damaged));
+        fs::write(&lib.path, &damaged).unwrap();
+        assert!(Library::open(dir.clone()).is_err(), "{bad}");
+    }
+    // The absolute-only schemas must not start accepting relative names.
+    let mut old = raw[PORTABLE.len()..raw.len() - 32].to_vec();
+    old.extend(sha256(&old));
+    fs::write(&lib.path, old).unwrap();
+    assert!(Library::open(dir.clone()).is_err());
     fs::remove_dir_all(dir).unwrap();
 }

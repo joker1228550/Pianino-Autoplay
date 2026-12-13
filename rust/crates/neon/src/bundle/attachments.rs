@@ -271,4 +271,69 @@ fn attached_original_requires_the_same_hash_in_the_score_workspace() {
     assert_eq!(saved.tracks[0].original_hash(), Some(sha256(ORIGINAL)));
 }
 
+#[test]
+fn moved_profile_exports_the_same_zip_and_keeps_attachments_bound() {
+    let f = Fixture::new();
+    let mut lib = f.open();
+    let source = assets(PNG, ORIGINAL, true, false);
+    let archive = f.save(&source);
+    import(&lib, archive.clone(), &STOP)
+        .unwrap()
+        .apply(&mut lib)
+        .unwrap();
+    fs::remove_file(archive).unwrap();
+    let id = lib.songs()[0].id;
+    lib.rename(id, "Концертный дуэт").unwrap();
+    let backup = |lib: &mut Library, name: &str| {
+        let path = f.0.join(name);
+        export(lib, None, path.clone(), &STOP)
+            .unwrap()
+            .apply(lib)
+            .unwrap();
+        fs::read(path).unwrap()
+    };
+    let before = backup(&mut lib, "До.zip");
+    let old = lib.directory().to_owned();
+    let old_song = lib.songs()[0].path.clone();
+    let index = fs::read(old.join("music.pnlib")).unwrap();
+    drop(lib);
+
+    let mut parent = f.0.clone();
+    for n in 1..=10 {
+        parent.push(format!("Записи с большой сцены {n}"));
+    }
+    fs::create_dir_all(&parent).unwrap();
+    let moved = parent.join("Музыка");
+    fs::rename(&old, &moved).unwrap();
+    let expected = moved.join(old_song.strip_prefix(&old).unwrap());
+    assert!(expected.to_str().unwrap().encode_utf16().count() > 260);
+    // The old location now has the same song but none of its attachments.
+    fs::create_dir_all(old_song.parent().unwrap()).unwrap();
+    let bytes = &source[&format!("songs/{ID}.autoplay")];
+    fs::write(&old_song, bytes).unwrap();
+
+    let mut lib = Library::open(moved.clone()).unwrap();
+    let song = &lib.songs()[0];
+    assert_eq!(song.id, id);
+    assert_eq!(song.path, expected);
+    assert_eq!(song.title, "Концертный дуэт");
+    assert_eq!(lib.tags(id), ["тема"]);
+    assert!(lib.checked(id));
+    assert!(
+        lib.relink(id, old_song.clone())
+            .unwrap_err()
+            .contains("ZIP")
+    );
+    let after = backup(&mut lib, "После.zip");
+    assert_eq!(before, after);
+    let files = zip::read(&after).unwrap();
+    let doc = manifest::parse(&files["library.json"]).unwrap();
+    let track = &doc.tracks[0];
+    assert_eq!(&files[&song_key(track)], bytes);
+    assert_eq!(files[&cover_key(track)], PNG);
+    assert_eq!(files[&original_key(&sha256(ORIGINAL))], ORIGINAL);
+    assert_eq!(fs::read(moved.join("music.pnlib")).unwrap(), index);
+    assert_eq!(fs::read(old_song).unwrap(), *bytes);
+}
+
 mod interop;
