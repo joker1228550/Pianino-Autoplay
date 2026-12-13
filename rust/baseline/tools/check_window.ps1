@@ -173,7 +173,11 @@ public sealed class PianinoWindowProbe {
         CheckOwner();
         const uint noChildren = 0x0040, updateNow = 0x0100;
         bool oversized = width > GetSystemMetrics(78) || height > GetSystemMetrics(79);
-        if (!oversized) {
+        if (oversized) {
+            // Stabilize an off-desktop client before any controls or bitmap
+            // handles are acquired. Waiting inside PrintWindow is too late.
+            Thread.Sleep(130);
+        } else {
             if (!RedrawWindow(handle, IntPtr.Zero, IntPtr.Zero, noChildren | updateNow))
                 throw new InvalidOperationException("Could not repaint the resized client.");
             if (GetUpdateRect(handle, IntPtr.Zero, false)) return false;
@@ -183,9 +187,9 @@ public sealed class PianinoWindowProbe {
         // surface after WM_PAINT, especially on the 1366 -> 1024 transition.
         // Let the compositor present the smaller surface before the first
         // capture. Never retry a complete image or a hash mismatch.
-        // Allow the same interval for an oversized surface. Controls can
-        // run during this interval. Only PrintWindow needs the pixels.
-        surfaceReady = shrinkingClient || oversized
+        // Visible controls can run during this interval. Wait for the
+        // smaller surface before acquiring the destination bitmap.
+        surfaceReady = shrinkingClient && !oversized
             ? Stopwatch.GetTimestamp() + (130L * Stopwatch.Frequency + 999L) / 1000L
             : 0;
         int[] size = Client();
@@ -344,10 +348,12 @@ public sealed class PianinoWindowProbe {
         }
         return new int[] { colors.Count, nonblack, bright, sampled };
     }
-    public void Capture(IntPtr dc) {
+    public void WaitForSurface() {
         long ticks;
         while ((ticks = surfaceReady - Stopwatch.GetTimestamp()) > 0)
             Thread.Sleep((int)Math.Ceiling(1000.0 * ticks / Stopwatch.Frequency));
+    }
+    public void Capture(IntPtr dc) {
         CheckOwner();
         // PrintWindow is synchronous. Bound a stalled WM_PRINT handler by
         // terminating only the child whose Process object we created.
@@ -529,6 +535,7 @@ function Get-PianinoBitmap($Target, [int]$Width, [int]$Height) {
             throw
         }
     }
+    $Target.WaitForSurface()
     $bitmap = [Drawing.Bitmap]::new($Width, $Height, [Drawing.Imaging.PixelFormat]::Format32bppRgb)
     try {
         $canvas = [Drawing.Graphics]::FromImage($bitmap)
