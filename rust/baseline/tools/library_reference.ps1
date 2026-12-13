@@ -1,8 +1,6 @@
 # Optional live service measurement in the Windows reference lab only.
 # Keep external availability independent of the deterministic window tests.
 function Test-PianinoPublicReference {
-    . "$PSScriptRoot/library_startup.ps1"
-    Test-PianinoPortableStartup
     if ($env:GITHUB_ACTIONS -ne 'true') { return }
     Push-Location (Join-Path $PSScriptRoot '../..')
     try {

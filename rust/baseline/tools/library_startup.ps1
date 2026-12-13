@@ -8,13 +8,13 @@ function Test-PianinoPortableStartup {
     $clean=[IO.Directory]::CreateDirectory((Join-Path $root 'Профиль')).FullName
     $exePath=Join-Path $portable 'Pianino Studio.exe'
     $bankPath=Join-Path $portable 'bank.bin'
-    $home=Join-Path $portable 'neon-etude.mid'
+    $externalEtude=Join-Path $portable 'neon-etude.mid'
     [IO.File]::Copy($Exe,$exePath)
     [IO.File]::Copy($Bank,$bankPath)
     $bankHash=(Get-FileHash -LiteralPath $bankPath).Hash
     $before=$evidence.notation.checks.Count
     $runs=$evidence.closed_runs.Count
-    $proof=[ordered]@{physical_input=$false;external_midi=$false;bank_sha256=$bankHash;ordinary_launch=$false;rejected=[Collections.Generic.List[object]]::new()}
+    $proof=[ordered]@{physical_input=$false;external_midi=$false;bank_sha256=$bankHash;exe_sha256=(Get-FileHash -LiteralPath $exePath).Hash.ToLowerInvariant();ordinary_launch=$false;rejected=[Collections.Generic.List[object]]::new()}
     $evidence['portable_startup']=$proof
     $keyProfile='F2,F3,F4'
     $launch=[Diagnostics.ProcessStartInfo]::new($exePath)
@@ -22,6 +22,7 @@ function Test-PianinoPortableStartup {
     $launch.WorkingDirectory=$working
     $launch.Environment['LOCALAPPDATA']=$clean
     $launch.Environment['PIANINO_OFFLINE_METADATA']='1'
+    if ($proof.exe_sha256 -ne $evidence.exe_sha256) { throw 'Portable copied a different executable' }
     # Without --ci, the ready window has a normal title. No playback is sent.
     $child=[Diagnostics.Process]::Start($launch)
     try {
@@ -41,7 +42,9 @@ function Test-PianinoPortableStartup {
     }
     # Keep the same bank and no external demo, including a conflicting file
     # in the current working directory. The implicit score is embedded.
-    [IO.File]::WriteAllBytes((Join-Path $working 'neon-etude.mid'),[byte[]](1,2,3))
+    $foreignEtude=Join-Path $working 'neon-etude.mid'
+    [IO.File]::WriteAllBytes($foreignEtude,[byte[]](1,2,3))
+    $foreignHash=(Get-FileHash -LiteralPath $foreignEtude).Hash
     foreach ($stage in 'Default','New','BankOnly','Explicit') {
         $launch.ArgumentList.Clear()
         $launch.ArgumentList.Add('--ci')
@@ -97,8 +100,10 @@ function Test-PianinoPortableStartup {
             $child.Dispose()
         }
     }
-    if ([IO.File]::Exists($home) -or [IO.Directory]::GetFiles($portable).Count -ne 2 -or
-        (Get-FileHash -LiteralPath $bankPath).Hash -ne $bankHash) {
+    if ([IO.File]::Exists($externalEtude) -or [IO.Directory]::GetFiles($portable).Count -ne 2 -or
+        (Get-FileHash -LiteralPath $bankPath).Hash -ne $bankHash -or
+        (Get-FileHash -LiteralPath $exePath).Hash.ToLowerInvariant() -ne $proof.exe_sha256 -or
+        (Get-FileHash -LiteralPath $foreignEtude).Hash -ne $foreignHash) {
         throw 'Portable startup wrote its program directory or changed the bank'
     }
     $proof['checks']=$evidence.notation.checks.Count-$before

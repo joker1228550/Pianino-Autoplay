@@ -57,9 +57,24 @@ def validate(exe, bank, proof, commit):
     if (startup.get("ordinary_launch") is not True
             or startup.get("external_midi") is not False
             or startup.get("bank_sha256", "").lower() != BANK
+            or startup.get("exe_sha256", "").lower() != digest(exe)
             or startup.get("clean_ci_exits") != 4
             or startup.get("rejected") != ["MissingScore", "WrongBank", "MissingBank", "NewWithScore"]):
         raise ValueError("missing successful two-file startup evidence")
+    observed = startup.get("observations", [])
+    expected = {
+        f"Portable {stage} {kind}": (metric, value)
+        for stage, notes in [("Default", 83), ("New", 83), ("BankOnly", 83), ("Explicit", 6)]
+        for kind, metric, value in [("notes", 70, notes), ("silent", 43, 0)]
+    }
+    expected.update({
+        "Portable independent draft": (175, 1),
+        "Portable blank draft": (162, 0),
+        "Portable cancelled blank draft": (30, 0),
+    })
+    if (len(observed) != len(expected) or startup.get("checks") != len(expected)
+            or {row["step"]: (row["metric"], row["value"]) for row in observed} != expected):
+        raise ValueError("incomplete or unexpected startup observations")
 
 
 def package(exe_path, bank_path, receipt, commit, output):

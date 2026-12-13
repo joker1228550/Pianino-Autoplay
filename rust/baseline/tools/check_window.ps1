@@ -934,6 +934,21 @@ function Close-PianinoRun([string]$Expected) {
     })
 }
 
+function Wait-PianinoText([string]$Step,[int]$Metric,[int]$Expected) {
+    $deadline=$clock.ElapsedMilliseconds+3500
+    do {
+        $got=$window.Practice($Metric,0)
+        if ($got -eq $Expected) {
+            $evidence.notation.checks.Add([ordered]@{step=$Step;metric=$Metric;value=$got})
+            return
+        }
+        Start-Sleep -Milliseconds 12
+    } while ($clock.ElapsedMilliseconds -lt $deadline)
+    $size=$window.Client()
+    Save-PianinoFrame text-failure $window.State() $size[0] $size[1]
+    throw "Notation $Step. Metric $Metric expected $Expected, observed $got."
+}
+
 $priorClientFrame = $env:PIANINO_CLIENT_FRAME
 $clientTemp = Join-Path $OutputDir ([guid]::NewGuid().ToString() + '.bgrx')
 try {
@@ -945,6 +960,16 @@ try {
     $hudTemp = Join-Path $OutputDir ([guid]::NewGuid().ToString() + '.bgra')
     $info.Environment['PIANINO_HUD_FRAME'] = $hudTemp
     $info.WorkingDirectory = Split-Path -Parent $Exe
+    # Check the exact two-file startup before the unrelated large-window
+    # capture tests. Keep the full regression and all its acceptance rules.
+    $profileRoot = [IO.Directory]::CreateDirectory((Join-Path $OutputDir ([guid]::NewGuid().ToString()))).FullName
+    $fixtureDir = Split-Path -Parent $Midi
+    $evidence['notation']=[ordered]@{checks=[Collections.Generic.List[object]]::new()}
+    . "$PSScriptRoot/library_startup.ps1"
+    Test-PianinoPortableStartup
+    $evidence.portable_startup['observations']=@($evidence.notation.checks.ToArray())
+    [IO.Directory]::Delete($profileRoot,$true)
+    $profileRoot=$null
     foreach ($item in @('--ci','--extended-keys', $Bank, $Midi)) { $info.ArgumentList.Add($item) }
     $child = [Diagnostics.Process]::Start($info)
     $window = Get-PianinoWindow
@@ -4125,20 +4150,6 @@ Version: 3.2
     # T07. Real WM_CHAR input, including a surrogate pair and comments,
     # remains local to the draft even with the extended shortcut profile.
     $evidence['notation']=[ordered]@{checks=[Collections.Generic.List[object]]::new()}
-    function Wait-PianinoText([string]$Step,[int]$Metric,[int]$Expected) {
-        $deadline=$clock.ElapsedMilliseconds+3500
-        do {
-            $got=$window.Practice($Metric,0)
-            if ($got -eq $Expected) {
-                $evidence.notation.checks.Add([ordered]@{step=$Step;metric=$Metric;value=$got})
-                return
-            }
-            Start-Sleep -Milliseconds 12
-        } while ($clock.ElapsedMilliseconds -lt $deadline)
-        $size=$window.Client()
-        Save-PianinoFrame text-failure $window.State() $size[0] $size[1]
-        throw "Notation $Step. Metric $Metric expected $Expected, observed $got."
-    }
     $keyProfile='F2,F3,F4'
     $textFile=Join-Path $profileRoot 'Writing.mid'
     $textProject=[IO.Path]::ChangeExtension($textFile,'pianino')
