@@ -756,7 +756,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         && ((190..=200).contains(&wp)
             || (230..=237).contains(&wp)
             || (240..=285).contains(&wp)
-            || wp == 287)
+            || (287..=294).contains(&wp))
     {
         return Some(music::metric(app, wp));
     }

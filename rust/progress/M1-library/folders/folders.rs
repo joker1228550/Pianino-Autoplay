@@ -54,7 +54,21 @@ mod scanner {
         COMPLETE.store(0, Ordering::Relaxed);
         CANCEL_AT.store(cancel_at.unwrap_or(usize::MAX), Ordering::Relaxed);
         CANCELLED.store(cancel_at == Some(0), Ordering::Relaxed);
-        prepare(paths, &CANCELLED)
+        let mut events = Vec::new();
+        let result = prepare(paths, &CANCELLED, |n, total| events.push((n, total)));
+        if let Some(&(last, total)) = events.last() {
+            assert!(total > 0 && last <= total);
+            assert!(events.iter().copied().eq((0..=last).map(|n| (n, total))));
+            if let Ok(batch) = &result {
+                assert_eq!((last, total), (batch.len(), batch.len()));
+            }
+            if let Some(when) = cancel_at {
+                assert_eq!(last + 1, when);
+            }
+        } else {
+            assert!(result.is_err());
+        }
+        result
     }
 }
 

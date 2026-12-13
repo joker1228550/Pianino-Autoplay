@@ -33,7 +33,8 @@ impl Layout {
             (Append, 442, 32, 111, "В конец"),
             (Archive, 563, 32, 90, "ZIP…"),
             (Queue, w - 186, 32, 150, "Очередь"),
-            (Add, 36, 94, 149, "+ Добавить…"),
+            (Add, 36, 94, 94, "Файлы…"),
+            (Folder, 140, 94, 94, "Папка…"),
             (
                 All,
                 36,
@@ -49,7 +50,7 @@ impl Layout {
             (Details, 424, 130, 138, "Сведения…"),
             (Review, 572, 130, 153, "На проверку"),
             (Arrange, 730, 130, w - 766, "Действия…"),
-            (Search, 195, 94, w - 674, "Найти музыку"),
+            (Search, 244, 94, w - 723, "Найти музыку"),
             (Sets, w - 469, 94, 120, "Подборки"),
             (Starred, w - 339, 94, 148, "Избранное"),
             (
@@ -220,7 +221,7 @@ impl Canvas<'_> {
             let (a, b) = if p.lib.songs().is_empty() {
                 (
                     "Добавьте первую композицию",
-                    "Выберите файлы или перетащите сюда папку. Поддерживаются MIDI, TXT, .autoplay и .pianino.",
+                    "Выберите файлы или папку либо перетащите их сюда. Форматы — MIDI, TXT, .autoplay и .pianino.",
                 )
             } else {
                 (
@@ -359,7 +360,17 @@ impl Canvas<'_> {
                     p.view.rows.len()
                 )
             });
-        let (tip, ink) = if !p.message.is_empty() {
+        let status;
+        let (tip, ink) = if let Some((done, total)) = p.progress() {
+            status = if total == 0 {
+                "Собираем список файлов. Esc отменяет добавление.".to_owned()
+            } else {
+                format!(
+                    "Проверено файлов  {done} из {total}     ·     Esc отменяет добавление всей группы"
+                )
+            };
+            (status.as_str(), CYAN)
+        } else if !p.message.is_empty() {
             (
                 p.message.as_str(),
                 if p.error {
@@ -372,8 +383,6 @@ impl Canvas<'_> {
             )
         } else if p.name.is_some() {
             ("Enter сохраняет название, Esc отменяет ввод.", MUTED)
-        } else if p.busy() {
-            ("Проверяем файлы. Esc отменяет импорт.", CYAN)
         } else if p.arranging
             && (p.view.favorites
                 || p.view.unchecked

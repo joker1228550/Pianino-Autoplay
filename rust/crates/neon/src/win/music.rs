@@ -11,7 +11,7 @@ use std::{
     fs,
     sync::{
         Arc,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     thread::JoinHandle,
 };
@@ -46,6 +46,7 @@ pub enum Action {
     Clear,
     Restore,
     Add,
+    Folder,
     Search,
     Sets,
     Starred,
@@ -76,7 +77,14 @@ enum Confirm {
     Changed(Id, [u8; 32]),
 }
 
+#[derive(Default)]
+struct Counts {
+    done: AtomicUsize,
+    total: AtomicUsize,
+}
 struct Scan {
+    counts: Arc<Counts>,
+    displayed: (usize, usize),
     cancelled: Arc<AtomicBool>,
     job: JoinHandle<Result<Files, String>>,
 }
@@ -128,6 +136,12 @@ impl Panel {
     }
     pub fn busy(&self) -> bool {
         self.scan.is_some()
+    }
+    pub fn progress(&self) -> Option<(usize, usize)> {
+        let scan = self.scan.as_ref()?;
+        let count = scan.counts.done.load(Ordering::Acquire);
+        let total = scan.counts.total.load(Ordering::Relaxed);
+        Some((count, total))
     }
     pub fn removing(&self) -> bool {
         matches!(self.confirm, Some(Confirm::Remove(_)))
@@ -196,6 +210,12 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
         return if k == 190 { 0 } else { -1 };
     };
     match k {
+        288 => p.progress().map_or(0, |v| v.0 as isize),
+        289 => p.progress().map_or(0, |v| v.1 as isize),
+        291 => isize::from(p.message.starts_with("Добавлено или восстановлено  0.")),
+        292 => isize::from(p.message.starts_with("Импорт отменён")),
+        293 => isize::from(p.focus == Folder),
+        294 => isize::from(p.focus == Add),
         281 => p.resume.is_some() as isize,
         282 => p
             .resume
@@ -349,7 +369,11 @@ pub(super) fn read(path: &Path) -> Result<(Input, [u8; 32]), String> {
     let input = Input::read(path, &data)?;
     Ok((input, sha256(&data)))
 }
-fn prepare(paths: Vec<PathBuf>, cancelled: &AtomicBool) -> Result<Files, String> {
+fn prepare(
+    paths: Vec<PathBuf>,
+    cancelled: &AtomicBool,
+    mut progress: impl FnMut(usize, usize),
+) -> Result<Files, String> {
     let mut files = Vec::new();
     for path in paths {
         if cancelled.load(Ordering::Relaxed) {
@@ -386,7 +410,9 @@ fn prepare(paths: Vec<PathBuf>, cancelled: &AtomicBool) -> Result<Files, String>
     if files.is_empty() {
         return Err("В папке нет MIDI, TXT или проектов Pianino".into());
     }
-    let mut valid = Vec::with_capacity(files.len());
+    let total = files.len();
+    progress(0, total);
+    let mut valid = Vec::with_capacity(total);
     for path in files {
         if cancelled.load(Ordering::Relaxed) {
             return Err("Импорт отменён".into());
@@ -397,26 +423,55 @@ fn prepare(paths: Vec<PathBuf>, cancelled: &AtomicBool) -> Result<Files, String>
                 path.file_name().unwrap_or_default().to_string_lossy()
             )
         })?;
+        if cancelled.load(Ordering::Relaxed) {
+            return Err("Импорт отменён".into());
+        }
         valid.push((path, digest));
+        progress(valid.len(), total);
     }
     Ok(valid)
 }
-fn start(hwnd: Handle, p: &mut Panel, paths: Vec<PathBuf>) -> Result<(), String> {
+fn start(hwnd: Handle, p: &mut Panel, paths: Vec<PathBuf>, ci: bool) -> Result<(), String> {
     if paths.is_empty() || p.busy() {
         return Ok(());
     }
     let cancelled = Arc::new(AtomicBool::new(false));
     let flag = cancelled.clone();
+    let counts = Arc::new(Counts::default());
+    let worker = counts.clone();
+    // Only the private test process can hold a batch at a known file boundary.
+    let pause = ci
+        && paths.len() == 1
+        && std::env::var_os("PIANINO_PAUSE_SCAN")
+            .is_some_and(|name| paths[0].file_name() == Some(name.as_os_str()));
     let job = std::thread::Builder::new()
         .name("music-import".into())
-        .spawn(move || prepare(paths, &flag))
+        .spawn(move || {
+            prepare(paths, &flag, |done, total| {
+                if done == 0 {
+                    worker.total.store(total, Ordering::Relaxed);
+                }
+                worker.done.store(done, Ordering::Release);
+                if pause && done == 1 {
+                    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+                    while !flag.load(Ordering::Relaxed) && std::time::Instant::now() < deadline {
+                        std::thread::sleep(std::time::Duration::from_millis(10));
+                    }
+                }
+            })
+        })
         .map_err(|_| "Не удалось начать проверку файлов")?;
     // SAFETY: owned timer, no callback, no data pointers.
     if unsafe { SetTimer(hwnd, TIMER, 80, 0) } == 0 {
         cancelled.store(true, Ordering::Relaxed);
         return Err("Импорт недоступен".into());
     }
-    p.scan = Some(Scan { cancelled, job });
+    p.scan = Some(Scan {
+        cancelled,
+        job,
+        counts,
+        displayed: (0, 0),
+    });
     p.notice(
         "Проверяем файлы. Esc отменит добавление всей группы.",
         false,
@@ -447,6 +502,14 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
         return;
     }
     if !p.scan.as_ref().is_some_and(|s| s.job.is_finished()) {
+        // Existing timer coalesces fast readers into one repaint per tick.
+        if let Some(counts) = p.progress()
+            && let Some(s) = p.scan.as_mut()
+            && s.displayed != counts
+        {
+            s.displayed = counts;
+            invalidate(hwnd);
+        }
         return;
     }
     stop_timer(hwnd);
@@ -711,15 +774,14 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
             p.transfer = Some(Transfer::new(app.last_import.is_some()));
             p.focus = Archive;
         }
-        Add => {
-            let paths = if app.ci {
-                std::env::var_os("PIANINO_LIBRARY_INPUT")
-                    .map(|s| std::env::split_paths(&s).collect())
-                    .unwrap_or_default()
+        Add | Folder => {
+            p.focus = a;
+            let paths = if a == Folder {
+                document::pick_folder(hwnd, app.ci)?
             } else {
-                document::pick_music(hwnd)?
+                document::pick_music(hwnd, app.ci)?
             };
-            start(hwnd, p, paths)?;
+            start(hwnd, p, paths, app.ci)?;
         }
         Search => p.focus = Search,
         Sets => p.open_sets(),
@@ -831,6 +893,7 @@ fn key(p: &mut Panel, wp: usize, page: usize) -> Option<Action> {
         } else if p.arranging && !p.busy() {
             &[
                 Add,
+                Folder,
                 Search,
                 Sets,
                 Starred,
@@ -854,6 +917,7 @@ fn key(p: &mut Panel, wp: usize, page: usize) -> Option<Action> {
         } else {
             &[
                 Add,
+                Folder,
                 Search,
                 Sets,
                 Starred,
@@ -957,7 +1021,7 @@ pub(super) fn route(
             let files = document::music_drop(wp);
             if !p.busy() && p.name.is_none() && p.card.is_none() && p.picker.is_none() {
                 p.confirm = None;
-                if let Err(e) = files.and_then(|paths| start(hwnd, p, paths)) {
+                if let Err(e) = files.and_then(|paths| start(hwnd, p, paths, app.ci)) {
                     p.notice(e, true)
                 }
             }

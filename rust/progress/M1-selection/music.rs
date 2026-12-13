@@ -55,7 +55,9 @@ pub fn check(l: &Layout) -> usize {
                         hits += 1;
                     };
                     let buttons = l.music_buttons(&p);
-                    for action in [All, Reset, Details, Review, Sets, Arrange] {
+                    for action in [
+                        Add, Folder, Search, All, Reset, Details, Review, Sets, Arrange,
+                    ] {
                         assert_eq!(buttons.iter().any(|b| b.0 == action), p.name.is_none());
                     }
                     for a in [Up, Down, Clear, Restore, Duplicates, Locate, SaveStudio] {
@@ -77,6 +79,11 @@ pub fn check(l: &Layout) -> usize {
                             .is_none()
                             .then_some(if arranging { Duplicates } else { Insert }),
                     );
+                    point(108, 94, p.name.is_none().then_some(Add));
+                    point(135, 94, None);
+                    point(186, 94, p.name.is_none().then_some(Folder));
+                    point(239, 94, None);
+                    point(340, 94, p.name.is_none().then_some(Search));
                     point(232, 32, p.name.is_none().then_some(Session));
                     point(780, 130, p.name.is_none().then_some(Arrange));
                     // Keep a direct route to import even in an empty library.

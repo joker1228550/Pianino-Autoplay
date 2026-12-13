@@ -7,6 +7,7 @@ on:
       - ".github/workflows/pianino-rust3187-reference.yml"
       - "rust/baseline/tools/reference_render.py"
       - "rust/baseline/tools/check_window.ps1"
+      - "rust/baseline/tools/library_*.ps1"
       - "rust/baseline/tools/interop/**"
       - "rust/baseline/tools/check_stems.py"
       - "rust/crates/neon/**"

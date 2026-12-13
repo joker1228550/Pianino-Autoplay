@@ -56,6 +56,7 @@ public sealed class PianinoWindowProbe {
         handle = w;
         CheckOwner();
     }
+    public IntPtr WindowHandle { get { CheckOwner(); return handle; } }
     private void CheckOwner() {
         uint pid;
         if (child.HasExited || handle == IntPtr.Zero || GetWindowThreadProcessId(handle, out pid) == 0 || pid != child.Id)
@@ -3192,7 +3193,7 @@ public static class PianinoDropProbe {
     public static int Send(Process child, int id) {
         IntPtr w = child.MainWindowHandle;
         uint pid;
-        if (id < 1 || id > 5 || child.HasExited || w == IntPtr.Zero ||
+        if (id < 1 || id > 8 || child.HasExited || w == IntPtr.Zero ||
             GetWindowThreadProcessId(w, out pid) == 0 || pid != child.Id)
             throw new InvalidOperationException("Expected an owned fixture window.");
         if ((GetWindowLongPtrW(w, -20).ToInt64() & 0x10) == 0)
@@ -5420,6 +5421,14 @@ Version: 3.2
     $evidence.library['clean_exits']=$evidence.closed_runs.Count-$libRuns
     Write-Host "M1_LIBRARY_PASS $($evidence.library.checks) checks, $($evidence.library.clean_exits) clean exits"
 
+
+    # M1.51. Use fresh child processes, isolated libraries and the same
+    # release executable and sensor checks as the other library scenarios.
+    . "$PSScriptRoot/library_dialog.ps1"
+    . "$PSScriptRoot/library_choice.ps1"
+    . "$PSScriptRoot/library_drop.ps1"
+    Test-PianinoLibraryDrop
+    Test-PianinoLibraryChoice
 
     # M1.41. Four launches share only this test library and its queue.
     $qRoot=[IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Проверка очереди')).FullName

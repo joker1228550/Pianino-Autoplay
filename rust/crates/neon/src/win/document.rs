@@ -9,6 +9,8 @@ use crate::notes::{
 use std::ffi::OsString;
 use std::os::windows::ffi::OsStringExt;
 
+mod folder;
+
 #[repr(C)]
 struct OpenFile {
     size: u32,
@@ -245,7 +247,62 @@ fn music_selection(buf: &[u16], offset: usize) -> Result<Vec<PathBuf>, &'static 
     }
 }
 
-pub(super) fn pick_music(hwnd: Handle) -> Result<Vec<PathBuf>, String> {
+// Only an explicit test launch can override the shell's initial directory.
+// Never fall back to the user's last folder if the fixture is unavailable.
+fn initial_directory(ci: bool) -> Result<Option<Vec<u16>>, String> {
+    if !ci {
+        return Ok(None);
+    }
+    let Some(path) = std::env::var_os("PIANINO_LIBRARY_NATIVE_PICKER") else {
+        return Ok(None);
+    };
+    let initial = wide(path.to_str().ok_or(BAD_PATH)?);
+    if !music_path(&initial[..initial.len() - 1])?.is_dir() {
+        return Err(BAD_PATH.into());
+    }
+    Ok(Some(initial))
+}
+
+// Common dialogs may restore their last directory instead of the hint.
+// An automated confirmation must never scan a user profile in that case.
+fn checked_selection(
+    paths: Vec<PathBuf>,
+    initial: Option<&[u16]>,
+    folder: bool,
+) -> Result<Vec<PathBuf>, String> {
+    if let Some(initial) = initial.filter(|_| !paths.is_empty()) {
+        let dir = music_path(initial.strip_suffix(&[0]).ok_or(BAD_PATH)?)?;
+        let expected = dir.canonicalize().map_err(|_| BAD_PATH)?;
+        for path in &paths {
+            let candidate = if folder {
+                path.as_path()
+            } else {
+                path.parent().ok_or(BAD_PATH)?
+            };
+            if candidate.canonicalize().map_err(|_| BAD_PATH)? != expected {
+                return Err(BAD_PATH.into());
+            }
+        }
+    }
+    Ok(paths)
+}
+
+pub(super) fn pick_folder(hwnd: Handle, ci: bool) -> Result<Vec<PathBuf>, String> {
+    let initial = initial_directory(ci)?;
+    if ci && initial.is_none() {
+        return Ok(Vec::new());
+    }
+    let paths = folder::pick(hwnd, initial.as_deref())?;
+    checked_selection(paths, initial.as_deref(), true)
+}
+
+pub(super) fn pick_music(hwnd: Handle, ci: bool) -> Result<Vec<PathBuf>, String> {
+    let initial = initial_directory(ci)?;
+    if ci && initial.is_none() {
+        return Ok(std::env::var_os("PIANINO_LIBRARY_INPUT")
+            .map(|s| std::env::split_paths(&s).collect())
+            .unwrap_or_default());
+    }
     let filter = wide("Партии Pianino\0*.mid;*.midi;*.txt;*.autoplay;*.pianino\0Все файлы\0*.*\0");
     let title = wide("Моя музыка · добавить файлы");
     let mut buf = vec![0u16; MUSIC_UNITS];
@@ -258,6 +315,9 @@ pub(super) fn pick_music(hwnd: Handle) -> Result<Vec<PathBuf>, String> {
     dialog.file = buf.as_mut_ptr();
     dialog.max_file = buf.len() as u32;
     dialog.title = title.as_ptr();
+    if let Some(path) = &initial {
+        dialog.folder = path.as_ptr();
+    }
     // Same as Open, with OFN_ALLOWMULTISELECT in Explorer mode.
     dialog.flags = 0x80000 | 0x02000000 | 0x800 | 8 | 4 | 0x1000 | 0x200;
     // SAFETY: all buffers remain live for the synchronous dialog.
@@ -269,7 +329,8 @@ pub(super) fn pick_music(hwnd: Handle) -> Result<Vec<PathBuf>, String> {
             _ => Err("Не удалось открыть окно выбора файлов".into()),
         };
     }
-    music_selection(&buf, dialog.offset as usize).map_err(String::from)
+    let paths = music_selection(&buf, dialog.offset as usize)?;
+    checked_selection(paths, initial.as_deref(), false)
 }
 
 pub(super) fn music_drop(handle: Handle) -> Result<Vec<PathBuf>, String> {
@@ -544,6 +605,9 @@ pub(super) fn local_drop(id: usize) -> Option<Handle> {
     let names = match id {
         1..=3 => &files[id - 1..id],
         4 => &files[..2],
+        6 => &["Моя папка 🎹", "Соло.mid"],
+        7 => &["Ошибка в конце"],
+        8 => &["Долгая проверка"],
         _ => return None,
     };
     let mut list = String::new();
@@ -586,6 +650,37 @@ fn fixture(names: &str) -> Option<Handle> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fixture_scope_checks_every_parent_and_never_constrains_normal_sessions() {
+        assert!(initial_directory(false).unwrap().is_none());
+        let dir = std::env::current_dir().unwrap();
+        let units = wide(dir.to_str().unwrap());
+        let initial = Some(units.as_slice());
+        let other = dir.parent().unwrap();
+        let files = vec![dir.join("Ноты 🎹.txt"), dir.join("Соло.mid")];
+        assert_eq!(
+            checked_selection(files.clone(), initial, false).unwrap(),
+            files
+        );
+        assert_eq!(
+            checked_selection(vec![dir.clone()], initial, true).unwrap(),
+            [dir.clone()]
+        );
+        assert!(
+            checked_selection(Vec::new(), initial, false)
+                .unwrap()
+                .is_empty()
+        );
+        let mut outside = files;
+        outside.push(other.join("Другая.mid"));
+        assert!(checked_selection(outside.clone(), initial, false).is_err());
+        assert!(checked_selection(vec![other.into()], initial, true).is_err());
+        assert_eq!(
+            checked_selection(outside.clone(), None, false).unwrap(),
+            outside
+        );
+    }
 
     #[test]
     fn explorer_music_paths_use_utf16_offsets_and_keep_selection_order() {
