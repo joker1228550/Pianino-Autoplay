@@ -2,7 +2,7 @@
 //! transition. The GUI only starts the adjacent Rust worker, never a shell.
 use super::*;
 mod theme;
-use crate::recognition_ui::{self as protocol, Action, Job, Progress};
+use crate::recognition_ui::{self as protocol, Action, Cache, Job, Progress};
 use std::{
     cell::Cell,
     ffi::OsString,
@@ -33,6 +33,9 @@ const EXPORT: usize = 116;
 const STATUS: usize = 117;
 const DETAIL: usize = 118;
 const PROGRESS: usize = 119;
+const CHECK_CACHE: usize = 120;
+const SAVE_WINDOWS: usize = 121;
+const RESUME: usize = 122;
 
 #[link(name = "user32")]
 unsafe extern "system" {
@@ -81,6 +84,7 @@ enum Task {
     Change,
     Plan(PathBuf),
     Verify(Job),
+    Checkpoints(Job),
     Export,
 }
 
@@ -112,6 +116,7 @@ struct Panel {
     needs_refresh: bool,
     proposal: Option<Proposal>,
     verified: Option<(Job, String)>,
+    checked_cache: Option<(Job, Cache)>,
     last_poll: Instant,
 }
 
@@ -370,11 +375,22 @@ impl Panel {
             (RECOVER, Action::Recover),
             (RETRY, Action::Retry),
             (VERIFY, Action::Verify),
+            (CHECK_CACHE, Action::Checkpoints),
         ] {
             enabled(
                 hwnd,
                 id,
                 usable && row.is_some_and(|j| j.allows(action, !stopped)),
+            );
+        }
+        for (id, action) in [(SAVE_WINDOWS, Action::RunCheckpoint), (RESUME, Action::Resume)] {
+            enabled(
+                hwnd,
+                id,
+                usable && row.is_some_and(|j| j.allows(action, !stopped))
+                    && self.checked_cache.as_ref().is_some_and(|(job, cache)| {
+                        Some(job) == row && cache.allows(action)
+                    }),
             );
         }
         enabled(
@@ -429,6 +445,7 @@ impl Panel {
 
     fn refresh(&mut self) -> Result<()> {
         let a = args("--recognition-list", self.root()?);
+        self.checked_cache = None;
         self.last_poll = Instant::now();
         self.submit(Task::List, a)?;
         self.needs_refresh = false;
@@ -469,6 +486,9 @@ impl Panel {
         {
             self.verified = None;
         }
+        if self.checked_cache.as_ref().is_some_and(|(j, _)| !self.rows.contains(j)) {
+            self.checked_cache = None;
+        }
     }
 
     fn dispatch(&mut self, hwnd: Handle, id: usize) -> Result<()> {
@@ -485,6 +505,7 @@ impl Panel {
             self.root = Some(path(hwnd, ROOT)?);
             self.proposal = None;
             self.verified = None;
+            self.checked_cache = None;
             self.progress = None;
             self.needs_refresh = false;
             self.replace_rows(hwnd, Vec::new());
@@ -574,6 +595,9 @@ impl Panel {
         }
         let action = match id {
             RUN => Action::Run,
+            CHECK_CACHE => Action::Checkpoints,
+            SAVE_WINDOWS => Action::RunCheckpoint,
+            RESUME => Action::Resume,
             CANCEL => Action::Cancel,
             RECOVER => Action::Recover,
             RETRY => Action::Retry,
@@ -584,17 +608,32 @@ impl Panel {
         if !job.allows(action, self.worker.is_some()) {
             return Err("Действие недоступно для текущей попытки.".into());
         }
+        if matches!(action, Action::RunCheckpoint | Action::Resume)
+            && !self.checked_cache.as_ref().is_some_and(|(checked, cache)| {
+                checked == &job && cache.allows(action)
+            })
+        {
+            return Err("Сначала проверьте контрольные точки выбранной задачи.".into());
+        }
         let mut a = job_args(action.command(), &root, &job)?;
-        if action == Action::Run {
+        if action.starts_worker() {
             a.push(path(hwnd, MODEL)?.into_os_string());
             self.progress = None;
+            self.checked_cache = None;
             self.worker = Some(spawn_worker(self.exe.clone(), a, job)?);
             self.last_poll = Instant::now();
-            notice(hwnd, "Распознавание запущено вручную. Можно отменить.");
+            notice(hwnd, match action {
+                Action::RunCheckpoint => "Запуск с сохранением окон. Можно отменить.",
+                Action::Resume => "Продолжение после проверки кэша. Можно отменить.",
+                _ => "Распознавание с нуля. Можно отменить.",
+            });
         } else {
             let task = if action == Action::Verify {
                 self.verified = None;
                 Task::Verify(job)
+            } else if action == Action::Checkpoints {
+                self.checked_cache = None;
+                Task::Checkpoints(job)
             } else {
                 Task::Change
             };
@@ -645,6 +684,17 @@ impl Panel {
                     }
                     _ => notice(hwnd, "Результат не подтверждён."),
                 },
+                (Task::Checkpoints(job), Ok(text)) => match Cache::parse(&text) {
+                    Ok(cache) if self.rows.contains(&job) => {
+                        notice(hwnd, &cache.label());
+                        self.checked_cache = Some((job, cache));
+                    }
+                    _ => notice(hwnd, "Контрольные точки не подтверждены."),
+                },
+                (Task::Checkpoints(_), Err(_)) => {
+                    self.checked_cache = None;
+                    notice(hwnd, "Контрольные точки недоступны или повреждены. Обычный запуск сохранён.");
+                }
                 (Task::Export, Ok(_)) => {
                     notice(
                         hwnd,
@@ -716,7 +766,7 @@ const EDIT: u32 = TAB | 0x00800000 | 0x0080;
 const BUTTON: u32 = TAB | 0xb; // BS_OWNERDRAW; native button semantics
 const LIST_STYLE: u32 = TAB | 0x00800000 | 0x00200000 | 0x0101;
 
-fn controls() -> [Control; 24] {
+fn controls() -> [Control; 27] {
     let c = |id, class, label, style, rect| Control {
         id,
         class,
@@ -741,7 +791,7 @@ fn controls() -> [Control; 24] {
         ),
         c(ROOT, "EDIT", "", EDIT, [16, 60, 490, 26]),
         c(CONNECT, "BUTTON", "Подключить", BUTTON, [516, 60, 110, 26]),
-        c(INIT, "BUTTON", "Создать новую", BUTTON, [636, 60, 112, 26]),
+        c(INIT, "BUTTON", "Создать", BUTTON, [636, 60, 112, 26]),
         c(
             203,
             "STATIC",
@@ -758,26 +808,29 @@ fn controls() -> [Control; 24] {
             [16, 148, 732, 19],
         ),
         c(WAV, "EDIT", "", EDIT, [16, 168, 490, 26]),
-        c(PLAN, "BUTTON", "Проверить WAV", BUTTON, [516, 168, 110, 26]),
+        c(PLAN, "BUTTON", "Проверить", BUTTON, [516, 168, 110, 26]),
         c(ADD, "BUTTON", "Добавить", BUTTON, [636, 168, 112, 26]),
-        c(LIST, "LISTBOX", "", LIST_STYLE, [16, 206, 732, 146]),
-        c(REFRESH, "BUTTON", "Обновить", BUTTON, [16, 362, 114, 30]),
-        c(RUN, "BUTTON", "Запустить", BUTTON, [139, 362, 114, 30]),
-        c(CANCEL, "BUTTON", "Отменить", BUTTON, [262, 362, 114, 30]),
+        c(LIST, "LISTBOX", "", LIST_STYLE, [16, 206, 732, 110]),
+        c(CHECK_CACHE, "BUTTON", "Проверить контрольные точки", BUTTON, [16, 324, 238, 30]),
+        c(SAVE_WINDOWS, "BUTTON", "Запуск с сохранением", BUTTON, [263, 324, 238, 30]),
+        c(RESUME, "BUTTON", "Продолжить из кэша", BUTTON, [510, 324, 238, 30]),
+        c(REFRESH, "BUTTON", "Обновить", BUTTON, [16, 362, 100, 30]),
+        c(RUN, "BUTTON", "С нуля", BUTTON, [126, 362, 100, 30]),
+        c(CANCEL, "BUTTON", "Отменить", BUTTON, [236, 362, 100, 30]),
         c(
             RECOVER,
             "BUTTON",
             "Восстановить",
             BUTTON,
-            [385, 362, 114, 30],
+            [346, 362, 130, 30],
         ),
-        c(RETRY, "BUTTON", "Повторить", BUTTON, [508, 362, 114, 30]),
+        c(RETRY, "BUTTON", "Повторить", BUTTON, [486, 362, 110, 30]),
         c(
             VERIFY,
             "BUTTON",
             "Проверить MIDI",
             BUTTON,
-            [631, 362, 117, 30],
+            [606, 362, 142, 30],
         ),
         c(
             205,
@@ -940,6 +993,9 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
                         | RETRY
                         | VERIFY
                         | EXPORT
+                        | CHECK_CACHE
+                        | SAVE_WINDOWS
+                        | RESUME
                 );
             let edit = code == 0x300 && matches!(id, ROOT | MODEL | WAV | OUTPUT);
             if button || edit || id == LIST && code == 1 {
@@ -1037,6 +1093,7 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
             needs_refresh: false,
             proposal: None,
             verified: None,
+            checked_cache: None,
             last_poll: Instant::now(),
         }));
     });

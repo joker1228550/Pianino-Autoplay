@@ -78,6 +78,7 @@ def png_bytes(width, height, rgb):
 
 ROOT, CONNECT, INIT, MODEL, WAV, PLAN, ADD, LIST = range(101, 109)
 REFRESH, RUN, CANCEL, RECOVER, RETRY, VERIFY, OUTPUT, EXPORT, STATUS, DETAIL, PROGRESS = range(109, 120)
+CHECK_CACHE, SAVE_WINDOWS, RESUME = range(120, 123)
 
 
 def check(condition, message):
@@ -118,7 +119,7 @@ class Window:
         enum_windows(inspect, 0)
         if found:
             self.hwnd = found[0]
-            return all(child(self.hwnd, i) for i in range(101, 120))
+            return all(child(self.hwnd, i) for i in range(101, 123))
         return False
 
     def message(self, hwnd, msg, wp=0, lp=0):
@@ -184,7 +185,7 @@ class Window:
         check(get_client(self.hwnd, C.byref(client)), "Missing client geometry")
         check(client_to_screen(self.hwnd, C.byref(origin)), "Missing client origin")
         rects = []
-        for id in list(range(101, 120)) + list(range(201, 206)):
+        for id in list(range(101, 123)) + list(range(201, 206)):
             rect = W.RECT()
             check(get_rect(self.control(id), C.byref(rect)), f"Missing rectangle {id}")
             x, y = rect.left - origin.x, rect.top - origin.y
@@ -202,7 +203,8 @@ class Window:
         check(len(scales) == 1 and dpi > 0, "Unexpected DPI-aware client area")
         layout_dpi = scales[0]
         labels = {CONNECT, INIT, PLAN, ADD, REFRESH, RUN, CANCEL, RECOVER,
-                  RETRY, VERIFY, EXPORT, 201, 202, 203, 204, 205}
+                  RETRY, VERIFY, EXPORT, CHECK_CACHE, SAVE_WINDOWS, RESUME,
+                  201, 202, 203, 204, 205}
         for id, x, y, r, b in rects:
             hwnd = self.control(id)
             font = self.message(hwnd, 0x31)  # WM_GETFONT

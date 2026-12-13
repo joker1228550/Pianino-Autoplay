@@ -30,7 +30,7 @@ def command(exe, *args, code=0):
     return proc.stdout
 
 
-def checkpoint_probe(exe, model, queue):
+def checkpoint_probe(exe, model, queue, neon):
     # The previous direct P06 test already evaluated this exact duration of
     # silence. Run it here once through the actual queue and then restore
     # the same activation window without a second model evaluation.
@@ -42,13 +42,27 @@ def checkpoint_probe(exe, model, queue):
         audio.setframerate(22050)
         audio.writeframes(b"\0" * 44100)
     source = silence.read_bytes()
+    from recognition_window import Window
+    import recognition_window as rw
     command(exe, "--recognition-init", root)
     command(exe, "--recognition-add", root, ID, silence, digest(source))
     job = root / "jobs" / ID
     cache = job / "basic-pitch-checkpoints"
-    first = command(exe, "--recognition-run-checkpoint", root, ID, 1, model)
-    require("stage=checkpoint;done=1;total=1;source=computed\n" in first
-            and "status=no-notes\n" in first, "Silence checkpoint inference")
+    with Window(neon) as ui:
+        ui.set(rw.ROOT, root)
+        ui.set(rw.MODEL, model)
+        ui.click(rw.CONNECT)
+        ui.expect_row(ID, 1, "Ожидает запуска")
+        require(not ui.enabled(rw.SAVE_WINDOWS) and not ui.enabled(rw.RESUME),
+                "Cache start enabled without verification")
+        ui.click(rw.CHECK_CACHE)
+        ui.wait(lambda: ui.enabled(rw.SAVE_WINDOWS)
+                and "Кэша нет." in ui.text(rw.STATUS), "Verified absent cache")
+        require(not ui.enabled(rw.RESUME), "Absent cache offered resume")
+        ui.click(rw.SAVE_WINDOWS)
+        ui.expect_row(ID, 1, "Ноты не найдены", 60)
+        ui.wait(lambda: ui.text(rw.PROGRESS) == "Окна модели: 1/1 · из кэша: 0 · новых: 1",
+                "Silence was computed and checkpointed by UI")
     verified = command(exe, "--recognition-checkpoints", root, ID, 1)
     require("windows.completed=1\n" in verified and "windows.total=1\n" in verified
             and "writes=none\n" in verified, "Checkpoint inspection")
@@ -57,17 +71,39 @@ def checkpoint_probe(exe, model, queue):
     original = block.read_bytes()
     require(original.startswith(b"PNBPCHK1") and len(original) < 16 * 1024 * 1024,
             "Wrong native checkpoint envelope")
-    command(exe, "--recognition-retry", root, ID, 1)
-    resumed = command(exe, "--recognition-resume", root, ID, 2, model)
-    require("stage=checkpoint;done=1;total=1;source=restored\n" in resumed
-            and "source=computed" not in resumed and "status=no-notes\n" in resumed
-            and snapshot(cache) == before, "Checkpoint was recomputed or changed")
+    with Window(neon) as ui:
+        ui.set(rw.ROOT, root)
+        ui.set(rw.MODEL, model)
+        ui.click(rw.CONNECT)
+        ui.expect_row(ID, 1, "Ноты не найдены")
+        ui.click(rw.RETRY)
+        ui.expect_row(ID, 2, "Ожидает запуска")
+        require(not ui.enabled(rw.RESUME), "Stale cache confirmation survived retry")
+        ui.click(rw.CHECK_CACHE)
+        ui.wait(lambda: ui.enabled(rw.RESUME), "Verified cache after restart")
+        require(not ui.enabled(rw.SAVE_WINDOWS), "Existing cache could be overwritten")
+        ui.click(rw.RESUME)
+        ui.expect_row(ID, 2, "Ноты не найдены", 60)
+        ui.wait(lambda: ui.text(rw.PROGRESS) == "Окна модели: 1/1 · из кэша: 1 · новых: 0",
+                "Silence was restored by UI without computation")
+    require(snapshot(cache) == before, "Checkpoint was recomputed or changed")
     require(not (job / "attempts/00000002/transcription.mid").exists(),
             "Silence incorrectly produced MIDI")
     block.write_bytes(original[:-1] + bytes([original[-1] ^ 1]))
     damaged = snapshot(cache)
     command(exe, "--recognition-checkpoints", root, ID, 2, code=3)
-    command(exe, "--recognition-retry", root, ID, 2)
+    with Window(neon) as ui:
+        ui.set(rw.ROOT, root)
+        ui.set(rw.MODEL, model)
+        ui.click(rw.CONNECT)
+        ui.expect_row(ID, 2, "Ноты не найдены")
+        ui.click(rw.RETRY)
+        ui.expect_row(ID, 3, "Ожидает запуска")
+        ui.click(rw.CHECK_CACHE)
+        ui.wait(lambda: "недоступны или повреждены" in ui.text(rw.STATUS),
+                "UI refuses corrupt cache")
+        require(ui.enabled(rw.RUN) and not ui.enabled(rw.RESUME)
+                and not ui.enabled(rw.SAVE_WINDOWS), "Corruption changed ordinary run availability")
     refused = command(exe, "--recognition-resume", root, ID, 3, model)
     require("checkpoint-error=refused;next=explicit-fresh-run\n" in refused
             and "status=failed\n" in refused and "source=computed" not in refused
@@ -76,7 +112,8 @@ def checkpoint_probe(exe, model, queue):
     print("M1_BASIC_PITCH_CHECKPOINT_PASS actual pinned silence, zero recomputed windows, tamper refusal")
     return {"passed": True, "computed_windows": 1, "restored_windows": 1,
             "recomputed_windows": 0, "tamper_refused": True,
-            "cache_sha256": digest(original), "source_unchanged": True}
+            "cache_sha256": digest(original), "source_unchanged": True,
+            "ui_new_and_resume": True, "ui_tamper_refused": True}
 
 
 def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
@@ -140,21 +177,24 @@ def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
     final_attempt = 2
     interrupted = None
     if ui:
-        # Terminate a real, separate CLI worker at its durable start marker.
-        # This is not an invented on-disk state or a second full inference.
-        # Use the same immutable WAV and model as the final P06 run.
+        # Terminate a real CLI worker only after at least one activation
+        # window has been durably published. Resume the same computation
+        # through the GUI; no second full P06 inference is needed.
         attempt = job / "attempts/00000002"
-        proc = subprocess.Popen([str(exe), "--recognition-run", str(queue),
+        cache = job / "basic-pitch-checkpoints"
+        first_window = cache / "window-000000.pchk"
+        proc = subprocess.Popen([str(exe), "--recognition-run-checkpoint", str(queue),
                                  job_id, "2", str(model)],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                 creationflags=subprocess.CREATE_NO_WINDOW)
         try:
-            deadline = time.monotonic() + 20
-            while not (attempt / "started.manifest").exists():
+            deadline = time.monotonic() + 60
+            while not first_window.exists():
                 require(proc.poll() is None and time.monotonic() < deadline,
-                        "External worker did not reach durable start")
+                        "External worker did not publish its first window")
                 time.sleep(.005)
-            require(proc.poll() is None, "External worker exited before interruption")
+            require((attempt / "started.manifest").exists() and proc.poll() is None,
+                    "External worker exited before interruption")
             proc.kill()
             proc.wait(timeout=10)
         finally:
@@ -164,6 +204,9 @@ def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
         require(not (attempt / "outcome.manifest").exists()
                 and not (attempt / "transcription.mid").exists(),
                 "Interrupted worker published a terminal result")
+        saved = snapshot(cache)
+        restored_windows = len(list(cache.glob("window-*.pchk")))
+        require(1 <= restored_windows < 7, "Interruption did not leave a partial P06 cache")
         ui.click(rw.REFRESH)
         ui.expect_row(job_id, 2, "Запущено или прервано")
         require(not ui.enabled(rw.RETRY) and not ui.enabled(rw.RUN),
@@ -177,6 +220,13 @@ def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
         interrupted = snapshot(attempt)
         ui.click(rw.RETRY)
         ui.expect_row(job_id, 3, "Ожидает запуска")
+        require(not ui.enabled(rw.RESUME) and not ui.enabled(rw.SAVE_WINDOWS),
+                "New attempt inherited an unchecked cache")
+        ui.click(rw.CHECK_CACHE)
+        ui.wait(lambda: ui.enabled(rw.RESUME)
+                and f"Контрольные точки проверены: {restored_windows}/7." in ui.text(rw.STATUS),
+                "Partial musical cache verified by window")
+        require(not ui.enabled(rw.SAVE_WINDOWS), "Existing musical cache could be overwritten")
         final_attempt = 3
     # Detach the source name before inference. The worker reads only the
     # explicitly committed WAV image. Restore the fixture for other tests.
@@ -185,7 +235,7 @@ def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
     wav.rename(hidden)
     try:
         if ui:
-            ui.click(rw.RUN)
+            ui.click(rw.RESUME)
             ui.expect_row(job_id, final_attempt, "Готово · нужна проверка", 180)
             ui.wait(lambda: ui.enabled(rw.VERIFY), "worker terminated and current result available")
             require(not ui.enabled(rw.RUN) and not ui.enabled(rw.EXPORT),
@@ -203,9 +253,18 @@ def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
             step = wav_file.getframerate() // 22050
             samples = (wav_file.getnframes() + step - 1) // step
         windows = (samples + 36164 - 1) // 36164
-        expected_progress = f"Вычислено окон модели: {windows} / {windows} (100%)"
+        expected_progress = (f"Окна модели: {windows}/{windows} · из кэша: "
+                             f"{restored_windows} · новых: {windows - restored_windows}")
         ui.wait(lambda: ui.text(rw.PROGRESS) == expected_progress,
-                "Actual completed model windows retained after worker exit")
+                "Actual restored/computed window counts retained after exit")
+        after = snapshot(cache)
+        require(all(after.get(name) == value for name, value in saved.items()),
+                "Resume changed previously committed or partial cache bytes")
+        require(len(list(cache.glob("window-*.pchk"))) == windows,
+                "Resume did not publish all activation windows")
+        checked_cache = command(exe, "--recognition-checkpoints", queue, job_id, final_attempt)
+        require(f"windows.completed={windows}\n" in checked_cache,
+                "Full musical cache not independently verified")
     second = job / f"attempts/{final_attempt:08}"
     midi = second / "transcription.mid"
     actual = midi.read_bytes()
@@ -283,6 +342,9 @@ def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
             "exact_result": True, "auto_activation": False,
             "tamper_refused": True, "external_recovery": True,
             "inference_windows": windows, "captures": captures,
+            "checkpoint_music": {"passed": True, "restored": restored_windows,
+                                 "computed": windows - restored_windows,
+                                 "total": windows, "preserved_prefix": True},
         }
         print("M1_RECOGNITION_WINDOW_PASS real controls, interrupted worker recovery, actual progress, pinned inference and detached export")
     return proof
@@ -311,7 +373,7 @@ if __name__ == "__main__":
                 previews.append(geo)
         result["native_ui"]["layout_previews"] = previews
         print("M1_RECOGNITION_NEON_PASS native frames and 96/120/144 layout previews")
-        result["checkpoint_probe"] = checkpoint_probe(exe, model, queue)
+        result["checkpoint_probe"] = checkpoint_probe(exe, model, queue, neon)
     else:
         result = run(exe, model, wav, expected, queue, output)
     with proof.open("x", encoding="utf-8") as file:

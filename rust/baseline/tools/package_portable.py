@@ -123,10 +123,10 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
                 or ui.get("external_recovery") is not True
                 or not 1 <= ui.get("inference_windows", 0) <= 1100
                 or native.get("attempts") != 3
-                or ui.get("geometry", {}).get("controls") != 24
+                or ui.get("geometry", {}).get("controls") != 27
                 or ui.get("geometry", {}).get("overlaps") != 0
-                or ui.get("geometry", {}).get("labels_fitted") != 16
-                or ui.get("geometry", {}).get("fonts_checked") != 24
+                or ui.get("geometry", {}).get("labels_fitted") != 19
+                or ui.get("geometry", {}).get("fonts_checked") != 27
                 or ui.get("clicks", 0) < 14
                 or ui.get("neon_sha256") != digest(exe)
                 or ui.get("worker_sha256") != digest(worker)):
@@ -134,13 +134,20 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
         probe = native.get("checkpoint_probe", {})
         if (probe.get("passed") is not True or probe.get("computed_windows") != 1
                 or probe.get("restored_windows") != 1 or probe.get("recomputed_windows") != 0
-                or probe.get("tamper_refused") is not True or probe.get("source_unchanged") is not True):
+                or probe.get("tamper_refused") is not True or probe.get("source_unchanged") is not True
+                or probe.get("ui_new_and_resume") is not True or probe.get("ui_tamper_refused") is not True):
             raise ValueError("missing native checkpoint inference evidence")
+        music = ui.get("checkpoint_music", {})
+        if (music.get("passed") is not True or music.get("preserved_prefix") is not True
+                or music.get("total") != ui.get("inference_windows")
+                or music.get("total") != 7 or not 1 <= music.get("restored", 0) < 7
+                or music.get("computed") != 7 - music["restored"]):
+            raise ValueError("missing exact interrupted musical checkpoint evidence")
         previews = ui.get("layout_previews", [])
         if ([p.get("layout_dpi") for p in previews] != [96, 120, 144]
-                or any(p.get("preview_only") is not True or p.get("controls") != 24
-                       or p.get("overlaps") != 0 or p.get("labels_fitted") != 16
-                       or p.get("fonts_checked") != 24
+                or any(p.get("preview_only") is not True or p.get("controls") != 27
+                       or p.get("overlaps") != 0 or p.get("labels_fitted") != 19
+                       or p.get("fonts_checked") != 27
                        or p.get("client") != [764 * p["layout_dpi"] // 96,
                                                570 * p["layout_dpi"] // 96]
                        for p in previews)):

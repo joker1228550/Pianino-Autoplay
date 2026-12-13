@@ -213,6 +213,12 @@ pub(super) fn inspect(root: &Path, id: &str, n: u32) -> Result<()> {
     let _lock = queue.lock()?;
     let job = queue.job(id)?;
     let _current = job.current(n)?;
+    if state(&job.path.join(DIR)) == State::Missing {
+        queue.check()?;
+        job.check()?;
+        println!("status=checkpoint-absent\nwrites=none\nactivation=none");
+        return Ok(());
+    }
     let bytes = job.input()?;
     let stop = AtomicBool::new(false);
     let pcm = audio::read_wav_bytes(&bytes, &stop)?;

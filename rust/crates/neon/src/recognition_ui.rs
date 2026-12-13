@@ -61,6 +61,9 @@ pub struct Job {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     Run,
+    RunCheckpoint,
+    Resume,
+    Checkpoints,
     Cancel,
     Recover,
     Retry,
@@ -68,9 +71,16 @@ pub enum Action {
 }
 
 impl Action {
+    pub fn starts_worker(self) -> bool {
+        matches!(self, Self::Run | Self::RunCheckpoint | Self::Resume)
+    }
+
     pub fn command(self) -> &'static str {
         match self {
             Self::Run => "--recognition-run",
+            Self::RunCheckpoint => "--recognition-run-checkpoint",
+            Self::Resume => "--recognition-resume",
+            Self::Checkpoints => "--recognition-checkpoints",
             Self::Cancel => "--recognition-cancel",
             Self::Recover => "--recognition-recover",
             Self::Retry => "--recognition-retry",
@@ -85,7 +95,11 @@ impl Job {
             return false;
         };
         match action {
-            Action::Run => !owned_worker && n > 0 && self.phase == Phase::Queued,
+            Action::Run | Action::RunCheckpoint => {
+                !owned_worker && n > 0 && self.phase == Phase::Queued
+            }
+            Action::Resume => !owned_worker && n > 1 && self.phase == Phase::Queued,
+            Action::Checkpoints => !owned_worker && n > 0,
             Action::Cancel => n > 0 && matches!(self.phase, Phase::Queued | Phase::Running),
             Action::Recover => {
                 !owned_worker
@@ -110,6 +124,57 @@ impl Job {
     }
 }
 
+/// The read-only backend receipt is checked before enabling the two
+/// checkpoint-specific start commands. No filesystem path is accepted here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cache {
+    Absent,
+    Verified { completed: u32, total: u32, bytes: u64 },
+}
+
+impl Cache {
+    pub fn parse(text: &str) -> Result<Self, &'static str> {
+        let lines: Vec<_> = text.lines().collect();
+        fn number(value: &str, key: &str, limit: u64) -> Result<u64, &'static str> {
+            let raw = value.strip_prefix(key).ok_or(BAD)?;
+            let n: u64 = raw.parse().map_err(|_| BAD)?;
+            if n > limit || n.to_string() != raw {
+                return Err(BAD);
+            }
+            Ok(n)
+        }
+        match lines.as_slice() {
+            ["status=checkpoint-absent", "writes=none", "activation=none"] => Ok(Self::Absent),
+            ["status=checkpoint-verified", completed, total, bytes, "writes=none", "activation=none"] => {
+                let completed = number(completed, "windows.completed=", 1100)? as u32;
+                let total = number(total, "windows.total=", 1100)? as u32;
+                let bytes = number(bytes, "cache.bytes=", 192 * 1024 * 1024)?;
+                if total == 0 || completed > total || bytes == 0 {
+                    return Err(BAD);
+                }
+                Ok(Self::Verified { completed, total, bytes })
+            }
+            _ => Err(BAD),
+        }
+    }
+
+    pub fn allows(self, action: Action) -> bool {
+        matches!(
+            (self, action),
+            (Self::Absent, Action::RunCheckpoint) | (Self::Verified { .. }, Action::Resume)
+        )
+    }
+
+    pub fn label(self) -> String {
+        match self {
+            Self::Absent => "Кэша нет. Можно начать с сохранением окон.".into(),
+            Self::Verified { completed, total, .. } => {
+                format!("Контрольные точки проверены: {completed}/{total}.")
+            }
+        }
+    }
+}
+
 /// Reports only completed inference windows, never the percentage of the
 /// entire job (decode, post-processing and durable publication are separate).
 /// A new instance is allocated for every owned worker/attempt.
@@ -118,38 +183,67 @@ pub struct Progress {
     pub done: u32,
     pub total: u32,
     pub invalid: bool,
+    pub checkpoint: bool,
+    pub restored: u32,
+    pub refused: bool,
 }
 
 impl Progress {
     pub fn observe(&mut self, line: &str) {
-        let Some(raw) = line.strip_prefix("stage=inference;done=") else {
-            return;
-        };
-        let parse = || {
-            let (done, total) = raw.split_once(";total=")?;
-            let d: u32 = done.parse().ok()?;
-            let t: u32 = total.parse().ok()?;
-            (d.to_string() == done && t.to_string() == total).then_some((d, t))
-        };
-        if self.invalid {
+        if line == "checkpoint-error=refused;next=explicit-fresh-run" {
+            self.refused = true;
             return;
         }
-        if let Some((done, total)) = parse()
+        let (raw, checkpoint) = if let Some(raw) = line.strip_prefix("stage=inference;done=") {
+            (raw, false)
+        } else if let Some(raw) = line.strip_prefix("stage=checkpoint;done=") {
+            (raw, true)
+        } else {
+            return;
+        };
+        if self.invalid || self.refused {
+            return;
+        }
+        let parse = || {
+            let (done, total) = raw.split_once(";total=")?;
+            let (total, restored) = if checkpoint {
+                let (total, source) = total.split_once(";source=")?;
+                let restored = match source {
+                    "restored" => true,
+                    "computed" => false,
+                    _ => return None,
+                };
+                (total, restored)
+            } else {
+                (total, false)
+            };
+            let d: u32 = done.parse().ok()?;
+            let t: u32 = total.parse().ok()?;
+            (d.to_string() == done && t.to_string() == total).then_some((d, t, restored))
+        };
+        if let Some((done, total, restored)) = parse()
             && (1..=1100).contains(&total)
             && done > 0
             && done <= total
             && done == self.done + 1
-            && (self.total == 0 || self.total == total)
+            && (self.total == 0 || self.total == total && self.checkpoint == checkpoint)
+            && (!restored || self.restored == self.done)
         {
             self.done = done;
             self.total = total;
+            self.checkpoint = checkpoint;
+            if restored {
+                self.restored += 1;
+            }
         } else {
             self.invalid = true;
         }
     }
 
     pub fn label(self, live: bool) -> String {
-        if self.invalid {
+        if self.refused {
+            "Контрольные точки отклонены. Повторите задачу с нуля.".into()
+        } else if self.invalid {
             "Прогресс окон не подтверждён".into()
         } else if self.total == 0 {
             if live {
@@ -157,6 +251,15 @@ impl Progress {
             } else {
                 "Прогресс доступен только для задачи этого окна".into()
             }
+        } else if self.checkpoint {
+            format!(
+                "Окна модели: {}/{} · из кэша: {} · новых: {}{}",
+                self.done,
+                self.total,
+                self.restored,
+                self.done - self.restored,
+                if self.done == self.total && live { " · обработка" } else { "" }
+            )
         } else {
             format!(
                 "Вычислено окон модели: {} / {} ({}%){}",
@@ -359,6 +462,43 @@ mod tests {
         changed.observe("stage=inference;done=1;total=3");
         changed.observe("stage=inference;done=2;total=4");
         assert!(changed.invalid);
+    }
+
+    #[test]
+    fn checkpoint_receipt_and_progress_fail_closed() {
+        let absent = Cache::parse("status=checkpoint-absent\nwrites=none\nactivation=none\n").unwrap();
+        assert!(absent.allows(Action::RunCheckpoint));
+        assert!(!absent.allows(Action::Resume));
+        let text = "status=checkpoint-verified\nwindows.completed=2\nwindows.total=7\ncache.bytes=200000\nwrites=none\nactivation=none\n";
+        let cache = Cache::parse(text).unwrap();
+        assert!(cache.allows(Action::Resume));
+        assert!(!cache.allows(Action::RunCheckpoint));
+        for bad in [text.replace("completed=2", "completed=8"),
+                    text.replace("total=7", "total=07"),
+                    text.replace("bytes=200000", "bytes=0"),
+                    format!("{text}unexpected\n")] {
+            assert!(Cache::parse(&bad).is_err());
+        }
+        let mut p = Progress::default();
+        p.observe("stage=checkpoint;done=1;total=3;source=restored");
+        p.observe("stage=checkpoint;done=2;total=3;source=computed");
+        assert_eq!((p.done, p.restored), (2, 1));
+        assert!(p.label(true).contains("из кэша: 1"));
+        p.observe("stage=checkpoint;done=3;total=3;source=restored");
+        assert!(p.invalid);
+        let mut mixed = Progress::default();
+        mixed.observe("stage=inference;done=1;total=2");
+        mixed.observe("stage=checkpoint;done=2;total=2;source=computed");
+        assert!(mixed.invalid);
+        p.observe("checkpoint-error=refused;next=explicit-fresh-run");
+        assert!(p.label(false).contains("с нуля"));
+        let mut job = Job { id: ID.into(), attempt: Some(1), phase: Phase::Queued };
+        assert!(job.allows(Action::RunCheckpoint, false));
+        assert!(!job.allows(Action::Resume, false));
+        job.attempt = Some(2);
+        assert!(job.allows(Action::Resume, false));
+        assert!(!job.allows(Action::Resume, true));
+        assert!(!job.allows(Action::Checkpoints, true));
     }
 
     #[test]
