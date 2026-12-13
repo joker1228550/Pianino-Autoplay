@@ -510,6 +510,59 @@ def apply_draft_history(exe, work, first_start_root, native, native_hash,
             "draft_history_only_sha256": standalone_hash}
 
 
+def preparation_status(exe, work, first_start_root, candidate, native, draft, history):
+    """Inspect exact real preparation outputs without mutating or trusting markers alone."""
+    def report(path, kind, expected, status):
+        text = command([exe, "--inspect-preparation", path, kind, expected], 0)
+        require("PIANINO-PREPARATION-STATUS-1\n" in text and
+                f"status={status}\n" in text and "writes=none\n" in text and
+                "activation=none\n" in text and "resume=never\n" in text,
+                "Wrong read-only preparation status: " + text)
+        require("PN_PRIVATE_DRAFT_SOURCE" not in text and "Черновик 🎹" not in text,
+                "Preparation report leaked private data")
+        return text
+
+    cases = [(candidate, "candidate", "candidate.manifest"),
+             (native, "native", "native.manifest"),
+             (first_start_root / "Reference", "first-start", "first-start.manifest"),
+             (work / "Recovery-offer", "recovery", "recovery.manifest"),
+             (work / "Draft-recovered", "draft", "draft.manifest"),
+             (first_start_root / "RecoveredHistory", "applied", "applied-recovery.manifest")]
+    before = [snapshot(path) for path, _, _ in cases]
+    for path, kind, marker in cases:
+        sha = digest((path / marker).read_bytes())
+        report(path, kind, "-", "unconfirmed")
+        report(path, kind, "0" * 64, "receipt-mismatch")
+        report(path, kind, sha, "source-verification-required" if kind == "applied"
+               else "verified-initial")
+    absent = work / "Preparation-absent"
+    report(absent, "draft", "-", "missing")
+    require(not absent.exists(), "Diagnosis created absent directory")
+    incomplete = work / "Preparation-incomplete"
+    incomplete.mkdir()
+    report(incomplete, "draft", "-", "incomplete")
+    pending = incomplete / "draft.manifest.pending"
+    pending.write_bytes(b"partial")
+    report(incomplete, "draft", "-", "pending")
+    marker = incomplete / "draft.manifest"
+    marker.write_bytes(b"bad")
+    report(incomplete, "draft", digest(b"bad"), "conflict")
+    pending.unlink()
+    report(incomplete, "draft", digest(b"bad"), "needs-review")
+    require(marker.read_bytes() == b"bad", "Diagnosis modified invalid receipt")
+    copied = work / "Preparation-edited"
+    shutil.copytree(work / "Draft-recovered", copied)
+    changed = copied / "primary.pianino"
+    data = changed.read_bytes()
+    changed.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
+    report(copied, "draft", draft["draft_sha256"], "needs-review")
+    require([snapshot(path) for path, _, _ in cases] == before,
+            "Read-only preparation status changed original data")
+    print("M1_PREPARATION_STATUS_PASS six real outputs, unconfirmed, mismatched, missing, partial, conflict, altered payload; no writes")
+    return {"preparation_status": True, "preparation_status_verified": 5,
+            "preparation_status_source_required": True}
+
+
 def run(exe, work, first_start_root=None):
     first_start_root = first_start_root or work / "FirstStart"
     profile = work / "profile"
@@ -665,7 +718,9 @@ def run(exe, work, first_start_root=None):
             "Switching changed original or active profile")
     drafts = draft_recovery(exe, work, first_start_root, work / "Switch-lab/revisions/rev-b",
                             switching["first_start_native_sha256"], recovery["recovery_sha256"])
-    return {"schema": "pianino.profile-disk-proof.v1", **switching, **mapping, **preferences, **recovery, **drafts, "map_tamper_refused": True,
+    status = preparation_status(exe, work, first_start_root, candidate,
+                                work / "Switch-lab/revisions/rev-b", drafts, recovery)
+    return {"schema": "pianino.profile-disk-proof.v1", **switching, **mapping, **preferences, **recovery, **drafts, **status, "map_tamper_refused": True,
             "settings_and_queue_tamper_refused": True, "commit": os.environ.get("GITHUB_SHA"),
             "plan_sha256": sha, "archive_sha256": digest(archive.read_bytes()),
             "revision_sha256": receipt, "readback": True, "tamper_refused": True,

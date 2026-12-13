@@ -16,6 +16,8 @@ mod native;
 mod provenance;
 #[path = "publication.rs"]
 mod publication;
+#[path = "preparation_status.rs"]
+mod preparation_status;
 #[cfg(test)]
 #[path = "publication_tests.rs"]
 mod publication_tests;
@@ -535,6 +537,7 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
     }
     let command = args.first()?.to_str()?;
     let count = match command {
+        "--inspect-preparation" => 4,
         "--init-switch-lab" | "--plan-legacy-draft" => 2,
         "--switch-status" if args.len() == 3 => 3,
         "--switch-status" => 2,
@@ -559,6 +562,7 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
             .ok_or_else(|| "Нужен Unicode аргумент.".to_owned())
     };
     Some((|| match command {
+        "--inspect-preparation" => preparation_status::report(path, text(2)?, text(3)?),
         "--init-switch-lab" => switch_lab::init(path),
         "--switch-status" => switch_lab::status(
             path,

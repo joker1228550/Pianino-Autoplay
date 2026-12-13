@@ -2,10 +2,13 @@
 //! A pending receipt, even with all payload files present, is never ready.
 //! A failed write is retained for inspection; no incomplete root is reused.
 //! This covers abrupt process exit, not a proof of physical power-loss safety.
-use super::destination::Directory;
+use super::{destination::Directory, probe};
 use crate::{State, state, verify};
-use super::probe;
-use std::{fs::{self, File, OpenOptions}, io::Write, path::Path};
+#[cfg(windows)]
+use std::fs;
+#[cfg(unix)]
+use std::fs::File;
+use std::{fs::OpenOptions, io::Write, path::Path};
 
 const BAD: &str = "Манифест не опубликован; сохраните неполную попытку.";
 pub(super) const MARKERS: [&str; 5] = [
