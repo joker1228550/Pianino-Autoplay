@@ -644,6 +644,141 @@ def storage_maintenance(exe, work, native):
             "storage_removed_logical_bytes": expected_bytes, "storage_legacy_lease_refused": True}
 
 
+def audio_evidence(exe, work):
+    fixture = work / "Audio-evidence-fixture"
+    take = fixture / "takes" / "00000000000000000000000000000187"
+    queue = fixture / "song-recognition"
+    metadata = take / "take.json"
+    wav = take / "capture.wav"
+    midi = take / "heard.mid"
+    original_json, original_audio, original_midi = metadata.read_bytes(), wav.read_bytes(), midi.read_bytes()
+    original_queue = (queue / "queue.json").read_bytes()
+    initial = snapshot(fixture)
+
+    def safe(text):
+        require("PN_PRIVATE" not in text and "youtube.com" not in text and str(take) not in text,
+                "Private legacy evidence in redacted report")
+        return text
+
+    inspect = [exe, "--inspect-audio-take", take]
+    observed = safe(command(inspect, 0))
+    for value in ["analysis-recorded=interrupted", "wave=finalized-pcm16-stereo-44100", "frames=8",
+                  "leading-zero-frames=2", "trailing-zero-frames=2", "peak-pcm=32768",
+                  "clipped-samples=2", "recorded-inserted-silence=4", "audio-binding=verified",
+                  "midi=stale-or-unbound", "live-capture=not-observed"]:
+        require(value + "\n" in observed, "Missing actual WAV metric: " + value)
+    recognition = safe(command([exe, "--inspect-recognition", queue], 0))
+    require("copy=primary\nstatus=parsed-summary-only\n" in recognition and
+            "copy=backup\nstatus=parsed-summary-only\n" in recognition and
+            "ready=2\n" in recognition and "ready-result-unverified=1\n" in recognition and
+            "ready-result-missing=1\n" in recognition and "backup-selection=none\n" in recognition and
+            "recognizing=1\n" in recognition and "interrupted=1\n" in recognition,
+            "Recognition summary differs from .NET DTO")
+    (queue / "queue.json").write_bytes(b"{invalid")
+    damaged = safe(command([exe, "--inspect-recognition", queue], 0))
+    require("copy=primary\nstatus=needs-review\ncopy=backup\nstatus=parsed-summary-only\n" in damaged,
+            "Backup silently adopted or hidden")
+    (queue / "queue.json").write_bytes(original_queue)
+
+    def plan(selection, result=0):
+        text = safe(command([exe, "--plan-audio-evidence", take, queue, selection], result))
+        if result:
+            return None
+        matches = re.findall(r"^plan.sha256=([0-9a-f]{64})$", text, re.MULTILINE)
+        require(len(matches) == 1, "No explicit audio plan")
+        require(("include=capture.wav;" in text) == ("wav" in selection) and
+                ("include=heard.mid;" in text) == ("midi" in selection), "Wrong selected private members")
+        return matches[0]
+
+    def export(selection, name, sha):
+        output = work / name
+        result = safe(command([exe, "--export-audio-evidence", take, queue, selection, sha, output], 0))
+        marker = (output / "audio-evidence.manifest").read_bytes()
+        receipt = digest(marker)
+        require(receipt in result, "Audio export did not report receipt")
+        command([exe, "--check-audio-evidence", output, receipt], 0)
+        archive = output / "audio-evidence.zip"
+        with zipfile.ZipFile(archive) as z:
+            require(z.testzip() is None, "Audio export CRC mismatch")
+            files = {name: z.read(name) for name in z.namelist()}
+        for member in ["report.txt", "capture.txt", "recognition.txt"]:
+            safe(files[member].decode("utf-8"))
+        require("take.json" not in files and "queue.json" not in files, "Raw metadata exported")
+        for member, bytes_ in files.items():
+            if member == "report.txt":
+                continue
+            private = str(member in ("capture.wav", "heard.mid")).lower()
+            require(f"file={member};{len(bytes_)};{digest(bytes_)};private={private}\n".encode()
+                    in files["report.txt"], "Private designation or member hash differs")
+        return output, receipt, files
+
+    summary_sha = plan("summary")
+    require(plan("summary") == summary_sha, "Nonrepeatable summary")
+    wav_sha = plan("wav")
+    plan("midi-unverified", 3)
+    plan("all", 3)
+    refused = work / "Audio-refused"
+    command([exe, "--export-audio-evidence", take, queue, "wav", "0" * 64, refused], 3)
+    require(not refused.exists(), "Wrong confirmation wrote files")
+    wav.write_bytes(original_audio[:-1])
+    require("wave=truncated-or-corrupt\n" in safe(command(inspect, 0)), "Truncated WAV not distinguished")
+    plan("wav", 3)
+    wav.write_bytes(b"\0" * 44 + original_audio[44:])
+    require("wave=unfinalized\n" in safe(command(inspect, 0)), "Unfinalized WAV not distinguished")
+    plan("wav", 3)
+    wav.write_bytes(original_audio[:-4] + bytes([1, 0, 0, 0]))
+    require("audio-binding=not-verified\n" in safe(command(inspect, 0)), "Tampered PCM accepted")
+    plan("wav", 3)
+    wav.write_bytes(original_audio)
+    require(plan("wav") == wav_sha, "Restored exact capture did not restore plan")
+    ready, release = work / "audio-lease-ready", work / "audio-lease-release"
+    with subprocess.Popen([str(work / "bin/LegacyProbe.exe"), "--audio-lease",
+                           str(wav), str(ready), str(release)]) as child:
+        try:
+            deadline = time.monotonic() + 8
+            while not ready.exists() and child.poll() is None and time.monotonic() < deadline:
+                time.sleep(.02)
+            require(ready.exists() and child.poll() is None, "Legacy capture sharing not held")
+            require("wave=busy-or-unavailable\n" in safe(command(inspect, 0)), "Busy WAV claimed ready")
+            plan("wav", 3)
+        finally:
+            release.write_text("release", encoding="utf-8")
+            require(child.wait(timeout=10) == 0, "Capture lease fixture failed")
+    summary, _, members = export("summary", "Audio-summary", summary_sha)
+    require(set(members) == {"report.txt", "capture.txt", "recognition.txt"}, "Summary contains private media")
+    audio, receipt, members = export("wav", "Audio-explicit", wav_sha)
+    require(members["capture.wav"] == original_audio and "heard.mid" not in members, "WAV export changed or selected MIDI")
+    # Only simulate the saved completed state, never claim the old model ran.
+    value = json.loads(original_json.decode("utf-8-sig"))
+    value["State"] = "completed"
+    metadata.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+    require("midi=structurally-valid-unverified-result\n" in safe(command(inspect, 0)),
+            "MIDI provenance overstated or unavailable")
+    both_sha = plan("wav,midi-unverified")
+    both, _, members = export("wav,midi-unverified", "Audio-both-explicit", both_sha)
+    require(members["capture.wav"] == original_audio and members["heard.mid"] == original_midi,
+            "Explicit private bytes were modified")
+    metadata.write_bytes(original_json)
+    command([exe, "--export-audio-evidence", take, queue, "wav,midi-unverified", both_sha, refused], 3)
+    require(not refused.exists(), "Stale result plan accepted")
+    archive = audio / "audio-evidence.zip"
+    original_archive = archive.read_bytes()
+    archive.write_bytes(original_archive[:-1] + bytes([original_archive[-1] ^ 1]))
+    command([exe, "--check-audio-evidence", audio, receipt], 3)
+    archive.write_bytes(original_archive)
+    fixture.rename(work / "Audio-unavailable")
+    try:
+        command([exe, "--check-audio-evidence", audio, receipt], 0)
+    finally:
+        (work / "Audio-unavailable").rename(fixture)
+    require({k: v[0] for k, v in snapshot(fixture).items()} ==
+            {k: v[0] for k, v in initial.items()}, "Audio report altered fixture contents")
+    print("M1_AUDIO_EVIDENCE_PASS actual .NET WAV/take, 8 frames, clipping, lease, queue backup, explicit private ZIP and stale refusal")
+    return {"audio_evidence": True, "audio_frames": 8, "audio_clipped_samples": 2,
+            "audio_private_explicit": True, "audio_live_capture": False,
+            "recognition_summary": True}
+
+
 def run(exe, work, first_start_root=None):
     first_start_root = first_start_root or work / "FirstStart"
     profile = work / "profile"
@@ -802,7 +937,8 @@ def run(exe, work, first_start_root=None):
     status = preparation_status(exe, work, first_start_root, candidate,
                                 work / "Switch-lab/revisions/rev-b", drafts)
     maintenance = storage_maintenance(exe, work, work / "Switch-lab/revisions/rev-b")
-    return {"schema": "pianino.profile-disk-proof.v1", **switching, **mapping, **preferences, **recovery, **drafts, **status, **maintenance, "map_tamper_refused": True,
+    evidence = audio_evidence(exe, work)
+    return {"schema": "pianino.profile-disk-proof.v1", **switching, **mapping, **preferences, **recovery, **drafts, **status, **maintenance, **evidence, "map_tamper_refused": True,
             "settings_and_queue_tamper_refused": True, "commit": os.environ.get("GITHUB_SHA"),
             "plan_sha256": sha, "archive_sha256": digest(archive.read_bytes()),
             "revision_sha256": receipt, "readback": True, "tamper_refused": True,

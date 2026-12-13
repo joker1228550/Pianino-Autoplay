@@ -175,6 +175,7 @@ internal static class LegacyProbe
             "Legacy draft/history writer did not persist");
         StorageCase(Path.Combine(Path.GetDirectoryName(root), "Storage-portable"),
             request(entries[0]), metadata.ReadAsync(request(entries[0]), Token).GetAwaiter().GetResult().CoverBytes);
+        AudioEvidenceCase(Path.Combine(Path.GetDirectoryName(root), "Audio-evidence-fixture"));
         LibraryBundleService.ExportAsync(output, library, workspace, library.Entries, metadata, request, Token)
             .GetAwaiter().GetResult();
         var saved = Manifest(output);
@@ -210,6 +211,84 @@ internal static class LegacyProbe
         Check(Directory.GetFiles(catalog, "*.page.json").Length == 2 &&
             Directory.GetFiles(covers, "auto-*.image").Length == 1, "Legacy cache fixtures missing");
         File.WriteAllText(Path.Combine(Path.GetDirectoryName(app), "portable-cache-scope.txt"), scope, new UTF8Encoding(false));
+    }
+
+    // Use the actual pinned WAV writer and take store, without opening
+    // a device or launching a model. Queue data is the real legacy DTO.
+    private static void AudioEvidenceCase(string root)
+    {
+        const string id = "00000000000000000000000000000187";
+        var store = new GameAudioDiagnosticStore3173(Path.Combine(root, "takes"));
+        byte[] pcm = { 255,127,0,128, 232,3,24,252, 208,7,48,248, 184,11,72,244 };
+        GameAudioCaptureResult3173 details;
+        using (var writer = new GameAudioWaveWriter3173(store.AudioPath(id), 44100, 44100,
+            1, GameAudioCaptureScope3173.SystemMix, 0))
+        {
+            writer.AddPacket(pcm, 4, 0, 0, 10000453, 44106, 44108);
+            details = writer.Complete(44108, false);
+        }
+        Check(details.FramesWritten == 8 && details.InsertedSilenceFrames == 4,
+            "Pinned waveform timeline fixture changed");
+        var take = new GameAudioTake3173 {
+            Id = id, CreatedUtc = DateTime.UtcNow.ToString("o"),
+            State = "interrupted", AnalysisEngine = SongRecognitionEngines3171.BasicPitch,
+            Error = "PN_PRIVATE_AUDIO_ERROR",
+            Capture = new GameAudioCaptureInfo3173 {
+                Source = "PN_PRIVATE_AUDIO_SOURCE", ProcessName = "PN_PRIVATE_PROCESS",
+                ProcessIsolated = false, CapturedDurationMs = 8.0 * 1000.0 / 44100,
+                ClippedFraction = details.ClippedFraction, Discontinuities = details.Discontinuities,
+                AnalysisEngine = SongRecognitionEngines3171.BasicPitch
+            },
+            CaptureDetails = details
+        };
+        store.CommitCapturedAudio(take);
+        Check(store.Load(id).AudioBytes == 76, "Legacy audio binding not persisted");
+        // Deliberately stale, structurally valid MIDI; no inference performed.
+        byte[] midi = { 77,84,104,100,0,0,0,6,0,0,0,1,0,96,
+            77,84,114,107,0,0,0,12,0,144,60,64,96,128,60,0,0,255,47,0 };
+        File.WriteAllBytes(store.RecognizedMidiPath(id), midi);
+        string queue = Directory.CreateDirectory(Path.Combine(root, "song-recognition")).FullName;
+        var rows = new SongRecognitionQueueData3170();
+        for (int i = 1; i <= 4; i++)
+        {
+            string job = i.ToString("x32");
+            rows.Jobs.Add(new SongRecognitionJob3170 {
+                Id = job, SourceUrl = "https://www.youtube.com/watch?v=PN_PRIVATE_",
+                Title = "PN_PRIVATE_TITLE", StageText = "PN_PRIVATE_STAGE",
+                Error = "PN_PRIVATE_ERROR", SourceMidiPath = "C:/PN_PRIVATE_PATH.mid",
+                State = i <= 2 ? SongRecognitionState3170.Ready :
+                    i == 3 ? SongRecognitionState3170.Recognizing : SongRecognitionState3170.Interrupted,
+                Attempt = i, NoteCount = i <= 2 ? 1 : 0,
+                Options = new SongRecognitionOptions3170 {
+                    AnalysisEngine = i == 2 ? SongRecognitionEngines3171.Dettato : SongRecognitionEngines3171.BasicPitch
+                },
+                UsesPianoProjection = i == 2, PianoNoteCount = i == 2 ? (int?)1 : null,
+                MelodicNoteCount = i == 2 ? (int?)1 : null
+            });
+        }
+        string result = Directory.CreateDirectory(Path.Combine(queue, "results", rows.Jobs[0].Id)).FullName;
+        File.WriteAllBytes(Path.Combine(result, "transcription.mid"), midi);
+        var serializer = new JavaScriptSerializer();
+        File.WriteAllText(Path.Combine(queue, "queue.json"), serializer.Serialize(rows), new UTF8Encoding(false));
+        rows.Jobs.RemoveAt(3);
+        File.WriteAllText(Path.Combine(queue, "queue.json.bak"), serializer.Serialize(rows), new UTF8Encoding(false));
+        File.WriteAllBytes(Path.Combine(queue, "queue.lock"), new byte[0]);
+        Console.WriteLine("PASS AudioEvidenceCase actual WAV/take writers and recognition DTO");
+    }
+
+    private static void HoldAudioLease(string file, string ready, string release)
+    {
+        // Same access and sharing as the legacy WAV writer.
+        using (var stream = new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.Read))
+        {
+            File.WriteAllText(ready, "held");
+            var deadline = DateTime.UtcNow.AddSeconds(25);
+            while (!File.Exists(release))
+            {
+                Check(DateTime.UtcNow < deadline, "Audio fixture lease timed out");
+                Thread.Sleep(20);
+            }
+        }
     }
 
     private static void HoldCacheLease(string directory, string ready, string release)
@@ -276,6 +355,11 @@ internal static class LegacyProbe
         try
         {
             Check(args.Length == 4, "Expected profile, v1 input, new export, Neon 2 input");
+            if (args[0] == "--audio-lease")
+            {
+                HoldAudioLease(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), Path.GetFullPath(args[3]));
+                return 0;
+            }
             if (args[0] == "--cache-lease")
             {
                 HoldCacheLease(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), Path.GetFullPath(args[3]));
