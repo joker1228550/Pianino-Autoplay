@@ -1,4 +1,5 @@
 fn main() {
+    let mut resume = 0;
     let mut sizes = 0;
     let mut music = 0;
     let mut history = 0;
@@ -14,6 +15,7 @@ fn main() {
             for dpi in [96, 120, 144, 168, 192, 240] {
                 let l = Layout::new(w, h, dpi);
                 sizes += 1;
+                resume += resume::check(&l);
                 music += music::check(&l);
                 history += versions::check(&l);
                 playlist += playlist::check(&l);
@@ -25,6 +27,6 @@ fn main() {
         }
     }
     println!(
-        "layouts={sizes} library={music} versions={history} queue={playlist} cards={cards} sets={sets} transfer={transfer} audit={audit}"
+        "layouts={sizes} library={music} versions={history} queue={playlist} cards={cards} sets={sets} transfer={transfer} audit={audit} resume={resume}"
     );
 }

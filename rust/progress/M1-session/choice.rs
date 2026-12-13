@@ -1,65 +1,48 @@
-//! A captured Continue row and "restore latest" have different identities.
-//! This model only prepares a document. The caller owns the actual transition.
-use crate::{
-    library::{Id, Library, Song},
-    notes::Book,
-};
-use pianino_preview::RATE;
-use std::path::Path;
+//! Exercise two views of one session record using the production reader/writer.
+use crate::session::{Choice, Pin, Request, Store};
+use std::{fs, path::Path};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Choice {
-    pub id: Id,
-    pub digest: [u8; 32],
-    pub frame: u64,
+pub fn capture_row(dir: &Path, shown: Choice, newer: Choice, pin: Pin) -> Request {
+    let path = dir.join("studio.pns");
+    let initial = fs::read(&path).unwrap();
+    let mut writer = Store::open(dir.to_owned()).unwrap();
+    writer.save(Some(shown), None).unwrap();
+    let mut window = Store::open(dir.to_owned()).unwrap();
+    let displayed = Request::Displayed(window.opened().unwrap());
+    assert_eq!(window.draft(), Some(pin));
+
+    // A second owner writes a newer position while the first still shows C.
+    writer.save(Some(newer), None).unwrap();
+    assert!(window.save(Some(shown), None).is_err());
+    assert_eq!(window.opened(), Some(shown));
+    let current = Store::open(dir.to_owned()).unwrap();
+    assert_eq!(Request::Latest.resolve(current.opened()), Some(newer));
+    assert_eq!(displayed.resolve(current.opened()), Some(shown));
+    assert_eq!(current.draft(), Some(pin));
+    assert_eq!(fs::read(&path).unwrap(), initial);
+    displayed
 }
 
-pub struct Ready {
-    pub song: Song,
-    pub book: Book,
-    pub frame: u64,
-}
-
-#[derive(Clone, Copy)]
-pub enum Request {
-    Latest,
-    Displayed(Choice),
-}
-
-impl Request {
-    pub fn resolve(self, latest: Option<Choice>) -> Option<Choice> {
-        match self {
-            Self::Displayed(shown) => Some(shown),
-            Self::Latest => latest,
-        }
+pub fn reject_damage(dir: &Path) {
+    let path = dir.join("studio.pns");
+    let initial = fs::read(&path).unwrap();
+    let mut previous = Store::open(dir.to_owned()).unwrap();
+    let mut edited = previous.opened().unwrap();
+    edited.frame = 0;
+    let mut broken = initial.clone();
+    broken[17] ^= 1;
+    let truncated = initial[..initial.len() - 1].to_vec();
+    let mut extended = initial.clone();
+    extended.push(0);
+    for data in [broken, truncated, extended] {
+        fs::write(&path, &data).unwrap();
+        assert!(Store::open(dir.to_owned()).is_err());
+        assert!(previous.save(Some(edited), None).is_err());
+        assert_eq!(fs::read(&path).unwrap(), data);
     }
-}
-
-impl Choice {
-    pub fn prepare(
-        self,
-        library: &Library,
-        read: impl FnOnce(&Path) -> Result<(Book, [u8; 32]), String>,
-    ) -> Result<Ready, String> {
-        // A relocation is allowed. Re-read the path belonging to the original
-        // ID, and verify the digest of the exact bytes used by the reader.
-        let song = library
-            .songs()
-            .iter()
-            .find(|s| s.id == self.id && s.digest == self.digest)
-            .ok_or("Сохранённая запись недоступна или изменилась.")?;
-        let (book, digest) = read(&song.path)?;
-        if digest != self.digest {
-            return Err("Содержимое композиции изменилось после сохранения сеанса.".into());
-        }
-        let duration = book.project.song().duration_us;
-        if u128::from(self.frame) * 1_000_000 > u128::from(duration) * u128::from(RATE) {
-            return Err("Сохранённая позиция находится за концом композиции.".into());
-        }
-        Ok(Ready {
-            song: song.clone(),
-            book,
-            frame: self.frame,
-        })
-    }
+    fs::write(&path, initial).unwrap();
+    let restored = Store::open(dir.to_owned()).unwrap();
+    assert_eq!(restored.opened(), previous.opened());
+    assert_eq!(restored.draft(), previous.draft());
+    assert!(!path.with_extension("pns.writing").exists());
 }

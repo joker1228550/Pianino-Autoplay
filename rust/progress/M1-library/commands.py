@@ -1,4 +1,4 @@
-"""Reconcile the original 41 command IDs with the M1.40–M1.47 Windows runs."""
+"""Reconcile the original 41 command IDs with the M1.40–M1.48 Windows runs."""
 import json
 from pathlib import Path
 import sys
@@ -142,6 +142,74 @@ def studio_opened(step, song, notes, events):
         (f"{step} playback chart", 178, notes), (f"{step} no audition", 43, 0))
 
 
+session_proof = json.loads((root / "../M1-session/checkpoint.json").read_text(encoding="utf-8"))
+session = session_proof["session"]
+session_events = session_proof["session_checks"]
+assert [source["items"][i - 1]["original"] for i in (7, 18)] == ["restoreStudioDraftItem", "playlistRestoreSessionItem"]
+assert session["clean_exits"] == 4 and session["checks"] == len(session_events)
+assert session["native_picker"] is False
+for field, name in (("first", "01 Этюд.mid"), ("second", "03 Архив.autoplay"), ("startup", "02 Закат.mid")):
+    assert session[field + "_sha256"] == queue["source_sha256"][name]
+assert session["index_sha256"] == session["final_index_sha256"]
+assert session["pin_sha256"] == session["copy_sha256"]
+assert session["after_stale_close_sha256"] == session["newer_sha256"]
+digests = {session[k + "_sha256"] for k in ("first", "second", "startup", "index", "pin", "latest_version",
+                                            "paused", "newer", "substitution")}
+assert len(digests) == 9 and all(len(bytes.fromhex(h)) == 32 for h in digests)
+cue = session["paused_frame"]
+assert 13_230 <= cue <= 220_500
+assert cue <= session["first_playing_frame"] <= session["continued_frame"] < 7 * 44_100
+assert session["continued_frame"] >= cue + 4_410
+
+
+def session_start(stage):
+    return [(f"{stage} no automatic position", 0, 0), (f"{stage} no automatic link", 286, 0),
+            (f"{stage} library", 190, 1), (f"{stage} binding", 278, 0)]
+
+
+def displayed(stage, song=2, frame=cue):
+    return [(f"{stage} pane", 281, 1), (f"{stage} displayed ID", 282, song),
+            (f"{stage} displayed cue", 283, frame), (f"{stage} draft present", 284, 1),
+            (f"{stage} no error", 285, 0)]
+
+
+def restored(stage, song, notes, frame=0):
+    return [(f"{stage} back in studio", 190, 0), (f"{stage} bound ID", 286, song),
+            (f"{stage} notes", 70, notes), (f"{stage} chart", 178, notes),
+            (f"{stage} no audition", 43, 0), (f"{stage} position", 0, frame)]
+
+
+# Enforce the event order too. In particular, the old session must be
+# restored without refreshing first, and Store must precede either restore.
+# A = six notes, B = two notes with four archived events, startup = 30 notes.
+draft_steps = [
+    *session_start("Store"), ("isolated library", 191, 0), ("import both", 191, 2),
+    ("import finished", 198, 0), ("selected first row", 263, 1), *restored("first song", 1, 6),
+    ("switch library", 190, 1), ("switch binding", 278, 1), ("selected second row", 263, 2),
+    *restored("second song", 2, 2), ("active archive", 46, 4),
+    *session_start("Draft"), *displayed("Draft"), ("corrupt pin refused", 285, 1),
+    ("corrupt pin retained source", 70, 30), ("corrupt pin no new link", 286, 0),
+    *displayed("retry"), ("occupied target refused", 285, 1), ("occupied target retained source", 70, 30),
+    *restored("guarded first", 1, 6),
+]
+position_steps = [
+    *session_start("Continue"), *displayed("Continue"), ("substituted file refused", 285, 1),
+    ("substituted file retained source", 70, 30), ("substituted file kept cue", 283, cue),
+    ("substituted file kept binding", 286, 0), ("substituted file no audition", 43, 0),
+    ("displayed song survives newer record", 282, 2), ("displayed cue survives newer record", 283, cue),
+    *restored("Continue second", 2, 2, cue), ("Continue second archive", 46, 4), ("F4 reset position", 0, 0),
+    *session_start("Reset"), *displayed("Reset"), *displayed("newer", 1, 0), *displayed("earlier"),
+    *restored("Reset second", 2, 2, cue), ("Reset second archive", 46, 4),
+    ("F4 before playback cleared cue", 0, 0),
+]
+for event, (step, metric, value) in zip(session_events, draft_steps + position_steps, strict=True):
+    expected = ("Session " + step, metric, value)
+    actual = (event["step"], event["metric"], event["value"])
+    if actual != expected or actual[0] in checks:
+        raise ValueError(("Unexpected or duplicate session observation", actual, expected))
+    checks[actual[0]] = actual[2]
+
+
 # Only report a route when the corresponding runtime checks are present.
 paths = {
     1: ("Сценарий", "Enter на MIDI, кнопка на старой партии, Enter на TXT. Нет автозапуска.",
@@ -183,9 +251,12 @@ paths = {
          "Order set undo after launch": 1, **rows("set undo", [1, 3, 2], 1),
          "Order clear all requires confirmation": 3, "Order all removed": 0,
          "Order clear all reversible": 1, **rows("undo all", [2, 1, 3], 2)}),
-    7: ("Часть", "Из истории открыта копия. Перед запуском очереди студия создала защитную версию. Полный сеанс не восстанавливался.",
+    7: ("Сценарий", "После перезапуска команда «Вернуть черновик» открыла защитную копию первой партии "
+        "с прежним ID и шестью нотами, хотя в истории уже была вторая партия. Хеш копии совпал. "
+        "Повреждённая версия и занятое имя отклонены.",
         {"History newer text brought back": 0, "History return to original six notes": 6,
-         "Queue studio protected before playback": 1, "Queue Build no audition": 0}),
+         "Queue studio protected before playback": 1, "Queue Build no audition": 0,
+         **{"Session " + step: value for step, _, value in draft_steps}}),
     8: ("Часть", "После запуска очередь сама переходит к следующему файлу. Воспроизведение локальное, без отправки клавиш.",
         {"Queue F2 plays": 2, "Queue F3 pauses": 3, "Queue remapped F6 plays": 2,
          "Queue short study playing": 2, "Queue natural advance to next MIDI": 2,
@@ -227,11 +298,14 @@ paths = {
           "Queue Resume durations available": 3, "Queue persisted speed": 95, "Queue faster legacy": 100,
           "Queue duration recalculated": 1, "Queue total after restart": queue["duration_ms_normal"],
           "Queue all missing clears stale availability": 0}),
-    18: ("Часть", f"Очередь открылась на той же песне у отсчёта {queue['paused_frame']}. "
-         "Продолжение вручную. Весь сеанс студии не проверялся.",
+    18: ("Сценарий", "После перезапуска команда «Продолжить» открыла выбранную партию №2 без автозапуска. "
+         f"Позиция совпала до кадра ({cue} при 44,1 кГц). Студия отклонила подмену партии. "
+         "Закрытие окна не затёрло более свежую запись сеанса. Кнопка «Обновить» показала новую запись. "
+         "F2 возобновила воспроизведение. F4 сбросила позицию и до запуска, и во время воспроизведения.",
          {"Queue Resume opens without playback": 0, "Queue persisted current": 3,
           "Queue persisted exact source frame": queue["paused_frame"], "Queue explicit resume": 2,
-          "Queue Escape saved same track": 3, "Queue Escape saved exact frame": queue["escape_frame"]}),
+          "Queue Escape saved same track": 3, "Queue Escape saved exact frame": queue["escape_frame"],
+          **{"Session " + step: value for step, _, value in position_steps}}),
     19: ("Сценарий", "Четыре разных файла дали две пары. При одном недоступном файле остались три прочитанных, одна пара и одно предупреждение.",
          {"Audit before scan one search result": 1, "Audit four distinct byte hashes accepted": 4,
           "Audit complete entire library": 4, "Audit complete successfully checked": 4,
@@ -362,19 +436,24 @@ paths = {
 scenarios = sum(status == "Сценарий" for status, _, _ in paths.values())
 partial = sum(status == "Часть" for status, _, _ in paths.values())
 lines = [
-    "# M1.47 · Сверка действий «Моей музыки»",
+    "# M1.48 · Сверка действий «Моей музыки»",
     "",
     "[Исходные ID](../../baseline/commands.json) · [Библиотека и история](../M1-selection/checkpoint.json) · "
     "[Очередь](../M1-queue/checkpoint.json) · [Сведения](../M1-metadata/checkpoint.json) · "
     "[Подборки](../M1-sets/checkpoint.json) · [ZIP](../M1-bundle/checkpoint.json) · "
     "[Порядок и совпадения](../M1-order/checkpoint.json) · "
-    "[Сохранение и поиск файла](../M1-studio-library/checkpoint.json) · [Масштабирование](scale/README.md)",
+    "[Сохранение и поиск файла](../M1-studio-library/checkpoint.json) · "
+    "[Возврат к работе](../M1-session/checkpoint.json) · [Масштабирование](scale/README.md)",
     "",
     f"Всего 41 команда. «Сценарий» — {scenarios}, «Часть» — {partial}, «Открыто» — {41 - scenarios - partial}.",
     "",
     "В окне проверен ZIP версии 2 с MIDI и .autoplay. Пути переданы стендом. "
     "[Отдельный прогон на 128 партиях](../M1-bundle/corpus/README.md) выполнен без окна. "
     "Совместимость с архивом, созданным самой программой 3.18.7, требует отдельной проверки.",
+    "",
+    "Для команд 7 и 18 проверены четыре запуска студии с тестовым выводом звука. "
+    "Смену записи сеанса воспроизвели заменой файла между показом и подтверждением. "
+    "Путь для восстановления передан стендом. Одновременная работа двух окон и ручной выбор в Проводнике не проверялись.",
     "",
     "Статус относится только к описанному действию. Физический звук, ввод с реальной клавиатуры и полное совпадение "
     "меню и назначений требуют отдельных проверок. Для сверки запустите "

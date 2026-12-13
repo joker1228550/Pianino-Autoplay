@@ -4,17 +4,18 @@ mod library;
 mod notes;
 mod queue;
 mod recovery;
+mod session;
 mod shortcuts;
 
-use choice::{Choice, Request};
 use library::Library;
 use notes::Book;
 use pianino_midi::project_file::{sha256, writing};
 use pianino_preview::RATE;
 use recovery::{Reason, Store};
+use session::{Choice, Pin, Request};
 use std::{
     fs,
-    io::{self, Read, Write},
+    io::Read,
     path::{Path, PathBuf},
 };
 
@@ -65,7 +66,15 @@ fn prepare(fixtures: &Path) {
         .pad
         .select(RAW.len(), RAW.len() - 1);
     let draft = book.recovery_bytes().unwrap();
-    history.put(&draft, Reason::Switch, &a.title).unwrap();
+    let entry = history.put(&draft, Reason::Switch, &a.title).unwrap();
+    assert_eq!(entry.digest, sha256(&draft));
+    let mut session = session::Store::open(dir.clone()).unwrap();
+    assert!(session.opened().is_none() && session.draft().is_none());
+    let pin = Pin {
+        digest: entry.digest,
+        link: Some((a.id, a.digest)),
+    };
+    session.save(None, Some(pin)).unwrap();
 
     let (mut store, mut q) = queue::Store::open(dir).unwrap();
     q.add(&[b, c], false).unwrap();
@@ -80,22 +89,26 @@ fn prepare(fixtures: &Path) {
     let studio = Book::read(&b.path, &fs::read(&b.path).unwrap()).unwrap();
     let closed = studio.recovery_bytes().unwrap();
     history.put(&closed, Reason::Close, &b.title).unwrap();
-    let mut out = io::stdout().lock();
-    out.write_all(&sha256(&draft)).unwrap();
-    out.write_all(&b.id.to_le_bytes()).unwrap();
-    out.write_all(&b.digest).unwrap();
-    out.write_all(&POSITION.to_le_bytes()).unwrap();
+    session
+        .save(
+            Some(Choice {
+                id: b.id,
+                digest: b.digest,
+                frame: POSITION,
+            }),
+            None,
+        )
+        .unwrap();
+    assert_eq!(session.draft(), Some(pin));
 }
 
-// The only handle to A from the previous process is its content hash.
-// Read through the real Store so a valid header alone cannot pass.
 fn by_hash(store: &Store, digest: [u8; 32]) -> Option<Vec<u8>> {
-    store
+    let entry = store
         .list()
         .unwrap()
-        .iter()
-        .filter_map(|entry| store.load(entry).ok())
-        .find(|bytes| sha256(bytes) == digest)
+        .into_iter()
+        .find(|e| e.digest == digest && matches!(e.reason, Reason::Switch | Reason::Close))?;
+    store.load(&entry).ok()
 }
 
 fn read_score(path: &Path) -> Result<(Book, [u8; 32]), String> {
@@ -112,19 +125,25 @@ fn read_score(path: &Path) -> Result<(Book, [u8; 32]), String> {
 }
 
 fn reopen() {
-    let mut ticket = [0u8; 80];
-    io::stdin().read_exact(&mut ticket).unwrap();
-    let wanted = ticket[..32].try_into().unwrap();
-    let id = u64::from_le_bytes(ticket[32..40].try_into().unwrap());
-    let digest: [u8; 32] = ticket[40..72].try_into().unwrap();
-    let position = u64::from_le_bytes(ticket[72..].try_into().unwrap());
     let (dir, history) = paths();
+    let loaded = session::Store::open(dir.clone()).unwrap();
+    let pin = loaded.draft().unwrap();
+    let wanted = pin.digest;
+    let last = loaded.opened().unwrap();
+    let Choice {
+        id,
+        digest,
+        frame: position,
+    } = last;
     let index = || fs::read(dir.join("music.pnlib")).unwrap();
     let queue = || fs::read(dir.join("queue.pnq")).unwrap();
     let before = (index(), queue());
     let mut lib = Library::open(dir.clone()).unwrap();
     assert_eq!(lib.ordered_ids(None), [2, 1, 3]);
     assert_eq!(lib.songs()[1].title, lib.songs()[2].title);
+    let a = &lib.songs()[0];
+    assert_eq!(pin.link, Some((a.id, a.digest)));
+    assert!(library::source_matches(a));
     let b = lib.songs().iter().find(|s| s.id == id).unwrap().clone();
     assert_eq!((id, b.digest, position), (2, digest, 141_561));
     let q = queue::Store::open(dir.clone()).unwrap().1;
@@ -142,13 +161,8 @@ fn reopen() {
         digest: old.digest,
         frame: RATE as u64,
     };
-    let displayed = Request::Displayed(captured);
-    let last = Choice {
-        id,
-        digest,
-        frame: position,
-    };
-    let latest = Some(last);
+    let displayed = choice::capture_row(&dir, captured, last, pin);
+    let latest = session::Store::open(dir.clone()).unwrap().opened();
     assert_eq!(old.title, b.title);
     assert!(Request::Latest.resolve(None).is_none());
     assert_eq!(displayed.resolve(None), Some(captured));
@@ -251,7 +265,9 @@ fn reopen() {
     assert_eq!(captured.prepare(&lib, read_score).unwrap().frame, 44_100);
     assert_eq!((index(), queue()), before);
 
+    choice::reject_damage(&dir);
     let restored = by_hash(&history, wanted).unwrap();
+    assert_eq!(sha256(&restored), wanted);
     let out = dir.join("Рабочая.pianino");
     fs::write(&out, &current).unwrap();
     assert!(writing::publish_recovery(&out, &restored).is_err());
@@ -315,8 +331,13 @@ fn reopen() {
     for s in lib.songs() {
         assert_eq!(sha256(&fs::read(&s.path).unwrap()), s.digest);
     }
+    assert_eq!(
+        session::Store::open(dir.clone()).unwrap().draft(),
+        Some(pin)
+    );
+    assert_eq!(session::Store::open(dir).unwrap().opened(), Some(last));
     println!(
-        "PASS: corrupted A refused, newer B and original files intact, library and queue byte-identical"
+        "PASS: corrupt draft and three damaged session files refused, newer B and originals intact, library and queue byte-identical"
     );
 }
 

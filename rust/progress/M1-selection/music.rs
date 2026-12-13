@@ -77,6 +77,7 @@ pub fn check(l: &Layout) -> usize {
                             .is_none()
                             .then_some(if arranging { Duplicates } else { Insert }),
                     );
+                    point(232, 32, p.name.is_none().then_some(Session));
                     point(780, 130, p.name.is_none().then_some(Arrange));
                     // Keep a direct route to import even in an empty library.
                     // The ZIP target sits between append and queue in the minimum client.

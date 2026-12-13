@@ -34,6 +34,8 @@ def main():
             "impl Layout {" + part("canvas/music.rs", "fn detail_buttons(", "impl Canvas"),
             (HERE / "music.rs").read_text(encoding="utf-8"),
             (HERE / "card.rs").read_text(encoding="utf-8"), "}",
+            controls("resume", "const TOP:", "impl Canvas", "music/resume", "ResumeAction"),
+            (HERE / "resume.rs").read_text(encoding="utf-8"), "}",
             controls("playlist", "const TOP:", "fn clock("),
             (HERE / "playlist.rs").read_text(encoding="utf-8"), "}",
             controls("sets", "const TOP:", "impl Canvas", "music/sets", "SetAction"),
