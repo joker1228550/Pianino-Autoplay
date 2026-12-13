@@ -75,7 +75,7 @@ impl Fixture {
             .env("PN_QUEUE_TEST_ATTEMPT", n.to_string())
             .env("PN_QUEUE_TEST_READY", &ready)
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
+            .stderr(Stdio::inherit())
             .spawn()
             .unwrap();
         let mut worker = Worker(child);
@@ -278,4 +278,32 @@ fn interrupted_publication_and_failed_model_keep_old_attempts() {
     assert_eq!(f.phase(3), Phase::Queued);
     assert_eq!(f.phase(1), Phase::Interrupted);
     assert_eq!(f.phase(2), Phase::Failed);
+}
+
+#[test]
+fn worker_waits_for_the_cancellation_writers_short_lease() {
+    let f = Fixture::new();
+    let mut worker = f.child(1);
+    let queue = Queue::open(&f.queue).unwrap();
+    let job = queue.job(ID).unwrap();
+    let attempt = job.current(1).unwrap();
+    {
+        let _lease = attempt.lock().unwrap();
+        attempt.mark("cancel").unwrap();
+        // Keep the cancelling process's lease after publishing. The worker
+        // can see the cancellation before the writer returns from commit.
+        thread::sleep(Duration::from_millis(250));
+        assert!(worker.0.try_wait().unwrap().is_none());
+    }
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        if let Some(status) = worker.0.try_wait().unwrap() {
+            assert!(status.success(), "Cancellation commit failed: {status}");
+            break;
+        }
+        assert!(Instant::now() < deadline);
+        thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(f.phase(1), Phase::Cancelled);
+    assert!(!f.attempt(1).join("transcription.mid").exists());
 }

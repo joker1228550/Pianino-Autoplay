@@ -494,6 +494,21 @@ impl Attempt {
         switch_lab::acquire_lock(&self.path.join("transition.lock"), ATTEMPT_LOCK)
     }
 
+    // A cancellation writer may have published its marker while still
+    // owning the short transition lease. The worker must not mistake that
+    // normal handoff for a failed inference or abandon its terminal record.
+    fn lock_for_commit(&self) -> Result<switch_lab::Lock> {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            self.guard.check()?;
+            match self.lock() {
+                Ok(lock) => return Ok(lock),
+                Err(error) if Instant::now() >= deadline => return Err(error),
+                Err(_) => std::thread::sleep(Duration::from_millis(15)),
+            }
+        }
+    }
+
     fn mark(&self, phase: &str) -> Result<()> {
         publication::ready(
             &self.guard,
@@ -726,7 +741,7 @@ fn run_with(
     });
     // No unchecked private path or external executable is ever invoked.
     // All cancellation requests are ordered against this final commit.
-    let _transition = attempt.lock()?;
+    let _transition = attempt.lock_for_commit()?;
     let phase = attempt.status()?;
     if !matches!(phase, Phase::Running | Phase::CancelPending) {
         return Err(STALE.into());
