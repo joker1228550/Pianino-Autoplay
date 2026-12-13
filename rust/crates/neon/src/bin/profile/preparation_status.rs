@@ -139,6 +139,20 @@ fn inspect(path: &Path, kind: Kind, expected: Option<[u8; 32]>) -> Status {
     result
 }
 
+/// A redacted diagnostic section. No receipt or path identifiers leave
+/// the selected attempt. Without external confirmation no marker is trusted.
+pub(super) fn diagnostic_summary(path: &Path) -> Result<String, String> {
+    use std::fmt::Write as _;
+    checked_path(path)?;
+    let mut report = String::from("origin=explicit-preparation-root\n");
+    for kind in [Kind::Candidate, Kind::Native, Kind::FirstStart, Kind::Recovery, Kind::Draft, Kind::Applied] {
+        let status = inspect(path, kind, None);
+        writeln!(report, "kind={};status={};pending-bytes={}",
+            kind.marker(), status.code, status.pending.unwrap_or(0)).unwrap();
+    }
+    Ok(report)
+}
+
 /// A successful report means the diagnostic ran, not that migration passed.
 /// Only an independent --check command can authorize an initial-copy gate.
 pub(super) fn report(path: &Path, kind: &str, expected: &str) -> Result<(), String> {

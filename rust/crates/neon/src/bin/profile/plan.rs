@@ -6,6 +6,8 @@ mod cache_cleanup;
 mod conflicts;
 #[path = "destination.rs"]
 mod destination;
+#[path = "diagnostic_export.rs"]
+mod diagnostic_export;
 #[path = "draft_archive.rs"]
 mod draft_archive;
 #[path = "first_start.rs"]
@@ -541,7 +543,9 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
     }
     let command = args.first()?.to_str()?;
     let count = match command {
-        "--inspect-preparation" => 4,
+        "--inspect-preparation" | "--plan-diagnostics" => 4,
+        "--export-diagnostics" => 6,
+        "--check-diagnostics" => 3,
         "--storage-usage" | "--plan-cache-cleanup" => 3,
         "--apply-cache-cleanup" => 5,
         "--init-switch-lab" | "--plan-legacy-draft" => 2,
@@ -569,6 +573,16 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
     };
     Some((|| match command {
         "--inspect-preparation" => preparation_status::report(path, text(2)?, text(3)?),
+        "--plan-diagnostics" | "--export-diagnostics" => {
+            let attempt = (args[3] != "-").then(|| Path::new(&args[3]));
+            let selection = text(2)?;
+            if command == "--plan-diagnostics" {
+                diagnostic_export::plan(path, selection, attempt)
+            } else {
+                diagnostic_export::export(path, selection, attempt, text(4)?, Path::new(&args[5]))
+            }
+        }
+        "--check-diagnostics" => diagnostic_export::check(path, text(2)?),
         "--storage-usage" => storage::report(path, text(2)?),
         "--plan-cache-cleanup" => cache_cleanup::plan(path, text(2)?),
         "--apply-cache-cleanup" => {

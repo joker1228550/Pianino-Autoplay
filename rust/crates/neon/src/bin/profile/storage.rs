@@ -4,7 +4,7 @@
 use super::{destination, hex};
 use crate::{State, checked_path, redirected, state};
 use pianino_midi::project_file::sha256;
-use std::{collections::BTreeMap, fs, path::Path};
+use std::{collections::BTreeMap, fmt::Write as _, fs, path::Path};
 
 const MAX_ENTRIES: usize = 100_000;
 const MAX_DEPTH: usize = 32;
@@ -180,7 +180,7 @@ impl Scan {
     }
 }
 
-pub(super) fn report(root: &Path, mode: &str) -> Result<(), String> {
+pub(super) fn report_text(root: &Path, mode: &str) -> Result<String, String> {
     checked_path(root)?;
     let mode = Mode::parse(mode)?;
     let guard = destination::Directory::acquire(root).map_err(|_| BAD)?;
@@ -188,28 +188,28 @@ pub(super) fn report(root: &Path, mode: &str) -> Result<(), String> {
     let mut scan = Scan::default();
     scan.visit(root, root, mode, &scope, 0);
     guard.check()?;
-    println!("PIANINO-STORAGE-USAGE-1");
+    let mut report = String::from("PIANINO-STORAGE-USAGE-1\n");
     let mut total = Usage::default();
     for (name, value) in scan.groups {
         total.files += value.files;
         total.bytes = total.bytes.saturating_add(value.bytes);
-        println!(
+        writeln!(
+            report,
             "category={name};files={};logical-bytes={}",
             value.files, value.bytes
-        );
+        ).unwrap();
     }
-    println!("total.files={}", total.files);
-    println!("total.logical-bytes={}", total.bytes);
-    println!("skipped.links={}", scan.links);
-    println!("skipped.unavailable={}", scan.unavailable);
-    println!("limited={}", scan.limited);
-    println!(
-        "complete={}",
+    writeln!(
+        report,
+        "total.files={}\ntotal.logical-bytes={}\nskipped.links={}\nskipped.unavailable={}\nlimited={}\ncomplete={}\nallocation=not-measured\nsnapshot=non-atomic\nwrites=none",
+        total.files, total.bytes, scan.links, scan.unavailable, scan.limited,
         !scan.limited && scan.unavailable == 0 && scan.links == 0
-    );
-    println!("allocation=not-measured");
-    println!("snapshot=non-atomic");
-    println!("writes=none");
+    ).unwrap();
+    Ok(report)
+}
+
+pub(super) fn report(root: &Path, mode: &str) -> Result<(), String> {
+    print!("{}", report_text(root, mode)?);
     Ok(())
 }
 

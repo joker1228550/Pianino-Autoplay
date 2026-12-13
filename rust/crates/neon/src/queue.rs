@@ -301,7 +301,7 @@ impl Queue {
         Ok(bytes)
     }
 
-    fn decode(bytes: &[u8]) -> Option<Self> {
+    pub(crate) fn decode(bytes: &[u8]) -> Option<Self> {
         if !(HEADER + 32..=MAX_BYTES).contains(&bytes.len()) {
             return None;
         }

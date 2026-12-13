@@ -241,7 +241,7 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<Decoded, &'static str> {
         if !state.valid()
             || (kind == Kind::LostEvents as u8) != (lost != 0)
             || (count == 0 && !matches!(kind, 1 | 4))
-            || (count != 0 && matches!(kind, 1 | 4))
+            || (count != 0 && kind == 1)
         {
             return Err(BAD);
         }
@@ -503,7 +503,8 @@ mod writer {
             } else {
                 good = false;
             }
-            good && self.worker.take().is_some_and(|worker| worker.join().is_ok_and(|r| r.is_ok()))
+            let written = self.worker.take().is_some_and(|worker| worker.join().is_ok_and(|r| r.is_ok()));
+            good && written
         }
     }
 }

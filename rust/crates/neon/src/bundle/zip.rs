@@ -39,6 +39,46 @@ fn member_limit(name: &str) -> Result<usize, &'static str> {
     }
 }
 
+#[derive(Clone, Copy)]
+enum Format {
+    Library,
+    Diagnostics,
+}
+
+impl Format {
+    fn member_limit(self, name: &str) -> Result<usize, &'static str> {
+        match self {
+            Self::Library => member_limit(name),
+            Self::Diagnostics => match name {
+                "report.txt" | "system.txt" | "queue.txt" | "storage.txt" | "attempts.txt" => Ok(1024 * 1024),
+                "runtime.txt" => Ok(32 * MIB),
+                _ => Err(NAME),
+            }
+        }
+    }
+
+    fn total_limit(self) -> usize {
+        match self {
+            Self::Library => MAX_TOTAL,
+            Self::Diagnostics => 32 * MIB,
+        }
+    }
+
+    fn archive_limit(self) -> usize {
+        match self {
+            Self::Library => MAX_ARCHIVE,
+            Self::Diagnostics => 32 * MIB + 4096,
+        }
+    }
+
+    fn required(self) -> &'static str {
+        match self {
+            Self::Library => "library.json",
+            Self::Diagnostics => "report.txt",
+        }
+    }
+}
+
 #[derive(Default)]
 struct Budget {
     names: BTreeSet<String>,
@@ -46,8 +86,8 @@ struct Budget {
 }
 
 impl Budget {
-    fn add(&mut self, name: &str, size: usize) -> Result<(), &'static str> {
-        if size > member_limit(name)? || size > MAX_TOTAL - self.total {
+    fn add_as(&mut self, name: &str, size: usize, format: Format) -> Result<(), &'static str> {
+        if size > format.member_limit(name)? || size > format.total_limit() - self.total {
             return Err(LIMIT);
         }
         if !self.names.insert(name.to_ascii_lowercase()) {
@@ -57,9 +97,9 @@ impl Budget {
         Ok(())
     }
 
-    fn finish(self) -> Result<usize, &'static str> {
+    fn finish_as(self, format: Format) -> Result<usize, &'static str> {
         self.names
-            .contains("library.json")
+            .contains(format.required())
             .then_some(self.total)
             .ok_or(MANIFEST)
     }
@@ -109,8 +149,8 @@ impl<'a> Member<'a> {
     }
 }
 
-fn directory(data: &[u8]) -> Result<Vec<Member<'_>>, &'static str> {
-    if data.len() > MAX_ARCHIVE {
+fn directory_as(data: &[u8], format: Format) -> Result<Vec<Member<'_>>, &'static str> {
+    if data.len() > format.archive_limit() {
         return Err(LIMIT);
     }
     // The bundle profile has no archive or member comments, ZIP64,
@@ -144,6 +184,7 @@ fn directory(data: &[u8]) -> Result<Vec<Member<'_>>, &'static str> {
         let options = if method == 8 { 6 } else { 0 };
         if word(h, 6) > 20
             || !matches!(method, 0 | 8)
+            || (matches!(format, Format::Diagnostics) && method != 0)
             || word(h, 8) & !(0x800 | DESCRIPTOR | options) != 0
             || h[30..36] != [0; 6]
         {
@@ -158,7 +199,7 @@ fn directory(data: &[u8]) -> Result<Vec<Member<'_>>, &'static str> {
         let (name, next) = rest.split_at_checked(word(h, 28) as usize).ok_or(BAD)?;
         let name = std::str::from_utf8(name).map_err(|_| NAME)?;
         let size = dword(h, 24) as usize;
-        budget.add(name, size)?;
+        budget.add_as(name, size, format)?;
         if method == 0 && size != dword(h, 20) as usize {
             return Err(BAD);
         }
@@ -171,7 +212,7 @@ fn directory(data: &[u8]) -> Result<Vec<Member<'_>>, &'static str> {
         });
         central = next;
     }
-    budget.finish()?;
+    budget.finish_as(format)?;
     if !central.is_empty() {
         return Err(BAD);
     }
@@ -190,8 +231,16 @@ fn directory(data: &[u8]) -> Result<Vec<Member<'_>>, &'static str> {
 }
 
 pub fn read(data: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, String> {
+    read_as(data, Format::Library)
+}
+
+pub(crate) fn read_diagnostics(data: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, String> {
+    read_as(data, Format::Diagnostics)
+}
+
+fn read_as(data: &[u8], format: Format) -> Result<BTreeMap<String, Vec<u8>>, String> {
     let mut files = BTreeMap::new();
-    for member in directory(data)? {
+    for member in directory_as(data, format)? {
         let bytes = if word(member.header, 10) == 8 {
             raw(member.body, member.size)?
         } else {
@@ -211,16 +260,24 @@ pub fn read(data: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, String> {
 /// Deterministic STORE. All allowed names are ASCII, at most 78 bytes.
 /// The file and size limits keep every offset well within a 32-bit ZIP.
 pub fn write(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<u8>, String> {
+    write_as(files, Format::Library)
+}
+
+pub(crate) fn write_diagnostics(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<u8>, String> {
+    write_as(files, Format::Diagnostics)
+}
+
+fn write_as(files: &BTreeMap<String, Vec<u8>>, format: Format) -> Result<Vec<u8>, String> {
     if files.len() > MAX_FILES {
         return Err(LIMIT.into());
     }
     let mut budget = Budget::default();
     let mut overhead = 22;
     for (name, bytes) in files {
-        budget.add(name, bytes.len())?;
+        budget.add_as(name, bytes.len(), format)?;
         overhead += 30 + 46 + 2 * name.len();
     }
-    let len = budget.finish()? + overhead;
+    let len = budget.finish_as(format)? + overhead;
     let mut out = Vec::new();
     out.try_reserve_exact(len).map_err(|_| MEMORY)?;
     let mut central = Vec::new();

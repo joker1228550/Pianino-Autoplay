@@ -440,7 +440,7 @@ fn diagnostic_snapshot(hwnd: Handle, app: &App) -> crate::diagnostics::Snapshot 
     let dpi = unsafe { GetDpiForWindow(hwnd) };
     let flags = u16::from(app.focused)
         | (u16::from(app.book.is_home()) << 1)
-        | (u16::from(app.book.dirty()) << 2)
+        | (u16::from(app.book.text.is_some()) << 2)
         | (u16::from(app.binding_error.is_some()) << 3)
         | (u16::from(app.hud_error.is_some()) << 4)
         | (u16::from(app.history.warning.is_some()) << 5)
