@@ -8,8 +8,8 @@ type Digest = [u8; 32];
 pub(super) struct Install {
     pub dir: PathBuf,
     pub files: Files,
-    // Generated local name -> manifest row and (for binary assets) ZIP key.
-    pub parts: BTreeMap<String, (usize, Option<String>)>,
+    // Generated local name -> owning manifest rows and (for binary assets) ZIP key.
+    pub parts: BTreeMap<String, (Vec<usize>, Option<String>)>,
     pub merge: Merge,
     pub hash: Digest,
     pub groups: Vec<Membership>,
@@ -17,11 +17,11 @@ pub(super) struct Install {
 }
 
 #[derive(Debug, Clone)]
-struct Failure {
-    row: usize,
+struct Repair {
+    owners: Vec<usize>,
     name: String,
     data: Payload,
-    error: String,
+    error: Option<String>,
 }
 #[derive(Debug, Clone)]
 enum Payload {
@@ -35,7 +35,7 @@ pub(super) struct Pending {
     hash: Digest,
     expected: Vec<(Id, Digest)>,
     groups: Vec<Membership>,
-    failed: Vec<Failure>,
+    repairs: Vec<Repair>,
     original_rows: Vec<String>,
 }
 
@@ -98,7 +98,7 @@ impl Install {
         fs::create_dir_all(lib.directory()).map_err(|_| IO)?;
         fs::create_dir(&dir).map_err(|_| IO)?;
         let mut created = Vec::new();
-        let mut failed = Vec::new();
+        let mut repairs = Vec::new();
         let result = (|| {
             for (name, data) in files {
                 let file = dir.join(&name);
@@ -107,23 +107,23 @@ impl Install {
                     Err(error) => {
                         // Only explicit sidecars can be deferred. In particular
                         // an original MIDI document is mandatory song data.
-                        let Some((row, key)) = parts.remove(&name) else {
+                        let Some((owners, key)) = parts.remove(&name) else {
                             return Err(error);
                         };
                         let data = match key {
                             Some(k) => Payload::Member(k),
                             None => Payload::Info(data.into()),
                         };
-                        failed.push(Failure {
-                            row,
+                        repairs.push(Repair {
+                            owners,
                             name,
                             data,
-                            error,
+                            error: Some(error),
                         });
                     }
                 }
             }
-            if !failed.is_empty() && !groups.is_empty() {
+            if !repairs.is_empty() && !groups.is_empty() {
                 merge = lib.without_pending_sets(merge)?;
             }
             lib.apply_merge(merge)
@@ -135,7 +135,7 @@ impl Install {
             let _ = fs::remove_dir(dir);
             return Err(e);
         }
-        if !failed.is_empty() {
+        if !repairs.is_empty() {
             let ids: HashMap<_, _> = lib.songs().iter().map(|t| (t.digest, t.id)).collect();
             let expected = digests.into_iter().map(|d| (ids[&d], d)).collect();
             let original_rows = std::mem::take(&mut s.rows);
@@ -145,7 +145,7 @@ impl Install {
                 hash,
                 expected,
                 groups,
-                failed,
+                repairs,
                 original_rows,
             }
             .update(&mut s, None);
@@ -155,16 +155,22 @@ impl Install {
 }
 
 impl Pending {
+    fn outstanding(&self) -> impl Iterator<Item = (&Repair, &str)> {
+        self.repairs
+            .iter()
+            .filter_map(|item| Some((item, item.error.as_deref()?)))
+    }
+
     pub(super) fn details(&self) -> String {
         format!(
             "Музыка сохранена. Повторить   ·   Файлы сведений и оформления  {}     Подборки  {}",
-            self.failed.len(),
+            self.outstanding().count(),
             self.groups.len()
         )
     }
     fn update(self, s: &mut Summary, group_error: Option<String>) {
         s.rows.clone_from(&self.original_rows);
-        for item in &self.failed {
+        for (item, error) in self.outstanding() {
             let kind = if item.name.ends_with(".info") {
                 "сведения"
             } else if item.name.ends_with(".image") {
@@ -172,9 +178,11 @@ impl Pending {
             } else {
                 "оригинал MIDI"
             };
-            s.rows[item.row].push_str(&format!("   ·   Сбой ({kind}) — {}", item.error));
+            for &row in &item.owners {
+                s.rows[row].push_str(&format!("   ·   Сбой ({kind}) — {error}"));
+            }
         }
-        if self.failed.is_empty() && group_error.is_none() {
+        if self.outstanding().next().is_none() && group_error.is_none() {
             s.pending = None;
             return;
         }
@@ -186,8 +194,8 @@ impl Pending {
         }
         s.pending = Some(Arc::new(self));
     }
-    fn restore(&self, lib: &Library, item: &Failure, archive: &Files) -> Result<(), String> {
-        let (id, digest) = self.expected[item.row];
+    fn check_owner(&self, lib: &Library, row: usize) -> Result<(), String> {
+        let (id, digest) = self.expected[row];
         let song = lib
             .songs()
             .binary_search_by_key(&id, |s| s.id)
@@ -201,6 +209,19 @@ impl Pending {
         {
             return Err("Исходник изменён, перемещён или недоступен.".into());
         }
+        Ok(())
+    }
+    fn restore(&self, lib: &Library, item: &Repair, archive: &Files) -> Result<(), String> {
+        // A shared original needs at least one unchanged, still present
+        // arrangement. Membership of each collection is checked separately.
+        let mut owner = Err(BAD.into());
+        for &row in &item.owners {
+            owner = self.check_owner(lib, row);
+            if owner.is_ok() {
+                break;
+            }
+        }
+        owner?;
         let bytes: &[u8] = match &item.data {
             Payload::Info(bytes) => bytes,
             Payload::Member(key) => archive.get(key).ok_or(BAD)?,
@@ -240,7 +261,7 @@ impl Summary {
             return Err(CHANGED.into());
         }
         let archive = if pending
-            .failed
+            .repairs
             .iter()
             .any(|f| matches!(f.data, Payload::Member(_)))
         {
@@ -254,17 +275,15 @@ impl Summary {
         check(stop)?;
         // Cancellation ends at first publication. Always return the exact
         // remaining work even if a later file or index write fails.
-        next.failed
-            .retain_mut(|f| match pending.restore(lib, f, &archive) {
-                Ok(()) => false,
-                Err(e) => {
-                    f.error = e;
-                    true
-                }
-            });
+        // An index failure can separate two attempts by minutes. Keep all
+        // original repair targets until commit and check them again. Exact
+        // matches are read-only, missing files can be restored, edits block.
+        for item in &mut next.repairs {
+            item.error = pending.restore(lib, item, &archive).err();
+        }
         let mut s = self.clone();
         let mut group_error = None;
-        if next.failed.is_empty() && !next.groups.is_empty() {
+        if next.outstanding().next().is_none() && !next.groups.is_empty() {
             match lib.merge_pending_sets(&next.expected, &next.groups) {
                 Ok(n) => s.new_sets = n,
                 Err(e) => group_error = Some(e),

@@ -344,7 +344,7 @@ pub fn export(
         remaining -= data.len();
         let mut t = sidecar(lib, s, &mut files, &mut remaining)?;
         t.id = hex(&s.digest[..16]);
-        t.title.clone_from(&s.title);
+        t.set_library_title(&s.title);
         t.ext = s
             .path
             .extension()
@@ -528,22 +528,28 @@ pub fn import(lib: &Library, path: PathBuf, stop: &AtomicBool) -> Result<Plan, S
             files.insert(file, data);
             if let Some(cover) = cover {
                 let name = format!("{base}.image");
-                parts.insert(name.clone(), (i, Some(cover_key(&t))));
+                parts.insert(name.clone(), (vec![i], Some(cover_key(&t))));
                 files.insert(name, cover);
             }
-            if let Some(d) = t.original
-                && let Some(raw) = originals.remove(&d)
-            {
+            if let Some(d) = t.original {
+                // Arrangements can share one archived MIDI. Only installed
+                // rows own this copy, never a pre-existing local song.
                 let name = format!("original-{}.mid", hex(&d));
-                parts.insert(name.clone(), (i, Some(original_key(&d))));
-                files.insert(name, raw);
+                parts
+                    .entry(name.clone())
+                    .or_insert_with(|| (Vec::new(), Some(original_key(&d))))
+                    .0
+                    .push(i);
+                if let Some(raw) = originals.remove(&d) {
+                    files.insert(name, raw);
+                }
             }
             let info = manifest::encode(&Manifest {
                 tracks: vec![t],
                 groups: vec![],
             })?;
             let name = format!("{base}.info");
-            parts.insert(name.clone(), (i, None));
+            parts.insert(name.clone(), (vec![i], None));
             files.insert(name, info);
         }
     }

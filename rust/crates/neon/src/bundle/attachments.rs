@@ -100,6 +100,10 @@ fn metadata_and_attachments_survive_restart_without_the_archive() {
         let files = zip::read(&fs::read(copy).unwrap()).unwrap();
         let json = std::str::from_utf8(&files["library.json"]).unwrap();
         assert!(json.contains(r#""Artist":"Утренний ансамбль""#));
+        assert_eq!(json.matches(r#""Title":"Мой дуэт""#).count(), 2);
+        assert!(!json.contains("Сумерки"));
+        assert!(json.contains(r#""UserTitle":true"#));
+        assert!(json.contains(r#""TitleIsCustom":true"#));
         assert!(json.contains(&format!(r#""VerifiedInGame":{}"#, !checked)));
         assert!(!json.contains("private"));
         let m = manifest::parse(json.as_bytes()).unwrap();
@@ -112,6 +116,47 @@ fn metadata_and_attachments_survive_restart_without_the_archive() {
         assert_eq!(files[&cover_key(t)], PNG);
         assert_eq!(files[&original_key(&sha256(ORIGINAL))], ORIGINAL);
         assert_eq!(files.len(), 4);
+    }
+}
+
+#[test]
+fn untouched_dual_titles_and_fresh_records_keep_their_serialized_bytes() {
+    let files = assets(PNG, ORIGINAL, false, false);
+    let mut m = manifest::parse(&files["library.json"]).unwrap();
+    let expected = manifest::encode(&m).unwrap();
+    m.tracks[0].set_library_title("Дуэт");
+    assert_eq!(manifest::encode(&m).unwrap(), expected);
+    assert!(std::str::from_utf8(&expected).unwrap().contains("Сумерки"));
+
+    m.tracks[0] = Track {
+        id: ID.into(),
+        ext: "autoplay".into(),
+        title: "С нуля".into(),
+        ..Track::default()
+    };
+    let fresh = manifest::encode(&m).unwrap();
+    m.tracks[0].title.clear();
+    m.tracks[0].set_library_title("С нуля");
+    assert_eq!(manifest::encode(&m).unwrap(), fresh);
+}
+
+#[test]
+fn renamed_titles_at_and_above_legacy_utf16_limit_survive_reimport() {
+    let files = assets(PNG, ORIGINAL, false, false);
+    let limit = format!("{}🎹", "a".repeat(510));
+    for (title, native) in [(limit.clone(), false), (format!("{limit}!"), true)] {
+        let mut m = manifest::parse(&files["library.json"]).unwrap();
+        m.tracks[0].set_library_title(&title);
+        assert_eq!(manifest::is_native(&m), native);
+        let encoded = manifest::encode(&m).unwrap();
+        let json = std::str::from_utf8(&encoded).unwrap();
+        assert_eq!(json.matches(&title).count(), if native { 1 } else { 2 });
+        assert!(!json.contains("Сумерки"));
+        assert!(json.contains(r#""UserTitle":true"#));
+        assert!(json.contains(r#""TitleIsCustom":true"#));
+        let restored = manifest::parse(&encoded).unwrap();
+        assert_eq!(restored.tracks[0].title, title);
+        assert_eq!(manifest::encode(&restored).unwrap(), encoded);
     }
 }
 
@@ -225,3 +270,5 @@ fn attached_original_requires_the_same_hash_in_the_score_workspace() {
     assert_eq!(saved.tracks[0].original, None);
     assert_eq!(saved.tracks[0].original_hash(), Some(sha256(ORIGINAL)));
 }
+
+mod interop;

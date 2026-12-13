@@ -397,3 +397,67 @@ fn retry_restores_missing_cover_or_midi_from_verified_zip_without_rewriting_musi
         assert_eq!(saved[&song_key(track)], files[&song_key(song)]);
     }
 }
+
+#[test]
+fn restored_info_is_checked_again_before_publishing_delayed_groups() {
+    let case = Case::partial(true);
+    let lib = case.open();
+    let busy = lib.directory().join("music.pnlib.writing");
+    fs::write(&busy, b"other writer").unwrap();
+    let pending = case.retry();
+    assert!(pending.incomplete());
+    assert_eq!(fs::read(&case.missing).unwrap(), case.expected);
+    fs::remove_file(busy).unwrap();
+    fs::write(&case.missing, b"unrelated local changes").unwrap();
+    let before = inventory(lib.directory());
+    let conflict = pending.retry(&mut case.open(), &GO).unwrap();
+    assert!(conflict.incomplete());
+    assert!(case.open().sets().is_empty());
+    assert_eq!(inventory(lib.directory()), before);
+    fs::rename(&case.missing, case.root.join("Local.info")).unwrap();
+    let done = conflict.retry(&mut case.open(), &GO).unwrap();
+    assert!(!done.incomplete());
+    assert_eq!(case.open().sets().len(), 2);
+    assert_eq!(fs::read(&case.missing).unwrap(), case.expected);
+    assert!(export(&case.open(), None, case.root.join("Music.zip"), &GO).is_ok());
+}
+
+#[test]
+fn shared_original_is_recoverable_after_removing_only_the_first_arrangement() {
+    use super::attachments::{ORIGINAL, PNG, assets};
+    let mut files = assets(PNG, ORIGINAL, true, false);
+    let mut doc = manifest::parse(&files["library.json"]).unwrap();
+    let mut second = doc.tracks[0].clone();
+    let mut score = files[&song_key(&second)].clone();
+    // A different valid document, with the same original MIDI in its workspace.
+    score.extend_from_slice(b"\n");
+    second.id = "2".repeat(32);
+    second.digest = sha256(&score);
+    second.title = "Второй вариант".into();
+    files.insert(song_key(&second), score.clone());
+    files.insert(cover_key(&second), PNG.to_vec());
+    doc.groups.push(Group {
+        id: "3".repeat(32),
+        name: "Варианты".into(),
+        members: vec![second.id.clone()],
+    });
+    doc.tracks.push(second);
+    files.insert("library.json".into(), manifest::encode(&doc).unwrap());
+    let root = std::env::temp_dir().join(format!("pn-retry-{}", token()));
+    fs::create_dir(&root).unwrap();
+    let path = root.join("Варианты.zip");
+    fs::write(&path, zip::write(&files).unwrap()).unwrap();
+    let name = format!("original-{}.mid", hex(&sha256(ORIGINAL)));
+    let case = Case::fail_file(root, path, &name);
+    let mut lib = case.open();
+    assert_eq!(lib.songs().len(), 2);
+    lib.remove(&[1]).unwrap();
+    let done = case.retry();
+    assert!(!done.incomplete());
+    let reopened = case.open();
+    assert_eq!(reopened.songs(), lib.songs());
+    assert_eq!(reopened.ordered_ids(Some(reopened.sets()[0].id)), [2]);
+    assert_eq!(fs::read(&case.missing).unwrap(), ORIGINAL);
+    assert_eq!(fs::read(&reopened.songs()[0].path).unwrap(), score);
+    assert!(export(&reopened, None, case.root.join("Music.zip"), &GO).is_ok());
+}

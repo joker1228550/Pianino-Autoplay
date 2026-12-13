@@ -6521,9 +6521,38 @@ Version: 3.2
     if($retryInfo.Count -ne 3){throw 'Retry omitted the pending .info'}
     $retryRestored=@($retryInfo | Where-Object {!$retryOld.ContainsKey($_.FullName)})
     if($retryRestored.Count -ne 1){throw 'Retry unexpected sidecar name'}
-    $retryOld[$retryRestored[0].FullName]=(Get-PianinoBundleHash $retryRestored[0].FullName)+' '+$retryRestored[0].LastWriteTimeUtc.Ticks
-    $evidence.retry['recovered_sha256']=Get-PianinoBundleHash $retryRestored[0].FullName
+    $retrySidecar=$retryRestored[0].FullName
+    $evidence.retry['recovered_sha256']=Get-PianinoBundleHash $retrySidecar
     Save-PianinoFrame retry-busy Ready 880 520
+
+    # The file succeeded but the collections did not. A later retry must
+    # revalidate the sidecar before publishing either collection.
+    [IO.File]::WriteAllText($retrySidecar,'local edits')
+    $retryConflictTime=[IO.File]::GetLastWriteTimeUtc($retrySidecar).Ticks
+    $retryTree=Get-PianinoBundleTree $retryDir
+    $window.ClickSync(542,472)
+    Wait-PianinoText 'Retry replaced sidecar report' 251 6
+    Wait-PianinoText 'Retry replaced sidecar still pending' 287 1
+    Wait-PianinoText 'Retry replaced sidecar no new sets' 257 0
+    Wait-PianinoText 'Retry replaced sidecar no published sets' 242 0
+    if((Get-PianinoBundleTree $retryDir) -cne $retryTree -or
+       [IO.File]::GetLastWriteTimeUtc($retrySidecar).Ticks -ne $retryConflictTime){throw 'Retry changed the library or local edits during a sidecar conflict'}
+    $evidence.retry['preserved_conflict_sha256']=Get-PianinoBundleHash $retrySidecar
+    Save-PianinoFrame retry-conflict Ready 880 520
+
+    # Restore the missing file under a second real index collision. This
+    # also keeps the final index-only retry under the six-file no-write check.
+    [IO.File]::Delete($retrySidecar)
+    [IO.File]::WriteAllText($retryBusy,'busy')
+    $window.ClickSync(542,472)
+    Wait-PianinoText 'Retry missing sidecar repaired report' 251 6
+    Wait-PianinoText 'Retry repaired sidecar index still pending' 287 1
+    Wait-PianinoText 'Retry repaired sidecar no partial sets' 242 0
+    if([IO.File]::ReadAllText($retryBusy) -cne 'busy' -or (Get-PianinoBundleHash $retryIndex) -ne $evidence.retry.before_sha256){throw 'Retry modified the locked index after conflict'}
+    [IO.File]::Delete($retryBusy)
+    $evidence.retry['repaired_sha256']=Get-PianinoBundleHash $retrySidecar
+    if($evidence.retry.repaired_sha256 -ne $evidence.retry.recovered_sha256){throw 'Retry failed to restore the original sidecar after conflict'}
+    $retryOld[$retrySidecar]=$evidence.retry.repaired_sha256+' '+[IO.File]::GetLastWriteTimeUtc($retrySidecar).Ticks
     $window.ClickSync(542,472)
     Wait-PianinoText 'Retry final report' 251 6
     Wait-PianinoText 'Retry no remaining work' 287 0
@@ -7421,4 +7450,10 @@ Version: 3.2
     }
     $evidence['elapsed_ms'] = $clock.ElapsedMilliseconds
     $evidence | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $OutputDir 'window-check.json') -Encoding utf8
+}
+
+# Reuse the verified 3.18.7 tree and existing build after the client's
+# independent receipt has been written. Never use the normal user profile.
+if ($env:GITHUB_ACTIONS -eq 'true') {
+    & "$PSScriptRoot/interop/run.ps1" -SourceRoot $readRoot -Receipt (Join-Path $OutputDir 'exchange.json')
 }

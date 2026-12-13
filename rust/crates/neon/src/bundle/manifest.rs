@@ -10,6 +10,7 @@ mod tests;
 type Digest = [u8; 32];
 type Read<T> = Result<T, &'static str>;
 const MAX_BYTES: usize = 16 * 1024 * 1024;
+const LEGACY_TITLE_UNITS: usize = 512;
 const TOO_BIG: &str = "Описание библиотеки превышает 16 МиБ.";
 const BAD_TRACK: &str = "Некорректные данные композиции в library.json.";
 const BAD_GROUP: &str = "Некорректная подборка или ссылка на отсутствующую композицию.";
@@ -34,6 +35,26 @@ pub struct Track {
 }
 
 impl Track {
+    /// 3.18.7 reads the appearance title before Entry.Title. A rename of
+    /// an imported song must update both. For untouched songs the two titles
+    /// can legitimately differ, and a fresh track has no prior title.
+    pub(super) fn set_library_title(&mut self, title: &str) {
+        if self.title == title {
+            return;
+        }
+        if !self.title.is_empty() {
+            self.extra.custom_title = true;
+            self.extra.user_title = true;
+            // Neon 2 keeps longer names in Entry.Title alone. An omitted
+            // appearance title falls back to the full name without clipping.
+            self.extra.title.clear();
+            if title.encode_utf16().count() <= LEGACY_TITLE_UNITS {
+                self.extra.title.push_str(title);
+            }
+        }
+        title.clone_into(&mut self.title);
+    }
+
     /// A reference may exist without an attached MIDI. Only `original`
     /// requires a member in originals/.
     pub fn original_hash(&self) -> Option<Digest> {
@@ -121,7 +142,7 @@ fn version(m: &Manifest) -> Read<u32> {
             return Err(BAD_TRACK);
         }
         exact.insert(t.id.as_str());
-        legacy &= t.ext == "autoplay" && t.title.encode_utf16().count() <= 512;
+        legacy &= t.ext == "autoplay" && t.title.encode_utf16().count() <= LEGACY_TITLE_UNITS;
         for tag in &t.tags {
             if !valid_name(tag, 64) {
                 return Err(BAD_TRACK);
@@ -282,7 +303,7 @@ fn track(r: &mut Reader<'_>) -> Read<Track> {
                     t.cover = Some(hash(&value, true)?);
                 }
             }
-            "Title" => t.extra.title = optional(r, 512)?,
+            "Title" => t.extra.title = optional(r, LEGACY_TITLE_UNITS)?,
             "Artist" => t.extra.artist = optional(r, 512)?,
             "Album" => t.extra.album = optional(r, 512)?,
             "Year" => t.extra.year = optional(r, 32)?,

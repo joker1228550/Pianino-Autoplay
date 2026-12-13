@@ -1,0 +1,163 @@
+// Compile in the verified 3.18.7 assembly with /main:LegacyProbe.
+// No WinForms startup, playback, catalog requests or installed user profile.
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using Tower_Unite_Instrument_Autoplayer.Core;
+
+internal static class LegacyProbe
+{
+    private static readonly CancellationToken Token = CancellationToken.None;
+
+    private static void Check(bool ok, string reason)
+    {
+        if (!ok) throw new InvalidOperationException(reason);
+    }
+
+    private static WorkspaceStoragePaths Isolate(string root)
+    {
+        Directory.CreateDirectory(root);
+        Check(!ApplicationCacheStorage311.HasReparseAncestor(root)
+            && !Directory.EnumerateFileSystemEntries(root).Any(), "An empty private profile is required");
+        Environment.SetEnvironmentVariable("PIANINO_PROFILE_ROOT", root);
+        foreach (string key in new[] { "SETTINGS", "PLAYLIST", "BROWSER", "LOGS" })
+            Environment.SetEnvironmentVariable("PIANINO_" + key + "_PROFILE", Path.Combine(root, key.ToLowerInvariant()));
+        Environment.SetEnvironmentVariable("PIANINO_OFFLINE_METADATA", "1");
+        Environment.SetEnvironmentVariable("PIANINO_UPDATE_HEALTH_TOKEN", null);
+        Environment.SetEnvironmentVariable("PIANINO_UPDATE_HEALTH_DIRECTORY", null);
+
+        // TemporaryCache and automatic covers belong to the application
+        // directory in 3.18.7 even when the settings profile is explicit.
+        string app = Directory.CreateDirectory(Path.Combine(root, "app")).FullName;
+        string local = Directory.CreateDirectory(Path.Combine(root, "local")).FullName;
+        WorkspaceStorage.Initialize(app, local, Token);
+        var paths = WorkspaceStorage.Current;
+        string prefix = root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        Check(paths.ExplicitProfile && paths.CacheError == null
+            && new[] { paths.Settings, paths.Playlist, paths.Metadata, paths.AutomaticCovers,
+                paths.TemporaryCache, paths.Originals, OriginalMidiArchive.DirectoryPath }
+            .All(p => Path.GetFullPath(p).StartsWith(prefix, StringComparison.OrdinalIgnoreCase)),
+            "Profile or cache outside test root, or unavailable cache");
+        return paths;
+    }
+
+    private static SongMetadataService Metadata(WorkspaceStoragePaths paths)
+    {
+        return new SongMetadataService(paths.Metadata,
+            (title, artist, token) => Task.FromResult<SongMetadata>(null),
+            (request, token) => Task.FromResult<SongMetadata>(null),
+            (url, token) => Task.FromResult<byte[]>(null), paths.AutomaticCovers);
+    }
+
+    private static LibraryBundleManifest Manifest(string file)
+    {
+        using (var stream = File.OpenRead(file))
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Read))
+        using (var reader = new StreamReader(zip.GetEntry("library.json").Open(), Encoding.UTF8))
+            return new JavaScriptSerializer().Deserialize<LibraryBundleManifest>(reader.ReadToEnd());
+    }
+
+    private static string[] Snapshot(string root)
+    {
+        return Directory.GetFiles(root, "*", SearchOption.AllDirectories)
+            .OrderBy(p => p, StringComparer.Ordinal)
+            .Select(p => p + "|" + File.GetLastWriteTimeUtc(p).Ticks + "|" + OriginalMidiArchive.Hash(File.ReadAllBytes(p)))
+            .ToArray();
+    }
+
+    private static void CheckLibrary(PlaylistLibrary library, PlaylistWorkspace workspace, SongMetadataService metadata,
+        LibraryBundleManifest source)
+    {
+        var entries = library.Entries;
+        Check(entries.Select(e => e.Title).SequenceEqual(new[] { "Мой дуэт", "Финал" }), "Library order or title");
+        Check(entries[0].TitleIsCustom && entries[0].Tags.Contains("тема"), "Custom title or tag");
+        for (int i = 0; i < entries.Length; i++)
+            Check(OriginalMidiArchive.Hash(File.ReadAllBytes(library.ResolvePath(entries[i]))) == source.Songs[i].FileHash,
+                "Song bytes changed");
+        var sets = workspace.Snapshot.Collections;
+        Check(sets.Count == 2 && sets.Single(c => c.Name == "Пауза").EntryIds.Count == 0
+            && sets.Single(c => c.Name == "Сцена").EntryIds.SequenceEqual(new[] { entries[1].Id, entries[0].Id }),
+            "Missing empty collection or incorrect manual order");
+        var record = metadata.ReadAsync(SongMetadataRequest.ForLibraryEntry(entries[0], library.DirectoryPath), Token)
+            .GetAwaiter().GetResult();
+        Check(record.IsUserTitle && record.Title == entries[0].Title && record.HasCover
+            && OriginalMidiArchive.Hash(record.CoverBytes) == source.Songs[0].CoverHash, "Appearance changed");
+        string original = Directory.GetFiles(OriginalMidiArchive.DirectoryPath, "*.mid").Single();
+        Check(source.Songs[0].OriginalIncluded && entries[0].OriginalMidiSha256 == source.Songs[0].Entry.OriginalMidiSha256
+            && OriginalMidiArchive.Hash(File.ReadAllBytes(original)) == entries[0].OriginalMidiSha256,
+            "Original MIDI changed");
+    }
+
+    private static void Run(string root, string input, string output, string native)
+    {
+        Check(!File.Exists(output) && !Directory.Exists(output), "Export destination already exists");
+        var paths = Isolate(root);
+        var source = Manifest(input);
+        Check(source.Version == 1 && source.Songs.Count == 2 && source.Collections.Count == 2
+            && Manifest(native).Version == 2, "Unexpected test fixtures");
+        var library = new PlaylistLibrary(paths.Playlist);
+        var workspace = new PlaylistWorkspace(paths.Playlist);
+        var metadata = Metadata(paths);
+        Func<PlaylistEntry, SongMetadataRequest> request = e => SongMetadataRequest.ForLibraryEntry(e, paths.Playlist);
+        for (int pass = 0; pass < 2; pass++)
+        {
+            var result = LibraryBundleService.ImportAsync(input, library, workspace, metadata, request, Token)
+                .GetAwaiter().GetResult();
+            Check(!result.HasIncomplete && result.Items.Count == 2 && result.MetadataWarnings == 0
+                && result.Added == (pass == 0 ? 2 : 0) && result.Existing == 2 - result.Added
+                && result.Collections == (pass == 0 ? 2 : 0),
+                "Unexpected import result: " + result.CollectionWarning + " " +
+                string.Join(", ", result.Items.Select(item => item.Error)));
+            // Reopen the on-disk data before the duplicate import and export.
+            library = new PlaylistLibrary(paths.Playlist);
+            workspace = new PlaylistWorkspace(paths.Playlist);
+            metadata = Metadata(paths);
+            CheckLibrary(library, workspace, metadata, source);
+        }
+
+        var before = Snapshot(root);
+        try
+        {
+            LibraryBundleService.ImportAsync(native, library, workspace, metadata, request, Token)
+                .GetAwaiter().GetResult();
+            throw new InvalidOperationException("3.18.7 accepted Neon 2");
+        }
+        catch (InvalidDataException error)
+        {
+            Check(error.Message == "Неизвестный формат переносимой библиотеки.", "Unexpected rejection: " + error.Message);
+        }
+        Check(before.SequenceEqual(Snapshot(root)), "Rejected Neon 2 archive changed profile files");
+        CheckLibrary(library, workspace, metadata, source);
+        LibraryBundleService.ExportAsync(output, library, workspace, library.Entries, metadata, request, Token)
+            .GetAwaiter().GetResult();
+        var saved = Manifest(output);
+        // 3.18.7 accepts an empty collection but filters it on export.
+        Check(saved.Version == 1 && saved.Collections.Count == 1 && saved.Collections[0].Name == "Сцена"
+            && saved.Collections[0].EntryIds.SequenceEqual(saved.Songs.AsEnumerable().Reverse().Select(s => s.Entry.Id))
+            && saved.Songs.Select(s => s.FileHash).SequenceEqual(source.Songs.Select(s => s.FileHash))
+            && saved.Songs[0].Title == "Мой дуэт" && saved.Songs[0].UserTitle
+            && saved.Songs[0].CoverHash == source.Songs[0].CoverHash && saved.Songs[0].OriginalIncluded,
+            "3.18.7 export differs from the imported library");
+    }
+
+    public static int Main(string[] args)
+    {
+        try
+        {
+            Check(args.Length == 4, "Expected profile, v1 input, new export, Neon 2 input");
+            Run(Path.GetFullPath(args[0]), Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), Path.GetFullPath(args[3]));
+            Console.WriteLine("PASS LegacyProbe 3.18.7 added=2 repeated=2 collectionsIn=2 collectionsOut=1 cover=1 original=1 v2Rejected=1");
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(error);
+            return 1;
+        }
+    }
+}

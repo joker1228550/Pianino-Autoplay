@@ -1,0 +1,64 @@
+# Reference lab only. The application and its standalone tests have no CLR dependency.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$SourceRoot,
+    [Parameter(Mandatory)][string]$Receipt
+)
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+if (!$IsWindows) { throw 'Run with Windows PowerShell Core on a .NET Framework 4.8 build host.' }
+$work = [IO.Directory]::CreateTempSubdirectory('pn-exchange-').FullName
+$clock = [Diagnostics.Stopwatch]::StartNew()
+$oldDir = $env:PIANINO_INTEROP_DIR
+$oldPhase = $env:PIANINO_INTEROP_PHASE
+function Invoke-PianinoExchange([string]$Phase) {
+    $env:PIANINO_INTEROP_PHASE = $Phase
+    $test = 'bundle::attachments::interop::legacy_exchange'
+    $lines = @(cargo test --release --frozen -p pianino-neon --bin pianino-neon -- --exact $test --ignored --nocapture)
+    $lines | ForEach-Object { Write-Host $_ }
+    if ($LASTEXITCODE -ne 0 -or !($lines -match 'test result: ok\. 1 passed')) {
+        throw "Rust exchange failed at $Phase"
+    }
+    if ($Phase -eq 'receive') {
+        $result = @($lines -match '^INTEROP_OK legacy=true ')
+        if ($result.Count -ne 1) { throw 'Missing Rust receipt' }
+        return $result[0]
+    }
+}
+function Get-ExchangeDigest([string]$Name) {
+    (Get-FileHash -LiteralPath (Join-Path $work $Name) -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+Push-Location (Join-Path $PSScriptRoot '../../..')
+try {
+    $env:PIANINO_INTEROP_DIR = $work
+    & "$PSScriptRoot/compile.ps1" -SourceRoot $SourceRoot -OutputDir "$work/bin"
+    Invoke-PianinoExchange 'send'
+    $v1 = Get-ExchangeDigest 'rust.zip'
+    $v2 = Get-ExchangeDigest 'neon2.zip'
+    $legacy = @(& "$work/bin/LegacyProbe.exe" "$work/profile" "$work/rust.zip" "$work/legacy.zip" "$work/neon2.zip")
+    $legacy | ForEach-Object { Write-Host $_ }
+    if ($LASTEXITCODE -ne 0 -or @($legacy -match '^PASS LegacyProbe 3\.18\.7 ').Count -ne 1) {
+        throw 'Legacy library exchange failed'
+    }
+    if ((Get-ExchangeDigest 'rust.zip') -ne $v1 -or (Get-ExchangeDigest 'neon2.zip') -ne $v2) {
+        throw '3.18.7 modified a source ZIP'
+    }
+    $back = Get-ExchangeDigest 'legacy.zip'
+    $rust = Invoke-PianinoExchange 'receive'
+    if ((Get-ExchangeDigest 'legacy.zip') -ne $back) { throw 'Rust modified the legacy ZIP' }
+    [ordered]@{
+        commit=$env:GITHUB_SHA
+        probe_sha256=(Get-ExchangeDigest 'bin/LegacyProbe.exe')
+        rust_sha256=$v1
+        neon2_sha256=$v2
+        legacy_sha256=$back
+        legacy=($legacy -match '^PASS LegacyProbe ')[0]
+        rust=$rust
+        elapsed_ms=$clock.ElapsedMilliseconds
+    } | ConvertTo-Json | Set-Content -LiteralPath $Receipt -Encoding utf8
+} finally {
+    Pop-Location
+    $env:PIANINO_INTEROP_DIR = $oldDir
+    $env:PIANINO_INTEROP_PHASE = $oldPhase
+    [IO.Directory]::Delete($work, $true)
+}
