@@ -172,7 +172,8 @@ public sealed class PianinoWindowProbe {
     public bool ResizeComplete(int width, int height) {
         CheckOwner();
         const uint noChildren = 0x0040, updateNow = 0x0100;
-        if (width > GetSystemMetrics(78) || height > GetSystemMetrics(79)) {
+        bool oversized = width > GetSystemMetrics(78) || height > GetSystemMetrics(79);
+        if (oversized) {
             // Off-desktop pixels rely on the compositor. A synchronous redraw
             // of the visible region alone can leave an oversized capture black.
             // Keep the original settling interval and all edge/hash checks.
@@ -183,6 +184,11 @@ public sealed class PianinoWindowProbe {
             if (GetUpdateRect(handle, IntPtr.Zero, false)) return false;
         }
         Query(0u, IntPtr.Zero, 0); // WM_NULL acknowledged by the owner thread.
+        // PrintWindow can still return the top-left crop of the previous
+        // surface after WM_PAINT, especially on the 1366 -> 1024 transition.
+        // Let the compositor present the smaller surface before the first
+        // capture. Never retry a complete image or a hash mismatch.
+        if (shrinkingClient && !oversized) Thread.Sleep(130);
         int[] size = Client();
         return size[0] == width && size[1] == height && size[2] > 0;
     }
@@ -289,10 +295,12 @@ public sealed class PianinoWindowProbe {
         if (!GetClientRect(handle, out client)) throw new InvalidOperationException("GetClientRect failed.");
         return new int[]{client.R-client.L, client.B-client.T, (int)GetDpiForWindow(handle)};
     }
+    private bool shrinkingClient;
     public void Resize(int width, int height) {
         Rect outer;
         var size = Client();
         if (!GetWindowRect(handle, out outer)) throw new InvalidOperationException("GetWindowRect failed.");
+        shrinkingClient = size[0] > width || size[1] > height;
         // Preserve the actual non-client margins. Never change desktop resolution.
         if (!SetWindowPos(handle, IntPtr.Zero, 0, 0,
                 outer.R-outer.L+width-size[0], outer.B-outer.T+height-size[1],
