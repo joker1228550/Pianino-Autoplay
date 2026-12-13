@@ -21,13 +21,14 @@ def build(tmp):
     subprocess.run(["cargo", "build", "--frozen", "--release", "--target-dir", target,
                     "-p", "pianino-midi", "-p", "pianino-preview"], cwd=RUST, check=True)
     src = RUST / "crates/neon/src"
-    for name in ("collection.rs", "library.rs", "notes.rs", "shortcuts.rs"):
+    for name in ("collection.rs", "library.rs", "notes.rs", "shortcuts.rs", "queue.rs"):
         shutil.copyfile(src / name, tmp / name)
     shutil.copytree(src / "notes", tmp / "notes")
     # Match the desktop re-export on Linux, just as in M1.38.
     with (tmp / "notes/writing.rs").open("a", encoding="utf8") as f:
         f.write("\n#[cfg(not(windows))]\npub use composition::Input;\n")
-    shutil.copyfile(HERE / "catalog.rs", tmp / "catalog.rs")
+    for name in ("catalog.rs", "sets.rs"):
+        shutil.copyfile(HERE / name, tmp / name)
     binary = tmp / ("catalog.exe" if os.name == "nt" else "catalog")
     lib = target / "release"
     cmd = ["rustc", "--edition=2024", "-O", "-C", "overflow-checks=yes",

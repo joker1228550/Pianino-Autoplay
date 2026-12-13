@@ -1,4 +1,4 @@
-"""Reconcile the original 41 command IDs with the actual M1.40–M1.42 Windows runs."""
+"""Reconcile the original 41 command IDs with the actual M1.40–M1.43 Windows runs."""
 import json
 from pathlib import Path
 import sys
@@ -24,6 +24,27 @@ meta = meta_proof["metadata"]
 checks.update({c["step"]: c["value"] for c in meta_proof["metadata_checks"]})
 assert meta["checks"] == len(meta_proof["metadata_checks"]) and meta["clean_exits"] == 3
 assert meta["before_removal_sha256"] == meta["after_undo_sha256"] != meta["removed_sha256"]
+sets_proof = json.loads((root / "../M1-sets/checkpoint.json").read_text(encoding="utf-8"))
+sets = sets_proof["sets"]
+observed = sets_proof["sets_checks"]
+assert sets["checks"] == len(observed) and sets["clean_exits"] == 3
+assert sets["before_transfer_sha256"] == sets["after_undo_sha256"]
+assert sets["source_sha256"] == meta["source_sha256"] == queue["source_sha256"]
+# A closed panel or unsupported metric can also return -1. Only accept the
+# no-focus sentinel in the context of a live, empty picker that starts editing.
+empty_picker = [
+    ("Sets cancel panel", 240, 1),
+    ("Sets cancel selected songs", 248, 2),
+    ("Sets cancel visible songs", 249, 3),
+    ("Sets no collections", 242, 0),
+    ("Sets empty panel no focus", 243, -1),
+    ("Sets create input", 241, 1),
+]
+events = [(c["step"], c["metric"], c["value"]) for c in observed]
+negative = [i for i, (_, metric, value) in enumerate(events) if 240 <= metric <= 249 and value < 0]
+if len(negative) != 1 or events[negative[0] - 4:negative[0] + 2] != empty_picker:
+    raise ValueError("Unexpected negative collection metric or missing live empty picker")
+checks.update({step: value for step, _, value in events})
 # Only report a route when the corresponding runtime checks are present.
 paths = {
     1: ("Сценарий", "Enter на MIDI, кнопка на старой партии, Enter на TXT. Нет автозапуска.",
@@ -39,7 +60,9 @@ paths = {
     5: ("Сценарий", "После перезапуска восстановлена группа и совпали все байты индекса.",
         {"Library undo after restart": 1, "Library both rows restored": 3,
          "Meta undo survived restart": 1, "Meta restored both entries": 3,
-         "Meta restored reviews": 2, "Meta restored favorite": 1, "Meta both restored tags results": 2}),
+         "Meta restored reviews": 2, "Meta restored favorite": 1, "Meta both restored tags results": 2,
+         "Sets library undo persisted": 1, "Sets library restored three songs": 3,
+         "Sets concert recovered hidden members members": 3, "Sets exclusion undo survived restart": 1}),
     7: ("Часть", "Из истории открыта копия. Перед запуском очереди студия создала защитную версию. Полный сеанс не восстанавливался.",
         {"History newer text brought back": 0, "History return to original six notes": 6,
          "Queue studio protected before playback": 1, "Queue Build no audition": 0}),
@@ -98,6 +121,12 @@ paths = {
          {"Meta cancel details": 1, "Meta cancel whole selection captured": 2,
           "Meta Escape cancels just input": 0, "Meta Escape keeps details": 1,
           "Meta second Escape leaves details": 0, "Meta back button leaves details": 0}),
+    24: ("Сценарий", "Две песни перенесены из «Репетиции» в «Сцену». После перезапуска отмена вернула их в исходную подборку.",
+         {"Sets transfer selected songs": 2, "Sets transfer target members": 0,
+          "Sets target received both": 2, "Sets transfer source empty members": 0,
+          "Sets unrelated concert unchanged members": 3, "Sets transfer undo persisted": 1,
+          "Sets persisted transfer members": 2, "Sets transfer undo consumed": 0,
+          "Sets undo emptied destination members": 0, "Sets undo restored rehearsal members": 2}),
     25: ("Сценарий", "Первая и третья строки получили названия «Сюита 01» и «Сюита 02». Оба найдены после перезапуска.",
          {"Meta empty group name rejected": 1, "Meta numbered group whole selection captured": 2,
           "Meta numbered group applied": 0, "Meta first numbered title results": 1,
@@ -108,13 +137,44 @@ paths = {
           "Library group survives return to insertion order": 3,
           "Library recheck visible only for архив": 0, "Library recheck visible only for янтарный": 1,
           "Meta tag for removal results": 2, "Meta select shown group": 2}),
-    27: ("Сценарий", "Один сброс очистил поиск и отключил «Избранное» и «На проверку». Из пустой выборки вернулись три строки.",
+    27: ("Сценарий", "Проверен сброс поиска с фильтрами «Избранное» и «На проверку», а также с открытой подборкой. В обоих случаях вернулись три строки.",
          {"Library inactive reset retains selected group": 3, "Library Esc retains favorites": 1,
           "Library one click clears both filters for янтарный": 3,
           "Library one click clears both filters for архив": 3, "Library one selection after clearing архив": 1,
           "Meta starred subset of tag": 1, "Meta review filter active": 1, "Meta reviewed favorite hidden": 0,
           "Meta all three filters pending filter cleared": 0, "Meta all three filters all rows visible": 3,
-          "Meta all three filters one visible selection": 1}),
+          "Meta all three filters one visible selection": 1, "Sets concert filter active": 1,
+          "Sets search intersects collection": 0, "Sets reset empty intersection collection cleared": 0,
+          "Sets reset empty intersection full list": 3, "Sets reset empty intersection one selected": 1}),
+    28: ("Сценарий", "После отмены ввода сохранилось выделение двух песен. Новая пустая подборка создана без них.",
+         {"Sets cancel panel": 1, "Sets no collections": 0, "Sets canceled name not stored": 0,
+          "Sets cancellation retains both marks": 2, "Sets create selected songs": 2,
+          "Sets new empty applied": 0, "Sets created one": 1, "Sets new empty members": 0}),
+    29: ("Сценарий", "Поиск оставил «Закат». Открытая после сохранения подборка содержала одну песню.",
+         {"Sets single search result": 1, "Sets save search visible songs": 1,
+          "Sets save visible applied": 0, "Sets save visible members": 1,
+          "Sets two collections": 2, "Sets concert result size": 1}),
+    30: ("Сценарий", "«Черновик» переименован в «Репетицию». При создании новой подборки то же имя в другом регистре отклонено.",
+         {"Sets rename naming": 1, "Sets rename applied": 0, "Sets rename focused": 0,
+          "Sets duplicate rejected ignoring case": 1, "Sets duplicate stays editable": 1,
+          "Sets duplicate not added": 1}),
+    31: ("Сценарий", "«Концерт» удалён после подтверждения. Две другие подборки и все три песни остались.",
+         {"Sets delete concert members": 3, "Sets deletion needs confirmation": 3,
+          "Sets deleted one collection": 2, "Sets first collection preserved members": 2,
+          "Sets last collection preserved members": 0, "Sets collection deletion kept all songs": 3}),
+    32: ("Сценарий", "Из трёх показанных песен в «Репетицию» добавлены две отмеченные.",
+         {"Sets add group visible songs": 3, "Sets add group selected songs": 2,
+          "Sets add only two selected": 2, "Sets rehearsal result size": 2}),
+    33: ("Сценарий", "В «Концерт» добавлены обе показанные избранные песни при одной отмеченной строке.",
+         {"Sets add favorites visible songs": 2, "Sets add favorites selected songs": 1,
+          "Sets concert before add members": 1, "Sets add all shown despite one mark": 3,
+          "Sets concert clears favorites result size": 3}),
+    34: ("Сценарий", "Из «Репетиции» исключены две песни. После перезапуска отдельно отменены удаление из библиотеки и исключение. Байты индекса совпали.",
+         {"Sets exclude selected songs": 2, "Sets exclude both from rehearsal": 0,
+          "Sets exclusion preserved all songs": 3, "Sets exclusion did not delete songs": 0,
+          "Sets exclusion undo survives library removal": 1, "Sets library undo consumed": 0,
+          "Sets rehearsal still empty members": 0, "Sets exclusion undo consumed": 0,
+          "Sets rehearsal restored both members": 2}),
     39: ("Часть", "При ошибке отклонена вся группа. Ручной выбор файлов в Проводнике не проверен.",
          {"Library import error shown in Russian without technical English": 1,
           "Library invalid batch reports error": 1, "Library valid prefix not searchable": 0}),
@@ -126,17 +186,16 @@ limits = {
     12: "Перестановка строк библиотеки вручную не проверена.",
     13: "Сортировка списка не проверяет перемещение одной строки.",
     19: "Отсеивание точных копий при импорте не проверяет совпадение клавиатурных партий.",
-    24: "Добавление в очередь не проверяет перенос в подборку.",
     41: "Сохранение текущей партии из студии в библиотеку не проверено.",
 }
 scenarios = sum(status == "Сценарий" for status, _, _ in paths.values())
 partial = sum(status == "Часть" for status, _, _ in paths.values())
 lines = [
-    "# M1.42 · Сверка действий «Моей музыки»",
+    "# M1.43 · Сверка действий «Моей музыки»",
     "",
     "[Исходные ID](../../baseline/commands.json) · [Библиотека и история](../M1-selection/checkpoint.json) · "
     "[Очередь](../M1-queue/checkpoint.json) · [Сведения](../M1-metadata/checkpoint.json) · "
-    "[Масштабирование](scale/README.md)",
+    "[Подборки](../M1-sets/checkpoint.json) · [Масштабирование](scale/README.md)",
     "",
     f"Всего 41 команда. «Сценарий» — {scenarios}, «Часть» — {partial}, «Открыто» — {41 - scenarios - partial}.",
     "",

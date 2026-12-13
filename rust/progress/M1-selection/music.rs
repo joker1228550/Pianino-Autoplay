@@ -46,7 +46,7 @@ pub fn check(l: &Layout) -> usize {
                     hits += 1;
                 };
                 let buttons = l.music_buttons(&p);
-                for action in [All, Reset, Details, Review] {
+                for action in [All, Reset, Details, Review, Sets] {
                     assert_eq!(buttons.iter().any(|b| b.0 == action), p.name.is_none());
                 }
                 for (a, x, y, w, _) in buttons {

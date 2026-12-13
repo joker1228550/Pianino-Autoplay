@@ -4,6 +4,8 @@ mod collection;
 mod library;
 #[allow(unused_imports)]
 mod notes;
+mod queue;
+mod sets;
 mod shortcuts;
 
 use collection::View;
@@ -147,4 +149,5 @@ fn main() {
     let last = index();
     assert_eq!(lib.add(moved).unwrap(), 0);
     assert_eq!(index(), last);
+    sets::verify(lib);
 }
