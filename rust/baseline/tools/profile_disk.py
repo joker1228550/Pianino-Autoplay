@@ -5,7 +5,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from profile_plan import command, digest, fingerprint, require, revision_receipt, settings, snapshot
+from profile_plan import command, digest, fingerprint, native_receipt, require, revision_receipt, settings, snapshot
 
 
 def run(exe, work):
@@ -93,9 +93,32 @@ def run(exe, work):
         for name in zip_.namelist():
             if name != "library.json":
                 require(zip_.read(name) == reference.read(name), "Attachment bytes changed")
+    native = work / "Native"
+    staged = snapshot(candidate)
+    native_hash = native_receipt(command([exe, "--materialize-library", candidate, receipt, native], 0), native)
+    require(snapshot(candidate) == staged and snapshot(profile) == before and not target.exists(),
+            "Materialization changed source or active profile")
+    require((native / "Music/music.pnlib").read_bytes().startswith(b"PNMUSIC5"), "Not native index")
+    command([exe, "--materialize-library", candidate, receipt, native], 3)
+    native_snapshot = snapshot(native)
+    moved = work / "Native-moved"
+    native.rename(moved)
+    command([exe, "--check-native", moved, native_hash], 0)
+    require(snapshot(moved) == native_snapshot, "Native readback changed files")
+    command([exe, "--check-native", moved, "0" * 64], 3)
+    attachments = list((moved / "Music").glob("pn-import-*/*.image"))
+    require(len(attachments) == 1, "Native cover missing")
+    original = attachments[0].read_bytes()
+    damaged = bytearray(original)
+    damaged[-1] ^= 1
+    attachments[0].write_bytes(damaged)
+    command([exe, "--check-native", moved, native_hash], 3)
+    attachments[0].write_bytes(original)
+    command([exe, "--check-native", moved, native_hash], 0)
     return {"schema": "pianino.profile-disk-proof.v1", "commit": os.environ.get("GITHUB_SHA"),
             "plan_sha256": sha, "archive_sha256": digest(archive.read_bytes()),
             "revision_sha256": receipt, "readback": True, "tamper_refused": True,
+            "native_sha256": native_hash, "native_relocated": True, "native_tamper_refused": True,
             "songs": 2, "collections": 2, "empty_collections": 1, "covers": 1, "originals": 1,
             "source_unchanged": True, "active_unchanged": True, "activated": False, "passed": True}
 

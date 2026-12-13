@@ -3,7 +3,7 @@
 use super::{comparable, destination, directory_identity, hex, probe, revision_check};
 use crate::{
     State, bundle, checked_path,
-    library::Library,
+    library::{Library, migration::Snapshot},
     profile_manifest as manifest, profile_zip as zip,
     shortcut_bindings::Bindings,
     state, verify,
@@ -80,9 +80,15 @@ fn inspect(
     if !index.starts_with(b"PNMUSIC5") {
         return Err(BAD.into());
     }
+    let snapshot = Snapshot::decode(&music, &index)?;
     let lib = Library::open(music.clone())?;
     lib.verify_current()?;
-    if lib.songs().is_empty() || lib.songs().len() > 10_000 {
+    if !snapshot.removed().is_empty()
+        || snapshot.active() != lib.songs()
+        || snapshot.sets() != lib.sets()
+        || lib.songs().is_empty()
+        || lib.songs().len() > 10_000
+    {
         return Err(BAD.into());
     }
     let mut expected = HashSet::new();
@@ -107,6 +113,38 @@ fn inspect(
     let folder = folder.ok_or(BAD)?;
     let dir = music.join(&folder);
     let guard = destination::Directory::acquire(&dir)?;
+    // Derive attachment membership from every validated sidecar. An extra
+    // plausible-looking image or MIDI is not part of this native revision.
+    let mut checks = std::collections::HashMap::new();
+    for song in lib.songs() {
+        let hash = hex(&song.digest);
+        let info = read(&dir.join(format!("{hash}.info")), 16 * 1024 * 1024)?;
+        let sidecar = manifest::parse(&info)?;
+        if sidecar.tracks.len() != 1 || !sidecar.groups.is_empty() {
+            return Err(BAD.into());
+        }
+        let track = &sidecar.tracks[0];
+        if track.digest != song.digest
+            || track.ext != "autoplay"
+            || track.title != song.title
+            || track.favorite != song.favorite
+            || track.checked != lib.checked(song.id)
+            || track.tags != lib.tags(song.id)
+        {
+            return Err(BAD.into());
+        }
+        checks.insert(format!("{hash}.info"), sha256(&info));
+        if let Some(cover) = track.cover {
+            let name = format!("{hash}.image");
+            expected.insert(name.clone());
+            checks.insert(name, cover);
+        }
+        if let Some(original) = track.original {
+            let name = format!("original-{}.mid", hex(&original));
+            expected.insert(name.clone());
+            checks.insert(name, original);
+        }
+    }
     let mut music_files = destination::Files::default();
     music_files.record("music.pnlib", &index)?;
     music_files.confirm_with(&music_guard, Some(&folder), None)?;
@@ -139,12 +177,14 @@ fn inspect(
                 return Err(BAD.into());
             }
         }
-        if (name.ends_with(".autoplay") || name.ends_with(".info")) && !expected.contains(name) {
+        if !expected.contains(name)
+            || checks.get(name).is_some_and(|digest| sha256(&data) != *digest)
+        {
             return Err(BAD.into());
         }
         assets.record(name, &data)?;
     }
-    if !expected.is_subset(&actual) {
+    if expected != actual {
         return Err(BAD.into());
     }
     assets.confirm_with(&guard, None, None)?;
@@ -279,7 +319,7 @@ pub(super) fn materialize(path: &Path, expected: &str, output: &Path) -> Result<
     let result = inspect(output, expected, deferred, false)?;
     bundle::verify_migrated(&result.lib, &data, &stop)?;
     let after = inspect(output, expected, deferred, false)?;
-    if result.bytes != after.bytes {
+    if result.bytes != after.bytes || read(&output.join("shortcuts.v1"), 4096)? != verified.shortcuts {
         return Err(BAD.into());
     }
     revision_check::load(path, expected)?;
@@ -296,4 +336,116 @@ pub(super) fn materialize(path: &Path, expected: &str, output: &Path) -> Result<
     println!("Нативная ревизия SHA-256: {hash}");
     println!("Вне индекса сохранено в исходной ревизии: {deferred}. Активация не выполнялась.");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Inventory, Overrides, Roots};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    struct Fixture(PathBuf);
+    impl Fixture {
+        fn new() -> Self {
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            let path = std::env::temp_dir().join(format!(
+                "pn-native-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            fs::create_dir(&path).unwrap();
+            fs::create_dir_all(path.join("App/UserData/playlist")).unwrap();
+            fs::create_dir(path.join("Local")).unwrap();
+            Self(path)
+        }
+    }
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            fs::remove_dir_all(&self.0).unwrap();
+        }
+    }
+
+    #[test]
+    fn structured_index_materializes_and_moves_without_resurrecting_unindexed_song() {
+        const ID: &str = "00000000000000000000000000000001";
+        const SCORE: &[u8] = include_bytes!("../../../../../fixtures/t08-tail.autoplay");
+        const LOOSE: &[u8] = include_bytes!("../../../../../fixtures/t10-chords.mid");
+        let fixture = Fixture::new();
+        let dir = &fixture.0;
+        let roots = Roots::new(
+            dir.join("App"),
+            dir.join("Local"),
+            Overrides::default(),
+        )
+        .unwrap();
+        fs::write(
+            roots.settings.join("settings.json"),
+            br#"{"Format":1,"Application":"Tower_Unite_Instrument_Autoplayer.Properties.Settings","Release":"3.18.7","Values":{}}"#,
+        )
+        .unwrap();
+        let filename = format!("{ID}.autoplay");
+        fs::write(roots.playlist.join(&filename), SCORE).unwrap();
+        fs::write(roots.playlist.join("old-removed.mid"), LOOSE).unwrap();
+        fs::write(
+            roots.playlist.join("library.json"),
+            format!(
+                r#"{{"Version":1,"Entries":[{{"Id":"{ID}","FileName":"{filename}","Title":"Этюд","ContentHash":"{}","Tags":["сцена"],"IsFavourite":true}}],"LegacyImported":true,"Repeat":"None","Shuffle":false}}"#,
+                hex(&sha256(SCORE))
+            ),
+        )
+        .unwrap();
+        fs::write(
+            roots.playlist.join("workspace.json"),
+            br#"{"Version":1,"Collections":[{"Id":"00000000000000000000000000000002","Name":"Empty","EntryIds":[]}]}"#,
+        )
+        .unwrap();
+        let active = dir.join("Active");
+        let stage = dir.join("Candidate");
+        let plan = super::super::build_candidate(
+            &roots,
+            &Inventory::discover(&roots),
+            &active,
+            false,
+        )
+        .unwrap();
+        assert!(!plan.blocked);
+        let hash = hex(&plan.fingerprint());
+        super::super::stage(&roots, &active, false, plan, &stage, &hash).unwrap();
+        let marker = fs::read(stage.join("candidate.manifest")).unwrap();
+        let receipt = hex(&sha256(&marker));
+        let out = dir.join("Native");
+        assert!(materialize(&stage, &"0".repeat(64), &out).is_err());
+        assert!(!out.exists());
+        materialize(&stage, &receipt, &out).unwrap();
+        assert!(materialize(&stage, &receipt, &out).is_err());
+        assert!(!active.exists());
+        assert_eq!(fs::read(stage.join("candidate.manifest")).unwrap(), marker);
+        assert_eq!(fs::read(roots.playlist.join(&filename)).unwrap(), SCORE);
+        let lib = Library::open(out.join("Music")).unwrap();
+        assert_eq!(lib.songs().len(), 1);
+        let song = &lib.songs()[0];
+        assert_eq!(song.title, "Этюд");
+        assert!(song.favorite);
+        assert_eq!(lib.tags(song.id), ["сцена"]);
+        assert_eq!(lib.sets().len(), 1);
+        assert!(lib.sets()[0].members.is_empty());
+        assert_eq!(fs::read(&song.path).unwrap(), SCORE);
+        let native = fs::read(out.join("native.manifest")).unwrap();
+        assert!(std::str::from_utf8(&native).unwrap().contains("deferred=1\n"));
+        let receipt = hex(&sha256(&native));
+        drop(lib);
+        fs::rename(&stage, dir.join("Unavailable")).unwrap();
+        let moved = dir.join("Moved");
+        fs::rename(&out, &moved).unwrap();
+        check(&moved, &receipt).unwrap();
+        let lib = Library::open(moved.join("Music")).unwrap();
+        let path = lib.songs()[0].path.with_extension("info");
+        let original = fs::read(&path).unwrap();
+        let mut damaged = original.clone();
+        damaged[0] ^= 1;
+        fs::write(&path, damaged).unwrap();
+        assert!(check(&moved, &receipt).is_err());
+        fs::write(&path, original).unwrap();
+        check(&moved, &receipt).unwrap();
+    }
 }

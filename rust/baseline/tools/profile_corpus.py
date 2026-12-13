@@ -12,7 +12,7 @@ import sys
 import tempfile
 import zipfile
 
-from profile_plan import digest, fingerprint, require, revision_receipt, settings, snapshot
+from profile_plan import digest, fingerprint, native_receipt, require, revision_receipt, settings, snapshot
 
 RUST = Path(__file__).resolve().parents[2]
 ARCHIVES = {
@@ -160,6 +160,15 @@ def run(archive, exe):
         staged = snapshot(candidate)
         run_cli([exe, "--check-revision", candidate, receipt], 0)
         require(snapshot(candidate) == staged, "Independent verification changed candidate")
+        native = work / "Native"
+        native_hash = native_receipt(
+            run_cli([exe, "--materialize-library", candidate, receipt, native], 0), native)
+        require(snapshot(candidate) == staged and not target.exists(), "Native materialization changed candidate")
+        native_snapshot = snapshot(native)
+        moved = work / "Native-moved"
+        native.rename(moved)
+        run_cli([exe, "--check-native", moved, native_hash], 0)
+        require(snapshot(moved) == native_snapshot, "Native readback changed files")
         env = dict(os.environ, PIANINO_INTEROP_DIR=str(work), PIANINO_INTEROP_PHASE="corpus")
         rust = subprocess.run(
             ["cargo", "test", "--release", "--frozen", "-p", "pianino-neon", "--bin",
@@ -177,6 +186,7 @@ def run(archive, exe):
             "schema": "pianino.profile-corpus-proof.v1", "commit": os.environ.get("GITHUB_SHA"),
             "source_archive_sha256": archive_sha, "plan_sha256": sha,
             "candidate_sha256": archive_hash, "revision_sha256": receipt,
+            "native_sha256": native_hash, "native_relocated": True,
             "readback_without_source": True, "songs": 128, "source_bytes": size, "attacks": notes,
             "collections": 3, "empty_collections": 1, "reopened": 2, "repeated": 128,
             "source_unchanged": True, "active_unchanged": True, "activated": False,

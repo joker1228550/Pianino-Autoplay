@@ -109,6 +109,13 @@ def revision_receipt(text, candidate):
     return hashes[0]
 
 
+def native_receipt(text, folder):
+    hashes = re.findall(r"^Нативная ревизия SHA-256: ([0-9a-f]{64})$", text, re.MULTILINE)
+    require(len(hashes) == 1, "Missing native receipt")
+    require(digest((folder / "native.manifest").read_bytes()) == hashes[0], "Native receipt differs")
+    return hashes[0]
+
+
 def run(root, exe):
     pins = source_pins(root)
     cases = []
