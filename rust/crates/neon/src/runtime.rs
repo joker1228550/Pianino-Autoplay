@@ -379,6 +379,10 @@ impl Player {
         Ok(())
     }
 
+    pub fn diagnostic_speed(&self) -> u8 {
+        self.speed
+    }
+
     pub fn volume(&self) -> u8 {
         self.volume.load(Acquire)
     }

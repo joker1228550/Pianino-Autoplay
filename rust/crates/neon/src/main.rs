@@ -17,6 +17,9 @@ mod collection;
 #[cfg(windows)]
 mod desk;
 #[cfg(any(windows, test))]
+#[allow(dead_code)]
+mod diagnostics;
+#[cfg(any(windows, test))]
 mod hud;
 #[cfg(any(windows, test))]
 mod keys;

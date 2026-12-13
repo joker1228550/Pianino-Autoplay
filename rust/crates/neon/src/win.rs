@@ -201,6 +201,7 @@ pub struct App {
     pub focus: Option<usize>,
     pub state: Phase,
     pub frame: u64,
+    diagnostic: Option<crate::diagnostics::Logger>,
     pub pressed: Option<usize>,
 }
 thread_local! { static APP:RefCell<Option<App>>=const {RefCell::new(None)}; }
@@ -418,7 +419,68 @@ fn open() -> Result<App, String> {
         pressed: None,
         state: Phase::Ready,
         frame: 0,
+        diagnostic: diagnostic_logger(ci),
     })
+}
+
+fn diagnostic_logger(ci: bool) -> Option<crate::diagnostics::Logger> {
+    let directory = if ci {
+        PathBuf::from(std::env::var_os("PIANINO_DIAGNOSTICS_DIR")?)
+    } else {
+        sc::location()?.parent()?.join("Diagnostics/runtime")
+    };
+    crate::diagnostics::Logger::start(directory)
+}
+
+fn diagnostic_snapshot(hwnd: Handle, app: &App) -> crate::diagnostics::Snapshot {
+    let (queue_phase, queue_items) = app.music.as_ref().map_or((255, u16::MAX), |panel| {
+        (panel.deck.phase as u8, panel.deck.queue.items.len().min(10_000) as u16)
+    });
+    // SAFETY: the borrowed UI window is owned by the current thread.
+    let dpi = unsafe { GetDpiForWindow(hwnd) };
+    let flags = u16::from(app.focused)
+        | (u16::from(app.book.is_home()) << 1)
+        | (u16::from(app.book.dirty()) << 2)
+        | (u16::from(app.binding_error.is_some()) << 3)
+        | (u16::from(app.hud_error.is_some()) << 4)
+        | (u16::from(app.history.warning.is_some()) << 5)
+        | (u16::from(app.game.error) << 6)
+        | (u16::from(app.sound.error) << 7)
+        | (u16::from(app.music.as_ref().is_some_and(|m| m.error || m.deck.error)) << 8);
+    let mode = if app.manual.is_some() { 2 } else if app.practice.is_some() { 1 } else if app.game.open { 3 } else if app.book.text.is_some() { 4 } else { 0 };
+    crate::diagnostics::Snapshot {
+        phase: app.player.read().0 as u8,
+        mode,
+        dpi: u16::try_from(dpi).ok().filter(|d| (48..=768).contains(d)).unwrap_or(0),
+        backend: if app.ci { 1 } else if app.player.output_key().is_some() { 2 } else { 0 },
+        buffer_frames: app.player.output_key().map_or(0, |key| key.1),
+        volume: app.player.volume(),
+        midi: if app.midi.step == 3 { 3 } else if app.midi.verified { 2 } else if app.midi.step == 2 { 1 } else if app.midi.step > 3 { 4 } else { 0 },
+        queue_phase,
+        queue_items,
+        flags,
+        speed: app.player.diagnostic_speed(),
+    }
+}
+
+fn observe_diagnostics(hwnd: Handle, app: &mut App) {
+    if app.diagnostic.is_some() {
+        let snapshot = diagnostic_snapshot(hwnd, app);
+        if let Some(logger) = app.diagnostic.as_mut() {
+            logger.observe(snapshot);
+        }
+    }
+}
+
+fn finish_diagnostics(hwnd: Handle, kind: crate::diagnostics::Kind) {
+    APP.with(|slot| {
+        if let Some(app) = slot.borrow_mut().as_mut() {
+            let snapshot = diagnostic_snapshot(hwnd, app);
+            if let Some(logger) = app.diagnostic.take() {
+                let _ = logger.finish(kind, snapshot);
+            }
+        }
+    });
 }
 
 fn invalidate(hwnd: Handle) {
@@ -1409,13 +1471,23 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
         {
             versions::edited(hwnd, app);
         }
+        observe_diagnostics(hwnd, app);
         reply
     });
     reply.unwrap_or_else(|| unsafe { DefWindowProcW(hwnd, msg, wp, lp) })
 }
 
 pub fn launch() -> Result<(), String> {
-    let app = open()?;
+    let app = match open() {
+        Ok(app) => app,
+        Err(error) => {
+            let ci = std::env::args_os().any(|arg| arg == "--ci");
+            if let Some(logger) = diagnostic_logger(ci) {
+                let _ = logger.finish(crate::diagnostics::Kind::StartupFailed, crate::diagnostics::Snapshot::default());
+            }
+            return Err(error);
+        }
+    };
     let title = window_title(&app);
     APP.with(|slot| slot.replace(Some(app)));
     let class_name = wide("Pianino.Neon.Preview.M1");
@@ -1438,6 +1510,7 @@ pub fn launch() -> Result<(), String> {
             small: 0,
         };
         if RegisterClassExW(&class) == 0 {
+            finish_diagnostics(0, crate::diagnostics::Kind::StartupFailed);
             return Err("Не удалось зарегистрировать окно".into());
         }
         let hwnd = CreateWindowExW(
@@ -1455,6 +1528,7 @@ pub fn launch() -> Result<(), String> {
             0,
         );
         if hwnd == 0 {
+            finish_diagnostics(0, crate::diagnostics::Kind::StartupFailed);
             return Err("Не удалось создать окно".into());
         }
         document::enable(hwnd);
@@ -1462,19 +1536,24 @@ pub fn launch() -> Result<(), String> {
         APP.with(|slot| {
             if let Some(app) = slot.borrow_mut().as_mut() {
                 calibrate::reload(hwnd, app);
+                observe_diagnostics(hwnd, app);
             }
         });
         let mut m = Msg::default();
         loop {
             match GetMessageW(&mut m, 0, 0, 0) {
                 0 => break,
-                -1 => return Err("Ошибка обработки сообщений".into()),
+                -1 => {
+                    finish_diagnostics(hwnd, crate::diagnostics::Kind::LoopFailed);
+                    return Err("Ошибка обработки сообщений".into());
+                }
                 _ => {
                     TranslateMessage(&m);
                     DispatchMessageW(&m);
                 }
             }
         }
+        finish_diagnostics(0, crate::diagnostics::Kind::Closed);
     }
     APP.with(|slot| {
         slot.replace(None);
