@@ -1,0 +1,10 @@
+Full ZIP SHA-256 3c532b2b9b9389c502b44921d883938f0dd7cabeb89c25cf06d22156179000a5
+App SHA-256 f86e37566deddcb6c5605f01c64834c26fdee4dd4bb579a89373cc9b2113ca29 checked IL bodies 9
+versions {'3.2': 98, '3.0': 22, '2.2c': 8}
+scores 128 bytes 42838423 notes 217065 unique_sources 128 unique_fingerprints 128 duplicate_groups 0 []
+SHA256 of concatenated binary fingerprints in registry order: 7b5b4ac444475b7be2783cf6f4cddcab3270bf028ed72188592a8843be7b047f
+reference.csv SHA-256 (LF) 52e71125d4bd741a6e26358b4b94c00e407dde68de6f26b947e589530d447518
+pianino-midi: 128/128 source hashes and keyboard fingerprints match
+control MidiSourceName: source changed, keyboard unchanged Rust matches
+control BurstGapMs: source changed, keyboard changed Rust matches
+control Velocity: source changed, keyboard changed Rust matches

@@ -5,6 +5,7 @@ fn main() {
     let mut playlist = 0;
     let mut cards = 0;
     let mut sets = 0;
+    let mut audit = 0;
     let mut transfer = 0;
     for w in [
         850, 880, 931, 932, 982, 983, 1000, 1080, 1280, 1600, 1920, 2560,
@@ -18,11 +19,12 @@ fn main() {
                 playlist += playlist::check(&l);
                 cards += music::check_card(&l);
                 sets += sets::check(&l);
+                audit += audit::check(&l);
                 transfer += transfer::check(&l);
             }
         }
     }
     println!(
-        "layouts={sizes} library={music} versions={history} queue={playlist} cards={cards} sets={sets} transfer={transfer}"
+        "layouts={sizes} library={music} versions={history} queue={playlist} cards={cards} sets={sets} transfer={transfer} audit={audit}"
     );
 }

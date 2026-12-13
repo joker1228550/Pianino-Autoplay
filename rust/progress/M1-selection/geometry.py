@@ -38,6 +38,8 @@ def main():
             (HERE / "playlist.rs").read_text(encoding="utf-8"), "}",
             controls("sets", "const TOP:", "impl Canvas", "music/sets", "SetAction"),
             (HERE / "sets.rs").read_text(encoding="utf-8"), "}",
+            controls("audit", "const TOP:", "impl Canvas", "music/transfer", "Command"),
+            (HERE / "audit.rs").read_text(encoding="utf-8"), "}",
             controls("transfer", "const TOP:", "impl Canvas", "music/transfer", "Command"),
             variants("music/transfer", "Stage"),
             (HERE / "transfer.rs").read_text(encoding="utf-8"), "}",

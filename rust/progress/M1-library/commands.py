@@ -1,4 +1,4 @@
-"""Reconcile the original 41 command IDs with the actual M1.40–M1.44 Windows runs."""
+"""Reconcile the original 41 command IDs with the actual M1.40–M1.45–46 Windows runs."""
 import json
 from pathlib import Path
 import sys
@@ -58,6 +58,34 @@ for event in archive_checks:
     if not label.startswith("Bundle ") or label in checks:
         raise ValueError(("Unexpected or duplicate ZIP observation", label))
     checks[label] = event["value"]
+order_proof = json.loads((root / "../M1-order/checkpoint.json").read_text(encoding="utf-8"))
+order = order_proof["order"]
+assert order["checks"] == len(order_proof["order_checks"]) and order["clean_exits"] == 3
+assert order["source_sha256"] == queue["source_sha256"]
+assert order["before_clear_sha256"] == order["restored_library_sha256"] == order["restored_set_sha256"]
+assert len({order[k + "_sha256"] for k in ("original", "set_only", "before_clear", "cleared_library", "cleared_set")}) == 5
+for event in order_proof["order_checks"]:
+    label = event["step"]
+    if not label.startswith("Order ") or label in checks:
+        raise ValueError(("Unexpected or duplicate order observation", label))
+    checks[label] = event["value"]
+
+
+def rows(step, values, selected):
+    return {**{f"Order {step} row {n}": value for n, value in enumerate(values, 1)},
+            f"Order {step} selected ID": selected}
+
+
+audit = order_proof["audit"]
+assert audit["clean_exits"] == 1 and audit["checks"] == len(order_proof["audit_checks"])
+assert audit["source_sha256"] == audit["final_source_sha256"] and len(set(audit["source_sha256"].values())) == 4
+assert audit["index_sha256"] == audit["final_index_sha256"] == audit["complete"]["index_sha256"] == audit["missing"]["index_sha256"]
+for event in order_proof["audit_checks"]:
+    label = event["step"]
+    if not label.startswith("Audit ") or label in checks:
+        raise ValueError(("Unexpected or duplicate audit observation", label))
+    checks[label] = event["value"]
+
 # Only report a route when the corresponding runtime checks are present.
 paths = {
     1: ("Сценарий", "Enter на MIDI, кнопка на старой партии, Enter на TXT. Нет автозапуска.",
@@ -76,6 +104,15 @@ paths = {
          "Meta restored reviews": 2, "Meta restored favorite": 1, "Meta both restored tags results": 2,
          "Sets library undo persisted": 1, "Sets library restored three songs": 3,
          "Sets concert recovered hidden members members": 3, "Sets exclusion undo survived restart": 1}),
+    6: ("Сценарий", "Проверены очистка по фильтру, очистка всей библиотеки и всей подборки, отказ при потере фокуса и возврат исходного индекса.",
+        {"Order first clear requests confirmation": 1, "Order two visible despite one mark": 2,
+         "Order loss of focus cancels clear": 0, "Order selecting another row cancels clear": 0,
+         "Order hidden track still in library": 1, "Order library undo after launch": 1,
+         **rows("library undo", [2, 1, 3], 2), "Order all members even under search": 3,
+         "Order clear membership only": 3, "Order empty set after clear": 0,
+         "Order set undo after launch": 1, **rows("set undo", [1, 3, 2], 1),
+         "Order clear all requires confirmation": 3, "Order all removed": 0,
+         "Order clear all reversible": 1, **rows("undo all", [2, 1, 3], 2)}),
     7: ("Часть", "Из истории открыта копия. Перед запуском очереди студия создала защитную версию. Полный сеанс не восстанавливался.",
         {"History newer text brought back": 0, "History return to original six notes": 6,
          "Queue studio protected before playback": 1, "Queue Build no audition": 0}),
@@ -94,6 +131,14 @@ paths = {
          {"Queue F4 stops": 4, "Queue F4 resets frame": 0, "Queue stop button stops": 4,
           "Queue stop button resets frame": 0, "Queue late read cannot restart after Stop": 4,
           "Queue remapped F3 stops": 4, "Queue remapped stop resets position": 0}),
+    12: ("Сценарий", "Вторая строка стала первой в библиотеке. Подборка сохранила свой порядок. Проверены сортировка и перезапуск.",
+         {**rows("library up", [2, 1, 3], 2), **rows("set up", [1, 2, 3], 2),
+          **rows("first manual ID after launch", [2, 1, 3], 2),
+          **rows("collection independent", [1, 3, 2], 2), "Order sorted movement refused": 1}),
+    13: ("Сценарий", "В подборке вторая строка стала третьей, курсор остался на той же партии. Групповой сдвиг и сдвиг при фильтре отклонены.",
+         {**rows("set down", [1, 3, 2], 2), **rows("library down", [1, 2, 3], 2),
+          **rows("other set preserved", [1, 2, 3], 2), "Order selected moved to last": 2,
+          "Order ambiguous group move rejected": 1, "Order filtered movement refused": 1}),
     14: ("Сценарий", "Вставка после текущей изменила порядок с 3, 2 на 3, 1, 2. Позиция сохранилась.",
          {"Queue play next stays in library": 0, "Queue insert after current row 1": 3,
           "Queue insert after current row 2": 1, "Queue insert after current row 3": 2,
@@ -117,6 +162,13 @@ paths = {
          {"Queue Resume opens without playback": 0, "Queue persisted current": 3,
           "Queue persisted exact source frame": queue["paused_frame"], "Queue explicit resume": 2,
           "Queue Escape saved same track": 3, "Queue Escape saved exact frame": queue["escape_frame"]}),
+    19: ("Сценарий", "Четыре разных файла дали две пары. При одном недоступном файле остались три прочитанных, одна пара и одно предупреждение.",
+         {"Audit before scan one search result": 1, "Audit four distinct byte hashes accepted": 4,
+          "Audit complete entire library": 4, "Audit complete successfully checked": 4,
+          "Audit complete groups": 2, "Audit complete members": 4, "Audit complete unavailable": 0,
+          "Audit missing successfully checked": 3, "Audit missing groups": 1, "Audit missing members": 2,
+          "Audit missing unavailable": 1, "Audit search preserved": 1, "Audit selection preserved": 2,
+          "Audit no audition": 0}),
     20: ("Сценарий", "Отметка сохранилась после повторного открытия, фильтр оставил одну строку.",
          {"Library favorites filter": 1, "Library favorite persisted": 1}),
     21: ("Сценарий", "Теги добавлены, удалены и заменены у группы. Проверены очистка, поиск без учёта регистра и отказ при превышении лимитов.",
@@ -222,20 +274,16 @@ paths = {
          {"Library three distinct inputs": 3, "Library no duplicate rows": 3}),
 }
 limits = {
-    6: "Групповое удаление проверено для части списка. Отдельная очистка не проверена.",
-    12: "Перестановка строк библиотеки вручную не проверена.",
-    13: "Сортировка списка не проверяет перемещение одной строки.",
-    19: "Отсеивание точных копий при импорте не проверяет совпадение клавиатурных партий.",
     41: "Сохранение текущей партии из студии в библиотеку не проверено.",
 }
 scenarios = sum(status == "Сценарий" for status, _, _ in paths.values())
 partial = sum(status == "Часть" for status, _, _ in paths.values())
 lines = [
-    "# M1.44 · Сверка действий «Моей музыки»",
+    "# M1.45–46 · Сверка действий «Моей музыки»",
     "",
     "[Исходные ID](../../baseline/commands.json) · [Библиотека и история](../M1-selection/checkpoint.json) · "
     "[Очередь](../M1-queue/checkpoint.json) · [Сведения](../M1-metadata/checkpoint.json) · "
-    "[Подборки](../M1-sets/checkpoint.json) · [ZIP](../M1-bundle/checkpoint.json) · [Масштабирование](scale/README.md)",
+    "[Подборки](../M1-sets/checkpoint.json) · [ZIP](../M1-bundle/checkpoint.json) · [Порядок и совпадения](../M1-order/checkpoint.json) · [Масштабирование](scale/README.md)",
     "",
     f"Всего 41 команда. «Сценарий» — {scenarios}, «Часть» — {partial}, «Открыто» — {41 - scenarios - partial}.",
     "",
