@@ -53,20 +53,23 @@ struct Candidate {
     key: Option<Key>,
     png: Option<Arc<[u8]>>,
     origin: Option<String>,
+    decoded: bool,
 }
 impl Candidate {
-    fn read(value: Stored, known: Option<Key>, keep: bool) -> Result<Self, String> {
+    fn read(value: Stored, cached: &[(Key, Image)], keep: bool) -> Result<Self, String> {
         let key = value.bytes.as_deref().map(sha256);
-        let image = if key != known {
-            value.bytes.as_deref().map(codec::thumbnail).transpose()?
+        let hit = key.and_then(|key| cached.iter().find(|(k, _)| *k == key));
+        let image = if let Some((_, image)) = hit {
+            Some(image.clone())
         } else {
-            None
+            value.bytes.as_deref().map(codec::thumbnail).transpose()?
         };
         Ok(Self {
             mode: value.mode,
             key,
             image,
             origin: None,
+            decoded: key.is_some() && hit.is_none(),
             png: if keep {
                 value.bytes.map(Arc::from)
             } else {
@@ -106,12 +109,11 @@ impl Editor {
 struct Visible {
     song: Song,
     mode: Option<Mode>,
-    key: Option<Key>,
     due: Instant,
     failed: bool,
 }
 enum Work {
-    Page(Vec<(Song, Option<Key>)>),
+    Page(Vec<Song>, Vec<(Key, Image)>),
     Local(PathBuf),
     Paste(Handle),
     Dib(PathBuf),
@@ -137,7 +139,7 @@ fn work(dir: &Path, job: Work, cancelled: &AtomicBool) -> Result<Answer, String>
                 mode: Mode::Manual,
                 bytes,
             },
-            None,
+            &[],
             true,
         )?;
         if let Some(label) = origin {
@@ -148,14 +150,14 @@ fn work(dir: &Path, job: Work, cancelled: &AtomicBool) -> Result<Answer, String>
         }
     };
     match job {
-        Work::Page(items) => {
+        Work::Page(items, cached) => {
             let mut replies = Vec::new();
-            for (song, known) in items {
+            for song in items {
                 if cancelled.load(Ordering::Acquire) {
                     break;
                 }
                 let result =
-                    store::load(dir, &song).and_then(|value| Candidate::read(value, known, false));
+                    store::load(dir, &song).and_then(|value| Candidate::read(value, &cached, false));
                 replies.push((song.id, result));
             }
             Ok(Answer::Page(replies))
@@ -178,7 +180,7 @@ fn work(dir: &Path, job: Work, cancelled: &AtomicBool) -> Result<Answer, String>
         }
         Work::Current(song) => {
             let (stored, origin) = store::load_with_origin(dir, &song)?;
-            let mut c = Candidate::read(stored, None, false)?;
+            let mut c = Candidate::read(stored, &[], false)?;
             c.origin = origin;
             Ok(Answer::Preview(c, false))
         }
@@ -200,7 +202,7 @@ fn work(dir: &Path, job: Work, cancelled: &AtomicBool) -> Result<Answer, String>
                         mode: Mode::Auto,
                         bytes,
                     },
-                    None,
+                    &[],
                     false,
                 )?,
                 true,
@@ -243,6 +245,8 @@ pub struct Art {
     changes: usize,
     batches: usize,
     cycles: usize,
+    requested: usize,
+    decoded: usize,
     scanning: bool,
     timer: u32,
 }
@@ -272,6 +276,15 @@ impl Art {
             302 => e.and_then(Editor::image).is_some() as isize,
             303 => self.cycles as isize,
             304..=309 => online::metric(k, e),
+            310 => self.visible.len() as isize,
+            311 => self.cache.len() as isize,
+            312 => self
+                .visible
+                .iter()
+                .filter(|r| self.cache.get(r.song.id).is_some())
+                .count() as isize,
+            313 => self.requested as isize,
+            314 => self.decoded as isize,
             _ => -1,
         }
     }
@@ -293,7 +306,6 @@ impl Art {
             return false;
         };
         row.mode = Some(candidate.mode);
-        row.key = candidate.key;
         row.failed = false;
         row.due =
             Instant::now() + Duration::from_secs(if candidate.key.is_some() { 1200 } else { 120 });
@@ -323,7 +335,7 @@ impl Art {
                 .iter()
                 .filter(|r| now >= r.due)
                 .take(3)
-                .map(|r| (r.song.clone(), r.key.filter(|&k| self.cache.contains(k))))
+                .map(|r| r.song.clone())
                 .collect();
             if items.is_empty() {
                 if self.scanning {
@@ -334,7 +346,8 @@ impl Art {
             }
             self.batches += 1;
             self.scanning = true;
-            Work::Page(items)
+            self.requested += items.len();
+            Work::Page(items, self.cache.snapshot())
         } else {
             return Ok(());
         };
@@ -459,7 +472,6 @@ pub(crate) fn sync(hwnd: Handle, app: &mut App, l: &Layout) {
                         Visible {
                             song: s.clone(),
                             mode: None,
-                            key: None,
                             due: Instant::now(),
                             failed: false,
                         }
@@ -496,6 +508,7 @@ fn receive(hwnd: Handle, p: &mut Panel, l: &Layout, result: Answer, ci: bool) {
                 };
                 match result {
                     Ok(c) => {
+                        p.art.decoded += usize::from(c.decoded);
                         if p.art.set(id, c) {
                             let rect = l.cover_region(i);
                             // SAFETY: InvalidateRect copies the rectangle synchronously.
@@ -630,7 +643,12 @@ fn act(hwnd: Handle, p: &mut Panel, ci: bool, b: Button) -> Result<(), String> {
                 editor.online = Some(online::Online::new(direct, editor.title()));
             }
         }
-        Clipboard if ci => {
+        Clipboard
+            if ci
+                && !(std::env::var("GITHUB_ACTIONS").as_deref() == Ok("true")
+                    && std::env::var("RUNNER_ENVIRONMENT").as_deref() == Ok("github-hosted")
+                    && std::env::var("PIANINO_COVER_SYSTEM_CLIPBOARD").as_deref() == Ok("1")) =>
+        {
             let Source::Fixture(path) = Source::editor(ci)? else {
                 return Err(BAD.into());
             };

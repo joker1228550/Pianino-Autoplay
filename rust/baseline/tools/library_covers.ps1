@@ -316,4 +316,8 @@ function Test-PianinoLibraryCovers {
     $proof['checks']=$evidence.notation.checks.Count-$before
     $proof['clean_exits']=$evidence.closed_runs.Count-$runs
     Write-Host "M1_COVERS_PASS $($proof.checks) checks, $($proof.unchanged_refreshes) refreshes, $($proof.clean_exits) clean exits"
+    . "$PSScriptRoot/library_scale.ps1"
+    Test-PianinoLargeLibrary
+    . "$PSScriptRoot/library_clipboard.ps1"
+    Test-PianinoSystemCoverClipboard
 }

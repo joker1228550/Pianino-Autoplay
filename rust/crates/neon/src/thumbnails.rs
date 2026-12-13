@@ -1,6 +1,9 @@
 //! Thumbnail cache for the UI thread. Only decoded, bounded thumbnails enter this cache.
 //! Workers return the original ticket and own the image until complete().
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::{
+    collections::{BTreeMap, BTreeSet, VecDeque},
+    sync::Arc,
+};
 
 pub type Id = u64;
 pub type Key = [u8; 32];
@@ -11,7 +14,7 @@ pub const CAPACITY: usize = 96;
 pub struct Image {
     width: u16,
     height: u16,
-    pixels: Box<[u32]>,
+    pixels: Arc<[u32]>,
 }
 
 impl Image {
@@ -25,7 +28,7 @@ impl Image {
         Some(Self {
             width,
             height,
-            pixels: pixels.into_boxed_slice(),
+            pixels: Arc::from(pixels),
         })
     }
     pub fn data(&self) -> (u16, u16, &[u32]) {
@@ -79,8 +82,15 @@ impl Thumbnails {
         self.changed.retain(|id| ids.contains(id));
     }
 
+    #[allow(dead_code)]
     pub fn contains(&self, key: Key) -> bool {
         self.find(key).is_some()
+    }
+
+    /// A bounded snapshot shares immutable pixel buffers with the page worker.
+    /// A result remains usable even if an earlier row evicts its cache entry.
+    pub fn snapshot(&self) -> Vec<(Key, Image)> {
+        self.cache.iter().cloned().collect()
     }
 
     // A source is resolved off-thread. Commit it only after matching the page
@@ -286,6 +296,33 @@ mod tests {
         assert_eq!(cache.resolved(1, Some(key), false, None), Change::Row(1));
         assert_eq!(cache.resolved(2, None, false, None), Change::Row(2));
         assert_eq!(cache.get(1), Some(&pixel));
+    }
+    #[test]
+    fn page_snapshot_keeps_pixels_after_cache_eviction_without_copying() {
+        let mut cache = Thumbnails::default();
+        let image = Image::new(1, 1, vec![0xff112233]).unwrap();
+        cache.resolved(1, Some([1; 32]), true, Some(image.clone()));
+        let snapshot = cache.snapshot();
+        assert_eq!(snapshot.len(), 1);
+        assert!(Arc::ptr_eq(&snapshot[0].1.pixels, &image.pixels));
+        for n in 2..=97 {
+            cache.retain(&BTreeSet::new());
+            cache.resolved(
+                n,
+                Some([n as u8; 32]),
+                true,
+                Some(Image::new(1, 1, vec![n as u32]).unwrap()),
+            );
+        }
+        assert_eq!(cache.len(), CAPACITY);
+        assert!(!cache.contains([1; 32]));
+        cache.retain(&BTreeSet::new());
+        assert_eq!(
+            cache.resolved(1, Some([1; 32]), true, Some(snapshot[0].1.clone())),
+            Change::Row(1)
+        );
+        assert_eq!(cache.get(1), Some(&image));
+        assert_eq!(cache.len(), CAPACITY);
     }
     #[test]
     fn late_results_and_failed_replacement_cannot_repaint_another_row() {
