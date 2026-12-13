@@ -170,8 +170,18 @@ pub(super) fn stage(
     parent_guard.check()?;
     root_files.confirm(&root_guard, true, false)?;
     song_files.confirm(&songs_guard, false, false)?;
-    writeln!(&mut manifest, "root_files.sha256={}", root_files.fingerprint()).unwrap();
-    writeln!(&mut manifest, "song_files.sha256={}", song_files.fingerprint()).unwrap();
+    writeln!(
+        &mut manifest,
+        "root_files.sha256={}",
+        root_files.fingerprint()
+    )
+    .unwrap();
+    writeln!(
+        &mut manifest,
+        "song_files.sha256={}",
+        song_files.fingerprint()
+    )
+    .unwrap();
     parent_guard.check()?;
     root_guard.check()?;
     songs_guard.check()?;

@@ -5,7 +5,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from profile_plan import command, digest, fingerprint, require, settings, snapshot
+from profile_plan import command, digest, fingerprint, require, revision_receipt, settings, snapshot
 
 
 def run(exe, work):
@@ -29,7 +29,33 @@ def run(exe, work):
     require("PN_SECRET_SENTINEL" not in plan, "Private field exposed")
     require(fingerprint(command(args, 0)) == sha, "Nonrepeatable direct plan")
     require(not target.exists() and not candidate.exists(), "Planning wrote files")
-    command([*args, "--stage", candidate, sha], 0)
+    receipt = revision_receipt(command([*args, "--stage", candidate, sha], 0), candidate)
+    audit = [exe, "--check-revision", candidate]
+    verified = snapshot(candidate)
+    command([*audit, receipt], 0)
+    command([*audit, "0" * 64], 3)
+    require(snapshot(candidate) == verified, "Readback changed candidate")
+    # A matching, newly computed hash alone cannot make an invalid schema
+    # valid. Test only files inside this disposable synthetic revision.
+    marker = candidate / "candidate.manifest"
+    original_marker = marker.read_bytes()
+    malformed = original_marker.replace(b"file=", b"file=../", 1)
+    require(malformed != original_marker, "Missing staged song manifest row")
+    marker.write_bytes(malformed)
+    command([*audit, digest(malformed)], 3)
+    marker.write_bytes(original_marker)
+    extra = candidate / "extra-file"
+    extra.write_bytes(b"unexpected")
+    command([*audit, receipt], 3)
+    extra.unlink()
+    archive = candidate / "library.pianino.zip"
+    original = archive.read_bytes()
+    damaged = bytearray(original)
+    damaged[-1] ^= 1
+    archive.write_bytes(damaged)
+    command([*audit, receipt], 3)
+    archive.write_bytes(original)
+    command([*audit, receipt], 0)
     require(snapshot(profile) == before and not target.exists(), "Migration changed a source or active target")
     archive = candidate / "library.pianino.zip"
     with zipfile.ZipFile(archive) as zip_, zipfile.ZipFile(work / "legacy.zip") as reference:
@@ -69,6 +95,7 @@ def run(exe, work):
                 require(zip_.read(name) == reference.read(name), "Attachment bytes changed")
     return {"schema": "pianino.profile-disk-proof.v1", "commit": os.environ.get("GITHUB_SHA"),
             "plan_sha256": sha, "archive_sha256": digest(archive.read_bytes()),
+            "revision_sha256": receipt, "readback": True, "tamper_refused": True,
             "songs": 2, "collections": 2, "empty_collections": 1, "covers": 1, "originals": 1,
             "source_unchanged": True, "active_unchanged": True, "activated": False, "passed": True}
 

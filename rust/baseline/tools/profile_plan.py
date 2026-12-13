@@ -101,6 +101,14 @@ def fingerprint(text):
     return m.group(1)
 
 
+def revision_receipt(text, candidate):
+    hashes = re.findall(r"^Ревизия SHA-256: ([0-9a-f]{64})$", text, re.MULTILINE)
+    require(len(hashes) == 1, "Missing or ambiguous revision receipt")
+    require(digest((candidate / "candidate.manifest").read_bytes()) == hashes[0],
+            "Reported revision receipt differs")
+    return hashes[0]
+
+
 def run(root, exe):
     pins = source_pins(root)
     cases = []

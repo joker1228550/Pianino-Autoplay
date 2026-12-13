@@ -3,10 +3,7 @@
 use super::{destination, hex, probe};
 use crate::{State, checked_path, shortcut_bindings::Bindings, verify};
 use pianino_midi::project_file::sha256;
-use std::{
-    collections::HashSet,
-    path::Path,
-};
+use std::{collections::HashSet, path::Path};
 
 const BAD: &str = "Манифест ревизии неполон, неизвестен или повреждён.";
 const LIMIT: u64 = 160 * 1024 * 1024;

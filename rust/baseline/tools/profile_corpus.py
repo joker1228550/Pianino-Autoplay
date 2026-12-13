@@ -12,7 +12,7 @@ import sys
 import tempfile
 import zipfile
 
-from profile_plan import digest, fingerprint, require, settings, snapshot
+from profile_plan import digest, fingerprint, require, revision_receipt, settings, snapshot
 
 RUST = Path(__file__).resolve().parents[2]
 ARCHIVES = {
@@ -150,13 +150,16 @@ def run(archive, exe):
         require(fingerprint(run_cli(args, 0)) == sha, "Nonrepeatable stock plan")
         require(not target.exists() and not candidate.exists() and snapshot(app) == before,
                 "Plan wrote to source or destination")
-        run_cli([*args, "--stage", candidate, sha], 0)
+        receipt = revision_receipt(run_cli([*args, "--stage", candidate, sha], 0), candidate)
         require(snapshot(app) == before and not target.exists(), "Staging changed source or active target")
         path, notes = inspect(candidate, rows, sources, entries, groups)
         archive_hash = digest(path.read_bytes())
         # An explicit restore in a second isolated Rust library must not use
         # the legacy song files, even as a fallback.
         app.rename(work / "Unavailable")
+        staged = snapshot(candidate)
+        run_cli([exe, "--check-revision", candidate, receipt], 0)
+        require(snapshot(candidate) == staged, "Independent verification changed candidate")
         env = dict(os.environ, PIANINO_INTEROP_DIR=str(work), PIANINO_INTEROP_PHASE="corpus")
         rust = subprocess.run(
             ["cargo", "test", "--release", "--frozen", "-p", "pianino-neon", "--bin",
@@ -173,7 +176,8 @@ def run(archive, exe):
         return {
             "schema": "pianino.profile-corpus-proof.v1", "commit": os.environ.get("GITHUB_SHA"),
             "source_archive_sha256": archive_sha, "plan_sha256": sha,
-            "candidate_sha256": archive_hash, "songs": 128, "source_bytes": size, "attacks": notes,
+            "candidate_sha256": archive_hash, "revision_sha256": receipt,
+            "readback_without_source": True, "songs": 128, "source_bytes": size, "attacks": notes,
             "collections": 3, "empty_collections": 1, "reopened": 2, "repeated": 128,
             "source_unchanged": True, "active_unchanged": True, "activated": False,
             "synthetic_profile": True, "passed": True,
