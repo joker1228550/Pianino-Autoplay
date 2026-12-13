@@ -103,10 +103,7 @@ fn same_identity(a: &File, b: &File) -> bool {
     use std::os::windows::io::AsRawHandle;
     #[link(name = "kernel32")]
     unsafe extern "system" {
-        fn GetFileInformationByHandle(
-            file: *mut std::ffi::c_void,
-            info: *mut u32,
-        ) -> i32;
+        fn GetFileInformationByHandle(file: *mut std::ffi::c_void, info: *mut u32) -> i32;
     }
     let id = |file: &File| {
         // BY_HANDLE_FILE_INFORMATION is thirteen consecutive DWORDs,
@@ -114,8 +111,7 @@ fn same_identity(a: &File, b: &File) -> bool {
         let mut info = [0u32; 13];
         // SAFETY: the file handle is borrowed and the output is writable.
         let ok = unsafe { GetFileInformationByHandle(file.as_raw_handle(), info.as_mut_ptr()) };
-        (ok != 0 && (info[11] != 0 || info[12] != 0))
-            .then_some((info[7], info[11], info[12]))
+        (ok != 0 && (info[11] != 0 || info[12] != 0)).then_some((info[7], info[11], info[12]))
     };
     id(a).is_some_and(|x| id(b) == Some(x))
 }
@@ -155,8 +151,7 @@ fn same_stamp(a: &Metadata, b: &Metadata) -> bool {
             b.mtime_nsec(),
             b.ctime(),
             b.ctime_nsec(),
-        )
-        {
+        ) {
             return false;
         }
     }
