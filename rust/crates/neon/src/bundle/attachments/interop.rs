@@ -60,7 +60,7 @@ fn write_archives(folder: &Path) {
     }
 }
 
-fn check_return(archive: &Path, legacy: bool) {
+fn check_return(archive: &Path, legacy: bool, disk: bool) {
     let f = Fixture::new();
     let mut lib = f.open();
     for (added, existing) in [(2, 0), (0, 2)] {
@@ -74,7 +74,7 @@ fn check_return(archive: &Path, legacy: bool) {
         assert_eq!(lib.songs().len(), 2);
         // The old writer drops empty collections and does not serialize
         // the new CheckedInStudio bit. Do not map it to VerifiedInGame.
-        assert_eq!(lib.sets().len(), if legacy { 1 } else { 2 });
+        assert_eq!(lib.sets().len(), if legacy && !disk { 1 } else { 2 });
         let scene = lib.sets().iter().find(|s| s.title == "Сцена").unwrap();
         assert_eq!(lib.ordered_ids(Some(scene.id)), [2, 1]);
         assert_eq!(lib.ordered_ids(None), [1, 2]);
@@ -119,7 +119,7 @@ fn check_return(archive: &Path, legacy: bool) {
 fn portable_and_native_archives_have_distinct_compatibility_boundaries() {
     let fixture = Fixture::new();
     write_archives(&fixture.0);
-    check_return(&fixture.0.join("rust.zip"), false);
+    check_return(&fixture.0.join("rust.zip"), false, false);
     let mut lib = fixture.open();
     let plan = import(&lib, fixture.0.join("neon2.zip"), &STOP).unwrap();
     assert_eq!(plan.apply(&mut lib).unwrap().added, 3);
@@ -133,7 +133,8 @@ fn legacy_exchange() {
     assert!(path.is_absolute() && path.is_dir());
     match std::env::var("PIANINO_INTEROP_PHASE").unwrap().as_str() {
         "send" => write_archives(&path),
-        "receive" => check_return(&path.join("legacy.zip"), true),
+        "receive" => check_return(&path.join("legacy.zip"), true, false),
+        "disk" => check_return(&path.join("Candidate/library.pianino.zip"), true, true),
         _ => panic!("unexpected exchange phase"),
     }
 }

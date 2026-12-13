@@ -11,6 +11,7 @@ on:
       - "rust/baseline/tools/library_scale_fixture.py"
       - "rust/baseline/tools/package_portable.py"
       - "rust/baseline/tools/profile_plan.py"
+      - "rust/baseline/tools/profile_disk.py"
       - "rust/baseline/tools/interop/**"
       - "rust/baseline/tools/check_stems.py"
       - "rust/crates/neon/**"

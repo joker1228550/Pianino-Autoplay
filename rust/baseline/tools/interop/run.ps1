@@ -19,7 +19,7 @@ function Invoke-PianinoExchange([string]$Phase) {
     if ($LASTEXITCODE -ne 0 -or !($lines -match 'test result: ok\. 1 passed')) {
         throw "Rust exchange failed at $Phase"
     }
-    if ($Phase -eq 'receive') {
+    if ($Phase -in @('receive','disk')) {
         $result = @($lines -match '^INTEROP_OK legacy=true ')
         if ($result.Count -ne 1) { throw 'Missing Rust receipt' }
         return $result[0]
@@ -46,6 +46,9 @@ try {
     $back = Get-ExchangeDigest 'legacy.zip'
     $rust = Invoke-PianinoExchange 'receive'
     if ((Get-ExchangeDigest 'legacy.zip') -ne $back) { throw 'Rust modified the legacy ZIP' }
+    python -B "$PSScriptRoot/../profile_disk.py" (Join-Path (Get-Location) 'target/release/pianino-profile.exe') $work (Join-Path (Split-Path -Parent $Receipt) 'profile-disk.json')
+    if ($LASTEXITCODE -ne 0) { throw 'Direct legacy disk migration failed' }
+    $disk = Invoke-PianinoExchange 'disk'
     [ordered]@{
         commit=$env:GITHUB_SHA
         probe_sha256=(Get-ExchangeDigest 'bin/LegacyProbe.exe')
@@ -54,6 +57,7 @@ try {
         legacy_sha256=$back
         legacy=($legacy -match '^PASS LegacyProbe ')[0]
         rust=$rust
+        disk=$disk
         elapsed_ms=$clock.ElapsedMilliseconds
     } | ConvertTo-Json | Set-Content -LiteralPath $Receipt -Encoding utf8
 } finally {
