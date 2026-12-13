@@ -1,0 +1,53 @@
+{
+  "schema": "pianino.profile-plan-evidence.v1",
+  "commit": "54cd1817c6e2844afa9d34574b6412ee1910e783",
+  "run": 49136929178,
+  "artifact": 16686300466,
+  "receipt_sha256": "b7e3e31fbc902425b0d8ce35102f8da2a38a29baf2eeb29121a8f5360d39b5ab",
+  "resolver": "pinned .NET Framework",
+  "probe_sha256": "0bc402e5cb9d895d2ed6c7a9d770862e5f7a613ea26a7ba77b8144d4d4608b39",
+  "releases": [
+    "3.18.4.0",
+    "3.18.5.0",
+    "3.18.6.0",
+    "3.18.7.0"
+  ],
+  "profiles": 8,
+  "variants": [
+    {
+      "keys": [
+        113,
+        114,
+        115
+      ],
+      "proposal_sha256": "2bc6eac9cbc9a0e7aec873d14a7503b9e7285a35566777249153bc2154136502",
+      "matches": 4
+    },
+    {
+      "keys": [
+        117,
+        115,
+        114
+      ],
+      "proposal_sha256": "d55951c13237e78861435eb7d83d9ce4d2d39bcc24932b5d5066f3db75509ac9",
+      "matches": 4
+    }
+  ],
+  "historical_keys": [
+    113,
+    114,
+    115
+  ],
+  "matching_targets": 8,
+  "conflicting_targets": 8,
+  "unchanged_profiles": 8,
+  "unique_songs": 8,
+  "duplicate_songs": 8,
+  "backup_explicit": true,
+  "source_unchanged": true,
+  "real_user_profiles": false,
+  "copied": false,
+  "activated": false,
+  "passed": true,
+  "full_window_passed": false
+}

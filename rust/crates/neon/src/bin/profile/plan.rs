@@ -48,7 +48,11 @@ impl Plan {
         println!("План SHA-256: {}", hex(&self.fingerprint()));
         println!(
             "Состояние: {}. Ни один файл не записан. План не разрешает активацию.",
-            if self.blocked { "Нужно проверить" } else { "Предпросмотр" }
+            if self.blocked {
+                "Нужно проверить"
+            } else {
+                "Предпросмотр"
+            }
         );
     }
 }
@@ -145,7 +149,9 @@ struct KeyDraft {
 
 fn function_key(value: &str) -> Option<u16> {
     let value = value.trim();
-    let digits = value.strip_prefix('F').or_else(|| value.strip_prefix('f'))?;
+    let digits = value
+        .strip_prefix('F')
+        .or_else(|| value.strip_prefix('f'))?;
     let n: u16 = digits.parse().ok()?;
     ((1..=24).contains(&n) && digits == n.to_string()).then_some(111 + n)
 }
@@ -282,9 +288,8 @@ fn plan_keys(plan: &mut Plan, budget: &mut Budget, draft: &KeyDraft, target: &Pa
             return;
         }
     };
-    let [start, pause, stop] = std::array::from_fn(|i| {
-        crate::shortcut_bindings::name(candidate.bindings.0[i])
-    });
+    let [start, pause, stop] =
+        std::array::from_fn(|i| crate::shortcut_bindings::name(candidate.bindings.0[i]));
     plan.add(format!(
         "Клавиши: запуск={start}; пауза={pause}; стоп={stop}; defaults={}; legacy_upgrade={}",
         candidate.defaulted, candidate.upgraded
@@ -328,19 +333,29 @@ pub(super) fn build(
 ) -> Result<Plan, &'static str> {
     checked_path(target)?;
     target_check(roots, target)?;
-    let mut plan = Plan { lines: Vec::new(), blocked: false };
+    let mut plan = Plan {
+        lines: Vec::new(),
+        blocked: false,
+    };
     plan.add(format!("Целевой профиль (без записи): {target:?}"));
     plan.add(format!("Источник настроек: {:?}", roots.settings));
     plan.add(format!("Источник композиций: {:?}", roots.playlist));
     plan.add(format!("Явно выбрана резервная копия: {backup}"));
-    let selected = roots.settings.join(if backup { "settings.json.bak" } else { "settings.json" });
+    let selected = roots.settings.join(if backup {
+        "settings.json.bak"
+    } else {
+        "settings.json"
+    });
     let mut draft = None;
     let mut budget = Budget(TOTAL_LIMIT);
     for entry in inventory.probes.iter().filter(|p| verify::eligible(p)) {
         if entry.path.file_name().is_some_and(|name| {
             name == "catalog-download-queue.json" || name == "catalog-download-queue.json.bak"
         }) {
-            plan.add(format!("Excluded active queue: {:?} {:?}", entry.path, entry.state));
+            plan.add(format!(
+                "Excluded active queue: {:?} {:?}",
+                entry.path, entry.state
+            ));
             continue;
         }
         if entry.state == State::Missing {
@@ -357,13 +372,18 @@ pub(super) fn build(
         let schema = verify::classify(entry, &bytes);
         plan.add(format!(
             "Файл: {:?}; {} bytes; SHA-256={}; {schema:?}",
-            entry.path, bytes.len(), hex(&sha256(&bytes))
+            entry.path,
+            bytes.len(),
+            hex(&sha256(&bytes))
         ));
         if matches!(
             schema,
             verify::Schema::Invalid
                 | verify::Schema::Unsupported
-                | verify::Schema::Migration { completed: false, .. }
+                | verify::Schema::Migration {
+                    completed: false,
+                    ..
+                }
         ) {
             plan.block("Нужно проверить схему или состояние журнала.".into());
         }
@@ -377,19 +397,32 @@ pub(super) fn build(
     if let Some(draft) = draft {
         plan_keys(&mut plan, &mut budget, &draft, target);
     } else {
-        plan.block("Нет проверенных выбранных настроек; замена резервной копией не автоматическая.".into());
+        plan.block(
+            "Нет проверенных выбранных настроек; замена резервной копией не автоматическая.".into(),
+        );
     }
     // Preserve the existing Rust index. No index merge is inferred from an
     // unchecked legacy JSON structure or a filename match.
     let index = target.join("Music/music.pnlib");
     match state(&index) {
         State::Missing => plan.add("Индекс Rust: отсутствует.".into()),
-        status => plan.block(format!("Индекс Rust: {status:?}; требуется отдельное согласование слияния.")),
+        status => plan.block(format!(
+            "Индекс Rust: {status:?}; требуется отдельное согласование слияния."
+        )),
     }
     songs::scan(&roots.playlist, &mut plan, &mut budget);
-    plan.add(format!("Прочитано по бюджету: {} байт.", TOTAL_LIMIT - budget.0));
-    plan.add("Не обследованы вложенные каталоги, кэш, браузер, логи, внешние ссылки и фоновые задания.".into());
-    plan.add("Сведения library.json, подборки, история и прочие схемы ещё требуют преобразования.".into());
+    plan.add(format!(
+        "Прочитано по бюджету: {} байт.",
+        TOTAL_LIMIT - budget.0
+    ));
+    plan.add(
+        "Не обследованы вложенные каталоги, кэш, браузер, логи, внешние ссылки и фоновые задания."
+            .into(),
+    );
+    plan.add(
+        "Сведения library.json, подборки, история и прочие схемы ещё требуют преобразования."
+            .into(),
+    );
     Ok(plan)
 }
 
@@ -404,7 +437,9 @@ mod tests {
         fn new() -> Self {
             static NEXT: AtomicUsize = AtomicUsize::new(0);
             let dir = std::env::temp_dir().join(format!(
-                "pianino-plan-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)
+                "pianino-plan-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
             ));
             fs::create_dir(&dir).unwrap();
             fs::create_dir_all(dir.join("App/UserData/playlist")).unwrap();
@@ -413,7 +448,12 @@ mod tests {
         }
 
         fn roots(&self) -> Roots {
-            Roots::new(self.0.join("App"), self.0.join("Local"), Overrides::default()).unwrap()
+            Roots::new(
+                self.0.join("App"),
+                self.0.join("Local"),
+                Overrides::default(),
+            )
+            .unwrap()
         }
     }
     impl Drop for Fixture {
@@ -430,15 +470,27 @@ mod tests {
 
     fn build_fixture(f: &Fixture, backup: bool) -> Plan {
         let roots = f.roots();
-        build(&roots, &Inventory::discover(&roots), &f.0.join("Rust"), backup).unwrap()
+        build(
+            &roots,
+            &Inventory::discover(&roots),
+            &f.0.join("Rust"),
+            backup,
+        )
+        .unwrap()
     }
 
     #[test]
     fn eight_legacy_transport_profiles_match_shared_native_codec() {
         for release in ["3.18.4.0", "3.18.5.0", "3.18.6.0", "3.18.7.0"] {
             for (values, keys) in [
-                (r#"{"StartHotkey":"F2","PauseHotkey":"F3","StopHotkey":"F4"}"#, [113, 114, 115]),
-                (r#"{"StartHotkey":"F6","PauseHotkey":"F4","StopHotkey":"F3","PauseHotkeyMigrationVersion31710":"1"}"#, [117, 115, 114]),
+                (
+                    r#"{"StartHotkey":"F2","PauseHotkey":"F3","StopHotkey":"F4"}"#,
+                    [113, 114, 115],
+                ),
+                (
+                    r#"{"StartHotkey":"F6","PauseHotkey":"F4","StopHotkey":"F3","PauseHotkeyMigrationVersion31710":"1"}"#,
+                    [117, 115, 114],
+                ),
             ] {
                 let draft = key_preview(settings(release, values).as_bytes()).unwrap();
                 let candidate = draft.candidate().unwrap();
@@ -454,7 +506,10 @@ mod tests {
     #[test]
     fn historical_pair_only_is_upgraded_and_invalid_keys_require_review() {
         let old = r#"{"StartHotkey":"F2","StopHotkey":"F3","PauseHotkey":"F3","PauseHotkeyMigrationVersion31710":"0"}"#;
-        let candidate = key_preview(settings("3.18.7", old).as_bytes()).unwrap().candidate().unwrap();
+        let candidate = key_preview(settings("3.18.7", old).as_bytes())
+            .unwrap()
+            .candidate()
+            .unwrap();
         assert!(candidate.upgraded);
         assert_eq!(candidate.bindings, Bindings::default());
         for values in [
@@ -464,22 +519,44 @@ mod tests {
             r#"{"StartHotkey":"F2","StopHotkey":"F3","PauseHotkeyMigrationVersion31710":"1"}"#,
             r#"{"PauseHotkeyMigrationVersion31710":"future"}"#,
         ] {
-            assert!(key_preview(settings("3.18.7", values).as_bytes()).unwrap().candidate().is_err());
+            assert!(
+                key_preview(settings("3.18.7", values).as_bytes())
+                    .unwrap()
+                    .candidate()
+                    .is_err()
+            );
         }
-        let candidate = key_preview(settings("3.18.7", "{}").as_bytes()).unwrap().candidate().unwrap();
+        let candidate = key_preview(settings("3.18.7", "{}").as_bytes())
+            .unwrap()
+            .candidate()
+            .unwrap();
         assert_eq!(candidate.defaulted, 3);
         assert_eq!(candidate.bindings, Bindings::default());
     }
 
     #[test]
     fn existing_native_shortcuts_are_never_replaced_even_if_extended() {
-        let candidate = key_preview(settings("3.18.7", "{}").as_bytes()).unwrap().candidate().unwrap();
+        let candidate = key_preview(settings("3.18.7", "{}").as_bytes())
+            .unwrap()
+            .candidate()
+            .unwrap();
         let mut current = Bindings::default();
-        current.set(6, crate::shortcut_bindings::CTRL + 0x4f).unwrap();
-        assert_eq!(compare_keys(&candidate, Some(&current.bytes())), KeysStatus::Already);
+        current
+            .set(6, crate::shortcut_bindings::CTRL + 0x4f)
+            .unwrap();
+        assert_eq!(
+            compare_keys(&candidate, Some(&current.bytes())),
+            KeysStatus::Already
+        );
         current.set(0, 117).unwrap();
-        assert_eq!(compare_keys(&candidate, Some(&current.bytes())), KeysStatus::Conflict);
-        assert_eq!(compare_keys(&candidate, Some(b"broken")), KeysStatus::Unreadable);
+        assert_eq!(
+            compare_keys(&candidate, Some(&current.bytes())),
+            KeysStatus::Conflict
+        );
+        assert_eq!(
+            compare_keys(&candidate, Some(b"broken")),
+            KeysStatus::Unreadable
+        );
         assert_eq!(compare_keys(&candidate, None), KeysStatus::New);
     }
 
@@ -489,7 +566,10 @@ mod tests {
         let roots = f.roots();
         let primary = roots.settings.join("settings.json");
         let backup = roots.settings.join("settings.json.bak");
-        let data = settings("3.18.7", r#"{"StartHotkey":"F6","GetSongBpmApiKey":"SECRET_SENTINEL","LastSongSource":"PRIVATE_URL","Future":"PRIVATE_UNKNOWN"}"#);
+        let data = settings(
+            "3.18.7",
+            r#"{"StartHotkey":"F6","GetSongBpmApiKey":"SECRET_SENTINEL","LastSongSource":"PRIVATE_URL","Future":"PRIVATE_UNKNOWN"}"#,
+        );
         fs::write(&primary, &data).unwrap();
         fs::write(&backup, settings("3.18.6", "{}")).unwrap();
         let first = build_fixture(&f, false);
@@ -515,7 +595,11 @@ mod tests {
     fn existing_target_and_incomplete_journal_are_conflicts_not_writes() {
         let f = Fixture::new();
         let roots = f.roots();
-        fs::write(roots.settings.join("settings.json"), settings("3.18.7", "{}")).unwrap();
+        fs::write(
+            roots.settings.join("settings.json"),
+            settings("3.18.7", "{}"),
+        )
+        .unwrap();
         let target = f.0.join("Rust");
         fs::create_dir_all(target.join("Music")).unwrap();
         let mut keys = Bindings::default();
@@ -529,7 +613,15 @@ mod tests {
         assert!(plan.lines.join("\n").contains("Conflict"));
         assert_eq!(fs::read(target.join("shortcuts.v1")).unwrap(), keys.bytes());
         assert_eq!(fs::read(target.join("Music/music.pnlib")).unwrap(), b"keep");
-        assert!(build(&roots, &Inventory::discover(&roots), &roots.app.join("Rust"), false).is_err());
+        assert!(
+            build(
+                &roots,
+                &Inventory::discover(&roots),
+                &roots.app.join("Rust"),
+                false
+            )
+            .is_err()
+        );
         assert!(build(&roots, &Inventory::discover(&roots), &f.0, false).is_err());
     }
 }

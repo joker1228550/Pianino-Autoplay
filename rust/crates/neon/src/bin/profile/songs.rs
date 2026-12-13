@@ -10,7 +10,9 @@ const SONG_LIMIT: usize = 10_000;
 
 fn supported(path: &Path) -> bool {
     path.extension().and_then(|s| s.to_str()).is_some_and(|s| {
-        ["autoplay", "mid", "midi"].iter().any(|ext| s.eq_ignore_ascii_case(ext))
+        ["autoplay", "mid", "midi"]
+            .iter()
+            .any(|ext| s.eq_ignore_ascii_case(ext))
     })
 }
 
@@ -90,12 +92,20 @@ pub(super) fn scan(root: &Path, plan: &mut Plan, budget: &mut Budget) {
         };
         let digest = sha256(&bytes);
         let (kind, count) = match Project::open(&bytes) {
-            Ok(project) if !project.song().notes.is_empty() => {
-                (if project.sheet().is_some() { "Legacy" } else { "MIDI" }, project.song().notes.len())
-            }
+            Ok(project) if !project.song().notes.is_empty() => (
+                if project.sheet().is_some() {
+                    "Legacy"
+                } else {
+                    "MIDI"
+                },
+                project.song().notes.len(),
+            ),
             _ => {
                 refused += 1;
-                plan.block(format!("Песня: {name:?}; SHA-256={}; документ не распознан.", hex(&digest)));
+                plan.block(format!(
+                    "Песня: {name:?}; SHA-256={}; документ не распознан.",
+                    hex(&digest)
+                ));
                 continue;
             }
         };
@@ -110,7 +120,8 @@ pub(super) fn scan(root: &Path, plan: &mut Plan, budget: &mut Budget) {
         };
         plan.add(format!(
             "Песня: {name:?}; {kind}; {} bytes; SHA-256={}; notes={count}; {duplicate}",
-            bytes.len(), hex(&digest)
+            bytes.len(),
+            hex(&digest)
         ));
     }
     if state(root) != State::Directory || fs::canonicalize(root).ok().as_ref() != Some(&canonical) {
@@ -132,7 +143,9 @@ mod tests {
         fn new() -> Self {
             static NEXT: AtomicUsize = AtomicUsize::new(0);
             let root = std::env::temp_dir().join(format!(
-                "pianino-song-plan-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)
+                "pianino-song-plan-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
             ));
             fs::create_dir(&root).unwrap();
             Self(root)
@@ -144,9 +157,13 @@ mod tests {
         }
     }
     fn empty_plan() -> Plan {
-        Plan { lines: Vec::new(), blocked: false }
+        Plan {
+            lines: Vec::new(),
+            blocked: false,
+        }
     }
-    const MIDI: &[u8] = b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x0c\0\x90\x3c\x40\x60\x80\x3c\0\0\xff\x2f\0";
+    const MIDI: &[u8] =
+        b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x0c\0\x90\x3c\x40\x60\x80\x3c\0\0\xff\x2f\0";
 
     #[test]
     fn duplicates_and_damaged_document_are_reported_without_recursion_or_writes() {
@@ -161,7 +178,9 @@ mod tests {
         scan(&f.0, &mut plan, &mut Budget(128 * 1024 * 1024));
         let text = plan.lines.join("\n");
         assert!(plan.blocked);
-        assert!(text.contains("candidates=3; valid=2; unique=1; duplicates=1; refused=1; notes=2; ignored=2"));
+        assert!(text.contains(
+            "candidates=3; valid=2; unique=1; duplicates=1; refused=1; notes=2; ignored=2"
+        ));
         assert!(text.contains("DuplicateOf=\"01.mid\""));
         assert!(!text.contains("04.mid") && !text.contains("PRIVATE_SENTINEL"));
         assert_eq!(fs::read(f.0.join("01.mid")).unwrap(), MIDI);
@@ -176,7 +195,11 @@ mod tests {
         let mut plan = empty_plan();
         scan(&f.0, &mut plan, &mut Budget(MIDI.len() as u64));
         assert!(plan.blocked);
-        assert!(plan.lines.join("\n").contains("candidates=2; valid=1; unique=1; duplicates=0; refused=1"));
+        assert!(
+            plan.lines
+                .join("\n")
+                .contains("candidates=2; valid=1; unique=1; duplicates=0; refused=1")
+        );
     }
 
     #[cfg(unix)]
@@ -190,7 +213,11 @@ mod tests {
         let mut plan = empty_plan();
         scan(&f.0, &mut plan, &mut Budget(0));
         assert!(plan.blocked);
-        assert!(plan.lines.join("\n").contains("candidates=1; valid=0; unique=0; duplicates=0; refused=1"));
+        assert!(
+            plan.lines
+                .join("\n")
+                .contains("candidates=1; valid=0; unique=0; duplicates=0; refused=1")
+        );
         assert_eq!(fs::read(other).unwrap(), MIDI);
     }
 }

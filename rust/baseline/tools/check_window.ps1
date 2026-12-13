@@ -317,7 +317,7 @@ public sealed class PianinoWindowProbe {
     [DllImport("gdi32.dll")] private static extern uint GetPixel(IntPtr dc, int x, int y);
     [DllImport("gdi32.dll")] private static extern bool SetPixelV(IntPtr dc, int x, int y, uint color);
     [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
-    public static int clipped, blackMargins, clientOnlyRecoveries;
+    public static int clipped, blackMargins, clientOnlyRecoveries, directClientPrints;
     // Some Windows runners clear the off-desktop part of the destination
     // to black instead of leaving the marker untouched. Check the entire
     // outer edge on an oversized client only. Actual Neon edges are colored.
@@ -357,6 +357,7 @@ public sealed class PianinoWindowProbe {
             Thread.Sleep((int)Math.Ceiling(1000.0 * ticks / Stopwatch.Frequency));
     }
     public bool NeedsClient { get; private set; }
+    public bool DirectClient { get; private set; }
     public void SubmittedClient() {
         if (Query(0x8158, IntPtr.Zero, 0) != 1)
             throw new InvalidOperationException("Missing submitted client surface.");
@@ -395,9 +396,33 @@ public sealed class PianinoWindowProbe {
         }
         return right * bottom;
     }
+    // A direct WM_PRINTCLIENT asks the actual owner window to paint into
+    // the requested HDC, bypassing DWM's clipped cached desktop surface.
+    // The caller must compare the complete RGB image with the submitted
+    // owner DIB. Never use this path to excuse an ordinary pixel mismatch.
+    public void CaptureDirect(IntPtr dc) {
+        CheckOwner();
+        NeedsClient = false;
+        DirectClient = false;
+        Rect rect;
+        if (!GetClientRect(handle, out rect)) throw new InvalidOperationException("No client.");
+        const uint marker = 0x00FF00, blackness = 0x00000042;
+        if (!PatBlt(dc, 0, 0, rect.R, rect.B, blackness) ||
+            !SetPixelV(dc, rect.R-1, rect.B-1, marker))
+            throw new InvalidOperationException("Could not initialize direct print.");
+        Query(0x0318, dc, 4); // WM_PRINTCLIENT, PRF_CLIENT
+        int[] size = Client();
+        if (size[0] != rect.R || size[1] != rect.B ||
+            GetPixel(dc, rect.R-1, rect.B-1) == marker ||
+            ClearedEdge(dc, rect))
+            throw new InvalidOperationException("Direct client print is clipped or changed size.");
+        DirectClient = true;
+        directClientPrints++;
+    }
     public void Capture(IntPtr dc, bool allowVerifiedSource = false) {
         CheckOwner();
         NeedsClient = false;
+        DirectClient = false;
         // PrintWindow is synchronous. Bound a stalled WM_PRINT handler by
         // terminating only the child whose Process object we created.
         using (var guard = new Timer(_ => {
@@ -446,7 +471,7 @@ public sealed class PianinoWindowProbe {
                 // Wait at most 1.2 s for the compositor after a resize. Never
                 // retry a complete frame, including a mismatched pixel hash.
                 if (attempt>=8 && oversized && allowVerifiedSource) {
-                    NeedsClient = true;
+                    CaptureDirect(dc);
                     break;
                 }
                 if (attempt>=8) throw new InvalidOperationException(
@@ -499,7 +524,7 @@ $evidence = [ordered]@{
     exe_sha256 = (Get-FileHash -LiteralPath $Exe).Hash.ToLowerInvariant()
     midi_sha256 = (Get-FileHash -LiteralPath $Midi).Hash.ToLowerInvariant()
     bank_sha256 = (Get-FileHash -LiteralPath $Bank).Hash.ToLowerInvariant()
-    capture = 'PrintWindow/PW_CLIENTONLY + PW_RENDERFULLCONTENT, then PW_CLIENTONLY. Verify submitted client DIB on persistent oversized crop.'
+    capture = 'PrintWindow/PW_CLIENTONLY + PW_RENDERFULLCONTENT, then PW_CLIENTONLY. On persistent oversized crop, request WM_PRINTCLIENT and verify all RGB pixels against the submitted owner DIB.'
     client_surfaces = [Collections.Generic.List[object]]::new()
     input = 'Window messages to the child process only'
     physical_input = $false
@@ -581,7 +606,7 @@ function Test-PianinoHud([bool]$Visible, [string]$Action, [string]$FocusBefore) 
     throw "Timeout waiting for HUD visible=$Visible after $Action"
 }
 
-function Get-PianinoBitmap($Target, [int]$Width, [int]$Height, [string]$FrameName = 'resize') {
+function Get-PianinoBitmap($Target, [int]$Width, [int]$Height, [string]$FrameName = 'resize', [switch]$Direct) {
     if ($Target -ne $window) {
         $window.Snapshot()
         try { $raw = [IO.File]::ReadAllBytes($hudTemp) } finally { [IO.File]::Delete($hudTemp) }
@@ -613,12 +638,13 @@ function Get-PianinoBitmap($Target, [int]$Width, [int]$Height, [string]$FrameNam
         $canvas = [Drawing.Graphics]::FromImage($bitmap)
         try {
             $dc = $canvas.GetHdc()
-            try { $Target.Capture($dc, $true) } finally { $canvas.ReleaseHdc($dc) }
+            try {
+                if ($Direct) { $Target.CaptureDirect($dc) } else { $Target.Capture($dc, $true) }
+            } finally { $canvas.ReleaseHdc($dc) }
         } finally { $canvas.Dispose() }
-        # Validate both sizes of the original queue regression on every run.
-        # Only use a complete source image if the oversized PrintWindow crop
-        # has been independently confirmed. Never retry a hash mismatch.
-        if ($Target.NeedsClient -or $FrameName -in @('queue-order','queue-wide')) {
+        # Direct owner prints must match the complete submitted RGB image.
+        # The existing strict comparison still covers both queue sizes.
+        if ($Target.NeedsClient -or $Target.DirectClient -or $FrameName -in @('queue-order','queue-wide')) {
             $actual = $Target.Client()
             if ($actual[0] -ne $Width -or $actual[1] -ne $Height) { throw 'Client size changed.' }
             if ([IO.File]::Exists($clientTemp)) { throw 'Stale client frame.' }
@@ -636,9 +662,9 @@ function Get-PianinoBitmap($Target, [int]$Width, [int]$Height, [string]$FrameNam
                     [Runtime.InteropServices.Marshal]::Copy($submitted, 0, $data.Scan0, $submitted.Length)
                 }
                 $evidence.client_surfaces.Add([ordered]@{
-                    name=$FrameName; width=$Width; height=$Height; matched=$matched; recovered=$Target.NeedsClient
+                    name=$FrameName; width=$Width; height=$Height; matched=$matched; recovered=$Target.NeedsClient; direct=$Target.DirectClient
                 })
-                Write-Host "M1_SURFACE_PASS $FrameName $matched matched, recovered=$($Target.NeedsClient)"
+                Write-Host "M1_SURFACE_PASS $FrameName $matched matched, recovered=$($Target.NeedsClient), direct=$($Target.DirectClient)"
             } finally { $bitmap.UnlockBits($data) }
         }
         return $bitmap
@@ -998,6 +1024,17 @@ try {
     if ($window.State() -ne 'Paused') { throw 'Held F3 resumed playback.' }
     Wait-PianinoState Paused 'F3 repeat ignored'
     Save-PianinoFrame paused Paused 1366 768
+    # Always exercise the direct path, even when the desktop happens to
+    # return a complete PrintWindow frame. Require an identical paused PNG.
+    $directFrame=Get-PianinoBitmap $window 1366 768 'paused-direct' -Direct
+    try {
+        $directPath=Join-Path $OutputDir 'paused-direct.png'
+        $directFrame.Save($directPath, [Drawing.Imaging.ImageFormat]::Png)
+        if ((Get-FileHash -LiteralPath $directPath).Hash -ne (Get-PianinoCaptureReceipt 'paused').sha256) {
+            throw 'Direct WM_PRINTCLIENT differs from the paused reference.'
+        }
+        $evidence['direct_pause_sha256']=(Get-FileHash -LiteralPath $directPath).Hash.ToLowerInvariant()
+    } finally { $directFrame.Dispose() }
     Set-PianinoClientSize 1024 640
     Save-PianinoFrame compact Paused 1024 640
     Test-PianinoPaint
@@ -7566,6 +7603,7 @@ Version: 3.2
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins
     $evidence['client_only_recoveries'] = [PianinoWindowProbe]::clientOnlyRecoveries
+    $evidence['direct_client_prints'] = [PianinoWindowProbe]::directClientPrints
     $evidence.passed = $true
     Write-Host "M1_WINDOW_PASS $($evidence.captures.Count) client and $($evidence.hud_captures.Count) HUD images, practice, focus, pause, duplicates, Virtual Piano, P04 calibration, T25 sources, T32 project restart, T27 review and retry, adaptive handoff, offer and $($evidence.closed_runs.Count) clean exits."
 } catch {
