@@ -313,6 +313,7 @@ public sealed class PianinoWindowProbe {
                 0x0200 | 0x0010 | 0x0004 | 0x0002))
             throw new InvalidOperationException("SetWindowPos failed.");
     }
+    [DllImport("gdi32.dll")] private static extern bool PatBlt(IntPtr dc, int x, int y, int w, int h, uint op);
     [DllImport("gdi32.dll")] private static extern uint GetPixel(IntPtr dc, int x, int y);
     [DllImport("gdi32.dll")] private static extern bool SetPixelV(IntPtr dc, int x, int y, uint color);
     [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
@@ -389,7 +390,7 @@ public sealed class PianinoWindowProbe {
             for (int x = 0, i = y * width * 4; x < right; x++, i += 4) {
                 if (printed[i] != submitted[i] || printed[i+1] != submitted[i+1] ||
                     printed[i+2] != submitted[i+2])
-                    throw new InvalidOperationException($"Client RGB differs at ({x},{y}).");
+                    throw new InvalidOperationException($"Client RGB differs at ({x},{y}) within {right}x{bottom} of {width}x{height}, printed {printed[i+2]:X2}{printed[i+1]:X2}{printed[i]:X2}, submitted {submitted[i+2]:X2}{submitted[i+1]:X2}{submitted[i]:X2}.");
             }
         }
         return right * bottom;
@@ -425,6 +426,12 @@ public sealed class PianinoWindowProbe {
                     if (size[0] != rect.R || size[1] != rect.B)
                         throw new InvalidOperationException("Client size changed during capture.");
                 }
+                // Never compose two differently clipped PrintWindow calls in one
+                // bitmap. Start every oversized attempt on an empty surface, so
+                // that untouched pixels cannot pass as part of this attempt.
+                const uint blackness = 0x00000042;
+                if (oversized && !PatBlt(dc, 0, 0, rect.R, rect.B, blackness))
+                    throw new InvalidOperationException("Could not clear the capture bitmap.");
                 if (!SetPixelV(dc, rect.R-1, rect.B-1, marker))
                     throw new InvalidOperationException("Invalid client capture extent.");
                 if (!PrintWindow(handle, dc, fresh ? clientOnly : clientOnly | fullContent))
