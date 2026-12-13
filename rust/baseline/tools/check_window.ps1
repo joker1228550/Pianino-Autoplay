@@ -396,26 +396,19 @@ public sealed class PianinoWindowProbe {
         }
         return right * bottom;
     }
-    // A direct WM_PRINTCLIENT asks the actual owner window to paint into
-    // the requested HDC, bypassing DWM's clipped cached desktop surface.
-    // The caller must compare the complete RGB image with the submitted
-    // owner DIB. Never use this path to excuse an ordinary pixel mismatch.
-    public void CaptureDirect(IntPtr dc) {
+    // The actual WM_PRINTCLIENT executes with a separate DIB allocated in
+    // the window's process. Do not pass the runner's memory HDC across
+    // processes. The caller compares its entire RGB image to the source.
+    public void CaptureDirect() {
         CheckOwner();
         NeedsClient = false;
         DirectClient = false;
-        Rect rect;
-        if (!GetClientRect(handle, out rect)) throw new InvalidOperationException("No client.");
-        const uint marker = 0x00FF00, blackness = 0x00000042;
-        if (!PatBlt(dc, 0, 0, rect.R, rect.B, blackness) ||
-            !SetPixelV(dc, rect.R-1, rect.B-1, marker))
-            throw new InvalidOperationException("Could not initialize direct print.");
-        Query(0x0318, dc, 4); // WM_PRINTCLIENT, PRF_CLIENT
-        int[] size = Client();
-        if (size[0] != rect.R || size[1] != rect.B ||
-            GetPixel(dc, rect.R-1, rect.B-1) == marker ||
-            ClearedEdge(dc, rect))
-            throw new InvalidOperationException("Direct client print is clipped or changed size.");
+        int[] before = Client();
+        if (Query(0x815a, IntPtr.Zero, 0) != 1)
+            throw new InvalidOperationException("Owned WM_PRINTCLIENT did not produce a full destination.");
+        int[] after = Client();
+        if (before[0] != after[0] || before[1] != after[1])
+            throw new InvalidOperationException("Direct client print changed size.");
         DirectClient = true;
         directClientPrints++;
     }
@@ -471,7 +464,8 @@ public sealed class PianinoWindowProbe {
                 // Wait at most 1.2 s for the compositor after a resize. Never
                 // retry a complete frame, including a mismatched pixel hash.
                 if (attempt>=8 && oversized && allowVerifiedSource) {
-                    CaptureDirect(dc);
+                    CaptureDirect();
+                    NeedsClient = true;
                     break;
                 }
                 if (attempt>=8) throw new InvalidOperationException(
@@ -524,7 +518,7 @@ $evidence = [ordered]@{
     exe_sha256 = (Get-FileHash -LiteralPath $Exe).Hash.ToLowerInvariant()
     midi_sha256 = (Get-FileHash -LiteralPath $Midi).Hash.ToLowerInvariant()
     bank_sha256 = (Get-FileHash -LiteralPath $Bank).Hash.ToLowerInvariant()
-    capture = 'PrintWindow/PW_CLIENTONLY + PW_RENDERFULLCONTENT, then PW_CLIENTONLY. On persistent oversized crop, request WM_PRINTCLIENT and verify all RGB pixels against the submitted owner DIB.'
+    capture = 'PrintWindow/PW_CLIENTONLY + PW_RENDERFULLCONTENT, then PW_CLIENTONLY. On persistent oversized crop, request WM_PRINTCLIENT into a separate owner-thread DIB and verify all RGB pixels against the submitted source DIB.'
     client_surfaces = [Collections.Generic.List[object]]::new()
     input = 'Window messages to the child process only'
     physical_input = $false
@@ -633,13 +627,14 @@ function Get-PianinoBitmap($Target, [int]$Width, [int]$Height, [string]$FrameNam
         }
     }
     $Target.WaitForSurface()
+    if ([IO.File]::Exists($directClientTemp)) { throw 'Stale direct client frame.' }
     $bitmap = [Drawing.Bitmap]::new($Width, $Height, [Drawing.Imaging.PixelFormat]::Format32bppRgb)
     try {
         $canvas = [Drawing.Graphics]::FromImage($bitmap)
         try {
             $dc = $canvas.GetHdc()
             try {
-                if ($Direct) { $Target.CaptureDirect($dc) } else { $Target.Capture($dc, $true) }
+                if ($Direct) { $Target.CaptureDirect() } else { $Target.Capture($dc, $true) }
             } finally { $canvas.ReleaseHdc($dc) }
         } finally { $canvas.Dispose() }
         # Direct owner prints must match the complete submitted RGB image.
@@ -657,9 +652,15 @@ function Get-PianinoBitmap($Target, [int]$Width, [int]$Height, [string]$FrameNam
                 if ($data.Stride -ne $Width*4) { throw 'Unexpected client stride.' }
                 $printed = [byte[]]::new($data.Stride*$Height)
                 [Runtime.InteropServices.Marshal]::Copy($data.Scan0, $printed, 0, $printed.Length)
-                $matched = [PianinoWindowProbe]::VerifyClient($printed, $submitted, $Width, $Height, $Target.NeedsClient)
-                if ($Target.NeedsClient) {
-                    [Runtime.InteropServices.Marshal]::Copy($submitted, 0, $data.Scan0, $submitted.Length)
+                if ($Target.DirectClient) {
+                    try { $directBytes = [IO.File]::ReadAllBytes($directClientTemp) } finally {
+                        [IO.File]::Delete($directClientTemp)
+                    }
+                    $matched = [PianinoWindowProbe]::VerifyClient($directBytes, $submitted, $Width, $Height, $false)
+                    if ($matched -ne $Width*$Height) { throw 'Incomplete direct client comparison.' }
+                    [Runtime.InteropServices.Marshal]::Copy($directBytes, 0, $data.Scan0, $directBytes.Length)
+                } else {
+                    $matched = [PianinoWindowProbe]::VerifyClient($printed, $submitted, $Width, $Height, $false)
                 }
                 $evidence.client_surfaces.Add([ordered]@{
                     name=$FrameName; width=$Width; height=$Height; matched=$matched; recovered=$Target.NeedsClient; direct=$Target.DirectClient
@@ -982,9 +983,12 @@ function Wait-PianinoText([string]$Step,[int]$Metric,[int]$Expected) {
 }
 
 $priorClientFrame = $env:PIANINO_CLIENT_FRAME
+$priorDirectClientFrame = $env:PIANINO_DIRECT_CLIENT_FRAME
 $clientTemp = Join-Path $OutputDir ([guid]::NewGuid().ToString() + '.bgrx')
+$directClientTemp = Join-Path $OutputDir ([guid]::NewGuid().ToString() + '.bgrx')
 try {
     $env:PIANINO_CLIENT_FRAME = $clientTemp
+    $env:PIANINO_DIRECT_CLIENT_FRAME = $directClientTemp
     $priorDpi = [PianinoWindowProbe]::SetThreadDpiAwarenessContext([IntPtr]::new(-4))
     if ($priorDpi -eq [IntPtr]::Zero) { throw 'Unable to use physical pixel coordinates.' }
     $info = [Diagnostics.ProcessStartInfo]::new($Exe)
@@ -7611,7 +7615,9 @@ Version: 3.2
     throw
 } finally {
     $env:PIANINO_CLIENT_FRAME = $priorClientFrame
+    $env:PIANINO_DIRECT_CLIENT_FRAME = $priorDirectClientFrame
     [IO.File]::Delete($clientTemp)
+    [IO.File]::Delete($directClientTemp)
     if ($null -ne $child) {
         try {
             if (-not $child.HasExited -and $null -ne $window) { $window.Close() }

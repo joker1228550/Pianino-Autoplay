@@ -123,6 +123,7 @@ unsafe extern "system" {
     fn GetMessageW(msg: *mut Msg, hwnd: Handle, min: u32, max: u32) -> i32;
     fn TranslateMessage(msg: *const Msg) -> i32;
     fn DispatchMessageW(msg: *const Msg) -> isize;
+    fn SendMessageW(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize;
     fn SetWindowTextW(hwnd: Handle, title: *const u16) -> i32;
     fn DefWindowProcW(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize;
     fn BeginPaint(hwnd: Handle, paint: *mut Paint) -> Handle;
@@ -1315,7 +1316,46 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     Some(0)
 }
 
+// The CI runner's memory DC is not a reliable cross-process print target.
+// Allocate a separate DIB in the owning thread and dispatch the real
+// WM_PRINTCLIENT there. Export its destination, not the renderer's cache.
+fn ci_direct_client(hwnd: Handle) -> Option<()> {
+    let enabled = APP.with(|slot| {
+        slot.try_borrow()
+            .ok()
+            .is_some_and(|a| a.as_ref().is_some_and(|app| app.ci))
+    });
+    if !enabled {
+        return None;
+    }
+    let mut rect = Rect::default();
+    // SAFETY: the HWND belongs to this thread and rect is writable.
+    if unsafe { GetClientRect(hwnd, &mut rect) } == 0 {
+        return None;
+    }
+    let size = [rect.r - rect.l, rect.b - rect.t];
+    let mut target = layer::Dib::new(size).ok()?;
+    target.pixels_mut().fill(0x00ff00);
+    // SAFETY: the target DC remains live on this thread through synchronous
+    // dispatch. No APP borrow is held while the real handler runs.
+    unsafe {
+        SendMessageW(hwnd, 0x0318, target.context(), 4);
+    }
+    let mut after = Rect::default();
+    // SAFETY: as above. Reject a size transition during capture.
+    if unsafe { GetClientRect(hwnd, &mut after) } == 0
+        || [after.r - after.l, after.b - after.t] != size
+        || target.pixels_mut().last().copied()? & 0x00ff_ffff == 0x00ff00
+    {
+        return None;
+    }
+    target.write_frame("PIANINO_DIRECT_CLIENT_FRAME")
+}
+
 extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
+    if msg == 0x815a && wp == 0 && lp == 0 {
+        return isize::from(ci_direct_client(hwnd).is_some());
+    }
     // The compact layout changes every column. Windows must not preserve
     // pixels from the previous client when shrinking across a display edge.
     if msg == 0x46 && lp != 0 {
