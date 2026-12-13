@@ -320,6 +320,7 @@ fn open_candidate(path: &Path) -> Result<File> {
 
 struct Candidate {
     area: usize,
+    #[cfg(windows)]
     name: String,
     stamp: Stamp,
 }
@@ -385,7 +386,12 @@ impl Plan {
                 frame.extend_from_slice(&stamp.volume.to_le_bytes());
                 frame.extend_from_slice(&stamp.file.to_le_bytes());
                 frame.extend_from_slice(&stamp.hash);
-                candidates.push(Candidate { area: index, name, stamp });
+                candidates.push(Candidate {
+                    area: index,
+                    #[cfg(windows)]
+                    name,
+                    stamp,
+                });
             }
         }
         cache.check()?;
@@ -506,6 +512,7 @@ struct Outcome {
     bytes: u64,
     failed: usize,
     cancelled: bool,
+    interrupted: bool,
     remaining: usize,
 }
 
@@ -514,7 +521,7 @@ fn execute(
     cache: &Cache,
     plan: &Plan,
     mut stop: impl FnMut() -> bool,
-) -> Result<Outcome> {
+) -> Outcome {
     let mut result = Outcome::default();
     for (index, row) in plan.candidates.iter().enumerate() {
         if stop() {
@@ -522,7 +529,11 @@ fn execute(
             result.remaining = plan.candidates.len() - index;
             break;
         }
-        cache.check()?;
+        if cache.check().is_err() {
+            result.interrupted = true;
+            result.remaining = plan.candidates.len() - index;
+            break;
+        }
         if remove(&cache.areas[row.area], row).is_ok() {
             result.removed += 1;
             result.bytes += row.stamp.size;
@@ -530,14 +541,23 @@ fn execute(
             result.failed += 1;
         }
     }
-    Ok(result)
+    result
 }
 
 pub(super) fn apply(app: &Path, selection: &str, expected: &str, cancel: Option<&Path>) -> Result<()> {
     let expected = revision_check::hash(expected)?;
     if let Some(cancel) = cancel {
         checked_path(cancel)?;
-        super::first_start::outside_lab(app, cancel)?;
+        // A stop signal is a file, not a directory. Canonicalize its
+        // parent (possibly missing), then compare the exact final component.
+        let app_id = super::comparable(super::directory_identity(app)?);
+        let stop_id = super::comparable(
+            super::directory_identity(cancel.parent().ok_or(BAD)?)?
+                .join(cancel.file_name().ok_or(BAD)?),
+        );
+        if stop_id.starts_with(&app_id) || app_id.starts_with(&stop_id) {
+            return Err("Файл отмены должен находиться вне установки.".into());
+        }
     }
     #[cfg(not(windows))]
     {
@@ -553,7 +573,7 @@ pub(super) fn apply(app: &Path, selection: &str, expected: &str, cancel: Option<
         if current.digest != expected {
             return Err("План очистки изменился. Ничего не удалено.".into());
         }
-        let outcome = execute(&cache, &current, || cancel.is_some_and(|p| state(p) != State::Missing))?;
+        let outcome = execute(&cache, &current, || cancel.is_some_and(|p| state(p) != State::Missing));
         drop(leases);
         println!("PIANINO-PORTABLE-CACHE-RESULT-1");
         println!("removed.files={}", outcome.removed);
@@ -562,6 +582,7 @@ pub(super) fn apply(app: &Path, selection: &str, expected: &str, cancel: Option<
         println!("skipped.changed-or-in-use={}", outcome.failed);
         println!("remaining.files={}", outcome.remaining);
         println!("cancelled={}", outcome.cancelled);
+        println!("interrupted={}", outcome.interrupted);
         println!("allocation=not-measured");
         println!("recalculate=true");
         Ok(())
@@ -654,7 +675,7 @@ mod tests {
         assert!(lease(&cache.areas[0]).is_err());
         let locked = OpenOptions::new().read(true).share_mode(0).open(&paths[1]).unwrap();
         let mut calls = 0;
-        let result = execute(&cache, &plan, || { calls += 1; calls > 2 }).unwrap();
+        let result = execute(&cache, &plan, || { calls += 1; calls > 2 });
         assert_eq!(result.removed, 1);
         assert_eq!(result.bytes, plan.candidates[0].stamp.size);
         assert_eq!(result.failed, 1);
