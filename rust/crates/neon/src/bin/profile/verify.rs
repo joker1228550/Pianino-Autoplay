@@ -70,33 +70,67 @@ fn same_open_path(file: &File, expected: &Path) -> bool {
     let mut buffer = vec![0u16; 32768];
     // SAFETY: the borrowed handle and writable UTF-16 buffer are live for
     // the call. The returned length is checked before interpreting it.
-    let n = unsafe {
-        GetFinalPathNameByHandleW(file.as_raw_handle(), buffer.as_mut_ptr(), 32768, 0)
-    } as usize;
+    let n =
+        unsafe { GetFinalPathNameByHandleW(file.as_raw_handle(), buffer.as_mut_ptr(), 32768, 0) }
+            as usize;
     if n == 0 || n >= buffer.len() {
         return false;
     }
     let actual = OsString::from_wide(&buffer[..n]);
-    let key = |p: &Path| {
-        p.to_str().map(|s| {
-            s.strip_prefix(r"\\?\")
-                .unwrap_or(s)
-                .replace('/', "\\")
-                .to_uppercase()
-        })
-    };
-    key(Path::new(&actual)).is_some_and(|a| key(expected) == Some(a))
+    // The expected name was obtained from the filesystem before opening.
+    // Do not compare a DOS short name to a normalized long name.
+    let same = actual == expected.as_os_str();
+    #[cfg(test)]
+    if !same {
+        eprintln!("Normalized path mismatch: {actual:?} != {expected:?}");
+    }
+    same
 }
 
 #[cfg(target_os = "linux")]
 fn same_open_path(file: &File, expected: &Path) -> bool {
     use std::os::fd::AsRawFd;
-    fs::read_link(format!("/proc/self/fd/{}", file.as_raw_fd()))
-        .is_ok_and(|p| p == expected)
+    fs::read_link(format!("/proc/self/fd/{}", file.as_raw_fd())).is_ok_and(|p| p == expected)
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]
 fn same_open_path(_: &File, _: &Path) -> bool {
+    false
+}
+
+#[cfg(windows)]
+fn same_identity(a: &File, b: &File) -> bool {
+    use std::os::windows::io::AsRawHandle;
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetFileInformationByHandle(
+            file: *mut std::ffi::c_void,
+            info: *mut u32,
+        ) -> i32;
+    }
+    let id = |file: &File| {
+        // BY_HANDLE_FILE_INFORMATION is thirteen consecutive DWORDs,
+        // including three FILETIMEs, volume serial and file index.
+        let mut info = [0u32; 13];
+        // SAFETY: the file handle is borrowed and the output is writable.
+        let ok = unsafe { GetFileInformationByHandle(file.as_raw_handle(), info.as_mut_ptr()) };
+        (ok != 0 && (info[11] != 0 || info[12] != 0))
+            .then_some((info[7], info[11], info[12]))
+    };
+    id(a).is_some_and(|x| id(b) == Some(x))
+}
+
+#[cfg(unix)]
+fn same_identity(a: &File, b: &File) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    a.metadata().ok().is_some_and(|a| {
+        b.metadata()
+            .is_ok_and(|b| a.dev() == b.dev() && a.ino() == b.ino())
+    })
+}
+
+#[cfg(not(any(windows, unix)))]
+fn same_identity(_: &File, _: &File) -> bool {
     false
 }
 
@@ -107,8 +141,21 @@ fn same_stamp(a: &Metadata, b: &Metadata) -> bool {
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
-        if (a.dev(), a.ino(), a.mtime(), a.mtime_nsec(), a.ctime(), a.ctime_nsec())
-            != (b.dev(), b.ino(), b.mtime(), b.mtime_nsec(), b.ctime(), b.ctime_nsec())
+        if (
+            a.dev(),
+            a.ino(),
+            a.mtime(),
+            a.mtime_nsec(),
+            a.ctime(),
+            a.ctime_nsec(),
+        ) != (
+            b.dev(),
+            b.ino(),
+            b.mtime(),
+            b.mtime_nsec(),
+            b.ctime(),
+            b.ctime_nsec(),
+        )
         {
             return false;
         }
@@ -137,11 +184,19 @@ fn read_stable(probe: &Probe) -> Result<Vec<u8>, &'static str> {
     if state(&probe.path) != probe.state {
         return Err("Метаданные изменились после обнаружения.");
     }
-    let before = fs::symlink_metadata(&probe.path).map_err(|_| "Файл недоступен.")?;
+    let canonical = fs::canonicalize(&probe.path).map_err(|_| "Не удалось проверить путь.")?;
+    if state(&probe.path) != probe.state {
+        return Err("Путь изменился до открытия.");
+    }
     let file = open(&probe.path)?;
-    let opened = file.metadata().map_err(|_| "Не удалось проверить дескриптор.")?;
-    if !same_stamp(&before, &opened) || opened.len() != expected || !same_open_path(&file, &probe.path) {
-        return Err("Открытый файл не совпал с проверенным путём.");
+    let opened = file
+        .metadata()
+        .map_err(|_| "Не удалось проверить дескриптор.")?;
+    if !opened.is_file() || redirected(&opened) || opened.len() != expected {
+        return Err("Размер или тип открытого файла изменился.");
+    }
+    if !same_open_path(&file, &canonical) {
+        return Err("Открытый дескриптор не совпал с нормализованным путём.");
     }
     let mut bytes = Vec::with_capacity(expected as usize);
     (&file)
@@ -149,14 +204,25 @@ fn read_stable(probe: &Probe) -> Result<Vec<u8>, &'static str> {
         .read_to_end(&mut bytes)
         .map_err(|_| "Не удалось прочитать файл.")?;
     let after = file.metadata().map_err(|_| "Дескриптор недоступен.")?;
-    let path_after = fs::symlink_metadata(&probe.path).map_err(|_| "Путь изменился.")?;
-    if bytes.len() as u64 != expected
-        || !same_stamp(&opened, &after)
-        || !same_stamp(&after, &path_after)
-        || !same_open_path(&file, &probe.path)
+    if bytes.len() as u64 != expected || !same_stamp(&opened, &after) {
+        return Err("Открытый файл изменился во время проверки.");
+    }
+    if state(&probe.path) != probe.state
+        || fs::canonicalize(&probe.path).ok().as_ref() != Some(&canonical)
+        || !same_open_path(&file, &canonical)
+    {
+        return Err("Путь изменился во время проверки.");
+    }
+    // Reopen without following the final component and compare actual file
+    // identities, not a potentially stale directory-entry timestamp.
+    let again = open(&probe.path)?;
+    let second = again.metadata().map_err(|_| "Путь недоступен.")?;
+    if !same_identity(&file, &again)
+        || !same_stamp(&after, &second)
+        || !same_open_path(&again, &canonical)
         || state(&probe.path) != probe.state
     {
-        return Err("Файл изменился во время проверки.");
+        return Err("Файл по проверенному пути был заменён.");
     }
     Ok(bytes)
 }
@@ -195,8 +261,14 @@ fn settings(r: &mut JsonReader<'_>) -> Result<Schema, &'static str> {
     if !format
         || !matches!(
             release.as_str(),
-            "3.18.4" | "3.18.4.0" | "3.18.5" | "3.18.5.0"
-                | "3.18.6" | "3.18.6.0" | "3.18.7" | "3.18.7.0"
+            "3.18.4"
+                | "3.18.4.0"
+                | "3.18.5"
+                | "3.18.5.0"
+                | "3.18.6"
+                | "3.18.6.0"
+                | "3.18.7"
+                | "3.18.7.0"
         )
     {
         return Ok(Schema::Unsupported);
@@ -209,7 +281,12 @@ fn migration(r: &mut JsonReader<'_>) -> Result<Schema, &'static str> {
     let mut completed = false;
     let mut mappings = 0;
     r.object(
-        &["SchemaVersion", "ApplicationDirectory", "Completed", "Mappings"],
+        &[
+            "SchemaVersion",
+            "ApplicationDirectory",
+            "Completed",
+            "Mappings",
+        ],
         |r, key| {
             match key {
                 "SchemaVersion" => schema = r.number()? == "1",
@@ -239,7 +316,10 @@ fn migration(r: &mut JsonReader<'_>) -> Result<Schema, &'static str> {
         },
     )?;
     Ok(if schema {
-        Schema::Migration { completed, mappings }
+        Schema::Migration {
+            completed,
+            mappings,
+        }
     } else {
         Schema::Unsupported
     })
@@ -302,10 +382,18 @@ pub(super) fn report(inventory: &Inventory) -> bool {
                 for byte in s.digest {
                     write!(hash, "{byte:02x}").unwrap();
                 }
-                println!("Проверка\t{:?}\t{}\t{}\t{:?}", probe.path, s.bytes, hash, s.schema);
+                println!(
+                    "Проверка\t{:?}\t{}\t{}\t{:?}",
+                    probe.path, s.bytes, hash, s.schema
+                );
                 failed |= matches!(
                     s.schema,
-                    Schema::Invalid | Schema::Unsupported | Schema::Migration { completed: false, .. }
+                    Schema::Invalid
+                        | Schema::Unsupported
+                        | Schema::Migration {
+                            completed: false,
+                            ..
+                        }
                 );
             }
             Err(reason) => {
@@ -320,7 +408,10 @@ pub(super) fn report(inventory: &Inventory) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{path::PathBuf, sync::atomic::{AtomicUsize, Ordering}};
+    use std::{
+        path::PathBuf,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
 
     struct Fixture(PathBuf);
     impl Fixture {
@@ -352,7 +443,9 @@ mod tests {
     }
 
     fn snapshot(release: &str, values: &str) -> String {
-        format!(r#"{{"Format":1,"Application":"{SECTION}","Release":"{release}","Values":{values}}}"#)
+        format!(
+            r#"{{"Format":1,"Application":"{SECTION}","Release":"{release}","Values":{values}}}"#
+        )
     }
 
     #[test]
@@ -364,7 +457,13 @@ mod tests {
             let verified = inspect(&p).unwrap();
             assert_eq!(verified.digest, sha256(data.as_bytes()));
             assert_eq!(verified.bytes, data.len() as u64);
-            assert_eq!(verified.schema, Schema::Settings { release: release.into(), values: 2 });
+            assert_eq!(
+                verified.schema,
+                Schema::Settings {
+                    release: release.into(),
+                    values: 2
+                }
+            );
             assert_eq!(fs::read(&p.path).unwrap(), data.as_bytes());
             assert!(!format!("{verified:?}").contains("keep"));
         }
@@ -373,7 +472,12 @@ mod tests {
     #[test]
     fn rejects_wrong_schema_duplicate_and_non_string_values() {
         let f = Fixture::new();
-        for values in [r#"{"X":1}"#, r#"{"X":"a","X":"b"}"#, r#"{"X":null}"#, r#"{"":"x"}"#] {
+        for values in [
+            r#"{"X":1}"#,
+            r#"{"X":"a","X":"b"}"#,
+            r#"{"X":null}"#,
+            r#"{"":"x"}"#,
+        ] {
             let data = snapshot("3.18.7.0", values);
             let p = f.probe("settings.json.bak", data.as_bytes());
             assert_eq!(inspect(&p).unwrap().schema, Schema::Invalid);
@@ -390,7 +494,13 @@ mod tests {
         let f = Fixture::new();
         let p = f.probe("storage-migration3174.json",
             br#"{"SchemaVersion":1,"ApplicationDirectory":"C:\\App","Completed":false,"Mappings":[{"SourceRoot":"D:\\old","TargetRelative":"UserData"}]}"#);
-        assert_eq!(inspect(&p).unwrap().schema, Schema::Migration { completed: false, mappings: 1 });
+        assert_eq!(
+            inspect(&p).unwrap().schema,
+            Schema::Migration {
+                completed: false,
+                mappings: 1
+            }
+        );
         let p = f.probe("library.json", br#"{"Songs":[],"Future":{"X":1}}"#);
         assert_eq!(inspect(&p).unwrap().schema, Schema::JsonUnchecked);
         let p = f.probe("lastsession.autoplay", b"not decoded");
@@ -404,7 +514,12 @@ mod tests {
         fs::write(&p.path, b"changed").unwrap();
         assert!(inspect(&p).is_err());
         let mut p = f.probe("settings.json", b"");
-        File::options().write(true).open(&p.path).unwrap().set_len(LIMIT + 1).unwrap();
+        File::options()
+            .write(true)
+            .open(&p.path)
+            .unwrap()
+            .set_len(LIMIT + 1)
+            .unwrap();
         p.state = state(&p.path);
         assert!(inspect(&p).is_err());
     }
@@ -415,7 +530,11 @@ mod tests {
         use std::os::windows::fs::OpenOptionsExt;
         let f = Fixture::new();
         let p = f.probe("settings.json", b"{}");
-        let writer = OpenOptions::new().write(true).share_mode(1).open(&p.path).unwrap();
+        let writer = OpenOptions::new()
+            .write(true)
+            .share_mode(1)
+            .open(&p.path)
+            .unwrap();
         assert!(inspect(&p).is_err());
         drop(writer);
         assert_eq!(inspect(&p).unwrap().schema, Schema::Invalid);
