@@ -229,7 +229,9 @@ fn open_bank(requested: &Path, default: &Path, ci: bool) -> Result<Bank, String>
         207, 232, 189, 114, 214, 184, 209, 204, 81, 202, 205, 182,
     ];
     let read = |path: &Path| -> Result<Bank, String> {
-        let bytes = read_file(path, 28_681_288)?;
+        let bytes = read_file(path, 28_681_288).map_err(|e| {
+            format!("Не удалось прочитать звуковой банк:\n{}\n{e}", path.display())
+        })?;
         if pianino_midi::project_file::sha256(&bytes) != STOCK {
             return Err("Файл не совпадает со штатным банком Pianino 3.18.7".into());
         }
@@ -316,27 +318,25 @@ fn open() -> Result<App, String> {
         .parent()
         .ok_or("Нет каталога")?
         .to_owned();
+    let new_score = args.next_if(|a| a == "--new").is_some();
     let first = args.next().map(PathBuf::from);
     let second = args.next().map(PathBuf::from);
     if args.next().is_some() {
         return Err("Ожидается банк и одна партия".into());
     }
     let (bank_path, midi_path) = match (first, second) {
-        (Some(bank), Some(path)) => (bank, path),
+        (Some(bank), Some(path)) => (bank, Some(path)),
         (Some(path), None)
             if !path
                 .extension()
                 .is_some_and(|e| e.eq_ignore_ascii_case("bin")) =>
         {
-            (base.join("bank.bin"), path)
+            (base.join("bank.bin"), Some(path))
         }
-        (bank, None) => (
-            bank.unwrap_or_else(|| base.join("bank.bin")),
-            base.join("neon-etude.mid"),
-        ),
+        (bank, None) => (bank.unwrap_or_else(|| base.join("bank.bin")), None),
         (None, Some(_)) => return Err("Не указан файл".into()),
     };
-    let (midi_path, book) = document::startup(midi_path, &base, part.is_some())?;
+    let (midi_path, book) = document::startup(midi_path, &base, part.is_some(), new_score)?;
     let title = document::title(&midi_path, &book);
     let song = game::piano(book.project.song()).into_owned();
     let bank = std::sync::Arc::new(open_bank(&bank_path, &base.join("bank.bin"), ci)?);

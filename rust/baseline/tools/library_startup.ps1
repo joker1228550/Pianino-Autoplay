@@ -1,0 +1,107 @@
+# Launch the actual release EXE from a clean two-file portable directory.
+# No physical keyboard, network or audio playback. The ordinary launch is
+# also exercised without --ci or any arguments.
+function Test-PianinoPortableStartup {
+    $root=[IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Первый запуск 🎹')).FullName
+    $portable=[IO.Directory]::CreateDirectory((Join-Path $root 'Программа')).FullName
+    $working=[IO.Directory]::CreateDirectory((Join-Path $root 'Другая папка')).FullName
+    $clean=[IO.Directory]::CreateDirectory((Join-Path $root 'Профиль')).FullName
+    $exePath=Join-Path $portable 'Pianino Studio.exe'
+    $bankPath=Join-Path $portable 'bank.bin'
+    $home=Join-Path $portable 'neon-etude.mid'
+    [IO.File]::Copy($Exe,$exePath)
+    [IO.File]::Copy($Bank,$bankPath)
+    $bankHash=(Get-FileHash -LiteralPath $bankPath).Hash
+    $before=$evidence.notation.checks.Count
+    $runs=$evidence.closed_runs.Count
+    $proof=[ordered]@{physical_input=$false;external_midi=$false;bank_sha256=$bankHash;ordinary_launch=$false;rejected=[Collections.Generic.List[object]]::new()}
+    $evidence['portable_startup']=$proof
+    $keyProfile='F2,F3,F4'
+    $launch=[Diagnostics.ProcessStartInfo]::new($exePath)
+    $launch.UseShellExecute=$false
+    $launch.WorkingDirectory=$working
+    $launch.Environment['LOCALAPPDATA']=$clean
+    $launch.Environment['PIANINO_OFFLINE_METADATA']='1'
+    # Without --ci, the ready window has a normal title. No playback is sent.
+    $child=[Diagnostics.Process]::Start($launch)
+    try {
+        $deadline=$clock.ElapsedMilliseconds+8000
+        do {
+            $child.Refresh()
+            if ($child.HasExited) { throw "Ordinary portable start exited $($child.ExitCode)" }
+            if ($child.MainWindowTitle.StartsWith('Pianino Studio ·')) { break }
+            Start-Sleep -Milliseconds 20
+        } while ($clock.ElapsedMilliseconds -lt $deadline)
+        if (!$child.MainWindowTitle.StartsWith('Pianino Studio ·')) { throw 'No ordinary studio window' }
+        if (!$child.CloseMainWindow() -or !$child.WaitForExit(5000) -or $child.ExitCode -ne 0) { throw 'Ordinary close failed' }
+        $proof.ordinary_launch=$true
+    } finally {
+        if (!$child.HasExited) { $child.Kill(); [void]$child.WaitForExit(5000) }
+        $child.Dispose()
+    }
+    # Keep the same bank and no external demo, including a conflicting file
+    # in the current working directory. The implicit score is embedded.
+    [IO.File]::WriteAllBytes((Join-Path $working 'neon-etude.mid'),[byte[]](1,2,3))
+    foreach ($stage in 'Default','New','BankOnly','Explicit') {
+        $launch.ArgumentList.Clear()
+        $launch.ArgumentList.Add('--ci')
+        if ($stage -eq 'New') { $launch.ArgumentList.Add('--new') }
+        if ($stage -eq 'BankOnly') { $launch.ArgumentList.Add($bankPath) }
+        if ($stage -eq 'Explicit') { $launch.ArgumentList.Add((Join-Path $fixtureDir 't10-chords.mid')) }
+        $child=[Diagnostics.Process]::Start($launch)
+        try {
+            $window=Get-PianinoWindow
+            Wait-PianinoState Ready "Portable $stage"
+            Set-PianinoClientSize 880 520
+            $expectedNotes=if ($stage -eq 'Explicit') { 6 } else { 83 }
+            Wait-PianinoText "Portable $stage notes" 70 $expectedNotes
+            Wait-PianinoText "Portable $stage silent" 43 0
+            if ($stage -eq 'New') {
+                Wait-PianinoText 'Portable independent draft' 175 1
+                Wait-PianinoText 'Portable blank draft' 162 0
+                Save-PianinoFrame portable-new Ready 880 520
+                $window.Tap(27)
+                Wait-PianinoText 'Portable cancelled blank draft' 30 0
+            } elseif ($stage -eq 'Default') {
+                Save-PianinoFrame portable-default Ready 880 520
+            }
+            Close-PianinoRun Ready
+        } finally {
+            if (!$child.HasExited) { $child.Kill(); [void]$child.WaitForExit(5000) }
+            $child.Dispose()
+        }
+    }
+    # Explicit broken paths must fail, not load the example instead.
+    foreach ($stage in 'MissingScore','WrongBank','MissingBank','NewWithScore') {
+        $launch.ArgumentList.Clear()
+        $launch.ArgumentList.Add('--ci')
+        switch ($stage) {
+            'MissingScore' { $launch.ArgumentList.Add((Join-Path $root 'Не существует.mid')) }
+            'WrongBank' {
+                $wrong=Join-Path $root 'wrong.bin'
+                [IO.File]::WriteAllBytes($wrong,[byte[]](1,2,3))
+                $launch.ArgumentList.Add($wrong)
+            }
+            'MissingBank' { $launch.ArgumentList.Add((Join-Path $root 'missing.bin')) }
+            'NewWithScore' {
+                $launch.ArgumentList.Add('--new')
+                $launch.ArgumentList.Add((Join-Path $fixtureDir 't10-chords.mid'))
+            }
+        }
+        $child=[Diagnostics.Process]::Start($launch)
+        try {
+            if (!$child.WaitForExit(5000) -or $child.ExitCode -ne 1) { throw "Portable $stage unexpectedly accepted" }
+            $proof.rejected.Add($stage)
+        } finally {
+            if (!$child.HasExited) { $child.Kill(); [void]$child.WaitForExit(5000) }
+            $child.Dispose()
+        }
+    }
+    if ([IO.File]::Exists($home) -or [IO.Directory]::GetFiles($portable).Count -ne 2 -or
+        (Get-FileHash -LiteralPath $bankPath).Hash -ne $bankHash) {
+        throw 'Portable startup wrote its program directory or changed the bank'
+    }
+    $proof['checks']=$evidence.notation.checks.Count-$before
+    $proof['clean_ci_exits']=$evidence.closed_runs.Count-$runs
+    Write-Host "M1_PORTABLE_PASS ordinary startup, $($proof.clean_ci_exits) CI starts, $($proof.rejected.Count) rejected inputs"
+}

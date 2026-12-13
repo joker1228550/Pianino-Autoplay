@@ -478,12 +478,34 @@ pub(super) fn restore_target(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, 
         pick(hwnd, Dialog::SaveAs)
     }
 }
+// The bundled etude is a valid, nonempty backing score for the existing
+// editor and transport. No disk read or write of neon-etude.mid is needed.
+fn example(base: &Path) -> Result<(PathBuf, Book), String> {
+    let home = base.join("neon-etude.mid");
+    let book = Book::read(&home, include_bytes!("../../../../fixtures/neon-etude.mid"))?;
+    Ok((home, book))
+}
+
 pub(super) fn startup(
-    path: PathBuf,
+    path: Option<PathBuf>,
     base: &Path,
     training: bool,
+    new_score: bool,
 ) -> Result<(PathBuf, Book), String> {
-    match source::read(&path)? {
+    if new_score && (path.is_some() || training) {
+        return Err("Для новой партии не указывайте исходный файл или тренировку.".into());
+    }
+    let Some(path) = path else {
+        let (home, mut book) = example(base)?;
+        if new_score {
+            book.begin_composition(Editor::blank())?;
+        }
+        return Ok((home, book));
+    };
+    // An explicit path is never silently replaced with the built-in demo.
+    match source::read(&path)
+        .map_err(|e| format!("Не удалось открыть композицию:\n{}\n{e}", path.display()))?
+    {
         Input::Score(b) => Ok((path, *b)),
         Input::Draft(editor) => {
             if training {
@@ -493,9 +515,7 @@ pub(super) fn startup(
             }
             // Esc goes back to the ordinary startup score. The example is
             // never stored in the draft or given the draft's output paths.
-            let home = base.join("neon-etude.mid");
-            let mut book =
-                Book::read(&home, include_bytes!("../../../../fixtures/neon-etude.mid"))?;
+            let (home, mut book) = example(base)?;
             book.begin_composition(*editor)?;
             Ok((home, book))
         }
@@ -677,6 +697,23 @@ fn fixture(names: &str) -> Option<Handle> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn implicit_start_uses_bundled_score_and_blank_draft_without_disk_access() {
+        let base = Path::new(r"C:\Pianino nonexistent test root\Program");
+        let (home, book) = startup(None, base, false, false).unwrap();
+        assert_eq!(home, base.join("neon-etude.mid"));
+        assert_eq!(
+            book.project.bytes(),
+            include_bytes!("../../../../fixtures/neon-etude.mid")
+        );
+        assert!(!book.open && !book.dirty());
+        let (home, book) = startup(None, base, false, true).unwrap();
+        assert_eq!(home, base.join("neon-etude.mid"));
+        assert!(book.open && book.text.as_ref().unwrap().independent());
+        assert!(startup(None, base, true, true).is_err());
+        assert!(startup(Some(home), base, false, true).is_err());
+    }
 
     #[test]
     fn fixture_scope_checks_every_parent_and_never_constrains_normal_sessions() {
