@@ -18,6 +18,7 @@ const BUSY: &str = "Стенд занят другой операцией; по�
 const STALE: &str = "Состояние изменилось; подтвердите свежий SHA-256.";
 const MARKER: &[u8] = b"PIANINO-SWITCH-LAB-1\n";
 const LOCK: &[u8] = b"PIANINO-SWITCH-LOCK-1\n";
+#[cfg(test)]
 const ZERO: [u8; 32] = [0; 32];
 const MAX_GENERATION: u32 = 4096;
 const MAX_RECORD: u64 = 4096;
@@ -379,10 +380,10 @@ impl Lab {
         let mut identities = HashMap::new();
         for generation in 1..=count {
             head = advance(&head, &read(&dir.join(commit_name(generation)), MAX_RECORD)?)?;
-            if let Some(rev) = &head.current {
-                if identities.insert(rev.id.clone(), rev.manifest).is_some_and(|old| old != rev.manifest) {
-                    return Err("Имя ревизии повторно связано с другим манифестом.".into());
-                }
+            if head.current.as_ref().is_some_and(|rev| {
+                identities.insert(rev.id.clone(), rev.manifest).is_some_and(|old| old != rev.manifest)
+            }) {
+                return Err("Имя ревизии повторно связано с другим манифестом.".into());
             }
         }
         self.check()?;
@@ -523,10 +524,8 @@ pub(super) fn status(path: &Path, expected: Option<&str>) -> Result<()> {
     lab.report(&head)?;
     // An independently retained HEAD also detects removal of the final
     // valid commit(s), which internal chain checks alone cannot detect.
-    if let Some(expected) = expected {
-        if digest(expected)? != head.hash {
-            return Err(STALE.into());
-        }
+    if expected.map(digest).transpose()?.is_some_and(|hash| hash != head.hash) {
+        return Err(STALE.into());
     }
     // Never auto-fallback to a different revision after corruption.
     lab.verify_revision(&head.current)?;
@@ -660,7 +659,7 @@ mod tests {
             .env("PN_SWITCH_TEST_ROOT", &f.0)
             .env("PN_SWITCH_TEST_PHASE", "busy")
             .output().unwrap();
-        assert_eq!(child.status.code(), Some(87), "{:?}", child);
+        assert_eq!(child.status.code(), Some(87), "{child:?}");
         assert_eq!(lab.head().unwrap(), Head::default());
         drop(lab);
         assert!(Lab::open(&f.0).is_ok());
@@ -679,7 +678,7 @@ mod tests {
                 .env("PN_SWITCH_TEST_ROOT", &f.0)
                 .env("PN_SWITCH_TEST_PHASE", phase)
                 .output().unwrap();
-            assert_eq!(child.status.code(), Some(86), "{:?}", child);
+            assert_eq!(child.status.code(), Some(86), "{child:?}");
             let lab = Lab::open(&f.0).unwrap();
             let head = lab.head().unwrap();
             if phase == "prepared" {

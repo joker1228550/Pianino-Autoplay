@@ -497,6 +497,32 @@ fn build_inner(
     Ok(plan)
 }
 
+pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), String>> {
+    let command = args.first()?.to_str()?;
+    let count = match command {
+        "--init-switch-lab" => 2,
+        "--switch-status" if args.len() == 3 => 3,
+        "--switch-status" => 2,
+        "--rollback-lab" => 3,
+        "--recover-switch-lab" => 4,
+        "--switch-lab" => 5,
+        _ => return None,
+    };
+    if args.len() != count {
+        return Some(Err("Неверное число аргументов стенда переключения.".into()));
+    }
+    let path = Path::new(&args[1]);
+    let text = |index: usize| args[index].to_str().ok_or_else(|| "Нужен Unicode аргумент.".to_owned());
+    Some((|| match command {
+        "--init-switch-lab" => switch_lab::init(path),
+        "--switch-status" => switch_lab::status(path, if args.len() == 3 { Some(text(2)?) } else { None }),
+        "--switch-lab" => switch_lab::select(path, text(2)?, text(3)?, text(4)?),
+        "--rollback-lab" => switch_lab::rollback(path, text(2)?),
+        "--recover-switch-lab" => switch_lab::recover(path, text(2)?, text(3)?),
+        _ => unreachable!(),
+    })())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -695,30 +721,4 @@ mod tests {
         );
         assert!(build(&roots, &Inventory::discover(&roots), &f.0, false).is_err());
     }
-}
-
-pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), String>> {
-    let command = args.first()?.to_str()?;
-    let count = match command {
-        "--init-switch-lab" => 2,
-        "--switch-status" if args.len() == 3 => 3,
-        "--switch-status" => 2,
-        "--rollback-lab" => 3,
-        "--recover-switch-lab" => 4,
-        "--switch-lab" => 5,
-        _ => return None,
-    };
-    if args.len() != count {
-        return Some(Err("Неверное число аргументов стенда переключения.".into()));
-    }
-    let path = Path::new(&args[1]);
-    let text = |index: usize| args[index].to_str().ok_or_else(|| "Нужен Unicode аргумент.".to_owned());
-    Some((|| match command {
-        "--init-switch-lab" => switch_lab::init(path),
-        "--switch-status" => switch_lab::status(path, if args.len() == 3 { Some(text(2)?) } else { None }),
-        "--switch-lab" => switch_lab::select(path, text(2)?, text(3)?, text(4)?),
-        "--rollback-lab" => switch_lab::rollback(path, text(2)?),
-        "--recover-switch-lab" => switch_lab::recover(path, text(2)?, text(3)?),
-        _ => unreachable!(),
-    })())
 }
