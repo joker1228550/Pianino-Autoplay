@@ -122,7 +122,33 @@ fn move_new(_: &Path, _: &Path) -> Result<()> {
     Err("Атомарное переключение на этой ОС не проверено.".into())
 }
 
-fn lock(path: &Path) -> Result<File> {
+// flock belongs to the open file description, not to a descriptor number.
+// A concurrent fork can briefly retain a CLOEXEC descriptor until exec.
+// Release our lock explicitly on normal Drop, rather than relying on the
+// last inherited descriptor closing. Abrupt exit still uses OS cleanup.
+struct Lock {
+    _file: File,
+}
+
+#[cfg(target_os = "linux")]
+fn flock(file: &File, operation: i32) -> i32 {
+    use std::os::unix::io::AsRawFd;
+    unsafe extern "C" {
+        fn flock(fd: i32, operation: i32) -> i32;
+    }
+    // SAFETY: owned live file descriptor; operation is LOCK_EX|LOCK_NB or
+    // LOCK_UN. No pointer or memory is passed to the kernel.
+    unsafe { flock(file.as_raw_fd(), operation) }
+}
+
+#[cfg(target_os = "linux")]
+impl Drop for Lock {
+    fn drop(&mut self) {
+        let _ = flock(&self._file, 8);
+    }
+}
+
+fn lock(path: &Path) -> Result<Lock> {
     if state(path) != State::File(LOCK.len() as u64) {
         return Err(BAD.into());
     }
@@ -136,40 +162,39 @@ fn lock(path: &Path) -> Result<File> {
     }
     #[cfg(target_os = "linux")]
     {
-        use std::os::unix::{fs::OpenOptionsExt, io::AsRawFd};
-        unsafe extern "C" {
-            fn flock(fd: i32, operation: i32) -> i32;
-        }
+        use std::os::unix::fs::OpenOptionsExt;
         options.custom_flags(0x20000 | 0x800);
         let file = options.open(path).map_err(|_| BUSY)?;
-        // SAFETY: the owned descriptor remains live until Lab is dropped.
-        // LOCK_EX | LOCK_NB; termination releases the kernel lock.
-        if unsafe { flock(file.as_raw_fd(), 2 | 4) } != 0 {
+        if flock(&file, 2 | 4) != 0 {
             return Err(BUSY.into());
         }
-        check_lock(file, path, &canonical)
+        let mut lock = Lock { _file: file };
+        check_lock(&mut lock._file, path, &canonical)?;
+        Ok(lock)
     }
     #[cfg(windows)]
     {
-        let file = options.open(path).map_err(|_| BUSY)?;
-        check_lock(file, path, &canonical)
+        let mut lock = Lock {
+            _file: options.open(path).map_err(|_| BUSY)?,
+        };
+        check_lock(&mut lock._file, path, &canonical)?;
+        Ok(lock)
     }
     #[cfg(not(any(windows, target_os = "linux")))]
     Err("Блокировка стенда на этой ОС не проверена.".into())
 }
 
-fn check_lock(mut file: File, path: &Path, canonical: &Path) -> Result<File> {
+fn check_lock(file: &mut File, path: &Path, canonical: &Path) -> Result<()> {
     let meta = file.metadata().map_err(|_| BAD)?;
     if !meta.is_file()
         || redirected(&meta)
         || meta.len() != LOCK.len() as u64
-        || !verify::same_open_path(&file, canonical)
+        || !verify::same_open_path(file, canonical)
     {
         return Err(BAD.into());
     }
     let mut bytes = Vec::new();
-    (&mut file)
-        .take(128)
+    file.take(128)
         .read_to_end(&mut bytes)
         .map_err(|_| BAD)?;
     if bytes != LOCK {
@@ -178,13 +203,13 @@ fn check_lock(mut file: File, path: &Path, canonical: &Path) -> Result<File> {
     #[cfg(unix)]
     {
         let again = File::open(path).map_err(|_| BAD)?;
-        if !verify::same_identity(&file, &again) || state(path) != State::File(LOCK.len() as u64) {
+        if !verify::same_identity(file, &again) || state(path) != State::File(LOCK.len() as u64) {
             return Err(BAD.into());
         }
     }
     #[cfg(not(unix))]
     let _ = path;
-    Ok(file)
+    Ok(())
 }
 
 fn id_ok(id: &str) -> bool {
@@ -344,7 +369,7 @@ struct Lab {
     journal: destination::Directory,
     revisions: destination::Directory,
     recovery: destination::Directory,
-    _lock: File,
+    _lock: Lock,
 }
 
 impl Lab {
@@ -743,7 +768,10 @@ mod tests {
         let path = PathBuf::from(std::env::var_os("PN_SWITCH_TEST_ROOT").unwrap());
         let phase = std::env::var("PN_SWITCH_TEST_PHASE").unwrap();
         if phase == "busy" {
-            assert!(Lab::open(&path).is_err());
+            match Lab::open(&path) {
+                Err(reason) => assert_eq!(reason, BUSY),
+                Ok(_) => panic!("Second process acquired the exclusive lock"),
+            }
             std::process::exit(87);
         }
         let lab = Lab::open(&path).unwrap();
@@ -784,7 +812,23 @@ mod tests {
         assert_eq!(child.status.code(), Some(87), "{child:?}");
         assert_eq!(lab.head().unwrap(), Head::default());
         drop(lab);
-        assert!(Lab::open(&f.0).is_ok());
+        let reopened = Lab::open(&f.0).expect("Lock must be released after normal Drop");
+        assert_eq!(reopened.head().unwrap(), Head::default());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn normal_drop_unlocks_even_with_another_live_descriptor() {
+        let f = Fixture::new();
+        let lab = Lab::open(&f.0).unwrap();
+        // Simulate a forked child retaining the same open file description.
+        let inherited = lab._lock._file.try_clone().unwrap();
+        assert!(Lab::open(&f.0).is_err());
+        drop(lab);
+        let reopened = Lab::open(&f.0).unwrap();
+        drop(inherited);
+        assert!(Lab::open(&f.0).is_err());
+        assert_eq!(reopened.head().unwrap(), Head::default());
     }
 
     #[test]
