@@ -26,7 +26,12 @@ struct Application {
     opened: Option<Vec<u8>>,
 }
 
-fn manual(archive: &Path, name: &str, title: &'static str, doc: &Document) -> Result<Option<Manual>> {
+fn manual(
+    archive: &Path,
+    name: &str,
+    title: &'static str,
+    doc: &Document,
+) -> Result<Option<Manual>> {
     let Document::Valid { hash, size, .. } = doc else {
         return Ok(None);
     };

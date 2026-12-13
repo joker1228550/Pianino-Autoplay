@@ -15,15 +15,15 @@ mod library;
 mod notes;
 #[path = "profile/plan.rs"]
 mod plan;
+#[path = "../queue.rs"]
+#[allow(dead_code)]
+mod queue;
 #[path = "../recovery.rs"]
 #[allow(dead_code)]
 mod recovery;
 #[path = "../session.rs"]
 #[allow(dead_code)]
 mod session;
-#[path = "../queue.rs"]
-#[allow(dead_code)]
-mod queue;
 #[path = "../shortcuts.rs"]
 #[allow(dead_code)]
 mod shortcuts;

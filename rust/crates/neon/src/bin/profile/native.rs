@@ -363,8 +363,7 @@ impl Initial {
         let snapshot = &self.0;
         let root = destination::Directory::acquire(target)?;
         let music = destination::Directory::acquire(&target.join("Music"))?;
-        let assets =
-            destination::Directory::acquire(&target.join("Music").join(&snapshot.folder))?;
+        let assets = destination::Directory::acquire(&target.join("Music").join(&snapshot.folder))?;
         let children: &[&str] = if history {
             &["Music", "Versions"]
         } else {
@@ -374,7 +373,9 @@ impl Initial {
         if let Some(bytes) = session {
             music_files.record("studio.pns", bytes)?;
         }
-        snapshot.root_files.confirm_children(&root, children, None)?;
+        snapshot
+            .root_files
+            .confirm_children(&root, children, None)?;
         music_files.confirm_with(&music, Some(&snapshot.folder), None)?;
         snapshot.assets.confirm_with(&assets, None, None)?;
         let lib = Library::open(target.join("Music"))?;
