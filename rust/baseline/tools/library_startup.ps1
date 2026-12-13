@@ -22,6 +22,9 @@ function Test-PianinoPortableStartup {
     $launch.WorkingDirectory=$working
     $launch.Environment['LOCALAPPDATA']=$clean
     $launch.Environment['PIANINO_OFFLINE_METADATA']='1'
+    $library=[IO.Directory]::CreateDirectory((Join-Path $root 'Библиотека')).FullName
+    $launch.Environment['PIANINO_LIBRARY_DIR']=$library
+    $launch.Environment['PIANINO_LIBRARY_INPUT']=(Join-Path $fixtureDir 't10-chords.mid')
     if ($proof.exe_sha256 -ne $evidence.exe_sha256) { throw 'Portable copied a different executable' }
     # Without --ci, the ready window has a normal title. No playback is sent.
     $child=[Diagnostics.Process]::Start($launch)
@@ -45,10 +48,11 @@ function Test-PianinoPortableStartup {
     $foreignEtude=Join-Path $working 'neon-etude.mid'
     [IO.File]::WriteAllBytes($foreignEtude,[byte[]](1,2,3))
     $foreignHash=(Get-FileHash -LiteralPath $foreignEtude).Hash
-    foreach ($stage in 'Default','New','BankOnly','Explicit') {
+    foreach ($stage in 'Default','New','BankOnly','Explicit','Demo') {
         $launch.ArgumentList.Clear()
         $launch.ArgumentList.Add('--ci')
         if ($stage -eq 'New') { $launch.ArgumentList.Add('--new') }
+        if ($stage -eq 'Demo') { $launch.ArgumentList.Add('--demo') }
         if ($stage -eq 'BankOnly') { $launch.ArgumentList.Add($bankPath) }
         if ($stage -eq 'Explicit') { $launch.ArgumentList.Add((Join-Path $fixtureDir 't10-chords.mid')) }
         $child=[Diagnostics.Process]::Start($launch)
@@ -56,17 +60,47 @@ function Test-PianinoPortableStartup {
             $window=Get-PianinoWindow
             Wait-PianinoState Ready "Portable $stage"
             Set-PianinoClientSize 880 520
-            $expectedNotes=if ($stage -eq 'Explicit') { 6 } else { 83 }
+            $expectedNotes=switch ($stage) { 'Explicit' { 6 }; 'Demo' { 83 }; default { 0 } }
             Wait-PianinoText "Portable $stage notes" 70 $expectedNotes
             Wait-PianinoText "Portable $stage silent" 43 0
+            Wait-PianinoText "Portable $stage home" 315 ([int]($expectedNotes -eq 0))
             if ($stage -eq 'New') {
                 Wait-PianinoText 'Portable independent draft' 175 1
                 Wait-PianinoText 'Portable blank draft' 162 0
                 Save-PianinoFrame portable-new Ready 880 520
                 $window.Tap(27)
                 Wait-PianinoText 'Portable cancelled blank draft' 30 0
+                Wait-PianinoText 'Portable cancelled draft notes' 70 0
             } elseif ($stage -eq 'Default') {
                 Save-PianinoFrame portable-default Ready 880 520
+                Set-PianinoClientSize 1280 720
+                Save-PianinoFrame portable-home-wide Ready 1280 720
+                Set-PianinoClientSize 880 520
+                $window.Tap(0x71)
+                $window.Tap(0x72)
+                $window.Tap(0x73)
+                Wait-PianinoState Ready 'Portable transport ignored without a document'
+                Wait-PianinoText 'Portable empty duration' 316 0
+                Wait-PianinoText 'Portable empty position' 0 0
+                $window.ClickSync(600,280)
+                Wait-PianinoText 'Portable new from home' 175 1
+                $window.Tap(27)
+                Wait-PianinoText 'Portable home after cancel' 315 1
+                $window.ClickSync(165,347)
+                Wait-PianinoText 'Portable library from home' 190 1
+                $window.ClickSync(84,94)
+                Wait-PianinoText 'Portable library imported' 191 1
+                Wait-PianinoText 'Portable library idle' 198 0
+                $window.ClickSync(90,472)
+                Wait-PianinoText 'Portable back from library' 315 1
+                Wait-PianinoText 'Portable closed library' 190 0
+                $window.ClickSync(165,347)
+                Wait-PianinoText 'Portable reopened library' 190 1
+                $window.ClickSync(742,472)
+                Wait-PianinoText 'Portable real document' 315 0
+                Wait-PianinoText 'Portable opened six notes' 70 6
+                Wait-PianinoText 'Portable opened silent' 0 0
+                Save-PianinoFrame portable-home-opened Ready 880 520
             }
             Close-PianinoRun Ready
         } finally {

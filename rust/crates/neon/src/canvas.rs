@@ -6,6 +6,7 @@ mod calibrate;
 mod covers;
 pub(crate) use covers::paint_tiles;
 mod game;
+mod home;
 mod hud_controls;
 mod lesson;
 mod manual;
@@ -514,6 +515,10 @@ impl Canvas<'_> {
                 2,
             );
             self.rehearsal(app);
+            return;
+        }
+        if app.book.is_home() && !app.book.open {
+            self.home(app);
             return;
         }
         let ready =

@@ -9,6 +9,9 @@ impl Book {
             return Err("Сначала примените или отмените правки нот и дорожек");
         }
         let Some(draft) = self.draft_snapshot() else {
+            if self.is_home() {
+                return Err("Нет открытой композиции.");
+            }
             return self.layers_bytes();
         };
         if self.text.as_ref().is_some_and(|e| e.independent()) {

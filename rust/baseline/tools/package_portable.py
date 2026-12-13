@@ -22,7 +22,7 @@ bank.bin должен лежать рядом с программой. Внеш�
 Тестовая сборка без цифровой подписи, не установщик и не официальное обновление.
 Не заменяйте исходную программу. Пользовательские данные Rust хранятся отдельно
 в %LOCALAPPDATA%\\PianinoStudio\\NeonPreview.
-Встроенный этюд используется до выбора своей партии.
+При первом запуске студия пуста. Встроенный этюд доступен через --demo.
 Штатный звуковой банк: FreePats Upright Piano KW (CC0-1.0).
 Лицензия: https://creativecommons.org/publicdomain/zero/1.0/
 Шрифты не входят в архив; используются доступные шрифты Windows.
@@ -58,19 +58,33 @@ def validate(exe, bank, proof, commit):
             or startup.get("external_midi") is not False
             or startup.get("bank_sha256", "").lower() != BANK
             or startup.get("exe_sha256", "").lower() != digest(exe)
-            or startup.get("clean_ci_exits") != 4
+            or startup.get("clean_ci_exits") != 5
             or startup.get("rejected") != ["MissingScore", "WrongBank", "MissingBank", "NewWithScore"]):
         raise ValueError("missing successful two-file startup evidence")
     observed = startup.get("observations", [])
     expected = {
         f"Portable {stage} {kind}": (metric, value)
-        for stage, notes in [("Default", 83), ("New", 83), ("BankOnly", 83), ("Explicit", 6)]
-        for kind, metric, value in [("notes", 70, notes), ("silent", 43, 0)]
+        for stage, notes in [("Default", 0), ("New", 0), ("BankOnly", 0), ("Explicit", 6), ("Demo", 83)]
+        for kind, metric, value in [("notes", 70, notes), ("silent", 43, 0), ("home", 315, int(notes == 0))]
     }
     expected.update({
         "Portable independent draft": (175, 1),
         "Portable blank draft": (162, 0),
         "Portable cancelled blank draft": (30, 0),
+        "Portable cancelled draft notes": (70, 0),
+        "Portable empty duration": (316, 0),
+        "Portable empty position": (0, 0),
+        "Portable new from home": (175, 1),
+        "Portable home after cancel": (315, 1),
+        "Portable library from home": (190, 1),
+        "Portable library imported": (191, 1),
+        "Portable library idle": (198, 0),
+        "Portable back from library": (315, 1),
+        "Portable closed library": (190, 0),
+        "Portable reopened library": (190, 1),
+        "Portable real document": (315, 0),
+        "Portable opened six notes": (70, 6),
+        "Portable opened silent": (0, 0),
     })
     if (len(observed) != len(expected) or startup.get("checks") != len(expected)
             or {row["step"]: (row["metric"], row["value"]) for row in observed} != expected):

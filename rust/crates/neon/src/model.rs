@@ -81,6 +81,10 @@ impl Chart {
             });
             ends.push(last_end);
         }
+        if notes.is_empty() {
+            low = 36;
+            high = 96;
+        }
         Self {
             notes,
             ends,

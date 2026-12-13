@@ -223,7 +223,10 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
     app.history.timer = false;
 }
 pub(super) fn protect(app: &mut App, reason: Reason) -> Result<(), String> {
-    if app.ci && app.history.store.is_none() || app.practice.is_some() {
+    if (app.book.is_home() && !app.book.dirty())
+        || app.ci && app.history.store.is_none()
+        || app.practice.is_some()
+    {
         return Ok(());
     }
     app.history.finish();
@@ -303,6 +306,7 @@ pub(super) fn close(hwnd: Handle, app: &mut App) -> bool {
     }
     if app.practice.is_some()
         || app.manual.is_some()
+        || (app.book.is_home() && !dirty)
         || (!dirty
             && app.music_link.is_none()
             && app.book.text.is_none()
@@ -392,20 +396,20 @@ pub(super) fn restore(hwnd: Handle, app: &mut App, entry: &Entry) -> Result<bool
     let (base, book) = match Book::recover_copy(&path, &bytes)? {
         Input::Score(book) => (path.clone(), book),
         Input::Draft(editor) => {
-            // Match a cold start of an independent draft. The home score
-            // is only a cancellation target and is never serialized with it.
+            // Recover an independent draft without resurrecting the demo.
             let home = std::env::current_exe()
                 .map_err(|_| "Не найден каталог студии")?
-                .with_file_name("neon-etude.mid");
-            let mut book = Box::new(Book::read(
-                &home,
-                include_bytes!("../../../../fixtures/neon-etude.mid"),
-            )?);
+                .with_file_name("untitled.mid");
+            let mut book = Box::new(Book::empty_home(&home)?);
             book.begin_composition(*editor)?;
             (home, book)
         }
     };
-    let take = source::Take::for_document(app, &book.project)?;
+    let take = if book.is_home() {
+        source::Take::for_home(app, &book.project)?
+    } else {
+        source::Take::for_document(app, &book.project)?
+    };
     protect(app, Reason::Restore)?;
     pianino_midi::project_file::writing::publish_recovery(&path, &bytes)?;
     app.history.panel = None;
@@ -422,6 +426,9 @@ fn act(hwnd: Handle, app: &mut App, action: Action) -> Result<(), String> {
         }
         Action::Back => dismiss(hwnd, app),
         Action::Name if panel.name.is_none() => {
+            if app.book.is_home() && app.book.text.is_none() {
+                return Err("Нет открытой композиции или черновика.".into());
+            }
             panel.name = Some(String::new());
             panel.focus = Action::Name;
             panel.notice("", false);

@@ -4,6 +4,7 @@ pub(crate) mod calibrate;
 mod clipboard;
 mod document;
 pub(crate) mod game;
+mod home;
 mod ime;
 mod lesson;
 pub(crate) mod manual;
@@ -322,6 +323,7 @@ fn open() -> Result<App, String> {
         .ok_or("Нет каталога")?
         .to_owned();
     let new_score = args.next_if(|a| a == "--new").is_some();
+    let demo = args.next_if(|a| a == "--demo").is_some();
     let first = args.next().map(PathBuf::from);
     let second = args.next().map(PathBuf::from);
     if args.next().is_some() {
@@ -339,11 +341,15 @@ fn open() -> Result<App, String> {
         (bank, None) => (bank.unwrap_or_else(|| base.join("bank.bin")), None),
         (None, Some(_)) => return Err("Не указан файл".into()),
     };
-    let (midi_path, book) = document::startup(midi_path, &base, part.is_some(), new_score)?;
+    let (midi_path, book) = document::startup(midi_path, &base, part.is_some(), new_score, demo)?;
     let title = document::title(&midi_path, &book);
     let song = game::piano(book.project.song()).into_owned();
     let bank = std::sync::Arc::new(open_bank(&bank_path, &base.join("bank.bin"), ci)?);
-    let duration = Preview::prepare(&song, &bank)?.status().duration;
+    let duration = if book.is_home() {
+        0
+    } else {
+        Preview::prepare(&song, &bank)?.status().duration
+    };
     let mut chart = Chart::new(&song);
     let mut practice = part
         .as_deref()
@@ -442,7 +448,8 @@ fn caption(hwnd: Handle, app: &App) {
 }
 
 fn sync_layer(hwnd: Handle, app: &mut App) {
-    if app.preferences.is_some()
+    if app.book.is_home()
+        || app.preferences.is_some()
         || app.history.panel.is_some()
         || app.music.is_some()
         || app.midi.step != 0
@@ -611,7 +618,7 @@ fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
 }
 
 fn action(hwnd: Handle, app: &mut App, k: usize) {
-    if k >= 3 {
+    if k >= 3 || app.book.is_home() {
         return;
     }
     refresh(hwnd, app);
@@ -747,6 +754,8 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         match wp {
             0 => return Some(app.player.read().1 as isize),
             286 => return Some(app.music_link.map_or(0, |s| s.0 as isize)),
+            315 => return Some(isize::from(app.book.is_home())),
+            316 => return Some(app.duration as isize),
             _ => {}
         }
     }
@@ -832,6 +841,15 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         return Some(shortcuts::metric(app, wp, lp as usize));
     }
     if shortcuts::panel(hwnd, app, &layout, msg, wp, lp) {
+        return Some(0);
+    }
+    if app.book.is_home()
+        && app.book.text.is_none()
+        && app.music.is_none()
+        && app.history.panel.is_none()
+        && app.preferences.is_none()
+        && home::route(hwnd, app, &layout, msg, wp, lp)
+    {
         return Some(0);
     }
     if msg == 0x100 || (msg == 0x104 && wp == 0x79 && lp & (1 << 29) == 0) {

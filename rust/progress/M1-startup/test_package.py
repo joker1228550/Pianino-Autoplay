@@ -28,18 +28,33 @@ def fake_exe():
 
 def fixture(exe):
     observations = []
-    for name, notes in [('Default', 83), ('New', 83), ('BankOnly', 83), ('Explicit', 6)]:
+    for name, notes in [('Default', 0), ('New', 0), ('BankOnly', 0), ('Explicit', 6), ('Demo', 83)]:
         observations.append(dict(step=f'Portable {name} notes', metric=70, value=notes))
         observations.append(dict(step=f'Portable {name} silent', metric=43, value=0))
+        observations.append(dict(step=f'Portable {name} home', metric=315, value=int(notes == 0)))
     observations += [dict(step=name, metric=metric, value=value) for name, metric, value in [
         ('Portable independent draft', 175, 1),
         ('Portable blank draft', 162, 0),
         ('Portable cancelled blank draft', 30, 0),
+        ('Portable cancelled draft notes', 70, 0),
+        ('Portable empty duration', 316, 0),
+        ('Portable empty position', 0, 0),
+        ('Portable new from home', 175, 1),
+        ('Portable home after cancel', 315, 1),
+        ('Portable library from home', 190, 1),
+        ('Portable library imported', 191, 1),
+        ('Portable library idle', 198, 0),
+        ('Portable back from library', 315, 1),
+        ('Portable closed library', 190, 0),
+        ('Portable reopened library', 190, 1),
+        ('Portable real document', 315, 0),
+        ('Portable opened six notes', 70, 6),
+        ('Portable opened silent', 0, 0),
     ]]
     hashes = dict(exe_sha256=p.digest(exe), bank_sha256=p.digest(BANK))
     return dict(commit=COMMIT, passed=True, closed_cleanly=True, **hashes,
                 portable_startup=dict(ordinary_launch=True, external_midi=False,
-                                      clean_ci_exits=4, checks=11, **hashes,
+                                      clean_ci_exits=5, checks=len(observations), **hashes,
                                       observations=observations,
                                       rejected=['MissingScore', 'WrongBank', 'MissingBank', 'NewWithScore']))
 
@@ -64,7 +79,7 @@ class PackageTest(unittest.TestCase):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 p.validate(self.exe, BANK, proof, COMMIT)
         for name, value in [('ordinary_launch', False), ('external_midi', True),
-                            ('clean_ci_exits', 3), ('checks', 10), ('rejected', []),
+                            ('clean_ci_exits', 4), ('checks', 10), ('rejected', []),
                             ('exe_sha256', '0'*64), ('bank_sha256', '0'*64)]:
             proof = deepcopy(self.proof)
             proof['portable_startup'][name] = value

@@ -423,6 +423,9 @@ pub(super) fn dropped(handle: Handle) -> Result<Option<PathBuf>, String> {
 }
 
 pub(super) fn title(path: &Path, book: &crate::notes::Book) -> String {
+    if book.is_home() {
+        return "Нет открытой композиции".into();
+    }
     if book.project.bytes() == include_bytes!("../../../../fixtures/neon-etude.mid") {
         "Фонари после дождя".into()
     } else {
@@ -478,12 +481,17 @@ pub(super) fn restore_target(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, 
         pick(hwnd, Dialog::SaveAs)
     }
 }
-// The bundled etude is a valid, nonempty backing score for the existing
-// editor and transport. No disk read or write of neon-etude.mid is needed.
+// The bundled etude remains an explicit demo or training choice.
 fn example(base: &Path) -> Result<(PathBuf, Book), String> {
     let home = base.join("neon-etude.mid");
     let book = Book::read(&home, include_bytes!("../../../../fixtures/neon-etude.mid"))?;
     Ok((home, book))
+}
+
+pub(super) fn empty(base: &Path) -> Result<(PathBuf, Book), String> {
+    let path = base.join("untitled.mid");
+    let book = Book::empty_home(&path)?;
+    Ok((path, book))
 }
 
 pub(super) fn startup(
@@ -491,12 +499,17 @@ pub(super) fn startup(
     base: &Path,
     training: bool,
     new_score: bool,
+    demo: bool,
 ) -> Result<(PathBuf, Book), String> {
-    if new_score && (path.is_some() || training) {
+    if (new_score && (path.is_some() || training || demo)) || (demo && path.is_some()) {
         return Err("Для новой партии не указывайте исходный файл или тренировку.".into());
     }
     let Some(path) = path else {
-        let (home, mut book) = example(base)?;
+        let (home, mut book) = if demo || training {
+            example(base)?
+        } else {
+            empty(base)?
+        };
         if new_score {
             book.begin_composition(Editor::blank())?;
         }
@@ -513,9 +526,8 @@ pub(super) fn startup(
                     "Сначала создайте партию из черновика, затем начните тренировку".into(),
                 );
             }
-            // Esc goes back to the ordinary startup score. The example is
-            // never stored in the draft or given the draft's output paths.
-            let (home, mut book) = example(base)?;
+            // A standalone draft cancels back to the empty studio.
+            let (home, mut book) = empty(base)?;
             book.begin_composition(*editor)?;
             Ok((home, book))
         }
@@ -699,20 +711,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn implicit_start_uses_bundled_score_and_blank_draft_without_disk_access() {
+    fn implicit_start_is_empty_and_demo_is_explicit() {
         let base = Path::new(r"C:\Pianino nonexistent test root\Program");
-        let (home, book) = startup(None, base, false, false).unwrap();
-        assert_eq!(home, base.join("neon-etude.mid"));
+        let (home, book) = startup(None, base, false, false, false).unwrap();
+        assert_eq!(home, base.join("untitled.mid"));
+        assert!(book.is_home() && !book.open && !book.dirty());
+        let (_, book) = startup(None, base, false, false, true).unwrap();
+        assert!(!book.is_home());
         assert_eq!(
             book.project.bytes(),
             include_bytes!("../../../../fixtures/neon-etude.mid")
         );
-        assert!(!book.open && !book.dirty());
-        let (home, book) = startup(None, base, false, true).unwrap();
-        assert_eq!(home, base.join("neon-etude.mid"));
-        assert!(book.open && book.text.as_ref().unwrap().independent());
-        assert!(startup(None, base, true, true).is_err());
-        assert!(startup(Some(home), base, false, true).is_err());
+        let (home, book) = startup(None, base, false, true, false).unwrap();
+        assert_eq!(home, base.join("untitled.mid"));
+        assert!(book.is_home() && book.open && book.text.as_ref().unwrap().independent());
+        assert!(startup(None, base, true, true, false).is_err());
+        assert!(startup(None, base, false, true, true).is_err());
+        assert!(startup(Some(home), base, false, true, false).is_err());
     }
 
     #[test]

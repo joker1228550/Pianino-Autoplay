@@ -44,6 +44,9 @@ impl StreamStats {
     }
 }
 pub struct Book {
+    // Only the internal home constructor may have no source notes.
+    // It is not an opened or savable document.
+    home: bool,
     pub text: Option<writing::Editor>,
     pub text_focus: bool,
     pub backup: Option<Box<Book>>,
@@ -115,7 +118,23 @@ fn opening_a_damaged_midi_explains_the_cause_in_russian() {
 }
 
 impl Book {
+    #[cfg(any(windows, test))]
+    pub fn empty_home(path: &Path) -> Result<Self, String> {
+        // A valid zero-event SMF container keeps the existing project data
+        // structures initialized. There are no placeholder notes or sound.
+        Self::plain_mode(
+            path,
+            b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x04\0\xff\x2f\0",
+            true,
+        )
+    }
+    pub fn is_home(&self) -> bool {
+        self.home
+    }
     fn plain(path: &Path, bytes: &[u8]) -> Result<Self, String> {
+        Self::plain_mode(path, bytes, false)
+    }
+    fn plain_mode(path: &Path, bytes: &[u8], home: bool) -> Result<Self, String> {
         let (root, extra, active, name, path, disk) = if project_file::is_project(bytes) {
             let (file, extra, active) = project_file::decode_layers(bytes)?;
             (
@@ -159,10 +178,11 @@ impl Book {
         let [events, source] = extra;
         let mut layers = tracks::Layers::new([Some(root), events, source], active);
         let project = layers.pool[active].take().ok_or("Нет активной партии")?;
-        if project.song().notes.is_empty() {
+        if project.song().notes.is_empty() && !home {
             return Err("В партии нет звучащих нот".into());
         }
         let mut book = Self {
+            home,
             text: None,
             text_focus: false,
             backup: None,
@@ -221,6 +241,9 @@ impl Book {
             || (!self.saved && !self.matches_saved())
     }
     pub fn audition_start(&self) -> Result<u64, &'static str> {
+        if self.home {
+            return Err("Сначала откройте или создайте композицию.");
+        }
         let tick = self.original().start_tick;
         let onset = tick.min(self.edit().position(tick)?);
         Ok(self
@@ -235,11 +258,17 @@ impl Book {
         self.saved = !self.switched && self.disk.is_some() && self.matches_saved();
     }
     pub fn save(&mut self) -> Result<(), &'static str> {
+        if self.home {
+            return Err("Сначала откройте или создайте композицию.");
+        }
         self.save_to(&self.path.clone(), self.disk)?;
         self.message = Some("Проект .pianino сохранён. Для продолжения откройте его.");
         Ok(())
     }
     pub fn export(&mut self) -> Result<(), &'static str> {
+        if self.home {
+            return Err("Сначала откройте или создайте композицию.");
+        }
         let ext = if self.original_book().root().sheet().is_none() {
             "original.mid"
         } else if Path::new(&self.name)
@@ -260,6 +289,9 @@ impl Book {
     }
     pub fn stream_path(&self, stream: pianino_midi::legacy_stream::Stream) -> Option<PathBuf> {
         use pianino_midi::legacy_stream::Stream;
+        if self.home {
+            return None;
+        }
         let tag = match stream {
             Stream::MidiEvents => "events",
             Stream::SourceData => "workspace",
@@ -275,6 +307,9 @@ impl Book {
             .find(|p| !p.exists())
     }
     pub fn export_edits(&mut self) {
+        if self.home {
+            return;
+        }
         for n in 1..=1000 {
             let ext = if n == 1 {
                 "edited.autoplay".to_owned()
@@ -512,6 +547,13 @@ impl Book {
         Ok(next)
     }
     pub fn metric(&self, k: usize) -> isize {
+        if self.home {
+            return match k {
+                30 => isize::from(self.open),
+                37 | 38 | 39 | 42 | 64 | 70 | 80 => 0,
+                _ => -1,
+            };
+        }
         let e = self.edit();
         let n = self.original();
         match k {
@@ -565,6 +607,28 @@ impl Book {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn empty_home_has_no_notes_and_is_not_an_external_document() {
+        let path = Path::new("untitled.mid");
+        let mut home = Book::empty_home(path).unwrap();
+        assert!(home.is_home());
+        assert!(home.project.song().notes.is_empty());
+        assert_eq!(home.project.song().duration_ticks, 0);
+        assert!(!home.dirty());
+        assert_eq!(home.metric(70), 0);
+        assert_eq!(home.metric(31), -1);
+        assert!(Book::read(path, home.project.bytes()).is_err());
+        assert!(home.save().is_err());
+        assert!(home.export().is_err());
+        assert!(home.recovery_bytes().is_err());
+        assert!(home.open_text().is_err());
+        home.begin_composition(writing::Editor::blank()).unwrap();
+        assert!(home.text.as_ref().unwrap().independent());
+        assert!(home.open);
+        home.close_text();
+        assert!(home.is_home() && !home.open && !home.dirty());
+    }
+
     fn opened() -> Book {
         Book::read(
             Path::new("fixture.mid"),

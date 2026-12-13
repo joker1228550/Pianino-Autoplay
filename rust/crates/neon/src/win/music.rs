@@ -736,6 +736,9 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
         }
         Session => resume::show(app)?,
         SaveStudio => {
+            if app.book.is_home() {
+                return Err("Сначала откройте или создайте композицию в студии.".into());
+            }
             let link = app
                 .music_link
                 .filter(|(id, _)| p.lib.songs().iter().any(|s| s.id == *id));

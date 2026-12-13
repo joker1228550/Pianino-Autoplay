@@ -182,6 +182,9 @@ impl Book {
         Ok(book)
     }
     pub fn open_text(&mut self) -> Result<(), String> {
+        if self.home {
+            return Err("Сначала откройте композицию или создайте новую.".into());
+        }
         let saved = self.script.is_some();
         let draft = if let Some(d) = &self.script {
             d.clone()
@@ -278,6 +281,9 @@ impl Book {
     /// Only switch to the new file after publication. The active project,
     /// source layers, undo and editor stay in memory throughout the operation.
     pub fn save_as(&mut self, path: &Path) -> Result<(), &'static str> {
+        if self.home {
+            return Err("Сохраните новый черновик отдельно.");
+        }
         composition::check_path(path)?;
         self.save_to(path, None)?;
         self.path = path.to_owned();

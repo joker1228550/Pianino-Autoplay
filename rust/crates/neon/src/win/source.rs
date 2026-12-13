@@ -39,6 +39,20 @@ impl Take {
     pub(super) fn for_document(app: &App, project: &Project) -> Result<Self, &'static str> {
         Self::from_song(app, project.song())
     }
+    pub(super) fn for_home(app: &App, project: &Project) -> Result<Self, &'static str> {
+        let song = project.song();
+        if !song.notes.is_empty() || song.duration_ticks != 0 || app.practice.is_some() {
+            return Err("Недопустимое состояние пустой студии.");
+        }
+        let player = Player::new(song.clone(), Arc::clone(&app.bank), app.ci, 0, None)
+            .map_err(|_| "Не удалось открыть проигрыватель")?;
+        Ok(Self {
+            player,
+            practice: None,
+            chart: Chart::new(song),
+            duration: 0,
+        })
+    }
     fn from_song(app: &App, song: &pianino_midi::Song) -> Result<Self, &'static str> {
         let playable = game::piano(song);
         let song = &*playable;

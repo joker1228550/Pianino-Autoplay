@@ -570,6 +570,9 @@ impl Player {
     }
 
     fn command(&mut self, key: usize, now: Instant) {
+        if self.duration == 0 && !self.manual {
+            return;
+        }
         if let Some(c) = &mut self.count {
             match key {
                 1 => c.toggle(now),
