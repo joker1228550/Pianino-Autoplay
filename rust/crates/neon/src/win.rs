@@ -1359,16 +1359,12 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
     // Cross-process WM_IME_CHAR can involve system IME message conversion.
     // In CI deliver that exact native message from the owning GUI thread,
     // with no APP borrow held, and require its synchronous acknowledgement.
+    // The ordinary WM_IME_CHAR route chooses the score or modal editor.
     if msg == 0x815b && lp == 1 && wp <= u16::MAX as usize {
         let enabled = APP.with(|slot| {
-            slot.try_borrow().ok().is_some_and(|a| {
-                a.as_ref().is_some_and(|app| {
-                    app.ci
-                        && app.book.text.is_some()
-                        && app.music.is_none()
-                        && app.history.panel.is_none()
-                })
-            })
+            slot.try_borrow()
+                .ok()
+                .is_some_and(|a| a.as_ref().is_some_and(|app| app.ci))
         });
         if enabled {
             // SAFETY: this is the owner HWND and a scalar UTF-16 unit.

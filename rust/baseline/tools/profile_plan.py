@@ -8,6 +8,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import zipfile
 
 SECTION = "Tower_Unite_Instrument_Autoplayer.Properties.Settings"
 APP = "Tower Unite Instrument Autoplayer"
@@ -114,6 +115,58 @@ def native_receipt(text, folder):
     require(len(hashes) == 1, "Missing native receipt")
     require(digest((folder / "native.manifest").read_bytes()) == hashes[0], "Native receipt differs")
     return hashes[0]
+
+
+def verify_native_map(native, candidate, receipt):
+    """Independently compare the bound mapping with every original archive ID."""
+    archive = candidate / "library.pianino.zip"
+    with zipfile.ZipFile(archive) as z:
+        doc = json.loads(z.read("library.json"))
+    tracks = doc["Songs"]
+    groups = doc["Collections"]
+    data = (native / "migration-map.v1").read_bytes()
+    lines = data.decode("utf-8").splitlines()
+    marker = (native / "native.manifest").read_text(encoding="utf-8").splitlines()
+    require(marker[0] == "PIANINO-NATIVE-LIBRARY-2", "Missing native V2 format")
+    require("map.sha256=" + digest(data) in marker, "Unbound migration map")
+    prefix = [
+        "PIANINO-MIGRATION-MAP-1",
+        "source=" + receipt,
+        "archive=" + digest(archive.read_bytes()),
+        "scope=indexed-library-and-verified-shortcuts",
+        "tracks=" + str(len(tracks)),
+        "collections=" + str(len(groups)),
+    ]
+    require(lines[:6] == prefix, "Map source or counts differ")
+    all_hashes = {p.stem for p in (candidate / "songs").iterdir()}
+    expected_hashes = [row["FileHash"] for row in tracks]
+    outside = sorted(all_hashes - set(expected_hashes))
+    require(lines[6] == "deferred=" + str(len(outside)), "Deferred count differs")
+    cursor = 7
+    ids = {}
+    native_ids = set()
+    for row in tracks:
+        match = re.fullmatch(r"song=([0-9a-fA-F]{32});native=([1-9][0-9]*);sha256=([0-9a-f]{64})", lines[cursor])
+        require(match is not None, "Malformed song mapping")
+        old_id, native_id, song_hash = match.groups()
+        require(old_id == row["Entry"]["Id"] and song_hash == row["FileHash"], "Original ID or hash lost")
+        require(old_id not in ids and native_id not in native_ids, "Duplicate mapping")
+        ids[old_id] = native_id
+        native_ids.add(native_id)
+        cursor += 1
+    group_ids = set()
+    for row in groups:
+        match = re.fullmatch(r"collection=([0-9a-fA-F]{32});native=([1-9][0-9]*);members=(.*)", lines[cursor])
+        require(match is not None, "Malformed collection mapping")
+        old_id, native_id, members = match.groups()
+        expected = ",".join(ids[x] for x in row["EntryIds"]) or "-"
+        require(old_id == row["Id"] and native_id not in group_ids and members == expected,
+                "Collection ID or ordered links changed")
+        group_ids.add(native_id)
+        cursor += 1
+    require(lines[cursor:] == ["deferred_sha256=" + h for h in outside], "Deferred hash set differs")
+    return {"map_sha256": digest(data), "mapped_songs": len(tracks),
+            "mapped_collections": len(groups), "deferred_hashes": len(outside)}
 
 
 def run(root, exe):

@@ -6,7 +6,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from profile_plan import command, digest, fingerprint, native_receipt, require, revision_receipt, settings, snapshot
+from profile_plan import command, digest, fingerprint, native_receipt, require, revision_receipt, settings, snapshot, verify_native_map
 
 
 def switch_report(text, generation, current, previous):
@@ -188,12 +188,23 @@ def run(exe, work):
             "Materialization changed source or active profile")
     require((native / "Music/music.pnlib").read_bytes().startswith(b"PNMUSIC5"), "Not native index")
     command([exe, "--materialize-library", candidate, receipt, native], 3)
+    mapping = verify_native_map(native, candidate, receipt)
     native_snapshot = snapshot(native)
     moved = work / "Native-moved"
     native.rename(moved)
     command([exe, "--check-native", moved, native_hash], 0)
     require(snapshot(moved) == native_snapshot, "Native readback changed files")
     command([exe, "--check-native", moved, "0" * 64], 3)
+    require(verify_native_map(moved, candidate, receipt) == mapping, "Mapping changed after move")
+    map_path = moved / "migration-map.v1"
+    saved_map = map_path.read_bytes()
+    map_path.write_bytes(saved_map.replace(b"members=-", b"members=1", 1))
+    require(map_path.read_bytes() != saved_map, "Empty collection not covered by map test")
+    command([exe, "--check-native", moved, native_hash], 3)
+    map_path.unlink()
+    command([exe, "--check-native", moved, native_hash], 3)
+    map_path.write_bytes(saved_map)
+    command([exe, "--check-native", moved, native_hash], 0)
     attachments = list((moved / "Music").glob("pn-import-*/*.image"))
     require(len(attachments) == 1, "Native cover missing")
     original = attachments[0].read_bytes()
@@ -206,7 +217,7 @@ def run(exe, work):
     switching = switch_lab(exe, work, candidate, receipt, moved, native_hash)
     require(snapshot(candidate) == staged and snapshot(profile) == before and not target.exists(),
             "Switching changed original or active profile")
-    return {"schema": "pianino.profile-disk-proof.v1", **switching, "commit": os.environ.get("GITHUB_SHA"),
+    return {"schema": "pianino.profile-disk-proof.v1", **switching, **mapping, "map_tamper_refused": True, "commit": os.environ.get("GITHUB_SHA"),
             "plan_sha256": sha, "archive_sha256": digest(archive.read_bytes()),
             "revision_sha256": receipt, "readback": True, "tamper_refused": True,
             "native_sha256": native_hash, "native_relocated": True, "native_tamper_refused": True,
