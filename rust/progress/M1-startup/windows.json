@@ -1,0 +1,87 @@
+{
+  "commit": "d353183621ebe5196e68086cb0255e98966f876f",
+  "run": 49129750382,
+  "artifact": 16683061717,
+  "artifact_sha256": "6c1ada6d0b022216f56436afdf3500c49cfa39f4b3f1c2eedbc1d281974e2a1c",
+  "window_receipt_sha256": "618dbc744db0a92effb0551bd0520a968785649f2a588810645eb51aa3775883",
+  "zip_sha256": "be96efcbe31ad43853a0895c25d6cde0bcb154e305f69cec88b02129f979c2cc",
+  "zip_bytes": 23709702,
+  "exe_sha256": "a58115fae143925cf61882bf8c524f914a06bffd0ed8975625c47bbe09e09da9",
+  "exe_bytes": 4341760,
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "passed": true,
+  "client_frames": 250,
+  "hud_frames": 13,
+  "closed_runs": 123,
+  "ordinary_launch": true,
+  "external_midi": false,
+  "startup_checks": 11,
+  "clean_ci_exits": 4,
+  "rejected": [
+    "MissingScore",
+    "WrongBank",
+    "MissingBank",
+    "NewWithScore"
+  ],
+  "frames": [
+    {
+      "file": "portable-default.png",
+      "sha256": "75b58a5e4f0b754c8a8d1f1139fa9178e0cd35d4d0913cbf0aae4df353b6f6f6",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    },
+    {
+      "file": "portable-new.png",
+      "sha256": "3a53bbec39fa965071365197941969cb78275d7bf2e7ffd05f9d3275bbc05f08",
+      "width": 880,
+      "height": 520,
+      "dpi": 96
+    }
+  ],
+  "paint_test": {
+    "state": "Paused",
+    "width": 1024,
+    "height": 640,
+    "warmup": 3,
+    "captures": 50,
+    "total_ms": 2280.21,
+    "gdi_before": 41,
+    "gdi_after": 41,
+    "identical": true
+  },
+  "resize_acknowledged": 187,
+  "client_surfaces": [
+    {
+      "name": "online-wide",
+      "width": 1280,
+      "height": 720,
+      "matched": 710184,
+      "recovered": true
+    },
+    {
+      "name": "queue-order",
+      "width": 880,
+      "height": 520,
+      "matched": 457600,
+      "recovered": false
+    },
+    {
+      "name": "queue-wide",
+      "width": 1280,
+      "height": 720,
+      "matched": 710184,
+      "recovered": true
+    }
+  ],
+  "clipped_prints": 18,
+  "black_margin_prints": 18,
+  "client_only_recoveries": 0,
+  "library_checks": 274,
+  "library_refresh_reads": 300,
+  "system_clipboard_checks": 19,
+  "physical_input": false,
+  "physical_sound": false,
+  "public_metadata": false,
+  "public_pages_decoded": 0
+}

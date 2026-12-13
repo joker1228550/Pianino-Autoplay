@@ -17,4 +17,4 @@ cargo run --frozen -p pianino-neon --bin pianino-profile -- "C:\Pianino\App" "$e
 
 [Ubuntu 49129642015](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49129642015): семь тестов в каждом профиле, Clippy прошёл; Rustfmt изменил 33 строки. Точный форматированный файл извлечён из артефакта 16682667148, git blob `efcf0f5c32ba6bfad48944c8f9708f3e02438723`. Windows и общий повтор ещё сверяются.
 
-Windows того же прогона: шесть тестов в debug и release, Clippy пройден; тест символических ссылок выполняется только на Unix. [Новый прогон](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49130095186) с точным форматированием: Ubuntu завершился успешно, Windows сверить после окончания.
+Windows того же прогона: шесть тестов в debug и release, Clippy пройден; тест символических ссылок выполняется только на Unix. [Новый прогон](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49130095186) с точным форматированием: Обе ОС завершились успешно: по 7 новых тестов Linux и 6 Windows, во всех четырёх профилях. Всего 560 Ubuntu и 628 Windows на профиль, Clippy и Rustfmt без замечаний. Содержание профиля не читалось.
