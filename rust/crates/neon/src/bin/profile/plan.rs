@@ -12,6 +12,8 @@ mod legacy_library;
 mod native;
 #[path = "provenance.rs"]
 mod provenance;
+#[path = "recovery_offer.rs"]
+mod recovery_offer;
 #[path = "revision.rs"]
 mod revision;
 #[path = "revision_check.rs"]
@@ -526,9 +528,10 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
         "--init-switch-lab" => 2,
         "--switch-status" if args.len() == 3 => 3,
         "--switch-status" => 2,
-        "--rollback-lab" | "--check-first-start" => 3,
+        "--rollback-lab" | "--check-first-start" | "--check-recovery" => 3,
         "--recover-switch-lab" | "--prepare-first-start" | "--prepare-selected-start" => 4,
-        "--switch-lab" => 5,
+        "--switch-lab" | "--plan-recovery" => 5,
+        "--stage-recovery" => 7,
         _ => return None,
     };
     if args.len() != count {
@@ -558,6 +561,9 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
             switch_lab::prepare_start(path, text(2)?, Path::new(&args[3]))
         }
         "--check-first-start" => first_start::check(path, text(2)?),
+        "--plan-recovery" => recovery_offer::plan(path, text(2)?, Path::new(&args[3]), Path::new(&args[4])),
+        "--stage-recovery" => recovery_offer::stage(path, text(2)?, Path::new(&args[3]), Path::new(&args[4]), Path::new(&args[5]), text(6)?),
+        "--check-recovery" => recovery_offer::check(path, text(2)?),
         _ => unreachable!(),
     })())
 }

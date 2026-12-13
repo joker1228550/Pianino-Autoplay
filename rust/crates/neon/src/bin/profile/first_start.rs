@@ -31,7 +31,7 @@ fn disjoint(a: &Path, b: &Path) -> Result<()> {
     Ok(())
 }
 
-fn isolated(path: &Path) -> Result<()> {
+pub(super) fn isolated(path: &Path) -> Result<()> {
     checked_path(path)?;
     if path
         .file_name()
