@@ -172,10 +172,7 @@ mod tests {
 
     #[test]
     fn reports_never_adopt_an_unconfirmed_or_partial_receipt() {
-        let root = std::env::temp_dir().join(format!(
-            "pn-status-{}",
-            std::process::id()
-        ));
+        let root = std::env::temp_dir().join(format!("pn-status-{}", std::process::id()));
         let kind = Kind::FirstStart;
         assert_eq!(inspect(&root, kind, None).code, "missing");
         std::fs::create_dir(&root).unwrap();

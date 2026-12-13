@@ -91,7 +91,6 @@ pub(super) fn move_new(_: &Path, _: &Path) -> Result<(), &'static str> {
     Err("Атомарная публикация на этой ОС не проверена.")
 }
 
-
 /// Fault boundaries exist in the test executable only. The production CLI
 /// cannot be made to exit or simulate a disk fault with environment variables.
 #[inline]
@@ -144,10 +143,16 @@ pub(super) fn ready(
     let (first, second) = bytes.split_at(bytes.len() / 2);
     file.write_all(first).map_err(|_| BAD)?;
     boundary(marker, "partial-receipt")?;
-    file.write_all(second).and_then(|()| file.sync_all()).map_err(|_| BAD)?;
+    file.write_all(second)
+        .and_then(|()| file.sync_all())
+        .map_err(|_| BAD)?;
     drop(file);
     root.check()?;
-    if verify::read_stable_limited(&probe(pending.clone(), "pending-receipt"), bytes.len() as u64)? != bytes {
+    if verify::read_stable_limited(
+        &probe(pending.clone(), "pending-receipt"),
+        bytes.len() as u64,
+    )? != bytes
+    {
         return Err(BAD);
     }
     sync_dir(path)?;

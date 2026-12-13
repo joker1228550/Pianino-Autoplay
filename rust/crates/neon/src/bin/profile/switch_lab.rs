@@ -3,7 +3,11 @@
 //! are moved, overwritten or deleted. The single commit point is a same-volume
 //! no-replace rename; the chain, not a timestamp or a temporary file, selects
 //! the current snapshot. Recovery preserves abandoned prepared records.
-use super::{comparable, destination, directory_identity, hex, native, probe, publication::{move_new, sync_dir}, revision_check};
+use super::{
+    comparable, destination, directory_identity, hex, native, probe,
+    publication::{move_new, sync_dir},
+    revision_check,
+};
 use crate::{State, bundle, checked_path, redirected, state, verify};
 use pianino_midi::project_file::sha256;
 use std::{

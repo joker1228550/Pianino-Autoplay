@@ -12,12 +12,12 @@ mod first_start;
 mod legacy_library;
 #[path = "native.rs"]
 mod native;
+#[path = "preparation_status.rs"]
+mod preparation_status;
 #[path = "provenance.rs"]
 mod provenance;
 #[path = "publication.rs"]
 mod publication;
-#[path = "preparation_status.rs"]
-mod preparation_status;
 #[cfg(test)]
 #[path = "publication_tests.rs"]
 mod publication_tests;
