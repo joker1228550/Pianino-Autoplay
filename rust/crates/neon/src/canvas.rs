@@ -80,13 +80,13 @@ unsafe extern "system" {
     fn DrawTextW(dc: H, text: *const u16, len: i32, r: *mut Rect, flags: u32) -> i32;
 }
 
-const BG: u32 = 0x080914;
-const SURFACE: u32 = 0x14162b;
-const BORDER: u32 = 0x2b304b;
-const WHITE: u32 = 0xf3f6ff;
-const MUTED: u32 = 0xa7afd0;
-const CYAN: u32 = 0x44ffdf;
-const PURPLE: u32 = 0xaa87ff;
+pub(crate) const BG: u32 = 0x080914;
+pub(crate) const SURFACE: u32 = 0x14162b;
+pub(crate) const BORDER: u32 = 0x2b304b;
+pub(crate) const WHITE: u32 = 0xf3f6ff;
+pub(crate) const MUTED: u32 = 0xa7afd0;
+pub(crate) const CYAN: u32 = 0x44ffdf;
+pub(crate) const PURPLE: u32 = 0xaa87ff;
 const BUTTONS: [(i32, i32); 3] = [(36, 188), (236, 166), (414, 145)];
 
 fn cap_width(key: &str, max: i32) -> i32 {
@@ -97,7 +97,7 @@ fn cap_width(key: &str, max: i32) -> i32 {
         width
     }
 }
-fn bgr(c: u32) -> u32 {
+pub(crate) fn bgr(c: u32) -> u32 {
     (c & 0xff00) | ((c & 255) << 16) | (c >> 16)
 }
 fn mix(a: u32, b: u32, n: i32, total: i32) -> u32 {

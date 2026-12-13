@@ -5,17 +5,22 @@ The fixture caller independently inspects all durable bytes and receipts.
 """
 import ctypes as C
 from ctypes import wintypes as W
+from collections import Counter
+import hashlib
+import struct
 import subprocess
 import time
+import zlib
 
 U = C.WinDLL("user32", use_last_error=True)
+G = C.WinDLL("gdi32", use_last_error=True)
 P = C.c_size_t
 I = C.c_ssize_t
 ENUM = C.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)
 
 
-def api(name, restype, *args):
-    fn = getattr(U, name)
+def api(name, restype, *args, dll=U):
+    fn = getattr(dll, name)
     fn.restype = restype
     fn.argtypes = args
     return fn
@@ -36,6 +41,41 @@ get_client = api("GetClientRect", W.BOOL, W.HWND, C.POINTER(W.RECT))
 client_to_screen = api("ClientToScreen", W.BOOL, W.HWND, C.POINTER(W.POINT))
 get_dpi = api("GetDpiForWindow", W.UINT, W.HWND)
 set_dpi = api("SetThreadDpiAwarenessContext", W.HANDLE, W.HANDLE)
+get_dc = api("GetDC", W.HDC, W.HWND)
+release_dc = api("ReleaseDC", C.c_int, W.HWND, W.HDC)
+print_window = api("PrintWindow", W.BOOL, W.HWND, W.HDC, W.UINT)
+get_object = api("GetObjectW", C.c_int, W.HANDLE, C.c_int, C.c_void_p, dll=G)
+select_object = api("SelectObject", W.HANDLE, W.HDC, W.HANDLE, dll=G)
+text_extent = api("GetTextExtentPoint32W", W.BOOL, W.HDC, W.LPCWSTR,
+                  C.c_int, C.POINTER(W.SIZE), dll=G)
+create_dc = api("CreateCompatibleDC", W.HDC, W.HDC, dll=G)
+create_dib = api("CreateDIBSection", W.HANDLE, W.HDC, C.c_void_p, W.UINT,
+                 C.POINTER(C.c_void_p), W.HANDLE, W.DWORD, dll=G)
+delete_dc = api("DeleteDC", W.BOOL, W.HDC, dll=G)
+delete_object = api("DeleteObject", W.BOOL, W.HANDLE, dll=G)
+system_parameters = api("SystemParametersInfoW", W.BOOL, W.UINT, W.UINT, C.c_void_p, W.UINT)
+
+
+class HighContrast(C.Structure):
+    _fields_ = [("size", W.UINT), ("flags", W.DWORD), ("scheme", C.c_void_p)]
+
+
+def high_contrast():
+    info = HighContrast()
+    info.size = C.sizeof(info)
+    return not system_parameters(0x42, info.size, C.byref(info), 0) or bool(info.flags & 1)
+
+
+def png_bytes(width, height, rgb):
+    def chunk(kind, data):
+        return (struct.pack(">I", len(data)) + kind + data +
+                struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff))
+
+    stride = width * 3
+    rows = b"".join(b"\0" + rgb[i:i + stride] for i in range(0, len(rgb), stride))
+    return (b"\x89PNG\r\n\x1a\n" +
+            chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)) +
+            chunk(b"IDAT", zlib.compress(rows, 6)) + chunk(b"IEND", b""))
 
 ROOT, CONNECT, INIT, MODEL, WAV, PLAN, ADD, LIST = range(101, 109)
 REFRESH, RUN, CANCEL, RECOVER, RETRY, VERIFY, OUTPUT, EXPORT, STATUS, DETAIL, PROGRESS = range(109, 120)
@@ -47,9 +87,13 @@ def check(condition, message):
 
 
 class Window:
-    def __init__(self, exe):
+    def __init__(self, exe, layout_dpi=None):
         check(set_dpi(C.c_void_p(-4)), "Cannot use physical pixel coordinates")
-        self.process = subprocess.Popen([str(exe), "--recognition-queue"])
+        self.layout_dpi = layout_dpi
+        args = [str(exe), "--recognition-queue"]
+        if layout_dpi is not None:
+            args += ["--ci", "--layout-dpi", str(layout_dpi)]
+        self.process = subprocess.Popen(args)
         self.hwnd = None
         self.clicks = 0
         try:
@@ -153,11 +197,94 @@ class Window:
                       f"Overlapping controls {prev}, {id}")
             rects.append((id, x, y, r, b))
         dpi = get_dpi(self.hwnd)
-        check(dpi > 0 and client.right == 764 * dpi // 96
-              and client.bottom == 570 * dpi // 96,
-              "Unexpected DPI-aware client area")
-        return {"dpi": dpi, "client": [client.right, client.bottom],
-                "controls": len(rects), "overlaps": 0}
+        candidates = [self.layout_dpi] if self.layout_dpi else range(1, dpi + 1)
+        scales = [d for d in candidates
+                  if client.right == 764 * d // 96 and client.bottom == 570 * d // 96]
+        check(len(scales) == 1 and dpi > 0, "Unexpected DPI-aware client area")
+        layout_dpi = scales[0]
+        labels = {CONNECT, INIT, PLAN, ADD, REFRESH, RUN, CANCEL, RECOVER,
+                  RETRY, VERIFY, EXPORT, 201, 202, 203, 204, 205}
+        for id, x, y, r, b in rects:
+            hwnd = self.control(id)
+            font = self.message(hwnd, 0x31)  # WM_GETFONT
+            logfont = C.create_string_buffer(92)  # LOGFONTW
+            check(font and get_object(font, len(logfont), logfont) == len(logfont),
+                  f"Missing scalable font {id}")
+            height, = struct.unpack_from("<i", logfont.raw)
+            check(height == -(14 * layout_dpi // 96), f"Wrong font scale for {id}")
+            if id in labels:
+                dc = get_dc(hwnd)
+                check(dc, f"Cannot measure label {id}")
+                old = select_object(dc, font)
+                try:
+                    label = self.text(id)
+                    size = W.SIZE()
+                    check(old and text_extent(dc, label, len(label), C.byref(size)),
+                          f"Cannot measure label {id}")
+                    padding = 8 if id < 200 else 0
+                    check(size.cx <= r - x - padding and size.cy <= b - y,
+                          f"Clipped label {id}: {label}, text {(size.cx, size.cy)}, "
+                          f"control {(r-x, b-y)}")
+                finally:
+                    if old:
+                        select_object(dc, old)
+                    release_dc(hwnd, dc)
+        return {"dpi": dpi, "layout_dpi": layout_dpi, "client": [client.right, client.bottom],
+                "controls": len(rects), "overlaps": 0, "labels_fitted": len(labels),
+                "fonts_checked": len(rects), "preview_only": self.layout_dpi is not None}
+
+    def capture(self, path):
+        # Print only the owned HWND (including its actual native children).
+        # No desktop screenshot, no synthetic drawing of the application.
+        geo = self.geometry()
+        width, height = geo["client"]
+        dc = create_dc(None)
+        check(dc, "Cannot allocate capture DC")
+        bits = C.c_void_p()
+        header = C.create_string_buffer(struct.pack("<IiiHHIIiiII", 40, width, -height, 1, 32,
+                             0, width * height * 4, 0, 0, 0, 0))
+        bitmap = None
+        old = None
+        try:
+            bitmap = create_dib(dc, header, 0, C.byref(bits), None, 0)
+            check(bitmap and bits.value, "Cannot allocate capture DIB")
+            old = select_object(dc, bitmap)
+            check(old, "Cannot select capture DIB")
+            high = high_contrast()
+            for flags in (3, 1):
+                C.memset(bits, 0, width * height * 4)
+                if not print_window(self.hwnd, dc, flags):
+                    continue
+                raw = C.string_at(bits, width * height * 4)
+                rgb = bytearray(width * height * 3)
+                rgb[0::3], rgb[1::3], rgb[2::3] = raw[2::4], raw[1::4], raw[0::4]
+                colors = Counter(zip(rgb[0::3], rgb[1::3], rgb[2::3]))
+                if high:
+                    valid = len(colors) >= 8
+                else:
+                    # Exact shared Neon background, surface, border and
+                    # cyan text/edges must all occur in the captured window.
+                    valid = (colors[(8, 9, 20)] > 1000 and
+                             colors[(20, 22, 43)] > 1000 and
+                             colors[(43, 48, 75)] > 30 and
+                             colors[(68, 255, 223)] > 20 and len(colors) >= 16)
+                if valid:
+                    break
+            else:
+                raise AssertionError("Blank/clipped or wrong-theme native recognition frame")
+            data = png_bytes(width, height, rgb)
+            with path.open("xb") as file:
+                file.write(data)
+            return {"file": path.name, "sha256": hashlib.sha256(data).hexdigest(),
+                    "width": width, "height": height, "colors": len(colors),
+                    "theme": "system-high-contrast" if high else "neon",
+                    "capture_flags": flags}
+        finally:
+            if old:
+                select_object(dc, old)
+            if bitmap:
+                delete_object(bitmap)
+            delete_dc(dc)
 
     def abort(self):
         if self.process.poll() is None:

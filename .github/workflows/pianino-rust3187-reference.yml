@@ -139,5 +139,6 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/*.wav
             ${{ runner.temp }}/reference3187/proof/*.mid
             ${{ runner.temp }}/reference3187/proof/*.zip
+            ${{ runner.temp }}/reference3187/proof/recognition-*.png
             ${{ runner.temp }}/reference3187/proof/window/*.png
             ${{ runner.temp }}/reference3187/proof/window/*.json

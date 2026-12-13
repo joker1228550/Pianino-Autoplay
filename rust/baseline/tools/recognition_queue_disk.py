@@ -62,6 +62,7 @@ def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
     if ui:
         ui.click(rw.ADD)
         ui.expect_row(job_id, 1, "Ожидает запуска")
+        captures = [ui.capture(output.parent / "recognition-queued.png")]
     else:
         command(exe, "--recognition-add", queue, job_id, wav, input_sha)
     command(exe, "--recognition-add", queue, OTHER, wav, input_sha, code=3)
@@ -164,6 +165,7 @@ def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
         ui.click(rw.VERIFY)
         ui.wait(lambda: ui.enabled(rw.EXPORT) and digest(actual) in ui.text(rw.STATUS),
                 "verified actual MIDI")
+        captures.append(ui.capture(output.parent / "recognition-ready.png"))
     checked = command(exe, "--recognition-check-result", queue, job_id, final_attempt)
     require("status=verified\n" in checked and "notes=53\n" in checked and
             f"result.sha256={digest(actual)}\n" in checked, "Wrong verified result")
@@ -231,7 +233,7 @@ def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
             "worker_sha256": digest(exe.read_bytes()),
             "exact_result": True, "auto_activation": False,
             "tamper_refused": True, "external_recovery": True,
-            "inference_windows": windows,
+            "inference_windows": windows, "captures": captures,
         }
         print("M1_RECOGNITION_WINDOW_PASS real controls, interrupted worker recovery, actual progress, pinned inference and detached export")
     return proof
@@ -247,6 +249,19 @@ if __name__ == "__main__":
         neon = paths[7]
         with Window(neon) as ui:
             result = run(exe, model, wav, expected, queue, output, ui, neon)
+        # These are real controls and font metrics, not a claim about
+        # changing the physical DPI of the runner's monitor.
+        import recognition_window as rw
+        previews = []
+        for dpi in (96, 120, 144):
+            with Window(neon, layout_dpi=dpi) as preview:
+                geo = preview.geometry()
+                preview.click(rw.INIT)
+                require("Стенд масштаба" in preview.text(rw.STATUS),
+                        "Layout preview accepted a write operation")
+                previews.append(geo)
+        result["native_ui"]["layout_previews"] = previews
+        print("M1_RECOGNITION_NEON_PASS native frames and 96/120/144 layout previews")
     else:
         result = run(exe, model, wav, expected, queue, output)
     with proof.open("x", encoding="utf-8") as file:

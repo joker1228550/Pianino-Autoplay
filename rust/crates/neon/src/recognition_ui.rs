@@ -173,6 +173,22 @@ impl Progress {
     }
 }
 
+/// Fit the shared logical recognition layout into a monitor's available
+/// client area without exceeding its requested scale. Native DPI remains
+/// separate from this effective layout DPI.
+pub const CLIENT_WIDTH: i32 = 764;
+pub const CLIENT_HEIGHT: i32 = 570;
+
+pub fn fit_dpi(requested: u32, width: i32, height: i32) -> u32 {
+    let limit = |available: i32, logical: i32| {
+        ((i64::from(available.max(1)) * 96) / i64::from(logical)).max(1) as u32
+    };
+    requested
+        .max(1)
+        .min(limit(width, CLIENT_WIDTH))
+        .min(limit(height, CLIENT_HEIGHT))
+}
+
 fn hex(s: &str, length: usize) -> bool {
     s.len() == length
         && s.bytes()
@@ -291,6 +307,25 @@ mod tests {
         job.phase = Phase::Ready;
         assert!(job.allows(Action::Verify, false));
         assert!(!job.allows(Action::Retry, false));
+    }
+
+    #[test]
+    fn monitor_fit_keeps_every_control_inside_the_available_client() {
+        for dpi in [96, 120, 144, 192, 240, 288] {
+            for (width, height) in [(764, 570), (1024, 650), (1920, 1040), (2560, 1440)] {
+                let actual = fit_dpi(dpi, width, height);
+                assert!(actual <= dpi);
+                assert!(CLIENT_WIDTH * actual as i32 / 96 <= width);
+                assert!(CLIENT_HEIGHT * actual as i32 / 96 <= height);
+                if actual < dpi {
+                    let next = actual as i32 + 1;
+                    assert!(CLIENT_WIDTH * next / 96 > width - 1
+                        || CLIENT_HEIGHT * next / 96 > height - 1);
+                }
+            }
+        }
+        assert_eq!(fit_dpi(144, 800, 600), 100);
+        assert_eq!(fit_dpi(120, 1200, 800), 120);
     }
 
     #[test]

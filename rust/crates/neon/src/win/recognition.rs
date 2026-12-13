@@ -1,8 +1,10 @@
 //! M1.89: local, explicit recognition window. The CLI owns every durable
 //! transition. The GUI only starts the adjacent Rust worker, never a shell.
 use super::*;
+mod theme;
 use crate::recognition_ui::{self as protocol, Action, Job, Progress};
 use std::{
+    cell::Cell,
     ffi::OsString,
     io::{BufRead, BufReader},
     os::windows::{ffi::OsStringExt, process::CommandExt},
@@ -36,6 +38,11 @@ const PROGRESS: usize = 119;
 unsafe extern "system" {
     fn GetDlgItem(hwnd: Handle, id: i32) -> Handle;
     fn EnableWindow(hwnd: Handle, enable: i32) -> i32;
+    fn IsWindowEnabled(hwnd: Handle) -> i32;
+    fn GetWindowLongW(hwnd: Handle, index: i32) -> i32;
+    fn MonitorFromWindow(hwnd: Handle, flags: u32) -> Handle;
+    fn GetMonitorInfoW(monitor: Handle, info: *mut MonitorInfo) -> i32;
+    fn GetWindowRect(hwnd: Handle, rect: *mut Rect) -> i32;
     fn GetWindowTextLengthW(hwnd: Handle) -> i32;
     fn GetWindowTextW(hwnd: Handle, text: *mut u16, max: i32) -> i32;
     fn DestroyWindow(hwnd: Handle) -> i32;
@@ -110,6 +117,7 @@ struct Panel {
 
 thread_local! {
     static PANEL: RefCell<Option<Panel>> = const { RefCell::new(None) };
+    static PREVIEW_DPI: Cell<Option<u32>> = const { Cell::new(None) };
 }
 
 fn companion() -> Result<PathBuf> {
@@ -253,8 +261,22 @@ fn item(hwnd: Handle, id: usize) -> Handle {
 }
 
 fn put(hwnd: Handle, id: usize, value: &str) {
-    // SAFETY: the temporary NUL-terminated string lives through the call.
-    unsafe { SetWindowTextW(item(hwnd, id), wide(value).as_ptr()) };
+    let child = item(hwnd, id);
+    let value = wide(value);
+    // Avoid re-painting the same native text four times per second.
+    // SAFETY: the local UTF-16 buffers live through the synchronous calls.
+    unsafe {
+        let n = GetWindowTextLengthW(child);
+        if n >= 0 && n as usize + 1 == value.len() {
+            let mut previous = vec![0u16; value.len()];
+            if GetWindowTextW(child, previous.as_mut_ptr(), value.len() as i32) == n
+                && previous == value
+            {
+                return;
+            }
+        }
+        SetWindowTextW(child, value.as_ptr());
+    }
 }
 
 fn path(hwnd: Handle, id: usize) -> Result<PathBuf> {
@@ -282,8 +304,25 @@ fn selected(hwnd: Handle) -> Option<usize> {
 }
 
 fn enabled(hwnd: Handle, id: usize, value: bool) {
+    let child = item(hwnd, id);
     // SAFETY: the child is owned by this UI thread.
-    unsafe { EnableWindow(item(hwnd, id), i32::from(value)) };
+    unsafe {
+        if (IsWindowEnabled(child) != 0) != value {
+            EnableWindow(child, i32::from(value));
+        }
+    }
+}
+
+// Read-only edit controls preserve keyboard focus, copy, and legible text
+// while the root/source is locked by an active command.
+fn readonly(hwnd: Handle, id: usize, value: bool) {
+    let child = item(hwnd, id);
+    // SAFETY: EM_SETREADONLY carries a Boolean and no pointer.
+    unsafe {
+        if (GetWindowLongW(child, -16) & 0x800 != 0) != value {
+            SendMessageW(child, 0xcf, usize::from(value), 0);
+        }
+    }
 }
 
 fn notice(hwnd: Handle, text: &str) {
@@ -306,13 +345,13 @@ impl Panel {
         let stopped = self.worker.is_none();
         let bound = self.root.is_some() && path(hwnd, ROOT).ok().as_deref() == self.root.as_deref();
         let usable = self.fresh && idle && bound;
-        enabled(hwnd, ROOT, idle && stopped);
+        readonly(hwnd, ROOT, !(idle && stopped));
         enabled(hwnd, CONNECT, idle && stopped);
         enabled(hwnd, INIT, idle && stopped);
         enabled(hwnd, REFRESH, idle && bound);
-        enabled(hwnd, MODEL, idle && stopped);
-        enabled(hwnd, WAV, idle && stopped);
-        enabled(hwnd, OUTPUT, idle && stopped);
+        readonly(hwnd, MODEL, !(idle && stopped));
+        readonly(hwnd, WAV, !(idle && stopped));
+        readonly(hwnd, OUTPUT, !(idle && stopped));
         enabled(hwnd, PLAN, usable && stopped);
         enabled(
             hwnd,
@@ -433,6 +472,9 @@ impl Panel {
     }
 
     fn dispatch(&mut self, hwnd: Handle, id: usize) -> Result<()> {
+        if PREVIEW_DPI.get().is_some() {
+            return Err("Стенд масштаба: операции с файлами отключены.".into());
+        }
         if self.pending.is_some() {
             return Err("Предыдущая команда ещё выполняется.".into());
         }
@@ -671,7 +713,7 @@ struct Control {
 const BASE: u32 = 0x50000000; // WS_CHILD | WS_VISIBLE
 const TAB: u32 = 0x00010000;
 const EDIT: u32 = TAB | 0x00800000 | 0x0080;
-const BUTTON: u32 = TAB;
+const BUTTON: u32 = TAB | 0xb; // BS_OWNERDRAW; native button semantics
 const LIST_STYLE: u32 = TAB | 0x00800000 | 0x00200000 | 0x0101;
 
 fn controls() -> [Control; 24] {
@@ -771,19 +813,64 @@ fn scale(v: i32, dpi: u32) -> i32 {
 const WINDOW_STYLE: u32 = 0x00ca0000;
 const WINDOW_EX: u32 = 0x10000;
 
-fn resize_client(hwnd: Handle, dpi: u32) {
-    let mut rect = Rect {
-        l: 0,
-        t: 0,
-        r: scale(764, dpi),
-        b: scale(570, dpi),
+#[repr(C)]
+struct MonitorInfo {
+    size: u32,
+    monitor: Rect,
+    work: Rect,
+    flags: u32,
+}
+
+fn work_area(hwnd: Handle) -> Option<Rect> {
+    let mut info = MonitorInfo {
+        size: size_of::<MonitorInfo>() as u32,
+        monitor: Rect::default(),
+        work: Rect::default(),
+        flags: 0,
     };
-    // SAFETY: AdjustWindowRectExForDpi mutates only this owned RECT.
+    // SAFETY: MonitorFromWindow selects the nearest monitor and
+    // GetMonitorInfoW fills only the supplied MONITORINFO.
     unsafe {
-        if AdjustWindowRectExForDpi(&mut rect, WINDOW_STYLE, 0, WINDOW_EX, dpi) != 0 {
-            SetWindowPos(hwnd, 0, 0, 0, rect.r - rect.l, rect.b - rect.t, 0x16);
+        let monitor = MonitorFromWindow(hwnd, 2);
+        (monitor != 0 && GetMonitorInfoW(monitor, &mut info) != 0).then_some(info.work)
+    }
+}
+
+fn resize_client(hwnd: Handle, os_dpi: u32) -> u32 {
+    let mut frame = Rect::default();
+    // SAFETY: AdjustWindowRectExForDpi mutates only this owned RECT.
+    if unsafe { AdjustWindowRectExForDpi(&mut frame, WINDOW_STYLE, 0, WINDOW_EX, os_dpi) } == 0 {
+        return os_dpi;
+    }
+    let work = work_area(hwnd);
+    let preview = PREVIEW_DPI.get();
+    let dpi = preview.unwrap_or_else(|| {
+        work.map_or(os_dpi, |w| {
+            protocol::fit_dpi(
+                os_dpi,
+                w.r - w.l - (frame.r - frame.l) - 8,
+                w.b - w.t - (frame.b - frame.t) - 8,
+            )
+        })
+    });
+    let width = scale(protocol::CLIENT_WIDTH, dpi) + frame.r - frame.l;
+    let height = scale(protocol::CLIENT_HEIGHT, dpi) + frame.b - frame.t;
+    // Native windows are kept inside the current monitor's work area.
+    // The explicit, read-only layout preview can exceed the physical
+    // display, so that CI may check 120/144-DPI geometry independently.
+    unsafe {
+        let mut pos = Rect::default();
+        if let Some(w) = work.filter(|_| preview.is_none())
+            && GetWindowRect(hwnd, &mut pos) != 0
+        {
+            let x = pos.l.clamp(w.l, (w.r - width).max(w.l));
+            let y = pos.t.clamp(w.t, (w.b - height).max(w.t));
+            SetWindowPos(hwnd, 0, x, y, width, height, 0x14);
+        } else {
+            SetWindowPos(hwnd, 0, 0, 0, width, height, 0x16);
         }
     }
+    dpi
 }
 
 fn layout(hwnd: Handle, dpi: u32) {
@@ -832,6 +919,9 @@ fn layout(hwnd: Handle, dpi: u32) {
 }
 
 extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
+    if let Some(result) = theme::message(hwnd, msg, wp, lp) {
+        return result;
+    }
     match msg {
         0x111 => {
             let id = wp & 0xffff;
@@ -880,8 +970,7 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             // SAFETY: WM_DPICHANGED provides a live RECT for this dispatch.
             let r = unsafe { &*(lp as *const Rect) };
             unsafe { SetWindowPos(hwnd, 0, r.l, r.t, r.r - r.l, r.b - r.t, 0x14) };
-            let dpi = (wp & 0xffff) as u32;
-            resize_client(hwnd, dpi);
+            let dpi = resize_client(hwnd, (wp & 0xffff) as u32);
             layout(hwnd, dpi);
             return 0;
         }
@@ -917,6 +1006,18 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
 }
 
 pub(super) fn launch(values: &[OsString]) -> Result<()> {
+    let values = if let [ci, flag, dpi] = values
+        && ci == "--ci"
+        && flag == "--layout-dpi"
+    {
+        let dpi = dpi.to_str().and_then(|n| n.parse::<u32>().ok())
+            .filter(|n| matches!(n, 96 | 120 | 144))
+            .ok_or("Допустимые масштабы стенда: 96, 120, 144.")?;
+        PREVIEW_DPI.set(Some(dpi));
+        &[][..]
+    } else {
+        values
+    };
     if !matches!(values.len(), 0 | 2) {
         return Err("Использование: --recognition-queue [корень модель]".into());
     }
@@ -952,7 +1053,7 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
             module,
             icon: 0,
             cursor: LoadCursorW(0, 32512),
-            background: 6,
+            background: 0, // WM_ERASEBKGND uses the shared Neon palette
             menu: null(),
             name: class.as_ptr(),
             small: 0,
@@ -963,7 +1064,11 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
         let hwnd = CreateWindowExW(
             WINDOW_EX,
             class.as_ptr(),
-            wide("Pianino Studio · Распознавание").as_ptr(),
+            wide(if PREVIEW_DPI.get().is_some() {
+                "Pianino Studio · Стенд масштаба"
+            } else {
+                "Pianino Studio · Распознавание"
+            }).as_ptr(),
             WINDOW_STYLE,
             i32::MIN,
             i32::MIN,
@@ -977,8 +1082,7 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
         if hwnd == 0 {
             return Err("Не удалось создать окно распознавания.".into());
         }
-        let dpi = GetDpiForWindow(hwnd).max(96);
-        resize_client(hwnd, dpi);
+        let dpi = resize_client(hwnd, GetDpiForWindow(hwnd).max(96));
         for c in controls() {
             let child = CreateWindowExW(
                 0,
@@ -999,6 +1103,7 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
                 return Err("Не удалось создать элементы очереди.".into());
             }
         }
+        theme::refresh(hwnd);
         layout(hwnd, dpi);
         for id in [ROOT, MODEL, WAV, OUTPUT] {
             SendMessageW(item(hwnd, id), 0xc5, 32767, 0);

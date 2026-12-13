@@ -125,10 +125,32 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
                 or native.get("attempts") != 3
                 or ui.get("geometry", {}).get("controls") != 24
                 or ui.get("geometry", {}).get("overlaps") != 0
+                or ui.get("geometry", {}).get("labels_fitted") != 16
+                or ui.get("geometry", {}).get("fonts_checked") != 24
                 or ui.get("clicks", 0) < 14
                 or ui.get("neon_sha256") != digest(exe)
                 or ui.get("worker_sha256") != digest(worker)):
             raise ValueError("missing exact native recognition window/worker receipt")
+        previews = ui.get("layout_previews", [])
+        if ([p.get("layout_dpi") for p in previews] != [96, 120, 144]
+                or any(p.get("preview_only") is not True or p.get("controls") != 24
+                       or p.get("overlaps") != 0 or p.get("labels_fitted") != 16
+                       or p.get("fonts_checked") != 24
+                       or p.get("client") != [764 * p["layout_dpi"] // 96,
+                                               570 * p["layout_dpi"] // 96]
+                       for p in previews)):
+            raise ValueError("missing recognition layout preview evidence")
+        captures = ui.get("captures", [])
+        if [p.get("file") for p in captures] != ["recognition-queued.png", "recognition-ready.png"]:
+            raise ValueError("missing recognition window frames")
+        for p in captures:
+            data = (worker_receipt.parent / p["file"]).read_bytes()
+            if (len(data) < 24 or not data.startswith(b"\x89PNG\r\n\x1a\n")
+                    or digest(data) != p.get("sha256")
+                    or p.get("theme") not in ("neon", "system-high-contrast")
+                    or p.get("colors", 0) < 8
+                    or struct.unpack_from(">II", data, 16) != (p.get("width"), p.get("height"))):
+                raise ValueError("recognition window frame does not match receipt")
         if len(worker) < 64 or worker[:2] != b"MZ":
             raise ValueError("expected Windows recognition worker")
         offset, = struct.unpack_from("<I", worker, 60)
