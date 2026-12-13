@@ -641,11 +641,81 @@ impl Library {
         })
     }
 
-    /// Publish only the index. The caller owns staging and rollback of files.
-    pub fn apply_merge(&mut self, plan: Merge) -> Result<(), String> {
+    /// Retry only the pending archive groups. The report supplies local IDs
+    /// and the hashes accepted at import time, never paths or replacement songs.
+    pub fn merge_pending_sets(
+        &mut self,
+        expected: &[(Id, [u8; 32])],
+        groups: &[Membership],
+    ) -> Result<usize, String> {
+        if expected.len() > LIMIT {
+            return Err(FULL.into());
+        }
+        if groups.len() > SET_LIMIT {
+            return Err(SET_FULL.into());
+        }
+        self.verify_current()?;
+        if groups.is_empty() {
+            return Ok(0);
+        }
+        // Validate row ranges, names and link limits on a private copy before
+        // opening any source. Keep each row so repeated IDs preserve ZIP order.
+        let ids: Vec<_> = expected.iter().map(|&(id, _)| id).collect();
+        let mut next = self.index.clone();
+        next.merge_sets(groups, &ids)?;
+        let mut members = HashSet::new();
+        for &row in groups.iter().flat_map(|g| &g.rows) {
+            let &(id, hash) = expected.get(row).ok_or(UNKNOWN)?;
+            let i = self
+                .songs()
+                .binary_search_by_key(&id, |s| s.id)
+                .map_err(|_| "Композиция удалена. Состав подборок не изменён.")?;
+            // Even an alias of an already checked ID must have its own valid
+            // digest. Unreferenced rows may have been changed or removed.
+            if self.songs()[i].digest != hash {
+                return Err(
+                    "После импорта композиция изменилась. Состав подборок не изменён.".into(),
+                );
+            }
+            members.insert(i);
+        }
+        if members
+            .into_iter()
+            .any(|i| !source_matches(&self.songs()[i]))
+        {
+            return Err("Исходный файл изменён или недоступен. Состав подборок не изменён.".into());
+        }
+        let created = next.sets.len() - self.sets().len();
+        // commit rechecks the revision while it owns the publication stage.
+        self.commit(next)?;
+        Ok(created)
+    }
+
+    fn check_merge(&self, plan: &Merge) -> Result<(), String> {
         if plan.path != self.path || plan.revision != self.revision {
             return Err(CONFLICT.into());
         }
+        Ok(())
+    }
+
+    /// Keep the staged songs and their IDs when the sidecars need a retry.
+    /// Restore the complete pre-import group state, including hidden undo slots.
+    /// Do not re-read any sources or reassign rows after staging.
+    pub fn without_pending_sets(&self, mut plan: Merge) -> Result<Merge, String> {
+        self.check_merge(&plan)?;
+        plan.next.sets.clone_from(&self.index.sets);
+        plan.next.next_set = self.index.next_set;
+        plan.next.exclusion.clone_from(&self.index.exclusion);
+        plan.next.orders.clone_from(&self.index.orders);
+        plan.next.reconcile_orders();
+        plan.created_sets = 0;
+        plan.encoded = plan.next.encode()?;
+        Ok(plan)
+    }
+
+    /// Publish only the index. The caller owns staging and rollback of files.
+    pub fn apply_merge(&mut self, plan: Merge) -> Result<(), String> {
+        self.check_merge(&plan)?;
         self.publish(plan.next, Some(plan.encoded))
     }
 }
@@ -1159,15 +1229,17 @@ impl Library {
         self.publish(next, None)
     }
 
+    /// Check the bounded, checksummed on-disk revision without writing.
+    pub fn verify_current(&self) -> Result<(), String> {
+        if read(&self.path)?.as_deref().map(digest) != self.revision {
+            return Err(CONFLICT.into());
+        }
+        Ok(())
+    }
+
     fn publish(&mut self, next: Index, encoded: Option<Vec<u8>>) -> Result<(), String> {
-        let verify = || {
-            if read(&self.path)?.as_deref().map(digest) != self.revision {
-                return Err(CONFLICT);
-            }
-            Ok(())
-        };
         if next == self.index {
-            return verify().map_err(Into::into);
+            return self.verify_current();
         }
         let data = match encoded {
             Some(data) => data,
@@ -1190,24 +1262,25 @@ impl Library {
             }
             _ => ACCESS,
         })?;
-        let result = (|| {
+        let result: Result<(), String> = (|| {
             file.write_all(&data)
                 .and_then(|_| file.sync_all())
                 .map_err(|_| ACCESS)?;
             drop(file);
-            verify()?;
+            self.verify_current()?;
             if self.revision.is_none() {
-                fs::hard_link(&stage, &self.path).map_err(|_| ACCESS)
+                fs::hard_link(&stage, &self.path).map_err(|_| ACCESS)?;
             } else {
                 if fs::metadata(&self.path)
                     .map_err(|_| ACCESS)?
                     .permissions()
                     .readonly()
                 {
-                    return Err(ACCESS);
+                    return Err(ACCESS.into());
                 }
-                fs::rename(&stage, &self.path).map_err(|_| ACCESS)
+                fs::rename(&stage, &self.path).map_err(|_| ACCESS)?;
             }
+            Ok(())
         })();
         if result.is_err() || self.revision.is_none() {
             let _ = fs::remove_file(stage);

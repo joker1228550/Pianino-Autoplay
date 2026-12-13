@@ -1,5 +1,5 @@
-//! A preview owns the exact snapshot that was checked. Only Apply can
-//! publish it. The reader owns no handles to the UI or to the live index.
+//! Apply publishes a checked preview. Retry works from the last import
+//! report and reopens the index, which may have changed since that import.
 use super::*;
 use crate::bundle::{self, Plan, Summary};
 
@@ -13,6 +13,7 @@ pub enum Command {
     Prev,
     Next,
     Apply,
+    Retry,
 }
 use Command::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,6 +31,7 @@ pub enum Stage {
 enum Outcome {
     Prepared(Box<Plan>),
     Applied(Box<Library>, Summary),
+    Retried(Box<Library>, Summary),
     Saved,
 }
 pub struct Transfer {
@@ -39,6 +41,7 @@ pub struct Transfer {
     pub offset: usize,
     pub message: String,
     pub saved: bool,
+    pub retried: bool,
     pub last: bool,
     plan: Option<Plan>,
     job: Option<JoinHandle<Result<Outcome, String>>>,
@@ -53,6 +56,7 @@ impl Transfer {
             offset: 0,
             message: String::new(),
             saved: false,
+            retried: false,
             last,
             plan: None,
             job: None,
@@ -114,6 +118,7 @@ pub(super) fn metric(app: &App, p: &Panel, k: usize) -> isize {
         258 => app.last_import.is_some() as isize,
         259 => t.saved as isize,
         260 => (t.stage == Stage::Error && !t.message.is_empty()) as isize,
+        287 => s.is_some_and(Summary::incomplete) as isize,
         _ => -1,
     }
 }
@@ -130,31 +135,47 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
         .unwrap()
         .join()
         .unwrap_or_else(|_| Err("Проверка или запись прервалась.".into()));
-    match result {
-        Err(e) => t.error(e),
+    let imported = match result {
+        Err(e) => {
+            t.error(e);
+            None
+        }
         Ok(Outcome::Prepared(plan)) => {
             t.summary = Some(plan.summary.clone());
             t.plan = Some(*plan);
             t.stage = Stage::Preview;
             t.focus = Apply;
+            None
         }
         Ok(Outcome::Applied(lib, s)) => {
             t.stage = Stage::Done;
             t.focus = Leave;
-            if s.importing {
-                app.last_import = Some(s);
-                t.last = true;
-                let keep = p.view.selected(&p.lib);
-                p.lib = *lib;
-                p.rebuild(keep);
-                p.focus = Archive;
-            }
+            s.importing.then_some((lib, s))
+        }
+        Ok(Outcome::Retried(lib, s)) => {
+            t.stage = Stage::Report;
+            t.offset = 0;
+            t.retried = true;
+            t.focus = Apply;
+            Some((lib, s))
         }
         Ok(Outcome::Saved) => {
             t.saved = true;
             t.stage = Stage::Report;
             t.focus = Leave;
+            None
         }
+    };
+    if let Some((lib, s)) = imported {
+        // An import can finish with fewer completed operations than its
+        // preview. Both views must show the actual result, never the plan.
+        t.summary = Some(s.clone());
+        app.last_import = Some(s);
+        t.last = true;
+        let keep = p.view.selected(&p.lib);
+        p.lib = *lib;
+        p.rebuild(keep);
+        p.focus = Archive;
     }
     invalidate(hwnd)
 }
@@ -233,11 +254,32 @@ fn act(hwnd: Handle, app: &mut App, a: Command, n: usize) -> Result<(), String> 
         Apply => {
             if let Some(plan) = t.plan.take() {
                 let mut lib = Box::new(p.lib.clone());
+                let missing_info = app.ci
+                    && std::env::var_os("PIANINO_CI_MISSING_INFO").as_deref()
+                        == Some(std::ffi::OsStr::new("1"));
                 t.spawn(hwnd, Stage::Applying, move || {
-                    let s = plan.apply(&mut lib)?;
+                    let s = if missing_info {
+                        plan.apply_without_first_info(&mut lib)?
+                    } else {
+                        plan.apply(&mut lib)?
+                    };
                     Ok(Outcome::Applied(lib, s))
                 })?;
             }
+        }
+        Retry => {
+            let Some(report) = t.summary.as_ref().filter(|s| s.incomplete()) else {
+                return Ok(());
+            };
+            let report = report.clone();
+            let dir = p.lib.directory().to_path_buf();
+            let stop = t.stop.clone();
+            t.saved = false;
+            t.spawn(hwnd, Stage::Applying, move || {
+                let mut lib = Box::new(Library::open(dir)?);
+                let updated = report.retry(&mut lib, &stop)?;
+                Ok(Outcome::Retried(lib, updated))
+            })?;
         }
     }
     Ok(())

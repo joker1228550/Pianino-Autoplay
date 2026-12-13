@@ -173,12 +173,7 @@ public sealed class PianinoWindowProbe {
         CheckOwner();
         const uint noChildren = 0x0040, updateNow = 0x0100;
         bool oversized = width > GetSystemMetrics(78) || height > GetSystemMetrics(79);
-        if (oversized) {
-            // Off-desktop pixels rely on the compositor. A synchronous redraw
-            // of the visible region alone can leave an oversized capture black.
-            // Keep the original settling interval and all edge/hash checks.
-            Thread.Sleep(130);
-        } else {
+        if (!oversized) {
             if (!RedrawWindow(handle, IntPtr.Zero, IntPtr.Zero, noChildren | updateNow))
                 throw new InvalidOperationException("Could not repaint the resized client.");
             if (GetUpdateRect(handle, IntPtr.Zero, false)) return false;
@@ -188,7 +183,11 @@ public sealed class PianinoWindowProbe {
         // surface after WM_PAINT, especially on the 1366 -> 1024 transition.
         // Let the compositor present the smaller surface before the first
         // capture. Never retry a complete image or a hash mismatch.
-        if (shrinkingClient && !oversized) Thread.Sleep(130);
+        // Allow the same interval for an oversized surface. Controls can
+        // run during this interval. Only PrintWindow needs the pixels.
+        surfaceReady = shrinkingClient || oversized
+            ? Stopwatch.GetTimestamp() + (130L * Stopwatch.Frequency + 999L) / 1000L
+            : 0;
         int[] size = Client();
         return size[0] == width && size[1] == height && size[2] > 0;
     }
@@ -295,6 +294,7 @@ public sealed class PianinoWindowProbe {
         if (!GetClientRect(handle, out client)) throw new InvalidOperationException("GetClientRect failed.");
         return new int[]{client.R-client.L, client.B-client.T, (int)GetDpiForWindow(handle)};
     }
+    private long surfaceReady;
     private bool shrinkingClient;
     public void Resize(int width, int height) {
         Rect outer;
@@ -328,7 +328,26 @@ public sealed class PianinoWindowProbe {
         }
         return false;
     }
+    public static int[] SampleRgb(IntPtr pixels, int stride, int w, int h) {
+        if (Math.Abs((long)stride) < w * 4L) throw new InvalidOperationException("Invalid RGB stride.");
+        var colors = new System.Collections.Generic.HashSet<int>();
+        int nonblack = 0, bright = 0, sampled = 0;
+        for (int y = 3; y < h; y += 9) {
+            var row = IntPtr.Add(pixels, checked(y * stride));
+            for (int x = 3; x < w; x += 9) {
+                int rgb = Marshal.ReadInt32(row, x * 4) & 0xFFFFFF;
+                colors.Add(rgb);
+                if (rgb != 0) nonblack++;
+                if ((rgb >> 16) > 128 || ((rgb >> 8) & 255) > 128 || (rgb & 255) > 128) bright++;
+                sampled++;
+            }
+        }
+        return new int[] { colors.Count, nonblack, bright, sampled };
+    }
     public void Capture(IntPtr dc) {
+        long ticks;
+        while ((ticks = surfaceReady - Stopwatch.GetTimestamp()) > 0)
+            Thread.Sleep((int)Math.Ceiling(1000.0 * ticks / Stopwatch.Frequency));
         CheckOwner();
         // PrintWindow is synchronous. Bound a stalled WM_PRINT handler by
         // terminating only the child whose Process object we created.
@@ -540,21 +559,30 @@ function Save-PianinoFrame([string]$Name, [string]$State, [int]$Width, [int]$Hei
         if ($window.State() -ne $State) {
             throw "Unexpected transition during $Name."
         }
-        $colors = [Collections.Generic.HashSet[int]]::new()
-        $nonblack = 0
-        $bright = 0
-        $sampled = 0
-        for ($y = 3; $y -lt $Height; $y += 9) {
-            for ($x = 3; $x -lt $Width; $x += 9) {
-                $pixel = $bitmap.GetPixel($x, $y)
-                $rgb = $pixel.ToArgb() -band 0xFFFFFF
-                [void]$colors.Add($rgb)
-                if ($rgb -ne 0) { $nonblack++ }
-                if ($pixel.R -gt 128 -or $pixel.G -gt 128 -or $pixel.B -gt 128) { $bright++ }
-                $sampled++
+        if ($Hud) {
+            $colors = [Collections.Generic.HashSet[int]]::new()
+            $nonblack = 0
+            $bright = 0
+            $sampled = 0
+            for ($y = 3; $y -lt $Height; $y += 9) {
+                for ($x = 3; $x -lt $Width; $x += 9) {
+                    $pixel = $bitmap.GetPixel($x, $y)
+                    $rgb = $pixel.ToArgb() -band 0xFFFFFF
+                    [void]$colors.Add($rgb)
+                    if ($rgb -ne 0) { $nonblack++ }
+                    if ($pixel.R -gt 128 -or $pixel.G -gt 128 -or $pixel.B -gt 128) { $bright++ }
+                    $sampled++
+                }
             }
+            $colorCount = $colors.Count
+        } else {
+            $rect = [Drawing.Rectangle]::new(0,0,$Width,$Height)
+            $data = $bitmap.LockBits($rect, [Drawing.Imaging.ImageLockMode]::ReadOnly, [Drawing.Imaging.PixelFormat]::Format32bppRgb)
+            try {
+                $colorCount,$nonblack,$bright,$sampled = [PianinoWindowProbe]::SampleRgb($data.Scan0,$data.Stride,$Width,$Height)
+            } finally { $bitmap.UnlockBits($data) }
         }
-        if ($colors.Count -lt 8 -or $nonblack -lt 100 -or $bright -lt 10) {
+        if ($colorCount -lt 8 -or $nonblack -lt 100 -or $bright -lt 10) {
             throw "Blank or incomplete image for $Name. Sampled colors $($colors.Count), bright pixels $bright."
         }
         if ($Name -in @('game-save','game-confirm')) {
@@ -582,7 +610,7 @@ function Save-PianinoFrame([string]$Name, [string]$State, [int]$Width, [int]$Hei
         $entry = [ordered]@{
             file="$Name.png"; state=$State; width=$Width; height=$Height; dpi=$size[2]
             keys=$keyProfile
-            sha256=$hash; sampled=$sampled; colors=$colors.Count; nonblack=$nonblack; bright=$bright
+            sha256=$hash; sampled=$sampled; colors=$colorCount; nonblack=$nonblack; bright=$bright
         }
         if ($Hud) {
             $ink = $evidence.hud_alpha[-1]
@@ -787,7 +815,7 @@ function Get-PianinoWindow {
             $candidate = [PianinoWindowProbe]::new($child, $handle)
             if ($candidate.State() -ne 'Unknown') { return $candidate }
         }
-        Start-Sleep -Milliseconds 40
+        Start-Sleep -Milliseconds 10
     } while ($clock.ElapsedMilliseconds -lt $deadline)
     throw 'No owned Pianino M1 top-level window.'
 }
@@ -6404,6 +6432,125 @@ Version: 3.2
     $evidence.bundle['clean_exits']=$evidence.closed_runs.Count-$bundleRuns
     Write-Host "M1_BUNDLE_PASS $($evidence.bundle.checks) checks, $($evidence.bundle.clean_exits) clean exits"
 
+
+    # M1.49. Use a separate process and profile. Defer one .info write,
+    # then exercise the real last-report route and a real index collision.
+    $retryChecks=$evidence.notation.checks.Count
+    $retryRuns=$evidence.closed_runs.Count
+    $retryDir=[IO.Directory]::CreateDirectory((Join-Path $bundleRoot 'Повтор сведений')).FullName
+    $retryZip=Join-Path $bundleRoot 'Повтор.zip'
+    $retryText=Join-Path $bundleRoot 'Сведения.txt'
+    $retryIndex=Join-Path $retryDir 'music.pnlib'
+    [IO.File]::Copy($bundleFull,$retryZip)
+    $window=$null
+    $child.Dispose()
+    $child=$null
+    $envPaths=@{
+        PIANINO_LIBRARY_DIR=$retryDir
+        PIANINO_BUNDLE_IMPORT=$retryZip
+        PIANINO_BUNDLE_REPORT=$retryText
+        PIANINO_CI_MISSING_INFO='1'
+    }
+    foreach($key in $envPaths.Keys){$info.Environment[$key]=$envPaths[$key]}
+    try{$child=[Diagnostics.Process]::Start($info)}
+    finally{foreach($key in $envPaths.Keys){[void]$info.Environment.Remove($key)}}
+    $window=Get-PianinoWindow
+    Wait-PianinoState Ready 'Retry launch'
+    Set-PianinoClientSize 880 520
+    $window.SimulateFocus($true)
+    $window.ClickSync(620,175)
+    Wait-PianinoText 'Retry fresh profile' 191 0
+    $window.ClickSync(615,32)
+    Wait-PianinoText 'Retry panel' 250 1
+    $window.ClickSync(550,94)
+    Wait-PianinoText 'Retry original plan' 251 2
+    Wait-PianinoText 'Retry two planned sets' 257 2
+    Wait-PianinoText 'Retry no failed files yet' 287 0
+    $window.ClickSync(742,472)
+    Wait-PianinoText 'Retry music committed' 251 4
+    Wait-PianinoText 'Retry music kept' 191 3
+    Wait-PianinoText 'Retry no partial sets' 242 0
+    Wait-PianinoText 'Retry two sets deferred' 257 0
+    Wait-PianinoText 'Retry incomplete result' 287 1
+    $retryFiles=@(Get-ChildItem -LiteralPath $retryDir -Recurse -File | Where-Object {$_.FullName -ne $retryIndex})
+    if($retryFiles.Count -ne 5 -or @($retryFiles | Where-Object Extension -eq '.info').Count -ne 2){throw 'Retry expected three songs and two sidecars'}
+    $retryOld=@{}
+    foreach($file in $retryFiles){$retryOld[$file.FullName]=(Get-PianinoBundleHash $file.FullName)+' '+$file.LastWriteTimeUtc.Ticks}
+    $evidence['retry']=[ordered]@{
+        before_sha256=(Get-PianinoBundleHash $retryIndex)
+        archive_sha256=(Get-PianinoBundleHash $retryZip)
+        initial_info=2
+        injected_info_failure=$true
+    }
+    $window.ClickSync(740,94)
+    Wait-PianinoText 'Retry incomplete report' 251 6
+    Wait-PianinoText 'Retry action available' 287 1
+    Save-PianinoFrame retry-pending Ready 880 520
+    $window.ClickSync(742,472)
+    Wait-PianinoText 'Retry first TXT saved' 259 1
+    $evidence.retry['first_report_sha256']=Get-PianinoBundleHash $retryText
+    $retryBody=[IO.File]::ReadAllText($retryText)
+    if(!$retryBody.Contains('Сбой') -or !$retryBody.Contains('Отложена')){throw 'Retry TXT missing file or group outcome'}
+    $retryTree=Get-PianinoBundleTree $retryDir
+    [IO.File]::Copy($bundleShown,$retryZip,$true)
+    $window.ClickSync(542,472)
+    Wait-PianinoText 'Retry changed archive rejected' 251 5
+    Wait-PianinoText 'Retry clear archive error' 260 1
+    Wait-PianinoText 'Retry prior report retained' 258 1
+    if((Get-PianinoBundleTree $retryDir) -cne $retryTree){throw 'Retry invalid archive caused writes'}
+    [IO.File]::Copy($bundleFull,$retryZip,$true)
+    $window.ClickSync(740,94)
+    Wait-PianinoText 'Retry reopen after error' 251 6
+    Wait-PianinoText 'Retry pending after error' 287 1
+    $retryBusy=$retryIndex+'.writing'
+    [IO.File]::WriteAllText($retryBusy,'busy')
+    $window.ClickSync(542,472)
+    Wait-PianinoText 'Retry index busy report' 251 6
+    Wait-PianinoText 'Retry sets still pending' 287 1
+    Wait-PianinoText 'Retry index busy no sets' 242 0
+    if([IO.File]::ReadAllText($retryBusy) -cne 'busy' -or (Get-PianinoBundleHash $retryIndex) -ne $evidence.retry.before_sha256){throw 'Retry modified locked index or lock'}
+    [IO.File]::Delete($retryBusy)
+    $retryInfo=@(Get-ChildItem -LiteralPath $retryDir -File -Recurse -Filter '*.info')
+    if($retryInfo.Count -ne 3){throw 'Retry omitted the pending .info'}
+    $retryRestored=@($retryInfo | Where-Object {!$retryOld.ContainsKey($_.FullName)})
+    if($retryRestored.Count -ne 1){throw 'Retry unexpected sidecar name'}
+    $retryOld[$retryRestored[0].FullName]=(Get-PianinoBundleHash $retryRestored[0].FullName)+' '+$retryRestored[0].LastWriteTimeUtc.Ticks
+    $evidence.retry['recovered_sha256']=Get-PianinoBundleHash $retryRestored[0].FullName
+    Save-PianinoFrame retry-busy Ready 880 520
+    $window.ClickSync(542,472)
+    Wait-PianinoText 'Retry final report' 251 6
+    Wait-PianinoText 'Retry no remaining work' 287 0
+    Wait-PianinoText 'Retry both sets in result' 257 2
+    Wait-PianinoText 'Retry both sets in library' 242 2
+    Wait-PianinoText 'Retry no duplicate songs' 191 3
+    Wait-PianinoText 'Retry new report unsaved' 259 0
+    Save-PianinoFrame retry-done Ready 880 520
+    $evidence.retry['after_sha256']=Get-PianinoBundleHash $retryIndex
+    if($evidence.retry.after_sha256 -eq $evidence.retry.before_sha256){throw 'Retry no durable change to groups'}
+    [IO.File]::Delete($retryZip)
+    $window.ClickSync(740,94)
+    Wait-PianinoText 'Retry completed report retained without ZIP' 251 6
+    Wait-PianinoText 'Retry no redundant action' 287 0
+    $window.ClickSync(90,472)
+    Wait-PianinoText 'Retry back to music' 250 0
+    $window.ClickSync(435,94)
+    Wait-PianinoText 'Retry full collection' 244 3
+    $window.ClickSync(210,210)
+    Wait-PianinoText 'Retry empty collection' 244 0
+    $window.ClickSync(95,472)
+    $window.ClickSync(90,472)
+    Wait-PianinoText 'Retry back to studio' 190 0
+    Wait-PianinoText 'Retry no playback' 43 0
+    Close-PianinoRun Ready
+    foreach($p in $retryOld.Keys){
+        if(((Get-PianinoBundleHash $p)+' '+[IO.File]::GetLastWriteTimeUtc($p).Ticks) -cne $retryOld[$p]){throw 'Retry rewrote an installed file'}
+    }
+    if(@(Get-ChildItem -LiteralPath $retryDir -File -Recurse -Force).Count -ne 7){throw 'Retry unexpected files'}
+    if((Get-PianinoBundleHash $retryText) -ne $evidence.retry.first_report_sha256){throw 'Retry first TXT changed'}
+    $evidence.retry['untouched_files']=$retryOld.Count
+    $evidence.retry['checks']=$evidence.notation.checks.Count-$retryChecks
+    $evidence.retry['clean_exits']=$evidence.closed_runs.Count-$retryRuns
+    Write-Host "M1_RETRY_PASS $($evidence.retry.checks) checks, $($evidence.retry.clean_exits) clean exits"
 
     # M1.45. Exercise two independent orders, scopes of Clear and durable undo.
     $keyProfile='F2,F3,F4'

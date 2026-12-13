@@ -50,6 +50,9 @@ impl Layout {
                     },
                 ));
             }
+            if t.stage == Stage::Report && s.incomplete() {
+                v.push((Retry, w - 420, b, 164, "Повторить"));
+            }
         }
         v
     }
@@ -87,10 +90,11 @@ impl Canvas<'_> {
         let (w, h) = (self.layout.w, self.layout.h);
         let n = self.layout.transfer_count();
         self.label((298, 32, w - 334), "Перенос библиотеки", 18, 700, WHITE, 0);
-        let ink = if t.stage == Stage::Error {
-            0xff92a5
-        } else {
-            CYAN
+        let incomplete = t.summary.as_ref().is_some_and(|s| s.incomplete());
+        let ink = match t.stage {
+            Stage::Error => 0xff92a5,
+            Stage::Done | Stage::Report if incomplete => 0xffce89,
+            _ => CYAN,
         };
         self.panel(
             36,
@@ -104,12 +108,18 @@ impl Canvas<'_> {
             Stage::Checking => "Проверяем архив и партии…",
             Stage::Preview => "Проверьте состав перед подтверждением",
             Stage::Applying => "Сохраняем изменения…",
+            Stage::Done if incomplete => "Импорт завершён частично",
             Stage::Done if t.summary.as_ref().is_some_and(|s| s.importing) => "Импорт завершён",
             Stage::Done => "Архив сохранён",
             Stage::Error => "Операция прервана",
+            Stage::Report if t.retried && incomplete => "После повтора остались ошибки",
+            Stage::Report if t.retried => "Повтор завершён без ошибок",
+            Stage::Report if incomplete => "Отчёт импорта · есть ошибки",
             Stage::Report => "Последний импорт",
         };
-        self.label((56, 158, w - 112), title, 18, 700, ink, 0);
+        let retry = t.stage == Stage::Report && incomplete;
+        let title_width = if retry { w - 352 } else { w - 112 };
+        self.label((56, 158, title_width), title, 18, 700, ink, 0);
         if let Some(s) = &t.summary {
             self.label((56, 185, w - 112), &s.heading(), 15, 600, WHITE, 0);
             self.label((56, 212, w - 112), &s.details(), 14, 600, MUTED, 0);
@@ -126,8 +136,14 @@ impl Canvas<'_> {
                 self.label((117, cy, w - 178), row, 15, 600, WHITE, 0);
             }
             if t.offset > 0 || s.rows.len() > n {
+                // Keep the page range clear of Retry at the minimum width.
+                let range = if retry {
+                    (w - 286, 158, 230)
+                } else {
+                    (420, h - 48, w - 676)
+                };
                 self.label(
-                    (420, h - 48, w - 676),
+                    range,
                     &format!(
                         "{}–{} из {}",
                         t.offset + 1,
@@ -137,12 +153,18 @@ impl Canvas<'_> {
                     14,
                     600,
                     MUTED,
-                    1,
+                    if retry { 2 } else { 1 },
                 );
             }
             let filename = s.path.file_name().unwrap_or_default().to_string_lossy();
             let tip = if t.saved {
                 "Отчёт сохранён.".to_owned()
+            } else if retry {
+                format!("Повтор затронет только незавершённые операции.   ·   {filename}")
+            } else if t.stage == Stage::Report && t.retried {
+                format!("Музыкальные файлы и местные правки сохранены.   ·   {filename}")
+            } else if t.stage == Stage::Done && incomplete {
+                format!("Для повтора откройте «Отчёт импорта».   ·   {filename}")
             } else if s.importing {
                 format!("При совпадении сохраняются местные правки.   ·   {filename}")
             } else {
@@ -160,7 +182,11 @@ impl Canvas<'_> {
             }
             self.label(
                 (36, h - 87, w - 72),
-                "Проверьте файл или выберите другую операцию.",
+                if t.last {
+                    "Предыдущий результат доступен по кнопке «Отчёт импорта»."
+                } else {
+                    "Проверьте файл или выберите другую операцию."
+                },
                 15,
                 600,
                 MUTED,

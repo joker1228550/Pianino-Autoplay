@@ -1346,3 +1346,243 @@ fn imported_sidecars_cannot_be_detached_by_update_or_relink() {
     assert_eq!(fs::read(path.with_extension("info")).unwrap(), b"details");
     fs::remove_dir_all(dir).unwrap();
 }
+
+fn pending_catalog(dir: &Path) -> (Library, Vec<(Id, Digest)>) {
+    let mut lib = Library::open(dir.to_owned()).unwrap();
+    fs::create_dir(dir).unwrap();
+    let rows = (1u32..=4)
+        .map(|n| {
+            let item = incoming(dir, n);
+            fs::write(&item.path, n.to_le_bytes()).unwrap();
+            (item.path, item.digest)
+        })
+        .collect();
+    lib.add(rows).unwrap();
+    let expected = lib.songs().iter().map(|s| (s.id, s.digest)).collect();
+    (lib, expected)
+}
+
+#[test]
+fn pending_sets_use_archived_rows_and_keep_local_edits_order_and_undo() {
+    let dir = temp("pending-edits");
+    let (mut lib, mut expected) = pending_catalog(&dir);
+    let local = lib.create_set("Своя", &[1, 2]).unwrap();
+    lib.shift_song(Some(local), 2, false).unwrap();
+    lib.shift_song(None, 3, false).unwrap();
+    lib.rename(1, "После переноса").unwrap();
+    lib.favorite(&[1], true).unwrap();
+    lib.edit_tags(&[1], "Сцена", TagEdit::Add).unwrap();
+    lib.verify(&[1], true).unwrap();
+    // The missing fourth member belongs to no pending set.
+    let missing = lib.songs()[3].path.clone();
+    lib.remove(&[4]).unwrap();
+    fs::remove_file(&missing).unwrap();
+    let before = lib.index.clone();
+    expected.push(expected[2]);
+    let groups = [
+        group("Новая", &[4, 0, 2, 0]),
+        group("НОВАЯ", &[1]),
+        group("своя", &[0, 1, 2]),
+        group("Пустая", &[]),
+    ];
+    assert_eq!(lib.merge_pending_sets(&expected, &groups).unwrap(), 2);
+    let mut again = Library::open(dir.clone()).unwrap();
+    assert_eq!(again.index, lib.index);
+    assert_eq!(again.songs(), before.songs);
+    assert_eq!(again.index.details, before.details);
+    assert_eq!(again.index.removed, before.removed);
+    assert_eq!(again.ordered_ids(None), [1, 3, 2]);
+    assert_eq!(again.ordered_ids(Some(local)), [2, 1, 3]);
+    assert_eq!(again.ordered_ids(Some(2)), [3, 1, 2]);
+    assert!(again.sets()[2].members.is_empty());
+    assert!(!missing.exists());
+    let bytes = fs::read(&again.path).unwrap();
+    let stage = dir.join("music.pnlib.writing");
+    fs::write(&stage, b"foreign").unwrap();
+    again.verify_current().unwrap();
+    assert_eq!(again.merge_pending_sets(&expected, &groups).unwrap(), 0);
+    assert_eq!(fs::read(&again.path).unwrap(), bytes);
+    assert_eq!(fs::read(stage).unwrap(), b"foreign");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn pending_sets_reject_deleted_replaced_and_conflicting_members_as_a_batch() {
+    let dir = temp("pending-members");
+    let (mut lib, mut expected) = pending_catalog(&dir);
+    let groups = [group("Первая", &[0, 1]), group("Вторая", &[4, 3])];
+    let path = lib.songs()[3].path.clone();
+    expected.push(expected[0]);
+    let reject = |lib: &mut Library, rows: &[(Id, Digest)]| {
+        let before = lib.index.clone();
+        let bytes = fs::read(&lib.path).unwrap();
+        assert!(lib.merge_pending_sets(rows, &groups).is_err());
+        assert_eq!(lib.index, before);
+        assert_eq!(fs::read(&lib.path).unwrap(), bytes);
+        assert!(lib.sets().is_empty());
+        assert!(!dir.join("music.pnlib.writing").exists());
+    };
+    let mut aliases = expected.clone();
+    aliases[4].1 = expected[1].1;
+    reject(&mut lib, &aliases);
+    aliases[4] = (999, expected[0].1);
+    reject(&mut lib, &aliases);
+    fs::remove_file(&path).unwrap();
+    reject(&mut lib, &expected);
+    assert!(!path.exists());
+    fs::write(&path, b"new version").unwrap();
+    reject(&mut lib, &expected);
+    lib.refresh(4, sha256(b"new version")).unwrap();
+    reject(&mut lib, &expected);
+    expected[3].1 = sha256(b"new version");
+    lib.remove(&[4]).unwrap();
+    reject(&mut lib, &expected);
+    assert!(lib.can_undo());
+    assert_eq!(fs::read(&path).unwrap(), b"new version");
+    lib.undo().unwrap();
+    assert_eq!(lib.merge_pending_sets(&expected, &groups).unwrap(), 2);
+    assert_eq!(lib.ordered_ids(Some(2)), [1, 4]);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn pending_sets_reject_bad_ranges_limits_and_busy_publication_without_any_writes() {
+    let dir = temp("pending-limits");
+    let (mut lib, expected) = pending_catalog(&dir);
+    let before = fs::read(&lib.path).unwrap();
+    let state = lib.index.clone();
+    for bad in [group("За пределами", &[usize::MAX]), group(" ", &[])] {
+        assert!(
+            lib.merge_pending_sets(&expected, &[group("Первая", &[0]), bad])
+                .is_err()
+        );
+    }
+    assert_eq!(
+        lib.merge_pending_sets(&vec![expected[0]; LIMIT + 1], &[])
+            .unwrap_err(),
+        FULL
+    );
+    assert_eq!(
+        lib.merge_pending_sets(&expected, &vec![group("Группа", &[0]); SET_LIMIT + 1])
+            .unwrap_err(),
+        SET_FULL
+    );
+    assert_eq!(
+        lib.merge_pending_sets(&expected, &[group("Группа", &vec![0; LINK_LIMIT + 1])])
+            .unwrap_err(),
+        LINK_FULL
+    );
+    let stage = dir.join("music.pnlib.writing");
+    fs::write(&stage, b"pending").unwrap();
+    let groups = [group("Утро", &[0, 1]), group("Вечер", &[3, 2])];
+    assert!(lib.merge_pending_sets(&expected, &groups).is_err());
+    assert_eq!(fs::read(&stage).unwrap(), b"pending");
+    assert_eq!(lib.index, state);
+    assert_eq!(fs::read(&lib.path).unwrap(), before);
+    fs::remove_file(stage).unwrap();
+    assert_eq!(lib.merge_pending_sets(&expected, &groups).unwrap(), 2);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn pending_sets_and_info_only_verification_detect_disk_revision_and_corruption() {
+    let dir = temp("pending-revision");
+    let mut stale_empty = Library::open(dir.clone()).unwrap();
+    stale_empty.verify_current().unwrap();
+    assert_eq!(stale_empty.merge_pending_sets(&[], &[]).unwrap(), 0);
+    assert!(!dir.exists());
+    let (mut lib, expected) = pending_catalog(&dir);
+    let mut stale = lib.clone();
+    lib.rename(2, "Моё название").unwrap();
+    let groups = [group("Личная", &[0, 1])];
+    let original = fs::read(&lib.path).unwrap();
+    for old in [&mut stale_empty, &mut stale] {
+        assert_eq!(old.verify_current().unwrap_err(), CONFLICT);
+        assert_eq!(
+            old.merge_pending_sets(&expected, &[]).unwrap_err(),
+            CONFLICT
+        );
+        assert_eq!(
+            old.merge_pending_sets(&expected, &groups).unwrap_err(),
+            CONFLICT
+        );
+    }
+    assert_eq!(fs::read(&lib.path).unwrap(), original);
+    fs::remove_file(&lib.path).unwrap();
+    assert_eq!(lib.verify_current().unwrap_err(), CONFLICT);
+    let f = File::create(&lib.path).unwrap();
+    f.set_len(MAX_BYTES as u64 + 1).unwrap();
+    drop(f);
+    assert_eq!(lib.verify_current().unwrap_err(), BAD);
+    assert_eq!(lib.merge_pending_sets(&expected, &groups).unwrap_err(), BAD);
+    assert_eq!(fs::metadata(&lib.path).unwrap().len(), MAX_BYTES as u64 + 1);
+    let mut damaged = original;
+    damaged[0] ^= 1;
+    fs::write(&lib.path, &damaged).unwrap();
+    assert_eq!(lib.verify_current().unwrap_err(), BAD);
+    assert_eq!(fs::read(&lib.path).unwrap(), damaged);
+    assert!(lib.sets().is_empty());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn pending_sets_can_be_deferred_without_replanning_songs_or_exposing_any_group_edits() {
+    let dir = temp("pending-defer");
+    let (mut lib, _) = pending_catalog(&dir);
+    lib.rename(2, "Моё название").unwrap();
+    lib.shift_song(None, 2, false).unwrap();
+    let local = lib.create_set("Своя", &[1, 2, 3]).unwrap();
+    let other = lib.create_set("Отложено", &[4]).unwrap();
+    lib.shift_song(Some(local), 3, false).unwrap();
+    lib.move_between(local, other, &[2]).unwrap();
+    lib.remove(&[3, 4]).unwrap();
+    let rows = [
+        incoming(&dir, 2),
+        incoming(&dir, 3),
+        incoming(&dir, 5),
+        incoming(&dir, 5),
+    ];
+    let groups = [group("Своя", &[0, 1, 2]), group("Новая", &[2, 0, 3])];
+    let expected = lib.plan_merge(&rows, &[]).unwrap();
+    let plan = lib.plan_merge(&rows, &groups).unwrap();
+    assert_eq!(plan.created_sets, 1);
+    assert!(plan.next.exclusion.is_none());
+    let install = plan.install.clone();
+    assert_eq!(install, [false, false, true, false]);
+    let original = fs::read(&lib.path).unwrap();
+    // The already validated row must not be reassigned or newly scheduled
+    // for installation even if it is temporarily unavailable.
+    let held = dir.join("Перемещено.mid");
+    fs::rename(&rows[0].path, &held).unwrap();
+    let deferred = lib.without_pending_sets(plan).unwrap();
+    fs::rename(held, &rows[0].path).unwrap();
+    assert_eq!(deferred.created_sets, 0);
+    assert_eq!(deferred.install, install);
+    assert_eq!(deferred.next, expected.next);
+    assert_eq!(deferred.encoded, expected.encoded);
+    assert_eq!(fs::read(&lib.path).unwrap(), original);
+    fs::write(&rows[2].path, 5u32.to_le_bytes()).unwrap();
+    lib.apply_merge(deferred).unwrap();
+    let mut again = Library::open(dir.clone()).unwrap();
+    assert_eq!(again.index, expected.next);
+    assert_eq!(again.ordered_ids(None), [2, 1, 3, 5]);
+    assert_eq!(again.ordered_ids(Some(local)), [1, 3]);
+    assert_eq!(again.songs()[1].title, "Моё название");
+    assert!(again.can_undo() && again.can_undo_exclude());
+    again.undo_exclude().unwrap();
+    again.undo().unwrap();
+    assert_eq!(again.ordered_ids(Some(local)), [1, 3, 2]);
+    assert_eq!(again.ordered_ids(Some(other)), [4]);
+    let stale = again.plan_merge(&rows, &groups).unwrap();
+    let mut elsewhere = again.clone();
+    elsewhere.path = dir.join("elsewhere.pnlib");
+    assert_eq!(
+        elsewhere
+            .without_pending_sets(again.plan_merge(&rows, &groups).unwrap())
+            .unwrap_err(),
+        CONFLICT
+    );
+    again.rename(1, "Иная версия").unwrap();
+    assert_eq!(again.without_pending_sets(stale).unwrap_err(), CONFLICT);
+    fs::remove_dir_all(dir).unwrap();
+}

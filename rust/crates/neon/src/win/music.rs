@@ -233,7 +233,7 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
             Some(Confirm::Clear(_, ids)) => ids.len() as isize,
             _ => 0,
         },
-        250..=260 => transfer::metric(app, p, k),
+        250..=260 | 287 => transfer::metric(app, p, k),
         240..=249 => p.set_metric(k),
         237 => p.card.as_ref().map_or(-1, |c| c.tag_page as isize),
         230 => p.card.is_some() as isize,

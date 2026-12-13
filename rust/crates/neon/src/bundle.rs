@@ -3,6 +3,10 @@
 #[cfg(test)]
 mod attachments;
 mod manifest;
+mod retry;
+#[cfg(test)]
+mod retry_tests;
+use retry::{Install, Pending};
 #[cfg(test)]
 mod tests;
 mod zip;
@@ -41,6 +45,7 @@ pub struct Summary {
     pub rows: Vec<String>,
     pub importing: bool,
     pub native: bool,
+    pending: Option<std::sync::Arc<Pending>>,
 }
 impl Summary {
     pub fn heading(&self) -> String {
@@ -55,6 +60,9 @@ impl Summary {
         )
     }
     pub fn details(&self) -> String {
+        if let Some(p) = &self.pending {
+            return p.details();
+        }
         if self.importing {
             format!(
                 "Новых  {}     Уже есть  {}     Расхождений  {}     Новых подборок  {}",
@@ -86,12 +94,7 @@ pub struct Plan {
 }
 enum Work {
     Export(Vec<u8>),
-    Import {
-        dir: PathBuf,
-        files: Files,
-        merge: Box<Merge>,
-        hash: [u8; 32],
-    },
+    Import(Box<Install>),
 }
 fn check(stop: &AtomicBool) -> Result<(), String> {
     if stop.load(Ordering::Relaxed) {
@@ -180,53 +183,6 @@ fn publish(path: &Path, bytes: &[u8]) -> Result<(), String> {
         }
     })
 }
-impl Plan {
-    pub fn apply(self, lib: &mut Library) -> Result<Summary, String> {
-        let s = self.summary;
-        match self.work {
-            Work::Export(data) => publish(&s.path, &data)?,
-            Work::Import {
-                dir,
-                files,
-                merge,
-                hash,
-            } => {
-                if sha256(&read(&s.path, zip::MAX_ARCHIVE)?) != hash {
-                    return Err(CHANGED.into());
-                }
-                if files.is_empty() {
-                    lib.apply_merge(*merge)?;
-                    return Ok(s);
-                }
-                if dir.parent() != Some(lib.directory()) {
-                    return Err(CHANGED.into());
-                }
-                fs::create_dir_all(lib.directory()).map_err(|_| IO)?;
-                // An unpublished, unique directory. No existing file is ever
-                // adopted or overwritten. Publish by one index commit.
-                fs::create_dir(&dir).map_err(|_| IO)?;
-                let mut created = Vec::new();
-                let result = (|| {
-                    for (name, data) in files {
-                        let file = dir.join(name);
-                        create(&file, &data)?;
-                        created.push(file);
-                    }
-                    lib.apply_merge(*merge)
-                })();
-                if let Err(e) = result {
-                    for f in created {
-                        let _ = fs::remove_file(f);
-                    }
-                    let _ = fs::remove_dir(dir);
-                    return Err(e);
-                }
-            }
-        }
-        Ok(s)
-    }
-}
-
 fn song_key(t: &Track) -> String {
     format!("songs/{}.{}", t.id, t.ext)
 }
@@ -519,6 +475,7 @@ pub fn import(lib: &Library, path: PathBuf, stop: &AtomicBool) -> Result<Plan, S
     check(stop)?;
     let merge = lib.plan_merge(&incoming, &groups)?;
     let mut files = Files::new();
+    let mut parts = BTreeMap::new();
     let mut rows = vec![];
     let mut summary = Summary {
         path,
@@ -570,18 +527,24 @@ pub fn import(lib: &Library, path: PathBuf, stop: &AtomicBool) -> Result<Plan, S
         if merge.install[i] {
             files.insert(file, data);
             if let Some(cover) = cover {
-                files.insert(format!("{base}.image"), cover);
+                let name = format!("{base}.image");
+                parts.insert(name.clone(), (i, Some(cover_key(&t))));
+                files.insert(name, cover);
             }
             if let Some(d) = t.original
                 && let Some(raw) = originals.remove(&d)
             {
-                files.insert(format!("original-{}.mid", hex(&d)), raw);
+                let name = format!("original-{}.mid", hex(&d));
+                parts.insert(name.clone(), (i, Some(original_key(&d))));
+                files.insert(name, raw);
             }
             let info = manifest::encode(&Manifest {
                 tracks: vec![t],
                 groups: vec![],
             })?;
-            files.insert(format!("{base}.info"), info);
+            let name = format!("{base}.info");
+            parts.insert(name.clone(), (i, None));
+            files.insert(name, info);
         }
     }
     rows.extend(
@@ -592,11 +555,14 @@ pub fn import(lib: &Library, path: PathBuf, stop: &AtomicBool) -> Result<Plan, S
     summary.rows = rows;
     Ok(Plan {
         summary,
-        work: Work::Import {
+        work: Work::Import(Box::new(Install {
             dir,
             files,
-            merge: Box::new(merge),
+            parts,
+            merge,
             hash,
-        },
+            groups,
+            digests: incoming.iter().map(|entry| entry.digest).collect(),
+        })),
     })
 }

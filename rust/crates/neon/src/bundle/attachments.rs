@@ -3,10 +3,10 @@
 use super::*;
 
 const ID: &str = "deadbeefcafebabe0000000000000001";
-const ORIGINAL: &[u8] = include_bytes!("../../../../fixtures/p06-dusk.mid");
+pub(super) const ORIGINAL: &[u8] = include_bytes!("../../../../fixtures/p06-dusk.mid");
 const SONG: &str = include_str!("../../../../fixtures/t05-dusk.autoplay");
 // One RGB pixel with an ordinary zlib-compressed IDAT.
-const PNG: &[u8] = &[
+pub(super) const PNG: &[u8] = &[
     137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0,
     0, 0, 144, 119, 83, 222, 0, 0, 0, 12, 73, 68, 65, 84, 120, 156, 99, 152, 107, 240, 12, 0, 3,
     33, 1, 180, 144, 122, 174, 97, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
@@ -35,7 +35,7 @@ impl Drop for Fixture {
     }
 }
 
-fn assets(cover: &[u8], midi: &[u8], checked: bool, in_game: bool) -> Files {
+pub(super) fn assets(cover: &[u8], midi: &[u8], checked: bool, in_game: bool) -> Files {
     let original = hex(&sha256(midi));
     let workspace = format!(
         r#"{{"MusicWorkspace":{{"Version":1,"SourceData":"","SourceDurationMs":10000,
