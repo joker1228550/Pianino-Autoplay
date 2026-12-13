@@ -2,7 +2,7 @@
 use super::*;
 
 impl Layout {
-    fn home_buttons(&self) -> [(i32, i32, i32, i32, &'static str); 5] {
+    fn home_buttons(&self) -> [(i32, i32, i32, i32, &'static str); 6] {
         let width = (self.w - 80).min(720);
         let left = (self.w - width) / 2;
         let top = self.h / 2 - 4;
@@ -20,6 +20,7 @@ impl Layout {
                 44,
                 "Управление",
             ),
+            (left, top + 126, width, 32, "Распознавание локального WAV"),
         ]
     }
 
@@ -38,7 +39,7 @@ impl Canvas<'_> {
         let width = (w - 80).min(720);
         let left = (w - width) / 2;
         let top = h / 2 - 4;
-        self.round(left - 16, top - 116, width + 32, 260, 20, SURFACE);
+        self.round(left - 16, top - 116, width + 32, 286, 20, SURFACE);
         self.label(
             (left + 18, top - 80, width - 36),
             "Нет открытой композиции",
@@ -62,7 +63,7 @@ impl Canvas<'_> {
             self.label((x + 8, y + bh / 2, bw - 16), name, 16, 700, WHITE, 1);
         }
         self.label(
-            (left, top + 153, width),
+            (left, top + 174, width),
             app.hud_error
                 .as_deref()
                 .unwrap_or("Ноты и воспроизведение доступны после открытия партии."),

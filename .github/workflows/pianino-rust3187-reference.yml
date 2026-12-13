@@ -14,6 +14,7 @@ on:
       - "rust/baseline/tools/profile_disk.py"
       - "rust/baseline/tools/diagnostic_disk.py"
       - "rust/baseline/tools/recognition_queue_disk.py"
+      - "rust/baseline/tools/recognition_window.py"
       - "rust/baseline/tools/profile_metadata.py"
       - "rust/baseline/tools/profile_corpus.py"
       - "rust/baseline/tools/interop/**"
@@ -109,7 +110,7 @@ jobs:
           $transcribed = Join-Path $root 'proof/dusk.mid'
           & "$path/pianino-probe.exe" "$root/piano.bin" "rust/fixtures/p06-dusk.mid" $env:PIANINO_PITCH_TEST_WAV
           if ($LASTEXITCODE -ne 0) { throw "Reference input failed" }
-          python -B rust/baseline/tools/recognition_queue_disk.py "$path/pianino-profile.exe" $env:PIANINO_PITCH_MODEL $env:PIANINO_PITCH_TEST_WAV "rust/fixtures/p06-transcribed.mid" "$root/native-recognition" $transcribed "$root/proof/native-recognition.json"
+          python -B rust/baseline/tools/recognition_queue_disk.py "$path/pianino-profile.exe" $env:PIANINO_PITCH_MODEL $env:PIANINO_PITCH_TEST_WAV "rust/fixtures/p06-transcribed.mid" "$root/native-recognition" $transcribed "$root/proof/native-recognition.json" "$path/pianino-neon.exe"
           if ($LASTEXITCODE -ne 0) { throw "Native queued Basic Pitch inference failed" }
           if ((Get-FileHash $transcribed).Hash -ne (Get-FileHash 'rust/fixtures/p06-transcribed.mid').Hash) { throw "Unexpected Basic Pitch MIDI" }
           & "$path/pianino-probe.exe" "$root/piano.bin" $transcribed "$root/proof/return.wav"
@@ -124,7 +125,7 @@ jobs:
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
-          python -B rust/baseline/tools/package_portable.py rust/target/release/pianino-neon.exe "$root/piano.bin" "$root/proof/window/window-check.json" $env:GITHUB_SHA "$root/proof/Pianino_Studio_3.18.7_Rust_Portable.zip"
+          python -B rust/baseline/tools/package_portable.py rust/target/release/pianino-neon.exe "$root/piano.bin" "$root/proof/window/window-check.json" $env:GITHUB_SHA "$root/proof/Pianino_Studio_3.18.7_Rust_Portable.zip" --recognition-worker rust/target/release/pianino-profile.exe --recognition-proof "$root/proof/native-recognition.json"
           if ($LASTEXITCODE -ne 0) { throw "Portable package verification failed" }
       - name: Save the receipts, etude stems and owned window frames
         if: always()

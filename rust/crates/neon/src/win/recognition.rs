@@ -1,0 +1,789 @@
+//! M1.89: local, explicit recognition window. The CLI owns every durable
+//! transition. The GUI only starts the adjacent Rust worker, never a shell.
+use super::*;
+use crate::recognition_ui::{self as protocol, Action, Job};
+use std::{
+    ffi::OsString,
+    os::windows::{ffi::OsStringExt, process::CommandExt},
+    process::Command,
+    thread::{self, JoinHandle},
+    time::{Duration, Instant},
+};
+
+const ROOT: usize = 101;
+const CONNECT: usize = 102;
+const INIT: usize = 103;
+const MODEL: usize = 104;
+const WAV: usize = 105;
+const PLAN: usize = 106;
+const ADD: usize = 107;
+const LIST: usize = 108;
+const REFRESH: usize = 109;
+const RUN: usize = 110;
+const CANCEL: usize = 111;
+const RECOVER: usize = 112;
+const RETRY: usize = 113;
+const VERIFY: usize = 114;
+const OUTPUT: usize = 115;
+const EXPORT: usize = 116;
+const STATUS: usize = 117;
+const DETAIL: usize = 118;
+
+#[link(name = "user32")]
+unsafe extern "system" {
+    fn GetDlgItem(hwnd: Handle, id: i32) -> Handle;
+    fn EnableWindow(hwnd: Handle, enable: i32) -> i32;
+    fn GetWindowTextLengthW(hwnd: Handle) -> i32;
+    fn GetWindowTextW(hwnd: Handle, text: *mut u16, max: i32) -> i32;
+    fn DestroyWindow(hwnd: Handle) -> i32;
+    fn IsDialogMessageW(hwnd: Handle, msg: *mut Msg) -> i32;
+    fn MoveWindow(hwnd: Handle, x: i32, y: i32, w: i32, h: i32, repaint: i32) -> i32;
+}
+#[link(name = "gdi32")]
+unsafe extern "system" {
+    fn GetStockObject(kind: i32) -> Handle;
+}
+
+type Result<T> = std::result::Result<T, String>;
+type Work = JoinHandle<Result<String>>;
+
+#[derive(Clone)]
+enum Task {
+    List,
+    Change,
+    Plan(PathBuf),
+    Verify(Job),
+    Export,
+}
+
+struct Pending {
+    task: Task,
+    work: Work,
+}
+
+struct Proposal {
+    path: PathBuf,
+    hash: String,
+}
+
+struct Panel {
+    exe: PathBuf,
+    root: Option<PathBuf>,
+    rows: Vec<Job>,
+    fresh: bool,
+    pending: Option<Pending>,
+    worker: Option<(Job, Work)>,
+    needs_refresh: bool,
+    proposal: Option<Proposal>,
+    verified: Option<(Job, String)>,
+    last_poll: Instant,
+}
+
+thread_local! {
+    static PANEL: RefCell<Option<Panel>> = const { RefCell::new(None) };
+}
+
+fn companion() -> Result<PathBuf> {
+    let exe = std::env::current_exe()
+        .map_err(|_| "Не удалось определить каталог Студии.")?
+        .with_file_name("pianino-profile.exe");
+    if !exe.is_file() {
+        return Err("Рядом со Студией нужен проверенный pianino-profile.exe.".into());
+    }
+    Ok(exe)
+}
+
+pub(super) fn open(app: &mut App) {
+    let result = (|| {
+        companion()?;
+        let exe = std::env::current_exe().map_err(|_| "Не удалось найти Студию.")?;
+        Command::new(exe)
+            .arg("--recognition-queue")
+            .spawn()
+            .map_err(|_| "Не удалось открыть очередь распознавания.")?;
+        Ok::<(), String>(())
+    })();
+    app.hud_error = result.err();
+}
+
+fn invoke(exe: &Path, args: &[OsString]) -> Result<String> {
+    let out = Command::new(exe)
+        .args(args)
+        .creation_flags(0x08000000)
+        .output()
+        .map_err(|_| "Не удалось запустить локальный модуль распознавания.")?;
+    if !out.status.success() {
+        let text = String::from_utf8_lossy(&out.stderr);
+        let reason: String = text.trim().chars().take(240).collect();
+        return Err(if reason.is_empty() {
+            "Модуль отклонил операцию. Обновите очередь.".into()
+        } else {
+            reason
+        });
+    }
+    String::from_utf8(out.stdout).map_err(|_| "Некорректный ответ модуля.".into())
+}
+
+fn spawn(exe: PathBuf, args: Vec<OsString>) -> Result<Work> {
+    thread::Builder::new()
+        .name("recognition-command".into())
+        .spawn(move || invoke(&exe, &args))
+        .map_err(|_| "Не удалось создать фоновую задачу.".into())
+}
+
+fn args(command: &str, root: &Path) -> Vec<OsString> {
+    vec![command.into(), root.as_os_str().to_owned()]
+}
+
+fn job_args(command: &str, root: &Path, job: &Job) -> Result<Vec<OsString>> {
+    let n = job.attempt.ok_or("У задачи нет опубликованной попытки.")?;
+    let mut a = args(command, root);
+    a.push(job.id.clone().into());
+    a.push(n.to_string().into());
+    Ok(a)
+}
+
+fn item(hwnd: Handle, id: usize) -> Handle {
+    // SAFETY: all IDs belong to children of this owner-thread window.
+    unsafe { GetDlgItem(hwnd, id as i32) }
+}
+
+fn put(hwnd: Handle, id: usize, value: &str) {
+    // SAFETY: the temporary NUL-terminated string lives through the call.
+    unsafe { SetWindowTextW(item(hwnd, id), wide(value).as_ptr()) };
+}
+
+fn path(hwnd: Handle, id: usize) -> Result<PathBuf> {
+    let child = item(hwnd, id);
+    // SAFETY: a local buffer with room for the trailing UTF-16 NUL.
+    let n = unsafe { GetWindowTextLengthW(child) };
+    if !(1..=32767).contains(&n) {
+        return Err("Введите полный локальный путь.".into());
+    }
+    let mut buf = vec![0u16; n as usize + 1];
+    let read = unsafe { GetWindowTextW(child, buf.as_mut_ptr(), n + 1) };
+    if read != n {
+        return Err("Путь изменился. Повторите действие.".into());
+    }
+    let p = PathBuf::from(OsString::from_wide(&buf[..read as usize]));
+    if !p.is_absolute() {
+        return Err("Нужен абсолютный путь, не URL и не относительное имя.".into());
+    }
+    Ok(p)
+}
+
+fn selected(hwnd: Handle) -> Option<usize> {
+    // SAFETY: LB_GETCURSEL is a read-only message with no pointer.
+    usize::try_from(unsafe { SendMessageW(item(hwnd, LIST), 0x188, 0, 0) }).ok()
+}
+
+fn enabled(hwnd: Handle, id: usize, value: bool) {
+    // SAFETY: the child is owned by this UI thread.
+    unsafe { EnableWindow(item(hwnd, id), i32::from(value)) };
+}
+
+fn notice(hwnd: Handle, text: &str) {
+    put(hwnd, STATUS, text);
+}
+
+impl Panel {
+    fn row(&self, hwnd: Handle) -> Option<&Job> {
+        self.rows.get(selected(hwnd)?)
+    }
+
+    fn root(&self) -> Result<&Path> {
+        self.root.as_deref().ok_or_else(|| "Подключите отдельную очередь.".into())
+    }
+
+    fn update(&self, hwnd: Handle) {
+        let idle = self.pending.is_none();
+        let stopped = self.worker.is_none();
+        let bound = self.root.is_some()
+            && path(hwnd, ROOT).ok().as_deref() == self.root.as_deref();
+        let usable = self.fresh && idle && bound;
+        enabled(hwnd, ROOT, idle && stopped);
+        enabled(hwnd, CONNECT, idle && stopped);
+        enabled(hwnd, INIT, idle && stopped);
+        enabled(hwnd, REFRESH, idle && bound);
+        enabled(hwnd, MODEL, idle && stopped);
+        enabled(hwnd, WAV, idle && stopped);
+        enabled(hwnd, OUTPUT, idle && stopped);
+        enabled(hwnd, PLAN, usable && stopped);
+        enabled(
+            hwnd,
+            ADD,
+            usable
+                && stopped
+                && self.proposal.as_ref().is_some_and(|p| {
+                    path(hwnd, WAV).ok().as_ref() == Some(&p.path)
+                }),
+        );
+        let row = self.row(hwnd);
+        for (id, action) in [
+            (RUN, Action::Run),
+            (CANCEL, Action::Cancel),
+            (RECOVER, Action::Recover),
+            (RETRY, Action::Retry),
+            (VERIFY, Action::Verify),
+        ] {
+            enabled(
+                hwnd,
+                id,
+                usable && row.is_some_and(|j| j.allows(action, !stopped)),
+            );
+        }
+        enabled(
+            hwnd,
+            EXPORT,
+            usable
+                && stopped
+                && self
+                    .verified
+                    .as_ref()
+                    .is_some_and(|(j, _)| Some(j) == row),
+        );
+        let detail = match row {
+            Some(j) => format!(
+                "{} · попытка {} · {}",
+                j.id,
+                j.attempt.map_or_else(|| "—".into(), |n| n.to_string()),
+                if !bound || !self.fresh {
+                    "Список не подтверждён"
+                } else if self.worker.as_ref().is_some_and(|(active, _)| {
+                    active.id == j.id && active.attempt == j.attempt
+                }) {
+                    "Фоновая команда выполняется в этом окне"
+                } else {
+                    j.phase.label()
+                },
+            ),
+            None => "Выберите задачу. Автозапуск выключен.".into(),
+        };
+        put(hwnd, DETAIL, &detail);
+    }
+
+    fn submit(&mut self, task: Task, a: Vec<OsString>) -> Result<()> {
+        if self.pending.is_some() {
+            return Err("Дождитесь ответа предыдущей команды.".into());
+        }
+        self.pending = Some(Pending {
+            task,
+            work: spawn(self.exe.clone(), a)?,
+        });
+        Ok(())
+    }
+
+    fn refresh(&mut self) -> Result<()> {
+        let a = args("--recognition-list", self.root()?);
+        self.last_poll = Instant::now();
+        self.submit(Task::List, a)?;
+        self.needs_refresh = false;
+        Ok(())
+    }
+
+    fn replace_rows(&mut self, hwnd: Handle, rows: Vec<Job>) {
+        let keep = self.row(hwnd).map(|j| j.id.clone());
+        let selected = keep
+            .as_ref()
+            .and_then(|id| rows.iter().position(|j| &j.id == id))
+            .unwrap_or(0);
+        self.fresh = true;
+        if self.rows != rows {
+            // SAFETY: LB_ADDSTRING copies each live NUL-terminated label.
+            unsafe {
+                let list = item(hwnd, LIST);
+                SendMessageW(list, 0x184, 0, 0);
+                for j in &rows {
+                    let label = format!(
+                        "{}  |  №{}  |  {}",
+                        j.id,
+                        j.attempt.map_or_else(|| "—".into(), |n| n.to_string()),
+                        j.phase.label()
+                    );
+                    SendMessageW(list, 0x180, 0, wide(&label).as_ptr() as isize);
+                }
+                if !rows.is_empty() {
+                    SendMessageW(list, 0x186, selected, 0);
+                }
+            }
+            self.rows = rows;
+        }
+        if self
+            .verified
+            .as_ref()
+            .is_some_and(|(j, _)| !self.rows.contains(j))
+        {
+            self.verified = None;
+        }
+    }
+
+    fn dispatch(&mut self, hwnd: Handle, id: usize) -> Result<()> {
+        if self.pending.is_some() {
+            return Err("Предыдущая команда ещё выполняется.".into());
+        }
+        if id == CONNECT || id == INIT {
+            if self.worker.is_some() {
+                return Err("Сначала завершите фоновую команду.".into());
+            }
+            self.root = Some(path(hwnd, ROOT)?);
+            self.proposal = None;
+            self.verified = None;
+            self.needs_refresh = false;
+            self.replace_rows(hwnd, Vec::new());
+            self.fresh = false;
+            if id == INIT {
+                let a = args("--recognition-init", self.root()?);
+                self.submit(Task::Change, a)?;
+                notice(hwnd, "Создание отдельной очереди…");
+            } else {
+                self.refresh()?;
+                notice(hwnd, "Чтение очереди…");
+            }
+            return Ok(());
+        }
+        if path(hwnd, ROOT).ok().as_deref() != self.root.as_deref() || self.root.is_none() {
+            return Err("Изменён корень. Сначала подключите выбранную очередь.".into());
+        }
+        if id == REFRESH {
+            return self.refresh();
+        }
+        if !self.fresh {
+            return Err("Сначала подтвердите состояние очереди.".into());
+        }
+        let root = self.root()?.to_owned();
+        if id == PLAN || id == ADD || id == EXPORT {
+            if self.worker.is_some() {
+                return Err("Сначала завершите фоновое распознавание.".into());
+            }
+            match id {
+                PLAN => {
+                    let wav = path(hwnd, WAV)?;
+                    let mut a = args("--recognition-plan", &root);
+                    a.push(wav.as_os_str().to_owned());
+                    self.proposal = None;
+                    self.submit(Task::Plan(wav), a)?;
+                    notice(hwnd, "Проверяется точная копия WAV…");
+                }
+                ADD => {
+                    let wav = path(hwnd, WAV)?;
+                    let proposal = self.proposal.take().ok_or("Сначала проверьте WAV.")?;
+                    if proposal.path != wav {
+                        return Err("Путь изменился. Повторите проверку WAV.".into());
+                    }
+                    let mut a = args("--recognition-add", &root);
+                    a.push(proposal.hash[..32].into());
+                    a.push(wav.into_os_string());
+                    a.push(proposal.hash.into());
+                    self.submit(Task::Change, a)?;
+                    notice(hwnd, "Добавляется подтверждённый WAV…");
+                }
+                EXPORT => {
+                    let job = self.row(hwnd).cloned().ok_or("Выберите задачу.")?;
+                    let (checked, hash) = self.verified.clone().ok_or("Проверьте результат.")?;
+                    if checked != job {
+                        return Err("Выбрана другая попытка. Повторите проверку.".into());
+                    }
+                    let target = path(hwnd, OUTPUT)?;
+                    let mut a = job_args("--recognition-export-result", &root, &job)?;
+                    a.push(hash.clone().into());
+                    a.push(target.as_os_str().to_owned());
+                    let exe = self.exe.clone();
+                    let work = thread::Builder::new()
+                        .name("recognition-export".into())
+                        .spawn(move || {
+                            let result = invoke(&exe, &a)?;
+                            let receipt = protocol::hash(&result, "receipt.sha256")?;
+                            let mut check = args("--recognition-check-export", &target);
+                            check.push(receipt.into());
+                            let verified = invoke(&exe, &check)?;
+                            if !verified.lines().any(|l| l == "status=verified-export")
+                                || protocol::hash(&verified, "result.sha256")? != hash
+                            {
+                                return Err("Проверка отделённого экспорта не подтверждена.".into());
+                            }
+                            Ok(verified)
+                        })
+                        .map_err(|_| "Не удалось начать экспорт.")?;
+                    self.pending = Some(Pending {
+                        task: Task::Export,
+                        work,
+                    });
+                    notice(hwnd, "Экспорт MIDI и независимая проверка…");
+                }
+                _ => unreachable!(),
+            }
+            return Ok(());
+        }
+        let action = match id {
+            RUN => Action::Run,
+            CANCEL => Action::Cancel,
+            RECOVER => Action::Recover,
+            RETRY => Action::Retry,
+            VERIFY => Action::Verify,
+            _ => return Ok(()),
+        };
+        let job = self.row(hwnd).cloned().ok_or("Выберите задачу.")?;
+        if !job.allows(action, self.worker.is_some()) {
+            return Err("Действие недоступно для текущей попытки.".into());
+        }
+        let mut a = job_args(action.command(), &root, &job)?;
+        if action == Action::Run {
+            a.push(path(hwnd, MODEL)?.into_os_string());
+            self.worker = Some((job, spawn(self.exe.clone(), a)?));
+            self.last_poll = Instant::now();
+            notice(hwnd, "Распознавание запущено вручную. Можно отменить.");
+        } else {
+            let task = if action == Action::Verify {
+                self.verified = None;
+                Task::Verify(job)
+            } else {
+                Task::Change
+            };
+            self.submit(task, a)?;
+            notice(hwnd, "Команда выполняется…");
+        }
+        Ok(())
+    }
+
+    fn tick(&mut self, hwnd: Handle) {
+        if self.pending.as_ref().is_some_and(|p| p.work.is_finished()) {
+            let pending = self.pending.take().expect("finished");
+            let result = pending
+                .work
+                .join()
+                .unwrap_or_else(|_| Err("Фоновая команда прервана.".into()));
+            match (pending.task, result) {
+                (Task::List, Ok(text)) => match protocol::parse(&text) {
+                    Ok(rows) => {
+                        self.replace_rows(hwnd, rows);
+                        if self.worker.is_none() {
+                            notice(hwnd, "Очередь обновлена. Автозапуск выключен.");
+                        }
+                    }
+                    Err(err) => {
+                        self.fresh = false;
+                        notice(hwnd, err);
+                    }
+                },
+                (Task::List, Err(err)) => {
+                    self.fresh = false;
+                    notice(hwnd, &err);
+                }
+                (Task::Plan(path), Ok(text)) => {
+                    match protocol::hash(&text, "input.sha256") {
+                        Ok(hash) if text.lines().next() == Some("PIANINO-RECOGNITION-ADD-PLAN-1")
+                            && text.lines().any(|l| l == "writes=none") => {
+                            notice(hwnd, &format!("WAV проверен · SHA-256: {hash}"));
+                            self.proposal = Some(Proposal { path, hash });
+                        }
+                        _ => notice(hwnd, "План WAV не подтверждён."),
+                    }
+                }
+                (Task::Verify(job), Ok(text)) => {
+                    match protocol::hash(&text, "result.sha256") {
+                        Ok(hash) if text.lines().any(|l| l == "status=verified") => {
+                            notice(hwnd, &format!("MIDI проверен · SHA-256: {hash}"));
+                            self.verified = Some((job, hash));
+                        }
+                        _ => notice(hwnd, "Результат не подтверждён."),
+                    }
+                }
+                (Task::Export, Ok(_)) => {
+                    notice(hwnd, "Экспорт проверен. MIDI сохранён, воспроизведение не запущено.");
+                }
+                (Task::Change, Ok(_)) => {
+                    self.fresh = false;
+                    notice(hwnd, "Команда принята. Обновляется состояние.");
+                    if let Err(err) = self.refresh() {
+                        notice(hwnd, &err);
+                    }
+                }
+                (_, Err(err)) => {
+                    self.fresh = false;
+                    notice(hwnd, &err);
+                }
+            }
+        }
+        if self.worker.as_ref().is_some_and(|(_, w)| w.is_finished()) {
+            let (_, w) = self.worker.take().expect("finished");
+            let result = w
+                .join()
+                .unwrap_or_else(|_| Err("Фоновое распознавание прервано.".into()));
+            self.fresh = false;
+            match result {
+                Ok(_) => notice(hwnd, "Фоновая команда завершена. Проверьте статус задачи."),
+                Err(err) => notice(hwnd, &err),
+            }
+            // An in-flight listing can precede the terminal receipt. Require
+            // another listing after it completes, rather than trust its age.
+            self.needs_refresh = true;
+            self.last_poll = Instant::now() - Duration::from_secs(2);
+        }
+        if self.root.is_some()
+            && self.pending.is_none()
+            && (self.worker.is_some() || self.needs_refresh)
+            && self.last_poll.elapsed() >= Duration::from_secs(1)
+        {
+            if let Err(err) = self.refresh() {
+                self.needs_refresh = false;
+                notice(hwnd, &err);
+            }
+        }
+        self.update(hwnd);
+    }
+}
+
+// The controls have stable IDs used by the owned Windows integration test.
+struct Control {
+    id: usize,
+    class: &'static str,
+    label: &'static str,
+    style: u32,
+    rect: [i32; 4],
+}
+const BASE: u32 = 0x50000000; // WS_CHILD | WS_VISIBLE
+const TAB: u32 = 0x00010000;
+const EDIT: u32 = TAB | 0x00800000 | 0x0080;
+const BUTTON: u32 = TAB;
+const LIST_STYLE: u32 = TAB | 0x00800000 | 0x00200000 | 0x0101;
+
+fn controls() -> [Control; 23] {
+    let c = |id, class, label, style, rect| Control {
+        id,
+        class,
+        label,
+        style,
+        rect,
+    };
+    [
+        c(201, "STATIC", "Изолированная локальная очередь · Basic Pitch", 0, [16, 12, 732, 24]),
+        c(202, "STATIC", "Корень очереди (отдельная папка):", 0, [16, 40, 732, 19]),
+        c(ROOT, "EDIT", "", EDIT, [16, 60, 490, 26]),
+        c(CONNECT, "BUTTON", "Подключить", BUTTON, [516, 60, 110, 26]),
+        c(INIT, "BUTTON", "Создать новую", BUTTON, [636, 60, 112, 26]),
+        c(203, "STATIC", "Путь к закреплённой модели ONNX:", 0, [16, 94, 732, 19]),
+        c(MODEL, "EDIT", "", EDIT, [16, 114, 732, 26]),
+        c(204, "STATIC", "Локальный WAV (проверка, затем явное добавление):", 0, [16, 148, 732, 19]),
+        c(WAV, "EDIT", "", EDIT, [16, 168, 490, 26]),
+        c(PLAN, "BUTTON", "Проверить WAV", BUTTON, [516, 168, 110, 26]),
+        c(ADD, "BUTTON", "Добавить", BUTTON, [636, 168, 112, 26]),
+        c(LIST, "LISTBOX", "", LIST_STYLE, [16, 206, 732, 146]),
+        c(REFRESH, "BUTTON", "Обновить", BUTTON, [16, 362, 114, 30]),
+        c(RUN, "BUTTON", "Запустить", BUTTON, [139, 362, 114, 30]),
+        c(CANCEL, "BUTTON", "Отменить", BUTTON, [262, 362, 114, 30]),
+        c(RECOVER, "BUTTON", "Восстановить", BUTTON, [385, 362, 114, 30]),
+        c(RETRY, "BUTTON", "Повторить", BUTTON, [508, 362, 114, 30]),
+        c(VERIFY, "BUTTON", "Проверить MIDI", BUTTON, [631, 362, 117, 30]),
+        c(205, "STATIC", "Экспорт в новый каталог (без исходного аудио):", 0, [16, 401, 732, 19]),
+        c(OUTPUT, "EDIT", "", EDIT, [16, 421, 609, 26]),
+        c(EXPORT, "BUTTON", "Экспорт MIDI", BUTTON, [636, 421, 112, 26]),
+        c(DETAIL, "STATIC", "", 0, [16, 458, 732, 22]),
+        c(STATUS, "STATIC", "Подключите или создайте отдельную очередь.", 0, [16, 484, 732, 48]),
+    ]
+}
+
+fn scale(v: i32, dpi: u32) -> i32 {
+    v * dpi as i32 / 96
+}
+
+fn layout(hwnd: Handle, dpi: u32) {
+    for c in controls() {
+        let [x, y, w, h] = c.rect.map(|v| scale(v, dpi));
+        // SAFETY: only children of the current owner-thread window.
+        unsafe { MoveWindow(item(hwnd, c.id), x, y, w, h, 1) };
+    }
+}
+
+extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
+    match msg {
+        0x111 => {
+            let id = wp & 0xffff;
+            let code = (wp >> 16) & 0xffff;
+            let button = code == 0
+                && matches!(id, CONNECT | INIT | PLAN | ADD | REFRESH | RUN | CANCEL | RECOVER | RETRY | VERIFY | EXPORT);
+            let edit = code == 0x300 && matches!(id, ROOT | MODEL | WAV | OUTPUT);
+            if button || edit || id == LIST && code == 1 {
+                PANEL.with(|slot| {
+                    if let Ok(mut slot) = slot.try_borrow_mut()
+                        && let Some(p) = slot.as_mut()
+                    {
+                        if button
+                            && let Err(err) = p.dispatch(hwnd, id)
+                        {
+                            notice(hwnd, &err);
+                        }
+                        p.update(hwnd);
+                    }
+                });
+                return 0;
+            }
+        }
+        0x113 if wp == 1 => {
+            PANEL.with(|slot| {
+                if let Ok(mut slot) = slot.try_borrow_mut()
+                    && let Some(p) = slot.as_mut()
+                {
+                    p.tick(hwnd);
+                }
+            });
+            return 0;
+        }
+        0x2e0 => {
+            // SAFETY: WM_DPICHANGED provides a live RECT for this dispatch.
+            let r = unsafe { &*(lp as *const Rect) };
+            unsafe { SetWindowPos(hwnd, 0, r.l, r.t, r.r - r.l, r.b - r.t, 0x14) };
+            layout(hwnd, (wp & 0xffff) as u32);
+            return 0;
+        }
+        0x10 => {
+            let busy = PANEL.with(|slot| {
+                slot.borrow().as_ref().is_some_and(|p| p.worker.is_some() || p.pending.is_some())
+            });
+            if busy {
+                notice(hwnd, "Дождитесь команды или отмените распознавание перед закрытием.");
+            } else {
+                // SAFETY: WM_CLOSE belongs to this top-level window.
+                unsafe { DestroyWindow(hwnd) };
+            }
+            return 0;
+        }
+        0x2 => {
+            // SAFETY: quit only the independent recognition window's pump.
+            unsafe {
+                KillTimer(hwnd, 1);
+                PostQuitMessage(0);
+            }
+            return 0;
+        }
+        _ => {}
+    }
+    // SAFETY: forward untouched Win32 message parameters.
+    unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
+}
+
+pub(super) fn launch(values: &[OsString]) -> Result<()> {
+    if !matches!(values.len(), 0 | 2) {
+        return Err("Использование: --recognition-queue [корень модель]".into());
+    }
+    let exe = companion()?;
+    PANEL.with(|p| {
+        p.replace(Some(Panel {
+            exe,
+            root: None,
+            rows: Vec::new(),
+            fresh: false,
+            pending: None,
+            worker: None,
+            needs_refresh: false,
+            proposal: None,
+            verified: None,
+            last_poll: Instant::now(),
+        }));
+    });
+    let class = wide("Pianino.Neon.Recognition.M1");
+    // SAFETY: the class and all child-control buffers live through each
+    // Win32 call. All HWNDs and the panel remain on this thread.
+    unsafe {
+        SetProcessDpiAwarenessContext(-4);
+        let module = GetModuleHandleW(null());
+        let window_class = Class {
+            size: size_of::<Class>() as u32,
+            style: 3,
+            proc,
+            cls: 0,
+            extra: 0,
+            module,
+            icon: 0,
+            cursor: LoadCursorW(0, 32512),
+            background: 6,
+            menu: null(),
+            name: class.as_ptr(),
+            small: 0,
+        };
+        if RegisterClassExW(&window_class) == 0 {
+            return Err("Не удалось зарегистрировать окно распознавания.".into());
+        }
+        let hwnd = CreateWindowExW(
+            0x10000,
+            class.as_ptr(),
+            wide("Pianino Studio · Распознавание").as_ptr(),
+            0x00ca0000,
+            i32::MIN,
+            i32::MIN,
+            780,
+            580,
+            0,
+            0,
+            module,
+            0,
+        );
+        if hwnd == 0 {
+            return Err("Не удалось создать окно распознавания.".into());
+        }
+        let dpi = GetDpiForWindow(hwnd).max(96);
+        SetWindowPos(hwnd, 0, 0, 0, scale(780, dpi), scale(580, dpi), 0x16);
+        for c in controls() {
+            let child = CreateWindowExW(
+                0,
+                wide(c.class).as_ptr(),
+                wide(c.label).as_ptr(),
+                BASE | c.style,
+                0,
+                0,
+                0,
+                0,
+                hwnd,
+                c.id,
+                module,
+                0,
+            );
+            if child == 0 {
+                DestroyWindow(hwnd);
+                return Err("Не удалось создать элементы очереди.".into());
+            }
+            SendMessageW(child, 0x30, GetStockObject(17), 1);
+        }
+        layout(hwnd, dpi);
+        for id in [ROOT, MODEL, WAV, OUTPUT] {
+            SendMessageW(item(hwnd, id), 0xc5, 32767, 0);
+        }
+        if let [root, model] = values {
+            use std::os::windows::ffi::OsStrExt;
+            for (id, p) in [(ROOT, root), (MODEL, model)] {
+                let units: Vec<_> = p.encode_wide().chain([0]).collect();
+                SetWindowTextW(item(hwnd, id), units.as_ptr());
+            }
+        }
+        PANEL.with(|slot| {
+            if let Some(p) = slot.borrow_mut().as_mut() {
+                p.update(hwnd);
+                if values.len() == 2
+                    && let Err(err) = p.dispatch(hwnd, CONNECT)
+                {
+                    notice(hwnd, &err);
+                }
+            }
+        });
+        if SetTimer(hwnd, 1, 250, 0) == 0 {
+            DestroyWindow(hwnd);
+            return Err("Таймер обновления очереди недоступен.".into());
+        }
+        ShowWindow(hwnd, 5);
+        let mut message = Msg::default();
+        loop {
+            match GetMessageW(&mut message, 0, 0, 0) {
+                -1 => return Err("Ошибка сообщений окна распознавания.".into()),
+                0 => break,
+                _ => {}
+            }
+            if IsDialogMessageW(hwnd, &mut message) == 0 {
+                TranslateMessage(&message);
+                DispatchMessageW(&message);
+            }
+        }
+    }
+    PANEL.with(|p| {
+        p.replace(None);
+    });
+    Ok(())
+}

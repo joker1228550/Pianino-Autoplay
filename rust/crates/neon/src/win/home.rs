@@ -10,6 +10,7 @@ fn activate(hwnd: Handle, app: &mut App, action: usize) {
         2 => music::open(hwnd, app),
         3 => versions::open(hwnd, app),
         4 => shortcuts::editor(hwnd, app),
+        5 => recognition::open(app),
         _ => {}
     }
     invalidate(hwnd);
@@ -40,8 +41,8 @@ pub(super) fn route(
                 Some(sc::FILE) => activate(hwnd, app, 0),
                 Some(sc::NEW) => activate(hwnd, app, 1),
                 _ if !ctrl && wp == 9 => {
-                    let at = app.focus.unwrap_or(if shift { 0 } else { 4 });
-                    app.focus = Some((at + if shift { 4 } else { 1 }) % 5);
+                    let at = app.focus.unwrap_or(if shift { 0 } else { 5 });
+                    app.focus = Some((at + if shift { 5 } else { 1 }) % 6);
                 }
                 _ if !ctrl && !shift && matches!(wp, 13 | 32) => {
                     if let Some(action) = app.focus {

@@ -48,6 +48,9 @@ mod queue;
 mod recovery;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
+mod recognition_ui;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod releases;
 #[cfg(windows)]
 mod runtime;

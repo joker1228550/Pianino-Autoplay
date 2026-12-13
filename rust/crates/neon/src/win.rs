@@ -11,6 +11,7 @@ pub(crate) mod manual;
 pub(crate) mod music;
 pub(crate) mod playlist;
 pub(crate) mod rehearsal;
+mod recognition;
 mod shortcuts;
 pub(crate) mod sound;
 mod source;
@@ -1510,6 +1511,10 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
 }
 
 pub fn launch() -> Result<(), String> {
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if args.first().is_some_and(|arg| arg == "--recognition-queue") {
+        return recognition::launch(&args[1..]);
+    }
     let app = match open() {
         Ok(app) => app,
         Err(error) => {

@@ -27,28 +27,62 @@ def command(exe, *args, code=0):
     return proc.stdout
 
 
-def run(exe, model, wav, expected, queue, output):
+def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
     source = wav.read_bytes()
     fixture = expected.read_bytes()
     input_sha = digest(source)
-    command(exe, "--recognition-init", queue)
+    job_id = input_sha[:32] if ui else ID
+    if ui:
+        import recognition_window as rw
+        ui.set(rw.ROOT, queue)
+        ui.set(rw.MODEL, model)
+        ui.set(rw.WAV, wav)
+        ui.click(rw.INIT)
+        ui.wait(lambda: ui.enabled(rw.PLAN), "new isolated queue connected")
+        geometry = ui.geometry()
+        ui.set(rw.ROOT, queue.with_name("not-connected"))
+        require(not ui.enabled(rw.PLAN) and not ui.enabled(rw.REFRESH),
+                "Edited root still enabled previous queue writes")
+        ui.set(rw.ROOT, queue)
+        ui.click(rw.PLAN)
+        ui.wait(lambda: ui.enabled(rw.ADD) and input_sha in ui.text(rw.STATUS),
+                "confirmed WAV proposal")
+        ui.set(rw.WAV, wav.with_name("different.wav"))
+        require(not ui.enabled(rw.ADD), "Changed WAV still enabled stale confirmation")
+        ui.set(rw.WAV, wav)
+    else:
+        command(exe, "--recognition-init", queue)
     plan = command(exe, "--recognition-plan", queue, wav)
     require(f"input.sha256={input_sha}\n" in plan and "writes=none\n" in plan, "Wrong source proposal")
-    command(exe, "--recognition-add", queue, ID, wav, "0" * 64, code=3)
+    command(exe, "--recognition-add", queue, job_id, wav, "0" * 64, code=3)
     require(not list((queue / "jobs").iterdir()), "Wrong SHA wrote a task")
-    command(exe, "--recognition-add", queue, ID, wav, input_sha)
+    if ui:
+        ui.click(rw.ADD)
+        ui.expect_row(job_id, 1, "Ожидает запуска")
+    else:
+        command(exe, "--recognition-add", queue, job_id, wav, input_sha)
     command(exe, "--recognition-add", queue, OTHER, wav, input_sha, code=3)
-    job = queue / "jobs" / ID
+    job = queue / "jobs" / job_id
     require((job / "input.wav").read_bytes() == source, "Input snapshot differs")
     queued = command(exe, "--recognition-list", queue)
-    require(f"job={ID};attempt=1;status=queued;current=true\n" in queued, "Missing queued state")
+    require(f"job={job_id};attempt=1;status=queued;current=true\n" in queued, "Missing queued state")
     first = job / "attempts/00000001"
     require(not (first / "started.manifest").exists(), "Automatic inference started")
-    command(exe, "--recognition-cancel", queue, ID, 1)
-    command(exe, "--recognition-run", queue, ID, 1, model, code=3)
+    if ui:
+        ui.click(rw.CANCEL)
+        ui.expect_row(job_id, 1, "Отменено")
+    else:
+        command(exe, "--recognition-cancel", queue, job_id, 1)
+    command(exe, "--recognition-run", queue, job_id, 1, model, code=3)
     require(not (first / "transcription.mid").exists(), "Cancelled attempt published MIDI")
-    command(exe, "--recognition-retry", queue, ID, 1)
-    command(exe, "--recognition-run", queue, ID, 1, model, code=3)
+    if ui:
+        ui.click(rw.RETRY)
+        ui.expect_row(job_id, 2, "Ожидает запуска")
+        require(not ui.enabled(rw.VERIFY) and not ui.enabled(rw.EXPORT),
+                "Unstarted job enabled result operations")
+    else:
+        command(exe, "--recognition-retry", queue, job_id, 1)
+    command(exe, "--recognition-run", queue, job_id, 1, model, code=3)
     before = snapshot(first)
     # Detach the source name before inference. The worker reads only the
     # explicitly committed WAV image. Restore the fixture for other tests.
@@ -56,15 +90,29 @@ def run(exe, model, wav, expected, queue, output):
     require(not hidden.exists(), "Occupied fixture path")
     wav.rename(hidden)
     try:
-        result = command(exe, "--recognition-run", queue, ID, 2, model)
+        if ui:
+            ui.click(rw.RUN)
+            ui.expect_row(job_id, 2, "Готово · нужна проверка", 180)
+            ui.wait(lambda: ui.enabled(rw.VERIFY), "worker terminated and current result available")
+            require(not ui.enabled(rw.RUN) and not ui.enabled(rw.EXPORT),
+                    "Ready result enabled run or unverified export")
+            result = command(exe, "--recognition-list", queue)
+            require(f"job={job_id};attempt=2;status=ready;current=true\n" in result,
+                    "Window did not publish the real model result")
+        else:
+            result = command(exe, "--recognition-run", queue, job_id, 2, model)
+            require("status=ready\n" in result, "Reference inference failed")
     finally:
         hidden.rename(wav)
-    require("status=ready\n" in result, "Reference inference failed")
     second = job / "attempts/00000002"
     midi = second / "transcription.mid"
     actual = midi.read_bytes()
     require(actual == fixture, "Queued model MIDI differs from pinned reference")
-    checked = command(exe, "--recognition-check-result", queue, ID, 2)
+    if ui:
+        ui.click(rw.VERIFY)
+        ui.wait(lambda: ui.enabled(rw.EXPORT) and digest(actual) in ui.text(rw.STATUS),
+                "verified actual MIDI")
+    checked = command(exe, "--recognition-check-result", queue, job_id, 2)
     require("status=verified\n" in checked and "notes=53\n" in checked and
             f"result.sha256={digest(actual)}\n" in checked, "Wrong verified result")
     marker = (second / "outcome.manifest").read_text(encoding="utf-8")
@@ -73,23 +121,39 @@ def run(exe, model, wav, expected, queue, output):
             "attempt=2\n" in marker and "status=ready\n" in marker,
             "Outcome not bound to immutable job")
     state = snapshot(queue)
-    command(exe, "--recognition-run", queue, ID, 2, model, code=3)
-    command(exe, "--recognition-retry", queue, ID, 2, code=3)
-    command(exe, "--recognition-recover", queue, ID, 2, code=3)
+    command(exe, "--recognition-run", queue, job_id, 2, model, code=3)
+    command(exe, "--recognition-retry", queue, job_id, 2, code=3)
+    command(exe, "--recognition-recover", queue, job_id, 2, code=3)
     require(snapshot(queue) == state and snapshot(first) == before,
             "Terminal or earlier attempt was modified")
     midi.write_bytes(actual[:-1] + bytes([actual[-1] ^ 1]))
-    command(exe, "--recognition-check-result", queue, ID, 2, code=3)
+    command(exe, "--recognition-check-result", queue, job_id, 2, code=3)
+    if ui:
+        ui.click(rw.VERIFY)
+        ui.wait(lambda: ui.enabled(rw.REFRESH) and not ui.enabled(rw.EXPORT)
+                and not ui.enabled(rw.VERIFY), "tampered result refused by window")
     midi.write_bytes(actual)
-    command(exe, "--recognition-check-result", queue, ID, 2)
+    command(exe, "--recognition-check-result", queue, job_id, 2)
+    if ui:
+        ui.click(rw.REFRESH)
+        ui.click(rw.VERIFY)
+        ui.wait(lambda: ui.enabled(rw.EXPORT) and digest(actual) in ui.text(rw.STATUS),
+                "restored result reverified")
     exported = queue.with_name("Native-recognition-export")
-    command(exe, "--recognition-export-result", queue, ID, 2, "0" * 64, exported, code=3)
+    command(exe, "--recognition-export-result", queue, job_id, 2, "0" * 64, exported, code=3)
     require(not exported.exists(), "Wrong result hash wrote an export")
-    command(exe, "--recognition-export-result", queue, ID, 2, digest(actual), exported)
+    if ui:
+        ui.set(rw.OUTPUT, exported)
+        ui.click(rw.EXPORT)
+        ui.wait(lambda: "Экспорт проверен." in ui.text(rw.STATUS),
+                "detached verified export")
+        ui.close()
+    else:
+        command(exe, "--recognition-export-result", queue, job_id, 2, digest(actual), exported)
     receipt = digest((exported / "recognition-result.manifest").read_bytes())
     require(set(p.name for p in exported.iterdir()) ==
             {"job.manifest", "transcription.mid", "recognition-result.manifest"}, "Unexpected private attachment")
-    command(exe, "--recognition-export-result", queue, ID, 2, digest(actual), exported, code=3)
+    command(exe, "--recognition-export-result", queue, job_id, 2, digest(actual), exported, code=3)
     offline = queue.with_name("Native-recognition-offline")
     queue.rename(offline)
     try:
@@ -101,15 +165,34 @@ def run(exe, model, wav, expected, queue, output):
         offline.rename(queue)
     require(output.read_bytes() == fixture and wav.read_bytes() == source, "Export or original source changed")
     print("M1_NATIVE_RECOGNITION_PASS exact pinned Basic Pitch MIDI, 53 notes, cancel/retry, detached input, tamper and no overwrite")
-    return {"passed": True, "notes": 53, "source_sha256": input_sha,
-            "result_sha256": digest(actual), "attempts": 2,
-            "explicit_only": True, "detached_input": True,
-            "stale_and_tamper_refused": True}
+    proof = {"passed": True, "notes": 53, "source_sha256": input_sha,
+             "result_sha256": digest(actual), "attempts": 2,
+             "explicit_only": True, "detached_input": True,
+             "stale_and_tamper_refused": True}
+    if ui:
+        proof["native_ui"] = {
+            "passed": True, "closed_cleanly": True, "geometry": geometry,
+            "clicks": ui.clicks, "neon_sha256": digest(neon.read_bytes()),
+            "worker_sha256": digest(exe.read_bytes()),
+            "exact_result": True, "auto_activation": False,
+            "tamper_refused": True,
+        }
+        print("M1_RECOGNITION_WINDOW_PASS real controls, pinned inference, tamper and detached export")
+    return proof
 
 
 if __name__ == "__main__":
-    exe, model, wav, expected, queue, output, proof = (Path(p).resolve() for p in sys.argv[1:])
-    result = run(exe, model, wav, expected, queue, output)
+    paths = [Path(p).resolve() for p in sys.argv[1:]]
+    if len(paths) not in (7, 8):
+        raise SystemExit("profile model wav expected queue output proof [neon]")
+    exe, model, wav, expected, queue, output, proof = paths[:7]
+    if len(paths) == 8:
+        from recognition_window import Window
+        neon = paths[7]
+        with Window(neon) as ui:
+            result = run(exe, model, wav, expected, queue, output, ui, neon)
+    else:
+        result = run(exe, model, wav, expected, queue, output)
     with proof.open("x", encoding="utf-8") as file:
         json.dump(result, file, indent=2)
         file.write("\n")

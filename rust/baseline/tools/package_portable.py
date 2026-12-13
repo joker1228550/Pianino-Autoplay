@@ -1,6 +1,6 @@
 """Package exactly the binary that passed the Windows portable startup probe.
 
-No publishing or signing. The stock CC0 bank is the only external resource.
+No publishing or signing. The stock CC0 bank is the only bundled external resource.
 """
 import argparse
 from hashlib import sha256
@@ -91,7 +91,7 @@ def validate(exe, bank, proof, commit):
         raise ValueError("incomplete or unexpected startup observations")
 
 
-def package(exe_path, bank_path, receipt, commit, output):
+def package(exe_path, bank_path, receipt, commit, output, worker_path=None, worker_receipt=None):
     exe = exe_path.read_bytes()
     bank = bank_path.read_bytes()
     proof = json.loads(receipt.read_text(encoding="utf-8-sig"))
@@ -110,6 +110,38 @@ def package(exe_path, bank_path, receipt, commit, output):
             "bank_sha256": BANK,
         }, indent=2, ensure_ascii=False) + "\n").encode("utf-8"),
     }
+    if (worker_path is None) != (worker_receipt is None):
+        raise ValueError("worker and recognition receipt must be supplied together")
+    if worker_path is not None:
+        worker = worker_path.read_bytes()
+        native = json.loads(worker_receipt.read_text(encoding="utf-8-sig"))
+        ui = native.get("native_ui", {})
+        if (native.get("passed") is not True or native.get("notes") != 53
+                or ui.get("passed") is not True or ui.get("closed_cleanly") is not True
+                or ui.get("exact_result") is not True or ui.get("auto_activation") is not False
+                or ui.get("tamper_refused") is not True
+                or ui.get("geometry", {}).get("controls") != 23
+                or ui.get("geometry", {}).get("overlaps") != 0
+                or ui.get("clicks", 0) < 11
+                or ui.get("neon_sha256") != digest(exe)
+                or ui.get("worker_sha256") != digest(worker)):
+            raise ValueError("missing exact native recognition window/worker receipt")
+        if len(worker) < 64 or worker[:2] != b"MZ":
+            raise ValueError("expected Windows recognition worker")
+        offset, = struct.unpack_from("<I", worker, 60)
+        if (offset > len(worker) - 26 or worker[offset:offset + 4] != b"PE\0\0"
+                or struct.unpack_from("<H", worker, offset + 4)[0] != 0x8664
+                or struct.unpack_from("<H", worker, offset + 24)[0] != 0x20B):
+            raise ValueError("expected Windows x64 recognition worker")
+        files["pianino-profile.exe"] = worker
+        files["README_RU.txt"] += ("\nРаспознавание WAV открывается с главной страницы Студии. "
+            "Оставьте pianino-profile.exe рядом. Выберите отдельный корень, "
+            "локальный WAV и закреплённую Basic Pitch ONNX; модель не входит в архив. "
+            "Запуск и экспорт только по явной команде. Автовоспроизведение выключено.\n").encode("utf-8")
+        build = json.loads(files["build.json"])
+        build["recognition_worker_sha256"] = digest(worker)
+        build["recognition_receipt_sha256"] = digest(worker_receipt.read_bytes())
+        files["build.json"] = (json.dumps(build, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
     files["SHA256SUMS.txt"] = "".join(
         f"{digest(data)}  {name}\n" for name, data in files.items()
     ).encode("ascii")
@@ -139,5 +171,8 @@ if __name__ == "__main__":
     p.add_argument("receipt", type=Path)
     p.add_argument("commit")
     p.add_argument("output", type=Path)
+    p.add_argument("--recognition-worker", type=Path)
+    p.add_argument("--recognition-proof", type=Path)
     a = p.parse_args()
-    package(a.exe, a.bank, a.receipt, a.commit, a.output)
+    package(a.exe, a.bank, a.receipt, a.commit, a.output,
+            a.recognition_worker, a.recognition_proof)
