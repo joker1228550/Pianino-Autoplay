@@ -1,0 +1,581 @@
+//! Explicit maintenance of the 3.18.7 *portable* installation's own
+//! regenerable catalog pages and automatic cover images. No guessed scopes,
+//! recursive deletion, unknown files, backups, downloaded songs, models,
+//! recognition jobs or user metadata. Real cleanup is Windows only, using
+//! the legacy .pianino-cache.lock sharing protocol and file-handle deletion.
+use super::{destination, hex, revision_check, storage};
+use crate::{State, checked_path, redirected, state, verify};
+use pianino_midi::project_file::sha256;
+use std::{
+    fs::{self, File, OpenOptions},
+    io::Read,
+    path::{Path, PathBuf},
+    time::UNIX_EPOCH,
+};
+
+const BAD: &str = "Кэш изменился, недоступен или занят. Повторите расчёт.";
+const LOCK: &str = ".pianino-cache.lock";
+const MAX_ENTRIES: usize = 4096;
+const MAX_BYTES: u64 = 128 * 1024 * 1024;
+type Result<T> = std::result::Result<T, String>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Category {
+    Pages,
+    Covers,
+}
+
+impl Category {
+    fn parse(value: &str) -> Result<Vec<Self>> {
+        match value {
+            "pages" => Ok(vec![Self::Pages]),
+            "covers" => Ok(vec![Self::Covers]),
+            "pages,covers" => Ok(vec![Self::Pages, Self::Covers]),
+            _ => Err("Выберите pages, covers или pages,covers.".into()),
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Pages => "pages",
+            Self::Covers => "covers",
+        }
+    }
+
+    fn folder(self) -> &'static str {
+        match self {
+            Self::Pages => "catalog",
+            Self::Covers => "covers",
+        }
+    }
+
+    fn limit(self) -> u64 {
+        match self {
+            Self::Pages => 1024 * 1024,
+            Self::Covers => 2 * 1024 * 1024,
+        }
+    }
+
+    fn accepts(self, name: &str) -> bool {
+        fn lower_hex(text: &str, length: usize) -> bool {
+            text.len() == length
+                && text.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        }
+        match self {
+            Self::Pages => name
+                .strip_suffix(".page.json")
+                .is_some_and(|hash| lower_hex(hash, 64)),
+            Self::Covers => name
+                .strip_prefix("auto-")
+                .and_then(|s| s.strip_suffix(".image"))
+                .and_then(|s| s.split_once('-'))
+                .is_some_and(|(key, hash)| lower_hex(key, 64) && lower_hex(hash, 16)),
+        }
+    }
+}
+
+struct Area {
+    category: Category,
+    path: PathBuf,
+    guard: destination::Directory,
+}
+
+struct Cache {
+    guards: Vec<destination::Directory>,
+    identity: [u8; 32],
+    areas: Vec<Area>,
+}
+
+impl Cache {
+    fn open(app: &Path, categories: &[Category]) -> Result<Self> {
+        checked_path(app)?;
+        let portable = app.join("UserData");
+        let profile = app.join("Cache/profiles").join(storage::portable_scope());
+        let mut guards = Vec::new();
+        // Existing paths only. The plan may not create a lease or directory.
+        for path in [
+            app.to_owned(),
+            portable.clone(),
+            portable.join("playlist"),
+            app.join("Cache"),
+            app.join("Cache/profiles"),
+            profile.clone(),
+        ] {
+            guards.push(destination::Directory::acquire(&path)?);
+        }
+        let canonical = fs::canonicalize(app).map_err(|_| BAD)?;
+        let mut identity = canonical.to_str().ok_or(BAD)?.as_bytes().to_vec();
+        identity.extend_from_slice(storage::portable_scope().as_bytes());
+        let mut areas = Vec::new();
+        for &category in categories {
+            let path = profile.join(category.folder());
+            let guard = destination::Directory::acquire(&path)?;
+            if !matches!(state(&path.join(LOCK)), State::File(_)) {
+                return Err("Нет существующей блокировки выбранного кэша 3.18.7.".into());
+            }
+            areas.push(Area { category, path, guard });
+        }
+        let cache = Self {
+            guards,
+            identity: sha256(&identity),
+            areas,
+        };
+        cache.check()?;
+        Ok(cache)
+    }
+
+    fn check(&self) -> Result<()> {
+        for guard in &self.guards {
+            guard.check()?;
+        }
+        for area in &self.areas {
+            area.guard.check()?;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(windows)]
+fn identity(file: &File) -> Result<(u64, u64, u64)> {
+    use std::os::windows::io::AsRawHandle;
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetFileInformationByHandle(file: *mut std::ffi::c_void, info: *mut u32) -> i32;
+    }
+    // BY_HANDLE_FILE_INFORMATION: volume serial, hardlink count, file index.
+    let mut info = [0u32; 13];
+    // SAFETY: live borrowed handle and writable 13-DWORD structure.
+    if unsafe { GetFileInformationByHandle(file.as_raw_handle(), info.as_mut_ptr()) } == 0 {
+        return Err(BAD.into());
+    }
+    Ok((
+        u64::from(info[7]),
+        (u64::from(info[11]) << 32) | u64::from(info[12]),
+        u64::from(info[10]),
+    ))
+}
+
+#[cfg(unix)]
+fn identity(file: &File) -> Result<(u64, u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    let meta = file.metadata().map_err(|_| BAD)?;
+    Ok((meta.dev(), meta.ino(), meta.nlink()))
+}
+
+#[cfg(not(any(windows, unix)))]
+fn identity(_: &File) -> Result<(u64, u64, u64)> {
+    Err(BAD.into())
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct Stamp {
+    size: u64,
+    modified: u128,
+    volume: u64,
+    file: u64,
+    hash: [u8; 32],
+}
+
+fn stamp(handle: &File, path: &Path, limit: u64) -> Result<Stamp> {
+    let canonical = fs::canonicalize(path).map_err(|_| BAD)?;
+    let meta = handle.metadata().map_err(|_| BAD)?;
+    if !meta.is_file()
+        || redirected(&meta)
+        || meta.permissions().readonly()
+        || meta.len() == 0
+        || meta.len() > limit
+        || state(path) != State::File(meta.len())
+        || !verify::same_open_path(handle, &canonical)
+    {
+        return Err(BAD.into());
+    }
+    let (volume, file, links) = identity(handle)?;
+    if links != 1 || file == 0 {
+        return Err(BAD.into());
+    }
+    let modified = meta.modified().map_err(|_| BAD)?;
+    let mut bytes = Vec::with_capacity(meta.len() as usize);
+    handle.take(limit + 1).read_to_end(&mut bytes).map_err(|_| BAD)?;
+    let after = handle.metadata().map_err(|_| BAD)?;
+    if bytes.len() as u64 != meta.len()
+        || after.len() != meta.len()
+        || after.modified().map_err(|_| BAD)? != modified
+        || identity(handle)? != (volume, file, links)
+        || state(path) != State::File(meta.len())
+        || !verify::same_open_path(handle, &canonical)
+    {
+        return Err(BAD.into());
+    }
+    Ok(Stamp {
+        size: meta.len(),
+        modified: modified.duration_since(UNIX_EPOCH).map_err(|_| BAD)?.as_nanos(),
+        volume,
+        file,
+        hash: sha256(&bytes),
+    })
+}
+
+fn open_candidate(path: &Path) -> Result<File> {
+    if !matches!(state(path), State::File(_)) {
+        return Err(BAD.into());
+    }
+    let mut options = OpenOptions::new();
+    options.read(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        options.share_mode(1).custom_flags(0x00200000);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(0x20000 | 0x800);
+    }
+    options.open(path).map_err(|_| BAD.into())
+}
+
+struct Candidate {
+    area: usize,
+    name: String,
+    stamp: Stamp,
+}
+
+struct Plan {
+    digest: [u8; 32],
+    candidates: Vec<Candidate>,
+    skipped: usize,
+    bytes: u64,
+}
+
+impl Plan {
+    fn build(cache: &Cache) -> Result<Self> {
+        let mut total = 0u64;
+        let mut skipped = 0usize;
+        let mut scanned = 0usize;
+        let mut candidates = Vec::new();
+        let mut frame = b"PIANINO-PORTABLE-CACHE-PLAN-1\n".to_vec();
+        frame.extend_from_slice(&cache.identity);
+        for (index, area) in cache.areas.iter().enumerate() {
+            cache.check()?;
+            frame.extend_from_slice(area.category.label().as_bytes());
+            frame.push(0);
+            let mut names = Vec::new();
+            for entry in fs::read_dir(&area.path).map_err(|_| BAD)? {
+                scanned += 1;
+                if scanned > MAX_ENTRIES {
+                    return Err("Слишком много файлов; очистка не подготовлена.".into());
+                }
+                let entry = entry.map_err(|_| BAD)?;
+                let name = entry.file_name();
+                let Some(name) = name.to_str() else {
+                    skipped += 1;
+                    continue;
+                };
+                if name == LOCK {
+                    continue;
+                }
+                if area.category.accepts(name) {
+                    names.push(name.to_owned());
+                } else {
+                    skipped += 1;
+                }
+            }
+            names.sort_unstable();
+            for name in names {
+                area.guard.check()?;
+                let path = area.path.join(&name);
+                let item = open_candidate(&path)
+                    .and_then(|handle| stamp(&handle, &path, area.category.limit()));
+                let Ok(stamp) = item else {
+                    skipped += 1;
+                    continue;
+                };
+                total = total.checked_add(stamp.size).ok_or(BAD)?;
+                if total > MAX_BYTES {
+                    return Err("Выбор превышает 128 МиБ; выберите одну область.".into());
+                }
+                frame.extend_from_slice(name.as_bytes());
+                frame.push(0);
+                frame.extend_from_slice(&stamp.size.to_le_bytes());
+                frame.extend_from_slice(&stamp.modified.to_le_bytes());
+                frame.extend_from_slice(&stamp.volume.to_le_bytes());
+                frame.extend_from_slice(&stamp.file.to_le_bytes());
+                frame.extend_from_slice(&stamp.hash);
+                candidates.push(Candidate { area: index, name, stamp });
+            }
+        }
+        cache.check()?;
+        frame.extend_from_slice(&(skipped as u64).to_le_bytes());
+        Ok(Self {
+            digest: sha256(&frame),
+            candidates,
+            skipped,
+            bytes: total,
+        })
+    }
+
+    fn print(&self, cache: &Cache) {
+        println!("PIANINO-PORTABLE-CACHE-PLAN-1");
+        for (index, area) in cache.areas.iter().enumerate() {
+            let rows = self.candidates.iter().filter(|row| row.area == index);
+            let count = rows.clone().count();
+            let bytes: u64 = rows.map(|row| row.stamp.size).sum();
+            println!("category={};files={count};logical-bytes={bytes}", area.category.label());
+        }
+        println!("eligible.files={}", self.candidates.len());
+        println!("eligible.logical-bytes={}", self.bytes);
+        println!("skipped.files-or-entries={}", self.skipped);
+        println!("plan.sha256={}", hex(&self.digest));
+        println!("scope=legacy-portable-default");
+        println!("allocation=not-measured");
+        println!("writes=none");
+        println!("offline-cache-may-need-redownload=true");
+    }
+}
+
+pub(super) fn plan(app: &Path, selection: &str) -> Result<()> {
+    let cache = Cache::open(app, &Category::parse(selection)?)?;
+    Plan::build(&cache)?.print(&cache);
+    Ok(())
+}
+
+#[cfg(windows)]
+fn lease(area: &Area) -> Result<File> {
+    use std::os::windows::fs::OpenOptionsExt;
+    area.guard.check()?;
+    let path = area.path.join(LOCK);
+    if !matches!(state(&path), State::File(_)) {
+        return Err(BAD.into());
+    }
+    // Exact legacy FileShare.None lease, existing file only. Do not truncate
+    // or create lock files and never acquire another installation's scope.
+    let handle = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .share_mode(0)
+        .custom_flags(0x00200000)
+        .open(&path)
+        .map_err(|_| "Кэш занят другим процессом или недоступен.")?;
+    let meta = handle.metadata().map_err(|_| BAD)?;
+    if !meta.is_file()
+        || redirected(&meta)
+        || identity(&handle)?.2 != 1
+        || !verify::same_open_path(&handle, &fs::canonicalize(&path).map_err(|_| BAD)?)
+    {
+        return Err(BAD.into());
+    }
+    Ok(handle)
+}
+
+#[cfg(windows)]
+fn remove(area: &Area, candidate: &Candidate) -> Result<()> {
+    use std::os::windows::{fs::OpenOptionsExt, io::AsRawHandle};
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn SetFileInformationByHandle(
+            file: *mut std::ffi::c_void,
+            class: i32,
+            info: *const std::ffi::c_void,
+            size: u32,
+        ) -> i32;
+    }
+    area.guard.check()?;
+    if !area.category.accepts(&candidate.name) {
+        return Err(BAD.into());
+    }
+    let path = area.path.join(&candidate.name);
+    if state(&path) != State::File(candidate.stamp.size) {
+        return Err(BAD.into());
+    }
+    // GENERIC_READ | DELETE; no sharing. Readers, writers, replacements,
+    // reparse files and other handles cause refusal. Delete the exact
+    // checked handle rather than resolving the filename a second time.
+    let handle = OpenOptions::new()
+        .access_mode(0x80010000)
+        .share_mode(0)
+        .custom_flags(0x00200000)
+        .open(&path)
+        .map_err(|_| BAD)?;
+    if stamp(&handle, &path, area.category.limit())? != candidate.stamp {
+        return Err(BAD.into());
+    }
+    area.guard.check()?;
+    // FILE_DISPOSITION_INFO { BOOLEAN DeleteFile; }, class FileDispositionInfo=4.
+    let delete: u8 = 1;
+    // SAFETY: handle has DELETE access; one-byte BOOLEAN lives through call.
+    if unsafe {
+        SetFileInformationByHandle(handle.as_raw_handle(), 4, (&delete as *const u8).cast(), 1)
+    } == 0 {
+        return Err(BAD.into());
+    }
+    drop(handle);
+    if state(&path) != State::Missing {
+        return Err(BAD.into());
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
+#[derive(Default)]
+struct Outcome {
+    removed: usize,
+    bytes: u64,
+    failed: usize,
+    cancelled: bool,
+    remaining: usize,
+}
+
+#[cfg(windows)]
+fn execute(
+    cache: &Cache,
+    plan: &Plan,
+    mut stop: impl FnMut() -> bool,
+) -> Result<Outcome> {
+    let mut result = Outcome::default();
+    for (index, row) in plan.candidates.iter().enumerate() {
+        if stop() {
+            result.cancelled = true;
+            result.remaining = plan.candidates.len() - index;
+            break;
+        }
+        cache.check()?;
+        if remove(&cache.areas[row.area], row).is_ok() {
+            result.removed += 1;
+            result.bytes += row.stamp.size;
+        } else {
+            result.failed += 1;
+        }
+    }
+    Ok(result)
+}
+
+pub(super) fn apply(app: &Path, selection: &str, expected: &str, cancel: Option<&Path>) -> Result<()> {
+    let expected = revision_check::hash(expected)?;
+    if let Some(cancel) = cancel {
+        checked_path(cancel)?;
+        super::first_start::outside_lab(app, cancel)?;
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (app, selection, expected, cancel);
+        Err("Запись в прежний кэш поддерживается только Windows.".into())
+    }
+    #[cfg(windows)]
+    {
+        let cache = Cache::open(app, &Category::parse(selection)?)?;
+        // Acquire all selected leases before re-planning or deleting any file.
+        let leases: Vec<_> = cache.areas.iter().map(lease).collect::<Result<_>>()?;
+        let current = Plan::build(&cache)?;
+        if current.digest != expected {
+            return Err("План очистки изменился. Ничего не удалено.".into());
+        }
+        let outcome = execute(&cache, &current, || cancel.is_some_and(|p| state(p) != State::Missing))?;
+        drop(leases);
+        println!("PIANINO-PORTABLE-CACHE-RESULT-1");
+        println!("removed.files={}", outcome.removed);
+        println!("removed.logical-bytes={}", outcome.bytes);
+        println!("skipped.preflight={}", current.skipped);
+        println!("skipped.changed-or-in-use={}", outcome.failed);
+        println!("remaining.files={}", outcome.remaining);
+        println!("cancelled={}", outcome.cancelled);
+        println!("allocation=not-measured");
+        println!("recalculate=true");
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    struct Fixture(PathBuf);
+    impl Fixture {
+        fn new() -> Self {
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            let root = std::env::temp_dir().join(format!(
+                "pn-cleanup-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            fs::create_dir(&root).unwrap();
+            fs::create_dir_all(root.join("UserData/playlist")).unwrap();
+            let f = Self(root);
+            for c in [Category::Pages, Category::Covers] {
+                let dir = f.area(c);
+                fs::create_dir_all(&dir).unwrap();
+                fs::write(dir.join(LOCK), b"").unwrap();
+            }
+            f
+        }
+
+        fn area(&self, category: Category) -> PathBuf {
+            self.0.join("Cache/profiles").join(storage::portable_scope()).join(category.folder())
+        }
+
+        fn page(&self, digit: char, bytes: &[u8]) -> PathBuf {
+            let path = self.area(Category::Pages).join(format!("{}.page.json", digit.to_string().repeat(64)));
+            fs::write(&path, bytes).unwrap();
+            path
+        }
+    }
+
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            fs::remove_dir_all(&self.0).unwrap();
+        }
+    }
+
+    #[test]
+    fn only_writer_names_in_exact_portable_scope_are_candidates() {
+        let f = Fixture::new();
+        let page = f.page('a', b"page");
+        let pages = f.area(Category::Pages);
+        for name in ["os-1.song.json", "view.json", "unknown", "other.page.json"] {
+            fs::write(pages.join(name), b"keep").unwrap();
+        }
+        fs::write(page.with_extension("json.bak"), b"backup").unwrap();
+        let alias = pages.join(format!("{}.page.json", "b".repeat(64)));
+        fs::hard_link(&page, &alias).unwrap();
+        let cache = Cache::open(&f.0, &[Category::Pages]).unwrap();
+        let held = Plan::build(&cache).unwrap();
+        assert!(held.candidates.is_empty());
+        fs::remove_file(alias).unwrap();
+        let first = Plan::build(&cache).unwrap();
+        assert_eq!(first.candidates.len(), 1);
+        assert_eq!(first.bytes, 4);
+        assert_eq!(first.digest, Plan::build(&cache).unwrap().digest);
+        fs::write(&page, b"edit").unwrap();
+        assert_ne!(first.digest, Plan::build(&cache).unwrap().digest);
+        assert_eq!(fs::read(page).unwrap(), b"edit");
+        assert!(!Category::Covers.accepts(&format!("user-{}-{}.image", "a".repeat(64), "b".repeat(16))));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn cancellation_and_locked_file_preserve_remaining_and_protected_data() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let f = Fixture::new();
+        let a = f.page('a', b"first");
+        let b = f.page('b', b"second");
+        let c = f.page('c', b"third");
+        let keep = f.0.join("UserData/playlist/original.mid");
+        fs::write(&keep, b"keep").unwrap();
+        let cache = Cache::open(&f.0, &[Category::Pages]).unwrap();
+        let plan = Plan::build(&cache).unwrap();
+        let guard = lease(&cache.areas[0]).unwrap();
+        assert!(lease(&cache.areas[0]).is_err());
+        let locked = OpenOptions::new().read(true).share_mode(0).open(&b).unwrap();
+        let mut calls = 0;
+        let result = execute(&cache, &plan, || { calls += 1; calls > 2 }).unwrap();
+        assert_eq!(result.removed, 1);
+        assert_eq!(result.bytes, 5);
+        assert_eq!(result.failed, 1);
+        assert_eq!(result.remaining, 1);
+        assert!(result.cancelled);
+        assert!(!a.exists() && c.exists());
+        drop(locked);
+        drop(guard);
+        assert_eq!(fs::read(b).unwrap(), b"second");
+        assert_eq!(fs::read(keep).unwrap(), b"keep");
+        assert_ne!(plan.digest, Plan::build(&cache).unwrap().digest);
+    }
+}

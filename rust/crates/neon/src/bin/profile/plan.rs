@@ -1,5 +1,7 @@
 //! A read-only, repeatable migration proposal. Never create the target,
 //! apply settings, copy files, follow old references or start old software.
+#[path = "cache_cleanup.rs"]
+mod cache_cleanup;
 #[path = "conflicts.rs"]
 mod conflicts;
 #[path = "destination.rs"]
@@ -540,7 +542,8 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
     let command = args.first()?.to_str()?;
     let count = match command {
         "--inspect-preparation" => 4,
-        "--storage-usage" => 3,
+        "--storage-usage" | "--plan-cache-cleanup" => 3,
+        "--apply-cache-cleanup" => 5,
         "--init-switch-lab" | "--plan-legacy-draft" => 2,
         "--switch-status" if args.len() == 3 => 3,
         "--switch-status" => 2,
@@ -567,6 +570,11 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
     Some((|| match command {
         "--inspect-preparation" => preparation_status::report(path, text(2)?, text(3)?),
         "--storage-usage" => storage::report(path, text(2)?),
+        "--plan-cache-cleanup" => cache_cleanup::plan(path, text(2)?),
+        "--apply-cache-cleanup" => {
+            let cancel = (args[4] != "-").then(|| Path::new(&args[4]));
+            cache_cleanup::apply(path, text(2)?, text(3)?, cancel)
+        }
         "--init-switch-lab" => switch_lab::init(path),
         "--switch-status" => switch_lab::status(
             path,
