@@ -35,6 +35,7 @@ pub(super) fn recognized(marker: &str) -> bool {
                 | "cancel.manifest"
                 | "outcome.manifest"
                 | "recovered.manifest"
+                | "recognition-result.manifest"
         )
 }
 

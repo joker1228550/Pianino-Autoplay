@@ -196,7 +196,20 @@ fn result_is_exact_and_ready_never_reuses_or_overwrites_attempt() {
     assert!(check_result(&f.queue, ID, 1).is_err());
     fs::write(&midi, &expected).unwrap();
     check_result(&f.queue, ID, 1).unwrap();
-    assert_eq!(fs::read(midi).unwrap(), expected);
+    assert_eq!(fs::read(&midi).unwrap(), expected);
+    let out = f.root.join("Export");
+    assert!(result_export::export(&f.queue, ID, 1, &"0".repeat(64), &out).is_err());
+    assert!(!out.exists());
+    let digest = hex(&sha256(&expected));
+    result_export::export(&f.queue, ID, 1, &digest, &out).unwrap();
+    let receipt = hex(&sha256(&fs::read(out.join("recognition-result.manifest")).unwrap()));
+    assert_eq!(fs::read(out.join("transcription.mid")).unwrap(), expected);
+    assert!(!out.join("input.wav").exists());
+    assert!(result_export::export(&f.queue, ID, 1, &digest, &out).is_err());
+    fs::rename(&f.queue, f.root.join("Offline")).unwrap();
+    result_export::check(&out, &receipt).unwrap();
+    fs::write(out.join("transcription.mid"), b"damaged").unwrap();
+    assert!(result_export::check(&out, &receipt).is_err());
 }
 
 #[test]

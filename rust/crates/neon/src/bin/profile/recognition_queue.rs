@@ -882,6 +882,8 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
         "--recognition-init" | "--recognition-list" => 2,
         "--recognition-plan" => 3,
         "--recognition-add" | "--recognition-run" => 5,
+        "--recognition-export-result" => 6,
+        "--recognition-check-export" => 3,
         "--recognition-cancel"
         | "--recognition-recover"
         | "--recognition-retry"
@@ -906,9 +908,14 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
         "--recognition-recover" => recover(root, text(2)?, n()?),
         "--recognition-retry" => retry(root, text(2)?, n()?),
         "--recognition-check-result" => check_result(root, text(2)?, n()?),
+        "--recognition-export-result" => result_export::export(root, text(2)?, n()?, text(4)?, Path::new(&args[5])),
+        "--recognition-check-export" => result_export::check(root, text(2)?),
         _ => unreachable!(),
     })())
 }
+
+#[path = "recognition_result.rs"]
+mod result_export;
 
 #[cfg(test)]
 #[path = "recognition_queue_tests.rs"]

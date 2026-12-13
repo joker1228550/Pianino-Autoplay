@@ -82,9 +82,24 @@ def run(exe, model, wav, expected, queue, output):
     command(exe, "--recognition-check-result", queue, ID, 2, code=3)
     midi.write_bytes(actual)
     command(exe, "--recognition-check-result", queue, ID, 2)
-    with output.open("xb") as file:
-        file.write(actual)
-    require(wav.read_bytes() == source, "Original source changed")
+    exported = queue.with_name("Native-recognition-export")
+    command(exe, "--recognition-export-result", queue, ID, 2, "0" * 64, exported, code=3)
+    require(not exported.exists(), "Wrong result hash wrote an export")
+    command(exe, "--recognition-export-result", queue, ID, 2, digest(actual), exported)
+    receipt = digest((exported / "recognition-result.manifest").read_bytes())
+    require(set(p.name for p in exported.iterdir()) ==
+            {"job.manifest", "transcription.mid", "recognition-result.manifest"}, "Unexpected private attachment")
+    command(exe, "--recognition-export-result", queue, ID, 2, digest(actual), exported, code=3)
+    offline = queue.with_name("Native-recognition-offline")
+    queue.rename(offline)
+    try:
+        checked = command(exe, "--recognition-check-export", exported, receipt)
+        require("status=verified-export\n" in checked, "Detached export verification failed")
+        with output.open("xb") as file:
+            file.write((exported / "transcription.mid").read_bytes())
+    finally:
+        offline.rename(queue)
+    require(output.read_bytes() == fixture and wav.read_bytes() == source, "Export or original source changed")
     print("M1_NATIVE_RECOGNITION_PASS exact pinned Basic Pitch MIDI, 53 notes, cancel/retry, detached input, tamper and no overwrite")
     return {"passed": True, "notes": 53, "source_sha256": input_sha,
             "result_sha256": digest(actual), "attempts": 2,
