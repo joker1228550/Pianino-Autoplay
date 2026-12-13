@@ -93,6 +93,15 @@ fn valid_origin(label: &str) -> bool {
     if label.len() > MAX_ORIGIN || label.chars().any(char::is_control) {
         return false;
     }
+    if let Some(host) = label.strip_prefix("Страница · ") {
+        return matches!(
+            host,
+            "onlinesequencer.net"
+                | "www.onlinesequencer.net"
+                | "virtualpiano.net"
+                | "www.virtualpiano.net"
+        );
+    }
     if let Some(host) = label.strip_prefix("HTTPS · ") {
         return host.len() <= 253
             && host.rsplit_once('.').is_some_and(|(_, tld)| {

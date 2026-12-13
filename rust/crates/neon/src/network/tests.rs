@@ -101,3 +101,40 @@ fn public_reference() {
     }
     println!("M1_LIVE_UNAVAILABLE no confirmed front image");
 }
+
+#[test]
+fn only_composition_pages_can_supply_art() {
+    let path =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/t10-chords.mid");
+    let src = Source::Fixture(path.clone());
+    let flag = AtomicBool::new(false);
+    let download = |page: &str| picture(&src, &Picture::Page(page.into()), &flag);
+    for (name, slug) in [
+        ("onlinesequencer.net", "318601"),
+        ("virtualpiano.net", "music-sheet/title-2/"),
+    ] {
+        for prefix in ["", "www."] {
+            let (bytes, origin) = download(&format!("https://{prefix}{name}/{slug}")).unwrap();
+            assert_eq!(bytes, std::fs::read(&path).unwrap());
+            assert_eq!(origin, format!("Страница · {prefix}{name}"));
+        }
+    }
+    for invalid in [
+        "https://virtualpiano.net/",
+        "https://virtualpiano.net/music-sheet/../login",
+        "https://virtualpiano.net/music-sheet/%2F",
+        "https://onlinesequencer.net.evil.org/1",
+        "https://user@onlinesequencer.net/1",
+        "http://onlinesequencer.net/1",
+        "https://onlinesequencer.net/1?q=x",
+        "https://onlinesequencer.net/1//",
+    ] {
+        assert!(source_page(invalid).is_err());
+    }
+    assert!(download("https://virtualpiano.net/music-sheet/empty/").is_err());
+    flag.store(true, Ordering::Release);
+    assert_eq!(
+        download("https://onlinesequencer.net/1").unwrap_err(),
+        CANCEL
+    );
+}

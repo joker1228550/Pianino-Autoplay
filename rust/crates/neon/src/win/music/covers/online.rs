@@ -10,6 +10,8 @@ use crate::{releases::Decision, win::ime};
 pub enum Action {
     Field(usize),
     Submit,
+    Direct,
+    SourcePage,
     Row(usize),
     Prev,
     Next,
@@ -20,6 +22,7 @@ use Action::*;
 
 pub struct Online {
     pub direct: bool,
+    pub from_page: bool,
     pub fields: [String; 3],
     pub focus: Action,
     pub select_all: bool,
@@ -35,6 +38,7 @@ impl Online {
     pub(super) fn new(direct: bool, title: &str) -> Self {
         Self {
             direct,
+            from_page: false,
             fields: [
                 if direct {
                     String::new()
@@ -77,6 +81,9 @@ impl Online {
             actions.extend([Field(1), Field(2)]);
         }
         actions.push(Submit);
+        if self.direct {
+            actions.extend([Direct, SourcePage]);
+        }
         actions.extend((self.page * 4..(self.page * 4 + 4).min(self.count())).map(Row));
         if self.page > 0 {
             actions.push(Prev);
@@ -147,13 +154,23 @@ impl Online {
 pub(super) fn metric(k: usize, editor: Option<&Editor>) -> isize {
     let panel = editor.and_then(|e| e.online.as_ref());
     match k {
-        304 => panel.map_or(0, |v| if v.direct { 2 } else { 1 }),
+        304 => panel.map_or(0, |v| {
+            if v.from_page {
+                3
+            } else if v.direct {
+                2
+            } else {
+                1
+            }
+        }),
         305 => panel.map_or(0, |v| v.count() as isize),
         306 => panel.and_then(Online::image).is_some() as isize,
         307 => panel.and_then(|v| v.selected).map_or(0, |i| i as isize + 1),
         308 => editor.and_then(Editor::origin).map_or(0, |s| {
             if s.starts_with("MusicBrainz · ") {
                 1
+            } else if s.starts_with("Страница · ") {
+                3
             } else {
                 2
             }
@@ -194,6 +211,17 @@ fn start(p: &mut Panel, ci: bool, a: Action) -> Result<(), String> {
             }
         }
         Field(i) => v.field(i),
+        Direct | SourcePage => {
+            let next = a == SourcePage;
+            if v.from_page != next {
+                v.from_page = next;
+                v.clear_results();
+                v.fields[0].clear();
+                v.field(0);
+                e.loading = false;
+                p.art.cancel();
+            }
+        }
         Prev | Next => {
             let end = v.count().saturating_sub(1) / 4;
             v.page = if a == Prev {
@@ -210,7 +238,15 @@ fn start(p: &mut Panel, ci: bool, a: Action) -> Result<(), String> {
             v.focus = Submit;
             let source = Source::editor(ci)?;
             let job = if v.direct {
-                Work::Fetch(source, Picture::Direct(v.fields[0].trim().to_owned()))
+                let link = v.fields[0].trim().to_owned();
+                Work::Fetch(
+                    source,
+                    if v.from_page {
+                        Picture::Page(link)
+                    } else {
+                        Picture::Direct(link)
+                    },
+                )
             } else {
                 let target = Target {
                     id: e.song.id,

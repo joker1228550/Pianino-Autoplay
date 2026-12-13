@@ -306,7 +306,12 @@ fn origin_changes_independently_of_pixels_and_stays_out_of_zip() {
     assert_eq!(&old[..8], b"PNCOVER1");
     let archive = f.export(&mut lib);
     let mut last = old.clone();
-    for label in [WEB, RELEASE] {
+    for label in [
+        WEB,
+        "Страница · onlinesequencer.net",
+        "Страница · www.virtualpiano.net",
+        RELEASE,
+    ] {
         assign(label).unwrap();
         let raw = fs::read(&path).unwrap();
         assert_ne!(last, raw);
@@ -348,6 +353,9 @@ fn source_label_rejects_urls_credentials_invalid_ids_and_oversize_attribution() 
         "",
         "file:///tmp/cover.png",
         "https://img.example.org",
+        "Страница · virtualpiano.net/path",
+        "Страница · onlinesequencer.net.example.org",
+        "Страница · img.example.org",
         "HTTPS · https://example.org/path",
         "HTTPS · img.example.org?token=secret",
         "HTTPS · img.example.org:443",

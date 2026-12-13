@@ -6,6 +6,12 @@ type Read<T> = Result<T, &'static str>;
 const MAX_BYTES: usize = 2 * 1024 * 1024;
 const MAX_RECORDINGS: usize = 100;
 const MAX_RELEASES: usize = 1000;
+// A single recording's title and joined credits are cloned per edition.
+// Bound their decoded UTF-8 before that expansion, without truncating names
+// that determine whether the editor can safely select a release.
+const MAX_FIELD_BYTES: usize = 4 * 1024;
+const MAX_CREDIT_BYTES: usize = 8 * 1024;
+const MAX_KINDS: usize = 32;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Page {
@@ -48,6 +54,9 @@ fn text(r: &mut Reader<'_>) -> Read<String> {
         return Ok(String::new());
     }
     let value = r.string()?;
+    if value.len() > MAX_FIELD_BYTES {
+        return Err("Поле MusicBrainz превышает 4 КиБ.");
+    }
     if value.chars().any(char::is_control) {
         return Err("Управляющий символ в поле MusicBrainz.");
     }
@@ -96,6 +105,9 @@ fn credits(r: &mut Reader<'_>) -> Read<String> {
             name = fallback;
         }
         intact &= !name.trim().is_empty();
+        if credited.len() + name.len() + join.len() > MAX_CREDIT_BYTES {
+            return Err("Список исполнителей MusicBrainz превышает 8 КиБ.");
+        }
         credited.push_str(&name);
         credited.push_str(&join);
         Ok(())
@@ -109,12 +121,20 @@ fn credits(r: &mut Reader<'_>) -> Read<String> {
 
 fn group(r: &mut Reader<'_>, release: &mut Release) -> Read<()> {
     let mut primary = String::new();
+    let mut kinds = 0;
+    let mut read_kind = |r: &mut Reader<'_>| {
+        if kinds == MAX_KINDS {
+            return Err("У релиза более 32 типов MusicBrainz.");
+        }
+        kinds += 1;
+        text(r)
+    };
     r.object(&[], |r, key| {
         match key {
             "id" => release.group = text(r)?,
-            "primary-type" => primary = text(r)?,
+            "primary-type" => primary = read_kind(r)?,
             "secondary-types" if !r.null() => r.array(|r| {
-                let kind = text(r)?;
+                let kind = read_kind(r)?;
                 if !kind.trim().is_empty() {
                     release.kinds.push(kind);
                 }
@@ -403,5 +423,32 @@ mod tests {
         let page = |n| format!(r#"{{"recordings":[{},{}]}}"#, releases(500), releases(n));
         assert!(parse(page(500).as_bytes()).is_ok());
         assert!(parse(page(501).as_bytes()).is_err());
+    }
+
+    #[test]
+    fn bounds_decoded_fields_and_joined_credits_before_expanding_releases() {
+        let title = r#"\u0411"#.repeat(MAX_FIELD_BYTES / 2);
+        let original = r#"Тема \ud83c\udfb9"#;
+        let data = SAMPLE.replace(original, &title);
+        let page = parse(data.as_bytes()).unwrap();
+        assert_eq!(page.recordings[0].title.len(), MAX_FIELD_BYTES);
+        assert!(parse(SAMPLE.replace(original, &(title + "x")).as_bytes()).is_err());
+
+        // The second name is read from the nested artist. Keep the spaces
+        // in the joining phrase, including the last byte at the boundary.
+        let first = "Б".repeat(MAX_FIELD_BYTES / 2);
+        let last = "a".repeat(MAX_CREDIT_BYTES - first.len() - " & ".len());
+        let data = SAMPLE.replace("A.", &first).replace("Б.", &last);
+        let page = parse(data.as_bytes()).unwrap();
+        assert_eq!(page.recordings[0].artist, format!("{first} & {last}"));
+        assert!(parse(data.replace(" & ", " &  ").as_bytes()).is_err());
+    }
+
+    #[test]
+    fn kinds_share_one_limit_including_empty_entries_and_late_primary() {
+        let sample = |n| SAMPLE.replace(r#""Live","Compilation""#, &vec!["null"; n].join(","));
+        let page = parse(sample(MAX_KINDS - 1).as_bytes()).unwrap();
+        assert_eq!(page.recordings[0].releases[0].kinds, ["Album"]);
+        assert!(parse(sample(MAX_KINDS).as_bytes()).is_err());
     }
 }

@@ -1,5 +1,5 @@
-# M1.59. The real child owns the modal picker and renders all screens.
-# Only synthetic MusicBrainz replies, HTTPS bodies and DIB input are enabled.
+# M1.59–60. The real child owns the modal picker and renders all screens.
+# MusicBrainz, source pages, HTTPS bodies and DIB input use synthetic replies.
 function Test-PianinoLibraryOnline {
     $root = [IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Редактор обложек 🎹')).FullName
     $local = [IO.Directory]::CreateDirectory((Join-Path $root 'Картинки')).FullName
@@ -74,6 +74,7 @@ function Test-PianinoLibraryOnline {
         $label = [Text.UTF8Encoding]::new($false,$true).GetString($raw,51,$length)
         if (($Origin -eq 1 -and $label -cne 'MusicBrainz · Piano · Вечерние этюды · 11111111-1111-1111-1111-111111111111') -or
             ($Origin -eq 2 -and $label -cne 'HTTPS · art.example.org') -or
+            ($Origin -eq 3 -and $label -cne 'Страница · onlinesequencer.net') -or
             $label.Contains('://') -or $label.Contains($root)) {
             throw 'Unexpected persisted origin or private source path.'
         }
@@ -91,9 +92,13 @@ function Test-PianinoLibraryOnline {
         }
         Get-OnlineHash $paths[0]
     }
-    function Open-OnlineLink([string]$Step,[string]$Address) {
+    function Open-OnlineLink([string]$Step,[string]$Address,[switch]$Page) {
         $window.ClickSync(645,300)
         Wait-PianinoText "Online $Step link" 304 2
+        if ($Page) {
+            $window.ClickSync(480,170)
+            Wait-PianinoText "Online $Step page" 304 3
+        }
         Wait-PianinoText "Online $Step no old preview" 306 0
         $window.ClickSync(100,120)
         $window.TypeScore($Address)
@@ -200,9 +205,10 @@ function Test-PianinoLibraryOnline {
                     private='https://127.0.0.1/test'
                     redirect='https://art.example.org/moved.bmp'
                     missing='https://art.example.org/absent.bmp'
+                    noArt='https://virtualpiano.net/music-sheet/empty/'
                 }
                 foreach ($case in $addresses.Keys) {
-                    Open-OnlineLink $case $addresses[$case]
+                    Open-OnlineLink $case $addresses[$case] -Page:($case -eq 'noArt')
                     Wait-PianinoText "Online $case rejected" 197 1
                     Wait-PianinoText "Online $case idle" 298 0
                     Wait-PianinoText "Online $case empty" 306 0
@@ -212,6 +218,21 @@ function Test-PianinoLibraryOnline {
                     Wait-PianinoText "Online $case kept draft" 308 1
                     if ((Test-OnlineFile 1) -ne $proof.musicbrainz_sha256) { throw 'Failed download replaced the committed cover.' }
                 }
+                Open-OnlineLink source 'https://onlinesequencer.net/318601' -Page
+                Wait-PianinoText 'Online source successful' 306 1
+                Wait-PianinoText 'Online source complete' 298 0
+                Wait-PianinoText 'Online source healthy' 197 0
+                Save-PianinoFrame online-page Ready 880 520
+                $window.ClickSync(760,472)
+                Test-OnlineDraft sequence 3
+                if ((Test-OnlineFile 1) -ne $proof.musicbrainz_sha256) { throw 'Page preview changed the committed origin.' }
+                $window.ClickSync(760,472)
+                Test-OnlineList pageSaved 1
+                $proof['page_sha256']=Test-OnlineFile 3
+                if ($proof.page_sha256 -eq $proof.musicbrainz_sha256) { throw 'Page origin was not persisted.' }
+                Open-OnlineEditor pageReopened 3
+                Save-PianinoFrame online-page-origin Ready 880 520
+
                 Open-OnlineLink direct 'https://art.example.org/cover.bmp'
                 Wait-PianinoText 'Online direct successful' 306 1
                 Wait-PianinoText 'Online direct complete' 298 0
@@ -220,11 +241,11 @@ function Test-PianinoLibraryOnline {
                 $window.ClickSync(760,472)
                 Test-OnlineDraft website 2
                 Save-PianinoFrame online-link-draft Ready 880 520
-                if ((Test-OnlineFile 1) -ne $proof.musicbrainz_sha256) { throw 'Preview changed the committed origin.' }
+                if ((Test-OnlineFile 3) -ne $proof.page_sha256) { throw 'Link preview changed the committed origin.' }
                 $window.ClickSync(760,472)
                 Test-OnlineList replaced 1
                 $proof['direct_sha256']=Test-OnlineFile 2
-                if ($proof.direct_sha256 -eq $proof.musicbrainz_sha256) { throw 'Same pixels lost a change of origin.' }
+                if ($proof.direct_sha256 -eq $proof.page_sha256) { throw 'Same pixels lost a change of origin.' }
             } else {
                 Test-OnlineList persisted 1
                 Open-OnlineEditor restored 2

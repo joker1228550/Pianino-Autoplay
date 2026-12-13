@@ -1,7 +1,7 @@
 //! Reject the entire DNS answer if any address is private. The validated
 //! socket address goes to connect_timeout with no second name lookup.
 use super::{
-    LIMIT, MAX_IMAGE, Result,
+    Kind, LIMIT, MAX_IMAGE, Result,
     address::{self, Address},
     check, http, tls,
 };
@@ -78,15 +78,15 @@ pub(super) fn get(
     url: &Address,
     deadline: Instant,
     flag: &AtomicBool,
-    json: bool,
+    kind: Kind,
 ) -> Result<http::Reply> {
     let socket = connect(url, deadline, flag)?;
     let cancelled = || flag.load(Ordering::Acquire);
     let mut stream = tls::connect(socket, &url.host, deadline, &cancelled).map_err(|_| TLS)?;
-    let accept = if json {
-        "application/json"
-    } else {
-        "image/png, image/jpeg, image/gif, image/bmp"
+    let (accept, limit) = match kind {
+        Kind::Search => ("application/json", LIMIT),
+        Kind::Page => ("text/html", LIMIT),
+        Kind::Image => ("image/png, image/jpeg, image/gif, image/bmp", MAX_IMAGE),
     };
     let request = format!(
         "GET {} HTTP/1.1\r\nHost: {}\r\nUser-Agent: {USER_AGENT}\r\nAccept: {accept}\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n",
@@ -94,7 +94,7 @@ pub(super) fn get(
     );
     check(deadline, flag)?;
     stream.write_all(request.as_bytes()).map_err(|_| FAIL)?;
-    let reply = http::read(stream, if json { LIMIT } else { MAX_IMAGE });
+    let reply = http::read(stream, limit);
     check(deadline, flag)?;
     reply.map_err(str::to_owned)
 }

@@ -54,7 +54,7 @@ impl Form {
         let submit = (width / 6).clamp(130, 178);
         let gap = 12;
         let fields = if direct {
-            &["Прямая HTTPS-ссылка на изображение"][..]
+            &["Адрес HTTPS"][..]
         } else {
             &["Название композиции", "Исполнитель", "Альбом"][..]
         };
@@ -89,7 +89,17 @@ impl Form {
         let step = 46 + ((h - 520) / 5).clamp(0, extra);
         let side = step * PAGE as i32 - 6;
         let list = left + side + 22;
-        if !direct {
+        if direct {
+            items.push(Control::new(Direct, list, top + 4, 168, 34, "Изображение"));
+            items.push(Control::new(
+                SourcePage,
+                list + 180,
+                top + 4,
+                168,
+                34,
+                "Страница MIDI",
+            ));
+        } else {
             let first = page * PAGE;
             for (row, index) in (first..count).take(PAGE).enumerate() {
                 items.push(Control::new(
@@ -294,9 +304,20 @@ impl Canvas<'_> {
         self.label((x + w - 138, y + offset, 124), &r.date, 13, 500, MUTED, 2);
     }
     fn online_hint(&mut self, f: &Form, o: &Online, e: &Editor) {
-        let (x, y, w, h) = (f.list, f.top, f.right - f.list, f.side);
+        let inset = if o.direct { 34 } else { 0 };
+        let (x, y, w, h) = (f.list, f.top + inset, f.right - f.list, f.side - inset);
         self.panel(x, y, w, h, PURPLE);
-        let (title, line1, line2) = if o.direct {
+        let (title, line1, line2) = if o.from_page {
+            (
+                if o.image().is_some() {
+                    "Обложка со страницы"
+                } else {
+                    "Страница композиции"
+                },
+                "Вставьте ссылку на ноты Virtual Piano или запись Online Sequencer.",
+                "Студия загрузит картинку, указанную на странице.",
+            )
+        } else if o.direct {
             (
                 if o.image().is_some() {
                     "Предпросмотр готов"
@@ -406,7 +427,10 @@ impl Canvas<'_> {
                 _ => {
                     let enabled = c.enabled && !(e.loading && c.action == Choose);
                     let primary = enabled
-                        && (c.action == Choose || c.action == Submit && o.image().is_none());
+                        && (c.action == Choose
+                            || c.action == Submit && o.image().is_none()
+                            || c.action == Direct && !o.from_page
+                            || c.action == SourcePage && o.from_page);
                     let Control { x, y, w, h, .. } = c;
                     if enabled && focused {
                         self.round(x - 2, y - h / 2 - 2, w + 4, h + 4, 13, PURPLE);
@@ -455,8 +479,10 @@ mod tests {
         }
         for (i, y) in [190, 236, 282, 328].into_iter().enumerate() {
             assert_eq!(first.hit(500, y), Some(Row(i)));
-            assert_eq!(link.hit(500, y), None);
+            assert_eq!(link.hit(500, y), (y == 190).then_some(SourcePage));
         }
+        assert_eq!(link.hit(318, 170), Some(Direct));
+        assert_eq!(link.hit(480, 170), Some(SourcePage));
         assert_eq!(first.hit(680, 370), None);
         assert_eq!(first.hit(780, 370), Some(Next));
         let last = Form::new(l.w, l.h, false, 1, 6, false);

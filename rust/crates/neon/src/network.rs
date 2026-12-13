@@ -2,6 +2,7 @@
 //! enumerating the library. No cookies, proxy credentials or profile URLs.
 mod address;
 mod http;
+mod page;
 #[cfg(test)]
 mod tests;
 #[cfg(windows)]
@@ -36,7 +37,14 @@ pub(crate) enum Source {
     Live,
     Fixture(PathBuf),
 }
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    Search,
+    Page,
+    Image,
+}
 pub(crate) enum Picture {
+    Page(String),
     Direct(String),
     Release(Box<Candidate>),
 }
@@ -59,15 +67,15 @@ impl Source {
         url: &Address,
         deadline: Instant,
         flag: &AtomicBool,
-        json: bool,
+        kind: Kind,
     ) -> Result<Reply> {
         check(deadline, flag)?;
         let reply = match self {
             #[cfg(windows)]
-            Self::Live => transport::get(url, deadline, flag, json)?,
+            Self::Live => transport::get(url, deadline, flag, kind)?,
             #[cfg(not(windows))]
             Self::Live => return Err(OFFLINE.into()),
-            Self::Fixture(path) => fixture(path, url, json)?,
+            Self::Fixture(path) => fixture(path, url, kind)?,
         };
         check(deadline, flag)?;
         Ok(reply)
@@ -145,7 +153,7 @@ pub(crate) fn search(
     let deadline = now + request.remaining(now);
     let reply = Address::new(request.url())
         .map_err(str::to_owned)
-        .and_then(|addr| source.get(&addr, deadline, flag, true));
+        .and_then(|addr| source.get(&addr, deadline, flag, Kind::Search));
     let mut failure = None;
     let done = match reply {
         Ok(r) => request.response(r.status, &r.body, r.retry),
@@ -161,12 +169,47 @@ pub(crate) fn search(
     result.map_err(|e| failure.unwrap_or_else(|| reason(e)))
 }
 
+// Source pages are opt-in. Restrict their paths to sheet/sequence pages,
+// not arbitrary endpoints, query strings or user routes.
+fn source_page(raw: &str) -> Result<Address> {
+    const BAD_PAGE: &str = "Нужна HTTPS-ссылка на композицию Online Sequencer или Virtual Piano.";
+    let url = Address::new(raw.trim()).map_err(|_| BAD_PAGE)?;
+    let path = url.path.strip_suffix('/').unwrap_or(&url.path);
+    let host = url.host.strip_prefix("www.").unwrap_or(&url.host);
+    let allowed = match host {
+        "onlinesequencer.net" => path.strip_prefix('/').is_some_and(|s| {
+            !s.is_empty() && s.len() <= 20 && s.bytes().all(|b| b.is_ascii_digit())
+        }),
+        "virtualpiano.net" => path.strip_prefix("/music-sheet/").is_some_and(|s| {
+            !s.is_empty()
+                && s.len() <= 512
+                && s.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+        }),
+        _ => false,
+    };
+    if !allowed {
+        return Err(BAD_PAGE.into());
+    }
+    Ok(url)
+}
+
 pub(crate) fn picture(
     source: &Source,
     picture: &Picture,
     flag: &AtomicBool,
 ) -> Result<(Vec<u8>, String)> {
+    let deadline = Instant::now() + TIMEOUT;
     let (mut url, origin, redirects) = match picture {
+        Picture::Page(raw) => {
+            let page_url = source_page(raw)?;
+            let r = source.get(&page_url, deadline, flag, Kind::Page)?;
+            if r.status != 200 {
+                return Err(status(r.status));
+            }
+            let image = Address::new(&page::extract(&r.body)?)?;
+            (image, format!("Страница · {}", page_url.host), 0)
+        }
         Picture::Direct(raw) => {
             let url = Address::new(raw.trim())?;
             let label = format!("HTTPS · {}", url.host);
@@ -186,9 +229,8 @@ pub(crate) fn picture(
             )
         }
     };
-    let deadline = Instant::now() + TIMEOUT;
     for hop in 0..=redirects {
-        let r = source.get(&url, deadline, flag, false)?;
+        let r = source.get(&url, deadline, flag, Kind::Image)?;
         match r.status {
             200 if !r.body.is_empty() && r.body.len() <= MAX_IMAGE => return Ok((r.body, origin)),
             200 => return Err(NONE.into()),
@@ -203,8 +245,16 @@ pub(crate) fn picture(
 
 // CI does not read the system clipboard or contact servers. All transitions,
 // including failed and cancelled requests, use the same parser and editor.
-fn fixture(path: &std::path::Path, url: &Address, json: bool) -> Result<Reply> {
-    if json {
+fn fixture(path: &std::path::Path, url: &Address, kind: Kind) -> Result<Reply> {
+    if kind == Kind::Page {
+        let html = if url.path == "/music-sheet/empty/" {
+            "<html><head></head></html>"
+        } else {
+            r#"<meta property="og:image" content="https://art.example.org/cover.bmp">"#
+        };
+        return Ok(http::response(200, html.as_bytes().to_vec()));
+    }
+    if kind == Kind::Search {
         if url.host != "musicbrainz.org" {
             return Err(OFFLINE.into());
         }
