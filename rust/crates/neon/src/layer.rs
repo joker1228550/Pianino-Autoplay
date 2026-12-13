@@ -266,6 +266,20 @@ impl Dib {
         self.dc
     }
 
+    /// Export only the previously submitted, owner-thread DIB. No repaint.
+    pub(crate) fn write_frame(&self, variable: &str) -> Option<()> {
+        use std::io::Write;
+        let dest = std::env::var_os(variable)?;
+        let [w, h] = self.size;
+        // SAFETY: top-down 32-bit DIB with bounded positive size, flushed
+        // synchronously on the drawing thread between paints.
+        let bytes = unsafe {
+            GdiFlush();
+            std::slice::from_raw_parts(self.pixels.cast::<u8>(), (w * h * 4) as usize)
+        };
+        std::fs::File::create_new(dest).ok()?.write_all(bytes).ok()
+    }
+
     // Flush pending GDI primitives before reading their background for a
     // software label. Only the owner thread may draw into this private DC.
     pub(crate) fn pixels_mut(&mut self) -> &mut [u32] {
@@ -359,23 +373,17 @@ impl Layer {
     /// CI-only owner request. Copy the exact premultiplied bytes previously
     /// submitted to UpdateLayeredWindow, with no new paint or desktop capture.
     pub fn snapshot(&self) -> Option<()> {
-        use std::io::Write;
         let p = self.popup.as_ref().filter(|p| p.alive())?;
         let dib = self.dib.as_ref()?;
-        let [w, h] = dib.size;
-        let dest = std::env::var_os("PIANINO_HUD_FRAME")?;
-        // SAFETY: called synchronously by the owner between paints. Only a
-        // visible, fully submitted frame of the matching window is exported.
+        // SAFETY: synchronous owner-thread query of the live popup and its DC.
         unsafe {
             if IsWindowVisible(p.hwnd) == 0
                 || GetWindowLongPtrW(p.hwnd, USER_DATA) != dib.dc as isize
             {
                 return None;
             }
-            GdiFlush();
-            let bytes = std::slice::from_raw_parts(dib.pixels.cast::<u8>(), (w * h * 4) as usize);
-            std::fs::File::create_new(dest).ok()?.write_all(bytes).ok()
         }
+        dib.write_frame("PIANINO_HUD_FRAME")
     }
 
     pub fn hide(&mut self) {

@@ -358,6 +358,18 @@ impl Canvas<'_> {
 #[derive(Default)]
 pub struct Cache(std::cell::RefCell<Option<Surface>>);
 
+impl Cache {
+    // A clipped PrintWindow result can be compared with the complete source
+    // of the last successful BitBlt. Never draw a replacement on request.
+    pub(crate) fn submitted(&self, layout: &Layout) -> Option<()> {
+        let cache = self.0.try_borrow().ok()?;
+        let surface = cache
+            .as_ref()
+            .filter(|s| s.size == (layout.width, layout.height))?;
+        surface.bitmap.write_frame("PIANINO_CLIENT_FRAME")
+    }
+}
+
 struct Surface {
     lights: neon::Lights,
     bitmap: Dib,

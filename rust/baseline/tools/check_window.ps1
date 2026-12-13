@@ -354,8 +354,48 @@ public sealed class PianinoWindowProbe {
         while ((ticks = surfaceReady - Stopwatch.GetTimestamp()) > 0)
             Thread.Sleep((int)Math.Ceiling(1000.0 * ticks / Stopwatch.Frequency));
     }
-    public void Capture(IntPtr dc) {
+    public bool NeedsClient { get; private set; }
+    public void SubmittedClient() {
+        if (Query(0x8158, IntPtr.Zero, 0) != 1)
+            throw new InvalidOperationException("Missing submitted client surface.");
+    }
+    public static int VerifyClient(byte[] printed, byte[] submitted, int width, int height, bool clipped) {
+        if (printed == null || submitted == null || width <= 0 || height <= 0 ||
+            (long)width * height > int.MaxValue / 4 ||
+            printed.Length != width * height * 4 || submitted.Length != printed.Length)
+            throw new InvalidOperationException("Invalid BGRX client dimensions.");
+        // The smallest top-left rectangle containing every painted RGB pixel
+        // excludes only black padding and an optional untouched corner marker.
+        // Never count an ambiguous black strip toward the coverage threshold.
+        int right = 0, bottom = 0;
+        for (int y = 0, i = 0; y < height; y++) {
+            for (int x = 0; x < width; x++, i += 4) {
+                int rgb = printed[i] | (printed[i+1] << 8) | (printed[i+2] << 16);
+                if (rgb == 0 || (clipped && i == printed.Length - 4 && rgb == 0x00ff00))
+                    continue;
+                right = Math.Max(right, x + 1);
+                bottom = y + 1;
+            }
+        }
+        if (right == 0) throw new InvalidOperationException("Empty printed client.");
+        if (!clipped) {
+            right = width;
+            bottom = height;
+        } else if ((right == width && bottom == height) || 3L * right * bottom < (long)width * height) {
+            throw new InvalidOperationException($"Invalid clipped bounds {right}x{bottom} of {width}x{height}.");
+        }
+        for (int y = 0; y < bottom; y++) {
+            for (int x = 0, i = y * width * 4; x < right; x++, i += 4) {
+                if (printed[i] != submitted[i] || printed[i+1] != submitted[i+1] ||
+                    printed[i+2] != submitted[i+2])
+                    throw new InvalidOperationException($"Client RGB differs at ({x},{y}).");
+            }
+        }
+        return right * bottom;
+    }
+    public void Capture(IntPtr dc, bool allowVerifiedSource = false) {
         CheckOwner();
+        NeedsClient = false;
         // PrintWindow is synchronous. Bound a stalled WM_PRINT handler by
         // terminating only the child whose Process object we created.
         using (var guard = new Timer(_ => {
@@ -397,6 +437,10 @@ public sealed class PianinoWindowProbe {
                 clipped++;
                 // Wait at most 1.2 s for the compositor after a resize. Never
                 // retry a complete frame, including a mismatched pixel hash.
+                if (attempt>=8 && oversized && allowVerifiedSource) {
+                    NeedsClient = true;
+                    break;
+                }
                 if (attempt>=8) throw new InvalidOperationException(
                     $"PrintWindow clipped {rect.R}x{rect.B} repeatedly, desktop {GetSystemMetrics(78)}x{GetSystemMetrics(79)}, cleared edge {black}.");
                 Thread.Sleep(150);
@@ -447,7 +491,8 @@ $evidence = [ordered]@{
     exe_sha256 = (Get-FileHash -LiteralPath $Exe).Hash.ToLowerInvariant()
     midi_sha256 = (Get-FileHash -LiteralPath $Midi).Hash.ToLowerInvariant()
     bank_sha256 = (Get-FileHash -LiteralPath $Bank).Hash.ToLowerInvariant()
-    capture = 'PrintWindow/PW_CLIENTONLY + PW_RENDERFULLCONTENT, PW_CLIENTONLY on oversized crop recovery'
+    capture = 'PrintWindow/PW_CLIENTONLY + PW_RENDERFULLCONTENT, then PW_CLIENTONLY. Verify submitted client DIB on persistent oversized crop.'
+    client_surfaces = [Collections.Generic.List[object]]::new()
     input = 'Window messages to the child process only'
     physical_input = $false
     physical_sound = $false
@@ -528,7 +573,7 @@ function Test-PianinoHud([bool]$Visible, [string]$Action, [string]$FocusBefore) 
     throw "Timeout waiting for HUD visible=$Visible after $Action"
 }
 
-function Get-PianinoBitmap($Target, [int]$Width, [int]$Height) {
+function Get-PianinoBitmap($Target, [int]$Width, [int]$Height, [string]$FrameName = 'resize') {
     if ($Target -ne $window) {
         $window.Snapshot()
         try { $raw = [IO.File]::ReadAllBytes($hudTemp) } finally { [IO.File]::Delete($hudTemp) }
@@ -560,8 +605,34 @@ function Get-PianinoBitmap($Target, [int]$Width, [int]$Height) {
         $canvas = [Drawing.Graphics]::FromImage($bitmap)
         try {
             $dc = $canvas.GetHdc()
-            try { $Target.Capture($dc) } finally { $canvas.ReleaseHdc($dc) }
+            try { $Target.Capture($dc, $true) } finally { $canvas.ReleaseHdc($dc) }
         } finally { $canvas.Dispose() }
+        # Validate both sizes of the original queue regression on every run.
+        # Only use a complete source image if the oversized PrintWindow crop
+        # has been independently confirmed. Never retry a hash mismatch.
+        if ($Target.NeedsClient -or $FrameName -in @('queue-order','queue-wide')) {
+            $actual = $Target.Client()
+            if ($actual[0] -ne $Width -or $actual[1] -ne $Height) { throw 'Client size changed.' }
+            if ([IO.File]::Exists($clientTemp)) { throw 'Stale client frame.' }
+            $Target.SubmittedClient()
+            try { $submitted = [IO.File]::ReadAllBytes($clientTemp) } finally { [IO.File]::Delete($clientTemp) }
+            $format = [Drawing.Imaging.PixelFormat]::Format32bppRgb
+            $rect = [Drawing.Rectangle]::new(0,0,$Width,$Height)
+            $data = $bitmap.LockBits($rect, [Drawing.Imaging.ImageLockMode]::ReadWrite, $format)
+            try {
+                if ($data.Stride -ne $Width*4) { throw 'Unexpected client stride.' }
+                $printed = [byte[]]::new($data.Stride*$Height)
+                [Runtime.InteropServices.Marshal]::Copy($data.Scan0, $printed, 0, $printed.Length)
+                $matched = [PianinoWindowProbe]::VerifyClient($printed, $submitted, $Width, $Height, $Target.NeedsClient)
+                if ($Target.NeedsClient) {
+                    [Runtime.InteropServices.Marshal]::Copy($submitted, 0, $data.Scan0, $submitted.Length)
+                }
+                $evidence.client_surfaces.Add([ordered]@{
+                    name=$FrameName; width=$Width; height=$Height; matched=$matched; recovered=$Target.NeedsClient
+                })
+                Write-Host "M1_SURFACE_PASS $FrameName $matched matched, recovered=$($Target.NeedsClient)"
+            } finally { $bitmap.UnlockBits($data) }
+        }
         return $bitmap
     } catch {
         $bitmap.Dispose()
@@ -580,7 +651,7 @@ function Save-PianinoFrame([string]$Name, [string]$State, [int]$Width, [int]$Hei
         $window.State() -ne $State) {
         throw "Unexpected state or client size before $Name."
     }
-    $bitmap = Get-PianinoBitmap $target $Width $Height
+    $bitmap = Get-PianinoBitmap $target $Width $Height $Name
     try {
         if ($window.State() -ne $State) {
             throw "Unexpected transition during $Name."
@@ -855,7 +926,10 @@ function Close-PianinoRun([string]$Expected) {
     })
 }
 
+$priorClientFrame = $env:PIANINO_CLIENT_FRAME
+$clientTemp = Join-Path $OutputDir ([guid]::NewGuid().ToString() + '.bgrx')
 try {
+    $env:PIANINO_CLIENT_FRAME = $clientTemp
     $priorDpi = [PianinoWindowProbe]::SetThreadDpiAwarenessContext([IntPtr]::new(-4))
     if ($priorDpi -eq [IntPtr]::Zero) { throw 'Unable to use physical pixel coordinates.' }
     $info = [Diagnostics.ProcessStartInfo]::new($Exe)
@@ -7452,6 +7526,11 @@ Version: 3.2
     Write-Host "M1_SESSION_PASS $($evidence.session.checks) checks, $($evidence.session.clean_exits) clean exits"
 
 
+    foreach ($frameName in 'queue-order','queue-wide') {
+        if (@($evidence.client_surfaces | Where-Object { $_.name -eq $frameName }).Count -ne 1) {
+            throw "Missing submitted frame check for $frameName"
+        }
+    }
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins
@@ -7462,6 +7541,8 @@ Version: 3.2
     $evidence.failure = $_.Exception.Message
     throw
 } finally {
+    $env:PIANINO_CLIENT_FRAME = $priorClientFrame
+    [IO.File]::Delete($clientTemp)
     if ($null -ne $child) {
         try {
             if (-not $child.HasExited -and $null -ne $window) { $window.Close() }

@@ -737,6 +737,9 @@ fn client_layout(hwnd: Handle) -> canvas::Layout {
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
     let layout = client_layout(hwnd);
+    if msg == 0x8158 && app.ci {
+        return Some(isize::from(app.cache.submitted(&layout).is_some()));
+    }
     if msg == 0x8152 && app.ci {
         match wp {
             0 => return Some(app.player.read().1 as isize),
