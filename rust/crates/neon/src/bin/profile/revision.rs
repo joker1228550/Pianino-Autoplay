@@ -1,6 +1,6 @@
 //! Explicit staging only: the source snapshot and active profile stay read-only.
 //! No activation, library index, unknown settings, or jobs are copied.
-use super::{Plan, build, comparable, directory_identity, hex, probe, target_check};
+use super::{Plan, build, comparable, destination, directory_identity, hex, probe, target_check};
 use crate::{Inventory, Roots, State, checked_path, state, verify};
 use pianino_midi::project_file::sha256;
 use std::{collections::BTreeMap, fmt::Write as _, fs, io::Write as _, path::Path};
@@ -14,6 +14,7 @@ struct Song {
 pub(super) struct Payload {
     pub(super) shortcuts: Option<Vec<u8>>,
     pub(super) library: Option<Vec<u8>>,
+    pub(super) preserved_index: Option<[u8; 32]>,
     songs: BTreeMap<[u8; 32], Song>,
     names: Vec<(String, [u8; 32])>,
 }
@@ -94,20 +95,38 @@ pub(super) fn stage(
     }
     // No recursive creation, replacement, cleanup of pre-existing paths or
     // activation. An interrupted attempt remains an incomplete revision.
+    let parent_guard = destination::Directory::acquire(parent)?;
     fs::create_dir(destination).map_err(|_| "Не удалось создать каталог ревизии.")?;
     ensure_directory(destination, &identity)?;
+    let root_guard = destination::Directory::acquire(destination)?;
+    parent_guard.check()?;
     let songs_dir = destination.join("songs");
     fs::create_dir(&songs_dir).map_err(|_| "Не удалось создать каталог песен.")?;
     let songs_identity = comparable(directory_identity(&songs_dir)?);
     if songs_identity.parent() != Some(identity.as_path()) {
         return Err("Каталог песен находится вне ревизии.");
     }
+    let songs_guard = destination::Directory::acquire(&songs_dir)?;
+    let mut root_files = destination::Files::default();
+    let mut song_files = destination::Files::default();
+    root_files.record("shortcuts.v1", &shortcuts)?;
     write_new(destination, &identity, "shortcuts.v1", &shortcuts)?;
     let mut manifest = format!(
         "PIANINO-INACTIVE-REVISION-1\nplan={fingerprint}\nshortcuts.sha256={}\n",
         hex(&sha256(&shortcuts))
     );
+    if let Some(hash) = payload.preserved_index {
+        writeln!(
+            &mut manifest,
+            "active_library=preserved; sha256={}",
+            hex(&hash)
+        )
+        .unwrap();
+    }
     if let Some(archive) = &payload.library {
+        parent_guard.check()?;
+        root_guard.check()?;
+        root_files.record("library.pianino.zip", archive)?;
         write_new(destination, &identity, "library.pianino.zip", archive)?;
         writeln!(
             &mut manifest,
@@ -129,6 +148,10 @@ pub(super) fn stage(
             "mid"
         };
         let filename = format!("{}.{extension}", hex(digest));
+        parent_guard.check()?;
+        root_guard.check()?;
+        songs_guard.check()?;
+        song_files.record(&filename, &song.bytes)?;
         write_new(&songs_dir, &songs_identity, &filename, &song.bytes)?;
         writeln!(&mut manifest, "file={filename}; bytes={}", song.bytes.len()).unwrap();
     }
@@ -143,6 +166,14 @@ pub(super) fn stage(
         return Err("Источник или активный профиль изменился; ревизия неполная.");
     }
     ensure_directory(&songs_dir, &songs_identity)?;
+    parent_guard.check()?;
+    root_files.confirm(&root_guard, true)?;
+    song_files.confirm(&songs_guard, false)?;
+    writeln!(&mut manifest, "root_files.sha256={}", root_files.fingerprint()).unwrap();
+    writeln!(&mut manifest, "song_files.sha256={}", song_files.fingerprint()).unwrap();
+    parent_guard.check()?;
+    root_guard.check()?;
+    songs_guard.check()?;
     write_new(
         destination,
         &identity,

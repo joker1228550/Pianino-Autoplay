@@ -56,7 +56,7 @@ fn open(path: &Path) -> Result<File, &'static str> {
 }
 
 #[cfg(windows)]
-fn same_open_path(file: &File, expected: &Path) -> bool {
+pub(super) fn same_open_path(file: &File, expected: &Path) -> bool {
     use std::{ffi::OsString, os::windows::ffi::OsStringExt, os::windows::io::AsRawHandle};
     #[link(name = "kernel32")]
     unsafe extern "system" {
@@ -88,18 +88,18 @@ fn same_open_path(file: &File, expected: &Path) -> bool {
 }
 
 #[cfg(target_os = "linux")]
-fn same_open_path(file: &File, expected: &Path) -> bool {
+pub(super) fn same_open_path(file: &File, expected: &Path) -> bool {
     use std::os::fd::AsRawFd;
     fs::read_link(format!("/proc/self/fd/{}", file.as_raw_fd())).is_ok_and(|p| p == expected)
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]
-fn same_open_path(_: &File, _: &Path) -> bool {
+pub(super) fn same_open_path(_: &File, _: &Path) -> bool {
     false
 }
 
 #[cfg(windows)]
-fn same_identity(a: &File, b: &File) -> bool {
+pub(super) fn same_identity(a: &File, b: &File) -> bool {
     use std::os::windows::io::AsRawHandle;
     #[link(name = "kernel32")]
     unsafe extern "system" {
@@ -117,7 +117,7 @@ fn same_identity(a: &File, b: &File) -> bool {
 }
 
 #[cfg(unix)]
-fn same_identity(a: &File, b: &File) -> bool {
+pub(super) fn same_identity(a: &File, b: &File) -> bool {
     use std::os::unix::fs::MetadataExt;
     a.metadata().ok().is_some_and(|a| {
         b.metadata()
@@ -126,7 +126,7 @@ fn same_identity(a: &File, b: &File) -> bool {
 }
 
 #[cfg(not(any(windows, unix)))]
-fn same_identity(_: &File, _: &File) -> bool {
+pub(super) fn same_identity(_: &File, _: &File) -> bool {
     false
 }
 

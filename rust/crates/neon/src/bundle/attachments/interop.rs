@@ -93,11 +93,7 @@ fn check_corpus(archive: &Path) {
         assert_eq!(lib.sets().len(), expected.groups.len());
         for group in &expected.groups {
             let set = lib.sets().iter().find(|s| s.title == group.name).unwrap();
-            let order: Vec<_> = group
-                .members
-                .iter()
-                .map(|id| mapped[id.as_str()])
-                .collect();
+            let order: Vec<_> = group.members.iter().map(|id| mapped[id.as_str()]).collect();
             assert_eq!(lib.ordered_ids(Some(set.id)), order);
         }
     }

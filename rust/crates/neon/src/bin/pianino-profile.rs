@@ -1,5 +1,8 @@
 //! Discover legacy roots and explicitly stage a verified, inactive revision.
 //! The operator supplies the application and LocalAppData roots explicitly.
+#[path = "../library.rs"]
+#[allow(dead_code)]
+mod library;
 #[path = "profile/plan.rs"]
 mod plan;
 #[path = "../bundle/image.rs"]
@@ -55,6 +58,7 @@ struct Roots {
     plan: Option<PathBuf>,
     stage: Option<StageRequest>,
     use_backup: bool,
+    keep_active_library: bool,
 }
 
 fn checked_path(path: &Path) -> Result<PathBuf, &'static str> {
@@ -113,6 +117,7 @@ impl Roots {
             plan: None,
             stage: None,
             use_backup: false,
+            keep_active_library: false,
         })
     }
 }
@@ -319,6 +324,7 @@ fn parse(
     let mut plan = None;
     let mut stage = None;
     let mut use_backup = false;
+    let mut keep_active_library = false;
     while let Some(flag) = args.next() {
         let name = flag.to_str().ok_or("Неизвестный параметр.")?;
         if name == "--plan" {
@@ -345,6 +351,13 @@ fn parse(
                 directory: checked_path(Path::new(&path))?,
                 fingerprint: fingerprint.to_ascii_lowercase(),
             });
+            continue;
+        }
+        if name == "--keep-active-library" {
+            if keep_active_library {
+                return Err("Повторный параметр.");
+            }
+            keep_active_library = true;
             continue;
         }
         if name == "--use-backup" {
@@ -405,6 +418,9 @@ fn parse(
     if use_backup && plan.is_none() {
         return Err("--use-backup требует --plan.");
     }
+    if keep_active_library && plan.is_none() {
+        return Err("--keep-active-library требует --plan.");
+    }
     if stage.is_some() && plan.is_none() {
         return Err("--stage требует --plan.");
     }
@@ -412,6 +428,7 @@ fn parse(
     roots.stage = stage;
     roots.plan = plan;
     roots.use_backup = use_backup;
+    roots.keep_active_library = keep_active_library;
     Ok(roots)
 }
 
@@ -423,7 +440,7 @@ fn main() {
                 "{message}\nИспользование: pianino-profile <App> <LocalAppData> \
                  [--profile путь] [--settings путь] [--playlist путь] \
                  [--browser путь] [--logs путь] или --legacy-env; \
-                 [--verify | --plan <NeonPreview> [--use-backup] \
+                 [--verify | --plan <NeonPreview> [--use-backup] [--keep-active-library] \
                  [--stage <новый каталог> <SHA-256 плана>]]"
             );
             std::process::exit(2);

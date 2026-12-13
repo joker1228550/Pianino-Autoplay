@@ -1,5 +1,9 @@
 //! A read-only, repeatable migration proposal. Never create the target,
 //! apply settings, copy files, follow old references or start old software.
+#[path = "conflicts.rs"]
+mod conflicts;
+#[path = "destination.rs"]
+mod destination;
 #[path = "legacy_library.rs"]
 mod legacy_library;
 #[path = "revision.rs"]
@@ -380,6 +384,10 @@ fn build_inner(
     plan.add(format!("Источник настроек: {:?}", roots.settings));
     plan.add(format!("Источник композиций: {:?}", roots.playlist));
     plan.add(format!("Явно выбрана резервная копия: {backup}"));
+    plan.add(format!(
+        "Сохранить активную библиотеку отдельно: {}",
+        roots.keep_active_library
+    ));
     let selected = roots.settings.join(if backup {
         "settings.json.bak"
     } else {
@@ -448,22 +456,14 @@ fn build_inner(
             "Нет проверенных выбранных настроек; замена резервной копией не автоматическая.".into(),
         );
     }
-    // Preserve the existing Rust index. No index merge is inferred from an
-    // unchecked legacy JSON structure or a filename match.
-    let index = target.join("Music/music.pnlib");
-    match state(&index) {
-        State::Missing => plan.add("Индекс Rust: отсутствует.".into()),
-        status => plan.block(format!(
-            "Индекс Rust: {status:?}; требуется отдельное согласование слияния."
-        )),
-    }
-    legacy_library::prepare(
+    let incoming = legacy_library::prepare(
         roots,
         disk_index.as_deref(),
         disk_workspace.as_deref(),
         &mut plan,
         &mut budget,
     );
+    conflicts::review(roots, target, incoming.as_ref(), &mut plan, &mut budget);
     songs::scan(&roots.playlist, &mut plan, &mut budget);
     plan.add(format!(
         "Прочитано по бюджету: {} байт.",

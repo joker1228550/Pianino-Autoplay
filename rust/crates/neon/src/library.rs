@@ -12,7 +12,12 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
+#[allow(dead_code)]
+#[path = "library/migration.rs"]
+pub(crate) mod migration;
+
 #[cfg(test)]
+#[path = "library/tests.rs"]
 mod tests;
 
 pub type Id = u64;

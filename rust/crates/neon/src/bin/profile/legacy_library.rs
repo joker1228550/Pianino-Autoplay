@@ -103,6 +103,7 @@ struct Archive {
     originals: usize,
     trash: usize,
     evidence: metadata::Evidence,
+    manifest: Manifest,
 }
 
 fn archive(
@@ -148,6 +149,7 @@ fn archive(
         originals,
         trash: index.trash,
         evidence,
+        manifest: m,
     })
 }
 
@@ -157,19 +159,19 @@ pub(super) fn prepare(
     workspace: Option<&[u8]>,
     plan: &mut Plan,
     budget: &mut Budget,
-) {
+) -> Option<Manifest> {
     if (index.is_none() && state(&roots.playlist.join("library.json.bak")) != State::Missing)
         || (workspace.is_none()
             && state(&roots.playlist.join("workspace.json.bak")) != State::Missing)
     {
         plan.block("Библиотека: резервный индекс требует явного решения.".into());
-        return;
+        return None;
     }
     let Some(index) = index else {
         if workspace.is_some() {
             plan.block("Библиотека: подборки без выбранного индекса.".into());
         }
-        return;
+        return None;
     };
     // The established bundle format requires at least one composition.
     // A genuinely empty library needs no archive; empty named collections
@@ -185,7 +187,7 @@ pub(super) fn prepare(
                     plan.block("Пустая библиотека с подборками требует отдельного переноса.".into())
                 }
             }
-            return;
+            return None;
         }
     }
     match archive(roots, index, workspace, budget) {
@@ -197,6 +199,7 @@ pub(super) fn prepare(
             originals,
             trash,
             evidence,
+            manifest,
         }) => {
             plan.add(format!(
                 "Библиотека ZIP: tracks={tracks}; collections={sets}; covers={covers}; originals={originals}; trash_deferred={trash}; bytes={}; SHA-256={}",
@@ -211,8 +214,12 @@ pub(super) fn prepare(
             if let Some(payload) = &mut plan.payload {
                 payload.library = Some(bytes);
             }
+            Some(manifest)
         }
-        Err(reason) => plan.block(format!("Библиотека: {reason}")),
+        Err(reason) => {
+            plan.block(format!("Библиотека: {reason}"));
+            None
+        }
     }
 }
 
