@@ -509,6 +509,7 @@ mod writer {
     }
 }
 #[cfg(any(windows, test))]
+#[allow(unused_imports)]
 pub(crate) use writer::Logger;
 
 #[cfg(test)]

@@ -13,9 +13,11 @@ function Test-PianinoMigratedStartup {
         if (($LASTEXITCODE -eq 0) -ne $Expected) { throw 'Unexpected first-start integrity result' }
         if (!$Expected -and $LASTEXITCODE -ne 3) { throw 'Unexpected first-start failure code' }
     }
-    function Get-StartStamp([string]$Path) {
+    function Get-StartStamp([string]$Path,[bool]$ExcludeRuntimeJournal=$false) {
         $lines=foreach ($file in (Get-ChildItem -LiteralPath $Path -File -Recurse | Sort-Object FullName)) {
-            "$([IO.Path]::GetRelativePath($Path,$file.FullName))|$((Get-FileHash -LiteralPath $file.FullName).Hash)|$($file.LastWriteTimeUtc.Ticks)"
+            $relative=[IO.Path]::GetRelativePath($Path,$file.FullName)
+            if ($ExcludeRuntimeJournal -and $relative -cmatch '^PianinoStudio[\\/]NeonPreview[\\/]Diagnostics[\\/]runtime[\\/]session-[0-9a-f]{32}-[0-9a-f]{8}-[0-9a-f]{2}\.pndiag$') { continue }
+            "$relative|$((Get-FileHash -LiteralPath $file.FullName).Hash)|$($file.LastWriteTimeUtc.Ticks)"
         }
         $lines -join "`n"
     }
@@ -66,12 +68,17 @@ function Test-PianinoMigratedStartup {
         if (!$child.HasExited) { $child.Kill(); [void]$child.WaitForExit(5000) }
         $child.Dispose()
     }
-    if ((Get-StartStamp $working) -cne $originalStamp) { throw 'Ordinary empty startup changed the prepared copy' }
-    Confirm-Initial $working $true
+    # Only the new typed local journal is allowed to change ordinary startup.
+    if ((Get-StartStamp $working $true) -cne $originalStamp) { throw 'Ordinary empty startup changed prepared data' }
+    $runtimeDir=Join-Path $profile 'Diagnostics/runtime'
+    $ordinaryLogs=@(Get-ChildItem -LiteralPath $runtimeDir -File)
+    if ($ordinaryLogs.Count -ne 1 -or $ordinaryLogs[0].Name -cnotmatch '^session-[0-9a-f]{32}-[0-9a-f]{8}-[0-9a-f]{2}\.pndiag$') { throw 'Ordinary startup did not retain exactly one typed journal' }
+    Confirm-Initial $working $false
     # CI output is clocked, but all reads/writes use the same working
     # profile paths as the ordinary launch. Never use --extended-keys.
     $launch.Environment['PIANINO_LIBRARY_DIR']=$music
     $launch.Environment['PIANINO_RECOVERY_DIR']=Join-Path $profile 'Versions'
+    $launch.Environment['PIANINO_DIAGNOSTICS_DIR']=$runtimeDir
     $launch.ArgumentList.Clear()
     foreach ($arg in @('--ci',$Bank)) { $launch.ArgumentList.Add($arg) }
     $favorites=[int]$disk.initial_favorites
@@ -158,7 +165,8 @@ function Test-PianinoMigratedStartup {
     }
     Confirm-Initial $reference $true
     Confirm-Initial $working $false
-    if ((Get-StartStamp $working) -ceq $originalStamp) { throw 'Working edits were not persisted' }
+    if ((Get-StartStamp $working $true) -ceq $originalStamp) { throw 'Working edits were not persisted' }
+    [void]$launch.Environment.Remove('PIANINO_DIAGNOSTICS_DIR')
     # All initial files except mutable index/queue must retain exact bytes.
     $original=Join-Path $reference 'PianinoStudio/NeonPreview'
     foreach ($file in (Get-ChildItem -LiteralPath $original -File -Recurse)) {
@@ -395,4 +403,50 @@ function Test-PianinoMigratedStartup {
     $evidence.draft_history['checks']=$evidence.notation.checks.Count-$checks
     $evidence.draft_history['clean_ci_exits']=$evidence.closed_runs.Count-$runs
     Write-Host "M1_DRAFT_HISTORY_WINDOW_PASS $($evidence.draft_history.checks) checks; exact manual restoration, occupied target, restart"
+    # Real clocked playback, no actual keyboard injection or audio capture.
+    $diagnosticRoot=Join-Path $FirstStart 'DiagnosticUI'
+    [void][IO.Directory]::CreateDirectory($diagnosticRoot)
+    $diagnosticProfile=Join-Path $diagnosticRoot 'PianinoStudio/NeonPreview'
+    $diagLogs=Join-Path $diagnosticProfile 'Diagnostics/runtime'
+    $launch.Environment['LOCALAPPDATA']=$diagnosticRoot
+    $launch.Environment['PIANINO_DIAGNOSTICS_DIR']=$diagLogs
+    $launch.Environment['PIANINO_LIBRARY_DIR']=Join-Path $diagnosticProfile 'Music'
+    $launch.Environment['PIANINO_RECOVERY_DIR']=Join-Path $diagnosticProfile 'Versions'
+    $launch.ArgumentList.Clear()
+    foreach ($arg in @('--ci',$Bank,$Midi)) { $launch.ArgumentList.Add($arg) }
+    $child=[Diagnostics.Process]::Start($launch)
+    try {
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready 'Diagnostic transport Ready'
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        $window.Tap(0x71)
+        Wait-PianinoState Playing 'Diagnostic transport Playing'
+        $window.Tap(0x72)
+        Wait-PianinoState Paused 'Diagnostic transport Paused'
+        $window.Tap(0x73)
+        Wait-PianinoState Stopped 'Diagnostic transport Stopped'
+        Save-PianinoFrame diagnostics-stopped Stopped 880 520
+        Close-PianinoRun Stopped
+    } finally {
+        if (!$child.HasExited) { $child.Kill(); [void]$child.WaitForExit(5000) }
+        $child.Dispose()
+    }
+    $launch.ArgumentList.Clear()
+    foreach ($arg in @('--ci',$Bank,(Join-Path $diagnosticRoot 'PN_PRIVATE_TEST_PATH.mid'))) { $launch.ArgumentList.Add($arg) }
+    $child=[Diagnostics.Process]::Start($launch)
+    try {
+        if (!$child.WaitForExit(5000) -or $child.ExitCode -ne 1) { throw 'Diagnostic startup failure not exercised' }
+    } finally {
+        if (!$child.HasExited) { $child.Kill(); [void]$child.WaitForExit(5000) }
+        $child.Dispose()
+        [void]$launch.Environment.Remove('PIANINO_DIAGNOSTICS_DIR')
+    }
+    $output=Join-Path $FirstStart 'DiagnosticExport'
+    $diagnosticJson=Join-Path $OutputDir 'diagnostic-check.json'
+    python -B "$PSScriptRoot/diagnostic_disk.py" $profileExe $diagnosticProfile $profile $reference $output $diagnosticJson
+    if ($LASTEXITCODE -ne 0) { throw 'Diagnostic export integration failed' }
+    $evidence['diagnostic_export']=Get-Content -LiteralPath $diagnosticJson -Raw | ConvertFrom-Json
+    if ((Get-StartStamp $reference) -cne $referenceStamp) { throw 'Diagnostics touched immutable reference' }
+    Write-Host "M1_DIAGNOSTIC_WINDOW_PASS actual local journals, transport, failure, selected ZIP, duplicate and partial handling"
 }

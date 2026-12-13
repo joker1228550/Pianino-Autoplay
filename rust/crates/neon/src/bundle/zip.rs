@@ -86,6 +86,16 @@ struct Budget {
 }
 
 impl Budget {
+    #[cfg(test)]
+    fn add(&mut self, name: &str, size: usize) -> Result<(), &'static str> {
+        self.add_as(name, size, Format::Library)
+    }
+
+    #[cfg(test)]
+    fn finish(self) -> Result<usize, &'static str> {
+        self.finish_as(Format::Library)
+    }
+
     fn add_as(&mut self, name: &str, size: usize, format: Format) -> Result<(), &'static str> {
         if size > format.member_limit(name)? || size > format.total_limit() - self.total {
             return Err(LIMIT);
@@ -234,6 +244,7 @@ pub fn read(data: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, String> {
     read_as(data, Format::Library)
 }
 
+#[allow(dead_code)]
 pub(crate) fn read_diagnostics(data: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, String> {
     read_as(data, Format::Diagnostics)
 }
@@ -263,6 +274,7 @@ pub fn write(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<u8>, String> {
     write_as(files, Format::Library)
 }
 
+#[allow(dead_code)]
 pub(crate) fn write_diagnostics(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<u8>, String> {
     write_as(files, Format::Diagnostics)
 }
