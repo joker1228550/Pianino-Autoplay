@@ -6,6 +6,8 @@ mod conflicts;
 mod destination;
 #[path = "legacy_library.rs"]
 mod legacy_library;
+#[path = "native.rs"]
+mod native;
 #[path = "revision.rs"]
 mod revision;
 #[path = "revision_check.rs"]
@@ -337,6 +339,14 @@ fn plan_keys(plan: &mut Plan, budget: &mut Budget, draft: &KeyDraft, target: &Pa
         }
         plan.add(line);
     }
+}
+
+pub(super) fn materialize(path: &Path, expected: &str, output: &Path) -> Result<(), String> {
+    native::materialize(path, expected, output)
+}
+
+pub(super) fn check_native(path: &Path, expected: &str) -> Result<(), String> {
+    native::check(path, expected)
 }
 
 pub(super) fn check_revision(path: &Path, expected: &str) -> Result<(), &'static str> {

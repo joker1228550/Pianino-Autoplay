@@ -1,9 +1,14 @@
 //! The source cursor follows the original event, even after reordering or
 //! exclusion. A draft is a sparse change set. Opening a card costs no reprojection.
+#[path = "notes/batch.rs"]
 mod batch;
+#[path = "notes/pad.rs"]
 pub mod pad;
+#[path = "notes/selection.rs"]
 pub mod selection;
+#[path = "notes/tracks.rs"]
 pub mod tracks;
+#[path = "notes/writing.rs"]
 pub mod writing;
 use batch::Batch;
 use pianino_midi::{Edit, Note, NoteId, Project, SourceInfo, project_file};

@@ -1,10 +1,11 @@
 //! Text is an independent working copy. The source Book (including all
 //! tracks, undo history and bookmarks) can be restored without reparsing
 //! or rebuilding it from a lossy keyboard representation.
+#[path = "writing/composition.rs"]
 mod composition;
+#[path = "writing/recovery.rs"]
 mod recovery;
 use super::{Book, pad::Pad};
-#[cfg(any(windows, test))]
 pub use composition::Input;
 use composition::Origin;
 use pianino_midi::{

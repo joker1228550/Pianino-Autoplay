@@ -1,10 +1,15 @@
 //! Text editing independent of the window. All offsets are global UTF-8 bytes
 //! unless explicitly marked UTF-16. The text is kept verbatim, including CRLF.
+#[path = "pad/grapheme.rs"]
 mod grapheme;
+#[path = "pad/navigation.rs"]
 mod navigation;
+#[path = "pad/syntax.rs"]
 pub mod syntax;
 #[cfg(test)]
+#[path = "pad/tests.rs"]
 mod tests;
+#[path = "pad/unicode.rs"]
 mod unicode;
 
 use grapheme::Cell;

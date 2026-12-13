@@ -11,6 +11,7 @@ use std::{
 };
 
 #[cfg(test)]
+#[path = "covers/tests.rs"]
 mod tests;
 
 const MAGIC: &[u8; 8] = b"PNCOVER1";

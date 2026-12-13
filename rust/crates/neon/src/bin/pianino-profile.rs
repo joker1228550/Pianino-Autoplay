@@ -1,19 +1,24 @@
 //! Discover legacy roots and explicitly stage a verified, inactive revision.
 //! The operator supplies the application and LocalAppData roots explicitly.
+#[path = "../bundle.rs"]
+#[allow(dead_code)]
+mod bundle;
+#[cfg(test)]
+#[path = "../keys.rs"]
+#[allow(dead_code)]
+mod keys;
 #[path = "../library.rs"]
 #[allow(dead_code)]
 mod library;
+#[path = "../notes.rs"]
+#[allow(dead_code)]
+mod notes;
 #[path = "profile/plan.rs"]
 mod plan;
-#[path = "../bundle/image.rs"]
+#[path = "../shortcuts.rs"]
 #[allow(dead_code)]
-mod profile_image;
-#[path = "../bundle/manifest.rs"]
-#[allow(dead_code)]
-mod profile_manifest;
-#[path = "../bundle/zip.rs"]
-#[allow(dead_code)]
-mod profile_zip;
+mod shortcuts;
+use bundle::{image as profile_image, manifest as profile_manifest, zip as profile_zip};
 #[path = "../shortcut_bindings.rs"]
 #[allow(dead_code)]
 mod shortcut_bindings;
@@ -434,6 +439,35 @@ fn parse(
 
 fn main() {
     let mut args = std::env::args_os().skip(1).peekable();
+    if args.peek().is_some_and(|arg| arg == "--materialize-library") {
+        args.next();
+        let path = args.next();
+        let hash = args.next().and_then(|value| value.into_string().ok());
+        let output = args.next();
+        if let (Some(path), Some(hash), Some(output), None) = (path, hash, output, args.next()) {
+            if let Err(reason) = plan::materialize(Path::new(&path), &hash, Path::new(&output)) {
+                eprintln!("Нативная библиотека не готова: {reason}");
+                std::process::exit(3);
+            }
+            return;
+        }
+        eprintln!("Использование: pianino-profile --materialize-library <ревизия> <SHA-256 манифеста> <новый каталог>");
+        std::process::exit(2);
+    }
+    if args.peek().is_some_and(|arg| arg == "--check-native") {
+        args.next();
+        let path = args.next();
+        let hash = args.next().and_then(|value| value.into_string().ok());
+        if let (Some(path), Some(hash), None) = (path, hash, args.next()) {
+            if let Err(reason) = plan::check_native(Path::new(&path), &hash) {
+                eprintln!("Нативная библиотека не подтверждена: {reason}");
+                std::process::exit(3);
+            }
+            return;
+        }
+        eprintln!("Использование: pianino-profile --check-native <каталог> <SHA-256 манифеста>");
+        std::process::exit(2);
+    }
     if args.peek().is_some_and(|arg| arg == "--check-revision") {
         args.next();
         let path = args.next();

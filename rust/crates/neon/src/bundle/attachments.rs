@@ -336,4 +336,5 @@ fn moved_profile_exports_the_same_zip_and_keeps_attachments_bound() {
     assert_eq!(fs::read(old_song).unwrap(), *bytes);
 }
 
+#[path = "attachments/interop.rs"]
 mod interop;

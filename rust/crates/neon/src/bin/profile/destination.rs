@@ -103,13 +103,26 @@ impl Files {
         songs: bool,
         marker: bool,
     ) -> Result<(), &'static str> {
+        self.confirm_with(
+            dir,
+            songs.then_some("songs"),
+            marker.then_some("candidate.manifest"),
+        )
+    }
+
+    pub(super) fn confirm_with(
+        &self,
+        dir: &Directory,
+        child: Option<&str>,
+        marker: Option<&str>,
+    ) -> Result<(), &'static str> {
         dir.check()?;
         let mut expected: BTreeSet<_> = self.0.keys().map(String::as_str).collect();
-        if songs {
-            expected.insert("songs");
+        if let Some(child) = child {
+            expected.insert(child);
         }
-        if marker {
-            expected.insert("candidate.manifest");
+        if let Some(marker) = marker {
+            expected.insert(marker);
         }
         for entry in fs::read_dir(&dir.path).map_err(|_| CHANGED)? {
             let entry = entry.map_err(|_| CHANGED)?;
@@ -118,13 +131,13 @@ impl Files {
             if !expected.remove(name) {
                 return Err(CHANGED);
             }
-            if marker && name == "candidate.manifest" {
+            if marker == Some(name) {
                 if !matches!(state(&entry.path()), State::File(_)) {
                     return Err(CHANGED);
                 }
                 continue;
             }
-            if songs && name == "songs" {
+            if child == Some(name) {
                 if state(&entry.path()) != State::Directory {
                     return Err(CHANGED);
                 }

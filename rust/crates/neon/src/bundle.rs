@@ -1,15 +1,21 @@
 //! Portable libraries. Preview the exact bytes before any writes. Archive
 //! paths are keys in memory only. Local paths are generated from digests.
 #[cfg(test)]
+#[path = "bundle/attachments.rs"]
 mod attachments;
-mod manifest;
+#[path = "bundle/manifest.rs"]
+pub(crate) mod manifest;
+#[path = "bundle/retry.rs"]
 mod retry;
 #[cfg(test)]
+#[path = "bundle/retry_tests.rs"]
 mod retry_tests;
 use retry::{Install, Pending};
 #[cfg(test)]
+#[path = "bundle/tests.rs"]
 mod tests;
-mod zip;
+#[path = "bundle/zip.rs"]
+pub(crate) mod zip;
 use crate::{
     library::{Id, Incoming, Library, Membership, Merge},
     notes::writing::Input,
@@ -144,7 +150,7 @@ pub(crate) fn read(path: &Path, limit: usize) -> Result<Vec<u8>, String> {
     }
     Ok(data)
 }
-fn create(path: &Path, bytes: &[u8]) -> Result<(), String> {
+pub(crate) fn create(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let mut opts = OpenOptions::new();
     opts.create_new(true).write(true);
     #[cfg(unix)]
@@ -249,8 +255,10 @@ fn check_blob(bytes: &[u8], digest: [u8; 32], midi: bool) -> Result<(), String> 
     }
     Ok(())
 }
+#[path = "bundle/image.rs"]
 pub(crate) mod image;
 
+#[path = "bundle/covers.rs"]
 pub(crate) mod covers;
 
 fn attached_track(root: &Path, song: &crate::library::Song) -> Result<Track, String> {
@@ -428,11 +436,23 @@ pub fn export(
 }
 
 pub fn import(lib: &Library, path: PathBuf, stop: &AtomicBool) -> Result<Plan, String> {
+    import_verified(lib, path, stop, None)
+}
+
+pub(crate) fn import_verified(
+    lib: &Library,
+    path: PathBuf,
+    stop: &AtomicBool,
+    expected: Option<[u8; 32]>,
+) -> Result<Plan, String> {
     path_ok(&path)?;
     check(stop)?;
     let data = read(&path, zip::MAX_ARCHIVE)?;
     let bytes = data.len();
     let hash = sha256(&data);
+    if expected.is_some_and(|value| value != hash) {
+        return Err(CHANGED.into());
+    }
     let mut archive = zip::read(&data)?;
     drop(data);
     check(stop)?;
@@ -593,4 +613,50 @@ pub fn import(lib: &Library, path: PathBuf, stop: &AtomicBool) -> Result<Plan, S
             digests: incoming.iter().map(|entry| entry.digest).collect(),
         })),
     })
+}
+
+// Compare the full, validated re-export with the source archive after
+// canonical ID remapping. No local report, export or index is written here.
+#[allow(dead_code)]
+pub(crate) fn verify_migrated(
+    lib: &Library,
+    data: &[u8],
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    let mut source = zip::read(data)?;
+    let mut doc = manifest::parse(&source.remove("library.json").ok_or(BAD)?)?;
+    let mut remapped = Files::new();
+    let mut ids = HashMap::new();
+    for track in &mut doc.tracks {
+        let song = source.remove(&song_key(track)).ok_or(BAD)?;
+        let cover = if track.cover.is_some() {
+            Some(source.remove(&cover_key(track)).ok_or(BAD)?)
+        } else {
+            None
+        };
+        let id = hex(&track.digest[..16]);
+        ids.insert(std::mem::replace(&mut track.id, id), track.id.clone());
+        if remapped.insert(song_key(track), song).is_some() {
+            return Err(BAD.into());
+        }
+        if let Some(cover) = cover {
+            remapped.insert(cover_key(track), cover);
+        }
+    }
+    for group in &mut doc.groups {
+        group.id = hex(&sha256(group.name.as_bytes())[..16]);
+        for id in &mut group.members {
+            *id = ids.get(id).ok_or(BAD)?.clone();
+        }
+    }
+    remapped.extend(source);
+    remapped.insert("library.json".into(), manifest::encode(&doc)?);
+    let target = lib.directory().join("migration-verify.pianino.zip");
+    let Work::Export(bytes) = export(lib, None, target, stop)?.work else {
+        return Err(BAD.into());
+    };
+    if zip::read(&bytes)? != remapped {
+        return Err("Повторный экспорт нативной библиотеки отличается от кандидата.".into());
+    }
+    Ok(())
 }

@@ -8,7 +8,7 @@ use std::{collections::HashSet, path::Path};
 const BAD: &str = "Манифест ревизии неполон, неизвестен или повреждён.";
 const LIMIT: u64 = 160 * 1024 * 1024;
 
-fn hash(value: &str) -> Result<[u8; 32], &'static str> {
+pub(super) fn hash(value: &str) -> Result<[u8; 32], &'static str> {
     if value.len() != 64
         || !value
             .bytes()
@@ -41,7 +41,8 @@ struct Receipt {
     plan: [u8; 32],
     shortcut: [u8; 32],
     shortcut_size: u64,
-    count: usize,
+    digests: HashSet<[u8; 32]>,
+    library: Option<(u64, [u8; 32])>,
 }
 
 fn parse(bytes: &[u8]) -> Result<Receipt, &'static str> {
@@ -67,15 +68,19 @@ fn parse(bytes: &[u8]) -> Result<Receipt, &'static str> {
         hash(field(lines.next(), "active_library=preserved; sha256=")?)?;
     }
     let library = lines.next().ok_or(BAD)?;
-    if library != "library=deferred" {
+    let library = if library != "library=deferred" {
         let value = library
             .strip_prefix("library=portable; sha256=")
             .ok_or(BAD)?;
         let (digest, size) = value.split_once("; bytes=").ok_or(BAD)?;
         let size = sized(size, LIMIT)?;
         budget = budget.checked_sub(size).ok_or(BAD)?;
-        root.record_hash("library.pianino.zip", size, hash(digest)?)?;
-    }
+        let digest = hash(digest)?;
+        root.record_hash("library.pianino.zip", size, digest)?;
+        Some((size, digest))
+    } else {
+        None
+    };
 
     let mut digests = HashSet::new();
     while lines.peek().is_some_and(|l| l.starts_with("file=")) {
@@ -120,11 +125,22 @@ fn parse(bytes: &[u8]) -> Result<Receipt, &'static str> {
         plan,
         shortcut,
         shortcut_size,
-        count: digests.len(),
+        digests,
+        library,
     })
 }
 
+pub(super) struct Verified {
+    pub shortcuts: Vec<u8>,
+    pub library: Option<(u64, [u8; 32])>,
+    pub digests: HashSet<[u8; 32]>,
+}
+
 pub(super) fn check(path: &Path, expected: &str) -> Result<(), &'static str> {
+    load(path, expected).map(|_| ())
+}
+
+pub(super) fn load(path: &Path, expected: &str) -> Result<Verified, &'static str> {
     checked_path(path)?;
     let expected = hash(expected)?;
     let root = destination::Directory::acquire(path)?;
@@ -153,9 +169,13 @@ pub(super) fn check(path: &Path, expected: &str) -> Result<(), &'static str> {
     root.check()?;
     println!(
         "Ревизия проверена без записи: songs={}; plan={}; manifest={}. Активация не выполнялась.",
-        receipt.count,
+        receipt.digests.len(),
         hex(&receipt.plan),
         hex(&expected)
     );
-    Ok(())
+    Ok(Verified {
+        shortcuts: key,
+        library: receipt.library,
+        digests: receipt.digests,
+    })
 }
