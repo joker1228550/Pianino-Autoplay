@@ -56,12 +56,7 @@ struct Inspection {
     lib: Library,
 }
 
-fn inspect(
-    path: &Path,
-    source: &str,
-    deferred: usize,
-    marker: bool,
-) -> Result<Inspection, String> {
+fn inspect(path: &Path, source: &str, deferred: usize, marker: bool) -> Result<Inspection, String> {
     revision_check::hash(source)?;
     if deferred > 10_000 {
         return Err(BAD.into());
@@ -178,7 +173,9 @@ fn inspect(
             }
         }
         if !expected.contains(name)
-            || checks.get(name).is_some_and(|digest| sha256(&data) != *digest)
+            || checks
+                .get(name)
+                .is_some_and(|digest| sha256(&data) != *digest)
         {
             return Err(BAD.into());
         }
@@ -215,7 +212,10 @@ pub(super) fn check(path: &Path, expected: &str) -> Result<(), String> {
     if lines.next() != Some("PIANINO-NATIVE-LIBRARY-1") {
         return Err(BAD.into());
     }
-    let source = lines.next().and_then(|s| s.strip_prefix("source=")).ok_or(BAD)?;
+    let source = lines
+        .next()
+        .and_then(|s| s.strip_prefix("source="))
+        .ok_or(BAD)?;
     let deferred: usize = lines
         .nth(2)
         .and_then(|s| s.strip_prefix("deferred="))
@@ -238,7 +238,9 @@ pub(super) fn materialize(path: &Path, expected: &str, output: &Path) -> Result<
     checked_path(output)?;
     let source_guard = destination::Directory::acquire(path)?;
     let verified = revision_check::load(path, expected)?;
-    let (size, digest) = verified.library.ok_or("Нет подтверждённого структурированного архива.")?;
+    let (size, digest) = verified
+        .library
+        .ok_or("Нет подтверждённого структурированного архива.")?;
     let archive = path.join("library.pianino.zip");
     let data = read(&archive, size)?;
     if data.len() as u64 != size || sha256(&data) != digest {
@@ -259,7 +261,9 @@ pub(super) fn materialize(path: &Path, expected: &str, output: &Path) -> Result<
     let dest = comparable(directory_identity(output)?);
     if source.starts_with(&dest)
         || dest.starts_with(&source)
-        || output.file_name().is_some_and(|name| name.eq_ignore_ascii_case("NeonPreview"))
+        || output
+            .file_name()
+            .is_some_and(|name| name.eq_ignore_ascii_case("NeonPreview"))
         || state(output) != State::Missing
     {
         return Err("Нужен новый отдельный каталог, не рабочий NeonPreview.".into());
@@ -319,7 +323,9 @@ pub(super) fn materialize(path: &Path, expected: &str, output: &Path) -> Result<
     let result = inspect(output, expected, deferred, false)?;
     bundle::verify_migrated(&result.lib, &data, &stop)?;
     let after = inspect(output, expected, deferred, false)?;
-    if result.bytes != after.bytes || read(&output.join("shortcuts.v1"), 4096)? != verified.shortcuts {
+    if result.bytes != after.bytes
+        || read(&output.join("shortcuts.v1"), 4096)? != verified.shortcuts
+    {
         return Err(BAD.into());
     }
     revision_check::load(path, expected)?;
@@ -372,12 +378,7 @@ mod tests {
         const LOOSE: &[u8] = include_bytes!("../../../../../fixtures/t10-chords.mid");
         let fixture = Fixture::new();
         let dir = &fixture.0;
-        let roots = Roots::new(
-            dir.join("App"),
-            dir.join("Local"),
-            Overrides::default(),
-        )
-        .unwrap();
+        let roots = Roots::new(dir.join("App"), dir.join("Local"), Overrides::default()).unwrap();
         fs::write(
             roots.settings.join("settings.json"),
             br#"{"Format":1,"Application":"Tower_Unite_Instrument_Autoplayer.Properties.Settings","Release":"3.18.7","Values":{}}"#,
@@ -401,13 +402,9 @@ mod tests {
         .unwrap();
         let active = dir.join("Active");
         let stage = dir.join("Candidate");
-        let plan = super::super::build_candidate(
-            &roots,
-            &Inventory::discover(&roots),
-            &active,
-            false,
-        )
-        .unwrap();
+        let plan =
+            super::super::build_candidate(&roots, &Inventory::discover(&roots), &active, false)
+                .unwrap();
         assert!(!plan.blocked);
         let hash = hex(&plan.fingerprint());
         super::super::stage(&roots, &active, false, plan, &stage, &hash).unwrap();
@@ -431,7 +428,11 @@ mod tests {
         assert!(lib.sets()[0].members.is_empty());
         assert_eq!(fs::read(&song.path).unwrap(), SCORE);
         let native = fs::read(out.join("native.manifest")).unwrap();
-        assert!(std::str::from_utf8(&native).unwrap().contains("deferred=1\n"));
+        assert!(
+            std::str::from_utf8(&native)
+                .unwrap()
+                .contains("deferred=1\n")
+        );
         let receipt = hex(&sha256(&native));
         drop(lib);
         fs::rename(&stage, dir.join("Unavailable")).unwrap();

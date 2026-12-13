@@ -439,7 +439,10 @@ fn parse(
 
 fn main() {
     let mut args = std::env::args_os().skip(1).peekable();
-    if args.peek().is_some_and(|arg| arg == "--materialize-library") {
+    if args
+        .peek()
+        .is_some_and(|arg| arg == "--materialize-library")
+    {
         args.next();
         let path = args.next();
         let hash = args.next().and_then(|value| value.into_string().ok());
@@ -451,7 +454,9 @@ fn main() {
             }
             return;
         }
-        eprintln!("Использование: pianino-profile --materialize-library <ревизия> <SHA-256 манифеста> <новый каталог>");
+        eprintln!(
+            "Использование: pianino-profile --materialize-library <ревизия> <SHA-256 манифеста> <новый каталог>"
+        );
         std::process::exit(2);
     }
     if args.peek().is_some_and(|arg| arg == "--check-native") {

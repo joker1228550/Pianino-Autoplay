@@ -13,6 +13,8 @@ mod tests;
 mod unicode;
 
 use grapheme::Cell;
+// The headless library importer shares this module without the UI's motion commands.
+#[allow(unused_imports)]
 pub use navigation::Motion;
 use std::collections::VecDeque;
 use std::ops::Range;

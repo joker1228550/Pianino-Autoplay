@@ -618,11 +618,7 @@ pub(crate) fn import_verified(
 // Compare the full, validated re-export with the source archive after
 // canonical ID remapping. No local report, export or index is written here.
 #[allow(dead_code)]
-pub(crate) fn verify_migrated(
-    lib: &Library,
-    data: &[u8],
-    stop: &AtomicBool,
-) -> Result<(), String> {
+pub(crate) fn verify_migrated(lib: &Library, data: &[u8], stop: &AtomicBool) -> Result<(), String> {
     let mut source = zip::read(data)?;
     let mut doc = manifest::parse(&source.remove("library.json").ok_or(BAD)?)?;
     let mut remapped = Files::new();
