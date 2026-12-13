@@ -142,7 +142,11 @@ fn decode(bytes: &[u8]) -> Parsed<Draft> {
             "HasRawDraft" => draft.has_raw = r.boolean()?,
             // Metadata is retained in the exact outer archive; it is never
             // a filename, a source to open, an execution profile or action.
-            "Title" | "PlaylistPath" | "Source" | "Kind" | "CustomizedPauses"
+            "Title"
+            | "PlaylistPath"
+            | "Source"
+            | "Kind"
+            | "CustomizedPauses"
             | "ManualMidiPlaylistPath" => {
                 if !r.null() {
                     r.string()?;
@@ -154,7 +158,10 @@ fn decode(bytes: &[u8]) -> Parsed<Draft> {
     })?;
     r.finish()?;
     if !draft.document.starts_with('{')
-        || draft.manual.as_ref().is_some_and(|doc| !doc.starts_with('{'))
+        || draft
+            .manual
+            .as_ref()
+            .is_some_and(|doc| !doc.starts_with('{'))
     {
         return Err(BAD);
     }
@@ -168,7 +175,8 @@ fn score(document: &str) -> Result<Vec<u8>> {
         return Err(BAD.into());
     }
     let project = book.recovery_bytes()?;
-    let Input::Score(restored) = Book::recover_copy(Path::new("restored.pianino"), &project)? else {
+    let Input::Score(restored) = Book::recover_copy(Path::new("restored.pianino"), &project)?
+    else {
         return Err(BAD.into());
     };
     if restored.project.bytes() != data || restored.recovery_bytes()? != project {
@@ -204,7 +212,10 @@ fn checked_text(source: Option<&[u8]>, draft: &writing::Draft) -> Result<Vec<u8>
             let envelope = writing::open(&bytes)?.ok_or(BAD)?;
             if envelope.draft != *draft
                 || envelope.source != source.ok_or(BAD)?
-                || book.text.as_ref().is_none_or(|e| e.pad.text() != draft.text)
+                || book
+                    .text
+                    .as_ref()
+                    .is_none_or(|e| e.pad.text() != draft.text)
             {
                 return Err(BAD.into());
             }
@@ -348,7 +359,13 @@ impl Archive {
             writeln!(manifest, "{slot}={status}").unwrap();
         }
         for (name, data) in &files {
-            writeln!(manifest, "file={name};{};{}", data.len(), hex(&sha256(data))).unwrap();
+            writeln!(
+                manifest,
+                "file={name};{};{}",
+                data.len(),
+                hex(&sha256(data))
+            )
+            .unwrap();
         }
         manifest.push_str("activation=none\nscope=detached-recovery\n");
         Ok(Self {
@@ -363,7 +380,11 @@ impl Archive {
         let (folder, index) = match origin {
             Origin::Previous => (root.to_owned(), None),
             Origin::History { id, backup } => {
-                let name = if *backup { "history.json.bak" } else { "history.json" };
+                let name = if *backup {
+                    "history.json.bak"
+                } else {
+                    "history.json"
+                };
                 (root.join(id), Some(read(&root.join(name), INDEX_LIMIT)?))
             }
         };
@@ -392,7 +413,10 @@ impl Archive {
 pub(super) fn plan(root: &Path, choice: Option<(&str, &str)>) -> Result<()> {
     let origin = Origin::new(choice)?;
     let archive = Archive::source(root, &origin)?;
-    print!("{}", std::str::from_utf8(&archive.manifest).map_err(|_| BAD)?);
+    print!(
+        "{}",
+        std::str::from_utf8(&archive.manifest).map_err(|_| BAD)?
+    );
     println!("Черновики SHA-256: {}", hex(&sha256(&archive.manifest)));
     println!("Только предложение. Источник не изменён.");
     Ok(())

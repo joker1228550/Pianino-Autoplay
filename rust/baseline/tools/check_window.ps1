@@ -24,6 +24,8 @@ public sealed class PianinoWindowProbe {
     [StructLayout(LayoutKind.Sequential)]
     private struct Rect { public int L,T,R,B; }
     [StructLayout(LayoutKind.Sequential)]
+    private struct Point { public int X,Y; }
+    [StructLayout(LayoutKind.Sequential)]
     private struct GuiInfo {
         public uint Size, Flags;
         public IntPtr Active, Focus, Capture, MenuOwner, MoveSize, Caret;
@@ -38,6 +40,7 @@ public sealed class PianinoWindowProbe {
     [DllImport("user32.dll", ExactSpelling=true)]
     private static extern IntPtr SendMessageTimeoutW(IntPtr w, uint msg, IntPtr wp, IntPtr lp, uint flags, uint ms, out IntPtr result);
     [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr w, out Rect r);
+    [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr w, ref Point p);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr w, out Rect r);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr w, out uint pid);
     [DllImport("user32.dll")] public static extern uint GetGuiResources(IntPtr process, uint flags);
@@ -315,11 +318,28 @@ public sealed class PianinoWindowProbe {
         var size = Client();
         if (!GetWindowRect(handle, out outer)) throw new InvalidOperationException("GetWindowRect failed.");
         shrinkingClient = size[0] > width || size[1] > height;
-        // Preserve the actual non-client margins. Never change desktop resolution.
-        if (!SetWindowPos(handle, IntPtr.Zero, 0, 0,
+        // Preserve actual non-client margins. If the client fits the virtual
+        // desktop, also fit its screen-space origin, not just its dimensions.
+        // A 1024px client at x=8 on a 1024px desktop has an off-screen strip.
+        // Never change desktop resolution or reduce the tested client size.
+        var origin = new Point();
+        if (!ClientToScreen(handle, ref origin)) throw new InvalidOperationException("ClientToScreen failed.");
+        int left=GetSystemMetrics(76), top=GetSystemMetrics(77);
+        int screenWidth=GetSystemMetrics(78), screenHeight=GetSystemMetrics(79);
+        int x=outer.L, y=outer.T;
+        if (width<=screenWidth) x+=Math.Max(left,Math.Min(origin.X,left+screenWidth-width))-origin.X;
+        if (height<=screenHeight) y+=Math.Max(top,Math.Min(origin.Y,top+screenHeight-height))-origin.Y;
+        if (!SetWindowPos(handle, IntPtr.Zero, x, y,
                 outer.R-outer.L+width-size[0], outer.B-outer.T+height-size[1],
-                0x0200 | 0x0100 | 0x0010 | 0x0004 | 0x0002))
+                0x0200 | 0x0100 | 0x0010 | 0x0004))
             throw new InvalidOperationException("SetWindowPos failed.");
+    }
+    public string CaptureGeometry() {
+        CheckOwner();
+        var origin = new Point();
+        var size = Client();
+        if (!ClientToScreen(handle, ref origin)) throw new InvalidOperationException("ClientToScreen failed.");
+        return $"client=({origin.X},{origin.Y}) {size[0]}x{size[1]}; virtual=({GetSystemMetrics(76)},{GetSystemMetrics(77)}) {GetSystemMetrics(78)}x{GetSystemMetrics(79)}";
     }
     [DllImport("gdi32.dll")] private static extern bool PatBlt(IntPtr dc, int x, int y, int w, int h, uint op);
     [DllImport("gdi32.dll")] private static extern uint GetPixel(IntPtr dc, int x, int y);
@@ -651,6 +671,7 @@ function Get-PianinoBitmap($Target, [int]$Width, [int]$Height, [string]$FrameNam
         # A nonblack stale strip is not an accepted crop or a reason to retry.
         if ($Target.NeedsClient -or $Target.DirectClient -or $FrameName -in @('queue-order','queue-wide','compact','resize')) {
             $actual = $Target.Client()
+            Write-Host "M1_CAPTURE_GEOMETRY $FrameName $($Target.CaptureGeometry())"
             if ($actual[0] -ne $Width -or $actual[1] -ne $Height) { throw 'Client size changed.' }
             if ([IO.File]::Exists($clientTemp)) { throw 'Stale client frame.' }
             $Target.SubmittedClient()

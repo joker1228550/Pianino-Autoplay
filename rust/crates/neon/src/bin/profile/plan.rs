@@ -531,8 +531,11 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
         "--switch-status" if args.len() == 3 => 3,
         "--switch-status" => 2,
         "--rollback-lab" | "--check-first-start" | "--check-recovery" | "--check-legacy-draft" => 3,
-        "--recover-switch-lab" | "--prepare-first-start" | "--prepare-selected-start"
-        | "--stage-legacy-draft" | "--plan-legacy-version" => 4,
+        "--recover-switch-lab"
+        | "--prepare-first-start"
+        | "--prepare-selected-start"
+        | "--stage-legacy-draft"
+        | "--plan-legacy-version" => 4,
         "--switch-lab" | "--plan-recovery" => 5,
         "--apply-recovery" | "--check-applied-recovery" | "--stage-legacy-version" => 6,
         "--stage-recovery" => 7,
@@ -578,9 +581,7 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
         ),
         "--check-recovery" => recovery_offer::check(path, text(2)?),
         "--plan-legacy-draft" => draft_archive::plan(path, None),
-        "--stage-legacy-draft" => {
-            draft_archive::stage(path, None, text(2)?, Path::new(&args[3]))
-        }
+        "--stage-legacy-draft" => draft_archive::stage(path, None, text(2)?, Path::new(&args[3])),
         "--check-legacy-draft" => draft_archive::check(path, text(2)?),
         "--plan-legacy-version" => draft_archive::plan(path, Some((text(2)?, text(3)?))),
         "--stage-legacy-version" => draft_archive::stage(
