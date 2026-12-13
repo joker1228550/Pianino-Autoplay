@@ -47,7 +47,7 @@ pub struct Entry {
     pub timestamp_ms: u64,
     serial: u64,
     size: usize,
-    digest: [u8; 32],
+    pub(crate) digest: [u8; 32],
 }
 
 impl Entry {

@@ -13,6 +13,10 @@ pub(super) struct Take {
     duration: u64,
 }
 impl Take {
+    pub(super) fn cue(&mut self, frame: u64) -> Result<(), &'static str> {
+        self.player.cue(frame)
+    }
+
     pub(super) fn retone(&mut self, tone: pianino_preview::Tone, frames: u64) {
         self.player.set_sound(tone, 1., 0, frames);
         if let Some(t) = &mut self.practice {
@@ -86,7 +90,7 @@ impl Take {
         app.practice = self.practice;
         app.duration = self.duration;
         app.chart = self.chart;
-        app.frame = 0;
+        app.frame = app.player.read().1;
         app.overlay = canvas::overlay::Storage::default();
     }
 }

@@ -13,7 +13,7 @@ unsafe extern "system" {
         local: *mut [u16; 8],
     ) -> i32;
 }
-fn local_date(ms: u64) -> String {
+pub(super) fn local_date(ms: u64) -> String {
     let Some(t) = ms
         .checked_add(11_644_473_600_000)
         .and_then(|n| n.checked_mul(10_000))

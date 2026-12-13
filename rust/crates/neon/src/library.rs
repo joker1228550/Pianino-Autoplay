@@ -244,7 +244,7 @@ impl Incoming {
     }
 }
 
-fn source_matches(song: &Song) -> bool {
+pub(crate) fn source_matches(song: &Song) -> bool {
     use pianino_midi::project_file::writing::MAX_BYTES as MAX_SONG;
     if !fs::symlink_metadata(&song.path).is_ok_and(|m| m.is_file() && m.len() <= MAX_SONG as u64) {
         return false;

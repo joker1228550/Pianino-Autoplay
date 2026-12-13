@@ -7006,6 +7006,234 @@ Version: 3.2
     $evidence.studio_save['clean_exits']=$evidence.closed_runs.Count-$studioRuns
     Write-Host "M1_STUDIO_SAVE_PASS $($evidence.studio_save.checks) checks, $($evidence.studio_save.clean_exits) clean exits"
 
+    # M1.48. Exercise the real close, switch, restore and transport commands.
+    # Simulate another writer only by swapping two complete, app-written
+    # records. The test never writes a fabricated ID, position or checksum.
+    $keyProfile='F2,F3,F4'
+    $sessionChecks=$evidence.notation.checks.Count
+    $sessionRuns=$evidence.closed_runs.Count
+    $sessionRoot=[IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Сеанс студии')).FullName
+    $sessionIndex=Join-Path $sessionRoot 'Music'
+    $sessionHistory=Join-Path $sessionRoot 'Versions'
+    $sessionPath=Join-Path $sessionIndex 'studio.pns'
+    $sessionLibrary=Join-Path $sessionIndex 'music.pnlib'
+    $sessionCopy=Join-Path $sessionRoot 'Возврат.pianino'
+    $sessionFolder=[IO.Directory]::CreateDirectory((Join-Path $sessionRoot 'Партии')).FullName
+    $sessionA=Join-Path $sessionFolder '01 Этюд.mid'
+    $sessionB=Join-Path $sessionFolder '02 Утро.autoplay'
+    $sessionC=Join-Path $sessionRoot 'Закат.mid'
+    [IO.File]::Copy((Join-Path $fixtureDir 't10-chords.mid'),$sessionA)
+    [IO.File]::Copy((Join-Path $fixtureDir 't08-tail.autoplay'),$sessionB)
+    [IO.File]::Copy((Join-Path $fixtureDir 'p06-dusk.mid'),$sessionC)
+    $evidence['session']=[ordered]@{
+        first_sha256=Get-PianinoStudioHash $sessionA
+        second_sha256=Get-PianinoStudioHash $sessionB
+        startup_sha256=Get-PianinoStudioHash $sessionC
+        native_picker=$false
+    }
+    function Open-PianinoSessionLibrary([string]$Step,[int]$Linked){
+        $window.ClickSync(620,175)
+        Wait-PianinoText "Session $Step library" 190 1
+        Wait-PianinoText "Session $Step binding" 278 $Linked
+    }
+    function Test-PianinoSessionChoice([string]$Step,[int]$Id,[int]$Frame){
+        Wait-PianinoText "Session $Step pane" 281 1
+        Wait-PianinoText "Session $Step displayed ID" 282 $Id
+        Wait-PianinoText "Session $Step displayed cue" 283 $Frame
+        Wait-PianinoText "Session $Step draft present" 284 1
+        Wait-PianinoText "Session $Step no error" 285 0
+    }
+    function Test-PianinoSessionReady([string]$Step,[int]$Id,[int]$Frame,[int]$Notes){
+        Wait-PianinoText "Session $Step back in studio" 190 0
+        Wait-PianinoState Ready "Session $Step silent"
+        Wait-PianinoText "Session $Step bound ID" 286 $Id
+        Wait-PianinoText "Session $Step notes" 70 $Notes
+        Wait-PianinoText "Session $Step chart" 178 $Notes
+        Wait-PianinoText "Session $Step no audition" 43 0
+        Wait-PianinoText "Session $Step position" 0 $Frame
+        Start-Sleep -Milliseconds 90
+        if($window.State() -ne 'Ready' -or $window.Practice(0,0) -ne $Frame){
+            throw "Session $Step started playback or changed the cue"
+        }
+    }
+    foreach($stage in 'Store','Draft','Continue','Reset'){
+        $window=$null
+        $child.Dispose()
+        $child=$null
+        if($stage -in 'Continue','Reset'){[IO.File]::WriteAllBytes($sessionPath,$sessionPausedBytes)}
+        $info.ArgumentList.Clear()
+        foreach($item in @('--ci',$Bank,$sessionC)){$info.ArgumentList.Add($item)}
+        $info.Environment['PIANINO_LIBRARY_DIR']=$sessionIndex
+        $info.Environment['PIANINO_LIBRARY_INPUT']=$sessionFolder
+        $info.Environment['PIANINO_RECOVERY_DIR']=$sessionHistory
+        $info.Environment['PIANINO_RESTORE_PROJECT']=$sessionCopy
+        try{$child=[Diagnostics.Process]::Start($info)}
+        finally{
+            foreach($entry in 'PIANINO_LIBRARY_DIR','PIANINO_LIBRARY_INPUT','PIANINO_RECOVERY_DIR','PIANINO_RESTORE_PROJECT'){
+                [void]$info.Environment.Remove($entry)
+            }
+        }
+        $window=Get-PianinoWindow
+        Wait-PianinoState Ready "Session $stage startup"
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        Wait-PianinoText "Session $stage no automatic position" 0 0
+        Wait-PianinoText "Session $stage no automatic link" 286 0
+        $sessionStartupNotes=$window.Practice(70,0)
+        Open-PianinoSessionLibrary $stage 0
+        if($stage -eq 'Store'){
+            Wait-PianinoText 'Session isolated library' 191 0
+            $window.ClickSync(108,94)
+            Wait-PianinoText 'Session import both' 191 2
+            Wait-PianinoText 'Session import finished' 198 0
+            $evidence.session['index_sha256']=Get-PianinoStudioHash $sessionLibrary
+            $window.ClickSync(230,170)
+            Wait-PianinoText 'Session selected first row' 263 1
+            $window.ClickSync(755,472)
+            Test-PianinoSessionReady 'first song' 1 0 6
+            Open-PianinoSessionLibrary 'switch' 1
+            $window.ClickSync(230,210)
+            Wait-PianinoText 'Session selected second row' 263 2
+            $window.ClickSync(755,472)
+            Test-PianinoSessionReady 'second song' 2 0 2
+            Wait-PianinoText 'Session active archive' 46 4
+            $sessionPin=@([IO.Directory]::GetFiles($sessionHistory,'*.pnversion') | Sort-Object -Descending)[0]
+            $sessionPinBytes=[IO.File]::ReadAllBytes($sessionPin)
+            if($sessionPinBytes[28] -ne 2){throw 'Session missing pre-switch version'}
+            $evidence.session['pin_sha256']=Get-PianinoVersionHash $sessionPin
+            $window.Tap(0x71)
+            Wait-PianinoState Playing 'Session explicit start'
+            $limit=$clock.ElapsedMilliseconds+2500
+            while($window.Practice(0,0) -lt 13230){
+                if($clock.ElapsedMilliseconds -gt $limit){throw 'Session source did not advance'}
+                Start-Sleep -Milliseconds 12
+            }
+            $window.Tap(0x72)
+            Wait-PianinoState Paused 'Session pause before closing'
+            $sessionCue=$window.Practice(0,0)
+            if($sessionCue -lt 13230 -or $sessionCue -gt 220500){throw "Session unexpected paused position $sessionCue"}
+            $evidence.session['paused_frame']=$sessionCue
+            Close-PianinoRun Paused
+            $sessionPausedBytes=[IO.File]::ReadAllBytes($sessionPath)
+            $evidence.session['paused_sha256']=Get-PianinoStudioHash $sessionPath
+            $sessionLast=@([IO.Directory]::GetFiles($sessionHistory,'*.pnversion') | Sort-Object -Descending)[0]
+            $evidence.session['latest_version_sha256']=Get-PianinoVersionHash $sessionLast
+            if($evidence.session.latest_version_sha256 -eq $evidence.session.pin_sha256){
+                throw 'Session close did not preserve a second distinct version'
+            }
+        }else{
+            $window.ClickSync(232,32)
+            Test-PianinoSessionChoice $stage 2 $sessionCue
+            if($stage -eq 'Draft'){
+                Save-PianinoFrame resume-choices Ready 880 520
+                # Corrupt the payload only. A valid newer version must not be used in its place.
+                $badPin=$sessionPinBytes.Clone()
+                $badPin[-1]=$badPin[-1] -bxor 1
+                try{
+                    [IO.File]::WriteAllBytes($sessionPin,$badPin)
+                    $window.ClickSync(699,327)
+                    Wait-PianinoText 'Session corrupt pin refused' 285 1
+                    Wait-PianinoText 'Session corrupt pin retained source' 70 $sessionStartupNotes
+                    Wait-PianinoText 'Session corrupt pin no new link' 286 0
+                    if([IO.File]::Exists($sessionCopy)){throw 'Session corrupt pin published a backup'}
+                }finally{[IO.File]::WriteAllBytes($sessionPin,$sessionPinBytes)}
+                $window.ClickSync(758,472)
+                Test-PianinoSessionChoice 'retry' 2 $sessionCue
+                [IO.File]::WriteAllText($sessionCopy,'occupied')
+                $window.ClickSync(699,327)
+                Wait-PianinoText 'Session occupied target refused' 285 1
+                Wait-PianinoText 'Session occupied target retained source' 70 $sessionStartupNotes
+                if([IO.File]::ReadAllText($sessionCopy) -cne 'occupied'){throw 'Session overwrote occupied target'}
+                [IO.File]::Delete($sessionCopy)
+                $window.ClickSync(699,327)
+                Test-PianinoSessionReady 'guarded first' 1 0 6
+                $evidence.session['copy_sha256']=Get-PianinoStudioHash $sessionCopy
+                if($evidence.session.copy_sha256 -ne $evidence.session.pin_sha256){
+                    throw 'Session restored a different version'
+                }
+                Save-PianinoFrame resume-draft Ready 880 520
+                Close-PianinoRun Ready
+                $sessionNewer=[IO.File]::ReadAllBytes($sessionPath)
+                $evidence.session['newer_sha256']=Get-PianinoStudioHash $sessionPath
+                if($evidence.session.newer_sha256 -eq $evidence.session.paused_sha256){
+                    throw 'Session did not record the first song after restore'
+                }
+            }else{
+                if($stage -eq 'Continue'){
+                    # Another valid score of the same type but with a changed tail.
+                    $sessionOrig=[IO.File]::ReadAllBytes($sessionB)
+                    $sessionChanged=[IO.File]::ReadAllText($sessionB).Replace('7000','7100')
+                    try{
+                        [IO.File]::WriteAllText($sessionB,$sessionChanged)
+                        $evidence.session['substitution_sha256']=Get-PianinoStudioHash $sessionB
+                        if($evidence.session.substitution_sha256 -eq $evidence.session.second_sha256){throw 'Session invalid test substitution'}
+                        $window.ClickSync(699,194)
+                        Wait-PianinoText 'Session substituted file refused' 285 1
+                        Wait-PianinoText 'Session substituted file retained source' 70 $sessionStartupNotes
+                        Wait-PianinoText 'Session substituted file kept cue' 283 $sessionCue
+                        Wait-PianinoText 'Session substituted file kept binding' 286 0
+                        Wait-PianinoText 'Session substituted file no audition' 43 0
+                        Save-PianinoFrame resume-changed Ready 880 520
+                    }finally{[IO.File]::WriteAllBytes($sessionB,$sessionOrig)}
+                    if((Get-PianinoStudioHash $sessionPath) -ne $evidence.session.paused_sha256){throw 'Session rejection changed record'}
+                    [IO.File]::WriteAllBytes($sessionPath,$sessionNewer)
+                    Wait-PianinoText 'Session displayed song survives newer record' 282 2
+                    Wait-PianinoText 'Session displayed cue survives newer record' 283 $sessionCue
+                }else{
+                    # The same replacement becomes visible only on explicit refresh.
+                    [IO.File]::WriteAllBytes($sessionPath,$sessionNewer)
+                    $window.ClickSync(758,472)
+                    Test-PianinoSessionChoice 'newer' 1 0
+                    [IO.File]::WriteAllBytes($sessionPath,$sessionPausedBytes)
+                    $window.ClickSync(758,472)
+                    Test-PianinoSessionChoice 'earlier' 2 $sessionCue
+                }
+                $window.ClickSync(699,194)
+                Test-PianinoSessionReady "$stage second" 2 $sessionCue 2
+                Wait-PianinoText "Session $stage second archive" 46 4
+                if($stage -eq 'Continue'){
+                    if((Get-PianinoStudioHash $sessionPath) -ne $evidence.session.newer_sha256){throw 'Session overwrote newer choice on open'}
+                    Save-PianinoFrame resume-ready Ready 880 520
+                    $window.Tap(0x71)
+                    Wait-PianinoState Playing 'Session resume by F2'
+                    $firstResumed=$window.Practice(0,0)
+                    if($firstResumed -lt $sessionCue){throw 'Session F2 restarted at zero'}
+                    $evidence.session['first_playing_frame']=$firstResumed
+                    $limit=$clock.ElapsedMilliseconds+2500
+                    while($window.Practice(0,0) -lt $sessionCue+4410){
+                        if($clock.ElapsedMilliseconds -gt $limit){throw 'Session did not continue from cue'}
+                        Start-Sleep -Milliseconds 8
+                    }
+                    $evidence.session['continued_frame']=$window.Practice(0,0)
+                    $window.Tap(0x73)
+                    Wait-PianinoState Stopped 'Session F4 stopped playback'
+                    Wait-PianinoText 'Session F4 reset position' 0 0
+                    Close-PianinoRun Stopped
+                    $evidence.session['after_stale_close_sha256']=Get-PianinoStudioHash $sessionPath
+                    if($evidence.session.after_stale_close_sha256 -ne $evidence.session.newer_sha256){
+                        throw 'Session stale close replaced newer record'
+                    }
+                }else{
+                    $window.Tap(0x73)
+                    Wait-PianinoText 'Session F4 before playback cleared cue' 0 0
+                    Close-PianinoRun Ready
+                }
+            }
+        }
+        if((Get-PianinoStudioHash $sessionLibrary) -ne $evidence.session.index_sha256 -or
+           (Get-PianinoStudioHash $sessionA) -ne $evidence.session.first_sha256 -or
+           (Get-PianinoStudioHash $sessionB) -ne $evidence.session.second_sha256 -or
+           (Get-PianinoStudioHash $sessionC) -ne $evidence.session.startup_sha256 -or
+           (Get-PianinoVersionHash $sessionPin) -ne $evidence.session.pin_sha256){
+            throw "Session $stage changed sources, protected draft or library"
+        }
+    }
+    $evidence.session['final_index_sha256']=Get-PianinoStudioHash $sessionLibrary
+    $evidence.session['checks']=$evidence.notation.checks.Count-$sessionChecks
+    $evidence.session['clean_exits']=$evidence.closed_runs.Count-$sessionRuns
+    Write-Host "M1_SESSION_PASS $($evidence.session.checks) checks, $($evidence.session.clean_exits) clean exits"
+
+
     $evidence.closed_cleanly = $true
     $evidence['clipped_prints'] = [PianinoWindowProbe]::clipped
     $evidence['black_margin_prints'] = [PianinoWindowProbe]::blackMargins

@@ -17,7 +17,9 @@ use std::{
 };
 
 mod audit;
+mod resume;
 pub use audit::Audit;
+pub use resume::{Pane, ResumeAction};
 mod sets;
 mod storage;
 mod transfer;
@@ -37,6 +39,7 @@ pub enum Action {
     Duplicates,
     Locate,
     SaveStudio,
+    Session,
     Arrange,
     Up,
     Down,
@@ -88,6 +91,7 @@ pub struct Card {
     pub tag_page: usize,
 }
 pub struct Panel {
+    pub resume: Option<Pane>,
     writer: Option<storage::Writer>,
     saves: usize,
     pub audit: Option<Audit>,
@@ -192,6 +196,19 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
         return if k == 190 { 0 } else { -1 };
     };
     match k {
+        281 => p.resume.is_some() as isize,
+        282 => p
+            .resume
+            .as_ref()
+            .and_then(|r| r.song)
+            .map_or(0, |s| s.id as isize),
+        283 => p
+            .resume
+            .as_ref()
+            .and_then(|r| r.song)
+            .map_or(0, |s| s.frame as isize),
+        284 => p.resume.as_ref().is_some_and(|r| r.pin.is_some()) as isize,
+        285 => p.error as isize,
         277 => p.saving() as isize,
         278 => app.music_link.map_or(0, |s| s.0 as isize),
         279 => p
@@ -248,6 +265,15 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
         _ => -1,
     }
 }
+pub(super) fn directory(ci: bool) -> Option<PathBuf> {
+    if ci {
+        std::env::var_os("PIANINO_LIBRARY_DIR")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+    } else {
+        sc::location().map(|p| p.with_file_name("Music"))
+    }
+}
 pub(super) fn open(hwnd: Handle, app: &mut App) {
     if !source::available(app)
         || app.book.open
@@ -257,13 +283,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     {
         return;
     }
-    let dir = if app.ci {
-        std::env::var_os("PIANINO_LIBRARY_DIR")
-            .map(PathBuf::from)
-            .filter(|p| p.is_absolute())
-    } else {
-        sc::location().map(|p| p.with_file_name("Music"))
-    };
+    let dir = directory(app.ci);
     let deck = playlist::Deck::new(dir.clone());
     let load = dir
         .ok_or_else(|| "Папка музыки недоступна. Проверьте профиль Windows.".to_owned())
@@ -283,6 +303,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         }
     };
     let mut p = Panel {
+        resume: None,
         writer: None,
         saves: 0,
         audit: None,
@@ -642,6 +663,7 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
                 storage::start_write(hwnd, p, storage::Task::Locate(id, path))?;
             }
         }
+        Session => resume::show(app)?,
         SaveStudio => {
             let link = app
                 .music_link
@@ -819,6 +841,7 @@ fn key(p: &mut Panel, wp: usize, page: usize) -> Option<Action> {
                 Review,
                 Arrange,
                 Row(p.view.current),
+                Session,
                 Duplicates,
                 Locate,
                 SaveStudio,
@@ -845,6 +868,7 @@ fn key(p: &mut Panel, wp: usize, page: usize) -> Option<Action> {
                 Append,
                 Queue,
                 Archive,
+                Session,
                 Favorite,
                 Name,
                 Remove,
@@ -904,6 +928,9 @@ pub(super) fn route(
     wp: usize,
     lp: isize,
 ) -> bool {
+    if app.music.as_ref().is_some_and(|p| p.resume.is_some()) {
+        return resume::route(hwnd, app, l, msg, wp, lp);
+    }
     if app.music.as_ref().is_some_and(|p| p.writer.is_some()) {
         if msg == 0x233 {
             let _ = document::music_drop(wp);

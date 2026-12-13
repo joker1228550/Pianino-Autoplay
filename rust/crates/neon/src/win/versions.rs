@@ -65,6 +65,7 @@ impl Panel {
 type Write = JoinHandle<Result<(), String>>;
 pub struct History {
     store: Option<Store>,
+    pub(super) session: Option<Result<crate::session::Store, String>>,
     pub panel: Option<Panel>,
     pub warning: Option<String>,
     worker: Option<Write>,
@@ -82,6 +83,10 @@ impl History {
             sc::location().map(|p| p.with_file_name("Versions"))
         };
         Self {
+            session: path
+                .as_ref()
+                .and_then(|_| music::directory(ci))
+                .map(crate::session::Store::open),
             store: path.map(Store::new),
             panel: None,
             warning: None,
@@ -108,7 +113,7 @@ impl History {
             _ => -1,
         }
     }
-    fn store(&self) -> Result<&Store, String> {
+    pub(super) fn store(&self) -> Result<&Store, String> {
         self.store
             .as_ref()
             .ok_or_else(|| "Папка версий недоступна. Проверьте профиль Windows.".into())
@@ -225,8 +230,13 @@ pub(super) fn protect(app: &mut App, reason: Reason) -> Result<(), String> {
     let data = app.book.recovery_bytes()?;
     let result = app.history.store()?.put(&data, reason, &title(app));
     match result {
-        Ok(_) => {
+        Ok(entry) => {
             app.history.reset();
+            if let Err(e) = mark_session(app, reason, &entry) {
+                // The actual project is already safe. A stale or damaged
+                // session pointer must not block manual file operations.
+                app.history.warning = Some(e);
+            }
             Ok(())
         }
         Err(e) => {
@@ -234,6 +244,38 @@ pub(super) fn protect(app: &mut App, reason: Reason) -> Result<(), String> {
             Err(e)
         }
     }
+}
+fn mark_session(app: &mut App, reason: Reason, entry: &Entry) -> Result<(), String> {
+    use crate::session::{Choice, Pin};
+    if app.manual.is_some() || !matches!(reason, Reason::Switch | Reason::Close) {
+        return Ok(());
+    }
+    let independent = app.book.text.as_ref().is_some_and(|e| e.independent());
+    let link = app.music_link.filter(|_| !independent);
+    let opened = link.map(|(id, digest)| {
+        let (phase, frame) = app.player.read();
+        let duration = app.book.project.song().duration_us;
+        let inside = u128::from(frame) * 1_000_000
+            < u128::from(duration) * u128::from(pianino_preview::RATE);
+        let frame = if inside && matches!(phase, Phase::Ready | Phase::Playing | Phase::Paused) {
+            frame
+        } else {
+            0
+        };
+        Choice { id, digest, frame }
+    });
+    // A plain Close(B) must not conceal a previous Switch(A). Unsaved
+    // text on close is itself a newer draft, including standalone drafts.
+    let pin = (reason == Reason::Switch || app.book.dirty() || independent).then_some(Pin {
+        digest: entry.digest,
+        link,
+    });
+    if (opened.is_some() || pin.is_some())
+        && let Some(store) = &mut app.history.session
+    {
+        store.as_mut().map_err(|s| s.clone())?.save(opened, pin)?;
+    }
+    Ok(())
 }
 /// Return true to keep the window open. Even with a full disk an explicit
 /// discard is possible. Cancel is the default in both dialogs.
@@ -262,6 +304,7 @@ pub(super) fn close(hwnd: Handle, app: &mut App) -> bool {
     if app.practice.is_some()
         || app.manual.is_some()
         || (!dirty
+            && app.music_link.is_none()
             && app.book.text.is_none()
             && app.book.project.bytes() == include_bytes!("../../../../fixtures/neon-etude.mid")
             && !app.book.saved
@@ -335,10 +378,10 @@ fn dismiss(hwnd: Handle, app: &mut App) {
     sync_layer(hwnd, app);
     invalidate(hwnd);
 }
-fn restore(hwnd: Handle, app: &mut App, entry: &Entry) -> Result<(), String> {
+pub(super) fn restore(hwnd: Handle, app: &mut App, entry: &Entry) -> Result<bool, String> {
     let bytes = app.history.store()?.load(entry)?;
     let Some(path) = document::restore_target(hwnd, app.ci)? else {
-        return Ok(());
+        return Ok(false);
     };
     if path
         .try_exists()
@@ -367,7 +410,7 @@ fn restore(hwnd: Handle, app: &mut App, entry: &Entry) -> Result<(), String> {
     pianino_midi::project_file::writing::publish_recovery(&path, &bytes)?;
     app.history.panel = None;
     document::install(hwnd, app, base, *book, take);
-    Ok(())
+    Ok(true)
 }
 fn act(hwnd: Handle, app: &mut App, action: Action) -> Result<(), String> {
     let panel = app.history.panel.as_mut().unwrap();

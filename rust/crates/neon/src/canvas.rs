@@ -12,6 +12,7 @@ mod neon;
 pub mod overlay;
 mod playlist;
 mod rehearsal;
+mod resume;
 mod sets;
 mod shortcuts;
 mod sound;
@@ -1027,7 +1028,10 @@ impl Canvas<'_> {
                     app.state,
                     Phase::Playing | Phase::Paused | Phase::CountIn | Phase::CountPaused
                 ),
-                _ => app.state.busy() && app.state != Phase::Stopping,
+                _ => {
+                    app.state.busy() && app.state != Phase::Stopping
+                        || app.state == Phase::Ready && app.frame > 0
+                }
             };
             let main = enabled && (index == 0 || (index == 1 && paused));
             let hot = app.hover == Some(index) && enabled;

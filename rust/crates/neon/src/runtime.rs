@@ -45,6 +45,9 @@ impl Phase {
 
 struct Run {
     id: u64,
+    // Only Studio playback exposes an absolute source position. Queue and
+    // audition callers already account for their own anchors.
+    studio_origin: u64,
     snapshot: AtomicU64,
     toggles: AtomicU64,
     applied: AtomicU64,
@@ -52,9 +55,10 @@ struct Run {
     manual_end: Option<Arc<live::ManualEnd>>,
 }
 impl Run {
-    fn new(id: u64) -> Self {
+    fn new(id: u64, studio_origin: u64) -> Self {
         Self {
             id,
+            studio_origin,
             snapshot: AtomicU64::new(Phase::Opening as u64),
             toggles: AtomicU64::new(0),
             applied: AtomicU64::new(0),
@@ -78,7 +82,14 @@ impl Run {
             7 => Phase::Stopping,
             _ => Phase::Error,
         };
-        (phase, word >> 8)
+        let elapsed = word >> 8;
+        let position = match phase {
+            Phase::Opening | Phase::Playing | Phase::Paused | Phase::Finished => {
+                self.studio_origin + elapsed
+            }
+            _ => elapsed,
+        };
+        (phase, position)
     }
 }
 
@@ -133,6 +144,7 @@ impl Mailbox {
 
 pub struct Player {
     sound: Sound,
+    studio_cue: u64,
     pub rehearse: bool,
     manual: bool,
     count: Option<CountIn>,
@@ -251,6 +263,7 @@ impl Player {
             .map_err(|e| e.to_string())?;
         Ok(Self {
             sound: Sound::default(),
+            studio_cue: 0,
             assigned,
             duration,
             range: None,
@@ -273,8 +286,8 @@ impl Player {
         self.run.as_ref()?.output.get()
     }
 
-    /// Frames played since the cue at the configured speed. The cue itself
-    /// is excluded, even for a queue resumed from a nonzero song position.
+    /// Studio returns its absolute cursor. A queue, excerpt or A/B comparison
+    /// reports only frames played since its own cue at the configured speed.
     pub fn read(&self) -> (Phase, u64) {
         if let Some(c) = &self.count {
             return (
@@ -283,11 +296,11 @@ impl Player {
                 } else {
                     Phase::CountIn
                 },
-                0,
+                self.studio_cue,
             );
         }
         let Some(run) = &self.run else {
-            return (self.idle, 0);
+            return (self.idle, self.studio_cue);
         };
         if self.worker.as_ref().is_some_and(JoinHandle::is_finished) {
             return (Phase::Error, 0);
@@ -318,12 +331,34 @@ impl Player {
     pub fn set_sound(&mut self, tone: Tone, gain: f32, anchor: u64, length: u64) {
         self.sound = Sound { tone, gain, anchor };
         self.duration = length;
+        self.studio_cue = 0;
+    }
+
+    /// Position an idle Studio document without asking the worker to open an
+    /// endpoint. Only the first explicit start consumes this source frame.
+    pub(crate) fn cue(&mut self, frame: u64) -> Result<(), &'static str> {
+        if self.read().0 != Phase::Ready
+            || self.assigned.is_some()
+            || self.manual
+            || self.queue
+            || self.range.is_some()
+            || self.sound.anchor != 0
+            || self.speed != 100
+        {
+            return Err("Для возврата к позиции откройте партию в студии");
+        }
+        if frame >= self.duration {
+            return Err("Позиция за пределами композиции");
+        }
+        self.studio_cue = frame;
+        Ok(())
     }
 
     /// Configure a fresh, full-song player. Both position and duration are
     /// original 44.1 kHz frames. Playback starts only on a later action(0).
     pub fn queue_start(&mut self, speed: u8, position: u64) -> Result<(), &'static str> {
         if self.read().0 != Phase::Ready
+            || self.studio_cue != 0
             || self.rehearse
             || self.manual
             || self.assigned.is_some()
@@ -390,6 +425,7 @@ impl Player {
     /// Local audition has no live mask and the excerpt has its own origin.
     pub fn audition(&mut self, range: Range<u64>) -> Result<(), &'static str> {
         if self.read().0 != Phase::Ready
+            || self.studio_cue != 0
             || self.assigned.is_some()
             || self.manual
             || self.rehearse
@@ -415,7 +451,11 @@ impl Player {
 
     /// Select an independent, live-only audio clock before the first start.
     pub fn manual(&mut self) -> Result<(), &'static str> {
-        if self.read().0 != Phase::Ready || self.assigned.is_some() || self.queue {
+        if self.read().0 != Phase::Ready
+            || self.assigned.is_some()
+            || self.queue
+            || self.studio_cue != 0
+        {
             return Err("Для ручной игры нужен отдельный проигрыватель");
         }
         self.manual = true;
@@ -481,8 +521,12 @@ impl Player {
     }
 
     fn enqueue(&mut self) {
-        let mut run = Run::new(self.gate.request());
+        let cue = std::mem::take(&mut self.studio_cue);
+        let mut run = Run::new(self.gate.request(), cue);
         let mut sound = self.sound;
+        if cue != 0 {
+            sound.anchor = cue;
+        }
         // A new generation gets independent keys, cursor and initial mask.
         let mask = if self.manual {
             run.manual_end = Some(Arc::new(live::ManualEnd::default()));
@@ -532,6 +576,7 @@ impl Player {
                 2 => {
                     self.count = None;
                     self.run = None;
+                    self.studio_cue = 0;
                     self.idle = Phase::Stopped;
                 }
                 _ => {}
@@ -552,6 +597,10 @@ impl Player {
                 if let Some(run) = &self.run {
                     run.toggles.fetch_add(1, AcqRel);
                 }
+            }
+            2 if phase == Phase::Ready && self.studio_cue != 0 => {
+                self.studio_cue = 0;
+                return;
             }
             2 if matches!(phase, Phase::Opening | Phase::Playing | Phase::Paused) => {
                 self.silence();
@@ -727,6 +776,7 @@ mod tests {
     fn fixture() -> Player {
         Player {
             sound: Sound::default(),
+            studio_cue: 0,
             assigned: None,
             duration: 10 * u64::from(RATE),
             range: None,
@@ -743,6 +793,106 @@ mod tests {
             mailbox: Arc::new(Mailbox::default()),
             volume: Arc::new(AtomicU8::new(65)),
         }
+    }
+
+    #[test]
+    fn studio_cue_stays_silent_until_play_and_is_consumed_only_once() {
+        let mut p = fixture();
+        let at = 141_561;
+        p.set_sound(Tone::Expressive, 0.75, 0, p.duration);
+        p.cue(at).unwrap();
+        p.action(1);
+        p.pause_for_focus();
+        assert_eq!(p.read(), (Phase::Ready, at));
+        assert!(p.run.is_none() && p.mailbox.take().is_none());
+        assert!(!p.needs_poll(Phase::Ready) && !p.accepts_input());
+
+        p.action(0);
+        let job = p.mailbox.take().unwrap();
+        assert_eq!(p.read(), (Phase::Opening, at));
+        assert_eq!(job.sound.anchor, at);
+        assert_eq!((job.sound.tone, job.sound.gain), (Tone::Expressive, 0.75));
+        assert!(job.monitor.is_none() && job.range.is_none() && !job.queue);
+        assert!(p.cue(0).is_err());
+        job.run.publish(Phase::Playing, 100);
+        assert_eq!(p.read(), (Phase::Playing, at + 100));
+        p.action(1);
+        job.run.publish(Phase::Paused, 120);
+        p.action(0);
+        assert_eq!(p.read(), (Phase::Paused, at + 120));
+        assert!(p.mailbox.take().is_none());
+        p.action(1);
+        job.run.publish(Phase::Playing, 130);
+        assert_eq!(p.read(), (Phase::Playing, at + 130));
+        job.run.publish(Phase::Finished, p.duration - at);
+        assert_eq!(p.read(), (Phase::Finished, p.duration));
+        p.action(0);
+        assert_eq!(p.read(), (Phase::Opening, 0));
+        assert_eq!(p.mailbox.take().unwrap().sound.anchor, 0);
+    }
+
+    #[test]
+    fn studio_stop_discards_the_cue_before_play_during_count_in_and_in_flight() {
+        let mut p = fixture();
+        let at = 44_100;
+        p.cue(at).unwrap();
+        p.action(2);
+        assert_eq!(p.read(), (Phase::Ready, 0));
+        assert!(p.mailbox.take().is_none());
+        for stop_early in [true, false] {
+            let mut p = fixture();
+            p.cue(at).unwrap();
+            p.rehearse = true;
+            let now = Instant::now();
+            p.command(0, now);
+            assert_eq!(p.read(), (Phase::CountIn, at));
+            p.command(1, now);
+            assert_eq!(p.read(), (Phase::CountPaused, at));
+            if stop_early {
+                p.command(2, now);
+                assert_eq!(p.read(), (Phase::Stopped, 0));
+                assert!(p.mailbox.take().is_none());
+            } else {
+                p.command(1, now);
+                assert_eq!(p.tick(now + Duration::from_secs(4)), 0);
+                let job = p.mailbox.take().unwrap();
+                assert_eq!(job.sound.anchor, at);
+                job.run.publish(Phase::Playing, 120);
+                p.action(2);
+                assert_eq!(p.read(), (Phase::Stopping, at + 120));
+                job.run.publish(Phase::Stopped, 0);
+                assert_eq!(p.read(), (Phase::Stopped, 0));
+            }
+            p.rehearse = false;
+            p.action(0);
+            assert_eq!(p.mailbox.take().unwrap().sound.anchor, 0);
+        }
+    }
+
+    #[test]
+    fn studio_cue_is_bounded_and_never_combined_with_another_origin() {
+        let mut p = fixture();
+        let at = p.duration - 1;
+        p.cue(at).unwrap();
+        assert!(p.cue(p.duration).is_err() && p.cue(u64::MAX).is_err());
+        assert!(p.manual().is_err() && p.queue_start(100, 0).is_err());
+        assert!(p.audition(0..500).is_err());
+        assert_eq!(p.read(), (Phase::Ready, at));
+        p.cue(0).unwrap();
+        p.manual().unwrap();
+        assert!(p.cue(at).is_err());
+        let mut p = fixture();
+        p.queue_start(100, 0).unwrap();
+        assert!(p.cue(at).is_err());
+        let mut p = fixture();
+        p.audition(0..500).unwrap();
+        assert!(p.cue(at).is_err());
+        let mut p = fixture();
+        p.assigned = Some(vec![true]);
+        assert!(p.cue(at).is_err());
+        let mut p = fixture();
+        p.set_sound(Tone::Classic, 1., 10, p.duration);
+        assert!(p.cue(at).is_err());
     }
 
     #[test]

@@ -28,6 +28,7 @@ impl Layout {
             ];
         }
         let mut buttons = vec![
+            (Session, 200, 32, 71, "Сеанс"),
             (Insert, 299, 32, 133, "Следующими"),
             (Append, 442, 32, 111, "В конец"),
             (Archive, 563, 32, 90, "ZIP…"),
@@ -294,6 +295,10 @@ impl Canvas<'_> {
     }
     pub(super) fn music(&mut self, p: &Panel) {
         let (w, h) = (self.layout.w, self.layout.h);
+        if let Some(r) = &p.resume {
+            self.resume(p, r);
+            return;
+        }
         if let Some(a) = &p.audit {
             self.audit(a);
             return;

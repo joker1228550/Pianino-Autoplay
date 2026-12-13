@@ -737,6 +737,13 @@ fn client_layout(hwnd: Handle) -> canvas::Layout {
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
     let layout = client_layout(hwnd);
+    if msg == 0x8152 && app.ci {
+        match wp {
+            0 => return Some(app.player.read().1 as isize),
+            286 => return Some(app.music_link.map_or(0, |s| s.0 as isize)),
+            _ => {}
+        }
+    }
     if msg == 0x8152 && app.ci && (210..=229).contains(&wp) {
         return Some(playlist::metric(app, wp));
     }
@@ -746,7 +753,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     }
     if msg == 0x8152
         && app.ci
-        && ((190..=200).contains(&wp) || (230..=237).contains(&wp) || (240..=280).contains(&wp))
+        && ((190..=200).contains(&wp) || (230..=237).contains(&wp) || (240..=285).contains(&wp))
     {
         return Some(music::metric(app, wp));
     }
@@ -942,7 +949,6 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             let t = app.practice.as_ref()?;
             let score = t.session.score();
             return Some(match wp {
-                0 => app.player.read().1 as isize,
                 1 => score.results.hits() as isize,
                 2 => score.results.wrong as isize,
                 3 => score.points as isize,
