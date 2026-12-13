@@ -604,7 +604,8 @@ def storage_maintenance(exe, work, native):
         match = re.findall(r"^plan.sha256=([0-9a-f]{64})$", text, re.MULTILINE)
         require(len(match) == 1 and "eligible.files=3\n" in text and
                 f"eligible.logical-bytes={expected_bytes}\n" in text and
-                "PN_PRIVATE_CACHE_QUERY" not in text, "Wrong cleanup proposal")
+                "PN_PRIVATE_CACHE_QUERY" not in text, "Wrong cleanup proposal: " + text
+                if "PN_PRIVATE_CACHE_QUERY" not in text else "Cleanup proposal leaked private query")
         return match[0]
 
     sha = plan()

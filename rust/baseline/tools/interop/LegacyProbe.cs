@@ -201,7 +201,7 @@ internal static class LegacyProbe
         {
             var query = new OnlineSequencerCatalogQuery { Search = "PN_PRIVATE_CACHE_QUERY", Page = page };
             var value = new OnlineSequencerCatalogPage { Page = page };
-            value.Items.Add(new OnlineSequencerCatalogItem { Id = 100 + page, Title = "Тест", Author = "Автор" });
+            value.Items.Add(new OnlineSequencerCatalogItem { Id = 100 + page, Title = "Тест", Author = "Автор", Downloads = 7 });
             disk.StorePage(query, value, Token);
         }
         var store = new SongMetadataStore(Path.Combine(settings, "workspace", "metadata"), automaticCoverDirectory: covers);

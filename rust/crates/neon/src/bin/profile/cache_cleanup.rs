@@ -101,14 +101,14 @@ fn page_matches(name: &str, bytes: &[u8]) -> bool {
                             r.array(|r| {
                                 count += 1;
                                 if count > 500 { return Err(INVALID); }
-                                r.object(&["Id", "Title", "Author", "CoverUrl", "Duration", "Notes", "Plays", "HasDuration", "HasNotes", "HasPlays"], |r, key| {
+                                r.object(&["Id", "Title", "Author", "CoverUrl", "Duration", "Notes", "Plays", "Downloads", "HasDuration", "HasNotes", "HasPlays", "HasDownloads"], |r, key| {
                                     match key {
                                         "Id" => { if r.number()?.parse::<u32>().map_err(|_| INVALID)? == 0 { return Err(INVALID); } }
-                                        "Notes" | "Plays" => { r.number()?.parse::<u32>().map_err(|_| INVALID)?; }
+                                        "Notes" | "Plays" | "Downloads" => { r.number()?.parse::<u32>().map_err(|_| INVALID)?; }
                                         "Title" | "Author" | "CoverUrl" | "Duration" => {
                                             if !r.null() { r.string()?; }
                                         }
-                                        "HasDuration" | "HasNotes" | "HasPlays" => { r.boolean()?; }
+                                        "HasDuration" | "HasNotes" | "HasPlays" | "HasDownloads" => { r.boolean()?; }
                                         _ => return Err(INVALID),
                                     }
                                     Ok(())
@@ -619,7 +619,7 @@ mod tests {
         fn page(&self, page: u32) -> PathBuf {
             let query = format!("https://onlinesequencer.net/sequences?search=fixture&sort=1&date=1&type=1&page={page}");
             let path = self.area(Category::Pages).join(format!("{}.page.json", hex(&sha256(query.as_bytes()))));
-            fs::write(&path, format!(r#"{{"Version":1,"QueryUrl":"{query}","SavedUtcTicks":1,"Page":{{"Page":{page},"HasMore":false,"Items":[]}}}}"#)).unwrap();
+            fs::write(&path, format!(r#"{{"Version":1,"QueryUrl":"{query}","SavedUtcTicks":1,"Page":{{"Page":{page},"HasMore":false,"Items":[{{"Id":17,"Title":"Тест","Author":"Автор","CoverUrl":null,"Duration":"","Notes":0,"Plays":12,"Downloads":3,"HasDuration":false,"HasNotes":false,"HasPlays":true,"HasDownloads":true}}]}}}}"#)).unwrap();
             path
         }
     }
