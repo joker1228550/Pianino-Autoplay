@@ -7,6 +7,7 @@ on:
       - ".github/workflows/pianino-rust3187-reference.yml"
       - "rust/baseline/tools/reference_render.py"
       - "rust/baseline/tools/check_window.ps1"
+      - "rust/baseline/tools/interop/**"
       - "rust/baseline/tools/check_stems.py"
       - "rust/crates/neon/**"
       - "rust/crates/output/**"
@@ -49,13 +50,21 @@ jobs:
         working-directory: rust
         run: cargo build --frozen --release --bin pianino-probe --bin pianino-neon --bin pianino-recognize
       - name: Compare three renders using the verified stock piano
+        id: render
         shell: pwsh
         working-directory: rust
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           python baseline/tools/reference_render.py "$root/CandidateA" target/release/pianino-probe.exe "$root/proof"
           if ($LASTEXITCODE -ne 0) { throw "Reference render failed" }
+      - name: Check ZIP exchange with the pinned 3.18.7 library service
+        shell: pwsh
+        timeout-minutes: 3
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          ./rust/baseline/tools/interop/run.ps1 -SourceRoot "$root/CandidateA" -Receipt "$root/proof/exchange.json"
       - name: Check the actual Neon client with a clocked test output
+        if: ${{ !cancelled() && steps.render.outcome == 'success' }}
         shell: pwsh
         timeout-minutes: 5
         run: |

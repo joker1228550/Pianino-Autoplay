@@ -7451,9 +7451,3 @@ Version: 3.2
     $evidence['elapsed_ms'] = $clock.ElapsedMilliseconds
     $evidence | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $OutputDir 'window-check.json') -Encoding utf8
 }
-
-# Reuse the verified 3.18.7 tree and existing build after the client's
-# independent receipt has been written. Never use the normal user profile.
-if ($env:GITHUB_ACTIONS -eq 'true') {
-    & "$PSScriptRoot/interop/run.ps1" -SourceRoot $readRoot -Receipt (Join-Path $OutputDir 'exchange.json')
-}
