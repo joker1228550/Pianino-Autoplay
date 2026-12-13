@@ -1,0 +1,55 @@
+{
+  "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+  "kernel": "6.18.64",
+  "arch": "x86_64",
+  "filesystem": "ext2/ext3",
+  "sources": {
+    "scanner.rs": "f28635b45c408d3816cf47c1c8e2e14007cff7c43faf4d9aabc0986f402327d6",
+    "library.rs": "e18e9badd5672e4f62dde74a6a1460e8ddcbd021c9b1ea10ac3d518713e8aae3",
+    "folders.rs": "b35d151a78225342a166b206aaccd901b03c604c71c01fb772f824432bb1d001"
+  },
+  "runs": [
+    {
+      "files": 10000,
+      "notes": 1280000,
+      "source_bytes": 10570000,
+      "hashes_sha256": "64cdcdbddeb4e6701edbe6f5111e1884d2d359a315ffe21ce00eb34cd32b799e",
+      "index_bytes": 1600227,
+      "index_sha256": "4bc15092fd6a2968a016e7c87f879016c400666020f3fd5e57bc13e121d780c3",
+      "distinct_after_overflow": 10001,
+      "samples_ns": {
+        "bad_last": 293506363,
+        "scan": 291192006,
+        "commit": 25710908,
+        "reopen": 84452812,
+        "rescan": 319114509,
+        "repeat": 28433882,
+        "bad_last_repeat": 297710224,
+        "overflow_folder": 4196443,
+        "overflow_index": 8132840,
+        "overflow_pair": 8374418
+      }
+    },
+    {
+      "files": 10000,
+      "notes": 1280000,
+      "source_bytes": 10570000,
+      "hashes_sha256": "64cdcdbddeb4e6701edbe6f5111e1884d2d359a315ffe21ce00eb34cd32b799e",
+      "index_bytes": 1600227,
+      "index_sha256": "bc077d56858b2c5159598afca737da781d4db46f174d81bb208d1560131cdf3c",
+      "distinct_after_overflow": 10001,
+      "samples_ns": {
+        "bad_last": 317813949,
+        "scan": 299764766,
+        "commit": 94647979,
+        "reopen": 16573537,
+        "rescan": 314295899,
+        "repeat": 51386333,
+        "bad_last_repeat": 293754499,
+        "overflow_folder": 3785622,
+        "overflow_index": 8026071,
+        "overflow_pair": 8839179
+      }
+    }
+  ]
+}

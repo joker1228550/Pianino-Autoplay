@@ -1,0 +1,687 @@
+{
+  "commit": "0d6f45b9da07d2bddcfe4339af393f837ffa3094",
+  "runs": {
+    "build": 49077939021,
+    "windows": 49077939042
+  },
+  "artifact": 16661222199,
+  "artifact_sha256": "12af1efa9a0a964539f68659c9ec0694332fb51e905a92b9e299af3331eacfe4",
+  "tests_per_profile": {
+    "windows": 563,
+    "ubuntu": 505
+  },
+  "window_check_sha256": "74b144637ae3d036fe98549241b33f960350d77513c95e7badca3219a31690bf",
+  "before": {
+    "commit": "e1e487e4f72a36059db4f9617cf12cdbdb701bb2",
+    "runs": {
+      "build": 49054079860,
+      "windows": 49054079874
+    },
+    "artifact": 16650509581,
+    "artifact_sha256": "0bcc309dba0fc2cc160797b14041e9e11deb39b4159c279145fa64da25116514"
+  },
+  "captures": 226,
+  "client": 213,
+  "hud": 13,
+  "exits_ok": 110,
+  "images": {
+    "library-empty.png": "bb6671ff76639e68a230588e89fd04977694f9db9dbaf096bb996af3a92177a6",
+    "before-library-empty.png": "d792f1e10513d46b0d54778e0729ab2dec4bb12e08534a9d116f5534376afcd3",
+    "library-import.png": "02e31c56fab4064ea23752355804d168eedaadff58042ca9f27831302824e098",
+    "before-library-import.png": "a7b9cf552aff8763d3f88ed5cb64e694c2de8444959f4d8b05b365f0ee0cef2c",
+    "library-wide.png": "ad9211ace0f4c0bc9b3fb67eb1ac3a1b087fa1cd7969650f60a3ccdf1a7c014a",
+    "before-library-wide.png": "ba24254079325d12ed671219073f4baff47927e2d6c1700d7dcbb8a58cbdb0a1",
+    "chooser-files.png": "0a8128d17cccfc7ae4a4b8e839415d811222b8b7b8a5f061c1b90ecd50c453df",
+    "chooser-folder.png": "f80b684c90b68cd836bc584ba1f715fd7d8b215049b3dc9bcbbc2c828d4533db",
+    "intake-mixed.png": "35f1cac75a0a5011b1090da7bcc4020556b83e5fc197b432cf7cf27e8261bf49",
+    "intake-rejected.png": "87ce4fcdf190fe42c9ca31070788a31c808446be0378a3626df0df510c89dfa5",
+    "intake-scanning.png": "553d161d3d374ac0c970553263c253d5702dd25938c1dea370cc58199257b5dc",
+    "intake-wide.png": "7c442f5fe897b71d25d9463e7f75993c78444a8a107f0b2ee1956ece8d7509dd",
+    "intake-cancelled.png": "8317a5d578e727fafdcbf5c6f46549d18b59423c79e4c74284e910a117ee1996"
+  },
+  "comparison": {
+    "library-empty.png": {
+      "size": [
+        880,
+        520
+      ],
+      "changed": [
+        55,
+        76,
+        761,
+        251
+      ],
+      "pixels": 8445,
+      "rows_outside_header_and_tip": []
+    },
+    "library-import.png": {
+      "size": [
+        880,
+        520
+      ],
+      "changed": [
+        55,
+        76,
+        691,
+        416
+      ],
+      "pixels": 6188,
+      "rows_outside_header_and_tip": [
+        403,
+        404,
+        405,
+        406,
+        407,
+        408,
+        409,
+        410,
+        411,
+        412,
+        413,
+        414,
+        415
+      ]
+    },
+    "library-wide.png": {
+      "size": [
+        1280,
+        720
+      ],
+      "changed": [
+        55,
+        76,
+        970,
+        616
+      ],
+      "pixels": 7929,
+      "rows_outside_header_and_tip": [
+        603,
+        604,
+        605,
+        606,
+        607,
+        608,
+        609,
+        610,
+        611,
+        612,
+        613,
+        614,
+        615
+      ]
+    }
+  },
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "exe_sha256": "3845351ad8cca0822e43d36959a32e6f3e84a6471e172a3838d974191f72de9d",
+  "physical_input": false,
+  "physical_sound": false,
+  "choice": {
+    "physical_input": false,
+    "source_sha256": [
+      "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+      "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+      "17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421"
+    ],
+    "dialogs": [
+      {
+        "system_dialog": true,
+        "owner_verified": true,
+        "folder": false,
+        "command": 2,
+        "cancelled": true,
+        "file_count": 0,
+        "names_verified": false,
+        "elapsed_ms": 802
+      },
+      {
+        "system_dialog": true,
+        "owner_verified": true,
+        "folder": false,
+        "command": 1,
+        "cancelled": false,
+        "file_count": 2,
+        "names_verified": true,
+        "elapsed_ms": 343
+      },
+      {
+        "system_dialog": true,
+        "owner_verified": true,
+        "folder": true,
+        "command": 2,
+        "cancelled": true,
+        "file_count": 0,
+        "names_verified": false,
+        "elapsed_ms": 326
+      },
+      {
+        "system_dialog": true,
+        "owner_verified": true,
+        "folder": true,
+        "command": 1,
+        "cancelled": false,
+        "file_count": 0,
+        "names_verified": false,
+        "elapsed_ms": 326
+      }
+    ],
+    "files_sha256": "7cb808ea6396f08fa4dc8e49b459dfd366ef2b5c19ccdfde283c435037416790",
+    "cancelled_sha256": "7cb808ea6396f08fa4dc8e49b459dfd366ef2b5c19ccdfde283c435037416790",
+    "folder_sha256": "0f17928ee09970cf0132a12f51c908fb4c7c9156d8dc819aeaef81da4723f640",
+    "checks": 27,
+    "clean_exits": 1
+  },
+  "intake": {
+    "input": "Child-owned HDROP through WM_DROPFILES",
+    "physical_explorer": false,
+    "source_sha256": {
+      "Долгая проверка\\01 Новинка.mid": "7054332d1be30cb9ce9710c3b08742c3164c3aca872ed3a0db91a7ed72355431",
+      "Долгая проверка\\02 Эскиз.mid": "4c4775e94fd44cb9913e4c7097d304d838d3a6fc8f9189647b73a61630873797",
+      "Долгая проверка\\03 Соната.mid": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+      "Моя папка 🎹\\01 Этюд.MiDi": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+      "Моя папка 🎹\\02 Ноты.autoplay": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+      "Моя папка 🎹\\03 Фраза.txt": "50081f4813613056a796de9cae9d956c4894d8563383457e5d4294696c16469b",
+      "Моя папка 🎹\\04 Копия.autoplay": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+      "Моя папка 🎹\\Подпапка\\Сломан.mid": "74931df2eb07d43c9705ddd7eae9edcd0af17cda5d3683dcd6bd0cbe190a47bb",
+      "Моя папка 🎹\\Чужой.pdf": "74931df2eb07d43c9705ddd7eae9edcd0af17cda5d3683dcd6bd0cbe190a47bb",
+      "Ошибка в конце\\01 Новинка.mid": "7054332d1be30cb9ce9710c3b08742c3164c3aca872ed3a0db91a7ed72355431",
+      "Ошибка в конце\\02 Эскиз.mid": "4c4775e94fd44cb9913e4c7097d304d838d3a6fc8f9189647b73a61630873797",
+      "Ошибка в конце\\03 Обрыв.mid": "74931df2eb07d43c9705ddd7eae9edcd0af17cda5d3683dcd6bd0cbe190a47bb",
+      "Соло.mid": "17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421"
+    },
+    "scan_barrier_after": 1,
+    "scan_total": 3,
+    "initial_sha256": "dd14e6561ea5efebcaab82058eae21dbc4bbf481821e454e8850e10fc38e1f66",
+    "renamed_sha256": "c9b6d7010687e3c3f9367627f1b8852514f4f33fcc442649173f8a8133808009",
+    "duplicate_sha256": "c9b6d7010687e3c3f9367627f1b8852514f4f33fcc442649173f8a8133808009",
+    "rejected_sha256": "c9b6d7010687e3c3f9367627f1b8852514f4f33fcc442649173f8a8133808009",
+    "reading_sha256": "c9b6d7010687e3c3f9367627f1b8852514f4f33fcc442649173f8a8133808009",
+    "cancelled_sha256": "c9b6d7010687e3c3f9367627f1b8852514f4f33fcc442649173f8a8133808009",
+    "reused_sha256": "c9b6d7010687e3c3f9367627f1b8852514f4f33fcc442649173f8a8133808009",
+    "reopened_sha256": "c9b6d7010687e3c3f9367627f1b8852514f4f33fcc442649173f8a8133808009",
+    "checks": 55,
+    "clean_exits": 2
+  },
+  "paint_test": {
+    "state": "Paused",
+    "width": 1024,
+    "height": 640,
+    "warmup": 3,
+    "captures": 50,
+    "total_ms": 2281.4,
+    "gdi_before": 41,
+    "gdi_after": 41,
+    "identical": true
+  },
+  "resize_checks": [
+    {
+      "cycle": 1,
+      "file": "paused.png",
+      "sha256": "8c869df8bad060f0a0c65b6ea6b4f89d3e7094710d52ae61a1598c5ceba7f00c",
+      "identical": true
+    },
+    {
+      "cycle": 1,
+      "file": "compact.png",
+      "sha256": "75305d908b3c4167c5fe814ded0927fdcf8fe63183fc23300b44b46ac6eacfea",
+      "identical": true
+    },
+    {
+      "cycle": 2,
+      "file": "paused.png",
+      "sha256": "8c869df8bad060f0a0c65b6ea6b4f89d3e7094710d52ae61a1598c5ceba7f00c",
+      "identical": true
+    },
+    {
+      "cycle": 2,
+      "file": "compact.png",
+      "sha256": "75305d908b3c4167c5fe814ded0927fdcf8fe63183fc23300b44b46ac6eacfea",
+      "identical": true
+    },
+    {
+      "cycle": 3,
+      "file": "paused.png",
+      "sha256": "8c869df8bad060f0a0c65b6ea6b4f89d3e7094710d52ae61a1598c5ceba7f00c",
+      "identical": true
+    },
+    {
+      "cycle": 3,
+      "file": "compact.png",
+      "sha256": "75305d908b3c4167c5fe814ded0927fdcf8fe63183fc23300b44b46ac6eacfea",
+      "identical": true
+    }
+  ],
+  "resize_acknowledged": 168,
+  "clipped_prints": 0,
+  "black_margin_prints": 0,
+  "client_only_recoveries": 0,
+  "elapsed_ms": 291275,
+  "choice_checks": [
+    {
+      "step": "Choice library opened",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Choice empty list",
+      "metric": 191,
+      "value": 0
+    },
+    {
+      "step": "Choice cancelled files keeps focus",
+      "metric": 294,
+      "value": 1
+    },
+    {
+      "step": "Choice cancelled files idle",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Choice cancelled files clean",
+      "metric": 197,
+      "value": 0
+    },
+    {
+      "step": "Choice cancelled files still empty",
+      "metric": 191,
+      "value": 0
+    },
+    {
+      "step": "Choice only two selected files",
+      "metric": 191,
+      "value": 2
+    },
+    {
+      "step": "Choice two visible",
+      "metric": 192,
+      "value": 2
+    },
+    {
+      "step": "Choice files complete",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Choice files clean",
+      "metric": 197,
+      "value": 0
+    },
+    {
+      "step": "Choice cancelled folder keeps focus",
+      "metric": 293,
+      "value": 1
+    },
+    {
+      "step": "Choice cancelled folder idle",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Choice cancelled folder clean",
+      "metric": 197,
+      "value": 0
+    },
+    {
+      "step": "Choice cancelled folder kept both",
+      "metric": 191,
+      "value": 2
+    },
+    {
+      "step": "Choice third file from folder",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Choice no duplicate rows",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Choice folder complete",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Choice folder clean",
+      "metric": 197,
+      "value": 0
+    },
+    {
+      "step": "Choice found Этюд",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Choice restored after Этюд",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Choice found архива",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Choice restored after архива",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Choice found Финал",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Choice restored after Финал",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Choice returned to studio",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Choice score unchanged",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Choice no playback",
+      "metric": 43,
+      "value": 0
+    }
+  ],
+  "intake_checks": [
+    {
+      "step": "Intake Drop library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Intake Drop idle",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Intake private profile empty",
+      "metric": 191,
+      "value": 0
+    },
+    {
+      "step": "Intake mixed folder and external MIDI",
+      "metric": 191,
+      "value": 4
+    },
+    {
+      "step": "Intake mixed worker ended",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Intake ignored child folder and PDF",
+      "metric": 197,
+      "value": 0
+    },
+    {
+      "step": "Intake four visible rows",
+      "metric": 192,
+      "value": 4
+    },
+    {
+      "step": "Intake rename started",
+      "metric": 199,
+      "value": 1
+    },
+    {
+      "step": "Intake manual title",
+      "metric": 199,
+      "value": 0
+    },
+    {
+      "step": "Intake duplicate skipped",
+      "metric": 291,
+      "value": 1
+    },
+    {
+      "step": "Intake duplicate idle",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Intake duplicate count",
+      "metric": 191,
+      "value": 4
+    },
+    {
+      "step": "Intake corrupt last file rejected",
+      "metric": 197,
+      "value": 1
+    },
+    {
+      "step": "Intake Russian MIDI diagnostic",
+      "metric": 200,
+      "value": 1
+    },
+    {
+      "step": "Intake failed group idle",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Intake no partial prefix",
+      "metric": 191,
+      "value": 4
+    },
+    {
+      "step": "Intake processed one actual file",
+      "metric": 288,
+      "value": 1
+    },
+    {
+      "step": "Intake three candidates",
+      "metric": 289,
+      "value": 3
+    },
+    {
+      "step": "Intake reading",
+      "metric": 198,
+      "value": 1
+    },
+    {
+      "step": "Intake no premature changes",
+      "metric": 191,
+      "value": 4
+    },
+    {
+      "step": "Intake retained scan after second drop",
+      "metric": 288,
+      "value": 1
+    },
+    {
+      "step": "Intake no superseding error",
+      "metric": 197,
+      "value": 0
+    },
+    {
+      "step": "Intake Esc completed",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Intake cancellation feedback",
+      "metric": 292,
+      "value": 1
+    },
+    {
+      "step": "Intake progress reset",
+      "metric": 288,
+      "value": 0
+    },
+    {
+      "step": "Intake total reset",
+      "metric": 289,
+      "value": 0
+    },
+    {
+      "step": "Intake Esc kept library open",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Intake Esc kept count",
+      "metric": 191,
+      "value": 4
+    },
+    {
+      "step": "Intake scanner reusable after Esc",
+      "metric": 291,
+      "value": 1
+    },
+    {
+      "step": "Intake scanner idle again",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Intake Drop back to studio",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Intake Drop score unchanged",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Intake Drop no playback",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "Intake Reopen library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Intake Reopen idle",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Intake retained four on disk",
+      "metric": 191,
+      "value": 4
+    },
+    {
+      "step": "Intake reopened search Янтарный",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Intake clear search Янтарный",
+      "metric": 192,
+      "value": 4
+    },
+    {
+      "step": "Intake reopened search Ноты",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Intake clear search Ноты",
+      "metric": 192,
+      "value": 4
+    },
+    {
+      "step": "Intake reopened search Фраза",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Intake clear search Фраза",
+      "metric": 192,
+      "value": 4
+    },
+    {
+      "step": "Intake reopened search Соло",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Intake clear search Соло",
+      "metric": 192,
+      "value": 4
+    },
+    {
+      "step": "Intake reopened search Копия",
+      "metric": 192,
+      "value": 0
+    },
+    {
+      "step": "Intake clear search Копия",
+      "metric": 192,
+      "value": 4
+    },
+    {
+      "step": "Intake reopened search Новинка",
+      "metric": 192,
+      "value": 0
+    },
+    {
+      "step": "Intake clear search Новинка",
+      "metric": 192,
+      "value": 4
+    },
+    {
+      "step": "Intake reopened search Эскиз",
+      "metric": 192,
+      "value": 0
+    },
+    {
+      "step": "Intake clear search Эскиз",
+      "metric": 192,
+      "value": 4
+    },
+    {
+      "step": "Intake reopened search Соната",
+      "metric": 192,
+      "value": 0
+    },
+    {
+      "step": "Intake clear search Соната",
+      "metric": 192,
+      "value": 4
+    },
+    {
+      "step": "Intake Reopen back to studio",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Intake Reopen score unchanged",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Intake Reopen no playback",
+      "metric": 43,
+      "value": 0
+    }
+  ],
+  "previous_tests": {
+    "sheets": 50,
+    "project_copy": 23,
+    "workspace": 91,
+    "library": 115,
+    "queue": 174,
+    "metadata": 245,
+    "sets": 186,
+    "bundle": 113,
+    "retry": 41,
+    "order": 243,
+    "audit": 47,
+    "studio_save": 131,
+    "session": 100
+  }
+}

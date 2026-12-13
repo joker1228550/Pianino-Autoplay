@@ -13,7 +13,7 @@ RUST = HERE.parents[2]
 corpus = runpy.run_path(str(RUST / "progress/M1-bundle/corpus/verify.py"))
 
 
-def build(tmp):
+def build(tmp, *, scenario=None):
     src = RUST / "crates/neon/src"
     music = (src / "win/music.rs").read_text(encoding="utf8")
     win = (src / "win.rs").read_text(encoding="utf8")
@@ -27,7 +27,11 @@ def build(tmp):
     shutil.copytree(src / "notes", tmp / "notes")
     with (tmp / "notes/writing.rs").open("a", encoding="utf8") as f:
         f.write("\n#[cfg(not(windows))]\npub use composition::Input;\n")
-    shutil.copyfile(HERE / "folders.rs", tmp / "folders.rs")
+    harness = (HERE / "folders.rs").read_text(encoding="utf8")
+    if scenario is not None:
+        # Reuse the instrumented scanner verbatim in the 10,000-file disk run.
+        harness = harness[:harness.index("fn main() {")] + scenario.read_text(encoding="utf8")
+    (tmp / "folders.rs").write_text(harness, encoding="utf8")
     target = tmp / "target"
     subprocess.run(["cargo", "build", "--release", "--frozen", "--target-dir", target,
                     "-p", "pianino-midi", "-p", "pianino-preview"], cwd=RUST, check=True)

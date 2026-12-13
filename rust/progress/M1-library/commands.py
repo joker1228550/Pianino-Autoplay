@@ -1,6 +1,7 @@
-"""Reconcile the original 41 command IDs with the M1.40–M1.49 Windows runs."""
+"""Reconcile the original 41 command IDs with the M1.40–M1.51 Windows runs."""
 import json
 from pathlib import Path
+import runpy
 import sys
 
 root = Path(__file__).resolve().parent
@@ -252,6 +253,13 @@ retry_steps = [
 ]
 ordered_checks("Retry ", retry_events, retry_steps)
 
+folders = runpy.run_path(str(root / "folders/windows.py"))
+folder_proof = json.loads((root / "folders/checkpoint.json").read_bytes())
+folders["verify"](folder_proof)
+folder_steps = folders["expected"]()
+for name, steps in folder_steps.items():
+    ordered_checks(name + " ", folder_proof[name.lower() + "_checks"], steps)
+
 
 # Only report a route when the corresponding runtime checks are present.
 paths = {
@@ -458,11 +466,16 @@ paths = {
           "Bundle report has all songs": 3, "Bundle report saved explicitly": 1,
           "Bundle Changed no report": 0, "Bundle Damaged no report": 0,
           **{"Retry " + step: value for step, _, value in retry_steps}}),
-    39: ("Часть", "При ошибке отклонена вся группа. Ручной выбор файлов в Проводнике не проверен.",
+    39: ("Сценарий", "Через «Файлы…» выбраны две партии из трёх. После отмены фокус вернулся к кнопке. "
+         "При ошибке отклонена вся группа.",
          {"Library import error shown in Russian without technical English": 1,
-          "Library invalid batch reports error": 1, "Library valid prefix not searchable": 0}),
-    40: ("Часть", "Из папки приняты три уникальные записи. Путь передан стендом. [Проверка сканера и отмены](folders/README.md) выполнена отдельно без Проводника.",
-         {"Library three distinct inputs": 3, "Library no duplicate rows": 3}),
+          "Library invalid batch reports error": 1, "Library valid prefix not searchable": 0,
+          **{"Choice " + step: value for step, _, value in folder_steps["Choice"]}}),
+    40: ("Сценарий", "Через «Папка…» добавлена третья партия без дублей. При передаче папки и отдельного MIDI "
+         "приняты четыре уникальные записи. После [отмены проверки](folders/README.md) и перезапуска "
+         "сохранились все четыре записи и ручное название.",
+         {"Library three distinct inputs": 3, "Library no duplicate rows": 3,
+          **{"Intake " + step: value for step, _, value in folder_steps["Intake"]}}),
     41: ("Сценарий", "В пустой подборке сохранён проект с двумя нотами и четырьмя событиями MIDI. "
          "Повтор не изменил файлы. Второй проект открылся без исходного MIDI с прежним ID и отметкой «Избранное».",
          {**studio_steps(
@@ -483,7 +496,7 @@ paths = {
 scenarios = sum(status == "Сценарий" for status, _, _ in paths.values())
 partial = sum(status == "Часть" for status, _, _ in paths.values())
 lines = [
-    "# M1.49 · Сверка действий «Моей музыки»",
+    "# M1.51 · Сверка действий «Моей музыки»",
     "",
     "[Исходные ID](../../baseline/commands.json) · [Библиотека и история](../M1-selection/checkpoint.json) · "
     "[Очередь](../M1-queue/checkpoint.json) · [Сведения](../M1-metadata/checkpoint.json) · "
@@ -491,7 +504,7 @@ lines = [
     "[Порядок и совпадения](../M1-order/checkpoint.json) · "
     "[Сохранение и поиск файла](../M1-studio-library/checkpoint.json) · "
     "[Возврат к работе](../M1-session/checkpoint.json) · [Повтор из отчёта](../M1-bundle/report/checkpoint.json) · "
-    "[Масштабирование](scale/README.md)",
+    "[Выбор файлов и папки](folders/checkpoint.json) · [Масштабирование](scale/README.md)",
     "",
     f"Всего 41 команда. «Сценарий» — {scenarios}, «Часть» — {partial}, «Открыто» — {41 - scenarios - partial}.",
     "",
@@ -504,7 +517,12 @@ lines = [
     "Путь для восстановления передан стендом. Одновременная работа двух окон и ручной выбор в Проводнике не проверялись.",
     "",
     "Для команды 38 стенд вызвал сбой записи одного файла `.info` и передал пути ZIP и TXT. "
-    "Выборочный повтор проверен в одном запуске студии. Диалоги выбора и сохранения файлов в Windows не проверялись.",
+    "Выборочный повтор проверен в одном запуске студии. Диалоги выбора ZIP и сохранения TXT здесь не проверялись.",
+    "",
+    "Для команд 39 и 40 стенд программно подтвердил и отменил выбор в системных диалогах Windows "
+    "для файлов и папки. В отдельном запуске окно получило папку и MIDI через `WM_DROPFILES`. "
+    "После чтения первого из трёх файлов новой группы стенд отправил Esc. Индекс не изменился. "
+    "Ручной выбор и перетаскивание мышью из Проводника не проверялись.",
     "",
     "Статус относится только к описанному действию. Физический звук, ввод с реальной клавиатуры и полное совпадение "
     "меню и назначений требуют отдельных проверок. Для сверки запустите "
