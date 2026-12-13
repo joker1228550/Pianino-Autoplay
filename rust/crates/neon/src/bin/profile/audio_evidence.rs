@@ -185,9 +185,7 @@ fn take(bytes: &[u8], id: &str) -> std::result::Result<Take, &'static str> {
                         let mut packets = Packets::default();
                         r.object(&["Schema", "FramesWritten"], |r, field| {
                             match field {
-                                "Schema" if r.string()? == "pianino-game-audio-capture3173-v1" => {
-                                    ()
-                                }
+                                "Schema" if r.string()? == "pianino-game-audio-capture3173-v1" => {}
                                 "Schema" => return Err(BAD),
                                 "FramesWritten" => packets.frames = integer(r, 4_013_100)?,
                                 "PacketCount" => packets.count = integer(r, 10_000_000)?,

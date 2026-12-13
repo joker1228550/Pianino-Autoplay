@@ -222,10 +222,20 @@ impl Job {
         Ok(found.len() as u32)
     }
 
+    fn validate_previous(&self, current: u32) -> Result<()> {
+        for n in 1..current {
+            if !Attempt::open(self, n)?.status()?.retryable() {
+                return Err("История попыток не согласована; автоматического восстановления нет.".into());
+            }
+        }
+        Ok(())
+    }
+
     fn current(&self, generation: u32) -> Result<Attempt> {
         if generation == 0 || self.generations()? != generation {
             return Err(STALE.into());
         }
+        self.validate_previous(generation)?;
         Attempt::open(self, generation)
     }
 
@@ -233,6 +243,7 @@ impl Job {
         if n == 0 || n > MAX_ATTEMPTS || n != self.generations()? + 1 {
             return Err(STALE.into());
         }
+        self.validate_previous(n)?;
         let path = self.path.join("attempts").join(attempt_name(n));
         fs::create_dir(&path).map_err(|_| BAD)?;
         let guard = Directory::acquire(&path)?;
@@ -482,7 +493,7 @@ impl Attempt {
             return Ok(value.phase);
         }
         if self.pending("recovered") {
-            return Ok(Phase::Interrupted);
+            return Ok(Phase::Incomplete);
         }
         if cancelled || self.pending("cancel") {
             return Ok(Phase::CancelPending);
@@ -499,7 +510,7 @@ impl Attempt {
 
 fn list(root: &Path) -> Result<()> {
     let queue = Queue::open(root)?;
-    println!("PIANINO-NATIVE-RECOGNITION-QUEUE-1\nstartup=manual\nlive-worker=not-observed");
+    println!("PIANINO-NATIVE-RECOGNITION-QUEUE-1\nstartup=manual\nlive-worker=not-observed\ninput-integrity=check-on-run-or-check-result");
     for id in queue.ids()? {
         let path = queue.path.join("jobs").join(&id);
         if state(&path.join("job.manifest")) == State::Missing {
@@ -511,6 +522,7 @@ fn list(root: &Path) -> Result<()> {
         if n == 0 {
             println!("job={id};attempt=0;status=preparation-incomplete");
         }
+        job.validate_previous(n)?;
         for generation in 1..=n {
             let a = Attempt::open(&job, generation)?;
             let phase = a.status()?;
@@ -565,6 +577,7 @@ fn run_with(root: &Path, id: &str, n: u32, work: impl FnOnce(&[u8], &AtomicBool)
     let _lock = queue.lock()?;
     let job = queue.job(id)?;
     let attempt = job.current(n)?;
+    let input = job.input()?;
     {
         let _transition = attempt.lock()?;
         if attempt.status()? != Phase::Queued {
@@ -572,14 +585,18 @@ fn run_with(root: &Path, id: &str, n: u32, work: impl FnOnce(&[u8], &AtomicBool)
         }
         attempt.mark("started")?;
     }
-    let input = job.input()?;
     let stop = AtomicBool::new(false);
     let timed_out = AtomicBool::new(false);
     let (done, receiver) = mpsc::channel();
     let result = std::thread::scope(|scope| {
-        scope.spawn(|| {
-            let start = Instant::now();
-            while let Err(mpsc::RecvTimeoutError::Timeout) = receiver.recv_timeout(Duration::from_millis(15)) {
+        let done = done;
+        scope.spawn({
+            let attempt = &attempt;
+            let stop = &stop;
+            let timed_out = &timed_out;
+            move || {
+                let start = Instant::now();
+                while let Err(mpsc::RecvTimeoutError::Timeout) = receiver.recv_timeout(Duration::from_millis(15)) {
                 if attempt.cancel_signal() {
                     stop.store(true, Ordering::Release);
                     break;
@@ -588,6 +605,7 @@ fn run_with(root: &Path, id: &str, n: u32, work: impl FnOnce(&[u8], &AtomicBool)
                     timed_out.store(true, Ordering::Release);
                     stop.store(true, Ordering::Release);
                     break;
+                }
                 }
             }
         });
@@ -604,9 +622,10 @@ fn run_with(root: &Path, id: &str, n: u32, work: impl FnOnce(&[u8], &AtomicBool)
     }
     queue.check()?;
     job.check()?;
-    if job.input()? != input {
-        return Err(BAD.into());
-    }
+    drop(input);
+    // The immutable job manifest binds the entire input; do not hold two
+    // full 512 MiB WAV images simultaneously during final verification.
+    job.input()?;
     let outcome = if attempt.cancel_signal() {
         Outcome::empty(Phase::Cancelled)
     } else if timed_out.load(Ordering::Acquire) {
