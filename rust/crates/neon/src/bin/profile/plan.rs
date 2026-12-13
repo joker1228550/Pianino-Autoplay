@@ -554,7 +554,9 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
         "--rollback-lab" => switch_lab::rollback(path, text(2)?),
         "--recover-switch-lab" => switch_lab::recover(path, text(2)?, text(3)?),
         "--prepare-first-start" => first_start::prepare(path, text(2)?, Path::new(&args[3]), None),
-        "--prepare-selected-start" => switch_lab::prepare_start(path, text(2)?, Path::new(&args[3])),
+        "--prepare-selected-start" => {
+            switch_lab::prepare_start(path, text(2)?, Path::new(&args[3]))
+        }
         "--check-first-start" => first_start::check(path, text(2)?),
         _ => unreachable!(),
     })())

@@ -341,7 +341,8 @@ impl Initial {
         let snapshot = &self.0;
         let source_root = destination::Directory::acquire(source)?;
         let source_music = destination::Directory::acquire(&source.join("Music"))?;
-        let source_assets = destination::Directory::acquire(&source.join("Music").join(&snapshot.folder))?;
+        let source_assets =
+            destination::Directory::acquire(&source.join("Music").join(&snapshot.folder))?;
         let output = destination::Directory::acquire(target)?;
         fs::create_dir(target.join("Music")).map_err(|_| BAD)?;
         let music = destination::Directory::acquire(&target.join("Music"))?;
@@ -619,7 +620,10 @@ mod tests {
         let working = first.join("PianinoStudio/NeonPreview");
         assert!(!working.join("native.manifest").exists());
         assert!(!working.join("Music/studio.pns").exists());
-        assert_eq!(fs::read(first.join("initial-native.manifest")).unwrap(), native);
+        assert_eq!(
+            fs::read(first.join("initial-native.manifest")).unwrap(),
+            native
+        );
         let mut copy = Library::open(working.join("Music")).unwrap();
         let id = copy.songs()[0].id;
         copy.favorite(&[id], false).unwrap();

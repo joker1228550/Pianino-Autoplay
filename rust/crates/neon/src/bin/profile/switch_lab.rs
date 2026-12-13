@@ -629,7 +629,10 @@ pub(super) fn prepare_start(path: &Path, expected: &str, output: &Path) -> Resul
     if lab.pending_bytes()?.is_some() {
         return Err("Незавершённая запись требует явного восстановления.".into());
     }
-    let selected = head.current.as_ref().ok_or("Стенд не содержит выбранной ревизии.")?;
+    let selected = head
+        .current
+        .as_ref()
+        .ok_or("Стенд не содержит выбранной ревизии.")?;
     super::first_start::outside_lab(path, output)?;
     lab.verify_revision(&head.current)?;
     super::first_start::prepare(

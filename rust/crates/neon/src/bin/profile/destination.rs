@@ -161,11 +161,7 @@ impl Files {
 
     /// Copy the exact previously verified inventory into a new, guarded
     /// directory. Never hard-link mutable working data to a sealed revision.
-    pub(super) fn copy_into(
-        &self,
-        source: &Directory,
-        output: &Directory,
-    ) -> Result<(), String> {
+    pub(super) fn copy_into(&self, source: &Directory, output: &Directory) -> Result<(), String> {
         for (name, (size, digest)) in &self.0 {
             if name.is_empty() || name.contains(['/', '\\', ':']) || name == "." || name == ".." {
                 return Err(CHANGED.into());

@@ -4,7 +4,10 @@
 use super::{comparable, destination, directory_identity, hex, native, probe, revision_check};
 use crate::{State, bundle, checked_path, state, verify};
 use pianino_midi::project_file::sha256;
-use std::{fs, path::{Path, PathBuf}};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 const BAD: &str = "Изолированная копия первого запуска неполна или изменена.";
 const INITIAL: &str = "initial-native.manifest";
@@ -13,7 +16,10 @@ const HEADER: &str = "PIANINO-FIRST-START-1";
 type Result<T> = std::result::Result<T, String>;
 
 fn read(path: &Path) -> Result<Vec<u8>> {
-    Ok(verify::read_stable_limited(&probe(path.to_owned(), "first-start"), 4096)?)
+    Ok(verify::read_stable_limited(
+        &probe(path.to_owned(), "first-start"),
+        4096,
+    )?)
 }
 
 fn disjoint(a: &Path, b: &Path) -> Result<()> {
@@ -27,7 +33,10 @@ fn disjoint(a: &Path, b: &Path) -> Result<()> {
 
 fn isolated(path: &Path) -> Result<()> {
     checked_path(path)?;
-    if path.file_name().is_none_or(|name| name.eq_ignore_ascii_case("NeonPreview")) {
+    if path
+        .file_name()
+        .is_none_or(|name| name.eq_ignore_ascii_case("NeonPreview"))
+    {
         return Err("Укажите отдельный корень первого запуска.".into());
     }
     if let Some(local) = std::env::var_os("LOCALAPPDATA") {
@@ -60,9 +69,15 @@ fn parse(bytes: &[u8]) -> Result<([u8; 32], Option<[u8; 32]>)> {
         return Err(BAD.into());
     }
     let native = revision_check::hash(
-        lines.next().and_then(|s| s.strip_prefix("native.sha256=")).ok_or(BAD)?
+        lines
+            .next()
+            .and_then(|s| s.strip_prefix("native.sha256="))
+            .ok_or(BAD)?,
     )?;
-    let selection = lines.next().and_then(|s| s.strip_prefix("selection=")).ok_or(BAD)?;
+    let selection = lines
+        .next()
+        .and_then(|s| s.strip_prefix("selection="))
+        .ok_or(BAD)?;
     let head = if selection == "direct" {
         None
     } else {
@@ -107,7 +122,9 @@ pub(super) fn check(path: &Path, expected: &str) -> Result<()> {
     if read(&path.join(READY))? != bytes {
         return Err(BAD.into());
     }
-    println!("Первоначальная рабочая копия проверена. Программа не запущена; рабочий профиль не выбран.");
+    println!(
+        "Первоначальная рабочая копия проверена. Программа не запущена; рабочий профиль не выбран."
+    );
     Ok(())
 }
 
@@ -147,7 +164,9 @@ pub(super) fn prepare(
     let hash = hex(&sha256(&bytes));
     check(output, &hash)?;
     println!("Первый запуск SHA-256: {hash}");
-    println!("Создана отдельная копия. Использовать только с её собственным LOCALAPPDATA; исходная ревизия не изменена.");
+    println!(
+        "Создана отдельная копия. Использовать только с её собственным LOCALAPPDATA; исходная ревизия не изменена."
+    );
     Ok(())
 }
 
