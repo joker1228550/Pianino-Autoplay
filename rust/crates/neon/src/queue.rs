@@ -11,6 +11,7 @@ use std::{
 };
 
 #[cfg(test)]
+#[path = "queue/tests.rs"]
 mod tests;
 
 const LIMIT: usize = 10_000;
@@ -65,6 +66,21 @@ fn speed_ok(speed: u8) -> bool {
 }
 
 impl Queue {
+    /// The old library's playback switches, not its active queue. A newly
+    /// imported profile starts with no items, cursor, position or old order.
+    #[allow(dead_code)]
+    pub(crate) fn migration_preferences(
+        repeat: Repeat,
+        shuffle: bool,
+    ) -> Result<Vec<u8>, &'static str> {
+        Self {
+            repeat,
+            shuffle,
+            ..Self::default()
+        }
+        .encode()
+    }
+
     fn validate(&self) -> Result<(), &'static str> {
         if self.items.len() > LIMIT {
             return Err(FULL);

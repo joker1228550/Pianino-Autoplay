@@ -14,6 +14,8 @@ mod provenance;
 mod revision;
 #[path = "revision_check.rs"]
 mod revision_check;
+#[path = "settings_review.rs"]
+mod settings_review;
 #[path = "songs.rs"]
 mod songs;
 #[path = "switch_lab.rs"]
@@ -414,6 +416,7 @@ fn build_inner(
         "settings.json"
     });
     let mut draft = None;
+    let mut selected_settings = None;
     let mut disk_index = None;
     let mut disk_workspace = None;
     let mut budget = Budget(TOTAL_LIMIT);
@@ -464,7 +467,10 @@ fn build_inner(
         }
         if entry.path == selected {
             match key_preview(&bytes) {
-                Ok(preview) => draft = Some(preview),
+                Ok(preview) => {
+                    draft = Some(preview);
+                    selected_settings = Some(bytes);
+                }
                 Err(_) => plan.block("Выбранные настройки не распознаны.".into()),
             }
         }
@@ -475,6 +481,19 @@ fn build_inner(
         plan.block(
             "Нет проверенных выбранных настроек; замена резервной копией не автоматическая.".into(),
         );
+    }
+    if let Some(bytes) = selected_settings {
+        match settings_review::Review::build(&bytes, backup, disk_index.as_deref()) {
+            Ok(review) => {
+                plan.add(review.summary());
+                let review = review.encode()?;
+                plan.add(format!("Журнал настроек SHA-256={}", hex(&sha256(&review))));
+                if let Some(payload) = &mut plan.payload {
+                    payload.settings_review = Some(review);
+                }
+            }
+            Err(reason) => plan.block(format!("Журнал настроек: {reason}")),
+        }
     }
     let incoming = legacy_library::prepare(
         roots,
@@ -494,7 +513,7 @@ fn build_inner(
             .into(),
     );
     plan.add(
-        "Перенос активного индекса, корзины, очереди и остальных настроек не выполняется.".into(),
+        "Активный индекс, корзина, задания, позиции и неутверждённые настройки не переносятся. Повтор/перемешивание — только пустая новая очередь.".into(),
     );
     Ok(plan)
 }

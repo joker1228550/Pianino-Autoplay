@@ -12,6 +12,8 @@ pub(crate) struct DiskTrack {
 pub(crate) struct DiskIndex {
     pub tracks: Vec<DiskTrack>,
     pub trash: usize,
+    pub repeat: String,
+    pub shuffle: bool,
 }
 
 fn reader(data: &[u8], limit: usize) -> Read<Reader<'_>> {
@@ -27,6 +29,8 @@ pub(crate) fn index(data: &[u8]) -> Read<DiskIndex> {
     let mut rows = Vec::new();
     let mut ids = HashSet::new();
     let mut trash = 0usize;
+    let mut repeat = String::new();
+    let mut shuffle = false;
     r.object(
         &["Version", "Entries", "LegacyImported", "Repeat", "Shuffle"],
         |r, key| {
@@ -53,12 +57,11 @@ pub(crate) fn index(data: &[u8]) -> Read<DiskIndex> {
                     rows.push(DiskTrack { track, source });
                     Ok(())
                 })?,
-                "LegacyImported" | "Shuffle" => {
+                "LegacyImported" => {
                     r.boolean()?;
                 }
-                "Repeat" => {
-                    string(r, 32)?;
-                }
+                "Shuffle" => shuffle = r.boolean()?,
+                "Repeat" => repeat = string(r, 32)?,
                 "Trash" | "ExtendedTrash3130" => {
                     if !r.null() {
                         r.array(|r| {
@@ -79,6 +82,8 @@ pub(crate) fn index(data: &[u8]) -> Read<DiskIndex> {
     Ok(DiskIndex {
         tracks: rows,
         trash,
+        repeat,
+        shuffle,
     })
 }
 

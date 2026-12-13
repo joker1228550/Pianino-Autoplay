@@ -1,6 +1,6 @@
 //! Materialize only the explicitly indexed library, into a new detached
 //! directory. Never edit the legacy source, active index or launcher settings.
-use super::{comparable, destination, directory_identity, hex, probe, provenance, revision_check};
+use super::{comparable, destination, directory_identity, hex, probe, provenance, revision_check, settings_review};
 use crate::{
     State, bundle, checked_path,
     library::{Library, migration::Snapshot},
@@ -61,8 +61,10 @@ fn inspect(
     source: &str,
     deferred: usize,
     marker: bool,
-    mapped: bool,
+    version: u8,
 ) -> Result<Inspection, String> {
+    let mapped = version >= 2;
+    let reviewed = version >= 3;
     revision_check::hash(source)?;
     if deferred > 10_000 {
         return Err(BAD.into());
@@ -83,6 +85,19 @@ fn inspect(
     } else {
         None
     };
+    let review = if reviewed {
+        let bytes = read(&path.join(settings_review::NAME), settings_review::LIMIT)?;
+        root_files.record(settings_review::NAME, &bytes)?;
+        Some(bytes)
+    } else {
+        None
+    };
+    let queue = review.as_deref()
+        .map(settings_review::Review::parse)
+        .transpose()?
+        .map(|r| r.queue())
+        .transpose()?
+        .flatten();
     root_files.confirm_with(&root, Some("Music"), marker.then_some("native.manifest"))?;
     let index = read(&music.join("music.pnlib"), 32 * 1024 * 1024)?;
     if !index.starts_with(b"PNMUSIC5") {
@@ -165,6 +180,12 @@ fn inspect(
     }
     let mut music_files = destination::Files::default();
     music_files.record("music.pnlib", &index)?;
+    if let Some(queue) = &queue {
+        if read(&music.join("queue.pnq"), queue.len() as u64)? != *queue {
+            return Err(BAD.into());
+        }
+        music_files.record("queue.pnq", queue)?;
+    }
     music_files.confirm_with(&music_guard, Some(&folder), None)?;
     let mut assets = destination::Files::default();
     let mut budget = LIMIT
@@ -211,7 +232,6 @@ fn inspect(
     music_files.confirm_with(&music_guard, Some(&folder), None)?;
     root_files.confirm_with(&root, Some("Music"), marker.then_some("native.manifest"))?;
     lib.verify_current()?;
-    let version = if mapped { 2 } else { 1 };
     let mut bytes = format!(
         "PIANINO-NATIVE-LIBRARY-{version}\nsource={source}\ntracks={}\ncollections={}\ndeferred={deferred}\nfolder={folder}\nroot.sha256={}\nindex.sha256={}\nassets.sha256={}\n",
         lib.songs().len(),
@@ -223,6 +243,9 @@ fn inspect(
     .into_bytes();
     if let Some(mapping) = mapping {
         bytes.extend_from_slice(format!("map.sha256={}\n", hex(&sha256(&mapping))).as_bytes());
+    }
+    if let Some(review) = review {
+        bytes.extend_from_slice(format!("settings.sha256={}\n", hex(&sha256(&review))).as_bytes());
     }
     Ok(Inspection { bytes, lib })
 }
@@ -236,9 +259,10 @@ pub(super) fn check(path: &Path, expected: &str) -> Result<(), String> {
     }
     let text = std::str::from_utf8(&bytes).map_err(|_| BAD)?;
     let mut lines = text.lines();
-    let mapped = match lines.next() {
-        Some("PIANINO-NATIVE-LIBRARY-1") => false,
-        Some("PIANINO-NATIVE-LIBRARY-2") => true,
+    let version = match lines.next() {
+        Some("PIANINO-NATIVE-LIBRARY-1") => 1,
+        Some("PIANINO-NATIVE-LIBRARY-2") => 2,
+        Some("PIANINO-NATIVE-LIBRARY-3") => 3,
         _ => return Err(BAD.into()),
     };
     let source = lines
@@ -250,7 +274,7 @@ pub(super) fn check(path: &Path, expected: &str) -> Result<(), String> {
         .and_then(|s| s.strip_prefix("deferred="))
         .and_then(|s| s.parse().ok())
         .ok_or(BAD)?;
-    let result = inspect(path, source, deferred, true, mapped)?;
+    let result = inspect(path, source, deferred, true, version)?;
     if result.bytes != bytes || read(&path.join("native.manifest"), 4096)? != bytes {
         return Err(BAD.into());
     }
@@ -314,6 +338,16 @@ pub(super) fn materialize(path: &Path, expected: &str, output: &Path) -> Result<
     fs::create_dir(&music).map_err(|_| BAD)?;
     let music_guard = destination::Directory::acquire(&music)?;
     bundle::create(&output.join("shortcuts.v1"), &verified.shortcuts)?;
+    let version = if let Some(review) = &verified.settings_review {
+        let options = settings_review::Review::parse(review)?.queue()?;
+        bundle::create(&output.join(settings_review::NAME), review)?;
+        if let Some(queue) = options {
+            bundle::create(&music.join("queue.pnq"), &queue)?;
+        }
+        3
+    } else {
+        2
+    };
     let mut lib = Library::open(music.clone())?;
     let stop = AtomicBool::new(false);
     let plan = bundle::import_verified(&lib, archive, &stop, Some(digest))?;
@@ -353,14 +387,19 @@ pub(super) fn materialize(path: &Path, expected: &str, output: &Path) -> Result<
     output_guard.check()?;
     bundle::create(&output.join(provenance::NAME), &map)?;
     drop(lib);
-    let result = inspect(output, expected, deferred, false, true)?;
+    let result = inspect(output, expected, deferred, false, version)?;
     bundle::verify_migrated(&result.lib, &data, &stop)?;
-    let after = inspect(output, expected, deferred, false, true)?;
+    let after = inspect(output, expected, deferred, false, version)?;
     if result.bytes != after.bytes
         || read(&output.join(provenance::NAME), provenance::LIMIT)? != map
         || read(&output.join("shortcuts.v1"), 4096)? != verified.shortcuts
     {
         return Err(BAD.into());
+    }
+    if let Some(review) = &verified.settings_review {
+        if read(&output.join(settings_review::NAME), settings_review::LIMIT)? != *review {
+            return Err(BAD.into());
+        }
     }
     revision_check::load(path, expected)?;
     source_guard.check()?;
@@ -424,7 +463,7 @@ mod tests {
         fs::write(
             roots.playlist.join("library.json"),
             format!(
-                r#"{{"Version":1,"Entries":[{{"Id":"{ID}","FileName":"{filename}","Title":"Этюд","ContentHash":"{}","Tags":["сцена"],"IsFavourite":true}}],"LegacyImported":true,"Repeat":"None","Shuffle":false}}"#,
+                r#"{{"Version":1,"Entries":[{{"Id":"{ID}","FileName":"{filename}","Title":"Этюд","ContentHash":"{}","Tags":["сцена"],"IsFavourite":true}}],"LegacyImported":true,"Repeat":"One","Shuffle":true}}"#,
                 hex(&sha256(SCORE))
             ),
         )
@@ -475,7 +514,13 @@ mod tests {
         assert!(map_text.contains(&format!("deferred_sha256={}", hex(&sha256(LOOSE)))));
         assert!(!map_text.contains("old-removed.mid"));
         let native = fs::read(out.join("native.manifest")).unwrap();
-        assert!(native.starts_with(b"PIANINO-NATIVE-LIBRARY-2\n"));
+        assert!(native.starts_with(b"PIANINO-NATIVE-LIBRARY-3\n"));
+        let (_, queue) = crate::queue::Store::open(out.join("Music")).unwrap();
+        assert!(queue.items.is_empty() && queue.current.is_none() && queue.position == 0);
+        assert_eq!(queue.repeat, crate::queue::Repeat::One);
+        assert!(queue.shuffle);
+        let review = fs::read(out.join(settings_review::NAME)).unwrap();
+        assert_eq!(review, fs::read(stage.join(settings_review::NAME)).unwrap());
         assert!(
             std::str::from_utf8(&native)
                 .unwrap()
@@ -503,12 +548,20 @@ mod tests {
         assert!(check(&moved, &receipt).is_err());
         fs::write(&map_path, &map).unwrap();
         check(&moved, &receipt).unwrap();
+        let queue_path = moved.join("Music/queue.pnq");
+        let queue = fs::read(&queue_path).unwrap();
+        fs::write(&queue_path, b"corrupt").unwrap();
+        assert!(check(&moved, &receipt).is_err());
+        fs::write(&queue_path, queue).unwrap();
+        check(&moved, &receipt).unwrap();
         // Existing V1 snapshots remain readable under their original format;
         // absence of the new map cannot silently downgrade a V2 receipt.
         fs::remove_file(&map_path).unwrap();
         assert!(check(&moved, &receipt).is_err());
         fs::remove_file(moved.join("native.manifest")).unwrap();
-        let previous = inspect(&moved, &hex(&sha256(&marker)), 1, false, false).unwrap();
+        fs::remove_file(moved.join(settings_review::NAME)).unwrap();
+        fs::remove_file(queue_path).unwrap();
+        let previous = inspect(&moved, &hex(&sha256(&marker)), 1, false, 1).unwrap();
         bundle::create(&moved.join("native.manifest"), &previous.bytes).unwrap();
         check(&moved, &hex(&sha256(&previous.bytes))).unwrap();
     }

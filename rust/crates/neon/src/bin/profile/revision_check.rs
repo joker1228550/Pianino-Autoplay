@@ -1,6 +1,6 @@
 //! Verify a detached revision after restart, from an independently supplied
 //! manifest SHA-256. This neither reads nor changes the active profile.
-use super::{destination, hex, probe};
+use super::{destination, hex, probe, settings_review};
 use crate::{State, checked_path, shortcut_bindings::Bindings, verify};
 use pianino_midi::project_file::sha256;
 use std::{collections::HashSet, path::Path};
@@ -41,6 +41,7 @@ struct Receipt {
     plan: [u8; 32],
     shortcut: [u8; 32],
     shortcut_size: u64,
+    review: Option<(u64, [u8; 32])>,
     digests: HashSet<[u8; 32]>,
     library: Option<(u64, [u8; 32])>,
 }
@@ -51,9 +52,11 @@ fn parse(bytes: &[u8]) -> Result<Receipt, &'static str> {
         return Err(BAD);
     }
     let mut lines = text.lines().peekable();
-    if lines.next() != Some("PIANINO-INACTIVE-REVISION-2") {
-        return Err(BAD);
-    }
+    let reviewed = match lines.next() {
+        Some("PIANINO-INACTIVE-REVISION-2") => false,
+        Some("PIANINO-INACTIVE-REVISION-3") => true,
+        _ => return Err(BAD),
+    };
     let plan = hash(field(lines.next(), "plan=")?)?;
     let shortcut = hash(field(lines.next(), "shortcuts.sha256=")?)?;
     let shortcut_size = sized(field(lines.next(), "shortcuts.bytes=")?, 4096)?;
@@ -61,6 +64,17 @@ fn parse(bytes: &[u8]) -> Result<Receipt, &'static str> {
     let mut root = destination::Files::default();
     let mut songs = destination::Files::default();
     root.record_hash("shortcuts.v1", shortcut_size, shortcut)?;
+    let review = if reviewed {
+        let row = field(lines.next(), "settings_review.sha256=")?;
+        let (digest, size) = row.split_once("; bytes=").ok_or(BAD)?;
+        let size = sized(size, settings_review::LIMIT)?;
+        let digest = hash(digest)?;
+        budget = budget.checked_sub(size).ok_or(BAD)?;
+        root.record_hash(settings_review::NAME, size, digest)?;
+        Some((size, digest))
+    } else {
+        None
+    };
     if lines
         .peek()
         .is_some_and(|l| l.starts_with("active_library="))
@@ -125,6 +139,7 @@ fn parse(bytes: &[u8]) -> Result<Receipt, &'static str> {
         plan,
         shortcut,
         shortcut_size,
+        review,
         digests,
         library,
     })
@@ -132,6 +147,7 @@ fn parse(bytes: &[u8]) -> Result<Receipt, &'static str> {
 
 pub(super) struct Verified {
     pub shortcuts: Vec<u8>,
+    pub settings_review: Option<Vec<u8>>,
     pub library: Option<(u64, [u8; 32])>,
     pub digests: HashSet<[u8; 32]>,
 }
@@ -162,6 +178,20 @@ pub(super) fn load(path: &Path, expected: &str) -> Result<Verified, &'static str
     if sha256(&key) != receipt.shortcut || Bindings::decode(&key).is_none() {
         return Err(BAD);
     }
+    let review = if let Some((size, digest)) = receipt.review {
+        let entry = probe(path.join(settings_review::NAME), "settings-review");
+        if entry.state != State::File(size) {
+            return Err(BAD);
+        }
+        let bytes = verify::read_stable_limited(&entry, settings_review::LIMIT)?;
+        if sha256(&bytes) != digest {
+            return Err(BAD);
+        }
+        settings_review::Review::parse(&bytes)?;
+        Some(bytes)
+    } else {
+        None
+    };
     if read_marker()? != bytes {
         return Err(BAD);
     }
@@ -175,6 +205,7 @@ pub(super) fn load(path: &Path, expected: &str) -> Result<Verified, &'static str
     );
     Ok(Verified {
         shortcuts: key,
+        settings_review: review,
         library: receipt.library,
         digests: receipt.digests,
     })

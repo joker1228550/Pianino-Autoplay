@@ -127,7 +127,7 @@ def verify_native_map(native, candidate, receipt):
     data = (native / "migration-map.v1").read_bytes()
     lines = data.decode("utf-8").splitlines()
     marker = (native / "native.manifest").read_text(encoding="utf-8").splitlines()
-    require(marker[0] == "PIANINO-NATIVE-LIBRARY-2", "Missing native V2 format")
+    require(marker[0] in ("PIANINO-NATIVE-LIBRARY-2", "PIANINO-NATIVE-LIBRARY-3"), "Missing native mapping format")
     require("map.sha256=" + digest(data) in marker, "Unbound migration map")
     prefix = [
         "PIANINO-MIGRATION-MAP-1",

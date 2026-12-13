@@ -13,6 +13,7 @@ struct Song {
 #[derive(Default)]
 pub(super) struct Payload {
     pub(super) shortcuts: Option<Vec<u8>>,
+    pub(super) settings_review: Option<Vec<u8>>,
     pub(super) library: Option<Vec<u8>>,
     pub(super) preserved_index: Option<[u8; 32]>,
     songs: BTreeMap<[u8; 32], Song>,
@@ -81,6 +82,8 @@ pub(super) fn stage(
     }
     let payload = plan.payload.take().ok_or("Нет снимка кандидата.")?;
     let shortcuts = payload.shortcuts.ok_or("Нет проверенных назначений.")?;
+    let review = payload.settings_review.ok_or("Нет журнала настроек.")?;
+    super::settings_review::Review::parse(&review)?;
     drop(plan);
     checked_path(destination)?;
     target_check(roots, destination)?;
@@ -112,10 +115,19 @@ pub(super) fn stage(
     root_files.record("shortcuts.v1", &shortcuts)?;
     write_new(destination, &identity, "shortcuts.v1", &shortcuts)?;
     let mut manifest = format!(
-        "PIANINO-INACTIVE-REVISION-2\nplan={fingerprint}\nshortcuts.sha256={}\nshortcuts.bytes={}\n",
+        "PIANINO-INACTIVE-REVISION-3\nplan={fingerprint}\nshortcuts.sha256={}\nshortcuts.bytes={}\n",
         hex(&sha256(&shortcuts)),
         shortcuts.len()
     );
+    root_files.record(super::settings_review::NAME, &review)?;
+    write_new(destination, &identity, super::settings_review::NAME, &review)?;
+    writeln!(
+        &mut manifest,
+        "settings_review.sha256={}; bytes={}",
+        hex(&sha256(&review)),
+        review.len()
+    )
+    .unwrap();
     if let Some(hash) = payload.preserved_index {
         writeln!(
             &mut manifest,
