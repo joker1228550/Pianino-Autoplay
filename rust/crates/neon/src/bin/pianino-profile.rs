@@ -438,7 +438,15 @@ fn parse(
 }
 
 fn main() {
-    let mut args = std::env::args_os().skip(1).peekable();
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if let Some(result) = plan::switch_command(&args) {
+        if let Err(reason) = result {
+            eprintln!("Стенд переключения: {reason}");
+            std::process::exit(3);
+        }
+        return;
+    }
+    let mut args = args.into_iter().peekable();
     if args
         .peek()
         .is_some_and(|arg| arg == "--materialize-library")
