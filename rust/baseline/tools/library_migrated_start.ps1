@@ -244,4 +244,57 @@ function Test-PianinoMigratedStartup {
     $evidence.applied_recovery['checks']=$evidence.notation.checks.Count-$recoveryChecks
     $evidence.applied_recovery['clean_ci_exits']=$evidence.closed_runs.Count-$recoveryRuns
     Write-Host "M1_RECOVERY_APPLY_WINDOW_PASS $($evidence.applied_recovery.checks) checks; manual history and explicit silent cue"
+    # Read the actual migrated draft as a native project, not a mock editor.
+    $drafts=Join-Path $FirstStart 'Drafts'
+    $draftLocal=Join-Path $FirstStart 'DraftUI'
+    [void][IO.Directory]::CreateDirectory($draftLocal)
+    $launch.Environment['LOCALAPPDATA']=$draftLocal
+    $launch.Environment['PIANINO_LIBRARY_DIR']=Join-Path $draftLocal 'Music'
+    $launch.Environment['PIANINO_RECOVERY_DIR']=Join-Path $draftLocal 'Versions'
+    $draftChecks=$evidence.notation.checks.Count
+    $draftRuns=$evidence.closed_runs.Count
+    $evidence['migrated_draft']=[ordered]@{raw_bytes=[int]$disk.draft_raw_bytes;exact_sources=$false}
+    foreach ($name in 'primary.pianino','primary-midi.pianino','backup.pianino') {
+        $inputPath=Join-Path $drafts $name
+        $expectedHash=[string]$disk.draft_ui_sha256.PSObject.Properties[$name].Value
+        if ((Get-FileHash -LiteralPath $inputPath).Hash -ne $expectedHash) { throw 'Draft input differs from verified native copy' }
+        $launch.ArgumentList.Clear()
+        foreach ($arg in @('--ci',$Bank,$inputPath)) { $launch.ArgumentList.Add($arg) }
+        $child=[Diagnostics.Process]::Start($launch)
+        try {
+            $window=Get-PianinoWindow
+            Wait-PianinoState Ready "Migrated draft $name silent"
+            Set-PianinoClientSize 880 520
+            $window.SimulateFocus($true)
+            $notes=$window.Practice(70,0)
+            if ($notes -le 0) { throw 'Migrated draft lost its last valid score' }
+            Wait-PianinoText "Migrated draft $name no automatic position" 0 0
+            Wait-PianinoText "Migrated draft $name no audition" 43 0
+            if ($name -eq 'primary.pianino') {
+                Wait-PianinoText 'Migrated raw editor reopened' 160 1
+                Wait-PianinoText 'Migrated raw UTF-8 length' 162 ([int]$disk.draft_raw_bytes)
+                Wait-PianinoText 'Migrated raw cursor defaults to start' 163 0
+                Wait-PianinoText 'Migrated raw invalid chord' 164 ([int]$disk.draft_raw_bytes-3)
+                Save-PianinoFrame migrated-draft-raw Ready 880 520
+                $window.ClickSync(747,471)
+                Wait-PianinoText 'Migrated invalid apply keeps raw editor' 160 1
+                Wait-PianinoText 'Migrated invalid apply keeps last valid notes' 70 $notes
+                Wait-PianinoText 'Migrated invalid apply remains silent' 43 0
+            } else {
+                Wait-PianinoText "Migrated draft $name has no raw editor" 160 0
+                Save-PianinoFrame ("migrated-draft-"+[IO.Path]::GetFileNameWithoutExtension($name)) Ready 880 520
+            }
+            Close-PianinoRun Ready
+        } finally {
+            if (!$child.HasExited) { $child.Kill(); [void]$child.WaitForExit(5000) }
+            $child.Dispose()
+        }
+        if ((Get-FileHash -LiteralPath $inputPath).Hash -ne $expectedHash) {
+            throw 'Reading or rejected apply changed the migrated project'
+        }
+    }
+    $evidence.migrated_draft.exact_sources=$true
+    $evidence.migrated_draft['checks']=$evidence.notation.checks.Count-$draftChecks
+    $evidence.migrated_draft['clean_ci_exits']=$evidence.closed_runs.Count-$draftRuns
+    Write-Host "M1_DRAFT_ARCHIVE_WINDOW_PASS $($evidence.migrated_draft.checks) checks, exact raw text, valid score and separate MIDI"
 }

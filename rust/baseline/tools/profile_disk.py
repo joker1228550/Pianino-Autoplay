@@ -280,7 +280,7 @@ def recovery_offer(exe, work, native, native_hash, profile, rows, native_id, fir
             "recovery_applied": True, "recovery_manual_versions": 2}
 
 
-def draft_recovery(exe, work):
+def draft_recovery(exe, work, first_start_root):
     source = work / "draft-fixture"
     draft = source / "draft"
     versions = source / "versions"
@@ -333,6 +333,32 @@ def draft_recovery(exe, work):
     command([exe, "--check-legacy-draft", hist, hsha], 0)
     command([exe, "--plan-legacy-version", versions, "../outside", "primary"], 3)
     require(snapshot(source) == original, "Draft recovery wrote source")
+    # Damaged primary is retained, never silently replaced by a valid backup.
+    damaged = work / "Damaged-draft"
+    shutil.copytree(draft, damaged)
+    broken = damaged / "previous-studio.json"
+    broken.write_bytes(b"{damaged primary")
+    altered_report = command([exe, "--plan-legacy-draft", damaged], 0)
+    altered_sha = receipt(altered_report)
+    require("primary=review-envelope" in altered_report and "backup=converted" in altered_report,
+            "Damaged primary was silently adopted or dropped")
+    damaged_out = work / "Damaged-recovered"
+    command([exe, "--stage-legacy-draft", damaged, expected, damaged_out], 3)
+    require(not damaged_out.exists(), "Changed draft accepted stale confirmation")
+    command([exe, "--stage-legacy-draft", damaged, altered_sha, damaged_out], 0)
+    require((damaged_out / "primary.json").read_bytes() == broken.read_bytes()
+            and not (damaged_out / "primary.pianino").exists()
+            and (damaged_out / "backup.pianino").is_file(), "Invalid primary was discarded or activated")
+    command([exe, "--check-legacy-draft", damaged_out, altered_sha], 0)
+    # The backup index is an explicit choice, not an implicit fallback.
+    old_index = json.loads((versions / "history.json.bak").read_bytes())
+    old_id = old_index[0]["Id"]
+    old_plan = [exe, "--plan-legacy-version", versions, old_id, "backup"]
+    old_sha = receipt(command(old_plan, 0))
+    old_out = work / "Older-recovered"
+    command([exe, "--stage-legacy-version", versions, old_id, "backup", old_sha, old_out], 0)
+    command([exe, "--check-legacy-draft", old_out, old_sha], 0)
+    require(snapshot(source) == original, "Failure cases changed source")
     unavailable = work / "Draft-unavailable"
     source.rename(unavailable)
     command([exe, "--check-legacy-draft", out, expected], 0)
@@ -343,8 +369,18 @@ def draft_recovery(exe, work):
     command([exe, "--check-legacy-draft", hist, hsha], 3)
     target.write_bytes(raw)
     command([exe, "--check-legacy-draft", hist, hsha], 0)
+    # Send only verified synthetic native projects to the existing window
+    # suite; the original draft JSON stays in the temporary .NET lab.
+    ui = first_start_root / "Drafts"
+    ui.mkdir()
+    proofs = {}
+    for name in ("primary.pianino", "primary-midi.pianino", "backup.pianino"):
+        shutil.copyfile(out / name, ui / name)
+        proofs[name] = digest((ui / name).read_bytes())
+        require(proofs[name] == digest((out / name).read_bytes()), "Window fixture differs")
     print("M1_DRAFT_ARCHIVE_PASS actual .NET writer, raw notation, separate MIDI, primary/backup, indexed history, detached readback")
     return {"draft_archive": True, "draft_raw_sha256": digest(snap["RawNotation"].encode("utf-8")),
+            "draft_raw_bytes": len(snap["RawNotation"].encode("utf-8")), "draft_ui_sha256": proofs,
             "draft_sha256": expected, "selected_version_sha256": hsha, "draft_source_unchanged": True}
 
 
@@ -501,7 +537,7 @@ def run(exe, work, first_start_root=None):
                               switching["first_start_native_sha256"], profile, rows, first_id, first_start_root)
     require(snapshot(candidate) == staged and snapshot(profile) == before and not target.exists(),
             "Switching changed original or active profile")
-    drafts = draft_recovery(exe, work)
+    drafts = draft_recovery(exe, work, first_start_root)
     return {"schema": "pianino.profile-disk-proof.v1", **switching, **mapping, **preferences, **recovery, **drafts, "map_tamper_refused": True,
             "settings_and_queue_tamper_refused": True, "commit": os.environ.get("GITHUB_SHA"),
             "plan_sha256": sha, "archive_sha256": digest(archive.read_bytes()),

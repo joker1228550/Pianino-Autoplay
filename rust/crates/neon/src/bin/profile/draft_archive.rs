@@ -9,7 +9,7 @@ use crate::{
 };
 use pianino_midi::{
     legacy::JsonReader as Reader,
-    project_file::{self, sha256, writing},
+    project_file::{sha256, writing},
 };
 use std::{
     collections::{BTreeMap, HashSet},
@@ -194,10 +194,7 @@ fn raw_draft(raw: String) -> Option<writing::Draft> {
     })
 }
 
-fn checked_text(
-    source: Option<&[u8]>,
-    draft: &writing::Draft,
-) -> Result<Vec<u8>> {
+fn checked_text(source: Option<&[u8]>, draft: &writing::Draft) -> Result<Vec<u8>> {
     let bytes = match source {
         Some(source) => writing::encode(source, None, draft)?,
         None => writing::encode_loose(draft)?,
@@ -451,7 +448,12 @@ pub(super) fn check(output: &Path, expected: &str) -> Result<()> {
     if lines.next() != Some(HEADER) {
         return Err(BAD.into());
     }
-    let origin = Origin::parse(lines.next().and_then(|s| s.strip_prefix("origin=")).ok_or(BAD)?)?;
+    let origin = Origin::parse(
+        lines
+            .next()
+            .and_then(|s| s.strip_prefix("origin="))
+            .ok_or(BAD)?,
+    )?;
     let index = match &origin {
         Origin::Previous => None,
         Origin::History { .. } => Some(read(&output.join("history-index.json"), INDEX_LIMIT)?),
@@ -548,8 +550,24 @@ mod tests {
             data.len()
         );
         let origin = Origin::new(Some((&id, "primary"))).unwrap();
-        assert!(Archive::build(&origin, Some(data.clone()), None, Some(index.clone().into_bytes())).is_ok());
-        assert!(Archive::build(&origin, Some(corrupt.into_bytes()), None, Some(index.into_bytes())).is_err());
+        assert!(
+            Archive::build(
+                &origin,
+                Some(data.clone()),
+                None,
+                Some(index.clone().into_bytes())
+            )
+            .is_ok()
+        );
+        assert!(
+            Archive::build(
+                &origin,
+                Some(corrupt.into_bytes()),
+                None,
+                Some(index.into_bytes())
+            )
+            .is_err()
+        );
         assert!(Origin::new(Some(("../outside", "primary"))).is_err());
     }
 }
