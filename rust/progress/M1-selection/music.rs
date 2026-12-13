@@ -14,6 +14,9 @@ pub struct Panel {
     view: View,
 }
 impl Panel {
+    fn saving(&self) -> bool {
+        self.view.alphabetical
+    }
     fn clearing(&self) -> bool {
         self.view.alphabetical
     }
@@ -52,16 +55,16 @@ pub fn check(l: &Layout) -> usize {
                         hits += 1;
                     };
                     let buttons = l.music_buttons(&p);
-                    for action in [All, Reset, Details, Review, Sets, Archive, Arrange] {
+                    for action in [All, Reset, Details, Review, Sets, Arrange] {
                         assert_eq!(buttons.iter().any(|b| b.0 == action), p.name.is_none());
                     }
-                    for a in [Up, Down, Clear, Restore, Duplicates] {
+                    for a in [Up, Down, Clear, Restore, Duplicates, Locate, SaveStudio] {
                         assert_eq!(
                             buttons.iter().any(|b| b.0 == a),
                             p.name.is_none() && arranging
                         );
                     }
-                    for a in [Undo, Open, Remove, Favorite, Insert, Append] {
+                    for a in [Undo, Open, Remove, Favorite, Insert, Append, Archive, Queue] {
                         assert_eq!(
                             buttons.iter().any(|b| b.0 == a),
                             p.name.is_none() && !arranging
@@ -77,9 +80,18 @@ pub fn check(l: &Layout) -> usize {
                     point(780, 130, p.name.is_none().then_some(Arrange));
                     // Keep a direct route to import even in an empty library.
                     // The ZIP target sits between append and queue in the minimum client.
-                    point(608, 32, p.name.is_none().then_some(Archive));
-                    point(558, 32, None);
-                    point(658, 32, None);
+                    point(
+                        608,
+                        32,
+                        p.name
+                            .is_none()
+                            .then_some(if arranging { Locate } else { Archive }),
+                    );
+                    point(558, 32, (p.name.is_none() && arranging).then_some(Locate));
+                    point(658, 32, (p.name.is_none() && arranging).then_some(Locate));
+                    if arranging {
+                        point(751, 32, p.name.is_none().then_some(SaveStudio));
+                    }
                     point(608, 10, None);
                     point(608, 54, None);
                     for (a, x, y, w, _) in buttons {

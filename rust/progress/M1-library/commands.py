@@ -1,4 +1,4 @@
-"""Reconcile the original 41 command IDs with the actual M1.40–M1.45–46 Windows runs."""
+"""Reconcile the original 41 command IDs with the M1.40–M1.47 Windows runs."""
 import json
 from pathlib import Path
 import sys
@@ -86,6 +86,62 @@ for event in order_proof["audit_checks"]:
         raise ValueError(("Unexpected or duplicate audit observation", label))
     checks[label] = event["value"]
 
+studio_proof = json.loads((root / "../M1-studio-library/checkpoint.json").read_text(encoding="utf-8"))
+studio = studio_proof["studio_save"]
+studio_events = studio_proof["studio_save_checks"]
+assert [source["items"][i - 1]["original"] for i in (3, 41)] == ["p[2]", "SaveToPlaylistButton_Click"]
+assert studio["checks"] == len(studio_events) and studio["clean_exits"] == 3
+assert studio["native_picker"] is False and studio["repeat_unchanged"] is True
+for field, name in (("score", "03 Архив.autoplay"), ("midi", "01 Этюд.mid"), ("wrong", "02 Закат.mid")):
+    assert studio[field + "_sha256"] == queue["source_sha256"][name]
+snapshots = {studio[k + "_sha256"] for k in ("score", "midi", "wrong", "first_project", "second_project",
+                                             "first_index", "before_move", "moved_index", "final_index")}
+assert len(snapshots) == 9 and all(len(bytes.fromhex(h)) == 32 for h in snapshots)
+studio_metrics = {}
+for event in studio_events:
+    label = event["step"]
+    if not label.startswith("StudioSave ") or label in checks:
+        raise ValueError(("Unexpected or duplicate studio observation", label))
+    checks[label] = event["value"]
+    studio_metrics[label] = event["metric"]
+
+
+def studio_steps(*steps):
+    required = {}
+    for name, metric, value in steps:
+        label = "StudioSave " + name
+        if studio_metrics.get(label) != metric:
+            raise ValueError(("Missing or incorrect studio metric", label, metric))
+        required[label] = value
+    return required
+
+
+def studio_session(step, linked):
+    return studio_steps(
+        (f"{step} library", 190, 1), (f"{step} bound ID", 278, linked),
+        (f"{step} fresh session", 280, 0), (f"{step} idle", 198, 0), (f"{step} no prompt", 277, 0))
+
+
+def studio_saved(step, song, count, collection):
+    return studio_steps(
+        (f"{step} confirmation", 277, 1), (f"{step} no early save", 280, count - 1),
+        (f"{step} prompt consumed", 277, 0), (f"{step} applied", 280, count),
+        (f"{step} finished", 198, 0), (f"{step} no error", 197, 0),
+        (f"{step} order controls", 261, 1), (f"{step} current set", 267, collection),
+        (f"{step} selected ID", 263, song), (f"{step} bound ID", 278, song),
+        (f"{step} one marked", 193, 1), (f"{step} catalog size", 191, song),
+        (f"{step} visible rows", 192, song), (f"{step} project count", 279, song))
+
+
+def studio_opened(step, song, notes, events):
+    # -1 means a MIDI project without an archived sheet. It is meaningful only
+    # after opening the selected row and checking both note counts.
+    return studio_steps(
+        (f"{step} selected", 263, song), (f"{step} opened", 190, 0),
+        (f"{step} notes", 70, notes), (f"{step} archive events", 46, events),
+        (f"{step} playback chart", 178, notes), (f"{step} no audition", 43, 0))
+
+
 # Only report a route when the corresponding runtime checks are present.
 paths = {
     1: ("Сценарий", "Enter на MIDI, кнопка на старой партии, Enter на TXT. Нет автозапуска.",
@@ -93,8 +149,22 @@ paths = {
          "Library independent text": 1, "Library no implicit playback": 0}),
     2: ("Сценарий", "Новое название найдено после перезапуска. Имя исходного файла сохранено.",
         {"Library rename committed": 0, "Library alias survived restart single match": 1}),
-    3: ("Часть", "Повторное добавление позволяет обновить путь. Отдельный поиск пропавшего файла не проверен.",
-        {"Library Missing refuses stale open": 1, "Library Changed refuses stale open": 1}),
+    3: ("Сценарий", "Команда «Найти файл…» отклонила другой MIDI и приняла точную копию по новому пути. "
+        "После перезапуска открылись все шесть нот. Путь передал стенд. Ручной выбор файла не проверялся.",
+        {**studio_steps(
+            ("MIDI imported", 191, 2), ("scan complete", 198, 0), ("moved song selected", 263, 2),
+            ("favorite before move", 195, 1), ("missing source refused", 197, 1),
+            ("missing source retains studio", 278, 1), ("locate controls", 261, 1),
+            ("previous error cleared", 197, 0), ("different valid MIDI refused", 197, 1),
+            ("rejected lookup done", 198, 0), ("rejected lookup retains selection", 263, 2),
+            ("rejected lookup retains binding", 278, 1), ("rejected lookup retains events", 46, 4),
+            ("exact lookup done", 198, 0), ("relocated exact bytes", 197, 0),
+            ("moved ID retained", 263, 2), ("locate did not switch studio", 278, 1),
+            ("moved favorite", 195, 1), ("no new row", 191, 2), ("no new project", 279, 1),
+            ("leave locate", 261, 0), ("leave catalog", 190, 0),
+            ("restart two entries", 191, 2), ("restart one project", 279, 1)),
+         **studio_session("Reopen", 0), **studio_opened("relocated MIDI", 2, 6, -1),
+         **studio_session("after MIDI", 2)}),
     4: ("Сценарий", "После второго нажатия из трёх строк осталась одна. Источники на месте.",
         {"Library removal requires confirmation": 3, "Library removed exactly two": 1,
          "Meta must confirm removal": 3, "Meta removed tagged group only": 1}),
@@ -262,7 +332,7 @@ paths = {
           "Bundle intact temporary archive preview": 2, "Bundle Changed rejected": 5,
           "Bundle Changed no partial import": 0, "Bundle Damaged rejected": 5,
           "Bundle Damaged no partial import": 0}),
-    38: ("Часть", "Отчёт о трёх песнях открыт и сохранён в TXT. Повтор незавершённых действий из отчёта не проверен.",
+    38: ("Часть", "Отчёт о трёх песнях открыт и сохранён в TXT. [Выборочный повтор](../M1-bundle/report/README.md) переноса сведений и подборок из отчёта пока недоступен.",
          {"Bundle Import no old report": 0, "Bundle Import no report before confirmation": 0,
           "Bundle Import report available": 1, "Bundle last report open": 6,
           "Bundle report has all songs": 3, "Bundle report saved explicitly": 1,
@@ -272,18 +342,33 @@ paths = {
           "Library invalid batch reports error": 1, "Library valid prefix not searchable": 0}),
     40: ("Часть", "Из папки приняты три уникальные записи. Путь передан стендом.",
          {"Library three distinct inputs": 3, "Library no duplicate rows": 3}),
-}
-limits = {
-    41: "Сохранение текущей партии из студии в библиотеку не проверено.",
+    41: ("Сценарий", "В пустой подборке сохранён проект с двумя нотами и четырьмя событиями MIDI. "
+         "Повтор не изменил файлы. Второй проект открылся без исходного MIDI с прежним ID и отметкой «Избранное».",
+         {**studio_steps(
+             ("source notes", 70, 2), ("source events", 46, 4), ("private library empty", 191, 0),
+             ("picker", 240, 1), ("create empty set", 241, 1), ("name accepted", 241, 0),
+             ("set starts empty", 244, 0), ("set active", 267, 1), ("order open", 261, 1),
+             ("leave order", 261, 0), ("all songs", 267, 0),
+             ("persisted set", 244, 1), ("persisted set open", 267, 1),
+             ("set contains only project", 192, 1), ("original first pitch", 71, 60),
+             ("different row highlighted", 263, 1), ("converted favorite retained", 195, 1),
+             ("leave conversion", 261, 0), ("leave converted catalog", 190, 0), ("both projects on disk", 279, 2),
+             ("two stable IDs", 191, 2), ("persisted favorite", 195, 1)),
+          **studio_session("Store", 0), **studio_session("after score", 1), **studio_session("Standalone", 0),
+          **studio_saved("first", 1, 1, 1), **studio_saved("repeat", 1, 2, 1),
+          **studio_opened("saved score", 1, 2, 4), **studio_saved("convert", 2, 1, 0),
+          **studio_opened("self-contained MIDI project", 2, 6, -1)}),
 }
 scenarios = sum(status == "Сценарий" for status, _, _ in paths.values())
 partial = sum(status == "Часть" for status, _, _ in paths.values())
 lines = [
-    "# M1.45–46 · Сверка действий «Моей музыки»",
+    "# M1.47 · Сверка действий «Моей музыки»",
     "",
     "[Исходные ID](../../baseline/commands.json) · [Библиотека и история](../M1-selection/checkpoint.json) · "
     "[Очередь](../M1-queue/checkpoint.json) · [Сведения](../M1-metadata/checkpoint.json) · "
-    "[Подборки](../M1-sets/checkpoint.json) · [ZIP](../M1-bundle/checkpoint.json) · [Порядок и совпадения](../M1-order/checkpoint.json) · [Масштабирование](scale/README.md)",
+    "[Подборки](../M1-sets/checkpoint.json) · [ZIP](../M1-bundle/checkpoint.json) · "
+    "[Порядок и совпадения](../M1-order/checkpoint.json) · "
+    "[Сохранение и поиск файла](../M1-studio-library/checkpoint.json) · [Масштабирование](scale/README.md)",
     "",
     f"Всего 41 команда. «Сценарий» — {scenarios}, «Часть» — {partial}, «Открыто» — {41 - scenarios - partial}.",
     "",
@@ -300,7 +385,7 @@ lines = [
 ]
 for item in source["items"]:
     i = item["id"]
-    status, summary, required = paths.get(i, ("Открыто", limits.get(i, "—"), {}))
+    status, summary, required = paths[i]
     for step, expected in required.items():
         if checks.get(step) != expected:
             raise ValueError((i, step, checks.get(step), expected))

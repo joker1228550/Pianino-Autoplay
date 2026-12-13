@@ -1,0 +1,87 @@
+{
+  "legacy_sources": {
+    "GUI/GraphicalUserInterface.NeonLibrary3180.cs": {
+      "layers": [
+        3182,
+        3184,
+        3186
+      ],
+      "initial_line": 125,
+      "line": 129,
+      "sha256": "d48384480228d79af0ca91dc3e745d8420bf11d7950b06d4d8d11ae1239712dd"
+    },
+    "GUI/GraphicalUserInterface.Playlist.cs": {
+      "layers": [
+        3183,
+        3184
+      ],
+      "initial_line": 800,
+      "line": 805,
+      "sha256": "40f9eb8ed9469a1befa88898b5581f2ed52de850fa9bf638643b9b9edf6fb3b9"
+    },
+    "Core/PlaylistLibrary.cs": {
+      "layers": [
+        3178,
+        3184,
+        3187
+      ],
+      "initial_line": 143,
+      "line": 144,
+      "sha256": "e3300bf45e6f733aa7e4ccad7cd649f8061fe30675ffafd2579d72483c809972"
+    },
+    "Core/SongDocumentCodec.cs": {
+      "layers": [
+        3179,
+        3187
+      ],
+      "initial_line": 505,
+      "line": 550,
+      "sha256": "23f7defd3c37c7469267ce0202721e79def05824a4ac0d5974852267b7f872d3"
+    },
+    "GUI/GraphicalUserInterface.Collections.cs": {
+      "layers": [
+        3180
+      ],
+      "initial_line": 374,
+      "line": 374,
+      "sha256": "39cf0cb8949fbf16064ee4c8e7af830ec1232d1916662ceebc7d79fa883e4557"
+    },
+    "GUI/GraphicalUserInterface.SaveStatus3130.cs": {
+      "layers": [
+        3178
+      ],
+      "initial_line": 127,
+      "line": 127,
+      "sha256": "65b78d63b2d47b187225935fac702beec60a8ce58d0cf45a68598c6c42d4e038"
+    }
+  },
+  "corpus": {
+    "full_sha256": "3c532b2b9b9389c502b44921d883938f0dd7cabeb89c25cf06d22156179000a5",
+    "originals": 128,
+    "notes": 217065,
+    "bytes": {
+      "source": 42838423,
+      "clean": 42851095,
+      "edited": 42883402
+    },
+    "distinct_sha256": 384,
+    "hashes_sha256": "927620eb9316932d0f51e7f39e61c7013d5acdebba93258a7372799039d8927e",
+    "sample_001": {
+      "source": "0743436e0defd4921afa3ed26b66e850820f0dbc5be2698bfcd6e7f42fe897d0",
+      "clean": "92287e1573cf3647726390929ea21280fd9ce594d537c8bdcb30f94a4c8b9235",
+      "edited": "4041087ef207d840330928772388320841b2146387bb952d4ab60c3764876c54"
+    }
+  },
+  "snapshot_library": {
+    "new_snapshots": 128,
+    "repeat_writes_unchanged": 256,
+    "updated_ids": 128,
+    "stale_links_rejected": 128,
+    "previous_files_intact": 128,
+    "relinked_projects": 128,
+    "missing_bound_file_rejected": 128,
+    "older_revision_rejected": 128,
+    "relinked_originals": 128,
+    "project_hashes_sha256": "38fc8175f40d0b8669fdd1a6db431968212bed6b3d7cda6607d7cc33b3939983"
+  }
+}
