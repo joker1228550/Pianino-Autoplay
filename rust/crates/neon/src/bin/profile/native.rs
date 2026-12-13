@@ -345,9 +345,11 @@ impl Initial {
         if self.0.bytes.starts_with(b"PIANINO-NATIVE-LIBRARY-1\n") {
             return None;
         }
-        self.0.lib.songs().iter().find(|song| {
-            self.0.origins.get(&song.id).is_some_and(|id| id == old)
-        })
+        self.0
+            .lib
+            .songs()
+            .iter()
+            .find(|song| self.0.origins.get(&song.id).is_some_and(|id| id == old))
     }
 
     pub(super) fn copy_into(&self, source: &Path, target: &Path) -> Result<(), String> {

@@ -561,8 +561,17 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
             switch_lab::prepare_start(path, text(2)?, Path::new(&args[3]))
         }
         "--check-first-start" => first_start::check(path, text(2)?),
-        "--plan-recovery" => recovery_offer::plan(path, text(2)?, Path::new(&args[3]), Path::new(&args[4])),
-        "--stage-recovery" => recovery_offer::stage(path, text(2)?, Path::new(&args[3]), Path::new(&args[4]), Path::new(&args[5]), text(6)?),
+        "--plan-recovery" => {
+            recovery_offer::plan(path, text(2)?, Path::new(&args[3]), Path::new(&args[4]))
+        }
+        "--stage-recovery" => recovery_offer::stage(
+            path,
+            text(2)?,
+            Path::new(&args[3]),
+            Path::new(&args[4]),
+            Path::new(&args[5]),
+            text(6)?,
+        ),
         "--check-recovery" => recovery_offer::check(path, text(2)?),
         _ => unreachable!(),
     })())

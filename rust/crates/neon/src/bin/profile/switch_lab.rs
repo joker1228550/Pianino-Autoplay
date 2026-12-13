@@ -194,9 +194,7 @@ fn check_lock(file: &mut File, path: &Path, canonical: &Path) -> Result<()> {
         return Err(BAD.into());
     }
     let mut bytes = Vec::new();
-    file.take(128)
-        .read_to_end(&mut bytes)
-        .map_err(|_| BAD)?;
+    file.take(128).read_to_end(&mut bytes).map_err(|_| BAD)?;
     if bytes != LOCK {
         return Err(BAD.into());
     }

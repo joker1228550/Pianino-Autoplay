@@ -139,7 +139,15 @@ pub(crate) fn session(data: &[u8]) -> Read<Option<SavedSession>> {
                     position_ms: 0.0,
                 };
                 r.object(
-                    &["Revision", "SelectedId", "OpenedId", "Search", "Sort", "TopIndex", "PositionMs"],
+                    &[
+                        "Revision",
+                        "SelectedId",
+                        "OpenedId",
+                        "Search",
+                        "Sort",
+                        "TopIndex",
+                        "PositionMs",
+                    ],
                     |r, key| {
                         match key {
                             "OpenedId" => {
@@ -155,7 +163,8 @@ pub(crate) fn session(data: &[u8]) -> Read<Option<SavedSession>> {
                                 }
                             }
                             "Revision" => {
-                                saved.revision = r.number()?.parse::<i64>().map_err(|_| BAD_GROUP)?;
+                                saved.revision =
+                                    r.number()?.parse::<i64>().map_err(|_| BAD_GROUP)?;
                                 if saved.revision < 0 {
                                     return Err(BAD_GROUP);
                                 }
@@ -168,9 +177,15 @@ pub(crate) fn session(data: &[u8]) -> Read<Option<SavedSession>> {
                                     return Err(BAD_GROUP);
                                 }
                             }
-                            "Search" => { string(r, 512)?; }
-                            "Sort" => { uint(r, 3)?; }
-                            "TopIndex" => { uint(r, 10_000)?; }
+                            "Search" => {
+                                string(r, 512)?;
+                            }
+                            "Sort" => {
+                                uint(r, 3)?;
+                            }
+                            "TopIndex" => {
+                                uint(r, 10_000)?;
+                            }
                             _ => r.skip(2)?,
                         }
                         Ok(())

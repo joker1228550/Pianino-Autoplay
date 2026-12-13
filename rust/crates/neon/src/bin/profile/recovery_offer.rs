@@ -4,12 +4,7 @@
 use super::{destination, first_start, hex, native, probe, revision_check};
 use crate::{State, bundle, checked_path, profile_manifest::disk, state, verify};
 use pianino_midi::{Project, project_file::sha256};
-use std::{
-    collections::BTreeMap,
-    fmt::Write,
-    fs,
-    path::Path,
-};
+use std::{collections::BTreeMap, fmt::Write, fs, path::Path};
 
 const BAD: &str = "Предложение восстановления повреждено или устарело.";
 const HEADER: &str = "PIANINO-RECOVERY-OFFER-1";
@@ -65,14 +60,24 @@ impl Document {
         };
         let size = bytes.len() as u64;
         files.insert(name.into(), bytes);
-        Self::Valid { hash, size, notes, duration }
+        Self::Valid {
+            hash,
+            size,
+            notes,
+            duration,
+        }
     }
 
     fn text(&self) -> String {
         match self {
             Self::Missing => "missing".into(),
             Self::Invalid(hash) => format!("invalid:{}", hex(hash)),
-            Self::Valid { hash, size, notes, duration } => {
+            Self::Valid {
+                hash,
+                size,
+                notes,
+                duration,
+            } => {
                 format!("valid:{}:{size}:{notes}:{duration}", hex(hash))
             }
         }
@@ -97,9 +102,16 @@ impl Document {
     }
 
     fn verify(&self, path: &Path, name: &str, inventory: &mut destination::Files) -> Result<()> {
-        if let Self::Valid { hash, size, notes, duration } = self {
+        if let Self::Valid {
+            hash,
+            size,
+            notes,
+            duration,
+        } = self
+        {
             let data = read(&path.join(name), *size)?;
-            if data.len() as u64 != *size || sha256(&data) != *hash
+            if data.len() as u64 != *size
+                || sha256(&data) != *hash
                 || score(&data)? != (*notes, *duration)
             {
                 return Err(BAD.into());
@@ -134,7 +146,13 @@ fn valid_id(value: &str) -> bool {
 enum Session {
     Missing,
     Review,
-    Choice { legacy: String, id: u64, hash: Digest, frame: u64, revision: u64 },
+    Choice {
+        legacy: String,
+        id: u64,
+        hash: Digest,
+        frame: u64,
+        revision: u64,
+    },
 }
 
 impl Session {
@@ -142,7 +160,13 @@ impl Session {
         match self {
             Self::Missing => "missing".into(),
             Self::Review => "review".into(),
-            Self::Choice { legacy, id, hash, frame, revision } => {
+            Self::Choice {
+                legacy,
+                id,
+                hash,
+                frame,
+                revision,
+            } => {
                 format!("choice:{legacy}:{id}:{}:{frame}:{revision}", hex(hash))
             }
         }
@@ -166,7 +190,8 @@ impl Session {
 }
 
 fn cue(position_ms: f64, duration_us: u64) -> Option<u64> {
-    if !position_ms.is_finite() || !(0.0..=86_400_000.0).contains(&position_ms)
+    if !position_ms.is_finite()
+        || !(0.0..=86_400_000.0).contains(&position_ms)
         || position_ms * 1000.0 > duration_us as f64
     {
         return None;
@@ -196,10 +221,14 @@ impl Offer {
     fn encode(&self) -> Vec<u8> {
         let mut text = format!(
             "{HEADER}\nnative.sha256={}\nworkspace.sha256={}\nindex.sha256={}\n",
-            hex(&self.native), opt_hash(self.workspace), opt_hash(self.index)
+            hex(&self.native),
+            opt_hash(self.workspace),
+            opt_hash(self.index)
         );
         for (name, doc) in [
-            ("primary", &self.primary), ("backup", &self.backup), ("opened", &self.opened),
+            ("primary", &self.primary),
+            ("backup", &self.backup),
+            ("opened", &self.opened),
         ] {
             writeln!(text, "{name}={}", doc.text()).unwrap();
         }
@@ -210,7 +239,10 @@ impl Offer {
 
     fn parse(bytes: &[u8]) -> Result<Self> {
         fn field<'a>(lines: &mut impl Iterator<Item = &'a str>, prefix: &str) -> Result<&'a str> {
-            lines.next().and_then(|v| v.strip_prefix(prefix)).ok_or_else(|| BAD.into())
+            lines
+                .next()
+                .and_then(|v| v.strip_prefix(prefix))
+                .ok_or_else(|| BAD.into())
         }
         fn optional_hash(value: &str) -> Result<Option<Digest>> {
             if value == "-" {
@@ -236,12 +268,24 @@ impl Offer {
             session: Session::parse(field(&mut lines, "session=")?)?,
         };
         match (&offer.session, &offer.opened) {
-            (Session::Choice { hash, frame, revision, .. }, Document::Valid { hash: actual, duration, .. })
-                if hash == actual
-                    && *revision <= i64::MAX as u64
-                    && offer.workspace.is_some()
-                    && offer.index.is_some()
-                    && u128::from(*frame) * 1_000_000 <= u128::from(*duration) * u128::from(pianino_preview::RATE) => {}
+            (
+                Session::Choice {
+                    hash,
+                    frame,
+                    revision,
+                    ..
+                },
+                Document::Valid {
+                    hash: actual,
+                    duration,
+                    ..
+                },
+            ) if hash == actual
+                && *revision <= i64::MAX as u64
+                && offer.workspace.is_some()
+                && offer.index.is_some()
+                && u128::from(*frame) * 1_000_000
+                    <= u128::from(*duration) * u128::from(pianino_preview::RATE) => {}
             (Session::Missing | Session::Review, Document::Missing) => {}
             _ => return Err(BAD.into()),
         }
@@ -300,7 +344,11 @@ fn resolve(
     let Ok(index) = disk::index(index) else {
         return Ok(review);
     };
-    if !index.tracks.iter().any(|entry| entry.track.id == saved.opened) {
+    if !index
+        .tracks
+        .iter()
+        .any(|entry| entry.track.id == saved.opened)
+    {
         return Ok(review);
     }
     // The only legacy path derived here is the validated GUID filename.
@@ -328,7 +376,12 @@ fn resolve(
     Ok((choice, doc))
 }
 
-fn capture(native_path: &Path, expected: &str, settings: &Path, playlist: &Path) -> Result<Captured> {
+fn capture(
+    native_path: &Path,
+    expected: &str,
+    settings: &Path,
+    playlist: &Path,
+) -> Result<Captured> {
     checked_path(settings)?;
     checked_path(playlist)?;
     let native_guard = destination::Directory::acquire(native_path)?;
@@ -338,20 +391,31 @@ fn capture(native_path: &Path, expected: &str, settings: &Path, playlist: &Path)
     let mut files = BTreeMap::new();
     let primary = Document::capture(
         optional(&settings.join("lastsession.autoplay"), LIMIT)?,
-        "lastsession.autoplay", &mut files,
+        "lastsession.autoplay",
+        &mut files,
     );
     let backup = Document::capture(
         optional(&settings.join("lastsession.autoplay.bak"), LIMIT)?,
-        "lastsession-backup.autoplay", &mut files,
+        "lastsession-backup.autoplay",
+        &mut files,
     );
     let workspace = optional(&playlist.join("workspace.json"), 4 * 1024 * 1024)?;
     let index = optional(&playlist.join("library.json"), 8 * 1024 * 1024)?;
-    let (session, opened) = resolve(&snapshot, playlist, workspace.as_deref(), index.as_deref(), &mut files)?;
+    let (session, opened) = resolve(
+        &snapshot,
+        playlist,
+        workspace.as_deref(),
+        index.as_deref(),
+        &mut files,
+    )?;
     let offer = Offer {
         native: revision_check::hash(expected)?,
         workspace: workspace.as_deref().map(sha256),
         index: index.as_deref().map(sha256),
-        primary, backup, session, opened,
+        primary,
+        backup,
+        session,
+        opened,
     };
     Offer::parse(&offer.encode())?;
     settings_guard.check()?;
@@ -370,7 +434,12 @@ pub(super) fn plan(native: &Path, hash: &str, settings: &Path, playlist: &Path) 
 }
 
 pub(super) fn stage(
-    native: &Path, hash: &str, settings: &Path, playlist: &Path, output: &Path, expected: &str,
+    native: &Path,
+    hash: &str,
+    settings: &Path,
+    playlist: &Path,
+    output: &Path,
+    expected: &str,
 ) -> Result<()> {
     first_start::isolated(output)?;
     for source in [native, settings, playlist] {
@@ -404,7 +473,9 @@ pub(super) fn stage(
     root.check()?;
     bundle::create(&output.join(MARKER), &bytes)?;
     check(output, expected)?;
-    println!("Создан отдельный архив восстановления. Автоматического открытия или проигрывания нет.");
+    println!(
+        "Создан отдельный архив восстановления. Автоматического открытия или проигрывания нет."
+    );
     Ok(())
 }
 
@@ -455,26 +526,47 @@ mod tests {
         ] {
             assert!(disk::session(bad.as_bytes()).is_err());
         }
-        assert!(disk::session(br#"{"Version":1,"Collections":[]}"#).unwrap().is_none());
+        assert!(
+            disk::session(br#"{"Version":1,"Collections":[]}"#)
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]
     fn offer_does_not_accept_hidden_actions_or_unbound_choices() {
         let mut offer = Offer {
-            native: [1; 32], workspace: Some([2; 32]), index: Some([3; 32]),
-            primary: Document::Invalid([4; 32]), backup: Document::Missing,
-            session: Session::Review, opened: Document::Missing,
+            native: [1; 32],
+            workspace: Some([2; 32]),
+            index: Some([3; 32]),
+            primary: Document::Invalid([4; 32]),
+            backup: Document::Missing,
+            session: Session::Review,
+            opened: Document::Missing,
         };
         let raw = offer.encode();
         assert_eq!(Offer::parse(&raw).unwrap(), offer);
         let text = String::from_utf8(raw).unwrap();
-        assert!(Offer::parse(text.replace("activation=none", "activation=play").as_bytes()).is_err());
+        assert!(
+            Offer::parse(
+                text.replace("activation=none", "activation=play")
+                    .as_bytes()
+            )
+            .is_err()
+        );
         offer.session = Session::Choice {
-            legacy: "a".repeat(32), id: 1, hash: [5; 32], frame: 100, revision: 1,
+            legacy: "a".repeat(32),
+            id: 1,
+            hash: [5; 32],
+            frame: 100,
+            revision: 1,
         };
         assert!(Offer::parse(&offer.encode()).is_err());
         offer.opened = Document::Valid {
-            hash: [5; 32], size: 123, notes: 4, duration: 1_000_000,
+            hash: [5; 32],
+            size: 123,
+            notes: 4,
+            duration: 1_000_000,
         };
         assert_eq!(Offer::parse(&offer.encode()).unwrap(), offer);
         offer.workspace = None;

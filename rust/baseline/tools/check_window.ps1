@@ -178,14 +178,17 @@ public sealed class PianinoWindowProbe {
     // and let the owning thread acknowledge it before querying controls.
     public bool ResizeComplete(int width, int height) {
         CheckOwner();
-        const uint noChildren = 0x0040, updateNow = 0x0100;
+        const uint invalidate = 0x0001, noChildren = 0x0040, updateNow = 0x0100;
         bool oversized = width > GetSystemMetrics(78) || height > GetSystemMetrics(79);
         if (oversized) {
             // Stabilize an off-desktop client before any controls or bitmap
             // handles are acquired. Waiting inside PrintWindow is too late.
             Thread.Sleep(130);
         } else {
-            if (!RedrawWindow(handle, IntPtr.Zero, IntPtr.Zero, noChildren | updateNow))
+            // Force a complete client repaint, not just the pending dirty
+            // rectangle. A preserved nonblack strip from the previous size
+            // must not survive this synchronization.
+            if (!RedrawWindow(handle, IntPtr.Zero, IntPtr.Zero, invalidate | noChildren | updateNow))
                 throw new InvalidOperationException("Could not repaint the resized client.");
             if (GetUpdateRect(handle, IntPtr.Zero, false)) return false;
         }
@@ -315,7 +318,7 @@ public sealed class PianinoWindowProbe {
         // Preserve the actual non-client margins. Never change desktop resolution.
         if (!SetWindowPos(handle, IntPtr.Zero, 0, 0,
                 outer.R-outer.L+width-size[0], outer.B-outer.T+height-size[1],
-                0x0200 | 0x0010 | 0x0004 | 0x0002))
+                0x0200 | 0x0100 | 0x0010 | 0x0004 | 0x0002))
             throw new InvalidOperationException("SetWindowPos failed.");
     }
     [DllImport("gdi32.dll")] private static extern bool PatBlt(IntPtr dc, int x, int y, int w, int h, uint op);
@@ -643,8 +646,10 @@ function Get-PianinoBitmap($Target, [int]$Width, [int]$Height, [string]$FrameNam
             } finally { $canvas.ReleaseHdc($dc) }
         } finally { $canvas.Dispose() }
         # Direct owner prints must match the complete submitted RGB image.
-        # The existing strict comparison still covers both queue sizes.
-        if ($Target.NeedsClient -or $Target.DirectClient -or $FrameName -in @('queue-order','queue-wide')) {
+        # Also compare the first compact frame and every frozen resize
+        # against the actual submitted DIB, including all edge pixels.
+        # A nonblack stale strip is not an accepted crop or a reason to retry.
+        if ($Target.NeedsClient -or $Target.DirectClient -or $FrameName -in @('queue-order','queue-wide','compact','resize')) {
             $actual = $Target.Client()
             if ($actual[0] -ne $Width -or $actual[1] -ne $Height) { throw 'Client size changed.' }
             if ([IO.File]::Exists($clientTemp)) { throw 'Stale client frame.' }
