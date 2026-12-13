@@ -8,6 +8,8 @@ mod destination;
 mod legacy_library;
 #[path = "revision.rs"]
 mod revision;
+#[path = "revision_check.rs"]
+mod revision_check;
 #[path = "songs.rs"]
 mod songs;
 
@@ -335,6 +337,10 @@ fn plan_keys(plan: &mut Plan, budget: &mut Budget, draft: &KeyDraft, target: &Pa
         }
         plan.add(line);
     }
+}
+
+pub(super) fn check_revision(path: &Path, expected: &str) -> Result<(), &'static str> {
+    revision_check::check(path, expected)
 }
 
 pub(super) fn build(

@@ -9,7 +9,10 @@ use crate::{
     state, verify,
 };
 use pianino_midi::project_file::sha256;
-use std::{collections::HashMap, path::Path};
+use std::{
+    collections::{HashMap, HashSet},
+    path::Path,
+};
 
 const MAX_INDEX: u64 = 32 * 1024 * 1024;
 
@@ -76,6 +79,10 @@ pub(super) fn review(
         return;
     }
     if roots.keep_active_library {
+        if incoming.is_none() {
+            plan.block("Нет структурированного входящего архива для отдельной ревизии.".into());
+            return;
+        }
         plan.add("Решение: сохранить активный индекс; только отдельный архив, без слияния.".into());
         if let Some(payload) = &mut plan.payload {
             payload.preserved_index = Some(hash);
@@ -88,10 +95,11 @@ pub(super) fn review(
 fn classify(local: &Snapshot, incoming: &Manifest, plan: &mut Plan) {
     let live: HashMap<_, _> = local.active().iter().map(|s| (s.digest, s)).collect();
     let removed: HashMap<_, _> = local.removed().iter().map(|s| (s.digest, s)).collect();
-    let mut names: HashMap<String, usize> = HashMap::new();
-    for song in local.active() {
-        *names.entry(song.title.to_lowercase()).or_default() += 1;
-    }
+    let names: HashSet<_> = local
+        .active()
+        .iter()
+        .map(|song| song.title.to_lowercase())
+        .collect();
     let mut mapped = HashMap::new();
     let (mut same, mut changed, mut deleted, mut new, mut same_title) = (0, 0, 0, 0, 0);
     for track in &incoming.tracks {
@@ -127,7 +135,7 @@ fn classify(local: &Snapshot, incoming: &Manifest, plan: &mut Plan) {
             ));
         } else {
             new += 1;
-            if names.contains_key(&track.title.to_lowercase()) {
+            if names.contains(&track.title.to_lowercase()) {
                 same_title += 1;
                 plan.add(format!(
                     "Совпадает название, но не байты: legacy_id={}; sha256={}",
@@ -170,4 +178,108 @@ fn classify(local: &Snapshot, incoming: &Manifest, plan: &mut Plan) {
         "Сопоставление подборок: same={groups_equal}; conflict={groups_changed}; new={groups_new}"
     ));
     plan.add("Проверены записи индекса, не доступность их файлов и не вложения.".into());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        library::Library,
+        profile_manifest::{Group, Track},
+    };
+    use std::{
+        fs,
+        path::PathBuf,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
+
+    struct Fixture(PathBuf);
+    impl Fixture {
+        fn new() -> Self {
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            let path = std::env::temp_dir().join(format!(
+                "pn-conflicts-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            fs::create_dir(&path).unwrap();
+            Self(path)
+        }
+    }
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            fs::remove_dir_all(&self.0).unwrap();
+        }
+    }
+
+    fn row(id: u8, digest: u8, title: &str) -> Track {
+        Track {
+            id: format!("{id:032x}"),
+            digest: [digest; 32],
+            title: title.into(),
+            ext: "autoplay".into(),
+            ..Track::default()
+        }
+    }
+
+    #[test]
+    fn classify_active_deleted_and_independent_same_name_without_opening_paths() {
+        let f = Fixture::new();
+        let music = f.0.join("Music");
+        let mut lib = Library::open(music.clone()).unwrap();
+        lib.add(vec![
+            (f.0.join("NeverOpened/Один.mid"), [1; 32]),
+            (f.0.join("NeverOpened/Два.mid"), [2; 32]),
+            (f.0.join("NeverOpened/Три.mid"), [3; 32]),
+        ])
+        .unwrap();
+        lib.favorite(&[2], true).unwrap();
+        lib.create_set("Сцена", &[1, 2]).unwrap();
+        lib.create_set("Пауза", &[]).unwrap();
+        lib.remove(&[3]).unwrap();
+        let file = music.join("music.pnlib");
+        let bytes = fs::read(&file).unwrap();
+        let local = Snapshot::decode(&music, &bytes).unwrap();
+        let tracks = vec![
+            row(1, 1, "Один"),
+            row(2, 2, "Два"),
+            row(3, 3, "Три"),
+            row(4, 4, "Один"),
+        ];
+        let incoming = Manifest {
+            groups: vec![
+                Group {
+                    id: "a".repeat(32),
+                    name: "Сцена".into(),
+                    members: vec![tracks[1].id.clone(), tracks[0].id.clone()],
+                },
+                Group {
+                    id: "b".repeat(32),
+                    name: "Пауза".into(),
+                    members: vec![],
+                },
+                Group {
+                    id: "c".repeat(32),
+                    name: "Новая".into(),
+                    members: vec![],
+                },
+            ],
+            tracks,
+        };
+        let mut plan = Plan {
+            lines: vec![],
+            blocked: false,
+            payload: None,
+        };
+        classify(&local, &incoming, &mut plan);
+        let report = plan.lines.join("\n");
+        assert!(report.contains("same=1; metadata_conflict=1; removed=1; new=1; same_title_new=1"));
+        assert!(report.contains("подборок: same=1; conflict=1; new=1"));
+        assert!(!report.contains("NeverOpened"));
+        assert!(!f.0.join("NeverOpened").exists());
+        assert_eq!(fs::read(&file).unwrap(), bytes);
+        let mut corrupt = bytes;
+        corrupt[10] ^= 1;
+        assert!(Snapshot::decode(&music, &corrupt).is_err());
+    }
 }

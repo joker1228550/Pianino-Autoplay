@@ -80,11 +80,16 @@ pub(super) struct Files(BTreeMap<String, (u64, [u8; 32])>);
 
 impl Files {
     pub(super) fn record(&mut self, name: &str, bytes: &[u8]) -> Result<(), &'static str> {
-        if self
-            .0
-            .insert(name.to_owned(), (bytes.len() as u64, sha256(bytes)))
-            .is_some()
-        {
+        self.record_hash(name, bytes.len() as u64, sha256(bytes))
+    }
+
+    pub(super) fn record_hash(
+        &mut self,
+        name: &str,
+        size: u64,
+        digest: [u8; 32],
+    ) -> Result<(), &'static str> {
+        if self.0.insert(name.to_owned(), (size, digest)).is_some() {
             return Err(CHANGED);
         }
         Ok(())
@@ -96,11 +101,15 @@ impl Files {
         &self,
         dir: &Directory,
         songs: bool,
+        marker: bool,
     ) -> Result<(), &'static str> {
         dir.check()?;
         let mut expected: BTreeSet<_> = self.0.keys().map(String::as_str).collect();
         if songs {
             expected.insert("songs");
+        }
+        if marker {
+            expected.insert("candidate.manifest");
         }
         for entry in fs::read_dir(&dir.path).map_err(|_| CHANGED)? {
             let entry = entry.map_err(|_| CHANGED)?;
@@ -108,6 +117,12 @@ impl Files {
             let name = name.to_str().ok_or(CHANGED)?;
             if !expected.remove(name) {
                 return Err(CHANGED);
+            }
+            if marker && name == "candidate.manifest" {
+                if !matches!(state(&entry.path()), State::File(_)) {
+                    return Err(CHANGED);
+                }
+                continue;
             }
             if songs && name == "songs" {
                 if state(&entry.path()) != State::Directory {
@@ -176,15 +191,15 @@ mod tests {
         let mut expected = Files::default();
         expected.record("shortcuts.v1", b"abc").unwrap();
         fs::write(path.join("shortcuts.v1"), b"abc").unwrap();
-        expected.confirm(&guard, false).unwrap();
+        expected.confirm(&guard, false, false).unwrap();
         fs::write(path.join("shortcuts.v1"), b"xyz").unwrap();
-        assert!(expected.confirm(&guard, false).is_err());
+        assert!(expected.confirm(&guard, false, false).is_err());
         fs::write(path.join("shortcuts.v1"), b"abc").unwrap();
         fs::write(path.join("extra"), b"").unwrap();
-        assert!(expected.confirm(&guard, false).is_err());
+        assert!(expected.confirm(&guard, false, false).is_err());
         fs::remove_file(path.join("extra")).unwrap();
         fs::remove_file(path.join("shortcuts.v1")).unwrap();
-        assert!(expected.confirm(&guard, false).is_err());
+        assert!(expected.confirm(&guard, false, false).is_err());
     }
 
     #[test]

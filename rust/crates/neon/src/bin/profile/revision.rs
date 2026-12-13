@@ -112,8 +112,9 @@ pub(super) fn stage(
     root_files.record("shortcuts.v1", &shortcuts)?;
     write_new(destination, &identity, "shortcuts.v1", &shortcuts)?;
     let mut manifest = format!(
-        "PIANINO-INACTIVE-REVISION-1\nplan={fingerprint}\nshortcuts.sha256={}\n",
-        hex(&sha256(&shortcuts))
+        "PIANINO-INACTIVE-REVISION-2\nplan={fingerprint}\nshortcuts.sha256={}\nshortcuts.bytes={}\n",
+        hex(&sha256(&shortcuts)),
+        shortcuts.len()
     );
     if let Some(hash) = payload.preserved_index {
         writeln!(
@@ -167,8 +168,8 @@ pub(super) fn stage(
     }
     ensure_directory(&songs_dir, &songs_identity)?;
     parent_guard.check()?;
-    root_files.confirm(&root_guard, true)?;
-    song_files.confirm(&songs_guard, false)?;
+    root_files.confirm(&root_guard, true, false)?;
+    song_files.confirm(&songs_guard, false, false)?;
     writeln!(&mut manifest, "root_files.sha256={}", root_files.fingerprint()).unwrap();
     writeln!(&mut manifest, "song_files.sha256={}", song_files.fingerprint()).unwrap();
     parent_guard.check()?;
@@ -179,7 +180,13 @@ pub(super) fn stage(
         &identity,
         "candidate.manifest",
         manifest.as_bytes(),
-    )
+    )?;
+    let receipt = hex(&sha256(manifest.as_bytes()));
+    // Re-open the complete candidate through the same independent verifier
+    // available after a restart. The ready marker alone grants no authority.
+    super::revision_check::check(destination, &receipt)?;
+    println!("Ревизия SHA-256: {receipt}");
+    Ok(())
 }
 
 #[cfg(test)]
@@ -303,6 +310,94 @@ mod tests {
             fs::read_to_string(dest.join("candidate.manifest")).unwrap(),
             manifest
         );
+    }
+
+    #[test]
+    fn independent_archive_preserves_active_index_and_rechecks_confirmed_plan() {
+        use crate::library::Library;
+        const ID: &str = "00000000000000000000000000000001";
+        const SCORE: &[u8] = include_bytes!("../../../../../fixtures/t08-tail.autoplay");
+        let f = Fixture::new();
+        let mut roots = f.roots();
+        let active = f.0.join("Active");
+        let index_path = active.join("Music/music.pnlib");
+        let mut lib = Library::open(active.join("Music")).unwrap();
+        lib.add(vec![(f.0.join("External/Моя.mid"), sha256(SCORE))])
+            .unwrap();
+        let before = fs::read(&index_path).unwrap();
+        fs::write(roots.playlist.join(format!("{ID}.autoplay")), SCORE).unwrap();
+        let json = format!(
+            r#"{{"Version":1,"Entries":[{{"Id":"{ID}","FileName":"{ID}.autoplay","Title":"Старая","ContentHash":"{}"}}],"LegacyImported":true,"Repeat":"None","Shuffle":false}}"#,
+            hex(&sha256(SCORE))
+        );
+        fs::write(roots.playlist.join("library.json"), json).unwrap();
+        let ordinary = build(&roots, &Inventory::discover(&roots), &active, false).unwrap();
+        assert!(ordinary.blocked);
+        assert!(ordinary.lines.join("\n").contains("metadata_conflict=1"));
+        roots.keep_active_library = true;
+        let make_plan = || {
+            super::super::build_candidate(
+                &roots,
+                &Inventory::discover(&roots),
+                &active,
+                false,
+            )
+            .unwrap()
+        };
+        let confirmed = make_plan();
+        assert!(!confirmed.blocked);
+        let old = hex(&confirmed.fingerprint());
+        lib.favorite(&[1], true).unwrap();
+        let current = fs::read(&index_path).unwrap();
+        assert_ne!(current, before);
+        let dest = f.0.join("Candidate");
+        assert!(stage(&roots, &active, false, make_plan(), &dest, &old).is_err());
+        assert!(!dest.exists());
+        let writing = active.join("Music/music.pnlib.writing");
+        fs::write(&writing, b"keep").unwrap();
+        assert!(make_plan().blocked);
+        fs::remove_file(&writing).unwrap();
+        let fresh = make_plan();
+        let hash = hex(&fresh.fingerprint());
+        stage(&roots, &active, false, fresh, &dest, &hash).unwrap();
+        assert_eq!(fs::read(&index_path).unwrap(), current);
+        assert!(!dest.join("Music").exists());
+        assert!(dest.join("library.pianino.zip").is_file());
+        let manifest = fs::read_to_string(dest.join("candidate.manifest")).unwrap();
+        assert!(manifest.contains(&format!(
+            "active_library=preserved; sha256={}",
+            hex(&sha256(&current))
+        )));
+        assert!(!f.0.join("External").exists());
+    }
+
+    #[test]
+    fn revision_can_be_checked_after_restart_and_detects_changes() {
+        let f = Fixture::new();
+        fs::write(f.roots().playlist.join("one.mid"), MIDI).unwrap();
+        let dest = f.0.join("Candidate");
+        let hash = hex(&f.plan().fingerprint());
+        f.stage(&dest, &hash).unwrap();
+        let marker = dest.join("candidate.manifest");
+        let manifest = fs::read(&marker).unwrap();
+        let receipt = hex(&sha256(&manifest));
+        let check = || super::super::check_revision(&dest, &receipt);
+        check().unwrap();
+        assert!(super::super::check_revision(&dest, &"0".repeat(64)).is_err());
+        let song = dest.join("songs").join(format!("{}.mid", hex(&sha256(MIDI))));
+        let mut changed = MIDI.to_vec();
+        changed[24] ^= 1;
+        fs::write(&song, changed).unwrap();
+        assert!(check().is_err());
+        fs::write(&song, MIDI).unwrap();
+        let extra = dest.join("extra");
+        fs::write(&extra, b"unexpected").unwrap();
+        assert!(check().is_err());
+        fs::remove_file(extra).unwrap();
+        fs::write(&marker, b"PIANINO-INACTIVE-REVISION-1\n").unwrap();
+        assert!(check().is_err());
+        fs::write(&marker, manifest).unwrap();
+        check().unwrap();
     }
 
     #[test]

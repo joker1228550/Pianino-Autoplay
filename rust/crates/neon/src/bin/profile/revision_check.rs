@@ -1,0 +1,157 @@
+//! Verify a detached revision after restart, from an independently supplied
+//! manifest SHA-256. This neither reads nor changes the active profile.
+use super::{destination, hex, probe};
+use crate::{State, checked_path, shortcut_bindings::Bindings, verify};
+use pianino_midi::project_file::sha256;
+use std::{
+    collections::HashSet,
+    path::Path,
+};
+
+const BAD: &str = "Манифест ревизии неполон, неизвестен или повреждён.";
+const LIMIT: u64 = 160 * 1024 * 1024;
+
+fn hash(value: &str) -> Result<[u8; 32], &'static str> {
+    if value.len() != 64
+        || !value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
+        return Err(BAD);
+    }
+    let mut result = [0; 32];
+    for (i, byte) in result.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&value[2 * i..2 * i + 2], 16).map_err(|_| BAD)?;
+    }
+    Ok(result)
+}
+
+fn field<'a>(line: Option<&'a str>, prefix: &str) -> Result<&'a str, &'static str> {
+    line.and_then(|value| value.strip_prefix(prefix)).ok_or(BAD)
+}
+
+fn sized(value: &str, max: u64) -> Result<u64, &'static str> {
+    let n: u64 = value.parse().map_err(|_| BAD)?;
+    if n == 0 || n > max || n.to_string() != value {
+        return Err(BAD);
+    }
+    Ok(n)
+}
+
+struct Receipt {
+    root: destination::Files,
+    songs: destination::Files,
+    plan: [u8; 32],
+    shortcut: [u8; 32],
+    shortcut_size: u64,
+    count: usize,
+}
+
+fn parse(bytes: &[u8]) -> Result<Receipt, &'static str> {
+    let text = std::str::from_utf8(bytes).map_err(|_| BAD)?;
+    if !text.ends_with('\n') || text.contains('\r') {
+        return Err(BAD);
+    }
+    let mut lines = text.lines().peekable();
+    if lines.next() != Some("PIANINO-INACTIVE-REVISION-2") {
+        return Err(BAD);
+    }
+    let plan = hash(field(lines.next(), "plan=")?)?;
+    let shortcut = hash(field(lines.next(), "shortcuts.sha256=")?)?;
+    let shortcut_size = sized(field(lines.next(), "shortcuts.bytes=")?, 4096)?;
+    let mut budget = LIMIT - shortcut_size;
+    let mut root = destination::Files::default();
+    let mut songs = destination::Files::default();
+    root.record_hash("shortcuts.v1", shortcut_size, shortcut)?;
+    if lines.peek().is_some_and(|l| l.starts_with("active_library=")) {
+        hash(field(lines.next(), "active_library=preserved; sha256=")?)?;
+    }
+    let library = lines.next().ok_or(BAD)?;
+    if library != "library=deferred" {
+        let value = library.strip_prefix("library=portable; sha256=").ok_or(BAD)?;
+        let (digest, size) = value.split_once("; bytes=").ok_or(BAD)?;
+        let size = sized(size, LIMIT)?;
+        budget = budget.checked_sub(size).ok_or(BAD)?;
+        root.record_hash("library.pianino.zip", size, hash(digest)?)?;
+    }
+
+    let mut digests = HashSet::new();
+    while lines.peek().is_some_and(|l| l.starts_with("file=")) {
+        let value = field(lines.next(), "file=")?;
+        let (name, size) = value.split_once("; bytes=").ok_or(BAD)?;
+        let (stem, ext) = name.split_once('.').ok_or(BAD)?;
+        if !matches!(ext, "mid" | "autoplay") {
+            return Err(BAD);
+        }
+        let digest = hash(stem)?;
+        if digests.len() >= 10_000 || !digests.insert(digest) {
+            return Err(BAD);
+        }
+        let size = sized(size, 16 * 1024 * 1024)?;
+        budget = budget.checked_sub(size).ok_or(BAD)?;
+        songs.record_hash(name, size, digest)?;
+    }
+    let mut named = HashSet::new();
+    let mut names = HashSet::new();
+    while lines.peek().is_some_and(|l| l.starts_with("source=")) {
+        let value = field(lines.next(), "source=")?;
+        let (name, digest) = value.rsplit_once("; sha256=").ok_or(BAD)?;
+        if !name.starts_with('"') || !name.ends_with('"') || !names.insert(name) {
+            return Err(BAD);
+        }
+        let digest = hash(digest)?;
+        if !digests.contains(&digest) || names.len() > 10_000 {
+            return Err(BAD);
+        }
+        named.insert(digest);
+    }
+    if named != digests
+        || field(lines.next(), "root_files.sha256=")? != root.fingerprint()
+        || field(lines.next(), "song_files.sha256=")? != songs.fingerprint()
+        || lines.next().is_some()
+    {
+        return Err(BAD);
+    }
+    Ok(Receipt {
+        root,
+        songs,
+        plan,
+        shortcut,
+        shortcut_size,
+        count: digests.len(),
+    })
+}
+
+pub(super) fn check(path: &Path, expected: &str) -> Result<(), &'static str> {
+    checked_path(path)?;
+    let expected = hash(expected)?;
+    let root = destination::Directory::acquire(path)?;
+    let songs = destination::Directory::acquire(&path.join("songs"))?;
+    let marker = path.join("candidate.manifest");
+    let read_marker = || verify::read_stable(&probe(marker.clone(), "candidate-manifest"));
+    let bytes = read_marker()?;
+    if sha256(&bytes) != expected {
+        return Err("SHA-256 манифеста не совпадает с подтверждённым.");
+    }
+    let receipt = parse(&bytes)?;
+    receipt.root.confirm(&root, true, true)?;
+    receipt.songs.confirm(&songs, false, false)?;
+    let key = probe(path.join("shortcuts.v1"), "candidate-shortcuts");
+    if key.state != State::File(receipt.shortcut_size) {
+        return Err(BAD);
+    }
+    let key = verify::read_stable_limited(&key, 4096)?;
+    if sha256(&key) != receipt.shortcut || Bindings::decode(&key).is_none() {
+        return Err(BAD);
+    }
+    if read_marker()? != bytes {
+        return Err(BAD);
+    }
+    songs.check()?;
+    root.check()?;
+    println!(
+        "Ревизия проверена без записи: songs={}; plan={}; manifest={}. Активация не выполнялась.",
+        receipt.count,
+        hex(&receipt.plan),
+        hex(&expected)
+    );
+    Ok(())
+}

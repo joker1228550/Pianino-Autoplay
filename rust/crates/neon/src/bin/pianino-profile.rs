@@ -433,7 +433,22 @@ fn parse(
 }
 
 fn main() {
-    let roots = match parse(std::env::args_os().skip(1), |name| std::env::var_os(name)) {
+    let mut args = std::env::args_os().skip(1).peekable();
+    if args.peek().is_some_and(|arg| arg == "--check-revision") {
+        args.next();
+        let path = args.next();
+        let hash = args.next().and_then(|value| value.into_string().ok());
+        if let (Some(path), Some(hash), None) = (path, hash, args.next()) {
+            if let Err(reason) = plan::check_revision(Path::new(&path), &hash) {
+                eprintln!("Ревизия не подтверждена: {reason}");
+                std::process::exit(3);
+            }
+            return;
+        }
+        eprintln!("Использование: pianino-profile --check-revision <каталог> <SHA-256 манифеста>");
+        std::process::exit(2);
+    }
+    let roots = match parse(args, |name| std::env::var_os(name)) {
         Ok(roots) => roots,
         Err(message) => {
             eprintln!(
