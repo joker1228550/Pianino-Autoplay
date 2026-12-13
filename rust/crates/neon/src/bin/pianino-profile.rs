@@ -1,5 +1,7 @@
 //! Read-only discovery of legacy profile roots. No migration or activation.
 //! The operator supplies the application and LocalAppData roots explicitly.
+#[path = "profile/verify.rs"]
+mod verify;
 use std::{
     ffi::OsString,
     fs,
@@ -26,6 +28,7 @@ struct Roots {
     browser: Option<PathBuf>,
     logs: PathBuf,
     explicit: bool,
+    verify: bool,
 }
 
 fn checked_path(path: &Path) -> Result<PathBuf, &'static str> {
@@ -80,6 +83,7 @@ impl Roots {
             browser,
             logs,
             explicit,
+            verify: false,
         })
     }
 }
@@ -186,6 +190,10 @@ impl Inventory {
             "legacy-migration-journal",
             roots.settings.join("storage-migration3174.json"),
         );
+        let journal_backup = out.add(
+            "legacy-migration-journal",
+            roots.settings.join("storage-migration3174.json.bak"),
+        );
         out.add(
             "legacy-migration-lock",
             roots.settings.join("storage-migration3174.lock"),
@@ -238,7 +246,11 @@ impl Inventory {
         // Historical roots are only separate candidates, never fallback
         // sources. An explicit override or any migration marker (even a
         // blocked or malformed one) suppresses this branch conservatively.
-        if !roots.explicit && marker == State::Missing && journal == State::Missing {
+        if !roots.explicit
+            && marker == State::Missing
+            && journal == State::Missing
+            && journal_backup == State::Missing
+        {
             out.historical = true;
             out.add("historical-settings", roots.local.join("PianinoAutoplay"));
             out.add(
@@ -274,8 +286,16 @@ fn parse(
     let local = args.next().ok_or("Не указан каталог LocalAppData.")?;
     let mut choices: [Option<PathBuf>; 5] = Default::default();
     let mut inherit = false;
+    let mut verify_files = false;
     while let Some(flag) = args.next() {
         let name = flag.to_str().ok_or("Неизвестный параметр.")?;
+        if name == "--verify" {
+            if verify_files {
+                return Err("Повторный параметр.");
+            }
+            verify_files = true;
+            continue;
+        }
         if name == "--legacy-env" {
             if inherit {
                 return Err("Повторный параметр.");
@@ -303,7 +323,7 @@ fn parse(
         });
     }
     let [common, settings, playlist, browser, logs] = choices;
-    Roots::new(
+    let mut roots = Roots::new(
         app.into(),
         local.into(),
         Overrides {
@@ -313,7 +333,9 @@ fn parse(
             browser,
             logs,
         },
-    )
+    )?;
+    roots.verify = verify_files;
+    Ok(roots)
 }
 
 fn main() {
@@ -323,7 +345,7 @@ fn main() {
             eprintln!(
                 "{message}\nИспользование: pianino-profile <App> <LocalAppData> \
                  [--profile путь] [--settings путь] [--playlist путь] \
-                 [--browser путь] [--logs путь] или --legacy-env"
+                 [--browser путь] [--logs путь] или --legacy-env; [--verify]"
             );
             std::process::exit(2);
         }
@@ -338,7 +360,15 @@ fn main() {
     for probe in &result.probes {
         println!("{}\t{:?}\t{:?}", probe.role, probe.state, probe.path);
     }
-    println!("Содержимое, схемы, SHA-256, блокировки и перенос ещё не проверены.");
+    if roots.verify {
+        let failed = verify::report(&result);
+        println!("Перенос не выполнен. Отчёт не является разрешением на запись.");
+        if failed {
+            std::process::exit(3);
+        }
+    } else {
+        println!("Содержимое, схемы, SHA-256, блокировки и перенос ещё не проверены.");
+    }
 }
 
 #[cfg(test)]
