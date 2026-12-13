@@ -12,6 +12,7 @@ on:
       - "rust/baseline/tools/package_portable.py"
       - "rust/baseline/tools/profile_plan.py"
       - "rust/baseline/tools/profile_disk.py"
+      - "rust/baseline/tools/diagnostic_disk.py"
       - "rust/baseline/tools/profile_metadata.py"
       - "rust/baseline/tools/profile_corpus.py"
       - "rust/baseline/tools/interop/**"
