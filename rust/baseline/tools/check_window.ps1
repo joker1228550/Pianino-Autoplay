@@ -400,7 +400,7 @@ $evidence = [ordered]@{
     hud_captures = [Collections.Generic.List[object]]::new()
     hud_checks = [Collections.Generic.List[object]]::new()
     closed_runs = [Collections.Generic.List[object]]::new()
-    resize_checks = 0
+    resize_acknowledged = 0
     closed_cleanly = $false
     passed = $false
 }
@@ -434,7 +434,7 @@ function Set-PianinoClientSize([int]$Width, [int]$Height) {
     do {
         $size = $window.Client()
         if ($size[0] -eq $Width -and $size[1] -eq $Height -and $window.ResizeComplete($Width,$Height)) {
-            $evidence.resize_checks++
+            $evidence.resize_acknowledged++
             return
         }
         Start-Sleep -Milliseconds 10
