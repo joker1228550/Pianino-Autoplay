@@ -13,6 +13,7 @@ on:
       - "rust/baseline/tools/profile_plan.py"
       - "rust/baseline/tools/profile_disk.py"
       - "rust/baseline/tools/profile_metadata.py"
+      - "rust/baseline/tools/profile_corpus.py"
       - "rust/baseline/tools/interop/**"
       - "rust/baseline/tools/check_stems.py"
       - "rust/crates/neon/**"
@@ -75,6 +76,14 @@ jobs:
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           ./rust/baseline/tools/interop/run.ps1 -SourceRoot "$root/CandidateA" -Receipt "$root/proof/exchange.json"
+      - name: Check the original 128 stock scores through direct migration and restore
+        if: ${{ !cancelled() && steps.render.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python -B rust/baseline/tools/profile_corpus.py "$root/playlist.zip" rust/target/release/pianino-profile.exe "$root/proof/profile-corpus.json"
+          if ($LASTEXITCODE -ne 0) { throw "Stock corpus migration failed" }
       - name: Check the actual Neon client with a clocked test output
         if: ${{ !cancelled() && steps.render.outcome == 'success' }}
         shell: pwsh

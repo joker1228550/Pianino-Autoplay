@@ -27,49 +27,59 @@ pub(crate) fn index(data: &[u8]) -> Read<DiskIndex> {
     let mut rows = Vec::new();
     let mut ids = HashSet::new();
     let mut trash = 0usize;
-    r.object(&["Version", "Entries", "LegacyImported", "Repeat", "Shuffle"], |r, key| {
-        match key {
-            "Version" => {
-                if uint(r, 1)? != 1 {
-                    return Err(BAD_TRACK);
+    r.object(
+        &["Version", "Entries", "LegacyImported", "Repeat", "Shuffle"],
+        |r, key| {
+            match key {
+                "Version" => {
+                    if uint(r, 1)? != 1 {
+                        return Err(BAD_TRACK);
+                    }
                 }
+                "Entries" => r.array(|r| {
+                    if rows.len() >= 10_000 {
+                        return Err(BAD_TRACK);
+                    }
+                    let mut track = Track::default();
+                    let mut source = String::new();
+                    entry(r, &mut track, Some(&mut source))?;
+                    if !valid_id(&track.id)
+                        || track.ext != "autoplay"
+                        || !valid_name(&track.title, 512)
+                        || !ids.insert(track.id.to_ascii_lowercase())
+                    {
+                        return Err(BAD_TRACK);
+                    }
+                    rows.push(DiskTrack { track, source });
+                    Ok(())
+                })?,
+                "LegacyImported" | "Shuffle" => {
+                    r.boolean()?;
+                }
+                "Repeat" => {
+                    string(r, 32)?;
+                }
+                "Trash" | "ExtendedTrash3130" => {
+                    if !r.null() {
+                        r.array(|r| {
+                            trash += 1;
+                            if trash > 10_000 {
+                                return Err(BAD_TRACK);
+                            }
+                            r.skip(2)
+                        })?;
+                    }
+                }
+                _ => r.skip(1)?,
             }
-            "Entries" => r.array(|r| {
-                if rows.len() >= 10_000 {
-                    return Err(BAD_TRACK);
-                }
-                let mut track = Track::default();
-                let mut source = String::new();
-                entry(r, &mut track, Some(&mut source))?;
-                if !valid_id(&track.id)
-                    || track.ext != "autoplay"
-                    || !valid_name(&track.title, 512)
-                    || !ids.insert(track.id.to_ascii_lowercase())
-                {
-                    return Err(BAD_TRACK);
-                }
-                rows.push(DiskTrack { track, source });
-                Ok(())
-            })?,
-            "LegacyImported" | "Shuffle" => { r.boolean()?; }
-            "Repeat" => { string(r, 32)?; }
-            "Trash" | "ExtendedTrash3130" => {
-                if !r.null() {
-                    r.array(|r| {
-                        trash += 1;
-                        if trash > 10_000 {
-                            return Err(BAD_TRACK);
-                        }
-                        r.skip(2)
-                    })?;
-                }
-            }
-            _ => r.skip(1)?,
-        }
-        Ok(())
-    })?;
+            Ok(())
+        },
+    )?;
     r.finish()?;
-    Ok(DiskIndex { tracks: rows, trash })
+    Ok(DiskIndex {
+        tracks: rows,
+        trash,
+    })
 }
 
 pub(crate) fn groups(data: &[u8]) -> Read<Vec<Group>> {
@@ -157,7 +167,11 @@ impl DiskTrack {
     pub(crate) fn apply_appearance(&mut self, value: Appearance, cover: Option<Digest>) {
         let extra = &mut self.track.extra;
         extra.user_title = !value.title.is_empty();
-        extra.title = if extra.user_title { value.title } else { value.known };
+        extra.title = if extra.user_title {
+            value.title
+        } else {
+            value.known
+        };
         extra.artist = value.artist;
         extra.album = value.album;
         extra.year = value.year;

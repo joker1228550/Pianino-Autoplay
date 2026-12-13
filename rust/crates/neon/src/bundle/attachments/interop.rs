@@ -60,6 +60,51 @@ fn write_archives(folder: &Path) {
     }
 }
 
+// A second isolated restore of a real-score corpus. Match by content hash,
+// not by new native IDs, and verify the independent order of every group.
+fn check_corpus(archive: &Path) {
+    let data = fs::read(archive).unwrap();
+    let files = zip::read(&data).unwrap();
+    let expected = manifest::parse(&files["library.json"]).unwrap();
+    assert_eq!((expected.tracks.len(), expected.groups.len()), (128, 3));
+    let fixture = Fixture::new();
+    let mut lib = fixture.open();
+    for (added, existing) in [(128, 0), (0, 128)] {
+        let summary = import(&lib, archive.to_owned(), &STOP)
+            .unwrap()
+            .apply(&mut lib)
+            .unwrap();
+        assert_eq!((summary.added, summary.existing), (added, existing));
+        assert!(!summary.incomplete());
+        lib = fixture.open();
+        let ids = lib.ordered_ids(None);
+        assert_eq!(ids.len(), expected.tracks.len());
+        let mut mapped = std::collections::HashMap::new();
+        for (id, row) in ids.iter().zip(&expected.tracks) {
+            let song = lib.songs().iter().find(|s| s.id == *id).unwrap();
+            assert_eq!(song.digest, row.digest);
+            assert_eq!(song.title, row.title);
+            assert_eq!(song.favorite, row.favorite);
+            assert_eq!(lib.tags(*id), row.tags);
+            assert_eq!(lib.checked(*id), row.checked);
+            assert_eq!(fs::read(&song.path).unwrap(), files[&song_key(row)]);
+            mapped.insert(row.id.as_str(), *id);
+        }
+        assert_eq!(lib.sets().len(), expected.groups.len());
+        for group in &expected.groups {
+            let set = lib.sets().iter().find(|s| s.title == group.name).unwrap();
+            let order: Vec<_> = group
+                .members
+                .iter()
+                .map(|id| mapped[id.as_str()])
+                .collect();
+            assert_eq!(lib.ordered_ids(Some(set.id)), order);
+        }
+    }
+    assert_eq!(fs::read(archive).unwrap(), data);
+    println!("CORPUS_RESTORE_OK tracks=128 collections=3 repeated=128");
+}
+
 fn check_return(archive: &Path, legacy: bool, disk: bool) {
     let f = Fixture::new();
     let mut lib = f.open();
@@ -135,6 +180,7 @@ fn legacy_exchange() {
         "send" => write_archives(&path),
         "receive" => check_return(&path.join("legacy.zip"), true, false),
         "disk" => check_return(&path.join("Candidate/library.pianino.zip"), true, true),
+        "corpus" => check_corpus(&path.join("Candidate/library.pianino.zip")),
         _ => panic!("unexpected exchange phase"),
     }
 }

@@ -12,8 +12,7 @@ fn fold_windows(value: &str) -> Read<String> {
     // Exact common ASCII/Russian subset of .NET Framework's invariant
     // casing. Reject other alphabets rather than guess a cache identity.
     if !value.chars().all(|c| {
-        (c.is_ascii() && !c.is_control())
-            || matches!(c, '\u{0410}'..='\u{044f}' | 'Ё' | 'ё')
+        (c.is_ascii() && !c.is_control()) || matches!(c, '\u{0410}'..='\u{044f}' | 'Ё' | 'ё')
     }) {
         return Err(PATH_REVIEW);
     }
@@ -97,16 +96,21 @@ fn web_key(source: &str) -> Read<Option<(bool, String)>> {
     let port = if scheme == "https" { ":443" } else { ":80" };
     let host = authority.strip_suffix(port).unwrap_or(&authority);
     if host.is_empty()
-        || !host.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'-'))
-        || host.split('.').any(|label| {
-            label.is_empty() || label.starts_with('-') || label.ends_with('-')
-        })
+        || !host
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'-'))
+        || host
+            .split('.')
+            .any(|label| label.is_empty() || label.starts_with('-') || label.ends_with('-'))
     {
         return Err(WEB_REVIEW);
     }
     let recognized = matches!(
         host,
-        "onlinesequencer.net" | "www.onlinesequencer.net" | "virtualpiano.net" | "www.virtualpiano.net"
+        "onlinesequencer.net"
+            | "www.onlinesequencer.net"
+            | "virtualpiano.net"
+            | "www.virtualpiano.net"
     );
     let host = if host == "www.onlinesequencer.net" {
         "onlinesequencer.net"
@@ -115,7 +119,11 @@ fn web_key(source: &str) -> Read<Option<(bool, String)>> {
     };
     let tail = &rest[end..];
     if !tail.bytes().all(|c| {
-        c.is_ascii_alphanumeric() || matches!(c, b'/' | b'-' | b'_' | b'.' | b'~' | b'?' | b'&' | b'=' | b'#')
+        c.is_ascii_alphanumeric()
+            || matches!(
+                c,
+                b'/' | b'-' | b'_' | b'.' | b'~' | b'?' | b'&' | b'=' | b'#'
+            )
     }) {
         return Err(WEB_REVIEW);
     }
@@ -126,13 +134,24 @@ fn web_key(source: &str) -> Read<Option<(bool, String)>> {
     }
     let stable_web = recognized && scheme == "https";
     if host == "onlinesequencer.net" {
-        let id = path.strip_prefix('/').unwrap_or(path).split('/').next().unwrap_or_default();
+        let id = path
+            .strip_prefix('/')
+            .unwrap_or(path)
+            .split('/')
+            .next()
+            .unwrap_or_default();
         if !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit()) {
-            return Ok(Some((stable_web, format!("url:https://onlinesequencer.net/{id}"))));
+            return Ok(Some((
+                stable_web,
+                format!("url:https://onlinesequencer.net/{id}"),
+            )));
         }
     }
     let slash = if tail.starts_with('/') { "" } else { "/" };
-    Ok(Some((stable_web, format!("url:{scheme}://{host}{slash}{tail}"))))
+    Ok(Some((
+        stable_web,
+        format!("url:{scheme}://{host}{slash}{tail}"),
+    )))
 }
 
 fn stable_identity(row: &disk::DiskTrack) -> Read<String> {
@@ -173,7 +192,12 @@ fn fallback_identity(roots: &Roots, row: &disk::DiskTrack) -> Read<String> {
     }
     let owned = row.track.original_hash().map_or_else(
         || roots.playlist.join(format!("{}.autoplay", row.track.id)),
-        |hash| roots.settings.join("workspace/original-midi").join(format!("{}.mid", hex(&hash))),
+        |hash| {
+            roots
+                .settings
+                .join("workspace/original-midi")
+                .join(format!("{}.mid", hex(&hash)))
+        },
     );
     legacy_file(owned.to_str().ok_or(PATH_REVIEW)?)
 }
@@ -224,7 +248,11 @@ fn cover_name<'a>(name: &'a str, key: &str, user: bool) -> Read<&'a str> {
     let kind = if user { "user" } else { "auto" };
     name.strip_prefix(&format!("{kind}-{key}-"))
         .and_then(|s| s.strip_suffix(".image"))
-        .filter(|s| s.len() == 16 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
+        .filter(|s| {
+            s.len() == 16
+                && s.bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        })
         .ok_or("Недопустимое имя обложки.")
 }
 
@@ -360,7 +388,12 @@ mod tests {
             ("/old/Pianino", "/new/Pianino", "/local")
         };
         let roots = |app: &str| {
-            Roots::new(PathBuf::from(app), PathBuf::from(local), Overrides::default()).unwrap()
+            Roots::new(
+                PathBuf::from(app),
+                PathBuf::from(local),
+                Overrides::default(),
+            )
+            .unwrap()
         };
         let first = cache_scope(&roots(a)).unwrap();
         assert_eq!(first, cache_scope(&roots(b)).unwrap());
@@ -371,7 +404,8 @@ mod tests {
         };
         let expected = format!(
             "pianino-cache-scope-1\n{}:{settings}{}:{playlist}",
-            settings.len(), playlist.len()
+            settings.len(),
+            playlist.len()
         );
         assert_eq!(first, hex(&sha256(expected.as_bytes()))[..32]);
     }
