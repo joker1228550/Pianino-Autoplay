@@ -1,4 +1,4 @@
-//! CF_UNICODETEXT only. Preserve the exact line endings of copied notation.
+//! CF_UNICODETEXT for notation and read-only CF_DIB for explicit cover selection.
 //! No application references, text pointers or clipboard handles cross threads.
 use super::Handle;
 use crate::notes::pad::MAX_BYTES;
@@ -184,7 +184,9 @@ impl Drop for Reading {
     }
 }
 
-pub(super) fn paste(hwnd: Handle) -> Result<String, &'static str> {
+fn read_clipboard<T: Send + 'static>(
+    task: impl FnOnce() -> Result<T, &'static str> + Send + 'static,
+) -> Result<T, &'static str> {
     let started = Instant::now();
     if READING.swap(true, Ordering::Acquire) {
         return Err(BUSY);
@@ -196,12 +198,104 @@ pub(super) fn paste(hwnd: Handle) -> Result<String, &'static str> {
             if started.elapsed() >= WAIT {
                 return;
             }
-            let result = snapshot(hwnd).and_then(|raw| decode(&raw));
+            let result = task();
             drop(guard);
             let _ = tx.send(result);
         })
         .map_err(|_| BUSY)?;
     rx.recv_timeout(WAIT).map_err(|_| TIMEOUT)?
+}
+
+pub(super) fn paste(hwnd: Handle) -> Result<String, &'static str> {
+    read_clipboard(move || snapshot(hwnd).and_then(|raw| decode(&raw)))
+}
+
+const CF_DIB: u32 = 8;
+const BAD_PICTURE: &str = "Не удалось прочитать изображение из буфера обмена.";
+const LARGE_PICTURE: &str = "Изображение в буфере превышает 16 МиБ или 40 млн пикселей.";
+const MAX_PICTURE: usize = 16 * 1024 * 1024;
+
+// CF_DIB contains a packed BITMAPINFOHEADER and no BITMAPFILEHEADER.
+// Validate the palette, optional RGB masks and every padded scanline.
+// Never pass trailing allocator bytes or linked profiles to the decoder.
+fn bitmap(dib: &[u8]) -> Result<Vec<u8>, &'static str> {
+    if dib.len() < 40 {
+        return Err(BAD_PICTURE);
+    }
+    let dword = |n: usize| u32::from_le_bytes(dib[n..n + 4].try_into().unwrap());
+    let word = |n: usize| u16::from_le_bytes([dib[n], dib[n + 1]]);
+    let w = dword(4);
+    let h = (dword(8) as i32).unsigned_abs();
+    let bits = word(14);
+    if dword(0) != 40
+        || word(12) != 1
+        || w == 0
+        || h == 0
+        || !matches!(bits, 1 | 4 | 8 | 16 | 24 | 32)
+    {
+        return Err(BAD_PICTURE);
+    }
+    if crate::bundle::image::dimensions(w, h).is_none() {
+        return Err(LARGE_PICTURE);
+    }
+    let masks = match dword(16) {
+        0 => 0,
+        3 if matches!(bits, 16 | 32) => 12,
+        _ => return Err(BAD_PICTURE),
+    };
+    let colors = match dword(32) {
+        0 if bits <= 8 => 1u32 << bits,
+        n if n <= 1u32 << bits.min(16) => n,
+        _ => return Err(BAD_PICTURE),
+    };
+    let start = 40 + masks + colors as usize * 4;
+    let scanline = (u64::from(w) * u64::from(bits)).div_ceil(32) * 4;
+    let size = scanline * u64::from(h);
+    if size + start as u64 + 14 > MAX_PICTURE as u64 {
+        return Err(LARGE_PICTURE);
+    }
+    if dword(20) != 0 && u64::from(dword(20)) != size {
+        return Err(BAD_PICTURE);
+    }
+    let data = dib.get(..start + size as usize).ok_or(BAD_PICTURE)?;
+    let len = data.len() + 14;
+    let mut bytes = Vec::with_capacity(len);
+    bytes.extend(b"BM");
+    bytes.extend((len as u32).to_le_bytes());
+    bytes.extend([0; 4]);
+    bytes.extend(((start + 14) as u32).to_le_bytes());
+    bytes.extend(data);
+    Ok(bytes)
+}
+
+pub(super) fn image(hwnd: Handle) -> Result<Vec<u8>, String> {
+    read_clipboard(move || {
+        let _opened = Clipboard::open(hwnd)?;
+        // SAFETY: the system owns the CF_DIB block for the lifetime of this
+        // clipboard lock. The returned BMP has its own allocation. Copy only
+        // the validated bytes, release the lock and never free or modify it.
+        unsafe {
+            if IsClipboardFormatAvailable(CF_DIB) == 0 {
+                return Err("В буфере обмена нет изображения.");
+            }
+            let handle = GetClipboardData(CF_DIB);
+            if handle == 0 {
+                return Err(BAD_PICTURE);
+            }
+            let n = GlobalSize(handle);
+            if n > MAX_PICTURE {
+                return Err(LARGE_PICTURE);
+            }
+            let ptr = GlobalLock(handle);
+            if ptr.is_null() {
+                return Err(BAD_PICTURE);
+            }
+            let result = bitmap(std::slice::from_raw_parts(ptr, n));
+            GlobalUnlock(handle);
+            result
+        }
+    })
+    .map_err(String::from)
 }
 
 #[cfg(test)]
@@ -248,5 +342,74 @@ mod tests {
         let mut units = vec![0x97f3; MAX_BYTES / 3 + 1];
         units.push(0);
         assert_eq!(decode(&units), Err(TOO_LONG));
+    }
+
+    fn header(bits: u16, height: i32) -> Vec<u8> {
+        let mut d = vec![0; 40];
+        d[0] = 40;
+        d[4] = 2;
+        d[8..12].copy_from_slice(&height.to_le_bytes());
+        d[12] = 1;
+        d[14..16].copy_from_slice(&bits.to_le_bytes());
+        d
+    }
+    #[test]
+    fn clipboard_dib_checks_dimensions_palette_stride_masks_and_padding() {
+        for (bpp, masks, palette, stride) in [
+            (1, 0, 8, 4),
+            (4, 0, 64, 4),
+            (8, 0, 1024, 4),
+            (16, 12, 0, 4),
+            (24, 0, 0, 8),
+            (32, 0, 0, 8),
+        ] {
+            for height in [-3, 3] {
+                let mut d = header(bpp, height);
+                if masks > 0 {
+                    d[16] = 3;
+                }
+                d.resize(40 + masks + palette + 3 * stride, 0);
+                for n in 0..d.len() {
+                    assert!(bitmap(&d[..n]).is_err());
+                }
+                let bytes = bitmap(&d).unwrap();
+                assert_eq!(&bytes[0..2], b"BM");
+                assert_eq!(
+                    u32::from_le_bytes(bytes[2..6].try_into().unwrap()) as usize,
+                    bytes.len()
+                );
+                assert_eq!(
+                    u32::from_le_bytes(bytes[10..14].try_into().unwrap()) as usize,
+                    54 + masks + palette
+                );
+                assert_eq!(&bytes[14..], d);
+                d.extend([255; 23]);
+                assert_eq!(bitmap(&d).unwrap(), bytes);
+            }
+        }
+    }
+
+    #[test]
+    fn clipboard_dib_rejects_oversize_and_unsupported_payloads_without_reading_the_clipboard() {
+        let mut d = header(24, 1);
+        d.extend([0; 8]);
+        for (offset, value) in [
+            (0, 124u32),
+            (4, 0),
+            (4, u32::MAX),
+            (8, i32::MIN as u32),
+            (8, 21_000_000),
+            (12, 0),
+            (16, 3),
+            (16, 4),
+            (16, 5),
+            (20, 42),
+            (32, u32::MAX),
+        ] {
+            let mut invalid = d.clone();
+            invalid[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+            assert!(bitmap(&invalid).is_err());
+        }
+        assert_eq!(bitmap(&header(32, 4_000_000)), Err(LARGE_PICTURE));
     }
 }

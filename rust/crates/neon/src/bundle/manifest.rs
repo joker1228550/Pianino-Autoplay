@@ -55,6 +55,19 @@ impl Track {
         title.clone_into(&mut self.title);
     }
 
+    pub(super) fn cover_hidden(&self) -> bool {
+        self.extra.cover_hidden
+    }
+
+    // Local overrides apply only to the exported copy, never to the
+    // imported sidecar or the archived MIDI reference.
+    pub(super) fn set_cover_override(&mut self, digest: Option<Digest>) {
+        self.cover = digest;
+        self.extra.user_cover = digest.is_some();
+        self.extra.has_cover = digest.is_some();
+        self.extra.cover_hidden = digest.is_none();
+    }
+
     /// A reference may exist without an attached MIDI. Only `original`
     /// requires a member in originals/.
     pub fn original_hash(&self) -> Option<Digest> {

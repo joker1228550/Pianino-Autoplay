@@ -47,6 +47,9 @@ mod runtime;
 mod session;
 #[cfg(any(windows, test))]
 mod shortcuts;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod thumbnails;
 #[cfg(windows)]
 mod training;
 #[cfg(windows)]

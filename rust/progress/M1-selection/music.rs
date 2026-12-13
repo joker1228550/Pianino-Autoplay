@@ -122,7 +122,8 @@ pub fn check(l: &Layout) -> usize {
                         let y = TOP + k as i32 * HEIGHT;
                         for v in [y + 2, y + HEIGHT / 2, y + HEIGHT - 3] {
                             point(55, v, active.then_some(Mark(index)));
-                            point(105, v, active.then_some(Row(index)));
+                            point(95, v, active.then_some(Cover(index)));
+                            point(136, v, active.then_some(Row(index)));
                             point(l.w - 40, v, active.then_some(Row(index)));
                         }
                     }

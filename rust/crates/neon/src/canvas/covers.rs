@@ -1,0 +1,284 @@
+//! The list and the editor share one aspect-preserving preview renderer.
+use super::*;
+use crate::{
+    bundle::covers::Mode,
+    library::Id,
+    thumbnails::Image,
+    win::music::{
+        Action, Panel,
+        covers::{self as art, Button, Editor},
+    },
+};
+use Button::*;
+
+type Control = (Button, i32, i32, i32, &'static str);
+impl Layout {
+    pub fn cover_region(&self, row: usize) -> Rect {
+        let top = 150 + 40 * row as i32;
+        Rect {
+            l: self.px(78),
+            t: self.px(top),
+            r: self.px(117),
+            b: self.px(top + 37),
+        }
+    }
+    fn cover_controls(&self) -> [Control; 6] {
+        let x = 326;
+        let width = ((self.w - x - 78) / 2).min(280);
+        let right = x + width + 14;
+        let bottom = self.h - 48;
+        [
+            (File, x, 190, width, "Выбрать файл"),
+            (Clipboard, right, 190, width, "Из буфера обмена"),
+            (Hide, x, 248, width, "Скрыть обложку"),
+            (Auto, right, 248, width, "Авто из архива"),
+            (Cancel, 36, bottom, 145, "Отмена"),
+            (Apply, self.w - 208, bottom, 172, "Применить"),
+        ]
+    }
+    pub fn cover_hit(&self, x: i32, y: i32) -> Option<Button> {
+        let (x, y) = self.logical_point(x, y);
+        self.cover_controls()
+            .into_iter()
+            .find(|&(_, l, t, w, _)| (l..l + w).contains(&x) && (y - t).abs() <= 20)
+            .map(|a| a.0)
+    }
+}
+
+// WIC returns premultiplied BGRA. Interpolate all four channels before
+// compositing against the actual GDI background, including transparent edges.
+fn blend(p: [u32; 4], fx: f32, fy: f32, bg: u32) -> u32 {
+    let value = |shift: u32| {
+        let [a, b, c, d] = p.map(|v| ((v >> shift) & 255) as f32);
+        (a + (b - a) * fx) * (1. - fy) + (c + (d - c) * fx) * fy
+    };
+    let inverse = 1. - value(24) / 255.;
+    [0, 8, 16].into_iter().fold(0, |rgb, shift| {
+        let channel = value(shift) + inverse * ((bg >> shift) & 255) as f32;
+        rgb | ((channel.round().min(255.) as u32) << shift)
+    })
+}
+
+impl Canvas<'_> {
+    fn cover_picture(&mut self, x: i32, y: i32, side: i32, image: Option<&Image>) {
+        self.round(x, y, side, side, 7, 0x202443);
+        let Some(image) = image else {
+            let r = (side / 10).max(3);
+            let (cx, cy) = (x + side / 2, y + side / 2);
+            self.circle(cx - r, cy + r, r, PURPLE);
+            self.bar(cx - 1, cy - r * 2, (r * 2 / 3).max(2), 3 * r + 1, PURPLE);
+            self.bar(cx, cy - r * 2, r * 2, r, PURPLE);
+            return;
+        };
+        let (w, h, pixels) = image.data();
+        let (w, h) = (i32::from(w), i32::from(h));
+        let rect = self.rect(x, y, side, side);
+        let scale = (rect.r - rect.l).min(rect.b - rect.t);
+        let dw = (scale * w / w.max(h)).max(1);
+        let dh = (scale * h / w.max(h)).max(1);
+        let ox = (rect.l + rect.r - dw) / 2;
+        let oy = (rect.t + rect.b - dh) / 2;
+        let axis = |i: i32, src: i32, dst: i32| {
+            let v =
+                (((i as f32 + 0.5) * src as f32 / dst as f32) - 0.5).clamp(0., (src - 1) as f32);
+            (v as i32, (v as i32 + 1).min(src - 1), v.fract())
+        };
+        let get = |a, b| pixels[(b * w + a) as usize];
+        let out = self.bitmap.pixels_mut();
+        let radius = self.layout.px(4).min(dw / 2).min(dh / 2);
+        for j in 0..dh {
+            let (t, b, fy) = axis(j, h, dh);
+            let dy = (radius - j.min(dh - j - 1) - 1).max(0);
+            for i in 0..dw {
+                let dx = (radius - i.min(dw - i - 1) - 1).max(0);
+                if dx * dx + dy * dy > radius * radius
+                    || !(0..self.layout.width).contains(&(ox + i))
+                    || !(0..self.layout.height).contains(&(oy + j))
+                {
+                    continue;
+                }
+                let (l, r, fx) = axis(i, w, dw);
+                let index = ((oy + j) * self.layout.width + ox + i) as usize;
+                out[index] = blend(
+                    [get(l, t), get(r, t), get(l, b), get(r, b)],
+                    fx,
+                    fy,
+                    out[index],
+                );
+            }
+        }
+    }
+    pub(super) fn cover_tile(&mut self, p: &Panel, id: Id, i: usize, y: i32, selected: bool) {
+        self.bar(78, y + 1, 39, 35, if selected { 0x28274b } else { SURFACE });
+        self.round(
+            80,
+            y + 1,
+            35,
+            35,
+            9,
+            if p.focus == Action::Cover(i) {
+                CYAN
+            } else {
+                BORDER
+            },
+        );
+        self.cover_picture(82, y + 3, 31, p.art.get(id));
+    }
+    pub(super) fn cover_editor(&mut self, p: &Panel, e: &Editor) {
+        let (w, h) = (self.layout.w, self.layout.h);
+        self.label((298, 32, w - 334), "Обложка композиции", 18, 700, WHITE, 0);
+        self.panel(36, 88, w - 72, 280, PURPLE);
+        self.round(66, 112, 202, 202, 12, BORDER);
+        self.cover_picture(70, 116, 194, e.image());
+        let mode = match e.mode() {
+            Mode::Manual => "Выбрана вручную",
+            Mode::Hidden => "Обложка скрыта",
+            Mode::Auto if e.image().is_some() => "Из архива",
+            Mode::Auto => "Нет обложки в архиве",
+        };
+        self.label((48, 338, 238), mode, 14, 600, CYAN, 1);
+        self.label((326, 119, w - 390), e.title(), 21, 700, WHITE, 0);
+        self.label(
+            (326, 146, w - 390),
+            "PNG, JPEG, GIF или BMP   ·   до 16 МиБ",
+            14,
+            500,
+            MUTED,
+            0,
+        );
+        self.label(
+            (326, 301, w - 390),
+            "«Авто» вернёт обложку из архива, если она есть.",
+            14,
+            500,
+            MUTED,
+            0,
+        );
+        self.label(
+            (326, 327, w - 390),
+            "Исходные файлы останутся без изменений.",
+            14,
+            500,
+            MUTED,
+            0,
+        );
+        let (tip, color) = if e.saving {
+            ("Сохранение…", CYAN)
+        } else if e.loading {
+            ("Загрузка изображения…", CYAN)
+        } else if p.error {
+            (p.message.as_str(), 0xff92a5)
+        } else if e.dirty {
+            (
+                "Предпросмотр. Нажмите «Применить», чтобы сохранить выбор.",
+                CYAN,
+            )
+        } else {
+            (
+                "Выберите изображение или измените режим показа обложки.",
+                MUTED,
+            )
+        };
+        self.label((36, h - 102, w - 72), tip, 15, 600, color, 0);
+        for (action, x, y, width, title) in self.layout.cover_controls() {
+            let enabled = !e.saving && (action != Apply || e.can_apply());
+            let primary = action == Apply && enabled;
+            if e.focus == action && enabled {
+                self.round(x - 2, y - 22, width + 4, 44, 13, PURPLE);
+            }
+            self.cta(x, y - 20, width, 40, primary);
+            self.label(
+                (x, y, width),
+                title,
+                15,
+                600,
+                if primary {
+                    BG
+                } else if enabled {
+                    WHITE
+                } else {
+                    0x838aa9
+                },
+                1,
+            );
+        }
+    }
+}
+
+// A fresh thumbnail invalidates only its reserved column. Mixed damage,
+// a resized buffer or a different screen always goes through normal paint.
+pub(crate) fn paint_tiles(target: H, l: &Layout, app: &App, r: Rect) -> bool {
+    let Some(p) = app.music.as_ref() else {
+        return false;
+    };
+    if target == 0 || p.art.editor.is_some() || !art::list(p) {
+        return false;
+    }
+    let n = l.music_count();
+    let start = p.view.current / n * n;
+    let count = p.view.rows.len().saturating_sub(start).min(n);
+    let first = l.cover_region(0);
+    if count == 0
+        || r.l != first.l
+        || r.r != first.r
+        || r.t < first.t
+        || r.b > l.cover_region(count - 1).b
+    {
+        return false;
+    }
+    let mut cache = app.cache.0.borrow_mut();
+    let Some(s) = cache.as_mut().filter(|s| s.size == (l.width, l.height)) else {
+        return false;
+    };
+    let mut c = Canvas {
+        dc: s.bitmap.context(),
+        layout: l,
+        bitmap: &mut s.bitmap,
+        letters: &mut s.letters,
+    };
+    for offset in 0..count {
+        let tile = l.cover_region(offset);
+        if tile.b <= r.t || tile.t >= r.b {
+            continue;
+        }
+        let i = start + offset;
+        let Some(song) = p.view.song(&p.lib, i) else {
+            return false;
+        };
+        c.cover_tile(
+            p,
+            song.id,
+            i,
+            150 + 40 * offset as i32,
+            p.view.marked.contains(&song.id),
+        );
+    }
+    // SAFETY: both DCs are live. BeginPaint clips disjoint tile regions.
+    unsafe {
+        BitBlt(
+            target,
+            r.l,
+            r.t,
+            r.r - r.l,
+            r.b - r.t,
+            c.dc,
+            r.l,
+            r.t,
+            0x00cc0020,
+        ) != 0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn premultiplied_edges_respect_the_background() {
+        assert_eq!(blend([0; 4], 0.25, 0.25, 0x123456), 0x123456);
+        assert_eq!(blend([0xff123456; 4], 0.75, 0.75, 0), 0x123456);
+        assert_eq!(
+            blend([0xffff0000, 0, 0xffff0000, 0], 0.5, 0., 0x0000ff),
+            0x800080
+        );
+    }
+}

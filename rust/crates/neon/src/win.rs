@@ -759,16 +759,31 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         && ((190..=200).contains(&wp)
             || (230..=237).contains(&wp)
             || (240..=285).contains(&wp)
-            || (287..=294).contains(&wp))
+            || (287..=303).contains(&wp))
     {
         return Some(music::metric(app, wp));
     }
+    if app.ci && msg == 0x8159 && wp == 1 {
+        return Some(music::covers::force(hwnd, app, &layout));
+    }
+    if msg == 0x113 && wp == music::covers::TIMER {
+        music::covers::tick(hwnd, app, &layout);
+        return Some(0);
+    }
     if msg == 0x113 && wp == music::TIMER {
         music::tick(hwnd, app);
+        music::covers::sync(hwnd, app, &layout);
         return Some(0);
     }
     if app.music.is_some() {
-        if music::route(hwnd, app, &layout, msg, wp, lp) {
+        let consumed = music::route(hwnd, app, &layout, msg, wp, lp);
+        if matches!(
+            msg,
+            0x05 | 0x100 | 0x102 | 0x201 | 0x20a | 0x233 | ime::CHARACTER | ime::UPDATE
+        ) {
+            music::covers::sync(hwnd, app, &layout);
+        }
+        if consumed {
             return Some(0);
         }
         if matches!(
@@ -1025,7 +1040,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             unsafe {
                 let mut paint: Paint = std::mem::zeroed();
                 let dc = BeginPaint(hwnd, &mut paint);
-                canvas::paint(dc, &layout, app);
+                if !canvas::paint_tiles(dc, &layout, app, paint.rect) {
+                    canvas::paint(dc, &layout, app);
+                }
                 EndPaint(hwnd, &paint);
             }
             if app.ci {

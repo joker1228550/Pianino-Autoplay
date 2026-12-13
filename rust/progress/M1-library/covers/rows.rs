@@ -15,7 +15,8 @@ fn positions(l: &Layout, p: &Panel, lib: &Library) -> Vec<(Id, usize, i32)> {
         let y = TOP + offset as i32 * HEIGHT;
         let hit = |x| l.music_hit(p, l.px(x), l.px(y + 19));
         let song = p.view.song(lib, i);
-        assert_eq!(hit(105), song.map(|_| Row(i)));
+        assert_eq!(hit(95), song.map(|_| Cover(i)));
+        assert_eq!(hit(136), song.map(|_| Row(i)));
         assert_eq!(hit(55), song.map(|_| Mark(i)));
         if let Some(song) = song {
             assert!(y + HEIGHT <= l.h - 118);

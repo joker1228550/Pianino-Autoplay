@@ -58,6 +58,7 @@ pub(super) fn enable(hwnd: Handle) {
 
 #[derive(Clone, Copy)]
 enum Dialog {
+    Cover,
     ImportZip,
     ExportZip,
     Report,
@@ -66,6 +67,12 @@ enum Dialog {
     SaveAs,
 }
 
+pub(super) fn pick_cover(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
+    if ci {
+        return Ok(std::env::var_os("PIANINO_COVER_INPUT").map(PathBuf::from));
+    }
+    pick(hwnd, Dialog::Cover)
+}
 pub(super) fn locate(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
     if ci {
         Ok(std::env::var_os("PIANINO_MUSIC_LOCATE").map(PathBuf::from))
@@ -91,6 +98,10 @@ pub(super) fn pick_bundle(
 }
 fn pick(hwnd: Handle, mode: Dialog) -> Result<Option<PathBuf>, String> {
     let (filter, title) = match mode {
+        Dialog::Cover => (
+            wide("Обложки\0*.png;*.jpg;*.jpeg;*.bmp;*.gif\0"),
+            wide("Выберите обложку"),
+        ),
         Dialog::ImportZip => (
             wide("Библиотеки Pianino\0*.pianino.zip;*.zip\0"),
             wide("Импортировать библиотеку"),
@@ -136,7 +147,7 @@ fn pick(hwnd: Handle, mode: Dialog) -> Result<Option<PathBuf>, String> {
     // reserved on publish, so never promise an overwrite in the dialog.
     dialog.flags = 0x80000 | 0x02000000 | 0x800 | 8 | 4;
     let ok = match mode {
-        Dialog::Open | Dialog::ImportZip => {
+        Dialog::Open | Dialog::ImportZip | Dialog::Cover => {
             dialog.flags |= 0x1000;
             // SAFETY: live buffers with capacities in UTF-16 units.
             unsafe { GetOpenFileNameW(&mut dialog) }

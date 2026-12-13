@@ -33,8 +33,8 @@ def run(tmp):
     scale = runpy.run_path(str(SCALE / "check.py"))["run"](tmp)
     reference = json.loads((SCALE / "results.json").read_bytes())
     assert scale["index_sha256"] == reference["index_sha256"]
-    for file in ("rows.rs", "cache.rs"):
-        shutil.copyfile(HERE / file, tmp / file)
+    shutil.copyfile(HERE / "rows.rs", tmp / "rows.rs")
+    shutil.copyfile(HERE.parents[2] / "crates/neon/src/thumbnails.rs", tmp / "cache.rs")
     code = "#![allow(dead_code)]\nmod cache; mod library; mod collection;\n" + geometry()
     (tmp / "main.rs").write_text(code, encoding="utf8")
     subprocess.run(["rustc", "--edition=2024", "-O", "-C", "overflow-checks=yes",

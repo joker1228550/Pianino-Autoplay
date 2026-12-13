@@ -3,6 +3,8 @@
 mod archive;
 mod audit;
 mod calibrate;
+mod covers;
+pub(crate) use covers::paint_tiles;
 mod game;
 mod hud_controls;
 mod lesson;

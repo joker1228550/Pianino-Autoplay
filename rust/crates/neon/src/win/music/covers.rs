@@ -1,0 +1,623 @@
+//! One bounded off-thread job for the current page or editor. A new page
+//! invalidates previous replies but never starts a second decoder concurrently.
+use super::{Panel, codec};
+use crate::{
+    bundle::covers::{self as store, Mode, Stored},
+    canvas::Layout,
+    library::{Id, Song},
+    thumbnails::{CAPACITY, Change, Image, Key, Thumbnails},
+    win::{
+        App, GetKeyState, Handle, InvalidateRect, KillTimer, SetTimer, clipboard, document,
+        invalidate, read_file,
+    },
+};
+use pianino_midi::project_file::sha256;
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread::JoinHandle,
+    time::{Duration, Instant},
+};
+
+pub(crate) const TIMER: usize = 9;
+const MAX_INPUT: usize = 16 * 1024 * 1024;
+const BAD: &str = "Не удалось загрузить обложку. Выберите другое изображение.";
+const UNAVAILABLE: &str = "Не удалось запустить обработку обложки.";
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Button {
+    File,
+    Clipboard,
+    Hide,
+    Auto,
+    Cancel,
+    Apply,
+}
+use Button::*;
+
+#[derive(Clone, Default)]
+struct Candidate {
+    mode: Mode,
+    image: Option<Image>,
+    key: Option<Key>,
+    png: Option<Arc<[u8]>>,
+}
+impl Candidate {
+    fn read(value: Stored, known: Option<Key>, keep: bool) -> Result<Self, String> {
+        let key = value.bytes.as_deref().map(sha256);
+        let image = if key != known {
+            value.bytes.as_deref().map(codec::thumbnail).transpose()?
+        } else {
+            None
+        };
+        Ok(Self {
+            mode: value.mode,
+            key,
+            image,
+            png: if keep {
+                value.bytes.map(Arc::from)
+            } else {
+                None
+            },
+        })
+    }
+}
+
+pub struct Editor {
+    song: Song,
+    draft: Candidate,
+    pub focus: Button,
+    pub dirty: bool,
+    pub saving: bool,
+    pub loading: bool,
+}
+impl Editor {
+    pub fn title(&self) -> &str {
+        &self.song.title
+    }
+    pub fn image(&self) -> Option<&Image> {
+        self.draft.image.as_ref()
+    }
+    pub fn mode(&self) -> Mode {
+        self.draft.mode
+    }
+    pub fn can_apply(&self) -> bool {
+        self.dirty && !self.saving && !self.loading
+    }
+}
+
+struct Visible {
+    song: Song,
+    mode: Option<Mode>,
+    key: Option<Key>,
+    due: Instant,
+    failed: bool,
+}
+enum Work {
+    Page(Vec<(Song, Option<Key>)>),
+    Local(PathBuf),
+    Paste(Handle),
+    Current(Song),
+    Original(Song),
+    Save(Song, Candidate),
+}
+enum Answer {
+    Page(Vec<(Id, Result<Candidate, String>)>),
+    Preview(Candidate, bool),
+    Saved(Candidate),
+}
+
+fn work(dir: &Path, job: Work, cancelled: &AtomicBool) -> Result<Answer, String> {
+    let manual = |bytes: Vec<u8>| {
+        let bytes = Some(codec::normalize(&bytes)?);
+        Ok(Answer::Preview(
+            Candidate::read(
+                Stored {
+                    mode: Mode::Manual,
+                    bytes,
+                },
+                None,
+                true,
+            )?,
+            true,
+        ))
+    };
+    match job {
+        Work::Page(items) => {
+            let mut replies = Vec::new();
+            for (song, known) in items {
+                if cancelled.load(Ordering::Acquire) {
+                    break;
+                }
+                let result =
+                    store::load(dir, &song).and_then(|value| Candidate::read(value, known, false));
+                replies.push((song.id, result));
+            }
+            Ok(Answer::Page(replies))
+        }
+        Work::Local(path) => {
+            if !path.is_absolute() || !std::fs::symlink_metadata(&path).is_ok_and(|m| m.is_file()) {
+                return Err("Выберите доступный файл изображения.".into());
+            }
+            manual(
+                read_file(&path, MAX_INPUT)
+                    .map_err(|_| "Не удалось прочитать файл. Допускается до 16 МиБ.")?,
+            )
+        }
+        Work::Paste(hwnd) => manual(clipboard::image(hwnd)?),
+        Work::Current(song) => Ok(Answer::Preview(
+            Candidate::read(store::load(dir, &song)?, None, false)?,
+            false,
+        )),
+        Work::Original(song) => {
+            let bytes = store::automatic(dir, &song)?;
+            Ok(Answer::Preview(
+                Candidate::read(
+                    Stored {
+                        mode: Mode::Auto,
+                        bytes,
+                    },
+                    None,
+                    false,
+                )?,
+                true,
+            ))
+        }
+        Work::Save(song, candidate) => {
+            store::save_cancelable(
+                dir,
+                &song,
+                candidate.mode,
+                candidate.png.as_deref(),
+                cancelled,
+            )?;
+            Ok(Answer::Saved(candidate))
+        }
+    }
+}
+struct Active {
+    cancel: Arc<AtomicBool>,
+    thread: JoinHandle<Result<Answer, String>>,
+}
+#[derive(Default)]
+pub struct Art {
+    cache: Thumbnails,
+    visible: Vec<Visible>,
+    pub editor: Option<Editor>,
+    active: Option<Active>,
+    next: Option<Work>,
+    changes: usize,
+    batches: usize,
+    cycles: usize,
+    scanning: bool,
+    timer: u32,
+}
+impl Drop for Art {
+    fn drop(&mut self) {
+        self.cancel()
+    }
+}
+impl Art {
+    pub fn get(&self, id: Id) -> Option<&Image> {
+        self.cache.get(id)
+    }
+    pub fn metric(&self, k: usize, id: Option<Id>) -> isize {
+        let selected = self.visible.iter().find(|s| Some(s.song.id) == id);
+        let e = self.editor.as_ref();
+        match k {
+            295 => e.is_some() as isize,
+            296 => selected.and_then(|r| r.mode).map_or(-1, |m| m as isize),
+            297 => id.is_some_and(|id| self.cache.get(id).is_some()) as isize,
+            298 => {
+                (self.active.is_some() || self.next.is_some() || (e.is_none() && self.scanning))
+                    as isize
+            }
+            299 => self.changes as isize,
+            300 => self.batches as isize,
+            301 => e.map_or(-1, |e| e.mode() as isize),
+            302 => e.and_then(Editor::image).is_some() as isize,
+            303 => self.cycles as isize,
+            _ => -1,
+        }
+    }
+    fn cancel(&mut self) {
+        if let Some(a) = &self.active {
+            a.cancel.store(true, Ordering::Release);
+        }
+        self.next = None;
+    }
+    fn request(&mut self, job: Work) {
+        self.cancel();
+        self.next = Some(job);
+        if let Some(editor) = &mut self.editor {
+            editor.loading = !editor.saving;
+        }
+    }
+    fn set(&mut self, id: Id, candidate: Candidate) -> bool {
+        let Some(row) = self.visible.iter_mut().find(|r| r.song.id == id) else {
+            return false;
+        };
+        row.mode = Some(candidate.mode);
+        row.key = candidate.key;
+        row.failed = false;
+        row.due =
+            Instant::now() + Duration::from_secs(if candidate.key.is_some() { 1200 } else { 120 });
+        let changed = self.cache.resolved(
+            id,
+            candidate.key,
+            candidate.mode == Mode::Manual,
+            candidate.image,
+        ) == Change::Row(id);
+        debug_assert!(self.cache.len() <= CAPACITY);
+        if changed {
+            self.changes += 1;
+        }
+        changed
+    }
+
+    fn schedule(&mut self, dir: &Path) -> Result<(), String> {
+        if self.active.is_some() {
+            return Ok(());
+        }
+        let job = if let Some(next) = self.next.take() {
+            next
+        } else if self.editor.is_none() {
+            let now = Instant::now();
+            let items: Vec<_> = self
+                .visible
+                .iter()
+                .filter(|r| now >= r.due)
+                .take(3)
+                .map(|r| (r.song.clone(), r.key.filter(|&k| self.cache.contains(k))))
+                .collect();
+            if items.is_empty() {
+                if self.scanning {
+                    self.cycles += 1;
+                    self.scanning = false;
+                }
+                return Ok(());
+            }
+            self.batches += 1;
+            self.scanning = true;
+            Work::Page(items)
+        } else {
+            return Ok(());
+        };
+        let cancel = Arc::new(AtomicBool::new(false));
+        let flag = cancel.clone();
+        let dir = dir.to_owned();
+        let thread = std::thread::Builder::new()
+            .name("music-cover".into())
+            .spawn(move || work(&dir, job, &flag))
+            .map_err(|_| UNAVAILABLE)?;
+        self.active = Some(Active { cancel, thread });
+        Ok(())
+    }
+}
+
+pub(crate) fn list(p: &Panel) -> bool {
+    p.resume.is_none()
+        && p.audit.is_none()
+        && p.transfer.is_none()
+        && p.picker.is_none()
+        && p.card.is_none()
+        && !p.deck.open
+        && p.name.is_none()
+        && p.writer.is_none()
+}
+pub(crate) fn stop(hwnd: Handle) {
+    // SAFETY: only this panel owns timer 9 on the UI thread.
+    unsafe {
+        KillTimer(hwnd, TIMER);
+    }
+}
+
+fn arm(hwnd: Handle, p: &mut Panel, ms: u32) -> Result<(), String> {
+    if p.art.timer == ms {
+        return Ok(());
+    }
+    if ms == 0 {
+        stop(hwnd);
+    }
+    // SAFETY: no pointer or callback leaves this thread.
+    else if unsafe { SetTimer(hwnd, TIMER, ms, 0) } == 0 {
+        return Err(UNAVAILABLE.into());
+    }
+    p.art.timer = ms;
+    Ok(())
+}
+
+fn drive(hwnd: Handle, p: &mut Panel) -> Result<(), String> {
+    // Install a completion pump before a task is allowed to publish a change.
+    if p.art.next.is_some()
+        || p.art.active.is_some()
+        || p.art.editor.is_none() && p.art.visible.iter().any(|r| r.due <= Instant::now())
+    {
+        arm(hwnd, p, 25)?;
+    }
+    p.art.schedule(p.lib.directory())?;
+    if p.art.active.is_none() {
+        arm(
+            hwnd,
+            p,
+            if p.art.visible.is_empty() || p.art.editor.is_some() {
+                0
+            } else {
+                350
+            },
+        )?;
+    }
+    Ok(())
+}
+
+fn failed(hwnd: Handle, p: &mut Panel, e: String) {
+    if let Some(editor) = &mut p.art.editor {
+        editor.saving = false;
+        editor.loading = false;
+    }
+    p.art.scanning = false;
+    p.notice(e, true);
+    invalidate(hwnd);
+}
+pub(crate) fn sync(hwnd: Handle, app: &mut App, l: &Layout) {
+    let Some(p) = &mut app.music else {
+        stop(hwnd);
+        return;
+    };
+    if !list(p) {
+        p.art.cancel();
+        p.art.visible.clear();
+        p.art.cache.retain(&BTreeSet::new());
+        p.art.scanning = false;
+        let _ = arm(hwnd, p, 0);
+        return;
+    }
+    if p.art.editor.is_none() {
+        let n = l.music_count();
+        let first = p.view.current / n * n;
+        let count = p.view.rows.len().saturating_sub(first).min(n).min(CAPACITY);
+        let songs = || (first..first + count).filter_map(|i| p.view.song(&p.lib, i));
+        if count != p.art.visible.len()
+            || !songs().zip(&p.art.visible).all(|(s, r)| {
+                s.id == r.song.id && s.digest == r.song.digest && s.path == r.song.path
+            })
+        {
+            p.art.cancel();
+            let valid = songs()
+                .filter(|s| {
+                    p.art
+                        .visible
+                        .iter()
+                        .any(|r| s.id == r.song.id && s.digest == r.song.digest)
+                })
+                .map(|s| s.id)
+                .collect();
+            p.art.cache.retain(&valid);
+            let mut previous = std::mem::take(&mut p.art.visible);
+            p.art.visible = songs()
+                .map(|s| {
+                    if let Some(i) = previous.iter().position(|r| {
+                        s.id == r.song.id && s.digest == r.song.digest && s.path == r.song.path
+                    }) {
+                        previous.swap_remove(i)
+                    } else {
+                        Visible {
+                            song: s.clone(),
+                            mode: None,
+                            key: None,
+                            due: Instant::now(),
+                            failed: false,
+                        }
+                    }
+                })
+                .collect();
+        }
+    }
+    if let Err(e) = drive(hwnd, p) {
+        failed(hwnd, p, e);
+    }
+}
+
+pub(crate) fn force(hwnd: Handle, app: &mut App, l: &Layout) -> isize {
+    let Some(p) = &mut app.music else {
+        return 0;
+    };
+    if !list(p) || p.art.editor.is_some() || p.art.active.is_some() || p.art.visible.is_empty() {
+        return 0;
+    }
+    for r in &mut p.art.visible {
+        r.due = Instant::now();
+    }
+    sync(hwnd, app, l);
+    1
+}
+
+fn receive(hwnd: Handle, p: &mut Panel, l: &Layout, result: Answer) {
+    match result {
+        Answer::Page(rows) => {
+            for (id, result) in rows {
+                let Some(i) = p.art.visible.iter().position(|r| r.song.id == id) else {
+                    continue;
+                };
+                match result {
+                    Ok(c) => {
+                        if p.art.set(id, c) {
+                            let rect = l.cover_region(i);
+                            // SAFETY: InvalidateRect copies the rectangle synchronously.
+                            unsafe {
+                                InvalidateRect(hwnd, &rect, 0);
+                            }
+                        }
+                    }
+                    Err(_) => {
+                        let row = &mut p.art.visible[i];
+                        row.due = Instant::now() + Duration::from_secs(120);
+                        row.failed = true;
+                    }
+                }
+            }
+        }
+        Answer::Preview(candidate, dirty) => {
+            if let Some(e) = &mut p.art.editor {
+                e.draft = candidate;
+                e.loading = false;
+                e.dirty = dirty;
+                e.focus = if dirty { Apply } else { File };
+                p.notice("", false);
+                invalidate(hwnd);
+            }
+        }
+        Answer::Saved(c) => {
+            if let Some(e) = p.art.editor.take() {
+                p.art.set(e.song.id, c);
+                p.notice("Обложка сохранена. Ноты и название не изменились.", false);
+                invalidate(hwnd);
+            }
+        }
+    }
+}
+
+pub(crate) fn tick(hwnd: Handle, app: &mut App, l: &Layout) {
+    let Some(p) = &mut app.music else {
+        stop(hwnd);
+        return;
+    };
+    if p.art
+        .active
+        .as_ref()
+        .is_some_and(|a| a.thread.is_finished())
+    {
+        let task = p.art.active.take().unwrap();
+        let result = task.thread.join().unwrap_or_else(|_| Err(BAD.into()));
+        if !task.cancel.load(Ordering::Acquire) {
+            match result {
+                Ok(answer) => receive(hwnd, p, l, answer),
+                Err(e) => failed(hwnd, p, e),
+            }
+        }
+    }
+    sync(hwnd, app, l);
+}
+
+pub(super) fn open(p: &mut Panel, index: usize) -> Result<(), String> {
+    let song = p
+        .view
+        .song(&p.lib, index)
+        .ok_or("Выберите композицию.")?
+        .clone();
+    let row = p.art.visible.iter().find(|r| r.song.id == song.id);
+    let current = row.and_then(|r| r.mode);
+    let failed = row.is_some_and(|r| r.failed);
+    let draft = Candidate {
+        mode: current.unwrap_or_default(),
+        image: p.art.get(song.id).cloned(),
+        ..Candidate::default()
+    };
+    p.art.cancel();
+    p.art.editor = Some(Editor {
+        song: song.clone(),
+        draft,
+        dirty: false,
+        loading: false,
+        saving: false,
+        focus: File,
+    });
+    if current.is_none() || failed {
+        p.art.request(Work::Current(song));
+    }
+    Ok(())
+}
+
+fn act(hwnd: Handle, p: &mut Panel, ci: bool, b: Button) -> Result<(), String> {
+    let editor = p.art.editor.as_mut().unwrap();
+    if editor.saving {
+        return Ok(());
+    }
+    editor.focus = b;
+    p.message.clear();
+    p.error = false;
+    match b {
+        Cancel => {
+            p.art.cancel();
+            p.art.editor = None;
+        }
+        Hide => {
+            editor.draft = Candidate {
+                mode: Mode::Hidden,
+                ..Candidate::default()
+            };
+            editor.dirty = true;
+            editor.loading = false;
+            editor.focus = Apply;
+            p.art.cancel();
+        }
+        Auto => {
+            let song = editor.song.clone();
+            p.art.request(Work::Original(song));
+        }
+        Apply if editor.can_apply() => {
+            let job = Work::Save(editor.song.clone(), editor.draft.clone());
+            editor.saving = true;
+            p.art.request(job);
+        }
+        Apply => {}
+        File => {
+            if let Some(path) = document::pick_cover(hwnd, ci)? {
+                p.art.request(Work::Local(path));
+            }
+        }
+        Clipboard if ci => return Err("В тестовом режиме буфер обмена отключён.".into()),
+        Clipboard => p.art.request(Work::Paste(hwnd)),
+    }
+    Ok(())
+}
+
+pub(super) fn route(
+    hwnd: Handle,
+    p: &mut Panel,
+    ci: bool,
+    l: &Layout,
+    msg: u32,
+    wp: usize,
+    lp: isize,
+) -> bool {
+    let editor = p.art.editor.as_mut().unwrap();
+    let action = match msg {
+        0x10 => return editor.saving,
+        0x233 => {
+            let _ = document::music_drop(wp);
+            return true;
+        }
+        0x201 => l.cover_hit(lp as i16 as i32, (lp >> 16) as i16 as i32),
+        0x100 if lp & (1 << 30) == 0 => match wp {
+            27 => Some(Cancel),
+            13 | 32 => Some(editor.focus),
+            9 | 0x25..=0x28 => {
+                let order = [File, Clipboard, Hide, Auto, Cancel, Apply];
+                let i = order
+                    .iter()
+                    .position(|&a| a == editor.focus)
+                    .unwrap_or_default();
+                // SAFETY: query a modifier on the current keyboard thread.
+                let back = matches!(wp, 0x25 | 0x26) || wp == 9 && unsafe { GetKeyState(16) } < 0;
+                editor.focus = order[(i + if back { 5 } else { 1 }) % 6];
+                invalidate(hwnd);
+                None
+            }
+            _ => None,
+        },
+        0x100..=0x105 | 0x200..=0x20e | super::ime::CHARACTER => return true,
+        _ => return false,
+    };
+    if let Some(b) = action {
+        if let Err(e) = act(hwnd, p, ci, b) {
+            p.notice(e, true);
+        }
+        invalidate(hwnd);
+    }
+    true
+}

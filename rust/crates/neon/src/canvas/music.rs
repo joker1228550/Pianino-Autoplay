@@ -157,7 +157,13 @@ impl Layout {
         let n = self.music_count();
         let row = ((y - TOP) / HEIGHT) as usize;
         let i = p.view.current / n * n + row;
-        (row < n && i < p.view.rows.len()).then_some(if x < 82 { Mark(i) } else { Row(i) })
+        (row < n && i < p.view.rows.len()).then_some(if x < 80 {
+            Mark(i)
+        } else if x < 117 {
+            Cover(i)
+        } else {
+            Row(i)
+        })
     }
 }
 fn tail(text: &str, n: usize) -> String {
@@ -248,6 +254,7 @@ impl Canvas<'_> {
                 10,
                 if selected { 0x28274b } else { SURFACE },
             );
+            self.cover_tile(p, s.id, i, y, selected);
             self.round(49, y + 10, 18, 18, 5, if selected { CYAN } else { BORDER });
             if selected {
                 self.label((49, y + 19, 18), "✓", 13, 700, BG, 1)
@@ -255,7 +262,7 @@ impl Canvas<'_> {
                 self.round(50, y + 11, 16, 16, 4, SURFACE);
             }
             self.label(
-                (88, y + 19, w / 2 - 90),
+                (125, y + 19, w / 2 - 127),
                 &s.title,
                 15,
                 if selected { 700 } else { 600 },
@@ -295,6 +302,10 @@ impl Canvas<'_> {
         }
     }
     pub(super) fn music(&mut self, p: &Panel) {
+        if let Some(e) = &p.art.editor {
+            self.cover_editor(p, e);
+            return;
+        }
         let (w, h) = (self.layout.w, self.layout.h);
         if let Some(r) = &p.resume {
             self.resume(p, r);
@@ -392,6 +403,11 @@ impl Canvas<'_> {
             (
                 "Для перестановки отключите фильтры и сортировку по алфавиту.",
                 MUTED,
+            )
+        } else if matches!(p.focus, Cover(_)) {
+            (
+                "Enter   Изменить обложку      Tab   Следующее действие      Esc   Назад",
+                CYAN,
             )
         } else if let Some(title) = &active_set {
             (title.as_str(), CYAN)

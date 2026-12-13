@@ -17,6 +17,8 @@ use std::{
 };
 
 mod audit;
+mod codec;
+pub(crate) mod covers;
 mod resume;
 pub use audit::Audit;
 pub use resume::{Pane, ResumeAction};
@@ -65,6 +67,7 @@ pub enum Action {
     Remove,
     Undo,
     Open,
+    Cover(usize),
     Row(usize),
     Mark(usize),
 }
@@ -99,6 +102,7 @@ pub struct Card {
     pub tag_page: usize,
 }
 pub struct Panel {
+    pub art: covers::Art,
     pub resume: Option<Pane>,
     writer: Option<storage::Writer>,
     saves: usize,
@@ -210,6 +214,7 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
         return if k == 190 { 0 } else { -1 };
     };
     match k {
+        295..=303 => p.art.metric(k, p.view.selected(&p.lib)),
         288 => p.progress().map_or(0, |v| v.0 as isize),
         289 => p.progress().map_or(0, |v| v.1 as isize),
         291 => isize::from(p.message.starts_with("Добавлено или восстановлено  0.")),
@@ -323,6 +328,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         }
     };
     let mut p = Panel {
+        art: covers::Art::default(),
         resume: None,
         writer: None,
         saves: 0,
@@ -346,6 +352,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     };
     p.rebuild(None);
     app.music = Some(p);
+    covers::sync(hwnd, app, &client_layout(hwnd));
     app.hover = None;
     app.shifts = 0;
     sync_layer(hwnd, app);
@@ -538,6 +545,7 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
     invalidate(hwnd)
 }
 fn close(hwnd: Handle, app: &mut App) {
+    covers::stop(hwnd);
     stop_timer(hwnd);
     if let Some(s) = app.music.take().and_then(|p| p.scan) {
         s.cancelled.store(true, Ordering::Relaxed)
@@ -812,6 +820,9 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
             }
             p.focus = Row(p.view.current);
         }
+        Cover(i) => {
+            covers::open(p, i)?;
+        }
         Row(i) | Mark(i) => {
             // SAFETY: modifier query for a click or key in the foreground client.
             let (ctrl, shift) = unsafe { (GetKeyState(17) < 0, GetKeyState(16) < 0) };
@@ -928,6 +939,7 @@ fn key(p: &mut Panel, wp: usize, page: usize) -> Option<Action> {
                 Review,
                 Arrange,
                 Row(p.view.current),
+                Cover(p.view.current),
                 Insert,
                 Append,
                 Queue,
@@ -992,6 +1004,11 @@ pub(super) fn route(
     wp: usize,
     lp: isize,
 ) -> bool {
+    if let Some(p) = app.music.as_mut()
+        && p.art.editor.is_some()
+    {
+        return covers::route(hwnd, p, app.ci, l, msg, wp, lp);
+    }
     if app.music.as_ref().is_some_and(|p| p.resume.is_some()) {
         return resume::route(hwnd, app, l, msg, wp, lp);
     }

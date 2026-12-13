@@ -249,16 +249,13 @@ fn check_blob(bytes: &[u8], digest: [u8; 32], midi: bool) -> Result<(), String> 
     }
     Ok(())
 }
-mod image;
+pub(crate) mod image;
 
-fn sidecar(
-    lib: &Library,
-    song: &crate::library::Song,
-    files: &mut Files,
-    remaining: &mut usize,
-) -> Result<Track, String> {
+pub(crate) mod covers;
+
+fn attached_track(root: &Path, song: &crate::library::Song) -> Result<Track, String> {
     let Some(dir) = song.path.parent().filter(|d| {
-        d.parent() == Some(lib.directory())
+        d.parent() == Some(root)
             && d.file_name()
                 .and_then(|n| n.to_str())
                 .is_some_and(|s| s.starts_with("pn-import-"))
@@ -269,28 +266,54 @@ fn sidecar(
     if song.path.file_stem() != Some(base.as_ref()) {
         return Ok(Track::default());
     }
+    covers::require_dir(dir)?;
     let data = read(&dir.join(format!("{base}.info")), 16 * MIB)?;
     let mut single = manifest::parse(&data)?;
     if single.tracks.len() != 1 || !single.groups.is_empty() {
         return Err(BAD.into());
     }
-    let mut track = single.tracks.pop().unwrap();
+    let track = single.tracks.pop().unwrap();
     if track.digest != song.digest {
         return Err(BAD.into());
     }
-    track.id = base[..32].into();
-    if let Some(hash) = track.cover {
-        let bytes = read(
-            &dir.join(format!("{base}.image")),
-            (*remaining).min(2 * MIB),
-        )?;
-        *remaining -= bytes.len();
-        check_blob(&bytes, hash, false)?;
+    Ok(track)
+}
+
+fn attached_cover(
+    song: &crate::library::Song,
+    hash: [u8; 32],
+    limit: usize,
+) -> Result<Vec<u8>, String> {
+    let bytes = read(&song.path.with_extension("image"), limit.min(2 * MIB))?;
+    check_blob(&bytes, hash, false)?;
+    Ok(bytes)
+}
+
+fn sidecar(
+    lib: &Library,
+    song: &crate::library::Song,
+    files: &mut Files,
+    remaining: &mut usize,
+) -> Result<Track, String> {
+    let mut track = attached_track(lib.directory(), song)?;
+    track.id = hex(&song.digest[..16]);
+    // Always authenticate the original attachment, even while hidden.
+    let mut image = track
+        .cover
+        .map(|hash| attached_cover(song, hash, *remaining))
+        .transpose()?;
+    if let Some(local) = covers::override_for(lib.directory(), song)? {
+        image = local.bytes;
+        track.set_cover_override(image.as_deref().map(sha256));
+    }
+    if let Some(bytes) = image {
+        *remaining = remaining.checked_sub(bytes.len()).ok_or(SIZE)?;
         files.insert(cover_key(&track), bytes);
     }
     if let Some(hash) = track.original
         && !files.contains_key(&original_key(&hash))
     {
+        let dir = song.path.parent().ok_or(BAD)?;
         let bytes = read(
             &dir.join(format!("original-{}.mid", hex(&hash))),
             (*remaining).min(128 * MIB),
@@ -343,7 +366,6 @@ pub fn export(
             read(&s.path, remaining.min(32 * MIB)).map_err(|why| format!("{} — {why}", s.title))?;
         remaining -= data.len();
         let mut t = sidecar(lib, s, &mut files, &mut remaining)?;
-        t.id = hex(&s.digest[..16]);
         t.set_library_title(&s.title);
         t.ext = s
             .path

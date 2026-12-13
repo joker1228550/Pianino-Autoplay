@@ -101,6 +101,7 @@ public sealed class PianinoWindowProbe {
             throw new InvalidOperationException("Child did not answer overlay query " + msg);
         return unchecked((int)result.ToInt64());
     }
+    public int RefreshCovers() { return Query(0x8159, new IntPtr(1), 0); }
     public int Practice(int metric, int pitch = 0) {
         return Query(0x8152, new IntPtr(metric), pitch);
     }
@@ -5503,6 +5504,8 @@ Version: 3.2
     . "$PSScriptRoot/library_drop.ps1"
     Test-PianinoLibraryDrop
     Test-PianinoLibraryChoice
+    . "$PSScriptRoot/library_covers.ps1"
+    Test-PianinoLibraryCovers
 
     # M1.41. Four launches share only this test library and its queue.
     $qRoot=[IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Проверка очереди')).FullName
