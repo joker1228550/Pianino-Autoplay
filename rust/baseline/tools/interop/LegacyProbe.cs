@@ -133,6 +133,11 @@ internal static class LegacyProbe
         }
         Check(before.SequenceEqual(Snapshot(root)), "Rejected Neon 2 archive changed profile files");
         CheckLibrary(library, workspace, metadata, source);
+        // Exercise the pinned legacy writer, not a hand-authored repeat flag.
+        library.SetPlaybackOptions(PlaylistRepeatMode.One, true);
+        library = new PlaylistLibrary(paths.Playlist);
+        Check(library.Repeat == "One" && library.Shuffle, "Playback options not persisted");
+        CheckLibrary(library, workspace, metadata, source);
         LibraryBundleService.ExportAsync(output, library, workspace, library.Entries, metadata, request, Token)
             .GetAwaiter().GetResult();
         var saved = Manifest(output);

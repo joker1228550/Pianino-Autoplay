@@ -18,6 +18,7 @@ PINS = {
     "Core/WorkspaceStorage.cs": "ce33a1637807c0da3e9b94ce721fcd40b2a53376ad5599a7d4c4cee13d7f0398",
     "Core/WorkspaceMigration3174.cs": "2c12f1ba7beddabeea5dc4129b147138cc8c0ea9764b23ef4f9913d83508ac50",
     "GUI/StudioHotkeyDefaults31710.cs": "132cc66095e52905e825b3e7288497eb86968555b024e181553fb0e732f5156e",
+    "Core/PlaylistPlaybackOrder.cs": "78d40e80e65d9823ae20a574ccab247f2ecf93660895d7feb06e255a482eebb6",
 }
 PROBE = """using System;
 using System.Globalization;
@@ -167,6 +168,33 @@ def verify_native_map(native, candidate, receipt):
     require(lines[cursor:] == ["deferred_sha256=" + h for h in outside], "Deferred hash set differs")
     return {"map_sha256": digest(data), "mapped_songs": len(tracks),
             "mapped_collections": len(groups), "deferred_hashes": len(outside)}
+
+
+def verify_settings_review(native, candidate, repeat, shuffle):
+    raw = (candidate / "settings-review.v1").read_bytes()
+    require(raw == (native / "settings-review.v1").read_bytes(), "Settings ledger changed")
+    candidate_marker = (candidate / "candidate.manifest").read_text(encoding="utf-8").splitlines()
+    marker = (native / "native.manifest").read_text(encoding="utf-8").splitlines()
+    require(candidate_marker[0] == "PIANINO-INACTIVE-REVISION-3" and
+            marker[0] == "PIANINO-NATIVE-LIBRARY-3", "Missing settings-aware revisions")
+    require(f"settings_review.sha256={digest(raw)}; bytes={len(raw)}" in candidate_marker and
+            f"settings.sha256={digest(raw)}" in marker, "Unbound settings ledger")
+    lines = raw.decode("utf-8").splitlines()
+    require(lines[0] == "PIANINO-SETTINGS-REVIEW-1", "Unknown settings ledger")
+    pairs = dict(line.split("=", 1) for line in lines[1:])
+    require(len(pairs) == len(lines) - 1 and
+            pairs["scope"] == "shortcuts-and-empty-queue-options", "Invalid settings scope")
+    require(pairs["playback"] == f"{repeat};shuffle={int(shuffle)}" and
+            pairs["active-jobs"] == "excluded" and pairs["remaining-profile-data"] == "deferred",
+            "Playback disposition changed")
+    require(all("PN_SECRET_SENTINEL" not in line and "PN_CORPUS_SECRET" not in line and
+                "PN_PRIVATE" not in line and "PN_UNKNOWN" not in line for line in lines),
+            "Private values or unknown names exposed")
+    queue = (native / "Music/queue.pnq").read_bytes()
+    body = b"PNQUEUE1" + struct.pack("<IQQBB", 0, 0, 0, {"None": 0, "One": 1, "All": 2}[repeat], int(shuffle))
+    require(queue == body + hashlib.sha256(body).digest(), "Not an empty queue with exact preferences")
+    return {"settings_sha256": digest(raw), "empty_queue_sha256": digest(queue),
+            "repeat": repeat, "shuffle": shuffle, "active_jobs_transferred": False}, pairs
 
 
 def run(root, exe):

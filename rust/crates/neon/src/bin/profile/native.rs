@@ -189,7 +189,13 @@ fn inspect(
     music_files.confirm_with(&music_guard, Some(&folder), None)?;
     let mut assets = destination::Files::default();
     let mut budget = LIMIT
-        .checked_sub((keys.len() + index.len() + mapping.as_ref().map_or(0, Vec::len)) as u64)
+        .checked_sub(
+            (keys.len()
+                + index.len()
+                + mapping.as_ref().map_or(0, Vec::len)
+                + review.as_ref().map_or(0, Vec::len)
+                + queue.as_ref().map_or(0, Vec::len)) as u64,
+        )
         .ok_or(BAD)?;
     let mut actual = HashSet::new();
     for entry in fs::read_dir(&dir).map_err(|_| BAD)? {

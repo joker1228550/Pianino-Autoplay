@@ -6,7 +6,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-from profile_plan import command, digest, fingerprint, native_receipt, require, revision_receipt, settings, snapshot, verify_native_map
+from profile_plan import command, digest, fingerprint, native_receipt, require, revision_receipt, settings, snapshot, verify_native_map, verify_settings_review
 
 
 def switch_report(text, generation, current, previous):
@@ -106,7 +106,12 @@ def run(exe, work):
     require(not settings_path.exists(), "Unexpected legacy settings file")
     settings_path.write_bytes(settings("3.18.7.0", dict(
         StartHotkey="F2", PauseHotkey="F3", StopHotkey="F4",
-        PauseHotkeyMigrationVersion31710="1", GetSongBpmApiKey="PN_SECRET_SENTINEL")))
+        PauseHotkeyMigrationVersion31710="1", GetSongBpmApiKey="PN_SECRET_SENTINEL",
+        SingleKeyHoldMs="35", ChordInternalDelayMs="6", LoopEnabled="True",
+        KeyboardMode="ReliableInput", TempoChangesExplicitlyAllowed="False",
+        MidiOctaveOffset="-2", DraftNotation="PN_PRIVATE_NOTATION",
+        LastSongSource="PN_PRIVATE_PATH", MidiOutputDeviceName="PN_PRIVATE_DEVICE",
+        PN_UNKNOWN_FIELD="PN_PRIVATE_UNKNOWN")))
     before = snapshot(profile)
     args = [exe, profile / "app", profile / "local", "--profile", profile,
             "--settings", source, "--playlist", playlist, "--logs", profile / "logs",
@@ -189,6 +194,16 @@ def run(exe, work):
     require((native / "Music/music.pnlib").read_bytes().startswith(b"PNMUSIC5"), "Not native index")
     command([exe, "--materialize-library", candidate, receipt, native], 3)
     mapping = verify_native_map(native, candidate, receipt)
+    preferences, fields = verify_settings_review(native, candidate, "One", True)
+    for key, value in {
+        "SingleKeyHoldMs": "review:35", "ChordInternalDelayMs": "review:6",
+        "LoopEnabled": "review:true", "KeyboardMode": "review:ReliableInput",
+        "TempoChangesExplicitlyAllowed": "review:false", "MidiOctaveOffset": "review:-2",
+        "GetSongBpmApiKey": "excluded-secret", "DraftNotation": "deferred-private",
+        "LastSongSource": "deferred-private", "MidiOutputDeviceName": "deferred-device",
+        "unknown": "1",
+    }.items():
+        require(fields.get(key) == value, "Settings disposition differs: " + key)
     native_snapshot = snapshot(native)
     moved = work / "Native-moved"
     native.rename(moved)
@@ -196,6 +211,16 @@ def run(exe, work):
     require(snapshot(moved) == native_snapshot, "Native readback changed files")
     command([exe, "--check-native", moved, "0" * 64], 3)
     require(verify_native_map(moved, candidate, receipt) == mapping, "Mapping changed after move")
+    require(verify_settings_review(moved, candidate, "One", True)[0] == preferences,
+            "Settings changed after move")
+    for path in [moved / "settings-review.v1", moved / "Music/queue.pnq"]:
+        saved = path.read_bytes()
+        damaged = bytearray(saved)
+        damaged[-1] ^= 1
+        path.write_bytes(damaged)
+        command([exe, "--check-native", moved, native_hash], 3)
+        path.write_bytes(saved)
+        command([exe, "--check-native", moved, native_hash], 0)
     map_path = moved / "migration-map.v1"
     saved_map = map_path.read_bytes()
     map_path.write_bytes(saved_map.replace(b"members=-", b"members=1", 1))
@@ -217,7 +242,8 @@ def run(exe, work):
     switching = switch_lab(exe, work, candidate, receipt, moved, native_hash)
     require(snapshot(candidate) == staged and snapshot(profile) == before and not target.exists(),
             "Switching changed original or active profile")
-    return {"schema": "pianino.profile-disk-proof.v1", **switching, **mapping, "map_tamper_refused": True, "commit": os.environ.get("GITHUB_SHA"),
+    return {"schema": "pianino.profile-disk-proof.v1", **switching, **mapping, **preferences, "map_tamper_refused": True,
+            "settings_and_queue_tamper_refused": True, "commit": os.environ.get("GITHUB_SHA"),
             "plan_sha256": sha, "archive_sha256": digest(archive.read_bytes()),
             "revision_sha256": receipt, "readback": True, "tamper_refused": True,
             "native_sha256": native_hash, "native_relocated": True, "native_tamper_refused": True,
@@ -231,4 +257,5 @@ if __name__ == "__main__":
     with output.open("x", encoding="utf-8") as file:
         json.dump(proof, file, ensure_ascii=False, indent=2)
         file.write("\n")
+    print("M1_PROFILE_SETTINGS_PASS empty queue One/shuffle, redacted ledger, tamper refusal")
     print("M1_PROFILE_DISK_PASS 2 songs, 2 collections, exact attachments, unchanged source")

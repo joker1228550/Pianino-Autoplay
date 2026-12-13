@@ -12,7 +12,7 @@ import sys
 import tempfile
 import zipfile
 
-from profile_plan import digest, fingerprint, native_receipt, require, revision_receipt, settings, snapshot, verify_native_map
+from profile_plan import digest, fingerprint, native_receipt, require, revision_receipt, settings, snapshot, verify_native_map, verify_settings_review
 
 RUST = Path(__file__).resolve().parents[2]
 ARCHIVES = {
@@ -90,7 +90,7 @@ def make_fixture(work, rows, sources):
         {"Id": "3" * 32, "Name": "Пауза", "EntryIds": []},
     ]
     (playlist / "library.json").write_text(json.dumps({
-        "Version": 1, "LegacyImported": True, "Repeat": "None", "Shuffle": False,
+        "Version": 1, "LegacyImported": True, "Repeat": "All", "Shuffle": False,
         "Entries": entries, "Trash": [],
     }, ensure_ascii=False), encoding="utf-8")
     (playlist / "workspace.json").write_text(json.dumps({
@@ -165,6 +165,8 @@ def run(archive, exe):
             run_cli([exe, "--materialize-library", candidate, receipt, native], 0), native)
         require(snapshot(candidate) == staged and not target.exists(), "Native materialization changed candidate")
         mapping = verify_native_map(native, candidate, receipt)
+        preferences, fields = verify_settings_review(native, candidate, "All", False)
+        require(fields["GetSongBpmApiKey"] == "excluded-secret", "Secret not classified")
         require(mapping["mapped_songs"] == 128 and mapping["mapped_collections"] == 3 and
                 mapping["deferred_hashes"] == 0, "Incomplete stock ID map")
         native_snapshot = snapshot(native)
@@ -173,6 +175,8 @@ def run(archive, exe):
         run_cli([exe, "--check-native", moved, native_hash], 0)
         require(snapshot(moved) == native_snapshot, "Native readback changed files")
         require(verify_native_map(moved, candidate, receipt) == mapping, "Relocated map changed")
+        require(verify_settings_review(moved, candidate, "All", False)[0] == preferences,
+                "Relocated settings changed")
         env = dict(os.environ, PIANINO_INTEROP_DIR=str(work), PIANINO_INTEROP_PHASE="corpus")
         rust = subprocess.run(
             ["cargo", "test", "--release", "--frozen", "-p", "pianino-neon", "--bin",
@@ -188,7 +192,7 @@ def run(archive, exe):
         require(digest(archive.read_bytes()) == archive_sha, "Reference archive changed")
         return {
             "schema": "pianino.profile-corpus-proof.v1", "commit": os.environ.get("GITHUB_SHA"),
-            **mapping,
+            **mapping, **preferences,
             "source_archive_sha256": archive_sha, "plan_sha256": sha,
             "candidate_sha256": archive_hash, "revision_sha256": receipt,
             "native_sha256": native_hash, "native_relocated": True,
