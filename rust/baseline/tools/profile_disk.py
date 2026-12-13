@@ -280,6 +280,74 @@ def recovery_offer(exe, work, native, native_hash, profile, rows, native_id, fir
             "recovery_applied": True, "recovery_manual_versions": 2}
 
 
+def draft_recovery(exe, work):
+    source = work / "draft-fixture"
+    draft = source / "draft"
+    versions = source / "versions"
+    original = snapshot(source)
+    out = work / "Draft-recovered"
+    plan = [exe, "--plan-legacy-draft", draft]
+
+    def receipt(report):
+        hashes = re.findall(r"^Черновики SHA-256: ([0-9a-f]{64})$", report, re.MULTILINE)
+        require(len(hashes) == 1 and "PN_PRIVATE_DRAFT_SOURCE" not in report
+                and "Черновик 🎹" not in report, "Missing receipt or leaked draft text")
+        return hashes[0]
+
+    report = command(plan, 0)
+    expected = receipt(report)
+    require("primary=converted-separate-midi" in report and "backup=converted" in report,
+            "Wrong primary/backup conversion")
+    stage = [exe, "--stage-legacy-draft", draft]
+    command([*stage, "0" * 64, out], 3)
+    require(not out.exists(), "Wrong confirmation created an archive")
+    command([*stage, expected, out], 0)
+    command([exe, "--check-legacy-draft", out, expected], 0)
+    for name, origin in (("primary.json", "previous-studio.json"),
+                         ("backup.json", "previous-studio.json.bak")):
+        require((out / name).read_bytes() == (draft / origin).read_bytes(),
+                "Legacy envelope bytes changed")
+    primary = json.loads((out / "primary.json").read_bytes())
+    snap = json.loads(primary["Snapshot"])
+    require(digest(primary["Snapshot"].encode("utf-8")) == primary["Sha256"],
+            "Original .NET Snapshot hash mismatch")
+    data = (out / "primary.pianino").read_bytes()
+    require(data.startswith(b"PNPROJ05") and
+            snap["RawNotation"].encode("utf-8") in data and
+            (out / "primary-midi.pianino").is_file() and (out / "backup.pianino").is_file(),
+            "Missing exact raw text or separate MIDI")
+    saved = snapshot(out)
+    command([*stage, expected, out], 3)
+    require(snapshot(out) == saved, "Repeated recovery changed existing output")
+    # Use the exact selected index ID and verify its signature independently.
+    index = json.loads((versions / "history.json").read_bytes())
+    selected = index[0]
+    hist = work / "Version-recovered"
+    hplan = [exe, "--plan-legacy-version", versions, selected["Id"], "primary"]
+    hstage = [exe, "--stage-legacy-version", versions, selected["Id"], "primary"]
+    hsha = receipt(command(hplan, 0))
+    command([*hstage, hsha, hist], 0)
+    require(digest((hist / "primary.json").read_bytes()) == selected["Signature"].lower()
+            and (hist / "history-index.json").read_bytes() == (versions / "history.json").read_bytes(),
+            "Selected history version differs")
+    command([exe, "--check-legacy-draft", hist, hsha], 0)
+    command([exe, "--plan-legacy-version", versions, "../outside", "primary"], 3)
+    require(snapshot(source) == original, "Draft recovery wrote source")
+    unavailable = work / "Draft-unavailable"
+    source.rename(unavailable)
+    command([exe, "--check-legacy-draft", out, expected], 0)
+    command([exe, "--check-legacy-draft", hist, hsha], 0)
+    target = hist / "primary.pianino"
+    raw = target.read_bytes()
+    target.write_bytes(raw[:-1] + bytes([raw[-1] ^ 1]))
+    command([exe, "--check-legacy-draft", hist, hsha], 3)
+    target.write_bytes(raw)
+    command([exe, "--check-legacy-draft", hist, hsha], 0)
+    print("M1_DRAFT_ARCHIVE_PASS actual .NET writer, raw notation, separate MIDI, primary/backup, indexed history, detached readback")
+    return {"draft_archive": True, "draft_raw_sha256": digest(snap["RawNotation"].encode("utf-8")),
+            "draft_sha256": expected, "selected_version_sha256": hsha, "draft_source_unchanged": True}
+
+
 def run(exe, work, first_start_root=None):
     first_start_root = first_start_root or work / "FirstStart"
     profile = work / "profile"
@@ -433,7 +501,8 @@ def run(exe, work, first_start_root=None):
                               switching["first_start_native_sha256"], profile, rows, first_id, first_start_root)
     require(snapshot(candidate) == staged and snapshot(profile) == before and not target.exists(),
             "Switching changed original or active profile")
-    return {"schema": "pianino.profile-disk-proof.v1", **switching, **mapping, **preferences, **recovery, "map_tamper_refused": True,
+    drafts = draft_recovery(exe, work)
+    return {"schema": "pianino.profile-disk-proof.v1", **switching, **mapping, **preferences, **recovery, **drafts, "map_tamper_refused": True,
             "settings_and_queue_tamper_refused": True, "commit": os.environ.get("GITHUB_SHA"),
             "plan_sha256": sha, "archive_sha256": digest(archive.read_bytes()),
             "revision_sha256": receipt, "readback": True, "tamper_refused": True,

@@ -254,6 +254,15 @@ impl<'a> Reader<'a> {
         Ok(())
     }
 
+    /// Validate one value and retain its original UTF-8 representation.
+    /// Used to preserve the exact nested legacy SongDocument in recovery.
+    pub fn raw_value(&mut self) -> Read<&'a str> {
+        self.space();
+        let initial = self.rest;
+        self.skip(0)?;
+        Ok(&initial[..initial.len() - self.remaining()])
+    }
+
     pub fn skip(&mut self, depth: usize) -> Read<()> {
         if depth >= 32 {
             return Err("Слишком глубокая вложенность JSON");

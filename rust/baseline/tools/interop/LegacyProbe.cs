@@ -149,6 +149,30 @@ internal static class LegacyProbe
         // Exact legacy sheet bytes, independent primary/backup fixtures.
         File.Copy(library.ResolvePath(entries[0]), Path.Combine(paths.Settings, "lastsession.autoplay"));
         File.Copy(library.ResolvePath(entries[1]), Path.Combine(paths.Settings, "lastsession.autoplay.bak"));
+        // Actual DraftHistory and StudioVersionHistory writer, outside the
+        // normal migration profile. Keep an incomplete Unicode raw draft.
+        string draftFixture = Path.Combine(Path.GetDirectoryName(root), "draft-fixture");
+        var draftHistory = new DraftHistory(Path.Combine(draftFixture, "draft"));
+        var versions = new StudioVersionHistory(Path.Combine(draftFixture, "versions"));
+        var initialDraft = new StudioDraft {
+            Document = SongDocumentCodec.Load(library.ResolvePath(entries[0])),
+            RawNotation = "tu", HasRawDraft = false, Title = "Первый черновик",
+            Source = "C:/PN_PRIVATE_DRAFT_SOURCE/old.mid"
+        };
+        using (var staged = draftHistory.Stage(initialDraft, Token)) staged.Commit();
+        versions.Save(initialDraft, "Старая версия", Token);
+        var rawDraft = new StudioDraft {
+            Document = SongDocumentCodec.Load(library.ResolvePath(entries[1])),
+            RawNotation = "; Черновик 🎹\r\n[tu", HasRawDraft = true,
+            Title = "Несохранённый текст", Source = "C:/PN_PRIVATE_DRAFT_SOURCE/raw.mid",
+            ManualMidiBackup = initialDraft.Document,
+            ManualMidiPlaylistPath = "C:/PN_PRIVATE_DRAFT_SOURCE/old.mid"
+        };
+        using (var staged = draftHistory.Stage(rawDraft, Token)) staged.Commit();
+        var row = versions.Save(rawDraft, "Вручную", Token);
+        Check(row != null && draftHistory.Load().HasRawDraft &&
+            draftHistory.Load().RawNotation == rawDraft.RawNotation && versions.List().Count == 2,
+            "Legacy draft/history writer did not persist");
         LibraryBundleService.ExportAsync(output, library, workspace, library.Entries, metadata, request, Token)
             .GetAwaiter().GetResult();
         var saved = Manifest(output);

@@ -1,0 +1,555 @@
+//! Detached recovery of the actual .NET DraftEnvelope v1 and an explicitly
+//! selected StudioVersionHistory row. No legacy paths or tasks are executed.
+//! Original primary/backup envelopes are always retained, including damage.
+use super::{destination, first_start, hex, probe, revision_check};
+use crate::{
+    State, bundle, checked_path,
+    notes::{Book, writing::Input},
+    state, verify,
+};
+use pianino_midi::{
+    legacy::JsonReader as Reader,
+    project_file::{self, sha256, writing},
+};
+use std::{
+    collections::{BTreeMap, HashSet},
+    fmt::Write,
+    fs,
+    path::Path,
+};
+
+const HEADER: &str = "PIANINO-LEGACY-DRAFT-1";
+const MARKER: &str = "draft.manifest";
+const LIMIT: u64 = 128 * 1024 * 1024;
+const INDEX_LIMIT: u64 = 1024 * 1024;
+const BAD: &str = "Черновик или история прежней версии не подтверждены.";
+type Result<T> = std::result::Result<T, String>;
+type Parsed<T> = std::result::Result<T, &'static str>;
+type Files = BTreeMap<String, Vec<u8>>;
+
+#[derive(Clone)]
+enum Origin {
+    Previous,
+    History { id: String, backup: bool },
+}
+
+impl Origin {
+    fn new(choice: Option<(&str, &str)>) -> Result<Self> {
+        let Some((id, kind)) = choice else {
+            return Ok(Self::Previous);
+        };
+        if !valid_id(id) || !matches!(kind, "primary" | "backup") {
+            return Err(BAD.into());
+        }
+        Ok(Self::History {
+            id: id.into(),
+            backup: kind == "backup",
+        })
+    }
+
+    fn text(&self) -> String {
+        match self {
+            Self::Previous => "previous".into(),
+            Self::History { id, backup } => {
+                let kind = if *backup { "backup" } else { "primary" };
+                format!("history:{kind}:{id}")
+            }
+        }
+    }
+
+    fn parse(value: &str) -> Result<Self> {
+        if value == "previous" {
+            return Ok(Self::Previous);
+        }
+        let mut fields = value.split(':');
+        match (fields.next(), fields.next(), fields.next(), fields.next()) {
+            (Some("history"), Some(kind), Some(id), None) => Self::new(Some((id, kind))),
+            _ => Err(BAD.into()),
+        }
+    }
+}
+
+fn valid_id(id: &str) -> bool {
+    id.len() == 32
+        && id
+            .bytes()
+            .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+}
+
+fn read(path: &Path, limit: u64) -> Result<Vec<u8>> {
+    Ok(verify::read_stable_limited(
+        &probe(path.to_owned(), "legacy-draft"),
+        limit,
+    )?)
+}
+
+fn optional(path: &Path, limit: u64) -> Result<Option<Vec<u8>>> {
+    match state(path) {
+        State::Missing => Ok(None),
+        State::File(n) if n <= limit => read(path, limit).map(Some),
+        _ => Err(BAD.into()),
+    }
+}
+
+fn text(bytes: &[u8]) -> Parsed<&str> {
+    std::str::from_utf8(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes)).map_err(|_| BAD)
+}
+
+struct Draft {
+    document: String,
+    manual: Option<String>,
+    raw: String,
+    has_raw: bool,
+}
+
+fn decode(bytes: &[u8]) -> Parsed<Draft> {
+    // .NET hashes the UTF-8 of the decoded Snapshot string. Re-serializing
+    // that string as JSON would reject legitimate older member order.
+    let mut r = Reader::new(text(bytes)?);
+    let mut snapshot = None;
+    let mut signature = None;
+    r.object(&["Version", "Snapshot", "Sha256"], |r, field| {
+        match field {
+            "Version" if r.number()? == "1" => (),
+            "Version" => return Err(BAD),
+            "Snapshot" => snapshot = Some(r.string()?.into_owned()),
+            "Sha256" => signature = Some(revision_check::hash(&r.string()?)?),
+            _ => return Err(BAD),
+        }
+        Ok(())
+    })?;
+    r.finish()?;
+    let snapshot = snapshot.ok_or(BAD)?;
+    if sha256(snapshot.as_bytes()) != signature.ok_or(BAD)? {
+        return Err(BAD);
+    }
+    let mut r = Reader::new(&snapshot);
+    let mut draft = Draft {
+        document: String::new(),
+        manual: None,
+        raw: String::new(),
+        has_raw: false,
+    };
+    r.object(&["Document", "RawNotation", "HasRawDraft"], |r, field| {
+        match field {
+            "Document" => draft.document = r.raw_value()?.into(),
+            "ManualMidiBackup" => {
+                if !r.null() {
+                    draft.manual = Some(r.raw_value()?.into());
+                }
+            }
+            "RawNotation" => draft.raw = r.string()?.into_owned(),
+            "HasRawDraft" => draft.has_raw = r.boolean()?,
+            // Metadata is retained in the exact outer archive; it is never
+            // a filename, a source to open, an execution profile or action.
+            "Title" | "PlaylistPath" | "Source" | "Kind" | "CustomizedPauses"
+            | "ManualMidiPlaylistPath" => {
+                if !r.null() {
+                    r.string()?;
+                }
+            }
+            _ => return Err(BAD),
+        }
+        Ok(())
+    })?;
+    r.finish()?;
+    if !draft.document.starts_with('{')
+        || draft.manual.as_ref().is_some_and(|doc| !doc.starts_with('{'))
+    {
+        return Err(BAD);
+    }
+    Ok(draft)
+}
+
+fn score(document: &str) -> Result<Vec<u8>> {
+    let data = format!("Version: 3.2\n{document}\n").into_bytes();
+    let book = Book::read(Path::new("legacy.autoplay"), &data)?;
+    if book.project.sheet().is_none() || book.project.bytes() != data {
+        return Err(BAD.into());
+    }
+    let project = book.recovery_bytes()?;
+    let Input::Score(restored) = Book::recover_copy(Path::new("restored.pianino"), &project)? else {
+        return Err(BAD.into());
+    };
+    if restored.project.bytes() != data || restored.recovery_bytes()? != project {
+        return Err(BAD.into());
+    }
+    Ok(project)
+}
+
+fn raw_draft(raw: String) -> Option<writing::Draft> {
+    if raw.len() > pianino_midi::notation::MAX_BYTES
+        || raw
+            .chars()
+            .any(|c| c.is_control() && !matches!(c, '\r' | '\n' | '\t'))
+    {
+        return None;
+    }
+    Some(writing::Draft {
+        text: raw,
+        anchor: 0,
+        caret: 0,
+        top: 0,
+        resume: true,
+    })
+}
+
+fn checked_text(
+    source: Option<&[u8]>,
+    draft: &writing::Draft,
+) -> Result<Vec<u8>> {
+    let bytes = match source {
+        Some(source) => writing::encode(source, None, draft)?,
+        None => writing::encode_loose(draft)?,
+    };
+    match Book::recover_copy(Path::new("restored.pianino"), &bytes)? {
+        Input::Score(book) if source.is_some() => {
+            let envelope = writing::open(&bytes)?.ok_or(BAD)?;
+            if envelope.draft != *draft
+                || envelope.source != source.ok_or(BAD)?
+                || book.text.as_ref().is_none_or(|e| e.pad.text() != draft.text)
+            {
+                return Err(BAD.into());
+            }
+        }
+        Input::Draft(editor) if source.is_none() => {
+            if editor.pad.text() != draft.text
+                || writing::open_loose(&bytes)?.ok_or(BAD)?.0 != *draft
+            {
+                return Err(BAD.into());
+            }
+        }
+        _ => return Err(BAD.into()),
+    }
+    Ok(bytes)
+}
+
+fn convert(data: &[u8], slot: &str, files: &mut Files) -> &'static str {
+    let Ok(draft) = decode(data) else {
+        return "review-envelope";
+    };
+    let mut review = false;
+    let mut separate = false;
+    let project = score(&draft.document).ok();
+    if draft.has_raw {
+        let raw = raw_draft(draft.raw);
+        match (&project, raw) {
+            (Some(source), Some(raw)) => {
+                if let Ok(bytes) = checked_text(Some(source), &raw) {
+                    files.insert(format!("{slot}.pianino"), bytes);
+                } else {
+                    files.insert(format!("{slot}-score.pianino"), source.clone());
+                    review = true;
+                }
+            }
+            (None, Some(raw)) => {
+                if let Ok(bytes) = checked_text(None, &raw) {
+                    files.insert(format!("{slot}-text.pianino"), bytes);
+                }
+                review = true;
+            }
+            (Some(source), None) => {
+                files.insert(format!("{slot}-score.pianino"), source.clone());
+                review = true;
+            }
+            (None, None) => review = true,
+        }
+    } else if let Some(project) = project {
+        files.insert(format!("{slot}.pianino"), project);
+    } else {
+        review = true;
+    }
+    if let Some(manual) = draft.manual {
+        if let Ok(project) = score(&manual) {
+            // A legacy MIDI backup is a different document, not necessarily
+            // a native text projection. Never forge a Return MIDI association.
+            files.insert(format!("{slot}-midi.pianino"), project);
+            separate = true;
+        } else {
+            review = true;
+        }
+    }
+    match (review, separate) {
+        (true, _) => "review-document",
+        (false, true) => "converted-separate-midi",
+        (false, false) => "converted",
+    }
+}
+
+fn index_row(bytes: &[u8], id: &str) -> Parsed<(u64, [u8; 32])> {
+    let mut r = Reader::new(text(bytes)?);
+    let mut found = None;
+    let mut ids = HashSet::new();
+    r.array(|r| {
+        if ids.len() >= 1000 {
+            return Err(BAD);
+        }
+        let mut row_id = String::new();
+        let mut size = 0;
+        let mut hash = [0; 32];
+        r.object(&["Id", "DocumentKey", "Signature", "Bytes"], |r, key| {
+            match key {
+                "Id" => row_id = r.string()?.into_owned(),
+                "DocumentKey" => {
+                    revision_check::hash(&r.string()?.to_ascii_lowercase())?;
+                }
+                "Signature" => hash = revision_check::hash(&r.string()?.to_ascii_lowercase())?,
+                "Bytes" => size = r.number()?.parse::<u64>().map_err(|_| BAD)?,
+                _ => r.skip(1)?,
+            }
+            Ok(())
+        })?;
+        if !valid_id(&row_id) || size == 0 || size > LIMIT || !ids.insert(row_id.clone()) {
+            return Err(BAD);
+        }
+        if row_id == id {
+            found = Some((size, hash));
+        }
+        Ok(())
+    })?;
+    r.finish()?;
+    found.ok_or(BAD)
+}
+
+struct Archive {
+    files: Files,
+    manifest: Vec<u8>,
+}
+
+impl Archive {
+    fn build(
+        origin: &Origin,
+        primary: Option<Vec<u8>>,
+        backup: Option<Vec<u8>>,
+        index: Option<Vec<u8>>,
+    ) -> Result<Self> {
+        if primary.is_none() && backup.is_none() {
+            return Err("Нет черновиков для сохранения.".into());
+        }
+        let mut files = Files::new();
+        match (origin, index) {
+            (Origin::Previous, None) => (),
+            (Origin::History { id, .. }, Some(index)) => {
+                let (size, signature) = index_row(&index, id)?;
+                let primary = primary.as_ref().ok_or(BAD)?;
+                if primary.len() as u64 != size || sha256(primary) != signature {
+                    return Err("Версия не совпадает с выбранной записью истории.".into());
+                }
+                files.insert("history-index.json".into(), index);
+            }
+            _ => return Err(BAD.into()),
+        }
+        let mut manifest = format!("{HEADER}\norigin={}\n", origin.text());
+        for (slot, source) in [("primary", primary), ("backup", backup)] {
+            let status = if let Some(data) = source {
+                let status = convert(&data, slot, &mut files);
+                files.insert(format!("{slot}.json"), data);
+                status
+            } else {
+                "missing"
+            };
+            writeln!(manifest, "{slot}={status}").unwrap();
+        }
+        for (name, data) in &files {
+            writeln!(manifest, "file={name};{};{}", data.len(), hex(&sha256(data))).unwrap();
+        }
+        manifest.push_str("activation=none\nscope=detached-recovery\n");
+        Ok(Self {
+            files,
+            manifest: manifest.into_bytes(),
+        })
+    }
+
+    fn source(root: &Path, origin: &Origin) -> Result<Self> {
+        checked_path(root)?;
+        let guard = destination::Directory::acquire(root)?;
+        let (folder, index) = match origin {
+            Origin::Previous => (root.to_owned(), None),
+            Origin::History { id, backup } => {
+                let name = if *backup { "history.json.bak" } else { "history.json" };
+                (root.join(id), Some(read(&root.join(name), INDEX_LIMIT)?))
+            }
+        };
+        let directory = destination::Directory::acquire(&folder)?;
+        let primary = optional(&folder.join("previous-studio.json"), LIMIT)?;
+        let backup = optional(&folder.join("previous-studio.json.bak"), LIMIT)?;
+        directory.check()?;
+        guard.check()?;
+        Self::build(origin, primary, backup, index)
+    }
+
+    fn verify(&self, output: &Path, marked: bool) -> Result<()> {
+        let dir = destination::Directory::acquire(output)?;
+        let mut inventory = destination::Files::default();
+        for (name, data) in &self.files {
+            inventory.record(name, data)?;
+        }
+        if marked {
+            inventory.record(MARKER, &self.manifest)?;
+        }
+        inventory.confirm_with(&dir, None, None)?;
+        Ok(())
+    }
+}
+
+pub(super) fn plan(root: &Path, choice: Option<(&str, &str)>) -> Result<()> {
+    let origin = Origin::new(choice)?;
+    let archive = Archive::source(root, &origin)?;
+    print!("{}", std::str::from_utf8(&archive.manifest).map_err(|_| BAD)?);
+    println!("Черновики SHA-256: {}", hex(&sha256(&archive.manifest)));
+    println!("Только предложение. Источник не изменён.");
+    Ok(())
+}
+
+pub(super) fn stage(
+    root: &Path,
+    choice: Option<(&str, &str)>,
+    expected: &str,
+    output: &Path,
+) -> Result<()> {
+    first_start::isolated(output)?;
+    checked_path(root)?;
+    first_start::outside_lab(root, output)?;
+    if state(output) != State::Missing {
+        return Err("Нужен новый каталог для восстановления черновика.".into());
+    }
+    let origin = Origin::new(choice)?;
+    let archive = Archive::source(root, &origin)?;
+    if sha256(&archive.manifest) != revision_check::hash(expected)? {
+        return Err("Предложение изменилось. Повторите план.".into());
+    }
+    let parent = destination::Directory::acquire(output.parent().ok_or(BAD)?)?;
+    fs::create_dir(output).map_err(|_| BAD)?;
+    let dir = destination::Directory::acquire(output)?;
+    for (name, data) in &archive.files {
+        parent.check()?;
+        dir.check()?;
+        bundle::create(&output.join(name), data)?;
+    }
+    archive.verify(output, false)?;
+    let manifest = archive.manifest;
+    drop(archive.files);
+    if Archive::source(root, &origin)?.manifest != manifest {
+        return Err("Источник изменился. Копия не готова.".into());
+    }
+    parent.check()?;
+    dir.check()?;
+    bundle::create(&output.join(MARKER), &manifest)?;
+    check(output, expected)?;
+    println!("Созданы отдельные копии. Автоматического восстановления и проигрывания нет.");
+    Ok(())
+}
+
+pub(super) fn check(output: &Path, expected: &str) -> Result<()> {
+    checked_path(output)?;
+    let dir = destination::Directory::acquire(output)?;
+    let manifest = read(&output.join(MARKER), 8192)?;
+    if sha256(&manifest) != revision_check::hash(expected)? {
+        return Err(BAD.into());
+    }
+    let mut lines = text(&manifest)?.lines();
+    if lines.next() != Some(HEADER) {
+        return Err(BAD.into());
+    }
+    let origin = Origin::parse(lines.next().and_then(|s| s.strip_prefix("origin=")).ok_or(BAD)?)?;
+    let index = match &origin {
+        Origin::Previous => None,
+        Origin::History { .. } => Some(read(&output.join("history-index.json"), INDEX_LIMIT)?),
+    };
+    let archive = Archive::build(
+        &origin,
+        optional(&output.join("primary.json"), LIMIT)?,
+        optional(&output.join("backup.json"), LIMIT)?,
+        index,
+    )?;
+    if archive.manifest != manifest {
+        return Err(BAD.into());
+    }
+    archive.verify(output, true)?;
+    dir.check()?;
+    println!("Архив черновиков проверен, рабочий профиль не изменён.");
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn quote(value: &str) -> String {
+        let mut out = String::from("\"");
+        for c in value.chars() {
+            match c {
+                '"' => out.push_str("\\\""),
+                '\\' => out.push_str("\\\\"),
+                '\r' => out.push_str("\\r"),
+                '\n' => out.push_str("\\n"),
+                '\t' => out.push_str("\\t"),
+                _ => out.push(c),
+            }
+        }
+        out.push('"');
+        out
+    }
+
+    fn fixture(raw: &str) -> Vec<u8> {
+        let document = include_str!("../../../../../fixtures/t08-tail.autoplay")
+            .split_once('\n')
+            .unwrap()
+            .1
+            .trim();
+        let snapshot = format!(
+            "{{\"Document\":{document},\"HasRawDraft\":true,\"RawNotation\":{},\"ManualMidiBackup\":{document},\"Source\":\"C:/not-opened/secret.mid\"}}",
+            quote(raw)
+        );
+        format!(
+            "{{\"Sha256\":\"{}\",\"Snapshot\":{},\"Version\":1}}",
+            hex(&sha256(snapshot.as_bytes())),
+            quote(&snapshot)
+        )
+        .into_bytes()
+    }
+
+    #[test]
+    fn exact_raw_text_and_original_midi_backup_are_independent() {
+        let raw = "; Кириллица 🎹\r\n[tu";
+        let primary = fixture(raw);
+        let archive = Archive::build(
+            &Origin::Previous,
+            Some(primary.clone()),
+            Some(b"damaged".to_vec()),
+            None,
+        )
+        .unwrap();
+        assert_eq!(archive.files["primary.json"], primary);
+        assert_eq!(archive.files["backup.json"], b"damaged");
+        assert!(!archive.files.contains_key("backup.pianino"));
+        let doc = writing::open(&archive.files["primary.pianino"])
+            .unwrap()
+            .unwrap();
+        assert_eq!(doc.draft.text, raw);
+        assert!(doc.draft.resume && doc.active.is_none());
+        assert!(archive.files.contains_key("primary-midi.pianino"));
+        let marker = text(&archive.manifest).unwrap();
+        assert!(marker.contains("primary=converted-separate-midi\n"));
+        assert!(marker.contains("backup=review-envelope\n"));
+        assert!(!marker.contains("secret.mid") && !marker.contains(raw));
+    }
+
+    #[test]
+    fn changed_snapshot_and_unindexed_versions_are_not_trusted() {
+        let data = fixture("[tu");
+        let corrupt = text(&data).unwrap().replace("[tu", "[op");
+        assert!(decode(corrupt.as_bytes()).is_err());
+        let id = "a".repeat(32);
+        let index = format!(
+            "[{{\"Id\":\"{id}\",\"Signature\":\"{}\",\"DocumentKey\":\"{}\",\"Bytes\":{}}}]",
+            hex(&sha256(&data)).to_uppercase(),
+            "b".repeat(64),
+            data.len()
+        );
+        let origin = Origin::new(Some((&id, "primary"))).unwrap();
+        assert!(Archive::build(&origin, Some(data.clone()), None, Some(index.clone().into_bytes())).is_ok());
+        assert!(Archive::build(&origin, Some(corrupt.into_bytes()), None, Some(index.into_bytes())).is_err());
+        assert!(Origin::new(Some(("../outside", "primary"))).is_err());
+    }
+}
