@@ -1,6 +1,9 @@
 //! Materialize only the explicitly indexed library, into a new detached
 //! directory. Never edit the legacy source, active index or launcher settings.
-use super::{comparable, destination, directory_identity, hex, probe, provenance, revision_check, settings_review};
+use super::{
+    comparable, destination, directory_identity, hex, probe, provenance, revision_check,
+    settings_review,
+};
 use crate::{
     State, bundle, checked_path,
     library::{Library, migration::Snapshot},
@@ -92,7 +95,8 @@ fn inspect(
     } else {
         None
     };
-    let queue = review.as_deref()
+    let queue = review
+        .as_deref()
         .map(settings_review::Review::parse)
         .transpose()?
         .map(|r| r.queue())

@@ -120,7 +120,12 @@ pub(super) fn stage(
         shortcuts.len()
     );
     root_files.record(super::settings_review::NAME, &review)?;
-    write_new(destination, &identity, super::settings_review::NAME, &review)?;
+    write_new(
+        destination,
+        &identity,
+        super::settings_review::NAME,
+        &review,
+    )?;
     writeln!(
         &mut manifest,
         "settings_review.sha256={}; bytes={}",

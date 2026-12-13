@@ -65,8 +65,14 @@ const FIELDS: &[(&str, Kind)] = &[
 fn release_ok(s: &str) -> bool {
     matches!(
         s,
-        "3.18.4" | "3.18.4.0" | "3.18.5" | "3.18.5.0"
-            | "3.18.6" | "3.18.6.0" | "3.18.7" | "3.18.7.0"
+        "3.18.4"
+            | "3.18.4.0"
+            | "3.18.5"
+            | "3.18.5.0"
+            | "3.18.6"
+            | "3.18.6.0"
+            | "3.18.7"
+            | "3.18.7.0"
     )
 }
 
@@ -109,9 +115,9 @@ fn valid_disposition(kind: Kind, text: &str) -> bool {
     match kind {
         Kind::Integer(..) | Kind::Boolean | Kind::KeyboardMode => {
             text == "review-invalid"
-                || text.strip_prefix("review:").is_some_and(|value| {
-                    canonical_review(kind, value).as_deref() == Some(value)
-                })
+                || text
+                    .strip_prefix("review:")
+                    .is_some_and(|value| canonical_review(kind, value).as_deref() == Some(value))
         }
         _ => disposition(kind, "") == text,
     }
@@ -279,11 +285,15 @@ impl Review {
         let playback = Playback::parse(field(lines.next(), "playback=")?)?;
         let fields = FIELDS
             .iter()
-            .map(|(name, _)| {
-                field(lines.next(), &format!("{name}=")).map(str::to_owned)
-            })
+            .map(|(name, _)| field(lines.next(), &format!("{name}=")).map(str::to_owned))
             .collect::<Result<Vec<_>, _>>()?;
-        let result = Self { release, backup, unknown, playback, fields };
+        let result = Self {
+            release,
+            backup,
+            unknown,
+            playback,
+            fields,
+        };
         if result.encode()? != bytes {
             return Err(BAD);
         }
@@ -304,8 +314,14 @@ impl Review {
             "Сведения настроек: playback={}; неизвестно={}; безопасные предложения={}; требуют проверки={}",
             self.playback.text(),
             self.unknown,
-            self.fields.iter().filter(|v| v.starts_with("review:")).count(),
-            self.fields.iter().filter(|v| *v == "review-invalid").count()
+            self.fields
+                .iter()
+                .filter(|v| v.starts_with("review:"))
+                .count(),
+            self.fields
+                .iter()
+                .filter(|v| *v == "review-invalid")
+                .count()
         )
     }
 }
@@ -322,12 +338,22 @@ mod tests {
 
     #[test]
     fn redacts_private_values_and_retains_only_bounded_scalar_proposals() {
-        let data = settings(r#"{"SingleKeyHoldMs":" 025 ","ChordInternalDelayMs":"-1","AutoMidiOctave":"TRUE","MidiOctaveOffset":"-3","KeyboardMode":"ReliableInput","GetSongBpmApiKey":"SECRET","DraftNotation":"PRIVATE_NOTES","LastSongSource":"PRIVATE_PATH","MidiOutputDeviceName":"DEVICE_ID","PRIVATE_UNKNOWN_KEY":"VALUE"}"#);
-        let index = br#"{"Version":1,"Entries":[],"LegacyImported":true,"Repeat":"One","Shuffle":true}"#;
+        let data = settings(
+            r#"{"SingleKeyHoldMs":" 025 ","ChordInternalDelayMs":"-1","AutoMidiOctave":"TRUE","MidiOctaveOffset":"-3","KeyboardMode":"ReliableInput","GetSongBpmApiKey":"SECRET","DraftNotation":"PRIVATE_NOTES","LastSongSource":"PRIVATE_PATH","MidiOutputDeviceName":"DEVICE_ID","PRIVATE_UNKNOWN_KEY":"VALUE"}"#,
+        );
+        let index =
+            br#"{"Version":1,"Entries":[],"LegacyImported":true,"Repeat":"One","Shuffle":true}"#;
         let review = Review::build(data.as_bytes(), true, Some(index)).unwrap();
         let raw = review.encode().unwrap();
         let text = std::str::from_utf8(&raw).unwrap();
-        for secret in ["SECRET", "PRIVATE_NOTES", "PRIVATE_PATH", "DEVICE_ID", "PRIVATE_UNKNOWN_KEY", "VALUE"] {
+        for secret in [
+            "SECRET",
+            "PRIVATE_NOTES",
+            "PRIVATE_PATH",
+            "DEVICE_ID",
+            "PRIVATE_UNKNOWN_KEY",
+            "VALUE",
+        ] {
             assert!(!text.contains(secret));
         }
         assert!(text.contains("SingleKeyHoldMs=review:25\n"));
@@ -337,7 +363,10 @@ mod tests {
         assert!(text.contains("KeyboardMode=review:ReliableInput\n"));
         assert!(text.contains("unknown=1\n"));
         assert_eq!(Review::parse(&raw).unwrap(), review);
-        assert_eq!(review.queue().unwrap().unwrap(), Queue::migration_preferences(Repeat::One, true).unwrap());
+        assert_eq!(
+            review.queue().unwrap().unwrap(),
+            Queue::migration_preferences(Repeat::One, true).unwrap()
+        );
         let invalid = text.replace("review:25", "review:25000");
         assert!(Review::parse(invalid.as_bytes()).is_err());
         let invalid = text.replace("review:25", "review:025");
@@ -347,10 +376,17 @@ mod tests {
     #[test]
     fn unknown_playback_policy_is_deferred_and_no_queue_is_inferred() {
         let data = settings("{}");
-        let index = br#"{"Version":1,"Entries":[],"LegacyImported":true,"Repeat":"Future","Shuffle":true}"#;
+        let index =
+            br#"{"Version":1,"Entries":[],"LegacyImported":true,"Repeat":"Future","Shuffle":true}"#;
         let review = Review::build(data.as_bytes(), false, Some(index)).unwrap();
         assert_eq!(review.playback, Playback::Review);
         assert!(review.queue().unwrap().is_none());
-        assert!(Review::build(data.as_bytes(), false, None).unwrap().queue().unwrap().is_none());
+        assert!(
+            Review::build(data.as_bytes(), false, None)
+                .unwrap()
+                .queue()
+                .unwrap()
+                .is_none()
+        );
     }
 }
