@@ -13,9 +13,13 @@ def part(name, first, stop):
     return text[pos:text.index(stop, pos)]
 
 
+def variants(source, kind):
+    body = part("win/" + source + ".rs", "pub enum " + kind, "\n}\n")
+    return "#[derive(Clone, Copy, Debug, PartialEq, Eq)]\n" + body + "\n}"
+
+
 def controls(name, start, stop, source=None, action="Action"):
-    actions = part("win/" + (source or name) + ".rs", "pub enum " + action, "\n}\n")
-    actions = "#[derive(Clone, Copy, Debug, PartialEq, Eq)]\n" + actions + "\n}"
+    actions = variants(source or name, action)
     methods = part("canvas/" + name + ".rs", start, stop)
     return f"mod {name} {{ use super::Layout; use {action}::*; " + actions + methods
 
@@ -34,6 +38,9 @@ def main():
             (HERE / "playlist.rs").read_text(encoding="utf-8"), "}",
             controls("sets", "const TOP:", "impl Canvas", "music/sets", "SetAction"),
             (HERE / "sets.rs").read_text(encoding="utf-8"), "}",
+            controls("transfer", "const TOP:", "impl Canvas", "music/transfer", "Command"),
+            variants("music/transfer", "Stage"),
+            (HERE / "transfer.rs").read_text(encoding="utf-8"), "}",
             controls("versions", "const FIRST:", "impl Canvas"),
             "impl Panel {" + part("win/versions.rs", "    pub fn first(", "    fn notice(") + "}",
             (HERE / "versions.rs").read_text(encoding="utf-8"), "}",

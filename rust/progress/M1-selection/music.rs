@@ -46,9 +46,16 @@ pub fn check(l: &Layout) -> usize {
                     hits += 1;
                 };
                 let buttons = l.music_buttons(&p);
-                for action in [All, Reset, Details, Review, Sets] {
+                for action in [All, Reset, Details, Review, Sets, Archive] {
                     assert_eq!(buttons.iter().any(|b| b.0 == action), p.name.is_none());
                 }
+                // Keep a direct route to import even in an empty library.
+                // The ZIP target sits between append and queue in the minimum client.
+                point(608, 32, p.name.is_none().then_some(Archive));
+                point(558, 32, None);
+                point(658, 32, None);
+                point(608, 10, None);
+                point(608, 54, None);
                 for (a, x, y, w, _) in buttons {
                     let dy = if matches!(a, All | Reset | Details | Review) {
                         10

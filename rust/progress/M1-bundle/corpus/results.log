@@ -1,0 +1,13 @@
+Full sha256=3c532b2b9b9389c502b44921d883938f0dd7cabeb89c25cf06d22156179000a5
+selection_while_filtered.zip tracks=1 source_bytes=350374 notes=855 sets=2
+shown.zip tracks=51 source_bytes=23249534 notes=96652 sets=2
+all.pianino.zip tracks=128 source_bytes=42838423 notes=217065 sets=3
+empty_export=rejected
+stream.zip tracks=128 source_bytes=42838423 notes=217065 sets=3 deflate_with_descriptor=129
+fresh added=128 existing=0 local_conflicts=0 new_sets=3
+occupied added=51 existing=0 local_conflicts=0 new_sets=2
+occupied added=77 existing=51 local_conflicts=1 new_sets=1
+occupied added=0 existing=128 local_conflicts=1 new_sets=0
+damaged_last_member=rejected repeated_import_unchanged=true original_paths_unavailable=true
+again.zip tracks=128 source_bytes=42838423 notes=217065 sets=3
+identical_reexport=true bytes=42946797 sha256=d29d056c0e8f9631b1906391efc610b14d041986d16695b949be47a3c80e63e4

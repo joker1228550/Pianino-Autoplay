@@ -1,0 +1,4775 @@
+{
+  "commit": "193d47dcff972fbda02c04adcfffbfaaa398e962",
+  "runs": {
+    "build": 49045068711,
+    "windows": 49045068837
+  },
+  "artifact": 16647665017,
+  "artifact_sha256": "c52ab99886459a1ede9fc33c86c093ae15a5259326a942d031ac79bad640fbe3",
+  "tests_per_profile": {
+    "windows": 505,
+    "ubuntu": 452
+  },
+  "window_check_sha256": "2f63580cec8d9d941d4c833ba4ac3cce3d6b172f1e6925c8eaab9305f96fa9d1",
+  "captures": 199,
+  "client": 186,
+  "hud": 13,
+  "exits_ok": 95,
+  "wav_same_as_M1_23": {
+    "neon-etude.wav": "147b8e7e5f4cef3dd073af25190ca679bc36330e886beb123afbb5c693231e65",
+    "return.wav": "b81c710471b0175c37685f7b1e0bba1ba421dd2b0590c7325ff47542da72d358",
+    "guide.wav": "ae059a15fd47cc32b6bc6c85a536e5c33413867393a1666fd4a2c15854cb97b5",
+    "part.wav": "cd69c30627fc15b9154cd27a7c1405066119d3044417b5418df54c9c35301c40",
+    "sound-dusk.wav": "b74c42f899feb09fddfb81def85eb41ceb7c94c57e8673b1e25c6e2a75f7c1d4"
+  },
+  "prepared_midi_sha256": "9fbd55b0bc5a3a133a7be867bd02f2c3b96ef7b04218a674df7f8631f6edd161",
+  "images": {
+    "bundle-conflict.png": "161c2e476b078eeb269c03233ea781f6a8c63b51ebfd530d724278626d03bce6",
+    "bundle-full.png": "f2b796ece0c15d146cdd9cc3683a482ad5d32c132a58829c9c06919ea8da0b02",
+    "bundle-import.png": "63b0eecc81ac38d7280796908977b9667590521ac969f3386be0c1891dc45329",
+    "bundle-rejected.png": "f757a9a2d5e58276a04a09a09683f821fa7d778147d4c06b5683680918164f9b",
+    "bundle-report.png": "7090282160e71e334515db9596ca1c3c183caf3a571f70d790d1592a5ed4ba5c",
+    "bundle-shown.png": "fff15bd655a22820f1ec4cc20b29a7705b50c5195a27c3f0af7f6d8371f23f57"
+  },
+  "exe_sha256": "964a2958cc7483325977e8c2ac07bb0d99270d3d1bdd3778cfecd4416070532b",
+  "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+  "physical_input": false,
+  "physical_sound": false,
+  "clipped_prints": 0,
+  "black_margin_prints": 0,
+  "workspace": {
+    "native_picker": false,
+    "source_sha256": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+    "idle_count": 1,
+    "named_sha256": "b8a5041cc78738aec8cf02da431af1babdd277aee948153d17539cc7c043d2b8",
+    "close_sha256": "1e3c8b3fcbcd2c1c0b1b793ceb0db995bb318b62f7865c07e9e059be05e1290a",
+    "protected_sha256": "68fedb2bf2e9e7e5dc4629558ab571ee0bcf9b3f926547b993a5d333bfbfa350",
+    "exported_midi_sha256": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+    "layers_sha256": "10e740739c30973e7cfe0f85b9005c235d22acaf90237a1a4333d83230181709",
+    "checks": 91,
+    "clean_exits": 5
+  },
+  "library": {
+    "source_sha256": {
+      "Мои композиции\\01 Этюд.mid": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+      "Мои композиции\\02 Архив.autoplay": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+      "Мои композиции\\03 Буквы.txt": "6f64280a51df63e962c74a8d3717c58454310f0f98b221fd828c9d8ee49ba46d",
+      "Мои композиции\\04 Архив дубль.autoplay": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15",
+      "05 Новинка.mid": "17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421",
+      "06 Повреждение.mid": "74931df2eb07d43c9705ddd7eae9edcd0af17cda5d3683dcd6bd0cbe190a47bb"
+    },
+    "native_picker": false,
+    "folder_files": 4,
+    "distinct": 3,
+    "unchanged_on_duplicate": true,
+    "before_removal_sha256": "9ac31f968bc8ae24b59ec210af7040b12e1532008fb22f9f7330bd688f643779",
+    "removed_sha256": "8c905414fc140dfab7c8e6730a31aa0208c8c3d2a16f1bc4fcafad8d870bfd68",
+    "after_undo_sha256": "9ac31f968bc8ae24b59ec210af7040b12e1532008fb22f9f7330bd688f643779",
+    "after_rejection_sha256": "9ac31f968bc8ae24b59ec210af7040b12e1532008fb22f9f7330bd688f643779",
+    "checks": 115,
+    "clean_exits": 3
+  },
+  "queue": {
+    "source_sha256": {
+      "01 Этюд.mid": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+      "02 Закат.mid": "17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421",
+      "03 Архив.autoplay": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    "order": [
+      3,
+      1,
+      2
+    ],
+    "duration_ms_Build": 18570,
+    "protected_sha256": "94fbaa3ffb1fcce7909c2686060c5e545bcd35ec50bd9e7267f600e2c307a991",
+    "paused_frame": 29488,
+    "shuffled": [
+      3,
+      2,
+      1
+    ],
+    "duration_ms_Resume": 21070,
+    "resumed_frame": 38640,
+    "duration_ms_normal": 20670,
+    "natural_transition_ms": 2161,
+    "escape_frame": 12359,
+    "duration_ms_Offline": 20670,
+    "duration_ms_Remap": 18570,
+    "checks": 174,
+    "clean_exits": 4
+  },
+  "metadata": {
+    "source_sha256": {
+      "01 Этюд.mid": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+      "02 Закат.mid": "17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421",
+      "03 Архив.autoplay": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    "before_removal_sha256": "920be63aa7dac89cad5f0c9db5dca7f062eba1bf4a03ed47f884d8bb6db6441d",
+    "removed_sha256": "8380772aead9d5817cb76a35416894d0a75450b9d99264a0ab60bf0f33b73fec",
+    "after_undo_sha256": "920be63aa7dac89cad5f0c9db5dca7f062eba1bf4a03ed47f884d8bb6db6441d",
+    "checks": 245,
+    "clean_exits": 3
+  },
+  "sets": {
+    "source_sha256": {
+      "01 Этюд.mid": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+      "02 Закат.mid": "17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421",
+      "03 Архив.autoplay": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    "before_transfer_sha256": "a8f1d66918c2ef15f3a395fa58426808400d71b527ba5999caf6a1ef1e9bb5fb",
+    "after_undo_sha256": "a8f1d66918c2ef15f3a395fa58426808400d71b527ba5999caf6a1ef1e9bb5fb",
+    "checks": 186,
+    "clean_exits": 3
+  },
+  "bundle": {
+    "source_sha256": {
+      "01 Этюд.mid": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+      "02 Закат.mid": "17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421",
+      "03 Архив.autoplay": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    "native_picker": false,
+    "shown_sha256": "623535d29f497d0ca7ac0b118b3d72f1c731698b02b2388391571ff7d4b17e99",
+    "full_sha256": "9815cc5986710f559bbe8f3386d4a0ccf042c4c39d75ae7a25ed61e9f70a5d9a",
+    "report_sha256": "ed82dca036ec00167e8a41fe7ea04149cadbd4577405f4f77823b2235c21362c",
+    "checks": 113,
+    "clean_exits": 5
+  },
+  "workspace_checks": [
+    {
+      "step": "History Draft starts without dialog",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History empty studio list",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History isolated profile",
+      "metric": 181,
+      "value": 0
+    },
+    {
+      "step": "History F2 stays in list",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History independent draft",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "History dirty after keyboard input",
+      "metric": 165,
+      "value": 0
+    },
+    {
+      "step": "History invalid chord selected",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "History bracket caret",
+      "metric": 163,
+      "value": 25
+    },
+    {
+      "step": "History autosave leaves draft dirty",
+      "metric": 165,
+      "value": 0
+    },
+    {
+      "step": "History dirty text opens list",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History naming active",
+      "metric": 183,
+      "value": 1
+    },
+    {
+      "step": "History IME keeps naming open",
+      "metric": 183,
+      "value": 1
+    },
+    {
+      "step": "History IME cannot touch underlying text",
+      "metric": 162,
+      "value": 26
+    },
+    {
+      "step": "History name accepted",
+      "metric": 183,
+      "value": 0
+    },
+    {
+      "step": "History newest version selected",
+      "metric": 182,
+      "value": 0
+    },
+    {
+      "step": "History name saved without error",
+      "metric": 184,
+      "value": 0
+    },
+    {
+      "step": "History corrupt payload refused",
+      "metric": 184,
+      "value": 1
+    },
+    {
+      "step": "History corrupt version keeps panel open",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History Esc returns to editor",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History Esc exact draft",
+      "metric": 162,
+      "value": 26
+    },
+    {
+      "step": "History Esc exact caret",
+      "metric": 163,
+      "value": 25
+    },
+    {
+      "step": "History Esc original selection",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "History manual version leaves dirty indicator",
+      "metric": 165,
+      "value": 0
+    },
+    {
+      "step": "History original undo still works",
+      "metric": 162,
+      "value": 25
+    },
+    {
+      "step": "History original redo still works",
+      "metric": 162,
+      "value": 26
+    },
+    {
+      "step": "History corrected before closing",
+      "metric": 162,
+      "value": 29
+    },
+    {
+      "step": "History Restore starts without dialog",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History studio list after restart",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History End selects oldest",
+      "metric": 182,
+      "value": 3
+    },
+    {
+      "step": "History Up moves one row",
+      "metric": 182,
+      "value": 2
+    },
+    {
+      "step": "History after restart list reflects disk",
+      "metric": 181,
+      "value": 4
+    },
+    {
+      "step": "History after restart selection",
+      "metric": 182,
+      "value": 1
+    },
+    {
+      "step": "History occupied destination refused",
+      "metric": 184,
+      "value": 1
+    },
+    {
+      "step": "History conflict keeps panel open",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History old studio survives conflict",
+      "metric": 70,
+      "value": 6
+    },
+    {
+      "step": "History another independent draft",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "History newer unsaved text",
+      "metric": 162,
+      "value": 10
+    },
+    {
+      "step": "History newer draft opens list",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History F5 cannot close panel",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History F5 does not audition the draft",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "History dirty editor list reflects disk",
+      "metric": 181,
+      "value": 5
+    },
+    {
+      "step": "History dirty editor selection",
+      "metric": 182,
+      "value": 2
+    },
+    {
+      "step": "History Enter restores and closes panel",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History Restore standalone draft",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "History Restore no Enter leakage",
+      "metric": 162,
+      "value": 26
+    },
+    {
+      "step": "History Restore caret",
+      "metric": 163,
+      "value": 25
+    },
+    {
+      "step": "History Restore selected bracket",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "History Restore exact syntax error",
+      "metric": 164,
+      "value": 24
+    },
+    {
+      "step": "History Restore clean restored file",
+      "metric": 165,
+      "value": 1
+    },
+    {
+      "step": "History Restore no audition",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "History Reopen starts without dialog",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History Reopen standalone draft",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "History Reopen no Enter leakage",
+      "metric": 162,
+      "value": 26
+    },
+    {
+      "step": "History Reopen caret",
+      "metric": 163,
+      "value": 25
+    },
+    {
+      "step": "History Reopen selected bracket",
+      "metric": 167,
+      "value": 1
+    },
+    {
+      "step": "History Reopen exact syntax error",
+      "metric": 164,
+      "value": 24
+    },
+    {
+      "step": "History Reopen clean restored file",
+      "metric": 165,
+      "value": 1
+    },
+    {
+      "step": "History Reopen no audition",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "History restored draft can open history",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History protected text list reflects disk",
+      "metric": 181,
+      "value": 7
+    },
+    {
+      "step": "History protected text selection",
+      "metric": 182,
+      "value": 1
+    },
+    {
+      "step": "History newer text brought back",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History protected text length",
+      "metric": 162,
+      "value": 10
+    },
+    {
+      "step": "History protected text caret",
+      "metric": 163,
+      "value": 10
+    },
+    {
+      "step": "History protection keeps new path clean",
+      "metric": 165,
+      "value": 1
+    },
+    {
+      "step": "History Layers starts without dialog",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History MIDI projection",
+      "metric": 160,
+      "value": 1
+    },
+    {
+      "step": "History applied projection",
+      "metric": 70,
+      "value": 8
+    },
+    {
+      "step": "History retained MIDI layer",
+      "metric": 161,
+      "value": 1
+    },
+    {
+      "step": "History projected text reopened",
+      "metric": 160,
+      "value": 1
+    },
+    {
+      "step": "History layers open version panel",
+      "metric": 180,
+      "value": 1
+    },
+    {
+      "step": "History layers naming",
+      "metric": 183,
+      "value": 1
+    },
+    {
+      "step": "History layers named",
+      "metric": 183,
+      "value": 0
+    },
+    {
+      "step": "History layers newest row",
+      "metric": 182,
+      "value": 0
+    },
+    {
+      "step": "History layers restored by mouse",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History Layers editor reopened",
+      "metric": 160,
+      "value": 1
+    },
+    {
+      "step": "History Layers attached to MIDI",
+      "metric": 175,
+      "value": 0
+    },
+    {
+      "step": "History Layers exact draft",
+      "metric": 162,
+      "value": 68
+    },
+    {
+      "step": "History Layers exact cursor",
+      "metric": 163,
+      "value": 16
+    },
+    {
+      "step": "History Layers last applied notes",
+      "metric": 70,
+      "value": 8
+    },
+    {
+      "step": "History Layers source still available",
+      "metric": 161,
+      "value": 1
+    },
+    {
+      "step": "History Layers no playback",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "History LayersReopen starts without dialog",
+      "metric": 180,
+      "value": 0
+    },
+    {
+      "step": "History LayersReopen editor reopened",
+      "metric": 160,
+      "value": 1
+    },
+    {
+      "step": "History LayersReopen attached to MIDI",
+      "metric": 175,
+      "value": 0
+    },
+    {
+      "step": "History LayersReopen exact draft",
+      "metric": 162,
+      "value": 68
+    },
+    {
+      "step": "History LayersReopen exact cursor",
+      "metric": 163,
+      "value": 16
+    },
+    {
+      "step": "History LayersReopen last applied notes",
+      "metric": 70,
+      "value": 8
+    },
+    {
+      "step": "History LayersReopen source still available",
+      "metric": 161,
+      "value": 1
+    },
+    {
+      "step": "History LayersReopen no playback",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "History return to original six notes",
+      "metric": 70,
+      "value": 6
+    }
+  ],
+  "library_checks": [
+    {
+      "step": "Library Import panel open",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Library Import no pending import",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Library private index is empty",
+      "metric": 191,
+      "value": 0
+    },
+    {
+      "step": "Library three distinct inputs",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Library folder validation completed",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Library all formats visible",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Library import did not switch score",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Library duplicate batch finished",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Library no duplicate rows",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Library first row focused",
+      "metric": 194,
+      "value": 0
+    },
+    {
+      "step": "Library rename starts",
+      "metric": 199,
+      "value": 1
+    },
+    {
+      "step": "Library rename committed",
+      "metric": 199,
+      "value": 0
+    },
+    {
+      "step": "Library rename did not open file",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Library sort keeps focus on same song",
+      "metric": 194,
+      "value": 2
+    },
+    {
+      "step": "Library last sorted row focused",
+      "metric": 194,
+      "value": 2
+    },
+    {
+      "step": "Library one favorite",
+      "metric": 195,
+      "value": 1
+    },
+    {
+      "step": "Library favorites filter",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Library sorted favorite is renamed MIDI",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Library unmatched phrase",
+      "metric": 192,
+      "value": 0
+    },
+    {
+      "step": "Library empty result clears hidden selections",
+      "metric": 193,
+      "value": 0
+    },
+    {
+      "step": "Library Esc retains favorites",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Library both filters removed",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Library select all visible songs",
+      "metric": 193,
+      "value": 3
+    },
+    {
+      "step": "Library inactive reset retains selected group",
+      "metric": 193,
+      "value": 3
+    },
+    {
+      "step": "Library group survives return to insertion order",
+      "metric": 193,
+      "value": 3
+    },
+    {
+      "step": "Library second select all clears group",
+      "metric": 193,
+      "value": 0
+    },
+    {
+      "step": "Library single result for янтарный",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Library favorites intersect search for янтарный",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Library only visible selection for янтарный",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Library uncheck visible only for янтарный",
+      "metric": 193,
+      "value": 0
+    },
+    {
+      "step": "Library recheck visible only for янтарный",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Library one click clears both filters for янтарный",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Library one selection after clearing янтарный",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Library single result for архив",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Library favorites intersect search for архив",
+      "metric": 192,
+      "value": 0
+    },
+    {
+      "step": "Library only visible selection for архив",
+      "metric": 193,
+      "value": 0
+    },
+    {
+      "step": "Library uncheck visible only for архив",
+      "metric": 193,
+      "value": 0
+    },
+    {
+      "step": "Library recheck visible only for архив",
+      "metric": 193,
+      "value": 0
+    },
+    {
+      "step": "Library one click clears both filters for архив",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Library one selection after clearing архив",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Library alphabetical order restored",
+      "metric": 194,
+      "value": 2
+    },
+    {
+      "step": "Library selection intact after sorting",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Library two selected rows",
+      "metric": 193,
+      "value": 2
+    },
+    {
+      "step": "Library removal requires confirmation",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Library removed exactly two",
+      "metric": 191,
+      "value": 1
+    },
+    {
+      "step": "Library undo available",
+      "metric": 196,
+      "value": 1
+    },
+    {
+      "step": "Library back to original studio",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Library original studio intact",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Library Undo panel open",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Library Undo no pending import",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Library removal persisted",
+      "metric": 191,
+      "value": 1
+    },
+    {
+      "step": "Library undo after restart",
+      "metric": 196,
+      "value": 1
+    },
+    {
+      "step": "Library both rows restored",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Library favorites preserved",
+      "metric": 195,
+      "value": 1
+    },
+    {
+      "step": "Library restored all rows visible",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Library Missing single match",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Library Missing single selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Library Missing visible focus",
+      "metric": 194,
+      "value": 0
+    },
+    {
+      "step": "Library Missing refuses stale open",
+      "metric": 197,
+      "value": 1
+    },
+    {
+      "step": "Library Missing retains panel",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Library Missing retains index",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Library Missing retains original music",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Library Missing can leave",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Library after Missing panel open",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Library after Missing no pending import",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Library Changed single match",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Library Changed single selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Library Changed visible focus",
+      "metric": 194,
+      "value": 0
+    },
+    {
+      "step": "Library Changed refuses stale open",
+      "metric": 197,
+      "value": 1
+    },
+    {
+      "step": "Library Changed retains panel",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Library Changed retains index",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Library Changed retains original music",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Library Changed can leave",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Library after Changed panel open",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Library after Changed no pending import",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Library alias survived restart single match",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Library alias survived restart single selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Library alias survived restart visible focus",
+      "metric": 194,
+      "value": 0
+    },
+    {
+      "step": "Library Enter opened selected MIDI",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Library six original notes",
+      "metric": 70,
+      "value": 6
+    },
+    {
+      "step": "Library selected MIDI actual playback chart",
+      "metric": 178,
+      "value": 6
+    },
+    {
+      "step": "Library no implicit playback",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "Library Atomic panel open",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Library Atomic no pending import",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Library restored rows persisted",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Library favorite persisted",
+      "metric": 195,
+      "value": 1
+    },
+    {
+      "step": "Library invalid batch reports error",
+      "metric": 197,
+      "value": 1
+    },
+    {
+      "step": "Library invalid batch returned from worker",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Library valid prefix not committed",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Library rejection preserves original studio",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Library import error shown in Russian without technical English",
+      "metric": 200,
+      "value": 1
+    },
+    {
+      "step": "Library valid prefix not searchable",
+      "metric": 192,
+      "value": 0
+    },
+    {
+      "step": "Library Esc after invalid batch",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Library legacy sheet single match",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Library legacy sheet single selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Library legacy sheet visible focus",
+      "metric": 194,
+      "value": 0
+    },
+    {
+      "step": "Library legacy sheet opened",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Library legacy attacks",
+      "metric": 70,
+      "value": 2
+    },
+    {
+      "step": "Library legacy pitch",
+      "metric": 71,
+      "value": 60
+    },
+    {
+      "step": "Library from legacy panel open",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Library from legacy no pending import",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Library plain text single match",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Library plain text single selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Library plain text visible focus",
+      "metric": 194,
+      "value": 0
+    },
+    {
+      "step": "Library plain text opens editor",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Library independent text",
+      "metric": 175,
+      "value": 1
+    },
+    {
+      "step": "Library no extra Enter in notation",
+      "metric": 162,
+      "value": 27
+    },
+    {
+      "step": "Library unchanged text at start",
+      "metric": 163,
+      "value": 0
+    },
+    {
+      "step": "Library imported text clean",
+      "metric": 165,
+      "value": 1
+    },
+    {
+      "step": "Library Esc returns to prior sheet",
+      "metric": 70,
+      "value": 2
+    },
+    {
+      "step": "Library editor closed cleanly",
+      "metric": 160,
+      "value": 0
+    },
+    {
+      "step": "Library after rejected batch panel open",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Library after rejected batch no pending import",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Library no partial commit after reopening",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Library escape closes list",
+      "metric": 190,
+      "value": 0
+    }
+  ],
+  "queue_checks": [
+    {
+      "step": "Queue Build library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Queue fresh catalog",
+      "metric": 191,
+      "value": 0
+    },
+    {
+      "step": "Queue initially empty",
+      "metric": 211,
+      "value": 0
+    },
+    {
+      "step": "Queue imported three songs",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Queue import complete",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Queue first append stays in library",
+      "metric": 210,
+      "value": 0
+    },
+    {
+      "step": "Queue first append",
+      "metric": 211,
+      "value": 1
+    },
+    {
+      "step": "Queue second append",
+      "metric": 211,
+      "value": 2
+    },
+    {
+      "step": "Queue duplicate skipped",
+      "metric": 211,
+      "value": 2
+    },
+    {
+      "step": "Queue Build catalog intact",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Queue Build view",
+      "metric": 210,
+      "value": 1
+    },
+    {
+      "step": "Queue Build opens without playback",
+      "metric": 215,
+      "value": 0
+    },
+    {
+      "step": "Queue Build healthy",
+      "metric": 219,
+      "value": 0
+    },
+    {
+      "step": "Queue Build duration scan done",
+      "metric": 224,
+      "value": 1
+    },
+    {
+      "step": "Queue Build durations available",
+      "metric": 225,
+      "value": 2
+    },
+    {
+      "step": "Queue append length",
+      "metric": 211,
+      "value": 2
+    },
+    {
+      "step": "Queue append row 1",
+      "metric": 220,
+      "value": 3
+    },
+    {
+      "step": "Queue append row 2",
+      "metric": 221,
+      "value": 2
+    },
+    {
+      "step": "Queue selected legacy",
+      "metric": 214,
+      "value": 3
+    },
+    {
+      "step": "Queue initial speed",
+      "metric": 218,
+      "value": 100
+    },
+    {
+      "step": "Queue slower legacy",
+      "metric": 218,
+      "value": 95
+    },
+    {
+      "step": "Queue separate MIDI speed",
+      "metric": 218,
+      "value": 100
+    },
+    {
+      "step": "Queue F2 plays",
+      "metric": 215,
+      "value": 2
+    },
+    {
+      "step": "Queue current legacy",
+      "metric": 212,
+      "value": 3
+    },
+    {
+      "step": "Queue studio protected before playback",
+      "metric": 227,
+      "value": 1
+    },
+    {
+      "step": "Queue F3 pauses",
+      "metric": 215,
+      "value": 3
+    },
+    {
+      "step": "Queue paused beyond start",
+      "metric": 213,
+      "value": 1
+    },
+    {
+      "step": "Queue back from pause",
+      "metric": 210,
+      "value": 0
+    },
+    {
+      "step": "Queue back keeps library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Queue back stops player",
+      "metric": 215,
+      "value": 4
+    },
+    {
+      "step": "Queue play next stays in library",
+      "metric": 210,
+      "value": 0
+    },
+    {
+      "step": "Queue insert length",
+      "metric": 211,
+      "value": 3
+    },
+    {
+      "step": "Queue reopen after insert",
+      "metric": 210,
+      "value": 1
+    },
+    {
+      "step": "Queue insert after current length",
+      "metric": 211,
+      "value": 3
+    },
+    {
+      "step": "Queue insert after current row 1",
+      "metric": 220,
+      "value": 3
+    },
+    {
+      "step": "Queue insert after current row 2",
+      "metric": 221,
+      "value": 1
+    },
+    {
+      "step": "Queue insert after current row 3",
+      "metric": 222,
+      "value": 2
+    },
+    {
+      "step": "Queue insert preserves current",
+      "metric": 212,
+      "value": 3
+    },
+    {
+      "step": "Queue insert preserves frame",
+      "metric": 223,
+      "value": 29488
+    },
+    {
+      "step": "Queue default repeat off",
+      "metric": 216,
+      "value": 0
+    },
+    {
+      "step": "Queue repeat one",
+      "metric": 216,
+      "value": 1
+    },
+    {
+      "step": "Queue repeat all",
+      "metric": 216,
+      "value": 2
+    },
+    {
+      "step": "Queue duration scan after insert",
+      "metric": 224,
+      "value": 1
+    },
+    {
+      "step": "Queue shuffle on",
+      "metric": 217,
+      "value": 1
+    },
+    {
+      "step": "Queue shuffle starts at current",
+      "metric": 220,
+      "value": 3
+    },
+    {
+      "step": "Queue Build Escape leaves queue",
+      "metric": 210,
+      "value": 0
+    },
+    {
+      "step": "Queue Build Escape returns to library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Queue Build Escape stops player",
+      "metric": 215,
+      "value": 4
+    },
+    {
+      "step": "Queue Build library still complete",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Queue Build exits library",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Queue Build studio attacks",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Queue Build studio pitch",
+      "metric": 71,
+      "value": 35
+    },
+    {
+      "step": "Queue Build studio chart",
+      "metric": 178,
+      "value": 83
+    },
+    {
+      "step": "Queue Build no audition",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "Queue Resume library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Queue Resume catalog intact",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Queue Resume view",
+      "metric": 210,
+      "value": 1
+    },
+    {
+      "step": "Queue Resume opens without playback",
+      "metric": 215,
+      "value": 0
+    },
+    {
+      "step": "Queue Resume healthy",
+      "metric": 219,
+      "value": 0
+    },
+    {
+      "step": "Queue Resume duration scan done",
+      "metric": 224,
+      "value": 1
+    },
+    {
+      "step": "Queue Resume durations available",
+      "metric": 225,
+      "value": 3
+    },
+    {
+      "step": "Queue persisted shuffle",
+      "metric": 217,
+      "value": 1
+    },
+    {
+      "step": "Queue persisted shuffle length",
+      "metric": 211,
+      "value": 3
+    },
+    {
+      "step": "Queue persisted shuffle row 1",
+      "metric": 220,
+      "value": 3
+    },
+    {
+      "step": "Queue persisted shuffle row 2",
+      "metric": 221,
+      "value": 2
+    },
+    {
+      "step": "Queue persisted shuffle row 3",
+      "metric": 222,
+      "value": 1
+    },
+    {
+      "step": "Queue shuffle off",
+      "metric": 217,
+      "value": 0
+    },
+    {
+      "step": "Queue restored order length",
+      "metric": 211,
+      "value": 3
+    },
+    {
+      "step": "Queue restored order row 1",
+      "metric": 220,
+      "value": 3
+    },
+    {
+      "step": "Queue restored order row 2",
+      "metric": 221,
+      "value": 1
+    },
+    {
+      "step": "Queue restored order row 3",
+      "metric": 222,
+      "value": 2
+    },
+    {
+      "step": "Queue persisted repeat",
+      "metric": 216,
+      "value": 2
+    },
+    {
+      "step": "Queue persisted current",
+      "metric": 212,
+      "value": 3
+    },
+    {
+      "step": "Queue selected restored current",
+      "metric": 214,
+      "value": 3
+    },
+    {
+      "step": "Queue persisted exact source frame",
+      "metric": 223,
+      "value": 29488
+    },
+    {
+      "step": "Queue persisted speed",
+      "metric": 218,
+      "value": 95
+    },
+    {
+      "step": "Queue explicit resume",
+      "metric": 215,
+      "value": 2
+    },
+    {
+      "step": "Queue pause button",
+      "metric": 215,
+      "value": 3
+    },
+    {
+      "step": "Queue continue button",
+      "metric": 215,
+      "value": 2
+    },
+    {
+      "step": "Queue F4 stops",
+      "metric": 215,
+      "value": 4
+    },
+    {
+      "step": "Queue F4 resets frame",
+      "metric": 223,
+      "value": 0
+    },
+    {
+      "step": "Queue faster legacy",
+      "metric": 218,
+      "value": 100
+    },
+    {
+      "step": "Queue duration recalculated",
+      "metric": 224,
+      "value": 1
+    },
+    {
+      "step": "Queue duration count after speed change",
+      "metric": 225,
+      "value": 3
+    },
+    {
+      "step": "Queue next skips missing middle",
+      "metric": 212,
+      "value": 2
+    },
+    {
+      "step": "Queue next plays available MIDI",
+      "metric": 215,
+      "value": 2
+    },
+    {
+      "step": "Queue next selects MIDI",
+      "metric": 214,
+      "value": 2
+    },
+    {
+      "step": "Queue previous skips missing middle",
+      "metric": 212,
+      "value": 3
+    },
+    {
+      "step": "Queue previous plays legacy",
+      "metric": 215,
+      "value": 2
+    },
+    {
+      "step": "Queue previous selects legacy",
+      "metric": 214,
+      "value": 3
+    },
+    {
+      "step": "Queue stop button stops",
+      "metric": 215,
+      "value": 4
+    },
+    {
+      "step": "Queue stop button resets frame",
+      "metric": 223,
+      "value": 0
+    },
+    {
+      "step": "Queue select short study",
+      "metric": 214,
+      "value": 1
+    },
+    {
+      "step": "Queue short study starts",
+      "metric": 212,
+      "value": 1
+    },
+    {
+      "step": "Queue short study playing",
+      "metric": 215,
+      "value": 2
+    },
+    {
+      "step": "Queue natural advance to next MIDI",
+      "metric": 212,
+      "value": 2
+    },
+    {
+      "step": "Queue following MIDI playing",
+      "metric": 215,
+      "value": 2
+    },
+    {
+      "step": "Queue following MIDI selected",
+      "metric": 214,
+      "value": 2
+    },
+    {
+      "step": "Queue stop after automatic advance",
+      "metric": 215,
+      "value": 4
+    },
+    {
+      "step": "Queue play before Escape",
+      "metric": 215,
+      "value": 2
+    },
+    {
+      "step": "Queue Resume Escape leaves queue",
+      "metric": 210,
+      "value": 0
+    },
+    {
+      "step": "Queue Resume Escape returns to library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Queue Resume Escape stops player",
+      "metric": 215,
+      "value": 4
+    },
+    {
+      "step": "Queue Escape preserves playback position",
+      "metric": 213,
+      "value": 1
+    },
+    {
+      "step": "Queue Resume library still complete",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Queue Resume exits library",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Queue Resume studio attacks",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Queue Resume studio pitch",
+      "metric": 71,
+      "value": 35
+    },
+    {
+      "step": "Queue Resume studio chart",
+      "metric": 178,
+      "value": 83
+    },
+    {
+      "step": "Queue Resume no audition",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "Queue Offline library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Queue Offline catalog intact",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Queue Offline view",
+      "metric": 210,
+      "value": 1
+    },
+    {
+      "step": "Queue Offline opens without playback",
+      "metric": 215,
+      "value": 0
+    },
+    {
+      "step": "Queue Offline healthy",
+      "metric": 219,
+      "value": 0
+    },
+    {
+      "step": "Queue Offline duration scan done",
+      "metric": 224,
+      "value": 1
+    },
+    {
+      "step": "Queue Offline durations available",
+      "metric": 225,
+      "value": 3
+    },
+    {
+      "step": "Queue before offline check length",
+      "metric": 211,
+      "value": 3
+    },
+    {
+      "step": "Queue before offline check row 1",
+      "metric": 220,
+      "value": 3
+    },
+    {
+      "step": "Queue before offline check row 2",
+      "metric": 221,
+      "value": 1
+    },
+    {
+      "step": "Queue before offline check row 3",
+      "metric": 222,
+      "value": 2
+    },
+    {
+      "step": "Queue total after restart",
+      "metric": 226,
+      "value": 20670
+    },
+    {
+      "step": "Queue Escape saved same track",
+      "metric": 212,
+      "value": 3
+    },
+    {
+      "step": "Queue Escape saved exact frame",
+      "metric": 223,
+      "value": 12359
+    },
+    {
+      "step": "Queue repeat all while offline",
+      "metric": 216,
+      "value": 2
+    },
+    {
+      "step": "Queue all missing reports failure",
+      "metric": 219,
+      "value": 1
+    },
+    {
+      "step": "Queue all missing stops in error",
+      "metric": 215,
+      "value": 6
+    },
+    {
+      "step": "Queue all missing retains entries length",
+      "metric": 211,
+      "value": 3
+    },
+    {
+      "step": "Queue all missing retains entries row 1",
+      "metric": 220,
+      "value": 3
+    },
+    {
+      "step": "Queue all missing retains entries row 2",
+      "metric": 221,
+      "value": 1
+    },
+    {
+      "step": "Queue all missing retains entries row 3",
+      "metric": 222,
+      "value": 2
+    },
+    {
+      "step": "Queue refreshes missing durations",
+      "metric": 224,
+      "value": 1
+    },
+    {
+      "step": "Queue all missing clears stale availability",
+      "metric": 225,
+      "value": 0
+    },
+    {
+      "step": "Queue repeat off again",
+      "metric": 216,
+      "value": 0
+    },
+    {
+      "step": "Queue select for removal",
+      "metric": 214,
+      "value": 1
+    },
+    {
+      "step": "Queue remove only selected length",
+      "metric": 211,
+      "value": 2
+    },
+    {
+      "step": "Queue remove only selected row 1",
+      "metric": 220,
+      "value": 3
+    },
+    {
+      "step": "Queue remove only selected row 2",
+      "metric": 221,
+      "value": 2
+    },
+    {
+      "step": "Queue Offline Escape leaves queue",
+      "metric": 210,
+      "value": 0
+    },
+    {
+      "step": "Queue Offline Escape returns to library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Queue Offline Escape stops player",
+      "metric": 215,
+      "value": 4
+    },
+    {
+      "step": "Queue Offline library still complete",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Queue Offline exits library",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Queue Offline studio attacks",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Queue Offline studio pitch",
+      "metric": 71,
+      "value": 35
+    },
+    {
+      "step": "Queue Offline studio chart",
+      "metric": 178,
+      "value": 83
+    },
+    {
+      "step": "Queue Offline no audition",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "Queue Remap library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Queue Remap catalog intact",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Queue Remap view",
+      "metric": 210,
+      "value": 1
+    },
+    {
+      "step": "Queue Remap opens without playback",
+      "metric": 215,
+      "value": 0
+    },
+    {
+      "step": "Queue Remap healthy",
+      "metric": 219,
+      "value": 0
+    },
+    {
+      "step": "Queue Remap duration scan done",
+      "metric": 224,
+      "value": 1
+    },
+    {
+      "step": "Queue Remap durations available",
+      "metric": 225,
+      "value": 2
+    },
+    {
+      "step": "Queue removal survives restart length",
+      "metric": 211,
+      "value": 2
+    },
+    {
+      "step": "Queue removal survives restart row 1",
+      "metric": 220,
+      "value": 3
+    },
+    {
+      "step": "Queue removal survives restart row 2",
+      "metric": 221,
+      "value": 2
+    },
+    {
+      "step": "Queue original pair duration restored",
+      "metric": 226,
+      "value": 18570
+    },
+    {
+      "step": "Queue repeat off persists",
+      "metric": 216,
+      "value": 0
+    },
+    {
+      "step": "Queue unassigned F2 ignored",
+      "metric": 215,
+      "value": 0
+    },
+    {
+      "step": "Queue late read cannot restart after Stop",
+      "metric": 215,
+      "value": 4
+    },
+    {
+      "step": "Queue remapped F6 plays",
+      "metric": 215,
+      "value": 2
+    },
+    {
+      "step": "Queue remapped F4 pauses",
+      "metric": 215,
+      "value": 3
+    },
+    {
+      "step": "Queue remapped F3 stops",
+      "metric": 215,
+      "value": 4
+    },
+    {
+      "step": "Queue remapped stop resets position",
+      "metric": 223,
+      "value": 0
+    },
+    {
+      "step": "Queue Remap Escape leaves queue",
+      "metric": 210,
+      "value": 0
+    },
+    {
+      "step": "Queue Remap Escape returns to library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Queue Remap Escape stops player",
+      "metric": 215,
+      "value": 4
+    },
+    {
+      "step": "Queue Remap library still complete",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Queue Remap exits library",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Queue Remap studio attacks",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Queue Remap studio pitch",
+      "metric": 71,
+      "value": 35
+    },
+    {
+      "step": "Queue Remap studio chart",
+      "metric": 178,
+      "value": 83
+    },
+    {
+      "step": "Queue Remap no audition",
+      "metric": 43,
+      "value": 0
+    }
+  ],
+  "metadata_checks": [
+    {
+      "step": "Meta Edit library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Meta Edit pending filter initially off",
+      "metric": 234,
+      "value": 0
+    },
+    {
+      "step": "Meta fresh library",
+      "metric": 191,
+      "value": 0
+    },
+    {
+      "step": "Meta three sources added",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Meta import complete",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Meta no default review",
+      "metric": 232,
+      "value": 0
+    },
+    {
+      "step": "Meta no default tags",
+      "metric": 233,
+      "value": 0
+    },
+    {
+      "step": "Meta pending filter selected",
+      "metric": 234,
+      "value": 1
+    },
+    {
+      "step": "Meta all three need review",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Meta pending only pending filter cleared",
+      "metric": 234,
+      "value": 0
+    },
+    {
+      "step": "Meta pending only all rows visible",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Meta pending only one visible selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta cancel marked",
+      "metric": 193,
+      "value": 2
+    },
+    {
+      "step": "Meta cancel details",
+      "metric": 230,
+      "value": 1
+    },
+    {
+      "step": "Meta cancel whole selection captured",
+      "metric": 235,
+      "value": 2
+    },
+    {
+      "step": "Meta cancel no pending input",
+      "metric": 231,
+      "value": 0
+    },
+    {
+      "step": "Meta enter tags before cancellation",
+      "metric": 231,
+      "value": 1
+    },
+    {
+      "step": "Meta Escape cancels just input",
+      "metric": 231,
+      "value": 0
+    },
+    {
+      "step": "Meta Escape keeps details",
+      "metric": 230,
+      "value": 1
+    },
+    {
+      "step": "Meta group retained on cancel",
+      "metric": 235,
+      "value": 2
+    },
+    {
+      "step": "Meta empty group name input",
+      "metric": 231,
+      "value": 1
+    },
+    {
+      "step": "Meta empty group name rejected",
+      "metric": 236,
+      "value": 1
+    },
+    {
+      "step": "Meta correction possible",
+      "metric": 231,
+      "value": 1
+    },
+    {
+      "step": "Meta cancel invalid name",
+      "metric": 231,
+      "value": 0
+    },
+    {
+      "step": "Meta tag validation starts clean",
+      "metric": 236,
+      "value": 0
+    },
+    {
+      "step": "Meta reject oversized tags length 33",
+      "metric": 236,
+      "value": 1
+    },
+    {
+      "step": "Meta tag input retained for correction",
+      "metric": 231,
+      "value": 1
+    },
+    {
+      "step": "Meta tag error keeps whole selection",
+      "metric": 235,
+      "value": 2
+    },
+    {
+      "step": "Meta cancel invalid tags",
+      "metric": 231,
+      "value": 0
+    },
+    {
+      "step": "Meta tag validation starts clean",
+      "metric": 236,
+      "value": 0
+    },
+    {
+      "step": "Meta reject oversized tags length 41",
+      "metric": 236,
+      "value": 1
+    },
+    {
+      "step": "Meta tag input retained for correction",
+      "metric": 231,
+      "value": 1
+    },
+    {
+      "step": "Meta tag error keeps whole selection",
+      "metric": 235,
+      "value": 2
+    },
+    {
+      "step": "Meta cancel invalid tags",
+      "metric": 231,
+      "value": 0
+    },
+    {
+      "step": "Meta second Escape leaves details",
+      "metric": 230,
+      "value": 0
+    },
+    {
+      "step": "Meta still in library after cancellation",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Meta sixteen tags marked",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta sixteen tags details",
+      "metric": 230,
+      "value": 1
+    },
+    {
+      "step": "Meta sixteen tags whole selection captured",
+      "metric": 235,
+      "value": 1
+    },
+    {
+      "step": "Meta sixteen tags no pending input",
+      "metric": 231,
+      "value": 0
+    },
+    {
+      "step": "Meta sixteen tags input opens",
+      "metric": 231,
+      "value": 1
+    },
+    {
+      "step": "Meta sixteen tags applied",
+      "metric": 230,
+      "value": 0
+    },
+    {
+      "step": "Meta sixteen tags still in library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Meta sixteen tags one row selected",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta maximum tags on one song",
+      "metric": 233,
+      "value": 16
+    },
+    {
+      "step": "Meta read maximum marked",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta read maximum details",
+      "metric": 230,
+      "value": 1
+    },
+    {
+      "step": "Meta read maximum whole selection captured",
+      "metric": 235,
+      "value": 1
+    },
+    {
+      "step": "Meta read maximum no pending input",
+      "metric": 231,
+      "value": 0
+    },
+    {
+      "step": "Meta page 1",
+      "metric": 237,
+      "value": 1
+    },
+    {
+      "step": "Meta page 2",
+      "metric": 237,
+      "value": 2
+    },
+    {
+      "step": "Meta page 3",
+      "metric": 237,
+      "value": 3
+    },
+    {
+      "step": "Meta page 3",
+      "metric": 237,
+      "value": 3
+    },
+    {
+      "step": "Meta return one page",
+      "metric": 237,
+      "value": 2
+    },
+    {
+      "step": "Meta clear maximum marked",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta clear maximum details",
+      "metric": 230,
+      "value": 1
+    },
+    {
+      "step": "Meta clear maximum whole selection captured",
+      "metric": 235,
+      "value": 1
+    },
+    {
+      "step": "Meta clear maximum no pending input",
+      "metric": 231,
+      "value": 0
+    },
+    {
+      "step": "Meta clear maximum input opens",
+      "metric": 231,
+      "value": 1
+    },
+    {
+      "step": "Meta clear maximum applied",
+      "metric": 230,
+      "value": 0
+    },
+    {
+      "step": "Meta clear maximum still in library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Meta clear maximum one row selected",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta all tags cleared",
+      "metric": 233,
+      "value": 0
+    },
+    {
+      "step": "Meta individual tag marked",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta individual tag details",
+      "metric": 230,
+      "value": 1
+    },
+    {
+      "step": "Meta individual tag whole selection captured",
+      "metric": 235,
+      "value": 1
+    },
+    {
+      "step": "Meta individual tag no pending input",
+      "metric": 231,
+      "value": 0
+    },
+    {
+      "step": "Meta individual tag input opens",
+      "metric": 231,
+      "value": 1
+    },
+    {
+      "step": "Meta individual tag applied",
+      "metric": 230,
+      "value": 0
+    },
+    {
+      "step": "Meta individual tag still in library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Meta individual tag one row selected",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta group add marked",
+      "metric": 193,
+      "value": 2
+    },
+    {
+      "step": "Meta group add details",
+      "metric": 230,
+      "value": 1
+    },
+    {
+      "step": "Meta group add whole selection captured",
+      "metric": 235,
+      "value": 2
+    },
+    {
+      "step": "Meta group add no pending input",
+      "metric": 231,
+      "value": 0
+    },
+    {
+      "step": "Meta group add input opens",
+      "metric": 231,
+      "value": 1
+    },
+    {
+      "step": "Meta group add applied",
+      "metric": 230,
+      "value": 0
+    },
+    {
+      "step": "Meta group add still in library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Meta group add one row selected",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta additive tags retain individual tag",
+      "metric": 233,
+      "value": 3
+    },
+    {
+      "step": "Meta unselected song has no tags",
+      "metric": 233,
+      "value": 0
+    },
+    {
+      "step": "Meta second selected song has both tags",
+      "metric": 233,
+      "value": 2
+    },
+    {
+      "step": "Meta case insensitive Cyrillic tag results",
+      "metric": 192,
+      "value": 2
+    },
+    {
+      "step": "Meta case insensitive Cyrillic tag visible selection only",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta after tag search pending filter cleared",
+      "metric": 234,
+      "value": 0
+    },
+    {
+      "step": "Meta after tag search all rows visible",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Meta after tag search one visible selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta remove tag marked",
+      "metric": 193,
+      "value": 2
+    },
+    {
+      "step": "Meta remove tag details",
+      "metric": 230,
+      "value": 1
+    },
+    {
+      "step": "Meta remove tag whole selection captured",
+      "metric": 235,
+      "value": 2
+    },
+    {
+      "step": "Meta remove tag no pending input",
+      "metric": 231,
+      "value": 0
+    },
+    {
+      "step": "Meta remove tag input opens",
+      "metric": 231,
+      "value": 1
+    },
+    {
+      "step": "Meta remove tag applied",
+      "metric": 230,
+      "value": 0
+    },
+    {
+      "step": "Meta remove tag still in library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Meta remove tag one row selected",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta removed from both results",
+      "metric": 192,
+      "value": 0
+    },
+    {
+      "step": "Meta removed from both visible selection only",
+      "metric": 193,
+      "value": 0
+    },
+    {
+      "step": "Meta after remove pending filter cleared",
+      "metric": 234,
+      "value": 0
+    },
+    {
+      "step": "Meta after remove all rows visible",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Meta after remove one visible selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta individual tag preserved results",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Meta individual tag preserved visible selection only",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta individual and retained shared tag",
+      "metric": 233,
+      "value": 2
+    },
+    {
+      "step": "Meta after individual tag pending filter cleared",
+      "metric": 234,
+      "value": 0
+    },
+    {
+      "step": "Meta after individual tag all rows visible",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Meta after individual tag one visible selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta clear one marked",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta clear one details",
+      "metric": 230,
+      "value": 1
+    },
+    {
+      "step": "Meta clear one whole selection captured",
+      "metric": 235,
+      "value": 1
+    },
+    {
+      "step": "Meta clear one no pending input",
+      "metric": 231,
+      "value": 0
+    },
+    {
+      "step": "Meta clear one input opens",
+      "metric": 231,
+      "value": 1
+    },
+    {
+      "step": "Meta clear one applied",
+      "metric": 230,
+      "value": 0
+    },
+    {
+      "step": "Meta clear one still in library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Meta clear one one row selected",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta blank replacement clears tags",
+      "metric": 233,
+      "value": 0
+    },
+    {
+      "step": "Meta clear did not affect other song",
+      "metric": 233,
+      "value": 1
+    },
+    {
+      "step": "Meta replace group marked",
+      "metric": 193,
+      "value": 2
+    },
+    {
+      "step": "Meta replace group details",
+      "metric": 230,
+      "value": 1
+    },
+    {
+      "step": "Meta replace group whole selection captured",
+      "metric": 235,
+      "value": 2
+    },
+    {
+      "step": "Meta replace group no pending input",
+      "metric": 231,
+      "value": 0
+    },
+    {
+      "step": "Meta replace group input opens",
+      "metric": 231,
+      "value": 1
+    },
+    {
+      "step": "Meta replace group applied",
+      "metric": 230,
+      "value": 0
+    },
+    {
+      "step": "Meta replace group still in library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Meta replace group one row selected",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta old tag gone results",
+      "metric": 192,
+      "value": 0
+    },
+    {
+      "step": "Meta old tag gone visible selection only",
+      "metric": 193,
+      "value": 0
+    },
+    {
+      "step": "Meta after replacement pending filter cleared",
+      "metric": 234,
+      "value": 0
+    },
+    {
+      "step": "Meta after replacement all rows visible",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Meta after replacement one visible selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta numbered group marked",
+      "metric": 193,
+      "value": 2
+    },
+    {
+      "step": "Meta numbered group details",
+      "metric": 230,
+      "value": 1
+    },
+    {
+      "step": "Meta numbered group whole selection captured",
+      "metric": 235,
+      "value": 2
+    },
+    {
+      "step": "Meta numbered group no pending input",
+      "metric": 231,
+      "value": 0
+    },
+    {
+      "step": "Meta numbered group input opens",
+      "metric": 231,
+      "value": 1
+    },
+    {
+      "step": "Meta numbered group applied",
+      "metric": 230,
+      "value": 0
+    },
+    {
+      "step": "Meta numbered group still in library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Meta numbered group one row selected",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta review group marked",
+      "metric": 193,
+      "value": 2
+    },
+    {
+      "step": "Meta review group details",
+      "metric": 230,
+      "value": 1
+    },
+    {
+      "step": "Meta review group whole selection captured",
+      "metric": 235,
+      "value": 2
+    },
+    {
+      "step": "Meta review group no pending input",
+      "metric": 231,
+      "value": 0
+    },
+    {
+      "step": "Meta review group applied",
+      "metric": 230,
+      "value": 0
+    },
+    {
+      "step": "Meta review group still in library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Meta review group one row selected",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta reviewed two",
+      "metric": 232,
+      "value": 2
+    },
+    {
+      "step": "Meta return group for review marked",
+      "metric": 193,
+      "value": 2
+    },
+    {
+      "step": "Meta return group for review details",
+      "metric": 230,
+      "value": 1
+    },
+    {
+      "step": "Meta return group for review whole selection captured",
+      "metric": 235,
+      "value": 2
+    },
+    {
+      "step": "Meta return group for review no pending input",
+      "metric": 231,
+      "value": 0
+    },
+    {
+      "step": "Meta return group for review applied",
+      "metric": 230,
+      "value": 0
+    },
+    {
+      "step": "Meta return group for review still in library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Meta return group for review one row selected",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta both unreviewed again",
+      "metric": 232,
+      "value": 0
+    },
+    {
+      "step": "Meta review one marked",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta review one details",
+      "metric": 230,
+      "value": 1
+    },
+    {
+      "step": "Meta review one whole selection captured",
+      "metric": 235,
+      "value": 1
+    },
+    {
+      "step": "Meta review one no pending input",
+      "metric": 231,
+      "value": 0
+    },
+    {
+      "step": "Meta review one applied",
+      "metric": 230,
+      "value": 0
+    },
+    {
+      "step": "Meta review one still in library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Meta review one one row selected",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta one reviewed",
+      "metric": 232,
+      "value": 1
+    },
+    {
+      "step": "Meta review mixed group marked",
+      "metric": 193,
+      "value": 2
+    },
+    {
+      "step": "Meta review mixed group details",
+      "metric": 230,
+      "value": 1
+    },
+    {
+      "step": "Meta review mixed group whole selection captured",
+      "metric": 235,
+      "value": 2
+    },
+    {
+      "step": "Meta review mixed group no pending input",
+      "metric": 231,
+      "value": 0
+    },
+    {
+      "step": "Meta review mixed group applied",
+      "metric": 230,
+      "value": 0
+    },
+    {
+      "step": "Meta review mixed group still in library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Meta review mixed group one row selected",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta both reviewed after mixed action",
+      "metric": 232,
+      "value": 2
+    },
+    {
+      "step": "Meta first song starred",
+      "metric": 195,
+      "value": 1
+    },
+    {
+      "step": "Meta saved group marked",
+      "metric": 193,
+      "value": 2
+    },
+    {
+      "step": "Meta saved group details",
+      "metric": 230,
+      "value": 1
+    },
+    {
+      "step": "Meta saved group whole selection captured",
+      "metric": 235,
+      "value": 2
+    },
+    {
+      "step": "Meta saved group no pending input",
+      "metric": 231,
+      "value": 0
+    },
+    {
+      "step": "Meta back button leaves details",
+      "metric": 230,
+      "value": 0
+    },
+    {
+      "step": "Meta Edit library closed",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Meta Edit studio attacks",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Meta Edit studio chart",
+      "metric": 178,
+      "value": 83
+    },
+    {
+      "step": "Meta Edit no audition",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "Meta Remove library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Meta Remove pending filter initially off",
+      "metric": 234,
+      "value": 0
+    },
+    {
+      "step": "Meta named group survived restart",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Meta review survived restart",
+      "metric": 232,
+      "value": 2
+    },
+    {
+      "step": "Meta first numbered title results",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Meta first numbered title visible selection only",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta first title has both tags",
+      "metric": 233,
+      "value": 2
+    },
+    {
+      "step": "Meta first title pending filter cleared",
+      "metric": 234,
+      "value": 0
+    },
+    {
+      "step": "Meta first title all rows visible",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Meta first title one visible selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta first name matches first input",
+      "metric": 194,
+      "value": 0
+    },
+    {
+      "step": "Meta second numbered title results",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Meta second numbered title visible selection only",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta second title has both tags",
+      "metric": 233,
+      "value": 2
+    },
+    {
+      "step": "Meta second title pending filter cleared",
+      "metric": 234,
+      "value": 0
+    },
+    {
+      "step": "Meta second title all rows visible",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Meta second title one visible selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta second name matches third input",
+      "metric": 194,
+      "value": 2
+    },
+    {
+      "step": "Meta tag persisted results",
+      "metric": 192,
+      "value": 2
+    },
+    {
+      "step": "Meta tag persisted visible selection only",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta starred subset of tag",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Meta review filter active",
+      "metric": 234,
+      "value": 1
+    },
+    {
+      "step": "Meta reviewed favorite hidden",
+      "metric": 192,
+      "value": 0
+    },
+    {
+      "step": "Meta empty intersection no selection",
+      "metric": 193,
+      "value": 0
+    },
+    {
+      "step": "Meta all three filters pending filter cleared",
+      "metric": 234,
+      "value": 0
+    },
+    {
+      "step": "Meta all three filters all rows visible",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Meta all three filters one visible selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta one song still pending",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Meta pending song untouched",
+      "metric": 233,
+      "value": 0
+    },
+    {
+      "step": "Meta after pending song pending filter cleared",
+      "metric": 234,
+      "value": 0
+    },
+    {
+      "step": "Meta after pending song all rows visible",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Meta after pending song one visible selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta tag for removal results",
+      "metric": 192,
+      "value": 2
+    },
+    {
+      "step": "Meta tag for removal visible selection only",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta select shown group",
+      "metric": 193,
+      "value": 2
+    },
+    {
+      "step": "Meta must confirm removal",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Meta removed tagged group only",
+      "metric": 191,
+      "value": 1
+    },
+    {
+      "step": "Meta deleted entries excluded from review count",
+      "metric": 232,
+      "value": 0
+    },
+    {
+      "step": "Meta undo available for group",
+      "metric": 196,
+      "value": 1
+    },
+    {
+      "step": "Meta Remove library closed",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Meta Remove studio attacks",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Meta Remove studio chart",
+      "metric": 178,
+      "value": 83
+    },
+    {
+      "step": "Meta Remove no audition",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "Meta Undo library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Meta Undo pending filter initially off",
+      "metric": 234,
+      "value": 0
+    },
+    {
+      "step": "Meta group removal persisted",
+      "metric": 191,
+      "value": 1
+    },
+    {
+      "step": "Meta undo survived restart",
+      "metric": 196,
+      "value": 1
+    },
+    {
+      "step": "Meta restored both entries",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Meta restored reviews",
+      "metric": 232,
+      "value": 2
+    },
+    {
+      "step": "Meta restored favorite",
+      "metric": 195,
+      "value": 1
+    },
+    {
+      "step": "Meta undo consumed",
+      "metric": 196,
+      "value": 0
+    },
+    {
+      "step": "Meta both restored tags results",
+      "metric": 192,
+      "value": 2
+    },
+    {
+      "step": "Meta both restored tags visible selection only",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta after restoration pending filter cleared",
+      "metric": 234,
+      "value": 0
+    },
+    {
+      "step": "Meta after restoration all rows visible",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Meta after restoration one visible selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta restored title and tag results",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Meta restored title and tag visible selection only",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta restored tag count",
+      "metric": 233,
+      "value": 2
+    },
+    {
+      "step": "Meta after title and tag pending filter cleared",
+      "metric": 234,
+      "value": 0
+    },
+    {
+      "step": "Meta after title and tag all rows visible",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Meta after title and tag one visible selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Meta Undo library closed",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Meta Undo studio attacks",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Meta Undo studio chart",
+      "metric": 178,
+      "value": 83
+    },
+    {
+      "step": "Meta Undo no audition",
+      "metric": 43,
+      "value": 0
+    }
+  ],
+  "sets_checks": [
+    {
+      "step": "Sets Build library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Sets Build initially unfiltered",
+      "metric": 245,
+      "value": 0
+    },
+    {
+      "step": "Sets private index empty",
+      "metric": 191,
+      "value": 0
+    },
+    {
+      "step": "Sets imported all sources",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Sets import completed",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Sets cancel panel",
+      "metric": 240,
+      "value": 1
+    },
+    {
+      "step": "Sets cancel selected songs",
+      "metric": 248,
+      "value": 2
+    },
+    {
+      "step": "Sets cancel visible songs",
+      "metric": 249,
+      "value": 3
+    },
+    {
+      "step": "Sets no collections",
+      "metric": 242,
+      "value": 0
+    },
+    {
+      "step": "Sets empty panel no focus",
+      "metric": 243,
+      "value": -1
+    },
+    {
+      "step": "Sets create input",
+      "metric": 241,
+      "value": 1
+    },
+    {
+      "step": "Sets Escape cancels name",
+      "metric": 241,
+      "value": 0
+    },
+    {
+      "step": "Sets canceled name not stored",
+      "metric": 242,
+      "value": 0
+    },
+    {
+      "step": "Sets second Escape closes panel",
+      "metric": 240,
+      "value": 0
+    },
+    {
+      "step": "Sets cancellation retains both marks",
+      "metric": 193,
+      "value": 2
+    },
+    {
+      "step": "Sets create panel",
+      "metric": 240,
+      "value": 1
+    },
+    {
+      "step": "Sets create selected songs",
+      "metric": 248,
+      "value": 2
+    },
+    {
+      "step": "Sets create visible songs",
+      "metric": 249,
+      "value": 3
+    },
+    {
+      "step": "Sets new empty naming",
+      "metric": 241,
+      "value": 1
+    },
+    {
+      "step": "Sets new empty applied",
+      "metric": 241,
+      "value": 0
+    },
+    {
+      "step": "Sets new empty panel retained",
+      "metric": 240,
+      "value": 1
+    },
+    {
+      "step": "Sets new empty focused",
+      "metric": 243,
+      "value": 0
+    },
+    {
+      "step": "Sets new empty members",
+      "metric": 244,
+      "value": 0
+    },
+    {
+      "step": "Sets created one",
+      "metric": 242,
+      "value": 1
+    },
+    {
+      "step": "Sets rename naming",
+      "metric": 241,
+      "value": 1
+    },
+    {
+      "step": "Sets rename applied",
+      "metric": 241,
+      "value": 0
+    },
+    {
+      "step": "Sets rename panel retained",
+      "metric": 240,
+      "value": 1
+    },
+    {
+      "step": "Sets rename focused",
+      "metric": 243,
+      "value": 0
+    },
+    {
+      "step": "Sets rename members",
+      "metric": 244,
+      "value": 0
+    },
+    {
+      "step": "Sets duplicate rejected ignoring case",
+      "metric": 247,
+      "value": 1
+    },
+    {
+      "step": "Sets duplicate stays editable",
+      "metric": 241,
+      "value": 1
+    },
+    {
+      "step": "Sets duplicate not added",
+      "metric": 242,
+      "value": 1
+    },
+    {
+      "step": "Sets return after creating first",
+      "metric": 240,
+      "value": 0
+    },
+    {
+      "step": "Sets edit resets group to one",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Sets add group panel",
+      "metric": 240,
+      "value": 1
+    },
+    {
+      "step": "Sets add group selected songs",
+      "metric": 248,
+      "value": 2
+    },
+    {
+      "step": "Sets add group visible songs",
+      "metric": 249,
+      "value": 3
+    },
+    {
+      "step": "Sets add only two selected",
+      "metric": 244,
+      "value": 2
+    },
+    {
+      "step": "Sets library still complete",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Sets single search result",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Sets save search panel",
+      "metric": 240,
+      "value": 1
+    },
+    {
+      "step": "Sets save search selected songs",
+      "metric": 248,
+      "value": 1
+    },
+    {
+      "step": "Sets save search visible songs",
+      "metric": 249,
+      "value": 1
+    },
+    {
+      "step": "Sets save visible naming",
+      "metric": 241,
+      "value": 1
+    },
+    {
+      "step": "Sets save visible applied",
+      "metric": 241,
+      "value": 0
+    },
+    {
+      "step": "Sets save visible panel retained",
+      "metric": 240,
+      "value": 1
+    },
+    {
+      "step": "Sets save visible focused",
+      "metric": 243,
+      "value": 1
+    },
+    {
+      "step": "Sets save visible members",
+      "metric": 244,
+      "value": 1
+    },
+    {
+      "step": "Sets two collections",
+      "metric": 242,
+      "value": 2
+    },
+    {
+      "step": "Sets concert return to library",
+      "metric": 240,
+      "value": 0
+    },
+    {
+      "step": "Sets concert filter active",
+      "metric": 245,
+      "value": 1
+    },
+    {
+      "step": "Sets concert result size",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Sets concert visible selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Sets search intersects collection",
+      "metric": 192,
+      "value": 0
+    },
+    {
+      "step": "Sets hidden songs unmarked",
+      "metric": 193,
+      "value": 0
+    },
+    {
+      "step": "Sets reset empty intersection collection cleared",
+      "metric": 245,
+      "value": 0
+    },
+    {
+      "step": "Sets reset empty intersection full list",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Sets reset empty intersection one selected",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Sets two favorites",
+      "metric": 195,
+      "value": 2
+    },
+    {
+      "step": "Sets favorite filter",
+      "metric": 192,
+      "value": 2
+    },
+    {
+      "step": "Sets add favorites panel",
+      "metric": 240,
+      "value": 1
+    },
+    {
+      "step": "Sets add favorites selected songs",
+      "metric": 248,
+      "value": 1
+    },
+    {
+      "step": "Sets add favorites visible songs",
+      "metric": 249,
+      "value": 2
+    },
+    {
+      "step": "Sets concert before add row",
+      "metric": 243,
+      "value": 1
+    },
+    {
+      "step": "Sets concert before add members",
+      "metric": 244,
+      "value": 1
+    },
+    {
+      "step": "Sets add all shown despite one mark",
+      "metric": 244,
+      "value": 3
+    },
+    {
+      "step": "Sets concert clears favorites return to library",
+      "metric": 240,
+      "value": 0
+    },
+    {
+      "step": "Sets concert clears favorites filter active",
+      "metric": 245,
+      "value": 1
+    },
+    {
+      "step": "Sets concert clears favorites result size",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Sets concert clears favorites visible selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Sets reset concert collection cleared",
+      "metric": 245,
+      "value": 0
+    },
+    {
+      "step": "Sets reset concert full list",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Sets reset concert one selected",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Sets prepare transfer panel",
+      "metric": 240,
+      "value": 1
+    },
+    {
+      "step": "Sets prepare transfer selected songs",
+      "metric": 248,
+      "value": 1
+    },
+    {
+      "step": "Sets prepare transfer visible songs",
+      "metric": 249,
+      "value": 3
+    },
+    {
+      "step": "Sets destination naming",
+      "metric": 241,
+      "value": 1
+    },
+    {
+      "step": "Sets destination applied",
+      "metric": 241,
+      "value": 0
+    },
+    {
+      "step": "Sets destination panel retained",
+      "metric": 240,
+      "value": 1
+    },
+    {
+      "step": "Sets destination focused",
+      "metric": 243,
+      "value": 2
+    },
+    {
+      "step": "Sets destination members",
+      "metric": 244,
+      "value": 0
+    },
+    {
+      "step": "Sets three collections",
+      "metric": 242,
+      "value": 3
+    },
+    {
+      "step": "Sets rehearsal before transfer row",
+      "metric": 243,
+      "value": 0
+    },
+    {
+      "step": "Sets rehearsal before transfer members",
+      "metric": 244,
+      "value": 2
+    },
+    {
+      "step": "Sets rehearsal return to library",
+      "metric": 240,
+      "value": 0
+    },
+    {
+      "step": "Sets rehearsal filter active",
+      "metric": 245,
+      "value": 1
+    },
+    {
+      "step": "Sets rehearsal result size",
+      "metric": 192,
+      "value": 2
+    },
+    {
+      "step": "Sets rehearsal visible selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Sets transfer panel",
+      "metric": 240,
+      "value": 1
+    },
+    {
+      "step": "Sets transfer selected songs",
+      "metric": 248,
+      "value": 2
+    },
+    {
+      "step": "Sets transfer visible songs",
+      "metric": 249,
+      "value": 2
+    },
+    {
+      "step": "Sets active source focused",
+      "metric": 243,
+      "value": 0
+    },
+    {
+      "step": "Sets transfer target row",
+      "metric": 243,
+      "value": 2
+    },
+    {
+      "step": "Sets transfer target members",
+      "metric": 244,
+      "value": 0
+    },
+    {
+      "step": "Sets target received both",
+      "metric": 244,
+      "value": 2
+    },
+    {
+      "step": "Sets transfer undo available",
+      "metric": 246,
+      "value": 1
+    },
+    {
+      "step": "Sets transfer source empty row",
+      "metric": 243,
+      "value": 0
+    },
+    {
+      "step": "Sets transfer source empty members",
+      "metric": 244,
+      "value": 0
+    },
+    {
+      "step": "Sets unrelated concert unchanged row",
+      "metric": 243,
+      "value": 1
+    },
+    {
+      "step": "Sets unrelated concert unchanged members",
+      "metric": 244,
+      "value": 3
+    },
+    {
+      "step": "Sets active source still filtered",
+      "metric": 245,
+      "value": 1
+    },
+    {
+      "step": "Sets empty source has no rows",
+      "metric": 192,
+      "value": 0
+    },
+    {
+      "step": "Sets no selection in empty source",
+      "metric": 193,
+      "value": 0
+    },
+    {
+      "step": "Sets reset transferred source collection cleared",
+      "metric": 245,
+      "value": 0
+    },
+    {
+      "step": "Sets reset transferred source full list",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Sets reset transferred source one selected",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Sets Build library closed",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Sets Build studio attacks",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Sets Build studio chart",
+      "metric": 178,
+      "value": 83
+    },
+    {
+      "step": "Sets Build no audition",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "Sets Exclude library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Sets Exclude initially unfiltered",
+      "metric": 245,
+      "value": 0
+    },
+    {
+      "step": "Sets restart panel",
+      "metric": 240,
+      "value": 1
+    },
+    {
+      "step": "Sets restart selected songs",
+      "metric": 248,
+      "value": 1
+    },
+    {
+      "step": "Sets restart visible songs",
+      "metric": 249,
+      "value": 3
+    },
+    {
+      "step": "Sets three collections survived restart",
+      "metric": 242,
+      "value": 3
+    },
+    {
+      "step": "Sets transfer undo persisted",
+      "metric": 246,
+      "value": 1
+    },
+    {
+      "step": "Sets persisted transfer row",
+      "metric": 243,
+      "value": 2
+    },
+    {
+      "step": "Sets persisted transfer members",
+      "metric": 244,
+      "value": 2
+    },
+    {
+      "step": "Sets transfer undo consumed",
+      "metric": 246,
+      "value": 0
+    },
+    {
+      "step": "Sets undo emptied destination row",
+      "metric": 243,
+      "value": 2
+    },
+    {
+      "step": "Sets undo emptied destination members",
+      "metric": 244,
+      "value": 0
+    },
+    {
+      "step": "Sets undo restored rehearsal row",
+      "metric": 243,
+      "value": 0
+    },
+    {
+      "step": "Sets undo restored rehearsal members",
+      "metric": 244,
+      "value": 2
+    },
+    {
+      "step": "Sets restored rehearsal return to library",
+      "metric": 240,
+      "value": 0
+    },
+    {
+      "step": "Sets restored rehearsal filter active",
+      "metric": 245,
+      "value": 1
+    },
+    {
+      "step": "Sets restored rehearsal result size",
+      "metric": 192,
+      "value": 2
+    },
+    {
+      "step": "Sets restored rehearsal visible selection",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Sets exclude panel",
+      "metric": 240,
+      "value": 1
+    },
+    {
+      "step": "Sets exclude selected songs",
+      "metric": 248,
+      "value": 2
+    },
+    {
+      "step": "Sets exclude visible songs",
+      "metric": 249,
+      "value": 2
+    },
+    {
+      "step": "Sets exclude active row",
+      "metric": 243,
+      "value": 0
+    },
+    {
+      "step": "Sets exclude both from rehearsal",
+      "metric": 244,
+      "value": 0
+    },
+    {
+      "step": "Sets exclusion undo available",
+      "metric": 246,
+      "value": 1
+    },
+    {
+      "step": "Sets exclusion preserved all songs",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Sets exclusion did not delete songs",
+      "metric": 196,
+      "value": 0
+    },
+    {
+      "step": "Sets concert untouched by exclusion row",
+      "metric": 243,
+      "value": 1
+    },
+    {
+      "step": "Sets concert untouched by exclusion members",
+      "metric": 244,
+      "value": 3
+    },
+    {
+      "step": "Sets reset excluded source collection cleared",
+      "metric": 245,
+      "value": 0
+    },
+    {
+      "step": "Sets reset excluded source full list",
+      "metric": 192,
+      "value": 3
+    },
+    {
+      "step": "Sets reset excluded source one selected",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Sets select two library songs",
+      "metric": 193,
+      "value": 2
+    },
+    {
+      "step": "Sets two library songs removed",
+      "metric": 191,
+      "value": 1
+    },
+    {
+      "step": "Sets library undo active",
+      "metric": 196,
+      "value": 1
+    },
+    {
+      "step": "Sets independent undo panel",
+      "metric": 240,
+      "value": 1
+    },
+    {
+      "step": "Sets independent undo selected songs",
+      "metric": 248,
+      "value": 1
+    },
+    {
+      "step": "Sets independent undo visible songs",
+      "metric": 249,
+      "value": 1
+    },
+    {
+      "step": "Sets exclusion undo survives library removal",
+      "metric": 246,
+      "value": 1
+    },
+    {
+      "step": "Sets concert counts only active songs row",
+      "metric": 243,
+      "value": 1
+    },
+    {
+      "step": "Sets concert counts only active songs members",
+      "metric": 244,
+      "value": 1
+    },
+    {
+      "step": "Sets leave with both undos pending",
+      "metric": 240,
+      "value": 0
+    },
+    {
+      "step": "Sets Exclude library closed",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Sets Exclude studio attacks",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Sets Exclude studio chart",
+      "metric": 178,
+      "value": 83
+    },
+    {
+      "step": "Sets Exclude no audition",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "Sets Undo library",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Sets Undo initially unfiltered",
+      "metric": 245,
+      "value": 0
+    },
+    {
+      "step": "Sets library removal survived restart",
+      "metric": 191,
+      "value": 1
+    },
+    {
+      "step": "Sets library undo persisted",
+      "metric": 196,
+      "value": 1
+    },
+    {
+      "step": "Sets library restored three songs",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Sets library undo consumed",
+      "metric": 196,
+      "value": 0
+    },
+    {
+      "step": "Sets restore membership panel",
+      "metric": 240,
+      "value": 1
+    },
+    {
+      "step": "Sets restore membership selected songs",
+      "metric": 248,
+      "value": 1
+    },
+    {
+      "step": "Sets restore membership visible songs",
+      "metric": 249,
+      "value": 3
+    },
+    {
+      "step": "Sets exclusion undo survived restart",
+      "metric": 246,
+      "value": 1
+    },
+    {
+      "step": "Sets rehearsal still empty row",
+      "metric": 243,
+      "value": 0
+    },
+    {
+      "step": "Sets rehearsal still empty members",
+      "metric": 244,
+      "value": 0
+    },
+    {
+      "step": "Sets concert recovered hidden members row",
+      "metric": 243,
+      "value": 1
+    },
+    {
+      "step": "Sets concert recovered hidden members members",
+      "metric": 244,
+      "value": 3
+    },
+    {
+      "step": "Sets exclusion undo consumed",
+      "metric": 246,
+      "value": 0
+    },
+    {
+      "step": "Sets rehearsal restored both row",
+      "metric": 243,
+      "value": 0
+    },
+    {
+      "step": "Sets rehearsal restored both members",
+      "metric": 244,
+      "value": 2
+    },
+    {
+      "step": "Sets delete concert row",
+      "metric": 243,
+      "value": 1
+    },
+    {
+      "step": "Sets delete concert members",
+      "metric": 244,
+      "value": 3
+    },
+    {
+      "step": "Sets deletion needs confirmation",
+      "metric": 242,
+      "value": 3
+    },
+    {
+      "step": "Sets deleted one collection",
+      "metric": 242,
+      "value": 2
+    },
+    {
+      "step": "Sets first collection preserved row",
+      "metric": 243,
+      "value": 0
+    },
+    {
+      "step": "Sets first collection preserved members",
+      "metric": 244,
+      "value": 2
+    },
+    {
+      "step": "Sets last collection preserved row",
+      "metric": 243,
+      "value": 1
+    },
+    {
+      "step": "Sets last collection preserved members",
+      "metric": 244,
+      "value": 0
+    },
+    {
+      "step": "Sets collection deletion kept all songs",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Sets original favorites retained",
+      "metric": 195,
+      "value": 2
+    },
+    {
+      "step": "Sets Undo library closed",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Sets Undo studio attacks",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Sets Undo studio chart",
+      "metric": 178,
+      "value": 83
+    },
+    {
+      "step": "Sets Undo no audition",
+      "metric": 43,
+      "value": 0
+    }
+  ],
+  "bundle_checks": [
+    {
+      "step": "Bundle Export music",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Bundle three sources",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Bundle sources ready",
+      "metric": 198,
+      "value": 0
+    },
+    {
+      "step": "Bundle source tags",
+      "metric": 233,
+      "value": 2
+    },
+    {
+      "step": "Bundle source reviewed",
+      "metric": 232,
+      "value": 1
+    },
+    {
+      "step": "Bundle source set members",
+      "metric": 244,
+      "value": 3
+    },
+    {
+      "step": "Bundle empty set",
+      "metric": 244,
+      "value": 0
+    },
+    {
+      "step": "Bundle two favorites",
+      "metric": 195,
+      "value": 2
+    },
+    {
+      "step": "Bundle visible pair",
+      "metric": 192,
+      "value": 2
+    },
+    {
+      "step": "Bundle only one marked",
+      "metric": 193,
+      "value": 1
+    },
+    {
+      "step": "Bundle export panel",
+      "metric": 250,
+      "value": 1
+    },
+    {
+      "step": "Bundle start without pending operation",
+      "metric": 251,
+      "value": 0
+    },
+    {
+      "step": "Bundle shown preview",
+      "metric": 251,
+      "value": 2
+    },
+    {
+      "step": "Bundle both visible songs",
+      "metric": 252,
+      "value": 2
+    },
+    {
+      "step": "Bundle projected membership",
+      "metric": 253,
+      "value": 1
+    },
+    {
+      "step": "Bundle cancel returns to choices",
+      "metric": 251,
+      "value": 0
+    },
+    {
+      "step": "Bundle cancel keeps panel",
+      "metric": 250,
+      "value": 1
+    },
+    {
+      "step": "Bundle second preview",
+      "metric": 251,
+      "value": 2
+    },
+    {
+      "step": "Bundle Enter publishes shown",
+      "metric": 251,
+      "value": 4
+    },
+    {
+      "step": "Bundle occupied export refused",
+      "metric": 251,
+      "value": 5
+    },
+    {
+      "step": "Bundle occupied export message",
+      "metric": 260,
+      "value": 1
+    },
+    {
+      "step": "Bundle full preview",
+      "metric": 251,
+      "value": 2
+    },
+    {
+      "step": "Bundle full ignores filter",
+      "metric": 252,
+      "value": 3
+    },
+    {
+      "step": "Bundle full includes empty set",
+      "metric": 253,
+      "value": 2
+    },
+    {
+      "step": "Bundle full export committed",
+      "metric": 251,
+      "value": 4
+    },
+    {
+      "step": "Bundle Export back to music",
+      "metric": 250,
+      "value": 0
+    },
+    {
+      "step": "Bundle Export library closed",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Bundle Export studio attacks",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Bundle Export studio chart",
+      "metric": 178,
+      "value": 83
+    },
+    {
+      "step": "Bundle Export no audition",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "Bundle Import music",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Bundle recipient initially empty",
+      "metric": 191,
+      "value": 0
+    },
+    {
+      "step": "Bundle Import panel",
+      "metric": 250,
+      "value": 1
+    },
+    {
+      "step": "Bundle Import no old report",
+      "metric": 258,
+      "value": 0
+    },
+    {
+      "step": "Bundle Import preview",
+      "metric": 251,
+      "value": 2
+    },
+    {
+      "step": "Bundle Import song count",
+      "metric": 252,
+      "value": 3
+    },
+    {
+      "step": "Bundle Import collection count",
+      "metric": 253,
+      "value": 2
+    },
+    {
+      "step": "Bundle Import additions",
+      "metric": 254,
+      "value": 3
+    },
+    {
+      "step": "Bundle Import existing",
+      "metric": 255,
+      "value": 0
+    },
+    {
+      "step": "Bundle Import conflicts",
+      "metric": 256,
+      "value": 0
+    },
+    {
+      "step": "Bundle Import new collections",
+      "metric": 257,
+      "value": 2
+    },
+    {
+      "step": "Bundle Import no report before confirmation",
+      "metric": 258,
+      "value": 0
+    },
+    {
+      "step": "Bundle Import committed",
+      "metric": 251,
+      "value": 4
+    },
+    {
+      "step": "Bundle Import report available",
+      "metric": 258,
+      "value": 1
+    },
+    {
+      "step": "Bundle Import no duplicate songs",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Bundle Import checked flag",
+      "metric": 232,
+      "value": 1
+    },
+    {
+      "step": "Bundle Import favorite flags",
+      "metric": 195,
+      "value": 2
+    },
+    {
+      "step": "Bundle Import both collections",
+      "metric": 242,
+      "value": 2
+    },
+    {
+      "step": "Bundle last report open",
+      "metric": 251,
+      "value": 6
+    },
+    {
+      "step": "Bundle report has all songs",
+      "metric": 252,
+      "value": 3
+    },
+    {
+      "step": "Bundle report saved explicitly",
+      "metric": 259,
+      "value": 1
+    },
+    {
+      "step": "Bundle Import back to music",
+      "metric": 250,
+      "value": 0
+    },
+    {
+      "step": "Bundle imported tag searchable",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Bundle Import both tags retained",
+      "metric": 233,
+      "value": 2
+    },
+    {
+      "step": "Bundle Import concert restored",
+      "metric": 244,
+      "value": 3
+    },
+    {
+      "step": "Bundle Import empty collection restored",
+      "metric": 244,
+      "value": 0
+    },
+    {
+      "step": "Bundle Import library closed",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Bundle Import studio attacks",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Bundle Import studio chart",
+      "metric": 178,
+      "value": 83
+    },
+    {
+      "step": "Bundle Import no audition",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "Bundle Repeat music",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Bundle restored library persists",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Bundle manual title saved",
+      "metric": 199,
+      "value": 0
+    },
+    {
+      "step": "Bundle Repeat panel",
+      "metric": 250,
+      "value": 1
+    },
+    {
+      "step": "Bundle Repeat no old report",
+      "metric": 258,
+      "value": 0
+    },
+    {
+      "step": "Bundle Repeat preview",
+      "metric": 251,
+      "value": 2
+    },
+    {
+      "step": "Bundle Repeat song count",
+      "metric": 252,
+      "value": 3
+    },
+    {
+      "step": "Bundle Repeat collection count",
+      "metric": 253,
+      "value": 2
+    },
+    {
+      "step": "Bundle Repeat additions",
+      "metric": 254,
+      "value": 0
+    },
+    {
+      "step": "Bundle Repeat existing",
+      "metric": 255,
+      "value": 3
+    },
+    {
+      "step": "Bundle Repeat conflicts",
+      "metric": 256,
+      "value": 1
+    },
+    {
+      "step": "Bundle Repeat new collections",
+      "metric": 257,
+      "value": 0
+    },
+    {
+      "step": "Bundle Repeat no report before confirmation",
+      "metric": 258,
+      "value": 0
+    },
+    {
+      "step": "Bundle Repeat committed",
+      "metric": 251,
+      "value": 4
+    },
+    {
+      "step": "Bundle Repeat report available",
+      "metric": 258,
+      "value": 1
+    },
+    {
+      "step": "Bundle Repeat no duplicate songs",
+      "metric": 191,
+      "value": 3
+    },
+    {
+      "step": "Bundle Repeat checked flag",
+      "metric": 232,
+      "value": 1
+    },
+    {
+      "step": "Bundle Repeat favorite flags",
+      "metric": 195,
+      "value": 2
+    },
+    {
+      "step": "Bundle Repeat both collections",
+      "metric": 242,
+      "value": 2
+    },
+    {
+      "step": "Bundle Repeat back to music",
+      "metric": 250,
+      "value": 0
+    },
+    {
+      "step": "Bundle manual title retained",
+      "metric": 192,
+      "value": 1
+    },
+    {
+      "step": "Bundle Repeat both tags retained",
+      "metric": 233,
+      "value": 2
+    },
+    {
+      "step": "Bundle Repeat concert restored",
+      "metric": 244,
+      "value": 3
+    },
+    {
+      "step": "Bundle Repeat empty collection restored",
+      "metric": 244,
+      "value": 0
+    },
+    {
+      "step": "Bundle Repeat library closed",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Bundle Repeat studio attacks",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Bundle Repeat studio chart",
+      "metric": 178,
+      "value": 83
+    },
+    {
+      "step": "Bundle Repeat no audition",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "Bundle Changed music",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Bundle Changed fresh index",
+      "metric": 191,
+      "value": 0
+    },
+    {
+      "step": "Bundle Changed panel",
+      "metric": 250,
+      "value": 1
+    },
+    {
+      "step": "Bundle intact temporary archive preview",
+      "metric": 251,
+      "value": 2
+    },
+    {
+      "step": "Bundle Changed rejected",
+      "metric": 251,
+      "value": 5
+    },
+    {
+      "step": "Bundle Changed failure message",
+      "metric": 260,
+      "value": 1
+    },
+    {
+      "step": "Bundle Changed no partial import",
+      "metric": 191,
+      "value": 0
+    },
+    {
+      "step": "Bundle Changed no report",
+      "metric": 258,
+      "value": 0
+    },
+    {
+      "step": "Bundle Changed back to music",
+      "metric": 250,
+      "value": 0
+    },
+    {
+      "step": "Bundle Changed library closed",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Bundle Changed studio attacks",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Bundle Changed studio chart",
+      "metric": 178,
+      "value": 83
+    },
+    {
+      "step": "Bundle Changed no audition",
+      "metric": 43,
+      "value": 0
+    },
+    {
+      "step": "Bundle Damaged music",
+      "metric": 190,
+      "value": 1
+    },
+    {
+      "step": "Bundle Damaged fresh index",
+      "metric": 191,
+      "value": 0
+    },
+    {
+      "step": "Bundle Damaged panel",
+      "metric": 250,
+      "value": 1
+    },
+    {
+      "step": "Bundle Damaged rejected",
+      "metric": 251,
+      "value": 5
+    },
+    {
+      "step": "Bundle Damaged failure message",
+      "metric": 260,
+      "value": 1
+    },
+    {
+      "step": "Bundle Damaged no partial import",
+      "metric": 191,
+      "value": 0
+    },
+    {
+      "step": "Bundle Damaged no report",
+      "metric": 258,
+      "value": 0
+    },
+    {
+      "step": "Bundle Damaged back to music",
+      "metric": 250,
+      "value": 0
+    },
+    {
+      "step": "Bundle Damaged library closed",
+      "metric": 190,
+      "value": 0
+    },
+    {
+      "step": "Bundle Damaged studio attacks",
+      "metric": 70,
+      "value": 83
+    },
+    {
+      "step": "Bundle Damaged studio chart",
+      "metric": 178,
+      "value": 83
+    },
+    {
+      "step": "Bundle Damaged no audition",
+      "metric": 43,
+      "value": 0
+    }
+  ],
+  "hud_mouse": [
+    45,
+    50,
+    95,
+    92
+  ]
+}

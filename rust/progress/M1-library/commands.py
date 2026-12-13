@@ -1,4 +1,4 @@
-"""Reconcile the original 41 command IDs with the actual M1.40–M1.43 Windows runs."""
+"""Reconcile the original 41 command IDs with the actual M1.40–M1.44 Windows runs."""
 import json
 from pathlib import Path
 import sys
@@ -45,6 +45,19 @@ negative = [i for i, (_, metric, value) in enumerate(events) if 240 <= metric <=
 if len(negative) != 1 or events[negative[0] - 4:negative[0] + 2] != empty_picker:
     raise ValueError("Unexpected negative collection metric or missing live empty picker")
 checks.update({step: value for step, _, value in events})
+bundle_proof = json.loads((root / "../M1-bundle/checkpoint.json").read_text(encoding="utf-8"))
+bundle = bundle_proof["bundle"]
+archive_checks = bundle_proof["bundle_checks"]
+assert [c["original"] for c in source["items"][34:38]] == ["c[9]", "c[10]", "c[11]", "c[12]"]
+assert bundle["checks"] == len(archive_checks) and bundle["clean_exits"] == 5
+assert bundle["source_sha256"] == queue["source_sha256"] and not bundle["native_picker"]
+outputs = {bundle[k] for k in ("shown_sha256", "full_sha256", "report_sha256")}
+assert len(outputs) == 3 and all(len(bytes.fromhex(h)) == 32 for h in outputs)
+for event in archive_checks:
+    label = event["step"]
+    if not label.startswith("Bundle ") or label in checks:
+        raise ValueError(("Unexpected or duplicate ZIP observation", label))
+    checks[label] = event["value"]
 # Only report a route when the corresponding runtime checks are present.
 paths = {
     1: ("Сценарий", "Enter на MIDI, кнопка на старой партии, Enter на TXT. Нет автозапуска.",
@@ -175,6 +188,33 @@ paths = {
           "Sets exclusion undo survives library removal": 1, "Sets library undo consumed": 0,
           "Sets rehearsal still empty members": 0, "Sets exclusion undo consumed": 0,
           "Sets rehearsal restored both members": 2}),
+    35: ("Сценарий", "В ZIP вошли обе видимые песни и одна подборка при одной отмеченной строке. Отмена не создала файл. Повторная запись по занятому пути отклонена.",
+         {"Bundle visible pair": 2, "Bundle only one marked": 1, "Bundle shown preview": 2,
+          "Bundle both visible songs": 2, "Bundle projected membership": 1,
+          "Bundle cancel returns to choices": 0, "Bundle second preview": 2,
+          "Bundle Enter publishes shown": 4, "Bundle occupied export refused": 5,
+          "Bundle occupied export message": 1}),
+    36: ("Сценарий", "При включённом фильтре полная копия сохранила все три песни и обе подборки, включая пустую. При восстановлении вернулись теги, избранное и отметка проверки.",
+         {"Bundle source tags": 2, "Bundle source reviewed": 1, "Bundle two favorites": 2,
+          "Bundle full preview": 2, "Bundle full ignores filter": 3, "Bundle full includes empty set": 2,
+          "Bundle full export committed": 4, "Bundle Import both tags retained": 2,
+          "Bundle Import favorite flags": 2, "Bundle Import checked flag": 1,
+          "Bundle Import concert restored": 3, "Bundle Import empty collection restored": 0}),
+    37: ("Сценарий", "Импорт добавил три песни и две подборки. Повтор сохранил местное название без дублей. Изменённый после проверки и повреждённый ZIP отклонены до записи.",
+         {"Bundle recipient initially empty": 0, "Bundle Import preview": 2, "Bundle Import additions": 3,
+          "Bundle Import existing": 0, "Bundle Import new collections": 2, "Bundle Import committed": 4,
+          "Bundle restored library persists": 3, "Bundle manual title saved": 0,
+          "Bundle Repeat additions": 0, "Bundle Repeat existing": 3, "Bundle Repeat conflicts": 1,
+          "Bundle Repeat new collections": 0, "Bundle Repeat committed": 4,
+          "Bundle Repeat no duplicate songs": 3, "Bundle manual title retained": 1,
+          "Bundle intact temporary archive preview": 2, "Bundle Changed rejected": 5,
+          "Bundle Changed no partial import": 0, "Bundle Damaged rejected": 5,
+          "Bundle Damaged no partial import": 0}),
+    38: ("Часть", "Отчёт о трёх песнях открыт и сохранён в TXT. Повтор незавершённых действий из отчёта не проверен.",
+         {"Bundle Import no old report": 0, "Bundle Import no report before confirmation": 0,
+          "Bundle Import report available": 1, "Bundle last report open": 6,
+          "Bundle report has all songs": 3, "Bundle report saved explicitly": 1,
+          "Bundle Changed no report": 0, "Bundle Damaged no report": 0}),
     39: ("Часть", "При ошибке отклонена вся группа. Ручной выбор файлов в Проводнике не проверен.",
          {"Library import error shown in Russian without technical English": 1,
           "Library invalid batch reports error": 1, "Library valid prefix not searchable": 0}),
@@ -191,13 +231,17 @@ limits = {
 scenarios = sum(status == "Сценарий" for status, _, _ in paths.values())
 partial = sum(status == "Часть" for status, _, _ in paths.values())
 lines = [
-    "# M1.43 · Сверка действий «Моей музыки»",
+    "# M1.44 · Сверка действий «Моей музыки»",
     "",
     "[Исходные ID](../../baseline/commands.json) · [Библиотека и история](../M1-selection/checkpoint.json) · "
     "[Очередь](../M1-queue/checkpoint.json) · [Сведения](../M1-metadata/checkpoint.json) · "
-    "[Подборки](../M1-sets/checkpoint.json) · [Масштабирование](scale/README.md)",
+    "[Подборки](../M1-sets/checkpoint.json) · [ZIP](../M1-bundle/checkpoint.json) · [Масштабирование](scale/README.md)",
     "",
     f"Всего 41 команда. «Сценарий» — {scenarios}, «Часть» — {partial}, «Открыто» — {41 - scenarios - partial}.",
+    "",
+    "В окне проверен ZIP версии 2 с MIDI и .autoplay. Пути переданы стендом. "
+    "[Отдельный прогон на 128 партиях](../M1-bundle/corpus/README.md) выполнен без окна. "
+    "Совместимость с архивом, созданным самой программой 3.18.7, требует отдельной проверки.",
     "",
     "Статус относится только к описанному действию. Физический звук, ввод с реальной клавиатуры и полное совпадение "
     "меню и назначений требуют отдельных проверок. Для сверки запустите "
