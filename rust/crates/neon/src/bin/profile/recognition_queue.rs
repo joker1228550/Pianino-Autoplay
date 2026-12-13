@@ -664,7 +664,9 @@ fn infer(model: &Path, bytes: &[u8], stop: &AtomicBool) -> Analysis {
         let model = Model::load(&read(model, 230_444)?)?;
         let pcm = audio::read_wav_bytes(bytes, stop)?;
         let notes = model.recognize(&pcm, stop, |done, total| {
+            use std::io::Write;
             println!("stage=inference;done={done};total={total}");
+            let _ = std::io::stdout().flush();
         })?;
         if stop.load(Ordering::Acquire) {
             return Err(CANCELLED.into());

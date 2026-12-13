@@ -120,9 +120,12 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
                 or ui.get("passed") is not True or ui.get("closed_cleanly") is not True
                 or ui.get("exact_result") is not True or ui.get("auto_activation") is not False
                 or ui.get("tamper_refused") is not True
-                or ui.get("geometry", {}).get("controls") != 23
+                or ui.get("external_recovery") is not True
+                or not 1 <= ui.get("inference_windows", 0) <= 1100
+                or native.get("attempts") != 3
+                or ui.get("geometry", {}).get("controls") != 24
                 or ui.get("geometry", {}).get("overlaps") != 0
-                or ui.get("clicks", 0) < 11
+                or ui.get("clicks", 0) < 14
                 or ui.get("neon_sha256") != digest(exe)
                 or ui.get("worker_sha256") != digest(worker)):
             raise ValueError("missing exact native recognition window/worker receipt")

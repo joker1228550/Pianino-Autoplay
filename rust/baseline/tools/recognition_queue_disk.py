@@ -3,9 +3,12 @@ No live devices, downloads or user files. The same MIDI is then played by
 the existing Windows window suite. Compare its bytes, not just note counts.
 """
 import hashlib
+import io
 import json
 import subprocess
 import sys
+import time
+import wave
 from pathlib import Path
 
 from profile_plan import require, snapshot
@@ -84,6 +87,47 @@ def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
         command(exe, "--recognition-retry", queue, job_id, 1)
     command(exe, "--recognition-run", queue, job_id, 1, model, code=3)
     before = snapshot(first)
+    final_attempt = 2
+    interrupted = None
+    if ui:
+        # Terminate a real, separate CLI worker at its durable start marker.
+        # This is not an invented on-disk state or a second full inference.
+        # Use the same immutable WAV and model as the final P06 run.
+        attempt = job / "attempts/00000002"
+        proc = subprocess.Popen([str(exe), "--recognition-run", str(queue),
+                                 job_id, "2", str(model)],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                creationflags=subprocess.CREATE_NO_WINDOW)
+        try:
+            deadline = time.monotonic() + 20
+            while not (attempt / "started.manifest").exists():
+                require(proc.poll() is None and time.monotonic() < deadline,
+                        "External worker did not reach durable start")
+                time.sleep(.005)
+            require(proc.poll() is None, "External worker exited before interruption")
+            proc.kill()
+            proc.wait(timeout=10)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=10)
+        require(not (attempt / "outcome.manifest").exists()
+                and not (attempt / "transcription.mid").exists(),
+                "Interrupted worker published a terminal result")
+        ui.click(rw.REFRESH)
+        ui.expect_row(job_id, 2, "Запущено или прервано")
+        require(not ui.enabled(rw.RETRY) and not ui.enabled(rw.RUN),
+                "Interrupted attempt could silently restart")
+        require("Прогресс доступен только" in ui.text(rw.PROGRESS),
+                "External disk state incorrectly claimed local progress")
+        ui.click(rw.RECOVER)
+        ui.expect_row(job_id, 2, "Прервано")
+        require((attempt / "recovered.manifest").exists(),
+                "Explicit GUI recovery did not publish receipt")
+        interrupted = snapshot(attempt)
+        ui.click(rw.RETRY)
+        ui.expect_row(job_id, 3, "Ожидает запуска")
+        final_attempt = 3
     # Detach the source name before inference. The worker reads only the
     # explicitly committed WAV image. Restore the fixture for other tests.
     hidden = wav.with_name("PN_PRIVATE_SOURCE-detached.wav")
@@ -92,19 +136,27 @@ def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
     try:
         if ui:
             ui.click(rw.RUN)
-            ui.expect_row(job_id, 2, "Готово · нужна проверка", 180)
+            ui.expect_row(job_id, final_attempt, "Готово · нужна проверка", 180)
             ui.wait(lambda: ui.enabled(rw.VERIFY), "worker terminated and current result available")
             require(not ui.enabled(rw.RUN) and not ui.enabled(rw.EXPORT),
                     "Ready result enabled run or unverified export")
             result = command(exe, "--recognition-list", queue)
-            require(f"job={job_id};attempt=2;status=ready;current=true\n" in result,
+            require(f"job={job_id};attempt={final_attempt};status=ready;current=true\n" in result,
                     "Window did not publish the real model result")
         else:
-            result = command(exe, "--recognition-run", queue, job_id, 2, model)
+            result = command(exe, "--recognition-run", queue, job_id, final_attempt, model)
             require("status=ready\n" in result, "Reference inference failed")
     finally:
         hidden.rename(wav)
-    second = job / "attempts/00000002"
+    if ui:
+        with wave.open(io.BytesIO(source), "rb") as wav_file:
+            step = wav_file.getframerate() // 22050
+            samples = (wav_file.getnframes() + step - 1) // step
+        windows = (samples + 36164 - 1) // 36164
+        expected_progress = f"Вычислено окон модели: {windows} / {windows} (100%)"
+        ui.wait(lambda: ui.text(rw.PROGRESS) == expected_progress,
+                "Actual completed model windows retained after worker exit")
+    second = job / f"attempts/{final_attempt:08}"
     midi = second / "transcription.mid"
     actual = midi.read_bytes()
     require(actual == fixture, "Queued model MIDI differs from pinned reference")
@@ -112,35 +164,38 @@ def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
         ui.click(rw.VERIFY)
         ui.wait(lambda: ui.enabled(rw.EXPORT) and digest(actual) in ui.text(rw.STATUS),
                 "verified actual MIDI")
-    checked = command(exe, "--recognition-check-result", queue, job_id, 2)
+    checked = command(exe, "--recognition-check-result", queue, job_id, final_attempt)
     require("status=verified\n" in checked and "notes=53\n" in checked and
             f"result.sha256={digest(actual)}\n" in checked, "Wrong verified result")
     marker = (second / "outcome.manifest").read_text(encoding="utf-8")
     require(f"result.sha256={digest(actual)}\n" in marker and
             f"job.sha256={digest((job / 'job.manifest').read_bytes())}\n" in marker and
-            "attempt=2\n" in marker and "status=ready\n" in marker,
+            f"attempt={final_attempt}\n" in marker and "status=ready\n" in marker,
             "Outcome not bound to immutable job")
     state = snapshot(queue)
-    command(exe, "--recognition-run", queue, job_id, 2, model, code=3)
-    command(exe, "--recognition-retry", queue, job_id, 2, code=3)
-    command(exe, "--recognition-recover", queue, job_id, 2, code=3)
+    command(exe, "--recognition-run", queue, job_id, final_attempt, model, code=3)
+    command(exe, "--recognition-retry", queue, job_id, final_attempt, code=3)
+    command(exe, "--recognition-recover", queue, job_id, final_attempt, code=3)
     require(snapshot(queue) == state and snapshot(first) == before,
             "Terminal or earlier attempt was modified")
+    if ui:
+        require(snapshot(job / "attempts/00000002") == interrupted,
+                "Recovered attempt was modified by subsequent inference")
     midi.write_bytes(actual[:-1] + bytes([actual[-1] ^ 1]))
-    command(exe, "--recognition-check-result", queue, job_id, 2, code=3)
+    command(exe, "--recognition-check-result", queue, job_id, final_attempt, code=3)
     if ui:
         ui.click(rw.VERIFY)
         ui.wait(lambda: ui.enabled(rw.REFRESH) and not ui.enabled(rw.EXPORT)
                 and not ui.enabled(rw.VERIFY), "tampered result refused by window")
     midi.write_bytes(actual)
-    command(exe, "--recognition-check-result", queue, job_id, 2)
+    command(exe, "--recognition-check-result", queue, job_id, final_attempt)
     if ui:
         ui.click(rw.REFRESH)
         ui.click(rw.VERIFY)
         ui.wait(lambda: ui.enabled(rw.EXPORT) and digest(actual) in ui.text(rw.STATUS),
                 "restored result reverified")
     exported = queue.with_name("Native-recognition-export")
-    command(exe, "--recognition-export-result", queue, job_id, 2, "0" * 64, exported, code=3)
+    command(exe, "--recognition-export-result", queue, job_id, final_attempt, "0" * 64, exported, code=3)
     require(not exported.exists(), "Wrong result hash wrote an export")
     if ui:
         ui.set(rw.OUTPUT, exported)
@@ -149,11 +204,11 @@ def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
                 "detached verified export")
         ui.close()
     else:
-        command(exe, "--recognition-export-result", queue, job_id, 2, digest(actual), exported)
+        command(exe, "--recognition-export-result", queue, job_id, final_attempt, digest(actual), exported)
     receipt = digest((exported / "recognition-result.manifest").read_bytes())
     require(set(p.name for p in exported.iterdir()) ==
             {"job.manifest", "transcription.mid", "recognition-result.manifest"}, "Unexpected private attachment")
-    command(exe, "--recognition-export-result", queue, job_id, 2, digest(actual), exported, code=3)
+    command(exe, "--recognition-export-result", queue, job_id, final_attempt, digest(actual), exported, code=3)
     offline = queue.with_name("Native-recognition-offline")
     queue.rename(offline)
     try:
@@ -166,7 +221,7 @@ def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
     require(output.read_bytes() == fixture and wav.read_bytes() == source, "Export or original source changed")
     print("M1_NATIVE_RECOGNITION_PASS exact pinned Basic Pitch MIDI, 53 notes, cancel/retry, detached input, tamper and no overwrite")
     proof = {"passed": True, "notes": 53, "source_sha256": input_sha,
-             "result_sha256": digest(actual), "attempts": 2,
+             "result_sha256": digest(actual), "attempts": final_attempt,
              "explicit_only": True, "detached_input": True,
              "stale_and_tamper_refused": True}
     if ui:
@@ -175,9 +230,10 @@ def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
             "clicks": ui.clicks, "neon_sha256": digest(neon.read_bytes()),
             "worker_sha256": digest(exe.read_bytes()),
             "exact_result": True, "auto_activation": False,
-            "tamper_refused": True,
+            "tamper_refused": True, "external_recovery": True,
+            "inference_windows": windows,
         }
-        print("M1_RECOGNITION_WINDOW_PASS real controls, pinned inference, tamper and detached export")
+        print("M1_RECOGNITION_WINDOW_PASS real controls, interrupted worker recovery, actual progress, pinned inference and detached export")
     return proof
 
 

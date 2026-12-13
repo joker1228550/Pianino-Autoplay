@@ -1,11 +1,13 @@
 //! M1.89: local, explicit recognition window. The CLI owns every durable
 //! transition. The GUI only starts the adjacent Rust worker, never a shell.
 use super::*;
-use crate::recognition_ui::{self as protocol, Action, Job};
+use crate::recognition_ui::{self as protocol, Action, Job, Progress};
 use std::{
     ffi::OsString,
+    io::{BufRead, BufReader},
     os::windows::{ffi::OsStringExt, process::CommandExt},
-    process::Command,
+    process::{Command, Stdio},
+    sync::{Arc, Mutex},
     thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
@@ -28,6 +30,7 @@ const OUTPUT: usize = 115;
 const EXPORT: usize = 116;
 const STATUS: usize = 117;
 const DETAIL: usize = 118;
+const PROGRESS: usize = 119;
 
 #[link(name = "user32")]
 unsafe extern "system" {
@@ -38,10 +41,18 @@ unsafe extern "system" {
     fn DestroyWindow(hwnd: Handle) -> i32;
     fn IsDialogMessageW(hwnd: Handle, msg: *mut Msg) -> i32;
     fn MoveWindow(hwnd: Handle, x: i32, y: i32, w: i32, h: i32, repaint: i32) -> i32;
+    fn AdjustWindowRectExForDpi(rect: *mut Rect, style: u32, menu: i32, ex: u32, dpi: u32) -> i32;
 }
 #[link(name = "gdi32")]
 unsafe extern "system" {
     fn GetStockObject(kind: i32) -> Handle;
+    fn CreateFontW(
+        height: i32, width: i32, escapement: i32, orientation: i32,
+        weight: i32, italic: u32, underline: u32, strikeout: u32,
+        charset: u32, out_precision: u32, clip_precision: u32,
+        quality: u32, pitch_and_family: u32, face: *const u16,
+    ) -> Handle;
+    fn DeleteObject(object: Handle) -> i32;
 }
 
 type Result<T> = std::result::Result<T, String>;
@@ -66,13 +77,21 @@ struct Proposal {
     hash: String,
 }
 
+struct Worker {
+    job: Job,
+    work: Work,
+    progress: Arc<Mutex<Progress>>,
+}
+
 struct Panel {
     exe: PathBuf,
     root: Option<PathBuf>,
     rows: Vec<Job>,
     fresh: bool,
     pending: Option<Pending>,
-    worker: Option<(Job, Work)>,
+    worker: Option<Worker>,
+    progress: Option<(Job, Progress)>,
+    font: Handle,
     needs_refresh: bool,
     proposal: Option<Proposal>,
     verified: Option<(Job, String)>,
@@ -129,6 +148,77 @@ fn spawn(exe: PathBuf, args: Vec<OsString>) -> Result<Work> {
         .name("recognition-command".into())
         .spawn(move || invoke(&exe, &args))
         .map_err(|_| "Не удалось создать фоновую задачу.".into())
+}
+
+// One owned child, one bounded progress snapshot. No pipe or model work on
+// the window thread. Discard the worker's diagnostic stream: durable status
+// and the exit code remain authoritative, and private paths never enter UI.
+fn spawn_worker(exe: PathBuf, args: Vec<OsString>, job: Job) -> Result<Worker> {
+    let progress = Arc::new(Mutex::new(Progress::default()));
+    let shared = Arc::clone(&progress);
+    let work = thread::Builder::new()
+        .name("recognition-worker".into())
+        .spawn(move || {
+            let mut child = Command::new(exe)
+                .args(args)
+                .creation_flags(0x08000000)
+                .stdout(Stdio::piped())
+                .stderr(Stdio::null())
+                .spawn()
+                .map_err(|_| "Не удалось запустить распознавание.")?;
+            let mut stream = BufReader::new(child.stdout.take().expect("piped stdout"));
+            let mut line = Vec::with_capacity(256);
+            let mut overflow = false;
+            // Keep at most one 256-byte line. Even a malformed companion
+            // cannot make the progress receiver accumulate arbitrary output.
+            let read = (|| -> std::io::Result<()> {
+                loop {
+                    let buf = stream.fill_buf()?;
+                    if buf.is_empty() {
+                        break;
+                    }
+                    let n = buf.len();
+                    for &byte in buf {
+                        if byte == b'\n' {
+                            if let Ok(mut p) = shared.lock() {
+                                if overflow {
+                                    p.invalid = true;
+                                } else if let Ok(text) = std::str::from_utf8(&line) {
+                                    p.observe(text.trim_end_matches('\r'));
+                                } else {
+                                    p.invalid = true;
+                                }
+                            }
+                            line.clear();
+                            overflow = false;
+                        } else if line.len() < 256 {
+                            line.push(byte);
+                        } else {
+                            overflow = true;
+                        }
+                    }
+                    stream.consume(n);
+                }
+                Ok(())
+            })();
+            if read.is_err() {
+                if let Ok(mut p) = shared.lock() {
+                    p.invalid = true;
+                }
+                // Continue draining if possible, never leave a child waiting
+                // for a pipe reader while this thread waits for its exit.
+                let _ = std::io::copy(&mut stream, &mut std::io::sink());
+            }
+            drop(stream);
+            let status = child.wait().map_err(|_| "Не удалось дождаться процесса.")?;
+            if status.success() {
+                Ok(String::new())
+            } else {
+                Err("Процесс прерван или отклонил запуск. Обновите очередь.".into())
+            }
+        })
+        .map_err(|_| "Не удалось создать фоновую задачу.")?;
+    Ok(Worker { job, work, progress })
 }
 
 fn args(command: &str, root: &Path) -> Vec<OsString> {
@@ -247,8 +337,8 @@ impl Panel {
                     j.attempt.map_or_else(|| "—".into(), |n| n.to_string()),
                     if !bound || !self.fresh {
                         "Список не подтверждён"
-                    } else if self.worker.as_ref().is_some_and(|(active, _)| {
-                        active.id == j.id && active.attempt == j.attempt
+                    } else if self.worker.as_ref().is_some_and(|active| {
+                        active.job.id == j.id && active.job.attempt == j.attempt
                     }) {
                         "Фоновая команда выполняется в этом окне"
                     } else {
@@ -258,6 +348,22 @@ impl Panel {
                 None => "Выберите задачу. Автозапуск выключен.".into(),
             };
         put(hwnd, DETAIL, &detail);
+        let same_attempt = |job: &Job| {
+            row.is_some_and(|j| j.id == job.id && j.attempt == job.attempt)
+        };
+        let progress = if !bound {
+            Progress::default().label(false)
+        } else if let Some(w) = self.worker.as_ref().filter(|w| same_attempt(&w.job)) {
+            w.progress.lock().map_or_else(
+                |_| "Прогресс окон не подтверждён".into(),
+                |p| p.label(true),
+            )
+        } else if let Some((_, p)) = self.progress.as_ref().filter(|(j, _)| same_attempt(j)) {
+            p.label(false)
+        } else {
+            Progress::default().label(false)
+        };
+        put(hwnd, PROGRESS, &progress);
     }
 
     fn submit(&mut self, task: Task, a: Vec<OsString>) -> Result<()> {
@@ -326,6 +432,7 @@ impl Panel {
             self.root = Some(path(hwnd, ROOT)?);
             self.proposal = None;
             self.verified = None;
+            self.progress = None;
             self.needs_refresh = false;
             self.replace_rows(hwnd, Vec::new());
             self.fresh = false;
@@ -427,7 +534,8 @@ impl Panel {
         let mut a = job_args(action.command(), &root, &job)?;
         if action == Action::Run {
             a.push(path(hwnd, MODEL)?.into_os_string());
-            self.worker = Some((job, spawn(self.exe.clone(), a)?));
+            self.progress = None;
+            self.worker = Some(spawn_worker(self.exe.clone(), a, job)?);
             self.last_poll = Instant::now();
             notice(hwnd, "Распознавание запущено вручную. Можно отменить.");
         } else {
@@ -503,11 +611,16 @@ impl Panel {
                 }
             }
         }
-        if self.worker.as_ref().is_some_and(|(_, w)| w.is_finished()) {
-            let (_, w) = self.worker.take().expect("finished");
-            let result = w
+        if self.worker.as_ref().is_some_and(|w| w.work.is_finished()) {
+            let w = self.worker.take().expect("finished");
+            let result = w.work
                 .join()
                 .unwrap_or_else(|_| Err("Фоновое распознавание прервано.".into()));
+            let progress = w.progress.lock().map_or(
+                Progress { invalid: true, ..Progress::default() },
+                |p| *p,
+            );
+            self.progress = Some((w.job, progress));
             self.fresh = false;
             match result {
                 Ok(_) => notice(hwnd, "Фоновая команда завершена. Проверьте статус задачи."),
@@ -546,7 +659,7 @@ const EDIT: u32 = TAB | 0x00800000 | 0x0080;
 const BUTTON: u32 = TAB;
 const LIST_STYLE: u32 = TAB | 0x00800000 | 0x00200000 | 0x0101;
 
-fn controls() -> [Control; 23] {
+fn controls() -> [Control; 24] {
     let c = |id, class, label, style, rect| Control {
         id,
         class,
@@ -625,12 +738,13 @@ fn controls() -> [Control; 23] {
             [636, 421, 112, 26],
         ),
         c(DETAIL, "STATIC", "", 0, [16, 458, 732, 22]),
+        c(PROGRESS, "STATIC", "", 0, [16, 482, 732, 22]),
         c(
             STATUS,
             "STATIC",
             "Подключите или создайте отдельную очередь.",
             0,
-            [16, 484, 732, 48],
+            [16, 508, 732, 48],
         ),
     ]
 }
@@ -639,12 +753,48 @@ fn scale(v: i32, dpi: u32) -> i32 {
     v * dpi as i32 / 96
 }
 
+const WINDOW_STYLE: u32 = 0x00ca0000;
+const WINDOW_EX: u32 = 0x10000;
+
+fn resize_client(hwnd: Handle, dpi: u32) {
+    let mut rect = Rect {
+        l: 0,
+        t: 0,
+        r: scale(764, dpi),
+        b: scale(570, dpi),
+    };
+    // SAFETY: AdjustWindowRectExForDpi mutates only this owned RECT.
+    unsafe {
+        if AdjustWindowRectExForDpi(&mut rect, WINDOW_STYLE, 0, WINDOW_EX, dpi) != 0 {
+            SetWindowPos(hwnd, 0, 0, 0, rect.r - rect.l, rect.b - rect.t, 0x16);
+        }
+    }
+}
+
 fn layout(hwnd: Handle, dpi: u32) {
+    // Segoe UI follows the monitor's DPI rather than retaining a tiny stock
+    // font after a DPI transition. All child controls share one owned HFONT.
+    let font = unsafe {
+        CreateFontW(-scale(14, dpi), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0,
+                    wide("Segoe UI").as_ptr())
+    };
     for c in controls() {
         let [x, y, w, h] = c.rect.map(|v| scale(v, dpi));
         // SAFETY: only children of the current owner-thread window.
-        unsafe { MoveWindow(item(hwnd, c.id), x, y, w, h, 1) };
+        unsafe {
+            MoveWindow(item(hwnd, c.id), x, y, w, h, 1);
+            SendMessageW(item(hwnd, c.id), 0x30, if font == 0 { GetStockObject(17) } else { font }, 1);
+        }
     }
+    PANEL.with(|slot| {
+        if let Some(p) = slot.borrow_mut().as_mut() {
+            let previous = std::mem::replace(&mut p.font, font);
+            if previous != 0 {
+                // SAFETY: every child has been switched to the new font.
+                unsafe { DeleteObject(previous) };
+            }
+        }
+    });
 }
 
 extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
@@ -696,7 +846,9 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             // SAFETY: WM_DPICHANGED provides a live RECT for this dispatch.
             let r = unsafe { &*(lp as *const Rect) };
             unsafe { SetWindowPos(hwnd, 0, r.l, r.t, r.r - r.l, r.b - r.t, 0x14) };
-            layout(hwnd, (wp & 0xffff) as u32);
+            let dpi = (wp & 0xffff) as u32;
+            resize_client(hwnd, dpi);
+            layout(hwnd, dpi);
             return 0;
         }
         0x10 => {
@@ -743,6 +895,8 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
             fresh: false,
             pending: None,
             worker: None,
+            progress: None,
+            font: 0,
             needs_refresh: false,
             proposal: None,
             verified: None,
@@ -773,10 +927,10 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
             return Err("Не удалось зарегистрировать окно распознавания.".into());
         }
         let hwnd = CreateWindowExW(
-            0x10000,
+            WINDOW_EX,
             class.as_ptr(),
             wide("Pianino Studio · Распознавание").as_ptr(),
-            0x00ca0000,
+            WINDOW_STYLE,
             i32::MIN,
             i32::MIN,
             780,
@@ -790,7 +944,7 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
             return Err("Не удалось создать окно распознавания.".into());
         }
         let dpi = GetDpiForWindow(hwnd).max(96);
-        SetWindowPos(hwnd, 0, 0, 0, scale(780, dpi), scale(580, dpi), 0x16);
+        resize_client(hwnd, dpi);
         for c in controls() {
             let child = CreateWindowExW(
                 0,
@@ -810,7 +964,6 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
                 DestroyWindow(hwnd);
                 return Err("Не удалось создать элементы очереди.".into());
             }
-            SendMessageW(child, 0x30, GetStockObject(17), 1);
         }
         layout(hwnd, dpi);
         for id in [ROOT, MODEL, WAV, OUTPUT] {
@@ -852,7 +1005,12 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
         }
     }
     PANEL.with(|p| {
-        p.replace(None);
+        if let Some(panel) = p.replace(None) {
+            if panel.font != 0 {
+                // SAFETY: the window and all child controls have been destroyed.
+                unsafe { DeleteObject(panel.font) };
+            }
+        }
     });
     Ok(())
 }

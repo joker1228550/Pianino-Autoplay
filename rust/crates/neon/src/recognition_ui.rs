@@ -110,6 +110,69 @@ impl Job {
     }
 }
 
+/// Reports only completed inference windows, never the percentage of the
+/// entire job (decode, post-processing and durable publication are separate).
+/// A new instance is allocated for every owned worker/attempt.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Progress {
+    pub done: u32,
+    pub total: u32,
+    pub invalid: bool,
+}
+
+impl Progress {
+    pub fn observe(&mut self, line: &str) {
+        let Some(raw) = line.strip_prefix("stage=inference;done=") else {
+            return;
+        };
+        let parse = || {
+            let (done, total) = raw.split_once(";total=")?;
+            let d: u32 = done.parse().ok()?;
+            let t: u32 = total.parse().ok()?;
+            (d.to_string() == done && t.to_string() == total).then_some((d, t))
+        };
+        if self.invalid {
+            return;
+        }
+        if let Some((done, total)) = parse()
+            && (1..=1100).contains(&total)
+            && done > 0
+            && done <= total
+            && done == self.done + 1
+            && (self.total == 0 || self.total == total)
+        {
+            self.done = done;
+            self.total = total;
+        } else {
+            self.invalid = true;
+        }
+    }
+
+    pub fn label(self, live: bool) -> String {
+        if self.invalid {
+            "Прогресс окон не подтверждён".into()
+        } else if self.total == 0 {
+            if live {
+                "Подготовка записи и модели · число окон ещё неизвестно".into()
+            } else {
+                "Прогресс доступен только для задачи этого окна".into()
+            }
+        } else {
+            format!(
+                "Вычислено окон модели: {} / {} ({}%){}",
+                self.done,
+                self.total,
+                self.done * 100 / self.total,
+                if self.done == self.total && live {
+                    " · обработка результата"
+                } else {
+                    ""
+                }
+            )
+        }
+    }
+}
+
 fn hex(s: &str, length: usize) -> bool {
     s.len() == length
         && s.bytes()
@@ -228,6 +291,37 @@ mod tests {
         job.phase = Phase::Ready;
         assert!(job.allows(Action::Verify, false));
         assert!(!job.allows(Action::Retry, false));
+    }
+
+    #[test]
+    fn progress_only_accepts_actual_ordered_bounded_windows() {
+        let mut p = Progress::default();
+        assert!(p.label(true).contains("неизвестно"));
+        p.observe("job=ignored");
+        p.observe("stage=inference;done=1;total=3");
+        assert_eq!((p.done, p.total), (1, 3));
+        assert!(p.label(true).contains("33%"));
+        p.observe("stage=inference;done=2;total=3");
+        p.observe("stage=inference;done=3;total=3");
+        assert!(p.label(true).contains("обработка результата"));
+        assert!(!p.label(false).contains("обработка результата"));
+        for line in [
+            "stage=inference;done=01;total=3",
+            "stage=inference;done=2;total=3",
+            "stage=inference;done=1;total=1101",
+            "stage=inference;done=1;total=0",
+            "stage=inference;done=1;total=3;private=bad",
+        ] {
+            let mut bad = Progress::default();
+            bad.observe(line);
+            assert!(bad.invalid, "{line}");
+            bad.observe("stage=inference;done=1;total=3");
+            assert_eq!(bad.done, 0);
+        }
+        let mut changed = Progress::default();
+        changed.observe("stage=inference;done=1;total=3");
+        changed.observe("stage=inference;done=2;total=4");
+        assert!(changed.invalid);
     }
 
     #[test]

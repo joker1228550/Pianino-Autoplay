@@ -35,9 +35,10 @@ get_rect = api("GetWindowRect", W.BOOL, W.HWND, C.POINTER(W.RECT))
 get_client = api("GetClientRect", W.BOOL, W.HWND, C.POINTER(W.RECT))
 client_to_screen = api("ClientToScreen", W.BOOL, W.HWND, C.POINTER(W.POINT))
 get_dpi = api("GetDpiForWindow", W.UINT, W.HWND)
+set_dpi = api("SetThreadDpiAwarenessContext", W.HANDLE, W.HANDLE)
 
 ROOT, CONNECT, INIT, MODEL, WAV, PLAN, ADD, LIST = range(101, 109)
-REFRESH, RUN, CANCEL, RECOVER, RETRY, VERIFY, OUTPUT, EXPORT, STATUS, DETAIL = range(109, 119)
+REFRESH, RUN, CANCEL, RECOVER, RETRY, VERIFY, OUTPUT, EXPORT, STATUS, DETAIL, PROGRESS = range(109, 120)
 
 
 def check(condition, message):
@@ -47,6 +48,7 @@ def check(condition, message):
 
 class Window:
     def __init__(self, exe):
+        check(set_dpi(C.c_void_p(-4)), "Cannot use physical pixel coordinates")
         self.process = subprocess.Popen([str(exe), "--recognition-queue"])
         self.hwnd = None
         self.clicks = 0
@@ -73,7 +75,7 @@ class Window:
         enum_windows(inspect, 0)
         if found:
             self.hwnd = found[0]
-            return all(child(self.hwnd, i) for i in range(101, 119))
+            return all(child(self.hwnd, i) for i in range(101, 120))
         return False
 
     def message(self, hwnd, msg, wp=0, lp=0):
@@ -139,7 +141,7 @@ class Window:
         check(get_client(self.hwnd, C.byref(client)), "Missing client geometry")
         check(client_to_screen(self.hwnd, C.byref(origin)), "Missing client origin")
         rects = []
-        for id in list(range(101, 119)) + list(range(201, 206)):
+        for id in list(range(101, 120)) + list(range(201, 206)):
             rect = W.RECT()
             check(get_rect(self.control(id), C.byref(rect)), f"Missing rectangle {id}")
             x, y = rect.left - origin.x, rect.top - origin.y
@@ -150,7 +152,11 @@ class Window:
                 check(max(x, a) >= min(r, d) or max(y, c) >= min(b, e),
                       f"Overlapping controls {prev}, {id}")
             rects.append((id, x, y, r, b))
-        return {"dpi": get_dpi(self.hwnd), "client": [client.right, client.bottom],
+        dpi = get_dpi(self.hwnd)
+        check(dpi > 0 and client.right == 764 * dpi // 96
+              and client.bottom == 570 * dpi // 96,
+              "Unexpected DPI-aware client area")
+        return {"dpi": dpi, "client": [client.right, client.bottom],
                 "controls": len(rects), "overlaps": 0}
 
     def abort(self):
