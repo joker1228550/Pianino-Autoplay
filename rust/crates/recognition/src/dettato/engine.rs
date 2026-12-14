@@ -142,7 +142,7 @@ impl Engine {
                     drum_model: None,
                     router: None,
                 };
-                if drum_warning(original_rate).is_none() {
+                if source_drum_warning(rate, original_rate).is_none() {
                     check(stop)?;
                     emit(Stage::Drums);
                     check(stop)?;
@@ -174,6 +174,14 @@ impl Engine {
             },
         )
     }
+}
+
+fn source_drum_warning(rate: u32, original_rate: Option<u32>) -> Option<&'static str> {
+    drum_warning(original_rate).or_else(|| {
+        (rate < 40_000).then_some(
+            "Ударные пропущены. Текущая копия записи не содержит исходных высоких частот.",
+        )
+    })
 }
 
 // Injectable boundary for verification with deterministic local fixtures.
@@ -232,7 +240,7 @@ fn process(
         segments,
         source_rate: rate,
         original_rate,
-        drum_warning: drum_warning(original_rate),
+        drum_warning: source_drum_warning(rate, original_rate),
     })
 }
 
@@ -355,6 +363,9 @@ mod tests {
         .unwrap();
         assert!(out.drum_warning.is_some());
         assert!(out.song.midi().unwrap().is_none());
+        assert!(source_drum_warning(22050, Some(48000)).is_some());
+        assert!(source_drum_warning(48000, Some(22050)).is_some());
+        assert!(source_drum_warning(48000, Some(48000)).is_none());
         assert!(Engine::open(Path::new(env!("CARGO_MANIFEST_DIR")), &stop).is_err());
     }
 }
