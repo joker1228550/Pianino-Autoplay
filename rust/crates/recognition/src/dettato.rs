@@ -31,6 +31,7 @@ pub mod instruments;
 pub mod lane;
 pub mod network;
 mod nn;
+mod packed;
 mod parallel;
 pub mod pitched;
 pub mod repair;
@@ -44,6 +45,11 @@ pub mod taps;
 pub mod tensors;
 pub mod transcriber;
 pub mod tuning;
+
+/// Maximum independent CPU workers for this process (small ops stay serial).
+pub fn cpu_worker_cap() -> usize {
+    parallel::worker_cap()
+}
 
 pub const RATE: usize = 44_100;
 #[cfg(test)]

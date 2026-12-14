@@ -95,7 +95,8 @@ fn dettato_task(
     let mut source = audio::SourceWav::open(input, stop)?;
     let engine = dettato::engine::Engine::open(model, stop)?;
     let loaded = started.elapsed().as_millis();
-    eprintln!(r#"{{"stage":"models_ready","elapsed_ms":{loaded}}}"#);
+    eprintln!(r#"{{"stage":"models_ready","elapsed_ms":{loaded},"worker_cap":{}}}"#,
+        dettato::cpu_worker_cap());
     let result = engine.run_wav(&mut source, stop, |p| {
         use dettato::engine::Stage;
         let stage = match p.stage {
@@ -118,6 +119,17 @@ fn dettato_task(
         r#"{{"stage":"stitched","elapsed_ms":{}}}"#,
         started.elapsed().as_millis()
     );
+    for (index, info) in result.segments.iter().enumerate() {
+        let model = match info.drum_model {
+            None => "null",
+            Some(dettato::drums::ModelKind::Kit) => "\"kit\"",
+            Some(dettato::drums::ModelKind::Orchestral) => "\"orchestral\"",
+        };
+        let router = info.router.map_or_else(|| "null".to_owned(), |v| v.to_string());
+        eprintln!(r#"{{"segment_info":{},"tuning_cents":{},"transcribed":{},"repaired":{},"inserted":{},"dropped":{},"merged_duplicates":{},"drum_hits":{},"drum_model":{model},"router":{router}}}"#,
+            index + 1, info.tuning_cents, info.transcribed, info.repaired, info.inserted,
+            info.dropped, info.merged_duplicates, info.drum_hits);
+    }
     if let Some(warning) = result.drum_warning {
         eprintln!("{warning}");
     }

@@ -13,6 +13,10 @@ on:
         type: choice
         options: [smoke, full]
         default: smoke
+      compare_workers:
+        description: Compare one worker with automatic bounded workers on the same runner
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,6 +29,7 @@ jobs:
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
       SUITE: ${{ inputs.suite || 'smoke' }}
+      COMPARE_WORKERS: ${{ inputs.compare_workers || false }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -57,7 +62,9 @@ jobs:
           "$py" -m pip freeze > "$RUNNER_TEMP/dettato-eval/evidence/reference-environment.txt"
       - name: Compare independent CPU processes and record timing and peak RSS
         run: |
-          "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_eval.py evaluate --work "$RUNNER_TEMP/dettato-eval" --host rust/target/release/pianino-recognize --source "$RUNNER_TEMP/dettato-upstream"
+          extra=()
+          if [ "$COMPARE_WORKERS" = true ]; then extra+=(--compare-workers); fi
+          "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_eval.py evaluate --work "$RUNNER_TEMP/dettato-eval" --host rust/target/release/pianino-recognize --source "$RUNNER_TEMP/dettato-upstream" "${extra[@]}"
       - name: Record build identity
         if: always()
         run: |

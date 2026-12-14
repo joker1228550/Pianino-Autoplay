@@ -6,7 +6,7 @@ use super::{
     INVALID, check,
     lane::Grid,
     nn::{param, sigmoid},
-    parallel,
+    packed, parallel,
     tensors::Index,
 };
 use std::sync::atomic::AtomicBool;
@@ -60,7 +60,7 @@ impl Linear {
         Ok(Self {
             input,
             output,
-            weights: param(index, name, "weight", &[output, input], stop)?,
+            weights: packed::pack(param(index, name, "weight", &[output, input], stop)?, output, input, 1, 1, stop)?,
             bias: vec![0.; output],
         })
     }
@@ -82,7 +82,7 @@ impl Linear {
         Ok(Self {
             input,
             output,
-            weights: param(index, name, keys.0, &[output, input], stop)?,
+            weights: packed::pack(param(index, name, keys.0, &[output, input], stop)?, output, input, 1, 1, stop)?,
             bias: param(index, name, keys.1, &[output], stop)?,
         })
     }
@@ -97,14 +97,12 @@ impl Linear {
         if x.len() != self.input || dst.len() != self.output {
             return Err(INVALID.into());
         }
-        for ((row, &bias), v) in self
-            .weights
-            .chunks_exact(self.input)
-            .zip(&self.bias)
-            .zip(dst)
-        {
-            *v = row.iter().zip(x).fold(bias, |s, (&w, &x)| s + w * x);
-            if !v.is_finite() {
+        dst.copy_from_slice(&self.bias);
+        for (block, output) in dst.chunks_mut(packed::WIDTH).enumerate() {
+            check(stop)?;
+            let start = block * packed::WIDTH * self.input;
+            packed::add(output, x, &self.weights[start..start + self.input * output.len()]);
+            if output.iter().any(|v| !v.is_finite()) {
                 return Err(INVALID.into());
             }
         }
@@ -121,18 +119,14 @@ impl Linear {
         if x.len() != self.input || dst.len() != self.output {
             return Err(INVALID.into());
         }
-        for ((row, &bias), v) in self
-            .weights
-            .chunks_exact(self.input)
-            .zip(&self.bias)
-            .zip(dst)
-        {
+        for (out, &bias) in dst.iter_mut().zip(&self.bias) {
+            *out = f64::from(bias);
+        }
+        for (block, output) in dst.chunks_mut(packed::WIDTH).enumerate() {
             check(stop)?;
-            *v = row
-                .iter()
-                .zip(x)
-                .fold(f64::from(bias), |s, (&w, &x)| s + f64::from(w) * x);
-            if !v.is_finite() {
+            let start = block * packed::WIDTH * self.input;
+            packed::add_f64(output, x, &self.weights[start..start + self.input * output.len()]);
+            if output.iter().any(|v| !v.is_finite()) {
                 return Err(INVALID.into());
             }
         }

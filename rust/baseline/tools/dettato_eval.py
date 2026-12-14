@@ -365,7 +365,34 @@ def reference_child(work, case_id, source):
     print("M1_DETTATO_REFERENCE_CASE", case_id, len(rows), flush=True)
 
 
-def evaluate(work, host, source):
+def native_diagnostics(path):
+    """Read only validated stage timestamps/counters; stderr stays as evidence."""
+    stages, segments = [], []
+    previous = -1
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not line.startswith("{"):
+            continue
+        row = json.loads(line)
+        if "stage" in row:
+            elapsed = row.get("elapsed_ms")
+            if elapsed is None:
+                continue  # older host, never invent a measurement
+            require(type(elapsed) is int and elapsed >= previous, "Invalid stage clock")
+            previous = elapsed
+            stages.append(row)
+        elif "segment_info" in row:
+            require(row["segment_info"] == len(segments)+1, "Noncontiguous diagnostic receipts")
+            segments.append(row)
+    intervals = []
+    for a, b in zip(stages, stages[1:]):
+        intervals.append(dict(stage=a["stage"], segment=a.get("segment"),
+                              elapsed_ms=b["elapsed_ms"]-a["elapsed_ms"]))
+    return dict(stages=stages, intervals=intervals, segment_receipts=segments,
+                worker_cap=next((r.get("worker_cap") for r in stages
+                                 if r["stage"] == "models_ready"), None))
+
+
+def evaluate(work, host, source, compare_workers=False):
     evidence = work / "evidence"
     require(read_json(evidence / "graph-verification.json")["passed"] is True,
             "Original graph gate not passed")
@@ -386,7 +413,27 @@ def evaluate(work, host, source):
                               evidence, name + ".native", 900, env)
         row = dict(case=name, source_sha256=case["source_sha256"], kind=case["kind"],
                    source_seconds=case["seconds"], reference=rr, native=nr)
+        row["native_diagnostics"] = native_diagnostics(evidence / (name + ".native.stderr.txt"))
+        if compare_workers and nr["exit_code"] in (0, 3):
+            # Same runner, binary, source and weights; separate processes.
+            serial_midi = evidence / (name + ".serial.mid")
+            serial_env = dict(env, PIANINO_DETTATO_CPU_LIMIT="1")
+            sr, serial_stdout = measured(
+                [host, "--dettato-native", work / "models", wav, serial_midi],
+                evidence, name + ".serial", 900, serial_env)
+            serial_diag = native_diagnostics(evidence / (name + ".serial.stderr.txt"))
+            equal = (sr["exit_code"] == nr["exit_code"] and
+                     serial_stdout.strip() == stdout.strip() and
+                     (digest(midi) == digest(serial_midi) if midi.is_file() and serial_midi.is_file()
+                      else not midi.exists() and not serial_midi.exists()))
+            row["same_runner_threads"] = dict(serial=sr, diagnostics=serial_diag,
+                equal=equal and serial_diag["worker_cap"] == 1,
+                speedup=sr["wall_seconds"]/nr["wall_seconds"],
+                parallel_worker_cap=row["native_diagnostics"]["worker_cap"])
         try:
+            if compare_workers:
+                require(row.get("same_runner_threads", {}).get("equal") is True,
+                        "Serial and parallel original-weight outputs differ or did not complete")
             require(rr["exit_code"] == 0 and rr["peak_rss_kib"] is not None, "Reference failed")
             require(nr["exit_code"] in (0, 3) and nr["peak_rss_kib"] is not None, "Native failed")
             status = json.loads(stdout.strip())
@@ -465,6 +512,7 @@ def main():
     p.add_argument("--source", type=Path)
     p.add_argument("--suite", choices=("smoke", "full"), default="smoke")
     p.add_argument("--case")
+    p.add_argument("--compare-workers", action="store_true")
     args = p.parse_args()
     if args.action == "self-test":
         self_test()
@@ -476,7 +524,8 @@ def main():
     elif args.action == "graph":
         graph(work, args.host.resolve(strict=True))
     elif args.action == "evaluate":
-        evaluate(work, args.host.resolve(strict=True), args.source.resolve(strict=True))
+        evaluate(work, args.host.resolve(strict=True), args.source.resolve(strict=True),
+                 args.compare_workers)
     else:
         reference_child(work, args.case, args.source.resolve(strict=True))
 

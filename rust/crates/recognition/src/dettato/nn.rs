@@ -1,7 +1,7 @@
 //! Batch-one CPU operators for the Dettato LaneNet. Internal storage is
 //! [time, pitch, channel] to keep feature vectors contiguous. PyTorch
 //! checkpoint weights retain OIHW order. No generic graph execution.
-use super::{INVALID, check, parallel, tensors::Index};
+use super::{INVALID, check, packed, parallel, tensors::Index};
 use std::sync::atomic::AtomicBool;
 
 const MAX_ELEMENTS: usize = 32 * 1024 * 1024;
@@ -260,7 +260,10 @@ impl Conv {
         let rank = if one_dimensional { 3 } else { 4 };
         Ok(Self {
             spec,
-            weight: param(index, prefix, "weight", &shape[..rank], stop)?,
+            weight: packed::pack(
+                param(index, prefix, "weight", &shape[..rank], stop)?,
+                spec.cout, spec.cin / spec.groups, kt * kp, spec.groups, stop,
+            )?,
             bias: param(index, prefix, "bias", &[spec.cout], stop)?,
         })
     }
@@ -307,35 +310,35 @@ impl Conv {
                 let t = first + frame;
                 for (p, row) in rows.chunks_exact_mut(s.cout).enumerate() {
                     check(stop)?;
-                    for (o, dst) in row.iter_mut().enumerate() {
-                        let first = o / co * ci;
-                        let w = &self.weight[o * ci * taps..(o + 1) * ci * taps];
-                        let mut sum = self.bias[o];
-                        if point {
-                            let input = x.row(t * s.stride[0], p * s.stride[1]);
-                            for (&a, &b) in input[first..first + ci].iter().zip(w) {
-                                sum += a * b;
-                            }
-                        } else {
-                            for k in 0..kt {
-                                let Some(it) = coordinate(t, k, 0, x.t) else {
-                                    continue;
-                                };
-                                for j in 0..kp {
-                                    let Some(ip) = coordinate(p, j, 1, x.p) else {
+                    row.copy_from_slice(&self.bias);
+                    for (group, outputs) in row.chunks_exact_mut(co).enumerate() {
+                        let first = group * ci;
+                        for (block, dst) in outputs.chunks_mut(packed::WIDTH).enumerate() {
+                            let len = dst.len();
+                            let start = (group * co + block * packed::WIDTH) * ci * taps;
+                            let w = &self.weight[start..start + len * ci * taps];
+                            if point {
+                                let input = x.row(t * s.stride[0], p * s.stride[1]);
+                                packed::add(dst, &input[first..first + ci], w);
+                            } else {
+                                for k in 0..kt {
+                                    let Some(it) = coordinate(t, k, 0, x.t) else {
                                         continue;
                                     };
-                                    let input = x.row(it, ip);
-                                    for (i, &a) in input[first..first + ci].iter().enumerate() {
-                                        sum += a * w[i * taps + k * kp + j];
+                                    for j in 0..kp {
+                                        let Some(ip) = coordinate(p, j, 1, x.p) else {
+                                            continue;
+                                        };
+                                        let input = x.row(it, ip);
+                                        let tap = (k * kp + j) * ci * len;
+                                        packed::add(dst, &input[first..first + ci], &w[tap..tap + ci * len]);
                                     }
                                 }
                             }
                         }
-                        if !sum.is_finite() {
-                            return Err(INVALID.into());
-                        }
-                        *dst = sum;
+                    }
+                    if row.iter().any(|v| !v.is_finite()) {
+                        return Err(INVALID.into());
                     }
                 }
             }
@@ -432,7 +435,7 @@ mod parallel_tests {
         let x = Grid::from_ctp(4, 7, 5, &values, &stop).unwrap();
         for spec in [
             ConvSpec::standard(4, 6, [1, 1], [0, 0]),
-            ConvSpec::standard(4, 6, [3, 3], [1, 1]),
+            ConvSpec::standard(4, 35, [3, 3], [1, 1]),
             ConvSpec {
                 groups: 2,
                 dilation: [2, 1],
@@ -446,15 +449,41 @@ mod parallel_tests {
         ] {
             spec.validate().unwrap();
             let count = spec.cout * (spec.cin / spec.groups) * spec.kernel[0] * spec.kernel[1];
+            let raw = (0..count).map(|i| (i % 23) as f32 / 17. - 0.4).collect::<Vec<_>>();
             let conv = Conv {
                 spec,
-                weight: (0..count).map(|i| (i % 23) as f32 / 17. - 0.4).collect(),
+                weight: packed::pack(raw.clone(), spec.cout, spec.cin / spec.groups,
+                    spec.kernel[0] * spec.kernel[1], spec.groups, &stop).unwrap(),
                 bias: (0..spec.cout).map(|i| i as f32 / 11.).collect(),
             };
             let ot = spec.output(x.t, 0).unwrap();
             let op = spec.output(x.p, 1).unwrap();
             let one = conv.apply_workers(&x, ot, op, 1, &stop).unwrap();
             let many = conv.apply_workers(&x, ot, op, 3, &stop).unwrap();
+            // The pre-packing scalar OIHW implementation is an independent oracle.
+            let ci = spec.cin / spec.groups;
+            let co = spec.cout / spec.groups;
+            let taps = spec.kernel[0] * spec.kernel[1];
+            for t in 0..ot {
+                for p in 0..op {
+                    for o in 0..spec.cout {
+                        let mut expected = conv.bias[o];
+                        for k in 0..spec.kernel[0] {
+                            let Some(it) = (t * spec.stride[0] + k * spec.dilation[0])
+                                .checked_sub(spec.padding[0]).filter(|&i| i < x.t) else { continue; };
+                            for j in 0..spec.kernel[1] {
+                                let Some(ip) = (p * spec.stride[1] + j * spec.dilation[1])
+                                    .checked_sub(spec.padding[1]).filter(|&i| i < x.p) else { continue; };
+                                for i in 0..ci {
+                                    expected += x.row(it, ip)[o / co * ci + i]
+                                        * raw[(o * ci + i) * taps + k * spec.kernel[1] + j];
+                                }
+                            }
+                        }
+                        assert_eq!(expected.to_bits(), one.row(t, p)[o].to_bits());
+                    }
+                }
+            }
             assert_eq!(one.shape(), many.shape());
             assert!(
                 one.values()
