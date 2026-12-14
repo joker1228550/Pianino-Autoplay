@@ -101,6 +101,26 @@ impl Linear {
         }
         Ok(())
     }
+    /// The reference track classifier performs its dense layers in F64.
+    pub(super) fn apply_f64(
+        &self,
+        x: &[f64],
+        dst: &mut [f64],
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        check(stop)?;
+        if x.len() != self.input || dst.len() != self.output {
+            return Err(INVALID.into());
+        }
+        for ((row, &bias), v) in self.weights.chunks_exact(self.input).zip(&self.bias).zip(dst) {
+            check(stop)?;
+            *v = row.iter().zip(x).fold(f64::from(bias), |s, (&w, &x)| s + f64::from(w) * x);
+            if !v.is_finite() {
+                return Err(INVALID.into());
+            }
+        }
+        Ok(())
+    }
 }
 
 pub(super) struct LayerNorm {

@@ -5,12 +5,13 @@ use super::{
     INVALID, check,
     evidence::CHANNELS,
     frontend,
-    grouper::Window,
+    grouper::{self, Window},
+    grouper_predictions::{self, SongPredictions},
     grouper_audio,
     grouper_lane::{self, LaneFront},
     half::unpack,
     instruments::{self, COUNT},
-    nn::{gelu, param},
+    nn::{gelu, gelu_f64, param},
     sequence::{LayerNorm, Linear, NoteBlock},
     tensors::Index,
 };
@@ -444,28 +445,58 @@ impl Model {
         Ok(out)
     }
 
-    /// Track head for an already determined group. The caller supplies
-    /// its mean hidden state and six register statistics; clustering and
-    /// the final probability/credit combination remain separate.
-    pub fn track_head(&self, features: &[f32], stop: &AtomicBool) -> Result<[f32; COUNT], String> {
+    pub fn predict_song(
+        &self,
+        audio: &grouper::Audio,
+        rows: &[grouper::Row],
+        config: grouper::Config,
+        stop: &AtomicBool,
+    ) -> Result<SongPredictions, String> {
+        grouper_predictions::collect(audio, rows, config, self.dimensions(), stop, |window| {
+            self.predict(window, stop)
+        })
+    }
+
+    /// Track head uses F64 accumulation and log-softmax, as the upstream
+    /// decode path. The shared bounded-error GELU approximation remains.
+    pub fn track_log_probs(
+        &self,
+        features: &[f64],
+        stop: &AtomicBool,
+    ) -> Result<[f64; COUNT], String> {
         check(stop)?;
         if features.len() != self.cfg.d + 6 || !features.iter().all(|v| v.is_finite()) {
             return Err(INVALID.into());
         }
         let mut x = vec![0.; self.cfg.d];
         let mut y = vec![0.; self.cfg.d];
-        self.th[0].apply(features, &mut x, stop)?;
+        self.th[0].apply_f64(features, &mut x, stop)?;
         for v in &mut x {
-            *v = gelu(*v);
+            *v = gelu_f64(*v);
         }
-        self.th[1].apply(&x, &mut y, stop)?;
+        self.th[1].apply_f64(&x, &mut y, stop)?;
         for v in &mut y {
-            *v = gelu(*v);
+            *v = gelu_f64(*v);
         }
         let mut out = [0.; COUNT];
-        self.th[2].apply(&y, &mut out, stop)?;
-        softmax(&mut out)?;
+        self.th[2].apply_f64(&y, &mut out, stop)?;
+        let max = out.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        for v in &mut out {
+            *v -= max;
+        }
+        let log_sum = out.iter().map(|v| v.exp()).sum::<f64>().ln();
+        for v in &mut out {
+            *v -= log_sum;
+            if !v.is_finite() {
+                return Err(INVALID.into());
+            }
+        }
         Ok(out)
+    }
+
+    pub fn track_head(&self, features: &[f32], stop: &AtomicBool) -> Result<[f32; COUNT], String> {
+        let features: Vec<_> = features.iter().map(|&v| f64::from(v)).collect();
+        Ok(self.track_log_probs(&features, stop)?.map(|v| v.exp() as f32))
     }
 }
 

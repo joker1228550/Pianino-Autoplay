@@ -335,14 +335,18 @@ impl Norm {
 /// Exact-form GELU (not the tanh variant). Abramowitz-Stegun 7.1.26
 /// approximates erf with maximum absolute error ~1.5e-7.
 pub(super) fn gelu(x: f32) -> f32 {
-    let z = f64::from(x) * std::f64::consts::FRAC_1_SQRT_2;
+    gelu_f64(f64::from(x)) as f32
+}
+
+pub(super) fn gelu_f64(x: f64) -> f64 {
+    let z = x * std::f64::consts::FRAC_1_SQRT_2;
     let a = z.abs();
     let t = 1. / (1. + 0.3275911 * a);
     let poly = ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t
         + 0.254829592)
         * t;
     let tail = poly * (-a * a).exp();
-    (0.5 * f64::from(x) * if x < 0. { tail } else { 2. - tail }) as f32
+    0.5 * x * if x < 0. { tail } else { 2. - tail }
 }
 
 pub(super) fn sigmoid(x: f32) -> f32 {

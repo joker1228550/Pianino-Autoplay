@@ -18,6 +18,7 @@ pub mod grouper;
 pub mod grouper_audio;
 mod grouper_lane;
 pub mod grouper_model;
+pub mod grouper_predictions;
 mod half;
 pub mod instruments;
 pub mod lane;

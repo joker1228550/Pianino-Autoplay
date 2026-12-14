@@ -85,7 +85,7 @@ pub(super) fn read(r: &mut JsonReader<'_>) -> Result<(), &'static str> {
     let mut i = 0;
     r.array(|r| {
         let name = r.string()?;
-        if TABLE.get(i).map(|t| t.0) != Some(name) {
+        if TABLE.get(i).map(|t| t.0) != Some(name.as_ref()) {
             return Err(INVALID);
         }
         i += 1;
