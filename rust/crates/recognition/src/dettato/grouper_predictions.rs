@@ -71,7 +71,11 @@ fn valid(p: &Prediction, d: usize, e: usize) -> bool {
         && (p.probabilities.iter().map(|&v| f64::from(v)).sum::<f64>() - 1.).abs() < 1e-4
         && p.hidden.iter().all(|v| v.is_finite())
         && p.embedding.iter().all(|v| v.is_finite())
-        && p.embedding.iter().map(|&v| f64::from(v).powi(2)).sum::<f64>() <= 1.001
+        && p.embedding
+            .iter()
+            .map(|&v| f64::from(v).powi(2))
+            .sum::<f64>()
+            <= 1.001
 }
 
 pub fn collect(
@@ -144,7 +148,11 @@ pub fn collect(
     }
     let mut final_probs = Vec::with_capacity(n);
     let mut final_embeddings = Vec::with_capacity(n * e);
-    for ((p, row), w) in probs.into_iter().zip(embeddings.chunks_exact(e)).zip(weight_sum) {
+    for ((p, row), w) in probs
+        .into_iter()
+        .zip(embeddings.chunks_exact(e))
+        .zip(weight_sum)
+    {
         check(stop)?;
         if !(w > 0. && w.is_finite()) {
             // A missing scheduled observation is an error, not a
@@ -184,7 +192,11 @@ fn select(log: &[f64; COUNT], expected_credit: bool) -> Result<TrackLabel, Strin
     let mut index = 0;
     for (k, &v) in log.iter().enumerate() {
         let score = if expected_credit {
-            masses.iter().enumerate().map(|(j, &p)| p * instruments::credit(k, j).unwrap()).sum()
+            masses
+                .iter()
+                .enumerate()
+                .map(|(j, &p)| p * instruments::credit(k, j).unwrap())
+                .sum()
         } else {
             v
         };
@@ -194,7 +206,11 @@ fn select(log: &[f64; COUNT], expected_credit: bool) -> Result<TrackLabel, Strin
         }
     }
     let (name, program, _) = instruments::TABLE[index];
-    Ok(TrackLabel { index, name, program })
+    Ok(TrackLabel {
+        index,
+        name,
+        program,
+    })
 }
 
 /// Reference's six register statistics, using the original source
@@ -228,7 +244,10 @@ fn track_features(
         }
         span.push((on, off.max(on + 0.02)));
         pitches.push(pitch / 64. - 1.);
-        for (dst, &v) in features[..d].iter_mut().zip(predictions.hidden(id).ok_or(INVALID)?) {
+        for (dst, &v) in features[..d]
+            .iter_mut()
+            .zip(predictions.hidden(id).ok_or(INVALID)?)
+        {
             let v = unpack(v);
             if !v.is_finite() {
                 return Err(INVALID.into());

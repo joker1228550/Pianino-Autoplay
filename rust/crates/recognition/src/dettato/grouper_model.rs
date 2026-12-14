@@ -6,9 +6,9 @@ use super::{
     evidence::CHANNELS,
     frontend,
     grouper::{self, Window},
-    grouper_predictions::{self, SongPredictions},
     grouper_audio,
     grouper_lane::{self, LaneFront},
+    grouper_predictions::{self, SongPredictions},
     half::unpack,
     instruments::{self, COUNT},
     nn::{gelu, gelu_f64, param},
@@ -496,7 +496,9 @@ impl Model {
 
     pub fn track_head(&self, features: &[f32], stop: &AtomicBool) -> Result<[f32; COUNT], String> {
         let features: Vec<_> = features.iter().map(|&v| f64::from(v)).collect();
-        Ok(self.track_log_probs(&features, stop)?.map(|v| v.exp() as f32))
+        Ok(self
+            .track_log_probs(&features, stop)?
+            .map(|v| v.exp() as f32))
     }
 }
 

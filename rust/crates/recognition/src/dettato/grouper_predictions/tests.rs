@@ -40,7 +40,8 @@ fn window_weighting_and_first_best_state_match_analytic_reference() {
         let second = calls == 1;
         calls += 1;
         Ok((0..window.real_count).map(|_| prediction(second)).collect())
-    }).unwrap();
+    })
+    .unwrap();
     assert_eq!(calls, 2);
     assert_eq!(got.windows.len(), 2);
     assert_eq!(got.windows[0].rows, 0..3);
@@ -78,11 +79,14 @@ fn family_credit_and_invalid_observations_are_not_silently_replaced() {
     let audio = Audio::new(&[0.; 16], &stop).unwrap();
     let rows = [row(0.2)];
     assert!(collect(&audio, &rows, cfg(), (3, 2), &stop, |_| Ok(Vec::new())).is_err());
-    assert!(collect(&audio, &rows, cfg(), (3, 2), &stop, |_| {
-        let mut p = prediction(false);
-        p.probabilities[0] = f32::NAN;
-        Ok(vec![p])
-    }).is_err());
+    assert!(
+        collect(&audio, &rows, cfg(), (3, 2), &stop, |_| {
+            let mut p = prediction(false);
+            p.probabilities[0] = f32::NAN;
+            Ok(vec![p])
+        })
+        .is_err()
+    );
     let empty = collect(&audio, &[], cfg(), (3, 2), &stop, |_| unreachable!()).unwrap();
     assert!(empty.probabilities.is_empty());
     assert!(reserve_bytes(200_000, 400_000, 384, 128).is_err());
