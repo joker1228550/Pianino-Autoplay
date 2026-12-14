@@ -140,6 +140,32 @@ fn tile4<const N: usize>(
     sums
 }
 
+// Two 16-wide rows keep fewer independent accumulators live than the
+// four-row wide path, without reading each weight block twice as split
+// does. The portable candidate uses no unsafe code, FMA or new weights.
+#[inline]
+fn tile2(
+    input: &[f32],
+    cin: usize,
+    weights: &[f32],
+    bias: [f32; WIDTH],
+) -> [[f32; WIDTH]; 2] {
+    let mut sum_a = bias;
+    let mut sum_b = bias;
+    let (rows, rest) = weights.as_chunks::<WIDTH>();
+    debug_assert!(rest.is_empty() && rows.len() == cin && input.len() == 2 * cin);
+    let (a, b) = input.split_at(cin);
+    for ((&a, &b), row) in a.iter().zip(b).zip(rows) {
+        for (v, &w) in sum_a.iter_mut().zip(row) {
+            *v += w * a;
+        }
+        for (v, &w) in sum_b.iter_mut().zip(row) {
+            *v += w * b;
+        }
+    }
+    [sum_a, sum_b]
+}
+
 // Eight output accumulators per row reduce register pressure on a
 // portable SSE2-sized target. Keep all four input rows and the original
 // packed 16-wide weight block; visit input channels in the same order.
@@ -184,6 +210,7 @@ fn tile4_half<const HIGH: bool>(
 enum DenseKernel {
     Wide,
     Split,
+    Pair,
 }
 
 impl DenseKernel {
@@ -191,6 +218,7 @@ impl DenseKernel {
         match self {
             Self::Wide => "wide",
             Self::Split => "split",
+            Self::Pair => "pair",
         }
     }
 }
@@ -240,6 +268,7 @@ fn explicit(value: &str) -> Result<Option<DenseKernel>, String> {
         "auto" => Ok(None),
         "wide" => Ok(Some(DenseKernel::Wide)),
         "split" => Ok(Some(DenseKernel::Split)),
+        "pair" => Ok(Some(DenseKernel::Pair)),
         _ => Err("Неизвестный режим CPU Dettato".into()),
     }
 }
@@ -392,10 +421,17 @@ fn dense_rows_with(
         let len = end - first;
         let w = &weights[first * cin..end * cin];
         let block_bias = &bias[first..end];
-        for (x, y) in input.chunks(4 * cin).zip(output.chunks_mut(4 * cout)) {
+        let tile = if kernel == DenseKernel::Pair { 2 } else { 4 };
+        for (x, y) in input.chunks(tile * cin).zip(output.chunks_mut(tile * cout)) {
             check(stop)?;
-            if x.len() == 4 * cin && len == WIDTH {
+            if x.len() == tile * cin && len == WIDTH {
                 match kernel {
+                    DenseKernel::Pair => {
+                        let sums = tile2(x, cin, w, block_bias.try_into().unwrap());
+                        for (row, sum) in y.chunks_exact_mut(cout).zip(sums) {
+                            row[first..end].copy_from_slice(&sum);
+                        }
+                    }
                     DenseKernel::Wide => {
                         let sums = tile4::<WIDTH>(x, cin, w, block_bias.try_into().unwrap());
                         for (row, sum) in y.chunks_exact_mut(cout).zip(sums) {
@@ -487,6 +523,23 @@ mod tests {
                     .zip(&wide)
                     .all(|(a, b)| a.to_bits() == b.to_bits())
             );
+            let mut paired = vec![0.; result.len()];
+            dense_rows_with(
+                &input,
+                cin,
+                &weights,
+                &bias,
+                &mut paired,
+                DenseKernel::Pair,
+                &stop,
+            )
+            .unwrap();
+            assert!(
+                result
+                    .iter()
+                    .zip(&paired)
+                    .all(|(a, b)| a.to_bits() == b.to_bits())
+            );
             for (row, dst) in input.chunks_exact(cin).zip(result.chunks_exact(cout)) {
                 for ((w, &b), &v) in raw.chunks_exact(cin).zip(&bias).zip(dst) {
                     assert_eq!(
@@ -508,6 +561,53 @@ mod tests {
             [1., 4., 2., 5., 3., 6.]
         );
         assert!(channel_taps(vec![1.], 2, 3, &stop).is_err());
+    }
+
+    #[test]
+    fn paired_kernel_preserves_signed_zero_and_rejects_nonfinite_output() {
+        let stop = AtomicBool::new(false);
+        let weights = vec![-0.; 3 * 17];
+        let bias = vec![-0.; 17];
+        let input = vec![0.; 3 * 5];
+        let mut out = vec![0.; 5 * 17];
+        dense_rows_with(
+            &input,
+            3,
+            &weights,
+            &bias,
+            &mut out,
+            DenseKernel::Pair,
+            &stop,
+        )
+        .unwrap();
+        assert!(out.iter().all(|v| v.to_bits() == (-0.0_f32).to_bits()));
+        let huge = vec![f32::MAX; 3 * 17];
+        assert!(
+            dense_rows_with(
+                &[2.; 3 * 5],
+                3,
+                &huge,
+                &bias,
+                &mut out,
+                DenseKernel::Pair,
+                &stop,
+            )
+            .is_err()
+        );
+        stop.store(true, Ordering::Release);
+        assert_eq!(
+            dense_rows_with(
+                &input,
+                3,
+                &weights,
+                &bias,
+                &mut out,
+                DenseKernel::Pair,
+                &stop,
+            )
+            .unwrap_err(),
+            crate::CANCELLED
+        );
     }
 
     // Explicit release-only, bounded microbenchmark. Both kernels run in
@@ -561,6 +661,7 @@ mod tests {
                     match kernel {
                         DenseKernel::Wide => wide.push(elapsed),
                         DenseKernel::Split => split.push(elapsed),
+                        DenseKernel::Pair => unreachable!("pair is not a calibrated kernel"),
                     }
                 }
             }
@@ -584,6 +685,7 @@ mod tests {
         assert_eq!(explicit("auto").unwrap(), None);
         assert_eq!(explicit("wide").unwrap(), Some(DenseKernel::Wide));
         assert_eq!(explicit("split").unwrap(), Some(DenseKernel::Split));
+        assert_eq!(explicit("pair").unwrap(), Some(DenseKernel::Pair));
         assert!(explicit("unknown").is_err());
         let stop = AtomicBool::new(true);
         assert_eq!(calibrate(&stop).err().as_deref(), Some(crate::CANCELLED));

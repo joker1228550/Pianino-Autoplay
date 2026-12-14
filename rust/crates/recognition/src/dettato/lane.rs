@@ -281,12 +281,10 @@ impl LaneBlock {
         parallel::blocks(&mut mixed.data, c, workers, |first, rows| {
             let count = (rows.len() / c).min(PANEL);
             let mut expanded = vec![0.; count * hidden];
-            let mut projected = vec![0.; count * c];
             for (panel, dst) in rows.chunks_mut(PANEL * c).enumerate() {
                 check(stop)?;
                 let n = dst.len() / c;
                 let expanded = &mut expanded[..n * hidden];
-                let projected = &mut projected[..n * c];
                 self.pw1.pointwise_rows(dst, expanded, stop)?;
                 for chunk in expanded.chunks_mut(16384) {
                     check(stop)?;
@@ -297,19 +295,15 @@ impl LaneBlock {
                         }
                     }
                 }
-                self.pw2.pointwise_rows(expanded, projected, stop)?;
+                // pw1 has consumed the original panel. pw2 can write
+                // directly into it: expanded and residual are disjoint.
+                self.pw2.pointwise_rows(expanded, dst, stop)?;
                 let start = (first + panel * PANEL) * c;
                 let source = &residual.data[start..start + dst.len()];
-                for ((row, projected), source) in dst
-                    .chunks_exact_mut(c)
-                    .zip(projected.chunks_exact(c))
-                    .zip(source.chunks_exact(c))
-                {
+                for (row, source) in dst.chunks_exact_mut(c).zip(source.chunks_exact(c)) {
                     check(stop)?;
-                    for (((value, &v), &s), &gamma) in
-                        row.iter_mut().zip(projected).zip(source).zip(&self.gamma)
-                    {
-                        *value = s + v * gamma;
+                    for ((value, &s), &gamma) in row.iter_mut().zip(source).zip(&self.gamma) {
+                        *value = s + *value * gamma;
                         if !value.is_finite() {
                             return Err(INVALID.into());
                         }

@@ -612,7 +612,8 @@ def native_diagnostics(path):
     mode = ready.get("kernel_mode")
     wide, split = ready.get("wide_median_ns"), ready.get("split_median_ns")
     if kernel is not None:
-        require(kernel in ("wide", "split") and mode in ("calibrated", "forced", "debug"),
+        require(kernel in ("wide", "split", "pair") and mode in ("calibrated", "forced", "debug")
+                and (kernel != "pair" or mode == "forced"),
                 "Invalid native CPU kernel receipt")
         if mode == "calibrated":
             require(type(wide) is int and wide > 0 and type(split) is int and split > 0
@@ -964,12 +965,21 @@ def gru_profile(diagnostics):
     return dict(calls=sum(v["calls"] for v in rows), elapsed_us=sum(v["elapsed_us"] for v in rows))
 
 
+def trace_identity(lines, segment):
+    # Validate the complete lineage, then compare exact serialized notes.
+    # Equal MIDI alone can hide sub-tick changes in attack or release.
+    parse_note_trace(lines, segment)
+    return tuple(line for line in lines if line.startswith("{")
+                 and any(k in json.loads(line) for k in ("note_trace", "note_trace_row")))
+
+
 def exact_variant(work, host, case, env, midi, nr, stdout, diagnostics, label, overrides):
     evidence = work / "evidence"
     name = case["id"]
     other_midi = evidence / (name + "." + label + ".mid")
     require(diagnostics["dense_kernel"] in ("wide", "split"), "Missing dense kernel receipt")
-    other_env = dict(env, PIANINO_DETTATO_DENSE_KERNEL=diagnostics["dense_kernel"], **overrides)
+    other_env = dict(env, PIANINO_DETTATO_DENSE_KERNEL=diagnostics["dense_kernel"])
+    other_env.update(overrides)
     sr, other_stdout = measured(
         [host, "--dettato-native", work / "models", work / "corpus" / case["file"], other_midi],
         evidence, name + "." + label, 900, other_env)
@@ -979,8 +989,16 @@ def exact_variant(work, host, case, env, midi, nr, stdout, diagnostics, label, o
              and (digest(midi) == digest(other_midi) if midi.is_file() and other_midi.is_file()
                   else not midi.exists() and not other_midi.exists())
              and other["worker_cap"] == diagnostics["worker_cap"]
-             and other["dense_kernel"] == diagnostics["dense_kernel"]
+             and other["dense_kernel"] == other_env["PIANINO_DETTATO_DENSE_KERNEL"]
+             and other["kernel_mode"] == "forced"
              and other["segment_receipts"] == diagnostics["segment_receipts"])
+    if equal:
+        segments = diagnostics["segment_receipts"]
+        require(len(segments) == 1, "Exact comparison requires one complete segment")
+        read_trace = lambda suffix: trace_identity(
+            (evidence / (name + "." + suffix + ".stderr.txt")).read_text(
+                encoding="utf-8").splitlines(), segments[0])
+        equal = read_trace("native") == read_trace(label)
     return sr, other, equal
 
 
@@ -1019,8 +1037,35 @@ def compare_conv_panels(work, host, case, env, midi, nr, stdout, diagnostics):
                 wall_speedup=sr["wall_seconds"]/nr["wall_seconds"])
 
 
+def compare_projection_pair(work, host, case, env, midi, nr, stdout, diagnostics):
+    # Compare two forced processes, excluding the asymmetric calibration
+    # overhead. The auto-selected wide/split path stays the default.
+    portable, base, base_equal = exact_variant(
+        work, host, case, env, midi, nr, stdout, diagnostics, "projection-portable", {})
+    paired, candidate, pair_equal = exact_variant(
+        work, host, case, env, midi, nr, stdout, diagnostics, "projection-pair",
+        dict(PIANINO_DETTATO_DENSE_KERNEL="pair"))
+    for key in ("gru_batch", "conv_panel"):
+        require(base[key] == candidate[key] == diagnostics[key], "Different projection workload")
+    a = candidate["layer_profiles"]["lane_projection_pair"]
+    b = base["layer_profiles"]["lane_projection_pair"]
+    require(a["calls"] == b["calls"] and a["calls"] > 0 and a["failed"] == b["failed"] == 0
+            and a["elapsed_us"] > 0 and b["elapsed_us"] > 0, "Different or failed projection workloads")
+    require(portable["peak_rss_kib"] is not None and paired["peak_rss_kib"] is not None,
+            "Missing projection memory receipt")
+    if case["source_sha256"] == "280fd949a6827539ef0861b54586f5a5b35315c3c583e50e0488d62f1f3b4a30":
+        require(midi.is_file() and digest(midi) ==
+                "21e0e205a98ee037b382a8c3b0d04da15457f4942f1a240ddd72a3f1ddc3905a",
+                "Known smoke MIDI changed")
+    return dict(portable=portable, portable_diagnostics=base, paired=paired,
+                paired_diagnostics=candidate, exact=base_equal and pair_equal,
+                paired_layers=a, portable_layers=b,
+                projection_speedup=b["elapsed_us"]/a["elapsed_us"],
+                wall_speedup=portable["wall_seconds"]/paired["wall_seconds"])
+
+
 def evaluate(work, host, source, compare_workers=False, compare_kernel=False, compare_acoustic=False,
-             compare_gru=False, compare_conv=False):
+             compare_gru=False, compare_conv=False, compare_projection=False):
     evidence = work / "evidence"
     require(read_json(evidence / "graph-verification.json")["passed"] is True,
             "Original graph gate not passed")
@@ -1095,6 +1140,11 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
                 other=alt, diagnostics=alt_diag, exact=equal,
                 speedup=alt["wall_seconds"]/nr["wall_seconds"])
         try:
+            if compare_projection and name == "pitched-smoke":
+                require(nr["exit_code"] in (0, 3), "Projection baseline failed")
+                row["same_runner_projection"] = compare_projection_pair(
+                    work, host, case, env, midi, nr, stdout, row["native_diagnostics"])
+                require(row["same_runner_projection"]["exact"], "Paired projection output differs")
             if compare_conv and name == "pitched-smoke":
                 require(nr["exit_code"] in (0, 3), "Convolution panel model failed")
                 row["same_runner_conv"] = compare_conv_panels(
@@ -1223,6 +1273,9 @@ def self_test():
                                      pitch=60, confidence=.75, slot=slot, velocity_proxy=vel)))
     receipt = dict(transcribed=1, repaired=1, inserted=0)
     batches = parse_note_trace(lines, receipt)
+    assert trace_identity(lines, receipt) == trace_identity(lines[:], receipt)
+    changed = [line.replace('"confidence": 0.75', '"confidence": 0.76') for line in lines]
+    assert trace_identity(lines, receipt) != trace_identity(changed, receipt)
     report = stage_quality([note(.1,.3,60,velocity=70)], batches,
                            [note(.1,.3,60,velocity=100)], 1.)
     assert report["stages"]["transcriber"]["metrics"]["offset_f1"] == 0
@@ -1325,6 +1378,7 @@ def main():
     p.add_argument("--compare-acoustic", action="store_true")
     p.add_argument("--compare-gru", action="store_true")
     p.add_argument("--compare-conv", action="store_true")
+    p.add_argument("--compare-projection", action="store_true")
     args = p.parse_args()
     if args.action == "self-test":
         self_test()
@@ -1338,7 +1392,7 @@ def main():
     elif args.action == "evaluate":
         evaluate(work, args.host.resolve(strict=True), args.source.resolve(strict=True),
                  args.compare_workers, args.compare_kernel, args.compare_acoustic, args.compare_gru,
-                 args.compare_conv)
+                 args.compare_conv, args.compare_projection)
     else:
         reference_child(work, args.case, args.source.resolve(strict=True))
 
