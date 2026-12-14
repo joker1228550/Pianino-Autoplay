@@ -216,6 +216,45 @@ fn independent_attention_axes_and_gru_are_bit_exact_across_worker_counts() {
 }
 
 #[test]
+fn bounded_attention_panels_match_full_scratch_for_both_axes_and_tails() {
+    let stop = AtomicBool::new(false);
+    let bytes = fixture();
+    let index = Index::parse(&bytes, &stop).unwrap();
+    let pitch = Attention::load(&index, "pitch", 6, 2, Axis::Pitch, &stop).unwrap();
+    let time = Attention::load(&index, "time", 6, 2, Axis::Time, &stop).unwrap();
+    for (frames, lanes) in [(1, 1), (3, 2), (7, 19), (33, 35), (65, 7)] {
+        let input = || {
+            let mut data = vals(6 * frames * lanes, 14);
+            for v in data.iter_mut().step_by(11) {
+                *v = -0.;
+            }
+            Grid::from_ctp(6, frames, lanes, &data, &stop).unwrap()
+        };
+        for model in [&pitch, &time] {
+            let full = model.apply_workers_panel(input(), 1, false, &stop).unwrap();
+            for workers in [1, 2, 4] {
+                let panel = model
+                    .apply_workers_panel(input(), workers, true, &stop)
+                    .unwrap();
+                assert_eq!(full.shape(), panel.shape());
+                assert!(
+                    full.values()
+                        .iter()
+                        .zip(panel.values())
+                        .all(|(a, b)| a.to_bits() == b.to_bits())
+                );
+            }
+        }
+    }
+    let x = input(&stop);
+    stop.store(true, Ordering::Release);
+    assert_eq!(
+        time.apply_workers_panel(x, 2, true, &stop).unwrap_err(),
+        crate::CANCELLED
+    );
+}
+
+#[test]
 fn packed_attention_keys_and_cached_rotations_match_scalar_bits() {
     let stop = AtomicBool::new(false);
     for (n, c, heads) in [(1, 2, 2), (7, 6, 2), (19, 24, 3), (33, 46, 2)] {

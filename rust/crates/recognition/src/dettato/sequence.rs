@@ -17,6 +17,15 @@ const MAX_LINEAR_INPUT: usize = 4096;
 const MAX_LINEAR_WEIGHTS: usize = MAX_PROJECTION * MAX_PROJECTION;
 const MAX_SEQUENCE: usize = 400;
 const GRU_BATCH: usize = 4;
+const ATTENTION_PANEL: usize = 32;
+const ATTENTION_QUERIES: usize = 4;
+
+/// Keep the previous full-sequence scratch path available for exact
+/// comparisons. Panels change storage and scheduling, not the model.
+pub(super) fn attention_panel() -> bool {
+    static PANEL: OnceLock<bool> = OnceLock::new();
+    *PANEL.get_or_init(|| std::env::var("PIANINO_DETTATO_ATTENTION_PANEL").as_deref() != Ok("0"))
+}
 
 /// Independent lane count, not a new model or additional CPU workers.
 /// Actual same-runner A/B showed no consistent gain from four lanes and
@@ -431,8 +440,18 @@ impl Attention {
 
     fn apply_workers(
         &self,
+        x: Grid,
+        workers: usize,
+        stop: &AtomicBool,
+    ) -> Result<Grid, String> {
+        self.apply_workers_panel(x, workers, attention_panel(), stop)
+    }
+
+    fn apply_workers_panel(
+        &self,
         mut x: Grid,
         workers: usize,
+        panel: bool,
         stop: &AtomicBool,
     ) -> Result<Grid, String> {
         check(stop)?;
@@ -454,20 +473,31 @@ impl Attention {
         } else {
             None
         };
+        let rows = if panel { len.min(ATTENTION_PANEL) } else { len };
+        let queries = if panel { ATTENTION_QUERIES } else { 1 };
         let mut groups = x.sequences(self.axis == Axis::Time);
         parallel::blocks(&mut groups, 1, workers, |_, groups| {
             let mut qkv = vec![0.; len * 3 * c];
             let mut keys = vec![0.; len * c];
-            let mut normalized = vec![0.; len * c];
-            let mut scores = vec![0.; len];
-            let mut joined = vec![0.; len * c];
+            let mut normalized = vec![0.; rows * c];
+            let mut scores = vec![0.; queries * len];
+            let mut query_rows = vec![0.; if panel { queries * d } else { 0 }];
+            let bias = vec![0.; if panel { len } else { 0 }];
+            let mut joined = vec![0.; rows * c];
             for sequence in groups {
-                for (i, source) in sequence.iter().enumerate() {
-                    check(stop)?;
-                    self.norm
-                        .apply(source, &mut normalized[i * c..(i + 1) * c])?;
+                // All Q/K/V are computed before updating any residual.
+                // A multiple of four preserves the existing dense tiles.
+                for (block, sources) in sequence.chunks(rows).enumerate() {
+                    let count = sources.len();
+                    let scratch = &mut normalized[..count * c];
+                    for (source, target) in sources.iter().zip(scratch.chunks_exact_mut(c)) {
+                        check(stop)?;
+                        self.norm.apply(source, target)?;
+                    }
+                    let first = block * rows * 3 * c;
+                    self.qkv
+                        .apply_rows(scratch, &mut qkv[first..first + count * 3 * c], stop)?;
                 }
-                self.qkv.apply_rows(&normalized, &mut qkv, stop)?;
                 if let Some(rope) = &rope {
                     for (i, row) in qkv.chunks_exact_mut(3 * c).enumerate() {
                         check(stop)?;
@@ -479,49 +509,77 @@ impl Attention {
                     }
                 }
                 pack_keys(&qkv, &mut keys, len, c, self.heads, stop)?;
-                // Immutable Q/K/V, bounded independent output projections.
-                for (i, destination) in joined.chunks_exact_mut(c).enumerate() {
-                    check(stop)?;
-                    for h in 0..self.heads {
-                        let k = h * d;
-                        let q = &qkv[i * 3 * c + k..i * 3 * c + k + d];
-                        let start = h * len * d;
-                        key_scores(q, &keys[start..start + len * d], &mut scores, stop)?;
-                        let mut max = f32::NEG_INFINITY;
-                        for (j, score) in scores.iter_mut().enumerate() {
-                            let mut s = *score * scale;
-                            if self.axis == Axis::Pitch {
-                                s += self.bias[h * (2 * self.pitch_lanes - 1)
-                                    + (j + self.pitch_lanes - 1 - i)];
+                // Immutable Q/K/V, streamed independent output panels.
+                for (block, destinations) in sequence.chunks_mut(rows).enumerate() {
+                    let count = destinations.len();
+                    let first = block * rows;
+                    let joined = &mut joined[..count * c];
+                    for (group, targets) in joined.chunks_mut(queries * c).enumerate() {
+                        check(stop)?;
+                        let start_query = first + group * queries;
+                        let count = targets.len() / c;
+                        for h in 0..self.heads {
+                            let k = h * d;
+                            let start = h * len * d;
+                            let keys = &keys[start..start + len * d];
+                            let scores = &mut scores[..count * len];
+                            if panel && count > 1 {
+                                let input = &mut query_rows[..count * d];
+                                for (r, dst) in input.chunks_exact_mut(d).enumerate() {
+                                    let q = (start_query + r) * 3 * c + k;
+                                    dst.copy_from_slice(&qkv[q..q + d]);
+                                }
+                                // Reuse the packed key block across independent
+                                // queries, preserving each dot-product sum order.
+                                packed::dense_rows(input, d, keys, &bias, scores, stop)?;
+                            } else {
+                                let q = start_query * 3 * c + k;
+                                key_scores(&qkv[q..q + d], keys, scores, stop)?;
                             }
-                            if !s.is_finite() {
-                                return Err(INVALID.into());
-                            }
-                            *score = s;
-                            max = max.max(s);
-                        }
-                        let mut total = 0.;
-                        for s in &mut scores {
-                            *s = (*s - max).exp();
-                            total += *s;
-                        }
-                        let dst = &mut destination[k..k + d];
-                        dst.fill(0.);
-                        for (j, &s) in scores.iter().enumerate() {
-                            let start = j * 3 * c + 2 * c + k;
-                            let weight = s / total;
-                            for (a, &b) in dst.iter_mut().zip(&qkv[start..start + d]) {
-                                *a += weight * b;
+                            for (r, (destination, scores)) in targets
+                                .chunks_exact_mut(c)
+                                .zip(scores.chunks_exact_mut(len))
+                                .enumerate()
+                            {
+                                let i = start_query + r;
+                                let mut max = f32::NEG_INFINITY;
+                                for (j, score) in scores.iter_mut().enumerate() {
+                                    let mut s = *score * scale;
+                                    if self.axis == Axis::Pitch {
+                                        s += self.bias[h * (2 * self.pitch_lanes - 1)
+                                            + (j + self.pitch_lanes - 1 - i)];
+                                    }
+                                    if !s.is_finite() {
+                                        return Err(INVALID.into());
+                                    }
+                                    *score = s;
+                                    max = max.max(s);
+                                }
+                                let mut total = 0.;
+                                for s in scores.iter_mut() {
+                                    *s = (*s - max).exp();
+                                    total += *s;
+                                }
+                                let dst = &mut destination[k..k + d];
+                                dst.fill(0.);
+                                for (j, &s) in scores.iter().enumerate() {
+                                    let start = j * 3 * c + 2 * c + k;
+                                    let weight = s / total;
+                                    for (a, &b) in dst.iter_mut().zip(&qkv[start..start + d]) {
+                                        *a += weight * b;
+                                    }
+                                }
                             }
                         }
                     }
-                }
-                // The normalization buffer can hold the projected output.
-                self.output.apply_rows(&joined, &mut normalized, stop)?;
-                for (destination, out) in sequence.iter_mut().zip(normalized.chunks_exact(c)) {
-                    check(stop)?;
-                    for ((dst, &v), &gamma) in destination.iter_mut().zip(out).zip(&self.gamma) {
-                        *dst += v * gamma;
+                    // Reuse normalization scratch for this output panel.
+                    let projected = &mut normalized[..count * c];
+                    self.output.apply_rows(joined, projected, stop)?;
+                    for (destination, out) in destinations.iter_mut().zip(projected.chunks_exact(c)) {
+                        check(stop)?;
+                        for ((dst, &v), &gamma) in destination.iter_mut().zip(out).zip(&self.gamma) {
+                            *dst += v * gamma;
+                        }
                     }
                 }
             }

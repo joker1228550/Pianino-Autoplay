@@ -189,10 +189,11 @@ fn dettato_task_inner(
     let kernel = dettato::cpu_kernel_receipt();
     let ns = |value: Option<u128>| value.map_or_else(|| "null".to_owned(), |n| n.to_string());
     eprintln!(
-        r#"{{"stage":"models_ready","elapsed_ms":{loaded},"worker_cap":{},"gru_batch":{},"conv_panel":{},"dense_kernel":"{}","kernel_mode":"{}","wide_median_ns":{},"split_median_ns":{}}}"#,
+        r#"{{"stage":"models_ready","elapsed_ms":{loaded},"worker_cap":{},"gru_batch":{},"conv_panel":{},"attention_panel":{},"dense_kernel":"{}","kernel_mode":"{}","wide_median_ns":{},"split_median_ns":{}}}"#,
         dettato::cpu_worker_cap(),
         dettato::cpu_gru_batch(),
         dettato::cpu_conv_panel(),
+        dettato::cpu_attention_panel(),
         kernel.name,
         kernel.mode,
         ns(kernel.wide_median_ns),

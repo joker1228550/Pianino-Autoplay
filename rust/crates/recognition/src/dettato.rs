@@ -63,6 +63,11 @@ pub fn cpu_conv_panel() -> bool {
     nn::conv_panel_enabled()
 }
 
+/// Bounded attention scratch and independent query tiles are enabled.
+pub fn cpu_attention_panel() -> bool {
+    sequence::attention_panel()
+}
+
 /// CPU dispatch receipt: measured medians are the sum of the two
 /// representative dense shapes, three executions per paired trial.
 #[derive(Clone, Copy, Debug)]

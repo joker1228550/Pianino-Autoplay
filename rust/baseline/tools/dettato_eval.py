@@ -254,12 +254,20 @@ def create_corpus(work, suite):
     ]
     if suite in ("sampled", "acoustic", "study", "release"):
         cases = []
-    if suite == "full":
+    if suite in ("attention", "full"):
         cases += [
-            ("silence-48k", 48000, 1.0, []),
             ("polyphony-22k", 22050, 2.4,
              [note(.15, .8, 60), note(.15, .8, 64), note(.15, .8, 67),
               note(.9, 1.3, 60), note(1.32, 2.1, 60), note(1.45, 2.05, 72)]),
+            ("overlap-44k", 44100, 4.2,
+             [note(.14,.94,48), note(.14,.67,60), note(.36,1.18,64),
+              note(.58,1.39,67), note(.98,1.77,55), note(1.10,1.91,72),
+              note(1.48,2.14,60), note(1.92,2.83,50), note(2.13,3.10,62),
+              note(2.31,3.31,65), note(2.66,3.66,69), note(3.14,3.88,74)]),
+        ]
+    if suite == "full":
+        cases += [
+            ("silence-48k", 48000, 1.0, []),
             ("mixed-44k", 44100, 2.4,
              [note(.15, .7, 60), note(.85, 1.6, 67), note(.18, .29, 36, drum=True),
               note(.83, .94, 38, drum=True), note(1.5, 1.62, 36, drum=True)]),
@@ -307,7 +315,7 @@ def create_corpus(work, suite):
         manifest.append(dict(id=name, file=path.name, source_sha256=digest(path), rate=rate,
                              seconds=duration, kind="synthetic", truth=notes,
                              velocity_truth="linear-synthetic-amplitude" if dynamics or decay is not None else "annotation"))
-    if suite in ("sampled", "full", "acoustic", "study", "release"):
+    if suite in ("sampled", "full", "acoustic", "study", "release", "attention"):
         manifest.append(sampled_case(folder))
     write_json(work / "evidence" / "corpus.json", manifest)
 
@@ -635,8 +643,11 @@ def native_diagnostics(path):
     require(batch is None or type(batch) is int and batch in (1, 4), "Invalid GRU panel receipt")
     conv_panel = ready.get("conv_panel")
     require(conv_panel is None or type(conv_panel) is bool, "Invalid convolution panel receipt")
+    attention_panel = ready.get("attention_panel")
+    require(attention_panel is None or type(attention_panel) is bool, "Invalid attention panel receipt")
     return dict(stages=stages, intervals=intervals, segment_receipts=segments,
                 layer_profiles=layers, worker_cap=ready.get("worker_cap"), gru_batch=batch, conv_panel=conv_panel,
+                attention_panel=attention_panel,
                 dense_kernel=kernel, kernel_mode=mode,
                 wide_median_ns=wide, split_median_ns=split)
 
@@ -1135,13 +1146,44 @@ def exact_variant(work, host, case, env, midi, nr, stdout, diagnostics, label, o
     return sr, other, equal
 
 
+def attention_profile(diagnostics):
+    rows = [v for k, v in diagnostics["layer_profiles"].items()
+            if re.fullmatch(r"layer_[0-9]+_attention", k)]
+    require(rows and all(v["failed"] == 0 and v["calls"] > 0 and v["elapsed_us"] > 0 for v in rows),
+            "Missing or failed attention timings")
+    return dict(calls=sum(v["calls"] for v in rows), elapsed_us=sum(v["elapsed_us"] for v in rows))
+
+
+def compare_attention_panels(work, host, case, env, midi, nr, stdout, diagnostics):
+    require(diagnostics["attention_panel"] is True, "Missing bounded attention baseline")
+    # Both variants forced to the same dense kernel; exclude calibration
+    # from their wall-clock and memory comparison.
+    panel, current, panel_equal = exact_variant(
+        work, host, case, env, midi, nr, stdout, diagnostics, "attention-panel", {})
+    full, previous, full_equal = exact_variant(
+        work, host, case, env, midi, nr, stdout, diagnostics, "attention-full",
+        dict(PIANINO_DETTATO_ATTENTION_PANEL="0"))
+    for key in ("gru_batch", "conv_panel"):
+        require(current[key] == previous[key] == diagnostics[key], "Different attention workload")
+    require(current["attention_panel"] is True and previous["attention_panel"] is False,
+            "Attention panel switch was not exercised")
+    a, b = attention_profile(current), attention_profile(previous)
+    require(a["calls"] == b["calls"] and panel["peak_rss_kib"] is not None
+            and full["peak_rss_kib"] is not None, "Different attention workload or missing RSS")
+    return dict(panel=panel, full=full, panel_diagnostics=current, full_diagnostics=previous,
+                exact=panel_equal and full_equal, panel_layers=a, full_layers=b,
+                layer_speedup=b["elapsed_us"]/a["elapsed_us"],
+                wall_speedup=full["wall_seconds"]/panel["wall_seconds"])
+
+
 def compare_gru_panels(work, host, case, env, midi, nr, stdout, diagnostics):
     require(diagnostics["gru_batch"] == 1, "Missing memory-conscious single-lane baseline")
     br, batched, equal = exact_variant(
         work, host, case, env, midi, nr, stdout, diagnostics, "gru-four",
         dict(PIANINO_DETTATO_GRU_BATCH="4"))
     equal = (equal and batched["gru_batch"] == 4
-             and batched["conv_panel"] == diagnostics["conv_panel"])
+             and batched["conv_panel"] == diagnostics["conv_panel"]
+             and batched["attention_panel"] == diagnostics["attention_panel"])
     a, b = gru_profile(batched), gru_profile(diagnostics)
     require(a["calls"] == b["calls"] and a["elapsed_us"] > 0 and b["elapsed_us"] > 0,
             "GRU comparison evaluated different layer workloads")
@@ -1157,7 +1199,8 @@ def compare_conv_panels(work, host, case, env, midi, nr, stdout, diagnostics):
     sr, old, equal = exact_variant(
         work, host, case, env, midi, nr, stdout, diagnostics, "conv-rows",
         dict(PIANINO_DETTATO_CONV_PANEL="0"))
-    equal = (equal and old["conv_panel"] is False and old["gru_batch"] == diagnostics["gru_batch"])
+    equal = (equal and old["conv_panel"] is False and old["gru_batch"] == diagnostics["gru_batch"]
+             and old["attention_panel"] == diagnostics["attention_panel"])
     a, b = diagnostics["layer_profiles"]["stem"], old["layer_profiles"]["stem"]
     require(a["calls"] == b["calls"] and a["calls"] > 0 and a["failed"] == b["failed"] == 0
             and a["elapsed_us"] > 0 and b["elapsed_us"] > 0, "Different or failed stem workloads")
@@ -1202,7 +1245,7 @@ def compare_projection_pair(work, host, case, env, midi, nr, stdout, diagnostics
         process, diag, equal = exact_variant(
             work, host, case, env, midi, nr, stdout, diagnostics, "projection-" + kernel,
             dict(PIANINO_DETTATO_DENSE_KERNEL=kernel))
-        for key in ("gru_batch", "conv_panel"):
+        for key in ("gru_batch", "conv_panel", "attention_panel"):
             require(diag[key] == diagnostics[key], "Different projection workload")
         variants[kernel] = dict(process=process, diagnostics=diag, exact=equal,
                                 layers=diag["layer_profiles"]["lane_projection_pair"])
@@ -1223,7 +1266,7 @@ def compare_projection_pair(work, host, case, env, midi, nr, stdout, diagnostics
 
 
 def evaluate(work, host, source, compare_workers=False, compare_kernel=False, compare_acoustic=False,
-             compare_gru=False, compare_conv=False, compare_projection=False):
+             compare_gru=False, compare_conv=False, compare_projection=False, compare_attention=False):
     evidence = work / "evidence"
     require(read_json(evidence / "graph-verification.json")["passed"] is True,
             "Original graph gate not passed")
@@ -1235,6 +1278,7 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
     env.pop("PIANINO_DETTATO_CPU_LIMIT", None)
     env.pop("PIANINO_DETTATO_GRU_BATCH", None)
     env.pop("PIANINO_DETTATO_CONV_PANEL", None)
+    env.pop("PIANINO_DETTATO_ATTENTION_PANEL", None)
     results = []
     for case in read_json(evidence / "corpus.json"):
         name = case["id"]
@@ -1298,6 +1342,11 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
                 other=alt, diagnostics=alt_diag, exact=equal,
                 speedup=alt["wall_seconds"]/nr["wall_seconds"])
         try:
+            if compare_attention and name in ("pitched-smoke", "overlap-44k"):
+                require(nr["exit_code"] in (0, 3), "Attention baseline failed")
+                row["same_runner_attention"] = compare_attention_panels(
+                    work, host, case, env, midi, nr, stdout, row["native_diagnostics"])
+                require(row["same_runner_attention"]["exact"], "Bounded attention output differs")
             if compare_projection and name == "pitched-smoke":
                 require(nr["exit_code"] in (0, 3), "Projection baseline failed")
                 row["same_runner_projection"] = compare_projection_pair(
@@ -1563,6 +1612,11 @@ def self_test():
         "layer_15_gru": dict(calls=3, elapsed_us=140, failed=0),
         "layer_4_block": dict(calls=3, elapsed_us=999, failed=0),
     })) == dict(calls=6, elapsed_us=260)
+    assert attention_profile(dict(layer_profiles={
+        "layer_5_attention": dict(calls=3, elapsed_us=11, failed=0),
+        "layer_6_attention": dict(calls=3, elapsed_us=13, failed=0),
+        "layer_7_gru": dict(calls=3, elapsed_us=99, failed=0),
+    })) == dict(calls=6, elapsed_us=24)
     assert len(list(pinned_files())) == 8
     assert sum(row[3] for row in pinned_files()) == 112763490
     # Cross-check every pinned value against the Rust source, before a network request.
@@ -1586,7 +1640,7 @@ def main():
     p.add_argument("--work", type=Path)
     p.add_argument("--host", type=Path)
     p.add_argument("--source", type=Path)
-    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release"), default="smoke")
+    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention"), default="smoke")
     p.add_argument("--case")
     p.add_argument("--compare-workers", action="store_true")
     p.add_argument("--compare-kernel", action="store_true")
@@ -1594,6 +1648,7 @@ def main():
     p.add_argument("--compare-gru", action="store_true")
     p.add_argument("--compare-conv", action="store_true")
     p.add_argument("--compare-projection", action="store_true")
+    p.add_argument("--compare-attention", action="store_true")
     args = p.parse_args()
     if args.action == "self-test":
         self_test()
@@ -1607,7 +1662,7 @@ def main():
     elif args.action == "evaluate":
         evaluate(work, args.host.resolve(strict=True), args.source.resolve(strict=True),
                  args.compare_workers, args.compare_kernel, args.compare_acoustic, args.compare_gru,
-                 args.compare_conv, args.compare_projection)
+                 args.compare_conv, args.compare_projection, args.compare_attention)
     else:
         reference_child(work, args.case, args.source.resolve(strict=True))
 
