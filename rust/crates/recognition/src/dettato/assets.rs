@@ -143,7 +143,10 @@ pub fn preflight(root: &Path, cancel: &AtomicBool) -> Result<(), String> {
         ] {
             let path = dir.join(name);
             if !fs::symlink_metadata(&path).is_ok_and(|m| m.is_file() && m.len() == size as u64) {
-                return Err(format!("Не пройдена проверка файла Dettato {}", path.display()));
+                return Err(format!(
+                    "Не пройдена проверка файла Dettato {}",
+                    path.display()
+                ));
             }
         }
     }
@@ -154,7 +157,10 @@ pub fn preflight(root: &Path, cancel: &AtomicBool) -> Result<(), String> {
 /// exact owned bytes, never by reopening the path after validation.
 pub fn load_pair(root: &Path, id: &str, cancel: &AtomicBool) -> Result<Pair, String> {
     check(cancel)?;
-    let pin = MODELS.iter().find(|p| p.id == id).ok_or("Неизвестная модель Dettato")?;
+    let pin = MODELS
+        .iter()
+        .find(|p| p.id == id)
+        .ok_or("Неизвестная модель Dettato")?;
     let dir = root.join(pin.id);
     if !fs::symlink_metadata(&dir).is_ok_and(|m| m.is_dir()) {
         return Err(format!("Нет каталога модели Dettato {}", pin.id));
@@ -171,7 +177,10 @@ pub fn load_pair(root: &Path, id: &str, cancel: &AtomicBool) -> Result<Pair, Str
 /// Native graph loading uses one pair at a time instead.
 pub fn load(root: &Path, cancel: &AtomicBool) -> Result<Vec<Pair>, String> {
     preflight(root, cancel)?;
-    ids().into_iter().map(|id| load_pair(root, id, cancel)).collect()
+    ids()
+        .into_iter()
+        .map(|id| load_pair(root, id, cancel))
+        .collect()
 }
 
 #[cfg(test)]
@@ -191,16 +200,33 @@ mod tests {
         assert!(load(root, &cancel).is_err());
         assert!(preflight(root, &cancel).is_err());
         assert!(load_pair(root, "unknown", &cancel).is_err());
-        assert_eq!(ids(), ["dettato", "dettato-evidence", "dettato-grouper", "dettato-drums"]);
+        assert_eq!(
+            ids(),
+            [
+                "dettato",
+                "dettato-evidence",
+                "dettato-grouper",
+                "dettato-drums"
+            ]
+        );
         // Bound the live raw asset bytes in the serial loader (not RSS).
-        assert_eq!(MODELS.iter().map(|m| m.config.0 + m.weights.0).max(), Some(61_228_867));
+        assert_eq!(
+            MODELS.iter().map(|m| m.config.0 + m.weights.0).max(),
+            Some(61_228_867)
+        );
         let path = root.join("Cargo.toml");
         let size = fs::metadata(&path).unwrap().len() as usize;
         assert!(read(&path, (size, MODELS[0].config.1), &cancel).is_err());
         assert!(read(&path, (size + 1, MODELS[0].config.1), &cancel).is_err());
         cancel.store(true, std::sync::atomic::Ordering::Release);
         assert_eq!(load(root, &cancel).err().as_deref(), Some(crate::CANCELLED));
-        assert_eq!(load_pair(root, "dettato", &cancel).err().as_deref(), Some(crate::CANCELLED));
-        assert_eq!(preflight(root, &cancel).err().as_deref(), Some(crate::CANCELLED));
+        assert_eq!(
+            load_pair(root, "dettato", &cancel).err().as_deref(),
+            Some(crate::CANCELLED)
+        );
+        assert_eq!(
+            preflight(root, &cancel).err().as_deref(),
+            Some(crate::CANCELLED)
+        );
     }
 }
