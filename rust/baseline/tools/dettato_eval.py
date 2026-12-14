@@ -6,6 +6,7 @@ the exact eight published files, verifies them and compares two independent
 processes. No weights, source trees or environments enter evidence artifacts.
 """
 import argparse
+from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict, deque
 from hashlib import sha1, sha256
 import json
@@ -262,7 +263,7 @@ def create_corpus(work, suite):
                   [note(.25,.8,60), note(7.5,8.05,64), note(15.25,16.14,67),
                    note(16.36,16.85,72), note(23.4,24.0,60),
                    note(31.25,32.14,65), note(32.4,32.96,69)])]
-    if suite in ("attention", "lane", "full"):
+    if suite in ("attention", "lane", "full", "candidate"):
         cases += [
             ("polyphony-22k", 22050, 2.4,
              [note(.15, .8, 60), note(.15, .8, 64), note(.15, .8, 67),
@@ -273,7 +274,7 @@ def create_corpus(work, suite):
               note(1.48,2.14,60), note(1.92,2.83,50), note(2.13,3.10,62),
               note(2.31,3.31,65), note(2.66,3.66,69), note(3.14,3.88,74)]),
         ]
-    if suite in ("release", "full"):
+    if suite in ("release", "full", "candidate"):
         cases += [
             ("silence-48k", 48000, 1.0, []),
             ("mixed-44k", 44100, 2.4,
@@ -286,14 +287,14 @@ def create_corpus(work, suite):
              [note(.12 + .37*i, .43 + .37*i, pitch)
               for i, pitch in enumerate((64, 64, 65, 67, 67, 65, 64, 62, 60, 60))]),
         ]
-    if suite in ("acoustic", "full", "study", "release"):
+    if suite in ("acoustic", "full", "study", "release", "candidate"):
         # The old fixtures retain their exact PCM identity. This additional
         # signal varies amplitude independently of pitch and timing; the
         # note velocity is the known generator parameter, not a recording.
         cases.append(("dynamics-16k", 16000, 4.1,
                       [note(.15 + .76*i, .55 + .76*i, 69, velocity=v)
                        for i, v in enumerate((80, 40, 120, 60, 100))]))
-    if suite in ("study", "full", "release"):
+    if suite in ("study", "full", "release", "candidate"):
         cases += [
             ("damped-22k", 22050, 3.4,
              [note(.14,.64,64,velocity=56), note(.94,1.41,72,velocity=92),
@@ -302,7 +303,7 @@ def create_corpus(work, suite):
              [note(.12,.57,60,velocity=72), note(.9,1.42,67,velocity=84),
               note(1.74,2.19,76,velocity=96), note(2.5,2.96,64,velocity=60)]),
         ]
-    if suite in ("release", "full", "note"):
+    if suite in ("release", "full", "note", "candidate"):
         cases += [
             ("slow-hinge-44k", 44100, 3.3,
              [note(.18,.83,57,velocity=66), note(1.13,1.70,71,velocity=102),
@@ -311,7 +312,7 @@ def create_corpus(work, suite):
              [note(.15,.78,62,velocity=89), note(1.11,1.85,74,velocity=70),
               note(2.14,2.87,69,velocity=96)]),
         ]
-    if suite in ("note", "full"):
+    if suite in ("note", "full", "candidate"):
         cases.append(("gentle-holdout-22k", 22050, 4.4,
                       [note(.22,.94,55,velocity=64), note(1.41,2.16,70,velocity=98),
                        note(2.83,3.58,77,velocity=83)]))
@@ -331,7 +332,7 @@ def create_corpus(work, suite):
         manifest.append(dict(id=name, file=path.name, source_sha256=digest(path), rate=rate,
                              seconds=duration, kind="synthetic", truth=notes,
                              velocity_truth="linear-synthetic-amplitude" if dynamics or decay is not None else "annotation"))
-    if suite in ("sampled", "full", "acoustic", "study", "release", "attention", "lane", "note"):
+    if suite in ("sampled", "full", "acoustic", "study", "release", "attention", "lane", "note", "candidate"):
         manifest.append(sampled_case(folder))
     write_json(work / "evidence" / "corpus.json", manifest)
 
@@ -1165,6 +1166,37 @@ def verify_release_v3_regression(source, baseline, variant):
     return True
 
 
+# Exact baseline, release-only V4 and combined V4 hashes reproduced in
+# M1.135 runs 49397701723 and 49397997000. These are input-specific
+# regressions, not evidence of generalization or real-recording acceptance.
+RELEASE_V4_REGRESSIONS = {
+    "243e2f58dad44105cbb1d5c15faf382fec37d4f02833fb0a06f0f930a3e46ffb": (
+        "1e6bce67863a34d8dab6ff6401114bb73aceb72f73a8f14f1312d3038396efca",
+        "e6bb4a3f386a2cb4c9436e33a776b1ea392d952cf9024998cae5458cd3889515",
+        "e6bb4a3f386a2cb4c9436e33a776b1ea392d952cf9024998cae5458cd3889515"),
+    "be8eeeb207463a16b3e42506c3cf36936af5c8f1df066efe444d211180c8672b": (
+        "17b83cbfe9716d7d4763c20462c3d918b284477cc2a88a41d01177b1fbbc15fc",
+        "6dd42a07dc94e2f22ea717be19cf141fa47a1953629bebf10c0331b7f2b5cf03",
+        "6dd42a07dc94e2f22ea717be19cf141fa47a1953629bebf10c0331b7f2b5cf03"),
+    "06e49935f97e23a075f13dc7da5965206529e6b962a9dce848cf9b54c3839a41": (
+        "fdcca314d18d9c8237fcdb77ad915312413eb6396bfdb6932ab67495f7f58fac",
+        "115ae8d8321b6b8071619fd3f0e3666440099cafbebf6d82580bb9f15b69f0fe",
+        "9b73cb7880acf72fcb697173ee77056d4e16c49527faa1efb56e039649fdbe7c"),
+    "6cda79156ecb187a7e163a6e9f68ff16fe1a2b947b1d42a8d95dc8d1acf47a7f": (
+        "85c9bb119fb53e054df0f4062a68a5fe6e80b5f2f52239a0b9f6e04d63d3cffd",
+        "34025d4138b72f74c3c140ef9887a0fbe289a97ff955c706ee750471e2283d6a",
+        "a0941728820f11b771d8b24a3ed8952944b199d689e6aa666414a27bb90c495d"),
+}
+
+
+def verify_release_v4_regression(source, baseline, release, combined):
+    pinned = RELEASE_V4_REGRESSIONS.get(source)
+    if pinned is None:
+        return False
+    require((baseline, release, combined) == pinned, "M1.135 known V4 MIDI regression")
+    return True
+
+
 def study_receipts(lines):
     result = {}
     for line in lines:
@@ -1286,6 +1318,25 @@ def changed_release_quality(truth, baseline, alternate):
                 if identities[acoustic_identity(n)] == 1}
     changed = {acoustic_identity(n): n for n in alternate if acoustic_identity(n) in original
                and round(n["off"]*9600) != round(original[acoustic_identity(n)]["off"]*9600)}
+    # The usual ordered pitch-only matching remains a comparable aggregate
+    # metric. A changed release needs stronger proof: exactly one plausible
+    # truth attack and exactly one plausible baseline attack for that truth.
+    # Match by pitch/type, not by predicted instrument (which can be wrong).
+    # Sorted onset indices avoid a quadratic scan on dense music.
+    def onset_index(rows):
+        out = defaultdict(list)
+        for row in rows:
+            out[row["drum"], row["pitch"]].append(row["on"])
+        return {key: sorted(times) for key,times in out.items()}
+
+    truth_onsets = onset_index(truth)
+    baseline_onsets = onset_index(baseline)
+
+    def nearby(index, row):
+        values = index.get((row["drum"], row["pitch"]), [])
+        return (bisect_right(values, row["on"]+ONSET+1e-12)
+                - bisect_left(values, row["on"]-ONSET-1e-12))
+
     labels = {acoustic_identity(baseline[j]): truth[i] for i,j in match_notes(truth, baseline)}
     rows = []
     counts = Counter()
@@ -1293,7 +1344,10 @@ def changed_release_quality(truth, baseline, alternate):
         old = original[key]
         label = labels.get(key)
         if label is None:
-            state = "unmatched"
+            state = "ambiguous" if nearby(truth_onsets, old) else "unmatched"
+            before = after = None
+        elif nearby(truth_onsets, old) != 1 or nearby(baseline_onsets, label) != 1:
+            state = "ambiguous"
             before = after = None
         else:
             before = abs(old["off"]-label["off"])*1000
@@ -1304,7 +1358,9 @@ def changed_release_quality(truth, baseline, alternate):
         rows.append(dict(pitch=n["pitch"], on=n["on"], before_off=old["off"],
                          after_off=n["off"], before_abs_ms=before, after_abs_ms=after, state=state))
     return dict(changed=len(rows), summary=dict(counts), notes=rows,
-                all_changed_notes_nonregression=not (counts["worsened"] or counts["unmatched"]),
+                attribution="unique_mutual_pitch_onset_within_50ms",
+                all_changed_notes_nonregression=not any(counts[k] for k in
+                    ("worsened", "unmatched", "ambiguous")),
                 has_improvement=counts["improved"] > 0)
 
 
@@ -1369,9 +1425,12 @@ def compare_acoustic_study(work, case, baseline, baseline_midi, trace_lines):
                 and result["variants"]["v1"]["midi_sha256"] == pinned[1],
                 "M1.120 known baseline/v1 exact MIDI regression")
     result["prior_exact_regression_verified"] = pinned is not None
+    baseline_sha = digest(baseline_midi) if baseline else None
     result["release_v3_exact_regression_verified"] = verify_release_v3_regression(
-        case["source_sha256"], digest(baseline_midi) if baseline else None,
-        result["variants"]["release_v3"]["midi_sha256"])
+        case["source_sha256"], baseline_sha, result["variants"]["release_v3"]["midi_sha256"])
+    result["release_v4_exact_regression_verified"] = verify_release_v4_regression(
+        case["source_sha256"], baseline_sha, result["variants"]["release_v4"]["midi_sha256"],
+        result["variants"]["combined_v4"]["midi_sha256"])
     write_json(evidence / (name+".acoustic-study.json"), result)
     print("M1_DETTATO_ACOUSTIC_STUDY", json.dumps(result, allow_nan=False), flush=True)
     return result
@@ -1418,6 +1477,28 @@ def trace_identity(lines, segment):
                  and any(k in json.loads(line) for k in ("note_trace", "note_trace_row")))
 
 
+EXACT_SWITCHES = {
+    "PIANINO_DETTATO_DENSE_KERNEL": ("dense_kernel", str),
+    "PIANINO_DETTATO_CPU_LIMIT": ("worker_cap", int),
+    "PIANINO_DETTATO_GRU_BATCH": ("gru_batch", int),
+    "PIANINO_DETTATO_CONV_PANEL": ("conv_panel", lambda v: v == "1"),
+    "PIANINO_DETTATO_ATTENTION_PANEL": ("attention_panel", lambda v: v == "1"),
+    "PIANINO_DETTATO_LANE_FUSED": ("lane_fused", lambda v: v == "1"),
+    "PIANINO_DETTATO_NOTE_PANEL": ("note_panel", lambda v: v == "1"),
+}
+
+
+def exact_config_matches(baseline, observed, overrides):
+    require(set(overrides) <= set(EXACT_SWITCHES), "Unknown exact-comparison override")
+    expected = {field: baseline.get(field) for field,_ in EXACT_SWITCHES.values()}
+    require(all(v is not None for v in expected.values()), "Missing baseline CPU configuration")
+    for key, value in overrides.items():
+        field, convert = EXACT_SWITCHES[key]
+        expected[field] = convert(value)
+    return observed.get("kernel_mode") == "forced" and all(
+        type(observed.get(k)) is type(v) and observed.get(k) == v for k,v in expected.items())
+
+
 def exact_variant(work, host, case, env, midi, nr, stdout, diagnostics, label, overrides):
     evidence = work / "evidence"
     name = case["id"]
@@ -1429,14 +1510,18 @@ def exact_variant(work, host, case, env, midi, nr, stdout, diagnostics, label, o
         [host, "--dettato-native-trace", work / "models", work / "corpus" / case["file"], other_midi],
         evidence, name + "." + label, 900, other_env)
     other = native_diagnostics(evidence / (name + "." + label + ".stderr.txt"))
-    equal = (sr["exit_code"] == nr["exit_code"]
+    equal = (nr["exit_code"] in (0, 3) and sr["exit_code"] == nr["exit_code"]
+             and not sr["timeout"] and sr["peak_rss_kib"] is not None
              and other_stdout.strip() == stdout.strip()
              and (digest(midi) == digest(other_midi) if midi.is_file() and other_midi.is_file()
                   else not midi.exists() and not other_midi.exists())
-             and other["worker_cap"] == diagnostics["worker_cap"]
-             and other["dense_kernel"] == other_env["PIANINO_DETTATO_DENSE_KERNEL"]
-             and other["kernel_mode"] == "forced"
-             and other["segment_receipts"] == diagnostics["segment_receipts"])
+             and exact_config_matches(diagnostics, other, overrides)
+             and other["segment_receipts"] == diagnostics["segment_receipts"]
+             and diagnostics["stitch_receipt"] is not None
+             and other["stitch_receipt"] == diagnostics["stitch_receipt"])
+    if equal:
+        stitch = diagnostics["stitch_receipt"]
+        validate_source_geometry(other, stitch["frames"], stitch["rate"], stitch["notes"])
     if equal:
         segments = diagnostics["segment_receipts"]
         require(len(segments) == 1, "Exact comparison requires one complete segment")
@@ -1666,48 +1751,31 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
         if truth_receipt is not None:
             row["sampled_truth_receipt"] = truth_receipt
         row["native_diagnostics"] = native_diagnostics(evidence / (name + ".native.stderr.txt"))
-        if compare_workers and nr["exit_code"] in (0, 3):
-            # Same runner, binary, source and weights; separate processes.
-            serial_midi = evidence / (name + ".serial.mid")
-            # Same numerical kernel, isolate the worker-count variable.
-            serial_env = dict(env, PIANINO_DETTATO_CPU_LIMIT="1",
-                              PIANINO_DETTATO_DENSE_KERNEL=row["native_diagnostics"]["dense_kernel"])
-            sr, serial_stdout = measured(
-                [host, "--dettato-native", work / "models", wav, serial_midi],
-                evidence, name + ".serial", 900, serial_env)
-            serial_diag = native_diagnostics(evidence / (name + ".serial.stderr.txt"))
-            equal = (sr["exit_code"] == nr["exit_code"] and
-                     serial_stdout.strip() == stdout.strip() and
-                     (digest(midi) == digest(serial_midi) if midi.is_file() and serial_midi.is_file()
-                      else not midi.exists() and not serial_midi.exists()))
-            row["same_runner_threads"] = dict(serial=sr, diagnostics=serial_diag,
-                equal=equal and serial_diag["worker_cap"] == 1
-                    and serial_diag["dense_kernel"] == row["native_diagnostics"]["dense_kernel"],
-                speedup=sr["wall_seconds"]/nr["wall_seconds"],
-                parallel_worker_cap=row["native_diagnostics"]["worker_cap"])
-        if compare_kernel and not compare_projection and name == "pitched-smoke" and nr["exit_code"] in (0, 3):
-            # Same host, input, original weights, CPU cap and runner. Only
-            # the portable dense tile changes. Keep full receipts for both.
-            auto = row["native_diagnostics"]["dense_kernel"]
-            require(auto in ("wide", "split") and row["native_diagnostics"]["kernel_mode"] == "calibrated",
-                    "Missing calibrated native kernel")
-            other = "split" if auto == "wide" else "wide"
-            other_midi = evidence / (name + "." + other + ".mid")
-            alt, alt_stdout = measured(
-                [host, "--dettato-native", work / "models", wav, other_midi],
-                evidence, name + "." + other, 900,
-                dict(env, PIANINO_DETTATO_DENSE_KERNEL=other))
-            alt_diag = native_diagnostics(evidence / (name + "." + other + ".stderr.txt"))
-            equal = (alt["exit_code"] == nr["exit_code"]
-                     and alt_stdout.strip() == stdout.strip()
-                     and (digest(midi) == digest(other_midi) if midi.is_file() and other_midi.is_file()
-                          else not midi.exists() and not other_midi.exists())
-                     and alt_diag["worker_cap"] == row["native_diagnostics"]["worker_cap"]
-                     and alt_diag["dense_kernel"] == other and alt_diag["kernel_mode"] == "forced")
-            row["same_runner_kernel"] = dict(auto_kernel=auto, other_kernel=other,
-                other=alt, diagnostics=alt_diag, exact=equal,
-                speedup=alt["wall_seconds"]/nr["wall_seconds"])
         try:
+            if compare_workers:
+                require(nr["exit_code"] in (0, 3), "Worker baseline failed")
+                diag = row["native_diagnostics"]
+                sr, serial_diag, equal = exact_variant(
+                    work, host, case, env, midi, nr, stdout, diag, "serial",
+                    dict(PIANINO_DETTATO_CPU_LIMIT="1"))
+                row["same_runner_threads"] = dict(serial=sr, diagnostics=serial_diag,
+                    equal=equal, speedup=sr["wall_seconds"]/nr["wall_seconds"],
+                    parallel_worker_cap=diag["worker_cap"],
+                    timing_scope="automatic_baseline_includes_calibration")
+            if compare_kernel and not compare_projection and name == "pitched-smoke":
+                require(nr["exit_code"] in (0, 3), "Kernel baseline failed")
+                diag = row["native_diagnostics"]
+                auto = diag["dense_kernel"]
+                require(auto in ("wide", "split") and diag["kernel_mode"] == "calibrated",
+                        "Missing calibrated native kernel")
+                other = "split" if auto == "wide" else "wide"
+                alt, alt_diag, equal = exact_variant(
+                    work, host, case, env, midi, nr, stdout, diag, other,
+                    dict(PIANINO_DETTATO_DENSE_KERNEL=other))
+                row["same_runner_kernel"] = dict(auto_kernel=auto, other_kernel=other,
+                    other=alt, diagnostics=alt_diag, exact=equal,
+                    speedup=alt["wall_seconds"]/nr["wall_seconds"],
+                    timing_scope="automatic_baseline_includes_calibration")
             if compare_note and name in ("pitched-smoke", "sampled-dusk"):
                 require(nr["exit_code"] in (0, 3), "Note-token baseline failed")
                 row["same_runner_note"] = compare_note_panels(
@@ -2085,6 +2153,26 @@ def self_test():
     assert per_note["summary"] == {"improved": 1, "worsened": 1}
     assert not per_note["all_changed_notes_nonregression"]
     assert changed_release_quality([], [note(.1,.5,60)], [note(.1,.4,60)])["summary"] == {"unmatched": 1}
+    ambiguous = changed_release_quality(
+        [note(.1,.3,60), note(.12,.5,60)],
+        [note(.11,.5,60)], [note(.11,.35,60)])
+    assert ambiguous["summary"] == {"ambiguous": 1}
+    assert not ambiguous["all_changed_notes_nonregression"]
+    ambiguous = changed_release_quality(
+        [note(.1,.3,60)], [note(.1,.5,60), note(.12,.6,60,program=1)],
+        [note(.1,.35,60), note(.12,.6,60,program=1)])
+    assert ambiguous["summary"] == {"ambiguous": 1}
+    assert not ambiguous["has_improvement"]
+    config = dict(dense_kernel="split", worker_cap=4, gru_batch=1, conv_panel=True,
+                  attention_panel=True, lane_fused=True, note_panel=True)
+    forced = dict(config,kernel_mode="forced")
+    assert exact_config_matches(config, forced, {})
+    assert exact_config_matches(config, dict(forced,worker_cap=1),
+                                {"PIANINO_DETTATO_CPU_LIMIT":"1"})
+    assert not exact_config_matches(config, dict(forced,lane_fused=False), {})
+    assert not exact_config_matches(config, dict(forced,gru_batch=True), {})
+    assert not exact_config_matches(config, dict(forced,worker_cap=2),
+                                    {"PIANINO_DETTATO_CPU_LIMIT":"1"})
     def release_variant(good, improves):
         return dict(release_nonregression=good, release_candidate=improves,
                     release_note_quality=dict(all_changed_notes_nonregression=good))
@@ -2189,6 +2277,18 @@ def self_test():
         else:
             raise AssertionError("Changed known release-v3 MIDI was accepted")
     assert not verify_release_v3_regression("0"*64, None, None)
+    assert len(RELEASE_V4_REGRESSIONS) == 4
+    for source, (base, v4, combined) in RELEASE_V4_REGRESSIONS.items():
+        assert all(re.fullmatch(r"[0-9a-f]{64}", value) for value in (source,base,v4,combined))
+        assert verify_release_v4_regression(source,base,v4,combined)
+        for bad in ((base,"0"*64,combined),(base,v4,"0"*64)):
+            try:
+                verify_release_v4_regression(source,*bad)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("Changed known V4 MIDI was accepted")
+    assert not verify_release_v4_regression("0"*64,None,None,None)
     assert len(list(pinned_files())) == 8
     assert sum(row[3] for row in pinned_files()) == 112763490
     # Cross-check every pinned value against the Rust source, before a network request.
@@ -2212,7 +2312,7 @@ def main():
     p.add_argument("--work", type=Path)
     p.add_argument("--host", type=Path)
     p.add_argument("--source", type=Path)
-    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane", "note", "long"), default="smoke")
+    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane", "note", "long", "candidate"), default="smoke")
     p.add_argument("--case")
     p.add_argument("--case-timeout", type=int, default=1800)
     p.add_argument("--compare-workers", action="store_true")
