@@ -84,7 +84,12 @@ fn task(model: &Path, input: &Path, output: &Path, stop: &AtomicBool) -> Result<
     );
     Ok(0)
 }
-fn dettato_task(model: &Path, input: &Path, output: &Path, stop: &AtomicBool) -> Result<u8, String> {
+fn dettato_task(
+    model: &Path,
+    input: &Path,
+    output: &Path,
+    stop: &AtomicBool,
+) -> Result<u8, String> {
     cancelled(stop)?;
     let mut source = audio::SourceWav::open(input, stop)?;
     let engine = dettato::engine::Engine::open(model, stop)?;
@@ -98,7 +103,10 @@ fn dettato_task(model: &Path, input: &Path, output: &Path, stop: &AtomicBool) ->
             Stage::Drums => "drums",
             Stage::ChunkComplete => "chunk_complete",
         };
-        eprintln!(r#"{{"stage":"{stage}","segment":{},"total":{}}}"#, p.segment, p.total);
+        eprintln!(
+            r#"{{"stage":"{stage}","segment":{},"total":{}}}"#,
+            p.segment, p.total
+        );
     })?;
     if let Some(warning) = result.drum_warning {
         eprintln!("{warning}");
@@ -117,7 +125,9 @@ fn dettato_task(model: &Path, input: &Path, output: &Path, stop: &AtomicBool) ->
     publish(output, &midi.transcription, stop)?;
     println!(
         r#"{{"status":"completed","engine":"dettato-native","source_rate":{},"segments":{},"notes":{}}}"#,
-        result.source_rate, result.segments.len(), result.song.notes.len()
+        result.source_rate,
+        result.segments.len(),
+        result.song.notes.len()
     );
     Ok(0)
 }

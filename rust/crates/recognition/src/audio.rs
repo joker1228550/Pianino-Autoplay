@@ -405,7 +405,14 @@ impl SourceWav {
         let modified = info.modified().map_err(|_| READ)?;
         let (format, frames) = directory_kind(&mut input, size, true, stop)?;
         let start = input.stream_position().map_err(|_| READ)?;
-        let result = Self { input, format, frames, start, size, modified };
+        let result = Self {
+            input,
+            format,
+            frames,
+            start,
+            size,
+            modified,
+        };
         result.unchanged()?;
         Ok(result)
     }
@@ -428,7 +435,11 @@ impl SourceWav {
 
     /// Read real source frames only, with no extra padding, automatic
     /// gain or downsampling. The caller supplies overlapping ranges.
-    pub fn read_range(&mut self, range: Range<usize>, stop: &AtomicBool) -> Result<Vec<f32>, String> {
+    pub fn read_range(
+        &mut self,
+        range: Range<usize>,
+        stop: &AtomicBool,
+    ) -> Result<Vec<f32>, String> {
         check(stop)?;
         self.unchanged()?;
         if range.start >= range.end
@@ -440,7 +451,8 @@ impl SourceWav {
         let offset = self.start + (range.start * self.format.stride()) as u64;
         self.input.seek(SeekFrom::Start(offset)).map_err(|_| READ)?;
         let mut pcm = Vec::new();
-        pcm.try_reserve_exact(range.len()).map_err(|_| "Недостаточно памяти для WAV")?;
+        pcm.try_reserve_exact(range.len())
+            .map_err(|_| "Недостаточно памяти для WAV")?;
         pcm.resize(range.len(), 0.);
         let mut buffer = vec![0; BLOCK * self.format.stride()];
         for dst in pcm.chunks_mut(BLOCK) {
@@ -591,7 +603,10 @@ mod tests {
         let path = std::env::temp_dir().join(format!(
             "pianino-native-wave-{}-{}.wav",
             std::process::id(),
-            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
         ));
         fs::write(&path, &bytes).unwrap();
         let mut source = SourceWav::open(&path, &stop).unwrap();

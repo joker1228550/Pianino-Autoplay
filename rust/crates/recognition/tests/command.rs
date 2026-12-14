@@ -108,8 +108,12 @@ fn experimental_dettato_host_is_explicit_and_never_overwrites_on_failure() {
     let input = tmp.0.join("source.wav");
     fs::write(&input, b"not a WAV").unwrap();
     let mut cmd = Command::new(HOST);
-    cmd.arg("--dettato-native").arg(&tmp.0).arg(&input).arg(&output)
-        .arg("--cancel-file").arg(&flag);
+    cmd.arg("--dettato-native")
+        .arg(&tmp.0)
+        .arg(&input)
+        .arg(&output)
+        .arg("--cancel-file")
+        .arg(&flag);
     fs::write(&flag, []).unwrap();
     assert_eq!(cmd.output().unwrap().status.code(), Some(130));
     fs::remove_file(&flag).unwrap();
