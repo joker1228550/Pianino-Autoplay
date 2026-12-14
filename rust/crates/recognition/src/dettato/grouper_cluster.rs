@@ -427,9 +427,7 @@ mod tests {
     #[test]
     fn dense_compaction_matches_sorted_oracle_including_sparse_ids() {
         for n in [0, 1, 2, 31, 512, 200_000] {
-            let mut labels: Vec<_> = (0..n)
-                .map(|i| (i * 7919 + 17) % (n / 3 + 1))
-                .collect();
+            let mut labels: Vec<_> = (0..n).map(|i| (i * 7919 + 17) % (n / 3 + 1)).collect();
             let mut sorted = labels.clone();
             let expected = compact_sorted(&mut sorted);
             assert_eq!(compact(&mut labels), expected);
@@ -510,16 +508,16 @@ mod tests {
             let mut parallel = Vec::new();
             // Alternate order to avoid favoring either path after warmup.
             for trial in 0..3 {
-                let order = if trial % 2 == 0 { [false, true] } else { [true, false] };
+                let order = if trial % 2 == 0 {
+                    [false, true]
+                } else {
+                    [true, false]
+                };
                 for is_parallel in order {
                     let start = Instant::now();
-                    let matrix = Distances::new(
-                        n,
-                        &stop,
-                        if is_parallel { workers } else { 1 },
-                        distance,
-                    )
-                    .unwrap();
+                    let matrix =
+                        Distances::new(n, &stop, if is_parallel { workers } else { 1 }, distance)
+                            .unwrap();
                     let elapsed = start.elapsed().as_micros();
                     assert!(
                         matrix

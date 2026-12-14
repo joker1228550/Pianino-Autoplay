@@ -41,3 +41,5 @@ After prediction, drop the fully consumed window PCM/taps before folding owned p
 | Full T18/release | OPEN |
 
 Existing original-weight profile-stream and global-probe suites continue independently on their existing commits; do not rerun them on every small exact optimization. Current original-weight push focus is cluster, including the new release benchmark. Consolidated Windows QA and queue acceptance preserved; explicit switches sanitized. No claim of instrument separation fix or new CPU speed until evidence. Stable/main unchanged.
+
+**M1.175 · QA readback and immediate formatting fix.** b21e1e1 offline evaluator/local corpus/queue self-tests PASS ([49421786313/job/152123818370](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49421786313/job/152123818370)). Rustfmt failed only on the logged layout changes in engine.rs and grouper_cluster.rs; applied exact patch, source blob SHAs 23b4e256/a6827dbe, verified destination d4486b87/95363006. Native tests, large-matrix benchmark, original-weight and integrated Windows acceptance still pending; no functional success claim for the new commit until completion.

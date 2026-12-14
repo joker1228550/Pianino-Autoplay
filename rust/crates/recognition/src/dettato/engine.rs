@@ -582,7 +582,10 @@ mod tests {
         }
         let midi = out.song.midi().unwrap().unwrap();
         assert_eq!(&midi.transcription[..4], b"MThd");
-        assert_eq!(out.song.midi().unwrap().unwrap().transcription, midi.transcription);
+        assert_eq!(
+            out.song.midi().unwrap().unwrap().transcription,
+            midi.transcription
+        );
     }
 
     #[test]
