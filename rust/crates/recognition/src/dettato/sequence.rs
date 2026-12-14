@@ -238,7 +238,13 @@ impl Attention {
             output: Linear::load(index, &format!("{prefix}.out"), c, c, stop)?,
             gamma: param(index, prefix, "gamma", &[c], stop)?,
             bias: if axis == Axis::Pitch {
-                param(index, prefix, "rel_bias", &[heads, 2 * pitch_lanes - 1], stop)?
+                param(
+                    index,
+                    prefix,
+                    "rel_bias",
+                    &[heads, 2 * pitch_lanes - 1],
+                    stop,
+                )?
             } else {
                 Vec::new()
             },
@@ -253,7 +259,10 @@ impl Attention {
             Axis::Time => (x.p, x.t),
             Axis::Pitch => (x.t, x.p),
         };
-        if c != self.gamma.len() || len > MAX_SEQUENCE || (self.axis == Axis::Pitch && len > self.pitch_lanes) {
+        if c != self.gamma.len()
+            || len > MAX_SEQUENCE
+            || (self.axis == Axis::Pitch && len > self.pitch_lanes)
+        {
             return Err(INVALID.into());
         }
         let d = c / self.heads;
@@ -298,7 +307,8 @@ impl Attention {
                             .sum::<f32>()
                             * scale;
                         if self.axis == Axis::Pitch {
-                            s += self.bias[h * (2 * self.pitch_lanes - 1) + (j + self.pitch_lanes - 1 - i)];
+                            s += self.bias
+                                [h * (2 * self.pitch_lanes - 1) + (j + self.pitch_lanes - 1 - i)];
                         }
                         if !s.is_finite() {
                             return Err(INVALID.into());
@@ -380,21 +390,14 @@ impl NoteBlock {
     ) -> Result<(), String> {
         check(stop)?;
         let (n, c) = (pos.len(), self.d);
-        if !(1..=4096).contains(&n)
-            || x.len() != n * c
-            || !pos.iter().all(|v| v.is_finite())
-        {
+        if !(1..=4096).contains(&n) || x.len() != n * c || !pos.iter().all(|v| v.is_finite()) {
             return Err(INVALID.into());
         }
         let d = c / self.heads;
         let scale = (d as f32).sqrt().recip();
         let mut qkv = vec![0.; n * 3 * c];
         let mut normal = vec![0.; c];
-        for ((src, row), &position) in x
-            .chunks_exact(c)
-            .zip(qkv.chunks_exact_mut(3 * c))
-            .zip(pos)
-        {
+        for ((src, row), &position) in x.chunks_exact(c).zip(qkv.chunks_exact_mut(3 * c)).zip(pos) {
             check(stop)?;
             self.ln1.apply(src, &mut normal)?;
             self.qkv.apply(&normal, row, stop)?;

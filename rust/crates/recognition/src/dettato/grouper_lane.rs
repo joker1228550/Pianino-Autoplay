@@ -143,13 +143,7 @@ impl LaneFront {
         if y.p != self.cfg.lanes {
             return Err(INVALID.into());
         }
-        let rasters = grouper_audio::rasters(
-            notes,
-            y.t,
-            y.p,
-            100. / self.cfg.stride as f32,
-            stop,
-        )?;
+        let rasters = grouper_audio::rasters(notes, y.t, y.p, 100. / self.cfg.stride as f32, stop)?;
         let occ = Grid::from_ctp(4, y.t, y.p, &rasters.values, stop)?;
         let occ = self.occ.apply(&occ, stop)?;
         for (a, &b) in y.data.iter_mut().zip(&occ.data) {
@@ -182,7 +176,11 @@ impl LaneFront {
         prefix.finite(stop)?;
         let mut input = vec![0.; 2 * y.c];
         let mut output = vec![0.; self.d];
-        for (loc, token) in rasters.locations.iter().zip(tokens.chunks_exact_mut(self.d)) {
+        for (loc, token) in rasters
+            .locations
+            .iter()
+            .zip(tokens.chunks_exact_mut(self.d))
+        {
             check(stop)?;
             let (at, mean) = input.split_at_mut(y.c);
             at.copy_from_slice(y.row(loc.on, loc.lane));

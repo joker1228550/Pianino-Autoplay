@@ -69,7 +69,8 @@ impl Config {
                 return r.skip(0);
             }
             r.object(&[], |r, key| {
-                let uint = |r: &mut JsonReader<'_>| r.number()?.parse::<usize>().map_err(|_| INVALID);
+                let uint =
+                    |r: &mut JsonReader<'_>| r.number()?.parse::<usize>().map_err(|_| INVALID);
                 match key {
                     "d" => cfg.d = uint(r)?,
                     "depth" => cfg.depth = uint(r)?,
@@ -219,7 +220,11 @@ fn softmax(row: &mut [f32]) -> Result<(), String> {
 }
 
 fn unit(row: &mut [f32]) -> Result<(), String> {
-    let norm = row.iter().map(|&x| f64::from(x).powi(2)).sum::<f64>().sqrt();
+    let norm = row
+        .iter()
+        .map(|&x| f64::from(x).powi(2))
+        .sum::<f64>()
+        .sqrt();
     if !norm.is_finite() {
         return Err(INVALID.into());
     }
@@ -409,7 +414,11 @@ impl Model {
             self.ln_in.apply(row, &mut normal)?;
             row.copy_from_slice(&normal);
         }
-        let positions: Vec<_> = window.notes.iter().map(|n| n[0] * self.cfg.position_scale).collect();
+        let positions: Vec<_> = window
+            .notes
+            .iter()
+            .map(|n| n[0] * self.cfg.position_scale)
+            .collect();
         for block in &self.blocks {
             block.apply(&mut tokens, &positions, stop)?;
         }
@@ -438,11 +447,7 @@ impl Model {
     /// Track head for an already determined group. The caller supplies
     /// its mean hidden state and six register statistics; clustering and
     /// the final probability/credit combination remain separate.
-    pub fn track_head(
-        &self,
-        features: &[f32],
-        stop: &AtomicBool,
-    ) -> Result<[f32; COUNT], String> {
+    pub fn track_head(&self, features: &[f32], stop: &AtomicBool) -> Result<[f32; COUNT], String> {
         check(stop)?;
         if features.len() != self.cfg.d + 6 || !features.iter().all(|v| v.is_finite()) {
             return Err(INVALID.into());

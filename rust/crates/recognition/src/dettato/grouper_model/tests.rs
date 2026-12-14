@@ -101,7 +101,11 @@ fn fixture() -> Vec<u8> {
     f.mlp("blocks.0.ff", 4, 8, 4);
     f.norm("ln_out", 4, false);
     f.add("heads.inst.weight", &[COUNT, 4], |_| 0.);
-    f.add("heads.inst.bias", &[COUNT], |i| if i == 5 { 2. } else { 0. });
+    f.add(
+        "heads.inst.bias",
+        &[COUNT],
+        |i| if i == 5 { 2. } else { 0. },
+    );
     f.add("heads.emb.weight", &[2, 4], |_| 0.);
     f.add("heads.emb.bias", &[2], |i| if i == 0 { 3. } else { 4. });
     f.add("heads.keep.weight", &[1, 4], |_| 0.);
