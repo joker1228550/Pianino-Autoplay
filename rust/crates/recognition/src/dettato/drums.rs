@@ -239,7 +239,15 @@ impl Ensemble {
         Ok(())
     }
 
-    pub fn finish(mut self, stop: &AtomicBool) -> Result<Decoded, String> {
+    pub fn finish(self, stop: &AtomicBool) -> Result<Decoded, String> {
+        self.finish_mode(false, stop)
+    }
+
+    pub(super) fn finish_studied(self, stop: &AtomicBool) -> Result<Decoded, String> {
+        self.finish_mode(true, stop)
+    }
+
+    fn finish_mode(mut self, study: bool, stop: &AtomicBool) -> Result<Decoded, String> {
         check(stop)?;
         if self.poisoned || self.count != self.config.experts {
             return Err(INVALID.into());
@@ -258,20 +266,57 @@ impl Ensemble {
             }
         }
         let router = self.router / self.count as f64;
-        let (onset, velocity, threshold, which) = if router < f64::from(self.config.router) {
-            (
-                &self.kit.onset,
-                &self.kit.velocity,
-                self.config.kit,
-                ModelKind::Kit,
-            )
+        let which = if router < f64::from(self.config.router) {
+            ModelKind::Kit
         } else {
-            (
-                &self.drum,
-                &self.velocity,
-                self.config.orchestra,
-                ModelKind::Orchestral,
-            )
+            ModelKind::Orchestral
+        };
+        let hits = self.decode_branch(which, stop)?;
+        let branches = if study {
+            let other = match which {
+                ModelKind::Kit => ModelKind::Orchestral,
+                ModelKind::Orchestral => ModelKind::Kit,
+            };
+            let alternate = self.decode_branch(other, stop)?;
+            if hits.len() > 4096 || alternate.len() > 4096 {
+                return Err("Диагностика ударных: превышен лимит событий".into());
+            }
+            let (kit, orchestral) = match which {
+                ModelKind::Kit => (hits.clone(), alternate),
+                ModelKind::Orchestral => (alternate, hits.clone()),
+            };
+            Some(BranchStudy {
+                selected: which,
+                kit,
+                orchestral,
+            })
+        } else {
+            None
+        };
+        check(stop)?;
+        Ok(Decoded {
+            router,
+            which,
+            track: (!hits.is_empty()).then_some(Track {
+                program: 0,
+                drum: true,
+                name: Some("Drums".into()),
+                notes: hits,
+            }),
+            branches,
+        })
+    }
+
+    // Same frozen probabilities and thresholds, only peak decoding is
+    // repeated in explicit diagnostics. No extra model inference.
+    fn decode_branch(
+        &self,
+        which: ModelKind,
+        stop: &AtomicBool,
+    ) -> Result<Vec<[f64; 4]>, String> {
+        let (onset, velocity, threshold) = match which {
+            ModelKind::Kit => (&self.kit.onset, &self.kit.velocity, self.config.kit),
+            ModelKind::Orchestral => (&self.drum, &self.velocity, self.config.orchestra),
         };
         let mut hits = Vec::new();
         let mut seen: [Vec<usize>; KEYS] = std::array::from_fn(|_| Vec::new());
@@ -302,16 +347,7 @@ impl Ensemble {
         }
         hits.sort_by(|a, b| a[0].total_cmp(&b[0]));
         check(stop)?;
-        Ok(Decoded {
-            router,
-            which,
-            track: (!hits.is_empty()).then_some(Track {
-                program: 0,
-                drum: true,
-                name: Some("Drums".into()),
-                notes: hits,
-            }),
-        })
+        Ok(hits)
     }
 }
 
@@ -365,10 +401,17 @@ pub enum ModelKind {
     Orchestral,
 }
 
+pub struct BranchStudy {
+    pub selected: ModelKind,
+    pub kit: Vec<[f64; 4]>,
+    pub orchestral: Vec<[f64; 4]>,
+}
+
 pub struct Decoded {
     pub router: f64,
     pub which: ModelKind,
     pub track: Option<Track>,
+    pub branches: Option<BranchStudy>,
 }
 
 #[cfg(test)]
@@ -452,6 +495,52 @@ mod tests {
                 .unwrap();
         assert_eq!(&midi.transcription[..4], b"MThd");
         assert!(midi.channel_masks.iter().any(|&m| m & (1 << 9) != 0));
+    }
+
+    #[test]
+    fn diagnostic_branches_reuse_logits_and_keep_selected_output_exact() {
+        let stop = AtomicBool::new(false);
+        for logit in [-2., 0., 2.] {
+            let make = || {
+                let mut ensemble = Ensemble::new(config(), kit(), &stop).unwrap();
+                ensemble.add(expert(logit), &stop).unwrap();
+                ensemble.add(expert(logit), &stop).unwrap();
+                ensemble
+            };
+            let ordinary = make().finish(&stop).unwrap();
+            assert!(ordinary.branches.is_none());
+            let studied = make().finish_studied(&stop).unwrap();
+            assert_eq!(ordinary.which, studied.which);
+            assert_eq!(ordinary.router.to_bits(), studied.router.to_bits());
+            let selected = ordinary.track.unwrap().notes;
+            assert_eq!(studied.track.unwrap().notes, selected);
+            let branches = studied.branches.unwrap();
+            assert_eq!(branches.selected, ordinary.which);
+            assert_eq!(
+                branches.kit,
+                [
+                    [0., 0.1, 27., 64.],
+                    [0.06, 0.16, 27., 64.],
+                    [0.22, 0.32, 87., 64.]
+                ]
+            );
+            assert_eq!(
+                branches.orchestral,
+                [
+                    [0.02, 0.12, 53., 125.],
+                    [0.04, 0.14, 41., 64.],
+                    [0.14, 0.24, 41., 125.]
+                ]
+            );
+            assert_eq!(
+                selected,
+                if branches.selected == ModelKind::Kit {
+                    branches.kit
+                } else {
+                    branches.orchestral
+                }
+            );
+        }
     }
 
     #[test]

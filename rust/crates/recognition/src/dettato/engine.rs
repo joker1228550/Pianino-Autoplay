@@ -109,12 +109,23 @@ impl Engine {
         stop: &AtomicBool,
         progress: impl FnMut(Progress),
     ) -> Result<(ResultSong, Vec<diagnostics::Batch>), String> {
+        self.run_wav_traced_with_drums(source, stop, progress)
+            .map(|(result, trace, _)| (result, trace))
+    }
+
+    pub fn run_wav_traced_with_drums(
+        &self,
+        source: &mut SourceWav,
+        stop: &AtomicBool,
+        progress: impl FnMut(Progress),
+    ) -> Result<(ResultSong, Vec<diagnostics::Batch>, Option<drums::BranchStudy>), String> {
         let rate = source.rate();
         let samples = source.frames();
         if samples > 16 * rate as usize {
             return Err("Диагностика Dettato принимает запись до 16 секунд".into());
         }
         let mut trace = Vec::with_capacity(3);
+        let mut drum_branches = None;
         let result = self.run_ranges_inner(
             samples,
             rate,
@@ -124,11 +135,12 @@ impl Engine {
             progress,
             None,
             Some(&mut trace),
+            Some(&mut drum_branches),
         )?;
         if trace.len() != 3 || result.segments.len() != 1 {
             return Err(INVALID.into());
         }
-        Ok((result, trace))
+        Ok((result, trace, drum_branches))
     }
 
     /// The original sample clock determines duration and ownership;
@@ -166,6 +178,7 @@ impl Engine {
             progress,
             cache,
             None,
+            None,
         )
     }
 
@@ -180,6 +193,7 @@ impl Engine {
         progress: impl FnMut(Progress),
         cache: Option<&mut dyn Segments>,
         mut trace: Option<&mut Vec<diagnostics::Batch>>,
+        mut drum_branches: Option<&mut Option<drums::BranchStudy>>,
     ) -> Result<ResultSong, String> {
         process_cached(
             samples,
@@ -235,7 +249,14 @@ impl Engine {
                     };
                     match self.drum_front.prepare(high, original_rate, stop)? {
                         Preparation::Ready(features) => {
-                            let decoded = self.drums.predict(&features, stop)?;
+                            let mut decoded = if drum_branches.is_some() {
+                                self.drums.predict_mode(&features, true, stop)?
+                            } else {
+                                self.drums.predict(&features, stop)?
+                            };
+                            if let Some(out) = drum_branches.as_deref_mut() {
+                                *out = decoded.branches.take();
+                            }
                             info.drum_model = Some(decoded.which);
                             info.router = Some(decoded.router);
                             if let Some(track) = decoded.track {

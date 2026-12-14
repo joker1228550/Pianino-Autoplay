@@ -145,8 +145,21 @@ fn study_variant(
     let mut song = original.clone();
     let summary = dettato::acoustic::apply(&mut song, proposals, velocity, duration, stop)?;
     let midi = song.midi()?.map(|m| m.transcription);
+    let hex = diagnostic_midi_hex(midi.as_deref(), stop)?;
+    cancelled(stop)?;
+    eprintln!(
+        r#"{{"acoustic_study":"{variant}","acoustic_receipt":"relative-envelope-v1","examined":{},"eligible_attacks":{},"velocity_changed":{},"offset_changed":{},"elapsed_ms":{elapsed_ms},"absolute_velocity":false,"midi_hex":"{hex}"}}"#,
+        summary.examined,
+        summary.eligible_attacks,
+        summary.velocity_changed,
+        summary.offset_changed
+    );
+    Ok(())
+}
+
+fn diagnostic_midi_hex(bytes: Option<&[u8]>, stop: &AtomicBool) -> Result<String, String> {
     let mut hex = String::new();
-    if let Some(bytes) = &midi {
+    if let Some(bytes) = bytes {
         use std::fmt::Write as _;
         if bytes.len() > 512 * 1024 {
             return Err("Превышен лимит диагностического MIDI".into());
@@ -160,14 +173,7 @@ fn study_variant(
         }
     }
     cancelled(stop)?;
-    eprintln!(
-        r#"{{"acoustic_study":"{variant}","acoustic_receipt":"relative-envelope-v1","examined":{},"eligible_attacks":{},"velocity_changed":{},"offset_changed":{},"elapsed_ms":{elapsed_ms},"absolute_velocity":false,"midi_hex":"{hex}"}}"#,
-        summary.examined,
-        summary.eligible_attacks,
-        summary.velocity_changed,
-        summary.offset_changed
-    );
-    Ok(())
+    Ok(hex)
 }
 
 fn dettato_task_inner(
@@ -220,7 +226,41 @@ fn dettato_task_inner(
         );
     };
     let mut result = if trace {
-        let (result, batches) = engine.run_wav_traced(&mut source, stop, progress)?;
+        let (result, batches, branches) =
+            engine.run_wav_traced_with_drums(&mut source, stop, progress)?;
+        if let Some(branches) = branches {
+            for (kind, name, hits) in [
+                (dettato::drums::ModelKind::Kit, "kit", branches.kit),
+                (
+                    dettato::drums::ModelKind::Orchestral,
+                    "orchestral",
+                    branches.orchestral,
+                ),
+            ] {
+                cancelled(stop)?;
+                let mut hits = Some(hits);
+                let drums = dettato::stitch_at_rate(
+                    source.frames(),
+                    source.rate() as usize,
+                    stop,
+                    |_| {
+                        Ok(vec![dettato::Track {
+                            program: 0,
+                            drum: true,
+                            name: Some("Drums".into()),
+                            notes: hits.take().ok_or("Лишний сегмент диагностики ударных")?,
+                        }])
+                    },
+                )?;
+                let midi = drums.midi()?.map(|m| m.transcription);
+                let hex = diagnostic_midi_hex(midi.as_deref(), stop)?;
+                eprintln!(
+                    r#"{{"drum_branch":"{name}","selected":{},"notes":{},"midi_hex":"{hex}"}}"#,
+                    branches.selected == kind,
+                    drums.notes.len()
+                );
+            }
+        }
         let option =
             |value: Option<usize>| value.map_or_else(|| "null".to_owned(), |n| n.to_string());
         for batch in batches {

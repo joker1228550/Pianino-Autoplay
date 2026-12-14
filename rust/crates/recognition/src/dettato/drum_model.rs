@@ -737,6 +737,15 @@ impl Model {
         features: &Features,
         stop: &AtomicBool,
     ) -> Result<drums::Decoded, String> {
+        self.predict_mode(features, false, stop)
+    }
+
+    pub(super) fn predict_mode(
+        &self,
+        features: &Features,
+        study: bool,
+        stop: &AtomicBool,
+    ) -> Result<drums::Decoded, String> {
         check(stop)?;
         let n = features.frames() / 2 * 2;
         if !(2..=2500).contains(&n) {
@@ -751,11 +760,25 @@ impl Model {
             }
             frames.push(row);
         }
-        self.predict_rows(&frames, stop)
+        if study {
+            self.predict_rows_mode(&frames, true, stop)
+        } else {
+            self.predict_rows(&frames, stop)
+        }
     }
+
     fn predict_rows(
         &self,
         frames: &[[f32; BANDS]],
+        stop: &AtomicBool,
+    ) -> Result<drums::Decoded, String> {
+        self.predict_rows_mode(frames, false, stop)
+    }
+
+    fn predict_rows_mode(
+        &self,
+        frames: &[[f32; BANDS]],
+        study: bool,
         stop: &AtomicBool,
     ) -> Result<drums::Decoded, String> {
         let (_, kit) = self.kit.apply(frames, stop)?;
@@ -764,7 +787,11 @@ impl Model {
             check(stop)?;
             ensemble.add(expert.apply(frames, stop)?, stop)?;
         }
-        ensemble.finish(stop)
+        if study {
+            ensemble.finish_studied(stop)
+        } else {
+            ensemble.finish(stop)
+        }
     }
 }
 #[cfg(test)]

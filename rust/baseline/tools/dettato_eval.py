@@ -146,6 +146,50 @@ def fixture(path, rate, seconds, notes, dynamics=False):
                                  for v in samples))
 
 
+def percussion_fixture(path, rate, seconds, notes):
+    """Deterministic, distinct *synthetic* timbre proxies for GM kit notes.
+    Unlike the original generic-noise fixture, each class has a different
+    envelope/spectrum. Not a recording, not evidence of real drum accuracy.
+    """
+    samples = [0.] * round(seconds*rate)
+    for i,n in enumerate(notes):
+        start, end = round(n["on"]*rate), round(n["off"]*rate)
+        seed = 71+i*109
+        prev = 0.
+        hz = 440*2**((n["pitch"]-69)/12)
+        for k in range(end-start):
+            t = k/rate
+            seed = (1664525*seed+1013904223)&0xffffffff
+            noise = 2*(seed/0x100000000)-1
+            high = noise-prev
+            prev = noise
+            if not n["drum"]:
+                v = sum(math.sin(2*math.pi*hz*h*t)/h**1.6 for h in range(1,7))*math.exp(-2.8*t)
+                v *= min(1.,t/.006)*min(1.,(end-start-k)/(.025*rate))
+                gain = .10
+            elif n["pitch"] == 36:
+                phase = 2*math.pi*(48*t+45*.023*(1-math.exp(-t/.023)))
+                v = math.sin(phase)*math.exp(-19*t)+.13*noise*math.exp(-100*t)
+                gain = .25
+            elif n["pitch"] == 38:
+                v = .7*noise*math.exp(-24*t)+.3*math.sin(2*math.pi*184*t)*math.exp(-43*t)
+                gain = .19
+            elif n["pitch"] == 42:
+                v = .5*high*math.exp(-65*t)
+                gain = .13
+            elif n["pitch"] == 45:
+                phase = 2*math.pi*(104*t+38*.028*(1-math.exp(-t/.028)))
+                v = math.sin(phase)*math.exp(-13*t)+.12*noise*math.exp(-45*t)
+                gain = .20
+            else:
+                raise ValueError("Unknown synthetic percussion proxy")
+            samples[start+k] += gain*n["velocity"]/80*v
+    with path.open("xb") as stream, wave.open(stream,"wb") as out:
+        out.setparams((1,2,rate,0,"NONE","not compressed"))
+        out.writeframes(b"".join(struct.pack("<h",round(max(-1.,min(1.,v))*32767))
+                                 for v in samples))
+
+
 # Existing repository-owned sampled piano evidence from the Basic Pitch
 # acceptance; not a live recording or a new externally downloaded track.
 # Bind each byte stream to the already reviewed Git blob, then carry
@@ -253,7 +297,7 @@ def create_corpus(work, suite):
     cases = [
         ("pitched-smoke", 16000, 1.5, [note(.2, .63, 60), note(.8, 1.28, 67)]),
     ]
-    if suite in ("sampled", "acoustic", "study", "release"):
+    if suite in ("sampled", "acoustic", "study", "release", "drums"):
         cases = []
     if suite == "long":
         # Distinct synthetic attacks in all three ownership intervals,
@@ -274,7 +318,7 @@ def create_corpus(work, suite):
               note(1.48,2.14,60), note(1.92,2.83,50), note(2.13,3.10,62),
               note(2.31,3.31,65), note(2.66,3.66,69), note(3.14,3.88,74)]),
         ]
-    if suite in ("release", "full", "candidate"):
+    if suite in ("release", "full", "candidate", "drums"):
         cases += [
             ("silence-48k", 48000, 1.0, []),
             ("mixed-44k", 44100, 2.4,
@@ -316,6 +360,19 @@ def create_corpus(work, suite):
         cases.append(("gentle-holdout-22k", 22050, 4.4,
                       [note(.22,.94,55,velocity=64), note(1.41,2.16,70,velocity=98),
                        note(2.83,3.58,77,velocity=83)]))
+    if suite in ("drums", "full"):
+        cases += [
+            ("kit-proxy-44k", 44100, 3.1,
+             [note(on,on+.13,pitch,drum=True,velocity=v)
+              for on,pitch,v in ((.16,36,92),(.4,42,64),(.64,38,85),(.88,42,73),
+                  (1.12,36,104),(1.12,42,78),(1.6,38,90),(1.84,42,61),
+                  (2.08,45,88),(2.32,36,80),(2.56,42,70))]),
+            ("kit-mixed-48k", 48000, 2.9,
+             [note(.12,.81,60),note(.38,1.15,67),note(1.35,2.15,64)]
+             + [note(on,on+.13,pitch,drum=True,velocity=v)
+                for on,pitch,v in ((.2,36,92),(.46,42,75),(.72,38,94),
+                     (.98,42,64),(1.24,36,101),(1.76,38,81),(2.02,45,80),(2.28,42,71))]),
+        ]
     folder = work / "corpus"
     folder.mkdir()
     manifest = []
@@ -325,14 +382,16 @@ def create_corpus(work, suite):
         decay = {"damped-22k":18., "long-decay-16k":4.,
                  "slow-hinge-44k":6.5, "gentle-hinge-16k":2.5,
                  "gentle-holdout-22k":2.8}.get(name)
-        if decay is None:
+        if name in ("kit-proxy-44k", "kit-mixed-48k"):
+            percussion_fixture(path,rate,duration,notes)
+        elif decay is None:
             fixture(path, rate, duration, notes, dynamics=dynamics)
         else:
             decay_fixture(path, rate, duration, notes, decay)
         manifest.append(dict(id=name, file=path.name, source_sha256=digest(path), rate=rate,
                              seconds=duration, kind="synthetic", truth=notes,
                              velocity_truth="linear-synthetic-amplitude" if dynamics or decay is not None else "annotation"))
-    if suite in ("sampled", "full", "acoustic", "study", "release", "attention", "lane", "note", "candidate"):
+    if suite in ("sampled", "full", "acoustic", "study", "release", "attention", "lane", "note", "candidate", "drums"):
         manifest.append(sampled_case(folder))
     write_json(work / "evidence" / "corpus.json", manifest)
 
@@ -1072,6 +1131,110 @@ def router_comparison(reference, diagnostics, rate):
                 reference_hits=drums["hits"], native_hits=native["drum_hits"])
 
 
+def parse_drum_branch_receipts(lines, selected):
+    rows = []
+    for line in lines:
+        if line.startswith("{"):
+            row = json.loads(line)
+            if "drum_branch" in row:
+                rows.append(row)
+    if selected is None:
+        require(not rows, "Unexpected skipped-drum branch receipt")
+        return {}
+    require(selected in ("kit","orchestral") and len(rows) == 2, "Incomplete drum branch study")
+    branches = {}
+    for row,name in zip(rows,("kit","orchestral")):
+        require(set(row) == {"drum_branch","selected","notes","midi_hex"}
+                and row["drum_branch"] == name and type(row["selected"]) is bool
+                and row["selected"] == (selected == name)
+                and type(row["notes"]) is int and 0 <= row["notes"] <= 4096,
+                "Invalid drum branch receipt")
+        encoded = row["midi_hex"]
+        require(isinstance(encoded,str) and len(encoded) <= 1024*1024
+                and len(encoded)%2 == 0 and re.fullmatch(r"[0-9a-f]*",encoded)
+                and bool(encoded) == bool(row["notes"]), "Invalid drum branch MIDI transport")
+        branches[name] = (row["notes"], bytes.fromhex(encoded))
+    return branches
+
+
+def percussion_metrics(truth, predicted):
+    require(all(n["drum"] for n in truth+predicted), "Non-percussion event in percussion metric")
+    # Match timing alone independently of the GM label, then report label
+    # confusion. Ordered timing-only assignment is descriptive, especially
+    # when multiple simultaneous drum hits make the assignment ambiguous.
+    timing_pairs = match_notes([dict(n,pitch=0) for n in truth],
+                              [dict(n,pitch=0) for n in predicted])
+    counts = Counter((truth[i]["pitch"],predicted[j]["pitch"]) for i,j in timing_pairs)
+    total = len(truth)+len(predicted)
+    return dict(pitch_and_timing=compare(truth,predicted),
+                timing_only=dict(matched=len(timing_pairs),
+                    missed=len(truth)-len(timing_pairs), extra=len(predicted)-len(timing_pairs),
+                    onset_f1=2*len(timing_pairs)/total if total else 1.,
+                    timing_mae_ms=(1000*sum(abs(truth[i]["on"]-predicted[j]["on"])
+                        for i,j in timing_pairs)/len(timing_pairs) if timing_pairs else None)),
+                ordered_timing_only_label_pairs=[
+                    dict(truth_pitch=a,predicted_pitch=b,count=n) for (a,b),n in sorted(counts.items())],
+                label_pairs_not_unique_on_simultaneous_hits=True)
+
+
+def compare_drum_branches(work, case, baseline, trace_lines, segment):
+    selected = segment["drum_model"]
+    branches = parse_drum_branch_receipts(trace_lines, selected)
+    expected = [n for n in case["truth"] if n["drum"]]
+    published = [n for n in baseline if n["drum"]]
+    if not branches:
+        require(not published and segment["drum_hits"] == 0, "Skipped drum branch produced notes")
+        return dict(available=False, selected=None, published=percussion_metrics(expected,published),
+                    promoted=False)
+    def identity(rows):
+        return Counter((round(n["on"]*9600),round(n["off"]*9600),n["pitch"],n["velocity"],n["program"])
+                       for n in rows)
+    result = dict(available=True, selected=selected, router=segment["router"],
+                  shared_inference=True, promoted=False, branches={})
+    evidence = work/"evidence"
+    for name,(count,data) in branches.items():
+        rows = []
+        if data:
+            path = evidence/(case["id"]+".drum-"+name+".mid")
+            with path.open("xb") as out:
+                out.write(data)
+            rows = midi_events(path,case["seconds"])
+        require(len(rows)==count and all(n["drum"] and n["program"]==0 for n in rows),
+                "Drum branch MIDI identity differs")
+        if name == selected:
+            require(identity(rows)==identity(published) and count <= segment["drum_hits"],
+                    "Diagnostic selected drum branch differs from published MIDI")
+        result["branches"][name] = dict(notes=count, midi_sha256=sha256(data).hexdigest() if data else None,
+                                         metrics=percussion_metrics(expected,rows))
+        write_json(evidence/(case["id"]+".drum-"+name+"-events.json"),rows)
+    result["selected_events_exact"] = True
+    a = result["branches"][selected]["metrics"]["pitch_and_timing"]
+    other = "kit" if selected=="orchestral" else "orchestral"
+    b = result["branches"][other]["metrics"]["pitch_and_timing"]
+    result["alternative_better_on_this_fixture"] = (b["onset_f1"]>a["onset_f1"]+1e-9
+        and b["offset_f1"]>=a["offset_f1"]-1e-9)
+    result["source_sha256"] = case["source_sha256"]
+    write_json(evidence/(case["id"]+".drum-branches.json"),result)
+    return result
+
+
+def performance_summary(results):
+    # Scope only measured independent processes. No cross-run speedups,
+    # no sums of nested layer timings, no extrapolation to 30-minute songs.
+    rows = [r for r in results if r.get("measured")]
+    def totals(key):
+        wall = sum(r[key]["wall_seconds"] for r in rows)
+        source = sum(r["source_seconds"] for r in rows)
+        return dict(total_wall_seconds=wall,source_seconds=source,
+                    source_weighted_rtf=wall/source if source else None,
+                    max_peak_rss_kib=max((r[key]["peak_rss_kib"] for r in rows),default=None))
+    return dict(measured_cases=len(rows), requested_cases=len(results), complete=len(rows)==len(results),
+                native=totals("native"),reference=totals("reference"),
+                includes_model_load_and_diagnostics=True, nested_layer_timings_summed=False,
+                cases=[dict(case=r["case"],source_seconds=r["source_seconds"],
+                    native=r["native"],reference=r["reference"]) for r in rows])
+
+
 def acoustic_identity(row):
     return (row["drum"], row["program"], row["pitch"], round(row["on"] * 9600))
 
@@ -1474,7 +1637,7 @@ def trace_identity(lines, segment):
     # Equal MIDI alone can hide sub-tick changes in attack or release.
     parse_note_trace(lines, segment)
     return tuple(line for line in lines if line.startswith("{")
-                 and any(k in json.loads(line) for k in ("note_trace", "note_trace_row")))
+                 and any(k in json.loads(line) for k in ("note_trace", "note_trace_row", "drum_branch")))
 
 
 EXACT_SWITCHES = {
@@ -1859,6 +2022,8 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
                 ("summary", "linked_transitions", "unmatched_final_predictions")}
             reference = read_json(evidence / (name + ".reference.json"))
             require(reference["input_sha256"] == case["source_sha256"], "Reference input mismatch")
+            row["drum_branch_study"] = compare_drum_branches(
+                work,case,predicted,trace_lines,segments[0])
             write_json(evidence / (name + ".native-events.json"), predicted)
             if study:
                 row["acoustic_study"] = compare_acoustic_study(
@@ -1902,6 +2067,7 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
                                    program_onset_f1=.90, router_abs_error=.05),
         measured_all=measured_all, diagnostic_parity_pass=parity,
         release_study_summary=release_study_summary(results),
+        performance=performance_summary(results),
         real_recordings_accepted=False, release_accepted=False, results=results,
     ))
     require(measured_all and parity, "Original-weight diagnostic gate did not pass")
@@ -2002,6 +2168,7 @@ def evaluate_long(work, host, source, timeout):
         schema="pianino-dettato-long-evaluation-v1", model_lock_sha256=LOCK,
         original_source_commit=SOURCE, native_sha256=digest(host), diagnostic_pass=passed,
         per_segment_router_parity_verified=False, acoustic_corrections=False,
+        performance=performance_summary(results),
         real_recordings_accepted=False, release_accepted=False, results=results))
     require(passed, "Full-composition diagnostic gate did not pass")
     print("M1_DETTATO_LONG_DIAGNOSTIC_PASS (not release acceptance)")
@@ -2138,6 +2305,30 @@ def self_test():
     assert stage_quality([], empty, [], 1.)["stages"]["final_midi"]["metrics"]["offset_f1"] == 1
     d = dict(segment_receipts=[dict(router=None, drum_model=None, drum_hits=0)])
     assert router_comparison(dict(drums="skipped"), d, 16000)["passed"]
+    branches = [json.dumps(dict(drum_branch=name,selected=name=="kit",notes=0,midi_hex=""))
+                for name in ("kit","orchestral")]
+    assert parse_drum_branch_receipts(branches,"kit") == {"kit":(0,b""),"orchestral":(0,b"")}
+    assert parse_drum_branch_receipts([],None) == {}
+    for bad in (branches[:1],branches[::-1],branches+[branches[0]],
+                [branches[0].replace('"notes": 0','"notes": 1'),branches[1]]):
+        try:
+            parse_drum_branch_receipts(bad,"kit")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Accepted malformed drum branch study")
+    metric = percussion_metrics([note(.1,.2,36,drum=True),note(.3,.4,38,drum=True)],
+                                [note(.11,.21,36,drum=True),note(.31,.41,45,drum=True)])
+    assert metric["timing_only"]["matched"] == 2
+    assert metric["pitch_and_timing"]["matched"] == 1
+    assert metric["ordered_timing_only_label_pairs"] == [
+        dict(truth_pitch=36,predicted_pitch=36,count=1),
+        dict(truth_pitch=38,predicted_pitch=45,count=1)]
+    stats = performance_summary([dict(case="a",measured=True,source_seconds=2,
+        native=dict(wall_seconds=4,peak_rss_kib=100),
+        reference=dict(wall_seconds=6,peak_rss_kib=200)),dict(case="b",measured=False)])
+    assert not stats["complete"] and stats["native"]["source_weighted_rtf"] == 2.
+    assert stats["reference"]["max_peak_rss_kib"] == 200
     d = dict(segment_receipts=[dict(router=.4, drum_model="kit", drum_hits=2)])
     assert router_comparison(dict(drums=dict(router=.42, model="drum-kit", hits=2)), d, 44100)["passed"]
     assert not router_comparison(dict(drums=dict(router=.55, model="orchestral", hits=2)), d, 44100)["passed"]
@@ -2312,7 +2503,7 @@ def main():
     p.add_argument("--work", type=Path)
     p.add_argument("--host", type=Path)
     p.add_argument("--source", type=Path)
-    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane", "note", "long", "candidate"), default="smoke")
+    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane", "note", "long", "candidate", "drums"), default="smoke")
     p.add_argument("--case")
     p.add_argument("--case-timeout", type=int, default=1800)
     p.add_argument("--compare-workers", action="store_true")
