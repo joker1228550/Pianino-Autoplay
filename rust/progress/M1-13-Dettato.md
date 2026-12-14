@@ -67,3 +67,8 @@ Conv разбивается по независимым строкам врем�
 ## M1.111 · Локальность вычислений CPU
 
 Независимые выходы 16/8/4 имеют фиксированные аккумуляторы, точечные свёртки обрабатывают до четырёх строк одним блоком весов. В GRU входные линейные проекции вычисляются по 32 позиции, рекуррентные ворота и порядок времени не меняются. Depthwise/pitch-mix хранят коэффициенты по tap, channel, без дополнительных постоянных копий. Все операции сохраняют отдельное умножение и сложение и исходный порядок вкладов в каждый выход. Потребуется сравнение исходного MIDI и времени на оригинальных весах; ни ускорение, ни готовность к релизу не заявляются заранее.
+
+
+## M1.113 · Streaming pointwise projection
+
+M1.112 measured 53.211s and profiled 55.554s on the identical 1.5s synthetic excerpt, exact MIDI unchanged. Across CI runners, not a controlled hardware comparison. LaneBlock now processes 64-row panels using the checked packed kernels with unchanged GELU/residual arithmetic. It reuses mixed storage and avoids full expanded hidden/result grids. Tests compare the original full-grid chain bit-for-bit at multiple worker counts and partial panels. Opt-in nested lane timings are reported separately from parent layer timings. Production remains experimental until full musical/throughput acceptance.

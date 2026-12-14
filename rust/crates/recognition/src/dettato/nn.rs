@@ -286,6 +286,62 @@ impl Conv {
         })
     }
 
+    /// A 1x1 ungrouped, unstrided convolution is independent per row.
+    /// Retain the original full-grid geometry limit even for tiled callers.
+    pub(super) fn pointwise_width(&self, x: &Grid) -> Result<usize, String> {
+        let s = self.spec;
+        if s.cin != x.c
+            || s.groups != 1
+            || s.kernel != [1, 1]
+            || s.stride != [1, 1]
+            || s.padding != [0, 0]
+        {
+            return Err(INVALID.into());
+        }
+        elements(s.cout, x.t, x.p)?;
+        Ok(s.cout)
+    }
+
+    pub(super) fn check_pointwise_shape(
+        &self,
+        cin: usize,
+        t: usize,
+        p: usize,
+        cout: usize,
+    ) -> Result<(), String> {
+        let s = self.spec;
+        if s.cin != cin
+            || s.cout != cout
+            || s.groups != 1
+            || s.kernel != [1, 1]
+            || s.stride != [1, 1]
+            || s.padding != [0, 0]
+        {
+            return Err(INVALID.into());
+        }
+        elements(cin, t, p)?;
+        elements(cout, t, p)?;
+        Ok(())
+    }
+
+    /// Caller has already validated the pointwise geometry.
+    pub(super) fn pointwise_rows(
+        &self,
+        input: &[f32],
+        output: &mut [f32],
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        let s = self.spec;
+        if s.groups != 1
+            || s.kernel != [1, 1]
+            || s.stride != [1, 1]
+            || s.padding != [0, 0]
+        {
+            return Err(INVALID.into());
+        }
+        packed::dense_rows(input, s.cin, &self.weight, &self.bias, output, stop)
+    }
+
     pub(super) fn apply(&self, x: &Grid, stop: &AtomicBool) -> Result<Grid, String> {
         check(stop)?;
         let s = self.spec;

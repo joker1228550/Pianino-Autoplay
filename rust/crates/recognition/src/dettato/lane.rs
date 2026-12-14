@@ -6,7 +6,7 @@
 use super::{
     INVALID, check,
     nn::{Conv, ConvSpec, Norm, gelu, param, sigmoid},
-    packed, parallel,
+    network::timed, packed, parallel,
     sequence::LayerNorm,
     tensors::Index,
 };
@@ -207,12 +207,12 @@ impl LaneBlock {
     }
 
     pub fn apply(&self, x: Grid, stop: &AtomicBool) -> Result<Grid, String> {
-        let y = self.dw.apply(&x, stop)?;
+        let y = timed("lane_depthwise", || self.dw.apply(&x, stop))?;
         let mut mixed = Grid::zeros(y.c, y.t, y.p)?;
         // Every tap reads the original depthwise result, never a previously
         // mixed lane. Out-of-range pitch is zero, not a circular shift.
         let cost = y.data.len().saturating_mul(self.offsets.len().max(1));
-        parallel::blocks(
+        timed("lane_pitch_mix", || parallel::blocks(
             &mut mixed.data,
             y.p * y.c,
             parallel::workers(y.t, cost),
@@ -239,29 +239,78 @@ impl LaneBlock {
                 }
                 Ok(())
             },
-        )?;
+        ))?;
         drop(y);
-        self.norm.apply(&mut mixed, stop)?;
-        let mut hidden = self.pw1.apply(&mixed, stop)?;
-        drop(mixed);
-        hidden.activate(gelu, stop)?;
-        let mut result = self.pw2.apply(&hidden, stop)?;
-        drop(hidden);
-        if result.shape() != x.shape() {
+        timed("lane_norm", || self.norm.apply(&mut mixed, stop))?;
+        let hidden = self.pw1.pointwise_width(&mixed)?;
+        let cost = mixed.data.len().saturating_mul(hidden).saturating_mul(2);
+        let workers = parallel::workers(mixed.t * mixed.p, cost);
+        timed("lane_projection_pair", || self.project(&x, mixed, hidden, workers, stop))
+    }
+
+    /// Stream both pointwise layers, GELU and the residual through bounded
+    /// row panels. No full-sized expanded hidden or extra output grid.
+    fn project(
+        &self,
+        residual: &Grid,
+        mut mixed: Grid,
+        hidden: usize,
+        workers: usize,
+        stop: &AtomicBool,
+    ) -> Result<Grid, String> {
+        check(stop)?;
+        if residual.shape() != mixed.shape()
+            || self.gamma.len() != mixed.c
+            || hidden != self.pw1.pointwise_width(&mixed)?
+        {
             return Err(INVALID.into());
         }
-        for (row, source) in result
-            .data
-            .chunks_exact_mut(x.c)
-            .zip(x.data.chunks_exact(x.c))
-        {
-            check(stop)?;
-            for (i, (v, &s)) in row.iter_mut().zip(source).enumerate() {
-                *v = s + *v * self.gamma[i];
+        // Validate the second projection against the original geometry
+        // without allocating the expanded grid.
+        self.pw2.check_pointwise_shape(hidden, mixed.t, mixed.p, mixed.c)?;
+        const PANEL: usize = 64;
+        let c = mixed.c;
+        parallel::blocks(&mut mixed.data, c, workers, |first, rows| {
+            let count = (rows.len() / c).min(PANEL);
+            let mut expanded = vec![0.; count * hidden];
+            let mut projected = vec![0.; count * c];
+            for (panel, dst) in rows.chunks_mut(PANEL * c).enumerate() {
+                check(stop)?;
+                let n = dst.len() / c;
+                let expanded = &mut expanded[..n * hidden];
+                let projected = &mut projected[..n * c];
+                self.pw1.pointwise_rows(dst, expanded, stop)?;
+                for chunk in expanded.chunks_mut(16384) {
+                    check(stop)?;
+                    for value in chunk {
+                        *value = gelu(*value);
+                        if !value.is_finite() {
+                            return Err(INVALID.into());
+                        }
+                    }
+                }
+                self.pw2.pointwise_rows(expanded, projected, stop)?;
+                let start = (first + panel * PANEL) * c;
+                let source = &residual.data[start..start + dst.len()];
+                for ((row, projected), source) in dst.chunks_exact_mut(c)
+                    .zip(projected.chunks_exact(c))
+                    .zip(source.chunks_exact(c))
+                {
+                    check(stop)?;
+                    for (((value, &v), &s), &gamma) in row.iter_mut()
+                        .zip(projected).zip(source).zip(&self.gamma)
+                    {
+                        *value = s + v * gamma;
+                        if !value.is_finite() {
+                            return Err(INVALID.into());
+                        }
+                    }
+                }
             }
-        }
-        result.finite(stop)?;
-        Ok(result)
+            Ok(())
+        })?;
+        check(stop)?;
+        Ok(mixed)
     }
 }
 

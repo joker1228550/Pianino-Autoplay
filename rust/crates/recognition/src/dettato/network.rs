@@ -16,11 +16,11 @@ use std::{
 };
 
 /// Explicit diagnostics only; no paths, tensors or private recording data.
-fn timed<T>(label: impl Display, f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+pub(super) fn timed<T>(label: impl Display, f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    if !*ENABLED.get_or_init(|| {
-        std::env::var("PIANINO_DETTATO_LAYER_PROFILE").as_deref() == Ok("1")
-    }) {
+    if !*ENABLED
+        .get_or_init(|| std::env::var("PIANINO_DETTATO_LAYER_PROFILE").as_deref() == Ok("1"))
+    {
         return f();
     }
     let start = Instant::now();
