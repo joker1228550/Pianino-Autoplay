@@ -31,3 +31,5 @@
 | T18 / release | OPEN |
 
 Stable/main unchanged. Нет утверждения о новом измеренном ускорении, полном разделении инструментов или release acceptance.
+
+**M1.164 · Immediate QA correction.** First exact commit 3d09a61 offline evaluator failed before runtime ([49419286085](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49419286085), job 152115110268) due to Python reserved keyword `global` in a test fixture's dict keyword arguments; independent grid/probe jobs failed at the same initial self-test. Replaced fixture with explicit string keys and made the malformed global-count test target the actual key. No recognition code or acceptance thresholds changed. New exact CI required.

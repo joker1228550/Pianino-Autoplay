@@ -3047,11 +3047,11 @@ def self_test():
     assert partition_probe_quality(collapsed,split_truth,split_truth,split_truth)["accepted"]
     assert not partition_probe_quality(collapsed,split_truth,split_truth,collapsed)["accepted"]
     assert not partition_probe_quality(collapsed,split_truth[:1],split_truth,split_truth)["identity_exact"]
-    partition = dict(instrument_partition="stage-counts-v2",probe=True,min_notes=1,
-                     rows=4,chain=2,global=2,refine=2,absorb=2,named=2,tracks=2)
+    partition = {"instrument_partition":"stage-counts-v2","probe":True,"min_notes":1,
+                 "rows":4,"chain":2,"global":2,"refine":2,"absorb":2,"named":2,"tracks":2}
     diag = dict(segment_receipts=[dict(repaired=4),dict(repaired=0)])
     assert instrument_partitions([json.dumps(partition)],diag,True)==[partition]
-    for bad in (dict(partition,probe=False),dict(partition,rows=5),dict(partition,global_=3)):
+    for bad in (dict(partition,probe=False),dict(partition,rows=5),dict(partition,**{"global":3})):
         try:
             instrument_partitions([json.dumps(bad)],diag,True)
         except ValueError:
