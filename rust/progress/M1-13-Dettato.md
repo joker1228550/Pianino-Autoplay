@@ -77,3 +77,8 @@ M1.112 measured 53.211s and profiled 55.554s on the identical 1.5s synthetic exc
 ## M1.114 · Контролируемое сравнение CPU kernels и расширенный synthetic corpus
 
 M1.113 original-weight smoke: 45,771 с/345 944 KiB peak RSS, formatted build 35,073 с/346 136 KiB; exact MIDI сохранился. Измерения на разных runner. На pointwise pair приходится примерно половина времени, поэтому новый portable split tile уменьшает число одновременно живых аккумуляторов, сохраняя порядок операций. Старый wide tile доступен только явным diagnostic env PIANINO_DETTATO_DENSE_KERNEL=wide. Оба сравниваются одним release бинарником, отдельно в полном inference и microbench. Новый default push проверяет пять синтетических фрагментов; drum router decision и числовая ошибка <=0,05 входят в диагностическую приёмку. Реальные записи/длинные композиции/итоговая производительность остаются открытыми.
+
+
+## M1.115 · Музыкальный sampled-render
+
+Повторно используется исходный P06-dusk (30 нот; 10,97 с, 44,1 кГц) из предыдущей приёмки Basic Pitch: pinned WAV/MIDI/quality.json. Разметка берётся из оригинального MIDI, сверяется независимым mido-парсером с прежними результатами до запуска моделей. Это более сложная полифоническая композиция с реальными фортепианными сэмплами, но не live recording. Full включает все шесть случаев; sampled запускает только P06, пока уже идут полные synthetic прогоны M1.114. Пороги parity и router не ослаблены.

@@ -7,7 +7,7 @@ processes. No weights, source trees or environments enter evidence artifacts.
 """
 import argparse
 from collections import defaultdict, deque
-from hashlib import sha256
+from hashlib import sha1, sha256
 import json
 import math
 import os
@@ -144,10 +144,94 @@ def fixture(path, rate, seconds, notes):
                                  for v in samples))
 
 
+# Existing repository-owned sampled piano evidence from the Basic Pitch
+# acceptance; not a live recording or a new externally downloaded track.
+# Bind each byte stream to the already reviewed Git blob, then carry
+# SHA-256 into the new independent benchmark manifest.
+SAMPLED = (
+    ("progress/M1-pitch/dusk.wav", 967598, "ee0f972fd91f2502b1407bc6e5640df11f6b34fb"),
+    ("fixtures/p06-dusk.mid", 514, "871e0a6f21b695df7226cfe7594a8330e1ae6299"),
+    ("progress/M1-pitch/quality.json", 18739, "4730c1e6a47f764c64bba85fafe584a117b22eda"),
+)
+
+
+def sampled_bytes():
+    root = Path(__file__).resolve().parents[2]
+    files = []
+    for name, size, expected in SAMPLED:
+        path = root / name
+        require(path.is_file() and not path.is_symlink(), "Missing regular sampled corpus source")
+        data = path.read_bytes()
+        require(len(data) == size and sha1(f"blob {size}\0".encode("ascii") + data).hexdigest() == expected,
+                "Previously verified sampled fixture differs: " + name)
+        files.append(data)
+    return files
+
+
+def sampled_case(folder):
+    import io
+    audio, midi, quality = sampled_bytes()
+    with wave.open(io.BytesIO(audio), "rb") as w:
+        frames, rate = w.getnframes(), w.getframerate()
+        require((w.getnchannels(), w.getsampwidth(), rate, w.getcomptype()) == (1, 2, 44100, "NONE")
+                and frames == 483777 and len(w.readframes(frames)) == 2*frames,
+                "Unexpected sampled WAV geometry")
+    seconds = frames/rate
+    previous = json.loads(quality)["notes"]["p06-dusk"]
+    require(len(previous) == 30, "Unexpected original annotation count")
+    truth = [note(r["start_us"]/1e6, r["end_us"]/1e6, r["pitch"], velocity=r["velocity"])
+             for r in previous]
+    require(all(0 <= r["on"] < r["off"] <= seconds for r in truth), "Annotation outside sampled input")
+    with (folder / "sampled-dusk.wav").open("xb") as out:
+        out.write(audio)
+    with (folder / "sampled-dusk.mid").open("xb") as out:
+        out.write(midi)
+    return dict(id="sampled-dusk", file="sampled-dusk.wav", source_sha256=sha256(audio).hexdigest(),
+                rate=rate, seconds=seconds, kind="sampled-render", truth=truth,
+                provenance="Repository P06-dusk original MIDI rendered with the verified CC0 upright piano bank",
+                annotation="Existing M1-pitch Rust MIDI parse, independently checked against pinned MIDI in this gate",
+                truth_midi_file="sampled-dusk.mid", truth_midi_sha256=sha256(midi).hexdigest(),
+                pinned_source_blobs=[dict(file=n, git_blob=sha, bytes=size) for n,size,sha in SAMPLED])
+
+
+def verify_sampled_midi(case, corpus):
+    # This independent parser is only used with the pinned sampled-render
+    # case; do not silently use a transcription as ground truth.
+    from fractions import Fraction
+    import mido
+    path = corpus / case["truth_midi_file"]
+    require(digest(path) == case["truth_midi_sha256"], "Sampled source MIDI changed")
+    mf = mido.MidiFile(path, clip=False)
+    require(mf.type in (0, 1) and mf.ticks_per_beat > 0, "Invalid reference MIDI clock")
+    elapsed = Fraction(0)
+    tempo = 500000
+    active = defaultdict(deque)
+    actual = []
+    for message in mido.merge_tracks(mf.tracks):
+        elapsed += Fraction(message.time * tempo, mf.ticks_per_beat)
+        if message.type == "set_tempo":
+            tempo = message.tempo
+        elif message.type in ("note_on", "note_off"):
+            key = (message.channel, message.note)
+            if message.type == "note_on" and message.velocity:
+                active[key].append((round(elapsed), message.velocity))
+            else:
+                require(active[key], "Unpaired reference note-off")
+                start, vel = active[key].popleft()
+                actual.append((key[1], start, round(elapsed), vel))
+    require(not any(active.values()), "Unpaired reference note-on")
+    expected = [(r["pitch"], round(r["on"]*1e6), round(r["off"]*1e6), r["velocity"])
+                for r in case["truth"]]
+    require(sorted(actual) == sorted(expected), "Independent MIDI truth differs from pinned M1 annotation")
+    return dict(verified=True, notes=len(actual), sha256=case["truth_midi_sha256"])
+
+
 def create_corpus(work, suite):
     cases = [
         ("pitched-smoke", 16000, 1.5, [note(.2, .63, 60), note(.8, 1.28, 67)]),
     ]
+    if suite == "sampled":
+        cases = []
     if suite == "full":
         cases += [
             ("silence-48k", 48000, 1.0, []),
@@ -169,6 +253,8 @@ def create_corpus(work, suite):
         fixture(path, rate, duration, notes)
         manifest.append(dict(id=name, file=path.name, source_sha256=digest(path), rate=rate,
                              seconds=duration, kind="synthetic", truth=notes))
+    if suite in ("sampled", "full"):
+        manifest.append(sampled_case(folder))
     write_json(work / "evidence" / "corpus.json", manifest)
 
 
@@ -450,6 +536,7 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False):
         wav = work / "corpus" / case["file"]
         require(case["seconds"] <= 16 and digest(wav) == case["source_sha256"],
                 "Single-context input differs")
+        truth_receipt = verify_sampled_midi(case, work / "corpus") if "truth_midi_file" in case else None
         # Run separately to avoid measuring processes competing for RAM/CPU.
         rr, _ = measured([sys.executable, Path(__file__).resolve(), "reference-child",
                           "--work", work, "--source", source, "--case", name],
@@ -459,6 +546,8 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False):
                               evidence, name + ".native", 900, env)
         row = dict(case=name, source_sha256=case["source_sha256"], kind=case["kind"],
                    source_seconds=case["seconds"], reference=rr, native=nr)
+        if truth_receipt is not None:
+            row["sampled_truth_receipt"] = truth_receipt
         row["native_diagnostics"] = native_diagnostics(evidence / (name + ".native.stderr.txt"))
         if compare_workers and nr["exit_code"] in (0, 3):
             # Same runner, binary, source and weights; separate processes.
@@ -548,7 +637,7 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False):
         real_recordings_accepted=False, release_accepted=False, results=results,
     ))
     require(measured_all and parity, "Original-weight diagnostic gate did not pass")
-    print("M1_DETTATO_CPU_DIAGNOSTIC_PASS (synthetic inputs only; not release acceptance)")
+    print("M1_DETTATO_CPU_DIAGNOSTIC_PASS (synthetic or sampled-render inputs; not release acceptance)")
 
 
 def self_test():
@@ -574,6 +663,13 @@ def self_test():
     for name, revision, _, size, checksum in pinned_files():
         assert f'"{name}"' in rust and f'"{revision}"' in rust
         assert str(size) in rust and f'"{checksum}"' in rust
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        case = sampled_case(folder)
+        assert case["kind"] == "sampled-render" and case["rate"] == 44100
+        assert len(case["truth"]) == 30 and digest(folder / case["file"]) == case["source_sha256"]
+        assert digest(folder / case["truth_midi_file"]) == case["truth_midi_sha256"]
     print("M1_DETTATO_EVALUATOR_SELF_TEST_PASS")
 
 
@@ -583,7 +679,7 @@ def main():
     p.add_argument("--work", type=Path)
     p.add_argument("--host", type=Path)
     p.add_argument("--source", type=Path)
-    p.add_argument("--suite", choices=("smoke", "full"), default="smoke")
+    p.add_argument("--suite", choices=("smoke", "full", "sampled"), default="smoke")
     p.add_argument("--case")
     p.add_argument("--compare-workers", action="store_true")
     p.add_argument("--compare-kernel", action="store_true")
