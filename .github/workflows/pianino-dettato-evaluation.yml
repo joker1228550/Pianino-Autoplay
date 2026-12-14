@@ -32,7 +32,7 @@ jobs:
     env:
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
-      SUITE: ${{ inputs.suite || 'smoke' }}
+      SUITE: ${{ inputs.suite || 'full' }}
       COMPARE_WORKERS: ${{ inputs.compare_workers || false }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -44,6 +44,12 @@ jobs:
         run: |
           python -B baseline/tools/dettato_eval.py self-test
           cargo build --frozen --release -p pianino-recognition --bin pianino-recognize
+      - name: Measure exact wide and split dense CPU kernels
+        working-directory: rust
+        run: |
+          mkdir -p "$RUNNER_TEMP/dettato-kernel-proof"
+          set -o pipefail
+          cargo test --release --frozen -p pianino-recognition measured_dense_kernel_comparison -- --ignored --nocapture | tee "$RUNNER_TEMP/dettato-kernel-proof/kernel.txt"
       - name: Acquire exact eight original pinned assets
         id: weights
         run: |
@@ -66,13 +72,16 @@ jobs:
           "$py" -m pip freeze > "$RUNNER_TEMP/dettato-eval/evidence/reference-environment.txt"
       - name: Compare independent CPU processes and record timing and peak RSS
         run: |
-          extra=()
+          extra=(--compare-kernel)
           if [ "$COMPARE_WORKERS" = true ]; then extra+=(--compare-workers); fi
           "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_eval.py evaluate --work "$RUNNER_TEMP/dettato-eval" --host rust/target/release/pianino-recognize --source "$RUNNER_TEMP/dettato-upstream" "${extra[@]}"
       - name: Record build identity
         if: always()
         run: |
           mkdir -p "$RUNNER_TEMP/dettato-eval/evidence"
+          if [ -f "$RUNNER_TEMP/dettato-kernel-proof/kernel.txt" ]; then
+            cp "$RUNNER_TEMP/dettato-kernel-proof/kernel.txt" "$RUNNER_TEMP/dettato-eval/evidence/"
+          fi
           git rev-parse HEAD > "$RUNNER_TEMP/dettato-eval/evidence/commit.txt"
           rustc -Vv > "$RUNNER_TEMP/dettato-eval/evidence/rustc.txt"
       - name: Retain only diagnostic evidence, never weights or runtime

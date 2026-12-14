@@ -72,3 +72,8 @@ Conv разбивается по независимым строкам врем�
 ## M1.113 · Streaming pointwise projection
 
 M1.112 measured 53.211s and profiled 55.554s on the identical 1.5s synthetic excerpt, exact MIDI unchanged. Across CI runners, not a controlled hardware comparison. LaneBlock now processes 64-row panels using the checked packed kernels with unchanged GELU/residual arithmetic. It reuses mixed storage and avoids full expanded hidden/result grids. Tests compare the original full-grid chain bit-for-bit at multiple worker counts and partial panels. Opt-in nested lane timings are reported separately from parent layer timings. Production remains experimental until full musical/throughput acceptance.
+
+
+## M1.114 · Контролируемое сравнение CPU kernels и расширенный synthetic corpus
+
+M1.113 original-weight smoke: 45,771 с/345 944 KiB peak RSS, formatted build 35,073 с/346 136 KiB; exact MIDI сохранился. Измерения на разных runner. На pointwise pair приходится примерно половина времени, поэтому новый portable split tile уменьшает число одновременно живых аккумуляторов, сохраняя порядок операций. Старый wide tile доступен только явным diagnostic env PIANINO_DETTATO_DENSE_KERNEL=wide. Оба сравниваются одним release бинарником, отдельно в полном inference и microbench. Новый default push проверяет пять синтетических фрагментов; drum router decision и числовая ошибка <=0,05 входят в диагностическую приёмку. Реальные записи/длинные композиции/итоговая производительность остаются открытыми.

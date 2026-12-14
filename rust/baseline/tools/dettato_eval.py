@@ -361,7 +361,8 @@ def reference_child(work, case_id, source):
     write_json(work / "evidence" / (case_id + ".reference.json"),
                dict(engine="upstream-2.0.1", source_commit=SOURCE, device="cpu", threads=2,
                     dependencies=deps, input_sha256=case["source_sha256"],
-                    seconds=out.seconds, notes=rows))
+                    seconds=out.seconds, notes=rows,
+                    drums=out.info.get("drums")))
     print("M1_DETTATO_REFERENCE_CASE", case_id, len(rows), flush=True)
 
 
@@ -403,13 +404,46 @@ def native_diagnostics(path):
                                  if r["stage"] == "models_ready"), None))
 
 
-def evaluate(work, host, source, compare_workers=False):
+def router_comparison(reference, diagnostics, rate):
+    segments = diagnostics["segment_receipts"]
+    require(len(segments) == 1, "Expected one native segment receipt")
+    native = segments[0]
+    drums = reference.get("drums")
+    if rate < 40000:
+        require(isinstance(drums, str) and native["router"] is None
+                and native["drum_model"] is None and native["drum_hits"] == 0,
+                "Below-40kHz drum skip differs")
+        return dict(eligible=False, reference=None, native=None, same_model=True,
+                    router_abs_error=None, passed=True)
+    require(isinstance(drums, dict), "Missing upstream drums receipt")
+    model = {"drum-kit": "kit", "orchestral": "orchestral", None: None}.get(drums["model"], "unknown")
+    require(model != "unknown", "Unknown reference drum model")
+    original, observed = drums["router"], native["router"]
+    if original is None or observed is None:
+        error = None
+        compatible = original is None and observed is None
+    else:
+        require(all(isinstance(x, (int, float)) and math.isfinite(x) and 0 <= x <= 1
+                    for x in (original, observed)), "Invalid router probability")
+        error = abs(original - observed)
+        compatible = error <= .05
+    same = model == native["drum_model"]
+    return dict(eligible=True, reference=original, native=observed,
+                reference_model=model, native_model=native["drum_model"],
+                same_model=same, router_abs_error=error, passed=same and compatible,
+                reference_hits=drums["hits"], native_hits=native["drum_hits"])
+
+
+def evaluate(work, host, source, compare_workers=False, compare_kernel=False):
     evidence = work / "evidence"
     require(read_json(evidence / "graph-verification.json")["passed"] is True,
             "Original graph gate not passed")
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", HF_HUB_OFFLINE="1",
                OMP_NUM_THREADS="2", MKL_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2",
                PIANINO_DETTATO_LAYER_PROFILE="1")
+    # No inherited operator override may silently alter a benchmark.
+    env.pop("PIANINO_DETTATO_DENSE_KERNEL", None)
+    env.pop("PIANINO_DETTATO_CPU_LIMIT", None)
     results = []
     for case in read_json(evidence / "corpus.json"):
         name = case["id"]
@@ -442,7 +476,26 @@ def evaluate(work, host, source, compare_workers=False):
                 equal=equal and serial_diag["worker_cap"] == 1,
                 speedup=sr["wall_seconds"]/nr["wall_seconds"],
                 parallel_worker_cap=row["native_diagnostics"]["worker_cap"])
+        if compare_kernel and name == "pitched-smoke" and nr["exit_code"] in (0, 3):
+            # Same host, input, original weights, CPU cap and runner. Only
+            # the portable dense tile changes. Keep full receipts for both.
+            wide_midi = evidence / (name + ".wide.mid")
+            wr, wide_stdout = measured(
+                [host, "--dettato-native", work / "models", wav, wide_midi],
+                evidence, name + ".wide", 900,
+                dict(env, PIANINO_DETTATO_DENSE_KERNEL="wide"))
+            wide_diag = native_diagnostics(evidence / (name + ".wide.stderr.txt"))
+            equal = (wr["exit_code"] == nr["exit_code"]
+                     and wide_stdout.strip() == stdout.strip()
+                     and (digest(midi) == digest(wide_midi) if midi.is_file() and wide_midi.is_file()
+                          else not midi.exists() and not wide_midi.exists())
+                     and wide_diag["worker_cap"] == row["native_diagnostics"]["worker_cap"])
+            row["same_runner_kernel"] = dict(wide=wr, diagnostics=wide_diag, exact=equal,
+                speedup=wr["wall_seconds"]/nr["wall_seconds"])
         try:
+            if compare_kernel and name == "pitched-smoke":
+                require(row.get("same_runner_kernel", {}).get("exact") is True,
+                        "Exact wide/split kernel comparison failed")
             if compare_workers:
                 require(row.get("same_runner_threads", {}).get("equal") is True,
                         "Serial and parallel original-weight outputs differ or did not complete")
@@ -466,6 +519,7 @@ def evaluate(work, host, source, compare_workers=False):
                 parity_program=compare(reference["notes"], predicted, True),
                 native_truth=compare(case["truth"], predicted),
                 reference_truth=compare(case["truth"], reference["notes"]),
+                drum_router=router_comparison(reference, row["native_diagnostics"], case["rate"]),
                 native_rtf=nr["wall_seconds"]/case["seconds"],
                 reference_rtf=rr["wall_seconds"]/case["seconds"],
                 midi_sha256=digest(midi) if midi.exists() else None,
@@ -481,13 +535,15 @@ def evaluate(work, host, source, compare_workers=False):
     # These are diagnostic tolerances, not approval to change the default.
     parity = measured_all and all(row["parity_pitch"]["onset_f1"] >= .95
                                   and row["parity_pitch"]["offset_f1"] >= .90
-                                  and row["parity_program"]["onset_f1"] >= .90 for row in results)
+                                  and row["parity_program"]["onset_f1"] >= .90
+                                  and row["drum_router"]["passed"] for row in results)
     write_json(evidence / "evaluation.json", dict(
         schema="pianino-dettato-cpu-evaluation-v1", model_lock_sha256=LOCK,
         original_source_commit=SOURCE, native_sha256=digest(host),
         platform=platform.platform(), cpu_count=os.cpu_count(),
         onset_tolerance_ms=50, offset_tolerance="max(50ms,20% reference length)",
-        diagnostic_thresholds=dict(pitch_onset_f1=.95, pitch_offset_f1=.90, program_onset_f1=.90),
+        diagnostic_thresholds=dict(pitch_onset_f1=.95, pitch_offset_f1=.90,
+                                   program_onset_f1=.90, router_abs_error=.05),
         measured_all=measured_all, diagnostic_parity_pass=parity,
         real_recordings_accepted=False, release_accepted=False, results=results,
     ))
@@ -506,6 +562,11 @@ def self_test():
     assert compare(a,[])["onset_f1"] == 0
     assert compare([note(.1,.2,60)],[note(.2,.3,60)])["matched"] == 0
     assert compare([note(.1,.2,60)],[note(.1,.8,60)])["offset_f1"] == 0
+    d = dict(segment_receipts=[dict(router=None, drum_model=None, drum_hits=0)])
+    assert router_comparison(dict(drums="skipped"), d, 16000)["passed"]
+    d = dict(segment_receipts=[dict(router=.4, drum_model="kit", drum_hits=2)])
+    assert router_comparison(dict(drums=dict(router=.42, model="drum-kit", hits=2)), d, 44100)["passed"]
+    assert not router_comparison(dict(drums=dict(router=.55, model="orchestral", hits=2)), d, 44100)["passed"]
     assert len(list(pinned_files())) == 8
     assert sum(row[3] for row in pinned_files()) == 112763490
     # Cross-check every pinned value against the Rust source, before a network request.
@@ -525,6 +586,7 @@ def main():
     p.add_argument("--suite", choices=("smoke", "full"), default="smoke")
     p.add_argument("--case")
     p.add_argument("--compare-workers", action="store_true")
+    p.add_argument("--compare-kernel", action="store_true")
     args = p.parse_args()
     if args.action == "self-test":
         self_test()
@@ -537,7 +599,7 @@ def main():
         graph(work, args.host.resolve(strict=True))
     elif args.action == "evaluate":
         evaluate(work, args.host.resolve(strict=True), args.source.resolve(strict=True),
-                 args.compare_workers)
+                 args.compare_workers, args.compare_kernel)
     else:
         reference_child(work, args.case, args.source.resolve(strict=True))
 

@@ -2,7 +2,7 @@
 //! sum order (bias, taps in order, input channel in order). No quantization,
 //! fused multiply-add, new dependency, padding weights or approximate math.
 use super::{INVALID, check};
-use std::sync::atomic::AtomicBool;
+use std::sync::{OnceLock, atomic::AtomicBool};
 
 pub(super) const WIDTH: usize = 16;
 
@@ -136,15 +136,87 @@ fn tile4<const N: usize>(
     sums
 }
 
+// Eight output accumulators per row reduce register pressure on a
+// portable SSE2-sized target. Keep all four input rows and the original
+// packed 16-wide weight block; visit input channels in the same order.
+#[inline]
+fn tile4_half<const HIGH: bool>(
+    input: &[f32],
+    cin: usize,
+    weights: &[f32],
+    bias: [f32; 8],
+) -> [[f32; 8]; 4] {
+    let mut a = bias;
+    let mut b = bias;
+    let mut c = bias;
+    let mut d = bias;
+    let (weights, _) = weights.as_chunks::<16>();
+    let (first, last) = input.split_at(2 * cin);
+    let (x0, x1) = first.split_at(cin);
+    let (x2, x3) = last.split_at(cin);
+    for ((((&x0, &x1), &x2), &x3), w) in
+        x0.iter().zip(x1).zip(x2).zip(x3).zip(weights)
+    {
+        let w: &[f32; 8] = if HIGH {
+            w[8..].try_into().unwrap()
+        } else {
+            w[..8].try_into().unwrap()
+        };
+        for (v, &w) in a.iter_mut().zip(w) {
+            *v += w * x0;
+        }
+        for (v, &w) in b.iter_mut().zip(w) {
+            *v += w * x1;
+        }
+        for (v, &w) in c.iter_mut().zip(w) {
+            *v += w * x2;
+        }
+        for (v, &w) in d.iter_mut().zip(w) {
+            *v += w * x3;
+        }
+    }
+    [a, b, c, d]
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum DenseKernel {
+    Wide,
+    Split,
+}
+
+fn selected_kernel() -> DenseKernel {
+    static SELECTED: OnceLock<DenseKernel> = OnceLock::new();
+    *SELECTED.get_or_init(|| {
+        if std::env::var("PIANINO_DETTATO_DENSE_KERNEL").as_deref() == Ok("wide") {
+            DenseKernel::Wide
+        } else {
+            DenseKernel::Split
+        }
+    })
+}
+
 /// Matrix-vector projections over contiguous rows, using the existing
-/// packed weight representation. Only a 4 x 16 local tile is needed.
-/// No new rounding, persistent storage, or dependency.
+/// packed weight representation. No change in arithmetic or weight size.
+/// The explicit wide kernel remains available for same-process-build A/B
+/// diagnostics, not an automatic fallback or a different model.
 pub(super) fn dense_rows(
     input: &[f32],
     cin: usize,
     weights: &[f32],
     bias: &[f32],
     output: &mut [f32],
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    dense_rows_with(input, cin, weights, bias, output, selected_kernel(), stop)
+}
+
+fn dense_rows_with(
+    input: &[f32],
+    cin: usize,
+    weights: &[f32],
+    bias: &[f32],
+    output: &mut [f32],
+    kernel: DenseKernel,
     stop: &AtomicBool,
 ) -> Result<(), String> {
     check(stop)?;
@@ -166,9 +238,21 @@ pub(super) fn dense_rows(
         for (x, y) in input.chunks(4 * cin).zip(output.chunks_mut(4 * cout)) {
             check(stop)?;
             if x.len() == 4 * cin && len == WIDTH {
-                let sums = tile4::<WIDTH>(x, cin, w, block_bias.try_into().unwrap());
-                for (row, sum) in y.chunks_exact_mut(cout).zip(sums) {
-                    row[first..end].copy_from_slice(&sum);
+                match kernel {
+                    DenseKernel::Wide => {
+                        let sums = tile4::<WIDTH>(x, cin, w, block_bias.try_into().unwrap());
+                        for (row, sum) in y.chunks_exact_mut(cout).zip(sums) {
+                            row[first..end].copy_from_slice(&sum);
+                        }
+                    }
+                    DenseKernel::Split => {
+                        let low = tile4_half::<false>(x, cin, w, block_bias[..8].try_into().unwrap());
+                        let high = tile4_half::<true>(x, cin, w, block_bias[8..].try_into().unwrap());
+                        for ((row, low), high) in y.chunks_exact_mut(cout).zip(low).zip(high) {
+                            row[first..first + 8].copy_from_slice(&low);
+                            row[first + 8..end].copy_from_slice(&high);
+                        }
+                    }
                 }
             } else {
                 for (row, dst) in x.chunks_exact(cin).zip(y.chunks_exact_mut(cout)) {
@@ -217,7 +301,10 @@ mod tests {
             let bias = (0..cout).map(|i| i as f32 / 23.).collect::<Vec<_>>();
             let weights = pack(raw.clone(), cout, cin, 1, 1, &stop).unwrap();
             let mut result = vec![0.; count * cout];
-            dense_rows(&input, cin, &weights, &bias, &mut result, &stop).unwrap();
+            dense_rows_with(&input, cin, &weights, &bias, &mut result, DenseKernel::Split, &stop).unwrap();
+            let mut wide = vec![0.; result.len()];
+            dense_rows_with(&input, cin, &weights, &bias, &mut wide, DenseKernel::Wide, &stop).unwrap();
+            assert!(result.iter().zip(&wide).all(|(a, b)| a.to_bits() == b.to_bits()));
             for (row, dst) in input.chunks_exact(cin).zip(result.chunks_exact(cout)) {
                 for ((w, &b), &v) in raw.chunks_exact(cin).zip(&bias).zip(dst) {
                     assert_eq!(
@@ -239,6 +326,59 @@ mod tests {
             [1., 4., 2., 5., 3., 6.]
         );
         assert!(channel_taps(vec![1.], 2, 3, &stop).is_err());
+    }
+
+    // Explicit release-only, bounded microbenchmark. Both kernels run in
+    // alternating order on the same runner; it makes no speed assertion.
+    #[test]
+    #[ignore = "explicit CPU kernel benchmark"]
+    fn measured_dense_kernel_comparison() {
+        use std::{hint::black_box, time::Instant};
+        let stop = AtomicBool::new(false);
+        for (cin, cout) in [(368, 736), (736, 368), (368, 1104), (192, 576)] {
+            let count = 64;
+            let raw = (0..cin * cout)
+                .map(|i| (i % 97) as f32 / 97. - 0.5)
+                .collect::<Vec<_>>();
+            let input = (0..cin * count)
+                .map(|i| (i % 101) as f32 / 101. - 0.5)
+                .collect::<Vec<_>>();
+            let bias = vec![0.1; cout];
+            let weights = pack(raw, cout, cin, 1, 1, &stop).unwrap();
+            let mut a = vec![0.; count * cout];
+            let mut b = vec![0.; count * cout];
+            let run = |kernel, dst: &mut [f32]| {
+                dense_rows_with(black_box(&input), cin, black_box(&weights), &bias, dst, kernel, &stop)
+                    .unwrap();
+                black_box(dst);
+            };
+            run(DenseKernel::Wide, &mut a);
+            run(DenseKernel::Split, &mut b);
+            assert!(a.iter().zip(&b).all(|(a, b)| a.to_bits() == b.to_bits()));
+            let mut wide = Vec::new();
+            let mut split = Vec::new();
+            for i in 0..6 {
+                for kernel in if i % 2 == 0 {
+                    [DenseKernel::Wide, DenseKernel::Split]
+                } else {
+                    [DenseKernel::Split, DenseKernel::Wide]
+                } {
+                    let start = Instant::now();
+                    for _ in 0..8 {
+                        run(kernel, &mut b);
+                    }
+                    let elapsed = start.elapsed().as_micros();
+                    match kernel {
+                        DenseKernel::Wide => wide.push(elapsed),
+                        DenseKernel::Split => split.push(elapsed),
+                    }
+                }
+            }
+            wide.sort_unstable();
+            split.sort_unstable();
+            println!("M1_DETTATO_DENSE_KERNEL cin={cin} cout={cout} rows={count} repeats=8 wide_us={} split_us={} exact=true",
+                (wide[2] + wide[3]) / 2, (split[2] + split[3]) / 2);
+        }
     }
 
     #[test]
