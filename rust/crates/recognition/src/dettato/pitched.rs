@@ -106,7 +106,9 @@ impl Pitched {
         let grouper = grouper_model::Model::load(&cfg, &group.tensors(stop)?, stop)?;
         let grouping = grouper::Config::from_json(&group.config)?;
         let decoding = grouper_decode::Config::from_json(&group.config)?;
-        pair("dettato-drums")?.tensors(stop)?;
+        let drums = pair("dettato-drums")?;
+        drums.tensors(stop)?;
+        super::drums::Config::from_json(&drums.config)?;
         check(stop)?;
         Ok(Self {
             network,
@@ -163,9 +165,15 @@ impl Pitched {
         let transcribed = notes.len();
 
         report(Stage::Evidence, stop, &mut progress)?;
-        let repaired = self
+        let mut repaired = self
             .repairer
             .repair(&all, &hidden, &notes, self.repair_thresholds, stop)?;
+        // The upstream pitched pipeline imposes a 30 ms minimum
+        // before the grouper reads the note's span.
+        for note in &mut repaired {
+            check(stop)?;
+            note.off = note.off.max(note.on + 0.03);
+        }
         drop(all);
         drop(hidden);
         drop(notes);

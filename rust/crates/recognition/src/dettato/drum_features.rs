@@ -189,6 +189,27 @@ impl Plan {
         Ok(features)
     }
 
+    /// Input is the original mono PCM with its original sampling rate.
+    /// A missing or insufficient source rate is reported before any
+    /// conversion, so upsampling cannot enable the drum model.
+    pub fn prepare_source(
+        &self,
+        pcm: &[f32],
+        source_rate: Option<u32>,
+        stop: &AtomicBool,
+    ) -> Result<Preparation, String> {
+        check(stop)?;
+        if let Some(reason) = drum_warning(source_rate) {
+            return Ok(Preparation::Skipped(reason));
+        }
+        let rate = source_rate.ok_or(INVALID)?;
+        if rate as usize == RATE {
+            return self.prepare(pcm, source_rate, stop);
+        }
+        let high = resample::convert(pcm, f64::from(rate), RATE as f64, stop)?;
+        self.prepare(&high, source_rate, stop)
+    }
+
     /// pcm44 must be on the original (not pitch-retuned) 44.1 kHz
     /// timeline. Source rate is separately preserved: upsampling a
     /// 22 kHz recording must never enable the high-band model.
@@ -342,6 +363,17 @@ mod tests {
             panic!("Expected valid drum features");
         };
         assert_eq!(features.frames(), 10);
+        let Preparation::Ready(converted) =
+            plan.prepare_source(&[0.; 4800], Some(48000), &stop).unwrap()
+        else {
+            panic!("Expected converted 48 kHz drum features");
+        };
+        assert_eq!(converted.half(), features.half());
+        assert!(matches!(
+            plan.prepare_source(&[0.; 2205], Some(22050), &stop)
+                .unwrap(),
+            Preparation::Skipped(_)
+        ));
         assert!(
             features
                 .half()

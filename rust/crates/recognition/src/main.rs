@@ -111,6 +111,8 @@ fn run() -> Result<u8, String> {
                 dettato::grouper::Config::from_json(&model.config)?;
                 dettato::grouper_decode::Config::from_json(&model.config)?;
                 dettato::grouper_model::Model::load(&cfg, &index, &cancel)?;
+            } else if graph && model.id == "dettato-drums" {
+                dettato::drums::Config::from_json(&model.config)?;
             }
             counts.push((model.id, index.tensor_count(), index.data_bytes()));
         }

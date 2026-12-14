@@ -152,6 +152,7 @@ pub struct Ensemble {
     velocity: Vec<[f32; KEYS]>,
     router: f64,
     count: usize,
+    poisoned: bool,
 }
 
 impl Ensemble {
@@ -180,13 +181,14 @@ impl Ensemble {
             velocity: vec![[0.; KEYS]; n],
             router: 0.,
             count: 0,
+            poisoned: false,
         })
     }
 
     pub fn add(&mut self, expert: ExpertLogits, stop: &AtomicBool) -> Result<(), String> {
         check(stop)?;
         let n = self.drum.len();
-        if self.count == self.config.experts || !expert.router.is_finite() {
+        if self.poisoned || self.count == self.config.experts || !expert.router.is_finite() {
             return Err(INVALID.into());
         }
         finite(&expert.base, n, stop)?;
@@ -205,6 +207,9 @@ impl Ensemble {
                 return Err(INVALID.into());
             }
         }
+        // Cancellation after the first write invalidates this accumulator,
+        // even if an external caller later clears its cancellation flag.
+        self.poisoned = true;
         for (dst, (base, drum)) in self
             .drum
             .iter_mut()
@@ -229,12 +234,14 @@ impl Ensemble {
         }
         self.router += f64::from(sigmoid(expert.router));
         self.count += 1;
-        check(stop)
+        check(stop)?;
+        self.poisoned = false;
+        Ok(())
     }
 
     pub fn finish(mut self, stop: &AtomicBool) -> Result<Decoded, String> {
         check(stop)?;
-        if self.count != self.config.experts {
+        if self.poisoned || self.count != self.config.experts {
             return Err(INVALID.into());
         }
         let count = self.count as f32;
