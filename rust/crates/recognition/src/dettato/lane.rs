@@ -20,6 +20,28 @@ pub(super) fn fused_panels() -> bool {
     *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_LANE_FUSED").as_deref() != Ok("0"))
 }
 
+/// Diagnostic override; production remains unplanned.
+pub(super) fn pitch_plan_enabled() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    fused_panels()
+        && *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_LANE_PLAN").as_deref() == Ok("1"))
+}
+
+/// Effective fused projection panel width.
+pub(super) fn projection_panel() -> usize {
+    static WIDTH: OnceLock<usize> = OnceLock::new();
+    if !fused_panels() {
+        return PROJECTION_PANEL;
+    }
+    *WIDTH.get_or_init(|| {
+        std::env::var("PIANINO_DETTATO_LANE_PANEL")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .filter(|n| matches!(n, 32 | 64 | 128))
+            .unwrap_or(PROJECTION_PANEL)
+    })
+}
+
 pub use super::nn::Grid;
 
 pub struct Stem {
@@ -336,21 +358,30 @@ impl LaneBlock {
         workers: usize,
         stop: &AtomicBool,
     ) -> Result<Grid, String> {
-        self.apply_fused_mode(x, y, hidden, workers, false, stop)
+        self.apply_fused_mode(
+            x,
+            y,
+            hidden,
+            workers,
+            (pitch_plan_enabled(), projection_panel()),
+            stop,
+        )
     }
 
-    // The candidate is reachable from exact tests, not the default graph.
+    // Explicit candidates are exercised by exact tests and original-weight A/B.
     fn apply_fused_mode(
         &self,
         mut x: Grid,
         y: &Grid,
         hidden: usize,
         workers: usize,
-        planned: bool,
+        mode: (bool, usize),
         stop: &AtomicBool,
     ) -> Result<Grid, String> {
         check(stop)?;
-        if x.shape() != y.shape()
+        let (planned, panel_width) = mode;
+        if !matches!(panel_width, 32 | 64 | 128)
+            || x.shape() != y.shape()
             || self.gamma.len() != x.c
             || hidden != self.pw1.pointwise_width(&x)?
         {
@@ -360,16 +391,16 @@ impl LaneBlock {
         let (c, pitch) = (x.c, x.p);
         let plan = planned.then(|| self.pitch_mix_plan(pitch));
         parallel::blocks(&mut x.data, c, workers, |first, rows| {
-            let count = (rows.len() / c).min(PROJECTION_PANEL);
+            let count = (rows.len() / c).min(panel_width);
             let mut mixed = vec![0.; count * c];
             let mut expanded = vec![0.; count * hidden];
             let mut normal = vec![0.; c];
-            for (panel, residual) in rows.chunks_mut(PROJECTION_PANEL * c).enumerate() {
+            for (panel, residual) in rows.chunks_mut(panel_width * c).enumerate() {
                 check(stop)?;
                 let count = residual.len() / c;
                 let mixed = &mut mixed[..count * c];
                 let expanded = &mut expanded[..count * hidden];
-                let start = first + panel * PROJECTION_PANEL;
+                let start = first + panel * panel_width;
                 for (i, row) in mixed.chunks_exact_mut(c).enumerate() {
                     check(stop)?;
                     row.fill(0.);

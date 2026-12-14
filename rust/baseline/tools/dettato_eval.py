@@ -429,7 +429,7 @@ def create_corpus(work, suite):
         manifest.append(dict(id=name, file=path.name, source_sha256=digest(path), rate=rate,
                              seconds=duration, kind="synthetic", truth=notes,
                              velocity_truth="linear-synthetic-amplitude" if dynamics or decay is not None else "annotation"))
-    if suite in ("sampled", "full", "acoustic", "study", "release", "attention", "lane", "note", "candidate", "drums", "taps", "stem"):
+    if suite in ("sampled", "full", "acoustic", "study", "release", "attention", "lane", "note", "candidate", "drums", "taps", "stem", "lane-plan"):
         manifest.append(sampled_case(folder))
     write_json(work / "evidence" / "corpus.json", manifest)
 
@@ -914,6 +914,13 @@ def native_diagnostics(path):
     require(attention_panel is None or type(attention_panel) is bool, "Invalid attention panel receipt")
     lane_fused = ready.get("lane_fused")
     require(lane_fused is None or type(lane_fused) is bool, "Invalid fused lane receipt")
+    lane_plan = ready.get("lane_plan")
+    lane_panel = ready.get("lane_panel")
+    require(lane_plan is None or type(lane_plan) is bool, "Invalid lane-plan receipt")
+    require(lane_panel is None or type(lane_panel) is int and lane_panel in (32,64,128),
+            "Invalid lane-panel width")
+    require(lane_fused is not False or lane_plan in (None,False) and lane_panel in (None,64),
+            "Inactive fused lane emitted an active candidate")
     note_panel = ready.get("note_panel")
     require(note_panel is None or type(note_panel) is bool, "Invalid note-token panel receipt")
     tap_fused = ready.get("tap_fused")
@@ -922,7 +929,8 @@ def native_diagnostics(path):
     require(stem_stream is None or type(stem_stream) is bool, "Invalid stem-stream receipt")
     return dict(stages=stages, intervals=intervals, segment_receipts=segments, stitch_receipt=stitch,
                 layer_profiles=layers, worker_cap=ready.get("worker_cap"), gru_batch=batch, conv_panel=conv_panel,
-                attention_panel=attention_panel, lane_fused=lane_fused, note_panel=note_panel,
+                attention_panel=attention_panel, lane_fused=lane_fused, lane_plan=lane_plan,
+                lane_panel=lane_panel, note_panel=note_panel,
                 tap_fused=tap_fused, stem_stream=stem_stream,
                 dense_kernel=kernel, kernel_mode=mode,
                 wide_median_ns=wide, split_median_ns=split)
@@ -1818,6 +1826,8 @@ EXACT_SWITCHES = {
     "PIANINO_DETTATO_CONV_PANEL": ("conv_panel", lambda v: v == "1"),
     "PIANINO_DETTATO_ATTENTION_PANEL": ("attention_panel", lambda v: v == "1"),
     "PIANINO_DETTATO_LANE_FUSED": ("lane_fused", lambda v: v == "1"),
+    "PIANINO_DETTATO_LANE_PLAN": ("lane_plan", lambda v: v == "1"),
+    "PIANINO_DETTATO_LANE_PANEL": ("lane_panel", int),
     "PIANINO_DETTATO_NOTE_PANEL": ("note_panel", lambda v: v == "1"),
     "PIANINO_DETTATO_TAP_FUSED": ("tap_fused", lambda v: v == "1"),
     "PIANINO_DETTATO_STEM_STREAM": ("stem_stream", lambda v: v == "1"),
@@ -1951,6 +1961,34 @@ def stem_performance_summary(results):
                 replication_required=True, peak_rss_gain_confirmed=False,
                 scope="same-runner forced-kernel independent processes; includes startup",
                 inclusive_layer_times_not_additive=True, rows=rows)
+
+
+def compare_lane_plan(work, host, case, env, midi, nr, stdout, diagnostics):
+    # One forced-kernel baseline. Isolate each variable.
+    require(diagnostics["lane_fused"] is True and diagnostics["lane_plan"] is False
+            and diagnostics["lane_panel"]==64, "Unexpected lane-plan baseline")
+    variants = {}
+    for label, overrides in (
+        ("lane-plan-base", {}),
+        ("lane-plan-routes", dict(PIANINO_DETTATO_LANE_PLAN="1")),
+        ("lane-plan-32", dict(PIANINO_DETTATO_LANE_PANEL="32")),
+        ("lane-plan-128", dict(PIANINO_DETTATO_LANE_PANEL="128")),
+    ):
+        receipt, observed, exact = exact_variant(
+            work,host,case,env,midi,nr,stdout,diagnostics,label,overrides)
+        layer = observed["layer_profiles"]["lane_post_depthwise"]
+        require(layer["calls"]>0 and layer["elapsed_us"]>0 and layer["failed"]==0
+                and receipt["peak_rss_kib"] is not None and receipt["wall_seconds"]>0,
+                "Incomplete lane-plan process")
+        variants[label] = dict(process=receipt,diagnostics=observed,exact=exact,layer=layer)
+    base = variants["lane-plan-base"]
+    for row in variants.values():
+        require(row["layer"]["calls"]==base["layer"]["calls"], "Different lane workloads")
+        row.update(wall_speedup=base["process"]["wall_seconds"]/row["process"]["wall_seconds"],
+                   layer_speedup=base["layer"]["elapsed_us"]/row["layer"]["elapsed_us"],
+                   rss_saved_kib=base["process"]["peak_rss_kib"]-row["process"]["peak_rss_kib"])
+    return dict(exact=all(v["exact"] for v in variants.values()),variants=variants,
+                same_runner=True,production_default_changed=False,replication_required=True)
 
 
 def compare_tap_accumulation(work, host, case, env, midi, nr, stdout, diagnostics):
@@ -2152,7 +2190,8 @@ def compare_projection_pair(work, host, case, env, midi, nr, stdout, diagnostics
 
 def evaluate(work, host, source, compare_workers=False, compare_kernel=False, compare_acoustic=False,
              compare_gru=False, compare_conv=False, compare_projection=False, compare_attention=False,
-             compare_lane=False, compare_note=False, compare_taps=False, compare_stem=False):
+             compare_lane=False, compare_note=False, compare_taps=False, compare_stem=False,
+             compare_lane_routes=False):
     evidence = work / "evidence"
     require(read_json(evidence / "graph-verification.json")["passed"] is True,
             "Original graph gate not passed")
@@ -2166,6 +2205,8 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
     env.pop("PIANINO_DETTATO_CONV_PANEL", None)
     env.pop("PIANINO_DETTATO_ATTENTION_PANEL", None)
     env.pop("PIANINO_DETTATO_LANE_FUSED", None)
+    env.pop("PIANINO_DETTATO_LANE_PLAN", None)
+    env.pop("PIANINO_DETTATO_LANE_PANEL", None)
     env.pop("PIANINO_DETTATO_NOTE_PANEL", None)
     env.pop("PIANINO_DETTATO_TAP_FUSED", None)
     env.pop("PIANINO_DETTATO_STEM_STREAM", None)
@@ -2221,6 +2262,11 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
                     other=alt, diagnostics=alt_diag, exact=equal,
                     speedup=alt["wall_seconds"]/nr["wall_seconds"],
                     timing_scope="automatic_baseline_includes_calibration")
+            if compare_lane_routes and name in ("pitched-smoke", "sampled-dusk"):
+                require(nr["exit_code"] in (0,3), "Lane plan baseline failed")
+                row["same_runner_lane_plan"] = compare_lane_plan(
+                    work,host,case,env,midi,nr,stdout,row["native_diagnostics"])
+                require(row["same_runner_lane_plan"]["exact"], "Lane candidate output differs")
             if compare_stem and name in ("pitched-smoke", "sampled-dusk"):
                 require(nr["exit_code"] in (0,3), "Stem baseline failed")
                 row["same_runner_stem"] = compare_stem_stream(
@@ -2361,9 +2407,14 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
         release_study_summary=release_study_summary(results),
         drum_candidate_summary=drum_corpus_summary(results),
         stem_performance_summary=stem_performance_summary(results) if compare_stem else None,
+        lane_plan_cases=[r["case"] for r in results if r.get("same_runner_lane_plan",{}).get("exact")]
+                        if compare_lane_routes else None,
         performance=performance_summary(results),
         real_recordings_accepted=False, release_accepted=False, results=results,
     ))
+    require(not compare_lane_routes or
+            {r["case"] for r in results if r.get("same_runner_lane_plan",{}).get("exact")}
+            =={"pitched-smoke","sampled-dusk"}, "Incomplete lane-plan matrix")
     require(measured_all and parity, "Original-weight diagnostic gate did not pass")
     print("M1_DETTATO_CPU_DIAGNOSTIC_PASS (synthetic or sampled-render inputs; not release acceptance)")
 
@@ -2559,13 +2610,25 @@ def verify_instrument_regression(source, baseline, candidate):
     return True
 
 
-def compare_instrument_study(work,case,baseline,reference,lines):
-    receipts = []
+def compare_instrument_study(work,case,baseline,reference,lines,diagnostic):
+    receipts, partitions = [], []
     for line in lines:
         if line.startswith("{"):
             row = json.loads(line)
             if "instrument_study" in row:
                 receipts.append(row)
+            if "instrument_partition" in row:
+                fields = ("rows","chain","global","refine","absorb","named","tracks")
+                require(set(row)=={"instrument_partition",*fields}
+                        and row["instrument_partition"]=="stage-counts-v1"
+                        and all(type(row[k]) is int and 1<=row[k]<=32768 for k in fields[:-1])
+                        and type(row["tracks"]) is int and 0<=row["tracks"]<=row["named"]
+                        and row["rows"]>=row["chain"]>=row["global"]>=row["refine"]
+                            >=row["absorb"]>=row["named"],
+                        "Invalid instrument partition receipt")
+                partitions.append(row)
+    require(len(partitions)==sum(r["repaired"]>0 for r in diagnostic["segment_receipts"]),
+            "Incomplete instrument partition stage receipts")
     require(len(receipts)==1, "Missing instrument hypothesis")
     row = receipts[0]
     fields = ("linked_edges","linked_components","relabeled_components","changed_notes",
@@ -2596,7 +2659,8 @@ def compare_instrument_study(work,case,baseline,reference,lines):
         annotation_program_partition=program_partition_metrics(case["truth"],baseline,candidate),
         upstream_program_partition=program_partition_metrics(reference,baseline,candidate),
         source_sha256=case["source_sha256"],shared_native_inference=True,
-        original_full_program_gate_unchanged=True)
+        original_full_program_gate_unchanged=True, partition_stage_counts=partitions,
+        stage_counts_not_source_identity=True)
     baseline_path = work/"evidence"/(case["id"]+".long.mid")
     result["exact_regression_verified"] = verify_instrument_regression(
         case["source_sha256"],digest(baseline_path) if baseline else None,result["midi_sha256"])
@@ -2665,7 +2729,7 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_i
                OMP_NUM_THREADS="2", MKL_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2",
                PIANINO_DETTATO_LAYER_PROFILE="1")
     for key in ("DENSE_KERNEL", "CPU_LIMIT", "GRU_BATCH", "CONV_PANEL", "ATTENTION_PANEL",
-                "LANE_FUSED", "NOTE_PANEL", "TAP_FUSED", "STEM_STREAM"):
+                "LANE_FUSED", "LANE_PLAN", "LANE_PANEL", "NOTE_PANEL", "TAP_FUSED", "STEM_STREAM"):
         env.pop("PIANINO_DETTATO_"+key, None)
     results = []
     for case in corpus:
@@ -2716,7 +2780,7 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_i
             original = reference["notes"]
             if compare_instruments:
                 lines = (evidence/(name+".long.stderr.txt")).read_text(encoding="utf-8").splitlines()
-                result["instrument_study"] = compare_instrument_study(work,case,notes,original,lines)
+                result["instrument_study"] = compare_instrument_study(work,case,notes,original,lines,diagnostic)
             # Keep full source parity as the acceptance condition. The
             # optional same-scope upstream reference locates discrepancies
             # caused by context selection versus the native implementation.
@@ -3071,7 +3135,8 @@ def self_test():
     assert ambiguous["summary"] == {"ambiguous": 1}
     assert not ambiguous["has_improvement"]
     config = dict(dense_kernel="split", worker_cap=4, gru_batch=1, conv_panel=True,
-                  attention_panel=True, lane_fused=True, note_panel=True, tap_fused=True, stem_stream=True)
+                  attention_panel=True, lane_fused=True, lane_plan=False, lane_panel=64,
+                  note_panel=True, tap_fused=True, stem_stream=True)
     assert tap_workload(dict(stem_stream=True,layer_profiles={
         "tap_accumulate":dict(calls=3,elapsed_us=10,failed=0),
         "tap_stem":dict(calls=3,elapsed_us=5,failed=0)}))==dict(calls=3,elapsed_us=15,failed=0)
@@ -3082,6 +3147,9 @@ def self_test():
     assert exact_config_matches(config, dict(forced,worker_cap=1),
                                 {"PIANINO_DETTATO_CPU_LIMIT":"1"})
     assert not exact_config_matches(config, dict(forced,lane_fused=False), {})
+    assert exact_config_matches(config,dict(forced,lane_plan=True),{"PIANINO_DETTATO_LANE_PLAN":"1"})
+    assert exact_config_matches(config,dict(forced,lane_panel=128),{"PIANINO_DETTATO_LANE_PANEL":"128"})
+    assert not exact_config_matches(config,dict(forced,lane_panel=128),{})
     assert not exact_config_matches(config, dict(forced,tap_fused=False), {})
     assert exact_config_matches(config, dict(forced,tap_fused=False),
                                 {"PIANINO_DETTATO_TAP_FUSED":"0"})
@@ -3227,7 +3295,7 @@ def main():
     p.add_argument("--work", type=Path)
     p.add_argument("--host", type=Path)
     p.add_argument("--source", type=Path)
-    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane", "note", "long", "candidate", "drums", "instruments", "taps", "stem"), default="smoke")
+    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane", "note", "long", "candidate", "drums", "instruments", "taps", "stem", "lane-plan"), default="smoke")
     p.add_argument("--case")
     p.add_argument("--case-timeout", type=int, default=1800)
     p.add_argument("--compare-contexts", action="store_true")
@@ -3243,6 +3311,7 @@ def main():
     p.add_argument("--compare-note", action="store_true")
     p.add_argument("--compare-taps", action="store_true")
     p.add_argument("--compare-stem", action="store_true")
+    p.add_argument("--compare-lane-routes", action="store_true")
     args = p.parse_args()
     if args.action == "self-test":
         self_test()
@@ -3257,12 +3326,12 @@ def main():
         evaluate(work, args.host.resolve(strict=True), args.source.resolve(strict=True),
                  args.compare_workers, args.compare_kernel, args.compare_acoustic, args.compare_gru,
                  args.compare_conv, args.compare_projection, args.compare_attention, args.compare_lane, args.compare_note,
-                 args.compare_taps,args.compare_stem)
+                 args.compare_taps,args.compare_stem,args.compare_lane_routes)
     elif args.action == "evaluate-long":
         require(args.host is not None and args.source is not None, "Specify native host and pinned upstream source")
         require(not any((args.compare_workers,args.compare_kernel,args.compare_acoustic,args.compare_gru,
                          args.compare_conv,args.compare_projection,args.compare_attention,args.compare_lane,args.compare_note,
-                         args.compare_taps,args.compare_stem)),
+                         args.compare_taps,args.compare_stem,args.compare_lane_routes)),
                 "Single-context comparisons are not available in full-composition mode")
         evaluate_long(work, args.host.resolve(strict=True), args.source.resolve(strict=True),
                       args.case_timeout,args.compare_contexts,args.compare_instruments)

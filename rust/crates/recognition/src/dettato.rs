@@ -74,6 +74,16 @@ pub fn cpu_lane_fused() -> bool {
     lane::fused_panels()
 }
 
+/// Opt-in pitch-route planning, off by default.
+pub fn cpu_lane_plan() -> bool {
+    lane::pitch_plan_enabled()
+}
+
+/// Effective fused projection panel width.
+pub fn cpu_lane_panel() -> usize {
+    lane::projection_panel()
+}
+
 /// Exact bounded note-token panels for the grouper.
 pub fn cpu_note_panel() -> bool {
     sequence::note_panel()

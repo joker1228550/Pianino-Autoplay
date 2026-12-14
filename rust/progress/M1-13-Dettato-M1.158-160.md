@@ -1,0 +1,8 @@
+# M1.158–M1.160 · Dettato: CPU и инструментальная классификация
+
+- M1.156–157: format/offline PASS (152106226671); exact d38 integrated Windows PASS (49414826504). Остальные проверки 88a27e7 оставались открытыми при первичном чтении.
+- M1.158: независимые opt-in варианты pitch-route plan, panel 32, panel 128 против forced-kernel baseline (64, без плана). Пара входов pitched-smoke и sampled-dusk. Exact MIDI, trace, stitch, конфигурация, workload, wall time, peak RSS. Default unchanged. Нужна репликация, до неё нет promotion.
+- M1.159: полифонический register feature, O(n log n) вместо квадратичного перебора для <=3000 нот. Собственная нота учитывается только если b>a+0.03. Для другой необходимы d>c+0.03, b>c+0.03, d>a+0.03. В префиксе допустимых стартов достаточно двух максимальных концов (исключаем self); повторно проверяем исходный строгий float-предикат. При >3000 прежний ноль. Unit oracle сравнивает прежний алгоритм с новым, включая duplicates, float edges и cancellation. До CI не считаем подтверждённым.
+- M1.160: receipt chain/global/refine/absorb/named/tracks на каждом непустом контексте. Показывает этап схлопывания групп, но не устанавливает физический источник. Изменений порогов и выбора GM нет. Pinned regression и full GM gate сохраняются.
+- Независимые original-weight suites lane-plan и instruments, совместимые Windows проверки в существующих dev/integrated workflows, новые switches очищены в queue. Не заявлять измеренные улучшения до результатов.
+- Полная T18 открыта: независимый размеченный многодорожечный музыкальный корпус отсутствует, ранее не пройдены GM parity и distinct groups. Stable/main unchanged.

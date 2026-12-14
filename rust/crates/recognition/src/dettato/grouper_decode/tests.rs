@@ -160,10 +160,10 @@ fn config_validation_and_small_track_folding() {
     let stop = AtomicBool::new(false);
     let rows = [row(0.1, 60), row(0.2, 72), row(0.3, 60), row(0.4, 60)];
     let pred = song(&rows, &stop);
-    assert_eq!(
-        groups(&rows, &pred, cfg, &stop).unwrap(),
-        [vec![0, 1, 2, 3]]
-    );
+    let (grouped, stages) = groups_with_stages(&rows, &pred, cfg, &stop).unwrap();
+    assert_eq!(grouped, [vec![0, 1, 2, 3]]);
+    assert_eq!(stages, [2, 2, 1, 1]);
+    assert_eq!(groups(&rows, &pred, cfg, &stop).unwrap(), grouped);
     let mut invalid = pred;
     invalid.windows.clear();
     assert!(groups(&rows, &invalid, cfg, &stop).is_err());

@@ -71,3 +71,5 @@ explicit replication requirement; never derives stable RSS claim from one run.
 Instrument evaluator indexes note identities/onsets, retains original absolute
 tolerance; rejects two-group partitions with any merged/split pairs, including
 unchanged incorrect partitions. Actual musical defaults and thresholds unchanged.
+
+Follow-up: [M1.158–160](M1-13-Dettato-M1.158-160.md). Exact d38 integrated Windows 49414826504 SUCCESS; M1.156–157 format/offline job 152106226671 SUCCESS.

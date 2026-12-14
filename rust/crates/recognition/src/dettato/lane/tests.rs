@@ -260,16 +260,21 @@ fn fused_lane_reuses_residual_with_bit_exact_batch_and_layer_norm() {
                 .unwrap();
             for workers in [1, 2, 4] {
                 let fused = block.apply_fused(input(), &y, 8, workers, &stop).unwrap();
-                let planned = block
-                    .apply_fused_mode(input(), &y, 8, workers, true, &stop)
-                    .unwrap();
-                assert!(
-                    fused
-                        .values()
-                        .iter()
-                        .zip(planned.values())
-                        .all(|(a, b)| a.to_bits() == b.to_bits())
-                );
+                for width in [32, 64, 128] {
+                    for planned in [false, true] {
+                        let variant = block
+                            .apply_fused_mode(input(), &y, 8, workers, (planned, width), &stop)
+                            .unwrap();
+                        assert_eq!(variant.shape(), full.shape());
+                        assert!(
+                            fused
+                                .values()
+                                .iter()
+                                .zip(variant.values())
+                                .all(|(a, b)| a.to_bits() == b.to_bits())
+                        );
+                    }
+                }
                 assert_eq!(fused.shape(), full.shape());
                 assert!(
                     fused

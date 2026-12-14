@@ -507,24 +507,38 @@ pub fn groups(
     cfg: Config,
     stop: &AtomicBool,
 ) -> Result<Vec<Vec<usize>>, String> {
+    groups_with_stages(rows, pred, cfg, stop).map(|(groups, _)| groups)
+}
+
+fn groups_with_stages(
+    rows: &[Row],
+    pred: &SongPredictions,
+    cfg: Config,
+    stop: &AtomicBool,
+) -> Result<(Vec<Vec<usize>>, [usize; 4]), String> {
     cfg.validate()?;
     validate(rows, pred, stop)?;
     if rows.is_empty() {
         if !pred.windows.is_empty() {
             return Err(INVALID.into());
         }
-        return Ok(Vec::new());
+        return Ok((Vec::new(), [0; 4]));
     }
+    let count = |labels: &[usize]| labels.iter().copied().max().map_or(0, |v| v + 1);
     let mut labels = chain(rows, pred, cfg, stop)?;
+    let chained = count(&labels);
     global_merge(pred, &mut labels, cfg, stop)?;
+    let merged = count(&labels);
     refine(pred, &mut labels, cfg, stop)?;
+    let refined = count(&labels);
     absorb(pred, &mut labels, cfg, stop)?;
-    let mut result = vec![Vec::new(); compact(&mut labels)];
+    let absorbed = compact(&mut labels);
+    let mut result = vec![Vec::new(); absorbed];
     for (id, label) in labels.into_iter().enumerate() {
         check(stop)?;
         result[label].push(id);
     }
-    Ok(result)
+    Ok((result, [chained, merged, refined, absorbed]))
 }
 
 pub struct Decoded {
@@ -641,7 +655,11 @@ pub(super) fn decode_observed(
     if observations.is_some() && rows.len() > instrument_study::MAX_NOTES {
         return Err("Диагностика инструментов: слишком много нот в контексте".into());
     }
-    let groups = groups(rows, pred, cfg, stop)?;
+    let (groups, stages) = if observations.is_some() {
+        groups_with_stages(rows, pred, cfg, stop)?
+    } else {
+        (groups(rows, pred, cfg, stop)?, [0; 4])
+    };
     let mut named: Vec<(usize, Vec<usize>)> = Vec::new();
     let mut existing = [None::<usize>; COUNT];
     for ids in groups {
@@ -669,6 +687,16 @@ pub(super) fn decode_observed(
     }
     let decoded = render_tracks(rows, &named, ratio, stop)?;
     if let Some(out) = observations {
+        eprintln!(
+            r#"{{"instrument_partition":"stage-counts-v1","rows":{},"chain":{},"global":{},"refine":{},"absorb":{},"named":{},"tracks":{}}}"#,
+            rows.len(),
+            stages[0],
+            stages[1],
+            stages[2],
+            stages[3],
+            named.len(),
+            decoded.tracks.len()
+        );
         let mut order: Vec<_> = (0..named.len()).collect();
         order.sort_by_key(|&i| std::cmp::Reverse(named[i].1.len()));
         if order.len() != decoded.tracks.len() {

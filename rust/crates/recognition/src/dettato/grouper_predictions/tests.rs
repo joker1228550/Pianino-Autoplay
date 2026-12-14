@@ -93,3 +93,46 @@ fn family_credit_and_invalid_observations_are_not_silently_replaced() {
     stop.store(true, Ordering::Release);
     assert!(collect(&audio, &rows, cfg(), (3, 2), &stop, |_| unreachable!()).is_err());
 }
+
+#[test]
+fn indexed_polyphony_matches_strict_quadratic_reference() {
+    let stop = AtomicBool::new(false);
+    let reference = |span: &[(f64, f64)]| {
+        span.iter()
+            .filter(|&&(a, b)| {
+                span.iter()
+                    .filter(|&&(c, d)| b.min(d) > a.max(c) + 0.03)
+                    .take(2)
+                    .count()
+                    == 2
+            })
+            .count()
+    };
+    for count in [0, 1, 2, 17, 128, 3000] {
+        let mut span = Vec::new();
+        for i in 0..count {
+            let on = ((i * 7919 + 17) % 10007) as f64 / 1000.;
+            let off = on + ((i * 31 + 7) % 131) as f64 / 1000.;
+            span.push((on, off));
+        }
+        assert_eq!(polyphonic_notes(&span, &stop).unwrap(), reference(&span));
+        span.reverse();
+        assert_eq!(polyphonic_notes(&span, &stop).unwrap(), reference(&span));
+    }
+    let edge = 1_f64 + 0.03;
+    let just_over = f64::from_bits(edge.to_bits() + 1);
+    let just_under = f64::from_bits(edge.to_bits() - 1);
+    for span in [
+        vec![(1., edge), (1., just_over), (1., just_under)],
+        vec![(1., just_over), (1., just_over)],
+        vec![(0., 10.), (1., 1.03), (1.01, 5.), (2., 2.01)],
+        vec![(0., 0.03), (-0., 0.03), (0., 0.04), (-0., 0.04)],
+    ] {
+        assert_eq!(polyphonic_notes(&span, &stop).unwrap(), reference(&span));
+    }
+    stop.store(true, Ordering::Release);
+    assert_eq!(
+        polyphonic_notes(&[(0., 1.)], &stop).unwrap_err(),
+        crate::CANCELLED
+    );
+}

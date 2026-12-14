@@ -21,6 +21,9 @@ on:
       - "rust/crates/recognition/src/dettato/drum_model.rs"
       - "rust/crates/recognition/src/dettato/instrument_study.rs"
       - "rust/crates/recognition/src/dettato/grouper_decode.rs"
+      - "rust/crates/recognition/src/dettato/grouper_decode/tests.rs"
+      - "rust/crates/recognition/src/dettato/grouper_predictions/tests.rs"
+      - "rust/crates/recognition/src/dettato.rs"
       - "rust/crates/recognition/src/dettato/grouper_predictions.rs"
       - "rust/crates/recognition/src/main.rs"
   workflow_dispatch:
@@ -28,7 +31,7 @@ on:
       suite:
         description: Smoke, full short corpus, acoustic, CPU experiments, long composition, instrument or percussion study, or tap accumulation
         type: choice
-        options: [smoke, full, sampled, acoustic, study, release, attention, lane, note, long, candidate, drums, instruments, taps, stem]
+        options: [smoke, full, sampled, acoustic, study, release, attention, lane, note, long, candidate, drums, instruments, taps, stem, lane-plan]
         default: smoke
       compare_workers:
         description: Compare one worker with automatic bounded workers on the same runner
@@ -43,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.suite)) || fromJSON('["stem"]') }}
+        suite: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.suite)) || fromJSON('["lane-plan","instruments"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -112,6 +115,7 @@ jobs:
           if [ "$SUITE" = note ] || [ "$SUITE" = full ]; then extra+=(--compare-note); fi
           if [ "$SUITE" = taps ] || [ "$SUITE" = full ]; then extra+=(--compare-taps); fi
           if [ "$SUITE" = stem ] || [ "$SUITE" = full ]; then extra+=(--compare-stem); fi
+          if [ "$SUITE" = lane-plan ] || [ "$SUITE" = full ]; then extra+=(--compare-lane-routes); fi
           if [ "$SUITE" = acoustic ] || [ "$SUITE" = full ] || [ "$SUITE" = study ] || [ "$SUITE" = release ] || [ "$SUITE" = lane ] || [ "$SUITE" = note ] || [ "$SUITE" = candidate ]; then extra+=(--compare-acoustic); fi
           if [ "$COMPARE_WORKERS" = true ]; then extra+=(--compare-workers); fi
           "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_eval.py evaluate --work "$RUNNER_TEMP/dettato-eval" --host rust/target/release/pianino-recognize --source "$RUNNER_TEMP/dettato-upstream" "${extra[@]}"

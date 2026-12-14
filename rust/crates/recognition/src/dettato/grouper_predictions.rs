@@ -213,6 +213,47 @@ pub(super) fn select(log: &[f64; COUNT], expected_credit: bool) -> Result<TrackL
     })
 }
 
+/// Exact strict 30 ms overlap count. A qualifying note matches itself.
+/// Keep the two greatest ends in each prefix of eligible starts, so
+/// self can be excluded without a quadratic search.
+fn polyphonic_notes(span: &[(f64, f64)], stop: &AtomicBool) -> Result<usize, String> {
+    check(stop)?;
+    let mut eligible: Vec<_> = (0..span.len())
+        .filter(|&i| span[i].1 > span[i].0 + 0.03)
+        .collect();
+    eligible.sort_by(|&i, &j| span[i].0.total_cmp(&span[j].0));
+    let mut prefix = Vec::with_capacity(eligible.len());
+    let (mut first, mut second): (Option<usize>, Option<usize>) = (None, None);
+    for &i in &eligible {
+        check(stop)?;
+        if first.is_none_or(|j| span[i].1 > span[j].1) {
+            second = first;
+            first = Some(i);
+        } else if second.is_none_or(|j| span[i].1 > span[j].1) {
+            second = Some(i);
+        }
+        prefix.push((first, second));
+    }
+    let mut count = 0;
+    for &i in &eligible {
+        check(stop)?;
+        let (a, b) = span[i];
+        let end = eligible.partition_point(|&j| b > span[j].0 + 0.03);
+        if end == 0 {
+            continue;
+        }
+        let (first, second) = prefix[end - 1];
+        let other = if first == Some(i) { second } else { first };
+        if let Some(j) = other {
+            let (c, d) = span[j];
+            if b.min(d) > a.max(c) + 0.03 {
+                count += 1;
+            }
+        }
+    }
+    Ok(count)
+}
+
 /// Reference's six register statistics, using the original source
 /// duration floor, F64 arithmetic and the <=3000 note polyphony rule.
 fn track_features(
@@ -261,22 +302,11 @@ fn track_features(
     }
     let mean = pitches.iter().sum::<f64>() / n;
     let sd = (pitches.iter().map(|p| (p - mean).powi(2)).sum::<f64>() / n).sqrt();
-    let mut polyphony = 0usize;
-    if ids.len() <= 3000 {
-        for &(a, b) in &span {
-            check(stop)?;
-            let mut count = 0;
-            for &(c, d) in &span {
-                if b.min(d) > a.max(c) + 0.03 {
-                    count += 1;
-                    if count > 1 {
-                        polyphony += 1;
-                        break;
-                    }
-                }
-            }
-        }
-    }
+    let polyphony = if ids.len() <= 3000 {
+        polyphonic_notes(&span, stop)?
+    } else {
+        0
+    };
     features[d..].copy_from_slice(&[
         mean,
         sd,
