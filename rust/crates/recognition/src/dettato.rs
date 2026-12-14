@@ -16,6 +16,8 @@ pub mod evidence;
 pub mod frontend;
 pub mod grouper;
 pub mod grouper_audio;
+mod grouper_cluster;
+pub mod grouper_decode;
 mod grouper_lane;
 pub mod grouper_model;
 pub mod grouper_predictions;

@@ -1,0 +1,590 @@
+//! Whole-fragment instrument grouping, following Dettato 2.0.1
+//! grouper/decode.py and core.py (KobiMusic 097b0bd, Apache-2.0).
+//! Tracklets, overlap matching, weighted global merge, refinement,
+//! small-track absorption, learned names, inverse tuning and tracks.
+//! Original trained-weight and real-song parity remain separate gates.
+use super::{
+    INVALID, Track, check,
+    grouper::Row,
+    grouper_cluster::{compact, linkage, overlap},
+    grouper_model::Model,
+    grouper_predictions::{SongPredictions, WindowPrediction, label_track},
+    half::unpack,
+    instruments::{COUNT, TABLE},
+};
+use pianino_midi::legacy::JsonReader;
+use std::sync::atomic::AtomicBool;
+
+const MAX_NOTES: usize = 200_000;
+const MAX_WINDOW: usize = 4096;
+const GLOBAL_CAP: usize = 600;
+const CENTRE_BYTES: usize = 128 * 1024 * 1024;
+
+#[derive(Clone, Copy, Debug)]
+pub struct Config {
+    tau: f64,
+    tau2: f64,
+    lam: f64,
+    min_notes: usize,
+    refine: usize,
+    alpha: f64,
+    expected_credit: bool,
+    merge: bool,
+    absorb: f64,
+    absorb_fraction: f64,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            tau: 0.1,
+            tau2: 0.4,
+            lam: 0.5,
+            min_notes: 30,
+            refine: 2,
+            alpha: 0.5,
+            expected_credit: true,
+            merge: true,
+            absorb: 0.3,
+            absorb_fraction: 0.25,
+        }
+    }
+}
+
+impl Config {
+    pub fn from_json(bytes: &[u8]) -> Result<Self, String> {
+        if bytes.len() > 16384 {
+            return Err(INVALID.into());
+        }
+        let mut r = JsonReader::new(std::str::from_utf8(bytes).map_err(|_| INVALID)?);
+        let mut c = Self::default();
+        r.object(&["decode"], |r, key| {
+            if key != "decode" {
+                return r.skip(0);
+            }
+            r.object(&[], |r, key| {
+                match key {
+                    "tau" => c.tau = r.real()?,
+                    "tau2" => c.tau2 = r.real()?,
+                    "lam" => c.lam = r.real()?,
+                    "min_notes" => c.min_notes = r.number()?.parse().map_err(|_| INVALID)?,
+                    "refine" => c.refine = r.number()?.parse().map_err(|_| INVALID)?,
+                    "alpha" => c.alpha = r.real()?,
+                    "ec" => c.expected_credit = r.boolean()?,
+                    "merge" => c.merge = r.boolean()?,
+                    "absorb" => c.absorb = r.real()?,
+                    "absorb_frac" => c.absorb_fraction = r.real()?,
+                    _ => return Err(INVALID),
+                }
+                Ok(())
+            })
+        })?;
+        r.finish()?;
+        c.validate()?;
+        Ok(c)
+    }
+
+    fn validate(self) -> Result<(), String> {
+        if !(0.0..=10.).contains(&self.tau)
+            || !(0.0..=10.).contains(&self.tau2)
+            || !(0.0..=4.).contains(&self.lam)
+            || !(1..=MAX_NOTES).contains(&self.min_notes)
+            || self.refine > 16
+            || !(0.0..=1.).contains(&self.alpha)
+            || !(0.0..=2.).contains(&self.absorb)
+            || !(0.0..=1.).contains(&self.absorb_fraction)
+        {
+            return Err(INVALID.into());
+        }
+        Ok(())
+    }
+}
+
+fn unit(x: &mut [f64]) {
+    let norm = x.iter().map(|v| v * v).sum::<f64>().sqrt().max(1e-9);
+    for v in x {
+        *v /= norm;
+    }
+}
+
+fn dot(a: &[f64], b: &[f64]) -> f64 {
+    a.iter().zip(b).map(|(&a, &b)| a * b).sum()
+}
+
+fn dot32(a: &[f32], b: &[f32]) -> f32 {
+    a.iter().zip(b).map(|(&a, &b)| a * b).sum()
+}
+
+fn window_clusters(
+    w: &WindowPrediction,
+    e: usize,
+    cfg: Config,
+    stop: &AtomicBool,
+) -> Result<Vec<usize>, String> {
+    let n = w.rows.len();
+    if !(1..=MAX_WINDOW).contains(&n)
+        || w.probabilities.len() != n * COUNT
+        || w.embeddings.len() != n * e
+    {
+        return Err(INVALID.into());
+    }
+    let embeddings: Vec<_> = w.embeddings.iter().map(|&v| unpack(v)).collect();
+    let mut probs: Vec<_> = w.probabilities.iter().map(|&v| unpack(v)).collect();
+    if !embeddings.iter().all(|v| v.is_finite())
+        || !probs.iter().all(|v| (0.0..=1.).contains(v))
+    {
+        return Err(INVALID.into());
+    }
+    for row in probs.chunks_exact_mut(COUNT) {
+        check(stop)?;
+        let norm = dot32(row, row).sqrt().max(1e-9);
+        for v in row {
+            *v /= norm;
+        }
+    }
+    // Upstream computes this distance in F32 on FP16 observations;
+    // scipy's subsequent average-linkage arithmetic is F64.
+    linkage(vec![1; n], cfg.tau, stop, |i, j| {
+        let de = 1. - dot32(&embeddings[i * e..(i + 1) * e], &embeddings[j * e..(j + 1) * e]);
+        let dp = 1. - dot32(&probs[i * COUNT..(i + 1) * COUNT], &probs[j * COUNT..(j + 1) * COUNT]);
+        f64::from((de + cfg.lam as f32 * dp).max(0.))
+    })
+}
+
+fn chain(
+    rows: &[Row],
+    pred: &SongPredictions,
+    cfg: Config,
+    stop: &AtomicBool,
+) -> Result<Vec<usize>, String> {
+    let (_, e) = pred.dimensions();
+    let n = rows.len();
+    let mut track = vec![None; n];
+    let mut owner = vec![None; n];
+    let mut best = vec![-1f64; n];
+    let mut count = 0usize;
+    let mut windows: Vec<_> = pred.windows.iter().collect();
+    if !windows.iter().all(|w| w.origin.is_finite()) {
+        return Err(INVALID.into());
+    }
+    windows.sort_by(|a, b| a.origin.total_cmp(&b.origin));
+    for w in windows {
+        check(stop)?;
+        if w.rows.start >= w.rows.end || w.rows.end > n {
+            return Err(INVALID.into());
+        }
+        let local = window_clusters(w, e, cfg, stop)?;
+        let local_count = local.iter().max().copied().ok_or(INVALID)? + 1;
+        let mut global = overlap(local_count, &local, &owner[w.rows.clone()], stop)?;
+        for value in &mut global {
+            if value.is_none() {
+                *value = Some(count);
+                count = count.checked_add(1).ok_or(INVALID)?;
+            }
+        }
+        for (i, a) in w.rows.clone().zip(local) {
+            let g = global[a];
+            owner[i] = g;
+            let weight = (1. - ((f64::from(rows[i].meta[0]) - w.origin) / pred.window_seconds - 0.5).abs() * 2.).clamp(0.05, 1.);
+            if weight > best[i] {
+                best[i] = weight;
+                track[i] = g;
+            }
+        }
+    }
+    let mut labels = track.into_iter().collect::<Option<Vec<_>>>().ok_or("Grouper: отсутствует окно для ноты")?;
+    compact(&mut labels);
+    Ok(labels)
+}
+
+struct Centres {
+    sizes: Vec<usize>,
+    emb: Vec<f64>,
+    prob: Vec<f64>,
+    e: usize,
+}
+
+impl Centres {
+    fn new(
+        pred: &SongPredictions,
+        labels: &[usize],
+        normalize_prob: bool,
+        normalize_emb: bool,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        let (_, e) = pred.dimensions();
+        let count = labels.iter().max().map_or(0, |v| v + 1);
+        if count.checked_mul((e + COUNT) * 8 + 8).is_none_or(|n| n > CENTRE_BYTES) {
+            return Err("Превышен лимит центров дорожек Grouper".into());
+        }
+        let mut c = Self {
+            sizes: vec![0; count],
+            emb: vec![0.; count * e],
+            prob: vec![0.; count * COUNT],
+            e,
+        };
+        let mut ev = vec![0.; e];
+        for (i, &label) in labels.iter().enumerate() {
+            check(stop)?;
+            c.sizes[label] += 1;
+            for (a, &b) in ev.iter_mut().zip(pred.embedding(i).ok_or(INVALID)?) {
+                *a = f64::from(b);
+            }
+            if normalize_emb {
+                unit(&mut ev);
+            }
+            let mut pv = pred.probabilities[i].map(f64::from);
+            if normalize_prob {
+                unit(&mut pv);
+            }
+            for (a, &b) in c.emb[label * e..(label + 1) * e].iter_mut().zip(&ev) {
+                *a += b;
+            }
+            for (a, b) in c.prob[label * COUNT..(label + 1) * COUNT].iter_mut().zip(pv) {
+                *a += b;
+            }
+        }
+        for (label, &size) in c.sizes.iter().enumerate() {
+            check(stop)?;
+            if size != 0 {
+                for v in &mut c.emb[label * e..(label + 1) * e] {
+                    *v /= size as f64;
+                }
+                for v in &mut c.prob[label * COUNT..(label + 1) * COUNT] {
+                    *v /= size as f64;
+                }
+            }
+        }
+        Ok(c)
+    }
+
+    fn e(&self, i: usize) -> &[f64] {
+        &self.emb[i * self.e..(i + 1) * self.e]
+    }
+
+    fn p(&self, i: usize) -> &[f64] {
+        &self.prob[i * COUNT..(i + 1) * COUNT]
+    }
+
+    fn normalize(&mut self) {
+        for row in self.emb.chunks_exact_mut(self.e) {
+            unit(row);
+        }
+        for row in self.prob.chunks_exact_mut(COUNT) {
+            unit(row);
+        }
+    }
+}
+
+fn global_merge(
+    pred: &SongPredictions,
+    labels: &mut [usize],
+    cfg: Config,
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    let centres = Centres::new(pred, labels, true, false, stop)?;
+    // Match reference's cap: only the largest 600 tracklets merge
+    // freely. The remaining ones are retained for the refinement step.
+    let mut selected: Vec<_> = (0..centres.sizes.len()).collect();
+    selected.sort_by(|&a, &b| centres.sizes[b].cmp(&centres.sizes[a]).then(a.cmp(&b)));
+    selected.truncate(GLOBAL_CAP);
+    selected.sort_unstable();
+    let weights = selected.iter().map(|&i| centres.sizes[i]).collect();
+    let lab = linkage(weights, cfg.tau2, stop, |i, j| {
+        let (i, j) = (selected[i], selected[j]);
+        1. - dot(centres.e(i), centres.e(j)) + cfg.lam * (1. - dot(centres.p(i), centres.p(j)))
+    })?;
+    let mut map: Vec<_> = (0..centres.sizes.len()).collect();
+    let mut representative = vec![usize::MAX; selected.len()];
+    for (&id, &l) in selected.iter().zip(&lab) {
+        representative[l] = representative[l].min(id);
+    }
+    for (&id, &l) in selected.iter().zip(&lab) {
+        map[id] = representative[l];
+    }
+    for l in labels.iter_mut() {
+        *l = map[*l];
+    }
+    compact(labels);
+    Ok(())
+}
+
+fn best_of(ids: &[usize], mut score: impl FnMut(usize) -> f64) -> usize {
+    let mut best = ids[0];
+    let mut high = score(best);
+    for &id in &ids[1..] {
+        let s = score(id);
+        if s > high {
+            best = id;
+            high = s;
+        }
+    }
+    best
+}
+
+fn refine(
+    pred: &SongPredictions,
+    labels: &mut [usize],
+    cfg: Config,
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    let (_, e) = pred.dimensions();
+    let mut ev = vec![0.; e];
+    for _ in 0..cfg.refine {
+        check(stop)?;
+        let mut centres = Centres::new(pred, labels, false, false, stop)?;
+        let big: Vec<_> = centres.sizes.iter().enumerate().filter_map(|(i, &s)| (s >= cfg.min_notes).then_some(i)).collect();
+        if big.len() < 2 {
+            break;
+        }
+        centres.normalize();
+        for (i, label) in labels.iter_mut().enumerate() {
+            check(stop)?;
+            for (a, &b) in ev.iter_mut().zip(pred.embedding(i).ok_or(INVALID)?) {
+                *a = f64::from(b);
+            }
+            let mut pv = pred.probabilities[i].map(f64::from);
+            unit(&mut pv);
+            *label = best_of(&big, |j| dot(&ev, centres.e(j)) + cfg.lam * dot(&pv, centres.p(j)));
+        }
+        compact(labels);
+    }
+    let mut centres = Centres::new(pred, labels, false, false, stop)?;
+    let mut big: Vec<_> = centres.sizes.iter().enumerate().filter_map(|(i, &s)| (s >= cfg.min_notes).then_some(i)).collect();
+    if big.is_empty() {
+        let all: Vec<_> = (0..centres.sizes.len()).collect();
+        big.push(best_of(&all, |i| centres.sizes[i] as f64));
+    }
+    centres.normalize();
+    let mut map: Vec<_> = (0..centres.sizes.len()).collect();
+    for (i, target) in map.iter_mut().enumerate() {
+        check(stop)?;
+        if centres.sizes[i] < cfg.min_notes && !big.contains(&i) {
+            *target = best_of(&big, |j| dot(centres.p(i), centres.p(j)));
+        }
+    }
+    for label in labels.iter_mut() {
+        *label = map[*label];
+    }
+    compact(labels);
+    Ok(())
+}
+
+fn absorb(
+    pred: &SongPredictions,
+    labels: &mut [usize],
+    cfg: Config,
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    if cfg.absorb <= 0. || cfg.absorb_fraction <= 0. {
+        return Ok(());
+    }
+    let (_, e) = pred.dimensions();
+    let mut ev = vec![0.; e];
+    loop {
+        check(stop)?;
+        let mut centres = Centres::new(pred, labels, false, true, stop)?;
+        if centres.sizes.len() < 2 {
+            break;
+        }
+        let mut order: Vec<_> = (0..centres.sizes.len()).collect();
+        order.sort_by_key(|&i| (centres.sizes[i], i));
+        let mut target = None;
+        for i in order {
+            check(stop)?;
+            let share = centres.sizes[i] as f64 / labels.len() as f64;
+            if share >= cfg.absorb_fraction {
+                break;
+            }
+            let larger: Vec<_> = (0..centres.sizes.len()).filter(|&j| centres.sizes[j] > centres.sizes[i]).collect();
+            let limit = cfg.absorb * (1. - share / cfg.absorb_fraction);
+            if larger.iter().any(|&j| 1. - dot(centres.e(i), centres.e(j)) < limit) {
+                target = Some((i, larger));
+                break;
+            }
+        }
+        let Some((small, larger)) = target else { break };
+        centres.normalize();
+        for (i, label) in labels.iter_mut().enumerate() {
+            check(stop)?;
+            if *label == small {
+                for (a, &b) in ev.iter_mut().zip(pred.embedding(i).ok_or(INVALID)?) {
+                    *a = f64::from(b);
+                }
+                unit(&mut ev);
+                *label = best_of(&larger, |j| dot(&ev, centres.e(j)));
+            }
+        }
+        compact(labels);
+    }
+    Ok(())
+}
+
+fn validate(
+    rows: &[Row],
+    pred: &SongPredictions,
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    check(stop)?;
+    let (d, e) = pred.dimensions();
+    let n = rows.len();
+    if n > MAX_NOTES || !(1..=384).contains(&d) || !(1..=128).contains(&e)
+        || pred.probabilities.len() != n
+        || pred.embeddings.len() != n * e
+        || pred.hidden.len() != n * d
+        || !(1.0..=24.).contains(&pred.window_seconds)
+    {
+        return Err(INVALID.into());
+    }
+    let mut previous = f32::NEG_INFINITY;
+    for (i, row) in rows.iter().enumerate() {
+        check(stop)?;
+        let p = &pred.probabilities[i];
+        if !row.meta.iter().all(|v| v.is_finite())
+            || row.meta[0] < previous
+            || row.meta[1] <= row.meta[0]
+            || !(0.0..=127.).contains(&row.meta[2])
+            || row.meta[2].fract() != 0.
+            || !matches!(row.meta[3], 0. | 1.)
+            || !row.meta[4..].iter().all(|v| (0.0..=1.).contains(v))
+            || !p.iter().all(|v| (0.0..=1.).contains(v))
+            || (p.iter().sum::<f32>() - 1.).abs() > 1e-3
+            || !pred.embedding(i).ok_or(INVALID)?.iter().all(|v| v.is_finite())
+        {
+            return Err(INVALID.into());
+        }
+        previous = row.meta[0];
+    }
+    Ok(())
+}
+
+/// Return a partition of every note (no unowned, dropped or duplicated
+/// row IDs). Instrument naming is performed on the resulting groups.
+pub fn groups(
+    rows: &[Row],
+    pred: &SongPredictions,
+    cfg: Config,
+    stop: &AtomicBool,
+) -> Result<Vec<Vec<usize>>, String> {
+    cfg.validate()?;
+    validate(rows, pred, stop)?;
+    if rows.is_empty() {
+        if !pred.windows.is_empty() {
+            return Err(INVALID.into());
+        }
+        return Ok(Vec::new());
+    }
+    let mut labels = chain(rows, pred, cfg, stop)?;
+    global_merge(pred, &mut labels, cfg, stop)?;
+    refine(pred, &mut labels, cfg, stop)?;
+    absorb(pred, &mut labels, cfg, stop)?;
+    let mut result = vec![Vec::new(); compact(&mut labels)];
+    for (id, label) in labels.into_iter().enumerate() {
+        check(stop)?;
+        result[label].push(id);
+    }
+    Ok(result)
+}
+
+pub struct Decoded {
+    pub tracks: Vec<Track>,
+    pub merged_duplicates: usize,
+}
+
+/// Final track building is also a separately testable pure stage.
+/// Ratio restores retuned time to the actual input fragment timeline.
+pub fn render_tracks(
+    rows: &[Row],
+    named: &[(usize, Vec<usize>)],
+    ratio: f64,
+    stop: &AtomicBool,
+) -> Result<Decoded, String> {
+    check(stop)?;
+    if rows.len() > MAX_NOTES || !(0.9..=1.1).contains(&ratio) {
+        return Err(INVALID.into());
+    }
+    let mut seen = vec![false; rows.len()];
+    let mut order: Vec<_> = (0..named.len()).collect();
+    order.sort_by_key(|&i| std::cmp::Reverse(named[i].1.len()));
+    let mut result = Decoded { tracks: Vec::with_capacity(named.len()), merged_duplicates: 0 };
+    for i in order {
+        check(stop)?;
+        let (instrument, ids) = &named[i];
+        let &(name, program, _) = TABLE.get(*instrument).ok_or(INVALID)?;
+        if ids.is_empty() {
+            return Err(INVALID.into());
+        }
+        let mut notes = Vec::with_capacity(ids.len());
+        for &id in ids {
+            check(stop)?;
+            let used = seen.get_mut(id).ok_or(INVALID)?;
+            if *used {
+                return Err(INVALID.into());
+            }
+            *used = true;
+            let r = &rows[id].meta;
+            if !r.iter().all(|v| v.is_finite()) || r[1] <= r[0]
+                || !(0.0..=127.).contains(&r[2]) || r[2].fract() != 0.
+                || !matches!(r[3], 0. | 1.)
+                || !r[4..6].iter().all(|v| (0.0..=1.).contains(v))
+            {
+                return Err(INVALID.into());
+            }
+            let on = f64::from(r[0]) * ratio;
+            let off = (f64::from(r[1]) * ratio).max(on + 0.02);
+            let conf = if r[3] > 0.5 { r[5] } else { r[4] };
+            let vel = (20. + 107. * conf).clamp(1., 127.) as u8;
+            notes.push([on, off, f64::from(r[2]), f64::from(vel)]);
+        }
+        // Source dedup: keep the earlier note of a pitch within 30 ms
+        // of the last retained onset, not an arbitrary higher score.
+        notes.sort_by(|a, b| a[2].total_cmp(&b[2]).then(a[0].total_cmp(&b[0])));
+        let mut last: Option<[f64; 4]> = None;
+        notes.retain(|n| {
+            if last.is_some_and(|p| p[2] == n[2] && n[0] - p[0] <= 0.03) {
+                false
+            } else {
+                last = Some(*n);
+                true
+            }
+        });
+        result.merged_duplicates += ids.len() - notes.len();
+        notes.sort_by(|a, b| a[0].total_cmp(&b[0]));
+        result.tracks.push(Track { program, drum: false, name: Some(name.into()), notes });
+    }
+    if seen.iter().any(|v| !v) {
+        return Err(INVALID.into());
+    }
+    check(stop)?;
+    Ok(result)
+}
+
+pub fn decode(
+    model: &Model,
+    rows: &[Row],
+    pred: &SongPredictions,
+    cfg: Config,
+    ratio: f64,
+    stop: &AtomicBool,
+) -> Result<Decoded, String> {
+    let groups = groups(rows, pred, cfg, stop)?;
+    let mut named: Vec<(usize, Vec<usize>)> = Vec::new();
+    let mut existing = [None::<usize>; COUNT];
+    for ids in groups {
+        check(stop)?;
+        let label = label_track(model, rows, pred, &ids, cfg.alpha, cfg.expected_credit, stop)?;
+        if cfg.merge && let Some(i) = existing[label.index] {
+            named[i].1.extend(ids);
+        } else {
+            existing[label.index] = Some(named.len());
+            named.push((label.index, ids));
+        }
+    }
+    for (_, ids) in &mut named {
+        ids.sort_unstable();
+    }
+    render_tracks(rows, &named, ratio, stop)
+}
+
+#[cfg(test)]
+mod tests;

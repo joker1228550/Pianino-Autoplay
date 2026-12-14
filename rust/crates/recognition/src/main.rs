@@ -109,6 +109,7 @@ fn run() -> Result<u8, String> {
             } else if graph && model.id == "dettato-grouper" {
                 let cfg = dettato::grouper_model::Config::from_json(&model.config)?;
                 dettato::grouper::Config::from_json(&model.config)?;
+                dettato::grouper_decode::Config::from_json(&model.config)?;
                 dettato::grouper_model::Model::load(&cfg, &index, &cancel)?;
             }
             counts.push((model.id, index.tensor_count(), index.data_bytes()));
