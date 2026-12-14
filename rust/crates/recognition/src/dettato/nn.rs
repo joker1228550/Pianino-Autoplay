@@ -16,7 +16,7 @@ pub struct Grid {
 }
 
 fn elements(c: usize, t: usize, p: usize) -> Result<usize, String> {
-    if !(1..=MAX_CHANNELS).contains(&c) || !(1..=2550).contains(&t) || !(1..=288).contains(&p) {
+    if !(1..=MAX_CHANNELS).contains(&c) || !(1..=2551).contains(&t) || !(1..=288).contains(&p) {
         return Err(INVALID.into());
     }
     c.checked_mul(t)
