@@ -146,6 +146,28 @@ def fixture(path, rate, seconds, notes, dynamics=False):
                                  for v in samples))
 
 
+def instrument_fixture(path, rate, seconds, notes):
+    """Distinct synthetic timbres, not samples of the named GM instruments."""
+    samples = [0.] * round(seconds*rate)
+    for n in notes:
+        start,end = round(n["on"]*rate),round(n["off"]*rate)
+        hz = 440*2**((n["pitch"]-69)/12)
+        for k in range(end-start):
+            t = k/rate
+            if n["program"] == 0:
+                value = sum(math.sin(2*math.pi*hz*h*t)/h**1.6 for h in range(1,7))
+                value *= math.exp(-2.8*t)
+            else:
+                value = sum(math.sin(2*math.pi*hz*h*t)/h for h in (1,3,5))
+                value *= .8+.2*math.sin(2*math.pi*5*t)
+            envelope = min(1.,t/.012)*min(1.,(end-start-k)/(.025*rate))
+            samples[start+k] += .10*envelope*value
+    with path.open("xb") as stream, wave.open(stream,"wb") as out:
+        out.setparams((1,2,rate,0,"NONE","not compressed"))
+        out.writeframes(b"".join(struct.pack("<h",round(max(-1.,min(1.,v))*32767))
+                                 for v in samples))
+
+
 def percussion_fixture(path, rate, seconds, notes):
     """Deterministic, distinct *synthetic* timbre proxies for GM kit notes.
     Unlike the original generic-noise fixture, each class has a different
@@ -307,6 +329,20 @@ def create_corpus(work, suite):
                   [note(.25,.8,60), note(7.5,8.05,64), note(15.25,16.14,67),
                    note(16.36,16.85,72), note(23.4,24.0,60),
                    note(31.25,32.14,65), note(32.4,32.96,69)])]
+    if suite == "instruments":
+        # Separate sources with no common overlap anchors, and two
+        # concurrent timbres with distinct pitch ranges near the seam.
+        cases += [
+            ("disjoint-timbres-22k", 22050, 21.,
+             [note(.4,1.1,60),note(4.,4.7,64),note(8.,8.6,67),
+              note(17.,17.7,48,program=71),note(18.,18.7,52,program=71),
+              note(19.,19.7,55,program=71)]),
+            ("dual-timbres-22k", 22050, 21.,
+             [note(on,on+.55,pitch,program=program)
+              for on,pitch,program in ((.5,60,0),(1.,48,71),(13.,64,0),(13.5,50,71),
+                  (14.,67,0),(14.5,52,71),(15.7,69,0),(15.8,55,71),
+                  (16.7,72,0),(17.,57,71),(18.,67,0),(18.5,52,71))]),
+        ]
     if suite in ("attention", "lane", "full", "candidate"):
         cases += [
             ("polyphony-22k", 22050, 2.4,
@@ -382,7 +418,9 @@ def create_corpus(work, suite):
         decay = {"damped-22k":18., "long-decay-16k":4.,
                  "slow-hinge-44k":6.5, "gentle-hinge-16k":2.5,
                  "gentle-holdout-22k":2.8}.get(name)
-        if name in ("kit-proxy-44k", "kit-mixed-48k"):
+        if name in ("disjoint-timbres-22k", "dual-timbres-22k"):
+            instrument_fixture(path,rate,duration,notes)
+        elif name in ("kit-proxy-44k", "kit-mixed-48k"):
             percussion_fixture(path,rate,duration,notes)
         elif decay is None:
             fixture(path, rate, duration, notes, dynamics=dynamics)
@@ -2354,6 +2392,31 @@ def compare_instrument_study(work,case,baseline,reference,lines):
     return result
 
 
+def instrument_corpus_summary(results):
+    """Separate candidate evidence from the unchanged baseline parity gate."""
+    rows = [r for r in results if r.get("instrument_study")]
+    complete = bool(results) and len(rows)==len(results) and all(r.get("measured") for r in results)
+    nonregression = complete and all(
+        r["instrument_study"]["metrics"]["worsened"]==0
+        and r["instrument_study"]["metrics"]["ambiguous"]==0
+        and r["instrument_study"]["metrics"]["other"]==0
+        and r["instrument_study"]["metrics"]["after_program_parity"]["onset_f1"]
+            >= r["instrument_study"]["metrics"]["before_program_parity"]["onset_f1"]-1e-9
+        and r["instrument_study"]["metrics"]["after_program_parity"]["offset_f1"]
+            >= r["instrument_study"]["metrics"]["before_program_parity"]["offset_f1"]-1e-9
+        for r in rows)
+    controls = [r for r in rows if r["case"]=="disjoint-timbres-22k"]
+    disjoint_unchanged = bool(controls) and all(
+        r["instrument_study"]["metrics"]["changed_notes"]==0 for r in controls)
+    improved = [r["case"] for r in rows if r["instrument_study"]["metrics"]["candidate_for_further_validation"]]
+    return dict(complete=complete, nonregression=nonregression,
+        disjoint_control_unchanged=disjoint_unchanged, improved_cases=improved,
+        dual_control_measured=any(r["case"]=="dual-timbres-22k" for r in rows),
+        candidate_for_further_validation=nonregression and disjoint_unchanged
+            and any(r["case"]=="dual-timbres-22k" for r in rows) and bool(improved),
+        promoted=False, real_recordings_accepted=False)
+
+
 def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_instruments=False):
     """Explicit full-composition diagnostic, no per-context acoustic edit.
     Locally supplied recordings and derived MIDI/evidence remain local.
@@ -2467,7 +2530,7 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_i
                 result["diagnostic_parity_pass"] = (result["diagnostic_parity_pass"]
                     and result["per_segment_router_parity_verified"])
             if case["kind"] == "synthetic":
-                result["synthetic_seam_pass"] = (result["native_seams"]["expected_crossings"] > 0
+                result["synthetic_seam_pass"] = ( (result["native_seams"]["expected_crossings"] > 0 or name=="disjoint-timbres-22k")
                     and result["native_seams"]["all_observed_seams_clean"]
                     and result["native_truth"]["missed"] == 0 and result["native_truth"]["false_positive"] == 0)
             write_json(evidence / (name+".long-events.json"), notes)
@@ -2486,12 +2549,16 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_i
         per_segment_router_parity_verified=compare_contexts and all(
             r.get("per_segment_router_parity_verified") for r in results),
         acoustic_corrections=False,performance=performance_summary(results),
+        instrument_candidate_summary=instrument_corpus_summary(results) if compare_instruments else None,
         real_recordings_accepted=False, release_accepted=False, results=results))
     require(passed, "Full-composition diagnostic gate did not pass")
     print("M1_DETTATO_LONG_DIAGNOSTIC_PASS (not release acceptance)")
 
 
 def self_test():
+    assert not instrument_corpus_summary([])["candidate_for_further_validation"]
+    assert not instrument_corpus_summary([dict(case="missing",measured=False)])["complete"]
+
     # Integer source clock includes two distinct seams and a partial tail.
     frames, rate = 33*22050+11025, 22050
     geometry = source_geometry(frames,rate)
