@@ -1,6 +1,6 @@
 //! Shared, bounded radix-2 real spectrum for the pitched Dettato stages.
 //! The source HCQT uses a periodic Hann window; tuning uses symmetric Hann.
-//! Non-power-of-two drum FFTs will need a separate, verified extension.
+//! Drum spectra additionally use Bluestein convolution for exact odd/mixed lengths.
 use super::{INVALID, check, transcriber::RATE};
 use std::{f64::consts::TAU, sync::atomic::AtomicBool};
 
@@ -39,7 +39,14 @@ pub(super) struct Fft {
 
 impl Fft {
     pub(super) fn new(n: usize) -> Result<Self, String> {
-        if !(128..=8192).contains(&n) || !n.is_power_of_two() {
+        if n > 8192 {
+            return Err("Неподдерживаемый размер FFT Dettato".into());
+        }
+        Self::radix(n)
+    }
+
+    fn radix(n: usize) -> Result<Self, String> {
+        if !(128..=16384).contains(&n) || !n.is_power_of_two() {
             return Err("Неподдерживаемый размер FFT Dettato".into());
         }
         let bits = n.trailing_zeros();
@@ -95,6 +102,14 @@ impl Fft {
                 .unwrap_or(0.);
             work[self.rev[i]] = (f64::from(x * w), 0.);
         }
+        self.butterflies(work, cancel)
+    }
+
+    fn butterflies(
+        &self,
+        work: &mut [(f64, f64)],
+        cancel: &AtomicBool,
+    ) -> Result<(), String> {
         let mut len = 2;
         while len <= self.n {
             check(cancel)?;
@@ -112,6 +127,36 @@ impl Fft {
             len *= 2;
         }
         Ok(())
+    }
+
+    fn complex(
+        &self,
+        work: &mut [(f64, f64)],
+        inverse: bool,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        check(stop)?;
+        if work.len() != self.n {
+            return Err(INVALID.into());
+        }
+        for (i, &j) in self.rev.iter().enumerate() {
+            if i < j {
+                work.swap(i, j);
+            }
+        }
+        if inverse {
+            for v in &mut *work {
+                v.1 = -v.1;
+            }
+        }
+        self.butterflies(work, stop)?;
+        if inverse {
+            let n = self.n as f64;
+            for v in &mut *work {
+                *v = (v.0 / n, -v.1 / n);
+            }
+        }
+        check(stop)
     }
 
     pub(super) fn centered_power(
@@ -137,6 +182,112 @@ impl Fft {
             }
         }
         Ok(())
+    }
+}
+
+fn mul(a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
+    (a.0 * b.0 - a.1 * b.1, a.0 * b.1 + a.1 * b.0)
+}
+
+/// Exact DFT length via convolution, not a different FFT length with
+/// interpolated frequencies. The convolution itself reuses radix-2.
+pub(super) struct DrumFft {
+    n: usize,
+    fft: Fft,
+    chirp: Vec<(f64, f64)>,
+    kernel: Vec<(f64, f64)>,
+    window: Vec<f32>,
+}
+
+impl DrumFft {
+    pub(super) fn new(n: usize, stop: &AtomicBool) -> Result<Self, String> {
+        check(stop)?;
+        if !matches!(n, 512 | 1411 | 6144) {
+            return Err(INVALID.into());
+        }
+        let m = if n.is_power_of_two() {
+            n
+        } else {
+            (2 * n - 1).next_power_of_two()
+        };
+        let fft = Fft::radix(m)?;
+        let mut chirp = Vec::new();
+        let mut kernel = Vec::new();
+        let mut window = Vec::new();
+        if m != n {
+            chirp = (0..n)
+                .map(|i| {
+                    let a = -std::f64::consts::PI * ((i * i) % (2 * n)) as f64 / n as f64;
+                    let (s, c) = a.sin_cos();
+                    (c, s)
+                })
+                .collect();
+            kernel = fft.scratch();
+            kernel[0] = (1., 0.);
+            for (i, &(c, s)) in chirp.iter().enumerate().skip(1) {
+                kernel[i] = (c, -s);
+                kernel[m - i] = (c, -s);
+            }
+            fft.complex(&mut kernel, false, stop)?;
+            window = (0..n)
+                .map(|i| (0.5 - 0.5 * (TAU * i as f64 / n as f64).cos()) as f32)
+                .collect();
+        }
+        Ok(Self { n, fft, chirp, kernel, window })
+    }
+
+    pub(super) fn bins(&self) -> usize {
+        self.n / 2 + 1
+    }
+
+    pub(super) fn scratch(&self) -> Vec<(f64, f64)> {
+        self.fft.scratch()
+    }
+
+    pub(super) fn power(
+        &self,
+        pcm: &[f32],
+        center: usize,
+        work: &mut [(f64, f64)],
+        out: &mut [f32],
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        check(stop)?;
+        if work.len() != self.fft.n || out.len() != self.bins() {
+            return Err(INVALID.into());
+        }
+        let start = center as isize - (self.n / 2) as isize;
+        if self.chirp.is_empty() {
+            self.fft.transform(pcm, start, false, work, stop)?;
+        } else {
+            work.fill((0., 0.));
+            for (i, (&w, &c)) in self.window.iter().zip(&self.chirp).enumerate() {
+                let x = usize::try_from(start + i as isize)
+                    .ok()
+                    .and_then(|j| pcm.get(j))
+                    .copied()
+                    .unwrap_or(0.);
+                work[i] = mul((f64::from(x * w), 0.), c);
+            }
+            self.fft.complex(work, false, stop)?;
+            for (v, &k) in work.iter_mut().zip(&self.kernel) {
+                *v = mul(*v, k);
+            }
+            self.fft.complex(work, true, stop)?;
+            for (v, &c) in work.iter_mut().zip(&self.chirp) {
+                *v = mul(*v, c);
+            }
+        }
+        // Drum reference uses complex abs() ** 2 (F32), not the
+        // pitched frontend's separate real-square + imag-square.
+        for (dst, &(r, i)) in out.iter_mut().zip(work.iter()) {
+            let magnitude = (r as f32).hypot(i as f32);
+            *dst = magnitude * magnitude;
+            if !dst.is_finite() {
+                return Err(INVALID.into());
+            }
+        }
+        check(stop)
     }
 }
 
@@ -172,5 +323,38 @@ mod tests {
             }
         }
         assert!(Fft::new(1411).is_err());
+    }
+
+    #[test]
+    fn drum_exact_dft_lengths_match_direct_reference() {
+        let stop = AtomicBool::new(false);
+        let pcm: Vec<_> = (0..1733)
+            .map(|i| ((i * 37 % 251) as f32 - 125.) / 512.)
+            .collect();
+        for n in [512, 1411, 6144] {
+            let fft = DrumFft::new(n, &stop).unwrap();
+            let mut work = fft.scratch();
+            let mut power = vec![0.; fft.bins()];
+            for center in [0, 736, 1732] {
+                fft.power(&pcm, center, &mut work, &mut power, &stop).unwrap();
+                for k in [0, 1, 7, n / 8, n / 2] {
+                    let (mut r, mut im) = (0., 0.);
+                    for i in 0..n {
+                        let v = usize::try_from(center as isize + i as isize - (n / 2) as isize)
+                            .ok()
+                            .and_then(|j| pcm.get(j))
+                            .copied()
+                            .unwrap_or(0.);
+                        let w = (0.5 - 0.5 * (TAU * i as f64 / n as f64).cos()) as f32;
+                        let x = f64::from(v * w);
+                        let a = -TAU * (i * k) as f64 / n as f64;
+                        r += x * a.cos();
+                        im += x * a.sin();
+                    }
+                    let expected = (r.hypot(im) as f32).powi(2);
+                    assert!((power[k] - expected).abs() < 2e-5 * expected.max(1.));
+                }
+            }
+        }
     }
 }

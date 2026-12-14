@@ -119,6 +119,21 @@ impl Pitched {
         })
     }
 
+    /// Native band-limited resampling and tuning of a source PCM fragment.
+    /// This is not yet the complete file/worker path. The native sinc
+    /// converter is not claimed to be byte-identical to libsoxr HQ.
+    pub fn run_source_pcm(
+        &self,
+        pcm: &[f32],
+        source_rate: u32,
+        stop: &AtomicBool,
+        progress: impl FnMut(Stage),
+    ) -> Result<(super::tuning::Tuning, ResultFragment), String> {
+        let prepared = super::resample::pitched(pcm, source_rate, stop)?;
+        let result = self.run_retuned(&prepared.pcm, prepared.tuning.ratio, stop, progress)?;
+        Ok((prepared.tuning, result))
+    }
+
     /// Evaluate LaneNet once per padded window; the all-stride hidden
     /// buffer is consumed by Evidence, the alternate buffers by Grouper.
     /// No partial tracks are returned if a required stage fails.

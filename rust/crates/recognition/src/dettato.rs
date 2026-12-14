@@ -12,6 +12,8 @@ use std::{
 };
 
 pub mod assets;
+pub mod drums;
+pub mod drum_features;
 pub mod evidence;
 pub mod frontend;
 pub mod grouper;
@@ -31,6 +33,7 @@ pub mod repair;
 mod repair_decode;
 mod repair_features;
 pub mod repair_model;
+pub mod resample;
 pub mod sequence;
 mod spectral;
 pub mod taps;
