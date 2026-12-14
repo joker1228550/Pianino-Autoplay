@@ -4,7 +4,8 @@
 Use only with recordings you are authorised to analyse. There are no network
 requests, no downloads, no published audio or model weights. The caller
 supplies the source classification and complete, independently checked truth.
-The comparison currently supports single-context excerpts, not full songs.
+By default only single-context excerpts are accepted; --long explicitly
+stages full compositions for evaluate-long, with no network or artifact upload.
 """
 import argparse
 from hashlib import sha256
@@ -21,7 +22,8 @@ from dettato_eval import (LOCK, digest, pinned_files, require, verify_file,
 SCHEMA = "pianino-dettato-local-corpus-v1"
 MAX_CASES = 64
 MAX_SECONDS = 16
-MAX_WAV = 16 * 192000 * 4 + 1024 * 1024
+MAX_LONG_SECONDS = 1800
+MAX_TOTAL_BYTES = 4 * 1024**3
 MAX_NOTES = 20000
 NOTE_FIELDS = {"on", "off", "pitch", "program", "drum", "velocity"}
 
@@ -43,15 +45,17 @@ def copy_exact(source, destination, size, expected):
     verify_file(destination, size, expected)
 
 
-def wav_geometry(path):
+def wav_geometry(path, long=False):
     require(not path.is_symlink() and path.is_file(), "WAV must be a regular file")
     size = path.stat().st_size
-    require(44 <= size <= MAX_WAV, "WAV size outside local corpus bounds")
+    limit = MAX_LONG_SECONDS if long else MAX_SECONDS
+    require(44 <= size <= limit * 192000 * 4 + 1024 * 1024, "WAV size outside local corpus bounds")
     with wave.open(str(path), "rb") as w:
         channels, width, rate, frames, compression, _ = w.getparams()
         require(channels in (1, 2) and width == 2 and compression == "NONE"
-                and 8000 <= rate <= 192000 and 0 < frames <= rate * MAX_SECONDS,
-                "Use mono/stereo PCM16 WAV, 8–192 kHz, at most 16 s")
+                and 8000 <= rate <= 192000 and 0 < frames <= rate * limit
+                and (not long or frames > rate * MAX_SECONDS),
+                "Use mono/stereo PCM16 WAV, 8–192 kHz, within selected duration bounds")
         left = frames
         while left:
             n = min(left, 8192)
@@ -80,7 +84,7 @@ def description(value, label):
     return value
 
 
-def read_manifest(path):
+def read_manifest(path, long=False):
     require(not path.is_symlink() and path.is_file() and path.stat().st_size <= 32 * 1024 * 1024,
             "Invalid local manifest")
     data = read_json(path)
@@ -90,6 +94,7 @@ def read_manifest(path):
     require(isinstance(cases, list) and 1 <= len(cases) <= MAX_CASES, "Invalid corpus size")
     ids = set()
     prepared = []
+    total_bytes = 0
     for case in cases:
         require(isinstance(case, dict) and set(case) == {
             "id", "file", "source_sha256", "kind", "provenance", "annotation", "truth",
@@ -106,7 +111,9 @@ def read_manifest(path):
         checksum = case["source_sha256"]
         require(isinstance(checksum, str) and re.fullmatch(r"[0-9a-f]{64}", checksum),
                 "Expected exact WAV SHA-256")
-        size, rate, duration = wav_geometry(source)
+        size, rate, duration = wav_geometry(source, long)
+        total_bytes += size
+        require(total_bytes <= MAX_TOTAL_BYTES, "Corpus exceeds 4 GiB local WAV budget")
         require(digest(source) == checksum, "WAV SHA-256 mismatch")
         require(case["kind"] in ("recorded", "sampled-render"), "Explicit source kind required")
         provenance = description(case["provenance"], "source provenance")
@@ -119,28 +126,28 @@ def read_manifest(path):
     return prepared
 
 
-def stage_corpus(work, prepared):
+def stage_corpus(work, prepared, long=False):
     folder = work / "corpus"
     folder.mkdir()
     rows = []
     for source, size, row in prepared:
         target = folder / row["file"]
         copy_exact(source, target, size, row["source_sha256"])
-        _, rate, duration = wav_geometry(target)
+        _, rate, duration = wav_geometry(target, long)
         require(rate == row["rate"] and duration == row["seconds"], "Staged WAV geometry changed")
         rows.append(row)
     write_json(work / "evidence" / "corpus.json", rows)
 
 
-def prepare(work, models, manifest):
+def prepare(work, models, manifest, long=False):
     require(not work.exists(), "Use a new isolated work directory")
     require(not models.is_symlink() and models.is_dir(), "Expected a local model directory")
     # Validate every input before creating the destination.
-    prepared = read_manifest(manifest)
+    prepared = read_manifest(manifest, long)
     verify_models(models)
     work.mkdir()
     (work / "evidence").mkdir()
-    stage_corpus(work, prepared)
+    stage_corpus(work, prepared, long)
     target_models = work / "models"
     target_models.mkdir()
     for name, _, filename, size, checksum in pinned_files():
@@ -151,7 +158,8 @@ def prepare(work, models, manifest):
     write_json(work / "evidence" / "weights.json", dict(
         verified=True, lock_sha256=LOCK, files=rows, total_bytes=sum(r["bytes"] for r in rows),
         acquired="local-verified-copy"))
-    print("M1_DETTATO_LOCAL_CORPUS_STAGED", len(prepared), "single-context cases")
+    print("M1_DETTATO_LOCAL_CORPUS_STAGED", len(prepared),
+          "full compositions" if long else "single-context cases")
 
 
 def self_test():
@@ -195,6 +203,30 @@ def self_test():
         else:
             raise AssertionError("Existing corpus overwritten")
         assert wav.read_bytes() == before
+        # A long input is rejected by the old path, not silently clipped.
+        long_wav = root / "long.wav"
+        long_truth = [note(15.7,16.4,60)]
+        fixture(long_wav, 8000, 17., long_truth)
+        set_case(dict(case,file=long_wav.name,source_sha256=digest(long_wav),truth=long_truth))
+        try:
+            read_manifest(manifest)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Long WAV accepted by short-context staging")
+        long_prepared = read_manifest(manifest, True)
+        long_work = root / "long-work"
+        long_work.mkdir()
+        (long_work / "evidence").mkdir()
+        stage_corpus(long_work,long_prepared,True)
+        assert read_json(long_work / "evidence" / "corpus.json")[0]["seconds"] == 17.
+        set_case(case)
+        try:
+            read_manifest(manifest,True)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Short WAV accepted by full-composition staging")
     print("M1_DETTATO_LOCAL_CORPUS_SELF_TEST_PASS")
 
 
@@ -204,12 +236,13 @@ def main():
     p.add_argument("--work", type=Path)
     p.add_argument("--models", type=Path)
     p.add_argument("--manifest", type=Path)
+    p.add_argument("--long", action="store_true")
     a = p.parse_args()
     if a.action == "self-test":
         self_test()
     else:
         require(all(x is not None for x in (a.work, a.models, a.manifest)), "Specify all three paths")
-        prepare(a.work.absolute(), a.models.absolute(), a.manifest.absolute())
+        prepare(a.work.absolute(), a.models.absolute(), a.manifest.absolute(), a.long)
 
 
 if __name__ == "__main__":

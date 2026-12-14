@@ -18,9 +18,9 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: Smoke, full corpus, sampled piano, acoustic, release, attention, fused lanes, or note-token experiment
+        description: Smoke, full short corpus, sampled piano, acoustic, release, attention, fused lanes, note tokens, or long composition
         type: choice
-        options: [smoke, full, sampled, acoustic, study, release, attention, lane, note]
+        options: [smoke, full, sampled, acoustic, study, release, attention, lane, note, long]
         default: smoke
       compare_workers:
         description: Compare one worker with automatic bounded workers on the same runner
@@ -37,7 +37,7 @@ jobs:
     env:
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
-      SUITE: ${{ inputs.suite || 'release' }}
+      SUITE: ${{ inputs.suite || 'long' }}
       COMPARE_WORKERS: ${{ inputs.compare_workers || false }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -84,6 +84,10 @@ jobs:
           "$py" -m pip freeze > "$RUNNER_TEMP/dettato-eval/evidence/reference-environment.txt"
       - name: Compare independent CPU processes and record timing and peak RSS
         run: |
+          if [ "$SUITE" = long ]; then
+            "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_eval.py evaluate-long --work "$RUNNER_TEMP/dettato-eval" --host rust/target/release/pianino-recognize --source "$RUNNER_TEMP/dettato-upstream"
+            exit $?
+          fi
           extra=()
           if [ "$SUITE" = smoke ] || [ "$SUITE" = full ]; then extra+=(--compare-projection); fi
           if [ "$SUITE" = full ]; then extra+=(--compare-conv --compare-kernel --compare-gru); fi

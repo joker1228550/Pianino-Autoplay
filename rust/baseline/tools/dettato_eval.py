@@ -254,6 +254,14 @@ def create_corpus(work, suite):
     ]
     if suite in ("sampled", "acoustic", "study", "release"):
         cases = []
+    if suite == "long":
+        # Distinct synthetic attacks in all three ownership intervals,
+        # two held notes across the boundaries, and a silent final tail.
+        # A complete multi-segment test, not an annotated live recording.
+        cases = [("three-segments-22k", 22050, 33.5,
+                  [note(.25,.8,60), note(7.5,8.05,64), note(15.25,16.14,67),
+                   note(16.36,16.85,72), note(23.4,24.0,60),
+                   note(31.25,32.14,65), note(32.4,32.96,69)])]
     if suite in ("attention", "lane", "full"):
         cases += [
             ("polyphony-22k", 22050, 2.4,
@@ -713,6 +721,7 @@ def reference_child(work, case_id, source):
 def native_diagnostics(path):
     """Read only validated stage timestamps/counters; stderr stays as evidence."""
     stages, segments = [], []
+    stitch = None
     layers = {}
     previous = -1
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -738,6 +747,13 @@ def native_diagnostics(path):
         elif "segment_info" in row:
             require(row["segment_info"] == len(segments)+1, "Noncontiguous diagnostic receipts")
             segments.append(row)
+        elif "stitch_info" in row:
+            require(stitch is None and row["stitch_info"] == "source-samples-v1"
+                    and set(row) == {"stitch_info", "frames", "rate", "segments",
+                                     "duplicates", "continuations", "notes"}
+                    and all(type(v) is int and v >= 0 for k,v in row.items() if k != "stitch_info"),
+                    "Invalid or duplicate stitch receipt")
+            stitch = row
     intervals = []
     for a, b in zip(stages, stages[1:]):
         intervals.append(dict(stage=a["stage"], segment=a.get("segment"),
@@ -766,11 +782,79 @@ def native_diagnostics(path):
     require(lane_fused is None or type(lane_fused) is bool, "Invalid fused lane receipt")
     note_panel = ready.get("note_panel")
     require(note_panel is None or type(note_panel) is bool, "Invalid note-token panel receipt")
-    return dict(stages=stages, intervals=intervals, segment_receipts=segments,
+    return dict(stages=stages, intervals=intervals, segment_receipts=segments, stitch_receipt=stitch,
                 layer_profiles=layers, worker_cap=ready.get("worker_cap"), gru_batch=batch, conv_panel=conv_panel,
                 attention_panel=attention_panel, lane_fused=lane_fused, note_panel=note_panel,
                 dense_kernel=kernel, kernel_mode=mode,
                 wide_median_ns=wide, split_median_ns=split)
+
+
+def source_geometry(frames, rate):
+    require(type(rate) is int and 8000 <= rate <= 192000
+            and type(frames) is int and 0 < frames <= 1800*rate, "Invalid source sample geometry")
+    return [dict(segment_info=i+1, core=[start, min(start+16*rate, frames)],
+                 context=[max(0, start-4*rate), min(start+20*rate, frames)])
+            for i, start in enumerate(range(0, frames, 16*rate))]
+
+
+def validate_source_geometry(diagnostics, frames, rate, notes):
+    expected = source_geometry(frames, rate)
+    rows = diagnostics["segment_receipts"]
+    require(len(rows) == len(expected), "Incomplete source segment geometry")
+    for actual, wanted in zip(rows, expected):
+        require(all(actual.get(k) == v for k,v in wanted.items()), "Wrong source ownership/context")
+    stitch = diagnostics["stitch_receipt"]
+    require(stitch is not None and stitch["frames"] == frames and stitch["rate"] == rate
+            and stitch["segments"] == len(expected) and stitch["notes"] == notes,
+            "Stitched result differs from source clock/count")
+    stages = diagnostics["stages"]
+    computed = [s.get("segment") for s in stages if s["stage"] == "chunk_complete"]
+    require(computed == list(range(1,len(expected)+1))
+            and not any(s["stage"] == "chunk_restored" for s in stages),
+            "Fresh inference did not complete every owned segment exactly once")
+    require(all(s.get("total") == len(expected) for s in stages if "segment" in s),
+            "Inconsistent segment progress total")
+    if rate < 40000:
+        require(all(r["drum_model"] is None and r["router"] is None and r["drum_hits"] == 0 for r in rows),
+                "Low-rate source ran drum inference")
+    return dict(segments=expected, source_frames=frames, source_rate=rate,
+                stitch=stitch, computed_segments=computed, source_clock_verified=True)
+
+
+def seam_report(truth, predicted, seconds):
+    """One global onset matching; never rematch a crossing note at each seam.
+    Report musical errors, do not label all unmatched nearby attacks as duplicates.
+    """
+    pairs = dict(match_notes(truth, predicted))
+    used = set(pairs.values())
+    unmatched = [(j,n) for j,n in enumerate(predicted) if j not in used]
+    boundaries = []
+    for seam in range(16, math.ceil(seconds), 16):
+        if seam >= seconds:
+            break
+        crossing = []
+        near = []
+        for i, n in enumerate(truth):
+            m = predicted[pairs[i]] if i in pairs else None
+            if n["on"] < seam < n["off"]:
+                crossing.append(dict(truth_index=i, pitch=n["pitch"], drum=n["drum"],
+                    predicted_index=pairs.get(i), continuous=m is not None and m["on"] < seam < m["off"],
+                    offset_within_tolerance=m is not None and offset_ok(n,m),
+                    offset_error_ms=None if m is None else 1000*(m["off"]-n["off"])))
+            if abs(n["on"]-seam) <= .5:
+                near.append(i)
+        extra = [dict(predicted_index=j, pitch=n["pitch"], on=n["on"], off=n["off"], drum=n["drum"])
+                 for j,n in unmatched if abs(n["on"]-seam) <= .5]
+        boundaries.append(dict(seam_seconds=seam, crossing=crossing, near_attack_truth=near,
+            missing_near_attacks=[i for i in near if i not in pairs], unmatched_near_attacks=extra,
+            crossing_continuous=sum(r["continuous"] for r in crossing)))
+    return dict(boundaries=boundaries, expected_crossings=sum(len(b["crossing"]) for b in boundaries),
+                continuous_crossings=sum(b["crossing_continuous"] for b in boundaries),
+                missing_near_attacks=sum(len(b["missing_near_attacks"]) for b in boundaries),
+                unmatched_near_attacks=sum(len(b["unmatched_near_attacks"]) for b in boundaries),
+                all_observed_seams_clean=all(b["crossing_continuous"] == len(b["crossing"])
+                    and not b["missing_near_attacks"] and not b["unmatched_near_attacks"] for b in boundaries),
+                onset_match_tolerance_ms=50, near_window_seconds=.5)
 
 
 TRACE_PHASES = ("transcriber", "evidence", "grouper_input")
@@ -1681,6 +1765,12 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
                         and status["segments"] == 1 and midi.is_file(), "Wrong completed receipt")
                 predicted = midi_events(midi, case["seconds"])
                 require(len(predicted) == status["notes"], "MIDI note count differs")
+            with wave.open(str(wav), "rb") as source_wav:
+                frames = source_wav.getnframes()
+                require(source_wav.getframerate() == case["rate"]
+                        and frames/case["rate"] == case["seconds"], "Source manifest clock differs")
+            row["source_geometry"] = validate_source_geometry(
+                row["native_diagnostics"], frames, case["rate"], len(predicted))
             segments = row["native_diagnostics"]["segment_receipts"]
             require(len(segments) == 1, "Missing native segment receipt for note trace")
             trace_lines = (evidence / (name + ".native.stderr.txt")).read_text(encoding="utf-8").splitlines()
@@ -1750,7 +1840,133 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
     print("M1_DETTATO_CPU_DIAGNOSTIC_PASS (synthetic or sampled-render inputs; not release acceptance)")
 
 
+def evaluate_long(work, host, source, timeout):
+    """Explicit full-composition diagnostic, no per-context acoustic edit.
+    Locally supplied recordings and derived MIDI/evidence remain local.
+    The ordinary short-context study remains independent and unchanged.
+    """
+    evidence = work / "evidence"
+    require(type(timeout) is int and 60 <= timeout <= 24*3600, "Invalid full-composition timeout")
+    require(read_json(evidence / "graph-verification.json")["passed"] is True,
+            "Original graph gate not passed")
+    corpus = read_json(evidence / "corpus.json")
+    require(isinstance(corpus, list) and 1 <= len(corpus) <= 64
+            and len({c["id"] for c in corpus}) == len(corpus), "Invalid full-composition corpus")
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", HF_HUB_OFFLINE="1",
+               OMP_NUM_THREADS="2", MKL_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2",
+               PIANINO_DETTATO_LAYER_PROFILE="1")
+    for key in ("DENSE_KERNEL", "CPU_LIMIT", "GRU_BATCH", "CONV_PANEL", "ATTENTION_PANEL",
+                "LANE_FUSED", "NOTE_PANEL"):
+        env.pop("PIANINO_DETTATO_"+key, None)
+    results = []
+    for case in corpus:
+        name = case["id"]
+        require(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", name)
+                and case["file"] == name+".wav", "Invalid local composition path")
+        wav = work / "corpus" / case["file"]
+        require(wav.is_file() and not wav.is_symlink() and digest(wav) == case["source_sha256"],
+                "Full-composition source differs")
+        with wave.open(str(wav), "rb") as f:
+            frames, rate = f.getnframes(), f.getframerate()
+            require(f.getnchannels() in (1,2) and f.getsampwidth() == 2 and f.getcomptype() == "NONE"
+                    and rate == case["rate"] and frames/rate == case["seconds"]
+                    and 16 < case["seconds"] <= 1800, "Use an independently annotated multi-segment PCM16 WAV")
+        geometry = source_geometry(frames, rate)
+        result = dict(case=name, kind=case["kind"], source_sha256=case["source_sha256"],
+                      source_seconds=case["seconds"], expected_segments=len(geometry))
+        midi = evidence / (name+".long.mid")
+        try:
+            rr, _ = measured([sys.executable, Path(__file__).resolve(), "reference-child",
+                              "--work", work, "--source", source, "--case", name],
+                             evidence, name+".reference", timeout, env)
+            nr, stdout = measured([host, "--dettato-native", work/"models", wav, midi],
+                                  evidence, name+".long", timeout, env)
+            result.update(reference=rr, native=nr)
+            require(rr["exit_code"] == 0 and nr["exit_code"] in (0,3)
+                    and rr["peak_rss_kib"] is not None and nr["peak_rss_kib"] is not None,
+                    "Full-composition process failed or timed out")
+            status = json.loads(stdout.strip())
+            require(status["engine"] == "dettato-native", "Unexpected native engine")
+            if nr["exit_code"] == 3:
+                require(status["status"] == "no_notes" and status["notes"] == 0
+                        and not midi.exists(), "Unexpected empty composition")
+                notes = []
+            else:
+                require(status["status"] == "completed" and status["source_rate"] == rate
+                        and status["segments"] == len(geometry) and midi.is_file(),
+                        "Invalid full-composition result receipt")
+                notes = midi_events(midi, case["seconds"])
+                require(len(notes) == status["notes"], "Composition note count mismatch")
+            diagnostic = native_diagnostics(evidence / (name+".long.stderr.txt"))
+            result["source_geometry"] = validate_source_geometry(diagnostic, frames, rate, len(notes))
+            reference = read_json(evidence / (name+".reference.json"))
+            require(reference["input_sha256"] == case["source_sha256"], "Wrong reference composition")
+            original = reference["notes"]
+            result.update(native_diagnostics=diagnostic,
+                          midi_sha256=digest(midi) if notes else None,
+                          parity_pitch=compare(original,notes), parity_program=compare(original,notes,True),
+                          native_truth=compare(case["truth"],notes),
+                          reference_truth=compare(case["truth"],original),
+                          native_seams=seam_report(case["truth"],notes,case["seconds"]),
+                          reference_seams=seam_report(case["truth"],original,case["seconds"]),
+                          native_rtf=nr["wall_seconds"]/case["seconds"],
+                          reference_rtf=rr["wall_seconds"]/case["seconds"], measured=True)
+            result["diagnostic_parity_pass"] = (result["parity_pitch"]["onset_f1"] >= .95
+                and result["parity_pitch"]["offset_f1"] >= .90
+                and result["parity_program"]["onset_f1"] >= .90)
+            # Full-song source parity is not per-segment router parity.
+            result["per_segment_router_parity_verified"] = False
+            if case["kind"] == "synthetic":
+                result["synthetic_seam_pass"] = (result["native_seams"]["expected_crossings"] > 0
+                    and result["native_seams"]["all_observed_seams_clean"]
+                    and result["native_truth"]["missed"] == 0 and result["native_truth"]["false_positive"] == 0)
+            write_json(evidence / (name+".long-events.json"), notes)
+            require(digest(wav) == case["source_sha256"], "Source changed during evaluation")
+        except (ValueError, KeyError, OSError) as exc:
+            result.update(measured=False, failure=str(exc))
+        results.append(result)
+        write_json(evidence / (name+".long-comparison.json"), result)
+        print("M1_DETTATO_LONG_CASE", json.dumps(result, allow_nan=False), flush=True)
+    verify_models(work / "models")
+    passed = all(r["measured"] and r["diagnostic_parity_pass"]
+                 and r.get("synthetic_seam_pass",True) for r in results)
+    write_json(evidence / "long-evaluation.json", dict(
+        schema="pianino-dettato-long-evaluation-v1", model_lock_sha256=LOCK,
+        original_source_commit=SOURCE, native_sha256=digest(host), diagnostic_pass=passed,
+        per_segment_router_parity_verified=False, acoustic_corrections=False,
+        real_recordings_accepted=False, release_accepted=False, results=results))
+    require(passed, "Full-composition diagnostic gate did not pass")
+    print("M1_DETTATO_LONG_DIAGNOSTIC_PASS (not release acceptance)")
+
+
 def self_test():
+    # Integer source clock includes two distinct seams and a partial tail.
+    frames, rate = 33*22050+11025, 22050
+    geometry = source_geometry(frames,rate)
+    assert [r["core"] for r in geometry] == [[0,352800],[352800,705600],[705600,738675]]
+    assert [r["context"] for r in geometry] == [[0,441000],[264600,738675],[617400,738675]]
+    diagnostic = dict(segment_receipts=[dict(r, drum_model=None, router=None, drum_hits=0) for r in geometry],
+        stitch_receipt=dict(frames=frames,rate=rate,segments=3,notes=3,duplicates=0,continuations=2),
+        stages=[dict(stage="chunk_complete",segment=i,total=3) for i in (1,2,3)])
+    assert validate_source_geometry(diagnostic,frames,rate,3)["source_clock_verified"]
+    for bad in (dict(diagnostic, segment_receipts=diagnostic["segment_receipts"][:-1]),
+                dict(diagnostic, stages=diagnostic["stages"][:1]*3),
+                dict(diagnostic, stitch_receipt=dict(diagnostic["stitch_receipt"],frames=frames-1))):
+        try:
+            validate_source_geometry(bad,frames,rate,3)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Accepted invalid segment geometry")
+    truth = [note(15.7,16.3,60), note(16.4,16.8,60), note(31.7,32.3,64)]
+    seams = seam_report(truth,truth,33.5)
+    assert seams["expected_crossings"] == seams["continuous_crossings"] == 2
+    assert seams["all_observed_seams_clean"]
+    broken = [dict(truth[0],off=16.), truth[2], note(16.05,16.3,60)]
+    seams = seam_report(truth,broken,33.5)
+    assert not seams["all_observed_seams_clean"] and seams["continuous_crossings"] == 1
+    assert seams["missing_near_attacks"] == seams["unmatched_near_attacks"] == 1
+    assert not seam_report(truth,[],33.5)["all_observed_seams_clean"]
     # Hand-built native subset, including two adjacent same-pitch notes
     # at one tick and explicit trailing silence; no mido dependency.
     def chunk(data):
@@ -1992,12 +2208,13 @@ def self_test():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action", choices=("self-test", "prepare", "graph", "evaluate", "reference-child"))
+    p.add_argument("action", choices=("self-test", "prepare", "graph", "evaluate", "evaluate-long", "reference-child"))
     p.add_argument("--work", type=Path)
     p.add_argument("--host", type=Path)
     p.add_argument("--source", type=Path)
-    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane", "note"), default="smoke")
+    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane", "note", "long"), default="smoke")
     p.add_argument("--case")
+    p.add_argument("--case-timeout", type=int, default=1800)
     p.add_argument("--compare-workers", action="store_true")
     p.add_argument("--compare-kernel", action="store_true")
     p.add_argument("--compare-acoustic", action="store_true")
@@ -2021,6 +2238,12 @@ def main():
         evaluate(work, args.host.resolve(strict=True), args.source.resolve(strict=True),
                  args.compare_workers, args.compare_kernel, args.compare_acoustic, args.compare_gru,
                  args.compare_conv, args.compare_projection, args.compare_attention, args.compare_lane, args.compare_note)
+    elif args.action == "evaluate-long":
+        require(args.host is not None and args.source is not None, "Specify native host and pinned upstream source")
+        require(not any((args.compare_workers,args.compare_kernel,args.compare_acoustic,args.compare_gru,
+                         args.compare_conv,args.compare_projection,args.compare_attention,args.compare_lane,args.compare_note)),
+                "Single-context comparisons are not available in full-composition mode")
+        evaluate_long(work, args.host.resolve(strict=True), args.source.resolve(strict=True), args.case_timeout)
     else:
         reference_child(work, args.case, args.source.resolve(strict=True))
 

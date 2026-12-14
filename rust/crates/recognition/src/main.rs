@@ -262,8 +262,12 @@ fn dettato_task_inner(
             .router
             .map_or_else(|| "null".to_owned(), |v| v.to_string());
         eprintln!(
-            r#"{{"segment_info":{},"tuning_cents":{},"transcribed":{},"repaired":{},"inserted":{},"dropped":{},"merged_duplicates":{},"drum_hits":{},"drum_model":{model},"router":{router}}}"#,
+            r#"{{"segment_info":{},"core":[{},{}],"context":[{},{}],"tuning_cents":{},"transcribed":{},"repaired":{},"inserted":{},"dropped":{},"merged_duplicates":{},"drum_hits":{},"drum_model":{model},"router":{router}}}"#,
             index + 1,
+            info.core.start,
+            info.core.end,
+            info.context.start,
+            info.context.end,
             info.tuning_cents,
             info.transcribed,
             info.repaired,
@@ -273,6 +277,15 @@ fn dettato_task_inner(
             info.drum_hits
         );
     }
+    eprintln!(
+        r#"{{"stitch_info":"source-samples-v1","frames":{},"rate":{},"segments":{},"duplicates":{},"continuations":{},"notes":{}}}"#,
+        source.frames(),
+        result.source_rate,
+        result.segments.len(),
+        result.song.duplicates,
+        result.song.continuations,
+        result.song.notes.len()
+    );
     if let Some(warning) = result.drum_warning {
         eprintln!("{warning}");
     }
