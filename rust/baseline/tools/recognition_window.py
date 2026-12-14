@@ -234,7 +234,7 @@ class Window:
                     padding = 8 if id < 200 else 0
                     check(size.cx <= r - x - padding and size.cy <= b - y,
                           f"Clipped label {id}: {label}, text {(size.cx, size.cy)}, "
-                          f"control {(r-x, b-y)}")
+                          f"control {(r-x, b-y)}, layout DPI={layout_dpi}")
                 finally:
                     if old:
                         select_object(dc, old)
