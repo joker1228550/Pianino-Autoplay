@@ -43,11 +43,7 @@ pub struct Pitched {
     decoding: grouper_decode::Config,
 }
 
-fn report(
-    stage: Stage,
-    stop: &AtomicBool,
-    callback: &mut impl FnMut(Stage),
-) -> Result<(), String> {
+fn report(stage: Stage, stop: &AtomicBool, callback: &mut impl FnMut(Stage)) -> Result<(), String> {
     check(stop)?;
     callback(stage);
     check(stop)
@@ -152,13 +148,9 @@ impl Pitched {
         let transcribed = notes.len();
 
         report(Stage::Evidence, stop, &mut progress)?;
-        let repaired = self.repairer.repair(
-            &all,
-            &hidden,
-            &notes,
-            self.repair_thresholds,
-            stop,
-        )?;
+        let repaired = self
+            .repairer
+            .repair(&all, &hidden, &notes, self.repair_thresholds, stop)?;
         drop(all);
         drop(hidden);
         drop(notes);
@@ -196,7 +188,9 @@ impl Pitched {
         drop(repaired);
         drop(own);
         let audio = Audio::new(pcm, stop)?;
-        let predictions = self.grouper.predict_song(&audio, &rows, self.grouping, stop)?;
+        let predictions = self
+            .grouper
+            .predict_song(&audio, &rows, self.grouping, stop)?;
         let decoded = grouper_decode::decode(
             &self.grouper,
             &rows,
