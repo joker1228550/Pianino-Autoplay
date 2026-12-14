@@ -5,7 +5,8 @@
 use super::{
     INVALID, check,
     half::{pack, unpack},
-    lane::Grid, parallel,
+    lane::Grid,
+    parallel,
     transcriber::{self, FRAMES},
 };
 use std::sync::{OnceLock, atomic::AtomicBool};
@@ -21,7 +22,12 @@ pub(super) fn fused_taps() -> bool {
 
 // Both accumulators use the same rounded weighted hidden value. Preserve
 // all binary16 conversion boundaries and each window's accumulation order.
-fn add_pair(all: &mut [u16], alternate: &mut [u16], values: &[f32], weight: f32) -> Result<(), String> {
+fn add_pair(
+    all: &mut [u16],
+    alternate: &mut [u16],
+    values: &[f32],
+    weight: f32,
+) -> Result<(), String> {
     for ((a, b), &v) in all.iter_mut().zip(alternate).zip(values) {
         let weighted = unpack(pack(v * weight)?);
         *a = pack(unpack(*a) + weighted)?;
@@ -280,17 +286,22 @@ impl Collector {
                 Ok(())
             })?;
         } else {
-            parallel::blocks(&mut self.result.hidden.data[range], stride, workers, |offset, rows| {
-                for (i, frame) in rows.chunks_exact_mut(stride).enumerate() {
-                    check(stop)?;
-                    let local = first_local + offset + i;
-                    let weight = weights[offset + i];
-                    for (p, dst) in frame.chunks_exact_mut(c).enumerate() {
-                        add_row(dst, hidden.row(local, p), weight)?;
+            parallel::blocks(
+                &mut self.result.hidden.data[range],
+                stride,
+                workers,
+                |offset, rows| {
+                    for (i, frame) in rows.chunks_exact_mut(stride).enumerate() {
+                        check(stop)?;
+                        let local = first_local + offset + i;
+                        let weight = weights[offset + i];
+                        for (p, dst) in frame.chunks_exact_mut(c).enumerate() {
+                            add_row(dst, hidden.row(local, p), weight)?;
+                        }
                     }
-                }
-                Ok(())
-            })?;
+                    Ok(())
+                },
+            )?;
         }
         // Keep the original chronological f32 weight accumulation.
         for (i, &weight) in weights.iter().enumerate() {
@@ -386,16 +397,22 @@ mod tests {
             for (j, start) in transcriber::starts(samples).enumerate() {
                 let stem = grid(j, true, &stop);
                 let hidden = grid(j, false, &stop);
-                scalar.observe_mode(start, &stem, &hidden, None, &stop).unwrap();
+                scalar
+                    .observe_mode(start, &stem, &hidden, None, &stop)
+                    .unwrap();
                 for (c, workers) in fused.iter_mut().zip([1, 2, 4]) {
-                    c.observe_mode(start, &stem, &hidden, Some(workers), &stop).unwrap();
+                    c.observe_mode(start, &stem, &hidden, Some(workers), &stop)
+                        .unwrap();
                 }
             }
             let reference = scalar.finish(&stop).unwrap();
             for c in fused {
                 let result = c.finish(&stop).unwrap();
                 assert_eq!(result.hidden.data, reference.hidden.data);
-                assert_eq!(result.alternate_hidden.data, reference.alternate_hidden.data);
+                assert_eq!(
+                    result.alternate_hidden.data,
+                    reference.alternate_hidden.data
+                );
                 assert_eq!(result.alternate_stem.data, reference.alternate_stem.data);
             }
         }
@@ -404,7 +421,8 @@ mod tests {
         let hidden = grid(0, false, &stop);
         stop.store(true, std::sync::atomic::Ordering::Release);
         assert_eq!(
-            c.observe_mode(0, &stem, &hidden, Some(4), &stop).unwrap_err(),
+            c.observe_mode(0, &stem, &hidden, Some(4), &stop)
+                .unwrap_err(),
             crate::CANCELLED
         );
     }
