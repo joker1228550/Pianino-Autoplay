@@ -185,11 +185,19 @@ fn streamed_profiles_preserve_bits_callback_order_and_unused_lane_validation() {
                 log,
             };
             let mut values = Vec::new();
-            raw_mode(&features, &notes, &[0.1, -0.3, 0.4], 4, stream, &stop, |i, d, p| {
-                assert_eq!(i, values.len());
-                values.push(d.iter().chain(p).map(|v| v.to_bits()).collect::<Vec<_>>());
-                Ok(())
-            })?;
+            raw_mode(
+                &features,
+                &notes,
+                &[0.1, -0.3, 0.4],
+                4,
+                stream,
+                &stop,
+                |i, d, p| {
+                    assert_eq!(i, values.len());
+                    values.push(d.iter().chain(p).map(|v| v.to_bits()).collect::<Vec<_>>());
+                    Ok(())
+                },
+            )?;
             Ok::<_, String>(values)
         };
         assert_eq!(run(false, &log).unwrap(), run(true, &log).unwrap());

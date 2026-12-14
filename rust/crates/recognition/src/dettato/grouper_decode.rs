@@ -678,8 +678,7 @@ pub(super) fn decode_observed(
     }
     let observing = observations.is_some();
     let probe = observing && std::env::var("PIANINO_DETTATO_PARTITION_PROBE").as_deref() == Ok("1");
-    let global_probe =
-        probe && std::env::var("PIANINO_DETTATO_GLOBAL_PROBE").as_deref() == Ok("1");
+    let global_probe = probe && std::env::var("PIANINO_DETTATO_GLOBAL_PROBE").as_deref() == Ok("1");
     let cfg = study_config(cfg, observing, probe);
     let (groups, stages) = if observing {
         groups_with_stages_mode(rows, pred, cfg, global_probe, stop)?

@@ -58,3 +58,5 @@ Three matched processes per composition: original; min_notes=1 only; min_notes=1
 | Full T18 | OPEN |
 
 Re-ran independent Python polyphony oracle: 1000 seeded random boundary fixtures and 2×3000-note fixtures, zero mismatches. Native Rust results are separately recorded in CI. Existing combined OS/Windows checks retained, original-weight profile and global suites run independently. Queue env sanitizes both new switches. No paid dependencies or model changes. Stable/main unchanged.
+
+**M1.169 · Immediate QA readback.** e84412f offline evaluator/local corpus/queue self-tests all PASS ([49420800820/job/152120388825](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49420800820/job/152120388825)). rustfmt failed on exactly two layout hunks; applied logged patch, original blob SHAs 6ce0d6c2 / 5bc69ab1, verified target hashes f4866b31 / 5e53e6f0. Prior exact 382ef226 Windows durable queue [49419556740](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49419556740) completed SUCCESS. New exact CPU/Windows checks remain pending.
