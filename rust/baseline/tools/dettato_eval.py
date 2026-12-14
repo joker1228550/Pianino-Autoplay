@@ -994,8 +994,9 @@ def changed_release_quality(truth, baseline, alternate):
     # Attribute only actual changed releases, using the exact exported
     # attack identity already checked by validate_acoustic_result.
     # A mean improvement must not conceal another note's regression.
+    identities = Counter(map(acoustic_identity, baseline))
     original = {acoustic_identity(n): n for n in baseline
-                if sum(acoustic_identity(x) == acoustic_identity(n) for x in baseline) == 1}
+                if identities[acoustic_identity(n)] == 1}
     changed = {acoustic_identity(n): n for n in alternate if acoustic_identity(n) in original
                and round(n["off"]*9600) != round(original[acoustic_identity(n)]["off"]*9600)}
     labels = {acoustic_identity(baseline[j]): truth[i] for i,j in match_notes(truth, baseline)}
@@ -1069,6 +1070,24 @@ def compare_acoustic_study(work, case, baseline, baseline_midi, trace_lines):
     write_json(evidence / (name+".acoustic-study.json"), result)
     print("M1_DETTATO_ACOUSTIC_STUDY", json.dumps(result, allow_nan=False), flush=True)
     return result
+
+
+def release_study_summary(results):
+    studies = [r for r in results if r.get("acoustic_study")]
+    if not studies:
+        return None
+    summary = {}
+    for name in ("release_v2", "release_v3"):
+        variants = [r["acoustic_study"]["variants"][name] for r in studies]
+        no_regressions = all(v["release_nonregression"]
+            and v["release_note_quality"]["all_changed_notes_nonregression"] for v in variants)
+        improvements = [r["case"] for r, v in zip(studies, variants) if v["release_candidate"]]
+        summary[name] = dict(no_regressions=no_regressions, improved_cases=improvements,
+            candidate_for_further_validation=no_regressions and bool(improvements)
+                and all(r["measured"] for r in results),
+            accepted=False)
+    return dict(cases=[r["case"] for r in studies], variants=summary,
+                corpus_release_accepted=False, real_recordings_accepted=False)
 
 
 def gru_profile(diagnostics):
@@ -1383,6 +1402,7 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
         diagnostic_thresholds=dict(pitch_onset_f1=.95, pitch_offset_f1=.90,
                                    program_onset_f1=.90, router_abs_error=.05),
         measured_all=measured_all, diagnostic_parity_pass=parity,
+        release_study_summary=release_study_summary(results),
         real_recordings_accepted=False, release_accepted=False, results=results,
     ))
     require(measured_all and parity, "Original-weight diagnostic gate did not pass")
@@ -1485,6 +1505,20 @@ def self_test():
     assert per_note["summary"] == {"improved": 1, "worsened": 1}
     assert not per_note["all_changed_notes_nonregression"]
     assert changed_release_quality([], [note(.1,.5,60)], [note(.1,.4,60)])["summary"] == {"unmatched": 1}
+    def release_variant(good, improves):
+        return dict(release_nonregression=good, release_candidate=improves,
+                    release_note_quality=dict(all_changed_notes_nonregression=good))
+    def study_row(name, good, improves):
+        return dict(case=name, measured=True, acoustic_study=dict(variants={
+            "release_v2": release_variant(True, False),
+            "release_v3": release_variant(good, improves)}))
+    summary = release_study_summary([study_row("a", True, True), study_row("b", False, False)])
+    assert not summary["variants"]["release_v3"]["candidate_for_further_validation"]
+    summary = release_study_summary([study_row("a", True, True), study_row("b", True, False)])
+    assert summary["variants"]["release_v3"]["candidate_for_further_validation"]
+    assert not summary["variants"]["release_v3"]["accepted"]
+    assert not release_study_summary([study_row("a", True, True), dict(measured=False)])[
+        "variants"]["release_v3"]["candidate_for_further_validation"]
     for bad in ([note(.11,.4,60,velocity=76), baseline[1]],
                 [alternate[0], note(.2,.3,36,drum=True,velocity=91)],
                 [note(.1,.2,60,velocity=76), baseline[1]]):

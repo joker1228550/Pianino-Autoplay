@@ -341,13 +341,7 @@ fn slow_edge(
     best.map(|(_, time)| time)
 }
 
-fn slow_release(
-    envelope: &[Sample],
-    on: f64,
-    off: f64,
-    attack: f64,
-    duration: f64,
-) -> Option<f64> {
+fn slow_release(envelope: &[Sample], on: f64, off: f64, attack: f64, duration: f64) -> Option<f64> {
     let a = slow_edge(envelope, on, off, attack, duration, 8)?;
     let b = slow_edge(envelope, on, off, attack, duration, 12)?;
     if (a - b).abs() > 0.030001 {
@@ -744,7 +738,10 @@ mod tests {
         assert!(slow_release(&edge[..61], 0.1, 0.8, 0.8, 0.60).is_none());
         let crowded = edge
             .iter()
-            .map(|s| Sample { contrast: 0.1, ..*s })
+            .map(|s| Sample {
+                contrast: 0.1,
+                ..*s
+            })
             .collect::<Vec<_>>();
         assert!(slow_release(&crowded, 0.1, 0.8, 0.8, 1.19).is_none());
     }
