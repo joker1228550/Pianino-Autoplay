@@ -912,7 +912,8 @@ def validate_acoustic_result(baseline, alternate, receipt):
 STUDY_VARIANTS = ("v1", "velocity_only", "release_v2", "combined_v2",
                   "release_v3", "combined_v3")
 STUDY_CASES = ("dynamics-16k", "sampled-dusk", "damped-22k", "long-decay-16k",
-               "silence-48k", "mixed-44k", "slow-hinge-44k", "gentle-hinge-16k")
+               "silence-48k", "mixed-44k", "slow-hinge-44k", "gentle-hinge-16k",
+               "polyphony-22k", "overlap-44k")
 
 # Proven exact baseline and v1 identities from two independent M1.120
 # original-weight Linux runs. This is a regression guard for these exact
@@ -925,6 +926,40 @@ ACOUSTIC_REGRESSIONS = {
         "85c9bb119fb53e054df0f4062a68a5fe6e80b5f2f52239a0b9f6e04d63d3cffd",
         "a0b4152d25015e1df6c6311507ea27351bbf9aeec326dcc0af308e89721e313d"),
 }
+
+
+# The two independent M1.128–129 original-weight runs produced
+# identical baseline and release-only v3 MIDI for each exact input.
+# These pins preserve measured results; they do not approve a release
+# or imply that untested recordings will have the same quality.
+RELEASE_V3_REGRESSIONS = {
+    "9d0886ede4e7b6be7a81635eae757526b2987612154ae2f031a0825e4345cc36": (
+        "843f4fb34f0400a099039fa486443b59707ab17a6fa85b184d770f7e330bc9b3",
+        "843f4fb34f0400a099039fa486443b59707ab17a6fa85b184d770f7e330bc9b3"),
+    "17105287588cd7e8873e3deac9a03d2ead9037cf4d4b857d69c4dd73da0e384b": (
+        "83bb15a2941b4aad02ad4ed4854f7b10133f052df0b4e0f215bad8748377b462",
+        "83bb15a2941b4aad02ad4ed4854f7b10133f052df0b4e0f215bad8748377b462"),
+    "adbb2baf6d4ba4106140760d02a10d9de29eaa1475ada38115d671366534036c": (
+        "f78d3f20699d235ba943f299c479bc1dd81f74fd368e51547839f8d230170da1",
+        "57f7a2a65113d9073d4fc3ad8bcafba7ee15760ccb82e30570afca4dea71e830"),
+    "243e2f58dad44105cbb1d5c15faf382fec37d4f02833fb0a06f0f930a3e46ffb": (
+        "1e6bce67863a34d8dab6ff6401114bb73aceb72f73a8f14f1312d3038396efca",
+        "e6bb4a3f386a2cb4c9436e33a776b1ea392d952cf9024998cae5458cd3889515"),
+    "be8eeeb207463a16b3e42506c3cf36936af5c8f1df066efe444d211180c8672b": (
+        "17b83cbfe9716d7d4763c20462c3d918b284477cc2a88a41d01177b1fbbc15fc",
+        "17b83cbfe9716d7d4763c20462c3d918b284477cc2a88a41d01177b1fbbc15fc"),
+    "6cda79156ecb187a7e163a6e9f68ff16fe1a2b947b1d42a8d95dc8d1acf47a7f": (
+        "85c9bb119fb53e054df0f4062a68a5fe6e80b5f2f52239a0b9f6e04d63d3cffd",
+        "35d0fadc7a6e014d279e062fb31241b4943cd891fac54685c2d170963fcf77f2"),
+}
+
+
+def verify_release_v3_regression(source, baseline, variant):
+    pinned = RELEASE_V3_REGRESSIONS.get(source)
+    if pinned is None:
+        return False
+    require((baseline, variant) == pinned, "M1.129 known baseline/release-v3 exact MIDI regression")
+    return True
 
 
 def study_receipts(lines):
@@ -1080,6 +1115,9 @@ def compare_acoustic_study(work, case, baseline, baseline_midi, trace_lines):
                 and result["variants"]["v1"]["midi_sha256"] == pinned[1],
                 "M1.120 known baseline/v1 exact MIDI regression")
     result["prior_exact_regression_verified"] = pinned is not None
+    result["release_v3_exact_regression_verified"] = verify_release_v3_regression(
+        case["source_sha256"], digest(baseline_midi) if baseline else None,
+        result["variants"]["release_v3"]["midi_sha256"])
     write_json(evidence / (name+".acoustic-study.json"), result)
     print("M1_DETTATO_ACOUSTIC_STUDY", json.dumps(result, allow_nan=False), flush=True)
     return result
@@ -1657,6 +1695,18 @@ def self_test():
         "layer_6_attention": dict(calls=3, elapsed_us=13, failed=0),
         "layer_7_gru": dict(calls=3, elapsed_us=99, failed=0),
     })) == dict(calls=6, elapsed_us=24)
+    assert len(RELEASE_V3_REGRESSIONS) == 6
+    assert sum(a != b for a, b in RELEASE_V3_REGRESSIONS.values()) == 3
+    for source, (base, v3) in RELEASE_V3_REGRESSIONS.items():
+        assert all(re.fullmatch(r"[0-9a-f]{64}", value) for value in (source, base, v3))
+        assert verify_release_v3_regression(source, base, v3)
+        try:
+            verify_release_v3_regression(source, base, "0"*64)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Changed known release-v3 MIDI was accepted")
+    assert not verify_release_v3_regression("0"*64, None, None)
     assert len(list(pinned_files())) == 8
     assert sum(row[3] for row in pinned_files()) == 112763490
     # Cross-check every pinned value against the Rust source, before a network request.

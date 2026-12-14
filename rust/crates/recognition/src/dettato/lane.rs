@@ -306,8 +306,7 @@ impl LaneBlock {
         {
             return Err(INVALID.into());
         }
-        self.pw2
-            .check_pointwise_shape(hidden, x.t, x.p, x.c)?;
+        self.pw2.check_pointwise_shape(hidden, x.t, x.p, x.c)?;
         let (c, pitch) = (x.c, x.p);
         parallel::blocks(&mut x.data, c, workers, |first, rows| {
             let count = (rows.len() / c).min(PROJECTION_PANEL);
