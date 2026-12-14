@@ -82,9 +82,9 @@ impl Pair {
     /// Verify the container structure without copying or evaluating weights.
     pub fn tensors(&self, cancel: &AtomicBool) -> Result<Index<'_>, String> {
         check(cancel)?;
-        let mut config = JsonReader::new(std::str::from_utf8(&self.config).map_err(|_| {
-            "Некорректная конфигурация Dettato"
-        })?);
+        let mut config = JsonReader::new(
+            std::str::from_utf8(&self.config).map_err(|_| "Некорректная конфигурация Dettato")?,
+        );
         config.object(&[], |r, _| r.skip(0))?;
         config.finish()?;
         Index::parse(&self.weights, cancel)

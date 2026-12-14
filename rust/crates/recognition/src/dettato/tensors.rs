@@ -84,8 +84,8 @@ impl<'a> Index<'a> {
         if !(8..=MAX_FILE).contains(&bytes.len()) {
             return Err(BAD.into());
         }
-        let len = usize::try_from(u64::from_le_bytes(bytes[..8].try_into().unwrap()))
-            .map_err(|_| BAD)?;
+        let len =
+            usize::try_from(u64::from_le_bytes(bytes[..8].try_into().unwrap())).map_err(|_| BAD)?;
         if len == 0 || len > MAX_HEADER {
             return Err(BAD.into());
         }
@@ -190,12 +190,7 @@ impl<'a> Index<'a> {
 
     /// Shape and dtype must match the graph's explicit requirements.
     /// No implicit casting, transposing, reshaping or zero filling.
-    pub fn tensor(
-        &self,
-        name: &str,
-        dtype: Dtype,
-        shape: &[usize],
-    ) -> Result<&'a [u8], String> {
+    pub fn tensor(&self, name: &str, dtype: Dtype, shape: &[usize]) -> Result<&'a [u8], String> {
         let t = self.entries.get(name).ok_or(BAD)?;
         if t.dtype != dtype || t.shape != shape {
             return Err(BAD.into());
@@ -292,7 +287,10 @@ mod tests {
             r#"{"a":{"dtype":"F32","shape":[2],"data_offsets":[0,8]},"__metadata__":{"invalid":42}}"#,
             r#"{"a":{"dtype":"F32","shape":[2],"data_offsets":[0,8]}}garbage"#,
         ] {
-            assert!(Index::parse(&file(header, &[0; 8]), &cancel).is_err(), "{header}");
+            assert!(
+                Index::parse(&file(header, &[0; 8]), &cancel).is_err(),
+                "{header}"
+            );
         }
         assert!(Index::parse(&u64::MAX.to_le_bytes(), &cancel).is_err());
         assert!(Index::parse(&[0; 7], &cancel).is_err());
