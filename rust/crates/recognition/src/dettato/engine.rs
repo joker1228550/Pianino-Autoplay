@@ -531,6 +531,61 @@ mod tests {
     }
 
     #[test]
+    fn full_duration_uses_only_bounded_contexts_and_stitches_deterministically() {
+        let stop = AtomicBool::new(false);
+        let rate = 8000u32;
+        let samples = 1800 * rate as usize;
+        let mut ranges = Vec::new();
+        let mut finished = Vec::new();
+        let out = process(
+            samples,
+            rate,
+            Some(rate),
+            &stop,
+            |r| {
+                assert!(r.len() <= 24 * rate as usize);
+                let len = r.len();
+                ranges.push(r);
+                Ok(vec![0.; len])
+            },
+            |p| {
+                if p.stage == Stage::ChunkComplete {
+                    finished.push(p.segment);
+                }
+            },
+            |c, pcm, emit| {
+                assert_eq!(pcm.len(), c.context.len());
+                emit(Stage::Transcriber);
+                let start = (c.core.start - c.context.start) as f64 / f64::from(rate);
+                Ok((
+                    vec![Track {
+                        program: 0,
+                        drum: false,
+                        name: None,
+                        notes: vec![[start + 0.25, start + 0.75, 60., 80.]],
+                    }],
+                    receipt(c),
+                ))
+            },
+        )
+        .unwrap();
+        assert_eq!(out.segments.len(), 113);
+        assert_eq!(finished, (1..=113).collect::<Vec<_>>());
+        assert_eq!(ranges.len(), 113);
+        assert_eq!(ranges.first().unwrap().start, 0);
+        assert_eq!(ranges.last().unwrap().end, samples);
+        assert_eq!(out.song.duration, 1800.);
+        assert_eq!(out.song.notes.len(), 113);
+        for (i, event) in out.song.notes.iter().enumerate() {
+            assert_eq!(event.note.start, i as f64 * 16. + 0.25);
+            assert_eq!(event.note.end, i as f64 * 16. + 0.75);
+        }
+        let midi = out.song.midi().unwrap().unwrap();
+        assert_eq!(&midi.transcription[..4], b"MThd");
+        assert_eq!(out.song.midi().unwrap().unwrap().transcription, midi.transcription);
+    }
+
+    #[test]
     fn bad_ranges_and_cancellation_fail_closed() {
         let stop = AtomicBool::new(false);
         assert!(

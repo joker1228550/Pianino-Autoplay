@@ -34,7 +34,7 @@ on:
       suite:
         description: Smoke, full short corpus, acoustic, CPU experiments, long composition, instrument or percussion study, or tap accumulation
         type: choice
-        options: [smoke, full, sampled, acoustic, study, release, attention, lane, note, long, candidate, drums, instruments, taps, stem, lane-plan, grid-release, partition-probe, profile-stream, global-probe]
+        options: [smoke, full, sampled, acoustic, study, release, attention, lane, note, long, candidate, drums, instruments, taps, stem, lane-plan, grid-release, partition-probe, profile-stream, global-probe, cluster]
         default: smoke
       compare_workers:
         description: Compare one worker with automatic bounded workers on the same runner
@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.suite)) || fromJSON('["profile-stream","global-probe"]') }}
+        suite: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.suite)) || fromJSON('["cluster"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -80,6 +80,12 @@ jobs:
         run: |
           set -o pipefail
           cargo test --release --frozen -p pianino-recognition measured_acoustic_plan_comparison -- --ignored --nocapture | tee -a "$RUNNER_TEMP/dettato-kernel-proof/kernel.txt"
+      - name: Measure exact large condensed clustering matrices
+        if: env.SUITE == 'cluster' || env.SUITE == 'full'
+        working-directory: rust
+        run: |
+          set -o pipefail
+          cargo test --release --frozen -p pianino-recognition measured_cluster_distance_preparation -- --ignored --nocapture | tee -a "$RUNNER_TEMP/dettato-kernel-proof/kernel.txt"
       - name: Acquire exact eight original pinned assets
         id: weights
         run: |
@@ -124,6 +130,7 @@ jobs:
           if [ "$SUITE" = lane-plan ] || [ "$SUITE" = full ]; then extra+=(--compare-lane-routes); fi
           if [ "$SUITE" = grid-release ] || [ "$SUITE" = full ]; then extra+=(--compare-grid); fi
           if [ "$SUITE" = profile-stream ] || [ "$SUITE" = full ]; then extra+=(--compare-profiles); fi
+          if [ "$SUITE" = cluster ] || [ "$SUITE" = full ]; then extra+=(--compare-cluster); fi
           if [ "$SUITE" = acoustic ] || [ "$SUITE" = full ] || [ "$SUITE" = study ] || [ "$SUITE" = release ] || [ "$SUITE" = lane ] || [ "$SUITE" = note ] || [ "$SUITE" = candidate ]; then extra+=(--compare-acoustic); fi
           if [ "$COMPARE_WORKERS" = true ]; then extra+=(--compare-workers); fi
           "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_eval.py evaluate --work "$RUNNER_TEMP/dettato-eval" --host rust/target/release/pianino-recognize --source "$RUNNER_TEMP/dettato-upstream" "${extra[@]}"

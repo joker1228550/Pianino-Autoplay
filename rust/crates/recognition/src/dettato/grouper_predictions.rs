@@ -108,6 +108,9 @@ pub fn collect(
         check(stop)?;
         let window = grouper::window(audio, rows, &job, config, stop)?;
         let predicted = predict(&window)?;
+        // All observations own their outputs; the window's PCM and tap
+        // arrays are no longer needed while folding them into the song.
+        drop(window);
         check(stop)?;
         if predicted.len() != job.rows.len() {
             return Err(INVALID.into());
@@ -146,6 +149,8 @@ pub fn collect(
         }
         windows.push(receipt);
     }
+    // The best-window scores are no longer used after the last visit.
+    drop(best);
     let mut final_probs = Vec::with_capacity(n);
     let mut final_embeddings = Vec::with_capacity(n * e);
     for ((p, row), w) in probs

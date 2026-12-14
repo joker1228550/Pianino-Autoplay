@@ -429,7 +429,7 @@ def create_corpus(work, suite):
         manifest.append(dict(id=name, file=path.name, source_sha256=digest(path), rate=rate,
                              seconds=duration, kind="synthetic", truth=notes,
                              velocity_truth="linear-synthetic-amplitude" if dynamics or decay is not None else "annotation"))
-    if suite in ("sampled", "full", "acoustic", "study", "release", "attention", "lane", "note", "candidate", "drums", "taps", "stem", "lane-plan", "grid-release", "profile-stream"):
+    if suite in ("sampled", "full", "acoustic", "study", "release", "attention", "lane", "note", "candidate", "drums", "taps", "stem", "lane-plan", "grid-release", "profile-stream", "cluster"):
         manifest.append(sampled_case(folder))
     write_json(work / "evidence" / "corpus.json", manifest)
 
@@ -925,6 +925,9 @@ def native_diagnostics(path):
     require(note_panel is None or type(note_panel) is bool, "Invalid note-token panel receipt")
     tap_fused = ready.get("tap_fused")
     require(tap_fused is None or type(tap_fused) is bool, "Invalid fused tap receipt")
+    cluster_parallel = ready.get("cluster_parallel")
+    require(cluster_parallel is None or type(cluster_parallel) is bool,
+            "Invalid cluster parallel receipt")
     profile_stream = ready.get("profile_stream")
     require(profile_stream is None or type(profile_stream) is bool, "Invalid profile-stream receipt")
     grid_release = ready.get("grid_release")
@@ -936,7 +939,7 @@ def native_diagnostics(path):
                 attention_panel=attention_panel, lane_fused=lane_fused, lane_plan=lane_plan,
                 lane_panel=lane_panel, note_panel=note_panel,
                 tap_fused=tap_fused, stem_stream=stem_stream, grid_release=grid_release,
-                profile_stream=profile_stream,
+                profile_stream=profile_stream, cluster_parallel=cluster_parallel,
                 dense_kernel=kernel, kernel_mode=mode,
                 wide_median_ns=wide, split_median_ns=split)
 
@@ -1838,6 +1841,7 @@ EXACT_SWITCHES = {
     "PIANINO_DETTATO_STEM_STREAM": ("stem_stream", lambda v: v == "1"),
     "PIANINO_DETTATO_GRID_RELEASE": ("grid_release", lambda v: v == "1"),
     "PIANINO_DETTATO_PROFILE_STREAM": ("profile_stream", lambda v: v == "1"),
+    "PIANINO_DETTATO_CLUSTER_PARALLEL": ("cluster_parallel", lambda v: v == "1"),
 }
 
 
@@ -2028,6 +2032,35 @@ def compare_profile_stream(work, host, case, env, midi, nr, stdout, diagnostics)
                 rss_saved_kib=retained["peak_rss_kib"]-streamed["peak_rss_kib"],
                 wall_speedup=retained["wall_seconds"]/streamed["wall_seconds"],
                 cache_speedup=b["elapsed_us"]/a["elapsed_us"],replication_required=True)
+
+
+def compare_cluster_distance(work, host, case, env, midi, nr, stdout, diagnostics):
+    require(diagnostics["cluster_parallel"] is False, "Missing serial cluster baseline")
+    serial, current, first = exact_variant(
+        work,host,case,env,midi,nr,stdout,diagnostics,"cluster-serial",{})
+    parallel, other, second = exact_variant(
+        work,host,case,env,midi,nr,stdout,diagnostics,"cluster-parallel",
+        dict(PIANINO_DETTATO_CLUSTER_PARALLEL="1"))
+    require(current["cluster_parallel"] is False and other["cluster_parallel"] is True,
+            "Cluster switch not exercised")
+    a,b = (d["layer_profiles"]["grouper_distance_fill"] for d in (current,other))
+    require(a["calls"]==b["calls"]>0 and a["failed"]==b["failed"]==0
+            and serial["peak_rss_kib"]>0 and parallel["peak_rss_kib"]>0,
+            "Incomplete distance matrix workload")
+    expected = {
+        "280fd949a6827539ef0861b54586f5a5b35315c3c583e50e0488d62f1f3b4a30":
+            "21e0e205a98ee037b382a8c3b0d04da15457f4942f1a240ddd72a3f1ddc3905a",
+        "6cda79156ecb187a7e163a6e9f68ff16fe1a2b947b1d42a8d95dc8d1acf47a7f":
+            "85c9bb119fb53e054df0f4062a68a5fe6e80b5f2f52239a0b9f6e04d63d3cffd",
+    }.get(case["source_sha256"])
+    if expected:
+        require(midi.is_file() and digest(midi)==expected, "Known MIDI changed")
+    # Sparse short musical inputs need not cross the worker threshold.
+    # The large matrix benchmark is the independent parallel dispatch proof.
+    return dict(exact=first and second,serial=serial,parallel=parallel,
+                serial_diagnostics=current,parallel_diagnostics=other,
+                serial_fill=a,parallel_fill=b,short_inputs_not_parallel_speed_proof=True,
+                production_default_changed=False,replication_required=True)
 
 
 def compare_lane_plan(work, host, case, env, midi, nr, stdout, diagnostics):
@@ -2258,7 +2291,8 @@ def compare_projection_pair(work, host, case, env, midi, nr, stdout, diagnostics
 def evaluate(work, host, source, compare_workers=False, compare_kernel=False, compare_acoustic=False,
              compare_gru=False, compare_conv=False, compare_projection=False, compare_attention=False,
              compare_lane=False, compare_note=False, compare_taps=False, compare_stem=False,
-             compare_lane_routes=False, compare_grid=False, compare_profiles=False):
+             compare_lane_routes=False, compare_grid=False, compare_profiles=False,
+             compare_cluster=False):
     evidence = work / "evidence"
     require(read_json(evidence / "graph-verification.json")["passed"] is True,
             "Original graph gate not passed")
@@ -2279,6 +2313,7 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
     env.pop("PIANINO_DETTATO_STEM_STREAM", None)
     env.pop("PIANINO_DETTATO_GRID_RELEASE", None)
     env.pop("PIANINO_DETTATO_PROFILE_STREAM", None)
+    env.pop("PIANINO_DETTATO_CLUSTER_PARALLEL", None)
     env.pop("PIANINO_DETTATO_PARTITION_PROBE", None)
     env.pop("PIANINO_DETTATO_GLOBAL_PROBE", None)
     results = []
@@ -2333,6 +2368,11 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
                     other=alt, diagnostics=alt_diag, exact=equal,
                     speedup=alt["wall_seconds"]/nr["wall_seconds"],
                     timing_scope="automatic_baseline_includes_calibration")
+            if compare_cluster and name in ("pitched-smoke", "sampled-dusk"):
+                require(nr["exit_code"] in (0,3), "Cluster baseline failed")
+                row["same_runner_cluster"] = compare_cluster_distance(
+                    work,host,case,env,midi,nr,stdout,row["native_diagnostics"])
+                require(row["same_runner_cluster"]["exact"], "Cluster candidate output differs")
             if compare_profiles and name in ("pitched-smoke", "sampled-dusk"):
                 require(nr["exit_code"] in (0,3), "Profile stream baseline failed")
                 row["same_runner_profile_stream"] = compare_profile_stream(
@@ -2488,6 +2528,8 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
         release_study_summary=release_study_summary(results),
         drum_candidate_summary=drum_corpus_summary(results),
         stem_performance_summary=stem_performance_summary(results) if compare_stem else None,
+        cluster_cases=[r["case"] for r in results if r.get("same_runner_cluster",{}).get("exact")]
+                      if compare_cluster else None,
         profile_stream_cases=[r["case"] for r in results if r.get("same_runner_profile_stream",{}).get("exact")]
                              if compare_profiles else None,
         grid_release_cases=[r["case"] for r in results if r.get("same_runner_grid_release",{}).get("exact")]
@@ -2497,6 +2539,9 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
         performance=performance_summary(results),
         real_recordings_accepted=False, release_accepted=False, results=results,
     ))
+    require(not compare_cluster or
+            {r["case"] for r in results if r.get("same_runner_cluster",{}).get("exact")}
+            =={"pitched-smoke","sampled-dusk"}, "Incomplete cluster configuration matrix")
     require(not compare_profiles or
             {r["case"] for r in results if r.get("same_runner_profile_stream",{}).get("exact")}
             =={"pitched-smoke","sampled-dusk"}, "Incomplete profile stream matrix")
@@ -2930,7 +2975,7 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_i
                OMP_NUM_THREADS="2", MKL_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2",
                PIANINO_DETTATO_LAYER_PROFILE="1")
     for key in ("DENSE_KERNEL", "CPU_LIMIT", "GRU_BATCH", "CONV_PANEL", "ATTENTION_PANEL",
-                "LANE_FUSED", "LANE_PLAN", "LANE_PANEL", "NOTE_PANEL", "TAP_FUSED", "STEM_STREAM", "GRID_RELEASE", "PROFILE_STREAM", "PARTITION_PROBE", "GLOBAL_PROBE"):
+                "LANE_FUSED", "LANE_PLAN", "LANE_PANEL", "NOTE_PANEL", "TAP_FUSED", "STEM_STREAM", "GRID_RELEASE", "PROFILE_STREAM", "CLUSTER_PARALLEL", "PARTITION_PROBE", "GLOBAL_PROBE"):
         env.pop("PIANINO_DETTATO_"+key, None)
     results = []
     for case in corpus:
@@ -3376,7 +3421,7 @@ def self_test():
     config = dict(dense_kernel="split", worker_cap=4, gru_batch=1, conv_panel=True,
                   attention_panel=True, lane_fused=True, lane_plan=False, lane_panel=64,
                   note_panel=True, tap_fused=True, stem_stream=True, grid_release=True,
-                  profile_stream=True)
+                  profile_stream=True, cluster_parallel=False)
     assert tap_workload(dict(stem_stream=True,layer_profiles={
         "tap_accumulate":dict(calls=3,elapsed_us=10,failed=0),
         "tap_stem":dict(calls=3,elapsed_us=5,failed=0)}))==dict(calls=3,elapsed_us=15,failed=0)
@@ -3396,6 +3441,9 @@ def self_test():
     assert exact_config_matches(config,dict(forced,profile_stream=False),
                                 {"PIANINO_DETTATO_PROFILE_STREAM":"0"})
     assert not exact_config_matches(config,dict(forced,profile_stream=False),{})
+    assert exact_config_matches(config,dict(forced,cluster_parallel=True),
+                                {"PIANINO_DETTATO_CLUSTER_PARALLEL":"1"})
+    assert not exact_config_matches(config,dict(forced,cluster_parallel=True),{})
     assert not exact_config_matches(config, dict(forced,tap_fused=False), {})
     assert exact_config_matches(config, dict(forced,tap_fused=False),
                                 {"PIANINO_DETTATO_TAP_FUSED":"0"})
@@ -3541,7 +3589,7 @@ def main():
     p.add_argument("--work", type=Path)
     p.add_argument("--host", type=Path)
     p.add_argument("--source", type=Path)
-    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane", "note", "long", "candidate", "drums", "instruments", "taps", "stem", "lane-plan", "grid-release", "partition-probe", "profile-stream", "global-probe"), default="smoke")
+    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane", "note", "long", "candidate", "drums", "instruments", "taps", "stem", "lane-plan", "grid-release", "partition-probe", "profile-stream", "global-probe", "cluster"), default="smoke")
     p.add_argument("--case")
     p.add_argument("--case-timeout", type=int, default=1800)
     p.add_argument("--compare-contexts", action="store_true")
@@ -3562,6 +3610,7 @@ def main():
     p.add_argument("--compare-lane-routes", action="store_true")
     p.add_argument("--compare-grid", action="store_true")
     p.add_argument("--compare-profiles", action="store_true")
+    p.add_argument("--compare-cluster", action="store_true")
     args = p.parse_args()
     require(not args.compare_global_probe or args.compare_partition_probe,
             "Global probe requires --compare-partition-probe")
@@ -3580,12 +3629,14 @@ def main():
         evaluate(work, args.host.resolve(strict=True), args.source.resolve(strict=True),
                  args.compare_workers, args.compare_kernel, args.compare_acoustic, args.compare_gru,
                  args.compare_conv, args.compare_projection, args.compare_attention, args.compare_lane, args.compare_note,
-                 args.compare_taps,args.compare_stem,args.compare_lane_routes,args.compare_grid,args.compare_profiles)
+                 args.compare_taps,args.compare_stem,args.compare_lane_routes,args.compare_grid,
+                 args.compare_profiles,args.compare_cluster)
     elif args.action == "evaluate-long":
         require(args.host is not None and args.source is not None, "Specify native host and pinned upstream source")
         require(not any((args.compare_workers,args.compare_kernel,args.compare_acoustic,args.compare_gru,
                          args.compare_conv,args.compare_projection,args.compare_attention,args.compare_lane,args.compare_note,
-                         args.compare_taps,args.compare_stem,args.compare_lane_routes,args.compare_grid,args.compare_profiles)),
+                         args.compare_taps,args.compare_stem,args.compare_lane_routes,args.compare_grid,
+                         args.compare_profiles,args.compare_cluster)),
                 "Single-context comparisons are not available in full-composition mode")
         evaluate_long(work, args.host.resolve(strict=True), args.source.resolve(strict=True),
                       args.case_timeout,args.compare_contexts,args.compare_instruments,

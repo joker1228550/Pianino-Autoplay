@@ -2,8 +2,11 @@
 //! Adapted from KobiMusic 097b0bd grouper/decode.py, Apache-2.0.
 //! Exact average-linkage metric with deterministic index ties; SciPy's
 //! cluster numbering and ambiguous tie order need not be identical.
-use super::{INVALID, check};
-use std::{collections::BTreeMap, sync::atomic::AtomicBool};
+use super::{INVALID, check, network::timed, parallel};
+use std::{
+    collections::BTreeMap,
+    sync::{OnceLock, atomic::AtomicBool},
+};
 
 const MAX_WINDOW: usize = 4096;
 
@@ -15,6 +18,32 @@ pub(super) fn root(parent: &[usize], mut i: usize) -> usize {
 }
 
 pub(super) fn compact(labels: &mut [usize]) -> usize {
+    let Some(max) = labels.iter().copied().max() else {
+        return 0;
+    };
+    // Common dense tracklet IDs require at most one word per note.
+    // Keep the sorted fallback for sparse or arbitrary large IDs.
+    if max < labels.len() {
+        let mut map = vec![usize::MAX; max + 1];
+        for &label in labels.iter() {
+            map[label] = 0;
+        }
+        let mut count = 0;
+        for slot in &mut map {
+            if *slot != usize::MAX {
+                *slot = count;
+                count += 1;
+            }
+        }
+        for label in labels {
+            *label = map[*label];
+        }
+        return count;
+    }
+    compact_sorted(labels)
+}
+
+fn compact_sorted(labels: &mut [usize]) -> usize {
     let mut keys = labels.to_vec();
     keys.sort_unstable();
     keys.dedup();
@@ -22,6 +51,13 @@ pub(super) fn compact(labels: &mut [usize]) -> usize {
         *label = keys.binary_search(label).unwrap();
     }
     keys.len()
+}
+
+/// Exact parallel distance preparation is an opt-in performance study.
+/// Average-linkage merges and tie resolution always remain serial.
+pub(super) fn parallel_distances() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_CLUSTER_PARALLEL").as_deref() == Ok("1"))
 }
 
 struct Distances {
@@ -32,25 +68,63 @@ impl Distances {
     fn new(
         n: usize,
         stop: &AtomicBool,
-        mut distance: impl FnMut(usize, usize) -> f64,
+        workers: usize,
+        distance: impl Fn(usize, usize) -> f64 + Sync,
     ) -> Result<Self, String> {
-        if n > MAX_WINDOW {
+        check(stop)?;
+        if n > MAX_WINDOW || !(1..=4).contains(&workers) {
             return Err(INVALID.into());
         }
         let count = n * n.saturating_sub(1) / 2;
         let mut data = Vec::new();
         data.try_reserve_exact(count)
             .map_err(|_| "Недостаточно памяти для кластеризации Grouper")?;
-        for i in 1..n {
-            check(stop)?;
-            for j in 0..i {
-                let d = distance(i, j);
-                if !d.is_finite() {
-                    return Err(INVALID.into());
+        if workers == 1 || count == 0 {
+            for i in 1..n {
+                check(stop)?;
+                for j in 0..i {
+                    let d = distance(i, j);
+                    if !d.is_finite() {
+                        return Err(INVALID.into());
+                    }
+                    data.push(d);
                 }
-                data.push(d);
             }
+        } else {
+            data.resize(count, 0.);
+            // Divide by pair count, not triangle rows: every worker has
+            // near-identical work and exclusive contiguous matrix cells.
+            parallel::blocks(&mut data, 1, workers, |first, block| {
+                let base = |i: usize| i * i.saturating_sub(1) / 2;
+                let (mut lo, mut hi) = (1, n);
+                while hi - lo > 1 {
+                    let mid = lo + (hi - lo) / 2;
+                    if base(mid) <= first {
+                        lo = mid;
+                    } else {
+                        hi = mid;
+                    }
+                }
+                let (mut i, mut j) = (lo, first - base(lo));
+                for (k, value) in block.iter_mut().enumerate() {
+                    if k % 256 == 0 {
+                        check(stop)?;
+                    }
+                    let d = distance(i, j);
+                    if !d.is_finite() {
+                        return Err(INVALID.into());
+                    }
+                    *value = d;
+                    j += 1;
+                    if j == i {
+                        i += 1;
+                        j = 0;
+                    }
+                }
+                Ok(())
+            })?;
         }
+        check(stop)?;
         Ok(Self { data })
     }
 
@@ -74,10 +148,26 @@ impl Distances {
 /// reciprocal pair above the cut can be finalized: all its distances
 /// exceed the cut and convex averaging cannot decrease them below it.
 pub(super) fn linkage(
+    weights: Vec<usize>,
+    tau: f64,
+    stop: &AtomicBool,
+    distance: impl Fn(usize, usize) -> f64 + Sync,
+) -> Result<Vec<usize>, String> {
+    let n = weights.len();
+    let workers = if parallel_distances() {
+        parallel::workers(n, n.saturating_mul(n).saturating_mul(64))
+    } else {
+        1
+    };
+    linkage_mode(weights, tau, stop, workers, distance)
+}
+
+fn linkage_mode(
     mut weights: Vec<usize>,
     tau: f64,
     stop: &AtomicBool,
-    distance: impl FnMut(usize, usize) -> f64,
+    workers: usize,
+    distance: impl Fn(usize, usize) -> f64 + Sync,
 ) -> Result<Vec<usize>, String> {
     check(stop)?;
     let n = weights.len();
@@ -87,7 +177,9 @@ pub(super) fn linkage(
     if n < 2 {
         return Ok((0..n).collect());
     }
-    let mut distances = Distances::new(n, stop, distance)?;
+    let mut distances = timed("grouper_distance_fill", || {
+        Distances::new(n, stop, workers, distance)
+    })?;
     let mut active = vec![true; n];
     let mut parent: Vec<_> = (0..n).collect();
     let mut chain = Vec::<usize>::with_capacity(n);
@@ -330,6 +422,127 @@ mod tests {
         })
         .unwrap();
         assert_eq!(weighted, [0, 0, 0]);
+    }
+
+    #[test]
+    fn dense_compaction_matches_sorted_oracle_including_sparse_ids() {
+        for n in [0, 1, 2, 31, 512, 200_000] {
+            let mut labels: Vec<_> = (0..n)
+                .map(|i| (i * 7919 + 17) % (n / 3 + 1))
+                .collect();
+            let mut sorted = labels.clone();
+            let expected = compact_sorted(&mut sorted);
+            assert_eq!(compact(&mut labels), expected);
+            assert_eq!(labels, sorted);
+        }
+        let mut sparse = [usize::MAX, 3, usize::MAX, 0, 9000, 3];
+        let mut expected = sparse;
+        let count = compact_sorted(&mut expected);
+        assert_eq!(compact(&mut sparse), count);
+        assert_eq!(sparse, expected);
+    }
+
+    #[test]
+    fn parallel_triangle_is_exact_with_unaligned_partitions_and_ties() {
+        let stop = AtomicBool::new(false);
+        for n in [0, 1, 2, 3, 17, 64, 127, 513] {
+            let distance = |i: usize, j: usize| {
+                if (i + j) % 7 == 0 {
+                    -0.
+                } else {
+                    ((i * 31 + j * 17) % 101) as f64 / 100.
+                }
+            };
+            let serial = Distances::new(n, &stop, 1, distance).unwrap();
+            for workers in [2, 3, 4] {
+                let other = Distances::new(n, &stop, workers, distance).unwrap();
+                assert_eq!(serial.data.len(), other.data.len());
+                assert!(
+                    serial
+                        .data
+                        .iter()
+                        .zip(&other.data)
+                        .all(|(a, b)| a.to_bits() == b.to_bits())
+                );
+            }
+        }
+        for n in [3, 17, 65] {
+            let distance = |i: usize, j: usize| ((i * 13 + j * 7) % 9) as f64 / 10.;
+            let weights = (0..n).map(|i| i % 5 + 1).collect::<Vec<_>>();
+            let reference = linkage_mode(weights.clone(), 0.4, &stop, 1, distance).unwrap();
+            for workers in [2, 4] {
+                assert_eq!(
+                    linkage_mode(weights.clone(), 0.4, &stop, workers, distance).unwrap(),
+                    reference
+                );
+            }
+        }
+        assert!(
+            Distances::new(32, &stop, 4, |i, j| if (i, j) == (11, 4) {
+                f64::NAN
+            } else {
+                0.
+            })
+            .is_err()
+        );
+        stop.store(true, std::sync::atomic::Ordering::Release);
+        assert!(Distances::new(32, &stop, 4, |_, _| unreachable!()).is_err());
+    }
+
+    #[test]
+    #[ignore = "explicit release-mode same-runner CPU measurement"]
+    fn measured_cluster_distance_preparation() {
+        use std::{hint::black_box, time::Instant};
+        let stop = AtomicBool::new(false);
+        let workers = parallel::worker_cap();
+        for n in [512usize, 1024, 2048] {
+            let width = 128;
+            let values: Vec<_> = (0..n * width)
+                .map(|i| ((i * 7919 + 17) % 1021) as f32 / 1021.)
+                .collect();
+            let distance = |i: usize, j: usize| {
+                let a = &values[i * width..(i + 1) * width];
+                let b = &values[j * width..(j + 1) * width];
+                f64::from(1. - a.iter().zip(b).map(|(x, y)| x * y).sum::<f32>())
+            };
+            let oracle = Distances::new(n, &stop, 1, distance).unwrap();
+            let mut serial = Vec::new();
+            let mut parallel = Vec::new();
+            // Alternate order to avoid favoring either path after warmup.
+            for trial in 0..3 {
+                let order = if trial % 2 == 0 { [false, true] } else { [true, false] };
+                for is_parallel in order {
+                    let start = Instant::now();
+                    let matrix = Distances::new(
+                        n,
+                        &stop,
+                        if is_parallel { workers } else { 1 },
+                        distance,
+                    )
+                    .unwrap();
+                    let elapsed = start.elapsed().as_micros();
+                    assert!(
+                        matrix
+                            .data
+                            .iter()
+                            .zip(&oracle.data)
+                            .all(|(a, b)| a.to_bits() == b.to_bits())
+                    );
+                    black_box(&matrix);
+                    if is_parallel {
+                        parallel.push(elapsed);
+                    } else {
+                        serial.push(elapsed);
+                    }
+                }
+            }
+            serial.sort_unstable();
+            parallel.sort_unstable();
+            println!(
+                "M1_CLUSTER_DISTANCE n={n} width={width} workers={workers} serial_us={} parallel_us={} exact=true",
+                serial[1], parallel[1]
+            );
+        }
     }
 
     #[test]

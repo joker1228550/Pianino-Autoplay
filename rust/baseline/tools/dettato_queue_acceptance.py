@@ -70,7 +70,7 @@ def immutable_files(directory):
 def env():
     result = dict(os.environ, PYTHONUTF8="1", HF_HUB_OFFLINE="1")
     for key in ("DENSE_KERNEL", "CPU_LIMIT", "LAYER_PROFILE", "GRU_BATCH",
-                "CONV_PANEL", "ATTENTION_PANEL", "LANE_FUSED", "LANE_PLAN", "LANE_PANEL", "NOTE_PANEL", "TAP_FUSED", "STEM_STREAM", "GRID_RELEASE", "PROFILE_STREAM", "PARTITION_PROBE", "GLOBAL_PROBE"):
+                "CONV_PANEL", "ATTENTION_PANEL", "LANE_FUSED", "LANE_PLAN", "LANE_PANEL", "NOTE_PANEL", "TAP_FUSED", "STEM_STREAM", "GRID_RELEASE", "PROFILE_STREAM", "CLUSTER_PARALLEL", "PARTITION_PROBE", "GLOBAL_PROBE"):
         result.pop("PIANINO_DETTATO_" + key, None)
     return result
 

@@ -541,9 +541,15 @@ fn groups_with_stages_mode(
         global_merge(pred, &mut labels, cfg, stop)?;
     }
     let merged = count(&labels);
-    refine(pred, &mut labels, cfg, stop)?;
+    // A single compacted group cannot be split by refine or absorb.
+    // The full input has already passed validate and the chain stage.
+    if merged > 1 {
+        refine(pred, &mut labels, cfg, stop)?;
+    }
     let refined = count(&labels);
-    absorb(pred, &mut labels, cfg, stop)?;
+    if refined > 1 {
+        absorb(pred, &mut labels, cfg, stop)?;
+    }
     let absorbed = compact(&mut labels);
     let mut result = vec![Vec::new(); absorbed];
     for (id, label) in labels.into_iter().enumerate() {

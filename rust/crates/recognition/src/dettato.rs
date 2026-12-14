@@ -94,6 +94,11 @@ pub fn cpu_profile_stream() -> bool {
     grouper_audio::stream_profiles()
 }
 
+/// Opt-in parallel preparation of the condensed clustering matrix.
+pub fn cpu_cluster_parallel() -> bool {
+    grouper_cluster::parallel_distances()
+}
+
 /// Exact bounded note-token panels for the grouper.
 pub fn cpu_note_panel() -> bool {
     sequence::note_panel()
