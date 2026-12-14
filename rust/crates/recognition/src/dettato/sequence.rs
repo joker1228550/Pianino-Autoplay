@@ -127,7 +127,12 @@ impl Linear {
         Ok(())
     }
     /// Independent sequence positions share the same packed weights.
-    fn apply_rows(&self, input: &[f32], output: &mut [f32], stop: &AtomicBool) -> Result<(), String> {
+    fn apply_rows(
+        &self,
+        input: &[f32],
+        output: &mut [f32],
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
         packed::dense_rows(input, self.input, &self.weights, &self.bias, output, stop)
     }
 
@@ -607,25 +612,26 @@ impl Direction {
             let count = TILE.min(len - first);
             let start = if reverse { len - first - count } else { first };
             let end = start + count;
-            self.input.apply_rows(&input[start * c..end * c], &mut a[..count * 3 * h], stop)?;
+            self.input
+                .apply_rows(&input[start * c..end * c], &mut a[..count * 3 * h], stop)?;
             for i in 0..count {
                 check(stop)?;
                 let t = if reverse { end - 1 - i } else { start + i };
-                let a = &a[(t-start)*3*h..(t-start+1)*3*h];
+                let a = &a[(t - start) * 3 * h..(t - start + 1) * 3 * h];
                 self.hidden.apply(&state, &mut b, stop)?;
-            // PyTorch gate order r,z,n. The reset multiplies only the
-            // hidden contribution (including its bias) to the new gate.
-            for (i, prev) in state.iter_mut().enumerate() {
-                let r = sigmoid(a[i] + b[i]);
-                let z = sigmoid(a[h + i] + b[h + i]);
-                let n = (a[2 * h + i] + r * b[2 * h + i]).tanh();
-                *prev = (1. - z) * n + z * *prev;
-                if !prev.is_finite() {
-                    return Err(INVALID.into());
+                // PyTorch gate order r,z,n. The reset multiplies only the
+                // hidden contribution (including its bias) to the new gate.
+                for (i, prev) in state.iter_mut().enumerate() {
+                    let r = sigmoid(a[i] + b[i]);
+                    let z = sigmoid(a[h + i] + b[h + i]);
+                    let n = (a[2 * h + i] + r * b[2 * h + i]).tanh();
+                    *prev = (1. - z) * n + z * *prev;
+                    if !prev.is_finite() {
+                        return Err(INVALID.into());
+                    }
                 }
-            }
-            let start = t * 2 * h + if reverse { h } else { 0 };
-            joined[start..start + h].copy_from_slice(&state);
+                let start = t * 2 * h + if reverse { h } else { 0 };
+                joined[start..start + h].copy_from_slice(&state);
             }
         }
         Ok(())

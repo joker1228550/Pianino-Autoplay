@@ -54,13 +54,19 @@ pub(super) fn pack(
 
 /// Channel-major (channel, tap) to tap-major (tap, channel), used for
 /// one-to-one depthwise filters and pitch-mix coefficients.
-pub(super) fn channel_taps(raw: Vec<f32>, channels: usize, taps: usize, stop: &AtomicBool) -> Result<Vec<f32>, String> {
+pub(super) fn channel_taps(
+    raw: Vec<f32>,
+    channels: usize,
+    taps: usize,
+    stop: &AtomicBool,
+) -> Result<Vec<f32>, String> {
     check(stop)?;
     if channels == 0 || channels.checked_mul(taps) != Some(raw.len()) {
         return Err(INVALID.into());
     }
     let mut out = Vec::new();
-    out.try_reserve_exact(raw.len()).map_err(|_| "Недостаточно памяти для Dettato")?;
+    out.try_reserve_exact(raw.len())
+        .map_err(|_| "Недостаточно памяти для Dettato")?;
     for tap in 0..taps {
         check(stop)?;
         for channel in 0..channels {
@@ -107,7 +113,12 @@ pub(super) fn add(dst: &mut [f32], input: &[f32], weights: &[f32]) {
 /// Four independent matrix rows reuse the same loaded weights. Each
 /// accumulator is initialized from bias and advances in input order.
 #[inline]
-fn tile4<const N: usize>(input: &[f32], cin: usize, weights: &[f32], bias: [f32; N]) -> [[f32; N]; 4] {
+fn tile4<const N: usize>(
+    input: &[f32],
+    cin: usize,
+    weights: &[f32],
+    bias: [f32; N],
+) -> [[f32; N]; 4] {
     let mut sums = [bias; 4];
     let (rows, rest) = weights.as_chunks::<N>();
     debug_assert!(rest.is_empty() && rows.len() == cin && input.len() == 4 * cin);
@@ -138,7 +149,9 @@ pub(super) fn dense_rows(
 ) -> Result<(), String> {
     check(stop)?;
     let cout = bias.len();
-    if cin == 0 || cout == 0 || input.len() % cin != 0
+    if cin == 0
+        || cout == 0
+        || input.len() % cin != 0
         || cin.checked_mul(cout) != Some(weights.len())
         || (input.len() / cin).checked_mul(cout) != Some(output.len())
     {
@@ -195,23 +208,36 @@ mod tests {
     fn row_tiles_and_channel_taps_match_original_scalar_order() {
         let stop = AtomicBool::new(false);
         for (cin, cout, count) in [(1, 16, 4), (9, 33, 7), (31, 37, 13), (8, 8, 3), (17, 4, 5)] {
-            let raw = (0..cin * cout).map(|i| (i % 31) as f32 / 17. - 0.8).collect::<Vec<_>>();
-            let input = (0..cin * count).map(|i| (i % 37) as f32 / 19. - 0.4).collect::<Vec<_>>();
+            let raw = (0..cin * cout)
+                .map(|i| (i % 31) as f32 / 17. - 0.8)
+                .collect::<Vec<_>>();
+            let input = (0..cin * count)
+                .map(|i| (i % 37) as f32 / 19. - 0.4)
+                .collect::<Vec<_>>();
             let bias = (0..cout).map(|i| i as f32 / 23.).collect::<Vec<_>>();
             let weights = pack(raw.clone(), cout, cin, 1, 1, &stop).unwrap();
             let mut result = vec![0.; count * cout];
             dense_rows(&input, cin, &weights, &bias, &mut result, &stop).unwrap();
             for (row, dst) in input.chunks_exact(cin).zip(result.chunks_exact(cout)) {
                 for ((w, &b), &v) in raw.chunks_exact(cin).zip(&bias).zip(dst) {
-                    assert_eq!(w.iter().zip(row).fold(b, |a, (&w, &x)| a + w * x).to_bits(), v.to_bits());
+                    assert_eq!(
+                        w.iter().zip(row).fold(b, |a, (&w, &x)| a + w * x).to_bits(),
+                        v.to_bits()
+                    );
                 }
             }
             assert!(dense_rows(&input, cin, &weights, &bias, &mut result[..1], &stop).is_err());
             stop.store(true, Ordering::Release);
-            assert_eq!(dense_rows(&input, cin, &weights, &bias, &mut result, &stop).unwrap_err(), crate::CANCELLED);
+            assert_eq!(
+                dense_rows(&input, cin, &weights, &bias, &mut result, &stop).unwrap_err(),
+                crate::CANCELLED
+            );
             stop.store(false, Ordering::Release);
         }
-        assert_eq!(channel_taps(vec![1.,2.,3.,4.,5.,6.], 2, 3, &stop).unwrap(), [1.,4.,2.,5.,3.,6.]);
+        assert_eq!(
+            channel_taps(vec![1., 2., 3., 4., 5., 6.], 2, 3, &stop).unwrap(),
+            [1., 4., 2., 5., 3., 6.]
+        );
         assert!(channel_taps(vec![1.], 2, 3, &stop).is_err());
     }
 

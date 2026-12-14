@@ -167,8 +167,16 @@ impl LaneBlock {
         Ok(Self {
             dw: Conv::load(index, &format!("{prefix}.dw_t"), dw, stop)?,
             taps: packed::channel_taps(
-                param(index, &format!("{prefix}.{mix}"), "taps", &[c, cfg.offsets.len()], stop)?,
-                c, cfg.offsets.len(), stop,
+                param(
+                    index,
+                    &format!("{prefix}.{mix}"),
+                    "taps",
+                    &[c, cfg.offsets.len()],
+                    stop,
+                )?,
+                c,
+                cfg.offsets.len(),
+                stop,
             )?,
             offsets: cfg.offsets.clone(),
             norm: if grouper {
@@ -204,25 +212,34 @@ impl LaneBlock {
         // Every tap reads the original depthwise result, never a previously
         // mixed lane. Out-of-range pitch is zero, not a circular shift.
         let cost = y.data.len().saturating_mul(self.offsets.len().max(1));
-        parallel::blocks(&mut mixed.data, y.p * y.c, parallel::workers(y.t, cost), |first, frames| {
-            for (i, frame) in frames.chunks_exact_mut(y.p * y.c).enumerate() {
-                let t = first + i;
-                for (p, row) in frame.chunks_exact_mut(y.c).enumerate() {
-                    check(stop)?;
-                    for (k, &offset) in self.offsets.iter().enumerate() {
-                        let Some(q) = p.checked_add_signed(offset as isize).filter(|&q| q < y.p) else { continue; };
-                        let weights = &self.taps[k*y.c..(k+1)*y.c];
-                        for ((v, &source), &w) in row.iter_mut().zip(y.row(t, q)).zip(weights) {
-                            *v += source * w;
+        parallel::blocks(
+            &mut mixed.data,
+            y.p * y.c,
+            parallel::workers(y.t, cost),
+            |first, frames| {
+                for (i, frame) in frames.chunks_exact_mut(y.p * y.c).enumerate() {
+                    let t = first + i;
+                    for (p, row) in frame.chunks_exact_mut(y.c).enumerate() {
+                        check(stop)?;
+                        for (k, &offset) in self.offsets.iter().enumerate() {
+                            let Some(q) =
+                                p.checked_add_signed(offset as isize).filter(|&q| q < y.p)
+                            else {
+                                continue;
+                            };
+                            let weights = &self.taps[k * y.c..(k + 1) * y.c];
+                            for ((v, &source), &w) in row.iter_mut().zip(y.row(t, q)).zip(weights) {
+                                *v += source * w;
+                            }
+                        }
+                        for (v, &source) in row.iter_mut().zip(y.row(t, p)) {
+                            *v += source;
                         }
                     }
-                    for (v, &source) in row.iter_mut().zip(y.row(t, p)) {
-                        *v += source;
-                    }
                 }
-            }
-            Ok(())
-        })?;
+                Ok(())
+            },
+        )?;
         drop(y);
         self.norm.apply(&mut mixed, stop)?;
         let mut hidden = self.pw1.apply(&mixed, stop)?;

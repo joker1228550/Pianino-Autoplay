@@ -183,7 +183,14 @@ impl ConvSpec {
         if self.depthwise() {
             packed::channel_taps(raw, self.cin, taps, stop)
         } else {
-            packed::pack(raw, self.cout, self.cin / self.groups, taps, self.groups, stop)
+            packed::pack(
+                raw,
+                self.cout,
+                self.cin / self.groups,
+                taps,
+                self.groups,
+                stop,
+            )
         }
     }
 
@@ -273,7 +280,8 @@ impl Conv {
         let rank = if one_dimensional { 3 } else { 4 };
         Ok(Self {
             spec,
-            weight: spec.pack_weight(param(index, prefix, "weight", &shape[..rank], stop)?, stop)?,
+            weight: spec
+                .pack_weight(param(index, prefix, "weight", &shape[..rank], stop)?, stop)?,
             bias: param(index, prefix, "bias", &[spec.cout], stop)?,
         })
     }
@@ -319,8 +327,14 @@ impl Conv {
             if point && s.groups == 1 && s.stride == [1, 1] {
                 let start = first * x.p * x.c;
                 let count = block.len() / s.cout * s.cin;
-                return packed::dense_rows(&x.data[start..start + count], s.cin,
-                    &self.weight, &self.bias, block, stop);
+                return packed::dense_rows(
+                    &x.data[start..start + count],
+                    s.cin,
+                    &self.weight,
+                    &self.bias,
+                    block,
+                    stop,
+                );
             }
             for (frame, rows) in block.chunks_exact_mut(op * s.cout).enumerate() {
                 let t = first + frame;
@@ -331,12 +345,19 @@ impl Conv {
                         // One input per channel: transpose the kernel once
                         // and process contiguous channels for each valid tap.
                         for k in 0..kt {
-                            let Some(it) = coordinate(t, k, 0, x.t) else { continue; };
+                            let Some(it) = coordinate(t, k, 0, x.t) else {
+                                continue;
+                            };
                             for j in 0..kp {
-                                let Some(ip) = coordinate(p, j, 1, x.p) else { continue; };
+                                let Some(ip) = coordinate(p, j, 1, x.p) else {
+                                    continue;
+                                };
                                 let tap = (k * kp + j) * s.cin;
-                                for ((v, &a), &w) in row.iter_mut().zip(x.row(it, ip))
-                                    .zip(&self.weight[tap..tap+s.cin]) {
+                                for ((v, &a), &w) in row
+                                    .iter_mut()
+                                    .zip(x.row(it, ip))
+                                    .zip(&self.weight[tap..tap + s.cin])
+                                {
                                     *v += a * w;
                                 }
                             }
@@ -475,7 +496,10 @@ mod parallel_tests {
         for spec in [
             ConvSpec::standard(4, 6, [1, 1], [0, 0]),
             ConvSpec::standard(4, 35, [1, 1], [0, 0]),
-            ConvSpec { stride: [2, 2], ..ConvSpec::standard(4, 19, [1, 1], [0, 0]) },
+            ConvSpec {
+                stride: [2, 2],
+                ..ConvSpec::standard(4, 19, [1, 1], [0, 0])
+            },
             ConvSpec::standard(4, 35, [3, 3], [1, 1]),
             ConvSpec {
                 groups: 2,
@@ -487,8 +511,12 @@ mod parallel_tests {
                 groups: 4,
                 ..ConvSpec::standard(4, 4, [3, 1], [1, 0])
             },
-            ConvSpec { groups: 4, dilation: [2, 1], stride: [2, 1],
-                ..ConvSpec::standard(4, 4, [3, 3], [2, 1]) },
+            ConvSpec {
+                groups: 4,
+                dilation: [2, 1],
+                stride: [2, 1],
+                ..ConvSpec::standard(4, 4, [3, 3], [2, 1])
+            },
         ] {
             spec.validate().unwrap();
             let count = spec.cout * (spec.cin / spec.groups) * spec.kernel[0] * spec.kernel[1];
