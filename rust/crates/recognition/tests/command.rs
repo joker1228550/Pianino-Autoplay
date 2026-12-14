@@ -84,3 +84,18 @@ fn reference_and_cancellation() {
     // It also proves exact restoration without a second graph evaluation.
     assert!(m.recognize(&[f32::NAN], &stop, |_, _| {}).is_err());
 }
+
+#[test]
+fn dettato_graph_check_is_read_only_and_fails_closed_without_pinned_models() {
+    let tmp = Tmp::new("dettato-missing");
+    let keep = tmp.0.join("user.mid");
+    fs::write(&keep, b"user bytes").unwrap();
+    for flag in ["--dettato-check-models", "--dettato-check-graph"] {
+        let result = Command::new(HOST).arg(flag).arg(&tmp.0).output().unwrap();
+        assert_eq!(result.status.code(), Some(1));
+        let stdout = String::from_utf8(result.stdout).unwrap();
+        assert!(!stdout.contains("status=verified"));
+        assert_eq!(fs::read(&keep).unwrap(), b"user bytes");
+        assert_eq!(fs::read_dir(&tmp.0).unwrap().count(), 1);
+    }
+}

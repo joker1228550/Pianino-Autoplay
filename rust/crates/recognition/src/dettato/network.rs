@@ -315,6 +315,16 @@ impl Network {
             stop,
         )?;
         drop(features);
+        self.evaluate_features(x, stop)
+    }
+
+    fn evaluate_features(&self, x: Grid, stop: &AtomicBool) -> Result<Window, String> {
+        check(stop)?;
+        let [_, frames, bins] = x.shape();
+        if bins != frontend::BINS {
+            return Err(INVALID.into());
+        }
+        let frames = frames.div_ceil(2);
         let stem = self.stem.apply(x, stop)?;
         let skip = stem.crop_pitch(self.lanes, stop)?;
         let mut x = self.temporal.down(&skip, stop)?;
@@ -327,11 +337,11 @@ impl Network {
         }
         let hidden = x.crop_pitch(88, stop)?;
         let output = self.head.probabilities(&hidden, stop)?;
-        if output.shape() != [6, transcriber::FRAMES, 88] {
+        if output.shape() != [6, frames, 88] {
             return Err(INVALID.into());
         }
-        let mut probabilities = Vec::with_capacity(transcriber::FRAMES);
-        for t in 0..transcriber::FRAMES {
+        let mut probabilities = Vec::with_capacity(frames);
+        for t in 0..frames {
             check(stop)?;
             let mut frame = [[0.; 88]; 6];
             for p in 0..88 {
@@ -353,11 +363,18 @@ impl Network {
     pub fn maps(&self, pcm: &[f32], stop: &AtomicBool) -> Result<Maps, String> {
         transcriber::average(pcm, stop, |_, input, output| {
             let window = self.window(input, stop)?;
+            if output.len() != window.probabilities.len() {
+                return Err(INVALID.into());
+            }
             output.copy_from_slice(&window.probabilities);
             Ok(())
         })
     }
 }
+
+#[cfg(test)]
+#[path = "network/integrated.rs"]
+mod integrated;
 
 #[cfg(test)]
 mod tests {

@@ -15,7 +15,9 @@ use std::{
 };
 
 const USAGE: &str =
-    "pianino-recognize --basic-pitch MODEL.onnx INPUT.wav NEW.mid [--cancel-file FLAG]";
+    "pianino-recognize --basic-pitch MODEL.onnx INPUT.wav NEW.mid [--cancel-file FLAG]\n\
+     pianino-recognize --dettato-check-models MODELS\n\
+     pianino-recognize --dettato-check-graph MODELS";
 const BUSY: &str = "Файл уже существует или недоступен. Выберите другое имя MIDI";
 
 fn cancelled(stop: &AtomicBool) -> Result<(), String> {
@@ -85,8 +87,9 @@ fn task(model: &Path, input: &Path, output: &Path, stop: &AtomicBool) -> Result<
 fn run() -> Result<u8, String> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     if let [command, root] = args.as_slice()
-        && command == "--dettato-check-models"
+        && (command == "--dettato-check-models" || command == "--dettato-check-graph")
     {
+        let graph = command == "--dettato-check-graph";
         let cancel = AtomicBool::new(false);
         let models = dettato::assets::load(Path::new(root), &cancel)?;
         // Only issue a receipt after all four verified files parse. This
@@ -94,12 +97,22 @@ fn run() -> Result<u8, String> {
         let mut counts = Vec::with_capacity(models.len());
         for model in &models {
             let index = model.tensors(&cancel)?;
+            if graph && model.id == "dettato" {
+                let cfg = dettato::network::Config::from_json(&model.config)?;
+                // Every configured LaneNet parameter must exist with the
+                // correct shape. Do not run the network or write files.
+                dettato::network::Network::load(&cfg, &index, &cancel)?;
+            }
             counts.push((model.id, index.tensor_count(), index.data_bytes()));
         }
         for (id, tensors, bytes) in counts {
             println!("model={id};tensors={tensors};data.bytes={bytes}");
         }
-        println!("status=verified-dettato-containers;inference=none;writes=none");
+        if graph {
+            println!("status=verified-dettato-lanenet;inference=none;writes=none");
+        } else {
+            println!("status=verified-dettato-containers;inference=none;writes=none");
+        }
         return Ok(0);
     }
     if !(args.len() == 4 || args.len() == 6 && args[4] == "--cancel-file")
