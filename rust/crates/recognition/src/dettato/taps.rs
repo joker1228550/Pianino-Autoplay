@@ -146,6 +146,7 @@ pub(super) struct Collector {
     alternate_sum: Vec<f32>,
     samples: usize,
     next_start: usize,
+    stem_ready: bool,
 }
 
 impl Collector {
@@ -167,6 +168,7 @@ impl Collector {
             alternate_sum: vec![0.; frames],
             samples,
             next_start: 0,
+            stem_ready: false,
         })
     }
 
@@ -182,6 +184,89 @@ impl Collector {
         self.observe_mode(start, stem, hidden, workers, stop)
     }
 
+    /// Record the stem before consuming its allocation as the residual
+    /// skip. Only the alternate windows need this particular tap.
+    pub(super) fn observe_stem(
+        &mut self,
+        start: usize,
+        stem: &Grid,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        let work = FRAMES * LANES * self.result.hidden.channels;
+        let workers = fused_taps().then(|| parallel::workers(FRAMES, work));
+        self.observe_stem_mode(start, stem, workers, stop)
+    }
+
+    fn observe_stem_mode(
+        &mut self,
+        start: usize,
+        stem: &Grid,
+        workers: Option<usize>,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        check(stop)?;
+        let c = self.result.hidden.channels;
+        if self.stem_ready
+            || start != self.next_start
+            || start >= self.samples + transcriber::WINDOW / 2
+            || stem.shape()[0] != c
+            || stem.shape()[1] != FRAMES
+            || !(LANES..=96).contains(&stem.shape()[2])
+        {
+            return Err(INVALID.into());
+        }
+        if transcriber::alternate_window(start) {
+            if let Some(workers) = workers {
+                let first_local = (FRAMES / 2).saturating_sub(start / 320);
+                if let Some(first) = transcriber::frame_index(start, first_local, self.all_sum.len())
+                {
+                    let count = (FRAMES - first_local).min(self.all_sum.len() - first);
+                    let stride = LANES * c;
+                    let weights = &self.weights[first_local..first_local + count];
+                    parallel::blocks(
+                        &mut self.result.alternate_stem.data
+                            [first * stride..(first + count) * stride],
+                        stride,
+                        workers,
+                        |offset, rows| {
+                            for (i, frame) in rows.chunks_exact_mut(stride).enumerate() {
+                                check(stop)?;
+                                let local = first_local + offset + i;
+                                let weight = weights[offset + i];
+                                for (p, dst) in frame.chunks_exact_mut(c).enumerate() {
+                                    add_row(dst, stem.row(local, p), weight)?;
+                                }
+                            }
+                            Ok(())
+                        },
+                    )?;
+                }
+            } else {
+                for (local, &weight) in self.weights.iter().enumerate() {
+                    if let Some(frame) = transcriber::frame_index(start, local, self.all_sum.len()) {
+                        self.result
+                            .alternate_stem
+                            .add(frame, local, stem, weight, stop)?;
+                    }
+                }
+            }
+        }
+        check(stop)?;
+        self.stem_ready = true;
+        Ok(())
+    }
+
+    pub(super) fn observe_hidden(
+        &mut self,
+        start: usize,
+        hidden: &Grid,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        let work = FRAMES * LANES * self.result.hidden.channels * 4;
+        let workers = fused_taps().then(|| parallel::workers(FRAMES, work));
+        self.observe_window(start, None, hidden, workers, stop)
+    }
+
     fn observe_mode(
         &mut self,
         start: usize,
@@ -190,14 +275,28 @@ impl Collector {
         workers: Option<usize>,
         stop: &AtomicBool,
     ) -> Result<(), String> {
+        self.observe_window(start, Some(stem), hidden, workers, stop)
+    }
+
+    fn observe_window(
+        &mut self,
+        start: usize,
+        stem: Option<&Grid>,
+        hidden: &Grid,
+        workers: Option<usize>,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
         check(stop)?;
         let channels = self.result.hidden.channels;
         if start != self.next_start
             || start >= self.samples + transcriber::WINDOW / 2
+            || stem.is_none() != self.stem_ready
             || hidden.shape() != [channels, FRAMES, LANES]
-            || stem.shape()[0] != channels
-            || stem.shape()[1] != FRAMES
-            || !(LANES..=96).contains(&stem.shape()[2])
+            || stem.is_some_and(|s| {
+                s.shape()[0] != channels
+                    || s.shape()[1] != FRAMES
+                    || !(LANES..=96).contains(&s.shape()[2])
+            })
         {
             return Err(INVALID.into());
         }
@@ -206,6 +305,7 @@ impl Collector {
         } else {
             self.observe_scalar(start, stem, hidden, stop)?;
         }
+        self.stem_ready = false;
         self.next_start += transcriber::STEP;
         Ok(())
     }
@@ -213,7 +313,7 @@ impl Collector {
     fn observe_scalar(
         &mut self,
         start: usize,
-        stem: &Grid,
+        stem: Option<&Grid>,
         hidden: &Grid,
         stop: &AtomicBool,
     ) -> Result<(), String> {
@@ -228,9 +328,11 @@ impl Collector {
                 self.result
                     .alternate_hidden
                     .add(frame, local, hidden, weight, stop)?;
-                self.result
-                    .alternate_stem
-                    .add(frame, local, stem, weight, stop)?;
+                if let Some(stem) = stem {
+                    self.result
+                        .alternate_stem
+                        .add(frame, local, stem, weight, stop)?;
+                }
                 self.alternate_sum[frame] += weight;
             }
         }
@@ -240,7 +342,7 @@ impl Collector {
     fn observe_fused(
         &mut self,
         start: usize,
-        stem: &Grid,
+        stem: Option<&Grid>,
         hidden: &Grid,
         workers: usize,
         stop: &AtomicBool,
@@ -280,7 +382,9 @@ impl Collector {
                         .enumerate()
                     {
                         add_pair(a, b, hidden.row(local, p), weight)?;
-                        add_row(s, stem.row(local, p), weight)?;
+                        if let Some(stem) = stem {
+                            add_row(s, stem.row(local, p), weight)?;
+                        }
                     }
                 }
                 Ok(())
@@ -315,7 +419,8 @@ impl Collector {
 
     pub(super) fn finish(mut self, stop: &AtomicBool) -> Result<Averaged, String> {
         check(stop)?;
-        if self.next_start < self.samples + transcriber::WINDOW / 2
+        if self.stem_ready
+            || self.next_start < self.samples + transcriber::WINDOW / 2
             || self.all_sum.iter().any(|&w| w <= 0.)
             || self.alternate_sum.iter().any(|&w| w <= 0.)
         {
@@ -425,6 +530,43 @@ mod tests {
                 .unwrap_err(),
             crate::CANCELLED
         );
+    }
+
+    #[test]
+    fn streamed_stem_matches_combined_taps_and_refuses_incomplete_window() {
+        let stop = AtomicBool::new(false);
+        for samples in [1, 101000, 400000] {
+            let mut combined = Collector::new(samples, 3, &stop).unwrap();
+            let mut streamed =
+                [None, Some(1), Some(4)].map(|_| Collector::new(samples, 3, &stop).unwrap());
+            for (j, start) in transcriber::starts(samples).enumerate() {
+                let stem = grid(j, true, &stop);
+                let hidden = grid(j, false, &stop);
+                combined
+                    .observe_mode(start, &stem, &hidden, None, &stop)
+                    .unwrap();
+                for (c, workers) in streamed.iter_mut().zip([None, Some(1), Some(4)]) {
+                    c.observe_stem_mode(start, &stem, workers, &stop).unwrap();
+                    c.observe_window(start, None, &hidden, workers, &stop)
+                        .unwrap();
+                }
+            }
+            let expected = combined.finish(&stop).unwrap();
+            for c in streamed {
+                let got = c.finish(&stop).unwrap();
+                assert_eq!(expected.hidden.data, got.hidden.data);
+                assert_eq!(expected.alternate_hidden.data, got.alternate_hidden.data);
+                assert_eq!(expected.alternate_stem.data, got.alternate_stem.data);
+            }
+        }
+        let mut c = Collector::new(1, 3, &stop).unwrap();
+        let stem = grid(0, true, &stop);
+        let hidden = grid(0, false, &stop);
+        assert!(c.observe_hidden(0, &hidden, &stop).is_err());
+        c.observe_stem(0, &stem, &stop).unwrap();
+        assert!(c.observe_stem(0, &stem, &stop).is_err());
+        assert!(c.observe(0, &stem, &hidden, &stop).is_err());
+        assert!(c.finish(&stop).is_err());
     }
 
     #[test]

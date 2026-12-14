@@ -148,6 +148,32 @@ fn full_lanenet_with_all_operator_types_matches_torch_cpu_at_selected_lanes() {
     let net = Network::load(&config, &index, &stop).unwrap();
     let x = Grid::from_ctp(2, 5, 288, &vals(2880, 1, false), &stop).unwrap();
     let w = net.evaluate_features(x, &stop).unwrap();
+    let x = Grid::from_ctp(2, 5, 288, &vals(2880, 1, false), &stop).unwrap();
+    let (stem, frames) = net.stem_features(x, &stop).unwrap();
+    assert!(
+        stem.values()
+            .iter()
+            .zip(w.stem.values())
+            .all(|(a, b)| a.to_bits() == b.to_bits())
+    );
+    let skip = stem.into_crop_pitch(net.lanes, &stop).unwrap();
+    let (hidden, probabilities) = net.finish_window(skip, frames, true, &stop).unwrap();
+    assert_eq!(hidden.shape(), w.hidden.shape());
+    assert!(
+        hidden
+            .values()
+            .iter()
+            .zip(w.hidden.values())
+            .all(|(a, b)| a.to_bits() == b.to_bits())
+    );
+    assert!(
+        probabilities
+            .iter()
+            .flatten()
+            .flatten()
+            .zip(w.probabilities.iter().flatten().flatten())
+            .all(|(a, b)| a.to_bits() == b.to_bits())
+    );
     assert_eq!(w.stem.shape(), [4, 3, 96]);
     assert_eq!(w.hidden.shape(), [4, 3, 88]);
     assert_eq!(w.probabilities.len(), 3);
@@ -192,4 +218,27 @@ fn full_lanenet_with_all_operator_types_matches_torch_cpu_at_selected_lanes() {
         close(&actual, &expected);
     }
     assert!(net.window(&[0.; 16], &stop).is_err());
+}
+
+#[test]
+fn consuming_pitch_crop_matches_copy_without_new_allocation() {
+    let stop = AtomicBool::new(false);
+    for (t, p, wanted) in [(1, 1, 1), (3, 96, 88), (5, 19, 7), (7, 4, 1)] {
+        let mut grid = Grid::from_ctp(4, t, p, &vals(4 * t * p, 9, false), &stop).unwrap();
+        for v in grid.data.iter_mut().step_by(13) {
+            *v = -0.;
+        }
+        let expected = grid.crop_pitch(wanted, &stop).unwrap();
+        let allocation = grid.data.as_ptr();
+        let compact = grid.into_crop_pitch(wanted, &stop).unwrap();
+        assert_eq!(allocation, compact.data.as_ptr());
+        assert_eq!(compact.shape(), expected.shape());
+        assert!(
+            compact
+                .values()
+                .iter()
+                .zip(expected.values())
+                .all(|(a, b)| a.to_bits() == b.to_bits())
+        );
+    }
 }

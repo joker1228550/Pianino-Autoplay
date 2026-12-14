@@ -84,6 +84,11 @@ pub fn cpu_tap_fused() -> bool {
     taps::fused_taps()
 }
 
+/// Save the stem tap before reusing its owned grid.
+pub fn cpu_stem_stream() -> bool {
+    network::stream_stem()
+}
+
 /// CPU dispatch receipt: measured medians are the sum of the two
 /// representative dense shapes, three executions per paired trial.
 #[derive(Clone, Copy, Debug)]

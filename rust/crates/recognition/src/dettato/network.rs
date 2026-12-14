@@ -38,6 +38,11 @@ pub(super) fn timed<T>(
 
 const HEADS: [&str; 6] = ["onset", "frame", "offset", "onset2", "frame2", "offset2"];
 
+pub(super) fn stream_stem() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_STEM_STREAM").as_deref() != Ok("0"))
+}
+
 #[derive(Debug, Clone)]
 pub struct Config {
     c: usize,
@@ -341,6 +346,10 @@ impl Network {
     /// Exactly 8 seconds of already retuned 16 kHz mono PCM, including
     /// explicit zero padding supplied by the existing window scheduler.
     pub fn window(&self, pcm: &[f32], stop: &AtomicBool) -> Result<Window, String> {
+        self.evaluate_features(self.window_features(pcm, stop)?, stop)
+    }
+
+    fn window_features(&self, pcm: &[f32], stop: &AtomicBool) -> Result<Grid, String> {
         check(stop)?;
         if pcm.len() != transcriber::WINDOW {
             return Err(INVALID.into());
@@ -353,11 +362,10 @@ impl Network {
             features.log_power(),
             stop,
         )?;
-        drop(features);
-        self.evaluate_features(x, stop)
+        Ok(x)
     }
 
-    fn evaluate_features(&self, x: Grid, stop: &AtomicBool) -> Result<Window, String> {
+    fn stem_features(&self, x: Grid, stop: &AtomicBool) -> Result<(Grid, usize), String> {
         check(stop)?;
         let [_, frames, bins] = x.shape();
         if bins != frontend::BINS {
@@ -365,7 +373,27 @@ impl Network {
         }
         let frames = frames.div_ceil(2);
         let stem = timed("stem", || self.stem.apply(x, stop))?;
+        Ok((stem, frames))
+    }
+
+    fn evaluate_features(&self, x: Grid, stop: &AtomicBool) -> Result<Window, String> {
+        let (stem, frames) = self.stem_features(x, stop)?;
         let skip = stem.crop_pitch(self.lanes, stop)?;
+        let (hidden, probabilities) = self.finish_window(skip, frames, false, stop)?;
+        Ok(Window {
+            stem,
+            hidden,
+            probabilities,
+        })
+    }
+
+    fn finish_window(
+        &self,
+        skip: Grid,
+        frames: usize,
+        compact: bool,
+        stop: &AtomicBool,
+    ) -> Result<(Grid, Vec<Frame>), String> {
         let mut x = timed("down", || self.temporal.down(&skip, stop))?;
         for (i, layer) in self.layers.iter().enumerate() {
             x = timed(format_args!("layer_{i}_{}", layer.kind()), || {
@@ -376,7 +404,11 @@ impl Network {
         for (i, layer) in self.refine.iter().enumerate() {
             x = timed(format_args!("refine_{i}"), || layer.apply(x, stop))?;
         }
-        let hidden = x.crop_pitch(88, stop)?;
+        let hidden = if compact {
+            x.into_crop_pitch(88, stop)?
+        } else {
+            x.crop_pitch(88, stop)?
+        };
         let output = timed("head", || self.head.probabilities(&hidden, stop))?;
         if output.shape() != [6, frames, 88] {
             return Err(INVALID.into());
@@ -392,11 +424,7 @@ impl Network {
             }
             probabilities.push(frame);
         }
-        Ok(Window {
-            stem,
-            hidden,
-            probabilities,
-        })
+        Ok((hidden, probabilities))
     }
 
     /// The evidence and grouper taps share exactly the same windows as
@@ -408,14 +436,29 @@ impl Network {
     ) -> Result<(Maps, super::taps::Averaged), String> {
         let mut collector = super::taps::Collector::new(pcm.len(), self.channels, stop)?;
         let maps = transcriber::average(pcm, stop, |start, input, output| {
-            let window = self.window(input, stop)?;
-            if output.len() != window.probabilities.len() {
-                return Err(INVALID.into());
+            if stream_stem() {
+                let (stem, frames) = self.stem_features(self.window_features(input, stop)?, stop)?;
+                // Save only the required half tap, then reuse the full
+                // stem allocation as the skip and eventually the hidden
+                // grid. No simultaneously live duplicate of either.
+                timed("tap_stem", || collector.observe_stem(start, &stem, stop))?;
+                let skip = stem.into_crop_pitch(self.lanes, stop)?;
+                let (hidden, probabilities) = self.finish_window(skip, frames, true, stop)?;
+                if output.len() != probabilities.len() {
+                    return Err(INVALID.into());
+                }
+                timed("tap_accumulate", || collector.observe_hidden(start, &hidden, stop))?;
+                output.copy_from_slice(&probabilities);
+            } else {
+                let window = self.window(input, stop)?;
+                if output.len() != window.probabilities.len() {
+                    return Err(INVALID.into());
+                }
+                timed("tap_accumulate", || {
+                    collector.observe(start, &window.stem, &window.hidden, stop)
+                })?;
+                output.copy_from_slice(&window.probabilities);
             }
-            timed("tap_accumulate", || {
-                collector.observe(start, &window.stem, &window.hidden, stop)
-            })?;
-            output.copy_from_slice(&window.probabilities);
             Ok(())
         })?;
         Ok((maps, timed("tap_finish", || collector.finish(stop))?))

@@ -135,6 +135,29 @@ impl Grid {
         Ok(out)
     }
 
+    /// Consume the owned grid and compact leading pitch lanes in place.
+    /// The old capacity stays reserved, but no second float grid is
+    /// allocated. Earlier rows never overwrite unread later rows.
+    pub(super) fn into_crop_pitch(mut self, p: usize, stop: &AtomicBool) -> Result<Self, String> {
+        check(stop)?;
+        if p == 0 || p > self.p {
+            return Err(INVALID.into());
+        }
+        if p != self.p {
+            let old_stride = self.p * self.c;
+            let stride = p * self.c;
+            for t in 0..self.t {
+                check(stop)?;
+                let start = t * old_stride;
+                self.data.copy_within(start..start + stride, t * stride);
+            }
+            self.data.truncate(self.t * stride);
+            self.p = p;
+        }
+        check(stop)?;
+        Ok(self)
+    }
+
     pub(super) fn activate(
         &mut self,
         f: impl Fn(f32) -> f32,

@@ -8,11 +8,13 @@ By default only single-context excerpts are accepted; --long explicitly
 stages full compositions for evaluate-long, with no network or artifact upload.
 """
 import argparse
+from contextlib import ExitStack
 from hashlib import sha256
 import json
 import math
 from pathlib import Path
 import re
+import struct
 import tempfile
 import wave
 
@@ -20,6 +22,7 @@ from dettato_eval import (LOCK, digest, pinned_files, require, verify_file,
                           verify_models, write_json, read_json)
 
 SCHEMA = "pianino-dettato-local-corpus-v1"
+STEM_SCHEMA = "pianino-dettato-stem-mix-v1"
 MAX_CASES = 64
 MAX_SECONDS = 16
 MAX_LONG_SECONDS = 1800
@@ -162,6 +165,120 @@ def prepare(work, models, manifest, long=False):
           "full compositions" if long else "single-context cases")
 
 
+def mix_stems(manifest, output, long=False):
+    """Build an annotated source from aligned, independently labelled stems.
+
+    No source separation, resampling, normalisation or generated labels.
+    The supplied provenance/annotation is a caller assertion, not verified
+    physical instrument identity. Never send source material to CI.
+    """
+    require(not output.exists() and not output.is_symlink(), "Use a new mix destination")
+    require(manifest.is_file() and not manifest.is_symlink()
+            and manifest.stat().st_size<=32*1024*1024, "Invalid stem manifest")
+    manifest_sha = digest(manifest)
+    data = read_json(manifest)
+    require(digest(manifest)==manifest_sha, "Stem manifest changed while reading")
+    require(isinstance(data,dict) and set(data)=={
+        "schema","id","kind","provenance","annotation","stems"}
+        and data["schema"]==STEM_SCHEMA, "Unknown stem manifest schema")
+    name = data["id"]
+    require(isinstance(name,str) and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}",name),
+            "Invalid mix ID")
+    require(data["kind"] in ("recorded","sampled-render"), "Declare source kind")
+    provenance = description(data["provenance"],"mix provenance")
+    annotation = description(data["annotation"],"independent annotation")
+    stems = data["stems"]
+    require(isinstance(stems,list) and 2<=len(stems)<=8, "Use 2–8 aligned stems")
+    paths, hashes, gains, truth, sources = [], set(), [], [], []
+    geometry = None
+    total_bytes = 0
+    groups = set()
+    for stem in stems:
+        require(isinstance(stem,dict) and set(stem)=={
+            "file","source_sha256","gain_permille","truth"}, "Invalid stem fields")
+        filename = stem["file"]
+        require(isinstance(filename,str) and Path(filename).name==filename
+                and "/" not in filename and chr(92) not in filename
+                and filename.lower().endswith(".wav"), "Use a local WAV basename")
+        path = manifest.parent/filename
+        checksum = stem["source_sha256"]
+        require(isinstance(checksum,str) and re.fullmatch(r"[0-9a-f]{64}",checksum)
+                and checksum not in hashes and path not in paths, "Duplicate or invalid stem")
+        size,rate,duration = wav_geometry(path,long)
+        total_bytes += size
+        require(total_bytes<=MAX_TOTAL_BYTES and digest(path)==checksum, "Stem budget or SHA mismatch")
+        with wave.open(str(path),"rb") as f:
+            require(f.getnchannels()==1, "Stem mixing requires mono PCM16")
+            observed = (f.getframerate(),f.getnframes())
+        require(geometry is None or geometry==observed, "Stem clocks are not aligned")
+        geometry = observed
+        gain = stem["gain_permille"]
+        require(type(gain) is int and 1<=gain<=1000, "Invalid fixed stem gain")
+        valid_truth(stem["truth"],duration)
+        group = {(n["drum"],n["program"]) for n in stem["truth"]}
+        require(len(group)==1 and not group.intersection(groups),
+                "Each stem needs one distinct independently labelled program or drum group")
+        groups.update(group)
+        paths.append(path)
+        hashes.add(checksum)
+        gains.append(gain)
+        truth.extend(stem["truth"])
+        sources.append(dict(file=filename,source_sha256=checksum,bytes=size,
+                            gain_permille=gain,notes=len(stem["truth"])))
+    require(sum(gains)<=1000, "Total gain must be at most 1000 permille; no clipping")
+    require(sum(not drum for drum,_ in groups)>=2, "Need two distinct pitched program labels")
+    rate,frames = geometry
+    valid_truth(truth,frames/rate)
+    truth.sort(key=lambda n:(n["on"],n["drum"],n["program"],n["pitch"],n["off"],n["velocity"]))
+    require(digest(manifest)==manifest_sha, "Stem manifest changed before mixing")
+    output.mkdir()
+    pending = output/(name+".pending.wav")
+    target = output/(name+".wav")
+
+    def scaled(value):
+        # Integer nearest, ties to even, including negative PCM samples.
+        quotient,remainder = divmod(value,1000)
+        return quotient+int(remainder>500 or remainder==500 and quotient%2!=0)
+
+    peak = 0
+    with ExitStack() as stack:
+        readers = [stack.enter_context(wave.open(str(path),"rb")) for path in paths]
+        stream = stack.enter_context(pending.open("xb"))
+        writer = stack.enter_context(wave.open(stream,"wb"))
+        writer.setparams((1,2,rate,0,"NONE","not compressed"))
+        for reader in readers:
+            require((reader.getnchannels(),reader.getsampwidth(),reader.getframerate(),
+                     reader.getnframes(),reader.getcomptype())==(1,2,rate,frames,"NONE"),
+                    "Stem geometry changed")
+        left = frames
+        while left:
+            count = min(left,8192)
+            raw = [reader.readframes(count) for reader in readers]
+            require(all(len(block)==count*2 for block in raw), "Truncated stem")
+            chunks = [struct.unpack("<"+"h"*count,block) for block in raw]
+            out = [scaled(sum(v*g for v,g in zip(values,gains))) for values in zip(*chunks)]
+            require(all(-32768<=v<=32767 for v in out), "Clipping is not allowed")
+            peak = max(peak,max(map(abs,out),default=0))
+            writer.writeframesraw(struct.pack("<"+"h"*count,*out))
+            left -= count
+    require(digest(manifest)==manifest_sha and all(digest(path)==row["source_sha256"]
+            for path,row in zip(paths,sources)), "Source or manifest changed during mixing")
+    require(wav_geometry(pending,long)[1:]==(rate,frames/rate), "Mixed WAV clock changed")
+    require(not target.exists(), "Mix target already exists")
+    pending.rename(target)
+    checksum = digest(target)
+    result = dict(id=name,file=target.name,source_sha256=checksum,kind=data["kind"],
+                  provenance=provenance,annotation=annotation,truth=truth)
+    write_json(output/"mix-receipt.json",dict(schema=STEM_SCHEMA,manifest_sha256=manifest_sha,
+        source_kind_declared=data["kind"],source_files=sources,rate=rate,frames=frames,
+        peak_pcm16=peak,total_gain_permille=sum(gains),source_sha256=checksum,
+        program_groups=[dict(drum=drum,program=program) for drum,program in sorted(groups)],
+        resampled=False,normalised=False,labels_generated=False,real_recordings_accepted=False))
+    write_json(output/"corpus.json",dict(schema=SCHEMA,cases=[result]))
+    read_manifest(output/"corpus.json",long)
+    print("M1_DETTATO_LOCAL_STEM_MIX",name,len(stems),"stems",len(truth),"annotated notes")
+
+
 def self_test():
     from dettato_eval import fixture, note
     with tempfile.TemporaryDirectory() as temp:
@@ -227,12 +344,58 @@ def self_test():
             pass
         else:
             raise AssertionError("Short WAV accepted by full-composition staging")
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        def stem(name,samples,program):
+            path = root/(name+".wav")
+            with wave.open(str(path),"wb") as w:
+                w.setparams((1,2,8000,0,"NONE","not compressed"))
+                w.writeframes(struct.pack("<"+"h"*len(samples),*samples))
+            return dict(file=path.name,source_sha256=digest(path),gain_permille=500,
+                        truth=[note(.1,.4,60+program%12,program=program)])
+        a = stem("a",[1,-1,3,-3]*2000,0)
+        b = stem("b",[0,0,2,-2]*2000,71)
+        data = dict(schema=STEM_SCHEMA,id="mix-test",kind="sampled-render",
+                    provenance="synthetic unit fixture",annotation="independent unit annotation",
+                    stems=[a,b])
+        manifest = root/"stems.json"
+        def save(obj):
+            manifest.write_text(json.dumps(obj),encoding="utf-8")
+        save(data)
+        output = root/"mix"
+        mix_stems(manifest,output)
+        with wave.open(str(output/"mix-test.wav"),"rb") as w:
+            assert struct.unpack("<4h",w.readframes(4))==(0,0,2,-2)
+        row = read_manifest(output/"corpus.json")[0][2]
+        assert row["seconds"]==1. and {n["program"] for n in row["truth"]}=={0,71}
+        for bad in (dict(data,stems=[a,dict(b,gain_permille=501)]),
+                    dict(data,stems=[a,dict(b,source_sha256="0"*64)]),
+                    dict(data,stems=[a,dict(b,truth=[note(.1,.4,60)])]),
+                    dict(data,stems=[a,dict(b,file="../b.wav")]),
+                    dict(data,stems=[a,a])):
+            save(bad)
+            try:
+                mix_stems(manifest,root/"bad")
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("Invalid stem mix accepted")
+            assert not (root/"bad"/"corpus.json").exists()
+        save(data)
+        try:
+            mix_stems(manifest,output)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Existing mix overwritten")
+        assert digest(root/a["file"])==a["source_sha256"]
+        assert digest(root/b["file"])==b["source_sha256"]
     print("M1_DETTATO_LOCAL_CORPUS_SELF_TEST_PASS")
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action", choices=("self-test", "prepare"))
+    p.add_argument("action", choices=("self-test", "prepare", "mix-stems"))
     p.add_argument("--work", type=Path)
     p.add_argument("--models", type=Path)
     p.add_argument("--manifest", type=Path)
@@ -240,6 +403,10 @@ def main():
     a = p.parse_args()
     if a.action == "self-test":
         self_test()
+    elif a.action == "mix-stems":
+        require(a.work is not None and a.manifest is not None and a.models is None,
+                "Specify --manifest and a new --work, not --models")
+        mix_stems(a.manifest.absolute(),a.work.absolute(),a.long)
     else:
         require(all(x is not None for x in (a.work, a.models, a.manifest)), "Specify all three paths")
         prepare(a.work.absolute(), a.models.absolute(), a.manifest.absolute(), a.long)
