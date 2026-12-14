@@ -16,7 +16,7 @@ pub struct Grid {
 }
 
 fn elements(c: usize, t: usize, p: usize) -> Result<usize, String> {
-    if !(1..=MAX_CHANNELS).contains(&c) || !(1..=2500).contains(&t) || !(1..=288).contains(&p) {
+    if !(1..=MAX_CHANNELS).contains(&c) || !(1..=2550).contains(&t) || !(1..=288).contains(&p) {
         return Err(INVALID.into());
     }
     c.checked_mul(t)
@@ -161,7 +161,7 @@ impl ConvSpec {
             || self.cin % self.groups != 0
             || self.cout % self.groups != 0
             || self.kernel.iter().any(|n| !(1..=15).contains(n))
-            || self.stride.iter().any(|n| !(1..=4).contains(n))
+            || self.stride.iter().any(|n| !(1..=15).contains(n))
             || self.dilation.iter().any(|n| !(1..=16).contains(n))
             || self.padding.iter().any(|&n| n > 120)
         {

@@ -13,7 +13,6 @@ use std::sync::atomic::AtomicBool;
 const MAX_CHANNELS: usize = 1024;
 const MAX_PROJECTION: usize = 3072;
 const MAX_SEQUENCE: usize = 400;
-const REL_POSITIONS: usize = 255;
 
 fn width(c: usize) -> Result<(), String> {
     if (1..=MAX_CHANNELS).contains(&c) {
@@ -104,21 +103,45 @@ impl Linear {
     }
 }
 
-struct LayerNorm {
+pub(super) struct LayerNorm {
     scale: Vec<f32>,
     bias: Vec<f32>,
+    epsilon: f64,
 }
 
 impl LayerNorm {
-    fn load(index: &Index<'_>, name: &str, c: usize, stop: &AtomicBool) -> Result<Self, String> {
+    pub(super) fn load(
+        index: &Index<'_>,
+        name: &str,
+        c: usize,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        Self::named(index, name, c, false, stop)
+    }
+
+    /// Grouper LayerNorm2d has w/b and epsilon 1e-6, whereas
+    /// standard nn.LayerNorm uses weight/bias and epsilon 1e-5.
+    pub(super) fn named(
+        index: &Index<'_>,
+        name: &str,
+        c: usize,
+        lane_norm: bool,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
         width(c)?;
+        let (w, b, epsilon) = if lane_norm {
+            ("w", "b", 1e-6)
+        } else {
+            ("weight", "bias", 1e-5)
+        };
         Ok(Self {
-            scale: param(index, name, "weight", &[c], stop)?,
-            bias: param(index, name, "bias", &[c], stop)?,
+            scale: param(index, name, w, &[c], stop)?,
+            bias: param(index, name, b, &[c], stop)?,
+            epsilon,
         })
     }
 
-    fn apply(&self, x: &[f32], dst: &mut [f32]) -> Result<(), String> {
+    pub(super) fn apply(&self, x: &[f32], dst: &mut [f32]) -> Result<(), String> {
         if x.len() != self.scale.len() || x.len() != dst.len() {
             return Err(INVALID.into());
         }
@@ -129,7 +152,7 @@ impl LayerNorm {
             .map(|&v| (f64::from(v) - mean).powi(2))
             .sum::<f64>()
             / n;
-        let inv = (var + 1e-5).sqrt().recip();
+        let inv = (var + self.epsilon).sqrt().recip();
         for (i, (&v, out)) in x.iter().zip(dst).enumerate() {
             *out = ((f64::from(v) - mean) * inv) as f32 * self.scale[i] + self.bias[i];
             if !out.is_finite() {
@@ -154,13 +177,18 @@ pub struct Attention {
     output: Linear,
     gamma: Vec<f32>,
     bias: Vec<f32>,
+    pitch_lanes: usize,
 }
 
 fn rope(row: &mut [f32], pos: usize) {
+    rope_position(row, pos as f32);
+}
+
+fn rope_position(row: &mut [f32], pos: f32) {
     let half = row.len() / 2;
     for i in 0..half {
         let freq = 1. / 10_000f32.powf(i as f32 / half as f32);
-        let (s, c) = (pos as f32 * freq).sin_cos();
+        let (s, c) = (pos * freq).sin_cos();
         let (a, b) = (row[i], row[half + i]);
         row[i] = a * c - b * s;
         row[half + i] = a * s + b * c;
@@ -176,8 +204,30 @@ impl Attention {
         axis: Axis,
         stop: &AtomicBool,
     ) -> Result<Self, String> {
+        Self::load_with_lanes(index, prefix, c, heads, axis, 128, stop)
+    }
+
+    pub(super) fn load_pitch_lanes(
+        index: &Index<'_>,
+        prefix: &str,
+        c: usize,
+        lanes: usize,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        Self::load_with_lanes(index, prefix, c, 4, Axis::Pitch, lanes, stop)
+    }
+
+    fn load_with_lanes(
+        index: &Index<'_>,
+        prefix: &str,
+        c: usize,
+        heads: usize,
+        axis: Axis,
+        pitch_lanes: usize,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
         width(c)?;
-        if heads == 0 || heads > 32 || c % heads != 0 {
+        if heads == 0 || heads > 32 || c % heads != 0 || !(1..=128).contains(&pitch_lanes) {
             return Err(INVALID.into());
         }
         Ok(Self {
@@ -188,10 +238,11 @@ impl Attention {
             output: Linear::load(index, &format!("{prefix}.out"), c, c, stop)?,
             gamma: param(index, prefix, "gamma", &[c], stop)?,
             bias: if axis == Axis::Pitch {
-                param(index, prefix, "rel_bias", &[heads, REL_POSITIONS], stop)?
+                param(index, prefix, "rel_bias", &[heads, 2 * pitch_lanes - 1], stop)?
             } else {
                 Vec::new()
             },
+            pitch_lanes,
         })
     }
 
@@ -202,7 +253,7 @@ impl Attention {
             Axis::Time => (x.p, x.t),
             Axis::Pitch => (x.t, x.p),
         };
-        if c != self.gamma.len() || len > MAX_SEQUENCE || (self.axis == Axis::Pitch && len > 128) {
+        if c != self.gamma.len() || len > MAX_SEQUENCE || (self.axis == Axis::Pitch && len > self.pitch_lanes) {
             return Err(INVALID.into());
         }
         let d = c / self.heads;
@@ -247,7 +298,7 @@ impl Attention {
                             .sum::<f32>()
                             * scale;
                         if self.axis == Axis::Pitch {
-                            s += self.bias[h * REL_POSITIONS + (j + 127 - i)];
+                            s += self.bias[h * (2 * self.pitch_lanes - 1) + (j + self.pitch_lanes - 1 - i)];
                         }
                         if !s.is_finite() {
                             return Err(INVALID.into());
@@ -278,6 +329,143 @@ impl Attention {
         }
         x.finite(stop)?;
         Ok(x)
+    }
+}
+
+pub(super) struct NoteBlock {
+    heads: usize,
+    d: usize,
+    ff: usize,
+    ln1: LayerNorm,
+    qkv: Linear,
+    output: Linear,
+    ln2: LayerNorm,
+    up: Linear,
+    down: Linear,
+}
+
+impl NoteBlock {
+    pub(super) fn load(
+        index: &Index<'_>,
+        prefix: &str,
+        d: usize,
+        heads: usize,
+        ff: usize,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        width(d)?;
+        if heads == 0 || heads > 32 || d % heads != 0 || !(1..=1536).contains(&ff) {
+            return Err(INVALID.into());
+        }
+        Ok(Self {
+            heads,
+            d,
+            ff,
+            ln1: LayerNorm::load(index, &format!("{prefix}.ln1"), d, stop)?,
+            qkv: Linear::load(index, &format!("{prefix}.qkv"), d, 3 * d, stop)?,
+            output: Linear::load(index, &format!("{prefix}.o"), d, d, stop)?,
+            ln2: LayerNorm::load(index, &format!("{prefix}.ln2"), d, stop)?,
+            up: Linear::load(index, &format!("{prefix}.ff.0"), d, ff, stop)?,
+            down: Linear::load(index, &format!("{prefix}.ff.2"), ff, d, stop)?,
+        })
+    }
+
+    /// All entries are real tokens, including the source's explicit
+    /// repetitions for short windows. Padding tokens are never inserted.
+    pub(super) fn apply(
+        &self,
+        x: &mut [f32],
+        pos: &[f32],
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        check(stop)?;
+        let (n, c) = (pos.len(), self.d);
+        if !(1..=4096).contains(&n)
+            || x.len() != n * c
+            || !pos.iter().all(|v| v.is_finite())
+        {
+            return Err(INVALID.into());
+        }
+        let d = c / self.heads;
+        let scale = (d as f32).sqrt().recip();
+        let mut qkv = vec![0.; n * 3 * c];
+        let mut normal = vec![0.; c];
+        for ((src, row), &position) in x
+            .chunks_exact(c)
+            .zip(qkv.chunks_exact_mut(3 * c))
+            .zip(pos)
+        {
+            check(stop)?;
+            self.ln1.apply(src, &mut normal)?;
+            self.qkv.apply(&normal, row, stop)?;
+            for h in 0..self.heads {
+                let k = h * d;
+                rope_position(&mut row[k..k + d], position);
+                rope_position(&mut row[c + k..c + k + d], position);
+            }
+        }
+        // Stream one query and one head. No N x N allocation.
+        let mut scores = vec![0.; n];
+        let mut joined = vec![0.; c];
+        let mut residual = vec![0.; c];
+        let mut hidden = vec![0.; self.ff];
+        for (i, row) in x.chunks_exact_mut(c).enumerate() {
+            check(stop)?;
+            for h in 0..self.heads {
+                let k = h * d;
+                let q = &qkv[i * 3 * c + k..i * 3 * c + k + d];
+                let mut max = f32::NEG_INFINITY;
+                for (j, score) in scores.iter_mut().enumerate() {
+                    if j % 128 == 0 {
+                        check(stop)?;
+                    }
+                    let start = j * 3 * c + c + k;
+                    *score = q
+                        .iter()
+                        .zip(&qkv[start..start + d])
+                        .map(|(&a, &b)| a * b)
+                        .sum::<f32>()
+                        * scale;
+                    if !score.is_finite() {
+                        return Err(INVALID.into());
+                    }
+                    max = max.max(*score);
+                }
+                let mut total = 0.;
+                for s in &mut scores {
+                    *s = (*s - max).exp();
+                    total += *s;
+                }
+                let dst = &mut joined[k..k + d];
+                dst.fill(0.);
+                for (j, &score) in scores.iter().enumerate() {
+                    if j % 128 == 0 {
+                        check(stop)?;
+                    }
+                    let start = j * 3 * c + 2 * c + k;
+                    for (a, &b) in dst.iter_mut().zip(&qkv[start..start + d]) {
+                        *a += (score / total) * b;
+                    }
+                }
+            }
+            self.output.apply(&joined, &mut residual, stop)?;
+            for (a, &b) in row.iter_mut().zip(&residual) {
+                *a += b;
+            }
+            self.ln2.apply(row, &mut normal)?;
+            self.up.apply(&normal, &mut hidden, stop)?;
+            for v in &mut hidden {
+                *v = super::nn::gelu(*v);
+            }
+            self.down.apply(&hidden, &mut residual, stop)?;
+            for (a, &b) in row.iter_mut().zip(&residual) {
+                *a += b;
+                if !a.is_finite() {
+                    return Err(INVALID.into());
+                }
+            }
+        }
+        check(stop)
     }
 }
 

@@ -215,6 +215,10 @@ pub struct Config {
 }
 
 impl Config {
+    pub fn window_seconds(self) -> f64 {
+        self.window
+    }
+
     pub fn from_json(bytes: &[u8]) -> Result<Self, String> {
         if bytes.len() > 16384 {
             return Err(INVALID.into());

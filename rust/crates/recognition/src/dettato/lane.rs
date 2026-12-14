@@ -6,6 +6,7 @@
 use super::{
     INVALID, check,
     nn::{Conv, ConvSpec, Norm, gelu, param, sigmoid},
+    sequence::LayerNorm,
     tensors::Index,
 };
 use std::sync::atomic::AtomicBool;
@@ -87,10 +88,32 @@ pub struct LaneBlock {
     dw: Conv,
     taps: Vec<f32>,
     offsets: Vec<i32>,
-    norm: Norm,
+    norm: BlockNorm,
     pw1: Conv,
     pw2: Conv,
     gamma: Vec<f32>,
+}
+
+enum BlockNorm {
+    Batch(Norm),
+    Layer(LayerNorm),
+}
+
+impl BlockNorm {
+    fn apply(&self, x: &mut Grid, stop: &AtomicBool) -> Result<(), String> {
+        match self {
+            Self::Batch(norm) => norm.apply(x, stop),
+            Self::Layer(norm) => {
+                let mut row = vec![0.; x.c];
+                for src in x.data.chunks_exact_mut(x.c) {
+                    check(stop)?;
+                    norm.apply(src, &mut row)?;
+                    src.copy_from_slice(&row);
+                }
+                x.finite(stop)
+            }
+        }
+    }
 }
 
 impl LaneBlock {
@@ -100,6 +123,25 @@ impl LaneBlock {
         index: &Index<'_>,
         prefix: &str,
         cfg: &BlockConfig,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        Self::load_kind(index, prefix, cfg, false, stop)
+    }
+
+    pub(super) fn load_grouper(
+        index: &Index<'_>,
+        prefix: &str,
+        cfg: &BlockConfig,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        Self::load_kind(index, prefix, cfg, true, stop)
+    }
+
+    fn load_kind(
+        index: &Index<'_>,
+        prefix: &str,
+        cfg: &BlockConfig,
+        grouper: bool,
         stop: &AtomicBool,
     ) -> Result<Self, String> {
         check(stop)?;
@@ -120,17 +162,28 @@ impl LaneBlock {
             dilation: [cfg.dilation, 1],
             ..ConvSpec::standard(c, c, [cfg.kernel, 1], [cfg.kernel / 2 * cfg.dilation, 0])
         };
+        let mix = if grouper { "pm" } else { "pmix" };
         Ok(Self {
             dw: Conv::load(index, &format!("{prefix}.dw_t"), dw, stop)?,
             taps: param(
                 index,
-                &format!("{prefix}.pmix"),
+                &format!("{prefix}.{mix}"),
                 "taps",
                 &[c, cfg.offsets.len()],
                 stop,
             )?,
             offsets: cfg.offsets.clone(),
-            norm: Norm::load(index, &format!("{prefix}.norm"), c, stop)?,
+            norm: if grouper {
+                BlockNorm::Layer(LayerNorm::named(
+                    index,
+                    &format!("{prefix}.norm"),
+                    c,
+                    true,
+                    stop,
+                )?)
+            } else {
+                BlockNorm::Batch(Norm::load(index, &format!("{prefix}.norm"), c, stop)?)
+            },
             pw1: Conv::load(
                 index,
                 &format!("{prefix}.pw1"),
