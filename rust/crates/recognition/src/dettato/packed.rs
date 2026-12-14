@@ -154,9 +154,7 @@ fn tile4_half<const HIGH: bool>(
     let (first, last) = input.split_at(2 * cin);
     let (x0, x1) = first.split_at(cin);
     let (x2, x3) = last.split_at(cin);
-    for ((((&x0, &x1), &x2), &x3), w) in
-        x0.iter().zip(x1).zip(x2).zip(x3).zip(weights)
-    {
+    for ((((&x0, &x1), &x2), &x3), w) in x0.iter().zip(x1).zip(x2).zip(x3).zip(weights) {
         let w: &[f32; 8] = if HIGH {
             w[8..].try_into().unwrap()
         } else {
@@ -246,8 +244,10 @@ fn dense_rows_with(
                         }
                     }
                     DenseKernel::Split => {
-                        let low = tile4_half::<false>(x, cin, w, block_bias[..8].try_into().unwrap());
-                        let high = tile4_half::<true>(x, cin, w, block_bias[8..].try_into().unwrap());
+                        let low =
+                            tile4_half::<false>(x, cin, w, block_bias[..8].try_into().unwrap());
+                        let high =
+                            tile4_half::<true>(x, cin, w, block_bias[8..].try_into().unwrap());
                         for ((row, low), high) in y.chunks_exact_mut(cout).zip(low).zip(high) {
                             row[first..first + 8].copy_from_slice(&low);
                             row[first + 8..end].copy_from_slice(&high);
@@ -301,10 +301,33 @@ mod tests {
             let bias = (0..cout).map(|i| i as f32 / 23.).collect::<Vec<_>>();
             let weights = pack(raw.clone(), cout, cin, 1, 1, &stop).unwrap();
             let mut result = vec![0.; count * cout];
-            dense_rows_with(&input, cin, &weights, &bias, &mut result, DenseKernel::Split, &stop).unwrap();
+            dense_rows_with(
+                &input,
+                cin,
+                &weights,
+                &bias,
+                &mut result,
+                DenseKernel::Split,
+                &stop,
+            )
+            .unwrap();
             let mut wide = vec![0.; result.len()];
-            dense_rows_with(&input, cin, &weights, &bias, &mut wide, DenseKernel::Wide, &stop).unwrap();
-            assert!(result.iter().zip(&wide).all(|(a, b)| a.to_bits() == b.to_bits()));
+            dense_rows_with(
+                &input,
+                cin,
+                &weights,
+                &bias,
+                &mut wide,
+                DenseKernel::Wide,
+                &stop,
+            )
+            .unwrap();
+            assert!(
+                result
+                    .iter()
+                    .zip(&wide)
+                    .all(|(a, b)| a.to_bits() == b.to_bits())
+            );
             for (row, dst) in input.chunks_exact(cin).zip(result.chunks_exact(cout)) {
                 for ((w, &b), &v) in raw.chunks_exact(cin).zip(&bias).zip(dst) {
                     assert_eq!(
@@ -348,8 +371,16 @@ mod tests {
             let mut a = vec![0.; count * cout];
             let mut b = vec![0.; count * cout];
             let run = |kernel, dst: &mut [f32]| {
-                dense_rows_with(black_box(&input), cin, black_box(&weights), &bias, dst, kernel, &stop)
-                    .unwrap();
+                dense_rows_with(
+                    black_box(&input),
+                    cin,
+                    black_box(&weights),
+                    &bias,
+                    dst,
+                    kernel,
+                    &stop,
+                )
+                .unwrap();
                 black_box(dst);
             };
             run(DenseKernel::Wide, &mut a);
@@ -376,8 +407,11 @@ mod tests {
             }
             wide.sort_unstable();
             split.sort_unstable();
-            println!("M1_DETTATO_DENSE_KERNEL cin={cin} cout={cout} rows={count} repeats=8 wide_us={} split_us={} exact=true",
-                (wide[2] + wide[3]) / 2, (split[2] + split[3]) / 2);
+            println!(
+                "M1_DETTATO_DENSE_KERNEL cin={cin} cout={cout} rows={count} repeats=8 wide_us={} split_us={} exact=true",
+                (wide[2] + wide[3]) / 2,
+                (split[2] + split[3]) / 2
+            );
         }
     }
 
