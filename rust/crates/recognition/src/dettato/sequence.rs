@@ -741,12 +741,7 @@ impl NoteBlock {
     // Only the original Q/K/V allocation spans the full token sequence.
     // All dense operations reuse exact output-blocked kernels on bounded
     // panels; attention scores and reductions keep the scalar order.
-    fn apply_panel(
-        &self,
-        x: &mut [f32],
-        pos: &[f32],
-        stop: &AtomicBool,
-    ) -> Result<(), String> {
+    fn apply_panel(&self, x: &mut [f32], pos: &[f32], stop: &AtomicBool) -> Result<(), String> {
         let (n, c) = (pos.len(), self.d);
         let d = c / self.heads;
         let scale = (d as f32).sqrt().recip();

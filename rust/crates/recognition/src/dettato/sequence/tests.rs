@@ -414,10 +414,16 @@ fn note_token_panels_match_scalar_for_fractional_repeated_positions_and_tails() 
             "token count {n}"
         );
     }
-    assert!(block.apply_mode(&mut [0.; 24], &[f32::NAN], true, &stop).is_err());
+    assert!(
+        block
+            .apply_mode(&mut [0.; 24], &[f32::NAN], true, &stop)
+            .is_err()
+    );
     stop.store(true, Ordering::Release);
     assert_eq!(
-        block.apply_mode(&mut [0.; 24], &[0.], true, &stop).unwrap_err(),
+        block
+            .apply_mode(&mut [0.; 24], &[0.], true, &stop)
+            .unwrap_err(),
         crate::CANCELLED
     );
 }

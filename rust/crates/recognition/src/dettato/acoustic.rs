@@ -396,8 +396,7 @@ fn gentle_edge(
         let mean = values.iter().map(|s| (s.level / left).ln()).sum::<f64>() / n;
         let hinge_mean = (side * (side + 1) / 2) as f64 / n;
         let quad_mean = (side * (side + 1)) as f64 / 3.;
-        let (mut xx, mut hh, mut qq, mut xy, mut hy, mut qy, mut yy) =
-            (0., 0., 0., 0., 0., 0., 0.);
+        let (mut xx, mut hh, mut qq, mut xy, mut hy, mut qy, mut yy) = (0., 0., 0., 0., 0., 0., 0.);
         for (i, s) in values.iter().enumerate() {
             let x = i as f64 - side as f64;
             let h = x.max(0.) - hinge_mean - 0.5 * x;
@@ -438,7 +437,13 @@ fn gentle_edge(
     best.map(|(_, time)| time)
 }
 
-fn gentle_release(envelope: &[Sample], on: f64, off: f64, attack: f64, duration: f64) -> Option<f64> {
+fn gentle_release(
+    envelope: &[Sample],
+    on: f64,
+    off: f64,
+    attack: f64,
+    duration: f64,
+) -> Option<f64> {
     let a = gentle_edge(envelope, on, off, attack, duration, 10)?;
     let b = gentle_edge(envelope, on, off, attack, duration, 14)?;
     let c = gentle_edge(envelope, on, off, attack, duration, 16)?;
@@ -915,10 +920,16 @@ mod tests {
         let mut third = song.clone();
         apply(&mut third, &study.v3, false, true, &stop).unwrap();
         assert_eq!(third.notes[3], song.notes[3]);
-        assert!(study.v4.iter().zip(&study.v3).all(|(a, b)| a.index == b.index
-            && a.velocity == b.velocity
-            && a.attack_level == b.attack_level
-            && a.offset <= b.offset));
+        assert!(
+            study
+                .v4
+                .iter()
+                .zip(&study.v3)
+                .all(|(a, b)| a.index == b.index
+                    && a.velocity == b.velocity
+                    && a.attack_level == b.attack_level
+                    && a.offset <= b.offset)
+        );
         let mut fourth = song.clone();
         apply(&mut fourth, &study.v4, false, true, &stop).unwrap();
         assert_eq!(fourth.notes[3], song.notes[3]);
