@@ -118,7 +118,14 @@ impl Engine {
         source: &mut SourceWav,
         stop: &AtomicBool,
         progress: impl FnMut(Progress),
-    ) -> Result<(ResultSong, Vec<diagnostics::Batch>, Option<drums::BranchStudy>), String> {
+    ) -> Result<
+        (
+            ResultSong,
+            Vec<diagnostics::Batch>,
+            Option<drums::BranchStudy>,
+        ),
+        String,
+    > {
         let rate = source.rate();
         let samples = source.frames();
         if samples > 16 * rate as usize {

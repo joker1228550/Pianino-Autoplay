@@ -309,11 +309,7 @@ impl Ensemble {
 
     // Same frozen probabilities and thresholds, only peak decoding is
     // repeated in explicit diagnostics. No extra model inference.
-    fn decode_branch(
-        &self,
-        which: ModelKind,
-        stop: &AtomicBool,
-    ) -> Result<Vec<[f64; 4]>, String> {
+    fn decode_branch(&self, which: ModelKind, stop: &AtomicBool) -> Result<Vec<[f64; 4]>, String> {
         let (onset, velocity, threshold) = match which {
             ModelKind::Kit => (&self.kit.onset, &self.kit.velocity, self.config.kit),
             ModelKind::Orchestral => (&self.drum, &self.velocity, self.config.orchestra),

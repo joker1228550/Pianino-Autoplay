@@ -239,19 +239,15 @@ fn dettato_task_inner(
             ] {
                 cancelled(stop)?;
                 let mut hits = Some(hits);
-                let drums = dettato::stitch_at_rate(
-                    source.frames(),
-                    source.rate() as usize,
-                    stop,
-                    |_| {
+                let drums =
+                    dettato::stitch_at_rate(source.frames(), source.rate() as usize, stop, |_| {
                         Ok(vec![dettato::Track {
                             program: 0,
                             drum: true,
                             name: Some("Drums".into()),
                             notes: hits.take().ok_or("Лишний сегмент диагностики ударных")?,
                         }])
-                    },
-                )?;
+                    })?;
                 let midi = drums.midi()?.map(|m| m.transcription);
                 let hex = diagnostic_midi_hex(midi.as_deref(), stop)?;
                 eprintln!(

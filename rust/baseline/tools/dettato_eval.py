@@ -736,7 +736,7 @@ def truth_attribution(truth, upstream, native):
                 summary=summary, truth=records, extras=extras)
 
 
-def reference_child(work, case_id, source):
+def reference_child(work, case_id, source, contexts=False):
     require(re.fullmatch(r"[a-z0-9-]+", case_id), "Invalid case ID")
     revision = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
     require(revision == SOURCE, "Unexpected original source")
@@ -757,6 +757,42 @@ def reference_child(work, case_id, source):
     path = work / "corpus" / case["file"]
     require(digest(path) == case["source_sha256"], "Input changed")
     model = dettato.Dettato.from_pretrained("cpu")
+    if contexts:
+        # Independent bounded input slices, identical integer ownership
+        # geometry, one upstream model load. This process is NOT included
+        # in the whole-song reference wall/RSS measurement.
+        import numpy as np
+        import soundfile as sf
+        records = []
+        with sf.SoundFile(str(path)) as audio:
+            frames, rate = len(audio), audio.samplerate
+            require(rate == case["rate"] and frames/rate == case["seconds"],
+                    "Reference context source clock differs")
+            for item in source_geometry(frames,rate):
+                left,right = item["context"]
+                start,end = (x/rate for x in item["core"])
+                audio.seek(left)
+                samples = audio.read(right-left,dtype="float32",always_2d=True)
+                require(len(samples)==right-left, "Truncated reference context")
+                mono = samples.mean(1).astype(np.float32)
+                out = model.transcribe(mono,rate=rate)
+                require(abs(out.seconds-(right-left)/rate)<=1/rate, "Wrong context duration")
+                owned = []
+                for track in out.tracks:
+                    for on,off,pitch,vel in track.notes:
+                        on = max(0.,left/rate+float(on))
+                        off = min(right/rate,left/rate+float(off))
+                        if start<=on<end and round(off*9600)>round(on*9600):
+                            owned.append(note(on,off,int(pitch),0 if track.is_drum else int(track.program),
+                                              bool(track.is_drum),max(1,min(127,round(float(vel))))))
+                records.append(dict(**item,owned_attacks=owned,drums=out.info.get("drums")))
+        require(digest(path)==case["source_sha256"], "Reference context source changed")
+        write_json(work/"evidence"/(case_id+".reference-contexts.json"),
+                   dict(source_commit=SOURCE,input_sha256=case["source_sha256"],
+                        rate=rate,frames=frames,contexts=records,
+                        scope="owned-attacks-only-no-reference-stitching"))
+        print("M1_DETTATO_REFERENCE_CONTEXTS",case_id,len(records),flush=True)
+        return
     out = model.transcribe(str(path))
     require(abs(out.seconds - case["seconds"]) <= 1 / case["rate"], "Wrong reference duration")
     rows = []
@@ -2074,7 +2110,62 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
     print("M1_DETTATO_CPU_DIAGNOSTIC_PASS (synthetic or sampled-render inputs; not release acceptance)")
 
 
-def evaluate_long(work, host, source, timeout):
+def program_scope_report(native, full, contexts, frames, rate):
+    # Compare instrument identity of the same pitch/onset rather than
+    # interpreting a program mismatch as a missing/new musical attack.
+    # The context reference owns attacks only; no release-stitch parity
+    # claim follows from this diagnostic.
+    expected = source_geometry(frames,rate)
+    owned = []
+    if contexts is not None:
+        require(len(contexts)==len(expected), "Incomplete upstream context reference")
+        for row,geometry in zip(contexts,expected):
+            require(all(row.get(k)==v for k,v in geometry.items()), "Upstream context geometry differs")
+            start,end = (x/rate for x in geometry["core"])
+            notes = row["owned_attacks"]
+            require(isinstance(notes,list) and all(start<=n["on"]<end for n in notes),
+                    "Upstream context owns an out-of-core attack")
+            owned.extend(notes)
+    a = [n for n in native if not n["drum"]]
+    b = [n for n in full if not n["drum"]]
+    c = [n for n in owned if not n["drum"]]
+    full_matches = dict(match_notes(a,b))
+    context_matches = dict(match_notes(a,c))
+    rows, counts = [], Counter()
+    for i,n in enumerate(a):
+        f = b[full_matches[i]] if i in full_matches else None
+        local = c[context_matches[i]] if i in context_matches else None
+        same_full = f is not None and f["program"]==n["program"]
+        same_context = local is not None and local["program"]==n["program"]
+        if f is None:
+            state = "unmatched_full_attack"
+        elif contexts is None:
+            state = "full_program_equal" if same_full else "full_program_differs"
+        elif local is None:
+            state = "unmatched_context_attack"
+        elif same_full and same_context:
+            state = "matches_both"
+        elif same_context:
+            state = "matches_context_only"
+        elif same_full:
+            state = "matches_full_only"
+        else:
+            state = "matches_neither"
+        counts[state]+=1
+        rows.append(dict(on=n["on"],pitch=n["pitch"],segment=min(len(expected),int(n["on"]//16)+1),
+                         native_program=n["program"],full_program=None if f is None else f["program"],
+                         context_program=None if local is None else local["program"],state=state))
+    return dict(context_reference_available=contexts is not None, states=dict(counts), notes=rows,
+                native_program_counts=dict(sorted(Counter(n["program"] for n in a).items())),
+                full_program_counts=dict(sorted(Counter(n["program"] for n in b).items())),
+                context_program_counts=dict(sorted(Counter(n["program"] for n in c).items())) if contexts is not None else None,
+                full_program_parity=compare(b,a,True),
+                context_program_parity=compare(c,a,True) if contexts is not None else None,
+                context_scope="owned-attacks-only", context_release_stitch_verified=False,
+                automatic_program_relabeling=False)
+
+
+def evaluate_long(work, host, source, timeout, compare_contexts=False):
     """Explicit full-composition diagnostic, no per-context acoustic edit.
     Locally supplied recordings and derived MIDI/evidence remain local.
     The ordinary short-context study remains independent and unchanged.
@@ -2136,6 +2227,30 @@ def evaluate_long(work, host, source, timeout):
             reference = read_json(evidence / (name+".reference.json"))
             require(reference["input_sha256"] == case["source_sha256"], "Wrong reference composition")
             original = reference["notes"]
+            # Keep full source parity as the acceptance condition. The
+            # optional same-scope upstream reference locates discrepancies
+            # caused by context selection versus the native implementation.
+            contexts = None
+            if compare_contexts:
+                cr,_ = measured([sys.executable,Path(__file__).resolve(),"reference-context-child",
+                                 "--work",work,"--source",source,"--case",name],
+                                evidence,name+".reference-contexts",timeout,env)
+                result["reference_context_process"] = cr
+                require(cr["exit_code"]==0 and cr["peak_rss_kib"] is not None, "Context reference failed")
+                context = read_json(evidence/(name+".reference-contexts.json"))
+                require(context["source_commit"]==SOURCE and context["input_sha256"]==case["source_sha256"]
+                        and context["rate"]==rate and context["frames"]==frames,
+                        "Wrong context reference source")
+                contexts = context["contexts"]
+                require(len(contexts)==len(geometry) and all(
+                    all(row.get(k)==v for k,v in item.items()) for row,item in zip(contexts,geometry)),
+                    "Context reference geometry mismatch")
+                result["context_router_comparisons"] = [router_comparison(
+                    dict(drums=c["drums"]),dict(segment_receipts=[n]),rate)
+                    for c,n in zip(contexts,diagnostic["segment_receipts"])]
+            scope = program_scope_report(notes,original,contexts,frames,rate)
+            write_json(evidence/(name+".program-scope.json"),scope)
+            result["program_scope"] = scope
             result.update(native_diagnostics=diagnostic,
                           midi_sha256=digest(midi) if notes else None,
                           parity_pitch=compare(original,notes), parity_program=compare(original,notes,True),
@@ -2149,7 +2264,13 @@ def evaluate_long(work, host, source, timeout):
                 and result["parity_pitch"]["offset_f1"] >= .90
                 and result["parity_program"]["onset_f1"] >= .90)
             # Full-song source parity is not per-segment router parity.
-            result["per_segment_router_parity_verified"] = False
+            # The explicit same-scope comparison can verify those receipts;
+            # it never substitutes for full-song program parity.
+            result["per_segment_router_parity_verified"] = (compare_contexts and
+                all(x["passed"] for x in result["context_router_comparisons"]))
+            if compare_contexts:
+                result["diagnostic_parity_pass"] = (result["diagnostic_parity_pass"]
+                    and result["per_segment_router_parity_verified"])
             if case["kind"] == "synthetic":
                 result["synthetic_seam_pass"] = (result["native_seams"]["expected_crossings"] > 0
                     and result["native_seams"]["all_observed_seams_clean"]
@@ -2167,8 +2288,9 @@ def evaluate_long(work, host, source, timeout):
     write_json(evidence / "long-evaluation.json", dict(
         schema="pianino-dettato-long-evaluation-v1", model_lock_sha256=LOCK,
         original_source_commit=SOURCE, native_sha256=digest(host), diagnostic_pass=passed,
-        per_segment_router_parity_verified=False, acoustic_corrections=False,
-        performance=performance_summary(results),
+        per_segment_router_parity_verified=compare_contexts and all(
+            r.get("per_segment_router_parity_verified") for r in results),
+        acoustic_corrections=False,performance=performance_summary(results),
         real_recordings_accepted=False, release_accepted=False, results=results))
     require(passed, "Full-composition diagnostic gate did not pass")
     print("M1_DETTATO_LONG_DIAGNOSTIC_PASS (not release acceptance)")
@@ -2202,6 +2324,27 @@ def self_test():
     assert not seams["all_observed_seams_clean"] and seams["continuous_crossings"] == 1
     assert seams["missing_near_attacks"] == seams["unmatched_near_attacks"] == 1
     assert not seam_report(truth,[],33.5)["all_observed_seams_clean"]
+    # Full composition classifier can disagree with the per-context
+    # classifier without any lost attack. Keep the two gates distinct.
+    full = [note(.2,.6,60,program=68),note(16.4,16.8,64,program=68)]
+    native = [dict(full[0],program=71),full[1]]
+    ctx = [dict(x,owned_attacks=[]) for x in geometry]
+    ctx[0]["owned_attacks"]=[native[0]]
+    ctx[1]["owned_attacks"]=[native[1]]
+    scope = program_scope_report(native,full,ctx,frames,rate)
+    assert scope["states"] == {"matches_context_only":1,"matches_both":1}
+    assert scope["full_program_parity"]["onset_f1"] == .5
+    assert scope["context_program_parity"]["onset_f1"] == 1.
+    assert not scope["automatic_program_relabeling"]
+    assert program_scope_report(native,full,None,frames,rate)["states"] == {
+        "full_program_differs":1,"full_program_equal":1}
+    ctx[0]["owned_attacks"]=[native[1]]
+    try:
+        program_scope_report(native,full,ctx,frames,rate)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Accepted context attack outside owned core")
     # Hand-built native subset, including two adjacent same-pitch notes
     # at one tick and explicit trailing silence; no mido dependency.
     def chunk(data):
@@ -2499,13 +2642,14 @@ def self_test():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action", choices=("self-test", "prepare", "graph", "evaluate", "evaluate-long", "reference-child"))
+    p.add_argument("action", choices=("self-test", "prepare", "graph", "evaluate", "evaluate-long", "reference-child", "reference-context-child"))
     p.add_argument("--work", type=Path)
     p.add_argument("--host", type=Path)
     p.add_argument("--source", type=Path)
     p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane", "note", "long", "candidate", "drums"), default="smoke")
     p.add_argument("--case")
     p.add_argument("--case-timeout", type=int, default=1800)
+    p.add_argument("--compare-contexts", action="store_true")
     p.add_argument("--compare-workers", action="store_true")
     p.add_argument("--compare-kernel", action="store_true")
     p.add_argument("--compare-acoustic", action="store_true")
@@ -2534,9 +2678,11 @@ def main():
         require(not any((args.compare_workers,args.compare_kernel,args.compare_acoustic,args.compare_gru,
                          args.compare_conv,args.compare_projection,args.compare_attention,args.compare_lane,args.compare_note)),
                 "Single-context comparisons are not available in full-composition mode")
-        evaluate_long(work, args.host.resolve(strict=True), args.source.resolve(strict=True), args.case_timeout)
+        evaluate_long(work, args.host.resolve(strict=True), args.source.resolve(strict=True),
+                      args.case_timeout,args.compare_contexts)
     else:
-        reference_child(work, args.case, args.source.resolve(strict=True))
+        reference_child(work, args.case, args.source.resolve(strict=True),
+                        args.action=="reference-context-child")
 
 
 if __name__ == "__main__":
