@@ -73,6 +73,11 @@ pub fn cpu_lane_fused() -> bool {
     lane::fused_panels()
 }
 
+/// Exact bounded note-token panels for the grouper.
+pub fn cpu_note_panel() -> bool {
+    sequence::note_panel()
+}
+
 /// CPU dispatch receipt: measured medians are the sum of the two
 /// representative dense shapes, three executions per paired trial.
 #[derive(Clone, Copy, Debug)]

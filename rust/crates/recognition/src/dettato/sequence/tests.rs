@@ -380,3 +380,44 @@ fn full_lane_residual_matches_single_lane_with_worker_and_group_tails() {
         );
     }
 }
+
+#[test]
+fn note_token_panels_match_scalar_for_fractional_repeated_positions_and_tails() {
+    let stop = AtomicBool::new(false);
+    let (c, ff) = (24, 37);
+    let mut f = Fixture::default();
+    f.norm("notes.ln1", c, 7);
+    f.linear("notes.qkv", c, 3 * c, 9);
+    f.linear("notes.o", c, c, 11);
+    f.norm("notes.ln2", c, 13);
+    f.linear("notes.ff.0", c, ff, 15);
+    f.linear("notes.ff.2", ff, c, 17);
+    let bytes = f.bytes();
+    let index = Index::parse(&bytes, &stop).unwrap();
+    let block = NoteBlock::load(&index, "notes", c, 3, ff, &stop).unwrap();
+    for n in [1, 3, 4, 7, 16, 17, 33, 65] {
+        let mut scalar = vals(n * c, 19);
+        for v in scalar.iter_mut().step_by(11) {
+            *v = -0.;
+        }
+        let pos = (0..n)
+            .map(|i| (i / 2) as f32 * 0.375 - 0.25)
+            .collect::<Vec<_>>();
+        let mut panel = scalar.clone();
+        block.apply_mode(&mut scalar, &pos, false, &stop).unwrap();
+        block.apply_mode(&mut panel, &pos, true, &stop).unwrap();
+        assert!(
+            scalar
+                .iter()
+                .zip(&panel)
+                .all(|(a, b)| a.to_bits() == b.to_bits()),
+            "token count {n}"
+        );
+    }
+    assert!(block.apply_mode(&mut [0.; 24], &[f32::NAN], true, &stop).is_err());
+    stop.store(true, Ordering::Release);
+    assert_eq!(
+        block.apply_mode(&mut [0.; 24], &[0.], true, &stop).unwrap_err(),
+        crate::CANCELLED
+    );
+}

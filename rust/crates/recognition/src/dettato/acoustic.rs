@@ -356,6 +356,102 @@ fn slow_release(envelope: &[Sample], on: f64, off: f64, attack: f64, duration: f
     (end > on && off - end >= uncertainty).then_some(end)
 }
 
+/// A weak change of slope can be indistinguishable from natural curved
+/// decay. Require a hinge to fit materially better than a smooth
+/// quadratic at three support scales, rather than merely lowering the
+/// v3 slope threshold. This is a separate, diagnostic-only hypothesis.
+fn gentle_edge(
+    envelope: &[Sample],
+    on: f64,
+    off: f64,
+    attack: f64,
+    duration: f64,
+    side: usize,
+) -> Option<f64> {
+    let uncertainty = N as f64 / (2. * RATE as f64);
+    let first = (((off - 0.50).max(on + 0.30) / STEP).ceil() as usize).max(side);
+    let last = (((off - 0.025).min(duration - uncertainty) / STEP).floor() as usize)
+        .min(envelope.len().checked_sub(side + 1)?);
+    let mut best = None::<(f64, f64)>;
+    for center in first..=last {
+        if (center - side) as f64 * STEP < on + 0.10
+            || (center + side) as f64 * STEP > duration - uncertainty
+        {
+            continue;
+        }
+        let values = &envelope[center - side..=center + side];
+        let pre = &values[..side];
+        let post = &values[side + 1..];
+        let left = pre.iter().map(|s| s.level).sum::<f64>() / side as f64;
+        let right = post.iter().map(|s| s.level).sum::<f64>() / side as f64;
+        if left < (attack * 0.035).max(MIN_ATTACK)
+            || right > left * 0.90
+            || values.iter().any(|s| s.level < left * 0.03)
+            || pre.iter().filter(|s| s.contrast >= 0.55).count() * 4 < side * 3
+            || post.iter().filter(|s| s.contrast >= 0.55).count() * 4 < side * 3
+        {
+            continue;
+        }
+        let n = values.len() as f64;
+        let mean = values.iter().map(|s| (s.level / left).ln()).sum::<f64>() / n;
+        let hinge_mean = (side * (side + 1) / 2) as f64 / n;
+        let quad_mean = (side * (side + 1)) as f64 / 3.;
+        let (mut xx, mut hh, mut qq, mut xy, mut hy, mut qy, mut yy) =
+            (0., 0., 0., 0., 0., 0., 0.);
+        for (i, s) in values.iter().enumerate() {
+            let x = i as f64 - side as f64;
+            let h = x.max(0.) - hinge_mean - 0.5 * x;
+            let q = x * x - quad_mean;
+            let y = (s.level / left).ln() - mean;
+            xx += x * x;
+            hh += h * h;
+            qq += q * q;
+            xy += x * y;
+            hy += h * y;
+            qy += q * y;
+            yy += y * y;
+        }
+        let extra = hy / hh;
+        let before = xy / xx - 0.5 * extra;
+        let after = before + extra;
+        let linear = (yy - xy * xy / xx).max(0.);
+        let explained = hy * hy / hh;
+        let residual = (linear - explained).max(0.);
+        let quadratic = (linear - qy * qy / qq).max(0.);
+        if !(-0.06..=0.01).contains(&before)
+            || after > -0.025
+            || extra > -0.015
+            || linear <= 1e-12
+            || explained / linear < 0.80
+            || (residual / n).sqrt() > 0.06
+            || quadratic <= 1e-12
+            || residual > quadratic * 0.65
+        {
+            continue;
+        }
+        let score = 1. - residual / quadratic;
+        let time = center as f64 * STEP;
+        if best.is_none_or(|(s, t)| score > s + 1e-9 || ((score - s).abs() <= 1e-9 && time > t)) {
+            best = Some((score, time));
+        }
+    }
+    best.map(|(_, time)| time)
+}
+
+fn gentle_release(envelope: &[Sample], on: f64, off: f64, attack: f64, duration: f64) -> Option<f64> {
+    let a = gentle_edge(envelope, on, off, attack, duration, 10)?;
+    let b = gentle_edge(envelope, on, off, attack, duration, 14)?;
+    let c = gentle_edge(envelope, on, off, attack, duration, 16)?;
+    let latest = a.max(b).max(c);
+    if latest - a.min(b).min(c) > 0.030001 {
+        return None;
+    }
+    let uncertainty = N as f64 / (2. * RATE as f64);
+    let cap = 0.20_f64.min(0.25 * (off - on));
+    let end = (latest + uncertainty).max(off - cap);
+    (end > on && off - end >= uncertainty).then_some(end)
+}
+
 fn relative_velocity(level: f64, median: f64) -> u8 {
     // Untrained, gain-invariant mapping. The arbitrary neutral anchor
     // is not an assertion about the original instrument's MIDI velocity.
@@ -394,6 +490,7 @@ pub struct StudyProposals {
     pub v1: Vec<Proposal>,
     pub v2: Vec<Proposal>,
     pub v3: Vec<Proposal>,
+    pub v4: Vec<Proposal>,
 }
 
 /// One shared spectral pass; v3 adds only a conservative slow-damping
@@ -454,7 +551,8 @@ fn propose_inner(
         return Ok(StudyProposals {
             v1: proposals,
             v2: other.clone(),
-            v3: other,
+            v3: other.clone(),
+            v4: other,
         });
     }
     let mut extra = if study {
@@ -463,6 +561,7 @@ fn propose_inner(
         Vec::new()
     };
     let mut slow = extra.clone();
+    let mut gentle = extra.clone();
     let mono = resample::convert(pcm, f64::from(rate), RATE as f64, stop)?;
     let fft = spectral::Fft::new(N)?;
     let mut scratch = fft.scratch();
@@ -528,6 +627,18 @@ fn propose_inner(
                 {
                     slow[proposal.index] =
                         slow_release(envelope, n.start, n.end, level, song.duration);
+                    if slow[proposal.index].is_none()
+                        && !conflict(
+                            song,
+                            proposal.index,
+                            (n.end - 0.75).max(n.start),
+                            n.end + 0.30,
+                            stop,
+                        )?
+                    {
+                        gentle[proposal.index] =
+                            gentle_release(envelope, n.start, n.end, level, song.duration);
+                    }
                 }
             }
         }
@@ -563,10 +674,18 @@ fn propose_inner(
             proposal.offset = end;
         }
     }
+    let mut fourth = third.clone();
+    for (proposal, end) in fourth.iter_mut().zip(gentle) {
+        check(stop)?;
+        if let Some(end) = end {
+            proposal.offset = end;
+        }
+    }
     Ok(StudyProposals {
         v1: proposals,
         v2: other,
         v3: third,
+        v4: fourth,
     })
 }
 
@@ -747,6 +866,39 @@ mod tests {
     }
 
     #[test]
+    fn gentle_release_distinguishes_a_weak_hinge_from_smooth_curvature() {
+        let make = |kind: usize, gain: f64| {
+            (0..160)
+                .map(|i| {
+                    let t = i as f64 * STEP;
+                    let extra = match kind {
+                        0 => -2.5 * (t - 0.65).max(0.),
+                        1 => -1.5 * t * t,
+                        2 => -0.15 * (((t - 0.65) / 0.06).exp()).ln_1p(),
+                        _ => 0.,
+                    };
+                    Sample {
+                        level: gain * (-1.6 * t + extra).exp(),
+                        contrast: 0.95,
+                    }
+                })
+                .collect::<Vec<_>>()
+        };
+        let edge = make(0, 1.);
+        let end = gentle_release(&edge, 0.1, 0.92, 0.8, 1.59).unwrap();
+        assert!((end - 0.72).abs() < 1e-6, "{end}");
+        assert_eq!(
+            gentle_release(&make(0, 0.25), 0.1, 0.92, 0.2, 1.59),
+            Some(end)
+        );
+        for kind in 1..=3 {
+            assert!(gentle_release(&make(kind, 1.), 0.1, 0.92, 0.8, 1.59).is_none());
+        }
+        assert!(gentle_release(&edge, 0.1, 0.71, 0.8, 1.59).is_none());
+        assert!(gentle_release(&edge[..70], 0.1, 0.92, 0.8, 0.69).is_none());
+    }
+
+    #[test]
     fn paired_study_keeps_v1_and_preserves_all_identity_fields() {
         let stop = AtomicBool::new(false);
         let (pcm, song) = fixture(1.);
@@ -763,6 +915,13 @@ mod tests {
         let mut third = song.clone();
         apply(&mut third, &study.v3, false, true, &stop).unwrap();
         assert_eq!(third.notes[3], song.notes[3]);
+        assert!(study.v4.iter().zip(&study.v3).all(|(a, b)| a.index == b.index
+            && a.velocity == b.velocity
+            && a.attack_level == b.attack_level
+            && a.offset <= b.offset));
+        let mut fourth = song.clone();
+        apply(&mut fourth, &study.v4, false, true, &stop).unwrap();
+        assert_eq!(fourth.notes[3], song.notes[3]);
         assert_eq!(v1.len(), v2.len());
         assert!(v1.iter().zip(&v2).all(|(a, b)| a.index == b.index
             && a.velocity == b.velocity

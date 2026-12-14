@@ -291,7 +291,7 @@ def create_corpus(work, suite):
              [note(.12,.57,60,velocity=72), note(.9,1.42,67,velocity=84),
               note(1.74,2.19,76,velocity=96), note(2.5,2.96,64,velocity=60)]),
         ]
-    if suite in ("release", "full"):
+    if suite in ("release", "full", "note"):
         cases += [
             ("slow-hinge-44k", 44100, 3.3,
              [note(.18,.83,57,velocity=66), note(1.13,1.70,71,velocity=102),
@@ -300,6 +300,10 @@ def create_corpus(work, suite):
              [note(.15,.78,62,velocity=89), note(1.11,1.85,74,velocity=70),
               note(2.14,2.87,69,velocity=96)]),
         ]
+    if suite in ("note", "full"):
+        cases.append(("gentle-holdout-22k", 22050, 4.4,
+                      [note(.22,.94,55,velocity=64), note(1.41,2.16,70,velocity=98),
+                       note(2.83,3.58,77,velocity=83)]))
     folder = work / "corpus"
     folder.mkdir()
     manifest = []
@@ -307,7 +311,8 @@ def create_corpus(work, suite):
         path = folder / (name + ".wav")
         dynamics = name == "dynamics-16k"
         decay = {"damped-22k":18., "long-decay-16k":4.,
-                 "slow-hinge-44k":6.5, "gentle-hinge-16k":2.5}.get(name)
+                 "slow-hinge-44k":6.5, "gentle-hinge-16k":2.5,
+                 "gentle-holdout-22k":2.8}.get(name)
         if decay is None:
             fixture(path, rate, duration, notes, dynamics=dynamics)
         else:
@@ -315,7 +320,7 @@ def create_corpus(work, suite):
         manifest.append(dict(id=name, file=path.name, source_sha256=digest(path), rate=rate,
                              seconds=duration, kind="synthetic", truth=notes,
                              velocity_truth="linear-synthetic-amplitude" if dynamics or decay is not None else "annotation"))
-    if suite in ("sampled", "full", "acoustic", "study", "release", "attention"):
+    if suite in ("sampled", "full", "acoustic", "study", "release", "attention", "lane", "note"):
         manifest.append(sampled_case(folder))
     write_json(work / "evidence" / "corpus.json", manifest)
 
@@ -647,9 +652,11 @@ def native_diagnostics(path):
     require(attention_panel is None or type(attention_panel) is bool, "Invalid attention panel receipt")
     lane_fused = ready.get("lane_fused")
     require(lane_fused is None or type(lane_fused) is bool, "Invalid fused lane receipt")
+    note_panel = ready.get("note_panel")
+    require(note_panel is None or type(note_panel) is bool, "Invalid note-token panel receipt")
     return dict(stages=stages, intervals=intervals, segment_receipts=segments,
                 layer_profiles=layers, worker_cap=ready.get("worker_cap"), gru_batch=batch, conv_panel=conv_panel,
-                attention_panel=attention_panel, lane_fused=lane_fused,
+                attention_panel=attention_panel, lane_fused=lane_fused, note_panel=note_panel,
                 dense_kernel=kernel, kernel_mode=mode,
                 wide_median_ns=wide, split_median_ns=split)
 
@@ -910,10 +917,10 @@ def validate_acoustic_result(baseline, alternate, receipt):
 
 
 STUDY_VARIANTS = ("v1", "velocity_only", "release_v2", "combined_v2",
-                  "release_v3", "combined_v3")
+                  "release_v3", "combined_v3", "release_v4", "combined_v4")
 STUDY_CASES = ("dynamics-16k", "sampled-dusk", "damped-22k", "long-decay-16k",
                "silence-48k", "mixed-44k", "slow-hinge-44k", "gentle-hinge-16k",
-               "polyphony-22k", "overlap-44k")
+               "polyphony-22k", "overlap-44k", "gentle-holdout-22k")
 
 # Proven exact baseline and v1 identities from two independent M1.120
 # original-weight Linux runs. This is a regression guard for these exact
@@ -1070,7 +1077,7 @@ def changed_release_quality(truth, baseline, alternate):
 
 
 def compare_acoustic_study(work, case, baseline, baseline_midi, trace_lines):
-    """One original inference, one harmonic analysis, six actual Rust
+    """One original inference, one harmonic analysis, eight actual Rust
     MIDI encodings. This isolates postprocessing from graph timing noise.
     """
     evidence = work / "evidence"
@@ -1079,10 +1086,11 @@ def compare_acoustic_study(work, case, baseline, baseline_midi, trace_lines):
     pitched = [row for row in baseline if not row["drum"]]
     before = compare(truth, pitched)
     before["relative_dynamics"] = dynamics_order(truth, pitched)
-    result = dict(schema="pianino-dettato-acoustic-study-v3", source_sha256=case["source_sha256"],
+    result = dict(schema="pianino-dettato-acoustic-study-v4", source_sha256=case["source_sha256"],
                   shared_native_inference=True, baseline_truth=before, variants={},
                   absolute_velocity_recovered=False, release_accepted=False)
     receipts = study_receipts(trace_lines)
+    variant_rows = {}
     for variant, (receipt, data) in receipts.items():
         midi = evidence / (name+"."+variant+".mid")
         if data:
@@ -1096,18 +1104,31 @@ def compare_acoustic_study(work, case, baseline, baseline_midi, trace_lines):
         structural = validate_acoustic_result(baseline, alternate, receipt)
         if variant == "velocity_only":
             require(structural["offset_changed"] == 0, "Velocity-only variant changed offsets")
-        if variant in ("release_v2", "release_v3"):
+        if variant in ("release_v2", "release_v3", "release_v4"):
             require(structural["velocity_changed"] == 0, "Release-only variant changed velocity")
         after_rows = [row for row in alternate if not row["drum"]]
         after = compare(truth, after_rows)
         after["relative_dynamics"] = dynamics_order(truth, after_rows)
         quality = acoustic_quality(before, after)
         per_note = changed_release_quality(truth, pitched, after_rows)
+        candidate = (quality["release_nonregression"] and quality["release_improves"]
+                     and per_note["all_changed_notes_nonregression"] and per_note["has_improvement"])
+        incremental = None
+        if variant in ("release_v4", "combined_v4"):
+            prior = variant.replace("v4", "v3")
+            previous = result["variants"][prior]
+            prior_rows = variant_rows[prior]
+            # Do not nominate v4 just for inheriting v3's proven edits.
+            # Its extra edits must improve on v3 without a single regression.
+            delta = changed_release_quality(truth, prior_rows, after_rows)
+            q = acoustic_quality(previous["truth"], after)
+            incremental = dict(**q, release_note_quality=delta)
+            candidate = (candidate and q["release_nonregression"] and q["release_improves"]
+                         and delta["all_changed_notes_nonregression"] and delta["has_improvement"])
+        variant_rows[variant] = after_rows
         result["variants"][variant] = dict(receipt=receipt, structural=structural,
-            truth=after, **quality, release_note_quality=per_note,
-            release_candidate=quality["release_nonregression"] and quality["release_improves"]
-                and per_note["all_changed_notes_nonregression"] and per_note["has_improvement"],
-            midi_sha256=digest(midi) if data else None)
+            truth=after, **quality, release_note_quality=per_note, incremental_v3=incremental,
+            release_candidate=candidate, midi_sha256=digest(midi) if data else None)
         write_json(evidence / (name+"."+variant+"-events.json"), alternate)
     pinned = ACOUSTIC_REGRESSIONS.get(case["source_sha256"])
     if pinned is not None:
@@ -1128,10 +1149,14 @@ def release_study_summary(results):
     if not studies:
         return None
     summary = {}
-    for name in ("release_v2", "release_v3"):
+    for name in ("release_v2", "release_v3", "release_v4"):
         variants = [r["acoustic_study"]["variants"][name] for r in studies]
         no_regressions = all(v["release_nonregression"]
-            and v["release_note_quality"]["all_changed_notes_nonregression"] for v in variants)
+            and v["release_note_quality"]["all_changed_notes_nonregression"]
+            and (v.get("incremental_v3") is None or (
+                v["incremental_v3"]["release_nonregression"]
+                and v["incremental_v3"]["release_note_quality"]["all_changed_notes_nonregression"]))
+            for v in variants)
         improvements = [r["case"] for r, v in zip(studies, variants) if v["release_candidate"]]
         summary[name] = dict(no_regressions=no_regressions, improved_cases=improvements,
             candidate_for_further_validation=no_regressions and bool(improvements)
@@ -1194,6 +1219,29 @@ def attention_profile(diagnostics):
     return dict(calls=sum(v["calls"] for v in rows), elapsed_us=sum(v["elapsed_us"] for v in rows))
 
 
+def compare_note_panels(work, host, case, env, midi, nr, stdout, diagnostics):
+    require(diagnostics["note_panel"] is True, "Missing note-token panel baseline")
+    panel, current, panel_equal = exact_variant(
+        work, host, case, env, midi, nr, stdout, diagnostics, "note-panel", {})
+    scalar, previous, scalar_equal = exact_variant(
+        work, host, case, env, midi, nr, stdout, diagnostics, "note-scalar",
+        dict(PIANINO_DETTATO_NOTE_PANEL="0"))
+    for key in ("gru_batch", "conv_panel", "attention_panel", "lane_fused"):
+        require(current[key] == previous[key] == diagnostics[key], "Different note-token workload")
+    require(current["note_panel"] is True and previous["note_panel"] is False,
+            "Note-token panel switch was not exercised")
+    a = current["layer_profiles"]["grouper_note_block"]
+    b = previous["layer_profiles"]["grouper_note_block"]
+    require(a["calls"] == b["calls"] > 0 and a["failed"] == b["failed"] == 0
+            and a["elapsed_us"] > 0 and b["elapsed_us"] > 0
+            and panel["peak_rss_kib"] is not None and scalar["peak_rss_kib"] is not None,
+            "Different note-token workloads or missing memory receipt")
+    return dict(panel=panel, scalar=scalar, panel_diagnostics=current, scalar_diagnostics=previous,
+                exact=panel_equal and scalar_equal, panel_layers=a, scalar_layers=b,
+                layer_speedup=b["elapsed_us"]/a["elapsed_us"],
+                wall_speedup=scalar["wall_seconds"]/panel["wall_seconds"])
+
+
 def compare_fused_lanes(work, host, case, env, midi, nr, stdout, diagnostics):
     require(diagnostics["lane_fused"] is True, "Missing fused lane baseline")
     fused, current, fused_equal = exact_variant(
@@ -1201,7 +1249,7 @@ def compare_fused_lanes(work, host, case, env, midi, nr, stdout, diagnostics):
     full, previous, full_equal = exact_variant(
         work, host, case, env, midi, nr, stdout, diagnostics, "lane-full",
         dict(PIANINO_DETTATO_LANE_FUSED="0"))
-    for key in ("gru_batch", "conv_panel", "attention_panel"):
+    for key in ("gru_batch", "conv_panel", "attention_panel", "note_panel"):
         require(current[key] == previous[key] == diagnostics[key], "Different fused lane workload")
     require(current["lane_fused"] is True and previous["lane_fused"] is False,
             "Fused lane switch was not exercised")
@@ -1231,7 +1279,7 @@ def compare_attention_panels(work, host, case, env, midi, nr, stdout, diagnostic
     full, previous, full_equal = exact_variant(
         work, host, case, env, midi, nr, stdout, diagnostics, "attention-full",
         dict(PIANINO_DETTATO_ATTENTION_PANEL="0"))
-    for key in ("gru_batch", "conv_panel", "lane_fused"):
+    for key in ("gru_batch", "conv_panel", "lane_fused", "note_panel"):
         require(current[key] == previous[key] == diagnostics[key], "Different attention workload")
     require(current["attention_panel"] is True and previous["attention_panel"] is False,
             "Attention panel switch was not exercised")
@@ -1252,7 +1300,8 @@ def compare_gru_panels(work, host, case, env, midi, nr, stdout, diagnostics):
     equal = (equal and batched["gru_batch"] == 4
              and batched["conv_panel"] == diagnostics["conv_panel"]
              and batched["attention_panel"] == diagnostics["attention_panel"]
-             and batched["lane_fused"] == diagnostics["lane_fused"])
+             and batched["lane_fused"] == diagnostics["lane_fused"]
+             and batched["note_panel"] == diagnostics["note_panel"])
     a, b = gru_profile(batched), gru_profile(diagnostics)
     require(a["calls"] == b["calls"] and a["elapsed_us"] > 0 and b["elapsed_us"] > 0,
             "GRU comparison evaluated different layer workloads")
@@ -1270,7 +1319,8 @@ def compare_conv_panels(work, host, case, env, midi, nr, stdout, diagnostics):
         dict(PIANINO_DETTATO_CONV_PANEL="0"))
     equal = (equal and old["conv_panel"] is False and old["gru_batch"] == diagnostics["gru_batch"]
              and old["attention_panel"] == diagnostics["attention_panel"]
-             and old["lane_fused"] == diagnostics["lane_fused"])
+             and old["lane_fused"] == diagnostics["lane_fused"]
+             and old["note_panel"] == diagnostics["note_panel"])
     a, b = diagnostics["layer_profiles"]["stem"], old["layer_profiles"]["stem"]
     require(a["calls"] == b["calls"] and a["calls"] > 0 and a["failed"] == b["failed"] == 0
             and a["elapsed_us"] > 0 and b["elapsed_us"] > 0, "Different or failed stem workloads")
@@ -1315,7 +1365,7 @@ def compare_projection_pair(work, host, case, env, midi, nr, stdout, diagnostics
         process, diag, equal = exact_variant(
             work, host, case, env, midi, nr, stdout, diagnostics, "projection-" + kernel,
             dict(PIANINO_DETTATO_DENSE_KERNEL=kernel))
-        for key in ("gru_batch", "conv_panel", "attention_panel", "lane_fused"):
+        for key in ("gru_batch", "conv_panel", "attention_panel", "lane_fused", "note_panel"):
             require(diag[key] == diagnostics[key], "Different projection workload")
         label = "lane_post_depthwise" if diag["lane_fused"] else "lane_projection_pair"
         variants[kernel] = dict(process=process, diagnostics=diag, exact=equal,
@@ -1338,7 +1388,7 @@ def compare_projection_pair(work, host, case, env, midi, nr, stdout, diagnostics
 
 def evaluate(work, host, source, compare_workers=False, compare_kernel=False, compare_acoustic=False,
              compare_gru=False, compare_conv=False, compare_projection=False, compare_attention=False,
-             compare_lane=False):
+             compare_lane=False, compare_note=False):
     evidence = work / "evidence"
     require(read_json(evidence / "graph-verification.json")["passed"] is True,
             "Original graph gate not passed")
@@ -1352,6 +1402,7 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
     env.pop("PIANINO_DETTATO_CONV_PANEL", None)
     env.pop("PIANINO_DETTATO_ATTENTION_PANEL", None)
     env.pop("PIANINO_DETTATO_LANE_FUSED", None)
+    env.pop("PIANINO_DETTATO_NOTE_PANEL", None)
     results = []
     for case in read_json(evidence / "corpus.json"):
         name = case["id"]
@@ -1415,6 +1466,11 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
                 other=alt, diagnostics=alt_diag, exact=equal,
                 speedup=alt["wall_seconds"]/nr["wall_seconds"])
         try:
+            if compare_note and name in ("pitched-smoke", "sampled-dusk"):
+                require(nr["exit_code"] in (0, 3), "Note-token baseline failed")
+                row["same_runner_note"] = compare_note_panels(
+                    work, host, case, env, midi, nr, stdout, row["native_diagnostics"])
+                require(row["same_runner_note"]["exact"], "Note-token panel output differs")
             if compare_lane and name in ("pitched-smoke", "overlap-44k"):
                 require(nr["exit_code"] in (0, 3), "Fused lane baseline failed")
                 row["same_runner_lane"] = compare_fused_lanes(
@@ -1638,12 +1694,18 @@ def self_test():
     def study_row(name, good, improves):
         return dict(case=name, measured=True, acoustic_study=dict(variants={
             "release_v2": release_variant(True, False),
-            "release_v3": release_variant(good, improves)}))
+            "release_v3": release_variant(good, improves),
+            "release_v4": dict(release_variant(good, False), incremental_v3=release_variant(good, False))}))
     summary = release_study_summary([study_row("a", True, True), study_row("b", False, False)])
     assert not summary["variants"]["release_v3"]["candidate_for_further_validation"]
     summary = release_study_summary([study_row("a", True, True), study_row("b", True, False)])
     assert summary["variants"]["release_v3"]["candidate_for_further_validation"]
     assert not summary["variants"]["release_v3"]["accepted"]
+    assert not summary["variants"]["release_v4"]["candidate_for_further_validation"]
+    row = study_row("a", True, True)
+    row["acoustic_study"]["variants"]["release_v4"] = dict(
+        release_variant(True, True), incremental_v3=release_variant(False, False))
+    assert not release_study_summary([row])["variants"]["release_v4"]["candidate_for_further_validation"]
     assert not release_study_summary([study_row("a", True, True), dict(measured=False)])[
         "variants"]["release_v3"]["candidate_for_further_validation"]
     for bad in ([note(.11,.4,60,velocity=76), baseline[1]],
@@ -1730,7 +1792,7 @@ def main():
     p.add_argument("--work", type=Path)
     p.add_argument("--host", type=Path)
     p.add_argument("--source", type=Path)
-    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane"), default="smoke")
+    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane", "note"), default="smoke")
     p.add_argument("--case")
     p.add_argument("--compare-workers", action="store_true")
     p.add_argument("--compare-kernel", action="store_true")
@@ -1740,6 +1802,7 @@ def main():
     p.add_argument("--compare-projection", action="store_true")
     p.add_argument("--compare-attention", action="store_true")
     p.add_argument("--compare-lane", action="store_true")
+    p.add_argument("--compare-note", action="store_true")
     args = p.parse_args()
     if args.action == "self-test":
         self_test()
@@ -1753,7 +1816,7 @@ def main():
     elif args.action == "evaluate":
         evaluate(work, args.host.resolve(strict=True), args.source.resolve(strict=True),
                  args.compare_workers, args.compare_kernel, args.compare_acoustic, args.compare_gru,
-                 args.compare_conv, args.compare_projection, args.compare_attention, args.compare_lane)
+                 args.compare_conv, args.compare_projection, args.compare_attention, args.compare_lane, args.compare_note)
     else:
         reference_child(work, args.case, args.source.resolve(strict=True))
 

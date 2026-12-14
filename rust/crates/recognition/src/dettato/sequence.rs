@@ -19,6 +19,12 @@ const MAX_SEQUENCE: usize = 400;
 const GRU_BATCH: usize = 4;
 const ATTENTION_PANEL: usize = 32;
 const ATTENTION_QUERIES: usize = 4;
+const NOTE_PANEL: usize = 16;
+
+pub(super) fn note_panel() -> bool {
+    static PANEL: OnceLock<bool> = OnceLock::new();
+    *PANEL.get_or_init(|| std::env::var("PIANINO_DETTATO_NOTE_PANEL").as_deref() != Ok("0"))
+}
 
 /// Keep the previous full-sequence scratch path available for exact
 /// comparisons. Panels change storage and scheduling, not the model.
@@ -634,10 +640,25 @@ impl NoteBlock {
         pos: &[f32],
         stop: &AtomicBool,
     ) -> Result<(), String> {
+        super::network::timed("grouper_note_block", || {
+            self.apply_mode(x, pos, note_panel(), stop)
+        })
+    }
+
+    fn apply_mode(
+        &self,
+        x: &mut [f32],
+        pos: &[f32],
+        panel: bool,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
         check(stop)?;
         let (n, c) = (pos.len(), self.d);
         if !(1..=4096).contains(&n) || x.len() != n * c || !pos.iter().all(|v| v.is_finite()) {
             return Err(INVALID.into());
+        }
+        if panel {
+            return self.apply_panel(x, pos, stop);
         }
         let d = c / self.heads;
         let scale = (d as f32).sqrt().recip();
@@ -708,6 +729,125 @@ impl NoteBlock {
             }
             self.down.apply(&hidden, &mut residual, stop)?;
             for (a, &b) in row.iter_mut().zip(&residual) {
+                *a += b;
+                if !a.is_finite() {
+                    return Err(INVALID.into());
+                }
+            }
+        }
+        check(stop)
+    }
+
+    // Only the original Q/K/V allocation spans the full token sequence.
+    // All dense operations reuse exact output-blocked kernels on bounded
+    // panels; attention scores and reductions keep the scalar order.
+    fn apply_panel(
+        &self,
+        x: &mut [f32],
+        pos: &[f32],
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        let (n, c) = (pos.len(), self.d);
+        let d = c / self.heads;
+        let scale = (d as f32).sqrt().recip();
+        let rows = n.min(NOTE_PANEL);
+        let mut qkv = vec![0.; n * 3 * c];
+        let mut normal = vec![0.; rows * c];
+        let mut joined = vec![0.; rows * c];
+        let mut residual = vec![0.; rows * c];
+        let mut hidden = vec![0.; rows * self.ff];
+        let mut scores = vec![0.; n];
+        for (block, src) in x.chunks(rows * c).enumerate() {
+            let count = src.len() / c;
+            let scratch = &mut normal[..count * c];
+            for (row, target) in src.chunks_exact(c).zip(scratch.chunks_exact_mut(c)) {
+                check(stop)?;
+                self.ln1.apply(row, target)?;
+            }
+            let first = block * rows;
+            let values = &mut qkv[first * 3 * c..(first + count) * 3 * c];
+            self.qkv.apply_rows(scratch, values, stop)?;
+            for (row, &position) in values
+                .chunks_exact_mut(3 * c)
+                .zip(&pos[first..first + count])
+            {
+                check(stop)?;
+                for h in 0..self.heads {
+                    let k = h * d;
+                    rope_position(&mut row[k..k + d], position);
+                    rope_position(&mut row[c + k..c + k + d], position);
+                }
+            }
+        }
+        for (block, dst) in x.chunks_mut(rows * c).enumerate() {
+            let count = dst.len() / c;
+            let first = block * rows;
+            let joined = &mut joined[..count * c];
+            for (r, row) in joined.chunks_exact_mut(c).enumerate() {
+                check(stop)?;
+                let i = first + r;
+                for h in 0..self.heads {
+                    let k = h * d;
+                    let q = &qkv[i * 3 * c + k..i * 3 * c + k + d];
+                    let mut max = f32::NEG_INFINITY;
+                    for (j, score) in scores.iter_mut().enumerate() {
+                        if j % 128 == 0 {
+                            check(stop)?;
+                        }
+                        let start = j * 3 * c + c + k;
+                        *score = q
+                            .iter()
+                            .zip(&qkv[start..start + d])
+                            .map(|(&a, &b)| a * b)
+                            .sum::<f32>()
+                            * scale;
+                        if !score.is_finite() {
+                            return Err(INVALID.into());
+                        }
+                        max = max.max(*score);
+                    }
+                    let mut total = 0.;
+                    for s in &mut scores {
+                        *s = (*s - max).exp();
+                        total += *s;
+                    }
+                    let values = &mut row[k..k + d];
+                    values.fill(0.);
+                    for (j, &score) in scores.iter().enumerate() {
+                        if j % 128 == 0 {
+                            check(stop)?;
+                        }
+                        let start = j * 3 * c + 2 * c + k;
+                        for (a, &b) in values.iter_mut().zip(&qkv[start..start + d]) {
+                            *a += (score / total) * b;
+                        }
+                    }
+                }
+            }
+            let residual = &mut residual[..count * c];
+            self.output.apply_rows(joined, residual, stop)?;
+            let normal = &mut normal[..count * c];
+            for ((row, add), norm) in dst
+                .chunks_exact_mut(c)
+                .zip(residual.chunks_exact(c))
+                .zip(normal.chunks_exact_mut(c))
+            {
+                check(stop)?;
+                for (a, &b) in row.iter_mut().zip(add) {
+                    *a += b;
+                }
+                self.ln2.apply(row, norm)?;
+            }
+            let hidden = &mut hidden[..count * self.ff];
+            self.up.apply_rows(normal, hidden, stop)?;
+            for chunk in hidden.chunks_mut(16384) {
+                check(stop)?;
+                for v in chunk {
+                    *v = super::nn::gelu(*v);
+                }
+            }
+            self.down.apply_rows(hidden, residual, stop)?;
+            for (a, &b) in dst.iter_mut().zip(residual.iter()) {
                 *a += b;
                 if !a.is_finite() {
                     return Err(INVALID.into());
