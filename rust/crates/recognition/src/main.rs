@@ -11,7 +11,7 @@ use std::{
         atomic::{AtomicBool, Ordering},
         mpsc,
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 const USAGE: &str = "pianino-recognize --basic-pitch MODEL.onnx INPUT.wav NEW.mid [--cancel-file FLAG]\n\
@@ -91,8 +91,11 @@ fn dettato_task(
     stop: &AtomicBool,
 ) -> Result<u8, String> {
     cancelled(stop)?;
+    let started = Instant::now();
     let mut source = audio::SourceWav::open(input, stop)?;
     let engine = dettato::engine::Engine::open(model, stop)?;
+    let loaded = started.elapsed().as_millis();
+    eprintln!(r#"{{"stage":"models_ready","elapsed_ms":{loaded}}}"#);
     let result = engine.run_wav(&mut source, stop, |p| {
         use dettato::engine::Stage;
         let stage = match p.stage {
@@ -105,10 +108,11 @@ fn dettato_task(
             Stage::ChunkRestored => "chunk_restored",
         };
         eprintln!(
-            r#"{{"stage":"{stage}","segment":{},"total":{}}}"#,
-            p.segment, p.total
+            r#"{{"stage":"{stage}","segment":{},"total":{},"elapsed_ms":{}}}"#,
+            p.segment, p.total, started.elapsed().as_millis()
         );
     })?;
+    eprintln!(r#"{{"stage":"stitched","elapsed_ms":{}}}"#, started.elapsed().as_millis());
     if let Some(warning) = result.drum_warning {
         eprintln!("{warning}");
     }

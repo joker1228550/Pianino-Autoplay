@@ -6,6 +6,7 @@ use super::{
     INVALID, check,
     lane::Grid,
     nn::{param, sigmoid},
+    parallel,
     tensors::Index,
 };
 use std::sync::atomic::AtomicBool;
@@ -288,12 +289,22 @@ impl Attention {
         })
     }
 
-    pub fn apply(&self, mut x: Grid, stop: &AtomicBool) -> Result<Grid, String> {
-        check(stop)?;
-        let c = x.c;
+    pub fn apply(&self, x: Grid, stop: &AtomicBool) -> Result<Grid, String> {
         let (groups, len) = match self.axis {
             Axis::Time => (x.p, x.t),
             Axis::Pitch => (x.t, x.p),
+        };
+        let cost = groups.saturating_mul(len).saturating_mul(x.c)
+            .saturating_mul(4 * x.c + len);
+        self.apply_workers(x, parallel::workers(groups, cost), stop)
+    }
+
+    fn apply_workers(&self, mut x: Grid, workers: usize, stop: &AtomicBool) -> Result<Grid, String> {
+        check(stop)?;
+        let c = x.c;
+        let len = match self.axis {
+            Axis::Time => x.t,
+            Axis::Pitch => x.p,
         };
         if c != self.gamma.len()
             || len > MAX_SEQUENCE
@@ -303,19 +314,16 @@ impl Attention {
         }
         let d = c / self.heads;
         let scale = (d as f32).sqrt().recip();
-        let coordinate = |group: usize, pos: usize| match self.axis {
-            Axis::Time => (pos, group),
-            Axis::Pitch => (group, pos),
-        };
-        let mut qkv = vec![0.; len * 3 * c];
-        let mut normalized = vec![0.; c];
-        let mut scores = vec![0.; len];
-        let mut joined = vec![0.; c];
-        let mut out = vec![0.; c];
-        for g in 0..groups {
-            for i in 0..len {
-                let (t, p) = coordinate(g, i);
-                self.norm.apply(x.row(t, p), &mut normalized)?;
+        let mut groups = x.sequences(self.axis == Axis::Time);
+        parallel::blocks(&mut groups, 1, workers, |_, groups| {
+            let mut qkv = vec![0.; len * 3 * c];
+            let mut normalized = vec![0.; c];
+            let mut scores = vec![0.; len];
+            let mut joined = vec![0.; c];
+            let mut out = vec![0.; c];
+            for sequence in groups {
+                for (i, source) in sequence.iter().enumerate() {
+                    self.norm.apply(source, &mut normalized)?;
                 let row = &mut qkv[i * 3 * c..(i + 1) * 3 * c];
                 self.qkv.apply(&normalized, row, stop)?;
                 if self.axis == Axis::Time {
@@ -328,7 +336,7 @@ impl Attention {
             }
             // Q, K, V for the entire sequence are immutable from here.
             // Applying residuals to x cannot change later query scores.
-            for i in 0..len {
+            for (i, destination) in sequence.iter_mut().enumerate() {
                 check(stop)?;
                 for h in 0..self.heads {
                     let k = h * d;
@@ -367,12 +375,14 @@ impl Attention {
                     }
                 }
                 self.output.apply(&joined, &mut out, stop)?;
-                let (t, p) = coordinate(g, i);
-                for (i, (dst, &v)) in x.row_mut(t, p).iter_mut().zip(&out).enumerate() {
+                for (i, (dst, &v)) in destination.iter_mut().zip(&out).enumerate() {
                     *dst += v * self.gamma[i];
                 }
             }
-        }
+            }
+            Ok(())
+        })?;
+        drop(groups);
         x.finite(stop)?;
         Ok(x)
     }
@@ -774,32 +784,43 @@ impl LaneGru {
         })
     }
 
-    pub fn apply(&self, mut x: Grid, stop: &AtomicBool) -> Result<Grid, String> {
+    pub fn apply(&self, x: Grid, stop: &AtomicBool) -> Result<Grid, String> {
+        let cost = x.p.saturating_mul(x.t).saturating_mul(self.hidden)
+            .saturating_mul(8 * (x.c + self.hidden));
+        let workers = parallel::workers(x.p, cost);
+        self.apply_workers(x, workers, stop)
+    }
+
+    fn apply_workers(&self, mut x: Grid, workers: usize, stop: &AtomicBool) -> Result<Grid, String> {
         check(stop)?;
         if x.c != self.output.output || x.t > MAX_SEQUENCE {
             return Err(INVALID.into());
         }
         let c = x.c;
         let h = self.hidden;
-        let mut normalized = vec![0.; x.t * c];
-        let mut joined = vec![0.; x.t * 2 * h];
-        let mut out = vec![0.; c];
-        for p in 0..x.p {
-            check(stop)?;
-            for t in 0..x.t {
-                self.norm
-                    .apply(x.row(t, p), &mut normalized[t * c..(t + 1) * c])?;
-            }
-            self.forward.run(&normalized, &mut joined, false, stop)?;
-            self.backward.run(&normalized, &mut joined, true, stop)?;
-            for t in 0..x.t {
-                self.output
-                    .apply(&joined[t * 2 * h..(t + 1) * 2 * h], &mut out, stop)?;
-                for (dst, &v) in x.row_mut(t, p).iter_mut().zip(&out) {
-                    *dst += v;
+        let time = x.t;
+        let mut lanes = x.sequences(true);
+        parallel::blocks(&mut lanes, 1, workers, |_, lanes| {
+            let mut normalized = vec![0.; time * c];
+            let mut joined = vec![0.; time * 2 * h];
+            let mut out = vec![0.; c];
+            for lane in lanes {
+                check(stop)?;
+                for (t, source) in lane.iter().enumerate() {
+                    self.norm.apply(source, &mut normalized[t * c..(t + 1) * c])?;
+                }
+                self.forward.run(&normalized, &mut joined, false, stop)?;
+                self.backward.run(&normalized, &mut joined, true, stop)?;
+                for (t, destination) in lane.iter_mut().enumerate() {
+                    self.output.apply(&joined[t * 2 * h..(t + 1) * 2 * h], &mut out, stop)?;
+                    for (dst, &v) in destination.iter_mut().zip(&out) {
+                        *dst += v;
+                    }
                 }
             }
-        }
+            Ok(())
+        })?;
+        drop(lanes);
         x.finite(stop)?;
         Ok(x)
     }

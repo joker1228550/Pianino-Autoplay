@@ -181,3 +181,28 @@ fn bad_heads_missing_weights_shape_and_cancel_are_refused() {
     stop.store(true, Ordering::Release);
     assert_eq!(gru.apply(x, &stop).unwrap_err(), crate::CANCELLED);
 }
+
+#[test]
+fn independent_attention_axes_and_gru_are_bit_exact_across_worker_counts() {
+    let stop = AtomicBool::new(false);
+    let bytes = fixture();
+    let index = Index::parse(&bytes, &stop).unwrap();
+    let pitch = Attention::load(&index, "pitch", 6, 2, Axis::Pitch, &stop).unwrap();
+    let time = Attention::load(&index, "time", 6, 2, Axis::Time, &stop).unwrap();
+    let gru = LaneGru::load(&index, "gru", 6, 3, &stop).unwrap();
+    let input = || Grid::from_ctp(6, 7, 5, &vals(6 * 7 * 5, 4), &stop).unwrap();
+    let run = |workers| {
+        let x = pitch.apply_workers(input(), workers, &stop).unwrap();
+        let x = time.apply_workers(x, workers, &stop).unwrap();
+        gru.apply_workers(x, workers, &stop).unwrap()
+    };
+    let one = run(1);
+    for workers in [2, 3, 4] {
+        let many = run(workers);
+        assert_eq!(one.shape(), many.shape());
+        assert!(one.values().iter().zip(many.values()).all(|(a,b)| a.to_bits() == b.to_bits()));
+    }
+    let x = input();
+    stop.store(true, Ordering::Release);
+    assert_eq!(gru.apply_workers(x, 3, &stop).unwrap_err(), crate::CANCELLED);
+}

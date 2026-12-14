@@ -31,6 +31,7 @@ pub mod instruments;
 pub mod lane;
 pub mod network;
 mod nn;
+mod parallel;
 pub mod pitched;
 pub mod repair;
 mod repair_decode;

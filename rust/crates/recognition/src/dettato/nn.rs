@@ -1,7 +1,7 @@
 //! Batch-one CPU operators for the Dettato LaneNet. Internal storage is
 //! [time, pitch, channel] to keep feature vectors contiguous. PyTorch
 //! checkpoint weights retain OIHW order. No generic graph execution.
-use super::{INVALID, check, tensors::Index};
+use super::{INVALID, check, parallel, tensors::Index};
 use std::sync::atomic::AtomicBool;
 
 const MAX_ELEMENTS: usize = 32 * 1024 * 1024;
@@ -78,6 +78,24 @@ impl Grid {
     pub(super) fn row_mut(&mut self, t: usize, p: usize) -> &mut [f32] {
         let offset = (t * self.p + p) * self.c;
         &mut self.data[offset..offset + self.c]
+    }
+
+    /// Borrow disjoint complete axial sequences, without transposing or
+    /// copying the float grid. Only the small row-reference lists allocate.
+    pub(super) fn sequences(&mut self, across_time: bool) -> Vec<Vec<&mut [f32]>> {
+        if across_time {
+            let mut lanes = (0..self.p).map(|_| Vec::with_capacity(self.t)).collect::<Vec<_>>();
+            for frame in self.data.chunks_exact_mut(self.p * self.c) {
+                for (lane, row) in lanes.iter_mut().zip(frame.chunks_exact_mut(self.c)) {
+                    lane.push(row);
+                }
+            }
+            lanes
+        } else {
+            self.data.chunks_exact_mut(self.p * self.c)
+                .map(|frame| frame.chunks_exact_mut(self.c).collect())
+                .collect()
+        }
     }
 
     pub(super) fn finite(&self, stop: &AtomicBool) -> Result<(), String> {
@@ -252,6 +270,22 @@ impl Conv {
         }
         let ot = s.output(x.t, 0)?;
         let op = s.output(x.p, 1)?;
+        let cost = ot.saturating_mul(op).saturating_mul(s.cout)
+            .saturating_mul(s.cin / s.groups)
+            .saturating_mul(s.kernel[0] * s.kernel[1]);
+        self.apply_workers(x, ot, op, parallel::workers(ot, cost), stop)
+    }
+
+    fn apply_workers(
+        &self,
+        x: &Grid,
+        ot: usize,
+        op: usize,
+        workers: usize,
+        stop: &AtomicBool,
+    ) -> Result<Grid, String> {
+        check(stop)?;
+        let s = self.spec;
         let mut out = Grid::zeros(s.cout, ot, op)?;
         let [kt, kp] = s.kernel;
         let ci = s.cin / s.groups;
@@ -263,10 +297,11 @@ impl Conv {
                 .filter(|&i| i < limit)
         };
         let point = s.kernel == [1, 1] && s.padding == [0, 0];
-        for t in 0..ot {
-            for p in 0..op {
-                check(stop)?;
-                let row = out.row_mut(t, p);
+        parallel::blocks(&mut out.data, op * s.cout, workers, |first, block| {
+            for (frame, rows) in block.chunks_exact_mut(op * s.cout).enumerate() {
+                let t = first + frame;
+                for (p, row) in rows.chunks_exact_mut(s.cout).enumerate() {
+                    check(stop)?;
                 for (o, dst) in row.iter_mut().enumerate() {
                     let first = o / co * ci;
                     let w = &self.weight[o * ci * taps..(o + 1) * ci * taps];
@@ -295,10 +330,12 @@ impl Conv {
                     if !sum.is_finite() {
                         return Err(INVALID.into());
                     }
-                    *dst = sum;
+                        *dst = sum;
+                    }
                 }
             }
-        }
+            Ok(())
+        })?;
         check(stop)?;
         Ok(out)
     }
@@ -373,5 +410,42 @@ pub(super) fn sigmoid(x: f32) -> f32 {
     } else {
         let e = x.exp();
         e / (1. + e)
+    }
+}
+
+#[cfg(test)]
+mod parallel_tests {
+    use super::*;
+    use std::sync::atomic::Ordering;
+
+    #[test]
+    fn convolution_partitions_are_bit_exact_for_point_grouped_and_dilated_kernels() {
+        let stop = AtomicBool::new(false);
+        let values = (0..4 * 7 * 5).map(|i| (i % 19) as f32 / 13. - 0.7).collect::<Vec<_>>();
+        let x = Grid::from_ctp(4, 7, 5, &values, &stop).unwrap();
+        for spec in [
+            ConvSpec::standard(4, 6, [1, 1], [0, 0]),
+            ConvSpec::standard(4, 6, [3, 3], [1, 1]),
+            ConvSpec { groups: 2, dilation: [2, 1], stride: [2, 1],
+                ..ConvSpec::standard(4, 6, [3, 3], [2, 1]) },
+            ConvSpec { groups: 4, ..ConvSpec::standard(4, 4, [3, 1], [1, 0]) },
+        ] {
+            spec.validate().unwrap();
+            let count = spec.cout * (spec.cin / spec.groups) * spec.kernel[0] * spec.kernel[1];
+            let conv = Conv {
+                spec,
+                weight: (0..count).map(|i| (i % 23) as f32 / 17. - 0.4).collect(),
+                bias: (0..spec.cout).map(|i| i as f32 / 11.).collect(),
+            };
+            let ot = spec.output(x.t, 0).unwrap();
+            let op = spec.output(x.p, 1).unwrap();
+            let one = conv.apply_workers(&x, ot, op, 1, &stop).unwrap();
+            let many = conv.apply_workers(&x, ot, op, 3, &stop).unwrap();
+            assert_eq!(one.shape(), many.shape());
+            assert!(one.values().iter().zip(many.values()).all(|(a,b)| a.to_bits() == b.to_bits()));
+            stop.store(true, Ordering::Release);
+            assert_eq!(conv.apply_workers(&x, ot, op, 3, &stop).unwrap_err(), crate::CANCELLED);
+            stop.store(false, Ordering::Release);
+        }
     }
 }

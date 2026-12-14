@@ -1,0 +1,88 @@
+//! Independent CPU work partitions. No parallel reduction, work stealing,
+//! shared mutable tensor, nested graph execution or external dependency.
+use std::{sync::OnceLock, thread};
+
+const MAX_WORKERS: usize = 4;
+const MIN_OPERATIONS: usize = 2_000_000;
+
+pub(super) fn workers(groups: usize, operations: usize) -> usize {
+    static AVAILABLE: OnceLock<usize> = OnceLock::new();
+    let available = *AVAILABLE.get_or_init(|| {
+        thread::available_parallelism().map_or(1, |n| n.get().min(MAX_WORKERS))
+    });
+    if operations < MIN_OPERATIONS {
+        1
+    } else {
+        available.min(groups).max(1)
+    }
+}
+
+/// Split only complete logical units. Each worker receives an exclusive
+/// contiguous block and the absolute index of its first unit. Preserve the
+/// serial arithmetic order inside a unit and join all workers on any error.
+pub(super) fn blocks<T: Send>(
+    data: &mut [T],
+    stride: usize,
+    count: usize,
+    work: impl Fn(usize, &mut [T]) -> Result<(), String> + Sync,
+) -> Result<(), String> {
+    if stride == 0 || data.is_empty() || data.len() % stride != 0
+        || !(1..=MAX_WORKERS).contains(&count)
+    {
+        return Err(super::INVALID.into());
+    }
+    let units = data.len() / stride;
+    if count == 1 || units == 1 {
+        return work(0, data);
+    }
+    let chunk = units.div_ceil(count);
+    thread::scope(|scope| {
+        let mut jobs = Vec::with_capacity(count);
+        let mut result = Ok(());
+        for (index, block) in data.chunks_mut(chunk * stride).enumerate() {
+            let work = &work;
+            match thread::Builder::new().spawn_scoped(scope, move || work(index * chunk, block)) {
+                Ok(job) => jobs.push(job),
+                Err(_) => {
+                    result = Err("Не удалось создать поток Dettato".into());
+                    break;
+                }
+            }
+        }
+        for job in jobs {
+            let done = job.join()
+                .unwrap_or_else(|_| Err("Вычислительный поток Dettato завершился с ошибкой".into()));
+            if result.is_ok() {
+                result = done;
+            }
+        }
+        result
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    #[test]
+    fn exclusive_partitions_keep_absolute_indices_and_join_failures() {
+        let mut values = vec![0; 7 * 3];
+        blocks(&mut values, 3, 4, |first, rows| {
+            for (i, row) in rows.chunks_exact_mut(3).enumerate() {
+                row.fill(first + i);
+            }
+            Ok(())
+        }).unwrap();
+        assert_eq!(values, (0..7).flat_map(|i| [i; 3]).collect::<Vec<_>>());
+        let visited = AtomicUsize::new(0);
+        assert!(blocks(&mut values, 3, 3, |first, _| {
+            visited.fetch_add(1, Ordering::Relaxed);
+            if first == 0 { Err("test".into()) } else { Ok(()) }
+        }).is_err());
+        assert_eq!(visited.load(Ordering::Relaxed), 3);
+        assert!(blocks(&mut values, 4, 2, |_, _| unreachable!()).is_err());
+        assert_eq!(workers(20, 1), 1);
+        assert!((1..=4).contains(&workers(20, usize::MAX)));
+    }
+}
