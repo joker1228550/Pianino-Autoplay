@@ -14,8 +14,7 @@ use std::{
     time::Duration,
 };
 
-const USAGE: &str =
-    "pianino-recognize --basic-pitch MODEL.onnx INPUT.wav NEW.mid [--cancel-file FLAG]\n\
+const USAGE: &str = "pianino-recognize --basic-pitch MODEL.onnx INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-check-models MODELS\n\
      pianino-recognize --dettato-check-graph MODELS";
 const BUSY: &str = "Файл уже существует или недоступен. Выберите другое имя MIDI";
