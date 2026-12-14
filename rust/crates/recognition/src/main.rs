@@ -162,7 +162,10 @@ fn study_variant(
     cancelled(stop)?;
     eprintln!(
         r#"{{"acoustic_study":"{variant}","acoustic_receipt":"relative-envelope-v1","examined":{},"eligible_attacks":{},"velocity_changed":{},"offset_changed":{},"elapsed_ms":{elapsed_ms},"absolute_velocity":false,"midi_hex":"{hex}"}}"#,
-        summary.examined, summary.eligible_attacks, summary.velocity_changed, summary.offset_changed
+        summary.examined,
+        summary.eligible_attacks,
+        summary.velocity_changed,
+        summary.offset_changed
     );
     Ok(())
 }
@@ -291,15 +294,26 @@ fn dettato_task_inner(
                 ("release_v2", &v2, false, true),
                 ("combined_v2", &v2, true, true),
             ] {
-                study_variant(&result.song, proposals, name, velocity, duration, elapsed, stop)?;
+                study_variant(
+                    &result.song,
+                    proposals,
+                    name,
+                    velocity,
+                    duration,
+                    elapsed,
+                    stop,
+                )?;
             }
         } else {
             let proposals = dettato::acoustic::propose(&pcm, rate, cents, &result.song, stop)?;
             let summary = dettato::acoustic::apply(&mut result.song, &proposals, true, true, stop)?;
             eprintln!(
                 r#"{{"acoustic_receipt":"relative-envelope-v1","examined":{},"eligible_attacks":{},"velocity_changed":{},"offset_changed":{},"elapsed_ms":{},"absolute_velocity":false}}"#,
-                summary.examined, summary.eligible_attacks, summary.velocity_changed,
-                summary.offset_changed, start.elapsed().as_millis()
+                summary.examined,
+                summary.eligible_attacks,
+                summary.velocity_changed,
+                summary.offset_changed,
+                start.elapsed().as_millis()
             );
         }
     }

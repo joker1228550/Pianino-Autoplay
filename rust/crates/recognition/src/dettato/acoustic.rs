@@ -242,11 +242,7 @@ fn damped_release(envelope: &[Sample], on: f64, off: f64, attack: f64) -> Option
         let after = before + extra;
         // Require a genuine acceleration of decay, not merely an
         // arbitrary shortening. Ignore natural smooth decay.
-        if !(-0.085..=0.025).contains(&before)
-            || after > -0.09
-            || extra > -0.065
-            || yy <= 1e-12
-        {
+        if !(-0.085..=0.025).contains(&before) || after > -0.09 || extra > -0.065 || yy <= 1e-12 {
             continue;
         }
         let linear = (yy - xy * xy / xx).max(0.);
@@ -342,7 +338,11 @@ fn propose_inner(
         let other = if study { proposals.clone() } else { Vec::new() };
         return Ok((proposals, other));
     }
-    let mut extra = if study { vec![None; proposals.len()] } else { Vec::new() };
+    let mut extra = if study {
+        vec![None; proposals.len()]
+    } else {
+        Vec::new()
+    };
     let mono = resample::convert(pcm, f64::from(rate), RATE as f64, stop)?;
     let fft = spectral::Fft::new(N)?;
     let mut scratch = fft.scratch();
@@ -529,18 +529,37 @@ mod tests {
             (0..120)
                 .map(|i| {
                     let time = i as f64 * STEP;
-                    let level = gain * (-2.0 * time - if edge { 14. * (time - 0.65).max(0.) } else { 0. }).exp();
-                    Sample { level, contrast: 0.95 }
+                    let level = gain
+                        * (-2.0 * time
+                            - if edge {
+                                14. * (time - 0.65).max(0.)
+                            } else {
+                                0.
+                            })
+                        .exp();
+                    Sample {
+                        level,
+                        contrast: 0.95,
+                    }
                 })
                 .collect::<Vec<_>>()
         };
         let sharp = make(true, 1.);
         let found = damped_release(&sharp, 0.1, 0.79, 0.8).unwrap();
         assert!((found - 0.65).abs() <= 0.02, "{found}");
-        assert_eq!(damped_release(&make(true, 0.25), 0.1, 0.79, 0.2), Some(found));
+        assert_eq!(
+            damped_release(&make(true, 0.25), 0.1, 0.79, 0.2),
+            Some(found)
+        );
         assert!(damped_release(&make(false, 1.), 0.1, 0.79, 0.8).is_none());
         assert!(damped_release(&sharp[..66], 0.1, 0.79, 0.8).is_none());
-        let noisy: Vec<_> = sharp.iter().map(|s| Sample { contrast: 0.1, ..*s }).collect();
+        let noisy: Vec<_> = sharp
+            .iter()
+            .map(|s| Sample {
+                contrast: 0.1,
+                ..*s
+            })
+            .collect();
         assert!(damped_release(&noisy, 0.1, 0.79, 0.8).is_none());
     }
 
@@ -553,7 +572,8 @@ mod tests {
         assert_eq!(ordinary, v1);
         assert_eq!(v1.len(), v2.len());
         assert!(v1.iter().zip(&v2).all(|(a, b)| a.index == b.index
-            && a.velocity == b.velocity && a.attack_level == b.attack_level));
+            && a.velocity == b.velocity
+            && a.attack_level == b.attack_level));
         let mut experiment = song.clone();
         apply(&mut experiment, &v2, false, true, &stop).unwrap();
         for (original, changed) in song.notes.iter().zip(&experiment.notes) {

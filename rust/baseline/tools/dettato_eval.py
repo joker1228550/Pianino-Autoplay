@@ -947,7 +947,7 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
                           "--work", work, "--source", source, "--case", name],
                          evidence, name + ".reference", 300, env)
         midi = evidence / (name + ".native.mid")
-        study = compare_acoustic and name in STUDY_CASES
+        study = compare_acoustic and (name in STUDY_CASES or case["kind"] in ("recorded", "sampled-render"))
         native_flag = "--dettato-native-acoustic-study" if study else "--dettato-native-trace"
         nr, stdout = measured([host, native_flag, work / "models", wav, midi],
                               evidence, name + ".native", 900, env)
