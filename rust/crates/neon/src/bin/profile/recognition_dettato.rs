@@ -99,7 +99,8 @@ impl Store {
                 let i: usize = index.parse().map_err(|_| INVALID)?;
                 if i >= self.identity.segments()
                     || name != segment_name(i)
-                    || size == 0 || size > MAX_BLOCK as u64
+                    || size == 0
+                    || size > MAX_BLOCK as u64
                     || !complete.insert(i)
                 {
                     return Err(INVALID.into());
@@ -134,7 +135,11 @@ impl Store {
         self.check()
     }
 
-    pub(super) fn validate_all(&mut self, source: &mut audio::SourceBytes<'_>, stop: &AtomicBool) -> Result<()> {
+    pub(super) fn validate_all(
+        &mut self,
+        source: &mut audio::SourceBytes<'_>,
+        stop: &AtomicBool,
+    ) -> Result<()> {
         let chunks = dettato::chunks_at_rate(source.frames(), source.rate() as usize)?;
         for (index, chunk) in chunks.into_iter().take(self.complete).enumerate() {
             if stop.load(Ordering::Acquire) {
@@ -180,7 +185,13 @@ impl Segments for Store {
         Ok(Some(map))
     }
 
-    fn save(&mut self, index: usize, pcm: Digest, tracks: &[Track], info: &SegmentInfo) -> Result<()> {
+    fn save(
+        &mut self,
+        index: usize,
+        pcm: Digest,
+        tracks: &[Track],
+        info: &SegmentInfo,
+    ) -> Result<()> {
         self.check()?;
         if index != self.complete {
             return Err(INVALID.into());
@@ -248,10 +259,22 @@ pub(super) fn inspect(root: &Path, id: &str, n: u32) -> Result<()> {
 }
 
 fn identity(job: &Job, source: &audio::SourceBytes<'_>) -> Result<Identity> {
-    Identity::new(job.hash, job.spec.input, source.frames(), source.rate(), Some(source.rate()))
+    Identity::new(
+        job.hash,
+        job.spec.input,
+        source.frames(),
+        source.rate(),
+        Some(source.rate()),
+    )
 }
 
-pub(super) fn run(root: &Path, id: &str, n: u32, model: &Path, checkpoint: Option<bool>) -> Result<()> {
+pub(super) fn run(
+    root: &Path,
+    id: &str,
+    n: u32,
+    model: &Path,
+    checkpoint: Option<bool>,
+) -> Result<()> {
     checked_path(model)?;
     let phase = run_context(root, id, n, EngineKind::Dettato, |job, bytes, stop| {
         let work = || -> Result<Analysis> {
@@ -265,25 +288,38 @@ pub(super) fn run(root: &Path, id: &str, n: u32, model: &Path, checkpoint: Optio
                 Some(resume) => {
                     let mut store = Store::open(job, n, resume, identity(job, &source)?)?;
                     store.validate_all(&mut source, stop)?;
-                    println!("checkpoint.mode={};segments.available={}", if resume { "resume" } else { "new" }, store.completed());
+                    println!(
+                        "checkpoint.mode={};segments.available={}",
+                        if resume { "resume" } else { "new" },
+                        store.completed()
+                    );
                     Some(store)
                 }
                 None => None,
             };
             let mut restored = false;
             let result = engine.run_ranges_cached(
-                samples, rate, Some(rate), stop,
+                samples,
+                rate,
+                Some(rate),
+                stop,
                 |range| source.read_range(range, stop),
                 |p| {
                     use std::io::Write;
                     match p.stage {
                         Stage::ChunkRestored => restored = true,
                         Stage::ChunkComplete => {
-                            println!("stage=segment;done={};total={};source={}", p.segment, p.total,
-                                if restored { "restored" } else { "computed" });
+                            println!(
+                                "stage=segment;done={};total={};source={}",
+                                p.segment,
+                                p.total,
+                                if restored { "restored" } else { "computed" }
+                            );
                             restored = false;
                         }
-                        stage => println!("stage={stage:?};segment={};total={}", p.segment, p.total),
+                        stage => {
+                            println!("stage={stage:?};segment={};total={}", p.segment, p.total)
+                        }
                     }
                     let _ = std::io::stdout().flush();
                 },
@@ -301,7 +337,11 @@ pub(super) fn run(root: &Path, id: &str, n: u32, model: &Path, checkpoint: Optio
             if pianino_midi::parse(&midi.transcription).map(|song| song.notes.len()) != Ok(notes) {
                 return Err(BAD.into());
             }
-            Ok(Analysis::Notes { samples, notes, midi: midi.transcription })
+            Ok(Analysis::Notes {
+                samples,
+                notes,
+                midi: midi.transcription,
+            })
         };
         match work() {
             Ok(result) => result,
@@ -314,6 +354,9 @@ pub(super) fn run(root: &Path, id: &str, n: u32, model: &Path, checkpoint: Optio
             }
         }
     })?;
-    println!("job={id}\nattempt={n}\nstatus={}\nengine=dettato-native\nactivation=none", phase.text());
+    println!(
+        "job={id}\nattempt={n}\nstatus={}\nengine=dettato-native\nactivation=none",
+        phase.text()
+    );
     Ok(())
 }

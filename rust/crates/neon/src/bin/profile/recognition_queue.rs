@@ -817,7 +817,9 @@ fn run_with(
     n: u32,
     work: impl FnOnce(&[u8], &AtomicBool) -> Analysis,
 ) -> Result<Phase> {
-    run_context(root, id, n, EngineKind::BasicPitch, |_, bytes, stop| work(bytes, stop))
+    run_context(root, id, n, EngineKind::BasicPitch, |_, bytes, stop| {
+        work(bytes, stop)
+    })
 }
 
 fn run_context(
@@ -1080,14 +1082,19 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
             command == "--recognition-resume",
         ),
         "--recognition-checkpoints" => recognition_checkpoint::inspect(root, text(2)?, n()?),
-        "--recognition-dettato-run" | "--recognition-dettato-run-checkpoint" | "--recognition-dettato-resume" => {
-            dettato_queue::run(root, text(2)?, n()?, Path::new(&args[4]),
-                match command {
-                    "--recognition-dettato-run-checkpoint" => Some(false),
-                    "--recognition-dettato-resume" => Some(true),
-                    _ => None,
-                })
-        }
+        "--recognition-dettato-run"
+        | "--recognition-dettato-run-checkpoint"
+        | "--recognition-dettato-resume" => dettato_queue::run(
+            root,
+            text(2)?,
+            n()?,
+            Path::new(&args[4]),
+            match command {
+                "--recognition-dettato-run-checkpoint" => Some(false),
+                "--recognition-dettato-resume" => Some(true),
+                _ => None,
+            },
+        ),
         "--recognition-dettato-checkpoints" => dettato_queue::inspect(root, text(2)?, n()?),
         "--recognition-cancel" => cancel(root, text(2)?, n()?),
         "--recognition-recover" => recover(root, text(2)?, n()?),

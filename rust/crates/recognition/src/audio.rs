@@ -442,7 +442,14 @@ impl SourceWav {
     ) -> Result<Vec<f32>, String> {
         check(stop)?;
         self.unchanged()?;
-        let pcm = source_range(&mut self.input, self.format, self.frames, self.start, range, stop)?;
+        let pcm = source_range(
+            &mut self.input,
+            self.format,
+            self.frames,
+            self.start,
+            range,
+            stop,
+        )?;
         self.unchanged()?;
         check(stop)?;
         Ok(pcm)
@@ -463,7 +470,12 @@ impl<'a> SourceBytes<'a> {
         let mut input = std::io::Cursor::new(bytes);
         let (format, frames) = directory_kind(&mut input, bytes.len() as u64, true, stop)?;
         let start = input.position();
-        Ok(Self { input, format, frames, start })
+        Ok(Self {
+            input,
+            format,
+            frames,
+            start,
+        })
     }
 
     pub fn rate(&self) -> u32 {
@@ -474,8 +486,19 @@ impl<'a> SourceBytes<'a> {
         self.frames
     }
 
-    pub fn read_range(&mut self, range: Range<usize>, stop: &AtomicBool) -> Result<Vec<f32>, String> {
-        source_range(&mut self.input, self.format, self.frames, self.start, range, stop)
+    pub fn read_range(
+        &mut self,
+        range: Range<usize>,
+        stop: &AtomicBool,
+    ) -> Result<Vec<f32>, String> {
+        source_range(
+            &mut self.input,
+            self.format,
+            self.frames,
+            self.start,
+            range,
+            stop,
+        )
     }
 
     pub fn validate(&mut self, stop: &AtomicBool) -> Result<(), String> {
@@ -501,7 +524,8 @@ fn source_range(
     let offset = start + (range.start * format.stride()) as u64;
     input.seek(SeekFrom::Start(offset)).map_err(|_| READ)?;
     let mut pcm = Vec::new();
-    pcm.try_reserve_exact(range.len()).map_err(|_| "Недостаточно памяти для WAV")?;
+    pcm.try_reserve_exact(range.len())
+        .map_err(|_| "Недостаточно памяти для WAV")?;
     pcm.resize(range.len(), 0.);
     let mut buffer = vec![0; BLOCK * format.stride()];
     for dst in pcm.chunks_mut(BLOCK) {
