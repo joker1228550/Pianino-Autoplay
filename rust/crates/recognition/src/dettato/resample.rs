@@ -127,7 +127,9 @@ pub fn convert(
     if input_rate == output_rate {
         return Ok(pcm.to_vec());
     }
-    let count = (pcm.len() as f64 * output_rate / input_rate).round_ties_even().max(1.) as usize;
+    let count = (pcm.len() as f64 * output_rate / input_rate)
+        .round_ties_even()
+        .max(1.) as usize;
     if count > MAX_SAMPLES {
         return Err(INVALID.into());
     }
@@ -184,10 +186,14 @@ mod tests {
             let y = convert(&pcm, 44100., 16000., &stop).unwrap();
             assert_eq!(y.len(), 16000);
             let mid = &y[1000..15000];
-            let rms = (mid.iter().map(|&v| f64::from(v).powi(2)).sum::<f64>() / mid.len() as f64).sqrt();
+            let rms =
+                (mid.iter().map(|&v| f64::from(v).powi(2)).sum::<f64>() / mid.len() as f64).sqrt();
             assert!((rms - expected).abs() < 0.0005, "f={freq}, rms={rms}");
             if freq == 1000. {
-                for (a, b) in y[1600..1604].iter().zip([0., 0.19134168, 0.35355341, 0.46193963]) {
+                for (a, b) in y[1600..1604]
+                    .iter()
+                    .zip([0., 0.19134168, 0.35355341, 0.46193963])
+                {
                     assert!((f64::from(*a) - b).abs() < 0.0002);
                 }
             }
@@ -199,12 +205,18 @@ mod tests {
         let stop = AtomicBool::new(false);
         let pcm = [-0., 0.5, -0.3];
         let same = convert(&pcm, 44100., 44100., &stop).unwrap();
-        assert_eq!(same.iter().map(|v| v.to_bits()).collect::<Vec<_>>(), pcm.map(f32::to_bits));
+        assert_eq!(
+            same.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+            pcm.map(f32::to_bits)
+        );
         assert_eq!(convert(&[0.], 192000., 8000., &stop).unwrap(), [0.]);
         assert!(convert(&[f32::NAN], 44100., 16000., &stop).is_err());
         assert!(convert(&pcm, 0., 16000., &stop).is_err());
         assert!(convert(&[], 44100., 16000., &stop).is_err());
         stop.store(true, Ordering::Release);
-        assert_eq!(convert(&pcm, 44100., 44100., &stop).unwrap_err(), crate::CANCELLED);
+        assert_eq!(
+            convert(&pcm, 44100., 44100., &stop).unwrap_err(),
+            crate::CANCELLED
+        );
     }
 }

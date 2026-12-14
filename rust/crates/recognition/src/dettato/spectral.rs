@@ -105,11 +105,7 @@ impl Fft {
         self.butterflies(work, cancel)
     }
 
-    fn butterflies(
-        &self,
-        work: &mut [(f64, f64)],
-        cancel: &AtomicBool,
-    ) -> Result<(), String> {
+    fn butterflies(&self, work: &mut [(f64, f64)], cancel: &AtomicBool) -> Result<(), String> {
         let mut len = 2;
         while len <= self.n {
             check(cancel)?;
@@ -233,7 +229,13 @@ impl DrumFft {
                 .map(|i| (0.5 - 0.5 * (TAU * i as f64 / n as f64).cos()) as f32)
                 .collect();
         }
-        Ok(Self { n, fft, chirp, kernel, window })
+        Ok(Self {
+            n,
+            fft,
+            chirp,
+            kernel,
+            window,
+        })
     }
 
     pub(super) fn bins(&self) -> usize {
@@ -336,7 +338,8 @@ mod tests {
             let mut work = fft.scratch();
             let mut power = vec![0.; fft.bins()];
             for center in [0, 736, 1732] {
-                fft.power(&pcm, center, &mut work, &mut power, &stop).unwrap();
+                fft.power(&pcm, center, &mut work, &mut power, &stop)
+                    .unwrap();
                 for k in [0, 1, 7, n / 8, n / 2] {
                     let (mut r, mut im) = (0., 0.);
                     for i in 0..n {

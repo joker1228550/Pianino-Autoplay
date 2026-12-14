@@ -12,8 +12,8 @@ use std::{
 };
 
 pub mod assets;
-pub mod drums;
 pub mod drum_features;
+pub mod drums;
 pub mod evidence;
 pub mod frontend;
 pub mod grouper;

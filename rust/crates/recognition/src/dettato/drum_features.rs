@@ -53,7 +53,9 @@ impl Bank {
         let a = mel(low);
         let b = mel(high);
         let points: Vec<_> = (0..count + 2)
-            .map(|i| 700. * (10f64.powf((a + (b - a) * i as f64 / (count + 1) as f64) / 2595.) - 1.))
+            .map(|i| {
+                700. * (10f64.powf((a + (b - a) * i as f64 / (count + 1) as f64) / 2595.) - 1.)
+            })
             .collect();
         // Upstream explicitly uses linspace to Nyquist, even for odd
         // n=1411. Do not silently use the even-length bin formula.
@@ -82,7 +84,11 @@ impl Bank {
         let center = |i: isize| 36.708 * 2f64.powf(i as f64 / 24.);
         let mut filters = Vec::with_capacity(CQ);
         for k in 0..CQ {
-            let (lo, ce, hi) = (center(k as isize - 1), center(k as isize), center(k as isize + 1));
+            let (lo, ce, hi) = (
+                center(k as isize - 1),
+                center(k as isize),
+                center(k as isize + 1),
+            );
             let mut row = Vec::new();
             let mut sum = 0.;
             for i in (lo / df).ceil() as usize..=(hi / df).floor() as usize {
@@ -100,7 +106,11 @@ impl Bank {
                 row = vec![(i, 1. - f), (i + 1, f)];
                 sum = 1.;
             }
-            filters.push(row.into_iter().map(|(i, v)| (i, (v / sum) as f32)).collect());
+            filters.push(
+                row.into_iter()
+                    .map(|(i, v)| (i, (v / sum) as f32))
+                    .collect(),
+            );
         }
         Self { filters }
     }
@@ -119,7 +129,8 @@ impl Reader {
         let mut power = vec![0.; self.fft.bins()];
         for (t, frame) in features.data.chunks_exact_mut(BANDS).enumerate() {
             check(stop)?;
-            self.fft.power(pcm, t * self.hop, &mut work, &mut power, stop)?;
+            self.fft
+                .power(pcm, t * self.hop, &mut work, &mut power, stop)?;
             let output = &mut frame[self.offset..self.offset + self.bank.filters.len()];
             for (dst, row) in output.iter_mut().zip(&self.bank.filters) {
                 let v = row.iter().map(|&(i, w)| power[i] * w).sum::<f32>();
@@ -139,9 +150,24 @@ pub struct Plan {
 impl Plan {
     pub fn new(stop: &AtomicBool) -> Result<Self, String> {
         Ok(Self {
-            lo: Reader { fft: DrumFft::new(512, stop)?, bank: Bank::mel(16000, 512, 128, 20., 7800.), hop: 160, offset: 0 },
-            hi: Reader { fft: DrumFft::new(1411, stop)?, bank: Bank::mel(RATE, 1411, 32, 7800., 20000.), hop: 441, offset: 128 },
-            cq: Reader { fft: DrumFft::new(6144, stop)?, bank: Bank::cq(), hop: 160, offset: MEL },
+            lo: Reader {
+                fft: DrumFft::new(512, stop)?,
+                bank: Bank::mel(16000, 512, 128, 20., 7800.),
+                hop: 160,
+                offset: 0,
+            },
+            hi: Reader {
+                fft: DrumFft::new(1411, stop)?,
+                bank: Bank::mel(RATE, 1411, 32, 7800., 20000.),
+                hop: 441,
+                offset: 128,
+            },
+            cq: Reader {
+                fft: DrumFft::new(6144, stop)?,
+                bank: Bank::cq(),
+                hop: 160,
+                offset: MEL,
+            },
         })
     }
 
@@ -154,7 +180,9 @@ impl Plan {
         if !(1..=MAX_FRAMES).contains(&frames) {
             return Err(INVALID.into());
         }
-        let mut features = Features { data: vec![0; frames * BANDS] };
+        let mut features = Features {
+            data: vec![0; frames * BANDS],
+        };
         self.lo.apply(low, &mut features, stop)?;
         self.hi.apply(high, &mut features, stop)?;
         self.cq.apply(low, &mut features, stop)?;
@@ -217,21 +245,77 @@ mod tests {
         // Same deterministic, already level-normalized input pair
         // as independent Torch 2.10 STFT + NumPy 2.3.5 filters.
         let stop = AtomicBool::new(false);
-        let high: Vec<_> = (0..6000).map(|i| ((i * 37 % 251) as f32 - 125.) / 512.).collect();
-        let low: Vec<_> = (0..2177).map(|i| ((i * 19 % 193) as f32 - 96.) / 256.).collect();
+        let high: Vec<_> = (0..6000)
+            .map(|i| ((i * 37 % 251) as f32 - 125.) / 512.)
+            .collect();
+        let low: Vec<_> = (0..2177)
+            .map(|i| ((i * 19 % 193) as f32 - 96.) / 256.)
+            .collect();
         let plan = Plan::new(&stop).unwrap();
         let got = plan.pair(&high, &low, &stop).unwrap();
         assert_eq!(got.frames(), 13);
         assert_eq!(got.half().len(), 13 * BANDS);
-        let bins = [0,31,63,127,128,144,159,160,161,180,219,279];
+        let bins = [0, 31, 63, 127, 128, 144, 159, 160, 161, 180, 219, 279];
         for (t, expected) in [
-            (0,[-4.1015625,-3.79296875,-2.078125,-3.984375,-2.60546875,-0.77001953125,-0.9091796875,-1.2412109375,-1.39453125,-0.6123046875,-3.66015625,0.912109375]),
-            (3,[-8.390625,-7.21875,-4.44140625,-3.23828125,-1.9052734375,-0.1356201171875,-0.1964111328125,-1.1328125,-1.4404296875,-0.468505859375,-2.13671875,1.0380859375]),
-            (12,[-8.5703125,-5.63671875,-4.328125,-3.236328125,-1.9052734375,-0.1356201171875,-0.1964111328125,-1.6533203125,-2.0625,-0.78564453125,-0.396484375,0.869140625]),
+            (
+                0,
+                [
+                    -4.1015625,
+                    -3.79296875,
+                    -2.078125,
+                    -3.984375,
+                    -2.60546875,
+                    -0.77001953125,
+                    -0.9091796875,
+                    -1.2412109375,
+                    -1.39453125,
+                    -0.6123046875,
+                    -3.66015625,
+                    0.912109375,
+                ],
+            ),
+            (
+                3,
+                [
+                    -8.390625,
+                    -7.21875,
+                    -4.44140625,
+                    -3.23828125,
+                    -1.9052734375,
+                    -0.1356201171875,
+                    -0.1964111328125,
+                    -1.1328125,
+                    -1.4404296875,
+                    -0.468505859375,
+                    -2.13671875,
+                    1.0380859375,
+                ],
+            ),
+            (
+                12,
+                [
+                    -8.5703125,
+                    -5.63671875,
+                    -4.328125,
+                    -3.236328125,
+                    -1.9052734375,
+                    -0.1356201171875,
+                    -0.1964111328125,
+                    -1.6533203125,
+                    -2.0625,
+                    -0.78564453125,
+                    -0.396484375,
+                    0.869140625,
+                ],
+            ),
         ] {
             let row = got.row(t).unwrap();
             for (i, b) in bins.into_iter().zip(expected) {
-                assert!((f64::from(row[i]) - b).abs() < 0.009, "{t}:{i} {} != {b}", row[i]);
+                assert!(
+                    (f64::from(row[i]) - b).abs() < 0.009,
+                    "{t}:{i} {} != {b}",
+                    row[i]
+                );
             }
         }
         assert!(got.row(13).is_none());
@@ -241,14 +325,29 @@ mod tests {
     fn source_rate_short_silence_and_cancellation() {
         let stop = AtomicBool::new(false);
         let plan = Plan::new(&stop).unwrap();
-        assert!(matches!(plan.prepare(&[], None, &stop).unwrap(), Preparation::Skipped(_)));
-        assert!(matches!(plan.prepare(&[], Some(39999), &stop).unwrap(), Preparation::Skipped(_)));
-        assert!(matches!(plan.prepare(&[0.; 4409], Some(44100), &stop).unwrap(), Preparation::Short));
-        let Preparation::Ready(features) = plan.prepare(&[0.; 4410], Some(44100), &stop).unwrap() else {
+        assert!(matches!(
+            plan.prepare(&[], None, &stop).unwrap(),
+            Preparation::Skipped(_)
+        ));
+        assert!(matches!(
+            plan.prepare(&[], Some(39999), &stop).unwrap(),
+            Preparation::Skipped(_)
+        ));
+        assert!(matches!(
+            plan.prepare(&[0.; 4409], Some(44100), &stop).unwrap(),
+            Preparation::Short
+        ));
+        let Preparation::Ready(features) = plan.prepare(&[0.; 4410], Some(44100), &stop).unwrap()
+        else {
             panic!("Expected valid drum features");
         };
         assert_eq!(features.frames(), 10);
-        assert!(features.half().iter().all(|&v| v == pack(FLOOR.ln()).unwrap()));
+        assert!(
+            features
+                .half()
+                .iter()
+                .all(|&v| v == pack(FLOOR.ln()).unwrap())
+        );
         assert!((level_gain(&[1.; 16], &stop).unwrap() - 10f64.powf(-0.9)).abs() < 1e-8);
         stop.store(true, std::sync::atomic::Ordering::Release);
         assert!(plan.prepare(&[], None, &stop).is_err());
