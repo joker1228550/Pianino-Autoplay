@@ -14,7 +14,9 @@ use std::{
 pub mod assets;
 pub mod frontend;
 pub mod lane;
+pub mod network;
 mod nn;
+pub mod sequence;
 mod spectral;
 pub mod tensors;
 pub mod transcriber;

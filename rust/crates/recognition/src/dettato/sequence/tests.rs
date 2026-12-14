@@ -1,0 +1,149 @@
+use super::*;
+use std::{fmt::Write, sync::atomic::Ordering};
+
+fn vals(n: usize, seed: usize) -> Vec<f32> {
+    (0..n).map(|i| ((i * 7 + seed * 3) % 17) as f32 / 16. - 0.5).collect()
+}
+
+#[derive(Default)]
+struct Fixture {
+    json: String,
+    data: Vec<u8>,
+}
+
+impl Fixture {
+    fn add(&mut self, name: &str, shape: &[usize], seed: usize) {
+        if !self.json.is_empty() { self.json.push(','); }
+        let start = self.data.len();
+        for v in vals(shape.iter().product(), seed) {
+            self.data.extend(v.to_le_bytes());
+        }
+        write!(self.json, r#""{name}":{{"dtype":"F32","shape":{shape:?},"data_offsets":[{start},{}]}}"#, self.data.len()).unwrap();
+    }
+
+    fn norm(&mut self, name: &str, c: usize, seed: usize) {
+        self.add(&format!("{name}.weight"), &[c], seed);
+        self.add(&format!("{name}.bias"), &[c], seed + 1);
+    }
+
+    fn linear(&mut self, name: &str, input: usize, output: usize, seed: usize) {
+        self.add(&format!("{name}.weight"), &[output, input], seed);
+        self.add(&format!("{name}.bias"), &[output], seed + 1);
+    }
+
+    fn attention(&mut self, name: &str, pitch: bool, seed: usize) {
+        self.norm(&format!("{name}.ln"), 6, seed);
+        self.linear(&format!("{name}.qkv"), 6, 18, seed + 2);
+        self.linear(&format!("{name}.out"), 6, 6, seed + 4);
+        self.add(&format!("{name}.gamma"), &[6], seed + 6);
+        if pitch { self.add(&format!("{name}.rel_bias"), &[2, 255], seed + 7); }
+    }
+
+    fn gru(&mut self, name: &str, seed: usize) {
+        self.norm(&format!("{name}.ln"), 6, seed);
+        for (j, suffix) in ["", "_reverse"].into_iter().enumerate() {
+            for (i, (key, shape)) in [
+                ("weight_ih_l0", vec![9, 6]),
+                ("weight_hh_l0", vec![9, 3]),
+                ("bias_ih_l0", vec![9]),
+                ("bias_hh_l0", vec![9]),
+            ].into_iter().enumerate() {
+                self.add(&format!("{name}.gru.{key}{suffix}"), &shape, seed + 2 + 4 * j + i);
+            }
+        }
+        self.linear(&format!("{name}.out"), 6, 6, seed + 10);
+    }
+
+    fn bytes(self) -> Vec<u8> {
+        let header = format!("{{{}}}", self.json);
+        let mut bytes = (header.len() as u64).to_le_bytes().to_vec();
+        bytes.extend(header.as_bytes());
+        bytes.extend(self.data);
+        bytes
+    }
+}
+
+fn fixture() -> Vec<u8> {
+    let mut f = Fixture::default();
+    f.attention("pitch", true, 10);
+    f.attention("time", false, 20);
+    f.gru("gru", 30);
+    f.bytes()
+}
+
+fn input(stop: &AtomicBool) -> Grid {
+    Grid::from_ctp(6, 3, 2, &vals(36, 1), stop).unwrap()
+}
+
+fn compare(x: &Grid, reference: &[f64]) {
+    assert_eq!(x.shape(), [6, 3, 2]);
+    assert_eq!(x.values().len(), reference.len());
+    for (i, (&a, &b)) in x.values().iter().zip(reference).enumerate() {
+        assert!((f64::from(a) - b).abs() < 2e-6, "index {i}: {a} != {b}");
+    }
+}
+
+#[test]
+fn both_attention_axes_and_bidirectional_gru_match_independent_torch_cpu() {
+    // Independently executed torch.nn.functional.layer_norm/linear/
+    // scaled_dot_product_attention and torch.nn.GRU, using deterministic
+    // F32 weights. Odd head width 3 exercises the unrotated tail.
+    let stop = AtomicBool::new(false);
+    let bytes = fixture();
+    let index = Index::parse(&bytes, &stop).unwrap();
+    let pitch = Attention::load(&index, "pitch", 6, 2, Axis::Pitch, &stop).unwrap();
+    let time = Attention::load(&index, "time", 6, 2, Axis::Time, &stop).unwrap();
+    let gru = LaneGru::load(&index, "gru", 6, 3, &stop).unwrap();
+    compare(&pitch.apply(input(&stop), &stop).unwrap(), &[
+        -0.3061610, 0.2765023, -0.4037327, -0.0415049, -0.4375000, 0.1545663,
+        0.1592973, -0.3408289, 0.0468460, -0.6760126, 0.0000000, 0.5994732,
+        -0.4074426, 0.1547778, 0.5137355, -0.2239995, 0.4375000, -0.0394347,
+        0.0354831, 0.6262391, -0.1072123, 0.2353535, -0.1875000, 0.3793375,
+        0.4400090, -0.0514224, 0.3135510, -0.4069481, 0.2500000, -0.2289433,
+        -0.1978880, 0.4007783, -0.3160852, 0.0520494, -0.3750000, 0.1912878,
+    ]);
+    compare(&time.apply(input(&stop), &stop).unwrap(), &[
+        -0.3202963, 0.1254536, -0.3629876, 0.1228495, -0.4705583, 0.0370821,
+        0.1123716, -0.5076878, 0.0764335, -0.4930748, -0.0121595, 0.4806048,
+        -0.5082736, -0.0653801, 0.5123115, -0.0625130, 0.4052978, -0.1495305,
+        -0.0766096, 0.3683188, -0.1101397, 0.3800527, -0.2029331, 0.2916097,
+        0.3653311, -0.2559016, 0.3256055, -0.2483250, 0.2180558, -0.3364756,
+        -0.2614766, 0.1866106, -0.2991906, 0.1896152, -0.3905103, 0.1033442,
+    ]);
+    compare(&gru.apply(input(&stop), &stop).unwrap(), &[
+        -0.2733366, 0.1014842, -0.5303425, -0.1555217, 0.7272756, -0.4125276,
+        0.1712337, -0.5561764, -0.0488203, -0.7762304, 1.0015802, 0.0662157,
+        -0.6036799, 0.0654990, 0.1999355, -0.1933856, 1.3384066, -0.4522702,
+        -0.0511121, 0.3252296, -0.3127191, 0.0636226, 1.0043584, -0.1979843,
+        0.1774213, -0.0994075, -0.0838150, -0.3606438, 1.0247054, -0.6218801,
+        -0.3460661, 0.2398338, -0.6362740, -0.0503741, 0.7337915, -0.3405819,
+    ]);
+    let x = pitch.apply(input(&stop), &stop).unwrap();
+    let x = time.apply(x, &stop).unwrap();
+    let x = gru.apply(x, &stop).unwrap();
+    compare(&x, &[
+        -0.2811006, 0.1247568, -0.5475312, -0.3040461, 0.6951460, -0.3298283,
+        0.1864863, -0.5336993, -0.0527792, -0.9325540, 0.9991865, 0.1552326,
+        -0.5197605, 0.1454200, 0.2276718, -0.3472062, 1.3303192, -0.3899071,
+        0.0299164, 0.4355958, -0.2788976, -0.0603210, 1.0101526, -0.1466670,
+        0.2386931, -0.0449473, -0.0642872, -0.5171934, 1.0276612, -0.5708592,
+        -0.3082437, 0.3131267, -0.6246936, -0.1762751, 0.7353666, -0.2945520,
+    ]);
+}
+
+#[test]
+fn bad_heads_missing_weights_shape_and_cancel_are_refused() {
+    let stop = AtomicBool::new(false);
+    let bytes = fixture();
+    let index = Index::parse(&bytes, &stop).unwrap();
+    assert!(Attention::load(&index, "pitch", 6, 0, Axis::Pitch, &stop).is_err());
+    assert!(Attention::load(&index, "pitch", 6, 4, Axis::Pitch, &stop).is_err());
+    assert!(Attention::load(&index, "time", 6, 2, Axis::Pitch, &stop).is_err());
+    assert!(LaneGru::load(&index, "gru", 6, 4, &stop).is_err());
+    let pitch = Attention::load(&index, "pitch", 6, 2, Axis::Pitch, &stop).unwrap();
+    let gru = LaneGru::load(&index, "gru", 6, 3, &stop).unwrap();
+    assert!(pitch.apply(Grid::from_ctp(6, 1, 129, &[0.; 774], &stop).unwrap(), &stop).is_err());
+    let x = input(&stop);
+    stop.store(true, Ordering::Release);
+    assert_eq!(gru.apply(x, &stop).unwrap_err(), crate::CANCELLED);
+}

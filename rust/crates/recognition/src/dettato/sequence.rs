@@ -1,0 +1,327 @@
+//! Dettato 2.0.1 axial attention and bidirectional lane GRU (CPU).
+//! Adapted from KobiMusic 097b0bd, Apache-2.0, transcriber/model.py.
+//! Batch one, explicit row-major [time, pitch, channel], fixed SafeTensors
+//! names. Attention streams one query/head at a time (no L x L allocation).
+use super::{
+    INVALID, check,
+    lane::Grid,
+    nn::{param, sigmoid},
+    tensors::Index,
+};
+use std::sync::atomic::AtomicBool;
+
+const MAX_CHANNELS: usize = 1024;
+const MAX_PROJECTION: usize = 3072;
+const MAX_SEQUENCE: usize = 400;
+const REL_POSITIONS: usize = 255;
+
+fn width(c: usize) -> Result<(), String> {
+    if (1..=MAX_CHANNELS).contains(&c) {
+        Ok(())
+    } else {
+        Err(INVALID.into())
+    }
+}
+
+struct Linear {
+    input: usize,
+    output: usize,
+    weights: Vec<f32>,
+    bias: Vec<f32>,
+}
+
+impl Linear {
+    fn load(index: &Index<'_>, name: &str, input: usize, output: usize, stop: &AtomicBool) -> Result<Self, String> {
+        Self::named(index, name, ("weight", "bias"), [input, output], stop)
+    }
+
+    fn named(index: &Index<'_>, name: &str, keys: (&str, &str), shape: [usize; 2], stop: &AtomicBool) -> Result<Self, String> {
+        let [input, output] = shape;
+        if !(1..=MAX_PROJECTION).contains(&input) || !(1..=MAX_PROJECTION).contains(&output) {
+            return Err(INVALID.into());
+        }
+        Ok(Self {
+            input,
+            output,
+            weights: param(index, name, keys.0, &[output, input], stop)?,
+            bias: param(index, name, keys.1, &[output], stop)?,
+        })
+    }
+
+    fn apply(&self, x: &[f32], dst: &mut [f32], stop: &AtomicBool) -> Result<(), String> {
+        check(stop)?;
+        if x.len() != self.input || dst.len() != self.output {
+            return Err(INVALID.into());
+        }
+        for ((row, &bias), v) in self.weights.chunks_exact(self.input).zip(&self.bias).zip(dst) {
+            *v = row.iter().zip(x).fold(bias, |s, (&w, &x)| s + w * x);
+            if !v.is_finite() {
+                return Err(INVALID.into());
+            }
+        }
+        Ok(())
+    }
+}
+
+struct LayerNorm {
+    scale: Vec<f32>,
+    bias: Vec<f32>,
+}
+
+impl LayerNorm {
+    fn load(index: &Index<'_>, name: &str, c: usize, stop: &AtomicBool) -> Result<Self, String> {
+        width(c)?;
+        Ok(Self {
+            scale: param(index, name, "weight", &[c], stop)?,
+            bias: param(index, name, "bias", &[c], stop)?,
+        })
+    }
+
+    fn apply(&self, x: &[f32], dst: &mut [f32]) -> Result<(), String> {
+        if x.len() != self.scale.len() || x.len() != dst.len() {
+            return Err(INVALID.into());
+        }
+        let n = x.len() as f64;
+        let mean = x.iter().map(|&v| f64::from(v)).sum::<f64>() / n;
+        let var = x.iter().map(|&v| (f64::from(v) - mean).powi(2)).sum::<f64>() / n;
+        let inv = (var + 1e-5).sqrt().recip();
+        for (i, (&v, out)) in x.iter().zip(dst).enumerate() {
+            *out = ((f64::from(v) - mean) * inv) as f32 * self.scale[i] + self.bias[i];
+            if !out.is_finite() {
+                return Err(INVALID.into());
+            }
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Axis {
+    Pitch,
+    Time,
+}
+
+pub struct Attention {
+    axis: Axis,
+    heads: usize,
+    norm: LayerNorm,
+    qkv: Linear,
+    output: Linear,
+    gamma: Vec<f32>,
+    bias: Vec<f32>,
+}
+
+fn rope(row: &mut [f32], pos: usize) {
+    let half = row.len() / 2;
+    for i in 0..half {
+        let freq = 1. / 10_000f32.powf(i as f32 / half as f32);
+        let (s, c) = (pos as f32 * freq).sin_cos();
+        let (a, b) = (row[i], row[half + i]);
+        row[i] = a * c - b * s;
+        row[half + i] = a * s + b * c;
+    }
+}
+
+impl Attention {
+    pub fn load(index: &Index<'_>, prefix: &str, c: usize, heads: usize, axis: Axis, stop: &AtomicBool) -> Result<Self, String> {
+        width(c)?;
+        if heads == 0 || heads > 32 || c % heads != 0 {
+            return Err(INVALID.into());
+        }
+        Ok(Self {
+            axis,
+            heads,
+            norm: LayerNorm::load(index, &format!("{prefix}.ln"), c, stop)?,
+            qkv: Linear::load(index, &format!("{prefix}.qkv"), c, 3 * c, stop)?,
+            output: Linear::load(index, &format!("{prefix}.out"), c, c, stop)?,
+            gamma: param(index, prefix, "gamma", &[c], stop)?,
+            bias: if axis == Axis::Pitch {
+                param(index, prefix, "rel_bias", &[heads, REL_POSITIONS], stop)?
+            } else {
+                Vec::new()
+            },
+        })
+    }
+
+    pub fn apply(&self, mut x: Grid, stop: &AtomicBool) -> Result<Grid, String> {
+        check(stop)?;
+        let c = x.c;
+        let (groups, len) = match self.axis {
+            Axis::Time => (x.p, x.t),
+            Axis::Pitch => (x.t, x.p),
+        };
+        if c != self.gamma.len() || len > MAX_SEQUENCE || (self.axis == Axis::Pitch && len > 128) {
+            return Err(INVALID.into());
+        }
+        let d = c / self.heads;
+        let scale = (d as f32).sqrt().recip();
+        let coordinate = |group: usize, pos: usize| match self.axis {
+            Axis::Time => (pos, group),
+            Axis::Pitch => (group, pos),
+        };
+        let mut qkv = vec![0.; len * 3 * c];
+        let mut normalized = vec![0.; c];
+        let mut scores = vec![0.; len];
+        let mut joined = vec![0.; c];
+        let mut out = vec![0.; c];
+        for g in 0..groups {
+            for i in 0..len {
+                let (t, p) = coordinate(g, i);
+                self.norm.apply(x.row(t, p), &mut normalized)?;
+                let row = &mut qkv[i * 3 * c..(i + 1) * 3 * c];
+                self.qkv.apply(&normalized, row, stop)?;
+                if self.axis == Axis::Time {
+                    for h in 0..self.heads {
+                        let k = h * d;
+                        rope(&mut row[k..k + d], i);
+                        rope(&mut row[c + k..c + k + d], i);
+                    }
+                }
+            }
+            // Q, K, V for the entire sequence are immutable from here.
+            // Applying residuals to x cannot change later query scores.
+            for i in 0..len {
+                check(stop)?;
+                for h in 0..self.heads {
+                    let k = h * d;
+                    let q = &qkv[i * 3 * c + k..i * 3 * c + k + d];
+                    let mut max = f32::NEG_INFINITY;
+                    for (j, score) in scores.iter_mut().enumerate() {
+                        let start = j * 3 * c + c + k;
+                        let mut s = q.iter().zip(&qkv[start..start + d]).map(|(&a, &b)| a * b).sum::<f32>() * scale;
+                        if self.axis == Axis::Pitch {
+                            s += self.bias[h * REL_POSITIONS + (j + 127 - i)];
+                        }
+                        if !s.is_finite() {
+                            return Err(INVALID.into());
+                        }
+                        *score = s;
+                        max = max.max(s);
+                    }
+                    let mut total = 0.;
+                    for s in &mut scores {
+                        *s = (*s - max).exp();
+                        total += *s;
+                    }
+                    let dst = &mut joined[k..k + d];
+                    dst.fill(0.);
+                    for (j, &s) in scores.iter().enumerate() {
+                        let start = j * 3 * c + 2 * c + k;
+                        for (a, &b) in dst.iter_mut().zip(&qkv[start..start + d]) {
+                            *a += (s / total) * b;
+                        }
+                    }
+                }
+                self.output.apply(&joined, &mut out, stop)?;
+                let (t, p) = coordinate(g, i);
+                for (i, (dst, &v)) in x.row_mut(t, p).iter_mut().zip(&out).enumerate() {
+                    *dst += v * self.gamma[i];
+                }
+            }
+        }
+        x.finite(stop)?;
+        Ok(x)
+    }
+}
+
+struct Direction {
+    input: Linear,
+    hidden: Linear,
+}
+
+impl Direction {
+    fn load(index: &Index<'_>, prefix: &str, c: usize, h: usize, reverse: bool, stop: &AtomicBool) -> Result<Self, String> {
+        let suffix = if reverse { "_reverse" } else { "" };
+        let wi = format!("weight_ih_l0{suffix}");
+        let wh = format!("weight_hh_l0{suffix}");
+        let bi = format!("bias_ih_l0{suffix}");
+        let bh = format!("bias_hh_l0{suffix}");
+        Ok(Self {
+            input: Linear::named(index, prefix, (&wi, &bi), [c, 3 * h], stop)?,
+            hidden: Linear::named(index, prefix, (&wh, &bh), [h, 3 * h], stop)?,
+        })
+    }
+
+    fn run(&self, input: &[f32], joined: &mut [f32], reverse: bool, stop: &AtomicBool) -> Result<(), String> {
+        let c = self.input.input;
+        let h = self.hidden.input;
+        let len = input.len() / c;
+        let mut state = vec![0.; h];
+        let mut a = vec![0.; 3 * h];
+        let mut b = vec![0.; 3 * h];
+        for k in 0..len {
+            check(stop)?;
+            let t = if reverse { len - 1 - k } else { k };
+            self.input.apply(&input[t * c..(t + 1) * c], &mut a, stop)?;
+            self.hidden.apply(&state, &mut b, stop)?;
+            // PyTorch gate order r,z,n. The reset multiplies only the
+            // hidden contribution (including its bias) to the new gate.
+            for (i, prev) in state.iter_mut().enumerate() {
+                let r = sigmoid(a[i] + b[i]);
+                let z = sigmoid(a[h + i] + b[h + i]);
+                let n = (a[2 * h + i] + r * b[2 * h + i]).tanh();
+                *prev = (1. - z) * n + z * *prev;
+                if !prev.is_finite() {
+                    return Err(INVALID.into());
+                }
+            }
+            let start = t * 2 * h + if reverse { h } else { 0 };
+            joined[start..start + h].copy_from_slice(&state);
+        }
+        Ok(())
+    }
+}
+
+pub struct LaneGru {
+    norm: LayerNorm,
+    forward: Direction,
+    backward: Direction,
+    output: Linear,
+    hidden: usize,
+}
+
+impl LaneGru {
+    pub fn load(index: &Index<'_>, prefix: &str, c: usize, hidden: usize, stop: &AtomicBool) -> Result<Self, String> {
+        width(c)?;
+        width(hidden)?;
+        let gru = format!("{prefix}.gru");
+        Ok(Self {
+            norm: LayerNorm::load(index, &format!("{prefix}.ln"), c, stop)?,
+            forward: Direction::load(index, &gru, c, hidden, false, stop)?,
+            backward: Direction::load(index, &gru, c, hidden, true, stop)?,
+            output: Linear::load(index, &format!("{prefix}.out"), 2 * hidden, c, stop)?,
+            hidden,
+        })
+    }
+
+    pub fn apply(&self, mut x: Grid, stop: &AtomicBool) -> Result<Grid, String> {
+        check(stop)?;
+        if x.c != self.output.output || x.t > MAX_SEQUENCE {
+            return Err(INVALID.into());
+        }
+        let c = x.c;
+        let h = self.hidden;
+        let mut normalized = vec![0.; x.t * c];
+        let mut joined = vec![0.; x.t * 2 * h];
+        let mut out = vec![0.; c];
+        for p in 0..x.p {
+            check(stop)?;
+            for t in 0..x.t {
+                self.norm.apply(x.row(t, p), &mut normalized[t * c..(t + 1) * c])?;
+            }
+            self.forward.run(&normalized, &mut joined, false, stop)?;
+            self.backward.run(&normalized, &mut joined, true, stop)?;
+            for t in 0..x.t {
+                self.output.apply(&joined[t * 2 * h..(t + 1) * 2 * h], &mut out, stop)?;
+                for (dst, &v) in x.row_mut(t, p).iter_mut().zip(&out) {
+                    *dst += v;
+                }
+            }
+        }
+        x.finite(stop)?;
+        Ok(x)
+    }
+}
+
+#[cfg(test)]
+mod tests;
