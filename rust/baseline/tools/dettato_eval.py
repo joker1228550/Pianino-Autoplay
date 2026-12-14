@@ -1,0 +1,485 @@
+#!/usr/bin/env python3
+"""Explicit original-weight Dettato CPU diagnostic gate, not release approval.
+
+The production Rust host never downloads. This isolated test tool acquires
+the exact eight published files, verifies them and compares two independent
+processes. No weights, source trees or environments enter evidence artifacts.
+"""
+import argparse
+from collections import defaultdict, deque
+from hashlib import sha256
+import json
+import math
+import os
+from pathlib import Path
+import platform
+import re
+import struct
+import subprocess
+import sys
+import time
+import urllib.request
+import wave
+
+LOCK = "c351993f0a9e176d96cb8c3d6eb2660a19c07f75018ec2f6129c87b0ca7d9605"
+SOURCE = "097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a"
+PINS = (
+    ("dettato", "a0d1e354d282c4ed458b83b287065587979b053e",
+     (915, "d56621d0485d9372c96a5a49279217bed7848b3a6c0290af44caf9f63facb0ff"),
+     (61227952, "696d22c5341c6e3df1bdb5670cb7945b65aa36f06811dfa5dfe73dc06cd53be5")),
+    ("dettato-evidence", "5633f28ee330a48bc31bdd3f9f98bb1a71206141",
+     (251, "5052292c6442556ffc86a849842b227f8a78a31580caa69b63057b2462c769cd"),
+     (19731388, "25f06767a6ad72a9d409701b11ae500bd54622b3d7ddde8dd51152a148a3833a")),
+    ("dettato-grouper", "5a94cea2329f53228d7bcf1fd6a9f8d9778cc75b",
+     (2229, "025e37426753b3b6b648d905d004bad94d4bce49f81511d7125fc37dd468e667"),
+     (11603972, "4d46f18dc59201d4392b5ee31a3e0640ea89268cf1fa7b8b087dcd910193e07c")),
+    ("dettato-drums", "97801f2328e32e4c87b12586aa81121f62cacacb",
+     (1539, "99e1e546a015c9527cde1e58d52e0a6f00ba41f375c685604abd54dd4a0b61e2"),
+     (20195244, "fbdf6243f721dc2e445270671a9361104028d331b6b9d4641ce24102cdef9613")),
+)
+NAMES = ("config.json", "model.safetensors")
+ONSET = .05
+
+
+def require(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def digest(path):
+    with path.open("rb") as f:
+        return sha256_file(f)
+
+
+def sha256_file(stream):
+    h = sha256()
+    for block in iter(lambda: stream.read(1024 * 1024), b""):
+        h.update(block)
+    return h.hexdigest()
+
+
+def write_json(path, value):
+    with path.open("x", encoding="utf-8") as f:
+        json.dump(value, f, indent=2, ensure_ascii=False, allow_nan=False)
+        f.write("\n")
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def pinned_files():
+    for name, revision, *specs in PINS:
+        for filename, (size, checksum) in zip(NAMES, specs):
+            yield name, revision, filename, size, checksum
+
+
+def verify_file(path, size, checksum):
+    require(not path.is_symlink() and path.is_file(), "Missing regular pinned file: " + path.name)
+    require(path.stat().st_size == size and digest(path) == checksum,
+            "Pinned model size or SHA-256 differs: " + path.parent.name + "/" + path.name)
+
+
+def fetch_file(url, path, size, checksum):
+    # Bounded transfer, immutable revision, no credentials or main fallback.
+    tmp = path.with_suffix(path.suffix + ".partial")
+    require(not path.exists() and not tmp.exists(), "Refusing to overwrite model data")
+    request = urllib.request.Request(url, headers={"User-Agent": "Pianino-Dettato-Evaluation/1"})
+    with urllib.request.urlopen(request, timeout=90) as response, tmp.open("xb") as out:
+        require(response.geturl().startswith("https://"), "Non-HTTPS redirect")
+        h = sha256()
+        count = 0
+        while True:
+            block = response.read(min(1024 * 1024, size - count + 1))
+            if not block:
+                break
+            count += len(block)
+            require(count <= size, "Model download exceeds pinned size")
+            h.update(block)
+            out.write(block)
+        require(count == size and h.hexdigest() == checksum, "Downloaded model differs from pin")
+        out.flush()
+        os.fsync(out.fileno())
+    os.link(tmp, path)
+    tmp.unlink()
+    verify_file(path, size, checksum)
+
+
+def verify_models(models):
+    rows = []
+    for name, revision, filename, size, checksum in pinned_files():
+        path = models / name / filename
+        verify_file(path, size, checksum)
+        rows.append(dict(model=name, revision=revision, file=filename, bytes=size, sha256=checksum))
+    require(sum(r["bytes"] for r in rows) == 112763490, "Incomplete model inventory")
+    return rows
+
+
+def note(on, off, pitch, program=0, drum=False, velocity=80):
+    return dict(on=on, off=off, pitch=pitch, program=program, drum=drum, velocity=velocity)
+
+
+def fixture(path, rate, seconds, notes):
+    samples = [0.] * round(seconds * rate)
+    for index, n in enumerate(notes):
+        start, end = round(n["on"] * rate), round(n["off"] * rate)
+        pitch = n["pitch"]
+        hz = 440 * 2 ** ((pitch - 69) / 12)
+        # Original deterministic test signals, not a real piano or drum recording.
+        seed = 17 + index
+        for j in range(end - start):
+            t = j / rate
+            envelope = min(1., t / .006) * min(1., (end - start - j) / (.025 * rate))
+            if n["drum"]:
+                seed = (1664525 * seed + 1013904223) & 0xffffffff
+                value = ((seed / 0x100000000) * 2 - 1) * math.exp(-30 * t)
+                value += math.sin(2 * math.pi * 95 * t) * math.exp(-45 * t)
+            else:
+                value = sum(math.sin(2 * math.pi * hz * k * t) / k ** 1.6 for k in range(1, 7))
+                value *= math.exp(-2.8 * t)
+            samples[start+j] += .14 * envelope * value
+    with path.open("xb") as stream, wave.open(stream, "wb") as out:
+        out.setparams((1, 2, rate, 0, "NONE", "not compressed"))
+        out.writeframes(b"".join(struct.pack("<h", round(max(-1., min(1., v)) * 32767))
+                                 for v in samples))
+
+
+def create_corpus(work, suite):
+    cases = [
+        ("pitched-smoke", 16000, 1.5, [note(.2, .63, 60), note(.8, 1.28, 67)]),
+    ]
+    if suite == "full":
+        cases += [
+            ("silence-48k", 48000, 1.0, []),
+            ("polyphony-22k", 22050, 2.4,
+             [note(.15, .8, 60), note(.15, .8, 64), note(.15, .8, 67),
+              note(.9, 1.3, 60), note(1.32, 2.1, 60), note(1.45, 2.05, 72)]),
+            ("mixed-44k", 44100, 2.4,
+             [note(.15, .7, 60), note(.85, 1.6, 67), note(.18, .29, 36, drum=True),
+              note(.83, .94, 38, drum=True), note(1.5, 1.62, 36, drum=True)]),
+            ("melody-16k", 16000, 4.1,
+             [note(.12 + .37*i, .43 + .37*i, pitch)
+              for i, pitch in enumerate((64, 64, 65, 67, 67, 65, 64, 62, 60, 60))]),
+        ]
+    folder = work / "corpus"
+    folder.mkdir()
+    manifest = []
+    for name, rate, duration, notes in cases:
+        path = folder / (name + ".wav")
+        fixture(path, rate, duration, notes)
+        manifest.append(dict(id=name, file=path.name, source_sha256=digest(path), rate=rate,
+                             seconds=duration, kind="synthetic", truth=notes))
+    write_json(work / "evidence" / "corpus.json", manifest)
+
+
+def prepare(work, suite):
+    work.mkdir()
+    evidence = work / "evidence"
+    evidence.mkdir()
+    create_corpus(work, suite)
+    models = work / "models"
+    models.mkdir()
+    for name, _, _, _ in PINS:
+        (models / name).mkdir()
+    for name, revision, filename, size, checksum in pinned_files():
+        url = f"https://huggingface.co/kobimusic/{name}/resolve/{revision}/{filename}"
+        print(f"Fetch {name}/{filename}: {size} bytes", flush=True)
+        fetch_file(url, models / name / filename, size, checksum)
+    rows = verify_models(models)
+    write_json(evidence / "weights.json", dict(verified=True, lock_sha256=LOCK, files=rows,
+                                                total_bytes=sum(r["bytes"] for r in rows)))
+    print("M1_DETTATO_PINNED_WEIGHTS_PASS eight files, 112763490 bytes", flush=True)
+
+
+def measured(argv, evidence, name, timeout, env=None):
+    # Linux GNU time reports the isolated process high-water RSS, not a
+    # sampled value or the sum of raw tensor sizes. Keep startup in wall time.
+    require(sys.platform.startswith("linux"), "This measurement gate requires Linux GNU time")
+    stdout = evidence / (name + ".stdout.txt")
+    stderr = evidence / (name + ".stderr.txt")
+    stats = evidence / (name + ".time.txt")
+    start = time.monotonic()
+    code = None
+    timed_out = False
+    with stdout.open("xb") as out, stderr.open("xb") as err:
+        try:
+            p = subprocess.Popen(["/usr/bin/time", "-f", "%M", "-o", str(stats), *map(str, argv)],
+                                 stdout=out, stderr=err, env=env, start_new_session=True)
+            try:
+                code = p.wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                import signal
+                os.killpg(p.pid, signal.SIGKILL)
+                p.wait()
+                timed_out = True
+        finally:
+            elapsed = time.monotonic() - start
+    rss = None
+    if stats.is_file():
+        raw = stats.read_text(encoding="ascii", errors="replace").splitlines()
+        if raw and raw[-1].isdigit():
+            rss = int(raw[-1])
+    receipt = dict(exit_code=code, timeout=timed_out, wall_seconds=elapsed, peak_rss_kib=rss)
+    write_json(evidence / (name + ".measurement.json"), receipt)
+    print(name, json.dumps(receipt), flush=True)
+    return receipt, stdout.read_text(encoding="utf-8", errors="replace")
+
+
+def graph(work, host):
+    evidence = work / "evidence"
+    verify_models(work / "models")
+    result = {}
+    for flag, name, marker in [
+        ("--dettato-check-models", "containers", "status=verified-dettato-containers;inference=none;writes=none"),
+        ("--dettato-check-graph", "graphs", "status=verified-dettato-four-graphs;inference=none;writes=none"),
+    ]:
+        receipt, stdout = measured([host, flag, work / "models"], evidence, name, 180)
+        rows = stdout.splitlines()
+        require(receipt["exit_code"] == 0 and receipt["peak_rss_kib"] is not None,
+                "Native model check failed: " + name)
+        require(len(rows) == 5 and rows[-1] == marker, "Incomplete native model receipt")
+        names = []
+        for line in rows[:-1]:
+            found = re.fullmatch(r"model=([a-z-]+);tensors=([0-9]+);data\.bytes=([0-9]+)", line)
+            require(found and int(found[2]) > 0 and int(found[3]) > 0, "Invalid tensor receipt")
+            names.append(found[1])
+        require(names == [p[0] for p in PINS], "Wrong native models")
+        result[name] = dict(receipt, tensor_receipts=rows[:-1])
+    write_json(evidence / "graph-verification.json", dict(passed=True, inference=False, checks=result))
+    print("M1_DETTATO_ORIGINAL_GRAPHS_PASS", flush=True)
+
+
+def midi_events(path, seconds):
+    import mido
+    mf = mido.MidiFile(path, clip=False)
+    require(mf.type == 1 and mf.ticks_per_beat == 4800, "Expected native SMF1 clock")
+    rows = []
+    for track in mf.tracks:
+        tick = 0
+        port = 0
+        programs = {}
+        active = defaultdict(deque)
+        for message in track:
+            tick += message.time
+            if message.type == "set_tempo":
+                require(message.tempo == 500000, "Unexpected native tempo")
+            elif message.type == "midi_port":
+                port = message.port
+            elif message.type == "program_change":
+                programs[port, message.channel] = message.program
+            elif message.type in ("note_on", "note_off"):
+                key = (port, message.channel, message.note)
+                if message.type == "note_on" and message.velocity:
+                    active[key].append((tick, message.velocity, programs.get(key[:2], 0)))
+                else:
+                    require(active[key], "Unpaired note-off")
+                    start, velocity, program = active[key].popleft()
+                    drum = message.channel == 9
+                    require(start < tick and tick <= round(seconds * 9600) + 1, "MIDI note outside source")
+                    rows.append(note(start / 9600, tick / 9600, message.note,
+                                     0 if drum else program, drum, velocity))
+        require(not any(active.values()), "Unpaired note-on")
+    return rows
+
+
+def compare(reference, predicted, program=False):
+    # Ordered one-to-one onset matching per key. Offsets/velocities are
+    # scored on exactly those pairs (not a second optimised assignment).
+    def groups(rows):
+        out = defaultdict(list)
+        for row in rows:
+            require(0 <= row["pitch"] <= 127 and math.isfinite(row["on"])
+                    and math.isfinite(row["off"]) and row["off"] > row["on"], "Invalid event")
+            key = (row["drum"], row["pitch"], row["program"] if program else 0)
+            out[key].append(row)
+        return {key: sorted(items, key=lambda n: (n["on"], n["off"])) for key, items in out.items()}
+    ref, pred = groups(reference), groups(predicted)
+    pairs = []
+    for key in sorted(ref.keys() | pred.keys()):
+        a, b = ref.get(key, []), pred.get(key, [])
+        i = j = 0
+        while i < len(a) and j < len(b):
+            delta = b[j]["on"] - a[i]["on"]
+            if delta < -ONSET:
+                j += 1
+            elif delta > ONSET:
+                i += 1
+            else:
+                pairs.append((a[i], b[j]))
+                i += 1
+                j += 1
+    tp = len(pairs)
+    precision = tp / len(predicted) if predicted else float(not reference)
+    recall = tp / len(reference) if reference else float(not predicted)
+    good_offsets = sum(abs(a["off"] - b["off"]) <= max(.05, .2 * (a["off"] - a["on"]))
+                       for a, b in pairs)
+    return dict(reference=len(reference), predicted=len(predicted), matched=tp,
+                false_positive=len(predicted)-tp, missed=len(reference)-tp,
+                precision=precision, recall=recall,
+                onset_f1=2*precision*recall/(precision+recall) if precision+recall else 0.,
+                offset_f1=2*good_offsets/(len(reference)+len(predicted))
+                if reference or predicted else 1.,
+                onset_mae_ms=1000*sum(abs(a["on"]-b["on"]) for a,b in pairs)/tp if tp else None,
+                offset_mae_ms=1000*sum(abs(a["off"]-b["off"]) for a,b in pairs)/tp if tp else None,
+                velocity_mae=sum(abs(a["velocity"]-b["velocity"]) for a,b in pairs)/tp if tp else None)
+
+
+def reference_child(work, case_id, source):
+    require(re.fullmatch(r"[a-z0-9-]+", case_id), "Invalid case ID")
+    revision = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
+    require(revision == SOURCE, "Unexpected original source")
+    require(not subprocess.check_output(["git", "-C", str(source), "status", "--porcelain",
+                                        "--untracked-files=no"], text=True).strip(), "Modified reference source")
+    verify_models(work / "models")
+    os.environ["DETTATO_WEIGHTS"] = str(work / "models")
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    sys.path.insert(0, str(source / "src"))
+    import importlib.metadata
+    import dettato
+    import torch
+    torch.set_num_threads(2)
+    torch.set_num_interop_threads(1)
+    require(dettato.__version__ == "2.0.1" and Path(dettato.__file__).is_relative_to(source),
+            "Wrong reference module")
+    case = next(c for c in read_json(work / "evidence" / "corpus.json") if c["id"] == case_id)
+    path = work / "corpus" / case["file"]
+    require(digest(path) == case["source_sha256"], "Input changed")
+    model = dettato.Dettato.from_pretrained("cpu")
+    out = model.transcribe(str(path))
+    require(abs(out.seconds - case["seconds"]) <= 1 / case["rate"], "Wrong reference duration")
+    rows = []
+    for track in out.tracks:
+        for on, off, pitch, vel in track.notes:
+            # Native single-context output owns attacks in the source and
+            # clips durations at the source end. Apply that same boundary.
+            on, off = max(0., float(on)), min(out.seconds, float(off))
+            if on < off:
+                rows.append(note(on, off, int(pitch), 0 if track.is_drum else int(track.program),
+                                 bool(track.is_drum), max(1, min(127, round(float(vel))))))
+    deps = {n: importlib.metadata.version(n) for n in
+            ("torch", "numpy", "scipy", "soundfile", "soxr", "pretty_midi", "safetensors", "mido")}
+    write_json(work / "evidence" / (case_id + ".reference.json"),
+               dict(engine="upstream-2.0.1", source_commit=SOURCE, device="cpu", threads=2,
+                    dependencies=deps, input_sha256=case["source_sha256"],
+                    seconds=out.seconds, notes=rows))
+    print("M1_DETTATO_REFERENCE_CASE", case_id, len(rows), flush=True)
+
+
+def evaluate(work, host, source):
+    evidence = work / "evidence"
+    require(read_json(evidence / "graph-verification.json")["passed"] is True,
+            "Original graph gate not passed")
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", HF_HUB_OFFLINE="1",
+               OMP_NUM_THREADS="2", MKL_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2")
+    results = []
+    for case in read_json(evidence / "corpus.json"):
+        name = case["id"]
+        wav = work / "corpus" / case["file"]
+        require(case["seconds"] <= 16 and digest(wav) == case["source_sha256"],
+                "Single-context input differs")
+        # Run separately to avoid measuring processes competing for RAM/CPU.
+        rr, _ = measured([sys.executable, Path(__file__).resolve(), "reference-child",
+                          "--work", work, "--source", source, "--case", name],
+                         evidence, name + ".reference", 300, env)
+        midi = evidence / (name + ".native.mid")
+        nr, stdout = measured([host, "--dettato-native", work / "models", wav, midi],
+                              evidence, name + ".native", 900, env)
+        row = dict(case=name, source_sha256=case["source_sha256"], kind=case["kind"],
+                   source_seconds=case["seconds"], reference=rr, native=nr)
+        try:
+            require(rr["exit_code"] == 0 and rr["peak_rss_kib"] is not None, "Reference failed")
+            require(nr["exit_code"] in (0, 3) and nr["peak_rss_kib"] is not None, "Native failed")
+            status = json.loads(stdout.strip())
+            require(status["engine"] == "dettato-native", "Unexpected engine")
+            if nr["exit_code"] == 3:
+                require(status["status"] == "no_notes" and not midi.exists(), "Unexpected empty result")
+                predicted = []
+            else:
+                require(status["status"] == "completed" and status["source_rate"] == case["rate"]
+                        and status["segments"] == 1 and midi.is_file(), "Wrong completed receipt")
+                predicted = midi_events(midi, case["seconds"])
+                require(len(predicted) == status["notes"], "MIDI note count differs")
+            reference = read_json(evidence / (name + ".reference.json"))
+            require(reference["input_sha256"] == case["source_sha256"], "Reference input mismatch")
+            write_json(evidence / (name + ".native-events.json"), predicted)
+            row.update(
+                parity_pitch=compare(reference["notes"], predicted),
+                parity_program=compare(reference["notes"], predicted, True),
+                native_truth=compare(case["truth"], predicted),
+                reference_truth=compare(case["truth"], reference["notes"]),
+                native_rtf=nr["wall_seconds"]/case["seconds"],
+                reference_rtf=rr["wall_seconds"]/case["seconds"],
+                midi_sha256=digest(midi) if midi.exists() else None,
+                measured=True,
+            )
+        except (ValueError, KeyError, OSError) as exc:
+            row.update(measured=False, failure=str(exc))
+        results.append(row)
+        write_json(evidence / (name + ".comparison.json"), row)
+        print("M1_DETTATO_CASE", json.dumps(row, allow_nan=False), flush=True)
+    verify_models(work / "models")
+    measured_all = all(row["measured"] for row in results)
+    # These are diagnostic tolerances, not approval to change the default.
+    parity = measured_all and all(row["parity_pitch"]["onset_f1"] >= .95
+                                  and row["parity_pitch"]["offset_f1"] >= .90
+                                  and row["parity_program"]["onset_f1"] >= .90 for row in results)
+    write_json(evidence / "evaluation.json", dict(
+        schema="pianino-dettato-cpu-evaluation-v1", model_lock_sha256=LOCK,
+        original_source_commit=SOURCE, native_sha256=digest(host),
+        platform=platform.platform(), cpu_count=os.cpu_count(),
+        onset_tolerance_ms=50, offset_tolerance="max(50ms,20% reference length)",
+        diagnostic_thresholds=dict(pitch_onset_f1=.95, pitch_offset_f1=.90, program_onset_f1=.90),
+        measured_all=measured_all, diagnostic_parity_pass=parity,
+        real_recordings_accepted=False, release_accepted=False, results=results,
+    ))
+    require(measured_all and parity, "Original-weight diagnostic gate did not pass")
+    print("M1_DETTATO_CPU_DIAGNOSTIC_PASS (synthetic inputs only; not release acceptance)")
+
+
+def self_test():
+    a = [note(.1,.3,60), note(.2,.4,60), note(.4,.6,67)]
+    b = [note(.11,.31,60), note(.21,.42,60), note(.4,.6,67,program=3), note(.9,1.,60)]
+    assert compare(a,b)["matched"] == 3
+    assert compare(a,b,True)["matched"] == 2
+    assert compare(a,b)["false_positive"] == 1
+    assert compare([],[])["onset_f1"] == 1
+    assert compare([],b)["onset_f1"] == 0
+    assert compare(a,[])["onset_f1"] == 0
+    assert compare([note(.1,.2,60)],[note(.2,.3,60)])["matched"] == 0
+    assert compare([note(.1,.2,60)],[note(.1,.8,60)])["offset_f1"] == 0
+    assert len(list(pinned_files())) == 8
+    assert sum(row[3] for row in pinned_files()) == 112763490
+    # Cross-check every pinned value against the Rust source, before a network request.
+    rust = (Path(__file__).resolve().parents[2] / "crates/recognition/src/dettato/assets.rs").read_text()
+    for name, revision, _, size, checksum in pinned_files():
+        assert f'"{name}"' in rust and f'"{revision}"' in rust
+        assert str(size) in rust and f'"{checksum}"' in rust
+    print("M1_DETTATO_EVALUATOR_SELF_TEST_PASS")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("action", choices=("self-test", "prepare", "graph", "evaluate", "reference-child"))
+    p.add_argument("--work", type=Path)
+    p.add_argument("--host", type=Path)
+    p.add_argument("--source", type=Path)
+    p.add_argument("--suite", choices=("smoke", "full"), default="smoke")
+    p.add_argument("--case")
+    args = p.parse_args()
+    if args.action == "self-test":
+        self_test()
+        return
+    require(args.work is not None, "Specify an isolated work directory")
+    work = args.work.resolve()
+    if args.action == "prepare":
+        prepare(work, args.suite)
+    elif args.action == "graph":
+        graph(work, args.host.resolve(strict=True))
+    elif args.action == "evaluate":
+        evaluate(work, args.host.resolve(strict=True), args.source.resolve(strict=True))
+    else:
+        reference_child(work, args.case, args.source.resolve(strict=True))
+
+
+if __name__ == "__main__":
+    main()

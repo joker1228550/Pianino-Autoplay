@@ -1,0 +1,74 @@
+name: Pianino Dettato original-weight CPU diagnostics
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - ".github/workflows/pianino-dettato-evaluation.yml"
+      - "rust/baseline/tools/dettato_eval.py"
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Synthetic smoke or extended synthetic corpus
+        type: choice
+        options: [smoke, full]
+        default: smoke
+
+permissions:
+  contents: read
+
+jobs:
+  original-weights:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      SUITE: ${{ inputs.suite || 'smoke' }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Verify the evaluator and build native release host
+        working-directory: rust
+        run: |
+          python -B baseline/tools/dettato_eval.py self-test
+          cargo build --frozen --release -p pianino-recognition --bin pianino-recognize
+      - name: Acquire exact eight original pinned assets
+        id: weights
+        run: |
+          python -B rust/baseline/tools/dettato_eval.py prepare --suite "$SUITE" --work "$RUNNER_TEMP/dettato-eval"
+      - name: Parse original tensors and instantiate four native graphs
+        id: graphs
+        run: |
+          python -B rust/baseline/tools/dettato_eval.py graph --work "$RUNNER_TEMP/dettato-eval" --host rust/target/release/pianino-recognize
+      - name: Set up independent pinned upstream reference on CPU
+        run: |
+          src="$RUNNER_TEMP/dettato-upstream"
+          git init "$src"
+          git -C "$src" fetch --depth 1 https://github.com/kobimusic/dettato.git 097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = 097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a
+          python -m venv "$RUNNER_TEMP/dettato-venv"
+          py="$RUNNER_TEMP/dettato-venv/bin/python"
+          "$py" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu "torch==2.5.1"
+          "$py" -m pip install --disable-pip-version-check "numpy==1.26.4" "scipy==1.14.1" "soundfile==0.13.1" "soxr==0.5.0.post1" "pretty_midi==0.2.10" "safetensors==0.5.3" "mido==1.3.3"
+          "$py" -m pip freeze > "$RUNNER_TEMP/dettato-eval/evidence/reference-environment.txt"
+      - name: Compare independent CPU processes and record timing and peak RSS
+        run: |
+          "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_eval.py evaluate --work "$RUNNER_TEMP/dettato-eval" --host rust/target/release/pianino-recognize --source "$RUNNER_TEMP/dettato-upstream"
+      - name: Record build identity
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/dettato-eval/evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/dettato-eval/evidence/commit.txt"
+          rustc -Vv > "$RUNNER_TEMP/dettato-eval/evidence/rustc.txt"
+      - name: Retain only diagnostic evidence, never weights or runtime
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-cpu-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: ${{ runner.temp }}/dettato-eval/evidence/
