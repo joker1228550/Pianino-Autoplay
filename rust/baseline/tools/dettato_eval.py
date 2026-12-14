@@ -721,6 +721,7 @@ def stage_quality(truth, batches, final, seconds):
             errors.append(dict(truth_index=i, row_index=raw_indices[j],
                 onset_error_ms=1000*(b["on"]-a["on"]),
                 offset_error_ms=1000*(b["off"]-a["off"]),
+                duration_error_ms=1000*((b["off"]-b["on"])-(a["off"]-a["on"])),
                 offset_within_tolerance=offset_ok(a, b),
                 velocity_error=b["velocity"]-a["velocity"] if velocity_known else None))
         delta = [x["offset_error_ms"] for x in errors]
@@ -744,6 +745,74 @@ def stage_quality(truth, batches, final, seconds):
     return dict(schema="pianino-dettato-stage-notes-v1", clock="source-seconds",
                 raw_stages=batches, stages=stages, lineage=lineage,
                 velocity_is_acoustic_estimate=False)
+
+
+def release_attribution(truth, stage_report, final):
+    """Explain duration errors using independent annotated truth and linked stages.
+
+    This is diagnostic only: ground truth is never available to inference.
+    A feasible shortening is a mathematical bound, not an acoustic proposal.
+    Final MIDI has no source IDs, so final-stage matching is observational.
+    """
+    reference = [x for x in truth if not x["drum"]]
+    final_notes = [x for x in final if not x["drum"]]
+    phases = TRACE_PHASES + ("final_midi",)
+    matched = {phase: {m["truth_index"]: m for m in stage_report["stages"][phase]["matches"]}
+               for phase in phases}
+    buckets = Counter()
+    changes = {phase: Counter() for phase in TRACE_PHASES[1:]}
+    rows = []
+    for i, truth_note in enumerate(reference):
+        observations = {phase: matched[phase].get(i) for phase in phases}
+        transitions = {}
+        for phase, parent in zip(TRACE_PHASES[1:], TRACE_PHASES):
+            a, b = observations[parent], observations[phase]
+            if b is None:
+                state = "unmatched"
+            else:
+                source = stage_report["raw_stages"][phase][b["row_index"]]["source"]
+                if source is None:
+                    state = "inserted"
+                elif a is None or source != a["row_index"]:
+                    state = "unlinked_truth_match"
+                elif a["offset_within_tolerance"] and not b["offset_within_tolerance"]:
+                    state = "introduced_outside_tolerance"
+                elif not a["offset_within_tolerance"] and b["offset_within_tolerance"]:
+                    state = "resolved_into_tolerance"
+                elif abs(b["offset_error_ms"]) > abs(a["offset_error_ms"]) + 1e-6:
+                    state = "worsened"
+                elif abs(b["offset_error_ms"]) < abs(a["offset_error_ms"]) - 1e-6:
+                    state = "improved"
+                else:
+                    state = "unchanged"
+            transitions[phase] = state
+            changes[phase][state] += 1
+        tolerance = 1000*max(.05, .2*(truth_note["off"]-truth_note["on"]))
+        m = observations["final_midi"]
+        bound = None
+        if m is None:
+            bucket = "missing_onset"
+        elif m["offset_within_tolerance"]:
+            bucket = "within_tolerance"
+        elif m["offset_error_ms"] < 0:
+            bucket = "early_not_shortenable"
+        else:
+            predicted = final_notes[m["row_index"]]
+            cap = min(200., 250.*(predicted["off"]-predicted["on"]))
+            needed = max(0., m["offset_error_ms"]-tolerance)
+            bound = dict(max_shortening_ms=cap, needed_for_tolerance_ms=needed,
+                         exact_correction_within_bound=m["offset_error_ms"] <= cap+1e-6,
+                         half_fft_uncertainty_ms=64.)
+            bucket = ("late_within_shortening_bound" if needed <= cap+1e-6
+                      else "late_exceeds_shortening_bound")
+        buckets[bucket] += 1
+        rows.append(dict(truth_index=i, pitch=truth_note["pitch"], tolerance_ms=tolerance,
+                         stages=observations, linked_transitions=transitions,
+                         final_category=bucket, shortening_bound=bound))
+    return dict(schema="pianino-dettato-release-attribution-v1",
+                diagnostic_only=True, final_lineage="independent_onset_match",
+                summary=dict(buckets), linked_transitions={k: dict(v) for k, v in changes.items()},
+                unmatched_final_predictions=len(final_notes)-len(matched["final_midi"]), notes=rows)
 
 
 def router_comparison(reference, diagnostics, rate):
@@ -981,7 +1050,7 @@ def exact_variant(work, host, case, env, midi, nr, stdout, diagnostics, label, o
     other_env = dict(env, PIANINO_DETTATO_DENSE_KERNEL=diagnostics["dense_kernel"])
     other_env.update(overrides)
     sr, other_stdout = measured(
-        [host, "--dettato-native", work / "models", work / "corpus" / case["file"], other_midi],
+        [host, "--dettato-native-trace", work / "models", work / "corpus" / case["file"], other_midi],
         evidence, name + "." + label, 900, other_env)
     other = native_diagnostics(evidence / (name + "." + label + ".stderr.txt"))
     equal = (sr["exit_code"] == nr["exit_code"]
@@ -1037,31 +1106,56 @@ def compare_conv_panels(work, host, case, env, midi, nr, stdout, diagnostics):
                 wall_speedup=sr["wall_seconds"]/nr["wall_seconds"])
 
 
+def projection_decision(variants, automatic):
+    require(set(variants) == {"wide", "split", "pair"} and automatic in ("wide", "split"),
+            "Missing exact three-kernel matrix")
+    require(all(v["exact"] for v in variants.values()), "Kernel trace or MIDI differs")
+    base = variants[automatic]
+    calls = base["layers"]["calls"]
+    for v in variants.values():
+        require(v["layers"]["calls"] == calls > 0 and v["layers"]["failed"] == 0
+                and v["layers"]["elapsed_us"] > 0 and v["process"]["wall_seconds"] > 0
+                and v["process"]["peak_rss_kib"] is not None, "Different or failed projection workload")
+    # One matrix can nominate a candidate, never promote it. Require both
+    # local and total time gains beyond 3% noise; do not trade speed for
+    # more than 1% peak memory. Every result remains in evidence.
+    candidates = [k for k, v in variants.items() if k != automatic
+                  and v["layers"]["elapsed_us"]*100 <= base["layers"]["elapsed_us"]*97
+                  and v["process"]["wall_seconds"] <= base["process"]["wall_seconds"]*.97
+                  and v["process"]["peak_rss_kib"]*100 <= base["process"]["peak_rss_kib"]*101]
+    winner = min(candidates, key=lambda k: (variants[k]["process"]["wall_seconds"], k)) if candidates else automatic
+    return dict(automatic=automatic, candidate=winner,
+                fastest_wall=min(variants, key=lambda k: (variants[k]["process"]["wall_seconds"], k)),
+                fastest_projection=min(variants, key=lambda k: (variants[k]["layers"]["elapsed_us"], k)),
+                minimum_time_gain=.03, maximum_rss_growth=.01, promoted=False)
+
+
 def compare_projection_pair(work, host, case, env, midi, nr, stdout, diagnostics):
-    # Compare two forced processes, excluding the asymmetric calibration
-    # overhead. The auto-selected wide/split path stays the default.
-    portable, base, base_equal = exact_variant(
-        work, host, case, env, midi, nr, stdout, diagnostics, "projection-portable", {})
-    paired, candidate, pair_equal = exact_variant(
-        work, host, case, env, midi, nr, stdout, diagnostics, "projection-pair",
-        dict(PIANINO_DETTATO_DENSE_KERNEL="pair"))
-    for key in ("gru_batch", "conv_panel"):
-        require(base[key] == candidate[key] == diagnostics[key], "Different projection workload")
-    a = candidate["layer_profiles"]["lane_projection_pair"]
-    b = base["layer_profiles"]["lane_projection_pair"]
-    require(a["calls"] == b["calls"] and a["calls"] > 0 and a["failed"] == b["failed"] == 0
-            and a["elapsed_us"] > 0 and b["elapsed_us"] > 0, "Different or failed projection workloads")
-    require(portable["peak_rss_kib"] is not None and paired["peak_rss_kib"] is not None,
-            "Missing projection memory receipt")
+    # All three processes have identical tracing and forced kernel mode.
+    # Exclude one-off calibration from the wall-time comparison.
+    variants = {}
+    for kernel in ("wide", "split", "pair"):
+        process, diag, equal = exact_variant(
+            work, host, case, env, midi, nr, stdout, diagnostics, "projection-" + kernel,
+            dict(PIANINO_DETTATO_DENSE_KERNEL=kernel))
+        for key in ("gru_batch", "conv_panel"):
+            require(diag[key] == diagnostics[key], "Different projection workload")
+        variants[kernel] = dict(process=process, diagnostics=diag, exact=equal,
+                                layers=diag["layer_profiles"]["lane_projection_pair"])
     if case["source_sha256"] == "280fd949a6827539ef0861b54586f5a5b35315c3c583e50e0488d62f1f3b4a30":
         require(midi.is_file() and digest(midi) ==
                 "21e0e205a98ee037b382a8c3b0d04da15457f4942f1a240ddd72a3f1ddc3905a",
                 "Known smoke MIDI changed")
-    return dict(portable=portable, portable_diagnostics=base, paired=paired,
-                paired_diagnostics=candidate, exact=base_equal and pair_equal,
-                paired_layers=a, portable_layers=b,
-                projection_speedup=b["elapsed_us"]/a["elapsed_us"],
-                wall_speedup=portable["wall_seconds"]/paired["wall_seconds"])
+    automatic = diagnostics["dense_kernel"]
+    base, paired = variants[automatic], variants["pair"]
+    # Retain the earlier receipt fields so previous runs remain comparable.
+    return dict(variants=variants, decision=projection_decision(variants, automatic),
+                portable=base["process"], portable_diagnostics=base["diagnostics"],
+                paired=paired["process"], paired_diagnostics=paired["diagnostics"],
+                exact=all(v["exact"] for v in variants.values()),
+                paired_layers=paired["layers"], portable_layers=base["layers"],
+                projection_speedup=base["layers"]["elapsed_us"]/paired["layers"]["elapsed_us"],
+                wall_speedup=base["process"]["wall_seconds"]/paired["process"]["wall_seconds"])
 
 
 def evaluate(work, host, source, compare_workers=False, compare_kernel=False, compare_acoustic=False,
@@ -1117,7 +1211,7 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
                     and serial_diag["dense_kernel"] == row["native_diagnostics"]["dense_kernel"],
                 speedup=sr["wall_seconds"]/nr["wall_seconds"],
                 parallel_worker_cap=row["native_diagnostics"]["worker_cap"])
-        if compare_kernel and name == "pitched-smoke" and nr["exit_code"] in (0, 3):
+        if compare_kernel and not compare_projection and name == "pitched-smoke" and nr["exit_code"] in (0, 3):
             # Same host, input, original weights, CPU cap and runner. Only
             # the portable dense tile changes. Keep full receipts for both.
             auto = row["native_diagnostics"]["dense_kernel"]
@@ -1145,6 +1239,15 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
                 row["same_runner_projection"] = compare_projection_pair(
                     work, host, case, env, midi, nr, stdout, row["native_diagnostics"])
                 require(row["same_runner_projection"]["exact"], "Paired projection output differs")
+                if compare_kernel:
+                    matrix = row["same_runner_projection"]["variants"]
+                    auto = row["native_diagnostics"]["dense_kernel"]
+                    other = "split" if auto == "wide" else "wide"
+                    row["same_runner_kernel"] = dict(auto_kernel=auto, other_kernel=other,
+                        other=matrix[other]["process"], diagnostics=matrix[other]["diagnostics"],
+                        exact=matrix[auto]["exact"] and matrix[other]["exact"],
+                        speedup=matrix[other]["process"]["wall_seconds"]/matrix[auto]["process"]["wall_seconds"],
+                        reused_forced_matrix=True)
             if compare_conv and name == "pitched-smoke":
                 require(nr["exit_code"] in (0, 3), "Convolution panel model failed")
                 row["same_runner_conv"] = compare_conv_panels(
@@ -1184,6 +1287,13 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
             write_json(stage_path, stage_report)
             row["stage_notes_sha256"] = digest(stage_path)
             row["stage_note_metrics"] = {k: v["metrics"] for k, v in stage_report["stages"].items()}
+            release = release_attribution(case["truth"], stage_report, predicted)
+            release.update(case=name, source_sha256=case["source_sha256"])
+            release_path = evidence / (name + ".release-attribution.json")
+            write_json(release_path, release)
+            row["release_attribution_sha256"] = digest(release_path)
+            row["release_attribution_summary"] = {k: release[k] for k in
+                ("summary", "linked_transitions", "unmatched_final_predictions")}
             reference = read_json(evidence / (name + ".reference.json"))
             require(reference["input_sha256"] == case["source_sha256"], "Reference input mismatch")
             write_json(evidence / (name + ".native-events.json"), predicted)
@@ -1283,6 +1393,25 @@ def self_test():
     assert report["stages"]["evidence"]["metrics"]["velocity_mae"] is None
     assert report["stages"]["grouper_input"]["metrics"]["velocity_mae"] == 30
     assert report["stages"]["final_midi"]["metrics"]["velocity_kind"] == "confidence_proxy"
+    release = release_attribution([note(.1,.3,60)], report, [note(.1,.3,60,velocity=100)])
+    assert release["summary"] == {"within_tolerance": 1}
+    assert release["linked_transitions"]["evidence"] == {"resolved_into_tolerance": 1}
+    for end, category in ((.2, "early_not_shortenable"), (.38, "late_within_shortening_bound"),
+                          (.8, "late_exceeds_shortening_bound")):
+        truth = [note(.1,.3,60)]
+        final = [note(.1,end,60)]
+        release = release_attribution(truth, stage_quality(truth,batches,final,1.), final)
+        assert release["summary"] == {category: 1}
+    truth = [note(.1,.3,60)]
+    assert release_attribution(truth, stage_quality(truth,batches,[],1.), [])["summary"] == {"missing_onset": 1}
+    def variant(layer, wall, rss):
+        return dict(exact=True, layers=dict(calls=57, failed=0, elapsed_us=layer),
+                    process=dict(wall_seconds=wall, peak_rss_kib=rss))
+    kernels = dict(wide=variant(100, 100, 100), split=variant(95, 98, 100), pair=variant(80, 90, 100))
+    assert projection_decision(kernels, "wide")["candidate"] == "pair"
+    kernels["pair"]["process"]["peak_rss_kib"] = 105
+    assert projection_decision(kernels, "wide")["candidate"] == "wide"
+    assert not projection_decision(kernels, "wide")["promoted"]
     for bad in (lines[:-1], lines + [lines[-1]], lines[:3] + [
             lines[3].replace('"source": 0', '"source": 2')] + lines[4:]):
         try:

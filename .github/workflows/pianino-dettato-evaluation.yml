@@ -49,7 +49,7 @@ jobs:
         run: |
           python -B baseline/tools/dettato_eval.py self-test
           cargo build --frozen --release -p pianino-recognition --bin pianino-recognize
-      - name: Measure exact wide and split dense CPU kernels
+      - name: Measure exact wide, split and pair dense CPU kernels
         working-directory: rust
         run: |
           mkdir -p "$RUNNER_TEMP/dettato-kernel-proof"

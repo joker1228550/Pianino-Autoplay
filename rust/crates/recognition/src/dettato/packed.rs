@@ -445,7 +445,23 @@ fn dense_rows_with(
                     }
                 }
             } else {
-                for (row, dst) in x.chunks_exact(cin).zip(y.chunks_exact_mut(cout)) {
+                // Reuse an exact two-row tile for a full-width block with
+                // two or three remaining input rows, not scalar rows.
+                // The single remaining row and partial output widths
+                // still follow the original accumulation path.
+                let paired = if len == WIDTH && x.len() >= 2 * cin {
+                    let sums = tile2(&x[..2 * cin], cin, w, block_bias.try_into().unwrap());
+                    for (row, sum) in y.chunks_exact_mut(cout).zip(sums) {
+                        row[first..end].copy_from_slice(&sum);
+                    }
+                    2
+                } else {
+                    0
+                };
+                for (row, dst) in x[paired * cin..]
+                    .chunks_exact(cin)
+                    .zip(y[paired * cout..].chunks_exact_mut(cout))
+                {
                     let dst = &mut dst[first..end];
                     dst.copy_from_slice(block_bias);
                     add(dst, row, w);
@@ -481,7 +497,16 @@ mod tests {
     #[test]
     fn row_tiles_and_channel_taps_match_original_scalar_order() {
         let stop = AtomicBool::new(false);
-        for (cin, cout, count) in [(1, 16, 4), (9, 33, 7), (31, 37, 13), (8, 8, 3), (17, 4, 5)] {
+        for (cin, cout, count) in [
+            (1, 16, 4),
+            (9, 33, 2),
+            (9, 33, 3),
+            (9, 33, 6),
+            (9, 33, 7),
+            (31, 37, 13),
+            (8, 8, 3),
+            (17, 4, 5),
+        ] {
             let raw = (0..cin * cout)
                 .map(|i| (i % 31) as f32 / 17. - 0.8)
                 .collect::<Vec<_>>();
@@ -605,8 +630,8 @@ mod tests {
         );
     }
 
-    // Explicit release-only, bounded microbenchmark. Both kernels run in
-    // alternating order on the same runner; it makes no speed assertion.
+    // Explicit release-only, bounded microbenchmark. All three kernels
+    // run in balanced order on the same runner; no speed assertion.
     #[test]
     #[ignore = "explicit CPU kernel benchmark"]
     fn measured_dense_kernel_comparison() {
@@ -637,35 +662,44 @@ mod tests {
                 .unwrap();
                 black_box(dst);
             };
-            run(DenseKernel::Wide, &mut a);
-            run(DenseKernel::Split, &mut b);
-            assert!(a.iter().zip(&b).all(|(a, b)| a.to_bits() == b.to_bits()));
+            use DenseKernel::{Pair, Split, Wide};
+            run(Wide, &mut a);
+            for kernel in [Split, Pair] {
+                run(kernel, &mut b);
+                assert!(a.iter().zip(&b).all(|(a, b)| a.to_bits() == b.to_bits()));
+            }
             let mut wide = Vec::new();
             let mut split = Vec::new();
-            for i in 0..6 {
-                for kernel in if i % 2 == 0 {
-                    [DenseKernel::Wide, DenseKernel::Split]
-                } else {
-                    [DenseKernel::Split, DenseKernel::Wide]
-                } {
+            let mut pair = Vec::new();
+            for order in [
+                [Wide, Split, Pair],
+                [Wide, Pair, Split],
+                [Split, Wide, Pair],
+                [Split, Pair, Wide],
+                [Pair, Wide, Split],
+                [Pair, Split, Wide],
+            ] {
+                for kernel in order {
                     let start = Instant::now();
                     for _ in 0..8 {
                         run(kernel, &mut b);
                     }
                     let elapsed = start.elapsed().as_micros();
                     match kernel {
-                        DenseKernel::Wide => wide.push(elapsed),
-                        DenseKernel::Split => split.push(elapsed),
-                        DenseKernel::Pair => unreachable!("pair is not a calibrated kernel"),
+                        Wide => wide.push(elapsed),
+                        Split => split.push(elapsed),
+                        Pair => pair.push(elapsed),
                     }
                 }
             }
             wide.sort_unstable();
             split.sort_unstable();
+            pair.sort_unstable();
             println!(
-                "M1_DETTATO_DENSE_KERNEL cin={cin} cout={cout} rows={count} repeats=8 wide_us={} split_us={} exact=true",
+                "M1_DETTATO_DENSE_KERNEL cin={cin} cout={cout} rows={count} repeats=8 wide_us={} split_us={} pair_us={} exact=true",
                 (wide[2] + wide[3]) / 2,
-                (split[2] + split[3]) / 2
+                (split[2] + split[3]) / 2,
+                (pair[2] + pair[3]) / 2
             );
         }
     }
