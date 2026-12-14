@@ -7,7 +7,8 @@ fn config_is_bounded_and_uses_upstream_defaults() {
     assert_eq!(cfg.n_fft, 2048);
     assert_eq!(cfg.harmonics, HARMONICS);
     assert_eq!(cfg.extra_nffts, [512]);
-    let cfg = Config::from_json(br#"{"model":{"n_fft":4096,"harmonics":[1,2],"extra_nffts":[]}}"#).unwrap();
+    let cfg = Config::from_json(br#"{"model":{"n_fft":4096,"harmonics":[1,2],"extra_nffts":[]}}"#)
+        .unwrap();
     assert_eq!(cfg.n_fft, 4096);
     assert_eq!(cfg.harmonics, [1., 2.]);
     for bad in [
@@ -33,7 +34,10 @@ fn torch_cpu_hcqt_and_grouper_reference_at_both_padded_edges() {
     let cancel = AtomicBool::new(false);
     let plan = Plan::new(&Config::default()).unwrap();
     let maps = plan.compute(&pcm, &cancel).unwrap();
-    assert_eq!((maps.channels, maps.frames, maps.extended_bins, maps.lo), (9, 9, 425, -36));
+    assert_eq!(
+        (maps.channels, maps.frames, maps.extended_bins, maps.lo),
+        (9, 9, 425, -36)
+    );
     let refs = [
         [-1.8756046, -5.9938707, -1.3475465],
         [-1.8231211, -2.9349091, -0.62964165],
@@ -49,28 +53,40 @@ fn torch_cpu_hcqt_and_grouper_reference_at_both_padded_edges() {
         for (c, row) in reference.iter().enumerate() {
             for ((t, b), &expected) in [(0, 0), (4, 143), (8, 287)].into_iter().zip(row) {
                 let actual = values[(c * 9 + t) * BINS + b];
-                assert!((actual - expected).abs() < tolerance, "c={c},t={t},b={b}: {actual} != {expected}");
+                assert!(
+                    (actual - expected).abs() < tolerance,
+                    "c={c},t={t},b={b}: {actual} != {expected}"
+                );
             }
         }
     };
     check_values(maps.log_power(), refs, 0.003);
-    for (t, b, expected) in [(0, 0, 0.15325227), (4, 143, 0.002483992), (8, 200, 1.0106714), (8, 388, 0.)] {
-        assert!((maps.extended_power()[t*425+b] - expected).abs() < 0.0001);
+    for (t, b, expected) in [
+        (0, 0, 0.15325227),
+        (4, 143, 0.002483992),
+        (8, 200, 1.0106714),
+        (8, 388, 0.),
+    ] {
+        assert!((maps.extended_power()[t * 425 + b] - expected).abs() < 0.0001);
     }
     let power = maps.extended_power().to_vec();
     let g = maps.into_grouper(&cancel).unwrap();
     assert_eq!(g.extended_power(), power);
-    check_values(g.log_power(), [
-        [1.2008494, -0.5419391, -0.04118491],
-        [1.2204375, -0.9903062, -0.48950773],
-        [1.5648564, -2.1310799, -1.1371738],
-        [1.6059623, 0.31368488, -1.0831683],
-        [1.6780169, 0.3368209, -1.1239026],
-        [1.7640932, -0.24544801, -1.0916666],
-        [1.8121144, -0.03954579, -1.1138912],
-        [1.8743665, 0.6045433, -1.1005917],
-        [1.8272581, -1.2382582, -0.7785645],
-    ], 0.018);
+    check_values(
+        g.log_power(),
+        [
+            [1.2008494, -0.5419391, -0.04118491],
+            [1.2204375, -0.9903062, -0.48950773],
+            [1.5648564, -2.1310799, -1.1371738],
+            [1.6059623, 0.31368488, -1.0831683],
+            [1.6780169, 0.3368209, -1.1239026],
+            [1.7640932, -0.24544801, -1.0916666],
+            [1.8121144, -0.03954579, -1.1138912],
+            [1.8743665, 0.6045433, -1.1005917],
+            [1.8272581, -1.2382582, -0.7785645],
+        ],
+        0.018,
+    );
 }
 
 #[test]
@@ -81,8 +97,8 @@ fn finite_pcen_kernel_has_no_old_tail() {
     let cancel = AtomicBool::new(false);
     pcen(&mut m, frames, &cancel).unwrap();
     // At frame 200, frame zero is no longer part of the convolution.
-    assert!((m[200*BINS] - m[200*BINS + 1]).abs() < 1e-5);
-    assert!((m[199*BINS] - m[199*BINS + 1]).abs() > 0.1);
+    assert!((m[200 * BINS] - m[200 * BINS + 1]).abs() < 1e-5);
+    assert!((m[199 * BINS] - m[199 * BINS + 1]).abs() > 0.1);
 }
 
 #[test]
@@ -93,9 +109,12 @@ fn silence_exact_shape_refused_input_and_cancellation() {
     assert_eq!(out.log_power().len(), 9 * 2 * BINS);
     assert!(out.log_power().iter().all(|&x| x == EPS.ln()));
     assert!(out.extended_power().iter().all(|&x| x == 0.));
-    assert!(plan.compute(&[0.; HOP-1], &cancel).is_err());
+    assert!(plan.compute(&[0.; HOP - 1], &cancel).is_err());
     assert!(plan.compute(&[f32::NAN; HOP], &cancel).is_err());
     cancel.store(true, Ordering::Release);
-    assert_eq!(plan.compute(&[0.; HOP], &cancel).unwrap_err(), crate::CANCELLED);
+    assert_eq!(
+        plan.compute(&[0.; HOP], &cancel).unwrap_err(),
+        crate::CANCELLED
+    );
     assert_eq!(out.into_grouper(&cancel).unwrap_err(), crate::CANCELLED);
 }

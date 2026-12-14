@@ -66,7 +66,8 @@ impl Config {
                             if cfg.extra_nffts.len() >= 4 {
                                 return Err(INVALID);
                             }
-                            cfg.extra_nffts.push(r.number()?.parse().map_err(|_| INVALID)?);
+                            cfg.extra_nffts
+                                .push(r.number()?.parse().map_err(|_| INVALID)?);
                             Ok(())
                         })?;
                     }
@@ -105,8 +106,7 @@ impl Bands {
         for i in 0..count {
             let center = fmin * 2f64.powf(i as f64 / 36.);
             // The minimum support is two FFT bins, even at A0.
-            let width = (center * (2f64.powf(1. / 36.) - 2f64.powf(-1. / 36.)))
-                .max(2. * step);
+            let width = (center * (2f64.powf(1. / 36.) - 2f64.powf(-1. / 36.))).max(2. * step);
             let lo = center - width / 2.;
             let hi = center + width / 2.;
             let first = (lo / step).ceil().max(0.) as usize;
@@ -123,7 +123,11 @@ impl Bands {
                     sum += w;
                 }
             }
-            filters.push(row.into_iter().map(|(i, w)| (i, (w / sum) as f32)).collect());
+            filters.push(
+                row.into_iter()
+                    .map(|(i, w)| (i, (w / sum) as f32))
+                    .collect(),
+            );
         }
         Self { filters }
     }
@@ -163,7 +167,8 @@ impl Spectrum {
         let mut power = vec![0.; self.fft.bins()];
         let mut bands = vec![0.; self.bands.filters.len()];
         for t in 0..count {
-            self.fft.centered_power(pcm, t * HOP, &mut work, &mut power, cancel)?;
+            self.fft
+                .centered_power(pcm, t * HOP, &mut work, &mut power, cancel)?;
             self.bands.apply(&power, &mut bands)?;
             accept(t, &bands)?;
         }
@@ -196,9 +201,7 @@ impl Features {
     /// channel standardisation. Consumes the map to avoid an extra full copy.
     pub fn into_grouper(mut self, cancel: &AtomicBool) -> Result<Self, String> {
         check(cancel)?;
-        if self.log_power.len() != self.channels * self.frames * BINS
-            || self.frames == 0
-        {
+        if self.log_power.len() != self.channels * self.frames * BINS || self.frames == 0 {
             return Err(INVALID.into());
         }
         for channel in self.log_power.chunks_exact_mut(self.frames * BINS) {
@@ -220,14 +223,22 @@ pub struct Plan {
 impl Plan {
     pub fn new(cfg: &Config) -> Result<Self, String> {
         cfg.validate()?;
-        let shifts: Vec<i32> = cfg.harmonics.iter()
+        let shifts: Vec<i32> = cfg
+            .harmonics
+            .iter()
             .map(|h| (36. * h.log2()).round_ties_even() as i32)
             .collect();
         let lo = shifts.iter().copied().min().unwrap_or(0).min(0);
         let hi = shifts.iter().copied().max().unwrap_or(0).max(0);
         let extended_bins = BINS + (hi - lo) as usize;
-        let long = Spectrum::new(cfg.n_fft, extended_bins, 27.5 * 2f64.powf(f64::from(lo) / 36.))?;
-        let short = cfg.extra_nffts.iter()
+        let long = Spectrum::new(
+            cfg.n_fft,
+            extended_bins,
+            27.5 * 2f64.powf(f64::from(lo) / 36.),
+        )?;
+        let short = cfg
+            .extra_nffts
+            .iter()
             .map(|&n| Spectrum::new(n, BINS, 27.5))
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Self {
@@ -252,10 +263,14 @@ impl Plan {
             extended_power: vec![0.; frames * self.extended_bins],
         };
         self.long.frames(pcm, frames, cancel, |t, bands| {
-            result.extended_power[t*self.extended_bins..(t+1)*self.extended_bins].copy_from_slice(bands);
+            result.extended_power[t * self.extended_bins..(t + 1) * self.extended_bins]
+                .copy_from_slice(bands);
             for (c, &offset) in self.shifts.iter().enumerate() {
                 let base = (c * frames + t) * BINS;
-                for (dst, &v) in result.log_power[base..base+BINS].iter_mut().zip(&bands[offset..offset+BINS]) {
+                for (dst, &v) in result.log_power[base..base + BINS]
+                    .iter_mut()
+                    .zip(&bands[offset..offset + BINS])
+                {
                     *dst = (v + EPS).ln();
                 }
             }
@@ -264,7 +279,7 @@ impl Plan {
         for (c, short) in self.short.iter().enumerate() {
             short.frames(pcm, frames, cancel, |t, bands| {
                 let base = ((c + self.shifts.len()) * frames + t) * BINS;
-                for (dst, &v) in result.log_power[base..base+BINS].iter_mut().zip(bands) {
+                for (dst, &v) in result.log_power[base..base + BINS].iter_mut().zip(bands) {
                     *dst = (v + EPS).ln();
                 }
                 Ok(())

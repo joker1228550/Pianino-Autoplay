@@ -113,7 +113,13 @@ impl Fft {
         out: &mut [f32],
         cancel: &AtomicBool,
     ) -> Result<(), String> {
-        self.transform(pcm, center as isize - (self.n / 2) as isize, false, work, cancel)?;
+        self.transform(
+            pcm,
+            center as isize - (self.n / 2) as isize,
+            false,
+            work,
+            cancel,
+        )?;
         for (value, &(r, i)) in out.iter_mut().zip(&work[..self.bins()]) {
             let (r, i) = (r as f32, i as f32);
             *value = r * r + i * i;

@@ -51,18 +51,23 @@ pub fn estimate(pcm: &[f32], cancel: &AtomicBool) -> Result<Tuning, String> {
         .collect();
     let mut salience = vec![0f32; grid.len()];
     // Precompute the fixed interpolation coefficients for each harmonic.
-    let taps: Vec<_> = grid.iter().map(|&c| {
-        let f = 440. * 2f64.powf(c / 1200.);
-        (1..=6).filter_map(|h| {
-            let bin = f * h as f64 * N as f64 / RATE as f64;
-            (bin < (fft.bins() - 2) as f64).then(|| {
-                let i = bin.floor() as usize;
-                (i, (bin-i as f64) as f32, 0.85f32.powi(h-1))
-            })
-        }).collect::<Vec<_>>()
-    }).collect();
+    let taps: Vec<_> = grid
+        .iter()
+        .map(|&c| {
+            let f = 440. * 2f64.powf(c / 1200.);
+            (1..=6)
+                .filter_map(|h| {
+                    let bin = f * h as f64 * N as f64 / RATE as f64;
+                    (bin < (fft.bins() - 2) as f64).then(|| {
+                        let i = bin.floor() as usize;
+                        (i, (bin - i as f64) as f32, 0.85f32.powi(h - 1))
+                    })
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect();
     let (mut real, mut imag, mut weight) = (0., 0., 0.);
-    for start in (0..=pcm.len()-N).step_by(HOP) {
+    for start in (0..=pcm.len() - N).step_by(HOP) {
         fft.transform(pcm, start as isize, true, &mut work, cancel)?;
         for (dst, &(r, i)) in spectrum.iter_mut().zip(&work) {
             *dst = (r.hypot(i) as f32).sqrt();
@@ -71,20 +76,23 @@ pub fn estimate(pcm: &[f32], cancel: &AtomicBool) -> Result<Tuning, String> {
             }
         }
         for (dst, row) in salience.iter_mut().zip(&taps) {
-            *dst = row.iter().map(|&(i, frac, w)| w * ((1.-frac)*spectrum[i]+frac*spectrum[i+1])).sum();
+            *dst = row
+                .iter()
+                .map(|&(i, frac, w)| w * ((1. - frac) * spectrum[i] + frac * spectrum[i + 1]))
+                .sum();
         }
         let max = salience.iter().copied().fold(0., f32::max);
         if max <= 0. {
             continue;
         }
         for (i, w) in salience.windows(3).enumerate() {
-            let (a,b,c) = (w[0],w[1],w[2]);
+            let (a, b, c) = (w[0], w[1], w[2]);
             if b > a && b >= c && b > 0.5 * max {
-                let d = (0.5*(a-c)/(a-2.*b+c-1e-12)).clamp(-1.,1.);
-                let cents = (grid[i+1]+5.*f64::from(d)+50.).rem_euclid(100.)-50.;
-                let (s,c) = (TAU*cents/100.).sin_cos();
-                real += f64::from(b)*c;
-                imag += f64::from(b)*s;
+                let d = (0.5 * (a - c) / (a - 2. * b + c - 1e-12)).clamp(-1., 1.);
+                let cents = (grid[i + 1] + 5. * f64::from(d) + 50.).rem_euclid(100.) - 50.;
+                let (s, c) = (TAU * cents / 100.).sin_cos();
+                real += f64::from(b) * c;
+                imag += f64::from(b) * s;
                 weight += f64::from(b);
             }
         }
@@ -93,8 +101,8 @@ pub fn estimate(pcm: &[f32], cancel: &AtomicBool) -> Result<Tuning, String> {
     if weight == 0. {
         return Ok(result(0., 0.));
     }
-    let cents = (imag.atan2(real) * 100. / TAU + 50.).rem_euclid(100.)-50.;
-    Ok(result(cents, (real.hypot(imag)/weight).min(1.)))
+    let cents = (imag.atan2(real) * 100. / TAU + 50.).rem_euclid(100.) - 50.;
+    Ok(result(cents, (real.hypot(imag) / weight).min(1.)))
 }
 
 #[cfg(test)]
@@ -110,19 +118,21 @@ mod tests {
             (30., 29.411385, 0.99920560),
             (-27., -27.099628, 0.99802900),
         ] {
-            let freq = 440. * 2f64.powf(cents/1200.);
-            let pcm: Vec<_> = (0..RATE).map(|i| {
-                let a = TAU * freq * i as f64 / RATE as f64;
-                (0.3*a.sin()+0.15*(2.*a).sin()+0.075*(3.*a).sin()) as f32
-            }).collect();
+            let freq = 440. * 2f64.powf(cents / 1200.);
+            let pcm: Vec<_> = (0..RATE)
+                .map(|i| {
+                    let a = TAU * freq * i as f64 / RATE as f64;
+                    (0.3 * a.sin() + 0.15 * (2. * a).sin() + 0.075 * (3. * a).sin()) as f32
+                })
+                .collect();
             let got = estimate(&pcm, &stop).unwrap();
-            assert!((got.cents-expected).abs()<0.08, "{got:?}");
-            assert!((got.strength-strength).abs()<0.001);
+            assert!((got.cents - expected).abs() < 0.08, "{got:?}");
+            assert!((got.strength - strength).abs() < 0.001);
             if cents == 0. {
                 assert_eq!(got.ratio, 1.);
             } else {
                 assert_eq!(got.shift, -got.cents);
-                assert_eq!(got.ratio, 2f64.powf(-got.cents/1200.));
+                assert_eq!(got.ratio, 2f64.powf(-got.cents / 1200.));
             }
         }
     }
@@ -130,8 +140,8 @@ mod tests {
     #[test]
     fn silence_short_input_bad_input_and_cancel() {
         let stop = AtomicBool::new(false);
-        assert_eq!(estimate(&[0.; 10], &stop).unwrap(), result(0.,0.));
-        assert_eq!(estimate(&vec![0.; N], &stop).unwrap(), result(0.,0.));
+        assert_eq!(estimate(&[0.; 10], &stop).unwrap(), result(0., 0.));
+        assert_eq!(estimate(&vec![0.; N], &stop).unwrap(), result(0., 0.));
         assert!(estimate(&[f32::INFINITY], &stop).is_err());
         stop.store(true, Ordering::Release);
         assert_eq!(estimate(&[0.; 10], &stop).unwrap_err(), crate::CANCELLED);
