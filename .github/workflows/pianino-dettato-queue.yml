@@ -1,0 +1,60 @@
+name: Pianino Dettato original-weight durable queue
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - ".github/workflows/pianino-dettato-queue.yml"
+      - "rust/baseline/tools/dettato_queue_acceptance.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-original-checkpoint:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Build exact native queue and direct release hosts
+        working-directory: rust
+        run: |
+          python -B baseline/tools/dettato_queue_acceptance.py self-test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo build --release --frozen -p pianino-neon --bin pianino-profile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo build --release --frozen -p pianino-recognition --bin pianino-recognize
+          exit $LASTEXITCODE
+      - name: Acquire the eight original pinned model files and bounded two-segment source
+        run: |
+          python -B rust/baseline/tools/dettato_queue_acceptance.py prepare --work "$env:RUNNER_TEMP/dettato-queue-eval"
+          exit $LASTEXITCODE
+      - name: Verify real interrupted inference, explicit recovery, resume and exact export
+        run: |
+          python -B rust/baseline/tools/dettato_queue_acceptance.py probe --work "$env:RUNNER_TEMP/dettato-queue-eval" --worker rust/target/release/pianino-profile.exe --host rust/target/release/pianino-recognize.exe
+          exit $LASTEXITCODE
+      - name: Record exact build identity
+        if: always()
+        run: |
+          $folder = "$env:RUNNER_TEMP/dettato-queue-eval/evidence"
+          New-Item -ItemType Directory -Force -Path $folder | Out-Null
+          git rev-parse HEAD | Set-Content -Encoding utf8 "$folder/commit.txt"
+          rustc -Vv | Set-Content -Encoding utf8 "$folder/rustc.txt"
+      - name: Save only diagnostic receipts and synthetic result MIDI
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-queue-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: ${{ runner.temp }}/dettato-queue-eval/evidence/
