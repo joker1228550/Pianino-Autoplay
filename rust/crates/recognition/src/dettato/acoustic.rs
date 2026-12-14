@@ -255,9 +255,7 @@ fn damped_release(envelope: &[Sample], on: f64, off: f64, attack: f64) -> Option
         // window with less pre-release decay, even on an exact hinge.
         let score = (improvement / linear).min(1.);
         let time = center as f64 * STEP;
-        if best.is_none_or(|(s, t)| {
-            score > s + 1e-9 || ((score - s).abs() <= 1e-9 && time > t)
-        }) {
+        if best.is_none_or(|(s, t)| score > s + 1e-9 || ((score - s).abs() <= 1e-9 && time > t)) {
             best = Some((score, time));
         }
     }

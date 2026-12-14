@@ -1022,12 +1022,7 @@ impl LaneGru {
         self.apply_workers(x, workers, stop)
     }
 
-    fn apply_workers(
-        &self,
-        x: Grid,
-        workers: usize,
-        stop: &AtomicBool,
-    ) -> Result<Grid, String> {
+    fn apply_workers(&self, x: Grid, workers: usize, stop: &AtomicBool) -> Result<Grid, String> {
         self.apply_workers_batched(x, workers, gru_batch(), stop)
     }
 
@@ -1039,10 +1034,7 @@ impl LaneGru {
         stop: &AtomicBool,
     ) -> Result<Grid, String> {
         check(stop)?;
-        if x.c != self.output.output
-            || x.t > MAX_SEQUENCE
-            || !(1..=GRU_BATCH).contains(&batch)
-        {
+        if x.c != self.output.output || x.t > MAX_SEQUENCE || !(1..=GRU_BATCH).contains(&batch) {
             return Err(INVALID.into());
         }
         let c = x.c;
@@ -1067,8 +1059,10 @@ impl LaneGru {
                         self.norm.apply(source, &mut normalized[at..at + c])?;
                     }
                 }
-                self.forward.run_group(normalized, joined, count, false, stop)?;
-                self.backward.run_group(normalized, joined, count, true, stop)?;
+                self.forward
+                    .run_group(normalized, joined, count, false, stop)?;
+                self.backward
+                    .run_group(normalized, joined, count, true, stop)?;
                 self.output.apply_rows(joined, normalized, stop)?;
                 for (lane, sequence) in group.iter_mut().enumerate() {
                     for (t, destination) in sequence.iter_mut().enumerate() {

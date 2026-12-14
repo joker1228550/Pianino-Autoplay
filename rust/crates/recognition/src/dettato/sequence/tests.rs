@@ -290,15 +290,34 @@ fn recurrent_panels_are_bit_exact_for_partial_tiles_and_reverse_direction() {
                         expected[at..at + h].copy_from_slice(&joined[src..src + h]);
                     }
                 }
-                direction.run_group(&input, &mut got, lanes, reverse, &stop).unwrap();
-                assert!(got.iter().zip(&expected).all(|(a, b)| a.to_bits() == b.to_bits()));
+                direction
+                    .run_group(&input, &mut got, lanes, reverse, &stop)
+                    .unwrap();
+                assert!(
+                    got.iter()
+                        .zip(&expected)
+                        .all(|(a, b)| a.to_bits() == b.to_bits())
+                );
             }
         }
     }
-    assert!(direction.run_group(&[0.; 17], &mut [0.; 32], 0, false, &stop).is_err());
-    assert!(direction.run_group(&[0.; 17], &mut [0.; 32], 4, false, &stop).is_err());
+    assert!(
+        direction
+            .run_group(&[0.; 17], &mut [0.; 32], 0, false, &stop)
+            .is_err()
+    );
+    assert!(
+        direction
+            .run_group(&[0.; 17], &mut [0.; 32], 4, false, &stop)
+            .is_err()
+    );
     stop.store(true, Ordering::Release);
-    assert_eq!(direction.run_group(&[], &mut [], 4, false, &stop).unwrap_err(), crate::CANCELLED);
+    assert_eq!(
+        direction
+            .run_group(&[], &mut [], 4, false, &stop)
+            .unwrap_err(),
+        crate::CANCELLED
+    );
 }
 
 #[test]
@@ -310,7 +329,15 @@ fn full_lane_residual_matches_single_lane_with_worker_and_group_tails() {
     let input = || Grid::from_ctp(6, 35, 19, &vals(6 * 35 * 19, 5), &stop).unwrap();
     let expected = gru.apply_workers_batched(input(), 1, 1, &stop).unwrap();
     for workers in [1, 2, 3, 4] {
-        let result = gru.apply_workers_batched(input(), workers, 4, &stop).unwrap();
-        assert!(result.values().iter().zip(expected.values()).all(|(a, b)| a.to_bits() == b.to_bits()));
+        let result = gru
+            .apply_workers_batched(input(), workers, 4, &stop)
+            .unwrap();
+        assert!(
+            result
+                .values()
+                .iter()
+                .zip(expected.values())
+                .all(|(a, b)| a.to_bits() == b.to_bits())
+        );
     }
 }
