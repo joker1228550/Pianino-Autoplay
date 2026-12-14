@@ -7,9 +7,8 @@ const MIN_OPERATIONS: usize = 2_000_000;
 
 pub(super) fn workers(groups: usize, operations: usize) -> usize {
     static AVAILABLE: OnceLock<usize> = OnceLock::new();
-    let available = *AVAILABLE.get_or_init(|| {
-        thread::available_parallelism().map_or(1, |n| n.get().min(MAX_WORKERS))
-    });
+    let available = *AVAILABLE
+        .get_or_init(|| thread::available_parallelism().map_or(1, |n| n.get().min(MAX_WORKERS)));
     if operations < MIN_OPERATIONS {
         1
     } else {
@@ -26,7 +25,9 @@ pub(super) fn blocks<T: Send>(
     count: usize,
     work: impl Fn(usize, &mut [T]) -> Result<(), String> + Sync,
 ) -> Result<(), String> {
-    if stride == 0 || data.is_empty() || data.len() % stride != 0
+    if stride == 0
+        || data.is_empty()
+        || data.len() % stride != 0
         || !(1..=MAX_WORKERS).contains(&count)
     {
         return Err(super::INVALID.into());
@@ -50,8 +51,9 @@ pub(super) fn blocks<T: Send>(
             }
         }
         for job in jobs {
-            let done = job.join()
-                .unwrap_or_else(|_| Err("Вычислительный поток Dettato завершился с ошибкой".into()));
+            let done = job.join().unwrap_or_else(|_| {
+                Err("Вычислительный поток Dettato завершился с ошибкой".into())
+            });
             if result.is_ok() {
                 result = done;
             }
@@ -73,13 +75,21 @@ mod tests {
                 row.fill(first + i);
             }
             Ok(())
-        }).unwrap();
+        })
+        .unwrap();
         assert_eq!(values, (0..7).flat_map(|i| [i; 3]).collect::<Vec<_>>());
         let visited = AtomicUsize::new(0);
-        assert!(blocks(&mut values, 3, 3, |first, _| {
-            visited.fetch_add(1, Ordering::Relaxed);
-            if first == 0 { Err("test".into()) } else { Ok(()) }
-        }).is_err());
+        assert!(
+            blocks(&mut values, 3, 3, |first, _| {
+                visited.fetch_add(1, Ordering::Relaxed);
+                if first == 0 {
+                    Err("test".into())
+                } else {
+                    Ok(())
+                }
+            })
+            .is_err()
+        );
         assert_eq!(visited.load(Ordering::Relaxed), 3);
         assert!(blocks(&mut values, 4, 2, |_, _| unreachable!()).is_err());
         assert_eq!(workers(20, 1), 1);

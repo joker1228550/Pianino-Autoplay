@@ -109,10 +109,15 @@ fn dettato_task(
         };
         eprintln!(
             r#"{{"stage":"{stage}","segment":{},"total":{},"elapsed_ms":{}}}"#,
-            p.segment, p.total, started.elapsed().as_millis()
+            p.segment,
+            p.total,
+            started.elapsed().as_millis()
         );
     })?;
-    eprintln!(r#"{{"stage":"stitched","elapsed_ms":{}}}"#, started.elapsed().as_millis());
+    eprintln!(
+        r#"{{"stage":"stitched","elapsed_ms":{}}}"#,
+        started.elapsed().as_millis()
+    );
     if let Some(warning) = result.drum_warning {
         eprintln!("{warning}");
     }

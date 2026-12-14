@@ -84,7 +84,9 @@ impl Grid {
     /// copying the float grid. Only the small row-reference lists allocate.
     pub(super) fn sequences(&mut self, across_time: bool) -> Vec<Vec<&mut [f32]>> {
         if across_time {
-            let mut lanes = (0..self.p).map(|_| Vec::with_capacity(self.t)).collect::<Vec<_>>();
+            let mut lanes = (0..self.p)
+                .map(|_| Vec::with_capacity(self.t))
+                .collect::<Vec<_>>();
             for frame in self.data.chunks_exact_mut(self.p * self.c) {
                 for (lane, row) in lanes.iter_mut().zip(frame.chunks_exact_mut(self.c)) {
                     lane.push(row);
@@ -92,7 +94,8 @@ impl Grid {
             }
             lanes
         } else {
-            self.data.chunks_exact_mut(self.p * self.c)
+            self.data
+                .chunks_exact_mut(self.p * self.c)
                 .map(|frame| frame.chunks_exact_mut(self.c).collect())
                 .collect()
         }
@@ -270,7 +273,9 @@ impl Conv {
         }
         let ot = s.output(x.t, 0)?;
         let op = s.output(x.p, 1)?;
-        let cost = ot.saturating_mul(op).saturating_mul(s.cout)
+        let cost = ot
+            .saturating_mul(op)
+            .saturating_mul(s.cout)
             .saturating_mul(s.cin / s.groups)
             .saturating_mul(s.kernel[0] * s.kernel[1]);
         self.apply_workers(x, ot, op, parallel::workers(ot, cost), stop)
@@ -302,34 +307,34 @@ impl Conv {
                 let t = first + frame;
                 for (p, row) in rows.chunks_exact_mut(s.cout).enumerate() {
                     check(stop)?;
-                for (o, dst) in row.iter_mut().enumerate() {
-                    let first = o / co * ci;
-                    let w = &self.weight[o * ci * taps..(o + 1) * ci * taps];
-                    let mut sum = self.bias[o];
-                    if point {
-                        let input = x.row(t * s.stride[0], p * s.stride[1]);
-                        for (&a, &b) in input[first..first + ci].iter().zip(w) {
-                            sum += a * b;
-                        }
-                    } else {
-                        for k in 0..kt {
-                            let Some(it) = coordinate(t, k, 0, x.t) else {
-                                continue;
-                            };
-                            for j in 0..kp {
-                                let Some(ip) = coordinate(p, j, 1, x.p) else {
+                    for (o, dst) in row.iter_mut().enumerate() {
+                        let first = o / co * ci;
+                        let w = &self.weight[o * ci * taps..(o + 1) * ci * taps];
+                        let mut sum = self.bias[o];
+                        if point {
+                            let input = x.row(t * s.stride[0], p * s.stride[1]);
+                            for (&a, &b) in input[first..first + ci].iter().zip(w) {
+                                sum += a * b;
+                            }
+                        } else {
+                            for k in 0..kt {
+                                let Some(it) = coordinate(t, k, 0, x.t) else {
                                     continue;
                                 };
-                                let input = x.row(it, ip);
-                                for (i, &a) in input[first..first + ci].iter().enumerate() {
-                                    sum += a * w[i * taps + k * kp + j];
+                                for j in 0..kp {
+                                    let Some(ip) = coordinate(p, j, 1, x.p) else {
+                                        continue;
+                                    };
+                                    let input = x.row(it, ip);
+                                    for (i, &a) in input[first..first + ci].iter().enumerate() {
+                                        sum += a * w[i * taps + k * kp + j];
+                                    }
                                 }
                             }
                         }
-                    }
-                    if !sum.is_finite() {
-                        return Err(INVALID.into());
-                    }
+                        if !sum.is_finite() {
+                            return Err(INVALID.into());
+                        }
                         *dst = sum;
                     }
                 }
@@ -421,14 +426,23 @@ mod parallel_tests {
     #[test]
     fn convolution_partitions_are_bit_exact_for_point_grouped_and_dilated_kernels() {
         let stop = AtomicBool::new(false);
-        let values = (0..4 * 7 * 5).map(|i| (i % 19) as f32 / 13. - 0.7).collect::<Vec<_>>();
+        let values = (0..4 * 7 * 5)
+            .map(|i| (i % 19) as f32 / 13. - 0.7)
+            .collect::<Vec<_>>();
         let x = Grid::from_ctp(4, 7, 5, &values, &stop).unwrap();
         for spec in [
             ConvSpec::standard(4, 6, [1, 1], [0, 0]),
             ConvSpec::standard(4, 6, [3, 3], [1, 1]),
-            ConvSpec { groups: 2, dilation: [2, 1], stride: [2, 1],
-                ..ConvSpec::standard(4, 6, [3, 3], [2, 1]) },
-            ConvSpec { groups: 4, ..ConvSpec::standard(4, 4, [3, 1], [1, 0]) },
+            ConvSpec {
+                groups: 2,
+                dilation: [2, 1],
+                stride: [2, 1],
+                ..ConvSpec::standard(4, 6, [3, 3], [2, 1])
+            },
+            ConvSpec {
+                groups: 4,
+                ..ConvSpec::standard(4, 4, [3, 1], [1, 0])
+            },
         ] {
             spec.validate().unwrap();
             let count = spec.cout * (spec.cin / spec.groups) * spec.kernel[0] * spec.kernel[1];
@@ -442,9 +456,17 @@ mod parallel_tests {
             let one = conv.apply_workers(&x, ot, op, 1, &stop).unwrap();
             let many = conv.apply_workers(&x, ot, op, 3, &stop).unwrap();
             assert_eq!(one.shape(), many.shape());
-            assert!(one.values().iter().zip(many.values()).all(|(a,b)| a.to_bits() == b.to_bits()));
+            assert!(
+                one.values()
+                    .iter()
+                    .zip(many.values())
+                    .all(|(a, b)| a.to_bits() == b.to_bits())
+            );
             stop.store(true, Ordering::Release);
-            assert_eq!(conv.apply_workers(&x, ot, op, 3, &stop).unwrap_err(), crate::CANCELLED);
+            assert_eq!(
+                conv.apply_workers(&x, ot, op, 3, &stop).unwrap_err(),
+                crate::CANCELLED
+            );
             stop.store(false, Ordering::Release);
         }
     }

@@ -200,9 +200,17 @@ fn independent_attention_axes_and_gru_are_bit_exact_across_worker_counts() {
     for workers in [2, 3, 4] {
         let many = run(workers);
         assert_eq!(one.shape(), many.shape());
-        assert!(one.values().iter().zip(many.values()).all(|(a,b)| a.to_bits() == b.to_bits()));
+        assert!(
+            one.values()
+                .iter()
+                .zip(many.values())
+                .all(|(a, b)| a.to_bits() == b.to_bits())
+        );
     }
     let x = input();
     stop.store(true, Ordering::Release);
-    assert_eq!(gru.apply_workers(x, 3, &stop).unwrap_err(), crate::CANCELLED);
+    assert_eq!(
+        gru.apply_workers(x, 3, &stop).unwrap_err(),
+        crate::CANCELLED
+    );
 }

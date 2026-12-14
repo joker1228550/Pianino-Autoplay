@@ -294,12 +294,19 @@ impl Attention {
             Axis::Time => (x.p, x.t),
             Axis::Pitch => (x.t, x.p),
         };
-        let cost = groups.saturating_mul(len).saturating_mul(x.c)
+        let cost = groups
+            .saturating_mul(len)
+            .saturating_mul(x.c)
             .saturating_mul(4 * x.c + len);
         self.apply_workers(x, parallel::workers(groups, cost), stop)
     }
 
-    fn apply_workers(&self, mut x: Grid, workers: usize, stop: &AtomicBool) -> Result<Grid, String> {
+    fn apply_workers(
+        &self,
+        mut x: Grid,
+        workers: usize,
+        stop: &AtomicBool,
+    ) -> Result<Grid, String> {
         check(stop)?;
         let c = x.c;
         let len = match self.axis {
@@ -324,61 +331,61 @@ impl Attention {
             for sequence in groups {
                 for (i, source) in sequence.iter().enumerate() {
                     self.norm.apply(source, &mut normalized)?;
-                let row = &mut qkv[i * 3 * c..(i + 1) * 3 * c];
-                self.qkv.apply(&normalized, row, stop)?;
-                if self.axis == Axis::Time {
+                    let row = &mut qkv[i * 3 * c..(i + 1) * 3 * c];
+                    self.qkv.apply(&normalized, row, stop)?;
+                    if self.axis == Axis::Time {
+                        for h in 0..self.heads {
+                            let k = h * d;
+                            rope(&mut row[k..k + d], i);
+                            rope(&mut row[c + k..c + k + d], i);
+                        }
+                    }
+                }
+                // Q, K, V for the entire sequence are immutable from here.
+                // Applying residuals to x cannot change later query scores.
+                for (i, destination) in sequence.iter_mut().enumerate() {
+                    check(stop)?;
                     for h in 0..self.heads {
                         let k = h * d;
-                        rope(&mut row[k..k + d], i);
-                        rope(&mut row[c + k..c + k + d], i);
-                    }
-                }
-            }
-            // Q, K, V for the entire sequence are immutable from here.
-            // Applying residuals to x cannot change later query scores.
-            for (i, destination) in sequence.iter_mut().enumerate() {
-                check(stop)?;
-                for h in 0..self.heads {
-                    let k = h * d;
-                    let q = &qkv[i * 3 * c + k..i * 3 * c + k + d];
-                    let mut max = f32::NEG_INFINITY;
-                    for (j, score) in scores.iter_mut().enumerate() {
-                        let start = j * 3 * c + c + k;
-                        let mut s = q
-                            .iter()
-                            .zip(&qkv[start..start + d])
-                            .map(|(&a, &b)| a * b)
-                            .sum::<f32>()
-                            * scale;
-                        if self.axis == Axis::Pitch {
-                            s += self.bias
-                                [h * (2 * self.pitch_lanes - 1) + (j + self.pitch_lanes - 1 - i)];
+                        let q = &qkv[i * 3 * c + k..i * 3 * c + k + d];
+                        let mut max = f32::NEG_INFINITY;
+                        for (j, score) in scores.iter_mut().enumerate() {
+                            let start = j * 3 * c + c + k;
+                            let mut s = q
+                                .iter()
+                                .zip(&qkv[start..start + d])
+                                .map(|(&a, &b)| a * b)
+                                .sum::<f32>()
+                                * scale;
+                            if self.axis == Axis::Pitch {
+                                s += self.bias[h * (2 * self.pitch_lanes - 1)
+                                    + (j + self.pitch_lanes - 1 - i)];
+                            }
+                            if !s.is_finite() {
+                                return Err(INVALID.into());
+                            }
+                            *score = s;
+                            max = max.max(s);
                         }
-                        if !s.is_finite() {
-                            return Err(INVALID.into());
+                        let mut total = 0.;
+                        for s in &mut scores {
+                            *s = (*s - max).exp();
+                            total += *s;
                         }
-                        *score = s;
-                        max = max.max(s);
-                    }
-                    let mut total = 0.;
-                    for s in &mut scores {
-                        *s = (*s - max).exp();
-                        total += *s;
-                    }
-                    let dst = &mut joined[k..k + d];
-                    dst.fill(0.);
-                    for (j, &s) in scores.iter().enumerate() {
-                        let start = j * 3 * c + 2 * c + k;
-                        for (a, &b) in dst.iter_mut().zip(&qkv[start..start + d]) {
-                            *a += (s / total) * b;
+                        let dst = &mut joined[k..k + d];
+                        dst.fill(0.);
+                        for (j, &s) in scores.iter().enumerate() {
+                            let start = j * 3 * c + 2 * c + k;
+                            for (a, &b) in dst.iter_mut().zip(&qkv[start..start + d]) {
+                                *a += (s / total) * b;
+                            }
                         }
                     }
+                    self.output.apply(&joined, &mut out, stop)?;
+                    for (i, (dst, &v)) in destination.iter_mut().zip(&out).enumerate() {
+                        *dst += v * self.gamma[i];
+                    }
                 }
-                self.output.apply(&joined, &mut out, stop)?;
-                for (i, (dst, &v)) in destination.iter_mut().zip(&out).enumerate() {
-                    *dst += v * self.gamma[i];
-                }
-            }
             }
             Ok(())
         })?;
@@ -785,13 +792,20 @@ impl LaneGru {
     }
 
     pub fn apply(&self, x: Grid, stop: &AtomicBool) -> Result<Grid, String> {
-        let cost = x.p.saturating_mul(x.t).saturating_mul(self.hidden)
-            .saturating_mul(8 * (x.c + self.hidden));
+        let cost =
+            x.p.saturating_mul(x.t)
+                .saturating_mul(self.hidden)
+                .saturating_mul(8 * (x.c + self.hidden));
         let workers = parallel::workers(x.p, cost);
         self.apply_workers(x, workers, stop)
     }
 
-    fn apply_workers(&self, mut x: Grid, workers: usize, stop: &AtomicBool) -> Result<Grid, String> {
+    fn apply_workers(
+        &self,
+        mut x: Grid,
+        workers: usize,
+        stop: &AtomicBool,
+    ) -> Result<Grid, String> {
         check(stop)?;
         if x.c != self.output.output || x.t > MAX_SEQUENCE {
             return Err(INVALID.into());
@@ -807,12 +821,14 @@ impl LaneGru {
             for lane in lanes {
                 check(stop)?;
                 for (t, source) in lane.iter().enumerate() {
-                    self.norm.apply(source, &mut normalized[t * c..(t + 1) * c])?;
+                    self.norm
+                        .apply(source, &mut normalized[t * c..(t + 1) * c])?;
                 }
                 self.forward.run(&normalized, &mut joined, false, stop)?;
                 self.backward.run(&normalized, &mut joined, true, stop)?;
                 for (t, destination) in lane.iter_mut().enumerate() {
-                    self.output.apply(&joined[t * 2 * h..(t + 1) * 2 * h], &mut out, stop)?;
+                    self.output
+                        .apply(&joined[t * 2 * h..(t + 1) * 2 * h], &mut out, stop)?;
                     for (dst, &v) in destination.iter_mut().zip(&out) {
                         *dst += v;
                     }
