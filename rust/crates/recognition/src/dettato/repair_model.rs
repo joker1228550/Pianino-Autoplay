@@ -94,7 +94,11 @@ impl Rms {
             return Err(INVALID.into());
         }
         let variance = x.iter().map(|&v| f64::from(v * v)).sum::<f64>() / x.len() as f64;
-        let inv = ((variance as f32) + 1e-6).sqrt().recip();
+        let variance = variance as f32;
+        if !variance.is_finite() {
+            return Err(INVALID.into());
+        }
+        let inv = (variance + 1e-6).sqrt().recip();
         for ((dst, &v), &w) in out.iter_mut().zip(x).zip(&self.w) {
             *dst = v * inv * w;
             if !dst.is_finite() {
@@ -188,8 +192,8 @@ impl Embed {
             }
             let p = usize::from(n.pitch) * d;
             let v = usize::from(n.velocity / 8) * d;
-            for j in 0..d {
-                row[j] = self.inst[j] + self.pitch[p + j] + self.vel[v + j];
+            for (j, dst) in row.iter_mut().enumerate() {
+                *dst = self.inst[j] + self.pitch[p + j] + self.vel[v + j];
             }
             self.continuous
                 .add(c, &mut row, &mut tmp, &mut scratch, stop)?;

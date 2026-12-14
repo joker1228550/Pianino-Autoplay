@@ -248,3 +248,72 @@ fn config_and_missing_weights_fail_closed() {
     let index = Index::parse(&bytes, &stop).unwrap();
     assert!(Model::load(&c, &index, &stop).is_err());
 }
+
+#[test]
+fn repair_connects_source_aligned_evidence_and_window_predictions() {
+    let stop = AtomicBool::new(false);
+    let bytes = fixture();
+    let index = Index::parse(&bytes, &stop).unwrap();
+    let model = Model::load(&config(), &index, &stop).unwrap();
+    let notes = [
+        Candidate {
+            start: 0.5,
+            end: 0.8,
+            pitch: 64,
+            confidence: 0.8,
+            slot: 1,
+        },
+        Candidate {
+            start: 0.1,
+            end: 0.35,
+            pitch: 60,
+            confidence: 0.9,
+            slot: 2,
+        },
+        Candidate {
+            start: -0.01,
+            end: 0.2,
+            pitch: 21,
+            confidence: 0.7,
+            slot: 1,
+        },
+    ];
+    let maps = vec![[[0.5; 88]; 6]; 50];
+    let hidden = Tap::from_values(50, evidence::CHANNELS, |t, p, c| {
+        ((t * 13 + p * 5 + c * 7) % 67) as f32 / 32. - 1.
+    })
+    .unwrap();
+    let mut ev = [[0.; FEATURES]; 3];
+    evidence::extract(&maps, &hidden, &notes, &stop, |i, row| {
+        ev[i].copy_from_slice(row);
+        Ok(())
+    })
+    .unwrap();
+    let thresholds = Thresholds {
+        keep: 0.2,
+        insert: 0.2,
+    };
+    let expected = repair::apply(&notes, thresholds, &stop, |origin, rows| {
+        let aligned: Vec<_> = rows.iter().map(|r| ev[r.source]).collect();
+        model.predict(origin, rows, &aligned, &stop)
+    })
+    .unwrap();
+    let actual = model
+        .repair(&maps, &hidden, &notes, thresholds, &stop)
+        .unwrap();
+    assert_eq!(actual, expected);
+    assert!(actual.iter().any(|n| n.source == Some(2)));
+    assert!(
+        model
+            .repair(&maps[..49], &hidden, &notes, thresholds, &stop)
+            .is_err()
+    );
+    let norm = Rms { w: vec![1.; 32] };
+    assert!(norm.apply(&[f32::MAX; 32], &mut [0.; 32]).is_err());
+    stop.store(true, Ordering::Release);
+    assert!(
+        model
+            .repair(&maps, &hidden, &notes, thresholds, &stop)
+            .is_err()
+    );
+}
