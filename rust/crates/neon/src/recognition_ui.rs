@@ -279,15 +279,16 @@ impl Progress {
             self.model_error = true;
             return;
         }
-        let (raw, checkpoint, engine) = if let Some(raw) = line.strip_prefix("stage=inference;done=") {
-            (raw, false, Engine::BasicPitch)
-        } else if let Some(raw) = line.strip_prefix("stage=checkpoint;done=") {
-            (raw, true, Engine::BasicPitch)
-        } else if let Some(raw) = line.strip_prefix("stage=segment;done=") {
-            (raw, true, Engine::Dettato)
-        } else {
-            return;
-        };
+        let (raw, checkpoint, engine) =
+            if let Some(raw) = line.strip_prefix("stage=inference;done=") {
+                (raw, false, Engine::BasicPitch)
+            } else if let Some(raw) = line.strip_prefix("stage=checkpoint;done=") {
+                (raw, true, Engine::BasicPitch)
+            } else if let Some(raw) = line.strip_prefix("stage=segment;done=") {
+                (raw, true, Engine::Dettato)
+            } else {
+                return;
+            };
         if self.invalid || self.refused || self.model_error {
             return;
         }
@@ -318,8 +319,9 @@ impl Progress {
             && done <= total
             && done == self.done + 1
             && (self.total == 0 || self.total == total && self.checkpoint == checkpoint)
-            && (!restored || (self.restored == self.done
-                && (self.engine == Engine::BasicPitch || self.allow_restore)))
+            && (!restored
+                || (self.restored == self.done
+                    && (self.engine == Engine::BasicPitch || self.allow_restore)))
         {
             self.done = done;
             self.total = total;
@@ -353,7 +355,11 @@ impl Progress {
                     self.total,
                     self.restored,
                     self.done - self.restored,
-                    if self.done == self.total && live { " · обработка результата" } else { "" }
+                    if self.done == self.total && live {
+                        " · обработка результата"
+                    } else {
+                        ""
+                    }
                 )
             }
         } else if self.invalid {
@@ -590,8 +596,11 @@ mod tests {
 
     #[test]
     fn checkpoint_receipt_and_progress_fail_closed() {
-        let absent =
-            Cache::parse("status=checkpoint-absent\nwrites=none\nactivation=none\n", Engine::BasicPitch).unwrap();
+        let absent = Cache::parse(
+            "status=checkpoint-absent\nwrites=none\nactivation=none\n",
+            Engine::BasicPitch,
+        )
+        .unwrap();
         assert!(absent.allows(Action::RunCheckpoint));
         assert!(!absent.allows(Action::Resume));
         let text = "status=checkpoint-verified\nwindows.completed=2\nwindows.total=7\ncache.bytes=200000\nwrites=none\nactivation=none\n";
@@ -634,22 +643,46 @@ mod tests {
 
     #[test]
     fn dettato_protocol_is_explicit_and_does_not_accept_basic_pitch_progress() {
-        let text = format!("{HEAD}engine=dettato-native;experimental=true\njob={ID};attempt=1;status=cancelled;current=false\njob={ID};attempt=2;status=queued;current=true\nwrites=none\n");
+        let text = format!(
+            "{HEAD}engine=dettato-native;experimental=true\njob={ID};attempt=1;status=cancelled;current=false\njob={ID};attempt=2;status=queued;current=true\nwrites=none\n"
+        );
         let (engine, rows) = parse(&text).unwrap();
         assert_eq!(engine, Engine::Dettato);
         assert!(rows[0].allows(Action::Resume, false));
-        assert_eq!(Action::Resume.command(engine), "--recognition-dettato-resume");
+        assert_eq!(
+            Action::Resume.command(engine),
+            "--recognition-dettato-resume"
+        );
         assert_eq!(Action::Run.command(engine), "--recognition-dettato-run");
-        assert_eq!(Action::RunCheckpoint.command(engine), "--recognition-dettato-run-checkpoint");
-        assert_eq!(Action::Checkpoints.command(engine), "--recognition-dettato-checkpoints");
+        assert_eq!(
+            Action::RunCheckpoint.command(engine),
+            "--recognition-dettato-run-checkpoint"
+        );
+        assert_eq!(
+            Action::Checkpoints.command(engine),
+            "--recognition-dettato-checkpoints"
+        );
         assert_eq!(Action::Recover.command(engine), "--recognition-recover");
         assert!(parse(&text.replace("experimental=true", "experimental=false")).is_err());
-        assert_eq!(parse(&format!("{HEAD}engine=dettato-native;experimental=true\nwrites=none\n")).unwrap().0, engine);
+        assert_eq!(
+            parse(&format!(
+                "{HEAD}engine=dettato-native;experimental=true\nwrites=none\n"
+            ))
+            .unwrap()
+            .0,
+            engine
+        );
         let receipt = "status=checkpoint-verified\nsegments.completed=2\nsegments.total=3\ncache.bytes=1000\nwrites=none\nactivation=none\n";
         let cache = Cache::parse(receipt, engine).unwrap();
         assert!(cache.allows(Action::Resume));
         assert!(Cache::parse(receipt, Engine::BasicPitch).is_err());
-        assert!(Cache::parse(&receipt.replace("segments.total=3", "segments.total=114"), engine).is_err());
+        assert!(
+            Cache::parse(
+                &receipt.replace("segments.total=3", "segments.total=114"),
+                engine
+            )
+            .is_err()
+        );
         let mut p = Progress::for_worker(engine, Action::Resume);
         p.observe("stage=segment;done=1;total=3;source=restored");
         p.observe("stage=segment;done=2;total=3;source=computed");

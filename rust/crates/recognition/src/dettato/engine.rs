@@ -62,18 +62,16 @@ pub struct Engine {
 }
 
 impl Engine {
-    /// Construct models once from the same verified byte strings.
+    /// Construct all models from verified bytes, one raw pair at a time.
     pub fn open(root: &Path, stop: &AtomicBool) -> Result<Self, String> {
         check(stop)?;
-        let pairs = assets::load(root, stop)?;
-        let pitched = Pitched::from_pairs(&pairs, stop)?;
-        let d = pairs
-            .iter()
-            .find(|p| p.id == "dettato-drums")
-            .ok_or(INVALID)?;
-        let cfg = drum_model::Config::from_json(&d.config)?;
-        let drums = drum_model::Model::load(&cfg, &d.tensors(stop)?, stop)?;
-        drop(pairs);
+        assets::preflight(root, stop)?;
+        let pitched = Pitched::load_graphs(root, stop)?;
+        let drums = {
+            let d = assets::load_pair(root, "dettato-drums", stop)?;
+            let cfg = drum_model::Config::from_json(&d.config)?;
+            drum_model::Model::load(&cfg, &d.tensors(stop)?, stop)?
+        };
         let drum_front = drum_features::Plan::new(stop)?;
         check(stop)?;
         Ok(Self {

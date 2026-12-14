@@ -140,11 +140,14 @@ fn run() -> Result<u8, String> {
     {
         let graph = command == "--dettato-check-graph";
         let cancel = AtomicBool::new(false);
-        let models = dettato::assets::load(Path::new(root), &cancel)?;
-        // Only issue a receipt after all four verified files parse. This
-        // is a structural check, not a claim of Dettato inference parity.
-        let mut counts = Vec::with_capacity(models.len());
-        for model in &models {
+        let root = Path::new(root);
+        dettato::assets::preflight(root, &cancel)?;
+        // Only issue a receipt after all four verified pairs parse. Retain
+        // just counts, not the raw checkpoint buffers or temporary graphs.
+        let ids = dettato::assets::ids();
+        let mut counts = Vec::with_capacity(ids.len());
+        for id in ids {
+            let model = dettato::assets::load_pair(root, id, &cancel)?;
             let index = model.tensors(&cancel)?;
             if graph && model.id == "dettato" {
                 let cfg = dettato::network::Config::from_json(&model.config)?;

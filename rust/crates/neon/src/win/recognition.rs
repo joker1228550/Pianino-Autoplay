@@ -178,7 +178,13 @@ fn spawn(exe: PathBuf, args: Vec<OsString>) -> Result<Work> {
 // One owned child, one bounded progress snapshot. No pipe or model work on
 // the window thread. Discard the worker's diagnostic stream: durable status
 // and the exit code remain authoritative, and private paths never enter UI.
-fn spawn_worker(exe: PathBuf, args: Vec<OsString>, job: Job, engine: Engine, action: Action) -> Result<Worker> {
+fn spawn_worker(
+    exe: PathBuf,
+    args: Vec<OsString>,
+    job: Job,
+    engine: Engine,
+    action: Action,
+) -> Result<Worker> {
     let progress = Arc::new(Mutex::new(Progress::for_worker(engine, action)));
     let shared = Arc::clone(&progress);
     let work = thread::Builder::new()
@@ -356,9 +362,21 @@ impl Panel {
         enabled(hwnd, CONNECT, idle && stopped);
         enabled(hwnd, INIT, idle && stopped);
         enabled(hwnd, INIT_DETTATO, idle && stopped);
-        let engine = if bound && self.fresh { self.engine } else { None };
-        put(hwnd, 201, engine.map_or("Изолированная локальная очередь", Engine::title));
-        put(hwnd, 203, engine.map_or("Путь к модели или папке моделей:", Engine::model_label));
+        let engine = if bound && self.fresh {
+            self.engine
+        } else {
+            None
+        };
+        put(
+            hwnd,
+            201,
+            engine.map_or("Изолированная локальная очередь", Engine::title),
+        );
+        put(
+            hwnd,
+            203,
+            engine.map_or("Путь к модели или папке моделей:", Engine::model_label),
+        );
         enabled(hwnd, REFRESH, idle && bound);
         readonly(hwnd, MODEL, !(idle && stopped));
         readonly(hwnd, WAV, !(idle && stopped));
@@ -652,7 +670,9 @@ impl Panel {
             notice(
                 hwnd,
                 match action {
-                    Action::RunCheckpoint if engine == Engine::Dettato => "Запуск с сохранением сегментов. Можно отменить.",
+                    Action::RunCheckpoint if engine == Engine::Dettato => {
+                        "Запуск с сохранением сегментов. Можно отменить."
+                    }
                     Action::RunCheckpoint => "Запуск с сохранением окон. Можно отменить.",
                     Action::Resume => "Продолжение после проверки кэша. Можно отменить.",
                     _ => "Распознавание с нуля. Можно отменить.",
@@ -710,7 +730,11 @@ impl Panel {
                     Ok(hash)
                         if text.lines().next() == Some("PIANINO-RECOGNITION-ADD-PLAN-1")
                             && text.lines().any(|l| l == "writes=none")
-                            && self.engine.is_some_and(|engine| text.lines().filter(|l| l.starts_with("engine=")).eq([format!("engine={}", engine.name()).as_str()])) =>
+                            && self.engine.is_some_and(|engine| {
+                                text.lines()
+                                    .filter(|l| l.starts_with("engine="))
+                                    .eq([format!("engine={}", engine.name()).as_str()])
+                            }) =>
                     {
                         notice(hwnd, &format!("WAV проверен · SHA-256: {hash}"));
                         self.proposal = Some(Proposal { path, hash });
@@ -725,7 +749,11 @@ impl Panel {
                     _ => notice(hwnd, "Результат не подтверждён."),
                 },
                 (Task::Checkpoints(job), Ok(text)) => {
-                    match self.engine.and_then(|engine| Cache::parse(&text, engine).ok().map(|cache| (engine, cache))) {
+                    match self.engine.and_then(|engine| {
+                        Cache::parse(&text, engine)
+                            .ok()
+                            .map(|cache| (engine, cache))
+                    }) {
                         Some((engine, cache)) if self.rows.contains(&job) => {
                             notice(hwnd, &cache.label(engine));
                             self.checked_cache = Some((job, cache));
@@ -827,7 +855,13 @@ fn controls() -> [Control; 28] {
             0,
             [16, 12, 474, 24],
         ),
-        c(INIT_DETTATO, "BUTTON", "Создать Dettato (эксп.)", BUTTON, [500, 10, 248, 26]),
+        c(
+            INIT_DETTATO,
+            "BUTTON",
+            "Создать Dettato (эксп.)",
+            BUTTON,
+            [500, 10, 248, 26],
+        ),
         c(
             202,
             "STATIC",

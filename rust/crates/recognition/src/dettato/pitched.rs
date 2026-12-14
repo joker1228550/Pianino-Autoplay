@@ -86,34 +86,46 @@ impl Pitched {
     /// Nothing is downloaded, activated or written.
     pub fn open(root: &Path, stop: &AtomicBool) -> Result<Self, String> {
         check(stop)?;
-        let pairs = assets::load(root, stop)?;
-        Self::from_pairs(&pairs, stop)
-    }
-
-    pub(super) fn from_pairs(pairs: &[assets::Pair], stop: &AtomicBool) -> Result<Self, String> {
-        check(stop)?;
-        let pair = |id: &str| pairs.iter().find(|p| p.id == id).ok_or(INVALID);
-        let trans = pair("dettato")?;
-        let cfg = network::Config::from_json(&trans.config)?;
-        let network = Network::load(&cfg, &trans.tensors(stop)?, stop)?;
-        if network.channels() != evidence::CHANNELS {
-            return Err(INVALID.into());
-        }
-        let thresholds = transcriber::Thresholds::from_json(&trans.config)?;
-
-        let ev = pair("dettato-evidence")?;
-        let cfg = repair_model::Config::from_json(&ev.config)?;
-        let repairer = repair_model::Model::load(&cfg, &ev.tensors(stop)?, stop)?;
-        let repair_thresholds = repair::Thresholds::from_json(&ev.config)?;
-
-        let group = pair("dettato-grouper")?;
-        let cfg = grouper_model::Config::from_json(&group.config)?;
-        let grouper = grouper_model::Model::load(&cfg, &group.tensors(stop)?, stop)?;
-        let grouping = grouper::Config::from_json(&group.config)?;
-        let decoding = grouper_decode::Config::from_json(&group.config)?;
-        let drums = pair("dettato-drums")?;
+        assets::preflight(root, stop)?;
+        let pitched = Self::load_graphs(root, stop)?;
+        let drums = assets::load_pair(root, "dettato-drums", stop)?;
         drums.tensors(stop)?;
         super::drums::Config::from_json(&drums.config)?;
+        check(stop)?;
+        Ok(pitched)
+    }
+
+    /// Keep each raw checkpoint alive only until its owned graph is built.
+    /// The caller must also validate/load the fourth (percussion) pair.
+    pub(super) fn load_graphs(root: &Path, stop: &AtomicBool) -> Result<Self, String> {
+        check(stop)?;
+        let (network, thresholds) = {
+            let trans = assets::load_pair(root, "dettato", stop)?;
+            let cfg = network::Config::from_json(&trans.config)?;
+            let network = Network::load(&cfg, &trans.tensors(stop)?, stop)?;
+            if network.channels() != evidence::CHANNELS {
+                return Err(INVALID.into());
+            }
+            let thresholds = transcriber::Thresholds::from_json(&trans.config)?;
+            (network, thresholds)
+        };
+
+        let (repairer, repair_thresholds) = {
+            let ev = assets::load_pair(root, "dettato-evidence", stop)?;
+            let cfg = repair_model::Config::from_json(&ev.config)?;
+            let repairer = repair_model::Model::load(&cfg, &ev.tensors(stop)?, stop)?;
+            let repair_thresholds = repair::Thresholds::from_json(&ev.config)?;
+            (repairer, repair_thresholds)
+        };
+
+        let (grouper, grouping, decoding) = {
+            let group = assets::load_pair(root, "dettato-grouper", stop)?;
+            let cfg = grouper_model::Config::from_json(&group.config)?;
+            let grouper = grouper_model::Model::load(&cfg, &group.tensors(stop)?, stop)?;
+            let grouping = grouper::Config::from_json(&group.config)?;
+            let decoding = grouper_decode::Config::from_json(&group.config)?;
+            (grouper, grouping, decoding)
+        };
         check(stop)?;
         Ok(Self {
             network,
