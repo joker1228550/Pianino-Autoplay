@@ -172,6 +172,9 @@ fn raw(
         for v in row {
             sum += f64::from(*v);
             *v = sum as f32;
+            if !v.is_finite() {
+                return Err(INVALID.into());
+            }
         }
     }
     // Prefix moments at only the two HCQT bins read by each of 88 lanes.
@@ -189,7 +192,11 @@ fn raw(
                     let x = f.log[(c * f.frames + t) * frontend::BINS + bin];
                     sum += f64::from(x);
                     sq += f64::from(x * x);
-                    prefix[base + t + 1] = [sum as f32, sq as f32];
+                    let moments = [sum as f32, sq as f32];
+                    if !moments.iter().all(|v| v.is_finite()) {
+                        return Err(INVALID.into());
+                    }
+                    prefix[base + t + 1] = moments;
                 }
             }
         }

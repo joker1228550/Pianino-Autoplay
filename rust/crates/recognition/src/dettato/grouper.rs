@@ -158,7 +158,7 @@ pub fn gather(
             .round_ties_even()
             .clamp(0., (frames - 1) as f64) as usize;
         let b = (n.off / HOP).ceil().clamp((a + 1) as f64, frames as f64) as usize;
-        let mx = |head, i: usize| {
+        let mx = |head: usize, i: usize| {
             [i.saturating_sub(1), i, (i + 1).min(frames - 1)]
                 .into_iter()
                 .map(|t| maps[t][head][lane])
