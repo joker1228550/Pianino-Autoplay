@@ -79,7 +79,12 @@ impl Linear {
         })
     }
 
-    pub(super) fn apply(&self, x: &[f32], dst: &mut [f32], stop: &AtomicBool) -> Result<(), String> {
+    pub(super) fn apply(
+        &self,
+        x: &[f32],
+        dst: &mut [f32],
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
         check(stop)?;
         if x.len() != self.input || dst.len() != self.output {
             return Err(INVALID.into());
