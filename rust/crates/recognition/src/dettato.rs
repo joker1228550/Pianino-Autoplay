@@ -13,6 +13,8 @@ use std::{
 
 pub mod assets;
 pub mod frontend;
+pub mod lane;
+mod nn;
 mod spectral;
 pub mod tensors;
 pub mod transcriber;
