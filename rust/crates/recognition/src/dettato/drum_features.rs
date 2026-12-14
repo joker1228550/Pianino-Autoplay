@@ -363,8 +363,9 @@ mod tests {
             panic!("Expected valid drum features");
         };
         assert_eq!(features.frames(), 10);
-        let Preparation::Ready(converted) =
-            plan.prepare_source(&[0.; 4800], Some(48000), &stop).unwrap()
+        let Preparation::Ready(converted) = plan
+            .prepare_source(&[0.; 4800], Some(48000), &stop)
+            .unwrap()
         else {
             panic!("Expected converted 48 kHz drum features");
         };

@@ -165,9 +165,9 @@ impl Pitched {
         let transcribed = notes.len();
 
         report(Stage::Evidence, stop, &mut progress)?;
-        let mut repaired = self
-            .repairer
-            .repair(&all, &hidden, &notes, self.repair_thresholds, stop)?;
+        let mut repaired =
+            self.repairer
+                .repair(&all, &hidden, &notes, self.repair_thresholds, stop)?;
         // The upstream pitched pipeline imposes a 30 ms minimum
         // before the grouper reads the note's span.
         for note in &mut repaired {
