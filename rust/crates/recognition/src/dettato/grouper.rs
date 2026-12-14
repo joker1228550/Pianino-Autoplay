@@ -74,17 +74,24 @@ fn slots(
     let mut out = Vec::with_capacity(notes.len());
     for (source, n) in notes.iter().enumerate() {
         check(stop)?;
-        if n.pitch > 127 || !(-HOP..=25.02).contains(&n.on)
-            || !(0.0..=1800.).contains(&n.off) || n.off <= n.on
+        if n.pitch > 127
+            || !(-HOP..=25.02).contains(&n.on)
+            || !(0.0..=1800.).contains(&n.off)
+            || n.off <= n.on
         {
             return Err(INVALID.into());
         }
         let lane = &lanes[usize::from(n.pitch)];
         let pos = lane.partition_point(|x| x.0 < n.on);
         let mut best: Option<(f64, usize, u8)> = None;
-        for r in [pos.checked_sub(1).and_then(|i| lane.get(i)), lane.get(pos)].into_iter().flatten() {
+        for r in [pos.checked_sub(1).and_then(|i| lane.get(i)), lane.get(pos)]
+            .into_iter()
+            .flatten()
+        {
             let distance = (r.0 - n.on).abs();
-            if distance <= 0.1 && best.is_none_or(|b| distance < b.0 || (distance == b.0 && r.1 < b.1)) {
+            if distance <= 0.1
+                && best.is_none_or(|b| distance < b.0 || (distance == b.0 && r.1 < b.1))
+            {
                 best = Some((distance, r.1, r.2));
             }
         }
@@ -147,7 +154,9 @@ pub fn gather(
     for n in sorted {
         check(stop)?;
         let lane = usize::from(n.pitch.saturating_sub(21)).min(87);
-        let a = (n.on / HOP).round_ties_even().clamp(0., (frames - 1) as f64) as usize;
+        let a = (n.on / HOP)
+            .round_ties_even()
+            .clamp(0., (frames - 1) as f64) as usize;
         let b = (n.off / HOP).ceil().clamp((a + 1) as f64, frames as f64) as usize;
         let mx = |head, i: usize| {
             [i.saturating_sub(1), i, (i + 1).min(frames - 1)]
@@ -157,9 +166,18 @@ pub fn gather(
         };
         let mean = |v: usize| (prefix[b][v][lane] - prefix[a][v][lane]) / (b - a) as f32;
         let meta = [
-            n.on as f32, n.off as f32, f32::from(n.pitch), f32::from(n.slot),
-            mx(0, a), mx(3, a), maps[a][1][lane], maps[a][4][lane],
-            mean(0), mean(1), mx(2, b - 1), mx(5, b - 1),
+            n.on as f32,
+            n.off as f32,
+            f32::from(n.pitch),
+            f32::from(n.slot),
+            mx(0, a),
+            mx(3, a),
+            maps[a][1][lane],
+            maps[a][4][lane],
+            mean(0),
+            mean(1),
+            mx(2, b - 1),
+            mx(5, b - 1),
         ];
         let at = hidden.row_bits(a, lane).ok_or(INVALID)?;
         let mut quantized = [[0; CHANNELS]; 3];
@@ -179,7 +197,12 @@ pub fn gather(
             }
             (quantized[i + 1], scales[i + 1]) = quantize(&avg)?;
         }
-        accept(Row { source: n.source, meta, quantized, scales })?;
+        accept(Row {
+            source: n.source,
+            meta,
+            quantized,
+            scales,
+        })?;
     }
     check(stop)
 }
@@ -197,7 +220,11 @@ impl Config {
             return Err(INVALID.into());
         }
         let mut r = JsonReader::new(std::str::from_utf8(bytes).map_err(|_| INVALID)?);
-        let mut c = Self { window: 0., hop_fraction: 0., max_notes: 0 };
+        let mut c = Self {
+            window: 0.,
+            hop_fraction: 0.,
+            max_notes: 0,
+        };
         r.object(&["window_s", "window_hop", "max_notes"], |r, key| {
             match key {
                 "window_s" => c.window = r.real()?,
@@ -208,7 +235,8 @@ impl Config {
             Ok(())
         })?;
         r.finish()?;
-        if !(1.0..=24.).contains(&c.window) || !(0.05..=1.).contains(&c.hop_fraction)
+        if !(1.0..=24.).contains(&c.window)
+            || !(0.05..=1.).contains(&c.hop_fraction)
             || !(4..=MAX_WINDOW).contains(&c.max_notes)
         {
             return Err(INVALID.into());
@@ -240,7 +268,9 @@ pub fn schedule(rows: &[Row], cfg: Config, stop: &AtomicBool) -> Result<Vec<Job>
         }
         times.push(on.max(0.));
     }
-    let Some(&end) = times.last() else { return Ok(Vec::new()) };
+    let Some(&end) = times.last() else {
+        return Ok(Vec::new());
+    };
     let mut out = Vec::new();
     let mut covered = vec![false; times.len()];
     let hop = cfg.window * cfg.hop_fraction;
@@ -252,7 +282,10 @@ pub fn schedule(rows: &[Row], cfg: Config, stop: &AtomicBool) -> Result<Vec<Job>
         let hi = b.min(a + cfg.max_notes);
         if hi > a {
             covered[a..hi].fill(true);
-            out.push(Job { origin, rows: a..hi });
+            out.push(Job {
+                origin,
+                rows: a..hi,
+            });
         }
         if b == times.len() && hi == b {
             break;
@@ -273,12 +306,21 @@ pub fn schedule(rows: &[Row], cfg: Config, stop: &AtomicBool) -> Result<Vec<Job>
             continue;
         }
         let origin = times[i];
-        let hi = times.partition_point(|&t| t < origin + cfg.window).min(i + cfg.max_notes);
+        let hi = times
+            .partition_point(|&t| t < origin + cfg.window)
+            .min(i + cfg.max_notes);
         covered[i..hi].fill(true);
-        out.push(Job { origin, rows: i..hi });
+        out.push(Job {
+            origin,
+            rows: i..hi,
+        });
         i = hi;
     }
-    out.sort_by(|a, b| a.origin.total_cmp(&b.origin).then(a.rows.start.cmp(&b.rows.start)));
+    out.sort_by(|a, b| {
+        a.origin
+            .total_cmp(&b.origin)
+            .then(a.rows.start.cmp(&b.rows.start))
+    });
     check(stop)?;
     Ok(out)
 }
@@ -291,7 +333,11 @@ impl Audio {
         let mut data = Vec::with_capacity(pcm.len());
         for block in pcm.chunks(16384) {
             check(stop)?;
-            data.extend(block.iter().map(|&v| (v * 32768.).round_ties_even().clamp(-32768., 32767.) as i16));
+            data.extend(
+                block
+                    .iter()
+                    .map(|&v| (v * 32768.).round_ties_even().clamp(-32768., 32767.) as i16),
+            );
         }
         Ok(Self(data))
     }
@@ -306,7 +352,10 @@ impl Audio {
         let lo = start.max(0) as usize;
         if offset < len && lo < self.0.len() {
             let count = (len - offset).min(self.0.len() - lo);
-            for (dst, src) in out[offset..offset + count].chunks_mut(16384).zip(self.0[lo..lo + count].chunks(16384)) {
+            for (dst, src) in out[offset..offset + count]
+                .chunks_mut(16384)
+                .zip(self.0[lo..lo + count].chunks(16384))
+            {
                 check(stop)?;
                 for (v, &n) in dst.iter_mut().zip(src) {
                     *v = f32::from(n) / 32768.;
@@ -340,7 +389,11 @@ pub fn window(
         return Err(INVALID.into());
     }
     let mut result = Window {
-        audio: audio.slice(job.origin - 0.5, ((cfg.window + 1.5) * RATE as f64).round_ties_even() as usize, stop)?,
+        audio: audio.slice(
+            job.origin - 0.5,
+            ((cfg.window + 1.5) * RATE as f64).round_ties_even() as usize,
+            stop,
+        )?,
         notes: Vec::with_capacity(src.len().max(4)),
         taps: Vec::with_capacity(src.len().max(4)),
         real_count: src.len(),
