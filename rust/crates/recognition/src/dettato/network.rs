@@ -235,6 +235,7 @@ pub struct Network {
     refine: Vec<LaneBlock>,
     head: Head,
     lanes: usize,
+    channels: usize,
 }
 
 /// One actual window. Stem and hidden are the original per-window taps
@@ -296,6 +297,7 @@ impl Network {
             refine,
             head,
             lanes: cfg.lanes,
+            channels: cfg.c,
         })
     }
 
@@ -356,6 +358,26 @@ impl Network {
             hidden,
             probabilities,
         })
+    }
+
+    /// The evidence and grouper taps share exactly the same windows as
+    /// the probabilities. No second LaneNet evaluation is performed.
+    pub fn maps_with_taps(
+        &self,
+        pcm: &[f32],
+        stop: &AtomicBool,
+    ) -> Result<(Maps, super::taps::Averaged), String> {
+        let mut collector = super::taps::Collector::new(pcm.len(), self.channels, stop)?;
+        let maps = transcriber::average(pcm, stop, |start, input, output| {
+            let window = self.window(input, stop)?;
+            if output.len() != window.probabilities.len() {
+                return Err(INVALID.into());
+            }
+            collector.observe(start, &window.stem, &window.hidden, stop)?;
+            output.copy_from_slice(&window.probabilities);
+            Ok(())
+        })?;
+        Ok((maps, collector.finish(stop)?))
     }
 
     /// Reuse existing overlapping-window average and avoid evaluating

@@ -7,7 +7,7 @@ use std::sync::atomic::AtomicBool;
 pub const RATE: usize = 16_000;
 pub const WINDOW: usize = 8 * RATE;
 pub const FRAMES: usize = 400;
-const STEP: usize = WINDOW / 4;
+pub(super) const STEP: usize = WINDOW / 4;
 const PAD: usize = WINDOW / 2;
 const HOP: f64 = 0.02;
 // At most 24 seconds of context, possibly retuned by up to 50 cents.
@@ -54,6 +54,35 @@ impl Mean {
     }
 }
 
+pub(super) fn frame_count(samples: usize) -> Result<usize, String> {
+    if !(1..=MAX).contains(&samples) {
+        return Err(INVALID.into());
+    }
+    // Preserve the reference floating-point operation order.
+    Ok((samples as f64 / RATE as f64 / HOP).ceil() as usize)
+}
+
+pub(super) fn starts(samples: usize) -> impl Iterator<Item = usize> {
+    (0..samples + PAD).step_by(STEP)
+}
+
+pub(super) fn weights() -> [f32; FRAMES] {
+    std::array::from_fn(|i| {
+        let angle = std::f64::consts::TAU * (i + 1) as f64 / (FRAMES + 1) as f64;
+        (0.5 - 0.5 * angle.cos()) as f32
+    })
+}
+
+pub(super) fn frame_index(start: usize, local: usize, count: usize) -> Option<usize> {
+    (start / 320 + local)
+        .checked_sub(FRAMES / 2)
+        .filter(|&i| i < count)
+}
+
+pub(super) fn alternate_window(start: usize) -> bool {
+    start % (2 * STEP) == 0
+}
+
 /// Input must already be retuned mono at 16 kHz. For every start on
 /// the padded timeline, supply six sigmoid maps of 400 x 88 values.
 /// No second evaluation is needed for the grouper's 4 s stride.
@@ -68,17 +97,14 @@ pub fn average(
     }
     // Keep Python's operation order. E.g. 2240 / 16000 / .02 is just
     // above seven in f64. This affects the model maps, never source EOT.
-    let count = (pcm.len() as f64 / RATE as f64 / HOP).ceil() as usize;
+    let count = frame_count(pcm.len())?;
     let mut all = Mean::new(count);
     let mut alternate = Mean::new(count);
     let mut x = vec![0.; WINDOW];
     let mut output = vec![ZERO; FRAMES];
     // np.hanning(402)[1:-1] has no zero-weight endpoints.
-    let weights: [f32; FRAMES] = std::array::from_fn(|i| {
-        let angle = std::f64::consts::TAU * (i + 1) as f64 / (FRAMES + 1) as f64;
-        (0.5 - 0.5 * angle.cos()) as f32
-    });
-    for start in (0..pcm.len() + PAD).step_by(STEP) {
+    let weights = weights();
+    for start in starts(pcm.len()) {
         check(cancel)?;
         x.fill(0.);
         let offset = PAD.saturating_sub(start);
@@ -87,19 +113,15 @@ pub fn average(
         output.fill([[f32::NAN; 88]; 6]);
         evaluate(start, &x, &mut output)?;
         check(cancel)?;
-        let origin = start / 320;
         for (local, frame) in output.iter().enumerate() {
             if !frame.as_flattened().iter().all(|p| (0.0..=1.).contains(p)) {
                 return Err(INVALID.into());
             }
-            let Some(i) = (origin + local)
-                .checked_sub(FRAMES / 2)
-                .filter(|&i| i < count)
-            else {
+            let Some(i) = frame_index(start, local, count) else {
                 continue;
             };
             all.add(i, frame, weights[local]);
-            if start % (2 * STEP) == 0 {
+            if alternate_window(start) {
                 alternate.add(i, frame, weights[local]);
             }
         }
@@ -120,6 +142,64 @@ pub struct Thresholds {
     pub frame: f32,
     pub low_frames: usize,
     pub suppression: usize,
+}
+
+impl Thresholds {
+    /// Read the original transcriber thresholds; required keys have no
+    /// guessed defaults. Optional second voice and NMS follow upstream.
+    pub fn from_json(bytes: &[u8]) -> Result<Self, String> {
+        use pianino_midi::legacy::JsonReader;
+        if bytes.len() > 16384 {
+            return Err(INVALID.into());
+        }
+        let mut r = JsonReader::new(std::str::from_utf8(bytes).map_err(|_| INVALID)?);
+        let mut out = Self {
+            onset: 0.,
+            second_onset: None,
+            offset: 0.,
+            frame: 0.,
+            low_frames: 0,
+            suppression: 0,
+        };
+        r.object(&["thresholds"], |r, key| {
+            if key != "thresholds" {
+                return r.skip(0);
+            }
+            r.object(&["on_th", "off_th", "fr_th", "fr_low_frames"], |r, key| {
+                let probability = |r: &mut JsonReader<'_>| {
+                    let value = r.real()?;
+                    if (0.0..=1.).contains(&value) {
+                        Ok(value as f32)
+                    } else {
+                        Err(INVALID)
+                    }
+                };
+                match key {
+                    "on_th" => out.onset = probability(r)?,
+                    "off_th" => out.offset = probability(r)?,
+                    "fr_th" => out.frame = probability(r)?,
+                    "v2_th" => {
+                        if !r.null() {
+                            out.second_onset = Some(probability(r)?);
+                        }
+                    }
+                    "fr_low_frames" => {
+                        out.low_frames = r.number()?.parse().map_err(|_| INVALID)?;
+                    }
+                    "on_nms" => {
+                        out.suppression = r.number()?.parse().map_err(|_| INVALID)?;
+                    }
+                    _ => return Err(INVALID),
+                }
+                Ok(())
+            })
+        })?;
+        r.finish()?;
+        if !(1..=1250).contains(&out.low_frames) || out.suppression > 1250 {
+            return Err(INVALID.into());
+        }
+        Ok(out)
+    }
 }
 
 /// Transcriber output before evidence repair or inverse tuning.

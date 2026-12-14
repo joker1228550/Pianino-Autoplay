@@ -12,12 +12,15 @@ use std::{
 };
 
 pub mod assets;
+pub mod evidence;
 pub mod frontend;
+mod half;
 pub mod lane;
 pub mod network;
 mod nn;
 pub mod sequence;
 mod spectral;
+pub mod taps;
 pub mod tensors;
 pub mod transcriber;
 pub mod tuning;
