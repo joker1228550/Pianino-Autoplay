@@ -23,7 +23,7 @@ fn width(c: usize) -> Result<(), String> {
     }
 }
 
-struct Linear {
+pub(super) struct Linear {
     input: usize,
     output: usize,
     weights: Vec<f32>,
@@ -31,7 +31,7 @@ struct Linear {
 }
 
 impl Linear {
-    fn load(
+    pub(super) fn load(
         index: &Index<'_>,
         name: &str,
         input: usize,
@@ -39,6 +39,25 @@ impl Linear {
         stop: &AtomicBool,
     ) -> Result<Self, String> {
         Self::named(index, name, ("weight", "bias"), [input, output], stop)
+    }
+
+    pub(super) fn without_bias(
+        index: &Index<'_>,
+        name: &str,
+        input: usize,
+        output: usize,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        check(stop)?;
+        if !(1..=MAX_PROJECTION).contains(&input) || !(1..=MAX_PROJECTION).contains(&output) {
+            return Err(INVALID.into());
+        }
+        Ok(Self {
+            input,
+            output,
+            weights: param(index, name, "weight", &[output, input], stop)?,
+            bias: vec![0.; output],
+        })
     }
 
     fn named(
@@ -60,7 +79,7 @@ impl Linear {
         })
     }
 
-    fn apply(&self, x: &[f32], dst: &mut [f32], stop: &AtomicBool) -> Result<(), String> {
+    pub(super) fn apply(&self, x: &[f32], dst: &mut [f32], stop: &AtomicBool) -> Result<(), String> {
         check(stop)?;
         if x.len() != self.input || dst.len() != self.output {
             return Err(INVALID.into());

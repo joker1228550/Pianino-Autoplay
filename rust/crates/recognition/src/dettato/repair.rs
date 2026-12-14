@@ -1,13 +1,13 @@
 //! Window ownership and application of evidence-model predictions.
 //! Adapted from Dettato 2.0.1 evidence/repair.py, KobiMusic 097b0bd,
-//! Apache-2.0. The learned Repairer is deliberately not supplied here:
+//! Apache-2.0. The learned Repairer is separate in repair_model;
 //! a callback must produce its actual per-window predictions.
 use super::{INVALID, check, transcriber::Candidate};
 use pianino_midi::legacy::JsonReader;
 use std::sync::atomic::AtomicBool;
 
 const WINDOW: f64 = 8.;
-const MAX_WINDOW_NOTES: usize = 4096;
+pub(super) const MAX_WINDOW_NOTES: usize = 4096;
 const MAX_NOTES: usize = 200_000;
 const DEDUP: f64 = 0.03;
 
@@ -212,7 +212,7 @@ fn filter_insertions(
         .collect())
 }
 
-/// Run the pure window orchestration around the future learned Repairer.
+/// Run the pure window orchestration around the learned Repairer.
 /// Callback receives source-sorted rows with absolute f32 times and
 /// the explicit window origin. It constructs local model input itself.
 /// Empty or overcrowded windows are not evaluated, matching the source.
