@@ -73,10 +73,14 @@ impl Fixture {
     }
 
     fn child(&self, n: u32) -> Worker {
+        self.child_at(&self.queue, WORKER, n)
+    }
+
+    fn child_at(&self, queue: &Path, worker_name: &str, n: u32) -> Worker {
         let ready = self.root.join(format!("worker-ready-{n}"));
         let child = Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", WORKER, "--ignored", "--nocapture"])
-            .env("PN_QUEUE_TEST_ROOT", &self.queue)
+            .args(["--exact", worker_name, "--ignored", "--nocapture"])
+            .env("PN_QUEUE_TEST_ROOT", queue)
             .env("PN_QUEUE_TEST_ATTEMPT", n.to_string())
             .env("PN_QUEUE_TEST_READY", &ready)
             .stdout(Stdio::null())
@@ -417,20 +421,16 @@ fn dettato_queue_has_separate_engine_and_durable_segment_receipts() {
         &stop,
     )
     .unwrap();
-    {
-        let _lease = q.lock().unwrap();
-        let attempt = job.current(1).unwrap();
-        attempt.mark("started").unwrap();
-        let mut cache = dettato_queue::Store::open(&job, 1, false, identity()).unwrap();
-        assert!(cache.read(0, digest).unwrap().is_none());
-        cache.save(0, digest, &tracks, &receipt(0)).unwrap();
-        let dir = job.path.join("dettato-checkpoints");
-        fs::write(
-            dir.join("segment-000001-attempt-00000001.pending"),
-            b"partial",
-        )
-        .unwrap();
-    }
+    let mut worker = f.child_at(
+        &path,
+        "plan::recognition_queue::tests::dettato_checkpoint_worker",
+        1,
+    );
+    assert_eq!(job.current(1).unwrap().status().unwrap(), Phase::Running);
+    assert!(recover(&path, ID, 1).is_err());
+    worker.0.kill().unwrap();
+    worker.0.wait().unwrap();
+    assert_eq!(job.current(1).unwrap().status().unwrap(), Phase::Running);
     recover(&path, ID, 1).unwrap();
     retry(&path, ID, 1).unwrap();
     dettato_queue::inspect(&path, ID, 2).unwrap();
@@ -493,4 +493,66 @@ fn dettato_queue_has_separate_engine_and_durable_segment_receipts() {
     assert!(dettato_queue::inspect(&path, ID, 2).is_err());
     assert_eq!(fs::read(block).unwrap(), damaged);
     check_result(&path, ID, 2).unwrap();
+}
+
+#[test]
+#[ignore]
+fn dettato_checkpoint_worker() {
+    use pianino_recognition::dettato::{
+        Track, chunks_at_rate,
+        checkpoint::{Identity, Segments, pcm_digest},
+        engine::SegmentInfo,
+    };
+    let root = PathBuf::from(std::env::var_os("PN_QUEUE_TEST_ROOT").unwrap());
+    let signal = PathBuf::from(std::env::var_os("PN_QUEUE_TEST_READY").unwrap());
+    let n = std::env::var("PN_QUEUE_TEST_ATTEMPT")
+        .unwrap()
+        .parse()
+        .unwrap();
+    run_context(&root, ID, n, EngineKind::Dettato, |job, bytes, stop| {
+        let mut source = audio::SourceBytes::open(bytes, stop).unwrap();
+        let samples = source.frames();
+        let rate = source.rate();
+        let identity = Identity::new(job.hash, job.spec.input, samples, rate, Some(rate)).unwrap();
+        let chunks = chunks_at_rate(samples, rate as usize).unwrap();
+        let chunk = &chunks[0];
+        let digest = pcm_digest(&source.read_range(chunk.context.clone(), stop).unwrap(), stop)
+            .unwrap();
+        let mut cache = dettato_queue::Store::open(job, n, false, identity).unwrap();
+        let tracks = [Track {
+            program: 0,
+            drum: false,
+            name: Some("Piano".into()),
+            notes: vec![[0., 0.1, 60., 80.]],
+        }];
+        let receipt = SegmentInfo {
+            core: chunk.core.clone(),
+            context: chunk.context.clone(),
+            tuning_cents: 0.,
+            transcribed: 1,
+            repaired: 0,
+            inserted: 0,
+            dropped: 0,
+            merged_duplicates: 0,
+            drum_hits: 0,
+            drum_model: None,
+            router: None,
+        };
+        assert!(cache.read(0, digest).unwrap().is_none());
+        cache.save(0, digest, &tracks, &receipt).unwrap();
+        fs::write(
+            job.path
+                .join("dettato-checkpoints")
+                .join("segment-000001-attempt-00000001.pending"),
+            b"partial",
+        )
+        .unwrap();
+        fs::write(signal, b"segment-committed").unwrap();
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while !stop.load(Ordering::Acquire) && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(10));
+        }
+        Analysis::Cancelled
+    })
+    .unwrap();
 }
