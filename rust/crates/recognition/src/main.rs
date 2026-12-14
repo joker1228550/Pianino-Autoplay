@@ -214,7 +214,11 @@ fn dettato_task_inner(
     if let Some(warning) = result.drum_warning {
         eprintln!("{warning}");
     }
-    let engine_name = if acoustic { "dettato-native-acoustic" } else { "dettato-native" };
+    let engine_name = if acoustic {
+        "dettato-native-acoustic"
+    } else {
+        "dettato-native"
+    };
     if acoustic {
         cancelled(stop)?;
         if result.segments.len() != 1 {
@@ -224,13 +228,20 @@ fn dettato_task_inner(
         let rate = source.rate();
         let pcm = source.read_range(0..source.frames(), stop)?;
         let proposals = dettato::acoustic::propose(
-            &pcm, rate, result.segments[0].tuning_cents, &result.song, stop,
+            &pcm,
+            rate,
+            result.segments[0].tuning_cents,
+            &result.song,
+            stop,
         )?;
         let summary = dettato::acoustic::apply(&mut result.song, &proposals, true, true, stop)?;
         eprintln!(
             r#"{{"acoustic_receipt":"relative-envelope-v1","examined":{},"eligible_attacks":{},"velocity_changed":{},"offset_changed":{},"elapsed_ms":{},"absolute_velocity":false}}"#,
-            summary.examined, summary.eligible_attacks, summary.velocity_changed,
-            summary.offset_changed, start.elapsed().as_millis()
+            summary.examined,
+            summary.eligible_attacks,
+            summary.velocity_changed,
+            summary.offset_changed,
+            start.elapsed().as_millis()
         );
     }
     let Some(midi) = result.song.midi()? else {

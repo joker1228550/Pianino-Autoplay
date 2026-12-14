@@ -84,7 +84,13 @@ fn interferes(a: u8, b: u8) -> bool {
     d <= 1 || matches!(d, 12 | 19 | 24 | 28 | 31 | 36)
 }
 
-fn conflict(song: &Stitched, index: usize, from: f64, to: f64, stop: &AtomicBool) -> Result<bool, String> {
+fn conflict(
+    song: &Stitched,
+    index: usize,
+    from: f64,
+    to: f64,
+    stop: &AtomicBool,
+) -> Result<bool, String> {
     let pitch = song.notes[index].note.pitch;
     for (j, other) in song.notes.iter().enumerate() {
         if j % 128 == 0 {
@@ -142,11 +148,16 @@ fn earlier_release(envelope: &[Sample], on: f64, off: f64, level: f64) -> Option
         return None;
     }
     for low in first..=last {
-        if !envelope[low..low + 5].iter().all(|s| s.level <= level * 0.12) {
+        if !envelope[low..low + 5]
+            .iter()
+            .all(|s| s.level <= level * 0.12)
+        {
             continue;
         }
         let before = &envelope[low - 10..low];
-        let (peak_at, peak) = before.iter().enumerate()
+        let (peak_at, peak) = before
+            .iter()
+            .enumerate()
             .max_by(|a, b| a.1.level.total_cmp(&b.1.level))?;
         if peak.level < level * 0.30 || peak.contrast < 0.55 {
             continue;
@@ -156,7 +167,11 @@ fn earlier_release(envelope: &[Sample], on: f64, off: f64, level: f64) -> Option
         let crossing = (high + 1..=low).find(|&k| envelope[k].level <= half)?;
         let a = envelope[crossing - 1].level;
         let b = envelope[crossing].level;
-        let fraction = if a > b { ((a - half) / (a - b)).clamp(0., 1.) } else { 1. };
+        let fraction = if a > b {
+            ((a - half) / (a - b)).clamp(0., 1.)
+        } else {
+            1.
+        };
         let end = (crossing as f64 - 1. + fraction) * STEP;
         if (earliest..=latest).contains(&end) {
             return Some(end);
@@ -168,7 +183,9 @@ fn earlier_release(envelope: &[Sample], on: f64, off: f64, level: f64) -> Option
 fn relative_velocity(level: f64, median: f64) -> u8 {
     // Untrained, gain-invariant mapping. The arbitrary neutral anchor
     // is not an assertion about the original instrument's MIDI velocity.
-    (76. + 24. * (level / median).log2()).round_ties_even().clamp(1., 127.) as u8
+    (76. + 24. * (level / median).log2())
+        .round_ties_even()
+        .clamp(1., 127.) as u8
 }
 
 /// Compute all proposals first. No mutation of note identity, drum notes,
@@ -205,7 +222,10 @@ pub fn propose(
             return Err(INVALID.into());
         }
         proposals.push(Proposal {
-            index, offset: n.end, velocity: n.velocity, attack_level: None,
+            index,
+            offset: n.end,
+            velocity: n.velocity,
+            attack_level: None,
         });
         if !event.drum && (21..=108).contains(&n.pitch) {
             levels.entry(n.pitch).or_default();
@@ -235,14 +255,33 @@ pub fn propose(
         if event.drum {
             continue;
         }
-        let Some(envelope) = levels.get(&n.pitch) else { continue; };
-        if conflict(song, proposal.index, (n.start - 0.03).max(0.), (n.start + 0.19).min(n.end), stop)? {
+        let Some(envelope) = levels.get(&n.pitch) else {
+            continue;
+        };
+        if conflict(
+            song,
+            proposal.index,
+            (n.start - 0.03).max(0.),
+            (n.start + 0.19).min(n.end),
+            stop,
+        )? {
             continue;
         }
-        let Some(level) = attack(envelope, n.start, n.end) else { continue; };
+        let Some(level) = attack(envelope, n.start, n.end) else {
+            continue;
+        };
         proposal.attack_level = Some(level);
-        groups.entry(event.program).or_default().push((proposal.index, level));
-        if !conflict(song, proposal.index, (n.end - 0.30).max(n.start), n.end + 0.10, stop)? {
+        groups
+            .entry(event.program)
+            .or_default()
+            .push((proposal.index, level));
+        if !conflict(
+            song,
+            proposal.index,
+            (n.end - 0.30).max(n.start),
+            n.end + 0.10,
+            stop,
+        )? {
             if let Some(end) = earlier_release(envelope, n.start, n.end, level) {
                 proposal.offset = end;
             }
@@ -283,7 +322,10 @@ pub fn apply(
         return Err(INVALID.into());
     }
     let mut summary = Summary {
-        examined: proposals.len(), eligible_attacks: 0, velocity_changed: 0, offset_changed: 0,
+        examined: proposals.len(),
+        eligible_attacks: 0,
+        velocity_changed: 0,
+        offset_changed: 0,
     };
     for (i, (event, p)) in song.notes.iter().zip(proposals).enumerate() {
         check(stop)?;
@@ -293,9 +335,11 @@ pub fn apply(
             || n.end - p.offset > 0.200001
             || n.end - p.offset > 0.25 * (n.end - n.start) + 1e-9
             || !(1..=127).contains(&p.velocity)
-            || p.attack_level.is_some_and(|v| !v.is_finite() || v < MIN_ATTACK)
+            || p.attack_level
+                .is_some_and(|v| !v.is_finite() || v < MIN_ATTACK)
             || (p.attack_level.is_none() && (p.offset != n.end || p.velocity != n.velocity))
-            || (event.drum && (p.offset != n.end || p.velocity != n.velocity || p.attack_level.is_some()))
+            || (event.drum
+                && (p.offset != n.end || p.velocity != n.velocity || p.attack_level.is_some()))
         {
             return Err(INVALID.into());
         }
@@ -322,8 +366,17 @@ mod tests {
     use std::{f64::consts::TAU, sync::atomic::Ordering};
 
     fn event(on: f64, off: f64, pitch: u8, drum: bool) -> Event {
-        Event { note: Note { start: on, end: off, pitch, velocity: 115 },
-                program: 0, drum, name: None }
+        Event {
+            note: Note {
+                start: on,
+                end: off,
+                pitch,
+                velocity: 115,
+            },
+            program: 0,
+            drum,
+            name: None,
+        }
     }
 
     fn fixture(gain: f64) -> (Vec<f32>, Stitched) {
@@ -341,7 +394,15 @@ mod tests {
             notes.push(event(on, off + 0.1, 69, false));
         }
         notes.push(event(2.7, 2.8, 36, true));
-        (pcm, Stitched { notes, duration: 3., duplicates: 0, continuations: 0 })
+        (
+            pcm,
+            Stitched {
+                notes,
+                duration: 3.,
+                duplicates: 0,
+                continuations: 0,
+            },
+        )
     }
 
     #[test]
@@ -364,9 +425,18 @@ mod tests {
         assert_eq!(receipt.offset_changed, 3);
         assert_eq!(receipt.velocity_changed, 3);
         assert_eq!(song.notes[3].note, drum);
-        assert_eq!(onsets, song.notes.iter().map(|e| e.note.start).collect::<Vec<_>>());
+        assert_eq!(
+            onsets,
+            song.notes.iter().map(|e| e.note.start).collect::<Vec<_>>()
+        );
         let midi = song.midi().unwrap().unwrap();
-        assert_eq!(pianino_midi::parse(&midi.transcription).unwrap().notes.len(), 4);
+        assert_eq!(
+            pianino_midi::parse(&midi.transcription)
+                .unwrap()
+                .notes
+                .len(),
+            4
+        );
     }
 
     #[test]
@@ -374,7 +444,11 @@ mod tests {
         let stop = AtomicBool::new(false);
         let (pcm, mut song) = fixture(1.);
         let silent = propose(&vec![0.; pcm.len()], RATE as u32, 0., &song, &stop).unwrap();
-        assert!(silent.iter().all(|p| p.attack_level.is_none() && p.velocity == 115));
+        assert!(
+            silent
+                .iter()
+                .all(|p| p.attack_level.is_none() && p.velocity == 115)
+        );
         song.notes.push(event(0.2, 0.8, 81, false));
         let crowded = propose(&pcm, RATE as u32, 0., &song, &stop).unwrap();
         assert_eq!(crowded[0].attack_level, None);
@@ -382,9 +456,18 @@ mod tests {
         invalid[0].offset = 0.;
         let before: Vec<_> = song.notes.iter().map(|e| e.note).collect();
         assert!(apply(&mut song, &invalid, true, true, &stop).is_err());
-        assert_eq!(before, song.notes.iter().map(|e| e.note).collect::<Vec<_>>());
+        assert_eq!(
+            before,
+            song.notes.iter().map(|e| e.note).collect::<Vec<_>>()
+        );
         stop.store(true, Ordering::Release);
-        assert_eq!(propose(&pcm, RATE as u32, 0., &song, &stop).unwrap_err(), crate::CANCELLED);
-        assert_eq!(apply(&mut song, &crowded, true, true, &stop).unwrap_err(), crate::CANCELLED);
+        assert_eq!(
+            propose(&pcm, RATE as u32, 0., &song, &stop).unwrap_err(),
+            crate::CANCELLED
+        );
+        assert_eq!(
+            apply(&mut song, &crowded, true, true, &stop).unwrap_err(),
+            crate::CANCELLED
+        );
     }
 }
