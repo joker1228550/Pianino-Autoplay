@@ -250,13 +250,23 @@ fn damped_release(envelope: &[Sample], on: f64, off: f64, attack: f64) -> Option
         if linear <= 1e-12 || improvement / linear < 0.55 {
             continue;
         }
-        let score = improvement / yy;
+        // Compare how much of the *linear-fit residual* the hinge
+        // explains. Normalizing by total variance favors an earlier
+        // window with less pre-release decay, even on an exact hinge.
+        let score = (improvement / linear).min(1.);
         let time = center as f64 * STEP;
-        if best.is_none_or(|(s, _)| score > s) {
+        if best.is_none_or(|(s, t)| {
+            score > s + 1e-9 || ((score - s).abs() <= 1e-9 && time > t)
+        }) {
             best = Some((score, time));
         }
     }
-    best.map(|(_, time)| time)
+    // Fit first, then abstain: restricting the fit search to earlier
+    // candidates would just move an ambiguous near-end edge backwards.
+    // A 128 ms centered window cannot reliably justify a correction
+    // smaller than its half-width. Keep the original note in that case.
+    let (_, time) = best?;
+    (off - time >= N as f64 / (2. * RATE as f64)).then_some(time)
 }
 
 fn relative_velocity(level: f64, median: f64) -> u8 {
@@ -546,12 +556,17 @@ mod tests {
         };
         let sharp = make(true, 1.);
         let found = damped_release(&sharp, 0.1, 0.79, 0.8).unwrap();
-        assert!((found - 0.65).abs() <= 0.02, "{found}");
+        // The exact hinge must win, not an earlier window favored
+        // by total-variance normalization.
+        assert!((found - 0.65).abs() <= 0.010001, "{found}");
         assert_eq!(
             damped_release(&make(true, 0.25), 0.1, 0.79, 0.2),
             Some(found)
         );
         assert!(damped_release(&make(false, 1.), 0.1, 0.79, 0.8).is_none());
+        // The same strong acoustic edge is too close to an existing
+        // release to warrant a correction at this FFT resolution.
+        assert!(damped_release(&sharp, 0.1, 0.69, 0.8).is_none());
         assert!(damped_release(&sharp[..66], 0.1, 0.79, 0.8).is_none());
         let noisy: Vec<_> = sharp
             .iter()

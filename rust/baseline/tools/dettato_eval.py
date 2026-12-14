@@ -870,6 +870,41 @@ def dynamics_order(truth, predicted):
                 predicted_ties=ties, concordance=(correct+.5*ties)/total if total else None)
 
 
+def acoustic_quality(before, after):
+    """Separate structure, binary tolerance and continuous quality.
+
+    Equal offset F1 can hide a large release-time regression. A velocity
+    improvement does not compensate for one; likewise a better mean
+    velocity error cannot compensate for worse relative ordering.
+    """
+    def no_worse(key, higher=False):
+        a, b = before[key], after[key]
+        if a is None or b is None:
+            return a is None and b is None
+        return b >= a - 1e-9 if higher else b <= a + 1e-9
+
+    old_order = before["relative_dynamics"]["concordance"]
+    new_order = after["relative_dynamics"]["concordance"]
+    order_ok = ((old_order is None and new_order is None) or
+                (old_order is not None and new_order is not None and new_order >= old_order-1e-9))
+    release_ok = no_worse("offset_f1", higher=True) and no_worse("offset_mae_ms")
+    dynamics_ok = no_worse("velocity_mae") and order_ok
+    onset_ok = after["onset_f1"] == before["onset_f1"] and no_worse("onset_mae_ms")
+    release_improves = (after["offset_f1"] > before["offset_f1"] or
+                        before["offset_mae_ms"] is not None and after["offset_mae_ms"] is not None
+                        and after["offset_mae_ms"] < before["offset_mae_ms"] - 1e-9)
+    dynamics_improves = (before["velocity_mae"] is not None and after["velocity_mae"] is not None
+                         and after["velocity_mae"] < before["velocity_mae"] - 1e-9) or (
+                            old_order is not None and new_order is not None and new_order > old_order+1e-9)
+    passed = onset_ok and release_ok and dynamics_ok
+    return dict(quality_nonregression=passed,
+                quality_improves=passed and (release_improves or dynamics_improves),
+                onset_nonregression=onset_ok, release_nonregression=release_ok,
+                dynamics_nonregression=dynamics_ok,
+                release_improves=release_ok and release_improves,
+                dynamics_improves=dynamics_ok and dynamics_improves)
+
+
 def compare_acoustic_study(work, case, baseline, baseline_midi, trace_lines):
     """One original inference, one harmonic analysis, four actual Rust
     MIDI encodings. This isolates postprocessing from graph timing noise.
@@ -902,17 +937,9 @@ def compare_acoustic_study(work, case, baseline, baseline_midi, trace_lines):
         after_rows = [row for row in alternate if not row["drum"]]
         after = compare(truth, after_rows)
         after["relative_dynamics"] = dynamics_order(truth, after_rows)
-        nonregression = (after["onset_f1"] == before["onset_f1"]
-                         and after["offset_f1"] >= before["offset_f1"]
-                         and (after["velocity_mae"] is None or
-                              before["velocity_mae"] is not None and after["velocity_mae"] <= before["velocity_mae"]))
-        improves = after["offset_f1"] > before["offset_f1"] or (
-            after["velocity_mae"] is not None and before["velocity_mae"] is not None
-            and after["velocity_mae"] < before["velocity_mae"])
+        quality = acoustic_quality(before, after)
         result["variants"][variant] = dict(receipt=receipt, structural=structural,
-            truth=after, quality_nonregression=nonregression,
-            quality_improves=improves and nonregression,
-            midi_sha256=digest(midi) if data else None)
+            truth=after, **quality, midi_sha256=digest(midi) if data else None)
         write_json(evidence / (name+"."+variant+"-events.json"), alternate)
     pinned = ACOUSTIC_REGRESSIONS.get(case["source_sha256"])
     if pinned is not None:
@@ -1166,6 +1193,23 @@ def self_test():
             pass
         else:
             raise AssertionError("Accepted incomplete or invalid acoustic transport")
+    # Previously, a constant offset F1 plus better velocity could
+    # conceal deterioration from 3 ms to 30 ms of offset MAE.
+    before = dict(onset_f1=1., onset_mae_ms=2., offset_f1=1., offset_mae_ms=3.,
+                  velocity_mae=30., relative_dynamics=dict(concordance=.5))
+    bad_release = dict(before, offset_mae_ms=30., velocity_mae=10.,
+                       relative_dynamics=dict(concordance=.9))
+    q = acoustic_quality(before, bad_release)
+    assert not q["quality_nonregression"] and not q["quality_improves"]
+    assert not q["release_nonregression"] and q["dynamics_improves"]
+    bad_order = dict(before, velocity_mae=10., relative_dynamics=dict(concordance=.2))
+    assert not acoustic_quality(before, bad_order)["quality_nonregression"]
+    good = dict(before, offset_mae_ms=2., velocity_mae=10., relative_dynamics=dict(concordance=.9))
+    assert acoustic_quality(before, good)["quality_improves"]
+    empty = dict(onset_f1=1., onset_mae_ms=None, offset_f1=1., offset_mae_ms=None,
+                 velocity_mae=None, relative_dynamics=dict(concordance=None))
+    assert acoustic_quality(empty, empty)["quality_nonregression"]
+    assert not acoustic_quality(empty, empty)["quality_improves"]
     assert len(list(pinned_files())) == 8
     assert sum(row[3] for row in pinned_files()) == 112763490
     # Cross-check every pinned value against the Rust source, before a network request.
