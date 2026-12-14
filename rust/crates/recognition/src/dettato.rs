@@ -89,6 +89,11 @@ pub fn cpu_grid_release() -> bool {
     lane::release_stem_grids()
 }
 
+/// One reusable prefix for the grouper's raw spectral moments.
+pub fn cpu_profile_stream() -> bool {
+    grouper_audio::stream_profiles()
+}
+
 /// Exact bounded note-token panels for the grouper.
 pub fn cpu_note_panel() -> bool {
     sequence::note_panel()

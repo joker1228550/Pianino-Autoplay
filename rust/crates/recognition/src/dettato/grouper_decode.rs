@@ -516,6 +516,16 @@ fn groups_with_stages(
     cfg: Config,
     stop: &AtomicBool,
 ) -> Result<(Vec<Vec<usize>>, [usize; 4]), String> {
+    groups_with_stages_mode(rows, pred, cfg, false, stop)
+}
+
+fn groups_with_stages_mode(
+    rows: &[Row],
+    pred: &SongPredictions,
+    cfg: Config,
+    skip_global: bool,
+    stop: &AtomicBool,
+) -> Result<(Vec<Vec<usize>>, [usize; 4]), String> {
     cfg.validate()?;
     validate(rows, pred, stop)?;
     if rows.is_empty() {
@@ -527,7 +537,9 @@ fn groups_with_stages(
     let count = |labels: &[usize]| labels.iter().copied().max().map_or(0, |v| v + 1);
     let mut labels = chain(rows, pred, cfg, stop)?;
     let chained = count(&labels);
-    global_merge(pred, &mut labels, cfg, stop)?;
+    if !skip_global {
+        global_merge(pred, &mut labels, cfg, stop)?;
+    }
     let merged = count(&labels);
     refine(pred, &mut labels, cfg, stop)?;
     let refined = count(&labels);
@@ -666,9 +678,11 @@ pub(super) fn decode_observed(
     }
     let observing = observations.is_some();
     let probe = observing && std::env::var("PIANINO_DETTATO_PARTITION_PROBE").as_deref() == Ok("1");
+    let global_probe =
+        probe && std::env::var("PIANINO_DETTATO_GLOBAL_PROBE").as_deref() == Ok("1");
     let cfg = study_config(cfg, observing, probe);
     let (groups, stages) = if observing {
-        groups_with_stages(rows, pred, cfg, stop)?
+        groups_with_stages_mode(rows, pred, cfg, global_probe, stop)?
     } else {
         (groups(rows, pred, cfg, stop)?, [0; 4])
     };
@@ -700,8 +714,9 @@ pub(super) fn decode_observed(
     let decoded = render_tracks(rows, &named, ratio, stop)?;
     if let Some(out) = observations {
         eprintln!(
-            r#"{{"instrument_partition":"stage-counts-v2","probe":{},"min_notes":{},"rows":{},"chain":{},"global":{},"refine":{},"absorb":{},"named":{},"tracks":{}}}"#,
+            r#"{{"instrument_partition":"stage-counts-v3","probe":{},"global_probe":{},"min_notes":{},"rows":{},"chain":{},"global":{},"refine":{},"absorb":{},"named":{},"tracks":{}}}"#,
             probe,
+            global_probe,
             cfg.min_notes,
             rows.len(),
             stages[0],

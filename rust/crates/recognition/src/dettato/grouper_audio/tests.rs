@@ -156,3 +156,56 @@ fn raster_uses_truncated_time_and_preserves_both_voices() {
     stop.store(true, std::sync::atomic::Ordering::Release);
     assert!(rasters(&notes, 20, 96, 12.5, &stop).is_err());
 }
+
+#[test]
+fn streamed_profiles_preserve_bits_callback_order_and_unused_lane_validation() {
+    let stop = AtomicBool::new(false);
+    for (frames, channels) in [(1, 1), (20, 2), (101, 9)] {
+        let bins = 80;
+        let power = vec![0.75; frames * bins];
+        let mut log: Vec<_> = (0..frames * channels * frontend::BINS)
+            .map(|i| ((i * 31 % 101) as f32 - 50.) / 19.)
+            .collect();
+        for v in log.iter_mut().step_by(13) {
+            *v = -0.;
+        }
+        let notes = [
+            note(-0.4, 0.4, 127., 1., 0.2, 0.7),
+            note(-0.48, -0.38, 21., 0., 0.8, 0.3),
+            note(-0.46, -0.33, 33., 1., 0.2, 0.7),
+            note(-0.4, -0.29, 21., 0., 0.4, 0.1),
+        ];
+        let run = |stream, log: &[f32]| {
+            let features = Spectra {
+                frames,
+                channels,
+                bins,
+                lo: -3,
+                power: &power,
+                log,
+            };
+            let mut values = Vec::new();
+            raw_mode(&features, &notes, &[0.1, -0.3, 0.4], 4, stream, &stop, |i, d, p| {
+                assert_eq!(i, values.len());
+                values.push(d.iter().chain(p).map(|v| v.to_bits()).collect::<Vec<_>>());
+                Ok(())
+            })?;
+            Ok::<_, String>(values)
+        };
+        assert_eq!(run(false, &log).unwrap(), run(true, &log).unwrap());
+        // Lane 1 has no note. Its finite input still overflows x*x.
+        log[3] = f32::MAX;
+        assert!(run(false, &log).is_err());
+        assert!(run(true, &log).is_err());
+    }
+    stop.store(true, std::sync::atomic::Ordering::Release);
+    let features = Spectra {
+        frames: 1,
+        channels: 1,
+        bins: 1,
+        lo: 0,
+        power: &[0.],
+        log: &[0.; frontend::BINS],
+    };
+    assert!(raw_mode(&features, &[], &[0.], 4, true, &stop, |_, _, _| Ok(())).is_err());
+}

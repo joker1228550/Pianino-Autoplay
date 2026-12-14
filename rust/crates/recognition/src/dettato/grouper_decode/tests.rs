@@ -197,3 +197,47 @@ fn small_group_probe_is_isolated_and_keeps_distinct_local_evidence() {
     assert_eq!(split, [vec![0, 2, 3], vec![1]]);
     assert_eq!(stages, [2, 2, 2, 2]);
 }
+
+#[test]
+fn global_probe_isolates_merge_of_locally_distinct_tracks() {
+    let stop = AtomicBool::new(false);
+    let rows = [row(0.1, 60), row(0.2, 72), row(0.3, 60), row(0.4, 72)];
+    let audio = Audio::new(&[0.; 16], &stop).unwrap();
+    let config =
+        grouper::Config::from_json(br#"{"window_s":24,"window_hop":0.5,"max_notes":4096}"#)
+            .unwrap();
+    let pred = grouper_predictions::collect(&audio, &rows, config, (2, 2), &stop, |window| {
+        Ok(window
+            .notes
+            .iter()
+            .take(window.real_count)
+            .map(|n| {
+                let mut probabilities = [0.; COUNT];
+                probabilities[0] = 1.;
+                Prediction {
+                    probabilities,
+                    embedding: if n[2] < 70. {
+                        vec![1., 0.]
+                    } else {
+                        vec![0.8, 0.6]
+                    },
+                    hidden: vec![0.; 2],
+                    keep_logit: 0.,
+                }
+            })
+            .collect())
+    })
+    .unwrap();
+    let cfg = Config {
+        min_notes: 1,
+        absorb_fraction: 0.,
+        ..Config::default()
+    };
+    let (merged, normal) = groups_with_stages(&rows, &pred, cfg, &stop).unwrap();
+    let (split, probe) = groups_with_stages_mode(&rows, &pred, cfg, true, &stop).unwrap();
+    assert_eq!(normal, [2, 1, 1, 1]);
+    assert_eq!(probe, [2, 2, 2, 2]);
+    assert_eq!(merged, [vec![0, 1, 2, 3]]);
+    assert_eq!(split, [vec![0, 2], vec![1, 3]]);
+    assert_eq!(groups(&rows, &pred, cfg, &stop).unwrap(), merged);
+}

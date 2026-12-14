@@ -6,11 +6,18 @@ use super::{
     INVALID, check,
     frontend::{self, Features},
 };
-use std::sync::atomic::AtomicBool;
+use std::sync::{OnceLock, atomic::AtomicBool};
 
 const MAX_FRAMES: usize = 2550;
 const MAX_NOTES: usize = 4096;
 const ATTACK: [isize; 10] = [-2, 0, 2, 4, 8, 12, 16, 24, 32, 48];
+
+/// Keep only one HCQT moment prefix at a time, with an exact retained
+/// reference available to isolated diagnostic processes.
+pub(super) fn stream_profiles() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_PROFILE_STREAM").as_deref() != Ok("0"))
+}
 
 pub fn front(audio: &[f32], stop: &AtomicBool) -> Result<Features, String> {
     frontend::Plan::new(&frontend::Config::default())?.compute_grouper(audio, stop)
@@ -125,6 +132,123 @@ fn raw(
     prior: &[f32],
     sustain: usize,
     stop: &AtomicBool,
+    accept: impl FnMut(usize, &[f32], &[f32]) -> Result<(), String>,
+) -> Result<(), String> {
+    raw_mode(f, notes, prior, sustain, stream_profiles(), stop, accept)
+}
+
+// Preserve the original F64 chronological sums and F32 prefix rounding.
+// In particular, do not subtract F64 accumulators at the note endpoints.
+fn fill_moments(
+    f: &Spectra<'_>,
+    bin: usize,
+    channel: usize,
+    prefix: &mut [[f32; 2]],
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    check(stop)?;
+    let mut sum = 0f64;
+    let mut sq = 0f64;
+    prefix[0] = [0.; 2];
+    for (t, dst) in prefix[1..].iter_mut().enumerate() {
+        let x = f.log[(channel * f.frames + t) * frontend::BINS + bin];
+        sum += f64::from(x);
+        sq += f64::from(x * x);
+        let moments = [sum as f32, sq as f32];
+        if !moments.iter().all(|v| v.is_finite()) {
+            return Err(INVALID.into());
+        }
+        *dst = moments;
+    }
+    Ok(())
+}
+
+fn profile_pair(prefix: &[[f32; 2]], loc: Bounds) -> (f32, f32) {
+    let dur = (loc.off - loc.on) as f32;
+    let a = prefix[loc.on];
+    let b = prefix[loc.off];
+    let mu = (b[0] - a[0]) / dur;
+    let var = ((b[1] - a[1]) / dur - mu * mu).max(0.);
+    (mu, (var + 1e-4).sqrt())
+}
+
+enum ProfileCache {
+    Retained(Vec<[f32; 2]>),
+    Streamed(Vec<f32>),
+}
+
+impl ProfileCache {
+    fn new(
+        f: &Spectra<'_>,
+        locations: &[Bounds],
+        stream: bool,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        let stride = f.frames + 1;
+        if !stream {
+            let mut prefix = vec![[0f32; 2]; 88 * 2 * f.channels * stride];
+            for lane in 0..88 {
+                for k in 0..2 {
+                    for c in 0..f.channels {
+                        let base = ((lane * 2 + k) * f.channels + c) * stride;
+                        fill_moments(f, 3 * lane + k, c, &mut prefix[base..base + stride], stop)?;
+                    }
+                }
+            }
+            return Ok(Self::Retained(prefix));
+        }
+        let mut by_lane: [Vec<usize>; 88] = std::array::from_fn(|_| Vec::new());
+        for (i, loc) in locations.iter().enumerate() {
+            check(stop)?;
+            by_lane[loc.lane].push(i);
+        }
+        let width = 4 * f.channels;
+        let mut rows = vec![0.; locations.len() * width];
+        let mut prefix = vec![[0f32; 2]; stride];
+        for (lane, ids) in by_lane.iter().enumerate() {
+            for k in 0..2 {
+                for c in 0..f.channels {
+                    // Even unused lanes retain the old overflow checks.
+                    fill_moments(f, 3 * lane + k, c, &mut prefix, stop)?;
+                    for &id in ids {
+                        let (mu, sd) = profile_pair(&prefix, locations[id]);
+                        rows[id * width + 2 * k * f.channels + c] = mu;
+                        rows[id * width + (2 * k + 1) * f.channels + c] = sd;
+                    }
+                }
+            }
+        }
+        Ok(Self::Streamed(rows))
+    }
+
+    fn read(&self, f: &Spectra<'_>, id: usize, loc: Bounds, out: &mut [f32]) {
+        match self {
+            Self::Streamed(rows) => {
+                let width = out.len();
+                out.copy_from_slice(&rows[id * width..(id + 1) * width]);
+            }
+            Self::Retained(prefix) => {
+                let stride = f.frames + 1;
+                for k in 0..2 {
+                    for c in 0..f.channels {
+                        let base = ((loc.lane * 2 + k) * f.channels + c) * stride;
+                        let (mu, sd) = profile_pair(&prefix[base..base + stride], loc);
+                        out[2 * k * f.channels + c] = mu;
+                        out[(2 * k + 1) * f.channels + c] = sd;
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn raw_mode(
+    f: &Spectra<'_>,
+    notes: &[[f32; 12]],
+    prior: &[f32],
+    sustain: usize,
+    stream: bool,
+    stop: &AtomicBool,
     mut accept: impl FnMut(usize, &[f32], &[f32]) -> Result<(), String>,
 ) -> Result<(), String> {
     f.validate(stop)?;
@@ -177,30 +301,11 @@ fn raw(
             }
         }
     }
-    // Prefix moments at only the two HCQT bins read by each of 88 lanes.
-    // Memory is bounded by 176 * channels * (frames+1) * 8 bytes.
-    let mut prefix = vec![[0f32; 2]; 88 * 2 * f.channels * stride];
-    for lane in 0..88 {
-        for k in 0..2 {
-            let bin = 3 * lane + k;
-            for c in 0..f.channels {
-                check(stop)?;
-                let base = ((lane * 2 + k) * f.channels + c) * stride;
-                let mut sum = 0f64;
-                let mut sq = 0f64;
-                for t in 0..f.frames {
-                    let x = f.log[(c * f.frames + t) * frontend::BINS + bin];
-                    sum += f64::from(x);
-                    sq += f64::from(x * x);
-                    let moments = [sum as f32, sq as f32];
-                    if !moments.iter().all(|v| v.is_finite()) {
-                        return Err(INVALID.into());
-                    }
-                    prefix[base + t + 1] = moments;
-                }
-            }
-        }
-    }
+    // Streamed cache stores one prefix and row-aligned note features.
+    // Callback ordering, harmonic demixing and error checks are unchanged.
+    let profiles = super::network::timed("grouper_profile_cache", || {
+        ProfileCache::new(f, &locations, stream, stop)
+    })?;
     let nt = ATTACK.len() + sustain;
     let mut demix = vec![0.; prior.len() * (nt + 1)];
     let mut profile = vec![0.; 4 * f.channels];
@@ -246,17 +351,7 @@ fn raw(
         for v in energy {
             *v = (*v - max).max(-20.) / 10.;
         }
-        for k in 0..2 {
-            for c in 0..f.channels {
-                let base = ((loc.lane * 2 + k) * f.channels + c) * stride;
-                let a = prefix[base + loc.on];
-                let b = prefix[base + loc.off];
-                let mu = (b[0] - a[0]) / dur;
-                let var = ((b[1] - a[1]) / dur - mu * mu).max(0.);
-                profile[2 * k * f.channels + c] = mu;
-                profile[(2 * k + 1) * f.channels + c] = (var + 1e-4).sqrt();
-            }
-        }
+        profiles.read(f, i, loc, &mut profile);
         if !profile.iter().all(|v| v.is_finite()) {
             return Err(INVALID.into());
         }
