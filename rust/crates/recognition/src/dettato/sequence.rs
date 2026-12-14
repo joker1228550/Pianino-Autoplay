@@ -514,11 +514,23 @@ impl Direction {
         reverse: bool,
         stop: &AtomicBool,
     ) -> Result<Self, String> {
+        Self::load_layer(index, prefix, c, h, 0, reverse, stop)
+    }
+
+    fn load_layer(
+        index: &Index<'_>,
+        prefix: &str,
+        c: usize,
+        h: usize,
+        layer: usize,
+        reverse: bool,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
         let suffix = if reverse { "_reverse" } else { "" };
-        let wi = format!("weight_ih_l0{suffix}");
-        let wh = format!("weight_hh_l0{suffix}");
-        let bi = format!("bias_ih_l0{suffix}");
-        let bh = format!("bias_hh_l0{suffix}");
+        let wi = format!("weight_ih_l{layer}{suffix}");
+        let wh = format!("weight_hh_l{layer}{suffix}");
+        let bi = format!("bias_ih_l{layer}{suffix}");
+        let bh = format!("bias_hh_l{layer}{suffix}");
         Ok(Self {
             input: Linear::named(index, prefix, (&wi, &bi), [c, 3 * h], stop)?,
             hidden: Linear::named(index, prefix, (&wh, &bh), [h, 3 * h], stop)?,
@@ -558,6 +570,143 @@ impl Direction {
             joined[start..start + h].copy_from_slice(&state);
         }
         Ok(())
+    }
+}
+
+pub(super) struct BiGru {
+    input: usize,
+    hidden: usize,
+    layers: Vec<(Direction, Direction)>,
+}
+
+impl BiGru {
+    pub(super) fn load(
+        index: &Index<'_>,
+        prefix: &str,
+        input: usize,
+        hidden: usize,
+        layers: usize,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        width(input)?;
+        width(hidden)?;
+        if hidden > 384 || !(1..=8).contains(&layers) {
+            return Err(INVALID.into());
+        }
+        let mut weights = Vec::with_capacity(layers);
+        for l in 0..layers {
+            check(stop)?;
+            let c = if l == 0 { input } else { 2 * hidden };
+            weights.push((
+                Direction::load_layer(index, prefix, c, hidden, l, false, stop)?,
+                Direction::load_layer(index, prefix, c, hidden, l, true, stop)?,
+            ));
+        }
+        Ok(Self { input, hidden, layers: weights })
+    }
+
+    /// Sequence rows are time-major, forward and reverse states joined
+    /// in PyTorch order. No implicit resetting inside a layer.
+    pub(super) fn apply(&self, input: &[f32], stop: &AtomicBool) -> Result<Vec<f32>, String> {
+        check(stop)?;
+        if input.len() % self.input != 0 {
+            return Err(INVALID.into());
+        }
+        let n = input.len() / self.input;
+        if !(1..=2500).contains(&n) || !input.iter().all(|x| x.is_finite()) {
+            return Err(INVALID.into());
+        }
+        let mut current = input.to_vec();
+        for (forward, reverse) in &self.layers {
+            check(stop)?;
+            let mut joined = vec![0.; n * 2 * self.hidden];
+            forward.run(&current, &mut joined, false, stop)?;
+            reverse.run(&current, &mut joined, true, stop)?;
+            current = joined;
+        }
+        Ok(current)
+    }
+}
+
+/// Content-only self attention used by both drum networks. Deliberately
+/// shares the checked linear projections and the streaming softmax rule,
+/// but applies no positional encoding and no implicit normalization.
+pub(super) struct ContentAttention {
+    width: usize,
+    inner: usize,
+    heads: usize,
+    qkv: Linear,
+    output: Linear,
+}
+
+impl ContentAttention {
+    pub(super) fn load(
+        index: &Index<'_>,
+        prefix: &str,
+        shape: (usize, usize, usize),
+        output_name: &str,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        let (width, inner, heads) = shape;
+        if !(1..=768).contains(&width) || !(1..=768).contains(&inner)
+            || !(1..=32).contains(&heads) || inner % heads != 0 {
+            return Err(INVALID.into());
+        }
+        Ok(Self {
+            width, inner, heads,
+            qkv: Linear::load(index, &format!("{prefix}.qkv"), width, 3 * inner, stop)?,
+            output: Linear::load(index, &format!("{prefix}.{output_name}"), inner, width, stop)?,
+        })
+    }
+
+    pub(super) fn apply(&self, x: &[f32], stop: &AtomicBool) -> Result<Vec<f32>, String> {
+        check(stop)?;
+        if x.len() % self.width != 0 {
+            return Err(INVALID.into());
+        }
+        let n = x.len() / self.width;
+        if !(1..=1250).contains(&n) {
+            return Err(INVALID.into());
+        }
+        let c = self.inner;
+        let d = c / self.heads;
+        let scale = (d as f32).sqrt().recip();
+        let mut qkv = vec![0.; n * 3 * c];
+        for (row, dst) in x.chunks_exact(self.width).zip(qkv.chunks_exact_mut(3 * c)) {
+            self.qkv.apply(row, dst, stop)?;
+        }
+        let mut output = vec![0.; x.len()];
+        let mut joined = vec![0.; c];
+        let mut scores = vec![0.; n];
+        for (i, dst) in output.chunks_exact_mut(self.width).enumerate() {
+            check(stop)?;
+            for h in 0..self.heads {
+                let k = h * d;
+                let query = &qkv[i * 3 * c + k..i * 3 * c + k + d];
+                let mut max = f32::NEG_INFINITY;
+                for (j, score) in scores.iter_mut().enumerate() {
+                    if j % 128 == 0 { check(stop)?; }
+                    let start = j * 3 * c + c + k;
+                    *score = query.iter().zip(&qkv[start..start + d])
+                        .map(|(&a, &b)| a * b).sum::<f32>() * scale;
+                    if !score.is_finite() { return Err(INVALID.into()); }
+                    max = max.max(*score);
+                }
+                let mut total = 0.;
+                for s in &mut scores { *s = (*s - max).exp(); total += *s; }
+                let out = &mut joined[k..k + d];
+                out.fill(0.);
+                for (j, &s) in scores.iter().enumerate() {
+                    if j % 128 == 0 { check(stop)?; }
+                    let start = j * 3 * c + 2 * c + k;
+                    for (a, &b) in out.iter_mut().zip(&qkv[start..start + d]) {
+                        *a += (s / total) * b;
+                    }
+                }
+            }
+            self.output.apply(&joined, dst, stop)?;
+        }
+        Ok(output)
     }
 }
 

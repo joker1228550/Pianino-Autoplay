@@ -210,18 +210,36 @@ impl Conv {
         spec: ConvSpec,
         stop: &AtomicBool,
     ) -> Result<Self, String> {
+        Self::load_rank(index, prefix, spec, false, stop)
+    }
+
+    pub(super) fn load_1d(
+        index: &Index<'_>,
+        prefix: &str,
+        spec: ConvSpec,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
+        Self::load_rank(index, prefix, spec, true, stop)
+    }
+
+    fn load_rank(
+        index: &Index<'_>,
+        prefix: &str,
+        spec: ConvSpec,
+        one_dimensional: bool,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
         check(stop)?;
         spec.validate()?;
         let [kt, kp] = spec.kernel;
+        if one_dimensional && (kp != 1 || spec.padding[1] != 0 || spec.stride[1] != 1) {
+            return Err(INVALID.into());
+        }
+        let shape = [spec.cout, spec.cin / spec.groups, kt, kp];
+        let rank = if one_dimensional { 3 } else { 4 };
         Ok(Self {
             spec,
-            weight: param(
-                index,
-                prefix,
-                "weight",
-                &[spec.cout, spec.cin / spec.groups, kt, kp],
-                stop,
-            )?,
+            weight: param(index, prefix, "weight", &shape[..rank], stop)?,
             bias: param(index, prefix, "bias", &[spec.cout], stop)?,
         })
     }

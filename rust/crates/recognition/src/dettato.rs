@@ -13,6 +13,7 @@ use std::{
 
 pub mod assets;
 pub mod drum_features;
+pub mod drum_model;
 pub mod drums;
 pub mod evidence;
 pub mod frontend;

@@ -112,7 +112,8 @@ fn run() -> Result<u8, String> {
                 dettato::grouper_decode::Config::from_json(&model.config)?;
                 dettato::grouper_model::Model::load(&cfg, &index, &cancel)?;
             } else if graph && model.id == "dettato-drums" {
-                dettato::drums::Config::from_json(&model.config)?;
+                let cfg = dettato::drum_model::Config::from_json(&model.config)?;
+                dettato::drum_model::Model::load(&cfg, &index, &cancel)?;
             }
             counts.push((model.id, index.tensor_count(), index.data_bytes()));
         }
@@ -120,7 +121,7 @@ fn run() -> Result<u8, String> {
             println!("model={id};tensors={tensors};data.bytes={bytes}");
         }
         if graph {
-            println!("status=verified-dettato-lanenet-repairer-grouper;inference=none;writes=none");
+            println!("status=verified-dettato-four-graphs;inference=none;writes=none");
         } else {
             println!("status=verified-dettato-containers;inference=none;writes=none");
         }
