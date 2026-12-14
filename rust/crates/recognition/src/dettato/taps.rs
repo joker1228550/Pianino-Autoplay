@@ -218,7 +218,8 @@ impl Collector {
         if transcriber::alternate_window(start) {
             if let Some(workers) = workers {
                 let first_local = (FRAMES / 2).saturating_sub(start / 320);
-                if let Some(first) = transcriber::frame_index(start, first_local, self.all_sum.len())
+                if let Some(first) =
+                    transcriber::frame_index(start, first_local, self.all_sum.len())
                 {
                     let count = (FRAMES - first_local).min(self.all_sum.len() - first);
                     let stride = LANES * c;
@@ -243,7 +244,8 @@ impl Collector {
                 }
             } else {
                 for (local, &weight) in self.weights.iter().enumerate() {
-                    if let Some(frame) = transcriber::frame_index(start, local, self.all_sum.len()) {
+                    if let Some(frame) = transcriber::frame_index(start, local, self.all_sum.len())
+                    {
                         self.result
                             .alternate_stem
                             .add(frame, local, stem, weight, stop)?;

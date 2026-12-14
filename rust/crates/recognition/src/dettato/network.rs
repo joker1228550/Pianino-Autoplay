@@ -437,7 +437,8 @@ impl Network {
         let mut collector = super::taps::Collector::new(pcm.len(), self.channels, stop)?;
         let maps = transcriber::average(pcm, stop, |start, input, output| {
             if stream_stem() {
-                let (stem, frames) = self.stem_features(self.window_features(input, stop)?, stop)?;
+                let (stem, frames) =
+                    self.stem_features(self.window_features(input, stop)?, stop)?;
                 // Save only the required half tap, then reuse the full
                 // stem allocation as the skip and eventually the hidden
                 // grid. No simultaneously live duplicate of either.
@@ -447,7 +448,9 @@ impl Network {
                 if output.len() != probabilities.len() {
                     return Err(INVALID.into());
                 }
-                timed("tap_accumulate", || collector.observe_hidden(start, &hidden, stop))?;
+                timed("tap_accumulate", || {
+                    collector.observe_hidden(start, &hidden, stop)
+                })?;
                 output.copy_from_slice(&probabilities);
             } else {
                 let window = self.window(input, stop)?;
