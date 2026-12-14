@@ -2,8 +2,7 @@
 //! pinned Dettato revision 097b0bd. Unknown architecture fields are refused.
 //! The network is not yet wired to durable jobs or to evidence/grouper/drums.
 use super::{
-    INVALID, check,
-    frontend,
+    INVALID, check, frontend,
     lane::{BlockConfig, Grid, Head, LaneBlock, Stem, Temporal},
     sequence::{Attention, Axis, LaneGru},
     tensors::Index,
@@ -38,14 +37,28 @@ impl Config {
     pub fn from_json(bytes: &[u8]) -> Result<Self, String> {
         let front = frontend::Config::from_json(bytes)?;
         let mut cfg = Self {
-            c: 368, depth: 15, exp: 2, kernel: 7, dilations: vec![1, 2, 4, 8],
-            mid: 64, stride: 2, attn_at: vec![5, 10, 15], axes: vec![Axis::Pitch, Axis::Time],
-            heads: 8, gru_at: vec![5, 10, 15], gru_hidden: 192, refine: 2, lanes: 88,
-            offsets: vec![-2,-1,1,2,-12,12,-19,19,-24,24,-28,28,-31,31], front,
+            c: 368,
+            depth: 15,
+            exp: 2,
+            kernel: 7,
+            dilations: vec![1, 2, 4, 8],
+            mid: 64,
+            stride: 2,
+            attn_at: vec![5, 10, 15],
+            axes: vec![Axis::Pitch, Axis::Time],
+            heads: 8,
+            gru_at: vec![5, 10, 15],
+            gru_hidden: 192,
+            refine: 2,
+            lanes: 88,
+            offsets: vec![-2, -1, 1, 2, -12, 12, -19, 19, -24, 24, -28, 28, -31, 31],
+            front,
         };
         let mut r = JsonReader::new(std::str::from_utf8(bytes).map_err(|_| INVALID)?);
         r.object(&["model"], |r, key| {
-            if key != "model" { return r.skip(0); }
+            if key != "model" {
+                return r.skip(0);
+            }
             r.object(&[], |r, key| {
                 match key {
                     "c" => cfg.c = uint(r)?,
@@ -59,13 +72,17 @@ impl Config {
                     "attn_heads" => cfg.heads = uint(r)?,
                     "gru_at" => cfg.gru_at = ints(r)?,
                     "gru_hidden" => cfg.gru_hidden = uint(r)?,
-                    "gru_bf16" => { r.boolean()?; } // CPU path is always f32.
+                    "gru_bf16" => {
+                        r.boolean()?;
+                    } // CPU path is always f32.
                     "refine" => cfg.refine = uint(r)?,
                     "n_lanes" => cfg.lanes = uint(r)?,
                     "pmix" => {
                         cfg.offsets.clear();
                         r.array(|r| {
-                            if cfg.offsets.len() >= 64 { return Err(INVALID); }
+                            if cfg.offsets.len() >= 64 {
+                                return Err(INVALID);
+                            }
                             cfg.offsets.push(r.number()?.parse().map_err(|_| INVALID)?);
                             Ok(())
                         })?;
@@ -73,7 +90,9 @@ impl Config {
                     "attn_axes" => {
                         cfg.axes.clear();
                         r.array(|r| {
-                            if cfg.axes.len() >= 2 { return Err(INVALID); }
+                            if cfg.axes.len() >= 2 {
+                                return Err(INVALID);
+                            }
                             cfg.axes.push(match r.string()?.as_ref() {
                                 "pitch" => Axis::Pitch,
                                 "time" => Axis::Time,
@@ -91,7 +110,9 @@ impl Config {
                             i += 1;
                             Ok(())
                         })?;
-                        if i != HEADS.len() { return Err(INVALID); }
+                        if i != HEADS.len() {
+                            return Err(INVALID);
+                        }
                     }
                     // The frontend parser above owns these fields.
                     "harmonics" | "extra_nffts" | "n_fft" => r.skip(0)?,
@@ -107,17 +128,33 @@ impl Config {
 
     fn validate(&self) -> Result<(), String> {
         let in_range = |n, max| (1..=max).contains(&n);
-        let positions = |v: &[usize]| v.iter().all(|&n| in_range(n, self.depth))
-            && v.iter().enumerate().all(|(i, n)| !v[..i].contains(n));
-        if !in_range(self.c, 512) || !in_range(self.mid, 128) || !in_range(self.depth, 32)
-            || !in_range(self.exp, 4) || !in_range(self.kernel, 15) || self.kernel % 2 == 0
-            || self.dilations.is_empty() || !self.dilations.iter().all(|&n| in_range(n, 16))
-            || self.stride != 2 || !in_range(self.heads, 32) || self.c % self.heads != 0
-            || !in_range(self.gru_hidden, 512) || self.refine > 8 || !(88..=96).contains(&self.lanes)
+        let positions = |v: &[usize]| {
+            v.iter().all(|&n| in_range(n, self.depth))
+                && v.iter().enumerate().all(|(i, n)| !v[..i].contains(n))
+        };
+        if !in_range(self.c, 512)
+            || !in_range(self.mid, 128)
+            || !in_range(self.depth, 32)
+            || !in_range(self.exp, 4)
+            || !in_range(self.kernel, 15)
+            || self.kernel % 2 == 0
+            || self.dilations.is_empty()
+            || !self.dilations.iter().all(|&n| in_range(n, 16))
+            || self.stride != 2
+            || !in_range(self.heads, 32)
+            || self.c % self.heads != 0
+            || !in_range(self.gru_hidden, 512)
+            || self.refine > 8
+            || !(88..=96).contains(&self.lanes)
             || self.offsets.iter().any(|&x| !(-287..=287).contains(&x))
-            || !positions(&self.attn_at) || !positions(&self.gru_at)
+            || !positions(&self.attn_at)
+            || !positions(&self.gru_at)
             || (!self.attn_at.is_empty() && self.axes.is_empty())
-            || self.axes.iter().enumerate().any(|(i, a)| self.axes[..i].contains(a))
+            || self
+                .axes
+                .iter()
+                .enumerate()
+                .any(|(i, a)| self.axes[..i].contains(a))
         {
             return Err(INVALID.into());
         }
@@ -125,7 +162,13 @@ impl Config {
     }
 
     fn block(&self, dilation: usize) -> BlockConfig {
-        BlockConfig { channels: self.c, kernel: self.kernel, dilation, expansion: self.exp, offsets: self.offsets.clone() }
+        BlockConfig {
+            channels: self.c,
+            kernel: self.kernel,
+            dilation,
+            expansion: self.exp,
+            offsets: self.offsets.clone(),
+        }
     }
 
     fn schedule(&self) -> Vec<Stage> {
@@ -133,9 +176,13 @@ impl Config {
         for i in 0..self.depth {
             stages.push(Stage::Block(self.dilations[i % self.dilations.len()]));
             if self.attn_at.contains(&(i + 1)) {
-                for &axis in &self.axes { stages.push(Stage::Attention(axis)); }
+                for &axis in &self.axes {
+                    stages.push(Stage::Attention(axis));
+                }
             }
-            if self.gru_at.contains(&(i + 1)) { stages.push(Stage::Gru); }
+            if self.gru_at.contains(&(i + 1)) {
+                stages.push(Stage::Gru);
+            }
         }
         stages
     }
@@ -148,7 +195,9 @@ fn uint(r: &mut JsonReader<'_>) -> Result<usize, &'static str> {
 fn ints(r: &mut JsonReader<'_>) -> Result<Vec<usize>, &'static str> {
     let mut v = Vec::new();
     r.array(|r| {
-        if v.len() >= 32 { return Err(INVALID); }
+        if v.len() >= 32 {
+            return Err(INVALID);
+        }
         v.push(uint(r)?);
         Ok(())
     })?;
@@ -211,26 +260,60 @@ impl Network {
         for (i, stage) in cfg.schedule().into_iter().enumerate() {
             let prefix = format!("layers.{i}");
             layers.push(match stage {
-                Stage::Block(d) => Layer::Block(Box::new(LaneBlock::load(index, &prefix, &cfg.block(d), stop)?)),
-                Stage::Attention(axis) => Layer::Attention(Box::new(Attention::load(index, &prefix, cfg.c, cfg.heads, axis, stop)?)),
-                Stage::Gru => Layer::Gru(Box::new(LaneGru::load(index, &prefix, cfg.c, cfg.gru_hidden, stop)?)),
+                Stage::Block(d) => Layer::Block(Box::new(LaneBlock::load(
+                    index,
+                    &prefix,
+                    &cfg.block(d),
+                    stop,
+                )?)),
+                Stage::Attention(axis) => Layer::Attention(Box::new(Attention::load(
+                    index, &prefix, cfg.c, cfg.heads, axis, stop,
+                )?)),
+                Stage::Gru => Layer::Gru(Box::new(LaneGru::load(
+                    index,
+                    &prefix,
+                    cfg.c,
+                    cfg.gru_hidden,
+                    stop,
+                )?)),
             });
         }
         let mut refine = Vec::new();
         for i in 0..cfg.refine {
-            refine.push(LaneBlock::load(index, &format!("refine.{i}"), &cfg.block(1), stop)?);
+            refine.push(LaneBlock::load(
+                index,
+                &format!("refine.{i}"),
+                &cfg.block(1),
+                stop,
+            )?);
         }
         let head = Head::load(index, cfg.c, stop)?;
-        Ok(Self { front, stem, temporal, layers, refine, head, lanes: cfg.lanes })
+        Ok(Self {
+            front,
+            stem,
+            temporal,
+            layers,
+            refine,
+            head,
+            lanes: cfg.lanes,
+        })
     }
 
     /// Exactly 8 seconds of already retuned 16 kHz mono PCM, including
     /// explicit zero padding supplied by the existing window scheduler.
     pub fn window(&self, pcm: &[f32], stop: &AtomicBool) -> Result<Window, String> {
         check(stop)?;
-        if pcm.len() != transcriber::WINDOW { return Err(INVALID.into()); }
+        if pcm.len() != transcriber::WINDOW {
+            return Err(INVALID.into());
+        }
         let features = self.front.compute(pcm, stop)?;
-        let x = Grid::from_ctp(features.channels, features.frames, frontend::BINS, features.log_power(), stop)?;
+        let x = Grid::from_ctp(
+            features.channels,
+            features.frames,
+            frontend::BINS,
+            features.log_power(),
+            stop,
+        )?;
         drop(features);
         let stem = self.stem.apply(x, stop)?;
         let skip = stem.crop_pitch(self.lanes, stop)?;
@@ -258,7 +341,11 @@ impl Network {
             }
             probabilities.push(frame);
         }
-        Ok(Window { stem, hidden, probabilities })
+        Ok(Window {
+            stem,
+            hidden,
+            probabilities,
+        })
     }
 
     /// Reuse existing overlapping-window average and avoid evaluating
@@ -281,10 +368,36 @@ mod tests {
         let cfg = Config::from_json(br#"{"model":{}}"#).unwrap();
         let plan = cfg.schedule();
         assert_eq!(plan.len(), 24);
-        assert_eq!(&plan[4..9], &[Stage::Block(1), Stage::Attention(Axis::Pitch), Stage::Attention(Axis::Time), Stage::Gru, Stage::Block(2)]);
-        assert_eq!(&plan[20..], &[Stage::Block(4), Stage::Attention(Axis::Pitch), Stage::Attention(Axis::Time), Stage::Gru]);
+        assert_eq!(
+            &plan[4..9],
+            &[
+                Stage::Block(1),
+                Stage::Attention(Axis::Pitch),
+                Stage::Attention(Axis::Time),
+                Stage::Gru,
+                Stage::Block(2)
+            ]
+        );
+        assert_eq!(
+            &plan[20..],
+            &[
+                Stage::Block(4),
+                Stage::Attention(Axis::Pitch),
+                Stage::Attention(Axis::Time),
+                Stage::Gru
+            ]
+        );
         let mini = Config::from_json(br#"{"model":{"c":6,"mid":3,"depth":2,"exp":2,"kt":3,"attn_at":[1],"attn_axes":["time","pitch"],"attn_heads":2,"gru_at":[2],"gru_hidden":3,"refine":1,"pmix":[-1,1]}}"#).unwrap();
-        assert_eq!(mini.schedule(), [Stage::Block(1),Stage::Attention(Axis::Time),Stage::Attention(Axis::Pitch),Stage::Block(2),Stage::Gru]);
+        assert_eq!(
+            mini.schedule(),
+            [
+                Stage::Block(1),
+                Stage::Attention(Axis::Time),
+                Stage::Attention(Axis::Pitch),
+                Stage::Block(2),
+                Stage::Gru
+            ]
+        );
         for bytes in [
             br#"{"model":{"t_stride":1}}"#.as_slice(),
             br#"{"model":{"attn_at":[0]}}"#,
@@ -294,7 +407,9 @@ mod tests {
             br#"{"model":{"n_lanes":87}}"#,
             br#"{"model":{"c":369}}"#,
             br#"{"model":{"unknown_graph":true}}"#,
-        ] { assert!(Config::from_json(bytes).is_err()); }
+        ] {
+            assert!(Config::from_json(bytes).is_err());
+        }
     }
 
     #[test]

@@ -31,11 +31,23 @@ struct Linear {
 }
 
 impl Linear {
-    fn load(index: &Index<'_>, name: &str, input: usize, output: usize, stop: &AtomicBool) -> Result<Self, String> {
+    fn load(
+        index: &Index<'_>,
+        name: &str,
+        input: usize,
+        output: usize,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
         Self::named(index, name, ("weight", "bias"), [input, output], stop)
     }
 
-    fn named(index: &Index<'_>, name: &str, keys: (&str, &str), shape: [usize; 2], stop: &AtomicBool) -> Result<Self, String> {
+    fn named(
+        index: &Index<'_>,
+        name: &str,
+        keys: (&str, &str),
+        shape: [usize; 2],
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
         let [input, output] = shape;
         if !(1..=MAX_PROJECTION).contains(&input) || !(1..=MAX_PROJECTION).contains(&output) {
             return Err(INVALID.into());
@@ -53,7 +65,12 @@ impl Linear {
         if x.len() != self.input || dst.len() != self.output {
             return Err(INVALID.into());
         }
-        for ((row, &bias), v) in self.weights.chunks_exact(self.input).zip(&self.bias).zip(dst) {
+        for ((row, &bias), v) in self
+            .weights
+            .chunks_exact(self.input)
+            .zip(&self.bias)
+            .zip(dst)
+        {
             *v = row.iter().zip(x).fold(bias, |s, (&w, &x)| s + w * x);
             if !v.is_finite() {
                 return Err(INVALID.into());
@@ -83,7 +100,11 @@ impl LayerNorm {
         }
         let n = x.len() as f64;
         let mean = x.iter().map(|&v| f64::from(v)).sum::<f64>() / n;
-        let var = x.iter().map(|&v| (f64::from(v) - mean).powi(2)).sum::<f64>() / n;
+        let var = x
+            .iter()
+            .map(|&v| (f64::from(v) - mean).powi(2))
+            .sum::<f64>()
+            / n;
         let inv = (var + 1e-5).sqrt().recip();
         for (i, (&v, out)) in x.iter().zip(dst).enumerate() {
             *out = ((f64::from(v) - mean) * inv) as f32 * self.scale[i] + self.bias[i];
@@ -123,7 +144,14 @@ fn rope(row: &mut [f32], pos: usize) {
 }
 
 impl Attention {
-    pub fn load(index: &Index<'_>, prefix: &str, c: usize, heads: usize, axis: Axis, stop: &AtomicBool) -> Result<Self, String> {
+    pub fn load(
+        index: &Index<'_>,
+        prefix: &str,
+        c: usize,
+        heads: usize,
+        axis: Axis,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
         width(c)?;
         if heads == 0 || heads > 32 || c % heads != 0 {
             return Err(INVALID.into());
@@ -188,7 +216,12 @@ impl Attention {
                     let mut max = f32::NEG_INFINITY;
                     for (j, score) in scores.iter_mut().enumerate() {
                         let start = j * 3 * c + c + k;
-                        let mut s = q.iter().zip(&qkv[start..start + d]).map(|(&a, &b)| a * b).sum::<f32>() * scale;
+                        let mut s = q
+                            .iter()
+                            .zip(&qkv[start..start + d])
+                            .map(|(&a, &b)| a * b)
+                            .sum::<f32>()
+                            * scale;
                         if self.axis == Axis::Pitch {
                             s += self.bias[h * REL_POSITIONS + (j + 127 - i)];
                         }
@@ -230,7 +263,14 @@ struct Direction {
 }
 
 impl Direction {
-    fn load(index: &Index<'_>, prefix: &str, c: usize, h: usize, reverse: bool, stop: &AtomicBool) -> Result<Self, String> {
+    fn load(
+        index: &Index<'_>,
+        prefix: &str,
+        c: usize,
+        h: usize,
+        reverse: bool,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
         let suffix = if reverse { "_reverse" } else { "" };
         let wi = format!("weight_ih_l0{suffix}");
         let wh = format!("weight_hh_l0{suffix}");
@@ -242,7 +282,13 @@ impl Direction {
         })
     }
 
-    fn run(&self, input: &[f32], joined: &mut [f32], reverse: bool, stop: &AtomicBool) -> Result<(), String> {
+    fn run(
+        &self,
+        input: &[f32],
+        joined: &mut [f32],
+        reverse: bool,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
         let c = self.input.input;
         let h = self.hidden.input;
         let len = input.len() / c;
@@ -281,7 +327,13 @@ pub struct LaneGru {
 }
 
 impl LaneGru {
-    pub fn load(index: &Index<'_>, prefix: &str, c: usize, hidden: usize, stop: &AtomicBool) -> Result<Self, String> {
+    pub fn load(
+        index: &Index<'_>,
+        prefix: &str,
+        c: usize,
+        hidden: usize,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
         width(c)?;
         width(hidden)?;
         let gru = format!("{prefix}.gru");
@@ -307,12 +359,14 @@ impl LaneGru {
         for p in 0..x.p {
             check(stop)?;
             for t in 0..x.t {
-                self.norm.apply(x.row(t, p), &mut normalized[t * c..(t + 1) * c])?;
+                self.norm
+                    .apply(x.row(t, p), &mut normalized[t * c..(t + 1) * c])?;
             }
             self.forward.run(&normalized, &mut joined, false, stop)?;
             self.backward.run(&normalized, &mut joined, true, stop)?;
             for t in 0..x.t {
-                self.output.apply(&joined[t * 2 * h..(t + 1) * 2 * h], &mut out, stop)?;
+                self.output
+                    .apply(&joined[t * 2 * h..(t + 1) * 2 * h], &mut out, stop)?;
                 for (dst, &v) in x.row_mut(t, p).iter_mut().zip(&out) {
                     *dst += v;
                 }
