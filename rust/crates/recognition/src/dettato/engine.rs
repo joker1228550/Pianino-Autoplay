@@ -6,7 +6,7 @@ use super::{
     checkpoint::{self, Segments},
     chunks_at_rate, diagnostics,
     drum_features::{self, Preparation},
-    drum_model, drum_warning, drums,
+    drum_model, drum_warning, drums, instrument_study,
     pitched::{self, Pitched},
     resample, stitch_at_rate,
 };
@@ -143,11 +143,54 @@ impl Engine {
             None,
             Some(&mut trace),
             Some(&mut drum_branches),
+            None,
         )?;
         if trace.len() != 3 || result.segments.len() != 1 {
             return Err(INVALID.into());
         }
         Ok((result, trace, drum_branches))
+    }
+
+    /// Explicit, bounded diagnostic. Compute baseline once, collect the
+    /// local learned track evidence, and return a separate candidate.
+    /// Neither ordinary inference nor the durable queue uses this path.
+    pub fn run_wav_instrument_study(
+        &self,
+        source: &mut SourceWav,
+        stop: &AtomicBool,
+        progress: impl FnMut(Progress),
+    ) -> Result<(ResultSong, instrument_study::Study), String> {
+        let rate = source.rate();
+        let samples = source.frames();
+        if samples <= 16 * rate as usize
+            || samples > instrument_study::MAX_SECONDS * rate as usize
+        {
+            return Err("Диагностика инструментов принимает запись от 16 до 128 секунд".into());
+        }
+        let mut contexts = Vec::new();
+        let result = self.run_ranges_inner(
+            samples,
+            rate,
+            Some(rate),
+            stop,
+            |range| source.read_range(range, stop),
+            progress,
+            None,
+            None,
+            None,
+            Some(&mut contexts),
+        )?;
+        if contexts.len() != result.segments.len() {
+            return Err(INVALID.into());
+        }
+        let study = instrument_study::reconcile(
+            &result.song,
+            &contexts,
+            rate as usize,
+            self.pitched.expected_credit(),
+            stop,
+        )?;
+        Ok((result, study))
     }
 
     /// The original sample clock determines duration and ownership;
@@ -186,6 +229,7 @@ impl Engine {
             cache,
             None,
             None,
+            None,
         )
     }
 
@@ -201,6 +245,7 @@ impl Engine {
         cache: Option<&mut dyn Segments>,
         mut trace: Option<&mut Vec<diagnostics::Batch>>,
         mut drum_branches: Option<&mut Option<drums::BranchStudy>>,
+        mut instrument_contexts: Option<&mut Vec<instrument_study::ContextObservation>>,
     ) -> Result<ResultSong, String> {
         process_cached(
             samples,
@@ -220,13 +265,24 @@ impl Engine {
                     };
                     emit(stage);
                 };
+                let mut observations = Vec::new();
                 let (tuning, result) = self.pitched.run_source_pcm_inner(
                     pcm,
                     rate,
                     stop,
                     notify,
                     trace.as_deref_mut(),
+                    instrument_contexts.is_some().then_some(&mut observations),
                 )?;
+                if let Some(contexts) = instrument_contexts.as_deref_mut() {
+                    contexts.push(instrument_study::ContextObservation {
+                        chunk: Chunk {
+                            core: chunk.core.clone(),
+                            context: chunk.context.clone(),
+                        },
+                        tracks: observations,
+                    });
+                }
                 let mut tracks = result.tracks;
                 let mut info = SegmentInfo {
                     core: chunk.core.clone(),

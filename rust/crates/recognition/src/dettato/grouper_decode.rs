@@ -8,7 +8,8 @@ use super::{
     grouper::Row,
     grouper_cluster::{compact, linkage, overlap},
     grouper_model::Model,
-    grouper_predictions::{SongPredictions, WindowPrediction, label_track},
+    grouper_predictions::{SongPredictions, WindowPrediction, label_track, track_log},
+    instrument_study::{self, TrackObservation},
     half::unpack,
     instruments::{COUNT, TABLE},
 };
@@ -82,6 +83,10 @@ impl Config {
         r.finish()?;
         c.validate()?;
         Ok(c)
+    }
+
+    pub(super) fn expected_credit(self) -> bool {
+        self.expected_credit
     }
 
     fn validate(self) -> Result<(), String> {
@@ -619,6 +624,23 @@ pub fn decode(
     ratio: f64,
     stop: &AtomicBool,
 ) -> Result<Decoded, String> {
+    decode_observed(model, rows, pred, cfg, ratio, stop, None)
+}
+
+/// Capture only the actual rendered local tracks, after the ordinary
+/// decoder has finished grouping and deduplication. No model re-inference.
+pub(super) fn decode_observed(
+    model: &Model,
+    rows: &[Row],
+    pred: &SongPredictions,
+    cfg: Config,
+    ratio: f64,
+    stop: &AtomicBool,
+    observations: Option<&mut Vec<TrackObservation>>,
+) -> Result<Decoded, String> {
+    if observations.is_some() && rows.len() > instrument_study::MAX_NOTES {
+        return Err("Диагностика инструментов: слишком много нот в контексте".into());
+    }
     let groups = groups(rows, pred, cfg, stop)?;
     let mut named: Vec<(usize, Vec<usize>)> = Vec::new();
     let mut existing = [None::<usize>; COUNT];
@@ -645,7 +667,29 @@ pub fn decode(
     for (_, ids) in &mut named {
         ids.sort_unstable();
     }
-    render_tracks(rows, &named, ratio, stop)
+    let decoded = render_tracks(rows, &named, ratio, stop)?;
+    if let Some(out) = observations {
+        let mut order: Vec<_> = (0..named.len()).collect();
+        order.sort_by_key(|&i| std::cmp::Reverse(named[i].1.len()));
+        if order.len() != decoded.tracks.len() {
+            return Err(INVALID.into());
+        }
+        for (i, track) in order.into_iter().zip(&decoded.tracks) {
+            check(stop)?;
+            if track.drum || TABLE[named[i].0].1 != track.program {
+                return Err(INVALID.into());
+            }
+            // Use the original classifier over this final local track's
+            // note group, even if several clusters shared its GM label.
+            let log = track_log(model, rows, pred, &named[i].1, cfg.alpha, stop)?;
+            out.push(TrackObservation {
+                program: track.program,
+                log,
+                notes: track.notes.clone(),
+            });
+        }
+    }
+    Ok(decoded)
 }
 
 #[cfg(test)]

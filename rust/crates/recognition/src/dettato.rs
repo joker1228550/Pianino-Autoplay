@@ -30,6 +30,7 @@ pub mod grouper_model;
 pub mod grouper_predictions;
 mod half;
 pub mod instruments;
+pub mod instrument_study;
 pub mod lane;
 pub mod network;
 mod nn;

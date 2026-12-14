@@ -10,6 +10,7 @@ pub const TIMPANI: usize = 13;
 const MAX_FRAMES: usize = 1250;
 const FPS: f64 = 50.;
 const MAX_EXPERTS: usize = 8;
+pub const CONFIDENCE_MARGINS: [f32; 3] = [0.05, 0.10, 0.15];
 
 #[derive(Clone, Copy, Debug)]
 pub struct Config {
@@ -271,13 +272,14 @@ impl Ensemble {
         } else {
             ModelKind::Orchestral
         };
-        let hits = self.decode_branch(which, stop)?;
+        let mut filtered: [Vec<[f64; 4]>; 3] = std::array::from_fn(|_| Vec::new());
+        let hits = self.decode_branch(which, study.then_some(&mut filtered), stop)?;
         let branches = if study {
             let other = match which {
                 ModelKind::Kit => ModelKind::Orchestral,
                 ModelKind::Orchestral => ModelKind::Kit,
             };
-            let alternate = self.decode_branch(other, stop)?;
+            let alternate = self.decode_branch(other, None, stop)?;
             if hits.len() > 4096 || alternate.len() > 4096 {
                 return Err("Диагностика ударных: превышен лимит событий".into());
             }
@@ -289,6 +291,7 @@ impl Ensemble {
                 selected: which,
                 kit,
                 orchestral,
+                filtered,
             })
         } else {
             None
@@ -309,7 +312,12 @@ impl Ensemble {
 
     // Same frozen probabilities and thresholds, only peak decoding is
     // repeated in explicit diagnostics. No extra model inference.
-    fn decode_branch(&self, which: ModelKind, stop: &AtomicBool) -> Result<Vec<[f64; 4]>, String> {
+    fn decode_branch(
+        &self,
+        which: ModelKind,
+        mut filtered: Option<&mut [Vec<[f64; 4]>; 3]>,
+        stop: &AtomicBool,
+    ) -> Result<Vec<[f64; 4]>, String> {
         let (onset, velocity, threshold) = match which {
             ModelKind::Kit => (&self.kit.onset, &self.kit.velocity, self.config.kit),
             ModelKind::Orchestral => (&self.drum, &self.velocity, self.config.orchestra),
@@ -318,7 +326,11 @@ impl Ensemble {
         let mut seen: [Vec<usize>; KEYS] = std::array::from_fn(|_| Vec::new());
         for (frame, lane) in peaks(onset, threshold, stop)? {
             seen[lane].push(frame);
-            hits.push(hit(frame, lane + 27, velocity[frame][lane]));
+            let row = hit(frame, lane + 27, velocity[frame][lane]);
+            if let Some(candidates) = filtered.as_deref_mut() {
+                retain_peak(candidates, row, onset[frame][lane], threshold);
+            }
+            hits.push(row);
         }
         if which == ModelKind::Orchestral {
             for (frame, lane) in peaks(&self.timpani, self.config.timpani, stop)? {
@@ -334,16 +346,36 @@ impl Ensemble {
                 {
                     continue;
                 }
-                hits.push(hit(
-                    frame,
-                    lane + 41,
-                    self.timpani[frame][lane].clamp(0.3, 1.),
-                ));
+                let row = hit(frame, lane + 41, self.timpani[frame][lane].clamp(0.3, 1.));
+                if let Some(candidates) = filtered.as_deref_mut() {
+                    retain_peak(candidates, row, self.timpani[frame][lane], self.config.timpani);
+                }
+                hits.push(row);
             }
         }
         hits.sort_by(|a, b| a[0].total_cmp(&b[0]));
+        if let Some(candidates) = filtered {
+            for rows in candidates {
+                rows.sort_by(|a, b| a[0].total_cmp(&b[0]));
+            }
+        }
         check(stop)?;
         Ok(hits)
+    }
+}
+
+// A diagnostic confidence sweep can only remove already accepted peaks.
+// Never re-run NMS or replace a suppressed hit with a new attack.
+fn retain_peak(
+    candidates: &mut [Vec<[f64; 4]>; 3],
+    row: [f64; 4],
+    probability: f32,
+    threshold: f32,
+) {
+    for (out, margin) in candidates.iter_mut().zip(CONFIDENCE_MARGINS) {
+        if probability - threshold >= margin {
+            out.push(row);
+        }
     }
 }
 
@@ -401,6 +433,7 @@ pub struct BranchStudy {
     pub selected: ModelKind,
     pub kit: Vec<[f64; 4]>,
     pub orchestral: Vec<[f64; 4]>,
+    pub filtered: [Vec<[f64; 4]>; 3],
 }
 
 pub struct Decoded {
@@ -537,6 +570,29 @@ mod tests {
                 }
             );
         }
+    }
+
+    #[test]
+    fn confidence_sweep_is_nested_and_never_adds_or_moves_a_hit() {
+        let stop = AtomicBool::new(false);
+        let mut input = kit();
+        input.onset[6][1] = 0.2; // passes .5, but not .55
+        input.onset[8][2] = 0.4; // passes .55, but not .60
+        input.onset[10][3] = 0.8; // passes .65
+        let mut ensemble = Ensemble::new(config(), input, &stop).unwrap();
+        ensemble.add(expert(-2.), &stop).unwrap();
+        ensemble.add(expert(-2.), &stop).unwrap();
+        let result = ensemble.finish_studied(&stop).unwrap();
+        let baseline = result.track.unwrap().notes;
+        let study = result.branches.unwrap();
+        assert!(baseline.iter().any(|n| n[2] == 28.));
+        assert!(!study.filtered[0].iter().any(|n| n[2] == 28.));
+        assert!(study.filtered[0].iter().any(|n| n[2] == 29.));
+        assert!(!study.filtered[1].iter().any(|n| n[2] == 29.));
+        assert!(study.filtered[2].iter().any(|n| n[2] == 30.));
+        assert!(study.filtered[0].iter().all(|n| baseline.contains(n)));
+        assert!(study.filtered[1].iter().all(|n| study.filtered[0].contains(n)));
+        assert!(study.filtered[2].iter().all(|n| study.filtered[1].contains(n)));
     }
 
     #[test]

@@ -299,7 +299,7 @@ def create_corpus(work, suite):
     ]
     if suite in ("sampled", "acoustic", "study", "release", "drums"):
         cases = []
-    if suite == "long":
+    if suite in ("long", "instruments"):
         # Distinct synthetic attacks in all three ownership intervals,
         # two held notes across the boundaries, and a silent final tail.
         # A complete multi-segment test, not an annotated live recording.
@@ -1213,6 +1213,58 @@ def percussion_metrics(truth, predicted):
                 label_pairs_not_unique_on_simultaneous_hits=True)
 
 
+def compare_drum_confidence(work, case, published, expected, lines, selected):
+    receipts = []
+    for line in lines:
+        if line.startswith("{"):
+            row = json.loads(line)
+            if "drum_confidence" in row:
+                receipts.append(row)
+    if selected is None:
+        require(not receipts, "Skipped drums emitted confidence sweep")
+        return {}
+    require(len(receipts) == 3, "Incomplete drum confidence sweep")
+    def key(n):
+        return (n["pitch"],round(n["on"]*9600),round(n["off"]*9600),n["velocity"])
+    original = Counter(map(key,published))
+    prior = original
+    pairs = match_notes(expected,published)
+    matched = Counter(key(published[j]) for _,j in pairs)
+    baseline = percussion_metrics(expected,published)
+    variants = {}
+    for margin,row in zip((5,10,15),receipts):
+        require(set(row)=={"drum_confidence","margin_percent","notes","midi_hex"}
+            and row["drum_confidence"]=="selected-margin-v1" and row["margin_percent"]==margin
+            and type(row["notes"]) is int and 0<=row["notes"]<=4096,
+            "Invalid drum confidence receipt")
+        encoded = row["midi_hex"]
+        require(isinstance(encoded,str) and len(encoded)<=1024*1024
+            and len(encoded)%2==0 and re.fullmatch(r"[0-9a-f]*",encoded)
+            and bool(encoded)==bool(row["notes"]), "Invalid filtered drum MIDI")
+        notes = []
+        data = bytes.fromhex(encoded)
+        if data:
+            path = work/"evidence"/(case["id"]+".drum-margin-"+str(margin)+".mid")
+            with path.open("xb") as out:
+                out.write(data)
+            notes = midi_events(path,case["seconds"])
+        require(len(notes)==row["notes"] and all(n["drum"] and n["program"]==0 for n in notes),
+            "Invalid filtered drum notes")
+        retained = Counter(map(key,notes))
+        require(not (retained-prior), "Drum filter added, moved or changed an accepted hit")
+        prior = retained
+        metrics = percussion_metrics(expected,notes)
+        no_matched_loss = not (matched-retained)
+        a,b = baseline["pitch_and_timing"],metrics["pitch_and_timing"]
+        variants[str(margin)] = dict(notes=len(notes), removed=len(published)-len(notes),
+            matched_baseline_hits_retained=no_matched_loss, metrics=metrics,
+            midi_sha256=sha256(data).hexdigest() if data else None,
+            candidate=no_matched_loss and b["onset_f1"]>a["onset_f1"]+1e-9
+                and b["offset_f1"]>=a["offset_f1"]-1e-9)
+    return dict(variants=variants, selected_branch=selected, nested_subsets_exact=True,
+        promoted=False, real_recordings_accepted=False)
+
+
 def compare_drum_branches(work, case, baseline, trace_lines, segment):
     selected = segment["drum_model"]
     branches = parse_drum_branch_receipts(trace_lines, selected)
@@ -1220,6 +1272,7 @@ def compare_drum_branches(work, case, baseline, trace_lines, segment):
     published = [n for n in baseline if n["drum"]]
     if not branches:
         require(not published and segment["drum_hits"] == 0, "Skipped drum branch produced notes")
+        compare_drum_confidence(work,case,published,expected,trace_lines,None)
         return dict(available=False, selected=None, published=percussion_metrics(expected,published),
                     promoted=False)
     def identity(rows):
@@ -1244,6 +1297,8 @@ def compare_drum_branches(work, case, baseline, trace_lines, segment):
                                          metrics=percussion_metrics(expected,rows))
         write_json(evidence/(case["id"]+".drum-"+name+"-events.json"),rows)
     result["selected_events_exact"] = True
+    result["confidence_sweep"] = compare_drum_confidence(
+        work,case,published,expected,trace_lines,selected)
     a = result["branches"][selected]["metrics"]["pitch_and_timing"]
     other = "kit" if selected=="orchestral" else "orchestral"
     b = result["branches"][other]["metrics"]["pitch_and_timing"]
@@ -2165,7 +2220,101 @@ def program_scope_report(native, full, contexts, frames, rate):
                 automatic_program_relabeling=False)
 
 
-def evaluate_long(work, host, source, timeout, compare_contexts=False):
+def instrument_candidate_metrics(baseline, candidate, reference):
+    # Verify the actual native SMF (not merely a count) before measuring
+    # the program-only hypothesis. Preserve drums and every musical event.
+    def key(n):
+        return (n["drum"],n["pitch"],round(n["on"]*9600),round(n["off"]*9600),n["velocity"])
+    require(Counter(map(key,baseline))==Counter(map(key,candidate)),
+        "Instrument candidate changed attacks, releases, pitch, velocity or count")
+    def full(n):
+        return key(n)+(n["program"],)
+    require(Counter(full(n) for n in baseline if n["drum"])
+        ==Counter(full(n) for n in candidate if n["drum"]), "Instrument candidate changed drums")
+    changed = sum((Counter(map(full,baseline))-Counter(map(full,candidate))).values())
+    a = compare(reference,baseline,True)
+    b = compare(reference,candidate,True)
+    # Fixed unambiguous reference-to-native onset correspondences.
+    # Do not let another pairing hide an individually worsened program.
+    old = defaultdict(list)
+    new = defaultdict(list)
+    for n in baseline:
+        old[key(n)].append(n["program"])
+    for n in candidate:
+        new[key(n)].append(n["program"])
+    ref_index = defaultdict(list)
+    base_index = defaultdict(list)
+    for n in reference:
+        ref_index[n["drum"],n["pitch"]].append(n)
+    for n in baseline:
+        base_index[n["drum"],n["pitch"]].append(n)
+    improved = worsened = ambiguous = other = 0
+    for k,programs in old.items():
+        if sorted(programs)==sorted(new[k]):
+            continue
+        if len(programs)!=1 or len(new[k])!=1:
+            ambiguous += len(programs)
+            continue
+        n = next(n for n in base_index[k[0],k[1]] if key(n)==k)
+        refs = [r for r in ref_index[k[0],k[1]] if abs(r["on"]-n["on"])<=ONSET]
+        if len(refs)!=1 or sum(abs(x["on"]-refs[0]["on"])<=ONSET
+                              for x in base_index[k[0],k[1]])!=1:
+            ambiguous += 1
+        elif programs[0]==refs[0]["program"]:
+            worsened += 1
+        elif new[k][0]==refs[0]["program"]:
+            improved += 1
+        else:
+            other += 1
+    return dict(identity_exact=True,drum_events_exact=True,changed_notes=changed,
+        before_program_parity=a,after_program_parity=b,
+        improved=improved,worsened=worsened,ambiguous=ambiguous,other=other,
+        candidate_for_further_validation=changed>0 and improved>0
+            and worsened==ambiguous==0 and b["onset_f1"]>a["onset_f1"]+1e-9
+            and b["offset_f1"]>=a["offset_f1"]-1e-9,
+        promoted=False,real_recordings_accepted=False)
+
+
+def compare_instrument_study(work,case,baseline,reference,lines):
+    receipts = []
+    for line in lines:
+        if line.startswith("{"):
+            row = json.loads(line)
+            if "instrument_study" in row:
+                receipts.append(row)
+    require(len(receipts)==1, "Missing instrument hypothesis")
+    row = receipts[0]
+    fields = ("linked_edges","linked_components","relabeled_components","changed_notes",
+              "abstained_components","notes")
+    require(set(row)=={"instrument_study","collision_rejected","midi_hex",*fields}
+        and row["instrument_study"]=="linked-local-posterior-v1"
+        and all(type(row[k]) is int and 0<=row[k]<=32768 for k in fields)
+        and type(row["collision_rejected"]) is bool and row["notes"]==len(baseline),
+        "Invalid instrument hypothesis receipt")
+    encoded = row["midi_hex"]
+    require(isinstance(encoded,str) and len(encoded)<=1024*1024 and len(encoded)%2==0
+        and re.fullmatch(r"[0-9a-f]*",encoded) and bool(encoded)==bool(baseline),
+        "Invalid instrument candidate MIDI")
+    data = bytes.fromhex(encoded)
+    candidate = []
+    if data:
+        path = work/"evidence"/(case["id"]+".instrument-candidate.mid")
+        with path.open("xb") as out:
+            out.write(data)
+        candidate = midi_events(path,case["seconds"])
+    metrics = instrument_candidate_metrics(baseline,candidate,reference)
+    require(metrics["changed_notes"]==row["changed_notes"]
+        and (not row["collision_rejected"] or row["changed_notes"]==0),
+        "Instrument hypothesis count differs from actual MIDI")
+    result = dict(receipt={k:v for k,v in row.items() if k!="midi_hex"},
+        metrics=metrics,midi_sha256=sha256(data).hexdigest() if data else None,
+        source_sha256=case["source_sha256"],shared_native_inference=True,
+        original_full_program_gate_unchanged=True)
+    write_json(work/"evidence"/(case["id"]+".instrument-candidate.json"),result)
+    return result
+
+
+def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_instruments=False):
     """Explicit full-composition diagnostic, no per-context acoustic edit.
     Locally supplied recordings and derived MIDI/evidence remain local.
     The ordinary short-context study remains independent and unchanged.
@@ -2204,7 +2353,10 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False):
             rr, _ = measured([sys.executable, Path(__file__).resolve(), "reference-child",
                               "--work", work, "--source", source, "--case", name],
                              evidence, name+".reference", timeout, env)
-            nr, stdout = measured([host, "--dettato-native", work/"models", wav, midi],
+            flag = "--dettato-native-instrument-study" if compare_instruments else "--dettato-native"
+            require(not compare_instruments or case["seconds"]<=128,
+                    "Instrument study accepts compositions up to 128 seconds")
+            nr, stdout = measured([host, flag, work/"models", wav, midi],
                                   evidence, name+".long", timeout, env)
             result.update(reference=rr, native=nr)
             require(rr["exit_code"] == 0 and nr["exit_code"] in (0,3)
@@ -2227,6 +2379,9 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False):
             reference = read_json(evidence / (name+".reference.json"))
             require(reference["input_sha256"] == case["source_sha256"], "Wrong reference composition")
             original = reference["notes"]
+            if compare_instruments:
+                lines = (evidence/(name+".long.stderr.txt")).read_text(encoding="utf-8").splitlines()
+                result["instrument_study"] = compare_instrument_study(work,case,notes,original,lines)
             # Keep full source parity as the acceptance condition. The
             # optional same-scope upstream reference locates discrepancies
             # caused by context selection versus the native implementation.
@@ -2324,6 +2479,34 @@ def self_test():
     assert not seams["all_observed_seams_clean"] and seams["continuous_crossings"] == 1
     assert seams["missing_near_attacks"] == seams["unmatched_near_attacks"] == 1
     assert not seam_report(truth,[],33.5)["all_observed_seams_clean"]
+    baseline = [note(.1,.4,60,program=71),note(.7,1.,64,program=68),
+                note(.3,.4,36,drum=True)]
+    reference = [dict(baseline[0],program=68),*baseline[1:]]
+    candidate = [dict(baseline[0],program=68),*baseline[1:]]
+    score = instrument_candidate_metrics(baseline,candidate,reference)
+    assert score["changed_notes"]==score["improved"]==1 and score["candidate_for_further_validation"]
+    worsened = instrument_candidate_metrics(reference,baseline,reference)
+    assert worsened["worsened"]==1 and not worsened["candidate_for_further_validation"]
+    try:
+        instrument_candidate_metrics(baseline,[dict(candidate[0],off=.41),*candidate[1:]],reference)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Instrument candidate changed release")
+    # Empty negative control still requires all three explicit sweep receipts.
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        lines = [json.dumps(dict(drum_confidence="selected-margin-v1",margin_percent=i,
+                                 notes=0,midi_hex="")) for i in (5,10,15)]
+        sweep = compare_drum_confidence(work,dict(id="empty",seconds=1.),[],[],lines,"kit")
+        assert sweep["nested_subsets_exact"] and all(not v["candidate"] for v in sweep["variants"].values())
+        try:
+            compare_drum_confidence(work,dict(id="empty",seconds=1.),[],[],lines[:2],"kit")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Incomplete confidence study accepted")
     # Full composition classifier can disagree with the per-context
     # classifier without any lost attack. Keep the two gates distinct.
     full = [note(.2,.6,60,program=68),note(16.4,16.8,64,program=68)]
@@ -2646,10 +2829,11 @@ def main():
     p.add_argument("--work", type=Path)
     p.add_argument("--host", type=Path)
     p.add_argument("--source", type=Path)
-    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane", "note", "long", "candidate", "drums"), default="smoke")
+    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane", "note", "long", "candidate", "drums", "instruments"), default="smoke")
     p.add_argument("--case")
     p.add_argument("--case-timeout", type=int, default=1800)
     p.add_argument("--compare-contexts", action="store_true")
+    p.add_argument("--compare-instruments", action="store_true")
     p.add_argument("--compare-workers", action="store_true")
     p.add_argument("--compare-kernel", action="store_true")
     p.add_argument("--compare-acoustic", action="store_true")
@@ -2679,7 +2863,7 @@ def main():
                          args.compare_conv,args.compare_projection,args.compare_attention,args.compare_lane,args.compare_note)),
                 "Single-context comparisons are not available in full-composition mode")
         evaluate_long(work, args.host.resolve(strict=True), args.source.resolve(strict=True),
-                      args.case_timeout,args.compare_contexts)
+                      args.case_timeout,args.compare_contexts,args.compare_instruments)
     else:
         reference_child(work, args.case, args.source.resolve(strict=True),
                         args.action=="reference-context-child")

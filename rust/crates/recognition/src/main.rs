@@ -17,6 +17,7 @@ use std::{
 const USAGE: &str = "pianino-recognize --basic-pitch MODEL.onnx INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-trace MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
+     pianino-recognize --dettato-native-instrument-study MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-acoustic MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-acoustic-study MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-check-models MODELS\n\
@@ -93,7 +94,7 @@ fn dettato_task(
     output: &Path,
     stop: &AtomicBool,
 ) -> Result<u8, String> {
-    dettato_task_inner(model, input, output, stop, false, AcousticMode::None)
+    dettato_task_inner(model, input, output, stop, false, AcousticMode::None, false)
 }
 
 fn dettato_trace_task(
@@ -102,7 +103,16 @@ fn dettato_trace_task(
     output: &Path,
     stop: &AtomicBool,
 ) -> Result<u8, String> {
-    dettato_task_inner(model, input, output, stop, true, AcousticMode::None)
+    dettato_task_inner(model, input, output, stop, true, AcousticMode::None, false)
+}
+
+fn dettato_instrument_study_task(
+    model: &Path,
+    input: &Path,
+    output: &Path,
+    stop: &AtomicBool,
+) -> Result<u8, String> {
+    dettato_task_inner(model, input, output, stop, false, AcousticMode::None, true)
 }
 
 fn dettato_acoustic_task(
@@ -111,7 +121,7 @@ fn dettato_acoustic_task(
     output: &Path,
     stop: &AtomicBool,
 ) -> Result<u8, String> {
-    dettato_task_inner(model, input, output, stop, false, AcousticMode::V1)
+    dettato_task_inner(model, input, output, stop, false, AcousticMode::V1, false)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -127,7 +137,7 @@ fn dettato_acoustic_study_task(
     output: &Path,
     stop: &AtomicBool,
 ) -> Result<u8, String> {
-    dettato_task_inner(model, input, output, stop, true, AcousticMode::Study)
+    dettato_task_inner(model, input, output, stop, true, AcousticMode::Study, false)
 }
 
 /// The diagnostic transport contains exact SMF bytes, not reconstructed
@@ -176,6 +186,25 @@ fn diagnostic_midi_hex(bytes: Option<&[u8]>, stop: &AtomicBool) -> Result<String
     Ok(hex)
 }
 
+fn diagnostic_drum_midi(
+    hits: Vec<[f64; 4]>,
+    frames: usize,
+    rate: usize,
+    stop: &AtomicBool,
+) -> Result<(usize, String), String> {
+    let mut hits = Some(hits);
+    let drums = dettato::stitch_at_rate(frames, rate, stop, |_| {
+        Ok(vec![dettato::Track {
+            program: 0,
+            drum: true,
+            name: Some("Drums".into()),
+            notes: hits.take().ok_or("Лишний сегмент диагностики ударных")?,
+        }])
+    })?;
+    let midi = drums.midi()?.map(|m| m.transcription);
+    Ok((drums.notes.len(), diagnostic_midi_hex(midi.as_deref(), stop)?))
+}
+
 fn dettato_task_inner(
     model: &Path,
     input: &Path,
@@ -183,6 +212,7 @@ fn dettato_task_inner(
     stop: &AtomicBool,
     trace: bool,
     acoustic: AcousticMode,
+    instrument_study: bool,
 ) -> Result<u8, String> {
     cancelled(stop)?;
     let started = Instant::now();
@@ -225,7 +255,22 @@ fn dettato_task_inner(
             started.elapsed().as_millis()
         );
     };
-    let mut result = if trace {
+    let mut result = if instrument_study {
+        let (result, study) = engine.run_wav_instrument_study(&mut source, stop, progress)?;
+        let midi = study.song.midi()?.map(|m| m.transcription);
+        let hex = diagnostic_midi_hex(midi.as_deref(), stop)?;
+        eprintln!(
+            r#"{{"instrument_study":"linked-local-posterior-v1","linked_edges":{},"linked_components":{},"relabeled_components":{},"changed_notes":{},"abstained_components":{},"collision_rejected":{},"notes":{},"midi_hex":"{hex}"}}"#,
+            study.linked_edges,
+            study.linked_components,
+            study.relabeled_components,
+            study.changed_notes,
+            study.abstained_components,
+            study.collision_rejected,
+            study.song.notes.len()
+        );
+        result
+    } else if trace {
         let (result, batches, branches) =
             engine.run_wav_traced_with_drums(&mut source, stop, progress)?;
         if let Some(branches) = branches {
@@ -238,22 +283,17 @@ fn dettato_task_inner(
                 ),
             ] {
                 cancelled(stop)?;
-                let mut hits = Some(hits);
-                let drums =
-                    dettato::stitch_at_rate(source.frames(), source.rate() as usize, stop, |_| {
-                        Ok(vec![dettato::Track {
-                            program: 0,
-                            drum: true,
-                            name: Some("Drums".into()),
-                            notes: hits.take().ok_or("Лишний сегмент диагностики ударных")?,
-                        }])
-                    })?;
-                let midi = drums.midi()?.map(|m| m.transcription);
-                let hex = diagnostic_midi_hex(midi.as_deref(), stop)?;
+                let (count, hex) = diagnostic_drum_midi(hits, source.frames(), source.rate() as usize, stop)?;
                 eprintln!(
-                    r#"{{"drum_branch":"{name}","selected":{},"notes":{},"midi_hex":"{hex}"}}"#,
-                    branches.selected == kind,
-                    drums.notes.len()
+                    r#"{{"drum_branch":"{name}","selected":{},"notes":{count},"midi_hex":"{hex}"}}"#,
+                    branches.selected == kind
+                );
+            }
+            for (margin, hits) in [5, 10, 15].into_iter().zip(branches.filtered) {
+                cancelled(stop)?;
+                let (count, hex) = diagnostic_drum_midi(hits, source.frames(), source.rate() as usize, stop)?;
+                eprintln!(
+                    r#"{{"drum_confidence":"selected-margin-v1","margin_percent":{margin},"notes":{count},"midi_hex":"{hex}"}}"#
                 );
             }
         }
@@ -459,6 +499,8 @@ fn run() -> Result<u8, String> {
         dettato_task
     } else if args[0] == "--dettato-native-trace" {
         dettato_trace_task
+    } else if args[0] == "--dettato-native-instrument-study" {
+        dettato_instrument_study_task
     } else if args[0] == "--dettato-native-acoustic" {
         dettato_acoustic_task
     } else if args[0] == "--dettato-native-acoustic-study" {

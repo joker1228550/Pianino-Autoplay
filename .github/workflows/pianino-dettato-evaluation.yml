@@ -16,13 +16,16 @@ on:
       - "rust/crates/recognition/src/dettato/engine.rs"
       - "rust/crates/recognition/src/dettato/drums.rs"
       - "rust/crates/recognition/src/dettato/drum_model.rs"
+      - "rust/crates/recognition/src/dettato/instrument_study.rs"
+      - "rust/crates/recognition/src/dettato/grouper_decode.rs"
+      - "rust/crates/recognition/src/dettato/grouper_predictions.rs"
       - "rust/crates/recognition/src/main.rs"
   workflow_dispatch:
     inputs:
       suite:
         description: Smoke, full short corpus, acoustic, CPU experiments, long composition, V4 candidate, or percussion branch study
         type: choice
-        options: [smoke, full, sampled, acoustic, study, release, attention, lane, note, long, candidate, drums]
+        options: [smoke, full, sampled, acoustic, study, release, attention, lane, note, long, candidate, drums, instruments]
         default: smoke
       compare_workers:
         description: Compare one worker with automatic bounded workers on the same runner
@@ -34,12 +37,16 @@ permissions:
 
 jobs:
   original-weights:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.suite)) || fromJSON('["instruments","drums"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
-      SUITE: ${{ inputs.suite || 'long' }}
+      SUITE: ${{ matrix.suite }}
       COMPARE_WORKERS: ${{ inputs.compare_workers || false }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -86,6 +93,10 @@ jobs:
           "$py" -m pip freeze > "$RUNNER_TEMP/dettato-eval/evidence/reference-environment.txt"
       - name: Compare independent CPU processes and record timing and peak RSS
         run: |
+          if [ "$SUITE" = instruments ]; then
+            "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_eval.py evaluate-long --compare-instruments --work "$RUNNER_TEMP/dettato-eval" --host rust/target/release/pianino-recognize --source "$RUNNER_TEMP/dettato-upstream"
+            exit $?
+          fi
           if [ "$SUITE" = long ]; then
             "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_eval.py evaluate-long --compare-contexts --work "$RUNNER_TEMP/dettato-eval" --host rust/target/release/pianino-recognize --source "$RUNNER_TEMP/dettato-upstream"
             exit $?
@@ -112,7 +123,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: dettato-cpu-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          name: dettato-cpu-evidence-${{ matrix.suite }}-${{ github.run_id }}-${{ github.run_attempt }}
           retention-days: 7
           if-no-files-found: error
           path: ${{ runner.temp }}/dettato-eval/evidence/

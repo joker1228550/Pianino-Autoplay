@@ -182,7 +182,7 @@ pub struct TrackLabel {
     pub program: u8,
 }
 
-fn select(log: &[f64; COUNT], expected_credit: bool) -> Result<TrackLabel, String> {
+pub(super) fn select(log: &[f64; COUNT], expected_credit: bool) -> Result<TrackLabel, String> {
     if !log.iter().all(|v| v.is_finite()) {
         return Err(INVALID.into());
     }
@@ -300,6 +300,20 @@ pub fn label_track(
     expected_credit: bool,
     stop: &AtomicBool,
 ) -> Result<TrackLabel, String> {
+    let log = track_log(model, rows, predictions, ids, alpha, stop)?;
+    select(&log, expected_credit)
+}
+
+/// The exact learned label evidence before expected-credit selection.
+/// The ordinary decoder uses this same vector without modification.
+pub(super) fn track_log(
+    model: &Model,
+    rows: &[Row],
+    predictions: &SongPredictions,
+    ids: &[usize],
+    alpha: f64,
+    stop: &AtomicBool,
+) -> Result<[f64; COUNT], String> {
     if !(0.0..=1.).contains(&alpha) || predictions.dimensions() != model.dimensions() {
         return Err(INVALID.into());
     }
@@ -326,7 +340,7 @@ pub fn label_track(
         }
     }
     check(stop)?;
-    select(&log, expected_credit)
+    Ok(log)
 }
 
 #[cfg(test)]
