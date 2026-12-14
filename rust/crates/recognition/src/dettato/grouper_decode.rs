@@ -665,8 +665,7 @@ pub(super) fn decode_observed(
         return Err("Диагностика инструментов: слишком много нот в контексте".into());
     }
     let observing = observations.is_some();
-    let probe = observing
-        && std::env::var("PIANINO_DETTATO_PARTITION_PROBE").as_deref() == Ok("1");
+    let probe = observing && std::env::var("PIANINO_DETTATO_PARTITION_PROBE").as_deref() == Ok("1");
     let cfg = study_config(cfg, observing, probe);
     let (groups, stages) = if observing {
         groups_with_stages(rows, pred, cfg, stop)?

@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/pianino-dettato-queue.yml"
       - "rust/baseline/tools/dettato_queue_acceptance.py"
+      - "rust/baseline/tools/dettato_eval.py"
   workflow_dispatch:
 
 permissions:

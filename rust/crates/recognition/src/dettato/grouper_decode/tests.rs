@@ -183,7 +183,10 @@ fn small_group_probe_is_isolated_and_keeps_distinct_local_evidence() {
     assert_eq!(probe.tau.to_bits(), cfg.tau.to_bits());
     assert_eq!(probe.tau2.to_bits(), cfg.tau2.to_bits());
     assert_eq!(probe.absorb.to_bits(), cfg.absorb.to_bits());
-    assert_eq!(probe.absorb_fraction.to_bits(), cfg.absorb_fraction.to_bits());
+    assert_eq!(
+        probe.absorb_fraction.to_bits(),
+        cfg.absorb_fraction.to_bits()
+    );
     assert_eq!(probe.merge, cfg.merge);
     let rows = [row(0.1, 60), row(0.2, 72), row(0.3, 60), row(0.4, 60)];
     let pred = song(&rows, &stop);
