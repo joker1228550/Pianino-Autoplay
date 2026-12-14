@@ -11,6 +11,7 @@ use std::{
     sync::{Arc, atomic::AtomicBool},
 };
 
+pub mod acoustic;
 pub mod assets;
 pub mod checkpoint;
 pub mod diagnostics;

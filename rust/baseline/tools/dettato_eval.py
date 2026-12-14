@@ -6,7 +6,7 @@ the exact eight published files, verifies them and compares two independent
 processes. No weights, source trees or environments enter evidence artifacts.
 """
 import argparse
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
 from hashlib import sha1, sha256
 import json
 import math
@@ -119,7 +119,7 @@ def note(on, off, pitch, program=0, drum=False, velocity=80):
     return dict(on=on, off=off, pitch=pitch, program=program, drum=drum, velocity=velocity)
 
 
-def fixture(path, rate, seconds, notes):
+def fixture(path, rate, seconds, notes, dynamics=False):
     samples = [0.] * round(seconds * rate)
     for index, n in enumerate(notes):
         start, end = round(n["on"] * rate), round(n["off"] * rate)
@@ -127,6 +127,7 @@ def fixture(path, rate, seconds, notes):
         hz = 440 * 2 ** ((pitch - 69) / 12)
         # Original deterministic test signals, not a real piano or drum recording.
         seed = 17 + index
+        gain = .14 * n["velocity"]/80 if dynamics and not n["drum"] else .14
         for j in range(end - start):
             t = j / rate
             envelope = min(1., t / .006) * min(1., (end - start - j) / (.025 * rate))
@@ -137,7 +138,7 @@ def fixture(path, rate, seconds, notes):
             else:
                 value = sum(math.sin(2 * math.pi * hz * k * t) / k ** 1.6 for k in range(1, 7))
                 value *= math.exp(-2.8 * t)
-            samples[start+j] += .14 * envelope * value
+            samples[start+j] += gain * envelope * value
     with path.open("xb") as stream, wave.open(stream, "wb") as out:
         out.setparams((1, 2, rate, 0, "NONE", "not compressed"))
         out.writeframes(b"".join(struct.pack("<h", round(max(-1., min(1., v)) * 32767))
@@ -230,7 +231,7 @@ def create_corpus(work, suite):
     cases = [
         ("pitched-smoke", 16000, 1.5, [note(.2, .63, 60), note(.8, 1.28, 67)]),
     ]
-    if suite == "sampled":
+    if suite in ("sampled", "acoustic"):
         cases = []
     if suite == "full":
         cases += [
@@ -245,15 +246,24 @@ def create_corpus(work, suite):
              [note(.12 + .37*i, .43 + .37*i, pitch)
               for i, pitch in enumerate((64, 64, 65, 67, 67, 65, 64, 62, 60, 60))]),
         ]
+    if suite in ("acoustic", "full"):
+        # The old fixtures retain their exact PCM identity. This additional
+        # signal varies amplitude independently of pitch and timing; the
+        # note velocity is the known generator parameter, not a recording.
+        cases.append(("dynamics-16k", 16000, 4.1,
+                      [note(.15 + .76*i, .55 + .76*i, 69, velocity=v)
+                       for i, v in enumerate((80, 40, 120, 60, 100))]))
     folder = work / "corpus"
     folder.mkdir()
     manifest = []
     for name, rate, duration, notes in cases:
         path = folder / (name + ".wav")
-        fixture(path, rate, duration, notes)
+        dynamics = name == "dynamics-16k"
+        fixture(path, rate, duration, notes, dynamics=dynamics)
         manifest.append(dict(id=name, file=path.name, source_sha256=digest(path), rate=rate,
-                             seconds=duration, kind="synthetic", truth=notes))
-    if suite in ("sampled", "full"):
+                             seconds=duration, kind="synthetic", truth=notes,
+                             velocity_truth="linear-synthetic-amplitude" if dynamics else "annotation"))
+    if suite in ("sampled", "full", "acoustic"):
         manifest.append(sampled_case(folder))
     write_json(work / "evidence" / "corpus.json", manifest)
 
@@ -727,7 +737,105 @@ def router_comparison(reference, diagnostics, rate):
                 reference_hits=drums["hits"], native_hits=native["drum_hits"])
 
 
-def evaluate(work, host, source, compare_workers=False, compare_kernel=False):
+def acoustic_identity(row):
+    return (row["drum"], row["program"], row["pitch"], round(row["on"] * 9600))
+
+
+def validate_acoustic_result(baseline, alternate, receipt):
+    """Compare actual exported SMF notes. Never use an approximate onset
+    matching tolerance for identity or drum preservation."""
+    require(Counter(map(acoustic_identity, baseline)) == Counter(map(acoustic_identity, alternate)),
+            "Acoustic variant changed attacks, pitch, instrument or note count")
+    old, new = defaultdict(list), defaultdict(list)
+    for rows, groups in ((baseline, old), (alternate, new)):
+        for row in rows:
+            groups[acoustic_identity(row)].append((round(row["off"]*9600), row["velocity"]))
+    velocity_changed = offset_changed = 0
+    for key, a in old.items():
+        b = new[key]
+        if key[0] or len(a) != 1:
+            require(sorted(a) == sorted(b), "Acoustic variant changed drums or ambiguous duplicates")
+            continue
+        (off, vel), (end, changed_vel) = a[0], b[0]
+        require(key[3] < end <= off and off-end <= 1921
+                and off-end <= (off-key[3])*.25 + 1.5
+                and 1 <= changed_vel <= 127, "Acoustic variant exceeded bounded release change")
+        velocity_changed += vel != changed_vel
+        offset_changed += off != end
+    require(set(receipt) == {"acoustic_receipt", "examined", "eligible_attacks", "velocity_changed",
+                            "offset_changed", "elapsed_ms", "absolute_velocity"}
+            and receipt["acoustic_receipt"] == "relative-envelope-v1"
+            and receipt["absolute_velocity"] is False
+            and all(type(receipt[k]) is int and receipt[k] >= 0
+                    for k in ("examined", "eligible_attacks", "velocity_changed",
+                              "offset_changed", "elapsed_ms"))
+            and receipt["examined"] == len(baseline)
+            and receipt["eligible_attacks"] <= sum(not n["drum"] for n in baseline)
+            and receipt["velocity_changed"] == velocity_changed <= receipt["eligible_attacks"]
+            and offset_changed <= receipt["offset_changed"] <= receipt["eligible_attacks"],
+            "Acoustic receipt does not describe exported notes")
+    return dict(identity_exact=True, drum_events_exact=True, velocity_changed=velocity_changed,
+                offset_changed=offset_changed, note_count=len(baseline))
+
+
+def compare_acoustic_case(work, case, host, env, baseline, baseline_status, baseline_diagnostics):
+    evidence = work / "evidence"
+    name = case["id"]
+    midi = evidence / (name + ".acoustic.mid")
+    selected = baseline_diagnostics["dense_kernel"]
+    require(selected in ("wide", "split"), "Missing baseline dense kernel")
+    # Force the same already verified kernel in the second process.
+    # The experiment never receives truth annotations as input.
+    ar, stdout = measured([host, "--dettato-native-acoustic", work / "models",
+                           work / "corpus" / case["file"], midi],
+                          evidence, name + ".acoustic", 900,
+                          dict(env, PIANINO_DETTATO_DENSE_KERNEL=selected))
+    require(ar["exit_code"] in (0, 3) and ar["peak_rss_kib"] is not None, "Acoustic run failed")
+    status = json.loads(stdout.strip())
+    require(status["engine"] == "dettato-native-acoustic"
+            and status["status"] == baseline_status["status"]
+            and status["notes"] == len(baseline), "Wrong acoustic completion receipt")
+    if ar["exit_code"] == 3:
+        require(not midi.exists() and not baseline, "Acoustic silence produced MIDI")
+        alternate = []
+    else:
+        require(status["source_rate"] == case["rate"] and status["segments"] == 1 and midi.is_file(),
+                "Wrong acoustic source clock")
+        alternate = midi_events(midi, case["seconds"])
+    path = evidence / (name + ".acoustic.stderr.txt")
+    diagnostics = native_diagnostics(path)
+    require(diagnostics["worker_cap"] == baseline_diagnostics["worker_cap"]
+            and diagnostics["dense_kernel"] == selected and diagnostics["kernel_mode"] == "forced",
+            "Acoustic benchmark changed CPU dispatch")
+    receipts = [row for line in path.read_text(encoding="utf-8").splitlines() if line.startswith("{")
+                for row in [json.loads(line)] if "acoustic_receipt" in row]
+    require(len(receipts) == 1, "Missing or duplicated acoustic receipt")
+    structural = validate_acoustic_result(baseline, alternate, receipts[0])
+    truth = [row for row in case["truth"] if not row["drum"]]
+    before = compare(truth, [row for row in baseline if not row["drum"]])
+    after = compare(truth, [row for row in alternate if not row["drum"]])
+    # Non-regression is informative, not promotion. No weaker parity gate
+    # or hard-coded expected score for the experimental algorithm.
+    improves = after["offset_f1"] > before["offset_f1"] or (
+        after["velocity_mae"] is not None and before["velocity_mae"] is not None
+        and after["velocity_mae"] < before["velocity_mae"])
+    nonregression = (after["onset_f1"] == before["onset_f1"]
+                     and after["offset_f1"] >= before["offset_f1"]
+                     and (after["velocity_mae"] is None or
+                          before["velocity_mae"] is not None and after["velocity_mae"] <= before["velocity_mae"]))
+    result = dict(schema="pianino-dettato-acoustic-comparison-v1", source_sha256=case["source_sha256"],
+                  native=ar, receipt=receipts[0], structural=structural,
+                  baseline_truth=before, acoustic_truth=after,
+                  quality_nonregression=nonregression, quality_improves=improves and nonregression,
+                  absolute_velocity_recovered=False, release_accepted=False,
+                  midi_sha256=digest(midi) if midi.exists() else None)
+    write_json(evidence / (name + ".acoustic-events.json"), alternate)
+    write_json(evidence / (name + ".acoustic-comparison.json"), result)
+    print("M1_DETTATO_ACOUSTIC_CASE", json.dumps(result, allow_nan=False), flush=True)
+    return result
+
+
+def evaluate(work, host, source, compare_workers=False, compare_kernel=False, compare_acoustic=False):
     evidence = work / "evidence"
     require(read_json(evidence / "graph-verification.json")["passed"] is True,
             "Original graph gate not passed")
@@ -830,6 +938,9 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False):
             reference = read_json(evidence / (name + ".reference.json"))
             require(reference["input_sha256"] == case["source_sha256"], "Reference input mismatch")
             write_json(evidence / (name + ".native-events.json"), predicted)
+            if compare_acoustic and name in ("dynamics-16k", "sampled-dusk", "silence-48k"):
+                row["acoustic_experiment"] = compare_acoustic_case(
+                    work, case, host, env, predicted, status, row["native_diagnostics"])
             attribution = truth_attribution(case["truth"], reference["notes"], predicted)
             attribution["source_sha256"] = case["source_sha256"]
             attribution["case"] = name
@@ -936,6 +1047,20 @@ def self_test():
     d = dict(segment_receipts=[dict(router=.4, drum_model="kit", drum_hits=2)])
     assert router_comparison(dict(drums=dict(router=.42, model="drum-kit", hits=2)), d, 44100)["passed"]
     assert not router_comparison(dict(drums=dict(router=.55, model="orchestral", hits=2)), d, 44100)["passed"]
+    baseline = [note(.1,.5,60,velocity=115), note(.2,.3,36,drum=True,velocity=90)]
+    alternate = [note(.1,.4,60,velocity=76), baseline[1]]
+    receipt = dict(acoustic_receipt="relative-envelope-v1", examined=2, eligible_attacks=1,
+                   velocity_changed=1, offset_changed=1, elapsed_ms=1, absolute_velocity=False)
+    assert validate_acoustic_result(baseline, alternate, receipt)["offset_changed"] == 1
+    for bad in ([note(.11,.4,60,velocity=76), baseline[1]],
+                [alternate[0], note(.2,.3,36,drum=True,velocity=91)],
+                [note(.1,.2,60,velocity=76), baseline[1]]):
+        try:
+            validate_acoustic_result(baseline, bad, receipt)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Accepted acoustic identity or bounds violation")
     assert len(list(pinned_files())) == 8
     assert sum(row[3] for row in pinned_files()) == 112763490
     # Cross-check every pinned value against the Rust source, before a network request.
@@ -959,10 +1084,11 @@ def main():
     p.add_argument("--work", type=Path)
     p.add_argument("--host", type=Path)
     p.add_argument("--source", type=Path)
-    p.add_argument("--suite", choices=("smoke", "full", "sampled"), default="smoke")
+    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic"), default="smoke")
     p.add_argument("--case")
     p.add_argument("--compare-workers", action="store_true")
     p.add_argument("--compare-kernel", action="store_true")
+    p.add_argument("--compare-acoustic", action="store_true")
     args = p.parse_args()
     if args.action == "self-test":
         self_test()
@@ -975,7 +1101,7 @@ def main():
         graph(work, args.host.resolve(strict=True))
     elif args.action == "evaluate":
         evaluate(work, args.host.resolve(strict=True), args.source.resolve(strict=True),
-                 args.compare_workers, args.compare_kernel)
+                 args.compare_workers, args.compare_kernel, args.compare_acoustic)
     else:
         reference_child(work, args.case, args.source.resolve(strict=True))
 

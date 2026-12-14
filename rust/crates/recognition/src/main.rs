@@ -17,6 +17,7 @@ use std::{
 const USAGE: &str = "pianino-recognize --basic-pitch MODEL.onnx INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-trace MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
+     pianino-recognize --dettato-native-acoustic MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-check-models MODELS\n\
      pianino-recognize --dettato-check-graph MODELS";
 const BUSY: &str = "Файл уже существует или недоступен. Выберите другое имя MIDI";
@@ -91,7 +92,7 @@ fn dettato_task(
     output: &Path,
     stop: &AtomicBool,
 ) -> Result<u8, String> {
-    dettato_task_inner(model, input, output, stop, false)
+    dettato_task_inner(model, input, output, stop, false, false)
 }
 
 fn dettato_trace_task(
@@ -100,7 +101,16 @@ fn dettato_trace_task(
     output: &Path,
     stop: &AtomicBool,
 ) -> Result<u8, String> {
-    dettato_task_inner(model, input, output, stop, true)
+    dettato_task_inner(model, input, output, stop, true, false)
+}
+
+fn dettato_acoustic_task(
+    model: &Path,
+    input: &Path,
+    output: &Path,
+    stop: &AtomicBool,
+) -> Result<u8, String> {
+    dettato_task_inner(model, input, output, stop, false, true)
 }
 
 fn dettato_task_inner(
@@ -109,11 +119,12 @@ fn dettato_task_inner(
     output: &Path,
     stop: &AtomicBool,
     trace: bool,
+    acoustic: bool,
 ) -> Result<u8, String> {
     cancelled(stop)?;
     let started = Instant::now();
     let mut source = audio::SourceWav::open(input, stop)?;
-    if trace && source.frames() > 16 * source.rate() as usize {
+    if (trace || acoustic) && source.frames() > 16 * source.rate() as usize {
         return Err("Диагностика Dettato принимает запись до 16 секунд".into());
     }
     let engine = dettato::engine::Engine::open(model, stop)?;
@@ -146,7 +157,7 @@ fn dettato_task_inner(
             started.elapsed().as_millis()
         );
     };
-    let result = if trace {
+    let mut result = if trace {
         let (result, batches) = engine.run_wav_traced(&mut source, stop, progress)?;
         let option =
             |value: Option<usize>| value.map_or_else(|| "null".to_owned(), |n| n.to_string());
@@ -203,8 +214,27 @@ fn dettato_task_inner(
     if let Some(warning) = result.drum_warning {
         eprintln!("{warning}");
     }
+    let engine_name = if acoustic { "dettato-native-acoustic" } else { "dettato-native" };
+    if acoustic {
+        cancelled(stop)?;
+        if result.segments.len() != 1 {
+            return Err("Диагностика Dettato принимает один сегмент".into());
+        }
+        let start = Instant::now();
+        let rate = source.rate();
+        let pcm = source.read_range(0..source.frames(), stop)?;
+        let proposals = dettato::acoustic::propose(
+            &pcm, rate, result.segments[0].tuning_cents, &result.song, stop,
+        )?;
+        let summary = dettato::acoustic::apply(&mut result.song, &proposals, true, true, stop)?;
+        eprintln!(
+            r#"{{"acoustic_receipt":"relative-envelope-v1","examined":{},"eligible_attacks":{},"velocity_changed":{},"offset_changed":{},"elapsed_ms":{},"absolute_velocity":false}}"#,
+            summary.examined, summary.eligible_attacks, summary.velocity_changed,
+            summary.offset_changed, start.elapsed().as_millis()
+        );
+    }
     let Some(midi) = result.song.midi()? else {
-        println!(r#"{{"status":"no_notes","engine":"dettato-native","notes":0}}"#);
+        println!(r#"{{"status":"no_notes","engine":"{engine_name}","notes":0}}"#);
         return Ok(3);
     };
     // Preserve the complete instrument/port SMF; the existing writer
@@ -216,7 +246,7 @@ fn dettato_task_inner(
     }
     publish(output, &midi.transcription, stop)?;
     println!(
-        r#"{{"status":"completed","engine":"dettato-native","source_rate":{},"segments":{},"notes":{}}}"#,
+        r#"{{"status":"completed","engine":"{engine_name}","source_rate":{},"segments":{},"notes":{}}}"#,
         result.source_rate,
         result.segments.len(),
         result.song.notes.len()
@@ -280,6 +310,8 @@ fn run() -> Result<u8, String> {
         dettato_task
     } else if args[0] == "--dettato-native-trace" {
         dettato_trace_task
+    } else if args[0] == "--dettato-native-acoustic" {
+        dettato_acoustic_task
     } else {
         return Err(USAGE.into());
     };

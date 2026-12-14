@@ -125,3 +125,29 @@ fn experimental_dettato_host_is_explicit_and_never_overwrites_on_failure() {
     assert_eq!(fs::read(&output).unwrap(), b"user bytes");
     assert_eq!(fs::read(&input).unwrap(), b"not a WAV");
 }
+
+#[test]
+fn experimental_acoustic_mode_never_overwrites_or_uses_basic_pitch_fallback() {
+    let tmp = Tmp::new("dettato-acoustic");
+    let output = tmp.0.join("new.mid");
+    let source = tmp.0.join("source.wav");
+    let cancel = tmp.0.join("cancel");
+    fs::write(&source, b"invalid").unwrap();
+    let mut cmd = Command::new(HOST);
+    cmd.arg("--dettato-native-acoustic")
+        .arg(&tmp.0)
+        .arg(&source)
+        .arg(&output)
+        .arg("--cancel-file")
+        .arg(&cancel);
+    fs::write(&cancel, []).unwrap();
+    assert_eq!(cmd.output().unwrap().status.code(), Some(130));
+    fs::remove_file(&cancel).unwrap();
+    assert_eq!(cmd.output().unwrap().status.code(), Some(1));
+    assert!(!output.exists());
+    assert!(!tmp.0.join("new.mid.partial").exists());
+    fs::write(&output, b"existing").unwrap();
+    assert_eq!(cmd.output().unwrap().status.code(), Some(1));
+    assert_eq!(fs::read(&output).unwrap(), b"existing");
+    assert_eq!(fs::read(&source).unwrap(), b"invalid");
+}
