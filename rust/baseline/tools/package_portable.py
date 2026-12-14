@@ -123,10 +123,10 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
                 or ui.get("external_recovery") is not True
                 or not 1 <= ui.get("inference_windows", 0) <= 1100
                 or native.get("attempts") != 3
-                or ui.get("geometry", {}).get("controls") != 27
+                or ui.get("geometry", {}).get("controls") != 28
                 or ui.get("geometry", {}).get("overlaps") != 0
-                or ui.get("geometry", {}).get("labels_fitted") != 19
-                or ui.get("geometry", {}).get("fonts_checked") != 27
+                or ui.get("geometry", {}).get("labels_fitted") != 20
+                or ui.get("geometry", {}).get("fonts_checked") != 28
                 or ui.get("clicks", 0) < 14
                 or ui.get("neon_sha256") != digest(exe)
                 or ui.get("worker_sha256") != digest(worker)):
@@ -145,17 +145,37 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
             raise ValueError("missing exact interrupted musical checkpoint evidence")
         previews = ui.get("layout_previews", [])
         if ([p.get("layout_dpi") for p in previews] != [96, 120, 144]
-                or any(p.get("preview_only") is not True or p.get("controls") != 27
-                       or p.get("overlaps") != 0 or p.get("labels_fitted") != 19
-                       or p.get("fonts_checked") != 27
+                or any(p.get("preview_only") is not True or p.get("controls") != 28
+                       or p.get("overlaps") != 0 or p.get("labels_fitted") != 20
+                       or p.get("fonts_checked") != 28
                        or p.get("client") != [764 * p["layout_dpi"] // 96,
                                                570 * p["layout_dpi"] // 96]
                        for p in previews)):
             raise ValueError("missing recognition layout preview evidence")
+        dettato = native.get("dettato_ui_probe", {})
+        geometry = dettato.get("geometry", {})
+        if (dettato.get("passed") is not True or dettato.get("native_rate") != 48000
+                or dettato.get("synthetic_receipt") is not True
+                or dettato.get("real_model_inference") is not False
+                or dettato.get("restart_and_retry") is not True
+                or dettato.get("missing_weights_refused") is not True
+                or dettato.get("tamper_refused") is not True or dettato.get("no_midi") is not True
+                or dettato.get("closed_cleanly") is not True
+                or dettato.get("neon_sha256") != digest(exe)
+                or dettato.get("worker_sha256") != digest(worker)
+                or geometry.get("controls") != 28 or geometry.get("overlaps") != 0
+                or geometry.get("labels_fitted") != 20 or geometry.get("fonts_checked") != 28
+                or not re.fullmatch(r"[0-9a-f]{64}", dettato.get("source_sha256", ""))
+                or not re.fullmatch(r"[0-9a-f]{64}", dettato.get("checkpoint_sha256", ""))):
+            raise ValueError("missing exact experimental Dettato window and refusal evidence")
         captures = ui.get("captures", [])
         if [p.get("file") for p in captures] != ["recognition-queued.png", "recognition-ready.png"]:
             raise ValueError("missing recognition window frames")
-        for p in captures:
+        dettato_captures = dettato.get("captures", [])
+        if [p.get("file") for p in dettato_captures] != [
+                "recognition-dettato-queued.png", "recognition-dettato-cache.png"]:
+            raise ValueError("missing experimental Dettato window frames")
+        for p in captures + dettato_captures:
             data = (worker_receipt.parent / p["file"]).read_bytes()
             if (len(data) < 24 or not data.startswith(b"\x89PNG\r\n\x1a\n")
                     or digest(data) != p.get("sha256")
@@ -174,10 +194,14 @@ def package(exe_path, bank_path, receipt, commit, output, worker_path=None, work
         files["README_RU.txt"] += ("\nРаспознавание WAV открывается с главной страницы Студии. "
             "Оставьте pianino-profile.exe рядом. Выберите отдельный корень, "
             "локальный WAV и закреплённую Basic Pitch ONNX; модель не входит в архив. "
+            "Dettato доступен только в отдельной экспериментальной очереди; "
+            "четыре закреплённые модели не входят в архив, музыкальная приёмка не завершена. "
             "Запуск и экспорт только по явной команде. Автовоспроизведение выключено.\n").encode("utf-8")
         build = json.loads(files["build.json"])
         build["recognition_worker_sha256"] = digest(worker)
         build["recognition_receipt_sha256"] = digest(worker_receipt.read_bytes())
+        build["dettato_experimental_ui_verified"] = True
+        build["dettato_real_model_accepted"] = False
         files["build.json"] = (json.dumps(build, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
     files["SHA256SUMS.txt"] = "".join(
         f"{digest(data)}  {name}\n" for name, data in files.items()

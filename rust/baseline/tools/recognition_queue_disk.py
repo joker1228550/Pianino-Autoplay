@@ -117,7 +117,7 @@ def checkpoint_probe(exe, model, queue, neon):
             "ui_new_and_resume": True, "ui_tamper_refused": True}
 
 
-def dettato_ui_probe(exe, queue, neon):
+def dettato_ui_probe(exe, queue, neon, frames):
     # No trained weights are present. Exercise the actual Windows controls,
     # native WAV plan and immutable queue, not a substitute inference model.
     from recognition_window import Window
@@ -153,6 +153,7 @@ def dettato_ui_probe(exe, queue, neon):
         ui.click(rw.CHECK_CACHE)
         ui.wait(lambda: ui.enabled(rw.SAVE_WINDOWS)
                 and "сохранением сегментов" in ui.text(rw.STATUS), "Absent Dettato cache")
+        captures = [ui.capture(frames / "recognition-dettato-queued.png")]
         ui.click(rw.SAVE_WINDOWS)
         ui.expect_row(job_id, 1, "Ошибка", 60)
         ui.wait(lambda: "Модели Dettato недоступны" in ui.text(rw.PROGRESS),
@@ -201,6 +202,7 @@ def dettato_ui_probe(exe, queue, neon):
                 and "Контрольные точки проверены: 1/1." in ui.text(rw.STATUS),
                 "Verified Dettato segment after reopening")
         require(not ui.enabled(rw.SAVE_WINDOWS), "Existing segment could be overwritten")
+        captures.append(ui.capture(frames / "recognition-dettato-cache.png"))
         ui.click(rw.RESUME)
         ui.expect_row(job_id, 2, "Ошибка", 60)
         ui.wait(lambda: "Модели Dettato недоступны" in ui.text(rw.PROGRESS),
@@ -230,7 +232,9 @@ def dettato_ui_probe(exe, queue, neon):
     return {"passed": True, "geometry": geometry, "native_rate": 48000,
             "synthetic_receipt": True, "real_model_inference": False,
             "restart_and_retry": True, "missing_weights_refused": True,
-            "tamper_refused": True, "no_midi": True}
+            "tamper_refused": True, "no_midi": True, "closed_cleanly": True,
+            "neon_sha256": digest(neon.read_bytes()), "worker_sha256": digest(exe.read_bytes()),
+            "source_sha256": input_sha, "checkpoint_sha256": digest(data), "captures": captures}
 
 
 def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
@@ -493,7 +497,7 @@ if __name__ == "__main__":
         result["native_ui"]["layout_previews"] = previews
         print("M1_RECOGNITION_NEON_PASS native frames and 96/120/144 layout previews")
         result["checkpoint_probe"] = checkpoint_probe(exe, model, queue, neon)
-        result["dettato_ui_probe"] = dettato_ui_probe(exe, queue, neon)
+        result["dettato_ui_probe"] = dettato_ui_probe(exe, queue, neon, proof.parent)
     else:
         result = run(exe, model, wav, expected, queue, output)
     with proof.open("x", encoding="utf-8") as file:
