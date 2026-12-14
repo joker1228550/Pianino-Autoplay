@@ -405,6 +405,113 @@ def graph(work, host):
     print("M1_DETTATO_ORIGINAL_GRAPHS_PASS", flush=True)
 
 
+def inspect_native_smf(data, seconds):
+    """Independently validate the exact native writer's bounded SMF1 subset.
+
+    Unlike a generic MIDI reader, require a fixed source clock, one
+    conductor, unique port/channel and GM tracks, explicit status bytes,
+    canonical ordering and exact End-of-Track including trailing silence.
+    This small reader has no runtime dependency and is also used on Windows.
+    """
+    require(isinstance(data, bytes) and 14 <= len(data) <= 16*1024*1024
+            and math.isfinite(seconds) and 0 < seconds <= 1800, "Invalid native MIDI envelope")
+    require(data[:8] == b"MThd\0\0\0\x06", "Invalid native SMF header")
+    fmt, count, ppq = struct.unpack_from(">HHH", data, 8)
+    require(fmt == 1 and 2 <= count <= 130 and ppq == 4800, "Invalid native SMF geometry")
+    end_tick = round(seconds * 9600)
+    cursor = 14
+    tracks, notes = [], []
+    routes, instruments = set(), set()
+    for track_index in range(count):
+        require(cursor + 8 <= len(data) and data[cursor:cursor+4] == b"MTrk",
+                "Missing native track")
+        length = struct.unpack_from(">I", data, cursor+4)[0]
+        cursor += 8
+        limit = cursor + length
+        require(length > 0 and limit <= len(data), "Truncated native track")
+
+        def take(n):
+            nonlocal cursor
+            require(0 <= n <= limit-cursor, "Truncated native event")
+            value = data[cursor:cursor+n]
+            cursor += n
+            return value
+
+        def vlq():
+            value = 0
+            for i in range(4):
+                b = take(1)[0]
+                require(i != 0 or b != 128, "Noncanonical native VLQ")
+                value = (value << 7) | (b & 127)
+                if b < 128:
+                    return value
+            raise ValueError("Oversized native VLQ")
+
+        if track_index == 0:
+            require(take(7) == b"\0\xff\x51\x03\x07\xa1\x20", "Wrong conductor tempo")
+            require(vlq() == end_tick and take(3) == b"\xff\x2f\0"
+                    and cursor == limit, "Wrong conductor end tick")
+            tracks.append(dict(kind="conductor", end_tick=end_tick, notes=0))
+            continue
+        require(take(3) == b"\0\xff\x03", "Missing native track name")
+        name_len = vlq()
+        require(name_len <= 240, "Oversized native track name")
+        take(name_len)
+        require(take(4) == b"\0\xff\x21\x01", "Missing native port")
+        port = take(1)[0]
+        require(port <= 8, "Invalid native MIDI port")
+        # The writer emits a program change on pitched tracks only.
+        channel = None
+        program = 0
+        if cursor+3 <= limit and data[cursor] == 0 and data[cursor+1] >> 4 == 12:
+            _, status, program = take(3)
+            channel = status & 15
+            require(channel != 9 and program < 128, "Invalid native program change")
+        else:
+            channel = 9
+            require(port == 0, "Invalid native drum port")
+        drum = channel == 9
+        route, instrument = (port, channel), (drum, program)
+        require(route not in routes and instrument not in instruments, "Duplicate native track routing")
+        routes.add(route)
+        instruments.add(instrument)
+        active = defaultdict(deque)
+        tick = 0
+        previous = None
+        first_note = len(notes)
+        ended = False
+        while cursor < limit:
+            tick += vlq()
+            require(tick <= end_tick, "Native event outside source clock")
+            status = take(1)[0]
+            if status == 255:
+                require(take(2) == b"\x2f\0" and tick == end_tick and cursor == limit,
+                        "Wrong native End-of-Track")
+                ended = True
+                break
+            require(status in (0x80|channel, 0x90|channel), "Unexpected native channel event")
+            pitch, velocity = take(2)
+            require(pitch < 128 and velocity < 128, "Invalid native note data")
+            event = (tick, status, pitch, velocity)
+            require(previous is None or previous <= event, "Noncanonical native note order")
+            previous = event
+            if status >> 4 == 9:
+                require(velocity > 0, "Zero native attack velocity")
+                active[pitch].append((tick, velocity))
+            else:
+                require(velocity == 0 and active[pitch], "Unpaired native note-off")
+                start, vel = active[pitch].popleft()
+                require(start < tick and len(notes) < 200000, "Invalid native note length/count")
+                notes.append(note(start/9600, tick/9600, pitch, program, drum, vel))
+        require(ended and not any(active.values()) and len(notes) > first_note,
+                "Missing native track end or unpaired/empty notes")
+        tracks.append(dict(kind="drum" if drum else "pitched", port=port, channel=channel,
+                           program=program, end_tick=end_tick, notes=len(notes)-first_note))
+    require(cursor == len(data) and notes, "Trailing native MIDI data or empty result")
+    return dict(format=fmt, ppq=ppq, tempo_us=500000, end_tick=end_tick,
+                tracks=tracks, notes=notes)
+
+
 def midi_events(path, seconds):
     import mido
     mf = mido.MidiFile(path, clip=False)
@@ -435,6 +542,8 @@ def midi_events(path, seconds):
                     rows.append(note(start / 9600, tick / 9600, message.note,
                                      0 if drum else program, drum, velocity))
         require(not any(active.values()), "Unpaired note-on")
+    canonical = inspect_native_smf(path.read_bytes(), seconds)
+    require(rows == canonical["notes"], "Independent native SMF readers disagree")
     return rows
 
 
@@ -1642,6 +1751,29 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
 
 
 def self_test():
+    # Hand-built native subset, including two adjacent same-pitch notes
+    # at one tick and explicit trailing silence; no mido dependency.
+    def chunk(data):
+        return b"MTrk" + struct.pack(">I", len(data)) + data
+    conductor = b"\0\xff\x51\x03\x07\xa1\x20\xcb\0\xff\x2f\0"
+    melodic = (b"\0\xff\x03\x01P\0\xff\x21\x01\0\0\xc0\0"
+               b"\0\x90\x3c\x40\x10\x80\x3c\0\0\x90\x3c\x50"
+               b"\x10\x80\x3c\0\xca\x60\xff\x2f\0")
+    smf = b"MThd\0\0\0\x06" + struct.pack(">HHH",1,2,4800) + chunk(conductor) + chunk(melodic)
+    checked = inspect_native_smf(smf, 1.)
+    assert checked["end_tick"] == 9600
+    assert checked["notes"] == [note(0.,16/9600,60,velocity=64),
+                                note(16/9600,32/9600,60,velocity=80)]
+    for bad in (smf[:-1], smf+b"\0", smf.replace(b"\x07\xa1\x20",b"\x07\xa1\x21"),
+                smf.replace(b"\xca\x60\xff\x2f",b"\xca\x61\xff\x2f"),
+                smf.replace(b"\x80\x3c\0\0\x90",b"\x90\x3c\x40\0\x90"),
+                smf.replace(b"\0\xc0\0",b"\0\xc9\0")):
+        try:
+            inspect_native_smf(bad, 1.)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Invalid native SMF was accepted")
     a = [note(.1,.3,60), note(.2,.4,60), note(.4,.6,67)]
     b = [note(.11,.31,60), note(.21,.42,60), note(.4,.6,67,program=3), note(.9,1.,60)]
     assert compare(a,b)["matched"] == 3

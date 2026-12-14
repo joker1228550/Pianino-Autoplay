@@ -1095,7 +1095,9 @@ mod tests {
                 let from = k as f64 * 0.025;
                 let to = from + (i % 5) as f64 * 0.025;
                 assert_eq!(
-                    indexed.conflict(i, event.note.pitch, from, to, &stop).unwrap(),
+                    indexed
+                        .conflict(i, event.note.pitch, from, to, &stop)
+                        .unwrap(),
                     conflict_scalar(&song, i, from, to, &stop).unwrap()
                 );
             }

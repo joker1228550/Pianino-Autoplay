@@ -15,8 +15,8 @@ import subprocess
 import sys
 import time
 
-from dettato_eval import (LOCK, digest, fixture, note, pinned_files, fetch_file,
-                          require, verify_models, write_json)
+from dettato_eval import (LOCK, compare, digest, fixture, inspect_native_smf, match_notes,
+                          note, offset_ok, pinned_files, fetch_file, require, verify_models, write_json)
 
 RATE = 16000
 SECONDS = 17.0
@@ -69,9 +69,9 @@ def immutable_files(directory):
 
 def env():
     result = dict(os.environ, PYTHONUTF8="1", HF_HUB_OFFLINE="1")
-    result.pop("PIANINO_DETTATO_DENSE_KERNEL", None)
-    result.pop("PIANINO_DETTATO_CPU_LIMIT", None)
-    result.pop("PIANINO_DETTATO_LAYER_PROFILE", None)
+    for key in ("DENSE_KERNEL", "CPU_LIMIT", "LAYER_PROFILE", "GRU_BATCH",
+                "CONV_PANEL", "ATTENTION_PANEL", "LANE_FUSED", "NOTE_PANEL"):
+        result.pop("PIANINO_DETTATO_" + key, None)
     return result
 
 
@@ -87,6 +87,37 @@ def command(evidence, name, argv, code=0, timeout=120):
     require(run.returncode == code,
             f"{name} exit {run.returncode}, expected {code}: {stderr.read_text(encoding='utf-8', errors='replace')[-500:]}")
     return stdout.read_text(encoding="utf-8"), elapsed
+
+
+def seam_quality(truth, notes, seconds, seam=16.):
+    """Check actual musical events, not just equality of two executions.
+
+    This fixture has four distinct attacks, one note crossing the seam,
+    and an independently annotated attack after it. No real-audio claim.
+    """
+    require(0 < seam < seconds, "Invalid seam")
+    metrics = compare(truth, notes)
+    pairs = dict(match_notes(truth, notes))
+    crossing = []
+    for i, expected in enumerate(truth):
+        if not expected["on"] < seam < expected["off"]:
+            continue
+        predicted = notes[pairs[i]] if i in pairs else None
+        crossing.append(dict(truth_index=i, pitch=expected["pitch"],
+                             matched=predicted is not None,
+                             continuous=predicted is not None and predicted["on"] < seam < predicted["off"],
+                             offset_within_tolerance=predicted is not None and offset_ok(expected, predicted),
+                             onset_error_ms=None if predicted is None else 1000*(predicted["on"]-expected["on"]),
+                             offset_error_ms=None if predicted is None else 1000*(predicted["off"]-expected["off"])))
+    post = [i for i, n in enumerate(truth) if n["on"] >= seam]
+    pre = [i for i, n in enumerate(truth) if n["on"] < seam]
+    extras = [n for j, n in enumerate(notes) if j not in set(pairs.values())]
+    passed = (bool(crossing) and bool(post) and all(r["continuous"] for r in crossing)
+              and all(i in pairs for i in pre + post) and not extras)
+    return dict(passed=passed, seam_seconds=seam, metrics=metrics, crossing_notes=crossing,
+                matched_before=sum(i in pairs for i in pre), expected_before=len(pre),
+                matched_after=sum(i in pairs for i in post), expected_after=len(post),
+                unmatched_predictions=extras, quality_scope="synthetic-two-segment")
 
 
 def prepare(work):
@@ -246,16 +277,27 @@ def probe(work, worker, host):
             and direct_receipt["segments"] == 2 and direct_receipt["source_rate"] == RATE
             and direct_receipt["notes"] == int(result["notes"])
             and digest(direct) == result_sha, "Interrupted/restored MIDI differs from fresh inference")
+    # Read the exact native subset without importing mido on Windows.
+    # Equality of a wrong output would otherwise still pass the queue gate.
+    clock = inspect_native_smf(direct.read_bytes(), SECONDS)
+    require(len(clock["notes"]) == int(result["notes"]), "Exported MIDI count disagrees")
+    quality = seam_quality(TRUTH, clock["notes"], SECONDS)
+    write_json(evidence / "two-segment-quality.json", dict(
+        source_sha256=source_sha, midi_sha256=result_sha, clock=clock, quality=quality))
+    require(quality["passed"], "Synthetic seam lost/duplicated an attack or split a held note")
     require(digest(wav) == source_sha and digest(job / "input.wav") == source_sha,
             "Source bytes changed")
     require(immutable_files(first_attempt) == history and immutable_files(cache) == after,
             "Export/direct run modified historical queue")
     verify_models(models)
-    receipt = dict(schema="pianino-dettato-original-queue-v1", passed=True,
+    receipt = dict(schema="pianino-dettato-original-queue-v2", passed=True,
         original_weights_verified=True, forced_process_exit=True,
         recovery_while_live_refused=True, restored_segments=1, computed_after_resume=1,
         checkpoint_hashes=after, first_attempt_immutable=True, source_sha256=source_sha,
         exact_midi_sha256=result_sha, notes=int(result["notes"]), segments=2,
+        source_clock_verified=True, seam_quality=quality,
+        previous_exact_midi_match=(source_sha == "50d11a6e43fe6fe0ed24e12fa74fc0e6a0818e3cbfeedd60f094ad2a6c5ddc8f"
+            and result_sha == "f6d3dc5845378eb8ef02be0086d2814aa42c6d82d5fe662f4cb7e0e9efe96127"),
         interrupted_wall_seconds=interrupted_seconds, resume_wall_seconds=resume_seconds,
         direct_wall_seconds=direct_seconds, exported_exact=True,
         input_audio_excluded=True, worker_sha256=digest(worker), host_sha256=digest(host),
@@ -274,6 +316,12 @@ def self_test():
             assert (wav.getframerate(), wav.getnframes(), wav.getnchannels()) == (RATE, 272000, 1)
         assert any(n["on"] < 16 < n["off"] for n in TRUTH)
         assert any(n["on"] > 16 for n in TRUTH)
+    assert seam_quality(TRUTH, TRUTH, SECONDS)["passed"]
+    broken = [dict(n) for n in TRUTH]
+    broken[2]["off"] = 16.
+    assert not seam_quality(TRUTH, broken, SECONDS)["passed"]
+    assert not seam_quality(TRUTH, TRUTH + [note(16., 16.12, 67)], SECONDS)["passed"]
+    assert not seam_quality(TRUTH, TRUTH[:-1], SECONDS)["passed"]
     check_progress(COMPUTED + "\n" + SECOND_STARTED, [COMPUTED])
     check_progress(RESTORED + "\n" + SECOND_DONE, [RESTORED, SECOND_DONE])
     for text, expected in ((COMPUTED, [RESTORED]), (RESTORED + "\n" + RESTORED, [RESTORED])):

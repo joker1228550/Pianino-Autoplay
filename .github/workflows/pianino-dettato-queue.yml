@@ -39,7 +39,7 @@ jobs:
         run: |
           python -B rust/baseline/tools/dettato_queue_acceptance.py prepare --work "$env:RUNNER_TEMP/dettato-queue-eval"
           exit $LASTEXITCODE
-      - name: Verify real interrupted inference, explicit recovery, resume and exact export
+      - name: Verify real interrupted inference, recovery, exact export, source clock and musical seam
         run: |
           python -B rust/baseline/tools/dettato_queue_acceptance.py probe --work "$env:RUNNER_TEMP/dettato-queue-eval" --worker rust/target/release/pianino-profile.exe --host rust/target/release/pianino-recognize.exe
           exit $LASTEXITCODE
