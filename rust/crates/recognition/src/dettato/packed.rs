@@ -144,12 +144,7 @@ fn tile4<const N: usize>(
 // four-row wide path, without reading each weight block twice as split
 // does. The portable candidate uses no unsafe code, FMA or new weights.
 #[inline]
-fn tile2(
-    input: &[f32],
-    cin: usize,
-    weights: &[f32],
-    bias: [f32; WIDTH],
-) -> [[f32; WIDTH]; 2] {
+fn tile2(input: &[f32], cin: usize, weights: &[f32], bias: [f32; WIDTH]) -> [[f32; WIDTH]; 2] {
     let mut sum_a = bias;
     let mut sum_b = bias;
     let (rows, rest) = weights.as_chunks::<WIDTH>();
