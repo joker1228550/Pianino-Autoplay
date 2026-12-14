@@ -124,7 +124,7 @@ pub struct Track {
     pub notes: Vec<[f64; 4]>,
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Event {
     pub note: Note,
     pub program: u8,
@@ -132,7 +132,7 @@ pub struct Event {
     pub name: Option<Arc<str>>,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Stitched {
     pub notes: Vec<Event>,
     pub duration: f64,

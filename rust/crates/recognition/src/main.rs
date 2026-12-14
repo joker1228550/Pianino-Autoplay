@@ -18,6 +18,7 @@ const USAGE: &str = "pianino-recognize --basic-pitch MODEL.onnx INPUT.wav NEW.mi
      pianino-recognize --dettato-native MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-trace MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-acoustic MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
+     pianino-recognize --dettato-native-acoustic-study MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-check-models MODELS\n\
      pianino-recognize --dettato-check-graph MODELS";
 const BUSY: &str = "Файл уже существует или недоступен. Выберите другое имя MIDI";
@@ -92,7 +93,7 @@ fn dettato_task(
     output: &Path,
     stop: &AtomicBool,
 ) -> Result<u8, String> {
-    dettato_task_inner(model, input, output, stop, false, false)
+    dettato_task_inner(model, input, output, stop, false, AcousticMode::None)
 }
 
 fn dettato_trace_task(
@@ -101,7 +102,7 @@ fn dettato_trace_task(
     output: &Path,
     stop: &AtomicBool,
 ) -> Result<u8, String> {
-    dettato_task_inner(model, input, output, stop, true, false)
+    dettato_task_inner(model, input, output, stop, true, AcousticMode::None)
 }
 
 fn dettato_acoustic_task(
@@ -110,7 +111,60 @@ fn dettato_acoustic_task(
     output: &Path,
     stop: &AtomicBool,
 ) -> Result<u8, String> {
-    dettato_task_inner(model, input, output, stop, false, true)
+    dettato_task_inner(model, input, output, stop, false, AcousticMode::V1)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum AcousticMode {
+    None,
+    V1,
+    Study,
+}
+
+fn dettato_acoustic_study_task(
+    model: &Path,
+    input: &Path,
+    output: &Path,
+    stop: &AtomicBool,
+) -> Result<u8, String> {
+    dettato_task_inner(model, input, output, stop, true, AcousticMode::Study)
+}
+
+/// The diagnostic transport contains exact SMF bytes, not reconstructed
+/// events. It is explicit, bounded, local stderr; only the baseline MIDI
+/// is published to the requested path. No extra source or output path.
+fn study_variant(
+    original: &dettato::Stitched,
+    proposals: &[dettato::acoustic::Proposal],
+    variant: &str,
+    velocity: bool,
+    duration: bool,
+    elapsed_ms: u128,
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    let mut song = original.clone();
+    let summary = dettato::acoustic::apply(&mut song, proposals, velocity, duration, stop)?;
+    let midi = song.midi()?.map(|m| m.transcription);
+    let mut hex = String::new();
+    if let Some(bytes) = &midi {
+        use std::fmt::Write as _;
+        if bytes.len() > 512 * 1024 {
+            return Err("Превышен лимит диагностического MIDI".into());
+        }
+        hex.reserve(bytes.len() * 2);
+        for chunk in bytes.chunks(4096) {
+            cancelled(stop)?;
+            for byte in chunk {
+                write!(&mut hex, "{byte:02x}").map_err(|_| "Ошибка диагностики MIDI")?;
+            }
+        }
+    }
+    cancelled(stop)?;
+    eprintln!(
+        r#"{{"acoustic_study":"{variant}","acoustic_receipt":"relative-envelope-v1","examined":{},"eligible_attacks":{},"velocity_changed":{},"offset_changed":{},"elapsed_ms":{elapsed_ms},"absolute_velocity":false,"midi_hex":"{hex}"}}"#,
+        summary.examined, summary.eligible_attacks, summary.velocity_changed, summary.offset_changed
+    );
+    Ok(())
 }
 
 fn dettato_task_inner(
@@ -119,12 +173,12 @@ fn dettato_task_inner(
     output: &Path,
     stop: &AtomicBool,
     trace: bool,
-    acoustic: bool,
+    acoustic: AcousticMode,
 ) -> Result<u8, String> {
     cancelled(stop)?;
     let started = Instant::now();
     let mut source = audio::SourceWav::open(input, stop)?;
-    if (trace || acoustic) && source.frames() > 16 * source.rate() as usize {
+    if (trace || acoustic != AcousticMode::None) && source.frames() > 16 * source.rate() as usize {
         return Err("Диагностика Dettato принимает запись до 16 секунд".into());
     }
     let engine = dettato::engine::Engine::open(model, stop)?;
@@ -214,12 +268,12 @@ fn dettato_task_inner(
     if let Some(warning) = result.drum_warning {
         eprintln!("{warning}");
     }
-    let engine_name = if acoustic {
+    let engine_name = if acoustic == AcousticMode::V1 {
         "dettato-native-acoustic"
     } else {
         "dettato-native"
     };
-    if acoustic {
+    if acoustic != AcousticMode::None {
         cancelled(stop)?;
         if result.segments.len() != 1 {
             return Err("Диагностика Dettato принимает один сегмент".into());
@@ -227,22 +281,27 @@ fn dettato_task_inner(
         let start = Instant::now();
         let rate = source.rate();
         let pcm = source.read_range(0..source.frames(), stop)?;
-        let proposals = dettato::acoustic::propose(
-            &pcm,
-            rate,
-            result.segments[0].tuning_cents,
-            &result.song,
-            stop,
-        )?;
-        let summary = dettato::acoustic::apply(&mut result.song, &proposals, true, true, stop)?;
-        eprintln!(
-            r#"{{"acoustic_receipt":"relative-envelope-v1","examined":{},"eligible_attacks":{},"velocity_changed":{},"offset_changed":{},"elapsed_ms":{},"absolute_velocity":false}}"#,
-            summary.examined,
-            summary.eligible_attacks,
-            summary.velocity_changed,
-            summary.offset_changed,
-            start.elapsed().as_millis()
-        );
+        let cents = result.segments[0].tuning_cents;
+        if acoustic == AcousticMode::Study {
+            let (v1, v2) = dettato::acoustic::propose_pair(&pcm, rate, cents, &result.song, stop)?;
+            let elapsed = start.elapsed().as_millis();
+            for (name, proposals, velocity, duration) in [
+                ("v1", &v1, true, true),
+                ("velocity_only", &v1, true, false),
+                ("release_v2", &v2, false, true),
+                ("combined_v2", &v2, true, true),
+            ] {
+                study_variant(&result.song, proposals, name, velocity, duration, elapsed, stop)?;
+            }
+        } else {
+            let proposals = dettato::acoustic::propose(&pcm, rate, cents, &result.song, stop)?;
+            let summary = dettato::acoustic::apply(&mut result.song, &proposals, true, true, stop)?;
+            eprintln!(
+                r#"{{"acoustic_receipt":"relative-envelope-v1","examined":{},"eligible_attacks":{},"velocity_changed":{},"offset_changed":{},"elapsed_ms":{},"absolute_velocity":false}}"#,
+                summary.examined, summary.eligible_attacks, summary.velocity_changed,
+                summary.offset_changed, start.elapsed().as_millis()
+            );
+        }
     }
     let Some(midi) = result.song.midi()? else {
         println!(r#"{{"status":"no_notes","engine":"{engine_name}","notes":0}}"#);
@@ -323,6 +382,8 @@ fn run() -> Result<u8, String> {
         dettato_trace_task
     } else if args[0] == "--dettato-native-acoustic" {
         dettato_acoustic_task
+    } else if args[0] == "--dettato-native-acoustic-study" {
+        dettato_acoustic_study_task
     } else {
         return Err(USAGE.into());
     };

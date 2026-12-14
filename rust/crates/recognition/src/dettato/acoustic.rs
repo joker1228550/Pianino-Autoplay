@@ -180,6 +180,89 @@ fn earlier_release(envelope: &[Sample], on: f64, off: f64, level: f64) -> Option
     None
 }
 
+/// Detect a local change in decay rate, rather than comparing a quiet
+/// late sustain with the original (possibly much louder) attack.
+/// The 128 ms centered FFT blurs a sharp edge. A continuous hinge fit
+/// to the log envelope uses symmetric support before and after the
+/// candidate. Smooth exponential decay, a rising/repeated attack, low
+/// spectral contrast, and insufficient right-hand support abstain.
+fn damped_release(envelope: &[Sample], on: f64, off: f64, attack: f64) -> Option<f64> {
+    const SIDE: usize = 8;
+    let earliest = (off - 0.20).max(on + 0.75 * (off - on)).max(on + 0.15);
+    let latest = off - 0.025;
+    if latest <= earliest || envelope.len() <= 2 * SIDE {
+        return None;
+    }
+    let first = ((earliest / STEP).ceil() as usize).max(SIDE);
+    let last = ((latest / STEP).floor() as usize).min(envelope.len() - SIDE - 1);
+    let mut best = None::<(f64, f64)>;
+    for center in first..=last {
+        if (center - SIDE) as f64 * STEP < on + 0.07 {
+            continue;
+        }
+        let values = &envelope[center - SIDE..=center + SIDE];
+        let pre = &values[..SIDE];
+        let post = &values[SIDE + 1..];
+        let left = pre.iter().map(|s| s.level).sum::<f64>() / SIDE as f64;
+        let right = post.iter().map(|s| s.level).sum::<f64>() / SIDE as f64;
+        if left < (attack * 0.035).max(MIN_ATTACK)
+            || right > left * 0.66
+            || pre.iter().filter(|s| s.contrast >= 0.55).count() < 6
+            || post.iter().filter(|s| s.level > left * 0.9).count() > 1
+        {
+            continue;
+        }
+        // Fixed small least-squares model: y = intercept + slope*x
+        // + extra_slope*max(x,0). Fit centered and orthogonalized
+        // regressors, so no matrix inversion or training is necessary.
+        let floor = (left * 0.008).max(1e-12);
+        let y = std::array::from_fn::<_, { 2 * SIDE + 1 }, _>(|i| {
+            (values[i].level.max(floor) / left).ln()
+        });
+        let count = y.len() as f64;
+        let mean = y.iter().sum::<f64>() / count;
+        let hinge_mean = (SIDE * (SIDE + 1) / 2) as f64 / count;
+        let mut xx = 0.;
+        let mut hh = 0.;
+        let mut xy = 0.;
+        let mut hy = 0.;
+        let mut yy = 0.;
+        for (i, &v) in y.iter().enumerate() {
+            let x = i as f64 - SIDE as f64;
+            let h = x.max(0.) - hinge_mean - 0.5 * x;
+            let dy = v - mean;
+            xx += x * x;
+            hh += h * h;
+            xy += x * dy;
+            hy += h * dy;
+            yy += dy * dy;
+        }
+        let extra = hy / hh;
+        let before = xy / xx - 0.5 * extra;
+        let after = before + extra;
+        // Require a genuine acceleration of decay, not merely an
+        // arbitrary shortening. Ignore natural smooth decay.
+        if !(-0.085..=0.025).contains(&before)
+            || after > -0.09
+            || extra > -0.065
+            || yy <= 1e-12
+        {
+            continue;
+        }
+        let linear = (yy - xy * xy / xx).max(0.);
+        let improvement = hy * hy / hh;
+        if linear <= 1e-12 || improvement / linear < 0.55 {
+            continue;
+        }
+        let score = improvement / yy;
+        let time = center as f64 * STEP;
+        if best.is_none_or(|(s, _)| score > s) {
+            best = Some((score, time));
+        }
+    }
+    best.map(|(_, time)| time)
+}
+
 fn relative_velocity(level: f64, median: f64) -> u8 {
     // Untrained, gain-invariant mapping. The arbitrary neutral anchor
     // is not an assertion about the original instrument's MIDI velocity.
@@ -198,6 +281,30 @@ pub fn propose(
     song: &Stitched,
     stop: &AtomicBool,
 ) -> Result<Vec<Proposal>, String> {
+    propose_inner(pcm, rate, cents, song, false, stop).map(|(v1, _)| v1)
+}
+
+/// Shared spectral and attack analysis for a controlled comparison.
+/// The existing v1 is retained exactly; v2 adds only an independently
+/// identified local damping edge when v1 has no release proposal.
+pub fn propose_pair(
+    pcm: &[f32],
+    rate: u32,
+    cents: f64,
+    song: &Stitched,
+    stop: &AtomicBool,
+) -> Result<(Vec<Proposal>, Vec<Proposal>), String> {
+    propose_inner(pcm, rate, cents, song, true, stop)
+}
+
+fn propose_inner(
+    pcm: &[f32],
+    rate: u32,
+    cents: f64,
+    song: &Stitched,
+    study: bool,
+    stop: &AtomicBool,
+) -> Result<(Vec<Proposal>, Vec<Proposal>), String> {
     check(stop)?;
     if !(8000..=192000).contains(&rate)
         || !(1..=16 * rate as usize).contains(&pcm.len())
@@ -232,8 +339,10 @@ pub fn propose(
         }
     }
     if levels.is_empty() {
-        return Ok(proposals);
+        let other = if study { proposals.clone() } else { Vec::new() };
+        return Ok((proposals, other));
     }
+    let mut extra = if study { vec![None; proposals.len()] } else { Vec::new() };
     let mono = resample::convert(pcm, f64::from(rate), RATE as f64, stop)?;
     let fft = spectral::Fft::new(N)?;
     let mut scratch = fft.scratch();
@@ -284,6 +393,8 @@ pub fn propose(
         )? {
             if let Some(end) = earlier_release(envelope, n.start, n.end, level) {
                 proposal.offset = end;
+            } else if study {
+                extra[proposal.index] = damped_release(envelope, n.start, n.end, level);
             }
         }
     }
@@ -304,7 +415,14 @@ pub fn propose(
         }
     }
     check(stop)?;
-    Ok(proposals)
+    let mut other = if study { proposals.clone() } else { Vec::new() };
+    for (proposal, end) in other.iter_mut().zip(extra) {
+        check(stop)?;
+        if let Some(end) = end {
+            proposal.offset = end;
+        }
+    }
+    Ok((proposals, other))
 }
 
 /// Apply a validated experimental result only after checking the entire
@@ -403,6 +521,49 @@ mod tests {
                 continuations: 0,
             },
         )
+    }
+
+    #[test]
+    fn local_damping_requires_a_real_slope_change_and_right_support() {
+        let make = |edge: bool, gain: f64| {
+            (0..120)
+                .map(|i| {
+                    let time = i as f64 * STEP;
+                    let level = gain * (-2.0 * time - if edge { 14. * (time - 0.65).max(0.) } else { 0. }).exp();
+                    Sample { level, contrast: 0.95 }
+                })
+                .collect::<Vec<_>>()
+        };
+        let sharp = make(true, 1.);
+        let found = damped_release(&sharp, 0.1, 0.79, 0.8).unwrap();
+        assert!((found - 0.65).abs() <= 0.02, "{found}");
+        assert_eq!(damped_release(&make(true, 0.25), 0.1, 0.79, 0.2), Some(found));
+        assert!(damped_release(&make(false, 1.), 0.1, 0.79, 0.8).is_none());
+        assert!(damped_release(&sharp[..66], 0.1, 0.79, 0.8).is_none());
+        let noisy: Vec<_> = sharp.iter().map(|s| Sample { contrast: 0.1, ..*s }).collect();
+        assert!(damped_release(&noisy, 0.1, 0.79, 0.8).is_none());
+    }
+
+    #[test]
+    fn paired_study_keeps_v1_and_preserves_all_identity_fields() {
+        let stop = AtomicBool::new(false);
+        let (pcm, song) = fixture(1.);
+        let ordinary = propose(&pcm, RATE as u32, 0., &song, &stop).unwrap();
+        let (v1, v2) = propose_pair(&pcm, RATE as u32, 0., &song, &stop).unwrap();
+        assert_eq!(ordinary, v1);
+        assert_eq!(v1.len(), v2.len());
+        assert!(v1.iter().zip(&v2).all(|(a, b)| a.index == b.index
+            && a.velocity == b.velocity && a.attack_level == b.attack_level));
+        let mut experiment = song.clone();
+        apply(&mut experiment, &v2, false, true, &stop).unwrap();
+        for (original, changed) in song.notes.iter().zip(&experiment.notes) {
+            assert_eq!(original.note.start, changed.note.start);
+            assert_eq!(original.note.pitch, changed.note.pitch);
+            assert_eq!(original.note.velocity, changed.note.velocity);
+            assert_eq!(original.program, changed.program);
+            assert_eq!(original.drum, changed.drum);
+        }
+        assert_eq!(experiment.notes[3], song.notes[3]);
     }
 
     #[test]

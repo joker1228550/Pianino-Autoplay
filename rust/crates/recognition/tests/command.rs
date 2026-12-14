@@ -151,3 +151,31 @@ fn experimental_acoustic_mode_never_overwrites_or_uses_basic_pitch_fallback() {
     assert_eq!(fs::read(&output).unwrap(), b"existing");
     assert_eq!(fs::read(&source).unwrap(), b"invalid");
 }
+
+#[test]
+fn explicit_acoustic_study_preserves_existing_destination_on_failure() {
+    let tmp = Tmp::new("dettato-study");
+    let output = tmp.0.join("baseline.mid");
+    let source = tmp.0.join("invalid.wav");
+    let flag = tmp.0.join("cancel");
+    fs::write(&source, b"invalid").unwrap();
+    let mut cmd = Command::new(HOST);
+    cmd.arg("--dettato-native-acoustic-study")
+        .arg(&tmp.0)
+        .arg(&source)
+        .arg(&output)
+        .arg("--cancel-file")
+        .arg(&flag);
+    fs::write(&flag, []).unwrap();
+    assert_eq!(cmd.output().unwrap().status.code(), Some(130));
+    fs::remove_file(&flag).unwrap();
+    let failed = cmd.output().unwrap();
+    assert_eq!(failed.status.code(), Some(1));
+    assert!(!String::from_utf8_lossy(&failed.stderr).contains("acoustic_study"));
+    assert!(!output.exists());
+    assert!(!tmp.0.join("baseline.mid.partial").exists());
+    fs::write(&output, b"original").unwrap();
+    assert_eq!(cmd.output().unwrap().status.code(), Some(1));
+    assert_eq!(fs::read(&output).unwrap(), b"original");
+    assert_eq!(fs::read(&source).unwrap(), b"invalid");
+}

@@ -227,11 +227,32 @@ def verify_sampled_midi(case, corpus):
     return dict(verified=True, notes=len(actual), sha256=case["truth_midi_sha256"])
 
 
+def decay_fixture(path, rate, seconds, notes, damping):
+    """A second held-out synthetic family. Key-off is a change in decay
+    constant, not the instant of silence. No matching against model output
+    or fitted correction parameters when generating the audio.
+    """
+    samples = [0.] * round(seconds*rate)
+    for n in notes:
+        start, end = round(n["on"]*rate), round(n["off"]*rate)
+        hz = 440 * 2 ** ((n["pitch"] - 69)/12)
+        tail = min(len(samples), end + round(.25*rate))
+        for i in range(start, tail):
+            t = (i-start)/rate
+            release = max(0., (i-end)/rate)
+            env = min(1., t/.008) * math.exp(-1.6*t - damping*release)
+            value = sum(math.sin(2*math.pi*hz*k*t + .17*k)/k**1.7 for k in range(1,5))
+            samples[i] += .13 * n["velocity"]/80 * env * value
+    with path.open("xb") as stream, wave.open(stream, "wb") as out:
+        out.setparams((1,2,rate,0,"NONE","not compressed"))
+        out.writeframes(b"".join(struct.pack("<h", round(max(-1.,min(1.,x))*32767)) for x in samples))
+
+
 def create_corpus(work, suite):
     cases = [
         ("pitched-smoke", 16000, 1.5, [note(.2, .63, 60), note(.8, 1.28, 67)]),
     ]
-    if suite in ("sampled", "acoustic"):
+    if suite in ("sampled", "acoustic", "study"):
         cases = []
     if suite == "full":
         cases += [
@@ -246,24 +267,37 @@ def create_corpus(work, suite):
              [note(.12 + .37*i, .43 + .37*i, pitch)
               for i, pitch in enumerate((64, 64, 65, 67, 67, 65, 64, 62, 60, 60))]),
         ]
-    if suite in ("acoustic", "full"):
+    if suite in ("acoustic", "full", "study"):
         # The old fixtures retain their exact PCM identity. This additional
         # signal varies amplitude independently of pitch and timing; the
         # note velocity is the known generator parameter, not a recording.
         cases.append(("dynamics-16k", 16000, 4.1,
                       [note(.15 + .76*i, .55 + .76*i, 69, velocity=v)
                        for i, v in enumerate((80, 40, 120, 60, 100))]))
+    if suite in ("study", "full"):
+        cases += [
+            ("damped-22k", 22050, 3.4,
+             [note(.14,.64,64,velocity=56), note(.94,1.41,72,velocity=92),
+              note(1.70,2.15,60,velocity=76), note(2.45,2.94,67,velocity=108)]),
+            ("long-decay-16k", 16000, 3.4,
+             [note(.12,.57,60,velocity=72), note(.9,1.42,67,velocity=84),
+              note(1.74,2.19,76,velocity=96), note(2.5,2.96,64,velocity=60)]),
+        ]
     folder = work / "corpus"
     folder.mkdir()
     manifest = []
     for name, rate, duration, notes in cases:
         path = folder / (name + ".wav")
         dynamics = name == "dynamics-16k"
-        fixture(path, rate, duration, notes, dynamics=dynamics)
+        decay = {"damped-22k":18., "long-decay-16k":4.}.get(name)
+        if decay is None:
+            fixture(path, rate, duration, notes, dynamics=dynamics)
+        else:
+            decay_fixture(path, rate, duration, notes, decay)
         manifest.append(dict(id=name, file=path.name, source_sha256=digest(path), rate=rate,
                              seconds=duration, kind="synthetic", truth=notes,
-                             velocity_truth="linear-synthetic-amplitude" if dynamics else "annotation"))
-    if suite in ("sampled", "full", "acoustic"):
+                             velocity_truth="linear-synthetic-amplitude" if dynamics or decay is not None else "annotation"))
+    if suite in ("sampled", "full", "acoustic", "study"):
         manifest.append(sampled_case(folder))
     write_json(work / "evidence" / "corpus.json", manifest)
 
@@ -778,60 +812,116 @@ def validate_acoustic_result(baseline, alternate, receipt):
                 offset_changed=offset_changed, note_count=len(baseline))
 
 
-def compare_acoustic_case(work, case, host, env, baseline, baseline_status, baseline_diagnostics):
+STUDY_VARIANTS = ("v1", "velocity_only", "release_v2", "combined_v2")
+STUDY_CASES = ("dynamics-16k", "sampled-dusk", "damped-22k", "long-decay-16k",
+               "silence-48k", "mixed-44k")
+
+# Proven exact baseline and v1 identities from two independent M1.120
+# original-weight Linux runs. This is a regression guard for these exact
+# inputs, not an expected score for newly provided recordings.
+ACOUSTIC_REGRESSIONS = {
+    "9d0886ede4e7b6be7a81635eae757526b2987612154ae2f031a0825e4345cc36": (
+        "843f4fb34f0400a099039fa486443b59707ab17a6fa85b184d770f7e330bc9b3",
+        "f1322813a47c21f68564a27d5f5d544f55f4672cbe6f626f1121f75afeecb478"),
+    "6cda79156ecb187a7e163a6e9f68ff16fe1a2b947b1d42a8d95dc8d1acf47a7f": (
+        "85c9bb119fb53e054df0f4062a68a5fe6e80b5f2f52239a0b9f6e04d63d3cffd",
+        "a0b4152d25015e1df6c6311507ea27351bbf9aeec326dcc0af308e89721e313d"),
+}
+
+
+def study_receipts(lines):
+    result = {}
+    for line in lines:
+        if not line.startswith("{"):
+            continue
+        row = json.loads(line)
+        if "acoustic_study" not in row:
+            continue
+        name = row.pop("acoustic_study")
+        require(len(result) < len(STUDY_VARIANTS) and name == STUDY_VARIANTS[len(result)],
+                "Missing, duplicate or out-of-order acoustic study variant")
+        encoded = row.pop("midi_hex", None)
+        require(isinstance(encoded, str) and len(encoded) <= 1024*1024
+                and len(encoded)%2 == 0 and re.fullmatch(r"[0-9a-f]*", encoded),
+                "Invalid bounded native MIDI transport")
+        result[name] = (row, bytes.fromhex(encoded))
+    require(tuple(result) == STUDY_VARIANTS, "Incomplete acoustic study")
+    return result
+
+
+def dynamics_order(truth, predicted):
+    # Pairwise relative velocity order with ties counted separately.
+    # Bounded deterministic scoring, no inferred absolute key force.
+    pairs = [(truth[i]["velocity"], predicted[j]["velocity"])
+             for i,j in match_notes(truth, predicted)]
+    correct = reversed_count = ties = 0
+    for i, (a, b) in enumerate(pairs):
+        for c,d in pairs[:i]:
+            if a == c:
+                continue
+            if b == d:
+                ties += 1
+            elif (a > c) == (b > d):
+                correct += 1
+            else:
+                reversed_count += 1
+    total = correct + reversed_count + ties
+    return dict(comparable_pairs=total, correct=correct, reversed=reversed_count,
+                predicted_ties=ties, concordance=(correct+.5*ties)/total if total else None)
+
+
+def compare_acoustic_study(work, case, baseline, baseline_midi, trace_lines):
+    """One original inference, one harmonic analysis, four actual Rust
+    MIDI encodings. This isolates postprocessing from graph timing noise.
+    """
     evidence = work / "evidence"
     name = case["id"]
-    midi = evidence / (name + ".acoustic.mid")
-    selected = baseline_diagnostics["dense_kernel"]
-    require(selected in ("wide", "split"), "Missing baseline dense kernel")
-    # Force the same already verified kernel in the second process.
-    # The experiment never receives truth annotations as input.
-    ar, stdout = measured([host, "--dettato-native-acoustic", work / "models",
-                           work / "corpus" / case["file"], midi],
-                          evidence, name + ".acoustic", 900,
-                          dict(env, PIANINO_DETTATO_DENSE_KERNEL=selected))
-    require(ar["exit_code"] in (0, 3) and ar["peak_rss_kib"] is not None, "Acoustic run failed")
-    status = json.loads(stdout.strip())
-    require(status["engine"] == "dettato-native-acoustic"
-            and status["status"] == baseline_status["status"]
-            and status["notes"] == len(baseline), "Wrong acoustic completion receipt")
-    if ar["exit_code"] == 3:
-        require(not midi.exists() and not baseline, "Acoustic silence produced MIDI")
-        alternate = []
-    else:
-        require(status["source_rate"] == case["rate"] and status["segments"] == 1 and midi.is_file(),
-                "Wrong acoustic source clock")
-        alternate = midi_events(midi, case["seconds"])
-    path = evidence / (name + ".acoustic.stderr.txt")
-    diagnostics = native_diagnostics(path)
-    require(diagnostics["worker_cap"] == baseline_diagnostics["worker_cap"]
-            and diagnostics["dense_kernel"] == selected and diagnostics["kernel_mode"] == "forced",
-            "Acoustic benchmark changed CPU dispatch")
-    receipts = [row for line in path.read_text(encoding="utf-8").splitlines() if line.startswith("{")
-                for row in [json.loads(line)] if "acoustic_receipt" in row]
-    require(len(receipts) == 1, "Missing or duplicated acoustic receipt")
-    structural = validate_acoustic_result(baseline, alternate, receipts[0])
     truth = [row for row in case["truth"] if not row["drum"]]
-    before = compare(truth, [row for row in baseline if not row["drum"]])
-    after = compare(truth, [row for row in alternate if not row["drum"]])
-    # Non-regression is informative, not promotion. No weaker parity gate
-    # or hard-coded expected score for the experimental algorithm.
-    improves = after["offset_f1"] > before["offset_f1"] or (
-        after["velocity_mae"] is not None and before["velocity_mae"] is not None
-        and after["velocity_mae"] < before["velocity_mae"])
-    nonregression = (after["onset_f1"] == before["onset_f1"]
-                     and after["offset_f1"] >= before["offset_f1"]
-                     and (after["velocity_mae"] is None or
-                          before["velocity_mae"] is not None and after["velocity_mae"] <= before["velocity_mae"]))
-    result = dict(schema="pianino-dettato-acoustic-comparison-v1", source_sha256=case["source_sha256"],
-                  native=ar, receipt=receipts[0], structural=structural,
-                  baseline_truth=before, acoustic_truth=after,
-                  quality_nonregression=nonregression, quality_improves=improves and nonregression,
-                  absolute_velocity_recovered=False, release_accepted=False,
-                  midi_sha256=digest(midi) if midi.exists() else None)
-    write_json(evidence / (name + ".acoustic-events.json"), alternate)
-    write_json(evidence / (name + ".acoustic-comparison.json"), result)
-    print("M1_DETTATO_ACOUSTIC_CASE", json.dumps(result, allow_nan=False), flush=True)
+    pitched = [row for row in baseline if not row["drum"]]
+    before = compare(truth, pitched)
+    before["relative_dynamics"] = dynamics_order(truth, pitched)
+    result = dict(schema="pianino-dettato-acoustic-study-v2", source_sha256=case["source_sha256"],
+                  shared_native_inference=True, baseline_truth=before, variants={},
+                  absolute_velocity_recovered=False, release_accepted=False)
+    receipts = study_receipts(trace_lines)
+    for variant, (receipt, data) in receipts.items():
+        midi = evidence / (name+"."+variant+".mid")
+        if data:
+            require(data.startswith(b"MThd") and baseline, "Invalid variant MIDI")
+            with midi.open("xb") as out:
+                out.write(data)
+            alternate = midi_events(midi, case["seconds"])
+        else:
+            require(not baseline, "Nonempty baseline lost its MIDI")
+            alternate = []
+        structural = validate_acoustic_result(baseline, alternate, receipt)
+        if variant == "velocity_only":
+            require(structural["offset_changed"] == 0, "Velocity-only variant changed offsets")
+        if variant == "release_v2":
+            require(structural["velocity_changed"] == 0, "Release-only variant changed velocity")
+        after_rows = [row for row in alternate if not row["drum"]]
+        after = compare(truth, after_rows)
+        after["relative_dynamics"] = dynamics_order(truth, after_rows)
+        nonregression = (after["onset_f1"] == before["onset_f1"]
+                         and after["offset_f1"] >= before["offset_f1"]
+                         and (after["velocity_mae"] is None or
+                              before["velocity_mae"] is not None and after["velocity_mae"] <= before["velocity_mae"]))
+        improves = after["offset_f1"] > before["offset_f1"] or (
+            after["velocity_mae"] is not None and before["velocity_mae"] is not None
+            and after["velocity_mae"] < before["velocity_mae"])
+        result["variants"][variant] = dict(receipt=receipt, structural=structural,
+            truth=after, quality_nonregression=nonregression,
+            quality_improves=improves and nonregression,
+            midi_sha256=digest(midi) if data else None)
+        write_json(evidence / (name+"."+variant+"-events.json"), alternate)
+    pinned = ACOUSTIC_REGRESSIONS.get(case["source_sha256"])
+    if pinned is not None:
+        require(digest(baseline_midi) == pinned[0]
+                and result["variants"]["v1"]["midi_sha256"] == pinned[1],
+                "M1.120 known baseline/v1 exact MIDI regression")
+    result["prior_exact_regression_verified"] = pinned is not None
+    write_json(evidence / (name+".acoustic-study.json"), result)
+    print("M1_DETTATO_ACOUSTIC_STUDY", json.dumps(result, allow_nan=False), flush=True)
     return result
 
 
@@ -857,7 +947,9 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
                           "--work", work, "--source", source, "--case", name],
                          evidence, name + ".reference", 300, env)
         midi = evidence / (name + ".native.mid")
-        nr, stdout = measured([host, "--dettato-native-trace", work / "models", wav, midi],
+        study = compare_acoustic and name in STUDY_CASES
+        native_flag = "--dettato-native-acoustic-study" if study else "--dettato-native-trace"
+        nr, stdout = measured([host, native_flag, work / "models", wav, midi],
                               evidence, name + ".native", 900, env)
         row = dict(case=name, source_sha256=case["source_sha256"], kind=case["kind"],
                    source_seconds=case["seconds"], reference=rr, native=nr)
@@ -938,9 +1030,9 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
             reference = read_json(evidence / (name + ".reference.json"))
             require(reference["input_sha256"] == case["source_sha256"], "Reference input mismatch")
             write_json(evidence / (name + ".native-events.json"), predicted)
-            if compare_acoustic and name in ("dynamics-16k", "sampled-dusk", "silence-48k"):
-                row["acoustic_experiment"] = compare_acoustic_case(
-                    work, case, host, env, predicted, status, row["native_diagnostics"])
+            if study:
+                row["acoustic_study"] = compare_acoustic_study(
+                    work, case, predicted, midi, trace_lines)
             attribution = truth_attribution(case["truth"], reference["notes"], predicted)
             attribution["source_sha256"] = case["source_sha256"]
             attribution["case"] = name
@@ -1061,6 +1153,19 @@ def self_test():
             pass
         else:
             raise AssertionError("Accepted acoustic identity or bounds violation")
+    assert dynamics_order([note(.1,.2,60,velocity=30),note(.3,.4,60,velocity=90)],
+                          [note(.1,.2,60,velocity=20),note(.3,.4,60,velocity=100)])["concordance"] == 1.
+    assert dynamics_order([note(.1,.2,60,velocity=30),note(.3,.4,60,velocity=90)],
+                          [note(.1,.2,60,velocity=80),note(.3,.4,60,velocity=80)])["concordance"] == .5
+    lines = [json.dumps(dict(receipt, acoustic_study=name, midi_hex="4d546864")) for name in STUDY_VARIANTS]
+    assert study_receipts(lines)["v1"][1] == b"MThd"
+    for bad in (lines[:-1], lines+[lines[0]], [lines[0].replace("4d546864","zz")]+lines[1:]):
+        try:
+            study_receipts(bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Accepted incomplete or invalid acoustic transport")
     assert len(list(pinned_files())) == 8
     assert sum(row[3] for row in pinned_files()) == 112763490
     # Cross-check every pinned value against the Rust source, before a network request.
@@ -1084,7 +1189,7 @@ def main():
     p.add_argument("--work", type=Path)
     p.add_argument("--host", type=Path)
     p.add_argument("--source", type=Path)
-    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic"), default="smoke")
+    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study"), default="smoke")
     p.add_argument("--case")
     p.add_argument("--compare-workers", action="store_true")
     p.add_argument("--compare-kernel", action="store_true")
