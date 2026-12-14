@@ -243,8 +243,90 @@ pub struct Attention {
     pitch_lanes: usize,
 }
 
-fn rope(row: &mut [f32], pos: usize) {
-    rope_position(row, pos as f32);
+// The time positions are shared across pitch lanes and heads.
+struct RopeTable {
+    half: usize,
+    angles: Vec<(f32, f32)>,
+}
+
+impl RopeTable {
+    fn new(len: usize, width: usize, stop: &AtomicBool) -> Result<Self, String> {
+        let half = width / 2;
+        let mut angles = Vec::with_capacity(len * half);
+        for pos in 0..len {
+            check(stop)?;
+            for i in 0..half {
+                let freq = 1. / 10_000f32.powf(i as f32 / half as f32);
+                angles.push((pos as f32 * freq).sin_cos());
+            }
+        }
+        Ok(Self { half, angles })
+    }
+
+    fn apply(&self, row: &mut [f32], pos: usize) {
+        debug_assert_eq!(row.len() / 2, self.half);
+        for (i, &(s, c)) in self.angles[pos * self.half..(pos + 1) * self.half]
+            .iter()
+            .enumerate()
+        {
+            let (a, b) = (row[i], row[self.half + i]);
+            row[i] = a * c - b * s;
+            row[self.half + i] = a * s + b * c;
+        }
+    }
+}
+
+/// K uses independent key blocks while retaining feature summation order.
+/// Storage is O(sequence * channels), not an N x N attention matrix.
+fn pack_keys(
+    qkv: &[f32],
+    keys: &mut [f32],
+    n: usize,
+    c: usize,
+    heads: usize,
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    check(stop)?;
+    if heads == 0 || c == 0 || c % heads != 0 || n == 0
+        || qkv.len() != n * 3 * c || keys.len() != n * c
+    {
+        return Err(INVALID.into());
+    }
+    let d = c / heads;
+    for h in 0..heads {
+        for first in (0..n).step_by(packed::WIDTH) {
+            check(stop)?;
+            let count = packed::WIDTH.min(n - first);
+            let base = h * n * d + first * d;
+            for feature in 0..d {
+                for j in 0..count {
+                    keys[base + feature * count + j] =
+                        qkv[(first + j) * 3 * c + c + h * d + feature];
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn key_scores(
+    query: &[f32],
+    keys: &[f32],
+    scores: &mut [f32],
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    check(stop)?;
+    let d = query.len();
+    if d == 0 || scores.is_empty() || d.checked_mul(scores.len()) != Some(keys.len()) {
+        return Err(INVALID.into());
+    }
+    scores.fill(0.);
+    for (block, dst) in scores.chunks_mut(packed::WIDTH).enumerate() {
+        check(stop)?;
+        let start = block * packed::WIDTH * d;
+        packed::add(dst, query, &keys[start..start + dst.len() * d]);
+    }
+    Ok(())
 }
 
 fn rope_position(row: &mut [f32], pos: f32) {
@@ -347,42 +429,46 @@ impl Attention {
         }
         let d = c / self.heads;
         let scale = (d as f32).sqrt().recip();
+        let rope = if self.axis == Axis::Time {
+            Some(RopeTable::new(len, d, stop)?)
+        } else {
+            None
+        };
         let mut groups = x.sequences(self.axis == Axis::Time);
         parallel::blocks(&mut groups, 1, workers, |_, groups| {
             let mut qkv = vec![0.; len * 3 * c];
-            let mut normalized = vec![0.; c];
+            let mut keys = vec![0.; len * c];
+            let mut normalized = vec![0.; len * c];
             let mut scores = vec![0.; len];
-            let mut joined = vec![0.; c];
-            let mut out = vec![0.; c];
+            let mut joined = vec![0.; len * c];
             for sequence in groups {
                 for (i, source) in sequence.iter().enumerate() {
-                    self.norm.apply(source, &mut normalized)?;
-                    let row = &mut qkv[i * 3 * c..(i + 1) * 3 * c];
-                    self.qkv.apply(&normalized, row, stop)?;
-                    if self.axis == Axis::Time {
+                    check(stop)?;
+                    self.norm.apply(source, &mut normalized[i * c..(i + 1) * c])?;
+                }
+                self.qkv.apply_rows(&normalized, &mut qkv, stop)?;
+                if let Some(rope) = &rope {
+                    for (i, row) in qkv.chunks_exact_mut(3 * c).enumerate() {
+                        check(stop)?;
                         for h in 0..self.heads {
                             let k = h * d;
-                            rope(&mut row[k..k + d], i);
-                            rope(&mut row[c + k..c + k + d], i);
+                            rope.apply(&mut row[k..k + d], i);
+                            rope.apply(&mut row[c + k..c + k + d], i);
                         }
                     }
                 }
-                // Q, K, V for the entire sequence are immutable from here.
-                // Applying residuals to x cannot change later query scores.
-                for (i, destination) in sequence.iter_mut().enumerate() {
+                pack_keys(&qkv, &mut keys, len, c, self.heads, stop)?;
+                // Immutable Q/K/V, bounded independent output projections.
+                for (i, destination) in joined.chunks_exact_mut(c).enumerate() {
                     check(stop)?;
                     for h in 0..self.heads {
                         let k = h * d;
                         let q = &qkv[i * 3 * c + k..i * 3 * c + k + d];
+                        let start = h * len * d;
+                        key_scores(q, &keys[start..start + len * d], &mut scores, stop)?;
                         let mut max = f32::NEG_INFINITY;
                         for (j, score) in scores.iter_mut().enumerate() {
-                            let start = j * 3 * c + c + k;
-                            let mut s = q
-                                .iter()
-                                .zip(&qkv[start..start + d])
-                                .map(|(&a, &b)| a * b)
-                                .sum::<f32>()
-                                * scale;
+                            let mut s = *score * scale;
                             if self.axis == Axis::Pitch {
                                 s += self.bias[h * (2 * self.pitch_lanes - 1)
                                     + (j + self.pitch_lanes - 1 - i)];
@@ -398,18 +484,23 @@ impl Attention {
                             *s = (*s - max).exp();
                             total += *s;
                         }
-                        let dst = &mut joined[k..k + d];
+                        let dst = &mut destination[k..k + d];
                         dst.fill(0.);
                         for (j, &s) in scores.iter().enumerate() {
                             let start = j * 3 * c + 2 * c + k;
+                            let weight = s / total;
                             for (a, &b) in dst.iter_mut().zip(&qkv[start..start + d]) {
-                                *a += (s / total) * b;
+                                *a += weight * b;
                             }
                         }
                     }
-                    self.output.apply(&joined, &mut out, stop)?;
-                    for (i, (dst, &v)) in destination.iter_mut().zip(&out).enumerate() {
-                        *dst += v * self.gamma[i];
+                }
+                // The normalization buffer can hold the projected output.
+                self.output.apply_rows(&joined, &mut normalized, stop)?;
+                for (destination, out) in sequence.iter_mut().zip(normalized.chunks_exact(c)) {
+                    check(stop)?;
+                    for ((dst, &v), &gamma) in destination.iter_mut().zip(out).zip(&self.gamma) {
+                        *dst += v * gamma;
                     }
                 }
             }
@@ -857,7 +948,6 @@ impl LaneGru {
         parallel::blocks(&mut lanes, 1, workers, |_, lanes| {
             let mut normalized = vec![0.; time * c];
             let mut joined = vec![0.; time * 2 * h];
-            let mut out = vec![0.; c];
             for lane in lanes {
                 check(stop)?;
                 for (t, source) in lane.iter().enumerate() {
@@ -866,10 +956,10 @@ impl LaneGru {
                 }
                 self.forward.run(&normalized, &mut joined, false, stop)?;
                 self.backward.run(&normalized, &mut joined, true, stop)?;
-                for (t, destination) in lane.iter_mut().enumerate() {
-                    self.output
-                        .apply(&joined[t * 2 * h..(t + 1) * 2 * h], &mut out, stop)?;
-                    for (dst, &v) in destination.iter_mut().zip(&out) {
+                self.output.apply_rows(&joined, &mut normalized, stop)?;
+                for (destination, out) in lane.iter_mut().zip(normalized.chunks_exact(c)) {
+                    check(stop)?;
+                    for (dst, &v) in destination.iter_mut().zip(out) {
                         *dst += v;
                     }
                 }

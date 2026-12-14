@@ -214,3 +214,37 @@ fn independent_attention_axes_and_gru_are_bit_exact_across_worker_counts() {
         crate::CANCELLED
     );
 }
+
+#[test]
+fn packed_attention_keys_and_cached_rotations_match_scalar_bits() {
+    let stop = AtomicBool::new(false);
+    for (n, c, heads) in [(1, 2, 2), (7, 6, 2), (19, 24, 3), (33, 46, 2)] {
+        let d = c / heads;
+        let qkv = vals(n * 3 * c, 17);
+        let mut keys = vec![0.; n * c];
+        pack_keys(&qkv, &mut keys, n, c, heads, &stop).unwrap();
+        let rope = RopeTable::new(n, d, &stop).unwrap();
+        let mut scores = vec![0.; n];
+        for i in 0..n {
+            for h in 0..heads {
+                let q = &qkv[i * 3 * c + h * d..i * 3 * c + (h + 1) * d];
+                key_scores(q, &keys[h * n * d..(h + 1) * n * d], &mut scores, &stop).unwrap();
+                for (j, &score) in scores.iter().enumerate() {
+                    let start = j * 3 * c + c + h * d;
+                    let expected = q.iter().zip(&qkv[start..start + d]).map(|(&a, &b)| a * b).sum::<f32>();
+                    assert_eq!(expected.to_bits(), score.to_bits());
+                }
+                let mut a = q.to_vec();
+                let mut b = a.clone();
+                rope_position(&mut a, i as f32);
+                rope.apply(&mut b, i);
+                assert!(a.iter().zip(&b).all(|(a, b)| a.to_bits() == b.to_bits()));
+            }
+        }
+    }
+    stop.store(true, Ordering::Release);
+    assert_eq!(
+        key_scores(&[1.], &[1.], &mut [0.], &stop).unwrap_err(),
+        crate::CANCELLED
+    );
+}
