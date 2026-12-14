@@ -162,8 +162,7 @@ impl Engine {
     ) -> Result<(ResultSong, instrument_study::Study), String> {
         let rate = source.rate();
         let samples = source.frames();
-        if samples <= 16 * rate as usize
-            || samples > instrument_study::MAX_SECONDS * rate as usize
+        if samples <= 16 * rate as usize || samples > instrument_study::MAX_SECONDS * rate as usize
         {
             return Err("Диагностика инструментов принимает запись от 16 до 128 секунд".into());
         }

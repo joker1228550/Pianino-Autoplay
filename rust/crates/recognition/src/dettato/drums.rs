@@ -348,7 +348,12 @@ impl Ensemble {
                 }
                 let row = hit(frame, lane + 41, self.timpani[frame][lane].clamp(0.3, 1.));
                 if let Some(candidates) = filtered.as_deref_mut() {
-                    retain_peak(candidates, row, self.timpani[frame][lane], self.config.timpani);
+                    retain_peak(
+                        candidates,
+                        row,
+                        self.timpani[frame][lane],
+                        self.config.timpani,
+                    );
                 }
                 hits.push(row);
             }
@@ -591,8 +596,16 @@ mod tests {
         assert!(!study.filtered[1].iter().any(|n| n[2] == 29.));
         assert!(study.filtered[2].iter().any(|n| n[2] == 30.));
         assert!(study.filtered[0].iter().all(|n| baseline.contains(n)));
-        assert!(study.filtered[1].iter().all(|n| study.filtered[0].contains(n)));
-        assert!(study.filtered[2].iter().all(|n| study.filtered[1].contains(n)));
+        assert!(
+            study.filtered[1]
+                .iter()
+                .all(|n| study.filtered[0].contains(n))
+        );
+        assert!(
+            study.filtered[2]
+                .iter()
+                .all(|n| study.filtered[1].contains(n))
+        );
     }
 
     #[test]

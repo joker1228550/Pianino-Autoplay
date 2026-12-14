@@ -5,14 +5,37 @@
 use super::{
     INVALID, check,
     half::{pack, unpack},
-    lane::Grid,
+    lane::Grid, parallel,
     transcriber::{self, FRAMES},
 };
-use std::sync::atomic::AtomicBool;
+use std::sync::{OnceLock, atomic::AtomicBool};
 
 const LANES: usize = 88;
 const MAX_CHANNELS: usize = 512;
 const MAX_BYTES: usize = 384 * 1024 * 1024;
+
+pub(super) fn fused_taps() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_TAP_FUSED").as_deref() != Ok("0"))
+}
+
+// Both accumulators use the same rounded weighted hidden value. Preserve
+// all binary16 conversion boundaries and each window's accumulation order.
+fn add_pair(all: &mut [u16], alternate: &mut [u16], values: &[f32], weight: f32) -> Result<(), String> {
+    for ((a, b), &v) in all.iter_mut().zip(alternate).zip(values) {
+        let weighted = unpack(pack(v * weight)?);
+        *a = pack(unpack(*a) + weighted)?;
+        *b = pack(unpack(*b) + weighted)?;
+    }
+    Ok(())
+}
+
+fn add_row(dst: &mut [u16], values: &[f32], weight: f32) -> Result<(), String> {
+    for (v, &source) in dst.iter_mut().zip(values) {
+        *v = pack(unpack(*v) + unpack(pack(source * weight)?))?;
+    }
+    Ok(())
+}
 
 #[derive(Debug)]
 pub struct Tap {
@@ -82,10 +105,7 @@ impl Tap {
             .chunks_exact_mut(c)
             .enumerate()
         {
-            for (dst, &v) in row.iter_mut().zip(src.row(local, p)) {
-                let weighted = pack(v * weight)?;
-                *dst = pack(unpack(*dst) + unpack(weighted))?;
-            }
+            add_row(row, src.row(local, p), weight)?;
         }
         Ok(())
     }
@@ -151,6 +171,19 @@ impl Collector {
         hidden: &Grid,
         stop: &AtomicBool,
     ) -> Result<(), String> {
+        let work = FRAMES * LANES * self.result.hidden.channels * 4;
+        let workers = fused_taps().then(|| parallel::workers(FRAMES, work));
+        self.observe_mode(start, stem, hidden, workers, stop)
+    }
+
+    fn observe_mode(
+        &mut self,
+        start: usize,
+        stem: &Grid,
+        hidden: &Grid,
+        workers: Option<usize>,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
         check(stop)?;
         let channels = self.result.hidden.channels;
         if start != self.next_start
@@ -162,6 +195,22 @@ impl Collector {
         {
             return Err(INVALID.into());
         }
+        if let Some(workers) = workers {
+            self.observe_fused(start, stem, hidden, workers, stop)?;
+        } else {
+            self.observe_scalar(start, stem, hidden, stop)?;
+        }
+        self.next_start += transcriber::STEP;
+        Ok(())
+    }
+
+    fn observe_scalar(
+        &mut self,
+        start: usize,
+        stem: &Grid,
+        hidden: &Grid,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
         let alternate = transcriber::alternate_window(start);
         for (local, &weight) in self.weights.iter().enumerate() {
             let Some(frame) = transcriber::frame_index(start, local, self.all_sum.len()) else {
@@ -179,8 +228,78 @@ impl Collector {
                 self.alternate_sum[frame] += weight;
             }
         }
-        self.next_start += transcriber::STEP;
         Ok(())
+    }
+
+    fn observe_fused(
+        &mut self,
+        start: usize,
+        stem: &Grid,
+        hidden: &Grid,
+        workers: usize,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        // A window contributes to one contiguous intersection with the
+        // real frame clock. Do not allocate or process padded output frames.
+        let first_local = (FRAMES / 2).saturating_sub(start / 320);
+        let Some(first) = transcriber::frame_index(start, first_local, self.all_sum.len()) else {
+            return Ok(());
+        };
+        let count = (FRAMES - first_local).min(self.all_sum.len() - first);
+        if count == 0 {
+            return Ok(());
+        }
+        let c = self.result.hidden.channels;
+        let stride = LANES * c;
+        let range = first * stride..(first + count) * stride;
+        let weights = &self.weights[first_local..first_local + count];
+        let alternate = transcriber::alternate_window(start);
+        if alternate {
+            // Borrow only disjoint per-frame slices from the existing
+            // three buffers. No additional feature grid or worker nesting.
+            let mut frames = self.result.hidden.data[range.clone()]
+                .chunks_exact_mut(stride)
+                .zip(self.result.alternate_hidden.data[range.clone()].chunks_exact_mut(stride))
+                .zip(self.result.alternate_stem.data[range].chunks_exact_mut(stride))
+                .collect::<Vec<_>>();
+            parallel::blocks(&mut frames, 1, workers, |offset, frames| {
+                for (i, ((all, alt), stem_dst)) in frames.iter_mut().enumerate() {
+                    check(stop)?;
+                    let local = first_local + offset + i;
+                    let weight = weights[offset + i];
+                    for (p, ((a, b), s)) in all
+                        .chunks_exact_mut(c)
+                        .zip(alt.chunks_exact_mut(c))
+                        .zip(stem_dst.chunks_exact_mut(c))
+                        .enumerate()
+                    {
+                        add_pair(a, b, hidden.row(local, p), weight)?;
+                        add_row(s, stem.row(local, p), weight)?;
+                    }
+                }
+                Ok(())
+            })?;
+        } else {
+            parallel::blocks(&mut self.result.hidden.data[range], stride, workers, |offset, rows| {
+                for (i, frame) in rows.chunks_exact_mut(stride).enumerate() {
+                    check(stop)?;
+                    let local = first_local + offset + i;
+                    let weight = weights[offset + i];
+                    for (p, dst) in frame.chunks_exact_mut(c).enumerate() {
+                        add_row(dst, hidden.row(local, p), weight)?;
+                    }
+                }
+                Ok(())
+            })?;
+        }
+        // Keep the original chronological f32 weight accumulation.
+        for (i, &weight) in weights.iter().enumerate() {
+            self.all_sum[first + i] += weight;
+            if alternate {
+                self.alternate_sum[first + i] += weight;
+            }
+        }
+        check(stop)
     }
 
     pub(super) fn finish(mut self, stop: &AtomicBool) -> Result<Averaged, String> {
@@ -256,6 +375,53 @@ mod tests {
             hash(&got.alternate_stem),
             "0f23288fae0ef87f9e87a11fa60cca5d639642bd8e47c94757d42820e8ffda9f"
         );
+    }
+
+    #[test]
+    fn fused_taps_match_scalar_for_partial_windows_and_worker_counts() {
+        let stop = AtomicBool::new(false);
+        for samples in [1, 101000, 400000] {
+            let mut scalar = Collector::new(samples, 3, &stop).unwrap();
+            let mut fused = [1, 2, 4].map(|_| Collector::new(samples, 3, &stop).unwrap());
+            for (j, start) in transcriber::starts(samples).enumerate() {
+                let stem = grid(j, true, &stop);
+                let hidden = grid(j, false, &stop);
+                scalar.observe_mode(start, &stem, &hidden, None, &stop).unwrap();
+                for (c, workers) in fused.iter_mut().zip([1, 2, 4]) {
+                    c.observe_mode(start, &stem, &hidden, Some(workers), &stop).unwrap();
+                }
+            }
+            let reference = scalar.finish(&stop).unwrap();
+            for c in fused {
+                let result = c.finish(&stop).unwrap();
+                assert_eq!(result.hidden.data, reference.hidden.data);
+                assert_eq!(result.alternate_hidden.data, reference.alternate_hidden.data);
+                assert_eq!(result.alternate_stem.data, reference.alternate_stem.data);
+            }
+        }
+        let mut c = Collector::new(16000, 3, &stop).unwrap();
+        let stem = grid(0, true, &stop);
+        let hidden = grid(0, false, &stop);
+        stop.store(true, std::sync::atomic::Ordering::Release);
+        assert_eq!(
+            c.observe_mode(0, &stem, &hidden, Some(4), &stop).unwrap_err(),
+            crate::CANCELLED
+        );
+    }
+
+    #[test]
+    fn fused_row_preserves_signed_zero_rounding_and_overflow_checks() {
+        let mut all = [0x8000, 0x3c00, 0x0001, 0x3c01];
+        let mut alt = [0, 0xbc00, 0x8001, 0x3c00];
+        let values = [-0., 1. / 2048., 2f32.powi(-25), 3. / 2048.];
+        let mut old_all = all;
+        let mut old_alt = alt;
+        add_row(&mut old_all, &values, 1.).unwrap();
+        add_row(&mut old_alt, &values, 1.).unwrap();
+        add_pair(&mut all, &mut alt, &values, 1.).unwrap();
+        assert_eq!(all, old_all);
+        assert_eq!(alt, old_alt);
+        assert!(add_pair(&mut [0], &mut [0], &[f32::NAN], 1.).is_err());
     }
 
     #[test]

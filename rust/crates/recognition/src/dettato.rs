@@ -29,8 +29,8 @@ mod grouper_lane;
 pub mod grouper_model;
 pub mod grouper_predictions;
 mod half;
-pub mod instruments;
 pub mod instrument_study;
+pub mod instruments;
 pub mod lane;
 pub mod network;
 mod nn;
@@ -77,6 +77,11 @@ pub fn cpu_lane_fused() -> bool {
 /// Exact bounded note-token panels for the grouper.
 pub fn cpu_note_panel() -> bool {
     sequence::note_panel()
+}
+
+/// Fused, bounded, exact hidden-tap accumulation.
+pub fn cpu_tap_fused() -> bool {
+    taps::fused_taps()
 }
 
 /// CPU dispatch receipt: measured medians are the sum of the two

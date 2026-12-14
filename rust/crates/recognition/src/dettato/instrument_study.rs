@@ -52,11 +52,7 @@ fn ticks(t: f64) -> u32 {
     (t * 9600.).round_ties_even() as u32
 }
 
-fn source_note(
-    chunk: &Chunk,
-    row: &[f64; 4],
-    rate: usize,
-) -> Option<(f64, f64, u8)> {
+fn source_note(chunk: &Chunk, row: &[f64; 4], rate: usize) -> Option<(f64, f64, u8)> {
     let left = chunk.context.start as f64 / rate as f64;
     let right = chunk.context.end as f64 / rate as f64;
     let on = (left + row[0]).max(0.);
@@ -67,7 +63,7 @@ fn source_note(
         && (1.0..=127.).contains(&row[3])
         && on < off
         && ticks(on) < ticks(off))
-        .then_some((on, off, row[2] as u8))
+    .then_some((on, off, row[2] as u8))
 }
 
 fn anchors(
@@ -113,10 +109,9 @@ fn links(
     rate: usize,
     stop: &AtomicBool,
 ) -> Result<Vec<(usize, usize)>, String> {
-    let from = left.chunk.context.start.max(right.chunk.context.start) as f64 / rate as f64
-        + EDGE_MARGIN;
-    let to = left.chunk.context.end.min(right.chunk.context.end) as f64 / rate as f64
-        - EDGE_MARGIN;
+    let from =
+        left.chunk.context.start.max(right.chunk.context.start) as f64 / rate as f64 + EDGE_MARGIN;
+    let to = left.chunk.context.end.min(right.chunk.context.end) as f64 / rate as f64 - EDGE_MARGIN;
     if from >= to {
         return Ok(Vec::new());
     }
@@ -134,10 +129,9 @@ fn links(
             };
             // Reject even same-track repeated attacks if the inverse
             // correspondence is not unique. Do not use GM as a link key.
-            if unique(rows, matched.on).is_some_and(|x| x.on.to_bits() == row.on.to_bits()
-                && x.track == row.track)
-                && ((row.off - matched.off).abs() <= 0.15
-                    || row.off >= to && matched.off >= to)
+            if unique(rows, matched.on)
+                .is_some_and(|x| x.on.to_bits() == row.on.to_bits() && x.track == row.track)
+                && ((row.off - matched.off).abs() <= 0.15 || row.off >= to && matched.off >= to)
             {
                 *counts.entry((row.track, matched.track)).or_default() += 1;
             }
@@ -157,17 +151,17 @@ fn links(
         .collect())
 }
 
-fn owned(
-    ctx: &ContextObservation,
-    track: &TrackObservation,
-    rate: usize,
-) -> Vec<Identity> {
+fn owned(ctx: &ContextObservation, track: &TrackObservation, rate: usize) -> Vec<Identity> {
     let start = ctx.chunk.core.start as f64 / rate as f64;
     let end = ctx.chunk.core.end as f64 / rate as f64;
-    track.notes.iter().filter_map(|row| {
-        let (on, _, pitch) = source_note(&ctx.chunk, row, rate)?;
-        (on >= start && on < end).then_some((track.program, pitch, ticks(on)))
-    }).collect()
+    track
+        .notes
+        .iter()
+        .filter_map(|row| {
+            let (on, _, pitch) = source_note(&ctx.chunk, row, rate)?;
+            (on >= start && on < end).then_some((track.program, pitch, ticks(on)))
+        })
+        .collect()
 }
 
 fn pooled_label(
@@ -200,14 +194,17 @@ fn pooled_label(
     let winner = select(&log, expected_credit)?.index;
     let score = |i: usize| {
         if expected_credit {
-            mass.iter().enumerate().map(|(j, &p)| {
-                p / total * instruments::credit(i, j).unwrap()
-            }).sum::<f64>()
+            mass.iter()
+                .enumerate()
+                .map(|(j, &p)| p / total * instruments::credit(i, j).unwrap())
+                .sum::<f64>()
         } else {
             mass[i] / total
         }
     };
-    let other = (0..COUNT).filter(|&i| i != winner).map(score)
+    let other = (0..COUNT)
+        .filter(|&i| i != winner)
+        .map(score)
         .fold(f64::NEG_INFINITY, f64::max);
     // An experimental abstention rule, not a trained threshold.
     Ok((score(winner) - other >= LABEL_MARGIN).then_some(winner))
@@ -217,9 +214,20 @@ fn pooled_label(
 // otherwise valid overlapping same-pitch MIDI notes ambiguous. Reject
 // the entire hypothesis if it would create any such new overlap.
 fn collision(song: &Stitched, proposed: &[u8], stop: &AtomicBool) -> Result<bool, String> {
-    let mut intervals: Vec<_> = song.notes.iter().zip(proposed)
+    let mut intervals: Vec<_> = song
+        .notes
+        .iter()
+        .zip(proposed)
         .filter(|(n, _)| !n.drum)
-        .map(|(n, &p)| (p, n.note.pitch, ticks(n.note.start), ticks(n.note.end), n.program))
+        .map(|(n, &p)| {
+            (
+                p,
+                n.note.pitch,
+                ticks(n.note.start),
+                ticks(n.note.end),
+                n.program,
+            )
+        })
         .collect();
     intervals.sort_unstable();
     let mut pair = None;
@@ -230,7 +238,11 @@ fn collision(song: &Stitched, proposed: &[u8], stop: &AtomicBool) -> Result<bool
             pair = Some((program, pitch));
             ends.fill(0);
         }
-        if ends.iter().enumerate().any(|(p, &end)| p != usize::from(original) && end > on) {
+        if ends
+            .iter()
+            .enumerate()
+            .any(|(p, &end)| p != usize::from(original) && end > on)
+        {
             return Ok(true);
         }
         ends[usize::from(original)] = ends[usize::from(original)].max(off);
@@ -280,7 +292,13 @@ pub(super) fn reconcile(
     let mut parent: Vec<_> = (0..views.len()).collect();
     let mut linked_edges = 0;
     for i in 1..contexts.len() {
-        for (a, b) in links(&contexts[i-1], &contexts[i], [bases[i-1], bases[i]], rate, stop)? {
+        for (a, b) in links(
+            &contexts[i - 1],
+            &contexts[i],
+            [bases[i - 1], bases[i]],
+            rate,
+            stop,
+        )? {
             parent[b] = parent[a];
             linked_edges += 1;
         }
@@ -294,7 +312,10 @@ pub(super) fn reconcile(
         check(stop)?;
         if !event.drum {
             let key = (event.program, event.note.pitch, ticks(event.note.start));
-            index.entry(key).and_modify(|v| *v = None).or_insert(Some(i));
+            index
+                .entry(key)
+                .and_modify(|v| *v = None)
+                .or_insert(Some(i));
         }
     }
     let mut target: Vec<_> = song.notes.iter().map(|n| n.program).collect();
@@ -311,7 +332,10 @@ pub(super) fn reconcile(
     for group in components.values().filter(|g| g.len() >= 2) {
         check(stop)?;
         result.linked_components += 1;
-        if group.iter().all(|&i| views[i].program == views[group[0]].program) {
+        if group
+            .iter()
+            .all(|&i| views[i].program == views[group[0]].program)
+        {
             continue;
         }
         let mut ids = BTreeSet::new();
@@ -369,7 +393,9 @@ pub(super) fn reconcile(
     }
     if result.changed_notes > 0 {
         result.song.notes.sort_by(|a, b| {
-            a.note.start.total_cmp(&b.note.start)
+            a.note
+                .start
+                .total_cmp(&b.note.start)
                 .then(a.program.cmp(&b.program))
                 .then(a.note.pitch.cmp(&b.note.pitch))
                 .then(a.note.end.total_cmp(&b.note.end))
@@ -387,60 +413,110 @@ mod tests {
     fn track(program: u8, notes: &[[f64; 4]], best: usize) -> TrackObservation {
         let mut log = [-20.; COUNT];
         log[best] = 0.;
-        TrackObservation { program, log, notes: notes.to_vec() }
+        TrackObservation {
+            program,
+            log,
+            notes: notes.to_vec(),
+        }
     }
 
     fn event(on: f64, off: f64, pitch: u8, program: u8, drum: bool) -> Event {
-        Event { note: Note { start: on, end: off, pitch, velocity: 90 },
-            program, drum, name: None }
+        Event {
+            note: Note {
+                start: on,
+                end: off,
+                pitch,
+                velocity: 90,
+            },
+            program,
+            drum,
+            name: None,
+        }
     }
 
     fn fixture() -> (Stitched, Vec<ContextObservation>) {
         let rate = 16000;
         let contexts = vec![
-            ContextObservation { chunk: Chunk { core: 0..16*rate, context: 0..20*rate },
-                tracks: vec![track(71, &[[7.,7.4,60.,90.],[15.,15.5,62.,90.],[16.5,17.,64.,90.]],47)] },
-            ContextObservation { chunk: Chunk { core: 16*rate..32*rate, context: 12*rate..32*rate },
-                tracks: vec![track(68, &[[3.,3.5,62.,90.],[4.5,5.,64.,90.],[11.,11.5,65.,90.],[15.,15.5,67.,90.]],47)] },
+            ContextObservation {
+                chunk: Chunk {
+                    core: 0..16 * rate,
+                    context: 0..20 * rate,
+                },
+                tracks: vec![track(
+                    71,
+                    &[
+                        [7., 7.4, 60., 90.],
+                        [15., 15.5, 62., 90.],
+                        [16.5, 17., 64., 90.],
+                    ],
+                    47,
+                )],
+            },
+            ContextObservation {
+                chunk: Chunk {
+                    core: 16 * rate..32 * rate,
+                    context: 12 * rate..32 * rate,
+                },
+                tracks: vec![track(
+                    68,
+                    &[
+                        [3., 3.5, 62., 90.],
+                        [4.5, 5., 64., 90.],
+                        [11., 11.5, 65., 90.],
+                        [15., 15.5, 67., 90.],
+                    ],
+                    47,
+                )],
+            },
         ];
-        let song = Stitched { notes: vec![
-            event(7.,7.4,60,71,false),event(15.,15.5,62,71,false),
-            event(16.5,17.,64,68,false),event(23.,23.5,65,68,false),
-            event(27.,27.5,67,68,false),event(28.,28.1,36,0,true),
-        ], duration:32., duplicates:0, continuations:0 };
-        (song,contexts)
+        let song = Stitched {
+            notes: vec![
+                event(7., 7.4, 60, 71, false),
+                event(15., 15.5, 62, 71, false),
+                event(16.5, 17., 64, 68, false),
+                event(23., 23.5, 65, 68, false),
+                event(27., 27.5, 67, 68, false),
+                event(28., 28.1, 36, 0, true),
+            ],
+            duration: 32.,
+            duplicates: 0,
+            continuations: 0,
+        };
+        (song, contexts)
     }
 
     #[test]
     fn linked_tracks_use_model_evidence_and_preserve_musical_events() {
         let stop = AtomicBool::new(false);
         let (song, contexts) = fixture();
-        let study = reconcile(&song,&contexts,16000,false,&stop).unwrap();
-        assert_eq!(study.linked_edges,1);
-        assert_eq!(study.changed_notes,2);
-        assert_eq!(study.relabeled_components,1);
+        let study = reconcile(&song, &contexts, 16000, false, &stop).unwrap();
+        assert_eq!(study.linked_edges, 1);
+        assert_eq!(study.changed_notes, 2);
+        assert_eq!(study.relabeled_components, 1);
         assert!(study.song.notes[..5].iter().all(|n| n.program == 68));
-        for (a,b) in song.notes.iter().zip(&study.song.notes) {
-            assert_eq!(a.note,b.note);
-            assert_eq!(a.drum,b.drum);
+        for (a, b) in song.notes.iter().zip(&study.song.notes) {
+            assert_eq!(a.note, b.note);
+            assert_eq!(a.drum, b.drum);
         }
-        assert_eq!(study.song.notes[5],song.notes[5]);
+        assert_eq!(study.song.notes[5], song.notes[5]);
     }
 
     #[test]
     fn ambiguous_anchor_and_new_unison_collision_abstain() {
         let stop = AtomicBool::new(false);
         let (song, mut contexts) = fixture();
-        contexts[1].tracks.push(track(0,&[[3.01,3.5,62.,90.]],0));
-        let study = reconcile(&song,&contexts,16000,false,&stop).unwrap();
-        assert_eq!(study.linked_edges,0);
-        assert_eq!(study.song.notes,song.notes);
+        contexts[1]
+            .tracks
+            .push(track(0, &[[3.01, 3.5, 62., 90.]], 0));
+        let study = reconcile(&song, &contexts, 16000, false, &stop).unwrap();
+        assert_eq!(study.linked_edges, 0);
+        assert_eq!(study.song.notes, song.notes);
         let (mut song, contexts) = fixture();
-        song.notes.push(event(7.1,7.3,60,68,false));
-        let study = reconcile(&song,&contexts,16000,false,&stop).unwrap();
+        song.notes.push(event(7.1, 7.3, 60, 68, false));
+        let study = reconcile(&song, &contexts, 16000, false, &stop).unwrap();
         assert!(study.collision_rejected);
-        assert_eq!(study.song.notes,song.notes);
-        stop.store(true,std::sync::atomic::Ordering::Release);
-        assert!(reconcile(&song,&contexts,16000,false,&stop).is_err());
+        assert_eq!(study.song.notes, song.notes);
+        stop.store(true, std::sync::atomic::Ordering::Release);
+        assert!(reconcile(&song, &contexts, 16000, false, &stop).is_err());
     }
 }

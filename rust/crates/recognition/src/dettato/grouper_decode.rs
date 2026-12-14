@@ -9,8 +9,8 @@ use super::{
     grouper_cluster::{compact, linkage, overlap},
     grouper_model::Model,
     grouper_predictions::{SongPredictions, WindowPrediction, label_track, track_log},
-    instrument_study::{self, TrackObservation},
     half::unpack,
+    instrument_study::{self, TrackObservation},
     instruments::{COUNT, TABLE},
 };
 use pianino_midi::legacy::JsonReader;

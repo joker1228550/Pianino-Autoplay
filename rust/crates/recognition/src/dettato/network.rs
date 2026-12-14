@@ -412,11 +412,13 @@ impl Network {
             if output.len() != window.probabilities.len() {
                 return Err(INVALID.into());
             }
-            collector.observe(start, &window.stem, &window.hidden, stop)?;
+            timed("tap_accumulate", || {
+                collector.observe(start, &window.stem, &window.hidden, stop)
+            })?;
             output.copy_from_slice(&window.probabilities);
             Ok(())
         })?;
-        Ok((maps, collector.finish(stop)?))
+        Ok((maps, timed("tap_finish", || collector.finish(stop))?))
     }
 
     /// Reuse existing overlapping-window average and avoid evaluating

@@ -391,7 +391,7 @@ def create_corpus(work, suite):
         manifest.append(dict(id=name, file=path.name, source_sha256=digest(path), rate=rate,
                              seconds=duration, kind="synthetic", truth=notes,
                              velocity_truth="linear-synthetic-amplitude" if dynamics or decay is not None else "annotation"))
-    if suite in ("sampled", "full", "acoustic", "study", "release", "attention", "lane", "note", "candidate", "drums"):
+    if suite in ("sampled", "full", "acoustic", "study", "release", "attention", "lane", "note", "candidate", "drums", "taps"):
         manifest.append(sampled_case(folder))
     write_json(work / "evidence" / "corpus.json", manifest)
 
@@ -878,9 +878,12 @@ def native_diagnostics(path):
     require(lane_fused is None or type(lane_fused) is bool, "Invalid fused lane receipt")
     note_panel = ready.get("note_panel")
     require(note_panel is None or type(note_panel) is bool, "Invalid note-token panel receipt")
+    tap_fused = ready.get("tap_fused")
+    require(tap_fused is None or type(tap_fused) is bool, "Invalid fused tap receipt")
     return dict(stages=stages, intervals=intervals, segment_receipts=segments, stitch_receipt=stitch,
                 layer_profiles=layers, worker_cap=ready.get("worker_cap"), gru_batch=batch, conv_panel=conv_panel,
                 attention_panel=attention_panel, lane_fused=lane_fused, note_panel=note_panel,
+                tap_fused=tap_fused,
                 dense_kernel=kernel, kernel_mode=mode,
                 wide_median_ns=wide, split_median_ns=split)
 
@@ -1739,6 +1742,7 @@ EXACT_SWITCHES = {
     "PIANINO_DETTATO_ATTENTION_PANEL": ("attention_panel", lambda v: v == "1"),
     "PIANINO_DETTATO_LANE_FUSED": ("lane_fused", lambda v: v == "1"),
     "PIANINO_DETTATO_NOTE_PANEL": ("note_panel", lambda v: v == "1"),
+    "PIANINO_DETTATO_TAP_FUSED": ("tap_fused", lambda v: v == "1"),
 }
 
 
@@ -1792,6 +1796,36 @@ def attention_profile(diagnostics):
     require(rows and all(v["failed"] == 0 and v["calls"] > 0 and v["elapsed_us"] > 0 for v in rows),
             "Missing or failed attention timings")
     return dict(calls=sum(v["calls"] for v in rows), elapsed_us=sum(v["elapsed_us"] for v in rows))
+
+
+def compare_tap_accumulation(work, host, case, env, midi, nr, stdout, diagnostics):
+    require(diagnostics["tap_fused"] is True, "Missing fused tap baseline")
+    fused, current, fused_equal = exact_variant(
+        work, host, case, env, midi, nr, stdout, diagnostics, "tap-fused", {})
+    scalar, previous, scalar_equal = exact_variant(
+        work, host, case, env, midi, nr, stdout, diagnostics, "tap-scalar",
+        dict(PIANINO_DETTATO_TAP_FUSED="0"))
+    a = current["layer_profiles"]["tap_accumulate"]
+    b = previous["layer_profiles"]["tap_accumulate"]
+    require(a["calls"] == b["calls"] > 0 and a["failed"] == b["failed"] == 0
+            and a["elapsed_us"] > 0 and b["elapsed_us"] > 0,
+            "Different or failed tap accumulation workload")
+    finish_a = current["layer_profiles"]["tap_finish"]
+    finish_b = previous["layer_profiles"]["tap_finish"]
+    require(finish_a["calls"] == finish_b["calls"] > 0
+            and finish_a["failed"] == finish_b["failed"] == 0,
+            "Different or failed tap finish workload")
+    if case["source_sha256"] == "280fd949a6827539ef0861b54586f5a5b35315c3c583e50e0488d62f1f3b4a30":
+        require(digest(midi) == "21e0e205a98ee037b382a8c3b0d04da15457f4942f1a240ddd72a3f1ddc3905a",
+                "Known smoke MIDI changed")
+    if case["source_sha256"] == "6cda79156ecb187a7e163a6e9f68ff16fe1a2b947b1d42a8d95dc8d1acf47a7f":
+        require(digest(midi) == "85c9bb119fb53e054df0f4062a68a5fe6e80b5f2f52239a0b9f6e04d63d3cffd",
+                "Known sampled MIDI changed")
+    return dict(fused=fused, scalar=scalar, fused_diagnostics=current, scalar_diagnostics=previous,
+                exact=fused_equal and scalar_equal, fused_layers=a, scalar_layers=b,
+                fused_finish=finish_a, scalar_finish=finish_b,
+                layer_speedup=b["elapsed_us"]/a["elapsed_us"],
+                wall_speedup=scalar["wall_seconds"]/fused["wall_seconds"])
 
 
 def compare_note_panels(work, host, case, env, midi, nr, stdout, diagnostics):
@@ -1963,7 +1997,7 @@ def compare_projection_pair(work, host, case, env, midi, nr, stdout, diagnostics
 
 def evaluate(work, host, source, compare_workers=False, compare_kernel=False, compare_acoustic=False,
              compare_gru=False, compare_conv=False, compare_projection=False, compare_attention=False,
-             compare_lane=False, compare_note=False):
+             compare_lane=False, compare_note=False, compare_taps=False):
     evidence = work / "evidence"
     require(read_json(evidence / "graph-verification.json")["passed"] is True,
             "Original graph gate not passed")
@@ -1978,6 +2012,7 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
     env.pop("PIANINO_DETTATO_ATTENTION_PANEL", None)
     env.pop("PIANINO_DETTATO_LANE_FUSED", None)
     env.pop("PIANINO_DETTATO_NOTE_PANEL", None)
+    env.pop("PIANINO_DETTATO_TAP_FUSED", None)
     results = []
     corpus = read_json(evidence / "corpus.json")
     require(isinstance(corpus, list) and corpus and len({r["id"] for r in corpus}) == len(corpus),
@@ -2030,6 +2065,11 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
                     other=alt, diagnostics=alt_diag, exact=equal,
                     speedup=alt["wall_seconds"]/nr["wall_seconds"],
                     timing_scope="automatic_baseline_includes_calibration")
+            if compare_taps and name in ("pitched-smoke", "sampled-dusk"):
+                require(nr["exit_code"] in (0, 3), "Tap baseline failed")
+                row["same_runner_taps"] = compare_tap_accumulation(
+                    work, host, case, env, midi, nr, stdout, row["native_diagnostics"])
+                require(row["same_runner_taps"]["exact"], "Fused tap output differs")
             if compare_note and name in ("pitched-smoke", "sampled-dusk"):
                 require(nr["exit_code"] in (0, 3), "Note-token baseline failed")
                 row["same_runner_note"] = compare_note_panels(
@@ -2330,7 +2370,7 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_i
                OMP_NUM_THREADS="2", MKL_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2",
                PIANINO_DETTATO_LAYER_PROFILE="1")
     for key in ("DENSE_KERNEL", "CPU_LIMIT", "GRU_BATCH", "CONV_PANEL", "ATTENTION_PANEL",
-                "LANE_FUSED", "NOTE_PANEL"):
+                "LANE_FUSED", "NOTE_PANEL", "TAP_FUSED"):
         env.pop("PIANINO_DETTATO_"+key, None)
     results = []
     for case in corpus:
@@ -2681,12 +2721,15 @@ def self_test():
     assert ambiguous["summary"] == {"ambiguous": 1}
     assert not ambiguous["has_improvement"]
     config = dict(dense_kernel="split", worker_cap=4, gru_batch=1, conv_panel=True,
-                  attention_panel=True, lane_fused=True, note_panel=True)
+                  attention_panel=True, lane_fused=True, note_panel=True, tap_fused=True)
     forced = dict(config,kernel_mode="forced")
     assert exact_config_matches(config, forced, {})
     assert exact_config_matches(config, dict(forced,worker_cap=1),
                                 {"PIANINO_DETTATO_CPU_LIMIT":"1"})
     assert not exact_config_matches(config, dict(forced,lane_fused=False), {})
+    assert not exact_config_matches(config, dict(forced,tap_fused=False), {})
+    assert exact_config_matches(config, dict(forced,tap_fused=False),
+                                {"PIANINO_DETTATO_TAP_FUSED":"0"})
     assert not exact_config_matches(config, dict(forced,gru_batch=True), {})
     assert not exact_config_matches(config, dict(forced,worker_cap=2),
                                     {"PIANINO_DETTATO_CPU_LIMIT":"1"})
@@ -2829,7 +2872,7 @@ def main():
     p.add_argument("--work", type=Path)
     p.add_argument("--host", type=Path)
     p.add_argument("--source", type=Path)
-    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane", "note", "long", "candidate", "drums", "instruments"), default="smoke")
+    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane", "note", "long", "candidate", "drums", "instruments", "taps"), default="smoke")
     p.add_argument("--case")
     p.add_argument("--case-timeout", type=int, default=1800)
     p.add_argument("--compare-contexts", action="store_true")
@@ -2843,6 +2886,7 @@ def main():
     p.add_argument("--compare-attention", action="store_true")
     p.add_argument("--compare-lane", action="store_true")
     p.add_argument("--compare-note", action="store_true")
+    p.add_argument("--compare-taps", action="store_true")
     args = p.parse_args()
     if args.action == "self-test":
         self_test()
@@ -2856,11 +2900,13 @@ def main():
     elif args.action == "evaluate":
         evaluate(work, args.host.resolve(strict=True), args.source.resolve(strict=True),
                  args.compare_workers, args.compare_kernel, args.compare_acoustic, args.compare_gru,
-                 args.compare_conv, args.compare_projection, args.compare_attention, args.compare_lane, args.compare_note)
+                 args.compare_conv, args.compare_projection, args.compare_attention, args.compare_lane, args.compare_note,
+                 args.compare_taps)
     elif args.action == "evaluate-long":
         require(args.host is not None and args.source is not None, "Specify native host and pinned upstream source")
         require(not any((args.compare_workers,args.compare_kernel,args.compare_acoustic,args.compare_gru,
-                         args.compare_conv,args.compare_projection,args.compare_attention,args.compare_lane,args.compare_note)),
+                         args.compare_conv,args.compare_projection,args.compare_attention,args.compare_lane,args.compare_note,
+                         args.compare_taps)),
                 "Single-context comparisons are not available in full-composition mode")
         evaluate_long(work, args.host.resolve(strict=True), args.source.resolve(strict=True),
                       args.case_timeout,args.compare_contexts,args.compare_instruments)

@@ -202,7 +202,10 @@ fn diagnostic_drum_midi(
         }])
     })?;
     let midi = drums.midi()?.map(|m| m.transcription);
-    Ok((drums.notes.len(), diagnostic_midi_hex(midi.as_deref(), stop)?))
+    Ok((
+        drums.notes.len(),
+        diagnostic_midi_hex(midi.as_deref(), stop)?,
+    ))
 }
 
 fn dettato_task_inner(
@@ -225,13 +228,14 @@ fn dettato_task_inner(
     let kernel = dettato::cpu_kernel_receipt();
     let ns = |value: Option<u128>| value.map_or_else(|| "null".to_owned(), |n| n.to_string());
     eprintln!(
-        r#"{{"stage":"models_ready","elapsed_ms":{loaded},"worker_cap":{},"gru_batch":{},"conv_panel":{},"attention_panel":{},"lane_fused":{},"note_panel":{},"dense_kernel":"{}","kernel_mode":"{}","wide_median_ns":{},"split_median_ns":{}}}"#,
+        r#"{{"stage":"models_ready","elapsed_ms":{loaded},"worker_cap":{},"gru_batch":{},"conv_panel":{},"attention_panel":{},"lane_fused":{},"note_panel":{},"tap_fused":{},"dense_kernel":"{}","kernel_mode":"{}","wide_median_ns":{},"split_median_ns":{}}}"#,
         dettato::cpu_worker_cap(),
         dettato::cpu_gru_batch(),
         dettato::cpu_conv_panel(),
         dettato::cpu_attention_panel(),
         dettato::cpu_lane_fused(),
         dettato::cpu_note_panel(),
+        dettato::cpu_tap_fused(),
         kernel.name,
         kernel.mode,
         ns(kernel.wide_median_ns),
@@ -283,7 +287,8 @@ fn dettato_task_inner(
                 ),
             ] {
                 cancelled(stop)?;
-                let (count, hex) = diagnostic_drum_midi(hits, source.frames(), source.rate() as usize, stop)?;
+                let (count, hex) =
+                    diagnostic_drum_midi(hits, source.frames(), source.rate() as usize, stop)?;
                 eprintln!(
                     r#"{{"drum_branch":"{name}","selected":{},"notes":{count},"midi_hex":"{hex}"}}"#,
                     branches.selected == kind
@@ -291,7 +296,8 @@ fn dettato_task_inner(
             }
             for (margin, hits) in [5, 10, 15].into_iter().zip(branches.filtered) {
                 cancelled(stop)?;
-                let (count, hex) = diagnostic_drum_midi(hits, source.frames(), source.rate() as usize, stop)?;
+                let (count, hex) =
+                    diagnostic_drum_midi(hits, source.frames(), source.rate() as usize, stop)?;
                 eprintln!(
                     r#"{{"drum_confidence":"selected-margin-v1","margin_percent":{margin},"notes":{count},"midi_hex":"{hex}"}}"#
                 );
