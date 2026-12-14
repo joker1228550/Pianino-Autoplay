@@ -191,7 +191,9 @@ class Window:
             x, y = rect.left - origin.x, rect.top - origin.y
             r, b = rect.right - origin.x, rect.bottom - origin.y
             check(0 <= x < r <= client.right and 0 <= y < b <= client.bottom,
-                  f"Control {id} outside client: {(x, y, r, b)}")
+                  f"Control {id} outside client {(client.right, client.bottom)}: "
+                  f"{(x, y, r, b)}, preview DPI={self.layout_dpi}, "
+                  f"window DPI={get_dpi(self.hwnd)}")
             for prev, a, c, d, e in rects:
                 check(max(x, a) >= min(r, d) or max(y, c) >= min(b, e),
                       f"Overlapping controls {prev}, {id}")

@@ -908,6 +908,15 @@ struct MonitorInfo {
     flags: u32,
 }
 
+#[repr(C)]
+struct MinMaxInfo {
+    reserved: [i32; 2],
+    max_size: [i32; 2],
+    max_position: [i32; 2],
+    min_track_size: [i32; 2],
+    max_track_size: [i32; 2],
+}
+
 fn work_area(hwnd: Handle) -> Option<Rect> {
     let mut info = MonitorInfo {
         size: size_of::<MonitorInfo>() as u32,
@@ -1010,6 +1019,25 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
         return result;
     }
     match msg {
+        0x24 if PREVIEW_DPI.get().is_some() && lp != 0 => {
+            // WM_GETMINMAXINFO: the read-only layout preview is allowed to
+            // exceed the runner's display. Otherwise Windows can clamp the
+            // outer window before the 144-DPI children are positioned.
+            // SAFETY: Win32 supplies a writable MINMAXINFO for this message.
+            let info = unsafe { &mut *(lp as *mut MinMaxInfo) };
+            let dpi = PREVIEW_DPI.get().unwrap_or(96);
+            let mut frame = Rect::default();
+            let os_dpi = unsafe { GetDpiForWindow(hwnd) }.max(96);
+            if unsafe { AdjustWindowRectExForDpi(&mut frame, WINDOW_STYLE, 0, WINDOW_EX, os_dpi) }
+                != 0
+            {
+                let width = scale(protocol::CLIENT_WIDTH, dpi) + frame.r - frame.l;
+                let height = scale(protocol::CLIENT_HEIGHT, dpi) + frame.b - frame.t;
+                info.max_track_size[0] = info.max_track_size[0].max(width);
+                info.max_track_size[1] = info.max_track_size[1].max(height);
+            }
+            return 0;
+        }
         0x111 => {
             let id = wp & 0xffff;
             let code = (wp >> 16) & 0xffff;

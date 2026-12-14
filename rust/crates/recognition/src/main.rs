@@ -1,7 +1,7 @@
 //! Explicit Basic Pitch validation host. Does not change the default engine
 //! for new jobs. Never opens the output path before a complete MIDI exists.
 #![forbid(unsafe_code)]
-use pianino_recognition::{CANCELLED, Model, SAMPLE_RATE, audio, writer};
+use pianino_recognition::{CANCELLED, Model, SAMPLE_RATE, audio, dettato, writer};
 use std::{
     fs::{self, File},
     io::Write,
@@ -84,6 +84,24 @@ fn task(model: &Path, input: &Path, output: &Path, stop: &AtomicBool) -> Result<
 }
 fn run() -> Result<u8, String> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if let [command, root] = args.as_slice()
+        && command == "--dettato-check-models"
+    {
+        let cancel = AtomicBool::new(false);
+        let models = dettato::assets::load(Path::new(root), &cancel)?;
+        // Only issue a receipt after all four verified files parse. This
+        // is a structural check, not a claim of Dettato inference parity.
+        let mut counts = Vec::with_capacity(models.len());
+        for model in &models {
+            let index = model.tensors(&cancel)?;
+            counts.push((model.id, index.tensor_count(), index.data_bytes()));
+        }
+        for (id, tensors, bytes) in counts {
+            println!("model={id};tensors={tensors};data.bytes={bytes}");
+        }
+        println!("status=verified-dettato-containers;inference=none;writes=none");
+        return Ok(0);
+    }
     if !(args.len() == 4 || args.len() == 6 && args[4] == "--cancel-file")
         || args[0] != "--basic-pitch"
     {

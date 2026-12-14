@@ -2,7 +2,9 @@
 //! c351993f0a9e176d96cb8c3d6eb2660a19c07f75018ec2f6129c87b0ca7d9605.
 //! Only the eight known byte strings are accepted. This layer returns
 //! verified bytes; it does not construct a model from a safetensors file.
+use super::tensors::Index;
 use crate::check;
+use pianino_midi::legacy::JsonReader;
 use pianino_midi::project_file::sha256;
 use std::{
     fs::{self, File},
@@ -74,6 +76,19 @@ pub struct Pair {
     pub revision: &'static str,
     pub config: Vec<u8>,
     pub weights: Vec<u8>,
+}
+
+impl Pair {
+    /// Verify the container structure without copying or evaluating weights.
+    pub fn tensors(&self, cancel: &AtomicBool) -> Result<Index<'_>, String> {
+        check(cancel)?;
+        let mut config = JsonReader::new(std::str::from_utf8(&self.config).map_err(|_| {
+            "Некорректная конфигурация Dettato"
+        })?);
+        config.object(&[], |r, _| r.skip(0))?;
+        config.finish()?;
+        Index::parse(&self.weights, cancel)
+    }
 }
 
 fn read(path: &Path, (size, hash): (usize, &str), cancel: &AtomicBool) -> Result<Vec<u8>, String> {

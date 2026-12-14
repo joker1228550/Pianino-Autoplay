@@ -12,6 +12,7 @@ use std::{
 };
 
 pub mod assets;
+pub mod tensors;
 pub mod transcriber;
 
 pub const RATE: usize = 44_100;

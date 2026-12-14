@@ -358,10 +358,9 @@ if __name__ == "__main__":
     if len(paths) == 8:
         from recognition_window import Window
         neon = paths[7]
-        with Window(neon) as ui:
-            result = run(exe, model, wav, expected, queue, output, ui, neon)
-        # These are real controls and font metrics, not a claim about
-        # changing the physical DPI of the runner's monitor.
+        # Fail on geometry before running the expensive model. These are
+        # real controls and font metrics, not a claim about changing the
+        # physical DPI of the runner's monitor.
         import recognition_window as rw
         previews = []
         for dpi in (96, 120, 144):
@@ -371,6 +370,9 @@ if __name__ == "__main__":
                 require("Стенд масштаба" in preview.text(rw.STATUS),
                         "Layout preview accepted a write operation")
                 previews.append(geo)
+        print("M1_RECOGNITION_LAYOUT_PASS 96/120/144 read-only previews")
+        with Window(neon) as ui:
+            result = run(exe, model, wav, expected, queue, output, ui, neon)
         result["native_ui"]["layout_previews"] = previews
         print("M1_RECOGNITION_NEON_PASS native frames and 96/120/144 layout previews")
         result["checkpoint_probe"] = checkpoint_probe(exe, model, queue, neon)
