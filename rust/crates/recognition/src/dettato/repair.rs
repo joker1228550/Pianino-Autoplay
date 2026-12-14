@@ -23,7 +23,10 @@ impl Thresholds {
             return Err(INVALID.into());
         }
         let mut r = JsonReader::new(std::str::from_utf8(bytes).map_err(|_| INVALID)?);
-        let mut out = Self { keep: 0., insert: 0. };
+        let mut out = Self {
+            keep: 0.,
+            insert: 0.,
+        };
         r.object(&["keep_th", "insert_th"], |r, key| {
             let dst = match key {
                 "keep_th" => &mut out.keep,
@@ -79,7 +82,13 @@ pub fn prepare(notes: &[Candidate], stop: &AtomicBool) -> Result<Vec<Input>, Str
         let velocity = (1. + 126. * (f64::from(n.confidence) - 0.25) / 0.75)
             .round_ties_even()
             .clamp(1., 127.) as u8;
-        result.push(Input { source, pitch: n.pitch, velocity, on: on as f32, off: off as f32 });
+        result.push(Input {
+            source,
+            pitch: n.pitch,
+            velocity,
+            on: on as f32,
+            off: off as f32,
+        });
     }
     // NumPy lexsort: primary onset, secondary pitch; stable ties.
     result.sort_by(|a, b| a.on.total_cmp(&b.on).then(a.pitch.cmp(&b.pitch)));
@@ -121,10 +130,7 @@ pub struct Repaired {
 }
 
 fn valid(c: Change) -> bool {
-    c.on.is_finite()
-        && c.off.is_finite()
-        && c.off > c.on
-        && (0.0..=1.).contains(&c.score)
+    c.on.is_finite() && c.off.is_finite() && c.off > c.on && (0.0..=1.).contains(&c.score)
 }
 
 fn kept(note: Input) -> Repaired {
@@ -168,7 +174,9 @@ fn filter_insertions(
         let times = &kept_times[usize::from(n.pitch)];
         let pos = times.partition_point(|&x| x < n.on);
         let near = times.get(pos).is_some_and(|&x| (x - n.on).abs() < DEDUP)
-            || pos.checked_sub(1).and_then(|i| times.get(i))
+            || pos
+                .checked_sub(1)
+                .and_then(|i| times.get(i))
                 .is_some_and(|&x| (x - n.on).abs() < DEDUP);
         if !near {
             candidates.push(n);
@@ -178,7 +186,9 @@ fn filter_insertions(
     // Do not implement a wider clustering that would merge more notes.
     let mut order: Vec<_> = (0..candidates.len()).collect();
     order.sort_by(|&a, &b| {
-        candidates[a].pitch.cmp(&candidates[b].pitch)
+        candidates[a]
+            .pitch
+            .cmp(&candidates[b].pitch)
             .then(candidates[a].on.total_cmp(&candidates[b].on))
     });
     let mut retain = vec![true; candidates.len()];
@@ -195,7 +205,11 @@ fn filter_insertions(
             }
         }
     }
-    Ok(candidates.into_iter().zip(retain).filter_map(|(n, keep)| keep.then_some(n)).collect())
+    Ok(candidates
+        .into_iter()
+        .zip(retain)
+        .filter_map(|(n, keep)| keep.then_some(n))
+        .collect())
 }
 
 /// Run the pure window orchestration around the future learned Repairer.
@@ -229,9 +243,12 @@ pub fn apply(
         } else if !window.is_empty() {
             let p = predict(origin, window)?;
             check(stop)?;
-            if p.changes.len() != window.len() || p.insertions.len() > 2 * window.len()
+            if p.changes.len() != window.len()
+                || p.insertions.len() > 2 * window.len()
                 || p.changes.iter().any(|&c| !valid(c))
-                || p.insertions.iter().any(|n| n.pitch > 127 || !valid(n.change))
+                || p.insertions
+                    .iter()
+                    .any(|n| n.pitch > 127 || !valid(n.change))
             {
                 return Err(INVALID.into());
             }
@@ -243,7 +260,9 @@ pub fn apply(
             }
             for n in p.insertions {
                 check(stop)?;
-                if n.change.score >= thresholds.insert && (0.0..WINDOW as f32).contains(&n.change.on) {
+                if n.change.score >= thresholds.insert
+                    && (0.0..WINDOW as f32).contains(&n.change.on)
+                {
                     if inserted.len() == 2 * MAX_NOTES {
                         return Err(INVALID.into());
                     }
@@ -273,7 +292,13 @@ mod tests {
     use std::sync::atomic::Ordering;
 
     fn note(on: f64, off: f64, pitch: u8, confidence: f32) -> Candidate {
-        Candidate { start: on, end: off, pitch, confidence, slot: 1 }
+        Candidate {
+            start: on,
+            end: off,
+            pitch,
+            confidence,
+            slot: 1,
+        }
     }
 
     fn change(on: f32, off: f32, score: f32) -> Change {
@@ -281,7 +306,10 @@ mod tests {
     }
 
     fn insertion(pitch: u8, on: f32, score: f32) -> Insertion {
-        Insertion { pitch, change: change(on, on + 0.1, score) }
+        Insertion {
+            pitch,
+            change: change(on, on + 0.1, score),
+        }
     }
 
     #[test]
@@ -296,22 +324,32 @@ mod tests {
         ];
         let t = Thresholds::from_json(br#"{"model":{},"keep_th":0.4,"insert_th":0.6}"#).unwrap();
         let ordered = prepare(&input, &stop).unwrap();
-        assert_eq!(ordered.iter().map(|n| n.source).collect::<Vec<_>>(), [2, 3, 1, 4, 0]);
-        assert_eq!(ordered.iter().map(|n| n.velocity).collect::<Vec<_>>(), [1, 77, 93, 26, 110]);
+        assert_eq!(
+            ordered.iter().map(|n| n.source).collect::<Vec<_>>(),
+            [2, 3, 1, 4, 0]
+        );
+        assert_eq!(
+            ordered.iter().map(|n| n.velocity).collect::<Vec<_>>(),
+            [1, 77, 93, 26, 110]
+        );
         let mut origins = Vec::new();
         let out = apply(&input, t, &stop, |origin, rows| {
             origins.push(origin);
             Ok(if origin == 0. {
                 assert_eq!(rows.len(), 3);
                 Predictions {
-                    changes: vec![change(0., 0.12, 0.8), change(0.01, 0.22, 0.9), change(-0.01, 0.8, 0.99)],
+                    changes: vec![
+                        change(0., 0.12, 0.8),
+                        change(0.01, 0.22, 0.9),
+                        change(-0.01, 0.8, 0.99),
+                    ],
                     insertions: vec![
                         insertion(60, 0.025, 1.), // cannot displace either original
                         insertion(61, 0.5, 0.8),
                         insertion(61, 0.51, 0.9), // wins adjacent pair
                         insertion(61, 0.52, 0.7), // removed by previous winner
                         insertion(62, 0.7, 0.59), // below threshold
-                        insertion(64, 8.1, 1.), // outside owner window
+                        insertion(64, 8.1, 1.),   // outside owner window
                     ],
                 }
             } else {
@@ -321,28 +359,60 @@ mod tests {
                     insertions: vec![insertion(66, 0.2, 0.7)],
                 }
             })
-        }).unwrap();
+        })
+        .unwrap();
         assert_eq!(origins, [0., 8.]);
-        assert_eq!(out.iter().map(|n| (n.pitch, n.on, n.source)).collect::<Vec<_>>(),
-            [(55, -0.01, Some(2)), (60, 0., Some(3)), (60, 0.01, Some(1)), (65, 8.1, Some(0)), (61, 0.51, None), (66, 8.2, None)]);
+        assert_eq!(
+            out.iter()
+                .map(|n| (n.pitch, n.on, n.source))
+                .collect::<Vec<_>>(),
+            [
+                (55, -0.01, Some(2)),
+                (60, 0., Some(3)),
+                (60, 0.01, Some(1)),
+                (65, 8.1, Some(0)),
+                (61, 0.51, None),
+                (66, 8.2, None)
+            ]
+        );
     }
 
     #[test]
     fn dense_window_is_unchanged_and_bad_model_results_fail_closed() {
         let stop = AtomicBool::new(false);
-        let thresholds = Thresholds { keep: 0.4, insert: 0.6 };
-        let notes: Vec<_> = (0..=MAX_WINDOW_NOTES).map(|_| note(1., 1.1, 60, 0.8)).collect();
+        let thresholds = Thresholds {
+            keep: 0.4,
+            insert: 0.6,
+        };
+        let notes: Vec<_> = (0..=MAX_WINDOW_NOTES)
+            .map(|_| note(1., 1.1, 60, 0.8))
+            .collect();
         let result = apply(&notes, thresholds, &stop, |_, _| unreachable!()).unwrap();
         assert_eq!(result.len(), notes.len());
         assert!(result.iter().all(|n| n.source.is_some() && n.score == 1.));
-        assert!(apply(&notes[..1], thresholds, &stop, |_, _| Ok(Predictions { changes: vec![], insertions: vec![] })).is_err());
-        assert!(apply(&notes[..1], thresholds, &stop, |_, _| Ok(Predictions {
-            changes: vec![change(1., 1.1, f32::NAN)],
-            insertions: vec![],
-        })).is_err());
-        assert!(apply(&notes[..1], thresholds, &stop, |_, _| {
-            stop.store(true, Ordering::Release);
-            Ok(Predictions { changes: vec![], insertions: vec![] })
-        }).is_err());
+        assert!(
+            apply(&notes[..1], thresholds, &stop, |_, _| Ok(Predictions {
+                changes: vec![],
+                insertions: vec![]
+            }))
+            .is_err()
+        );
+        assert!(
+            apply(&notes[..1], thresholds, &stop, |_, _| Ok(Predictions {
+                changes: vec![change(1., 1.1, f32::NAN)],
+                insertions: vec![],
+            }))
+            .is_err()
+        );
+        assert!(
+            apply(&notes[..1], thresholds, &stop, |_, _| {
+                stop.store(true, Ordering::Release);
+                Ok(Predictions {
+                    changes: vec![],
+                    insertions: vec![],
+                })
+            })
+            .is_err()
+        );
     }
 }
