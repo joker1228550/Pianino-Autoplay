@@ -499,8 +499,9 @@ fn dettato_queue_has_separate_engine_and_durable_segment_receipts() {
 #[ignore]
 fn dettato_checkpoint_worker() {
     use pianino_recognition::dettato::{
-        Track, chunks_at_rate,
+        Track,
         checkpoint::{Identity, Segments, pcm_digest},
+        chunks_at_rate,
         engine::SegmentInfo,
     };
     let root = PathBuf::from(std::env::var_os("PN_QUEUE_TEST_ROOT").unwrap());
@@ -516,8 +517,11 @@ fn dettato_checkpoint_worker() {
         let identity = Identity::new(job.hash, job.spec.input, samples, rate, Some(rate)).unwrap();
         let chunks = chunks_at_rate(samples, rate as usize).unwrap();
         let chunk = &chunks[0];
-        let digest = pcm_digest(&source.read_range(chunk.context.clone(), stop).unwrap(), stop)
-            .unwrap();
+        let digest = pcm_digest(
+            &source.read_range(chunk.context.clone(), stop).unwrap(),
+            stop,
+        )
+        .unwrap();
         let mut cache = dettato_queue::Store::open(job, n, false, identity).unwrap();
         let tracks = [Track {
             program: 0,

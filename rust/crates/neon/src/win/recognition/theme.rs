@@ -141,7 +141,7 @@ fn draw_button(item: &DrawItem) {
     let focus = item.state & 0x10 != 0;
     let primary = matches!(
         item.id as usize,
-        INIT | ADD | RUN | EXPORT | SAVE_WINDOWS | RESUME
+        INIT | INIT_DETTATO | ADD | RUN | EXPORT | SAVE_WINDOWS | RESUME
     );
     let high = HIGH.get();
     let edge = if disabled {

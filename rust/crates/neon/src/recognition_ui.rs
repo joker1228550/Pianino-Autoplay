@@ -4,6 +4,43 @@ use std::collections::BTreeMap;
 
 const BAD: &str = "Не удалось подтвердить состояние очереди. Обновите список.";
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Engine {
+    #[default]
+    BasicPitch,
+    Dettato,
+}
+
+impl Engine {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::BasicPitch => "basic-pitch",
+            Self::Dettato => "dettato-native",
+        }
+    }
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::BasicPitch => "Локальная очередь · Basic Pitch",
+            Self::Dettato => "Локальная очередь · Dettato (эксперимент)",
+        }
+    }
+
+    pub fn model_label(self) -> &'static str {
+        match self {
+            Self::BasicPitch => "Путь к закреплённой модели ONNX:",
+            Self::Dettato => "Папка четырёх проверенных моделей Dettato:",
+        }
+    }
+
+    fn limit(self) -> u64 {
+        match self {
+            Self::BasicPitch => 1100,
+            Self::Dettato => 113,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Phase {
     Incomplete,
@@ -75,7 +112,16 @@ impl Action {
         matches!(self, Self::Run | Self::RunCheckpoint | Self::Resume)
     }
 
-    pub fn command(self) -> &'static str {
+    pub fn command(self, engine: Engine) -> &'static str {
+        if engine == Engine::Dettato {
+            match self {
+                Self::Run => return "--recognition-dettato-run",
+                Self::RunCheckpoint => return "--recognition-dettato-run-checkpoint",
+                Self::Resume => return "--recognition-dettato-resume",
+                Self::Checkpoints => return "--recognition-dettato-checkpoints",
+                _ => {}
+            }
+        }
         match self {
             Self::Run => "--recognition-run",
             Self::RunCheckpoint => "--recognition-run-checkpoint",
@@ -137,7 +183,7 @@ pub enum Cache {
 }
 
 impl Cache {
-    pub fn parse(text: &str) -> Result<Self, &'static str> {
+    pub fn parse(text: &str, engine: Engine) -> Result<Self, &'static str> {
         let lines: Vec<_> = text.lines().collect();
         fn number(value: &str, key: &str, limit: u64) -> Result<u64, &'static str> {
             let raw = value.strip_prefix(key).ok_or(BAD)?;
@@ -157,8 +203,12 @@ impl Cache {
                 "writes=none",
                 "activation=none",
             ] => {
-                let completed = number(completed, "windows.completed=", 1100)? as u32;
-                let total = number(total, "windows.total=", 1100)? as u32;
+                let (done_key, total_key) = match engine {
+                    Engine::BasicPitch => ("windows.completed=", "windows.total="),
+                    Engine::Dettato => ("segments.completed=", "segments.total="),
+                };
+                let completed = number(completed, done_key, engine.limit())? as u32;
+                let total = number(total, total_key, engine.limit())? as u32;
                 let bytes = number(bytes, "cache.bytes=", 192 * 1024 * 1024)?;
                 if total == 0 || completed > total || bytes == 0 {
                     return Err(BAD);
@@ -180,9 +230,12 @@ impl Cache {
         )
     }
 
-    pub fn label(self) -> String {
+    pub fn label(self, engine: Engine) -> String {
         match self {
-            Self::Absent => "Кэша нет. Можно начать с сохранением окон.".into(),
+            Self::Absent => match engine {
+                Engine::BasicPitch => "Кэша нет. Можно начать с сохранением окон.".into(),
+                Engine::Dettato => "Кэша нет. Можно начать с сохранением сегментов.".into(),
+            },
             Self::Verified {
                 completed, total, ..
             } => {
@@ -203,22 +256,43 @@ pub struct Progress {
     pub checkpoint: bool,
     pub restored: u32,
     pub refused: bool,
+    pub model_error: bool,
+    pub engine: Engine,
+    pub allow_restore: bool,
 }
 
 impl Progress {
+    pub fn for_worker(engine: Engine, action: Action) -> Self {
+        Self {
+            engine,
+            allow_restore: action == Action::Resume,
+            ..Self::default()
+        }
+    }
+
     pub fn observe(&mut self, line: &str) {
         if line == "checkpoint-error=refused;next=explicit-fresh-run" {
             self.refused = true;
             return;
         }
-        let (raw, checkpoint) = if let Some(raw) = line.strip_prefix("stage=inference;done=") {
-            (raw, false)
+        if line == "model-error=unavailable" && self.engine == Engine::Dettato {
+            self.model_error = true;
+            return;
+        }
+        let (raw, checkpoint, engine) = if let Some(raw) = line.strip_prefix("stage=inference;done=") {
+            (raw, false, Engine::BasicPitch)
         } else if let Some(raw) = line.strip_prefix("stage=checkpoint;done=") {
-            (raw, true)
+            (raw, true, Engine::BasicPitch)
+        } else if let Some(raw) = line.strip_prefix("stage=segment;done=") {
+            (raw, true, Engine::Dettato)
         } else {
             return;
         };
-        if self.invalid || self.refused {
+        if self.invalid || self.refused || self.model_error {
+            return;
+        }
+        if engine != self.engine {
+            self.invalid = true;
             return;
         }
         let parse = || {
@@ -239,12 +313,13 @@ impl Progress {
             (d.to_string() == done && t.to_string() == total).then_some((d, t, restored))
         };
         if let Some((done, total, restored)) = parse()
-            && (1..=1100).contains(&total)
+            && (1..=self.engine.limit() as u32).contains(&total)
             && done > 0
             && done <= total
             && done == self.done + 1
             && (self.total == 0 || self.total == total && self.checkpoint == checkpoint)
-            && (!restored || self.restored == self.done)
+            && (!restored || (self.restored == self.done
+                && (self.engine == Engine::BasicPitch || self.allow_restore)))
         {
             self.done = done;
             self.total = total;
@@ -258,8 +333,29 @@ impl Progress {
     }
 
     pub fn label(self, live: bool) -> String {
-        if self.refused {
+        if self.model_error {
+            "Модели Dettato недоступны или не прошли проверку.".into()
+        } else if self.refused {
             "Контрольные точки отклонены. Повторите задачу с нуля.".into()
+        } else if self.engine == Engine::Dettato {
+            if self.invalid {
+                "Прогресс сегментов не подтверждён".into()
+            } else if self.total == 0 {
+                if live {
+                    "Подготовка записи и моделей · число сегментов ещё неизвестно".into()
+                } else {
+                    "Прогресс доступен только для задачи этого окна".into()
+                }
+            } else {
+                format!(
+                    "Сегменты: {}/{} · из кэша: {} · новых: {}{}",
+                    self.done,
+                    self.total,
+                    self.restored,
+                    self.done - self.restored,
+                    if self.done == self.total && live { " · обработка результата" } else { "" }
+                )
+            }
         } else if self.invalid {
             "Прогресс окон не подтверждён".into()
         } else if self.total == 0 {
@@ -329,8 +425,8 @@ pub fn hash(s: &str, name: &str) -> Result<String, &'static str> {
     Ok(value.to_owned())
 }
 
-pub fn parse(s: &str) -> Result<Vec<Job>, &'static str> {
-    let mut lines = s.lines();
+pub fn parse(s: &str) -> Result<(Engine, Vec<Job>), &'static str> {
+    let mut lines = s.lines().peekable();
     if lines.next() != Some("PIANINO-NATIVE-RECOGNITION-QUEUE-1")
         || lines.next() != Some("startup=manual")
         || lines.next() != Some("live-worker=not-observed")
@@ -338,6 +434,12 @@ pub fn parse(s: &str) -> Result<Vec<Job>, &'static str> {
     {
         return Err(BAD);
     }
+    let engine = if lines.peek() == Some(&"engine=dettato-native;experimental=true") {
+        lines.next();
+        Engine::Dettato
+    } else {
+        Engine::BasicPitch
+    };
     let mut rows: BTreeMap<String, (Job, bool)> = BTreeMap::new();
     loop {
         let line = lines.next().ok_or(BAD)?;
@@ -345,7 +447,7 @@ pub fn parse(s: &str) -> Result<Vec<Job>, &'static str> {
             if lines.next().is_some() || rows.values().any(|(_, current)| !current) {
                 return Err(BAD);
             }
-            return Ok(rows.into_values().map(|(job, _)| job).collect());
+            return Ok((engine, rows.into_values().map(|(job, _)| job).collect()));
         }
         let fields: Vec<_> = line.split(';').collect();
         let id = fields
@@ -400,7 +502,8 @@ mod tests {
         let s = format!(
             "{HEAD}job={ID};attempt=1;status=cancelled;current=false\njob={ID};attempt=2;status=queued;current=true\nwrites=none\n"
         );
-        let rows = parse(&s).unwrap();
+        let (engine, rows) = parse(&s).unwrap();
+        assert_eq!(engine, Engine::BasicPitch);
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].attempt, Some(2));
         assert!(rows[0].allows(Action::Run, false));
@@ -417,7 +520,7 @@ mod tests {
     #[test]
     fn incomplete_and_worker_permissions() {
         let s = format!("{HEAD}job={ID};status=preparation-incomplete\nwrites=none\n");
-        let mut job = parse(&s).unwrap().remove(0);
+        let mut job = parse(&s).unwrap().1.remove(0);
         assert!(!job.allows(Action::Retry, false));
         job.attempt = Some(0);
         assert!(job.allows(Action::Retry, false));
@@ -488,11 +591,11 @@ mod tests {
     #[test]
     fn checkpoint_receipt_and_progress_fail_closed() {
         let absent =
-            Cache::parse("status=checkpoint-absent\nwrites=none\nactivation=none\n").unwrap();
+            Cache::parse("status=checkpoint-absent\nwrites=none\nactivation=none\n", Engine::BasicPitch).unwrap();
         assert!(absent.allows(Action::RunCheckpoint));
         assert!(!absent.allows(Action::Resume));
         let text = "status=checkpoint-verified\nwindows.completed=2\nwindows.total=7\ncache.bytes=200000\nwrites=none\nactivation=none\n";
-        let cache = Cache::parse(text).unwrap();
+        let cache = Cache::parse(text, Engine::BasicPitch).unwrap();
         assert!(cache.allows(Action::Resume));
         assert!(!cache.allows(Action::RunCheckpoint));
         for bad in [
@@ -501,7 +604,7 @@ mod tests {
             text.replace("bytes=200000", "bytes=0"),
             format!("{text}unexpected\n"),
         ] {
-            assert!(Cache::parse(&bad).is_err());
+            assert!(Cache::parse(&bad, Engine::BasicPitch).is_err());
         }
         let mut p = Progress::default();
         p.observe("stage=checkpoint;done=1;total=3;source=restored");
@@ -527,6 +630,47 @@ mod tests {
         assert!(job.allows(Action::Resume, false));
         assert!(!job.allows(Action::Resume, true));
         assert!(!job.allows(Action::Checkpoints, true));
+    }
+
+    #[test]
+    fn dettato_protocol_is_explicit_and_does_not_accept_basic_pitch_progress() {
+        let text = format!("{HEAD}engine=dettato-native;experimental=true\njob={ID};attempt=1;status=cancelled;current=false\njob={ID};attempt=2;status=queued;current=true\nwrites=none\n");
+        let (engine, rows) = parse(&text).unwrap();
+        assert_eq!(engine, Engine::Dettato);
+        assert!(rows[0].allows(Action::Resume, false));
+        assert_eq!(Action::Resume.command(engine), "--recognition-dettato-resume");
+        assert_eq!(Action::Run.command(engine), "--recognition-dettato-run");
+        assert_eq!(Action::RunCheckpoint.command(engine), "--recognition-dettato-run-checkpoint");
+        assert_eq!(Action::Checkpoints.command(engine), "--recognition-dettato-checkpoints");
+        assert_eq!(Action::Recover.command(engine), "--recognition-recover");
+        assert!(parse(&text.replace("experimental=true", "experimental=false")).is_err());
+        assert_eq!(parse(&format!("{HEAD}engine=dettato-native;experimental=true\nwrites=none\n")).unwrap().0, engine);
+        let receipt = "status=checkpoint-verified\nsegments.completed=2\nsegments.total=3\ncache.bytes=1000\nwrites=none\nactivation=none\n";
+        let cache = Cache::parse(receipt, engine).unwrap();
+        assert!(cache.allows(Action::Resume));
+        assert!(Cache::parse(receipt, Engine::BasicPitch).is_err());
+        assert!(Cache::parse(&receipt.replace("segments.total=3", "segments.total=114"), engine).is_err());
+        let mut p = Progress::for_worker(engine, Action::Resume);
+        p.observe("stage=segment;done=1;total=3;source=restored");
+        p.observe("stage=segment;done=2;total=3;source=computed");
+        assert_eq!((p.done, p.restored), (2, 1));
+        assert!(p.label(true).contains("Сегменты: 2/3"));
+        p.observe("stage=segment;done=3;total=3;source=restored");
+        assert!(p.invalid);
+        let mut fresh = Progress::for_worker(engine, Action::RunCheckpoint);
+        fresh.observe("stage=segment;done=1;total=3;source=restored");
+        assert!(fresh.invalid);
+        let mut mixed = Progress::for_worker(engine, Action::Run);
+        mixed.observe("stage=inference;done=1;total=1");
+        assert!(mixed.invalid);
+        let mut basic = Progress::default();
+        basic.observe("stage=segment;done=1;total=1;source=computed");
+        assert!(basic.invalid);
+        let mut unavailable = Progress::for_worker(engine, Action::Resume);
+        unavailable.observe("model-error=unavailable");
+        assert!(unavailable.model_error);
+        assert!(unavailable.label(false).contains("Модели Dettato"));
+        assert!(!unavailable.refused);
     }
 
     #[test]

@@ -283,11 +283,20 @@ pub(super) fn run(
             let samples = source.frames();
             // Verified pinned weights are mandatory even when all segments
             // were restored. Failure never selects Basic Pitch instead.
-            let engine = Engine::open(model, stop)?;
+            let engine = match Engine::open(model, stop) {
+                Ok(engine) => engine,
+                Err(error) if error == CANCELLED => return Err(error),
+                Err(_) => {
+                    println!("model-error=unavailable");
+                    return Ok(Analysis::Failed);
+                }
+            };
             let mut cache = match checkpoint {
                 Some(resume) => {
-                    let mut store = Store::open(job, n, resume, identity(job, &source)?)?;
-                    store.validate_all(&mut source, stop)?;
+                    // The engine reads and validates the contiguous saved
+                    // prefix in order before computing any new segment.
+                    // Avoid decoding every restored context twice.
+                    let store = Store::open(job, n, resume, identity(job, &source)?)?;
                     println!(
                         "checkpoint.mode={};segments.available={}",
                         if resume { "resume" } else { "new" },

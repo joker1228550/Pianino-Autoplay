@@ -78,7 +78,7 @@ def png_bytes(width, height, rgb):
 
 ROOT, CONNECT, INIT, MODEL, WAV, PLAN, ADD, LIST = range(101, 109)
 REFRESH, RUN, CANCEL, RECOVER, RETRY, VERIFY, OUTPUT, EXPORT, STATUS, DETAIL, PROGRESS = range(109, 120)
-CHECK_CACHE, SAVE_WINDOWS, RESUME = range(120, 123)
+CHECK_CACHE, SAVE_WINDOWS, RESUME, INIT_DETTATO = range(120, 124)
 
 
 def check(condition, message):
@@ -185,7 +185,7 @@ class Window:
         check(get_client(self.hwnd, C.byref(client)), "Missing client geometry")
         check(client_to_screen(self.hwnd, C.byref(origin)), "Missing client origin")
         rects = []
-        for id in list(range(101, 123)) + list(range(201, 206)):
+        for id in list(range(101, 124)) + list(range(201, 206)):
             rect = W.RECT()
             check(get_rect(self.control(id), C.byref(rect)), f"Missing rectangle {id}")
             x, y = rect.left - origin.x, rect.top - origin.y
@@ -204,7 +204,7 @@ class Window:
                   if client.right == 764 * d // 96 and client.bottom == 570 * d // 96]
         check(len(scales) == 1 and dpi > 0, "Unexpected DPI-aware client area")
         layout_dpi = scales[0]
-        labels = {CONNECT, INIT, PLAN, ADD, REFRESH, RUN, CANCEL, RECOVER,
+        labels = {CONNECT, INIT, INIT_DETTATO, PLAN, ADD, REFRESH, RUN, CANCEL, RECOVER,
                   RETRY, VERIFY, EXPORT, CHECK_CACHE, SAVE_WINDOWS, RESUME,
                   201, 202, 203, 204, 205}
         for id, x, y, r, b in rects:

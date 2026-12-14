@@ -2,7 +2,7 @@
 //! transition. The GUI only starts the adjacent Rust worker, never a shell.
 use super::*;
 mod theme;
-use crate::recognition_ui::{self as protocol, Action, Cache, Job, Progress};
+use crate::recognition_ui::{self as protocol, Action, Cache, Engine, Job, Progress};
 use std::{
     cell::Cell,
     ffi::OsString,
@@ -36,6 +36,7 @@ const PROGRESS: usize = 119;
 const CHECK_CACHE: usize = 120;
 const SAVE_WINDOWS: usize = 121;
 const RESUME: usize = 122;
+const INIT_DETTATO: usize = 123;
 
 #[link(name = "user32")]
 unsafe extern "system" {
@@ -107,6 +108,7 @@ struct Worker {
 struct Panel {
     exe: PathBuf,
     root: Option<PathBuf>,
+    engine: Option<Engine>,
     rows: Vec<Job>,
     fresh: bool,
     pending: Option<Pending>,
@@ -176,8 +178,8 @@ fn spawn(exe: PathBuf, args: Vec<OsString>) -> Result<Work> {
 // One owned child, one bounded progress snapshot. No pipe or model work on
 // the window thread. Discard the worker's diagnostic stream: durable status
 // and the exit code remain authoritative, and private paths never enter UI.
-fn spawn_worker(exe: PathBuf, args: Vec<OsString>, job: Job) -> Result<Worker> {
-    let progress = Arc::new(Mutex::new(Progress::default()));
+fn spawn_worker(exe: PathBuf, args: Vec<OsString>, job: Job, engine: Engine, action: Action) -> Result<Worker> {
+    let progress = Arc::new(Mutex::new(Progress::for_worker(engine, action)));
     let shared = Arc::clone(&progress);
     let work = thread::Builder::new()
         .name("recognition-worker".into())
@@ -349,10 +351,14 @@ impl Panel {
         let idle = self.pending.is_none();
         let stopped = self.worker.is_none();
         let bound = self.root.is_some() && path(hwnd, ROOT).ok().as_deref() == self.root.as_deref();
-        let usable = self.fresh && idle && bound;
+        let usable = self.fresh && self.engine.is_some() && idle && bound;
         readonly(hwnd, ROOT, !(idle && stopped));
         enabled(hwnd, CONNECT, idle && stopped);
         enabled(hwnd, INIT, idle && stopped);
+        enabled(hwnd, INIT_DETTATO, idle && stopped);
+        let engine = if bound && self.fresh { self.engine } else { None };
+        put(hwnd, 201, engine.map_or("Изолированная локальная очередь", Engine::title));
+        put(hwnd, 203, engine.map_or("Путь к модели или папке моделей:", Engine::model_label));
         enabled(hwnd, REFRESH, idle && bound);
         readonly(hwnd, MODEL, !(idle && stopped));
         readonly(hwnd, WAV, !(idle && stopped));
@@ -428,7 +434,7 @@ impl Panel {
         } else if let Some(w) = self.worker.as_ref().filter(|w| same_attempt(&w.job)) {
             w.progress
                 .lock()
-                .map_or_else(|_| "Прогресс окон не подтверждён".into(), |p| p.label(true))
+                .map_or_else(|_| "Прогресс не подтверждён".into(), |p| p.label(true))
         } else if let Some((_, p)) = self.progress.as_ref().filter(|(j, _)| same_attempt(j)) {
             p.label(false)
         } else {
@@ -507,11 +513,16 @@ impl Panel {
         if self.pending.is_some() {
             return Err("Предыдущая команда ещё выполняется.".into());
         }
-        if id == CONNECT || id == INIT {
+        if id == CONNECT || id == INIT || id == INIT_DETTATO {
             if self.worker.is_some() {
                 return Err("Сначала завершите фоновую команду.".into());
             }
             self.root = Some(path(hwnd, ROOT)?);
+            self.engine = match id {
+                INIT => Some(Engine::BasicPitch),
+                INIT_DETTATO => Some(Engine::Dettato),
+                _ => None,
+            };
             self.proposal = None;
             self.verified = None;
             self.checked_cache = None;
@@ -519,8 +530,13 @@ impl Panel {
             self.needs_refresh = false;
             self.replace_rows(hwnd, Vec::new());
             self.fresh = false;
-            if id == INIT {
-                let a = args("--recognition-init", self.root()?);
+            if id == INIT || id == INIT_DETTATO {
+                let command = if id == INIT_DETTATO {
+                    "--recognition-dettato-init"
+                } else {
+                    "--recognition-init"
+                };
+                let a = args(command, self.root()?);
                 self.submit(Task::Change, a)?;
                 notice(hwnd, "Создание отдельной очереди…");
             } else {
@@ -538,6 +554,7 @@ impl Panel {
         if !self.fresh {
             return Err("Сначала подтвердите состояние очереди.".into());
         }
+        let engine = self.engine.ok_or("Движок очереди не подтверждён.")?;
         let root = self.root()?.to_owned();
         if id == PLAN || id == ADD || id == EXPORT {
             if self.worker.is_some() {
@@ -625,16 +642,17 @@ impl Panel {
         {
             return Err("Сначала проверьте контрольные точки выбранной задачи.".into());
         }
-        let mut a = job_args(action.command(), &root, &job)?;
+        let mut a = job_args(action.command(engine), &root, &job)?;
         if action.starts_worker() {
             a.push(path(hwnd, MODEL)?.into_os_string());
             self.progress = None;
             self.checked_cache = None;
-            self.worker = Some(spawn_worker(self.exe.clone(), a, job)?);
+            self.worker = Some(spawn_worker(self.exe.clone(), a, job, engine, action)?);
             self.last_poll = Instant::now();
             notice(
                 hwnd,
                 match action {
+                    Action::RunCheckpoint if engine == Engine::Dettato => "Запуск с сохранением сегментов. Можно отменить.",
                     Action::RunCheckpoint => "Запуск с сохранением окон. Можно отменить.",
                     Action::Resume => "Продолжение после проверки кэша. Можно отменить.",
                     _ => "Распознавание с нуля. Можно отменить.",
@@ -665,11 +683,19 @@ impl Panel {
                 .unwrap_or_else(|_| Err("Фоновая команда прервана.".into()));
             match (pending.task, result) {
                 (Task::List, Ok(text)) => match protocol::parse(&text) {
-                    Ok(rows) => {
+                    Ok((engine, rows)) if self.engine.is_none_or(|old| old == engine) => {
+                        self.engine = Some(engine);
                         self.replace_rows(hwnd, rows);
                         if self.worker.is_none() {
                             notice(hwnd, "Очередь обновлена. Автозапуск выключен.");
                         }
+                    }
+                    Ok(_) => {
+                        self.fresh = false;
+                        self.proposal = None;
+                        self.checked_cache = None;
+                        self.verified = None;
+                        notice(hwnd, "Движок очереди изменился. Подключите её заново.");
                     }
                     Err(err) => {
                         self.fresh = false;
@@ -683,7 +709,8 @@ impl Panel {
                 (Task::Plan(path), Ok(text)) => match protocol::hash(&text, "input.sha256") {
                     Ok(hash)
                         if text.lines().next() == Some("PIANINO-RECOGNITION-ADD-PLAN-1")
-                            && text.lines().any(|l| l == "writes=none") =>
+                            && text.lines().any(|l| l == "writes=none")
+                            && self.engine.is_some_and(|engine| text.lines().filter(|l| l.starts_with("engine=")).eq([format!("engine={}", engine.name()).as_str()])) =>
                     {
                         notice(hwnd, &format!("WAV проверен · SHA-256: {hash}"));
                         self.proposal = Some(Proposal { path, hash });
@@ -697,13 +724,15 @@ impl Panel {
                     }
                     _ => notice(hwnd, "Результат не подтверждён."),
                 },
-                (Task::Checkpoints(job), Ok(text)) => match Cache::parse(&text) {
-                    Ok(cache) if self.rows.contains(&job) => {
-                        notice(hwnd, &cache.label());
-                        self.checked_cache = Some((job, cache));
+                (Task::Checkpoints(job), Ok(text)) => {
+                    match self.engine.and_then(|engine| Cache::parse(&text, engine).ok().map(|cache| (engine, cache))) {
+                        Some((engine, cache)) if self.rows.contains(&job) => {
+                            notice(hwnd, &cache.label(engine));
+                            self.checked_cache = Some((job, cache));
+                        }
+                        _ => notice(hwnd, "Контрольные точки не подтверждены."),
                     }
-                    _ => notice(hwnd, "Контрольные точки не подтверждены."),
-                },
+                }
                 (Task::Checkpoints(_), Err(_)) => {
                     self.checked_cache = None;
                     notice(
@@ -782,7 +811,7 @@ const EDIT: u32 = TAB | 0x00800000 | 0x0080;
 const BUTTON: u32 = TAB | 0xb; // BS_OWNERDRAW; native button semantics
 const LIST_STYLE: u32 = TAB | 0x00800000 | 0x00200000 | 0x0101;
 
-fn controls() -> [Control; 27] {
+fn controls() -> [Control; 28] {
     let c = |id, class, label, style, rect| Control {
         id,
         class,
@@ -794,10 +823,11 @@ fn controls() -> [Control; 27] {
         c(
             201,
             "STATIC",
-            "Изолированная локальная очередь · Basic Pitch",
+            "Изолированная локальная очередь",
             0,
-            [16, 12, 732, 24],
+            [16, 12, 474, 24],
         ),
+        c(INIT_DETTATO, "BUTTON", "Создать Dettato (эксп.)", BUTTON, [500, 10, 248, 26]),
         c(
             202,
             "STATIC",
@@ -807,11 +837,11 @@ fn controls() -> [Control; 27] {
         ),
         c(ROOT, "EDIT", "", EDIT, [16, 60, 490, 26]),
         c(CONNECT, "BUTTON", "Подключить", BUTTON, [516, 60, 110, 26]),
-        c(INIT, "BUTTON", "Создать", BUTTON, [636, 60, 112, 26]),
+        c(INIT, "BUTTON", "Создать BP", BUTTON, [636, 60, 112, 26]),
         c(
             203,
             "STATIC",
-            "Путь к закреплённой модели ONNX:",
+            "Путь к модели или папке моделей:",
             0,
             [16, 90, 732, 23],
         ),
@@ -1046,6 +1076,7 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
                     id,
                     CONNECT
                         | INIT
+                        | INIT_DETTATO
                         | PLAN
                         | ADD
                         | REFRESH
@@ -1146,6 +1177,7 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
         p.replace(Some(Panel {
             exe,
             root: None,
+            engine: None,
             rows: Vec::new(),
             fresh: false,
             pending: None,

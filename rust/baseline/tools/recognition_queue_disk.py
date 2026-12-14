@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import subprocess
+import struct
 import sys
 import time
 import wave
@@ -114,6 +115,122 @@ def checkpoint_probe(exe, model, queue, neon):
             "recomputed_windows": 0, "tamper_refused": True,
             "cache_sha256": digest(original), "source_unchanged": True,
             "ui_new_and_resume": True, "ui_tamper_refused": True}
+
+
+def dettato_ui_probe(exe, queue, neon):
+    # No trained weights are present. Exercise the actual Windows controls,
+    # native WAV plan and immutable queue, not a substitute inference model.
+    from recognition_window import Window
+    import recognition_window as rw
+    root = queue.with_name("Native-dettato-ui")
+    wav = root.with_name("Native-dettato-ui-48k.wav")
+    missing = root.with_name("Native-dettato-models-absent")
+    missing.mkdir()
+    with wave.open(str(wav), "wb") as audio:
+        audio.setnchannels(1)
+        audio.setsampwidth(2)
+        audio.setframerate(48000)
+        audio.writeframes(b"\0" * 96000)
+    source = wav.read_bytes()
+    input_sha = digest(source)
+    job_id = input_sha[:32]
+    with Window(neon) as ui:
+        ui.set(rw.ROOT, root)
+        ui.set(rw.MODEL, missing)
+        ui.set(rw.WAV, wav)
+        ui.click(rw.INIT_DETTATO)
+        ui.wait(lambda: ui.enabled(rw.PLAN)
+                and "Dettato (эксперимент)" in ui.text(201), "Explicit Dettato queue")
+        require("четырёх" in ui.text(203), "Wrong model input label")
+        geometry = ui.geometry()
+        ui.click(rw.PLAN)
+        ui.wait(lambda: ui.enabled(rw.ADD) and input_sha in ui.text(rw.STATUS),
+                "48 kHz source verified")
+        ui.click(rw.ADD)
+        ui.expect_row(job_id, 1, "Ожидает запуска")
+        require(not ui.enabled(rw.RESUME) and not ui.enabled(rw.SAVE_WINDOWS),
+                "Unchecked cache controls enabled")
+        ui.click(rw.CHECK_CACHE)
+        ui.wait(lambda: ui.enabled(rw.SAVE_WINDOWS)
+                and "сохранением сегментов" in ui.text(rw.STATUS), "Absent Dettato cache")
+        ui.click(rw.SAVE_WINDOWS)
+        ui.expect_row(job_id, 1, "Ошибка", 60)
+        ui.wait(lambda: "Модели Dettato недоступны" in ui.text(rw.PROGRESS),
+                "Missing weights reported without fallback")
+    job = root / "jobs" / job_id
+    require("engine=dettato-native\n" in (job / "job.manifest").read_text(encoding="utf-8"),
+            "Queue selected the wrong engine")
+    require(not (job / "attempts/00000001/transcription.mid").exists()
+            and not (job / "dettato-checkpoints").exists(),
+            "Missing weights produced data")
+    # Independent canonical zero-track PNDTCHK1 fixture: valid serialization,
+    # not model output. The real backend must verify all bytes and the UI
+    # must route resume to Dettato, which still requires pinned weights.
+    cache = job / "dettato-checkpoints"
+    cache.mkdir()
+    model_lock = "c351993f0a9e176d96cb8c3d6eb2660a19c07f75018ec2f6129c87b0ca7d9605"
+    manifest = (
+        "PIANINO-DETTATO-CHECKPOINTS-1\n"
+        "algorithm=dettato-native-segments-v1\nversion=3.18.7\n"
+        "platform=windows/x86_64\nprofile=release\n"
+        f"job.sha256={digest((job / 'job.manifest').read_bytes())}\n"
+        f"source.sha256={input_sha}\nmodels.lock.sha256={model_lock}\n"
+        "rate=48000\noriginal.rate=48000\nsamples=48000\nsegments=1\n"
+        "layout=context-tracks-f64le\n"
+    ).encode("utf-8")
+    (cache / "dettato-checkpoints.manifest").write_bytes(manifest)
+    pcm = hashlib.sha256(b"PNDT-PCM-F32LE-65536-1" + struct.pack("<Q", 48000)
+                         + hashlib.sha256(bytes(48000 * 4)).digest()).digest()
+    payload = struct.pack("<d7IBd", 0.0, *([0] * 7), 0, 0.0)
+    block = cache / "segment-000000.pchk"
+    data = (b"PNDTCHK1" + hashlib.sha256(manifest).digest() + struct.pack("<I", 0)
+            + pcm + hashlib.sha256(payload).digest() + payload)
+    block.write_bytes(data)
+    before = snapshot(cache)
+    with Window(neon) as ui:
+        ui.set(rw.ROOT, root)
+        ui.set(rw.MODEL, missing)
+        ui.click(rw.CONNECT)
+        ui.expect_row(job_id, 1, "Ошибка")
+        require("Dettato" in ui.text(201), "Engine lost after restart")
+        ui.click(rw.RETRY)
+        ui.expect_row(job_id, 2, "Ожидает запуска")
+        require(not ui.enabled(rw.RESUME), "Resume inherited stale confirmation")
+        ui.click(rw.CHECK_CACHE)
+        ui.wait(lambda: ui.enabled(rw.RESUME)
+                and "Контрольные точки проверены: 1/1." in ui.text(rw.STATUS),
+                "Verified Dettato segment after reopening")
+        require(not ui.enabled(rw.SAVE_WINDOWS), "Existing segment could be overwritten")
+        ui.click(rw.RESUME)
+        ui.expect_row(job_id, 2, "Ошибка", 60)
+        ui.wait(lambda: "Модели Dettato недоступны" in ui.text(rw.PROGRESS),
+                "Resume still requires verified original weights")
+    require(snapshot(cache) == before, "Resume changed preserved fixture")
+    block.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
+    damaged = snapshot(cache)
+    with Window(neon) as ui:
+        ui.set(rw.ROOT, root)
+        ui.set(rw.MODEL, missing)
+        ui.click(rw.CONNECT)
+        ui.expect_row(job_id, 2, "Ошибка")
+        ui.click(rw.RETRY)
+        ui.expect_row(job_id, 3, "Ожидает запуска")
+        ui.click(rw.CHECK_CACHE)
+        ui.wait(lambda: "недоступны или повреждены" in ui.text(rw.STATUS),
+                "Damaged Dettato block refused")
+        require(ui.enabled(rw.RUN) and not ui.enabled(rw.RESUME)
+                and not ui.enabled(rw.SAVE_WINDOWS), "Invalid cache enabled a resume")
+        ui.click(rw.CANCEL)
+        ui.expect_row(job_id, 3, "Отменено")
+    require(snapshot(cache) == damaged and wav.read_bytes() == source,
+            "Corruption check modified preserved bytes")
+    require(not list(job.glob("attempts/*/transcription.mid")),
+            "Missing weights must not create MIDI")
+    print("M1_DETTATO_WINDOW_PASS explicit engine, 48 kHz, verified synthetic receipt, reopen/retry, missing weights and tamper refusal")
+    return {"passed": True, "geometry": geometry, "native_rate": 48000,
+            "synthetic_receipt": True, "real_model_inference": False,
+            "restart_and_retry": True, "missing_weights_refused": True,
+            "tamper_refused": True, "no_midi": True}
 
 
 def run(exe, model, wav, expected, queue, output, ui=None, neon=None):
@@ -376,6 +493,7 @@ if __name__ == "__main__":
         result["native_ui"]["layout_previews"] = previews
         print("M1_RECOGNITION_NEON_PASS native frames and 96/120/144 layout previews")
         result["checkpoint_probe"] = checkpoint_probe(exe, model, queue, neon)
+        result["dettato_ui_probe"] = dettato_ui_probe(exe, queue, neon)
     else:
         result = run(exe, model, wav, expected, queue, output)
     with proof.open("x", encoding="utf-8") as file:
