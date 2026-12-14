@@ -655,7 +655,9 @@ function Get-PianinoBitmap($Target, [int]$Width, [int]$Height, [string]$FrameNam
         }
     }
     $Target.WaitForSurface()
-    if ([IO.File]::Exists($directClientTemp)) { throw 'Stale direct client frame.' }
+    if ([IO.File]::Exists($directClientTemp) -or [IO.File]::Exists($clientTemp)) {
+        throw 'Stale client frame pair.'
+    }
     $bitmap = [Drawing.Bitmap]::new($Width, $Height, [Drawing.Imaging.PixelFormat]::Format32bppRgb)
     try {
         $canvas = [Drawing.Graphics]::FromImage($bitmap)
@@ -673,8 +675,21 @@ function Get-PianinoBitmap($Target, [int]$Width, [int]$Height, [string]$FrameNam
             $actual = $Target.Client()
             Write-Host "M1_CAPTURE_GEOMETRY $FrameName $($Target.CaptureGeometry())"
             if ($actual[0] -ne $Width -or $actual[1] -ne $Height) { throw 'Client size changed.' }
-            if ([IO.File]::Exists($clientTemp)) { throw 'Stale client frame.' }
-            $Target.SubmittedClient()
+            if ($Target.DirectClient) {
+                # The owner returned both files in the same message. Even
+                # a later WM_PAINT must not change this submitted snapshot.
+                if (![IO.File]::Exists($clientTemp) -or ![IO.File]::Exists($directClientTemp)) {
+                    throw 'Missing atomic owner client frame pair.'
+                }
+                if ($FrameName -eq 'playing-direct') {
+                    $before = $Target.Practice(0)
+                    [void]$Target.WaitForFrame([int][Math]::Ceiling($before*1000/44100)+80)
+                    if ($Target.Practice(0) -le $before) { throw 'Live capture clock did not advance.' }
+                }
+            } else {
+                if ([IO.File]::Exists($clientTemp)) { throw 'Stale client frame.' }
+                $Target.SubmittedClient()
+            }
             try { $submitted = [IO.File]::ReadAllBytes($clientTemp) } finally { [IO.File]::Delete($clientTemp) }
             $format = [Drawing.Imaging.PixelFormat]::Format32bppRgb
             $rect = [Drawing.Rectangle]::new(0,0,$Width,$Height)
@@ -695,6 +710,7 @@ function Get-PianinoBitmap($Target, [int]$Width, [int]$Height, [string]$FrameNam
                 }
                 $evidence.client_surfaces.Add([ordered]@{
                     name=$FrameName; width=$Width; height=$Height; matched=$matched; recovered=$Target.NeedsClient; direct=$Target.DirectClient
+                     same_owner_capture=$Target.DirectClient
                 })
                 Write-Host "M1_SURFACE_PASS $FrameName $matched matched, recovered=$($Target.NeedsClient), direct=$($Target.DirectClient)"
             } finally { $bitmap.UnlockBits($data) }
@@ -1054,6 +1070,12 @@ try {
     Wait-PianinoState Playing F2
     Start-Sleep -Milliseconds 1100
     Save-PianinoFrame playing Playing 1366 768
+    # Explicit regression: capture a moving client, let the real playback
+    # clock advance, then compare every RGB pixel of the original pair.
+    $livePair=Get-PianinoBitmap $window 1366 768 'playing-direct' -Direct
+    try {
+        $livePair.Save((Join-Path $OutputDir 'playing-direct.png'), [Drawing.Imaging.ImageFormat]::Png)
+    } finally { $livePair.Dispose() }
 
     $window.Key(0x72, $false, $false)
     Wait-PianinoState Paused F3
@@ -7633,6 +7655,12 @@ Version: 3.2
     Write-Host "M1_SESSION_PASS $($evidence.session.checks) checks, $($evidence.session.clean_exits) clean exits"
 
 
+    $livePairChecks=@($evidence.client_surfaces | Where-Object {
+        $_.name -eq 'playing-direct' -and $_.direct -and $_.same_owner_capture -and
+        $_.matched -eq 1366*768
+    })
+    if ($livePairChecks.Count -ne 1) { throw 'Missing exact live owner frame-pair regression.' }
+    $evidence['live_owner_pair_verified']=$true
     foreach ($frameName in 'queue-order','queue-wide') {
         if (@($evidence.client_surfaces | Where-Object { $_.name -eq $frameName }).Count -ne 1) {
             throw "Missing submitted frame check for $frameName"

@@ -622,8 +622,10 @@ def native_diagnostics(path):
             require(wide is None and split is None, "Unexpected forced/debug calibration")
     batch = ready.get("gru_batch")
     require(batch is None or type(batch) is int and batch in (1, 4), "Invalid GRU panel receipt")
+    conv_panel = ready.get("conv_panel")
+    require(conv_panel is None or type(conv_panel) is bool, "Invalid convolution panel receipt")
     return dict(stages=stages, intervals=intervals, segment_receipts=segments,
-                layer_profiles=layers, worker_cap=ready.get("worker_cap"), gru_batch=batch,
+                layer_profiles=layers, worker_cap=ready.get("worker_cap"), gru_batch=batch, conv_panel=conv_panel,
                 dense_kernel=kernel, kernel_mode=mode,
                 wide_median_ns=wide, split_median_ns=split)
 
@@ -962,37 +964,63 @@ def gru_profile(diagnostics):
     return dict(calls=sum(v["calls"] for v in rows), elapsed_us=sum(v["elapsed_us"] for v in rows))
 
 
-def compare_gru_panels(work, host, case, env, midi, nr, stdout, diagnostics):
+def exact_variant(work, host, case, env, midi, nr, stdout, diagnostics, label, overrides):
     evidence = work / "evidence"
     name = case["id"]
-    serial_midi = evidence / (name + ".gru-single.mid")
-    require(diagnostics["gru_batch"] == 4 and diagnostics["dense_kernel"] in ("wide", "split"),
-            "Missing batched baseline receipt")
-    sr, single_stdout = measured(
-        [host, "--dettato-native", work / "models", work / "corpus" / case["file"], serial_midi],
-        evidence, name + ".gru-single", 900,
-        dict(env, PIANINO_DETTATO_GRU_BATCH="1",
-             PIANINO_DETTATO_DENSE_KERNEL=diagnostics["dense_kernel"]))
-    single = native_diagnostics(evidence / (name + ".gru-single.stderr.txt"))
+    other_midi = evidence / (name + "." + label + ".mid")
+    require(diagnostics["dense_kernel"] in ("wide", "split"), "Missing dense kernel receipt")
+    other_env = dict(env, PIANINO_DETTATO_DENSE_KERNEL=diagnostics["dense_kernel"], **overrides)
+    sr, other_stdout = measured(
+        [host, "--dettato-native", work / "models", work / "corpus" / case["file"], other_midi],
+        evidence, name + "." + label, 900, other_env)
+    other = native_diagnostics(evidence / (name + "." + label + ".stderr.txt"))
     equal = (sr["exit_code"] == nr["exit_code"]
-             and single_stdout.strip() == stdout.strip()
-             and (digest(midi) == digest(serial_midi) if midi.is_file() and serial_midi.is_file()
-                  else not midi.exists() and not serial_midi.exists())
-             and single["worker_cap"] == diagnostics["worker_cap"]
-             and single["dense_kernel"] == diagnostics["dense_kernel"]
-             and single["gru_batch"] == 1
-             and single["segment_receipts"] == diagnostics["segment_receipts"])
-    a, b = gru_profile(diagnostics), gru_profile(single)
+             and other_stdout.strip() == stdout.strip()
+             and (digest(midi) == digest(other_midi) if midi.is_file() and other_midi.is_file()
+                  else not midi.exists() and not other_midi.exists())
+             and other["worker_cap"] == diagnostics["worker_cap"]
+             and other["dense_kernel"] == diagnostics["dense_kernel"]
+             and other["segment_receipts"] == diagnostics["segment_receipts"])
+    return sr, other, equal
+
+
+def compare_gru_panels(work, host, case, env, midi, nr, stdout, diagnostics):
+    require(diagnostics["gru_batch"] == 1, "Missing memory-conscious single-lane baseline")
+    br, batched, equal = exact_variant(
+        work, host, case, env, midi, nr, stdout, diagnostics, "gru-four",
+        dict(PIANINO_DETTATO_GRU_BATCH="4"))
+    equal = (equal and batched["gru_batch"] == 4
+             and batched["conv_panel"] == diagnostics["conv_panel"])
+    a, b = gru_profile(batched), gru_profile(diagnostics)
     require(a["calls"] == b["calls"] and a["elapsed_us"] > 0 and b["elapsed_us"] > 0,
             "GRU comparison evaluated different layer workloads")
-    return dict(single=sr, single_diagnostics=single, exact=equal,
+    return dict(batched=br, batched_diagnostics=batched, single=nr, exact=equal,
                 batched_layers=a, single_layers=b,
                 layer_speedup=b["elapsed_us"]/a["elapsed_us"],
+                wall_speedup=nr["wall_seconds"]/br["wall_seconds"])
+
+
+def compare_conv_panels(work, host, case, env, midi, nr, stdout, diagnostics):
+    require(diagnostics["conv_panel"] is True and diagnostics["gru_batch"] == 1,
+            "Missing convolution-panel baseline")
+    sr, old, equal = exact_variant(
+        work, host, case, env, midi, nr, stdout, diagnostics, "conv-rows",
+        dict(PIANINO_DETTATO_CONV_PANEL="0"))
+    equal = (equal and old["conv_panel"] is False and old["gru_batch"] == diagnostics["gru_batch"])
+    a, b = diagnostics["layer_profiles"]["stem"], old["layer_profiles"]["stem"]
+    require(a["calls"] == b["calls"] and a["calls"] > 0 and a["failed"] == b["failed"] == 0
+            and a["elapsed_us"] > 0 and b["elapsed_us"] > 0, "Different or failed stem workloads")
+    if case["source_sha256"] == "280fd949a6827539ef0861b54586f5a5b35315c3c583e50e0488d62f1f3b4a30":
+        require(midi.is_file() and digest(midi) ==
+                "21e0e205a98ee037b382a8c3b0d04da15457f4942f1a240ddd72a3f1ddc3905a",
+                "Known smoke MIDI changed")
+    return dict(rows=sr, rows_diagnostics=old, exact=equal, panel_stem=a, rows_stem=b,
+                stem_speedup=b["elapsed_us"]/a["elapsed_us"],
                 wall_speedup=sr["wall_seconds"]/nr["wall_seconds"])
 
 
 def evaluate(work, host, source, compare_workers=False, compare_kernel=False, compare_acoustic=False,
-             compare_gru=False):
+             compare_gru=False, compare_conv=False):
     evidence = work / "evidence"
     require(read_json(evidence / "graph-verification.json")["passed"] is True,
             "Original graph gate not passed")
@@ -1003,6 +1031,7 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
     env.pop("PIANINO_DETTATO_DENSE_KERNEL", None)
     env.pop("PIANINO_DETTATO_CPU_LIMIT", None)
     env.pop("PIANINO_DETTATO_GRU_BATCH", None)
+    env.pop("PIANINO_DETTATO_CONV_PANEL", None)
     results = []
     for case in read_json(evidence / "corpus.json"):
         name = case["id"]
@@ -1066,6 +1095,11 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
                 other=alt, diagnostics=alt_diag, exact=equal,
                 speedup=alt["wall_seconds"]/nr["wall_seconds"])
         try:
+            if compare_conv and name == "pitched-smoke":
+                require(nr["exit_code"] in (0, 3), "Convolution panel model failed")
+                row["same_runner_conv"] = compare_conv_panels(
+                    work, host, case, env, midi, nr, stdout, row["native_diagnostics"])
+                require(row["same_runner_conv"]["exact"], "Row/panel convolution output differs")
             if compare_gru and name == "pitched-smoke":
                 require(nr["exit_code"] in (0, 3), "Batched recurrent model failed")
                 row["same_runner_gru"] = compare_gru_panels(
@@ -1290,6 +1324,7 @@ def main():
     p.add_argument("--compare-kernel", action="store_true")
     p.add_argument("--compare-acoustic", action="store_true")
     p.add_argument("--compare-gru", action="store_true")
+    p.add_argument("--compare-conv", action="store_true")
     args = p.parse_args()
     if args.action == "self-test":
         self_test()
@@ -1302,7 +1337,8 @@ def main():
         graph(work, args.host.resolve(strict=True))
     elif args.action == "evaluate":
         evaluate(work, args.host.resolve(strict=True), args.source.resolve(strict=True),
-                 args.compare_workers, args.compare_kernel, args.compare_acoustic, args.compare_gru)
+                 args.compare_workers, args.compare_kernel, args.compare_acoustic, args.compare_gru,
+                 args.compare_conv)
     else:
         reference_child(work, args.case, args.source.resolve(strict=True))
 

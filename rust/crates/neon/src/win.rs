@@ -1444,7 +1444,15 @@ fn ci_direct_client(hwnd: Handle) -> Option<()> {
     {
         return None;
     }
-    target.write_frame("PIANINO_DIRECT_CLIENT_FRAME")
+    // Pair the destination with the exact source of this WM_PRINTCLIENT
+    // while still inside the owner-thread request. A second cross-process
+    // query can run after an animation timer has repainted the cache.
+    target.write_frame("PIANINO_DIRECT_CLIENT_FRAME")?;
+    let layout = client_layout(hwnd);
+    APP.with(|slot| {
+        let app = slot.try_borrow().ok()?;
+        app.as_ref()?.cache.submitted(&layout)
+    })
 }
 
 extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {

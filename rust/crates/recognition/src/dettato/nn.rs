@@ -2,10 +2,20 @@
 //! [time, pitch, channel] to keep feature vectors contiguous. PyTorch
 //! checkpoint weights retain OIHW order. No generic graph execution.
 use super::{INVALID, check, packed, parallel, tensors::Index};
-use std::sync::atomic::AtomicBool;
+use std::sync::{OnceLock, atomic::AtomicBool};
 
 const MAX_ELEMENTS: usize = 32 * 1024 * 1024;
 const MAX_CHANNELS: usize = 2048;
+const CONV_PANEL: usize = 32;
+
+/// Same arithmetic, alternate interior convolution traversal.
+/// A diagnostic process can force the previous row-at-a-time path.
+pub(super) fn conv_panel_enabled() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| {
+        std::env::var("PIANINO_DETTATO_CONV_PANEL").as_deref() != Ok("0")
+    })
+}
 
 #[derive(Debug)]
 pub struct Grid {
@@ -362,6 +372,18 @@ impl Conv {
         workers: usize,
         stop: &AtomicBool,
     ) -> Result<Grid, String> {
+        self.apply_workers_mode(x, ot, op, workers, conv_panel_enabled(), stop)
+    }
+
+    fn apply_workers_mode(
+        &self,
+        x: &Grid,
+        ot: usize,
+        op: usize,
+        workers: usize,
+        panel: bool,
+        stop: &AtomicBool,
+    ) -> Result<Grid, String> {
         check(stop)?;
         let s = self.spec;
         let mut out = Grid::zeros(s.cout, ot, op)?;
@@ -375,6 +397,18 @@ impl Conv {
                 .filter(|&i| i < limit)
         };
         let point = s.kernel == [1, 1] && s.padding == [0, 0];
+        // The existing packed layout is output-block / tap / input /
+        // output-lane, identical to a dense projection of flattened
+        // (tap,input) rows. Only use it for completely valid taps.
+        // Zero-padding in a dense row would introduce extra FP additions
+        // and could change signed zero; all borders keep the old oracle.
+        let lower = panel && s.groups == 1 && !s.depthwise()
+            && matches!(s.kernel, [3, 3] | [1, 3])
+            && s.cout >= packed::WIDTH && taps * ci <= 4096;
+        let interior_pitch = |p: usize| {
+            coordinate(p, 0, 1, x.p).is_some()
+                && coordinate(p, kp - 1, 1, x.p).is_some()
+        };
         parallel::blocks(&mut out.data, op * s.cout, workers, |first, block| {
             if point && s.groups == 1 && s.stride == [1, 1] {
                 let start = first * x.p * x.c;
@@ -388,10 +422,47 @@ impl Conv {
                     stop,
                 );
             }
+            let flat = taps * ci;
+            let mut lowered = if lower {
+                vec![0.; CONV_PANEL.min(op) * flat]
+            } else {
+                Vec::new()
+            };
             for (frame, rows) in block.chunks_exact_mut(op * s.cout).enumerate() {
                 let t = first + frame;
-                for (p, row) in rows.chunks_exact_mut(s.cout).enumerate() {
+                let interior_time = lower
+                    && coordinate(t, 0, 0, x.t).is_some()
+                    && coordinate(t, kt - 1, 0, x.t).is_some();
+                let mut p = 0;
+                while p < op {
                     check(stop)?;
+                    if interior_time && interior_pitch(p) {
+                        let count = (p..(p + CONV_PANEL).min(op))
+                            .take_while(|&j| interior_pitch(j))
+                            .count();
+                        let lowered = &mut lowered[..count * flat];
+                        for (pitch, input) in (p..p + count).zip(lowered.chunks_exact_mut(flat)) {
+                            for k in 0..kt {
+                                let it = coordinate(t, k, 0, x.t).ok_or(INVALID)?;
+                                for j in 0..kp {
+                                    let ip = coordinate(pitch, j, 1, x.p).ok_or(INVALID)?;
+                                    let at = (k * kp + j) * ci;
+                                    input[at..at + ci].copy_from_slice(x.row(it, ip));
+                                }
+                            }
+                        }
+                        packed::dense_rows(
+                            lowered,
+                            flat,
+                            &self.weight,
+                            &self.bias,
+                            &mut rows[p * s.cout..(p + count) * s.cout],
+                            stop,
+                        )?;
+                        p += count;
+                        continue;
+                    }
+                    let row = &mut rows[p * s.cout..(p + 1) * s.cout];
                     row.copy_from_slice(&self.bias);
                     if s.depthwise() {
                         // One input per channel: transpose the kernel once
@@ -417,6 +488,7 @@ impl Conv {
                         if row.iter().any(|v| !v.is_finite()) {
                             return Err(INVALID.into());
                         }
+                        p += 1;
                         continue;
                     }
                     for (group, outputs) in row.chunks_exact_mut(co).enumerate() {
@@ -452,6 +524,7 @@ impl Conv {
                     if row.iter().any(|v| !v.is_finite()) {
                         return Err(INVALID.into());
                     }
+                    p += 1;
                 }
             }
             Ok(())
@@ -537,6 +610,55 @@ pub(super) fn sigmoid(x: f32) -> f32 {
 mod parallel_tests {
     use super::*;
     use std::sync::atomic::Ordering;
+
+    #[test]
+    fn interior_panels_match_original_rows_including_padding_and_tail_lanes() {
+        let stop = AtomicBool::new(false);
+        for (time, pitch) in [(1, 1), (2, 7), (5, 35), (7, 101)] {
+            let c = 6;
+            let values = (0..c * time * pitch)
+                .map(|i| if i % 11 == 0 { -0. } else { (i % 23) as f32 / 17. - 0.4 })
+                .collect::<Vec<_>>();
+            let x = Grid::from_ctp(c, time, pitch, &values, &stop).unwrap();
+            for spec in [
+                ConvSpec::standard(c, 35, [3, 3], [1, 1]),
+                ConvSpec {
+                    stride: [2, 3],
+                    ..ConvSpec::standard(c, 32, [3, 3], [1, 1])
+                },
+                ConvSpec {
+                    stride: [1, 3],
+                    ..ConvSpec::standard(c, 19, [1, 3], [0, 1])
+                },
+                ConvSpec {
+                    dilation: [2, 2],
+                    ..ConvSpec::standard(c, 17, [3, 3], [2, 2])
+                },
+            ] {
+                spec.validate().unwrap();
+                let raw = (0..spec.cin * spec.cout * spec.kernel[0] * spec.kernel[1])
+                    .map(|i| if i % 13 == 0 { -0. } else { (i % 19) as f32 / 13. - 0.7 })
+                    .collect::<Vec<_>>();
+                let conv = Conv {
+                    spec,
+                    weight: spec.pack_weight(raw, &stop).unwrap(),
+                    bias: vec![-0.; spec.cout],
+                };
+                let ot = spec.output(x.t, 0).unwrap();
+                let op = spec.output(x.p, 1).unwrap();
+                let original = conv.apply_workers_mode(&x, ot, op, 1, false, &stop).unwrap();
+                for workers in [1, 2, 4] {
+                    let lowered = conv.apply_workers_mode(&x, ot, op, workers, true, &stop).unwrap();
+                    assert_eq!(original.shape(), lowered.shape());
+                    assert!(original.values().iter().zip(lowered.values())
+                        .all(|(a, b)| a.to_bits() == b.to_bits()));
+                }
+                stop.store(true, Ordering::Release);
+                assert_eq!(conv.apply_workers_mode(&x, ot, op, 2, true, &stop).unwrap_err(), crate::CANCELLED);
+                stop.store(false, Ordering::Release);
+            }
+        }
+    }
 
     #[test]
     fn convolution_partitions_are_bit_exact_for_point_grouped_and_dilated_kernels() {

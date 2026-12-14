@@ -58,6 +58,11 @@ pub fn cpu_gru_batch() -> usize {
     sequence::gru_batch()
 }
 
+/// Bounded exact interior convolution panels are enabled for eligible shapes.
+pub fn cpu_conv_panel() -> bool {
+    nn::conv_panel_enabled()
+}
+
 /// CPU dispatch receipt: measured medians are the sum of the two
 /// representative dense shapes, three executions per paired trial.
 #[derive(Clone, Copy, Debug)]

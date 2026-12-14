@@ -19,14 +19,16 @@ const MAX_SEQUENCE: usize = 400;
 const GRU_BATCH: usize = 4;
 
 /// Independent lane count, not a new model or additional CPU workers.
-/// The explicit single-lane path remains available for exact diagnostics.
+/// Actual same-runner A/B showed no consistent gain from four lanes and
+/// an increased peak RSS. Keep the smaller path by default; four-lane
+/// panels remain an explicit diagnostic experiment.
 pub(super) fn gru_batch() -> usize {
     static BATCH: OnceLock<usize> = OnceLock::new();
     *BATCH.get_or_init(|| {
-        if std::env::var("PIANINO_DETTATO_GRU_BATCH").as_deref() == Ok("1") {
-            1
-        } else {
+        if std::env::var("PIANINO_DETTATO_GRU_BATCH").as_deref() == Ok("4") {
             GRU_BATCH
+        } else {
+            1
         }
     })
 }
