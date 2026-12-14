@@ -6,6 +6,10 @@ on:
     paths:
       - ".github/workflows/pianino-dettato-evaluation.yml"
       - "rust/baseline/tools/dettato_eval.py"
+      - "rust/crates/recognition/src/dettato/packed.rs"
+      - "rust/crates/recognition/src/dettato/nn.rs"
+      - "rust/crates/recognition/src/dettato/sequence.rs"
+      - "rust/crates/recognition/src/dettato/lane.rs"
   workflow_dispatch:
     inputs:
       suite:

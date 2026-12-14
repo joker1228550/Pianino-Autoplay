@@ -126,6 +126,11 @@ impl Linear {
         }
         Ok(())
     }
+    /// Independent sequence positions share the same packed weights.
+    fn apply_rows(&self, input: &[f32], output: &mut [f32], stop: &AtomicBool) -> Result<(), String> {
+        packed::dense_rows(input, self.input, &self.weights, &self.bias, output, stop)
+    }
+
     /// The reference track classifier performs its dense layers in F64.
     pub(super) fn apply_f64(
         &self,
@@ -588,14 +593,26 @@ impl Direction {
         let c = self.input.input;
         let h = self.hidden.input;
         let len = input.len() / c;
+        if input.len() % c != 0 || joined.len() != len * 2 * h {
+            return Err(INVALID.into());
+        }
+        // Input gates depend on x(t), not the recurrent state. Precompute
+        // a bounded tile, then consume it in the original temporal order.
+        const TILE: usize = 32;
         let mut state = vec![0.; h];
-        let mut a = vec![0.; 3 * h];
+        let mut a = vec![0.; TILE.min(len) * 3 * h];
         let mut b = vec![0.; 3 * h];
-        for k in 0..len {
+        for first in (0..len).step_by(TILE) {
             check(stop)?;
-            let t = if reverse { len - 1 - k } else { k };
-            self.input.apply(&input[t * c..(t + 1) * c], &mut a, stop)?;
-            self.hidden.apply(&state, &mut b, stop)?;
+            let count = TILE.min(len - first);
+            let start = if reverse { len - first - count } else { first };
+            let end = start + count;
+            self.input.apply_rows(&input[start * c..end * c], &mut a[..count * 3 * h], stop)?;
+            for i in 0..count {
+                check(stop)?;
+                let t = if reverse { end - 1 - i } else { start + i };
+                let a = &a[(t-start)*3*h..(t-start+1)*3*h];
+                self.hidden.apply(&state, &mut b, stop)?;
             // PyTorch gate order r,z,n. The reset multiplies only the
             // hidden contribution (including its bias) to the new gate.
             for (i, prev) in state.iter_mut().enumerate() {
@@ -609,6 +626,7 @@ impl Direction {
             }
             let start = t * 2 * h + if reverse { h } else { 0 };
             joined[start..start + h].copy_from_slice(&state);
+            }
         }
         Ok(())
     }

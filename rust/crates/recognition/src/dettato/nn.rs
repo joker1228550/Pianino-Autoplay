@@ -174,6 +174,19 @@ impl ConvSpec {
         }
     }
 
+    fn depthwise(self) -> bool {
+        self.cin == self.cout && self.groups == self.cin
+    }
+
+    fn pack_weight(self, raw: Vec<f32>, stop: &AtomicBool) -> Result<Vec<f32>, String> {
+        let taps = self.kernel[0] * self.kernel[1];
+        if self.depthwise() {
+            packed::channel_taps(raw, self.cin, taps, stop)
+        } else {
+            packed::pack(raw, self.cout, self.cin / self.groups, taps, self.groups, stop)
+        }
+    }
+
     fn validate(self) -> Result<(), String> {
         let bounded = |n| (1..=MAX_CHANNELS).contains(&n);
         if !bounded(self.cin)
@@ -260,14 +273,7 @@ impl Conv {
         let rank = if one_dimensional { 3 } else { 4 };
         Ok(Self {
             spec,
-            weight: packed::pack(
-                param(index, prefix, "weight", &shape[..rank], stop)?,
-                spec.cout,
-                spec.cin / spec.groups,
-                kt * kp,
-                spec.groups,
-                stop,
-            )?,
+            weight: spec.pack_weight(param(index, prefix, "weight", &shape[..rank], stop)?, stop)?,
             bias: param(index, prefix, "bias", &[spec.cout], stop)?,
         })
     }
@@ -310,11 +316,36 @@ impl Conv {
         };
         let point = s.kernel == [1, 1] && s.padding == [0, 0];
         parallel::blocks(&mut out.data, op * s.cout, workers, |first, block| {
+            if point && s.groups == 1 && s.stride == [1, 1] {
+                let start = first * x.p * x.c;
+                let count = block.len() / s.cout * s.cin;
+                return packed::dense_rows(&x.data[start..start + count], s.cin,
+                    &self.weight, &self.bias, block, stop);
+            }
             for (frame, rows) in block.chunks_exact_mut(op * s.cout).enumerate() {
                 let t = first + frame;
                 for (p, row) in rows.chunks_exact_mut(s.cout).enumerate() {
                     check(stop)?;
                     row.copy_from_slice(&self.bias);
+                    if s.depthwise() {
+                        // One input per channel: transpose the kernel once
+                        // and process contiguous channels for each valid tap.
+                        for k in 0..kt {
+                            let Some(it) = coordinate(t, k, 0, x.t) else { continue; };
+                            for j in 0..kp {
+                                let Some(ip) = coordinate(p, j, 1, x.p) else { continue; };
+                                let tap = (k * kp + j) * s.cin;
+                                for ((v, &a), &w) in row.iter_mut().zip(x.row(it, ip))
+                                    .zip(&self.weight[tap..tap+s.cin]) {
+                                    *v += a * w;
+                                }
+                            }
+                        }
+                        if row.iter().any(|v| !v.is_finite()) {
+                            return Err(INVALID.into());
+                        }
+                        continue;
+                    }
                     for (group, outputs) in row.chunks_exact_mut(co).enumerate() {
                         let first = group * ci;
                         for (block, dst) in outputs.chunks_mut(packed::WIDTH).enumerate() {
@@ -443,6 +474,8 @@ mod parallel_tests {
         let x = Grid::from_ctp(4, 7, 5, &values, &stop).unwrap();
         for spec in [
             ConvSpec::standard(4, 6, [1, 1], [0, 0]),
+            ConvSpec::standard(4, 35, [1, 1], [0, 0]),
+            ConvSpec { stride: [2, 2], ..ConvSpec::standard(4, 19, [1, 1], [0, 0]) },
             ConvSpec::standard(4, 35, [3, 3], [1, 1]),
             ConvSpec {
                 groups: 2,
@@ -454,6 +487,8 @@ mod parallel_tests {
                 groups: 4,
                 ..ConvSpec::standard(4, 4, [3, 1], [1, 0])
             },
+            ConvSpec { groups: 4, dilation: [2, 1], stride: [2, 1],
+                ..ConvSpec::standard(4, 4, [3, 3], [2, 1]) },
         ] {
             spec.validate().unwrap();
             let count = spec.cout * (spec.cin / spec.groups) * spec.kernel[0] * spec.kernel[1];
@@ -462,15 +497,7 @@ mod parallel_tests {
                 .collect::<Vec<_>>();
             let conv = Conv {
                 spec,
-                weight: packed::pack(
-                    raw.clone(),
-                    spec.cout,
-                    spec.cin / spec.groups,
-                    spec.kernel[0] * spec.kernel[1],
-                    spec.groups,
-                    &stop,
-                )
-                .unwrap(),
+                weight: spec.pack_weight(raw.clone(), &stop).unwrap(),
                 bias: (0..spec.cout).map(|i| i as f32 / 11.).collect(),
             };
             let ot = spec.output(x.t, 0).unwrap();
