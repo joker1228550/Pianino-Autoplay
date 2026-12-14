@@ -29,13 +29,20 @@ impl Grid {
     pub(super) fn zeros(c: usize, t: usize, p: usize) -> Result<Self, String> {
         let n = elements(c, t, p)?;
         let mut data = Vec::new();
-        data.try_reserve_exact(n).map_err(|_| "Недостаточно памяти для Dettato")?;
+        data.try_reserve_exact(n)
+            .map_err(|_| "Недостаточно памяти для Dettato")?;
         data.resize(n, 0.);
         Ok(Self { c, t, p, data })
     }
 
     /// Input is the HCQT [channel, time, pitch] layout.
-    pub fn from_ctp(c: usize, t: usize, p: usize, values: &[f32], stop: &AtomicBool) -> Result<Self, String> {
+    pub fn from_ctp(
+        c: usize,
+        t: usize,
+        p: usize,
+        values: &[f32],
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
         check(stop)?;
         if values.len() != elements(c, t, p)? {
             return Err(INVALID.into());
@@ -99,7 +106,11 @@ impl Grid {
         Ok(out)
     }
 
-    pub(super) fn activate(&mut self, f: impl Fn(f32) -> f32, stop: &AtomicBool) -> Result<(), String> {
+    pub(super) fn activate(
+        &mut self,
+        f: impl Fn(f32) -> f32,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
         for chunk in self.data.chunks_mut(16384) {
             check(stop)?;
             for x in chunk {
@@ -125,7 +136,12 @@ pub(super) struct ConvSpec {
 }
 
 impl ConvSpec {
-    pub(super) fn standard(cin: usize, cout: usize, kernel: [usize; 2], padding: [usize; 2]) -> Self {
+    pub(super) fn standard(
+        cin: usize,
+        cout: usize,
+        kernel: [usize; 2],
+        padding: [usize; 2],
+    ) -> Self {
         Self {
             cin,
             cout,
@@ -139,8 +155,11 @@ impl ConvSpec {
 
     fn validate(self) -> Result<(), String> {
         let bounded = |n| (1..=MAX_CHANNELS).contains(&n);
-        if !bounded(self.cin) || !bounded(self.cout) || self.groups == 0
-            || self.cin % self.groups != 0 || self.cout % self.groups != 0
+        if !bounded(self.cin)
+            || !bounded(self.cout)
+            || self.groups == 0
+            || self.cin % self.groups != 0
+            || self.cout % self.groups != 0
             || self.kernel.iter().any(|n| !(1..=15).contains(n))
             || self.stride.iter().any(|n| !(1..=4).contains(n))
             || self.dilation.iter().any(|n| !(1..=16).contains(n))
@@ -148,7 +167,9 @@ impl ConvSpec {
         {
             return Err(INVALID.into());
         }
-        let count = self.cout.checked_mul(self.cin / self.groups)
+        let count = self
+            .cout
+            .checked_mul(self.cin / self.groups)
             .and_then(|n| n.checked_mul(self.kernel[0] * self.kernel[1]))
             .filter(|&n| n <= MAX_ELEMENTS);
         if count.is_none() {
@@ -159,7 +180,8 @@ impl ConvSpec {
 
     fn output(self, n: usize, axis: usize) -> Result<usize, String> {
         let extent = self.dilation[axis] * (self.kernel[axis] - 1) + 1;
-        (n + 2 * self.padding[axis]).checked_sub(extent)
+        (n + 2 * self.padding[axis])
+            .checked_sub(extent)
             .map(|n| n / self.stride[axis] + 1)
             .ok_or_else(|| INVALID.into())
     }
@@ -182,13 +204,24 @@ pub(super) struct Conv {
 }
 
 impl Conv {
-    pub(super) fn load(index: &Index<'_>, prefix: &str, spec: ConvSpec, stop: &AtomicBool) -> Result<Self, String> {
+    pub(super) fn load(
+        index: &Index<'_>,
+        prefix: &str,
+        spec: ConvSpec,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
         check(stop)?;
         spec.validate()?;
         let [kt, kp] = spec.kernel;
         Ok(Self {
             spec,
-            weight: param(index, prefix, "weight", &[spec.cout, spec.cin / spec.groups, kt, kp], stop)?,
+            weight: param(
+                index,
+                prefix,
+                "weight",
+                &[spec.cout, spec.cin / spec.groups, kt, kp],
+                stop,
+            )?,
             bias: param(index, prefix, "bias", &[spec.cout], stop)?,
         })
     }
@@ -227,9 +260,13 @@ impl Conv {
                         }
                     } else {
                         for k in 0..kt {
-                            let Some(it) = coordinate(t, k, 0, x.t) else { continue };
+                            let Some(it) = coordinate(t, k, 0, x.t) else {
+                                continue;
+                            };
                             for j in 0..kp {
-                                let Some(ip) = coordinate(p, j, 1, x.p) else { continue };
+                                let Some(ip) = coordinate(p, j, 1, x.p) else {
+                                    continue;
+                                };
                                 let input = x.row(it, ip);
                                 for (i, &a) in input[first..first + ci].iter().enumerate() {
                                     sum += a * w[i * taps + k * kp + j];
@@ -255,7 +292,12 @@ pub(super) struct Norm {
 }
 
 impl Norm {
-    pub(super) fn load(index: &Index<'_>, prefix: &str, c: usize, stop: &AtomicBool) -> Result<Self, String> {
+    pub(super) fn load(
+        index: &Index<'_>,
+        prefix: &str,
+        c: usize,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
         if !(1..=MAX_CHANNELS).contains(&c) {
             return Err(INVALID.into());
         }
@@ -296,7 +338,9 @@ pub(super) fn gelu(x: f32) -> f32 {
     let z = f64::from(x) * std::f64::consts::FRAC_1_SQRT_2;
     let a = z.abs();
     let t = 1. / (1. + 0.3275911 * a);
-    let poly = ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t;
+    let poly = ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t
+        + 0.254829592)
+        * t;
     let tail = poly * (-a * a).exp();
     (0.5 * f64::from(x) * if x < 0. { tail } else { 2. - tail }) as f32
 }

@@ -23,7 +23,14 @@ pub struct Stem {
 }
 
 impl Stem {
-    pub fn load(index: &Index<'_>, cin: usize, mid: usize, c: usize, time_stride: usize, stop: &AtomicBool) -> Result<Self, String> {
+    pub fn load(
+        index: &Index<'_>,
+        cin: usize,
+        mid: usize,
+        c: usize,
+        time_stride: usize,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
         if !matches!(time_stride, 1 | 2) {
             return Err(INVALID.into());
         }
@@ -34,9 +41,19 @@ impl Stem {
         };
         Ok(Self {
             inorm: Norm::load(index, "stem.inorm", cin, stop)?,
-            c1: Conv::load(index, "stem.c1", ConvSpec::standard(cin, mid, [3, 3], [1, 1]), stop)?,
+            c1: Conv::load(
+                index,
+                "stem.c1",
+                ConvSpec::standard(cin, mid, [3, 3], [1, 1]),
+                stop,
+            )?,
             n1: Norm::load(index, "stem.n1", mid, stop)?,
-            c2: Conv::load(index, "stem.c2", ConvSpec::standard(mid, mid, [3, 3], [1, 1]), stop)?,
+            c2: Conv::load(
+                index,
+                "stem.c2",
+                ConvSpec::standard(mid, mid, [3, 3], [1, 1]),
+                stop,
+            )?,
             n2: Norm::load(index, "stem.n2", mid, stop)?,
             down: Conv::load(index, "stem.down", down, stop)?,
             n3: Norm::load(index, "stem.n3", c, stop)?,
@@ -79,12 +96,20 @@ pub struct LaneBlock {
 impl LaneBlock {
     /// Prefix must refer to the actual ModuleList index, e.g. layers.0
     /// or refine.0. Attention and GRU occupy their own indices.
-    pub fn load(index: &Index<'_>, prefix: &str, cfg: &BlockConfig, stop: &AtomicBool) -> Result<Self, String> {
+    pub fn load(
+        index: &Index<'_>,
+        prefix: &str,
+        cfg: &BlockConfig,
+        stop: &AtomicBool,
+    ) -> Result<Self, String> {
         check(stop)?;
         let c = cfg.channels;
-        if !(1..=2048).contains(&c) || !(1..=15).contains(&cfg.kernel)
-            || cfg.kernel % 2 == 0 || !(1..=16).contains(&cfg.dilation)
-            || !(1..=4).contains(&cfg.expansion) || cfg.offsets.len() > 64
+        if !(1..=2048).contains(&c)
+            || !(1..=15).contains(&cfg.kernel)
+            || cfg.kernel % 2 == 0
+            || !(1..=16).contains(&cfg.dilation)
+            || !(1..=4).contains(&cfg.expansion)
+            || cfg.offsets.len() > 64
             || cfg.offsets.iter().any(|&o| !(-287..=287).contains(&o))
         {
             return Err(INVALID.into());
@@ -97,11 +122,27 @@ impl LaneBlock {
         };
         Ok(Self {
             dw: Conv::load(index, &format!("{prefix}.dw_t"), dw, stop)?,
-            taps: param(index, &format!("{prefix}.pmix"), "taps", &[c, cfg.offsets.len()], stop)?,
+            taps: param(
+                index,
+                &format!("{prefix}.pmix"),
+                "taps",
+                &[c, cfg.offsets.len()],
+                stop,
+            )?,
             offsets: cfg.offsets.clone(),
             norm: Norm::load(index, &format!("{prefix}.norm"), c, stop)?,
-            pw1: Conv::load(index, &format!("{prefix}.pw1"), ConvSpec::standard(c, hidden, [1, 1], [0, 0]), stop)?,
-            pw2: Conv::load(index, &format!("{prefix}.pw2"), ConvSpec::standard(hidden, c, [1, 1], [0, 0]), stop)?,
+            pw1: Conv::load(
+                index,
+                &format!("{prefix}.pw1"),
+                ConvSpec::standard(c, hidden, [1, 1], [0, 0]),
+                stop,
+            )?,
+            pw2: Conv::load(
+                index,
+                &format!("{prefix}.pw2"),
+                ConvSpec::standard(hidden, c, [1, 1], [0, 0]),
+                stop,
+            )?,
             gamma: param(index, prefix, "gamma", &[c], stop)?,
         })
     }
@@ -116,7 +157,9 @@ impl LaneBlock {
                 check(stop)?;
                 let row = mixed.row_mut(t, p);
                 for (k, &offset) in self.offsets.iter().enumerate() {
-                    let Some(q) = p.checked_add_signed(offset as isize).filter(|&q| q < y.p) else { continue };
+                    let Some(q) = p.checked_add_signed(offset as isize).filter(|&q| q < y.p) else {
+                        continue;
+                    };
                     for (ch, (v, &source)) in row.iter_mut().zip(y.row(t, q)).enumerate() {
                         *v += source * self.taps[ch * self.offsets.len() + k];
                     }
@@ -136,7 +179,11 @@ impl LaneBlock {
         if result.shape() != x.shape() {
             return Err(INVALID.into());
         }
-        for (row, source) in result.data.chunks_exact_mut(x.c).zip(x.data.chunks_exact(x.c)) {
+        for (row, source) in result
+            .data
+            .chunks_exact_mut(x.c)
+            .zip(x.data.chunks_exact(x.c))
+        {
             check(stop)?;
             for (i, (v, &s)) in row.iter_mut().zip(source).enumerate() {
                 *v = s + *v * self.gamma[i];
@@ -196,7 +243,12 @@ pub struct Head {
 impl Head {
     pub fn load(index: &Index<'_>, c: usize, stop: &AtomicBool) -> Result<Self, String> {
         Ok(Self {
-            conv: Conv::load(index, "head", ConvSpec::standard(c, 6, [1, 1], [0, 0]), stop)?,
+            conv: Conv::load(
+                index,
+                "head",
+                ConvSpec::standard(c, 6, [1, 1], [0, 0]),
+                stop,
+            )?,
         })
     }
 
