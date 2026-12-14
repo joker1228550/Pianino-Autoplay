@@ -3,6 +3,7 @@
 //! No fallback, no automatic activation in Neon, no network or writes.
 use super::{
     Chunk, INVALID, RATE, Stitched, Track, assets, check, chunks_at_rate,
+    checkpoint::{self, Segments},
     drum_features::{self, Preparation},
     drum_model, drum_warning, drums,
     pitched::{self, Pitched},
@@ -19,6 +20,7 @@ pub enum Stage {
     Grouper,
     Drums,
     ChunkComplete,
+    ChunkRestored,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -111,13 +113,28 @@ impl Engine {
         read: impl FnMut(Range<usize>) -> Result<Vec<f32>, String>,
         progress: impl FnMut(Progress),
     ) -> Result<ResultSong, String> {
-        process(
+        self.run_ranges_cached(samples, rate, original_rate, stop, read, progress, None)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn run_ranges_cached(
+        &self,
+        samples: usize,
+        rate: u32,
+        original_rate: Option<u32>,
+        stop: &AtomicBool,
+        read: impl FnMut(Range<usize>) -> Result<Vec<f32>, String>,
+        progress: impl FnMut(Progress),
+        cache: Option<&mut dyn Segments>,
+    ) -> Result<ResultSong, String> {
+        process_cached(
             samples,
             rate,
             original_rate,
             stop,
             read,
             progress,
+            cache,
             |chunk, pcm, emit| {
                 let (tuning, result) = self.pitched.run_source_pcm(pcm, rate, stop, |stage| {
                     let stage = match stage {
@@ -186,13 +203,28 @@ fn source_drum_warning(rate: u32, original_rate: Option<u32>) -> Option<&'static
 
 // Injectable boundary for verification with deterministic local fixtures.
 // The production closure above always calls all eligible actual graphs.
+#[cfg(test)]
 fn process(
+    samples: usize,
+    rate: u32,
+    original_rate: Option<u32>,
+    stop: &AtomicBool,
+    read: impl FnMut(Range<usize>) -> Result<Vec<f32>, String>,
+    progress: impl FnMut(Progress),
+    evaluate: impl FnMut(&Chunk, &[f32], &mut dyn FnMut(Stage)) -> Result<(Vec<Track>, SegmentInfo), String>,
+) -> Result<ResultSong, String> {
+    process_cached(samples, rate, original_rate, stop, read, progress, None, evaluate)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn process_cached(
     samples: usize,
     rate: u32,
     original_rate: Option<u32>,
     stop: &AtomicBool,
     mut read: impl FnMut(Range<usize>) -> Result<Vec<f32>, String>,
     mut progress: impl FnMut(Progress),
+    mut cache: Option<&mut dyn Segments>,
     mut evaluate: impl FnMut(
         &Chunk,
         &[f32],
@@ -221,7 +253,20 @@ fn process(
             return Err(INVALID.into());
         }
         super::spectral::validate_pcm_limit(&pcm, 1, 25 * rate as usize, stop)?;
-        let (tracks, info) = evaluate(chunk, &pcm, &mut emit)?;
+        let digest = if cache.is_some() {
+            checkpoint::pcm_digest(&pcm, stop)?
+        } else {
+            [0; 32]
+        };
+        let saved = match cache.as_mut() {
+            Some(store) => store.read(segment - 1, digest)?,
+            None => None,
+        };
+        let restored = saved.is_some();
+        let (tracks, info) = match saved {
+            Some(value) => value,
+            None => evaluate(chunk, &pcm, &mut emit)?,
+        };
         check(stop)?;
         if info.core != chunk.core
             || info.context != chunk.context
@@ -229,7 +274,14 @@ fn process(
         {
             return Err(INVALID.into());
         }
+        if !restored && let Some(store) = cache.as_mut() {
+            store.save(segment - 1, digest, &tracks, &info)?;
+        }
+        check(stop)?;
         segments.push(info);
+        if restored {
+            emit(Stage::ChunkRestored);
+        }
         emit(Stage::ChunkComplete);
         check(stop)?;
         Ok(tracks)
@@ -367,5 +419,71 @@ mod tests {
         assert!(source_drum_warning(48000, Some(22050)).is_some());
         assert!(source_drum_warning(48000, Some(48000)).is_none());
         assert!(Engine::open(Path::new(env!("CARGO_MANIFEST_DIR")), &stop).is_err());
+    }
+
+    #[test]
+    fn cached_segments_restore_exact_stitch_and_reject_changed_pcm() {
+        use super::checkpoint::{Identity, Segments};
+        use std::collections::BTreeMap;
+
+        struct Cache {
+            id: Identity,
+            blocks: BTreeMap<usize, Vec<u8>>,
+        }
+        impl Segments for Cache {
+            fn read(&mut self, i: usize, pcm: [u8; 32]) -> Result<Option<(Vec<Track>, SegmentInfo)>, String> {
+                self.blocks.get(&i).map(|data| self.id.decode(i, pcm, data)).transpose()
+            }
+            fn save(&mut self, i: usize, pcm: [u8; 32], tracks: &[Track], info: &SegmentInfo) -> Result<(), String> {
+                if self.blocks.contains_key(&i) {
+                    return Err(INVALID.into());
+                }
+                self.blocks.insert(i, self.id.encode(i, pcm, tracks, info)?);
+                Ok(())
+            }
+        }
+        let stop = AtomicBool::new(false);
+        let rate = 8000;
+        let samples = 32 * rate as usize + 1;
+        let mut cache = Cache {
+            id: Identity::new([1; 32], [2; 32], samples, rate, Some(rate)).unwrap(),
+            blocks: BTreeMap::new(),
+        };
+        let evaluate = |c: &Chunk, _: &[f32], _: &mut dyn FnMut(Stage)| {
+            let on = if c.core.start == 0 { 15.98 } else { 3.98 };
+            Ok((vec![Track { program: 0, drum: false, name: Some("Piano".into()),
+                notes: vec![[on, on + 0.2, 60., 80.]] }], receipt(c)))
+        };
+        let run = process_cached(samples, rate, Some(rate), &stop, |r| Ok(vec![0.; r.len()]),
+            |p| {
+                if p.segment == 2 && p.stage == Stage::ChunkComplete {
+                    stop.store(true, Ordering::Release);
+                }
+            }, Some(&mut cache), evaluate);
+        assert_eq!(run.err().as_deref(), Some(crate::CANCELLED));
+        assert_eq!(cache.blocks.len(), 2);
+        stop.store(false, Ordering::Release);
+        let mut called = Vec::new();
+        let mut restored = Vec::new();
+        let resumed = process_cached(samples, rate, Some(rate), &stop,
+            |r| Ok(vec![0.; r.len()]),
+            |p| if p.stage == Stage::ChunkRestored { restored.push(p.segment); },
+            Some(&mut cache), |c, pcm, emit| {
+                called.push(c.core.start);
+                evaluate(c, pcm, emit)
+            }).unwrap();
+        let fresh = process(samples, rate, Some(rate), &stop, |r| Ok(vec![0.; r.len()]),
+            |_| {}, evaluate).unwrap();
+        assert_eq!(called, [32 * rate as usize]);
+        assert_eq!(restored, [1, 2]);
+        assert_eq!(resumed.song.notes, fresh.song.notes);
+        assert_eq!(resumed.song.midi().unwrap().unwrap().transcription,
+            fresh.song.midi().unwrap().unwrap().transcription);
+        assert!(process_cached(samples, rate, Some(rate), &stop, |r| Ok(vec![0.5; r.len()]),
+            |_| {}, Some(&mut cache), |_, _, _| unreachable!()).is_err());
+        let data = cache.blocks.get_mut(&0).unwrap();
+        *data.last_mut().unwrap() ^= 1;
+        assert!(process_cached(samples, rate, Some(rate), &stop, |r| Ok(vec![0.; r.len()]),
+            |_| {}, Some(&mut cache), |_, _, _| unreachable!()).is_err());
     }
 }

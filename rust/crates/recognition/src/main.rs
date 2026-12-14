@@ -102,6 +102,7 @@ fn dettato_task(
             Stage::Grouper => "grouper",
             Stage::Drums => "drums",
             Stage::ChunkComplete => "chunk_complete",
+            Stage::ChunkRestored => "chunk_restored",
         };
         eprintln!(
             r#"{{"stage":"{stage}","segment":{},"total":{}}}"#,

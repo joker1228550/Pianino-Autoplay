@@ -12,6 +12,7 @@ use std::{
 };
 
 pub mod assets;
+pub mod checkpoint;
 pub mod drum_features;
 pub mod drum_model;
 pub mod drums;

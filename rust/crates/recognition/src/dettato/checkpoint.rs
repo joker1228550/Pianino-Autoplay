@@ -1,0 +1,301 @@
+//! Versioned, bounded post-grouping Dettato segment receipts.
+//! Preserve context-local notes and counters before stitching. A checkpoint
+//! is never a partial MIDI and is not interchangeable with Basic Pitch.
+use super::{Chunk, Track, chunks_at_rate, drums::ModelKind, engine::SegmentInfo};
+use crate::check;
+use pianino_midi::project_file::sha256;
+use std::sync::atomic::AtomicBool;
+
+pub const MAX_BLOCK: usize = 8 * 1024 * 1024;
+pub const MAX_TOTAL: u64 = 192 * 1024 * 1024;
+pub const MAX_SEGMENTS: usize = 113;
+const MAGIC: &[u8; 8] = b"PNDTCHK1";
+const HEADER: usize = 8 + 32 + 4 + 32 + 32;
+const BAD: &str = "Контрольная точка Dettato повреждена или несовместима.";
+// Bump on any graph, frontend, segmentation or decoder change.
+const ALGORITHM: &str = "dettato-native-segments-v1";
+const MODEL_LOCK: &str = "c351993f0a9e176d96cb8c3d6eb2660a19c07f75018ec2f6129c87b0ca7d9605";
+
+pub struct Identity {
+    manifest: Vec<u8>,
+    digest: [u8; 32],
+    chunks: Vec<Chunk>,
+    drums_allowed: bool,
+}
+
+fn hex(bytes: &[u8; 32]) -> String {
+    bytes.iter().map(|n| format!("{n:02x}")).collect()
+}
+
+impl Identity {
+    pub fn new(
+        job: [u8; 32],
+        source: [u8; 32],
+        samples: usize,
+        rate: u32,
+        original_rate: Option<u32>,
+    ) -> Result<Self, String> {
+        let chunks = chunks_at_rate(samples, rate as usize)?;
+        if chunks.len() > MAX_SEGMENTS
+            || original_rate.is_some_and(|r| !(8000..=192000).contains(&r))
+        {
+            return Err(BAD.into());
+        }
+        let manifest = format!(
+            "PIANINO-DETTATO-CHECKPOINTS-1\nalgorithm={ALGORITHM}\nversion={}\nplatform={}/{}\nprofile={}\njob.sha256={}\nsource.sha256={}\nmodels.lock.sha256={MODEL_LOCK}\nrate={rate}\noriginal.rate={}\nsamples={samples}\nsegments={}\nlayout=context-tracks-f64le\n",
+            env!("CARGO_PKG_VERSION"),
+            std::env::consts::OS,
+            std::env::consts::ARCH,
+            if cfg!(debug_assertions) { "debug" } else { "release" },
+            hex(&job),
+            hex(&source),
+            original_rate.unwrap_or(0),
+            chunks.len()
+        ).into_bytes();
+        Ok(Self {
+            digest: sha256(&manifest),
+            manifest,
+            chunks,
+            drums_allowed: rate >= 40_000 && original_rate.is_some_and(|r| r >= 40_000),
+        })
+    }
+
+    pub fn manifest(&self) -> &[u8] {
+        &self.manifest
+    }
+
+    pub fn segments(&self) -> usize {
+        self.chunks.len()
+    }
+
+    pub fn encode(
+        &self,
+        index: usize,
+        pcm: [u8; 32],
+        tracks: &[Track],
+        info: &SegmentInfo,
+    ) -> Result<Vec<u8>, String> {
+        let chunk = self.chunks.get(index).ok_or(BAD)?;
+        if info.core != chunk.core
+            || info.context != chunk.context
+            || !info.tuning_cents.is_finite()
+            || info.router.is_some_and(|r| !(0. ..=1.).contains(&r))
+            || info.router.is_some() != info.drum_model.is_some()
+            || (!self.drums_allowed && (info.drum_model.is_some() || info.drum_hits != 0))
+            || tracks.len() > 1024
+        {
+            return Err(BAD.into());
+        }
+        let mut data = Vec::new();
+        data.extend(info.tuning_cents.to_le_bytes());
+        for count in [info.transcribed, info.repaired, info.inserted, info.dropped,
+            info.merged_duplicates, info.drum_hits, tracks.len()] {
+            put(&mut data, count)?;
+        }
+        data.push(match info.drum_model {
+            None => 0,
+            Some(ModelKind::Kit) => 1,
+            Some(ModelKind::Orchestral) => 2,
+        });
+        data.extend(info.router.unwrap_or(0.).to_le_bytes());
+        let mut notes = 0usize;
+        let mut drum_hits = 0usize;
+        for track in tracks {
+            notes = notes.checked_add(track.notes.len()).filter(|n| *n <= 200_000).ok_or(BAD)?;
+            if track.program > 127 || (!self.drums_allowed && track.drum) {
+                return Err(BAD.into());
+            }
+            if track.drum {
+                drum_hits += track.notes.len();
+            }
+            data.extend([track.program, u8::from(track.drum)]);
+            match &track.name {
+                None => data.push(0),
+                Some(name) => {
+                    if name.len() > 1024 {
+                        return Err(BAD.into());
+                    }
+                    data.push(1);
+                    put(&mut data, name.len())?;
+                    data.extend(name.as_bytes());
+                }
+            }
+            put(&mut data, track.notes.len())?;
+            for row in &track.notes {
+                validate_row(row)?;
+                for value in row {
+                    data.extend(value.to_le_bytes());
+                }
+            }
+            if data.len() > MAX_BLOCK - HEADER {
+                return Err(BAD.into());
+            }
+        }
+        if drum_hits != info.drum_hits || (drum_hits > 0 && info.drum_model.is_none()) {
+            return Err(BAD.into());
+        }
+        let mut out = Vec::with_capacity(HEADER + data.len());
+        out.extend(MAGIC);
+        out.extend(self.digest);
+        put(&mut out, index)?;
+        out.extend(pcm);
+        out.extend(sha256(&data));
+        out.extend(data);
+        Ok(out)
+    }
+
+    pub fn decode(
+        &self,
+        index: usize,
+        pcm: [u8; 32],
+        bytes: &[u8],
+    ) -> Result<(Vec<Track>, SegmentInfo), String> {
+        let chunk = self.chunks.get(index).ok_or(BAD)?;
+        if bytes.len() < HEADER || bytes.len() > MAX_BLOCK
+            || &bytes[..8] != MAGIC
+            || bytes[8..40] != self.digest
+            || bytes[40..44] != (index as u32).to_le_bytes()
+            || bytes[44..76] != pcm
+            || bytes[76..HEADER] != sha256(&bytes[HEADER..])
+        {
+            return Err(BAD.into());
+        }
+        let mut cursor = Cursor(&bytes[HEADER..]);
+        let tuning_cents = cursor.float()?;
+        let transcribed = cursor.number()?;
+        let repaired = cursor.number()?;
+        let inserted = cursor.number()?;
+        let dropped = cursor.number()?;
+        let merged_duplicates = cursor.number()?;
+        let drum_hits = cursor.number()?;
+        let n = cursor.number()?;
+        if n > 1024 {
+            return Err(BAD.into());
+        }
+        let drum_model = match cursor.byte()? {
+            0 => None,
+            1 => Some(ModelKind::Kit),
+            2 => Some(ModelKind::Orchestral),
+            _ => return Err(BAD.into()),
+        };
+        let score = cursor.float()?;
+        let router = drum_model.map(|_| score);
+        if drum_model.is_none() && score.to_bits() != 0 {
+            return Err(BAD.into());
+        }
+        let mut tracks = Vec::with_capacity(n);
+        let mut total = 0usize;
+        for _ in 0..n {
+            let program = cursor.byte()?;
+            let drum = match cursor.byte()? {
+                0 => false,
+                1 => true,
+                _ => return Err(BAD.into()),
+            };
+            let name = match cursor.byte()? {
+                0 => None,
+                1 => {
+                    let len = cursor.number()?;
+                    if len > 1024 {
+                        return Err(BAD.into());
+                    }
+                    Some(std::str::from_utf8(cursor.take(len)?).map_err(|_| BAD)?.to_owned())
+                }
+                _ => return Err(BAD.into()),
+            };
+            let count = cursor.number()?;
+            total = total.checked_add(count).filter(|n| *n <= 200_000).ok_or(BAD)?;
+            if count * 32 > cursor.0.len() {
+                return Err(BAD.into());
+            }
+            let mut notes = Vec::with_capacity(count);
+            for _ in 0..count {
+                notes.push([cursor.float()?, cursor.float()?, cursor.float()?, cursor.float()?]);
+            }
+            tracks.push(Track { program, drum, name, notes });
+        }
+        let info = SegmentInfo {
+            core: chunk.core.clone(),
+            context: chunk.context.clone(),
+            tuning_cents,
+            transcribed,
+            repaired,
+            inserted,
+            dropped,
+            merged_duplicates,
+            drum_hits,
+            drum_model,
+            router,
+        };
+        // Canonical re-encoding verifies all decoded values and rejects
+        // extra/truncated or noncanonical payloads, even with a valid hash.
+        if !cursor.0.is_empty() || self.encode(index, pcm, &tracks, &info)? != bytes {
+            return Err(BAD.into());
+        }
+        Ok((tracks, info))
+    }
+}
+
+fn put(out: &mut Vec<u8>, n: usize) -> Result<(), String> {
+    let n = u32::try_from(n).map_err(|_| BAD)?;
+    out.extend(n.to_le_bytes());
+    Ok(())
+}
+
+fn validate_row(row: &[f64; 4]) -> Result<(), String> {
+    let [on, off, pitch, velocity] = *row;
+    if !on.is_finite() || !off.is_finite() || pitch.fract() != 0.
+        || !(0. ..=127.).contains(&pitch) || !(1. ..=127.).contains(&velocity)
+    {
+        return Err(BAD.into());
+    }
+    Ok(())
+}
+
+struct Cursor<'a>(&'a [u8]);
+impl<'a> Cursor<'a> {
+    fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
+        let (head, tail) = self.0.split_at_checked(n).ok_or(BAD)?;
+        self.0 = tail;
+        Ok(head)
+    }
+    fn byte(&mut self) -> Result<u8, String> {
+        Ok(self.take(1)?[0])
+    }
+    fn number(&mut self) -> Result<usize, String> {
+        Ok(u32::from_le_bytes(self.take(4)?.try_into().unwrap()) as usize)
+    }
+    fn float(&mut self) -> Result<f64, String> {
+        Ok(f64::from_le_bytes(self.take(8)?.try_into().unwrap()))
+    }
+}
+
+/// Bind the actual context samples, not just the source filename or mtime.
+/// A bounded SHA-256 chain avoids a second full context allocation.
+pub fn pcm_digest(pcm: &[f32], stop: &AtomicBool) -> Result<[u8; 32], String> {
+    let mut chain = b"PNDT-PCM-F32LE-65536-1".to_vec();
+    chain.extend((pcm.len() as u64).to_le_bytes());
+    let mut block = Vec::with_capacity(65536 * 4);
+    for samples in pcm.chunks(65536) {
+        check(stop)?;
+        block.clear();
+        for sample in samples {
+            if !sample.is_finite() {
+                return Err(BAD.into());
+            }
+            block.extend(sample.to_bits().to_le_bytes());
+        }
+        chain.extend(sha256(&block));
+    }
+    check(stop)?;
+    Ok(sha256(&chain))
+}
+
+/// Store implementations must publish atomically under an exclusive job
+/// lease, and return an error, not a miss, for a corrupt published block.
+pub trait Segments {
+    fn read(&mut self, index: usize, pcm: [u8; 32])
+        -> Result<Option<(Vec<Track>, SegmentInfo)>, String>;
+    fn save(&mut self, index: usize, pcm: [u8; 32], tracks: &[Track], info: &SegmentInfo)
+        -> Result<(), String>;
+}
