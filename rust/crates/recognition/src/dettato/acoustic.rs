@@ -267,6 +267,101 @@ fn damped_release(envelope: &[Sample], on: f64, off: f64, attack: f64) -> Option
     (off - time >= N as f64 / (2. * RATE as f64)).then_some(time)
 }
 
+/// Slow damping may start well before the model's release. Search
+/// a wider observation interval, but require an identifiable change in
+/// log-amplitude slope at two support scales. No ground truth or model
+/// threshold is used by this experimental postprocessor.
+fn slow_edge(
+    envelope: &[Sample],
+    on: f64,
+    off: f64,
+    attack: f64,
+    duration: f64,
+    side: usize,
+) -> Option<f64> {
+    let uncertainty = N as f64 / (2. * RATE as f64);
+    let first = (((off - 0.45).max(on + 0.24) / STEP).ceil() as usize).max(side);
+    let last = (((off - 0.025).min(duration - uncertainty) / STEP).floor() as usize)
+        .min(envelope.len().checked_sub(side + 1)?);
+    let mut best = None::<(f64, f64)>;
+    for center in first..=last {
+        if (center - side) as f64 * STEP < on + 0.10
+            || (center + side) as f64 * STEP > duration - uncertainty
+        {
+            continue;
+        }
+        let values = &envelope[center - side..=center + side];
+        let pre = &values[..side];
+        let post = &values[side + 1..];
+        let left = pre.iter().map(|s| s.level).sum::<f64>() / side as f64;
+        let right = post.iter().map(|s| s.level).sum::<f64>() / side as f64;
+        if left < (attack * 0.035).max(MIN_ATTACK)
+            || right > left * 0.82
+            || values.iter().any(|s| s.level < left * 0.02)
+            || pre.iter().filter(|s| s.contrast >= 0.55).count() * 4 < side * 3
+            || post.iter().filter(|s| s.contrast >= 0.55).count() * 4 < side * 3
+        {
+            continue;
+        }
+        let n = values.len() as f64;
+        let mean = values.iter().map(|s| (s.level / left).ln()).sum::<f64>() / n;
+        let hinge_mean = (side * (side + 1) / 2) as f64 / n;
+        let (mut xx, mut hh, mut xy, mut hy, mut yy) = (0., 0., 0., 0., 0.);
+        for (i, s) in values.iter().enumerate() {
+            let x = i as f64 - side as f64;
+            let h = x.max(0.) - hinge_mean - 0.5 * x;
+            let y = (s.level / left).ln() - mean;
+            xx += x * x;
+            hh += h * h;
+            xy += x * y;
+            hy += h * y;
+            yy += y * y;
+        }
+        let extra = hy / hh;
+        let before = xy / xx - 0.5 * extra;
+        let after = before + extra;
+        let linear = (yy - xy * xy / xx).max(0.);
+        let explained = hy * hy / hh;
+        let residual = (linear - explained).max(0.);
+        if !(-0.08..=0.01).contains(&before)
+            || after > -0.035
+            || extra > -0.025
+            || linear <= 1e-12
+            || explained / linear < 0.70
+            || (residual / n).sqrt() > 0.10
+        {
+            continue;
+        }
+        let score = (explained / linear).min(1.);
+        let time = center as f64 * STEP;
+        if best.is_none_or(|(s, t)| score > s + 1e-9 || ((score - s).abs() <= 1e-9 && time > t)) {
+            best = Some((score, time));
+        }
+    }
+    best.map(|(_, time)| time)
+}
+
+fn slow_release(
+    envelope: &[Sample],
+    on: f64,
+    off: f64,
+    attack: f64,
+    duration: f64,
+) -> Option<f64> {
+    let a = slow_edge(envelope, on, off, attack, duration, 8)?;
+    let b = slow_edge(envelope, on, off, attack, duration, 12)?;
+    if (a - b).abs() > 0.030001 {
+        return None;
+    }
+    // Stay on the later side of the observed edge plus half an FFT
+    // window. If the edge is outside the edit budget, move only as far
+    // as the unchanged 200 ms / 25% cap permits. Never lengthen.
+    let uncertainty = N as f64 / (2. * RATE as f64);
+    let cap = 0.20_f64.min(0.25 * (off - on));
+    let end = (a.max(b) + uncertainty).max(off - cap);
+    (end > on && off - end >= uncertainty).then_some(end)
+}
+
 fn relative_velocity(level: f64, median: f64) -> u8 {
     // Untrained, gain-invariant mapping. The arbitrary neutral anchor
     // is not an assertion about the original instrument's MIDI velocity.
@@ -285,7 +380,7 @@ pub fn propose(
     song: &Stitched,
     stop: &AtomicBool,
 ) -> Result<Vec<Proposal>, String> {
-    propose_inner(pcm, rate, cents, song, false, stop).map(|(v1, _)| v1)
+    propose_inner(pcm, rate, cents, song, false, stop).map(|study| study.v1)
 }
 
 /// Shared spectral and attack analysis for a controlled comparison.
@@ -298,6 +393,24 @@ pub fn propose_pair(
     song: &Stitched,
     stop: &AtomicBool,
 ) -> Result<(Vec<Proposal>, Vec<Proposal>), String> {
+    propose_study(pcm, rate, cents, song, stop).map(|study| (study.v1, study.v2))
+}
+
+pub struct StudyProposals {
+    pub v1: Vec<Proposal>,
+    pub v2: Vec<Proposal>,
+    pub v3: Vec<Proposal>,
+}
+
+/// One shared spectral pass; v3 adds only a conservative slow-damping
+/// proposal where the earlier variants abstained.
+pub fn propose_study(
+    pcm: &[f32],
+    rate: u32,
+    cents: f64,
+    song: &Stitched,
+    stop: &AtomicBool,
+) -> Result<StudyProposals, String> {
     propose_inner(pcm, rate, cents, song, true, stop)
 }
 
@@ -308,7 +421,7 @@ fn propose_inner(
     song: &Stitched,
     study: bool,
     stop: &AtomicBool,
-) -> Result<(Vec<Proposal>, Vec<Proposal>), String> {
+) -> Result<StudyProposals, String> {
     check(stop)?;
     if !(8000..=192000).contains(&rate)
         || !(1..=16 * rate as usize).contains(&pcm.len())
@@ -344,13 +457,18 @@ fn propose_inner(
     }
     if levels.is_empty() {
         let other = if study { proposals.clone() } else { Vec::new() };
-        return Ok((proposals, other));
+        return Ok(StudyProposals {
+            v1: proposals,
+            v2: other.clone(),
+            v3: other,
+        });
     }
     let mut extra = if study {
         vec![None; proposals.len()]
     } else {
         Vec::new()
     };
+    let mut slow = extra.clone();
     let mono = resample::convert(pcm, f64::from(rate), RATE as f64, stop)?;
     let fft = spectral::Fft::new(N)?;
     let mut scratch = fft.scratch();
@@ -403,6 +521,20 @@ fn propose_inner(
                 proposal.offset = end;
             } else if study {
                 extra[proposal.index] = damped_release(envelope, n.start, n.end, level);
+                // A wider fit must also check the entire wider region
+                // for interfering attacks, not just the v2 interval.
+                if extra[proposal.index].is_none()
+                    && !conflict(
+                        song,
+                        proposal.index,
+                        (n.end - 0.65).max(n.start),
+                        n.end + 0.20,
+                        stop,
+                    )?
+                {
+                    slow[proposal.index] =
+                        slow_release(envelope, n.start, n.end, level, song.duration);
+                }
             }
         }
     }
@@ -430,7 +562,18 @@ fn propose_inner(
             proposal.offset = end;
         }
     }
-    Ok((proposals, other))
+    let mut third = other.clone();
+    for (proposal, end) in third.iter_mut().zip(slow) {
+        check(stop)?;
+        if let Some(end) = end {
+            proposal.offset = end;
+        }
+    }
+    Ok(StudyProposals {
+        v1: proposals,
+        v2: other,
+        v3: third,
+    })
 }
 
 /// Apply a validated experimental result only after checking the entire
@@ -577,12 +720,52 @@ mod tests {
     }
 
     #[test]
+    fn slow_damping_needs_two_consistent_edges_and_keeps_the_edit_cap() {
+        let make = |slope: f64, gain: f64| {
+            (0..120)
+                .map(|i| {
+                    let t = i as f64 * STEP;
+                    Sample {
+                        level: gain * (-1.6 * t - slope * (t - 0.55).max(0.)).exp(),
+                        contrast: 0.95,
+                    }
+                })
+                .collect::<Vec<_>>()
+        };
+        let edge = make(4., 1.);
+        let end = slow_release(&edge, 0.1, 0.8, 0.8, 1.19).unwrap();
+        assert!((end - 0.625).abs() < 1e-6, "{end}");
+        assert_eq!(
+            slow_release(&make(4., 0.25), 0.1, 0.8, 0.2, 1.19),
+            Some(end)
+        );
+        assert!(slow_release(&make(0., 1.), 0.1, 0.8, 0.8, 1.19).is_none());
+        assert!(slow_release(&edge, 0.1, 0.62, 0.8, 1.19).is_none());
+        assert!(slow_release(&edge[..61], 0.1, 0.8, 0.8, 0.60).is_none());
+        let crowded = edge
+            .iter()
+            .map(|s| Sample { contrast: 0.1, ..*s })
+            .collect::<Vec<_>>();
+        assert!(slow_release(&crowded, 0.1, 0.8, 0.8, 1.19).is_none());
+    }
+
+    #[test]
     fn paired_study_keeps_v1_and_preserves_all_identity_fields() {
         let stop = AtomicBool::new(false);
         let (pcm, song) = fixture(1.);
         let ordinary = propose(&pcm, RATE as u32, 0., &song, &stop).unwrap();
+        let study = propose_study(&pcm, RATE as u32, 0., &song, &stop).unwrap();
         let (v1, v2) = propose_pair(&pcm, RATE as u32, 0., &song, &stop).unwrap();
+        assert_eq!(study.v1, v1);
+        assert_eq!(study.v2, v2);
         assert_eq!(ordinary, v1);
+        assert!(study.v3.iter().zip(&v2).all(|(a, b)| a.index == b.index
+            && a.velocity == b.velocity
+            && a.attack_level == b.attack_level
+            && a.offset <= b.offset));
+        let mut third = song.clone();
+        apply(&mut third, &study.v3, false, true, &stop).unwrap();
+        assert_eq!(third.notes[3], song.notes[3]);
         assert_eq!(v1.len(), v2.len());
         assert!(v1.iter().zip(&v2).all(|(a, b)| a.index == b.index
             && a.velocity == b.velocity

@@ -18,9 +18,9 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: Smoke, full corpus, sampled piano, acoustic, or expanded one-inference study
+        description: Smoke, full corpus, sampled piano, acoustic, study, or expanded release experiment
         type: choice
-        options: [smoke, full, sampled, acoustic, study]
+        options: [smoke, full, sampled, acoustic, study, release]
         default: smoke
       compare_workers:
         description: Compare one worker with automatic bounded workers on the same runner
@@ -37,7 +37,7 @@ jobs:
     env:
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
-      SUITE: ${{ inputs.suite || 'smoke' }}
+      SUITE: ${{ inputs.suite || 'release' }}
       COMPARE_WORKERS: ${{ inputs.compare_workers || false }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -81,7 +81,7 @@ jobs:
           extra=()
           if [ "$SUITE" = smoke ] || [ "$SUITE" = full ]; then extra+=(--compare-projection); fi
           if [ "$SUITE" = full ]; then extra+=(--compare-conv --compare-kernel --compare-gru); fi
-          if [ "$SUITE" = acoustic ] || [ "$SUITE" = full ] || [ "$SUITE" = study ]; then extra+=(--compare-acoustic); fi
+          if [ "$SUITE" = acoustic ] || [ "$SUITE" = full ] || [ "$SUITE" = study ] || [ "$SUITE" = release ]; then extra+=(--compare-acoustic); fi
           if [ "$COMPARE_WORKERS" = true ]; then extra+=(--compare-workers); fi
           "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_eval.py evaluate --work "$RUNNER_TEMP/dettato-eval" --host rust/target/release/pianino-recognize --source "$RUNNER_TEMP/dettato-upstream" "${extra[@]}"
       - name: Record build identity

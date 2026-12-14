@@ -252,7 +252,7 @@ def create_corpus(work, suite):
     cases = [
         ("pitched-smoke", 16000, 1.5, [note(.2, .63, 60), note(.8, 1.28, 67)]),
     ]
-    if suite in ("sampled", "acoustic", "study"):
+    if suite in ("sampled", "acoustic", "study", "release"):
         cases = []
     if suite == "full":
         cases += [
@@ -267,14 +267,14 @@ def create_corpus(work, suite):
              [note(.12 + .37*i, .43 + .37*i, pitch)
               for i, pitch in enumerate((64, 64, 65, 67, 67, 65, 64, 62, 60, 60))]),
         ]
-    if suite in ("acoustic", "full", "study"):
+    if suite in ("acoustic", "full", "study", "release"):
         # The old fixtures retain their exact PCM identity. This additional
         # signal varies amplitude independently of pitch and timing; the
         # note velocity is the known generator parameter, not a recording.
         cases.append(("dynamics-16k", 16000, 4.1,
                       [note(.15 + .76*i, .55 + .76*i, 69, velocity=v)
                        for i, v in enumerate((80, 40, 120, 60, 100))]))
-    if suite in ("study", "full"):
+    if suite in ("study", "full", "release"):
         cases += [
             ("damped-22k", 22050, 3.4,
              [note(.14,.64,64,velocity=56), note(.94,1.41,72,velocity=92),
@@ -283,13 +283,23 @@ def create_corpus(work, suite):
              [note(.12,.57,60,velocity=72), note(.9,1.42,67,velocity=84),
               note(1.74,2.19,76,velocity=96), note(2.5,2.96,64,velocity=60)]),
         ]
+    if suite in ("release", "full"):
+        cases += [
+            ("slow-hinge-44k", 44100, 3.3,
+             [note(.18,.83,57,velocity=66), note(1.13,1.70,71,velocity=102),
+              note(2.03,2.75,65,velocity=84)]),
+            ("gentle-hinge-16k", 16000, 3.4,
+             [note(.15,.78,62,velocity=89), note(1.11,1.85,74,velocity=70),
+              note(2.14,2.87,69,velocity=96)]),
+        ]
     folder = work / "corpus"
     folder.mkdir()
     manifest = []
     for name, rate, duration, notes in cases:
         path = folder / (name + ".wav")
         dynamics = name == "dynamics-16k"
-        decay = {"damped-22k":18., "long-decay-16k":4.}.get(name)
+        decay = {"damped-22k":18., "long-decay-16k":4.,
+                 "slow-hinge-44k":6.5, "gentle-hinge-16k":2.5}.get(name)
         if decay is None:
             fixture(path, rate, duration, notes, dynamics=dynamics)
         else:
@@ -297,7 +307,7 @@ def create_corpus(work, suite):
         manifest.append(dict(id=name, file=path.name, source_sha256=digest(path), rate=rate,
                              seconds=duration, kind="synthetic", truth=notes,
                              velocity_truth="linear-synthetic-amplitude" if dynamics or decay is not None else "annotation"))
-    if suite in ("sampled", "full", "acoustic", "study"):
+    if suite in ("sampled", "full", "acoustic", "study", "release"):
         manifest.append(sampled_case(folder))
     write_json(work / "evidence" / "corpus.json", manifest)
 
@@ -886,9 +896,10 @@ def validate_acoustic_result(baseline, alternate, receipt):
                 offset_changed=offset_changed, note_count=len(baseline))
 
 
-STUDY_VARIANTS = ("v1", "velocity_only", "release_v2", "combined_v2")
+STUDY_VARIANTS = ("v1", "velocity_only", "release_v2", "combined_v2",
+                  "release_v3", "combined_v3")
 STUDY_CASES = ("dynamics-16k", "sampled-dusk", "damped-22k", "long-decay-16k",
-               "silence-48k", "mixed-44k")
+               "silence-48k", "mixed-44k", "slow-hinge-44k", "gentle-hinge-16k")
 
 # Proven exact baseline and v1 identities from two independent M1.120
 # original-weight Linux runs. This is a regression guard for these exact
@@ -979,8 +990,38 @@ def acoustic_quality(before, after):
                 dynamics_improves=dynamics_ok and dynamics_improves)
 
 
+def changed_release_quality(truth, baseline, alternate):
+    # Attribute only actual changed releases, using the exact exported
+    # attack identity already checked by validate_acoustic_result.
+    # A mean improvement must not conceal another note's regression.
+    original = {acoustic_identity(n): n for n in baseline
+                if sum(acoustic_identity(x) == acoustic_identity(n) for x in baseline) == 1}
+    changed = {acoustic_identity(n): n for n in alternate if acoustic_identity(n) in original
+               and round(n["off"]*9600) != round(original[acoustic_identity(n)]["off"]*9600)}
+    labels = {acoustic_identity(baseline[j]): truth[i] for i,j in match_notes(truth, baseline)}
+    rows = []
+    counts = Counter()
+    for key, n in changed.items():
+        old = original[key]
+        label = labels.get(key)
+        if label is None:
+            state = "unmatched"
+            before = after = None
+        else:
+            before = abs(old["off"]-label["off"])*1000
+            after = abs(n["off"]-label["off"])*1000
+            state = ("worsened" if after > before+1e-6 else
+                     "improved" if after < before-1e-6 else "unchanged")
+        counts[state] += 1
+        rows.append(dict(pitch=n["pitch"], on=n["on"], before_off=old["off"],
+                         after_off=n["off"], before_abs_ms=before, after_abs_ms=after, state=state))
+    return dict(changed=len(rows), summary=dict(counts), notes=rows,
+                all_changed_notes_nonregression=not (counts["worsened"] or counts["unmatched"]),
+                has_improvement=counts["improved"] > 0)
+
+
 def compare_acoustic_study(work, case, baseline, baseline_midi, trace_lines):
-    """One original inference, one harmonic analysis, four actual Rust
+    """One original inference, one harmonic analysis, six actual Rust
     MIDI encodings. This isolates postprocessing from graph timing noise.
     """
     evidence = work / "evidence"
@@ -989,7 +1030,7 @@ def compare_acoustic_study(work, case, baseline, baseline_midi, trace_lines):
     pitched = [row for row in baseline if not row["drum"]]
     before = compare(truth, pitched)
     before["relative_dynamics"] = dynamics_order(truth, pitched)
-    result = dict(schema="pianino-dettato-acoustic-study-v2", source_sha256=case["source_sha256"],
+    result = dict(schema="pianino-dettato-acoustic-study-v3", source_sha256=case["source_sha256"],
                   shared_native_inference=True, baseline_truth=before, variants={},
                   absolute_velocity_recovered=False, release_accepted=False)
     receipts = study_receipts(trace_lines)
@@ -1006,14 +1047,18 @@ def compare_acoustic_study(work, case, baseline, baseline_midi, trace_lines):
         structural = validate_acoustic_result(baseline, alternate, receipt)
         if variant == "velocity_only":
             require(structural["offset_changed"] == 0, "Velocity-only variant changed offsets")
-        if variant == "release_v2":
+        if variant in ("release_v2", "release_v3"):
             require(structural["velocity_changed"] == 0, "Release-only variant changed velocity")
         after_rows = [row for row in alternate if not row["drum"]]
         after = compare(truth, after_rows)
         after["relative_dynamics"] = dynamics_order(truth, after_rows)
         quality = acoustic_quality(before, after)
+        per_note = changed_release_quality(truth, pitched, after_rows)
         result["variants"][variant] = dict(receipt=receipt, structural=structural,
-            truth=after, **quality, midi_sha256=digest(midi) if data else None)
+            truth=after, **quality, release_note_quality=per_note,
+            release_candidate=quality["release_nonregression"] and quality["release_improves"]
+                and per_note["all_changed_notes_nonregression"] and per_note["has_improvement"],
+            midi_sha256=digest(midi) if data else None)
         write_json(evidence / (name+"."+variant+"-events.json"), alternate)
     pinned = ACOUSTIC_REGRESSIONS.get(case["source_sha256"])
     if pinned is not None:
@@ -1433,6 +1478,13 @@ def self_test():
     receipt = dict(acoustic_receipt="relative-envelope-v1", examined=2, eligible_attacks=1,
                    velocity_changed=1, offset_changed=1, elapsed_ms=1, absolute_velocity=False)
     assert validate_acoustic_result(baseline, alternate, receipt)["offset_changed"] == 1
+    per_note = changed_release_quality(
+        [note(.1,.3,60), note(.6,.9,67)],
+        [note(.1,.5,60), note(.6,.9,67)],
+        [note(.1,.35,60), note(.6,.85,67)])
+    assert per_note["summary"] == {"improved": 1, "worsened": 1}
+    assert not per_note["all_changed_notes_nonregression"]
+    assert changed_release_quality([], [note(.1,.5,60)], [note(.1,.4,60)])["summary"] == {"unmatched": 1}
     for bad in ([note(.11,.4,60,velocity=76), baseline[1]],
                 [alternate[0], note(.2,.3,36,drum=True,velocity=91)],
                 [note(.1,.2,60,velocity=76), baseline[1]]):
@@ -1500,7 +1552,7 @@ def main():
     p.add_argument("--work", type=Path)
     p.add_argument("--host", type=Path)
     p.add_argument("--source", type=Path)
-    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study"), default="smoke")
+    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release"), default="smoke")
     p.add_argument("--case")
     p.add_argument("--compare-workers", action="store_true")
     p.add_argument("--compare-kernel", action="store_true")

@@ -288,13 +288,15 @@ fn dettato_task_inner(
         let pcm = source.read_range(0..source.frames(), stop)?;
         let cents = result.segments[0].tuning_cents;
         if acoustic == AcousticMode::Study {
-            let (v1, v2) = dettato::acoustic::propose_pair(&pcm, rate, cents, &result.song, stop)?;
+            let study = dettato::acoustic::propose_study(&pcm, rate, cents, &result.song, stop)?;
             let elapsed = start.elapsed().as_millis();
             for (name, proposals, velocity, duration) in [
-                ("v1", &v1, true, true),
-                ("velocity_only", &v1, true, false),
-                ("release_v2", &v2, false, true),
-                ("combined_v2", &v2, true, true),
+                ("v1", &study.v1, true, true),
+                ("velocity_only", &study.v1, true, false),
+                ("release_v2", &study.v2, false, true),
+                ("combined_v2", &study.v2, true, true),
+                ("release_v3", &study.v3, false, true),
+                ("combined_v3", &study.v3, true, true),
             ] {
                 study_variant(
                     &result.song,
