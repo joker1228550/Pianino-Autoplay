@@ -12,9 +12,7 @@ const CONV_PANEL: usize = 32;
 /// A diagnostic process can force the previous row-at-a-time path.
 pub(super) fn conv_panel_enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    *ENABLED.get_or_init(|| {
-        std::env::var("PIANINO_DETTATO_CONV_PANEL").as_deref() != Ok("0")
-    })
+    *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_CONV_PANEL").as_deref() != Ok("0"))
 }
 
 #[derive(Debug)]
@@ -402,12 +400,14 @@ impl Conv {
         // (tap,input) rows. Only use it for completely valid taps.
         // Zero-padding in a dense row would introduce extra FP additions
         // and could change signed zero; all borders keep the old oracle.
-        let lower = panel && s.groups == 1 && !s.depthwise()
+        let lower = panel
+            && s.groups == 1
+            && !s.depthwise()
             && matches!(s.kernel, [3, 3] | [1, 3])
-            && s.cout >= packed::WIDTH && taps * ci <= 4096;
+            && s.cout >= packed::WIDTH
+            && taps * ci <= 4096;
         let interior_pitch = |p: usize| {
-            coordinate(p, 0, 1, x.p).is_some()
-                && coordinate(p, kp - 1, 1, x.p).is_some()
+            coordinate(p, 0, 1, x.p).is_some() && coordinate(p, kp - 1, 1, x.p).is_some()
         };
         parallel::blocks(&mut out.data, op * s.cout, workers, |first, block| {
             if point && s.groups == 1 && s.stride == [1, 1] {
@@ -617,7 +617,13 @@ mod parallel_tests {
         for (time, pitch) in [(1, 1), (2, 7), (5, 35), (7, 101)] {
             let c = 6;
             let values = (0..c * time * pitch)
-                .map(|i| if i % 11 == 0 { -0. } else { (i % 23) as f32 / 17. - 0.4 })
+                .map(|i| {
+                    if i % 11 == 0 {
+                        -0.
+                    } else {
+                        (i % 23) as f32 / 17. - 0.4
+                    }
+                })
                 .collect::<Vec<_>>();
             let x = Grid::from_ctp(c, time, pitch, &values, &stop).unwrap();
             for spec in [
@@ -637,7 +643,13 @@ mod parallel_tests {
             ] {
                 spec.validate().unwrap();
                 let raw = (0..spec.cin * spec.cout * spec.kernel[0] * spec.kernel[1])
-                    .map(|i| if i % 13 == 0 { -0. } else { (i % 19) as f32 / 13. - 0.7 })
+                    .map(|i| {
+                        if i % 13 == 0 {
+                            -0.
+                        } else {
+                            (i % 19) as f32 / 13. - 0.7
+                        }
+                    })
                     .collect::<Vec<_>>();
                 let conv = Conv {
                     spec,
@@ -646,15 +658,28 @@ mod parallel_tests {
                 };
                 let ot = spec.output(x.t, 0).unwrap();
                 let op = spec.output(x.p, 1).unwrap();
-                let original = conv.apply_workers_mode(&x, ot, op, 1, false, &stop).unwrap();
+                let original = conv
+                    .apply_workers_mode(&x, ot, op, 1, false, &stop)
+                    .unwrap();
                 for workers in [1, 2, 4] {
-                    let lowered = conv.apply_workers_mode(&x, ot, op, workers, true, &stop).unwrap();
+                    let lowered = conv
+                        .apply_workers_mode(&x, ot, op, workers, true, &stop)
+                        .unwrap();
                     assert_eq!(original.shape(), lowered.shape());
-                    assert!(original.values().iter().zip(lowered.values())
-                        .all(|(a, b)| a.to_bits() == b.to_bits()));
+                    assert!(
+                        original
+                            .values()
+                            .iter()
+                            .zip(lowered.values())
+                            .all(|(a, b)| a.to_bits() == b.to_bits())
+                    );
                 }
                 stop.store(true, Ordering::Release);
-                assert_eq!(conv.apply_workers_mode(&x, ot, op, 2, true, &stop).unwrap_err(), crate::CANCELLED);
+                assert_eq!(
+                    conv.apply_workers_mode(&x, ot, op, 2, true, &stop)
+                        .unwrap_err(),
+                    crate::CANCELLED
+                );
                 stop.store(false, Ordering::Release);
             }
         }
