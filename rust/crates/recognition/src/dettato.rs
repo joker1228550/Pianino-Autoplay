@@ -14,6 +14,8 @@ use std::{
 pub mod assets;
 pub mod evidence;
 pub mod frontend;
+pub mod grouper;
+pub mod grouper_audio;
 mod half;
 pub mod lane;
 pub mod network;

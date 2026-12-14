@@ -5,7 +5,7 @@
 //! explicit channel/time/bin layout and cancellable bounded computation.
 use super::{
     INVALID, check,
-    spectral::{Fft, validate_pcm},
+    spectral::{Fft, validate_pcm, validate_pcm_limit},
     transcriber::RATE,
 };
 use pianino_midi::legacy::JsonReader;
@@ -252,6 +252,22 @@ impl Plan {
 
     pub fn compute(&self, pcm: &[f32], cancel: &AtomicBool) -> Result<Features, String> {
         validate_pcm(pcm, HOP, cancel)?;
+        self.compute_validated(pcm, cancel)
+    }
+
+    /// The grouper reads a 24-second window with 0.5 s of leading
+    /// and 1 s of trailing context, even at the edge of a recording.
+    /// Do not expand the limits of the transcriber or tuning paths.
+    pub fn compute_grouper(
+        &self,
+        pcm: &[f32],
+        cancel: &AtomicBool,
+    ) -> Result<Features, String> {
+        validate_pcm_limit(pcm, HOP, 408_000, cancel)?;
+        self.compute_validated(pcm, cancel)?.into_grouper(cancel)
+    }
+
+    fn compute_validated(&self, pcm: &[f32], cancel: &AtomicBool) -> Result<Features, String> {
         let frames = pcm.len() / HOP;
         let channels = self.shifts.len() + self.short.len();
         let mut result = Features {

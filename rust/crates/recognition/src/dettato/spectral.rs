@@ -7,8 +7,17 @@ use std::{f64::consts::TAU, sync::atomic::AtomicBool};
 pub(super) const MAX_PCM: usize = 25 * RATE;
 
 pub(super) fn validate_pcm(pcm: &[f32], min: usize, cancel: &AtomicBool) -> Result<(), String> {
+    validate_pcm_limit(pcm, min, MAX_PCM, cancel)
+}
+
+pub(super) fn validate_pcm_limit(
+    pcm: &[f32],
+    min: usize,
+    max: usize,
+    cancel: &AtomicBool,
+) -> Result<(), String> {
     check(cancel)?;
-    if !(min..=MAX_PCM).contains(&pcm.len()) {
+    if !(min..=max).contains(&pcm.len()) {
         return Err(INVALID.into());
     }
     for chunk in pcm.chunks(16384) {
