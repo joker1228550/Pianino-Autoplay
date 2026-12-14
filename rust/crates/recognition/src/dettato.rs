@@ -68,6 +68,11 @@ pub fn cpu_attention_panel() -> bool {
     sequence::attention_panel()
 }
 
+/// Exact fused lane panels reuse the original residual allocation.
+pub fn cpu_lane_fused() -> bool {
+    lane::fused_panels()
+}
+
 /// CPU dispatch receipt: measured medians are the sum of the two
 /// representative dense shapes, three executions per paired trial.
 #[derive(Clone, Copy, Debug)]

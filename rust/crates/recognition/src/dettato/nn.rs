@@ -566,6 +566,20 @@ impl Norm {
         Ok(Self { scale, offset })
     }
 
+    /// Same frozen affine operation as the full-grid path.
+    pub(super) fn apply_row(&self, row: &mut [f32]) -> Result<(), String> {
+        if row.len() != self.scale.len() {
+            return Err(INVALID.into());
+        }
+        for (i, v) in row.iter_mut().enumerate() {
+            *v = *v * self.scale[i] + self.offset[i];
+        }
+        if row.iter().any(|v| !v.is_finite()) {
+            return Err(INVALID.into());
+        }
+        Ok(())
+    }
+
     pub(super) fn apply(&self, x: &mut Grid, stop: &AtomicBool) -> Result<(), String> {
         if x.c != self.scale.len() {
             return Err(INVALID.into());

@@ -56,6 +56,16 @@ impl Fixture {
         self.add(&format!("{name}.gamma"), &[4], seed + 11, false);
     }
 
+    fn grouper_lane(&mut self, name: &str, seed: usize) {
+        self.conv(&format!("{name}.dw_t"), [4, 1, 3, 1], seed);
+        self.add(&format!("{name}.pm.taps"), &[4, 3], seed + 2, false);
+        self.add(&format!("{name}.norm.w"), &[4], seed + 3, false);
+        self.add(&format!("{name}.norm.b"), &[4], seed + 4, false);
+        self.conv(&format!("{name}.pw1"), [8, 4, 1, 1], seed + 7);
+        self.conv(&format!("{name}.pw2"), [4, 8, 1, 1], seed + 9);
+        self.add(&format!("{name}.gamma"), &[4], seed + 11, false);
+    }
+
     fn finish(self) -> Vec<u8> {
         let json = format!("{{{}}}", self.header);
         let mut bytes = (json.len() as u64).to_le_bytes().to_vec();
@@ -78,6 +88,7 @@ fn fixture() -> Vec<u8> {
     f.lane("layers.0", 30);
     f.norm("up_norm", 4, 42);
     f.lane("refine.0", 46);
+    f.grouper_lane("grouper.0", 70);
     f.conv("head", [6, 4, 1, 1], 58);
     f.finish()
 }
@@ -224,5 +235,48 @@ fn streamed_lane_projection_preserves_full_grid_bits_and_worker_independence() {
             crate::CANCELLED
         );
         stop.store(false, Ordering::Release);
+    }
+}
+
+#[test]
+fn fused_lane_reuses_residual_with_bit_exact_batch_and_layer_norm() {
+    let stop = AtomicBool::new(false);
+    let bytes = fixture();
+    let index = Index::parse(&bytes, &stop).unwrap();
+    let batch = LaneBlock::load(&index, "layers.0", &cfg(), &stop).unwrap();
+    let layer = LaneBlock::load_grouper(&index, "grouper.0", &cfg(), &stop).unwrap();
+    for block in [&batch, &layer] {
+        for (frames, lanes) in [(1, 1), (2, 7), (5, 13), (9, 19), (17, 19)] {
+            let input = || {
+                let mut data = vals(4 * frames * lanes, 13, false);
+                for v in data.iter_mut().step_by(11) {
+                    *v = -0.;
+                }
+                Grid::from_ctp(4, frames, lanes, &data, &stop).unwrap()
+            };
+            let y = block.dw.apply(&input(), &stop).unwrap();
+            let full = block
+                .apply_full(input(), block.dw.apply(&input(), &stop).unwrap(), &stop)
+                .unwrap();
+            for workers in [1, 2, 4] {
+                let fused = block.apply_fused(input(), &y, 8, workers, &stop).unwrap();
+                assert_eq!(fused.shape(), full.shape());
+                assert!(
+                    fused
+                        .values()
+                        .iter()
+                        .zip(full.values())
+                        .all(|(a, b)| a.to_bits() == b.to_bits())
+                );
+            }
+            assert!(block.apply_fused(input(), &y, 7, 1, &stop).is_err());
+            let x = input();
+            stop.store(true, Ordering::Release);
+            assert_eq!(
+                block.apply_fused(x, &y, 8, 2, &stop).unwrap_err(),
+                crate::CANCELLED
+            );
+            stop.store(false, Ordering::Release);
+        }
     }
 }

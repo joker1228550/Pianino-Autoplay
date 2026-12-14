@@ -254,7 +254,7 @@ def create_corpus(work, suite):
     ]
     if suite in ("sampled", "acoustic", "study", "release"):
         cases = []
-    if suite in ("attention", "full"):
+    if suite in ("attention", "lane", "full"):
         cases += [
             ("polyphony-22k", 22050, 2.4,
              [note(.15, .8, 60), note(.15, .8, 64), note(.15, .8, 67),
@@ -645,9 +645,11 @@ def native_diagnostics(path):
     require(conv_panel is None or type(conv_panel) is bool, "Invalid convolution panel receipt")
     attention_panel = ready.get("attention_panel")
     require(attention_panel is None or type(attention_panel) is bool, "Invalid attention panel receipt")
+    lane_fused = ready.get("lane_fused")
+    require(lane_fused is None or type(lane_fused) is bool, "Invalid fused lane receipt")
     return dict(stages=stages, intervals=intervals, segment_receipts=segments,
                 layer_profiles=layers, worker_cap=ready.get("worker_cap"), gru_batch=batch, conv_panel=conv_panel,
-                attention_panel=attention_panel,
+                attention_panel=attention_panel, lane_fused=lane_fused,
                 dense_kernel=kernel, kernel_mode=mode,
                 wide_median_ns=wide, split_median_ns=split)
 
@@ -1154,6 +1156,34 @@ def attention_profile(diagnostics):
     return dict(calls=sum(v["calls"] for v in rows), elapsed_us=sum(v["elapsed_us"] for v in rows))
 
 
+def compare_fused_lanes(work, host, case, env, midi, nr, stdout, diagnostics):
+    require(diagnostics["lane_fused"] is True, "Missing fused lane baseline")
+    fused, current, fused_equal = exact_variant(
+        work, host, case, env, midi, nr, stdout, diagnostics, "lane-fused", {})
+    full, previous, full_equal = exact_variant(
+        work, host, case, env, midi, nr, stdout, diagnostics, "lane-full",
+        dict(PIANINO_DETTATO_LANE_FUSED="0"))
+    for key in ("gru_batch", "conv_panel", "attention_panel"):
+        require(current[key] == previous[key] == diagnostics[key], "Different fused lane workload")
+    require(current["lane_fused"] is True and previous["lane_fused"] is False,
+            "Fused lane switch was not exercised")
+    a = current["layer_profiles"]["lane_post_depthwise"]
+    b = previous["layer_profiles"]["lane_post_depthwise"]
+    require(a["calls"] == b["calls"] > 0 and a["failed"] == b["failed"] == 0
+            and a["elapsed_us"] > 0 and b["elapsed_us"] > 0
+            and fused["peak_rss_kib"] is not None and full["peak_rss_kib"] is not None,
+            "Different fused lane workload or missing RSS")
+    if case["source_sha256"] == "280fd949a6827539ef0861b54586f5a5b35315c3c583e50e0488d62f1f3b4a30":
+        require(midi.is_file() and digest(midi) ==
+                "21e0e205a98ee037b382a8c3b0d04da15457f4942f1a240ddd72a3f1ddc3905a",
+                "Known smoke MIDI changed")
+    return dict(fused=fused, full=full, fused_diagnostics=current, full_diagnostics=previous,
+                exact=fused_equal and full_equal, fused_layers=a, full_layers=b,
+                layer_speedup=b["elapsed_us"]/a["elapsed_us"],
+                wall_speedup=full["wall_seconds"]/fused["wall_seconds"],
+                rss_saved_kib=full["peak_rss_kib"]-fused["peak_rss_kib"])
+
+
 def compare_attention_panels(work, host, case, env, midi, nr, stdout, diagnostics):
     require(diagnostics["attention_panel"] is True, "Missing bounded attention baseline")
     # Both variants forced to the same dense kernel; exclude calibration
@@ -1163,7 +1193,7 @@ def compare_attention_panels(work, host, case, env, midi, nr, stdout, diagnostic
     full, previous, full_equal = exact_variant(
         work, host, case, env, midi, nr, stdout, diagnostics, "attention-full",
         dict(PIANINO_DETTATO_ATTENTION_PANEL="0"))
-    for key in ("gru_batch", "conv_panel"):
+    for key in ("gru_batch", "conv_panel", "lane_fused"):
         require(current[key] == previous[key] == diagnostics[key], "Different attention workload")
     require(current["attention_panel"] is True and previous["attention_panel"] is False,
             "Attention panel switch was not exercised")
@@ -1183,7 +1213,8 @@ def compare_gru_panels(work, host, case, env, midi, nr, stdout, diagnostics):
         dict(PIANINO_DETTATO_GRU_BATCH="4"))
     equal = (equal and batched["gru_batch"] == 4
              and batched["conv_panel"] == diagnostics["conv_panel"]
-             and batched["attention_panel"] == diagnostics["attention_panel"])
+             and batched["attention_panel"] == diagnostics["attention_panel"]
+             and batched["lane_fused"] == diagnostics["lane_fused"])
     a, b = gru_profile(batched), gru_profile(diagnostics)
     require(a["calls"] == b["calls"] and a["elapsed_us"] > 0 and b["elapsed_us"] > 0,
             "GRU comparison evaluated different layer workloads")
@@ -1200,7 +1231,8 @@ def compare_conv_panels(work, host, case, env, midi, nr, stdout, diagnostics):
         work, host, case, env, midi, nr, stdout, diagnostics, "conv-rows",
         dict(PIANINO_DETTATO_CONV_PANEL="0"))
     equal = (equal and old["conv_panel"] is False and old["gru_batch"] == diagnostics["gru_batch"]
-             and old["attention_panel"] == diagnostics["attention_panel"])
+             and old["attention_panel"] == diagnostics["attention_panel"]
+             and old["lane_fused"] == diagnostics["lane_fused"])
     a, b = diagnostics["layer_profiles"]["stem"], old["layer_profiles"]["stem"]
     require(a["calls"] == b["calls"] and a["calls"] > 0 and a["failed"] == b["failed"] == 0
             and a["elapsed_us"] > 0 and b["elapsed_us"] > 0, "Different or failed stem workloads")
@@ -1245,10 +1277,11 @@ def compare_projection_pair(work, host, case, env, midi, nr, stdout, diagnostics
         process, diag, equal = exact_variant(
             work, host, case, env, midi, nr, stdout, diagnostics, "projection-" + kernel,
             dict(PIANINO_DETTATO_DENSE_KERNEL=kernel))
-        for key in ("gru_batch", "conv_panel", "attention_panel"):
+        for key in ("gru_batch", "conv_panel", "attention_panel", "lane_fused"):
             require(diag[key] == diagnostics[key], "Different projection workload")
+        label = "lane_post_depthwise" if diag["lane_fused"] else "lane_projection_pair"
         variants[kernel] = dict(process=process, diagnostics=diag, exact=equal,
-                                layers=diag["layer_profiles"]["lane_projection_pair"])
+                                layer_label=label, layers=diag["layer_profiles"][label])
     if case["source_sha256"] == "280fd949a6827539ef0861b54586f5a5b35315c3c583e50e0488d62f1f3b4a30":
         require(midi.is_file() and digest(midi) ==
                 "21e0e205a98ee037b382a8c3b0d04da15457f4942f1a240ddd72a3f1ddc3905a",
@@ -1266,7 +1299,8 @@ def compare_projection_pair(work, host, case, env, midi, nr, stdout, diagnostics
 
 
 def evaluate(work, host, source, compare_workers=False, compare_kernel=False, compare_acoustic=False,
-             compare_gru=False, compare_conv=False, compare_projection=False, compare_attention=False):
+             compare_gru=False, compare_conv=False, compare_projection=False, compare_attention=False,
+             compare_lane=False):
     evidence = work / "evidence"
     require(read_json(evidence / "graph-verification.json")["passed"] is True,
             "Original graph gate not passed")
@@ -1279,6 +1313,7 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
     env.pop("PIANINO_DETTATO_GRU_BATCH", None)
     env.pop("PIANINO_DETTATO_CONV_PANEL", None)
     env.pop("PIANINO_DETTATO_ATTENTION_PANEL", None)
+    env.pop("PIANINO_DETTATO_LANE_FUSED", None)
     results = []
     for case in read_json(evidence / "corpus.json"):
         name = case["id"]
@@ -1342,6 +1377,11 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
                 other=alt, diagnostics=alt_diag, exact=equal,
                 speedup=alt["wall_seconds"]/nr["wall_seconds"])
         try:
+            if compare_lane and name in ("pitched-smoke", "overlap-44k"):
+                require(nr["exit_code"] in (0, 3), "Fused lane baseline failed")
+                row["same_runner_lane"] = compare_fused_lanes(
+                    work, host, case, env, midi, nr, stdout, row["native_diagnostics"])
+                require(row["same_runner_lane"]["exact"], "Fused lane output differs")
             if compare_attention and name in ("pitched-smoke", "overlap-44k"):
                 require(nr["exit_code"] in (0, 3), "Attention baseline failed")
                 row["same_runner_attention"] = compare_attention_panels(
@@ -1640,7 +1680,7 @@ def main():
     p.add_argument("--work", type=Path)
     p.add_argument("--host", type=Path)
     p.add_argument("--source", type=Path)
-    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention"), default="smoke")
+    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane"), default="smoke")
     p.add_argument("--case")
     p.add_argument("--compare-workers", action="store_true")
     p.add_argument("--compare-kernel", action="store_true")
@@ -1649,6 +1689,7 @@ def main():
     p.add_argument("--compare-conv", action="store_true")
     p.add_argument("--compare-projection", action="store_true")
     p.add_argument("--compare-attention", action="store_true")
+    p.add_argument("--compare-lane", action="store_true")
     args = p.parse_args()
     if args.action == "self-test":
         self_test()
@@ -1662,7 +1703,7 @@ def main():
     elif args.action == "evaluate":
         evaluate(work, args.host.resolve(strict=True), args.source.resolve(strict=True),
                  args.compare_workers, args.compare_kernel, args.compare_acoustic, args.compare_gru,
-                 args.compare_conv, args.compare_projection, args.compare_attention)
+                 args.compare_conv, args.compare_projection, args.compare_attention, args.compare_lane)
     else:
         reference_child(work, args.case, args.source.resolve(strict=True))
 

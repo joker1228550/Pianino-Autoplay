@@ -11,7 +11,14 @@ use super::{
     sequence::LayerNorm,
     tensors::Index,
 };
-use std::sync::atomic::AtomicBool;
+use std::sync::{OnceLock, atomic::AtomicBool};
+
+const PROJECTION_PANEL: usize = 64;
+
+pub(super) fn fused_panels() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_LANE_FUSED").as_deref() != Ok("0"))
+}
 
 pub use super::nn::Grid;
 
@@ -102,6 +109,17 @@ enum BlockNorm {
 }
 
 impl BlockNorm {
+    fn apply_row(&self, row: &mut [f32], scratch: &mut [f32]) -> Result<(), String> {
+        match self {
+            Self::Batch(norm) => norm.apply_row(row),
+            Self::Layer(norm) => {
+                norm.apply(row, scratch)?;
+                row.copy_from_slice(scratch);
+                Ok(())
+            }
+        }
+    }
+
     fn apply(&self, x: &mut Grid, stop: &AtomicBool) -> Result<(), String> {
         match self {
             Self::Batch(norm) => norm.apply(x, stop),
@@ -209,6 +227,36 @@ impl LaneBlock {
 
     pub fn apply(&self, x: Grid, stop: &AtomicBool) -> Result<Grid, String> {
         let y = timed("lane_depthwise", || self.dw.apply(&x, stop))?;
+        timed("lane_post_depthwise", || {
+            if fused_panels() {
+                let hidden = self.pw1.pointwise_width(&x)?;
+                let cost = x.data.len().saturating_mul(hidden).saturating_mul(2);
+                let workers = parallel::workers(x.t * x.p, cost);
+                self.apply_fused(x, &y, hidden, workers, stop)
+            } else {
+                self.apply_full(x, y, stop)
+            }
+        })
+    }
+
+    // All taps read the immutable depthwise grid. The destination must
+    // start at zero, and its original lane is added only after the taps.
+    fn mix_row(&self, y: &Grid, t: usize, p: usize, row: &mut [f32]) {
+        for (k, &offset) in self.offsets.iter().enumerate() {
+            let Some(q) = p.checked_add_signed(offset as isize).filter(|&q| q < y.p) else {
+                continue;
+            };
+            let weights = &self.taps[k * y.c..(k + 1) * y.c];
+            for ((v, &source), &w) in row.iter_mut().zip(y.row(t, q)).zip(weights) {
+                *v += source * w;
+            }
+        }
+        for (v, &source) in row.iter_mut().zip(y.row(t, p)) {
+            *v += source;
+        }
+    }
+
+    fn apply_full(&self, x: Grid, y: Grid, stop: &AtomicBool) -> Result<Grid, String> {
         let mut mixed = Grid::zeros(y.c, y.t, y.p)?;
         // Every tap reads the original depthwise result, never a previously
         // mixed lane. Out-of-range pitch is zero, not a circular shift.
@@ -223,22 +271,7 @@ impl LaneBlock {
                         let t = first + i;
                         for (p, row) in frame.chunks_exact_mut(y.c).enumerate() {
                             check(stop)?;
-                            for (k, &offset) in self.offsets.iter().enumerate() {
-                                let Some(q) =
-                                    p.checked_add_signed(offset as isize).filter(|&q| q < y.p)
-                                else {
-                                    continue;
-                                };
-                                let weights = &self.taps[k * y.c..(k + 1) * y.c];
-                                for ((v, &source), &w) in
-                                    row.iter_mut().zip(y.row(t, q)).zip(weights)
-                                {
-                                    *v += source * w;
-                                }
-                            }
-                            for (v, &source) in row.iter_mut().zip(y.row(t, p)) {
-                                *v += source;
-                            }
+                            self.mix_row(&y, t, p, row);
                         }
                     }
                     Ok(())
@@ -253,6 +286,64 @@ impl LaneBlock {
         timed("lane_projection_pair", || {
             self.project(&x, mixed, hidden, workers, stop)
         })
+    }
+
+    /// Once depthwise convolution has finished, the residual grid is
+    /// independent per row. Fuse pitch mixing, normalization and both
+    /// projections into bounded panels, then update that grid in place.
+    fn apply_fused(
+        &self,
+        mut x: Grid,
+        y: &Grid,
+        hidden: usize,
+        workers: usize,
+        stop: &AtomicBool,
+    ) -> Result<Grid, String> {
+        check(stop)?;
+        if x.shape() != y.shape()
+            || self.gamma.len() != x.c
+            || hidden != self.pw1.pointwise_width(&x)?
+        {
+            return Err(INVALID.into());
+        }
+        self.pw2
+            .check_pointwise_shape(hidden, x.t, x.p, x.c)?;
+        let (c, pitch) = (x.c, x.p);
+        parallel::blocks(&mut x.data, c, workers, |first, rows| {
+            let count = (rows.len() / c).min(PROJECTION_PANEL);
+            let mut mixed = vec![0.; count * c];
+            let mut expanded = vec![0.; count * hidden];
+            let mut normal = vec![0.; c];
+            for (panel, residual) in rows.chunks_mut(PROJECTION_PANEL * c).enumerate() {
+                check(stop)?;
+                let count = residual.len() / c;
+                let mixed = &mut mixed[..count * c];
+                let expanded = &mut expanded[..count * hidden];
+                let start = first + panel * PROJECTION_PANEL;
+                for (i, row) in mixed.chunks_exact_mut(c).enumerate() {
+                    check(stop)?;
+                    row.fill(0.);
+                    let lane = start + i;
+                    self.mix_row(y, lane / pitch, lane % pitch, row);
+                    self.norm.apply_row(row, &mut normal)?;
+                }
+                self.pw1.pointwise_rows(mixed, expanded, stop)?;
+                activate_expanded(expanded, stop)?;
+                self.pw2.pointwise_rows(expanded, mixed, stop)?;
+                for (row, projected) in residual.chunks_exact_mut(c).zip(mixed.chunks_exact(c)) {
+                    check(stop)?;
+                    for ((value, &v), &gamma) in row.iter_mut().zip(projected).zip(&self.gamma) {
+                        *value += v * gamma;
+                        if !value.is_finite() {
+                            return Err(INVALID.into());
+                        }
+                    }
+                }
+            }
+            Ok(())
+        })?;
+        check(stop)?;
+        Ok(x)
     }
 
     /// Stream both pointwise layers, GELU and the residual through bounded
@@ -276,29 +367,20 @@ impl LaneBlock {
         // without allocating the expanded grid.
         self.pw2
             .check_pointwise_shape(hidden, mixed.t, mixed.p, mixed.c)?;
-        const PANEL: usize = 64;
         let c = mixed.c;
         parallel::blocks(&mut mixed.data, c, workers, |first, rows| {
-            let count = (rows.len() / c).min(PANEL);
+            let count = (rows.len() / c).min(PROJECTION_PANEL);
             let mut expanded = vec![0.; count * hidden];
-            for (panel, dst) in rows.chunks_mut(PANEL * c).enumerate() {
+            for (panel, dst) in rows.chunks_mut(PROJECTION_PANEL * c).enumerate() {
                 check(stop)?;
                 let n = dst.len() / c;
                 let expanded = &mut expanded[..n * hidden];
                 self.pw1.pointwise_rows(dst, expanded, stop)?;
-                for chunk in expanded.chunks_mut(16384) {
-                    check(stop)?;
-                    for value in chunk {
-                        *value = gelu(*value);
-                        if !value.is_finite() {
-                            return Err(INVALID.into());
-                        }
-                    }
-                }
+                activate_expanded(expanded, stop)?;
                 // pw1 has consumed the original panel. pw2 can write
                 // directly into it: expanded and residual are disjoint.
                 self.pw2.pointwise_rows(expanded, dst, stop)?;
-                let start = (first + panel * PANEL) * c;
+                let start = (first + panel * PROJECTION_PANEL) * c;
                 let source = &residual.data[start..start + dst.len()];
                 for (row, source) in dst.chunks_exact_mut(c).zip(source.chunks_exact(c)) {
                     check(stop)?;
@@ -315,6 +397,19 @@ impl LaneBlock {
         check(stop)?;
         Ok(mixed)
     }
+}
+
+fn activate_expanded(expanded: &mut [f32], stop: &AtomicBool) -> Result<(), String> {
+    for chunk in expanded.chunks_mut(16384) {
+        check(stop)?;
+        for value in chunk {
+            *value = gelu(*value);
+            if !value.is_finite() {
+                return Err(INVALID.into());
+            }
+        }
+    }
+    check(stop)
 }
 
 pub struct Temporal {
