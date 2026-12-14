@@ -12,8 +12,11 @@ use std::{
 };
 
 pub mod assets;
+pub mod frontend;
+mod spectral;
 pub mod tensors;
 pub mod transcriber;
+pub mod tuning;
 
 pub const RATE: usize = 44_100;
 const OWNED: usize = 16 * RATE;
