@@ -91,7 +91,11 @@ impl Tap {
     }
 
     fn finish(&mut self, weights: &[f32], stop: &AtomicBool) -> Result<(), String> {
-        for (row, &w) in self.data.chunks_exact_mut(LANES * self.channels).zip(weights) {
+        for (row, &w) in self
+            .data
+            .chunks_exact_mut(LANES * self.channels)
+            .zip(weights)
+        {
             check(stop)?;
             let divisor = unpack(pack(w.max(1e-6))?);
             for v in row {
@@ -119,15 +123,10 @@ pub(super) struct Collector {
 }
 
 impl Collector {
-    pub(super) fn new(
-        samples: usize,
-        channels: usize,
-        stop: &AtomicBool,
-    ) -> Result<Self, String> {
+    pub(super) fn new(samples: usize, channels: usize, stop: &AtomicBool) -> Result<Self, String> {
         check(stop)?;
         let frames = transcriber::frame_count(samples)?;
-        if !(1..=MAX_CHANNELS).contains(&channels)
-            || 3 * frames * LANES * channels * 2 > MAX_BYTES
+        if !(1..=MAX_CHANNELS).contains(&channels) || 3 * frames * LANES * channels * 2 > MAX_BYTES
         {
             return Err(INVALID.into());
         }
@@ -171,8 +170,12 @@ impl Collector {
             self.result.hidden.add(frame, local, hidden, weight, stop)?;
             self.all_sum[frame] += weight;
             if alternate {
-                self.result.alternate_hidden.add(frame, local, hidden, weight, stop)?;
-                self.result.alternate_stem.add(frame, local, stem, weight, stop)?;
+                self.result
+                    .alternate_hidden
+                    .add(frame, local, hidden, weight, stop)?;
+                self.result
+                    .alternate_stem
+                    .add(frame, local, stem, weight, stop)?;
                 self.alternate_sum[frame] += weight;
             }
         }
@@ -189,8 +192,12 @@ impl Collector {
             return Err(INVALID.into());
         }
         self.result.hidden.finish(&self.all_sum, stop)?;
-        self.result.alternate_hidden.finish(&self.alternate_sum, stop)?;
-        self.result.alternate_stem.finish(&self.alternate_sum, stop)?;
+        self.result
+            .alternate_hidden
+            .finish(&self.alternate_sum, stop)?;
+        self.result
+            .alternate_stem
+            .finish(&self.alternate_sum, stop)?;
         check(stop)?;
         Ok(self.result)
     }
@@ -255,7 +262,15 @@ mod tests {
     fn incomplete_or_out_of_order_windows_refused() {
         let stop = AtomicBool::new(false);
         let mut c = Collector::new(16000, 3, &stop).unwrap();
-        assert!(c.observe(transcriber::STEP, &grid(0, true, &stop), &grid(0, false, &stop), &stop).is_err());
+        assert!(
+            c.observe(
+                transcriber::STEP,
+                &grid(0, true, &stop),
+                &grid(0, false, &stop),
+                &stop
+            )
+            .is_err()
+        );
         assert!(c.finish(&stop).is_err());
         assert!(Collector::new(0, 3, &stop).is_err());
         assert!(Collector::new(16000, 513, &stop).is_err());

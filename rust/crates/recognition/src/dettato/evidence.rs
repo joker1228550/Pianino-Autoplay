@@ -34,8 +34,12 @@ fn bounds(note: &Candidate, frames: usize) -> Result<Bounds, String> {
     {
         return Err(INVALID.into());
     }
-    let start = (note.start / HOP).round_ties_even().clamp(0., (frames - 1) as f64) as usize;
-    let end = (note.end / HOP).round_ties_even().clamp((start + 1) as f64, frames as f64) as usize;
+    let start = (note.start / HOP)
+        .round_ties_even()
+        .clamp(0., (frames - 1) as f64) as usize;
+    let end = (note.end / HOP)
+        .round_ties_even()
+        .clamp((start + 1) as f64, frames as f64) as usize;
     Ok(Bounds {
         lane: usize::from(note.pitch - 21),
         start,
@@ -46,7 +50,12 @@ fn bounds(note: &Candidate, frames: usize) -> Result<Bounds, String> {
 
 fn map_values(maps: &[Frame], b: Bounds) -> [f32; 31] {
     let n = maps.len();
-    let Bounds { lane, start: a, end: z, own } = b;
+    let Bounds {
+        lane,
+        start: a,
+        end: z,
+        own,
+    } = b;
     let other = 3 - own;
     let span = z - a;
     let read = |t: isize, h: usize, p: usize| maps[t.clamp(0, n as isize - 1) as usize][h][p];
@@ -62,10 +71,21 @@ fn map_values(maps: &[Frame], b: Bounds) -> [f32; 31] {
         out[13 + j] = read(z as isize - 1 + d, own + 1, lane);
     }
     out[17] = (1..=5)
-        .map(|k| if a >= k { read(a - k, own + 1, lane) } else { 0. })
+        .map(|k| {
+            if a >= k {
+                read(a - k, own + 1, lane)
+            } else {
+                0.
+            }
+        })
         .fold(0., f32::max);
     let mut offset = None;
-    for (i, row) in maps.iter().enumerate().take((z + 12).min(n)).skip(b.start + 1) {
+    for (i, row) in maps
+        .iter()
+        .enumerate()
+        .take((z + 12).min(n))
+        .skip(b.start + 1)
+    {
         let p = row[own + 2][lane];
         if offset.is_none_or(|(_, max)| p > max) {
             offset = Some((i, p));
@@ -76,9 +96,14 @@ fn map_values(maps: &[Frame], b: Bounds) -> [f32; 31] {
         out[19] = ((i - b.start) as f32 / span as f32).min(2.);
     }
     out[20] = read(z as isize - 1, own + 2, lane);
-    out[21] = (-1..=1).map(|d| read(a + d, other, lane)).fold(0., f32::max);
+    out[21] = (-1..=1)
+        .map(|d| read(a + d, other, lane))
+        .fold(0., f32::max);
     out[22] = read(a, other + 1, lane);
-    out[23] = (0..4).map(|j| read(a + (j * span / 4) as isize, other + 1, lane)).sum::<f32>() / 4.;
+    out[23] = (0..4)
+        .map(|j| read(a + (j * span / 4) as isize, other + 1, lane))
+        .sum::<f32>()
+        / 4.;
     out[24] = if own == 3 { 1. } else { 0. };
     for (j, d) in [-1, 1, -12, 12, 19, 24].into_iter().enumerate() {
         if let Some(p) = lane.checked_add_signed(d).filter(|&p| p < 88) {
@@ -185,16 +210,39 @@ mod tests {
     fn edge_notes_and_second_voice_match_numpy_torch_evidence() {
         let stop = AtomicBool::new(false);
         let maps: Vec<Frame> = (0..20)
-            .map(|t| std::array::from_fn(|h| std::array::from_fn(|l| ((t * 3 + h * 7 + l * 5) % 17) as f32 / 16.)))
+            .map(|t| {
+                std::array::from_fn(|h| {
+                    std::array::from_fn(|l| ((t * 3 + h * 7 + l * 5) % 17) as f32 / 16.)
+                })
+            })
             .collect();
         let hidden = Tap::from_values(20, CHANNELS, |t, l, c| {
             (((t * 13 + l * 5 + c * 7) % 67) as f32 - 33.) / 16.
-        }).unwrap();
+        })
+        .unwrap();
         // Deliberately not sorted by pitch: callback receives source index.
         let notes = [
-            Candidate { start: 0.35, end: 0.50, pitch: 108, confidence: 0.8, slot: 1 },
-            Candidate { start: -0.01, end: 0.075, pitch: 21, confidence: 0.8, slot: 1 },
-            Candidate { start: 0.075, end: 0.255, pitch: 45, confidence: 0.8, slot: 2 },
+            Candidate {
+                start: 0.35,
+                end: 0.50,
+                pitch: 108,
+                confidence: 0.8,
+                slot: 1,
+            },
+            Candidate {
+                start: -0.01,
+                end: 0.075,
+                pitch: 21,
+                confidence: 0.8,
+                slot: 1,
+            },
+            Candidate {
+                start: 0.075,
+                end: 0.255,
+                pitch: 45,
+                confidence: 0.8,
+                slot: 2,
+            },
         ];
         let expected = [
             "1c3d91860cff440b05212d87af6d8d8047d52b7ca0ac22c8b0f22ed14e8b6b5a",
@@ -206,16 +254,26 @@ mod tests {
             order.push(i);
             assert_eq!(hash(row), expected[i]);
             Ok(())
-        }).unwrap();
+        })
+        .unwrap();
         assert_eq!(order, [1, 2, 0]);
-        let bad = [Candidate { start: 0., end: 0.1, pitch: 20, confidence: 0.8, slot: 1 }];
+        let bad = [Candidate {
+            start: 0.,
+            end: 0.1,
+            pitch: 20,
+            confidence: 0.8,
+            slot: 1,
+        }];
         assert!(extract(&maps, &hidden, &bad, &stop, |_, _| unreachable!()).is_err());
         let mut cancelled = 0;
-        assert!(extract(&maps, &hidden, &notes, &stop, |_, _| {
-            cancelled += 1;
-            stop.store(true, std::sync::atomic::Ordering::Release);
-            Ok(())
-        }).is_err());
+        assert!(
+            extract(&maps, &hidden, &notes, &stop, |_, _| {
+                cancelled += 1;
+                stop.store(true, std::sync::atomic::Ordering::Release);
+                Ok(())
+            })
+            .is_err()
+        );
         assert_eq!(cancelled, 1);
     }
 }

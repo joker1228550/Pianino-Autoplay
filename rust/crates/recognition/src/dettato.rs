@@ -18,6 +18,7 @@ mod half;
 pub mod lane;
 pub mod network;
 mod nn;
+pub mod repair;
 pub mod sequence;
 mod spectral;
 pub mod taps;

@@ -98,6 +98,7 @@ fn run() -> Result<u8, String> {
             let index = model.tensors(&cancel)?;
             if graph && model.id == "dettato" {
                 let cfg = dettato::network::Config::from_json(&model.config)?;
+                dettato::transcriber::Thresholds::from_json(&model.config)?;
                 // Every configured LaneNet parameter must exist with the
                 // correct shape. Do not run the network or write files.
                 dettato::network::Network::load(&cfg, &index, &cancel)?;

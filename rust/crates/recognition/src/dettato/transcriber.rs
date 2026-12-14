@@ -323,3 +323,33 @@ pub fn candidates(
     check(cancel)?;
     Ok(out)
 }
+
+#[cfg(test)]
+mod threshold_tests {
+    use super::*;
+
+    #[test]
+    fn required_thresholds_and_optional_second_voice_are_checked() {
+        let first = br#"{"thresholds":{"on_th":0.25,"off_th":0.4,"fr_th":0.2,"fr_low_frames":3}}"#;
+        let t = Thresholds::from_json(first).unwrap();
+        assert_eq!(t.onset, 0.25);
+        assert_eq!(t.offset, 0.4);
+        assert_eq!(t.frame, 0.2);
+        assert_eq!(t.low_frames, 3);
+        assert_eq!(t.second_onset, None);
+        assert_eq!(t.suppression, 0);
+        let next = br#"{"thresholds":{"on_th":0.25,"v2_th":0.5,"off_th":0.4,"fr_th":0.2,"fr_low_frames":3,"on_nms":4}}"#;
+        let t = Thresholds::from_json(next).unwrap();
+        assert_eq!(t.second_onset, Some(0.5));
+        assert_eq!(t.suppression, 4);
+        for bad in [
+            br#"{}"#.as_slice(),
+            br#"{"thresholds":{"on_th":0.25}}"#,
+            br#"{"thresholds":{"on_th":2,"off_th":0.4,"fr_th":0.2,"fr_low_frames":3}}"#,
+            br#"{"thresholds":{"on_th":0.25,"off_th":0.4,"fr_th":0.2,"fr_low_frames":0}}"#,
+            br#"{"thresholds":{"on_th":0.25,"off_th":0.4,"fr_th":0.2,"fr_low_frames":3,"on_nms":-1}}"#,
+        ] {
+            assert!(Thresholds::from_json(bad).is_err());
+        }
+    }
+}
