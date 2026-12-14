@@ -1918,6 +1918,41 @@ def compare_stem_stream(work, host, case, env, midi, nr, stdout, diagnostics):
                 wall_speedup=legacy["wall_seconds"]/streamed["wall_seconds"])
 
 
+def stem_performance_summary(results):
+    # Each row is a forced-kernel pair on the same runner. Do not combine
+    # raw timings across runners or sum nested stage/layer profiles.
+    expected = {"pitched-smoke", "sampled-dusk"}
+    rows = []
+    for row in results:
+        pair = row.get("same_runner_stem")
+        if not pair:
+            continue
+        a, b = pair["streamed"], pair["retained"]
+        require(a["peak_rss_kib"] > 0 and b["peak_rss_kib"] > 0
+                and a["wall_seconds"] > 0 and b["wall_seconds"] > 0,
+                "Missing positive stem process measurements")
+        layers = pair["streamed_diagnostics"]["layer_profiles"]
+        ranked = sorted(layers.items(), key=lambda item: (-item[1]["elapsed_us"], item[0]))
+        rows.append(dict(case=row["case"], source_sha256=row["source_sha256"],
+                         midi_sha256=row.get("midi_sha256"),
+                         exact=pair["exact"] and row.get("measured") is True,
+                         streamed_peak_rss_kib=a["peak_rss_kib"],
+                         retained_peak_rss_kib=b["peak_rss_kib"],
+                         rss_saved_kib=b["peak_rss_kib"]-a["peak_rss_kib"],
+                         rss_saved_percent=100*(b["peak_rss_kib"]-a["peak_rss_kib"])/b["peak_rss_kib"],
+                         streamed_wall_seconds=a["wall_seconds"],
+                         retained_wall_seconds=b["wall_seconds"],
+                         wall_speedup=b["wall_seconds"]/a["wall_seconds"],
+                         top_inclusive_layers=[dict(name=k, **v) for k,v in ranked[:10]]))
+    complete = len(rows)==len(expected) and {r["case"] for r in rows}==expected
+    exact = complete and all(r["exact"] for r in rows)
+    return dict(complete=complete, exact=exact,
+                all_pairs_lower_peak_rss=exact and all(r["rss_saved_kib"]>0 for r in rows),
+                replication_required=True, peak_rss_gain_confirmed=False,
+                scope="same-runner forced-kernel independent processes; includes startup",
+                inclusive_layer_times_not_additive=True, rows=rows)
+
+
 def compare_tap_accumulation(work, host, case, env, midi, nr, stdout, diagnostics):
     require(diagnostics["tap_fused"] is True, "Missing fused tap baseline")
     fused, current, fused_equal = exact_variant(
@@ -2325,6 +2360,7 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
         measured_all=measured_all, diagnostic_parity_pass=parity,
         release_study_summary=release_study_summary(results),
         drum_candidate_summary=drum_corpus_summary(results),
+        stem_performance_summary=stem_performance_summary(results) if compare_stem else None,
         performance=performance_summary(results),
         real_recordings_accepted=False, release_accepted=False, results=results,
     ))
@@ -2452,8 +2488,11 @@ def instrument_candidate_metrics(baseline, candidate, reference):
     # Do not let another pairing hide an individually worsened program.
     old = defaultdict(list)
     new = defaultdict(list)
+    old_notes = {}
     for n in baseline:
-        old[key(n)].append(n["program"])
+        k = key(n)
+        old[k].append(n["program"])
+        old_notes[k] = n
     for n in candidate:
         new[key(n)].append(n["program"])
     ref_index = defaultdict(list)
@@ -2462,6 +2501,15 @@ def instrument_candidate_metrics(baseline, candidate, reference):
         ref_index[n["drum"],n["pitch"]].append(n)
     for n in baseline:
         base_index[n["drum"],n["pitch"]].append(n)
+    # Build time indices once; retain the original absolute tolerance
+    # predicate at the floating-point boundaries.
+    ref_index = {k:sorted(v,key=lambda n:n["on"]) for k,v in ref_index.items()}
+    ref_times = {k:[n["on"] for n in v] for k,v in ref_index.items()}
+    base_times = {k:sorted(n["on"] for n in v) for k,v in base_index.items()}
+    def near(times, on):
+        lo = bisect_left(times,on-ONSET-1e-12)
+        hi = bisect_right(times,on+ONSET+1e-12)
+        return [i for i in range(lo,hi) if abs(times[i]-on)<=ONSET]
     improved = worsened = ambiguous = other = 0
     for k,programs in old.items():
         if sorted(programs)==sorted(new[k]):
@@ -2469,10 +2517,10 @@ def instrument_candidate_metrics(baseline, candidate, reference):
         if len(programs)!=1 or len(new[k])!=1:
             ambiguous += len(programs)
             continue
-        n = next(n for n in base_index[k[0],k[1]] if key(n)==k)
-        refs = [r for r in ref_index[k[0],k[1]] if abs(r["on"]-n["on"])<=ONSET]
-        if len(refs)!=1 or sum(abs(x["on"]-refs[0]["on"])<=ONSET
-                              for x in base_index[k[0],k[1]])!=1:
+        n = old_notes[k]  # unique by the multiplicity gate above
+        group = k[:2]
+        refs = [ref_index[group][i] for i in near(ref_times.get(group,[]),n["on"])]
+        if len(refs)!=1 or len(near(base_times[group],refs[0]["on"]))!=1:
             ambiguous += 1
         elif programs[0]==refs[0]["program"]:
             worsened += 1
@@ -2575,11 +2623,16 @@ def instrument_corpus_summary(results):
     improved = [r["case"] for r in rows if r["instrument_study"]["metrics"]["candidate_for_further_validation"]]
     partition_controls = [r for r in rows if r["case"] in
                           ("disjoint-timbres-22k","dual-timbres-22k")]
-    partition_verified = len(partition_controls)==2 and all(
-        r["instrument_study"]["annotation_program_partition"]["nonregression"]
-        and r["instrument_study"]["annotation_program_partition"]["truth_groups"]>=2
-        and r["instrument_study"]["annotation_program_partition"]["after"]["groups"]>=2
-        for r in partition_controls)
+    def exact_partition(p):
+        return (p["complete"] and p["nonregression"] and p["truth_groups"]>=2
+                and p["after"]["groups"]==p["truth_groups"]
+                and p["after"]["merged_pairs"]==p["after"]["split_pairs"]==0)
+    annotation_nonregression = complete and all(
+        r["instrument_study"]["annotation_program_partition"]["nonregression"] for r in rows)
+    partition_verified = (len(partition_controls)==2
+        and {r["case"] for r in partition_controls}=={"disjoint-timbres-22k","dual-timbres-22k"}
+        and all(exact_partition(r["instrument_study"]["annotation_program_partition"])
+                for r in partition_controls))
     collapsed = [r["case"] for r in partition_controls
         if r["instrument_study"]["annotation_program_partition"]["complete"]
         and r["instrument_study"]["upstream_program_partition"]["complete"]
@@ -2588,10 +2641,11 @@ def instrument_corpus_summary(results):
     return dict(complete=complete, nonregression=nonregression,
         baseline_and_upstream_collapsed_controls=collapsed,
         program_partition_controls_verified=partition_verified,
+        annotation_partition_nonregression=annotation_nonregression,
         disjoint_control_unchanged=disjoint_unchanged, improved_cases=improved,
         dual_control_measured=any(r["case"]=="dual-timbres-22k" for r in rows),
         candidate_for_further_validation=nonregression and disjoint_unchanged
-            and partition_verified and bool(improved),
+            and annotation_nonregression and partition_verified and bool(improved),
         promoted=False, real_recordings_accepted=False)
 
 
@@ -2768,6 +2822,25 @@ def self_test():
             raise AssertionError("Changed pinned instrument output accepted")
     assert not verify_instrument_regression("0"*64,None,None)
     assert not instrument_corpus_summary([dict(case="missing",measured=False)])["complete"]
+    assert not stem_performance_summary([])["exact"]
+    # A wrong two-group partition can have the right group count and
+    # be unchanged relative to baseline; it is not a verified control.
+    crossed = [dict(n,program=i%2) for i,n in enumerate(truth)]
+    bad_partition = program_partition_metrics(truth,crossed,crossed)
+    assert bad_partition["nonregression"] and bad_partition["after"]["groups"]==2
+    assert bad_partition["after"]["merged_pairs"]>0 and bad_partition["after"]["split_pairs"]>0
+    good_partition = program_partition_metrics(truth,baseline,baseline)
+    metric = dict(worsened=0,ambiguous=0,other=0,changed_notes=0,
+                  before_program_parity=dict(onset_f1=1,offset_f1=1),
+                  after_program_parity=dict(onset_f1=1,offset_f1=1),
+                  candidate_for_further_validation=False)
+    def control(name, partition):
+        return dict(case=name,measured=True,instrument_study=dict(metrics=metric,
+                    annotation_program_partition=partition,upstream_program_partition=partition))
+    assert instrument_corpus_summary([control("disjoint-timbres-22k",good_partition),
+        control("dual-timbres-22k",good_partition)])["program_partition_controls_verified"]
+    assert not instrument_corpus_summary([control("disjoint-timbres-22k",good_partition),
+        control("dual-timbres-22k",bad_partition)])["program_partition_controls_verified"]
 
     # Integer source clock includes two distinct seams and a partial tail.
     frames, rate = 33*22050+11025, 22050

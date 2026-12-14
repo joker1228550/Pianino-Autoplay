@@ -256,6 +256,43 @@ impl LaneBlock {
         }
     }
 
+    // Candidate: resolve every zero-padding decision once per pitch.
+    // Keep original tap order, including duplicates and zero offsets.
+    fn pitch_mix_plan(&self, pitch: usize) -> Vec<Vec<(usize, usize)>> {
+        (0..pitch)
+            .map(|p| {
+                self.offsets
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(k, &offset)| {
+                        p.checked_add_signed(offset as isize)
+                            .filter(|&q| q < pitch)
+                            .map(|q| (q, k))
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+
+    fn mix_row_planned(
+        &self,
+        y: &Grid,
+        t: usize,
+        p: usize,
+        row: &mut [f32],
+        routes: &[(usize, usize)],
+    ) {
+        for &(q, k) in routes {
+            let weights = &self.taps[k * y.c..(k + 1) * y.c];
+            for ((v, &source), &w) in row.iter_mut().zip(y.row(t, q)).zip(weights) {
+                *v += source * w;
+            }
+        }
+        for (v, &source) in row.iter_mut().zip(y.row(t, p)) {
+            *v += source;
+        }
+    }
+
     fn apply_full(&self, x: Grid, y: Grid, stop: &AtomicBool) -> Result<Grid, String> {
         let mut mixed = Grid::zeros(y.c, y.t, y.p)?;
         // Every tap reads the original depthwise result, never a previously
@@ -293,10 +330,23 @@ impl LaneBlock {
     /// projections into bounded panels, then update that grid in place.
     fn apply_fused(
         &self,
+        x: Grid,
+        y: &Grid,
+        hidden: usize,
+        workers: usize,
+        stop: &AtomicBool,
+    ) -> Result<Grid, String> {
+        self.apply_fused_mode(x, y, hidden, workers, false, stop)
+    }
+
+    // The candidate is reachable from exact tests, not the default graph.
+    fn apply_fused_mode(
+        &self,
         mut x: Grid,
         y: &Grid,
         hidden: usize,
         workers: usize,
+        planned: bool,
         stop: &AtomicBool,
     ) -> Result<Grid, String> {
         check(stop)?;
@@ -308,6 +358,7 @@ impl LaneBlock {
         }
         self.pw2.check_pointwise_shape(hidden, x.t, x.p, x.c)?;
         let (c, pitch) = (x.c, x.p);
+        let plan = planned.then(|| self.pitch_mix_plan(pitch));
         parallel::blocks(&mut x.data, c, workers, |first, rows| {
             let count = (rows.len() / c).min(PROJECTION_PANEL);
             let mut mixed = vec![0.; count * c];
@@ -323,7 +374,12 @@ impl LaneBlock {
                     check(stop)?;
                     row.fill(0.);
                     let lane = start + i;
-                    self.mix_row(y, lane / pitch, lane % pitch, row);
+                    let p = lane % pitch;
+                    if let Some(plan) = &plan {
+                        self.mix_row_planned(y, lane / pitch, p, row, &plan[p]);
+                    } else {
+                        self.mix_row(y, lane / pitch, p, row);
+                    }
                     self.norm.apply_row(row, &mut normal)?;
                 }
                 self.pw1.pointwise_rows(mixed, expanded, stop)?;

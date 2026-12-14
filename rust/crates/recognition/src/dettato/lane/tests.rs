@@ -260,6 +260,16 @@ fn fused_lane_reuses_residual_with_bit_exact_batch_and_layer_norm() {
                 .unwrap();
             for workers in [1, 2, 4] {
                 let fused = block.apply_fused(input(), &y, 8, workers, &stop).unwrap();
+                let planned = block
+                    .apply_fused_mode(input(), &y, 8, workers, true, &stop)
+                    .unwrap();
+                assert!(
+                    fused
+                        .values()
+                        .iter()
+                        .zip(planned.values())
+                        .all(|(a, b)| a.to_bits() == b.to_bits())
+                );
                 assert_eq!(fused.shape(), full.shape());
                 assert!(
                     fused
@@ -277,6 +287,33 @@ fn fused_lane_reuses_residual_with_bit_exact_batch_and_layer_norm() {
                 crate::CANCELLED
             );
             stop.store(false, Ordering::Release);
+        }
+    }
+}
+
+#[test]
+fn planned_pitch_routes_keep_boundaries_duplicates_and_signed_zero() {
+    let stop = AtomicBool::new(false);
+    let bytes = fixture();
+    let index = Index::parse(&bytes, &stop).unwrap();
+    let mut block = LaneBlock::load(&index, "layers.0", &cfg(), &stop).unwrap();
+    block.offsets = vec![-287, -1, 0, 1, 1, 287];
+    block.taps = vals(block.offsets.len() * 4, 9, false);
+    for pitch in [1, 7, 88, 288] {
+        let mut data = vals(4 * 3 * pitch, 7, false);
+        for value in data.iter_mut().step_by(13) {
+            *value = -0.;
+        }
+        let y = Grid::from_ctp(4, 3, pitch, &data, &stop).unwrap();
+        let plan = block.pitch_mix_plan(pitch);
+        for t in 0..3 {
+            for (p, routes) in plan.iter().enumerate() {
+                let mut original = [0.; 4];
+                let mut planned = [0.; 4];
+                block.mix_row(&y, t, p, &mut original);
+                block.mix_row_planned(&y, t, p, &mut planned, routes);
+                assert_eq!(original.map(f32::to_bits), planned.map(f32::to_bits));
+            }
         }
     }
 }

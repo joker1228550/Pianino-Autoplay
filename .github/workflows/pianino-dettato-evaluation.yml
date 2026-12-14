@@ -12,6 +12,7 @@ on:
       - "rust/crates/recognition/src/dettato/nn.rs"
       - "rust/crates/recognition/src/dettato/sequence.rs"
       - "rust/crates/recognition/src/dettato/lane.rs"
+      - "rust/crates/recognition/src/dettato/lane/tests.rs"
       - "rust/crates/recognition/src/dettato/diagnostics.rs"
       - "rust/crates/recognition/src/dettato/acoustic.rs"
       - "rust/crates/recognition/src/dettato/pitched.rs"
