@@ -148,17 +148,26 @@ fn dettato_task_inner(
     };
     let result = if trace {
         let (result, batches) = engine.run_wav_traced(&mut source, stop, progress)?;
-        let option = |value: Option<usize>| value.map_or_else(|| "null".to_owned(), |n| n.to_string());
+        let option =
+            |value: Option<usize>| value.map_or_else(|| "null".to_owned(), |n| n.to_string());
         for batch in batches {
             cancelled(stop)?;
             let stage = batch.phase.name();
-            eprintln!(r#"{{"note_trace":"{stage}","count":{},"clock":"source-seconds"}}"#, batch.rows.len());
+            eprintln!(
+                r#"{{"note_trace":"{stage}","count":{},"clock":"source-seconds"}}"#,
+                batch.rows.len()
+            );
             for (index, row) in batch.rows.iter().enumerate() {
                 cancelled(stop)?;
                 eprintln!(
                     r#"{{"note_trace_row":"{stage}","index":{index},"source":{},"on":{},"off":{},"pitch":{},"confidence":{},"slot":{},"velocity_proxy":{}}}"#,
-                    option(row.source), row.on, row.off, row.pitch, row.confidence,
-                    option(row.slot.map(usize::from)), option(row.velocity_proxy.map(usize::from))
+                    option(row.source),
+                    row.on,
+                    row.off,
+                    row.pitch,
+                    row.confidence,
+                    option(row.slot.map(usize::from)),
+                    option(row.velocity_proxy.map(usize::from))
                 );
             }
         }

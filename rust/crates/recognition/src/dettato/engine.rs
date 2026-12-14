@@ -116,8 +116,14 @@ impl Engine {
         }
         let mut trace = Vec::with_capacity(3);
         let result = self.run_ranges_inner(
-            samples, rate, Some(rate), stop,
-            |range| source.read_range(range, stop), progress, None, Some(&mut trace),
+            samples,
+            rate,
+            Some(rate),
+            stop,
+            |range| source.read_range(range, stop),
+            progress,
+            None,
+            Some(&mut trace),
         )?;
         if trace.len() != 3 || result.segments.len() != 1 {
             return Err(INVALID.into());
@@ -151,7 +157,16 @@ impl Engine {
         progress: impl FnMut(Progress),
         cache: Option<&mut dyn Segments>,
     ) -> Result<ResultSong, String> {
-        self.run_ranges_inner(samples, rate, original_rate, stop, read, progress, cache, None)
+        self.run_ranges_inner(
+            samples,
+            rate,
+            original_rate,
+            stop,
+            read,
+            progress,
+            cache,
+            None,
+        )
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -185,7 +200,11 @@ impl Engine {
                     emit(stage);
                 };
                 let (tuning, result) = self.pitched.run_source_pcm_inner(
-                    pcm, rate, stop, notify, trace.as_deref_mut(),
+                    pcm,
+                    rate,
+                    stop,
+                    notify,
+                    trace.as_deref_mut(),
                 )?;
                 let mut tracks = result.tracks;
                 let mut info = SegmentInfo {

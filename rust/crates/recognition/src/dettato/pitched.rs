@@ -161,7 +161,8 @@ impl Pitched {
         trace: Option<&mut Vec<diagnostics::Batch>>,
     ) -> Result<(super::tuning::Tuning, ResultFragment), String> {
         let prepared = super::resample::pitched(pcm, source_rate, stop)?;
-        let result = self.run_retuned_inner(&prepared.pcm, prepared.tuning.ratio, stop, progress, trace)?;
+        let result =
+            self.run_retuned_inner(&prepared.pcm, prepared.tuning.ratio, stop, progress, trace)?;
         Ok((prepared.tuning, result))
     }
 
