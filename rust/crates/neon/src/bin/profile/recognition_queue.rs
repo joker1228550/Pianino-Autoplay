@@ -24,6 +24,63 @@ const BAD: &str = "Очередь или попытка распознавани
 const STALE: &str = "Выберите актуальный номер попытки; прежнее состояние не изменено.";
 const ROOT: &[u8] =
     b"PIANINO-RECOGNITION-QUEUE-1\nengine=basic-pitch\nsource=local-wav\nstartup=manual\n";
+const DETTATO_ROOT: &[u8] =
+    b"PIANINO-RECOGNITION-QUEUE-1\nengine=dettato-native\nsource=local-wav\nstartup=manual\n";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum EngineKind {
+    BasicPitch,
+    Dettato,
+}
+
+impl EngineKind {
+    fn name(self) -> &'static str {
+        match self {
+            Self::BasicPitch => "basic-pitch",
+            Self::Dettato => "dettato-native",
+        }
+    }
+
+    fn root(self) -> &'static [u8] {
+        match self {
+            Self::BasicPitch => ROOT,
+            Self::Dettato => DETTATO_ROOT,
+        }
+    }
+
+    fn model(self) -> &'static str {
+        match self {
+            Self::BasicPitch => PIN,
+            Self::Dettato => pianino_recognition::dettato::checkpoint::MODEL_LOCK,
+        }
+    }
+
+    fn sample_limit(self) -> u64 {
+        match self {
+            Self::BasicPitch => (SAMPLE_RATE * 1800) as u64,
+            Self::Dettato => 192_000 * 1800,
+        }
+    }
+
+    fn note_limit(self) -> u64 {
+        match self {
+            Self::BasicPitch => 100_000,
+            Self::Dettato => 200_000,
+        }
+    }
+
+    fn validate(self, bytes: &[u8]) -> Result<usize> {
+        let stop = AtomicBool::new(false);
+        match self {
+            Self::BasicPitch => Ok(audio::read_wav_bytes(bytes, &stop)?.len()),
+            Self::Dettato => {
+                let mut source = audio::SourceBytes::open(bytes, &stop)?;
+                source.validate(&stop)?;
+                Ok(source.frames())
+            }
+        }
+    }
+}
 const QUEUE_LOCK: &[u8] = b"PIANINO-RECOGNITION-QUEUE-LOCK-1\n";
 const ATTEMPT_LOCK: &[u8] = b"PIANINO-RECOGNITION-ATTEMPT-LOCK-1\n";
 const MAX_WAV: u64 = 512 * 1024 * 1024;
@@ -77,16 +134,24 @@ struct Queue {
     path: PathBuf,
     root: Directory,
     jobs: Directory,
+    engine: EngineKind,
 }
 impl Queue {
     fn open(path: &Path) -> Result<Self> {
         first_start::isolated(path)?;
         let root = Directory::acquire(path)?;
         let jobs = Directory::acquire(&path.join("jobs"))?;
+        let manifest = read(&path.join("recognition-queue.manifest"), 4096)?;
+        let engine = match manifest.as_slice() {
+            ROOT => EngineKind::BasicPitch,
+            DETTATO_ROOT => EngineKind::Dettato,
+            _ => return Err(BAD.into()),
+        };
         let queue = Self {
             path: path.to_owned(),
             root,
             jobs,
+            engine,
         };
         queue.check()?;
         Ok(queue)
@@ -95,7 +160,7 @@ impl Queue {
     fn check(&self) -> Result<()> {
         self.root.check()?;
         self.jobs.check()?;
-        if read(&self.path.join("recognition-queue.manifest"), 4096)? != ROOT {
+        if read(&self.path.join("recognition-queue.manifest"), 4096)? != self.engine.root() {
             return Err(BAD.into());
         }
         Ok(())
@@ -129,11 +194,19 @@ impl Queue {
     fn job(&self, id: &str) -> Result<Job> {
         id_ok(id)?;
         self.check()?;
-        Job::load(&self.path.join("jobs").join(id), id)
+        let job = Job::load(&self.path.join("jobs").join(id), id)?;
+        if job.spec.engine != self.engine {
+            return Err(BAD.into());
+        }
+        Ok(job)
     }
 }
 
 fn init(path: &Path) -> Result<()> {
+    init_kind(path, EngineKind::BasicPitch)
+}
+
+fn init_kind(path: &Path, engine: EngineKind) -> Result<()> {
     first_start::isolated(path)?;
     if state(path) != State::Missing {
         return Err("Очереди нужен новый отдельный каталог.".into());
@@ -145,7 +218,7 @@ fn init(path: &Path) -> Result<()> {
     bundle::create(&path.join("queue.lock"), QUEUE_LOCK)?;
     root.check()?;
     parent.check()?;
-    publication::ready(&root, path, "recognition-queue.manifest", ROOT)?;
+    publication::ready(&root, path, "recognition-queue.manifest", engine.root())?;
     Queue::open(path)?.check()?;
     println!("Создана отдельная очередь. Автозапуск выключен.");
     Ok(())
@@ -156,11 +229,12 @@ struct Spec {
     id: String,
     bytes: u64,
     input: Digest,
+    engine: EngineKind,
 }
 impl Spec {
     fn encode(&self) -> Vec<u8> {
-        format!("PIANINO-RECOGNITION-JOB-1\nid={}\ninput.bytes={}\ninput.sha256={}\nengine=basic-pitch\nmodel.sha256={PIN}\nselection=whole-wav\n",
-            self.id, self.bytes, hex(&self.input)).into_bytes()
+        format!("PIANINO-RECOGNITION-JOB-1\nid={}\ninput.bytes={}\ninput.sha256={}\nengine={}\nmodel.sha256={}\nselection=whole-wav\n",
+            self.id, self.bytes, hex(&self.input), self.engine.name(), self.engine.model()).into_bytes()
     }
 
     fn decode(bytes: &[u8], id: &str) -> Result<Self> {
@@ -168,10 +242,18 @@ impl Spec {
         if lines.next() != Some("PIANINO-RECOGNITION-JOB-1") || field(&mut lines, "id=")? != id {
             return Err(BAD.into());
         }
+        let size = number(field(&mut lines, "input.bytes=")?, MAX_WAV)?;
+        let input = revision_check::hash(field(&mut lines, "input.sha256=")?)?;
+        let engine = match field(&mut lines, "engine=")? {
+            "basic-pitch" => EngineKind::BasicPitch,
+            "dettato-native" => EngineKind::Dettato,
+            _ => return Err(BAD.into()),
+        };
         let spec = Self {
             id: id.to_owned(),
-            bytes: number(field(&mut lines, "input.bytes=")?, MAX_WAV)?,
-            input: revision_check::hash(field(&mut lines, "input.sha256=")?)?,
+            bytes: size,
+            input,
+            engine,
         };
         if spec.bytes < 44 || spec.encode() != bytes {
             return Err(BAD.into());
@@ -300,13 +382,14 @@ fn plan(root: &Path, wav: &Path) -> Result<()> {
     let queue = Queue::open(root)?;
     outside_file(root, wav)?;
     let bytes = read(wav, MAX_WAV)?;
-    let pcm = audio::read_wav_bytes(&bytes, &AtomicBool::new(false))?;
+    let samples = queue.engine.validate(&bytes)?;
     queue.check()?;
     println!(
-        "PIANINO-RECOGNITION-ADD-PLAN-1\ninput.bytes={}\ninput.sha256={}\nsamples={}\nengine=basic-pitch\nwrites=none",
+        "PIANINO-RECOGNITION-ADD-PLAN-1\ninput.bytes={}\ninput.sha256={}\nsamples={}\nengine={}\nwrites=none",
         bytes.len(),
         hex(&sha256(&bytes)),
-        pcm.len()
+        samples,
+        queue.engine.name()
     );
     Ok(())
 }
@@ -322,7 +405,7 @@ fn add(root: &Path, id: &str, wav: &Path, expected: &str) -> Result<()> {
         return Err("WAV изменился; повторите просмотр.".into());
     }
     // Validate the exact in-memory source through the real WAV decoder.
-    audio::read_wav_bytes(&bytes, &AtomicBool::new(false))?;
+    queue.engine.validate(&bytes)?;
     let ids = queue.ids()?;
     if ids.len() >= MAX_JOBS || ids.iter().any(|name| name == id) {
         return Err("Идентификатор занят или очередь заполнена.".into());
@@ -348,6 +431,7 @@ fn add(root: &Path, id: &str, wav: &Path, expected: &str) -> Result<()> {
         id: id.to_owned(),
         bytes: bytes.len() as u64,
         input: hash,
+        engine: queue.engine,
     };
     queue.check()?;
     publication::ready(&guard, &path, "job.manifest", &spec.encode())?;
@@ -428,7 +512,7 @@ impl Outcome {
             hex(&job), self.phase.text(), self.samples, self.notes, self.size, hex(&self.result)).into_bytes()
     }
 
-    fn decode(bytes: &[u8], job: Digest, n: u32) -> Result<Self> {
+    fn decode(bytes: &[u8], job: Digest, n: u32, engine: EngineKind) -> Result<Self> {
         let mut lines = std::str::from_utf8(bytes).map_err(|_| BAD)?.lines();
         if lines.next() != Some("PIANINO-RECOGNITION-OUTCOME-1")
             || revision_check::hash(field(&mut lines, "job.sha256=")?)? != job
@@ -450,8 +534,8 @@ impl Outcome {
         .ok_or(BAD)?;
         let value = Self {
             phase,
-            samples: number(field(&mut lines, "samples=")?, (SAMPLE_RATE * 1800) as u64)?,
-            notes: number(field(&mut lines, "notes=")?, 100_000)?,
+            samples: number(field(&mut lines, "samples=")?, engine.sample_limit())?,
+            notes: number(field(&mut lines, "notes=")?, engine.note_limit())?,
             size: number(field(&mut lines, "result.bytes=")?, MAX_MIDI)?,
             result: revision_check::hash(field(&mut lines, "result.sha256=")?)?,
         };
@@ -476,6 +560,7 @@ struct Attempt {
     guard: Directory,
     job: Digest,
     n: u32,
+    engine: EngineKind,
 }
 
 impl Attempt {
@@ -486,6 +571,7 @@ impl Attempt {
             path,
             job: job.hash,
             n,
+            engine: job.spec.engine,
         })
     }
 
@@ -558,7 +644,7 @@ impl Attempt {
             if found.is_some() {
                 return Err(BAD.into());
             }
-            let outcome = Outcome::decode(&read(&file, 4096)?, self.job, self.n)?;
+            let outcome = Outcome::decode(&read(&file, 4096)?, self.job, self.n, self.engine)?;
             if name == "recovered.manifest"
                 && !matches!(outcome.phase, Phase::Interrupted | Phase::Cancelled)
             {
@@ -616,6 +702,9 @@ fn list(root: &Path) -> Result<()> {
     println!(
         "PIANINO-NATIVE-RECOGNITION-QUEUE-1\nstartup=manual\nlive-worker=not-observed\ninput-integrity=check-on-run-or-check-result"
     );
+    if queue.engine == EngineKind::Dettato {
+        println!("engine=dettato-native;experimental=true");
+    }
     for id in queue.ids()? {
         let path = queue.path.join("jobs").join(&id);
         if state(&path.join("job.manifest")) == State::Missing {
@@ -728,16 +817,20 @@ fn run_with(
     n: u32,
     work: impl FnOnce(&[u8], &AtomicBool) -> Analysis,
 ) -> Result<Phase> {
-    run_context(root, id, n, |_, bytes, stop| work(bytes, stop))
+    run_context(root, id, n, EngineKind::BasicPitch, |_, bytes, stop| work(bytes, stop))
 }
 
 fn run_context(
     root: &Path,
     id: &str,
     n: u32,
+    engine: EngineKind,
     work: impl FnOnce(&Job, &[u8], &AtomicBool) -> Analysis,
 ) -> Result<Phase> {
     let queue = Queue::open(root)?;
+    if queue.engine != engine {
+        return Err("Выберите команду для движка этой очереди.".into());
+    }
     // One worker and no concurrent queue mutations until the terminal
     // receipt is durable. A separate short lease serializes cancel/commit.
     let _lock = queue.lock()?;
@@ -832,7 +925,7 @@ fn run_context(
         }
     };
     let encoded = outcome.encode(job.hash, n);
-    Outcome::decode(&encoded, job.hash, n)?;
+    Outcome::decode(&encoded, job.hash, n, job.spec.engine)?;
     attempt.publish_outcome("outcome.manifest", &outcome)?;
     if attempt.status()? != outcome.phase {
         return Err(BAD.into());
@@ -849,7 +942,7 @@ fn run(root: &Path, id: &str, n: u32, model: &Path) -> Result<()> {
 
 fn run_checkpoint(root: &Path, id: &str, n: u32, model: &Path, resume: bool) -> Result<()> {
     checked_path(model)?;
-    let phase = run_context(root, id, n, |job, bytes, stop| {
+    let phase = run_context(root, id, n, EngineKind::BasicPitch, |job, bytes, stop| {
         infer_inner(model, bytes, stop, Some((job, n, resume)))
     })?;
     println!("job={id}\nattempt={n}\nstatus={}", phase.text());
@@ -945,19 +1038,23 @@ fn check_result(root: &Path, id: &str, n: u32) -> Result<()> {
 pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
     let command = args.first()?.to_str()?;
     let count = match command {
-        "--recognition-init" | "--recognition-list" => 2,
+        "--recognition-init" | "--recognition-dettato-init" | "--recognition-list" => 2,
         "--recognition-plan" => 3,
         "--recognition-add"
         | "--recognition-run"
         | "--recognition-run-checkpoint"
-        | "--recognition-resume" => 5,
+        | "--recognition-resume"
+        | "--recognition-dettato-run"
+        | "--recognition-dettato-run-checkpoint"
+        | "--recognition-dettato-resume" => 5,
         "--recognition-export-result" => 6,
         "--recognition-check-export" => 3,
         "--recognition-cancel"
         | "--recognition-recover"
         | "--recognition-retry"
         | "--recognition-check-result"
-        | "--recognition-checkpoints" => 4,
+        | "--recognition-checkpoints"
+        | "--recognition-dettato-checkpoints" => 4,
         _ => return None,
     };
     if args.len() != count {
@@ -970,6 +1067,7 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
     let n = || -> Result<u32> { Ok(number(text(3)?, MAX_ATTEMPTS as u64)? as u32) };
     Some((|| match command {
         "--recognition-init" => init(root),
+        "--recognition-dettato-init" => init_kind(root, EngineKind::Dettato),
         "--recognition-list" => list(root),
         "--recognition-plan" => plan(root, Path::new(&args[2])),
         "--recognition-add" => add(root, text(2)?, Path::new(&args[3]), text(4)?),
@@ -982,6 +1080,15 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
             command == "--recognition-resume",
         ),
         "--recognition-checkpoints" => recognition_checkpoint::inspect(root, text(2)?, n()?),
+        "--recognition-dettato-run" | "--recognition-dettato-run-checkpoint" | "--recognition-dettato-resume" => {
+            dettato_queue::run(root, text(2)?, n()?, Path::new(&args[4]),
+                match command {
+                    "--recognition-dettato-run-checkpoint" => Some(false),
+                    "--recognition-dettato-resume" => Some(true),
+                    _ => None,
+                })
+        }
+        "--recognition-dettato-checkpoints" => dettato_queue::inspect(root, text(2)?, n()?),
         "--recognition-cancel" => cancel(root, text(2)?, n()?),
         "--recognition-recover" => recover(root, text(2)?, n()?),
         "--recognition-retry" => retry(root, text(2)?, n()?),
@@ -993,6 +1100,9 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
         _ => unreachable!(),
     })())
 }
+
+#[path = "recognition_dettato.rs"]
+mod dettato_queue;
 
 #[path = "recognition_checkpoint.rs"]
 mod recognition_checkpoint;

@@ -442,27 +442,74 @@ impl SourceWav {
     ) -> Result<Vec<f32>, String> {
         check(stop)?;
         self.unchanged()?;
-        if range.start >= range.end
-            || range.end > self.frames
-            || range.len() > 25 * self.format.rate
-        {
-            return Err(INVALID.into());
-        }
-        let offset = self.start + (range.start * self.format.stride()) as u64;
-        self.input.seek(SeekFrom::Start(offset)).map_err(|_| READ)?;
-        let mut pcm = Vec::new();
-        pcm.try_reserve_exact(range.len())
-            .map_err(|_| "Недостаточно памяти для WAV")?;
-        pcm.resize(range.len(), 0.);
-        let mut buffer = vec![0; BLOCK * self.format.stride()];
-        for dst in pcm.chunks_mut(BLOCK) {
-            check(stop)?;
-            self.format.block(&mut self.input, &mut buffer, dst)?;
-        }
+        let pcm = source_range(&mut self.input, self.format, self.frames, self.start, range, stop)?;
         self.unchanged()?;
         check(stop)?;
         Ok(pcm)
     }
+}
+
+/// Native-rate ranges from an immutable, already verified queue image.
+/// No resampling and no second full-file PCM allocation.
+pub struct SourceBytes<'a> {
+    input: std::io::Cursor<&'a [u8]>,
+    format: Format,
+    frames: usize,
+    start: u64,
+}
+
+impl<'a> SourceBytes<'a> {
+    pub fn open(bytes: &'a [u8], stop: &AtomicBool) -> Result<Self, String> {
+        let mut input = std::io::Cursor::new(bytes);
+        let (format, frames) = directory_kind(&mut input, bytes.len() as u64, true, stop)?;
+        let start = input.position();
+        Ok(Self { input, format, frames, start })
+    }
+
+    pub fn rate(&self) -> u32 {
+        self.format.rate as u32
+    }
+
+    pub fn frames(&self) -> usize {
+        self.frames
+    }
+
+    pub fn read_range(&mut self, range: Range<usize>, stop: &AtomicBool) -> Result<Vec<f32>, String> {
+        source_range(&mut self.input, self.format, self.frames, self.start, range, stop)
+    }
+
+    pub fn validate(&mut self, stop: &AtomicBool) -> Result<(), String> {
+        for start in (0..self.frames).step_by(self.format.rate) {
+            self.read_range(start..(start + self.format.rate).min(self.frames), stop)?;
+        }
+        Ok(())
+    }
+}
+
+fn source_range(
+    input: &mut (impl Read + Seek),
+    format: Format,
+    frames: usize,
+    start: u64,
+    range: Range<usize>,
+    stop: &AtomicBool,
+) -> Result<Vec<f32>, String> {
+    check(stop)?;
+    if range.start >= range.end || range.end > frames || range.len() > 25 * format.rate {
+        return Err(INVALID.into());
+    }
+    let offset = start + (range.start * format.stride()) as u64;
+    input.seek(SeekFrom::Start(offset)).map_err(|_| READ)?;
+    let mut pcm = Vec::new();
+    pcm.try_reserve_exact(range.len()).map_err(|_| "Недостаточно памяти для WAV")?;
+    pcm.resize(range.len(), 0.);
+    let mut buffer = vec![0; BLOCK * format.stride()];
+    for dst in pcm.chunks_mut(BLOCK) {
+        check(stop)?;
+        format.block(input, &mut buffer, dst)?;
+    }
+    check(stop)?;
+    Ok(pcm)
 }
 
 #[cfg(test)]
@@ -609,6 +656,10 @@ mod tests {
                 .as_nanos()
         ));
         fs::write(&path, &bytes).unwrap();
+        let mut memory = SourceBytes::open(&bytes, &stop).unwrap();
+        assert_eq!((memory.rate(), memory.frames()), (48000, 4));
+        memory.validate(&stop).unwrap();
+        assert_eq!(memory.read_range(1..4, &stop).unwrap(), [0.25, -0.5, 0.75]);
         let mut source = SourceWav::open(&path, &stop).unwrap();
         assert_eq!((source.rate(), source.frames()), (48000, 4));
         assert_eq!(source.read_range(0..3, &stop).unwrap(), [0., 0.25, -0.5]);

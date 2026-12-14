@@ -210,6 +210,9 @@ impl Windows for Store {
 
 pub(super) fn inspect(root: &Path, id: &str, n: u32) -> Result<()> {
     let queue = Queue::open(root)?;
+    if queue.engine != EngineKind::BasicPitch {
+        return Err(INVALID.into());
+    }
     let _lock = queue.lock()?;
     let job = queue.job(id)?;
     let _current = job.current(n)?;

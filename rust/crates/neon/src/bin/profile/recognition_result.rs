@@ -16,7 +16,7 @@ fn verified_files(output: &Path, receipt: &[u8], marked: bool) -> Result<Outcome
     }
     let id = field(&mut lines, "id=")?;
     id_ok(id)?;
-    Spec::decode(&spec_bytes, id)?;
+    let spec = Spec::decode(&spec_bytes, id)?;
     let mut lines = std::str::from_utf8(receipt).map_err(|_| BAD)?.lines();
     if lines.next() != Some("PIANINO-RECOGNITION-OUTCOME-1") {
         return Err(BAD.into());
@@ -26,7 +26,7 @@ fn verified_files(output: &Path, receipt: &[u8], marked: bool) -> Result<Outcome
         return Err(BAD.into());
     }
     let n = number(field(&mut lines, "attempt=")?, MAX_ATTEMPTS as u64)? as u32;
-    let result = Outcome::decode(receipt, hash, n)?;
+    let result = Outcome::decode(receipt, hash, n, spec.engine)?;
     let midi = read(&output.join(MIDI), MAX_MIDI)?;
     if n == 0
         || result.phase != Phase::Ready

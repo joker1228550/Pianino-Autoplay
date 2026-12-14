@@ -2,8 +2,9 @@
 //! original-rate PCM ranges, bounded contexts and stitched SMF1 output.
 //! No fallback, no automatic activation in Neon, no network or writes.
 use super::{
-    Chunk, INVALID, RATE, Stitched, Track, assets, check, chunks_at_rate,
+    Chunk, INVALID, RATE, Stitched, Track, assets, check,
     checkpoint::{self, Segments},
+    chunks_at_rate,
     drum_features::{self, Preparation},
     drum_model, drum_warning, drums,
     pitched::{self, Pitched},
@@ -211,9 +212,22 @@ fn process(
     stop: &AtomicBool,
     read: impl FnMut(Range<usize>) -> Result<Vec<f32>, String>,
     progress: impl FnMut(Progress),
-    evaluate: impl FnMut(&Chunk, &[f32], &mut dyn FnMut(Stage)) -> Result<(Vec<Track>, SegmentInfo), String>,
+    evaluate: impl FnMut(
+        &Chunk,
+        &[f32],
+        &mut dyn FnMut(Stage),
+    ) -> Result<(Vec<Track>, SegmentInfo), String>,
 ) -> Result<ResultSong, String> {
-    process_cached(samples, rate, original_rate, stop, read, progress, None, evaluate)
+    process_cached(
+        samples,
+        rate,
+        original_rate,
+        stop,
+        read,
+        progress,
+        None,
+        evaluate,
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -431,10 +445,23 @@ mod tests {
             blocks: BTreeMap<usize, Vec<u8>>,
         }
         impl Segments for Cache {
-            fn read(&mut self, i: usize, pcm: [u8; 32]) -> Result<Option<(Vec<Track>, SegmentInfo)>, String> {
-                self.blocks.get(&i).map(|data| self.id.decode(i, pcm, data)).transpose()
+            fn read(
+                &mut self,
+                i: usize,
+                pcm: [u8; 32],
+            ) -> Result<Option<(Vec<Track>, SegmentInfo)>, String> {
+                self.blocks
+                    .get(&i)
+                    .map(|data| self.id.decode(i, pcm, data))
+                    .transpose()
             }
-            fn save(&mut self, i: usize, pcm: [u8; 32], tracks: &[Track], info: &SegmentInfo) -> Result<(), String> {
+            fn save(
+                &mut self,
+                i: usize,
+                pcm: [u8; 32],
+                tracks: &[Track],
+                info: &SegmentInfo,
+            ) -> Result<(), String> {
                 if self.blocks.contains_key(&i) {
                     return Err(INVALID.into());
                 }
@@ -451,39 +478,97 @@ mod tests {
         };
         let evaluate = |c: &Chunk, _: &[f32], _: &mut dyn FnMut(Stage)| {
             let on = if c.core.start == 0 { 15.98 } else { 3.98 };
-            Ok((vec![Track { program: 0, drum: false, name: Some("Piano".into()),
-                notes: vec![[on, on + 0.2, 60., 80.]] }], receipt(c)))
+            Ok((
+                vec![Track {
+                    program: 0,
+                    drum: false,
+                    name: Some("Piano".into()),
+                    notes: vec![[on, on + 0.2, 60., 80.]],
+                }],
+                receipt(c),
+            ))
         };
-        let run = process_cached(samples, rate, Some(rate), &stop, |r| Ok(vec![0.; r.len()]),
+        let run = process_cached(
+            samples,
+            rate,
+            Some(rate),
+            &stop,
+            |r| Ok(vec![0.; r.len()]),
             |p| {
                 if p.segment == 2 && p.stage == Stage::ChunkComplete {
                     stop.store(true, Ordering::Release);
                 }
-            }, Some(&mut cache), evaluate);
+            },
+            Some(&mut cache),
+            evaluate,
+        );
         assert_eq!(run.err().as_deref(), Some(crate::CANCELLED));
         assert_eq!(cache.blocks.len(), 2);
         stop.store(false, Ordering::Release);
         let mut called = Vec::new();
         let mut restored = Vec::new();
-        let resumed = process_cached(samples, rate, Some(rate), &stop,
+        let resumed = process_cached(
+            samples,
+            rate,
+            Some(rate),
+            &stop,
             |r| Ok(vec![0.; r.len()]),
-            |p| if p.stage == Stage::ChunkRestored { restored.push(p.segment); },
-            Some(&mut cache), |c, pcm, emit| {
+            |p| {
+                if p.stage == Stage::ChunkRestored {
+                    restored.push(p.segment);
+                }
+            },
+            Some(&mut cache),
+            |c, pcm, emit| {
                 called.push(c.core.start);
                 evaluate(c, pcm, emit)
-            }).unwrap();
-        let fresh = process(samples, rate, Some(rate), &stop, |r| Ok(vec![0.; r.len()]),
-            |_| {}, evaluate).unwrap();
+            },
+        )
+        .unwrap();
+        let fresh = process(
+            samples,
+            rate,
+            Some(rate),
+            &stop,
+            |r| Ok(vec![0.; r.len()]),
+            |_| {},
+            evaluate,
+        )
+        .unwrap();
         assert_eq!(called, [32 * rate as usize]);
         assert_eq!(restored, [1, 2]);
         assert_eq!(resumed.song.notes, fresh.song.notes);
-        assert_eq!(resumed.song.midi().unwrap().unwrap().transcription,
-            fresh.song.midi().unwrap().unwrap().transcription);
-        assert!(process_cached(samples, rate, Some(rate), &stop, |r| Ok(vec![0.5; r.len()]),
-            |_| {}, Some(&mut cache), |_, _, _| unreachable!()).is_err());
+        assert_eq!(
+            resumed.song.midi().unwrap().unwrap().transcription,
+            fresh.song.midi().unwrap().unwrap().transcription
+        );
+        assert!(
+            process_cached(
+                samples,
+                rate,
+                Some(rate),
+                &stop,
+                |r| Ok(vec![0.5; r.len()]),
+                |_| {},
+                Some(&mut cache),
+                |_, _, _| unreachable!()
+            )
+            .is_err()
+        );
         let data = cache.blocks.get_mut(&0).unwrap();
         *data.last_mut().unwrap() ^= 1;
-        assert!(process_cached(samples, rate, Some(rate), &stop, |r| Ok(vec![0.; r.len()]),
-            |_| {}, Some(&mut cache), |_, _, _| unreachable!()).is_err());
+        assert!(
+            process_cached(
+                samples,
+                rate,
+                Some(rate),
+                &stop,
+                |r| Ok(vec![0.; r.len()]),
+                |_| {},
+                Some(&mut cache),
+                |_, _, _| unreachable!()
+            )
+            .is_err()
+        );
     }
 }

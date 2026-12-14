@@ -371,3 +371,72 @@ fn native_checkpoint_store_preserves_pending_and_refuses_corruption() {
         .is_err()
     );
 }
+
+#[test]
+fn dettato_queue_has_separate_engine_and_durable_segment_receipts() {
+    use pianino_recognition::dettato::{
+        Track, chunks_at_rate,
+        checkpoint::{Identity, Segments, pcm_digest},
+        engine::SegmentInfo,
+    };
+    let f = Fixture::with_samples(16 * 22050 + 1);
+    let path = f.root.join("DettatoQueue");
+    init_kind(&path, EngineKind::Dettato).unwrap();
+    add(&path, ID, &f.wav, &hex(&sha256(&f.bytes))).unwrap();
+    assert!(run_with(&path, ID, 1, |_, _| panic!("wrong engine")).is_err());
+    assert!(recognition_checkpoint::inspect(&path, ID, 1).is_err());
+    let stop = AtomicBool::new(false);
+    let q = Queue::open(&path).unwrap();
+    let job = q.job(ID).unwrap();
+    let mut source = audio::SourceBytes::open(&f.bytes, &stop).unwrap();
+    let chunks = chunks_at_rate(source.frames(), source.rate() as usize).unwrap();
+    let identity = || Identity::new(job.hash, job.spec.input, 16 * 22050 + 1, 22050, Some(22050)).unwrap();
+    let receipt = |i: usize| SegmentInfo {
+        core: chunks[i].core.clone(), context: chunks[i].context.clone(),
+        tuning_cents: 0., transcribed: 1, repaired: 0, inserted: 0, dropped: 0,
+        merged_duplicates: 0, drum_hits: 0, drum_model: None, router: None,
+    };
+    let tracks = [Track { program: 0, drum: false, name: Some("Piano".into()), notes: vec![[0., 0.1, 60., 80.]] }];
+    let digest = pcm_digest(&source.read_range(chunks[0].context.clone(), &stop).unwrap(), &stop).unwrap();
+    {
+        let _lease = q.lock().unwrap();
+        let attempt = job.current(1).unwrap();
+        attempt.mark("started").unwrap();
+        let mut cache = dettato_queue::Store::open(&job, 1, false, identity()).unwrap();
+        assert!(cache.read(0, digest).unwrap().is_none());
+        cache.save(0, digest, &tracks, &receipt(0)).unwrap();
+        let dir = job.path.join("dettato-checkpoints");
+        fs::write(dir.join("segment-000001-attempt-00000001.pending"), b"partial").unwrap();
+    }
+    recover(&path, ID, 1).unwrap();
+    retry(&path, ID, 1).unwrap();
+    dettato_queue::inspect(&path, ID, 2).unwrap();
+    let phase = run_context(&path, ID, 2, EngineKind::Dettato, |job, bytes, stop| {
+        let mut source = audio::SourceBytes::open(bytes, stop).unwrap();
+        let mut cache = dettato_queue::Store::open(job, 2, true, identity()).unwrap();
+        cache.validate_all(&mut source, stop).unwrap();
+        assert_eq!(cache.completed(), 1);
+        let (restored, _) = cache.read(0, digest).unwrap().unwrap();
+        assert_eq!(restored[0].notes, tracks[0].notes);
+        assert!(cache.read(0, [0; 32]).is_err());
+        let next = pcm_digest(&source.read_range(chunks[1].context.clone(), stop).unwrap(), stop).unwrap();
+        assert!(cache.read(1, next).unwrap().is_none());
+        cache.save(1, next, &[], &SegmentInfo { transcribed: 0, ..receipt(1) }).unwrap();
+        let note = writer::InstrumentNote { note: pianino_recognition::Note {
+            start: 0., end: 0.1, pitch: 60, velocity: 80,
+        }, program: 0, drum: false, name: Some("Piano") };
+        Analysis::Notes { samples: source.frames(), notes: 1,
+            midi: writer::dettato(&[note], source.frames() as f64 / f64::from(source.rate())).unwrap().transcription }
+    }).unwrap();
+    assert_eq!(phase, Phase::Ready);
+    check_result(&path, ID, 2).unwrap();
+    let dir = job.path.join("dettato-checkpoints");
+    assert_eq!(fs::read(dir.join("segment-000001-attempt-00000001.pending")).unwrap(), b"partial");
+    let block = dir.join("segment-000000.pchk");
+    let mut damaged = fs::read(&block).unwrap();
+    *damaged.last_mut().unwrap() ^= 1;
+    fs::write(&block, &damaged).unwrap();
+    assert!(dettato_queue::inspect(&path, ID, 2).is_err());
+    assert_eq!(fs::read(block).unwrap(), damaged);
+    check_result(&path, ID, 2).unwrap();
+}

@@ -1,0 +1,319 @@
+//! Experimental Dettato queue adapter. Same job/attempt lease and durable
+//! publication protocol as Basic Pitch, but a distinct checkpoint format.
+//! No automatic activation or cross-engine resume.
+use super::*;
+use pianino_recognition::dettato::{
+    self, Track,
+    checkpoint::{Identity, MAX_BLOCK, MAX_SEGMENTS, MAX_TOTAL, Segments, pcm_digest},
+    engine::{Engine, SegmentInfo, Stage},
+};
+use std::collections::BTreeSet;
+
+const DIR: &str = "dettato-checkpoints";
+const MANIFEST: &str = "dettato-checkpoints.manifest";
+const INVALID: &str = "Контрольные точки недоступны, изменены или несовместимы. Для пересчёта выберите обычный запуск.";
+
+fn segment_name(index: usize) -> String {
+    format!("segment-{index:06}.pchk")
+}
+
+fn pending_name(index: usize, attempt: u32) -> String {
+    format!("segment-{index:06}-attempt-{attempt:08}.pending")
+}
+
+pub(super) struct Store {
+    path: PathBuf,
+    guard: Directory,
+    identity: Identity,
+    attempt: u32,
+    complete: usize,
+    bytes: u64,
+}
+
+impl Store {
+    pub(super) fn open(job: &Job, attempt: u32, resume: bool, identity: Identity) -> Result<Self> {
+        job.check()?;
+        if job.spec.engine != EngineKind::Dettato || attempt == 0 || attempt > MAX_ATTEMPTS + 1 {
+            return Err(INVALID.into());
+        }
+        let path = job.path.join(DIR);
+        if resume {
+            if attempt < 2 || state(&path) != State::Directory {
+                return Err(INVALID.into());
+            }
+        } else {
+            if state(&path) != State::Missing {
+                return Err("Контрольные точки уже существуют. Выберите явное продолжение или обычный запуск.".into());
+            }
+            fs::create_dir(&path).map_err(|_| INVALID)?;
+            let guard = Directory::acquire(&path)?;
+            publication::ready(&guard, &path, MANIFEST, identity.manifest())?;
+        }
+        let guard = Directory::acquire(&path)?;
+        let mut store = Self {
+            path,
+            guard,
+            identity,
+            attempt,
+            complete: 0,
+            bytes: 0,
+        };
+        store.scan()?;
+        job.check()?;
+        Ok(store)
+    }
+
+    fn check(&self) -> Result<()> {
+        self.guard.check()?;
+        if read(&self.path.join(MANIFEST), 4096)? != self.identity.manifest() {
+            return Err(INVALID.into());
+        }
+        Ok(())
+    }
+
+    fn scan(&mut self) -> Result<()> {
+        self.check()?;
+        let mut complete = BTreeSet::new();
+        let mut pending = BTreeSet::new();
+        let mut bytes = 0u64;
+        let mut count = 0usize;
+        for entry in fs::read_dir(&self.path).map_err(|_| INVALID)? {
+            count += 1;
+            if count > MAX_SEGMENTS + MAX_ATTEMPTS as usize + 1 {
+                return Err(INVALID.into());
+            }
+            let entry = entry.map_err(|_| INVALID)?;
+            let name = entry.file_name().into_string().map_err(|_| INVALID)?;
+            let State::File(size) = state(&entry.path()) else {
+                return Err(INVALID.into());
+            };
+            bytes = bytes
+                .checked_add(size)
+                .filter(|v| *v <= MAX_TOTAL)
+                .ok_or(INVALID)?;
+            if name == MANIFEST {
+                continue;
+            }
+            let rest = name.strip_prefix("segment-").ok_or(INVALID)?;
+            if let Some(index) = rest.strip_suffix(".pchk") {
+                let i: usize = index.parse().map_err(|_| INVALID)?;
+                if i >= self.identity.segments()
+                    || name != segment_name(i)
+                    || size == 0 || size > MAX_BLOCK as u64
+                    || !complete.insert(i)
+                {
+                    return Err(INVALID.into());
+                }
+            } else if let Some((index, attempt)) = rest
+                .strip_suffix(".pending")
+                .and_then(|s| s.split_once("-attempt-"))
+            {
+                let i: usize = index.parse().map_err(|_| INVALID)?;
+                let n: u32 = attempt.parse().map_err(|_| INVALID)?;
+                // A prior attempt may have been killed during publication.
+                // Its exact pending bytes are retained, never read as data.
+                if i >= self.identity.segments()
+                    || n == 0
+                    || n >= self.attempt
+                    || n > MAX_ATTEMPTS
+                    || name != pending_name(i, n)
+                    || size > MAX_BLOCK as u64
+                    || !pending.insert(n)
+                {
+                    return Err(INVALID.into());
+                }
+            } else {
+                return Err(INVALID.into());
+            }
+        }
+        if complete.iter().copied().ne(0..complete.len()) {
+            return Err(INVALID.into());
+        }
+        self.complete = complete.len();
+        self.bytes = bytes;
+        self.check()
+    }
+
+    pub(super) fn validate_all(&mut self, source: &mut audio::SourceBytes<'_>, stop: &AtomicBool) -> Result<()> {
+        let chunks = dettato::chunks_at_rate(source.frames(), source.rate() as usize)?;
+        for (index, chunk) in chunks.into_iter().take(self.complete).enumerate() {
+            if stop.load(Ordering::Acquire) {
+                return Err(CANCELLED.into());
+            }
+            let digest = pcm_digest(&source.read_range(chunk.context, stop)?, stop)?;
+            if self.read(index, digest)?.is_none() {
+                return Err(INVALID.into());
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn completed(&self) -> usize {
+        self.complete
+    }
+
+    pub(super) fn total(&self) -> usize {
+        self.identity.segments()
+    }
+
+    pub(super) fn bytes(&self) -> u64 {
+        self.bytes
+    }
+}
+
+impl Segments for Store {
+    fn read(&mut self, index: usize, pcm: Digest) -> Result<Option<(Vec<Track>, SegmentInfo)>> {
+        self.check()?;
+        if index >= self.identity.segments() {
+            return Err(INVALID.into());
+        }
+        let path = self.path.join(segment_name(index));
+        if index >= self.complete {
+            if index != self.complete || state(&path) != State::Missing {
+                return Err(INVALID.into());
+            }
+            return Ok(None);
+        }
+        let data = read(&path, MAX_BLOCK as u64)?;
+        let map = self.identity.decode(index, pcm, &data)?;
+        self.check()?;
+        Ok(Some(map))
+    }
+
+    fn save(&mut self, index: usize, pcm: Digest, tracks: &[Track], info: &SegmentInfo) -> Result<()> {
+        self.check()?;
+        if index != self.complete {
+            return Err(INVALID.into());
+        }
+        let data = self.identity.encode(index, pcm, tracks, info)?;
+        let bytes = self
+            .bytes
+            .checked_add(data.len() as u64)
+            .filter(|v| *v <= MAX_TOTAL)
+            .ok_or(INVALID)?;
+        let pending = self.path.join(pending_name(index, self.attempt));
+        let final_path = self.path.join(segment_name(index));
+        if state(&pending) != State::Missing || state(&final_path) != State::Missing {
+            return Err(INVALID.into());
+        }
+        bundle::create(&pending, &data)?;
+        if read(&pending, MAX_BLOCK as u64)? != data {
+            return Err(INVALID.into());
+        }
+        self.guard.check()?;
+        publication::sync_dir(&self.path)?;
+        publication::move_new(&pending, &final_path)?;
+        publication::sync_dir(&self.path)?;
+        self.guard.check()?;
+        if read(&final_path, MAX_BLOCK as u64)? != data {
+            return Err(INVALID.into());
+        }
+        self.complete += 1;
+        self.bytes = bytes;
+        Ok(())
+    }
+}
+
+pub(super) fn inspect(root: &Path, id: &str, n: u32) -> Result<()> {
+    let queue = Queue::open(root)?;
+    if queue.engine != EngineKind::Dettato {
+        return Err(INVALID.into());
+    }
+    let _lock = queue.lock()?;
+    let job = queue.job(id)?;
+    let _current = job.current(n)?;
+    if state(&job.path.join(DIR)) == State::Missing {
+        queue.check()?;
+        job.check()?;
+        println!("status=checkpoint-absent\nwrites=none\nactivation=none");
+        return Ok(());
+    }
+    let bytes = job.input()?;
+    let stop = AtomicBool::new(false);
+    let mut source = audio::SourceBytes::open(&bytes, &stop)?;
+    let identity = identity(&job, &source)?;
+    // Inspect the current attempt's preserved pending file as historical.
+    // This path never writes, even at the 64-attempt limit.
+    let mut store = Store::open(&job, n + 1, true, identity)?;
+    store.validate_all(&mut source, &stop)?;
+    queue.check()?;
+    job.check()?;
+    println!(
+        "status=checkpoint-verified\nsegments.completed={}\nsegments.total={}\ncache.bytes={}\nwrites=none\nactivation=none",
+        store.completed(),
+        store.total(),
+        store.bytes()
+    );
+    Ok(())
+}
+
+fn identity(job: &Job, source: &audio::SourceBytes<'_>) -> Result<Identity> {
+    Identity::new(job.hash, job.spec.input, source.frames(), source.rate(), Some(source.rate()))
+}
+
+pub(super) fn run(root: &Path, id: &str, n: u32, model: &Path, checkpoint: Option<bool>) -> Result<()> {
+    checked_path(model)?;
+    let phase = run_context(root, id, n, EngineKind::Dettato, |job, bytes, stop| {
+        let work = || -> Result<Analysis> {
+            let mut source = audio::SourceBytes::open(bytes, stop)?;
+            let rate = source.rate();
+            let samples = source.frames();
+            // Verified pinned weights are mandatory even when all segments
+            // were restored. Failure never selects Basic Pitch instead.
+            let engine = Engine::open(model, stop)?;
+            let mut cache = match checkpoint {
+                Some(resume) => {
+                    let mut store = Store::open(job, n, resume, identity(job, &source)?)?;
+                    store.validate_all(&mut source, stop)?;
+                    println!("checkpoint.mode={};segments.available={}", if resume { "resume" } else { "new" }, store.completed());
+                    Some(store)
+                }
+                None => None,
+            };
+            let mut restored = false;
+            let result = engine.run_ranges_cached(
+                samples, rate, Some(rate), stop,
+                |range| source.read_range(range, stop),
+                |p| {
+                    use std::io::Write;
+                    match p.stage {
+                        Stage::ChunkRestored => restored = true,
+                        Stage::ChunkComplete => {
+                            println!("stage=segment;done={};total={};source={}", p.segment, p.total,
+                                if restored { "restored" } else { "computed" });
+                            restored = false;
+                        }
+                        stage => println!("stage={stage:?};segment={};total={}", p.segment, p.total),
+                    }
+                    let _ = std::io::stdout().flush();
+                },
+                cache.as_mut().map(|s| s as &mut dyn Segments),
+            )?;
+            if let Some(warning) = result.drum_warning {
+                println!("warning={warning}");
+            }
+            let Some(midi) = result.song.midi()? else {
+                return Ok(Analysis::Empty { samples });
+            };
+            let notes = result.song.notes.len();
+            // Keep the full SMF1, including port and drum tracks. The
+            // existing queue result verifier checks the exact MIDI bytes.
+            if pianino_midi::parse(&midi.transcription).map(|song| song.notes.len()) != Ok(notes) {
+                return Err(BAD.into());
+            }
+            Ok(Analysis::Notes { samples, notes, midi: midi.transcription })
+        };
+        match work() {
+            Ok(result) => result,
+            Err(error) if error == CANCELLED => Analysis::Cancelled,
+            Err(_) => {
+                if checkpoint.is_some() {
+                    println!("checkpoint-error=refused;next=explicit-fresh-run");
+                }
+                Analysis::Failed
+            }
+        }
+    })?;
+    println!("job={id}\nattempt={n}\nstatus={}\nengine=dettato-native\nactivation=none", phase.text());
+    Ok(())
+}

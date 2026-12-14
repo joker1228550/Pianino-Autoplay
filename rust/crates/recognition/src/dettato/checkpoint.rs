@@ -14,7 +14,7 @@ const HEADER: usize = 8 + 32 + 4 + 32 + 32;
 const BAD: &str = "Контрольная точка Dettato повреждена или несовместима.";
 // Bump on any graph, frontend, segmentation or decoder change.
 const ALGORITHM: &str = "dettato-native-segments-v1";
-const MODEL_LOCK: &str = "c351993f0a9e176d96cb8c3d6eb2660a19c07f75018ec2f6129c87b0ca7d9605";
+pub const MODEL_LOCK: &str = "c351993f0a9e176d96cb8c3d6eb2660a19c07f75018ec2f6129c87b0ca7d9605";
 
 pub struct Identity {
     manifest: Vec<u8>,
@@ -88,8 +88,15 @@ impl Identity {
         }
         let mut data = Vec::new();
         data.extend(info.tuning_cents.to_le_bytes());
-        for count in [info.transcribed, info.repaired, info.inserted, info.dropped,
-            info.merged_duplicates, info.drum_hits, tracks.len()] {
+        for count in [
+            info.transcribed,
+            info.repaired,
+            info.inserted,
+            info.dropped,
+            info.merged_duplicates,
+            info.drum_hits,
+            tracks.len(),
+        ] {
             put(&mut data, count)?;
         }
         data.push(match info.drum_model {
@@ -101,7 +108,10 @@ impl Identity {
         let mut notes = 0usize;
         let mut drum_hits = 0usize;
         for track in tracks {
-            notes = notes.checked_add(track.notes.len()).filter(|n| *n <= 200_000).ok_or(BAD)?;
+            notes = notes
+                .checked_add(track.notes.len())
+                .filter(|n| *n <= 200_000)
+                .ok_or(BAD)?;
             if track.program > 127 || (!self.drums_allowed && track.drum) {
                 return Err(BAD.into());
             }
@@ -151,7 +161,8 @@ impl Identity {
         bytes: &[u8],
     ) -> Result<(Vec<Track>, SegmentInfo), String> {
         let chunk = self.chunks.get(index).ok_or(BAD)?;
-        if bytes.len() < HEADER || bytes.len() > MAX_BLOCK
+        if bytes.len() < HEADER
+            || bytes.len() > MAX_BLOCK
             || &bytes[..8] != MAGIC
             || bytes[8..40] != self.digest
             || bytes[40..44] != (index as u32).to_le_bytes()
@@ -199,20 +210,37 @@ impl Identity {
                     if len > 1024 {
                         return Err(BAD.into());
                     }
-                    Some(std::str::from_utf8(cursor.take(len)?).map_err(|_| BAD)?.to_owned())
+                    Some(
+                        std::str::from_utf8(cursor.take(len)?)
+                            .map_err(|_| BAD)?
+                            .to_owned(),
+                    )
                 }
                 _ => return Err(BAD.into()),
             };
             let count = cursor.number()?;
-            total = total.checked_add(count).filter(|n| *n <= 200_000).ok_or(BAD)?;
+            total = total
+                .checked_add(count)
+                .filter(|n| *n <= 200_000)
+                .ok_or(BAD)?;
             if count * 32 > cursor.0.len() {
                 return Err(BAD.into());
             }
             let mut notes = Vec::with_capacity(count);
             for _ in 0..count {
-                notes.push([cursor.float()?, cursor.float()?, cursor.float()?, cursor.float()?]);
+                notes.push([
+                    cursor.float()?,
+                    cursor.float()?,
+                    cursor.float()?,
+                    cursor.float()?,
+                ]);
             }
-            tracks.push(Track { program, drum, name, notes });
+            tracks.push(Track {
+                program,
+                drum,
+                name,
+                notes,
+            });
         }
         let info = SegmentInfo {
             core: chunk.core.clone(),
@@ -244,8 +272,11 @@ fn put(out: &mut Vec<u8>, n: usize) -> Result<(), String> {
 
 fn validate_row(row: &[f64; 4]) -> Result<(), String> {
     let [on, off, pitch, velocity] = *row;
-    if !on.is_finite() || !off.is_finite() || pitch.fract() != 0.
-        || !(0. ..=127.).contains(&pitch) || !(1. ..=127.).contains(&velocity)
+    if !on.is_finite()
+        || !off.is_finite()
+        || pitch.fract() != 0.
+        || !(0. ..=127.).contains(&pitch)
+        || !(1. ..=127.).contains(&velocity)
     {
         return Err(BAD.into());
     }
@@ -294,8 +325,16 @@ pub fn pcm_digest(pcm: &[f32], stop: &AtomicBool) -> Result<[u8; 32], String> {
 /// Store implementations must publish atomically under an exclusive job
 /// lease, and return an error, not a miss, for a corrupt published block.
 pub trait Segments {
-    fn read(&mut self, index: usize, pcm: [u8; 32])
-        -> Result<Option<(Vec<Track>, SegmentInfo)>, String>;
-    fn save(&mut self, index: usize, pcm: [u8; 32], tracks: &[Track], info: &SegmentInfo)
-        -> Result<(), String>;
+    fn read(
+        &mut self,
+        index: usize,
+        pcm: [u8; 32],
+    ) -> Result<Option<(Vec<Track>, SegmentInfo)>, String>;
+    fn save(
+        &mut self,
+        index: usize,
+        pcm: [u8; 32],
+        tracks: &[Track],
+        info: &SegmentInfo,
+    ) -> Result<(), String>;
 }
