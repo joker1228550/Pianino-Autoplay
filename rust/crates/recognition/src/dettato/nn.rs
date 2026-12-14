@@ -262,7 +262,11 @@ impl Conv {
             spec,
             weight: packed::pack(
                 param(index, prefix, "weight", &shape[..rank], stop)?,
-                spec.cout, spec.cin / spec.groups, kt * kp, spec.groups, stop,
+                spec.cout,
+                spec.cin / spec.groups,
+                kt * kp,
+                spec.groups,
+                stop,
             )?,
             bias: param(index, prefix, "bias", &[spec.cout], stop)?,
         })
@@ -331,7 +335,11 @@ impl Conv {
                                         };
                                         let input = x.row(it, ip);
                                         let tap = (k * kp + j) * ci * len;
-                                        packed::add(dst, &input[first..first + ci], &w[tap..tap + ci * len]);
+                                        packed::add(
+                                            dst,
+                                            &input[first..first + ci],
+                                            &w[tap..tap + ci * len],
+                                        );
                                     }
                                 }
                             }
@@ -449,11 +457,20 @@ mod parallel_tests {
         ] {
             spec.validate().unwrap();
             let count = spec.cout * (spec.cin / spec.groups) * spec.kernel[0] * spec.kernel[1];
-            let raw = (0..count).map(|i| (i % 23) as f32 / 17. - 0.4).collect::<Vec<_>>();
+            let raw = (0..count)
+                .map(|i| (i % 23) as f32 / 17. - 0.4)
+                .collect::<Vec<_>>();
             let conv = Conv {
                 spec,
-                weight: packed::pack(raw.clone(), spec.cout, spec.cin / spec.groups,
-                    spec.kernel[0] * spec.kernel[1], spec.groups, &stop).unwrap(),
+                weight: packed::pack(
+                    raw.clone(),
+                    spec.cout,
+                    spec.cin / spec.groups,
+                    spec.kernel[0] * spec.kernel[1],
+                    spec.groups,
+                    &stop,
+                )
+                .unwrap(),
                 bias: (0..spec.cout).map(|i| i as f32 / 11.).collect(),
             };
             let ot = spec.output(x.t, 0).unwrap();
@@ -470,10 +487,18 @@ mod parallel_tests {
                         let mut expected = conv.bias[o];
                         for k in 0..spec.kernel[0] {
                             let Some(it) = (t * spec.stride[0] + k * spec.dilation[0])
-                                .checked_sub(spec.padding[0]).filter(|&i| i < x.t) else { continue; };
+                                .checked_sub(spec.padding[0])
+                                .filter(|&i| i < x.t)
+                            else {
+                                continue;
+                            };
                             for j in 0..spec.kernel[1] {
                                 let Some(ip) = (p * spec.stride[1] + j * spec.dilation[1])
-                                    .checked_sub(spec.padding[1]).filter(|&i| i < x.p) else { continue; };
+                                    .checked_sub(spec.padding[1])
+                                    .filter(|&i| i < x.p)
+                                else {
+                                    continue;
+                                };
                                 for i in 0..ci {
                                     expected += x.row(it, ip)[o / co * ci + i]
                                         * raw[(o * ci + i) * taps + k * spec.kernel[1] + j];

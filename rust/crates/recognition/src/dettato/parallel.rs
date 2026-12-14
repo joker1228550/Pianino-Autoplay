@@ -11,7 +11,8 @@ pub(super) fn worker_cap() -> usize {
         let available = thread::available_parallelism().map_or(1, |n| n.get().min(MAX_WORKERS));
         // Explicit diagnostic/process limit only; never increase beyond
         // available CPUs or the hard memory/worker cap.
-        let requested = std::env::var("PIANINO_DETTATO_CPU_LIMIT").ok()
+        let requested = std::env::var("PIANINO_DETTATO_CPU_LIMIT")
+            .ok()
             .and_then(|s| s.parse::<usize>().ok())
             .filter(|n| (1..=MAX_WORKERS).contains(n))
             .unwrap_or(MAX_WORKERS);

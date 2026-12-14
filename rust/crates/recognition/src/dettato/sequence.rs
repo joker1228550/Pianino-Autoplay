@@ -60,7 +60,14 @@ impl Linear {
         Ok(Self {
             input,
             output,
-            weights: packed::pack(param(index, name, "weight", &[output, input], stop)?, output, input, 1, 1, stop)?,
+            weights: packed::pack(
+                param(index, name, "weight", &[output, input], stop)?,
+                output,
+                input,
+                1,
+                1,
+                stop,
+            )?,
             bias: vec![0.; output],
         })
     }
@@ -82,7 +89,14 @@ impl Linear {
         Ok(Self {
             input,
             output,
-            weights: packed::pack(param(index, name, keys.0, &[output, input], stop)?, output, input, 1, 1, stop)?,
+            weights: packed::pack(
+                param(index, name, keys.0, &[output, input], stop)?,
+                output,
+                input,
+                1,
+                1,
+                stop,
+            )?,
             bias: param(index, name, keys.1, &[output], stop)?,
         })
     }
@@ -101,7 +115,11 @@ impl Linear {
         for (block, output) in dst.chunks_mut(packed::WIDTH).enumerate() {
             check(stop)?;
             let start = block * packed::WIDTH * self.input;
-            packed::add(output, x, &self.weights[start..start + self.input * output.len()]);
+            packed::add(
+                output,
+                x,
+                &self.weights[start..start + self.input * output.len()],
+            );
             if output.iter().any(|v| !v.is_finite()) {
                 return Err(INVALID.into());
             }
@@ -125,7 +143,11 @@ impl Linear {
         for (block, output) in dst.chunks_mut(packed::WIDTH).enumerate() {
             check(stop)?;
             let start = block * packed::WIDTH * self.input;
-            packed::add_f64(output, x, &self.weights[start..start + self.input * output.len()]);
+            packed::add_f64(
+                output,
+                x,
+                &self.weights[start..start + self.input * output.len()],
+            );
             if output.iter().any(|v| !v.is_finite()) {
                 return Err(INVALID.into());
             }
