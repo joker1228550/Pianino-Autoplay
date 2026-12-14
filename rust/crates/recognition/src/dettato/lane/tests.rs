@@ -188,27 +188,41 @@ fn streamed_lane_projection_preserves_full_grid_bits_and_worker_independence() {
     let index = Index::parse(&bytes, &stop).unwrap();
     let block = LaneBlock::load(&index, "layers.0", &cfg(), &stop).unwrap();
     for (t, p) in [(1, 1), (5, 13), (9, 19), (17, 19)] {
-        let input = || Grid::from_ctp(4, t, p, &vals(4*t*p, 19, false), &stop).unwrap();
-        let residual = Grid::from_ctp(4, t, p, &vals(4*t*p, 3, false), &stop).unwrap();
+        let input = || Grid::from_ctp(4, t, p, &vals(4 * t * p, 19, false), &stop).unwrap();
+        let residual = Grid::from_ctp(4, t, p, &vals(4 * t * p, 3, false), &stop).unwrap();
         let mut full = block.pw1.apply(&input(), &stop).unwrap();
         full.activate(gelu, &stop).unwrap();
         let mut full = block.pw2.apply(&full, &stop).unwrap();
-        for ((row, src), gamma) in full.data.chunks_exact_mut(4)
-            .zip(residual.data.chunks_exact(4)).zip(std::iter::repeat(&block.gamma))
+        for ((row, src), gamma) in full
+            .data
+            .chunks_exact_mut(4)
+            .zip(residual.data.chunks_exact(4))
+            .zip(std::iter::repeat(&block.gamma))
         {
             for ((v, &s), &g) in row.iter_mut().zip(src).zip(gamma) {
                 *v = s + *v * g;
             }
         }
         for workers in [1, 2, 4] {
-            let streamed = block.project(&residual, input(), 8, workers, &stop).unwrap();
+            let streamed = block
+                .project(&residual, input(), 8, workers, &stop)
+                .unwrap();
             assert_eq!(streamed.shape(), full.shape());
-            assert!(streamed.values().iter().zip(full.values()).all(|(a,b)| a.to_bits() == b.to_bits()));
+            assert!(
+                streamed
+                    .values()
+                    .iter()
+                    .zip(full.values())
+                    .all(|(a, b)| a.to_bits() == b.to_bits())
+            );
         }
         assert!(block.project(&residual, input(), 7, 1, &stop).is_err());
         let x = input();
         stop.store(true, Ordering::Release);
-        assert_eq!(block.project(&residual, x, 8, 4, &stop).unwrap_err(), crate::CANCELLED);
+        assert_eq!(
+            block.project(&residual, x, 8, 4, &stop).unwrap_err(),
+            crate::CANCELLED
+        );
         stop.store(false, Ordering::Release);
     }
 }

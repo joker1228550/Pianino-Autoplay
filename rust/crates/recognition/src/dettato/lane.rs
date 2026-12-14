@@ -5,8 +5,9 @@
 //! between blocks before probabilities are valid for real recognition.
 use super::{
     INVALID, check,
+    network::timed,
     nn::{Conv, ConvSpec, Norm, gelu, param, sigmoid},
-    network::timed, packed, parallel,
+    packed, parallel,
     sequence::LayerNorm,
     tensors::Index,
 };
@@ -212,40 +213,46 @@ impl LaneBlock {
         // Every tap reads the original depthwise result, never a previously
         // mixed lane. Out-of-range pitch is zero, not a circular shift.
         let cost = y.data.len().saturating_mul(self.offsets.len().max(1));
-        timed("lane_pitch_mix", || parallel::blocks(
-            &mut mixed.data,
-            y.p * y.c,
-            parallel::workers(y.t, cost),
-            |first, frames| {
-                for (i, frame) in frames.chunks_exact_mut(y.p * y.c).enumerate() {
-                    let t = first + i;
-                    for (p, row) in frame.chunks_exact_mut(y.c).enumerate() {
-                        check(stop)?;
-                        for (k, &offset) in self.offsets.iter().enumerate() {
-                            let Some(q) =
-                                p.checked_add_signed(offset as isize).filter(|&q| q < y.p)
-                            else {
-                                continue;
-                            };
-                            let weights = &self.taps[k * y.c..(k + 1) * y.c];
-                            for ((v, &source), &w) in row.iter_mut().zip(y.row(t, q)).zip(weights) {
-                                *v += source * w;
+        timed("lane_pitch_mix", || {
+            parallel::blocks(
+                &mut mixed.data,
+                y.p * y.c,
+                parallel::workers(y.t, cost),
+                |first, frames| {
+                    for (i, frame) in frames.chunks_exact_mut(y.p * y.c).enumerate() {
+                        let t = first + i;
+                        for (p, row) in frame.chunks_exact_mut(y.c).enumerate() {
+                            check(stop)?;
+                            for (k, &offset) in self.offsets.iter().enumerate() {
+                                let Some(q) =
+                                    p.checked_add_signed(offset as isize).filter(|&q| q < y.p)
+                                else {
+                                    continue;
+                                };
+                                let weights = &self.taps[k * y.c..(k + 1) * y.c];
+                                for ((v, &source), &w) in
+                                    row.iter_mut().zip(y.row(t, q)).zip(weights)
+                                {
+                                    *v += source * w;
+                                }
+                            }
+                            for (v, &source) in row.iter_mut().zip(y.row(t, p)) {
+                                *v += source;
                             }
                         }
-                        for (v, &source) in row.iter_mut().zip(y.row(t, p)) {
-                            *v += source;
-                        }
                     }
-                }
-                Ok(())
-            },
-        ))?;
+                    Ok(())
+                },
+            )
+        })?;
         drop(y);
         timed("lane_norm", || self.norm.apply(&mut mixed, stop))?;
         let hidden = self.pw1.pointwise_width(&mixed)?;
         let cost = mixed.data.len().saturating_mul(hidden).saturating_mul(2);
         let workers = parallel::workers(mixed.t * mixed.p, cost);
-        timed("lane_projection_pair", || self.project(&x, mixed, hidden, workers, stop))
+        timed("lane_projection_pair", || {
+            self.project(&x, mixed, hidden, workers, stop)
+        })
     }
 
     /// Stream both pointwise layers, GELU and the residual through bounded
@@ -267,7 +274,8 @@ impl LaneBlock {
         }
         // Validate the second projection against the original geometry
         // without allocating the expanded grid.
-        self.pw2.check_pointwise_shape(hidden, mixed.t, mixed.p, mixed.c)?;
+        self.pw2
+            .check_pointwise_shape(hidden, mixed.t, mixed.p, mixed.c)?;
         const PANEL: usize = 64;
         let c = mixed.c;
         parallel::blocks(&mut mixed.data, c, workers, |first, rows| {
@@ -292,13 +300,14 @@ impl LaneBlock {
                 self.pw2.pointwise_rows(expanded, projected, stop)?;
                 let start = (first + panel * PANEL) * c;
                 let source = &residual.data[start..start + dst.len()];
-                for ((row, projected), source) in dst.chunks_exact_mut(c)
+                for ((row, projected), source) in dst
+                    .chunks_exact_mut(c)
                     .zip(projected.chunks_exact(c))
                     .zip(source.chunks_exact(c))
                 {
                     check(stop)?;
-                    for (((value, &v), &s), &gamma) in row.iter_mut()
-                        .zip(projected).zip(source).zip(&self.gamma)
+                    for (((value, &v), &s), &gamma) in
+                        row.iter_mut().zip(projected).zip(source).zip(&self.gamma)
                     {
                         *value = s + v * gamma;
                         if !value.is_finite() {

@@ -332,11 +332,7 @@ impl Conv {
         stop: &AtomicBool,
     ) -> Result<(), String> {
         let s = self.spec;
-        if s.groups != 1
-            || s.kernel != [1, 1]
-            || s.stride != [1, 1]
-            || s.padding != [0, 0]
-        {
+        if s.groups != 1 || s.kernel != [1, 1] || s.stride != [1, 1] || s.padding != [0, 0] {
             return Err(INVALID.into());
         }
         packed::dense_rows(input, s.cin, &self.weight, &self.bias, output, stop)
