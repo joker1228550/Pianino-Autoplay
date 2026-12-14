@@ -602,7 +602,11 @@ impl BiGru {
                 Direction::load_layer(index, prefix, c, hidden, l, true, stop)?,
             ));
         }
-        Ok(Self { input, hidden, layers: weights })
+        Ok(Self {
+            input,
+            hidden,
+            layers: weights,
+        })
     }
 
     /// Sequence rows are time-major, forward and reverse states joined
@@ -648,14 +652,25 @@ impl ContentAttention {
         stop: &AtomicBool,
     ) -> Result<Self, String> {
         let (width, inner, heads) = shape;
-        if !(1..=768).contains(&width) || !(1..=768).contains(&inner)
-            || !(1..=32).contains(&heads) || inner % heads != 0 {
+        if !(1..=768).contains(&width)
+            || !(1..=768).contains(&inner)
+            || !(1..=32).contains(&heads)
+            || inner % heads != 0
+        {
             return Err(INVALID.into());
         }
         Ok(Self {
-            width, inner, heads,
+            width,
+            inner,
+            heads,
             qkv: Linear::load(index, &format!("{prefix}.qkv"), width, 3 * inner, stop)?,
-            output: Linear::load(index, &format!("{prefix}.{output_name}"), inner, width, stop)?,
+            output: Linear::load(
+                index,
+                &format!("{prefix}.{output_name}"),
+                inner,
+                width,
+                stop,
+            )?,
         })
     }
 
@@ -685,19 +700,32 @@ impl ContentAttention {
                 let query = &qkv[i * 3 * c + k..i * 3 * c + k + d];
                 let mut max = f32::NEG_INFINITY;
                 for (j, score) in scores.iter_mut().enumerate() {
-                    if j % 128 == 0 { check(stop)?; }
+                    if j % 128 == 0 {
+                        check(stop)?;
+                    }
                     let start = j * 3 * c + c + k;
-                    *score = query.iter().zip(&qkv[start..start + d])
-                        .map(|(&a, &b)| a * b).sum::<f32>() * scale;
-                    if !score.is_finite() { return Err(INVALID.into()); }
+                    *score = query
+                        .iter()
+                        .zip(&qkv[start..start + d])
+                        .map(|(&a, &b)| a * b)
+                        .sum::<f32>()
+                        * scale;
+                    if !score.is_finite() {
+                        return Err(INVALID.into());
+                    }
                     max = max.max(*score);
                 }
                 let mut total = 0.;
-                for s in &mut scores { *s = (*s - max).exp(); total += *s; }
+                for s in &mut scores {
+                    *s = (*s - max).exp();
+                    total += *s;
+                }
                 let out = &mut joined[k..k + d];
                 out.fill(0.);
                 for (j, &s) in scores.iter().enumerate() {
-                    if j % 128 == 0 { check(stop)?; }
+                    if j % 128 == 0 {
+                        check(stop)?;
+                    }
                     let start = j * 3 * c + 2 * c + k;
                     for (a, &b) in out.iter_mut().zip(&qkv[start..start + d]) {
                         *a += (s / total) * b;
