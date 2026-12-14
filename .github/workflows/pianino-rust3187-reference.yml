@@ -34,7 +34,7 @@ permissions:
 jobs:
   verify:
     runs-on: windows-2022
-    timeout-minutes: 15
+    timeout-minutes: 35
     env:
       GIT_CONFIG_COUNT: '2'
       GIT_CONFIG_KEY_0: core.autocrlf
@@ -74,12 +74,16 @@ jobs:
           python -B rust/baseline/tools/profile_plan.py "$root" rust/target/release/pianino-profile.exe "$root/proof/profile-plan.json"
           if ($LASTEXITCODE -ne 0) { throw "Legacy profile proposal comparison failed" }
       - name: Check ZIP exchange with the pinned 3.18.7 library service
+        id: exchange
         shell: pwsh
-        timeout-minutes: 3
+        # Includes restoring/building the pinned CLR reference and Rust
+        # test executable. A slow runner must not truncate the disk checks.
+        timeout-minutes: 7
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           ./rust/baseline/tools/interop/run.ps1 -SourceRoot "$root/CandidateA" -Receipt "$root/proof/exchange.json" -FirstStart "$root/first-start"
       - name: Check the original 128 stock scores through direct migration and restore
+        id: corpus
         if: ${{ !cancelled() && steps.render.outcome == 'success' }}
         shell: pwsh
         timeout-minutes: 4
@@ -87,10 +91,11 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           python -B rust/baseline/tools/profile_corpus.py "$root/playlist.zip" rust/target/release/pianino-profile.exe "$root/proof/profile-corpus.json"
           if ($LASTEXITCODE -ne 0) { throw "Stock corpus migration failed" }
-      - name: Check the actual Neon client with a clocked test output
+      - name: Check native recognition, exact MIDI and practice audio on the tested build
+        id: recognition
         if: ${{ !cancelled() && steps.render.outcome == 'success' }}
         shell: pwsh
-        timeout-minutes: 7
+        timeout-minutes: 10
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           $assets = Join-Path $root 'CandidateA/Tower Unite Instrument Autoplayer'
@@ -120,8 +125,22 @@ jobs:
             cargo test -p pianino-recognition --release --frozen --test command -- --ignored
             if ($LASTEXITCODE -ne 0) { throw "Recognition cancellation or output handling failed" }
           } finally { Pop-Location }
+      - name: Check the actual Neon client with a clocked test output
+        id: window
+        # A failed exchange cannot produce the first-start receipts.
+        # Recognition remains independently testable in the same job;
+        # full UI and packaging never bypass their real prerequisites.
+        if: ${{ !cancelled() && steps.render.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          $path = (Resolve-Path 'rust/target/release').Path
+          $midi = (Resolve-Path 'rust/fixtures/neon-etude.mid').Path
+          $transcribed = Join-Path $root 'proof/dusk.mid'
           ./rust/baseline/tools/check_window.ps1 -Exe "$path/pianino-neon.exe" -Bank "$root/piano.bin" -Midi "$midi" -OutputDir "$root/proof/window" -RecognizedMidi $transcribed -FirstStart "$root/first-start"
       - name: Package the exact tested portable binary
+        if: ${{ success() && steps.window.outcome == 'success' && steps.exchange.outcome == 'success' && steps.corpus.outcome == 'success' && steps.recognition.outcome == 'success' }}
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'

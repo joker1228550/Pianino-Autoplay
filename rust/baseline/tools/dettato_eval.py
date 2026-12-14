@@ -368,24 +368,26 @@ def midi_events(path, seconds):
     return rows
 
 
-def compare(reference, predicted, program=False):
-    # Ordered one-to-one onset matching per key. Offsets/velocities are
-    # scored on exactly those pairs (not a second optimised assignment).
+def match_notes(reference, predicted, program=False):
+    # Identical ordered one-to-one onset matching per key, now retaining
+    # the original row indices. Stable ties and repeated equal-pitch notes
+    # are not collapsed. Offset/velocity metrics use these same pairs.
     def groups(rows):
         out = defaultdict(list)
-        for row in rows:
+        for index, row in enumerate(rows):
             require(0 <= row["pitch"] <= 127 and math.isfinite(row["on"])
                     and math.isfinite(row["off"]) and row["off"] > row["on"], "Invalid event")
             key = (row["drum"], row["pitch"], row["program"] if program else 0)
-            out[key].append(row)
-        return {key: sorted(items, key=lambda n: (n["on"], n["off"])) for key, items in out.items()}
+            out[key].append(index)
+        return {key: sorted(items, key=lambda i: (rows[i]["on"], rows[i]["off"]))
+                for key, items in out.items()}
     ref, pred = groups(reference), groups(predicted)
     pairs = []
     for key in sorted(ref.keys() | pred.keys()):
         a, b = ref.get(key, []), pred.get(key, [])
         i = j = 0
         while i < len(a) and j < len(b):
-            delta = b[j]["on"] - a[i]["on"]
+            delta = predicted[b[j]]["on"] - reference[a[i]]["on"]
             if delta < -ONSET:
                 j += 1
             elif delta > ONSET:
@@ -394,11 +396,19 @@ def compare(reference, predicted, program=False):
                 pairs.append((a[i], b[j]))
                 i += 1
                 j += 1
+    return pairs
+
+
+def offset_ok(a, b):
+    return abs(a["off"] - b["off"]) <= max(.05, .2 * (a["off"] - a["on"]))
+
+
+def compare(reference, predicted, program=False):
+    pairs = [(reference[i], predicted[j]) for i, j in match_notes(reference, predicted, program)]
     tp = len(pairs)
     precision = tp / len(predicted) if predicted else float(not reference)
     recall = tp / len(reference) if reference else float(not predicted)
-    good_offsets = sum(abs(a["off"] - b["off"]) <= max(.05, .2 * (a["off"] - a["on"]))
-                       for a, b in pairs)
+    good_offsets = sum(offset_ok(a, b) for a, b in pairs)
     return dict(reference=len(reference), predicted=len(predicted), matched=tp,
                 false_positive=len(predicted)-tp, missed=len(reference)-tp,
                 precision=precision, recall=recall,
@@ -408,6 +418,75 @@ def compare(reference, predicted, program=False):
                 onset_mae_ms=1000*sum(abs(a["on"]-b["on"]) for a,b in pairs)/tp if tp else None,
                 offset_mae_ms=1000*sum(abs(a["off"]-b["off"]) for a,b in pairs)/tp if tp else None,
                 velocity_mae=sum(abs(a["velocity"]-b["velocity"]) for a,b in pairs)/tp if tp else None)
+
+
+def truth_attribution(truth, upstream, native):
+    """Distinguish shared model errors from native-only differences.
+
+    Attribution is based on the existing onset assignment against the
+    independent truth. It is evidence, not proof of an internal cause.
+    This does not change the parity thresholds or train any model.
+    """
+    ref_map = dict(match_notes(truth, upstream))
+    native_map = dict(match_notes(truth, native))
+
+    def state(a, b):
+        if a and b:
+            return "both"
+        if a:
+            return "upstream_only"
+        if b:
+            return "native_only"
+        return "neither"
+
+    def matched(source, rows, index):
+        if index is None:
+            return None
+        row = rows[index]
+        return dict(index=index, event=row,
+                    onset_error_ms=1000*(row["on"]-source["on"]),
+                    offset_error_ms=1000*(row["off"]-source["off"]),
+                    offset_within_tolerance=offset_ok(source, row),
+                    program_equal=source["program"] == row["program"],
+                    velocity_error=row["velocity"]-source["velocity"])
+
+    classes = ("both", "upstream_only", "native_only", "neither")
+    summary = {}
+    records = []
+    for family in ("pitched", "drums"):
+        summary[family] = dict(
+            truth_notes=0, onset=dict.fromkeys(classes, 0),
+            offset=dict.fromkeys(classes, 0), program=dict.fromkeys(classes, 0),
+            unmatched_upstream=0, unmatched_native=0)
+    for i, event in enumerate(truth):
+        ref = matched(event, upstream, ref_map.get(i))
+        rust = matched(event, native, native_map.get(i))
+        family = "drums" if event["drum"] else "pitched"
+        onset = state(ref is not None, rust is not None)
+        offset = state(ref is not None and ref["offset_within_tolerance"],
+                       rust is not None and rust["offset_within_tolerance"])
+        program = state(ref is not None and ref["program_equal"],
+                        rust is not None and rust["program_equal"])
+        counter = summary[family]
+        counter["truth_notes"] += 1
+        counter["onset"][onset] += 1
+        counter["offset"][offset] += 1
+        counter["program"][program] += 1
+        records.append(dict(truth_index=i, truth=event, upstream=ref, native=rust,
+                            onset=onset, offset=offset, program=program))
+    extras = {}
+    for label, rows, assigned in (("upstream", upstream, ref_map), ("native", native, native_map)):
+        used = set(assigned.values())
+        extras[label] = [dict(index=i, event=row) for i, row in enumerate(rows) if i not in used]
+        for extra in extras[label]:
+            family = "drums" if extra["event"]["drum"] else "pitched"
+            summary[family]["unmatched_" + label] += 1
+    for family, drum in (("pitched", False), ("drums", True)):
+        expected = [x for x in truth if x["drum"] == drum]
+        summary[family]["upstream_truth"] = compare(expected, [x for x in upstream if x["drum"] == drum])
+        summary[family]["native_truth"] = compare(expected, [x for x in native if x["drum"] == drum])
+    return dict(schema="pianino-dettato-truth-attribution-v1",
+                summary=summary, truth=records, extras=extras)
 
 
 def reference_child(work, case_id, source):
@@ -603,7 +682,14 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False):
             reference = read_json(evidence / (name + ".reference.json"))
             require(reference["input_sha256"] == case["source_sha256"], "Reference input mismatch")
             write_json(evidence / (name + ".native-events.json"), predicted)
+            attribution = truth_attribution(case["truth"], reference["notes"], predicted)
+            attribution["source_sha256"] = case["source_sha256"]
+            attribution["case"] = name
+            attribution_path = evidence / (name + ".attribution.json")
+            write_json(attribution_path, attribution)
             row.update(
+                truth_attribution_sha256=digest(attribution_path),
+                truth_attribution_summary=attribution["summary"],
                 parity_pitch=compare(reference["notes"], predicted),
                 parity_program=compare(reference["notes"], predicted, True),
                 native_truth=compare(case["truth"], predicted),
@@ -651,6 +737,21 @@ def self_test():
     assert compare(a,[])["onset_f1"] == 0
     assert compare([note(.1,.2,60)],[note(.2,.3,60)])["matched"] == 0
     assert compare([note(.1,.2,60)],[note(.1,.8,60)])["offset_f1"] == 0
+    truth = [note(.1,.2,60), note(.25,.45,60), note(.5,.6,36,drum=True), note(.7,.8,38,drum=True)]
+    upstream = [note(.11,.22,60), note(.5,.61,36,drum=True)]
+    native = [note(.1,.8,60), note(.26,.45,60,program=2), note(.51,.61,36,drum=True),
+              note(.95,1.0,39,drum=True)]
+    report = truth_attribution(truth, upstream, native)
+    assert report["summary"]["pitched"]["onset"] == {
+        "both": 1, "upstream_only": 0, "native_only": 1, "neither": 0}
+    assert report["summary"]["pitched"]["offset"] == {
+        "both": 0, "upstream_only": 1, "native_only": 1, "neither": 0}
+    assert report["summary"]["pitched"]["program"]["neither"] == 1
+    assert report["summary"]["drums"]["onset"]["neither"] == 1
+    assert report["summary"]["drums"]["unmatched_native"] == 1
+    assert report["extras"]["native"][0]["index"] == 3
+    assert match_notes([note(.1,.2,60), note(.1,.2,60)], [note(.1,.2,60)]) == [(0, 0)]
+    assert len(truth_attribution([], [], [])["truth"]) == 0
     d = dict(segment_receipts=[dict(router=None, drum_model=None, drum_hits=0)])
     assert router_comparison(dict(drums="skipped"), d, 16000)["passed"]
     d = dict(segment_receipts=[dict(router=.4, drum_model="kit", drum_hits=2)])
