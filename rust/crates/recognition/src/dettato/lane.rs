@@ -42,6 +42,13 @@ pub(super) fn projection_panel() -> usize {
     })
 }
 
+/// Release superseded stem grids immediately. Retain the original
+/// allocation lifetime as an explicit diagnostic comparison.
+pub(super) fn release_stem_grids() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_GRID_RELEASE").as_deref() != Ok("0"))
+}
+
 pub use super::nn::Grid;
 
 pub struct Stem {
@@ -92,7 +99,30 @@ impl Stem {
         })
     }
 
-    pub fn apply(&self, mut x: Grid, stop: &AtomicBool) -> Result<Grid, String> {
+    pub fn apply(&self, x: Grid, stop: &AtomicBool) -> Result<Grid, String> {
+        if release_stem_grids() {
+            self.apply_releasing(x, stop)
+        } else {
+            self.apply_retained(x, stop)
+        }
+    }
+
+    fn apply_releasing(&self, mut x: Grid, stop: &AtomicBool) -> Result<Grid, String> {
+        self.inorm.apply(&mut x, stop)?;
+        // Assignment drops the old Vec after the convolution returns.
+        // Shadowing retained all preceding grids until the scope ended.
+        x = self.c1.apply(&x, stop)?;
+        self.n1.apply(&mut x, stop)?;
+        x.activate(gelu, stop)?;
+        x = self.c2.apply(&x, stop)?;
+        self.n2.apply(&mut x, stop)?;
+        x.activate(gelu, stop)?;
+        x = self.down.apply(&x, stop)?;
+        self.n3.apply(&mut x, stop)?;
+        Ok(x)
+    }
+
+    fn apply_retained(&self, mut x: Grid, stop: &AtomicBool) -> Result<Grid, String> {
         self.inorm.apply(&mut x, stop)?;
         let mut x = self.c1.apply(&x, stop)?;
         self.n1.apply(&mut x, stop)?;

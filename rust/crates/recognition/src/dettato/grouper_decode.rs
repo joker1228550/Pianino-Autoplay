@@ -643,6 +643,15 @@ pub fn decode(
 
 /// Capture only the actual rendered local tracks, after the ordinary
 /// decoder has finished grouping and deduplication. No model re-inference.
+// Isolate the small-group hypothesis from normal recognition and the
+// durable queue. It is reachable only through the explicit study path.
+fn study_config(mut cfg: Config, observing: bool, probe: bool) -> Config {
+    if observing && probe {
+        cfg.min_notes = 1;
+    }
+    cfg
+}
+
 pub(super) fn decode_observed(
     model: &Model,
     rows: &[Row],
@@ -655,7 +664,11 @@ pub(super) fn decode_observed(
     if observations.is_some() && rows.len() > instrument_study::MAX_NOTES {
         return Err("Диагностика инструментов: слишком много нот в контексте".into());
     }
-    let (groups, stages) = if observations.is_some() {
+    let observing = observations.is_some();
+    let probe = observing
+        && std::env::var("PIANINO_DETTATO_PARTITION_PROBE").as_deref() == Ok("1");
+    let cfg = study_config(cfg, observing, probe);
+    let (groups, stages) = if observing {
         groups_with_stages(rows, pred, cfg, stop)?
     } else {
         (groups(rows, pred, cfg, stop)?, [0; 4])
@@ -688,7 +701,9 @@ pub(super) fn decode_observed(
     let decoded = render_tracks(rows, &named, ratio, stop)?;
     if let Some(out) = observations {
         eprintln!(
-            r#"{{"instrument_partition":"stage-counts-v1","rows":{},"chain":{},"global":{},"refine":{},"absorb":{},"named":{},"tracks":{}}}"#,
+            r#"{{"instrument_partition":"stage-counts-v2","probe":{},"min_notes":{},"rows":{},"chain":{},"global":{},"refine":{},"absorb":{},"named":{},"tracks":{}}}"#,
+            probe,
+            cfg.min_notes,
             rows.len(),
             stages[0],
             stages[1],

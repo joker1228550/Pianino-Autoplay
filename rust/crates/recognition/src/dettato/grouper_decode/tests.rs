@@ -168,3 +168,29 @@ fn config_validation_and_small_track_folding() {
     invalid.windows.clear();
     assert!(groups(&rows, &invalid, cfg, &stop).is_err());
 }
+
+#[test]
+fn small_group_probe_is_isolated_and_keeps_distinct_local_evidence() {
+    let stop = AtomicBool::new(false);
+    let cfg = Config {
+        min_notes: 3,
+        ..Config::default()
+    };
+    assert_eq!(study_config(cfg, false, true).min_notes, 3);
+    assert_eq!(study_config(cfg, true, false).min_notes, 3);
+    let probe = study_config(cfg, true, true);
+    assert_eq!(probe.min_notes, 1);
+    assert_eq!(probe.tau.to_bits(), cfg.tau.to_bits());
+    assert_eq!(probe.tau2.to_bits(), cfg.tau2.to_bits());
+    assert_eq!(probe.absorb.to_bits(), cfg.absorb.to_bits());
+    assert_eq!(probe.absorb_fraction.to_bits(), cfg.absorb_fraction.to_bits());
+    assert_eq!(probe.merge, cfg.merge);
+    let rows = [row(0.1, 60), row(0.2, 72), row(0.3, 60), row(0.4, 60)];
+    let pred = song(&rows, &stop);
+    let (base, stages) = groups_with_stages(&rows, &pred, cfg, &stop).unwrap();
+    assert_eq!(base, [vec![0, 1, 2, 3]]);
+    assert_eq!(stages, [2, 2, 1, 1]);
+    let (split, stages) = groups_with_stages(&rows, &pred, probe, &stop).unwrap();
+    assert_eq!(split, [vec![0, 2, 3], vec![1]]);
+    assert_eq!(stages, [2, 2, 2, 2]);
+}

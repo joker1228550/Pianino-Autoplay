@@ -84,6 +84,11 @@ pub fn cpu_lane_panel() -> usize {
     lane::projection_panel()
 }
 
+/// Immediate release of superseded stem convolution allocations.
+pub fn cpu_grid_release() -> bool {
+    lane::release_stem_grids()
+}
+
 /// Exact bounded note-token panels for the grouper.
 pub fn cpu_note_panel() -> bool {
     sequence::note_panel()

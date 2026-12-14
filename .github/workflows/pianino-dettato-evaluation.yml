@@ -31,7 +31,7 @@ on:
       suite:
         description: Smoke, full short corpus, acoustic, CPU experiments, long composition, instrument or percussion study, or tap accumulation
         type: choice
-        options: [smoke, full, sampled, acoustic, study, release, attention, lane, note, long, candidate, drums, instruments, taps, stem, lane-plan]
+        options: [smoke, full, sampled, acoustic, study, release, attention, lane, note, long, candidate, drums, instruments, taps, stem, lane-plan, grid-release, partition-probe]
         default: smoke
       compare_workers:
         description: Compare one worker with automatic bounded workers on the same runner
@@ -46,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.suite)) || fromJSON('["lane-plan","instruments"]') }}
+        suite: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.suite)) || fromJSON('["grid-release","partition-probe"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -99,8 +99,10 @@ jobs:
           "$py" -m pip freeze > "$RUNNER_TEMP/dettato-eval/evidence/reference-environment.txt"
       - name: Compare independent CPU processes and record timing and peak RSS
         run: |
-          if [ "$SUITE" = instruments ]; then
-            "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_eval.py evaluate-long --compare-instruments --work "$RUNNER_TEMP/dettato-eval" --host rust/target/release/pianino-recognize --source "$RUNNER_TEMP/dettato-upstream"
+          if [ "$SUITE" = instruments ] || [ "$SUITE" = partition-probe ]; then
+            extra=()
+            if [ "$SUITE" = partition-probe ]; then extra+=(--compare-partition-probe); fi
+            "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_eval.py evaluate-long --compare-instruments "${extra[@]}" --work "$RUNNER_TEMP/dettato-eval" --host rust/target/release/pianino-recognize --source "$RUNNER_TEMP/dettato-upstream"
             exit $?
           fi
           if [ "$SUITE" = long ]; then
@@ -116,6 +118,7 @@ jobs:
           if [ "$SUITE" = taps ] || [ "$SUITE" = full ]; then extra+=(--compare-taps); fi
           if [ "$SUITE" = stem ] || [ "$SUITE" = full ]; then extra+=(--compare-stem); fi
           if [ "$SUITE" = lane-plan ] || [ "$SUITE" = full ]; then extra+=(--compare-lane-routes); fi
+          if [ "$SUITE" = grid-release ] || [ "$SUITE" = full ]; then extra+=(--compare-grid); fi
           if [ "$SUITE" = acoustic ] || [ "$SUITE" = full ] || [ "$SUITE" = study ] || [ "$SUITE" = release ] || [ "$SUITE" = lane ] || [ "$SUITE" = note ] || [ "$SUITE" = candidate ]; then extra+=(--compare-acoustic); fi
           if [ "$COMPARE_WORKERS" = true ]; then extra+=(--compare-workers); fi
           "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_eval.py evaluate --work "$RUNNER_TEMP/dettato-eval" --host rust/target/release/pianino-recognize --source "$RUNNER_TEMP/dettato-upstream" "${extra[@]}"

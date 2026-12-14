@@ -73,3 +73,5 @@ tolerance; rejects two-group partitions with any merged/split pairs, including
 unchanged incorrect partitions. Actual musical defaults and thresholds unchanged.
 
 Follow-up: [M1.158–160](M1-13-Dettato-M1.158-160.md). Exact d38 integrated Windows 49414826504 SUCCESS; M1.156–157 format/offline job 152106226671 SUCCESS.
+
+Третий независимый прогон [49416755853](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49416755853) SUCCESS: smoke 332840→332972 KiB, 33.633130327→33.594668010 s, RSS −132 KiB; sampled 428372→428248 KiB, 90.021219715→89.749275002 s, RSS +124 KiB. MIDI/trace/stitch exact 2/2. Итого 6/6 exact, пиковый RSS по-прежнему неустойчив. Integrated Windows [49416756003](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49416756003) SUCCESS.

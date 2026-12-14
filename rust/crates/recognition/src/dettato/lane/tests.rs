@@ -322,3 +322,31 @@ fn planned_pitch_routes_keep_boundaries_duplicates_and_signed_zero() {
         }
     }
 }
+
+#[test]
+fn stem_grid_lifetimes_preserve_exact_bits() {
+    let stop = AtomicBool::new(false);
+    let bytes = fixture();
+    let index = Index::parse(&bytes, &stop).unwrap();
+    let stem = Stem::load(&index, 2, 3, 4, 2, &stop).unwrap();
+    for (frames, bins) in [(1, 1), (2, 3), (5, 9), (17, 97), (33, 288)] {
+        let mut input = vals(2 * frames * bins, 11, false);
+        for v in input.iter_mut().step_by(7) {
+            *v = -0.;
+        }
+        let grid = || Grid::from_ctp(2, frames, bins, &input, &stop).unwrap();
+        let early = stem.apply_releasing(grid(), &stop).unwrap();
+        let retained = stem.apply_retained(grid(), &stop).unwrap();
+        assert_eq!(early.shape(), retained.shape());
+        assert!(
+            early
+                .values()
+                .iter()
+                .zip(retained.values())
+                .all(|(a, b)| a.to_bits() == b.to_bits())
+        );
+    }
+    let grid = Grid::from_ctp(2, 1, 1, &[0.; 2], &stop).unwrap();
+    stop.store(true, Ordering::Release);
+    assert!(stem.apply_releasing(grid, &stop).is_err());
+}
