@@ -1297,10 +1297,14 @@ def compare_drum_confidence(work, case, published, expected, lines, selected):
         metrics = percussion_metrics(expected,notes)
         no_matched_loss = not (matched-retained)
         a,b = baseline["pitch_and_timing"],metrics["pitch_and_timing"]
+        t,u = baseline["timing_only"],metrics["timing_only"]
+        # A wrong drum label is not proof that no musical hit occurred.
+        # Do not delete a timing-correct event merely to raise precision.
+        timing_retained = u["matched"] >= t["matched"] and u["onset_f1"] >= t["onset_f1"]-1e-9
         variants[str(margin)] = dict(notes=len(notes), removed=len(published)-len(notes),
-            matched_baseline_hits_retained=no_matched_loss, metrics=metrics,
-            midi_sha256=sha256(data).hexdigest() if data else None,
-            candidate=no_matched_loss and b["onset_f1"]>a["onset_f1"]+1e-9
+            matched_baseline_hits_retained=no_matched_loss, timing_matches_retained=timing_retained,
+            metrics=metrics, midi_sha256=sha256(data).hexdigest() if data else None,
+            candidate=no_matched_loss and timing_retained and b["onset_f1"]>a["onset_f1"]+1e-9
                 and b["offset_f1"]>=a["offset_f1"]-1e-9)
     return dict(variants=variants, selected_branch=selected, nested_subsets_exact=True,
         promoted=False, real_recordings_accepted=False)
@@ -1348,6 +1352,39 @@ def compare_drum_branches(work, case, baseline, trace_lines, segment):
     result["source_sha256"] = case["source_sha256"]
     write_json(evidence/(case["id"]+".drum-branches.json"),result)
     return result
+
+
+def drum_corpus_summary(results):
+    # A global filter must survive every requested case, not just the
+    # two convenient kit fixtures. Skips on low-rate input remain
+    # explicit, and do not count as evidence that the filter is good.
+    studies = [r for r in results if r.get("drum_branch_study")]
+    available = [r for r in studies if r["drum_branch_study"]["available"]]
+    complete = bool(results) and len(studies)==len(results) and all(r.get("measured") for r in results)
+    names = {r["case"] for r in available}
+    controls = {"silence-48k","mixed-44k","kit-proxy-44k","kit-mixed-48k","sampled-dusk"}
+    covered = controls <= names
+    variants = {}
+    for margin in ("5","10","15"):
+        failed, improved = [], []
+        for r in available:
+            study = r["drum_branch_study"]
+            v = study["confidence_sweep"]["variants"][margin]
+            a = study["branches"][study["selected"]]["metrics"]["pitch_and_timing"]
+            b = v["metrics"]["pitch_and_timing"]
+            ok = (v["matched_baseline_hits_retained"] and v["timing_matches_retained"]
+                  and b["onset_f1"] >= a["onset_f1"]-1e-9
+                  and b["offset_f1"] >= a["offset_f1"]-1e-9
+                  and study["selected_events_exact"] and study["confidence_sweep"]["nested_subsets_exact"])
+            if not ok:
+                failed.append(r["case"])
+            elif v["candidate"]:
+                improved.append(r["case"])
+        variants[margin] = dict(regressed_cases=failed, improved_cases=improved,
+            candidate_for_further_validation=complete and covered and not failed and bool(improved),
+            promoted=False)
+    return dict(complete=complete, required_controls_present=covered, available_cases=sorted(names),
+                variants=variants, real_recordings_accepted=False)
 
 
 def performance_summary(results):
@@ -2236,6 +2273,7 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
                                    program_onset_f1=.90, router_abs_error=.05),
         measured_all=measured_all, diagnostic_parity_pass=parity,
         release_study_summary=release_study_summary(results),
+        drum_candidate_summary=drum_corpus_summary(results),
         performance=performance_summary(results),
         real_recordings_accepted=False, release_accepted=False, results=results,
     ))
@@ -2298,6 +2336,53 @@ def program_scope_report(native, full, contexts, frames, rate):
                 automatic_program_relabeling=False)
 
 
+def program_partition_metrics(truth, baseline, candidate):
+    """Compare grouping of mutually unique pitched attacks, independent
+    of exact program numbers. This is a GM-program partition, not proof
+    of physical instruments; synthetic timbre IDs are grouping labels.
+    Counts use a contingency table, not an O(n^2) pair enumeration.
+    """
+    truth = [n for n in truth if not n["drum"]]
+    before = [n for n in baseline if not n["drum"]]
+    after = [n for n in candidate if not n["drum"]]
+    def key(n):
+        return (n["pitch"],round(n["on"]*9600),round(n["off"]*9600),n["velocity"])
+    def onset_index(rows):
+        out = defaultdict(list)
+        for n in rows:
+            out[n["pitch"]].append(n["on"])
+        return {k:sorted(v) for k,v in out.items()}
+    def near(index,n):
+        times = index.get(n["pitch"],[])
+        return bisect_right(times,n["on"]+ONSET+1e-12)-bisect_left(times,n["on"]-ONSET-1e-12)
+    t,b = onset_index(truth),onset_index(before)
+    counts = Counter(map(key,before))
+    target = defaultdict(list)
+    for n in after:
+        target[key(n)].append(n["program"])
+    triples = []
+    for i,j in match_notes(truth,before):
+        ref,n = truth[i],before[j]
+        k = key(n)
+        if counts[k]==1 and len(target[k])==1 and near(t,n)==near(b,ref)==1:
+            triples.append((ref["program"],n["program"],target[k][0]))
+    def partition(column):
+        truth_counts = Counter(x[0] for x in triples)
+        pred_counts = Counter(x[column] for x in triples)
+        cross = Counter((x[0],x[column]) for x in triples)
+        def pairs(counter):
+            return sum(n*(n-1)//2 for n in counter.values())
+        same = pairs(cross)
+        return dict(groups=len(pred_counts), merged_pairs=pairs(pred_counts)-same,
+                    split_pairs=pairs(truth_counts)-same)
+    a,c = partition(1),partition(2)
+    complete = len(triples)==len(truth)==len(before)==len(after)
+    return dict(complete=complete, unique_matches=len(triples), truth_notes=len(truth),
+                baseline_notes=len(before), truth_groups=len({x[0] for x in triples}),
+                before=a,after=c, nonregression=complete and
+                    c["merged_pairs"]<=a["merged_pairs"] and c["split_pairs"]<=a["split_pairs"])
+
+
 def instrument_candidate_metrics(baseline, candidate, reference):
     # Verify the actual native SMF (not merely a count) before measuring
     # the program-only hypothesis. Preserve drums and every musical event.
@@ -2348,7 +2433,7 @@ def instrument_candidate_metrics(baseline, candidate, reference):
         before_program_parity=a,after_program_parity=b,
         improved=improved,worsened=worsened,ambiguous=ambiguous,other=other,
         candidate_for_further_validation=changed>0 and improved>0
-            and worsened==ambiguous==0 and b["onset_f1"]>a["onset_f1"]+1e-9
+            and worsened==ambiguous==other==0 and b["onset_f1"]>a["onset_f1"]+1e-9
             and b["offset_f1"]>=a["offset_f1"]-1e-9,
         promoted=False,real_recordings_accepted=False)
 
@@ -2364,10 +2449,11 @@ def compare_instrument_study(work,case,baseline,reference,lines):
     row = receipts[0]
     fields = ("linked_edges","linked_components","relabeled_components","changed_notes",
               "abstained_components","notes")
-    require(set(row)=={"instrument_study","collision_rejected","midi_hex",*fields}
-        and row["instrument_study"]=="linked-local-posterior-v1"
+    require(set(row)=={"instrument_study","collision_rejected","local_partition_rejected","midi_hex",*fields}
+        and row["instrument_study"]=="linked-local-posterior-v2"
         and all(type(row[k]) is int and 0<=row[k]<=32768 for k in fields)
-        and type(row["collision_rejected"]) is bool and row["notes"]==len(baseline),
+        and type(row["collision_rejected"]) is bool and type(row["local_partition_rejected"]) is bool
+        and row["notes"]==len(baseline),
         "Invalid instrument hypothesis receipt")
     encoded = row["midi_hex"]
     require(isinstance(encoded,str) and len(encoded)<=1024*1024 and len(encoded)%2==0
@@ -2382,10 +2468,12 @@ def compare_instrument_study(work,case,baseline,reference,lines):
         candidate = midi_events(path,case["seconds"])
     metrics = instrument_candidate_metrics(baseline,candidate,reference)
     require(metrics["changed_notes"]==row["changed_notes"]
-        and (not row["collision_rejected"] or row["changed_notes"]==0),
+        and (not (row["collision_rejected"] or row["local_partition_rejected"]) or row["changed_notes"]==0),
         "Instrument hypothesis count differs from actual MIDI")
     result = dict(receipt={k:v for k,v in row.items() if k!="midi_hex"},
         metrics=metrics,midi_sha256=sha256(data).hexdigest() if data else None,
+        annotation_program_partition=program_partition_metrics(case["truth"],baseline,candidate),
+        upstream_program_partition=program_partition_metrics(reference,baseline,candidate),
         source_sha256=case["source_sha256"],shared_native_inference=True,
         original_full_program_gate_unchanged=True)
     write_json(work/"evidence"/(case["id"]+".instrument-candidate.json"),result)
@@ -2409,11 +2497,19 @@ def instrument_corpus_summary(results):
     disjoint_unchanged = bool(controls) and all(
         r["instrument_study"]["metrics"]["changed_notes"]==0 for r in controls)
     improved = [r["case"] for r in rows if r["instrument_study"]["metrics"]["candidate_for_further_validation"]]
+    partition_controls = [r for r in rows if r["case"] in
+                          ("disjoint-timbres-22k","dual-timbres-22k")]
+    partition_verified = len(partition_controls)==2 and all(
+        r["instrument_study"]["annotation_program_partition"]["nonregression"]
+        and r["instrument_study"]["annotation_program_partition"]["truth_groups"]>=2
+        and r["instrument_study"]["annotation_program_partition"]["after"]["groups"]>=2
+        for r in partition_controls)
     return dict(complete=complete, nonregression=nonregression,
+        program_partition_controls_verified=partition_verified,
         disjoint_control_unchanged=disjoint_unchanged, improved_cases=improved,
         dual_control_measured=any(r["case"]=="dual-timbres-22k" for r in rows),
         candidate_for_further_validation=nonregression and disjoint_unchanged
-            and any(r["case"]=="dual-timbres-22k" for r in rows) and bool(improved),
+            and partition_verified and bool(improved),
         promoted=False, real_recordings_accepted=False)
 
 
@@ -2556,6 +2652,29 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_i
 
 
 def self_test():
+    # Distinct instrument labels may be numerically wrong yet preserve
+    # the annotated partition; merging or splitting changes grouping.
+    truth = [note(.1,.3,60),note(.5,.7,62),note(.9,1.1,48,program=71),
+             note(1.3,1.5,50,program=71)]
+    baseline = [dict(n,program=30 if n["program"]==0 else 42) for n in truth]
+    merged = [dict(n,program=30) for n in baseline]
+    score = program_partition_metrics(truth,baseline,merged)
+    assert score["complete"] and score["before"]["merged_pairs"]==0
+    assert score["after"]["merged_pairs"]==4 and not score["nonregression"]
+    split = [dict(baseline[0],program=31),*baseline[1:]]
+    assert program_partition_metrics(truth,baseline,split)["after"]["split_pairs"]==1
+    assert program_partition_metrics(truth,baseline,baseline)["nonregression"]
+    assert not program_partition_metrics(truth,baseline[:-1],baseline[:-1])["complete"]
+    assert not drum_corpus_summary([])["complete"]
+    # A timing-correct mislabeled hit must not vanish behind an apparent
+    # pitch-only precision gain. The corpus gate keeps that failure.
+    a = dict(pitch_and_timing=dict(onset_f1=.5,offset_f1=.5))
+    v = dict(matched_baseline_hits_retained=True,timing_matches_retained=False,
+             metrics=dict(pitch_and_timing=dict(onset_f1=.6,offset_f1=.6)),candidate=False)
+    row = dict(case="mixed-44k",measured=True,drum_branch_study=dict(
+        available=True,selected="kit",selected_events_exact=True,branches=dict(kit=dict(metrics=a)),
+        confidence_sweep=dict(nested_subsets_exact=True,variants={k:v for k in ("5","10","15")})))
+    assert drum_corpus_summary([row])["variants"]["5"]["regressed_cases"]==["mixed-44k"]
     assert not instrument_corpus_summary([])["candidate_for_further_validation"]
     assert not instrument_corpus_summary([dict(case="missing",measured=False)])["complete"]
 

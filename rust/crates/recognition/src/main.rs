@@ -264,13 +264,14 @@ fn dettato_task_inner(
         let midi = study.song.midi()?.map(|m| m.transcription);
         let hex = diagnostic_midi_hex(midi.as_deref(), stop)?;
         eprintln!(
-            r#"{{"instrument_study":"linked-local-posterior-v1","linked_edges":{},"linked_components":{},"relabeled_components":{},"changed_notes":{},"abstained_components":{},"collision_rejected":{},"notes":{},"midi_hex":"{hex}"}}"#,
+            r#"{{"instrument_study":"linked-local-posterior-v2","linked_edges":{},"linked_components":{},"relabeled_components":{},"changed_notes":{},"abstained_components":{},"collision_rejected":{},"local_partition_rejected":{},"notes":{},"midi_hex":"{hex}"}}"#,
             study.linked_edges,
             study.linked_components,
             study.relabeled_components,
             study.changed_notes,
             study.abstained_components,
             study.collision_rejected,
+            study.local_partition_rejected,
             study.song.notes.len()
         );
         result

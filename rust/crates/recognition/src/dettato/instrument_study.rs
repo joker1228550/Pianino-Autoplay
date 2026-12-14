@@ -36,6 +36,7 @@ pub struct Study {
     pub changed_notes: usize,
     pub abstained_components: usize,
     pub collision_rejected: bool,
+    pub local_partition_rejected: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -250,6 +251,41 @@ fn collision(song: &Stitched, proposed: &[u8], stop: &AtomicBool) -> Result<bool
     Ok(false)
 }
 
+// Cross-context reconciliation must not merge or split distinct program
+// groups inside an already classified ownership interval. This check
+// protects even non-overlapping notes and different pitches, which the
+// same-pitch MIDI collision test cannot see. It is conservative: local
+// classification can itself be wrong, so abstain instead of repairing
+// an ambiguous within-context group from cross-context evidence.
+fn local_partition_collision(
+    song: &Stitched,
+    proposed: &[u8],
+    stop: &AtomicBool,
+) -> Result<bool, String> {
+    if song.notes.len() != proposed.len() {
+        return Err(INVALID.into());
+    }
+    let mut forward = BTreeMap::new();
+    let mut reverse = BTreeMap::new();
+    for (event, &target) in song.notes.iter().zip(proposed) {
+        check(stop)?;
+        if event.drum {
+            continue;
+        }
+        let segment = (event.note.start / 16.).floor() as usize;
+        if forward
+            .insert((segment, event.program), target)
+            .is_some_and(|old| old != target)
+            || reverse
+                .insert((segment, target), event.program)
+                .is_some_and(|old| old != event.program)
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 pub(super) fn reconcile(
     song: &Stitched,
     contexts: &[ContextObservation],
@@ -328,6 +364,7 @@ pub(super) fn reconcile(
         changed_notes: 0,
         abstained_components: 0,
         collision_rejected: false,
+        local_partition_rejected: false,
     };
     for group in components.values().filter(|g| g.len() >= 2) {
         check(stop)?;
@@ -380,6 +417,12 @@ pub(super) fn reconcile(
     }
     if result.changed_notes > 0 && collision(song, &target, stop)? {
         result.collision_rejected = true;
+        result.changed_notes = 0;
+        result.relabeled_components = 0;
+        return Ok(result);
+    }
+    if result.changed_notes > 0 && local_partition_collision(song, &target, stop)? {
+        result.local_partition_rejected = true;
         result.changed_notes = 0;
         result.relabeled_components = 0;
         return Ok(result);
@@ -499,6 +542,32 @@ mod tests {
             assert_eq!(a.drum, b.drum);
         }
         assert_eq!(study.song.notes[5], song.notes[5]);
+    }
+
+    #[test]
+    fn local_partition_guard_preserves_nonoverlapping_groups_and_allows_cross_core_links() {
+        let stop = AtomicBool::new(false);
+        let (mut song, contexts) = fixture();
+        // An independent program in the first core, different pitch and
+        // time from the linked notes: no old same-pitch collision.
+        song.notes.push(event(10., 10.4, 50, 68, false));
+        let study = reconcile(&song, &contexts, 16000, false, &stop).unwrap();
+        assert!(study.local_partition_rejected);
+        assert!(!study.collision_rejected);
+        assert_eq!(study.changed_notes, 0);
+        assert_eq!(study.song.notes, song.notes);
+
+        let (song, _) = fixture();
+        let original: Vec<_> = song.notes.iter().map(|n| n.program).collect();
+        assert!(!local_partition_collision(&song, &original, &stop).unwrap());
+        let mut proposed = original.clone();
+        proposed[0] = 68;
+        assert!(local_partition_collision(&song, &proposed, &stop).unwrap());
+        proposed[1] = 68;
+        assert!(!local_partition_collision(&song, &proposed, &stop).unwrap());
+        assert!(local_partition_collision(&song, &proposed[..1], &stop).is_err());
+        stop.store(true, std::sync::atomic::Ordering::Release);
+        assert!(local_partition_collision(&song, &proposed, &stop).is_err());
     }
 
     #[test]
