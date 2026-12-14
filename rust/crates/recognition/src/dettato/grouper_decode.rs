@@ -529,6 +529,12 @@ pub struct Decoded {
 
 /// Final track building is also a separately testable pure stage.
 /// Ratio restores retuned time to the actual input fragment timeline.
+/// Upstream pitched MIDI velocity is a confidence proxy, not measured
+/// amplitude. Share the exact expression with the diagnostic trace.
+pub(super) fn velocity_proxy(conf: f32) -> u8 {
+    (20. + 107. * conf).clamp(1., 127.) as u8
+}
+
 pub fn render_tracks(
     rows: &[Row],
     named: &[(usize, Vec<usize>)],
@@ -574,7 +580,7 @@ pub fn render_tracks(
             let on = f64::from(r[0]) * ratio;
             let off = (f64::from(r[1]) * ratio).max(on + 0.02);
             let conf = if r[3] > 0.5 { r[5] } else { r[4] };
-            let vel = (20. + 107. * conf).clamp(1., 127.) as u8;
+            let vel = velocity_proxy(conf);
             notes.push([on, off, f64::from(r[2]), f64::from(vel)]);
         }
         // Source dedup: keep the earlier note of a pitch within 30 ms

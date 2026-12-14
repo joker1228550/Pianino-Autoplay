@@ -4,7 +4,7 @@
 use super::{
     Chunk, INVALID, RATE, Stitched, Track, assets, check,
     checkpoint::{self, Segments},
-    chunks_at_rate,
+    chunks_at_rate, diagnostics,
     drum_features::{self, Preparation},
     drum_model, drum_warning, drums,
     pitched::{self, Pitched},
@@ -101,6 +101,30 @@ impl Engine {
         )
     }
 
+    /// Explicit diagnostic path for one context only. No durable cache
+    /// and no trace collection in ordinary recognition.
+    pub fn run_wav_traced(
+        &self,
+        source: &mut SourceWav,
+        stop: &AtomicBool,
+        progress: impl FnMut(Progress),
+    ) -> Result<(ResultSong, Vec<diagnostics::Batch>), String> {
+        let rate = source.rate();
+        let samples = source.frames();
+        if samples > 16 * rate as usize {
+            return Err("Диагностика Dettato принимает запись до 16 секунд".into());
+        }
+        let mut trace = Vec::with_capacity(3);
+        let result = self.run_ranges_inner(
+            samples, rate, Some(rate), stop,
+            |range| source.read_range(range, stop), progress, None, Some(&mut trace),
+        )?;
+        if trace.len() != 3 || result.segments.len() != 1 {
+            return Err(INVALID.into());
+        }
+        Ok((result, trace))
+    }
+
     /// The original sample clock determines duration and ownership;
     /// every chunk reads only its real context. Original rate controls
     /// drum eligibility independently of the stored PCM sampling rate.
@@ -127,6 +151,21 @@ impl Engine {
         progress: impl FnMut(Progress),
         cache: Option<&mut dyn Segments>,
     ) -> Result<ResultSong, String> {
+        self.run_ranges_inner(samples, rate, original_rate, stop, read, progress, cache, None)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn run_ranges_inner(
+        &self,
+        samples: usize,
+        rate: u32,
+        original_rate: Option<u32>,
+        stop: &AtomicBool,
+        read: impl FnMut(Range<usize>) -> Result<Vec<f32>, String>,
+        progress: impl FnMut(Progress),
+        cache: Option<&mut dyn Segments>,
+        mut trace: Option<&mut Vec<diagnostics::Batch>>,
+    ) -> Result<ResultSong, String> {
         process_cached(
             samples,
             rate,
@@ -136,7 +175,7 @@ impl Engine {
             progress,
             cache,
             |chunk, pcm, emit| {
-                let (tuning, result) = self.pitched.run_source_pcm(pcm, rate, stop, |stage| {
+                let notify = |stage| {
                     let stage = match stage {
                         pitched::Stage::Transcriber => Stage::Transcriber,
                         pitched::Stage::Evidence => Stage::Evidence,
@@ -144,7 +183,10 @@ impl Engine {
                         pitched::Stage::Complete => return,
                     };
                     emit(stage);
-                })?;
+                };
+                let (tuning, result) = self.pitched.run_source_pcm_inner(
+                    pcm, rate, stop, notify, trace.as_deref_mut(),
+                )?;
                 let mut tracks = result.tracks;
                 let mut info = SegmentInfo {
                     core: chunk.core.clone(),

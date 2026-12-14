@@ -10,6 +10,10 @@ on:
       - "rust/crates/recognition/src/dettato/nn.rs"
       - "rust/crates/recognition/src/dettato/sequence.rs"
       - "rust/crates/recognition/src/dettato/lane.rs"
+      - "rust/crates/recognition/src/dettato/diagnostics.rs"
+      - "rust/crates/recognition/src/dettato/pitched.rs"
+      - "rust/crates/recognition/src/dettato/engine.rs"
+      - "rust/crates/recognition/src/main.rs"
   workflow_dispatch:
     inputs:
       suite:
@@ -32,7 +36,7 @@ jobs:
     env:
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
-      SUITE: ${{ inputs.suite || 'smoke' }}
+      SUITE: ${{ inputs.suite || 'sampled' }}
       COMPARE_WORKERS: ${{ inputs.compare_workers || false }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

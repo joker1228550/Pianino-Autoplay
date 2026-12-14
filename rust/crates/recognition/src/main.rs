@@ -16,6 +16,7 @@ use std::{
 
 const USAGE: &str = "pianino-recognize --basic-pitch MODEL.onnx INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
+     pianino-recognize --dettato-native-trace MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-check-models MODELS\n\
      pianino-recognize --dettato-check-graph MODELS";
 const BUSY: &str = "Файл уже существует или недоступен. Выберите другое имя MIDI";
@@ -90,9 +91,31 @@ fn dettato_task(
     output: &Path,
     stop: &AtomicBool,
 ) -> Result<u8, String> {
+    dettato_task_inner(model, input, output, stop, false)
+}
+
+fn dettato_trace_task(
+    model: &Path,
+    input: &Path,
+    output: &Path,
+    stop: &AtomicBool,
+) -> Result<u8, String> {
+    dettato_task_inner(model, input, output, stop, true)
+}
+
+fn dettato_task_inner(
+    model: &Path,
+    input: &Path,
+    output: &Path,
+    stop: &AtomicBool,
+    trace: bool,
+) -> Result<u8, String> {
     cancelled(stop)?;
     let started = Instant::now();
     let mut source = audio::SourceWav::open(input, stop)?;
+    if trace && source.frames() > 16 * source.rate() as usize {
+        return Err("Диагностика Dettato принимает запись до 16 секунд".into());
+    }
     let engine = dettato::engine::Engine::open(model, stop)?;
     let loaded = started.elapsed().as_millis();
     let kernel = dettato::cpu_kernel_receipt();
@@ -105,7 +128,7 @@ fn dettato_task(
         ns(kernel.wide_median_ns),
         ns(kernel.split_median_ns)
     );
-    let result = engine.run_wav(&mut source, stop, |p| {
+    let progress = |p: dettato::engine::Progress| {
         use dettato::engine::Stage;
         let stage = match p.stage {
             Stage::Read => "read",
@@ -122,7 +145,27 @@ fn dettato_task(
             p.total,
             started.elapsed().as_millis()
         );
-    })?;
+    };
+    let result = if trace {
+        let (result, batches) = engine.run_wav_traced(&mut source, stop, progress)?;
+        let option = |value: Option<usize>| value.map_or_else(|| "null".to_owned(), |n| n.to_string());
+        for batch in batches {
+            cancelled(stop)?;
+            let stage = batch.phase.name();
+            eprintln!(r#"{{"note_trace":"{stage}","count":{},"clock":"source-seconds"}}"#, batch.rows.len());
+            for (index, row) in batch.rows.iter().enumerate() {
+                cancelled(stop)?;
+                eprintln!(
+                    r#"{{"note_trace_row":"{stage}","index":{index},"source":{},"on":{},"off":{},"pitch":{},"confidence":{},"slot":{},"velocity_proxy":{}}}"#,
+                    option(row.source), row.on, row.off, row.pitch, row.confidence,
+                    option(row.slot.map(usize::from)), option(row.velocity_proxy.map(usize::from))
+                );
+            }
+        }
+        result
+    } else {
+        engine.run_wav(&mut source, stop, progress)?
+    };
     eprintln!(
         r#"{{"stage":"stitched","elapsed_ms":{}}}"#,
         started.elapsed().as_millis()
@@ -226,6 +269,8 @@ fn run() -> Result<u8, String> {
         task as fn(&Path, &Path, &Path, &AtomicBool) -> Result<u8, String>
     } else if args[0] == "--dettato-native" {
         dettato_task
+    } else if args[0] == "--dettato-native-trace" {
+        dettato_trace_task
     } else {
         return Err(USAGE.into());
     };

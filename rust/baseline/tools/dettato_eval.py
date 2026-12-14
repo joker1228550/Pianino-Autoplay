@@ -582,6 +582,121 @@ def native_diagnostics(path):
                 wide_median_ns=wide, split_median_ns=split)
 
 
+TRACE_PHASES = ("transcriber", "evidence", "grouper_input")
+
+
+def parse_note_trace(lines, segment):
+    """Validate complete stage batches and source lineage, not just counts."""
+    batches = {}
+    expected = {"transcriber": segment["transcribed"], "evidence": segment["repaired"],
+                "grouper_input": segment["repaired"]}
+    active = None
+    for line in lines:
+        if not line.startswith("{"):
+            continue
+        row = json.loads(line)
+        if "note_trace" in row:
+            phase = row["note_trace"]
+            require(len(batches) < len(TRACE_PHASES) and phase == TRACE_PHASES[len(batches)]
+                    and type(row.get("count")) is int and 0 <= row["count"] <= 4096
+                    and row["count"] == expected[phase] and row.get("clock") == "source-seconds"
+                    and (active is None or len(batches[active]) == expected[active]),
+                    "Invalid note trace header")
+            batches[phase] = []
+            active = phase
+        elif "note_trace_row" in row:
+            require(active is not None and row["note_trace_row"] == active
+                    and type(row.get("index")) is int and row["index"] == len(batches[active])
+                    and row["index"] < expected[active], "Invalid note trace row order")
+            require(set(row) == {"note_trace_row", "index", "source", "on", "off", "pitch",
+                                 "confidence", "slot", "velocity_proxy"}, "Unexpected note trace fields")
+            require(all(type(row[k]) in (int, float) and math.isfinite(row[k])
+                        for k in ("on", "off", "confidence"))
+                    and -1 <= row["on"] < row["off"] <= 1801
+                    and 0 <= row["confidence"] <= 1
+                    and type(row["pitch"]) is int and 0 <= row["pitch"] <= 127,
+                    "Invalid note trace values")
+            source, slot, velocity = row["source"], row["slot"], row["velocity_proxy"]
+            if active == "transcriber":
+                require(source is None and type(slot) is int and slot in (1, 2)
+                        and velocity is None, "Invalid candidate lineage")
+            elif active == "evidence":
+                require((source is None or type(source) is int and 0 <= source < expected["transcriber"])
+                        and slot is None and velocity is None, "Invalid evidence lineage")
+                if source is not None:
+                    require(row["pitch"] == batches["transcriber"][source]["pitch"],
+                            "Evidence changed linked pitch")
+            else:
+                require(type(source) is int and 0 <= source < expected["evidence"]
+                        and type(slot) is int and slot in (1, 2)
+                        and type(velocity) is int and 1 <= velocity <= 127,
+                        "Invalid grouper lineage")
+                require(row["pitch"] == batches["evidence"][source]["pitch"], "Grouper changed linked pitch")
+            batches[active].append(row)
+    require(tuple(batches) == TRACE_PHASES and all(len(batches[k]) == expected[k] for k in TRACE_PHASES),
+            "Incomplete note trace")
+    require(sorted(row["source"] for row in batches["grouper_input"]) == list(range(expected["evidence"])),
+            "Grouper lineage does not cover repaired notes exactly once")
+    require(sum(row["source"] is None for row in batches["evidence"]) == segment["inserted"],
+            "Evidence insertion count differs")
+    return batches
+
+
+def stage_quality(truth, batches, final, seconds):
+    """Compare stages without guessing a velocity for a confidence-only row.
+
+    All matching uses the existing deterministic onset assignment. Raw
+    negative/beyond-end times remain in the trace; source-clock comparison
+    clips them just as the final native stitching does.
+    """
+    expected = [x for x in truth if not x["drum"]]
+    stages = {}
+    for phase in TRACE_PHASES + ("final_midi",):
+        raw = batches[phase] if phase in batches else [x for x in final if not x["drum"]]
+        velocity_known = phase in ("grouper_input", "final_midi")
+        rows, raw_indices = [], []
+        for index, x in enumerate(raw):
+            on, off = max(0., x["on"]), min(seconds, x["off"])
+            if on >= off:
+                continue
+            velocity = x.get("velocity_proxy", x.get("velocity")) if velocity_known else 1
+            rows.append(note(on, off, x["pitch"], velocity=velocity))
+            raw_indices.append(index)
+        metrics = compare(expected, rows)
+        if not velocity_known:
+            metrics["velocity_mae"] = None
+        pairs = match_notes(expected, rows)
+        errors = []
+        for i, j in pairs:
+            a, b = expected[i], rows[j]
+            errors.append(dict(truth_index=i, row_index=raw_indices[j],
+                onset_error_ms=1000*(b["on"]-a["on"]),
+                offset_error_ms=1000*(b["off"]-a["off"]),
+                offset_within_tolerance=offset_ok(a, b),
+                velocity_error=b["velocity"]-a["velocity"] if velocity_known else None))
+        delta = [x["offset_error_ms"] for x in errors]
+        velocity_errors = [x["velocity_error"] for x in errors] if velocity_known else []
+        metrics.update(raw_notes=len(raw), clipped_or_discarded_notes=len(raw)-len(rows),
+            offset_mean_signed_ms=sum(delta)/len(delta) if delta else None,
+            offsets_early=sum(x < 0 for x in delta), offsets_late=sum(x > 0 for x in delta),
+            velocity_mean_signed_error=sum(velocity_errors)/len(velocity_errors) if velocity_errors else None,
+            velocity_kind="confidence_proxy" if velocity_known else "not_estimated")
+        stages[phase] = dict(metrics=metrics, matches=errors)
+    lineage = []
+    for phase, parent in (("evidence", "transcriber"), ("grouper_input", "evidence")):
+        for row in batches[phase]:
+            if row["source"] is None:
+                lineage.append(dict(stage=phase, index=row["index"], source=None))
+            else:
+                original = batches[parent][row["source"]]
+                lineage.append(dict(stage=phase, index=row["index"], source=row["source"],
+                    onset_change_ms=1000*(row["on"]-original["on"]),
+                    offset_change_ms=1000*(row["off"]-original["off"])))
+    return dict(schema="pianino-dettato-stage-notes-v1", clock="source-seconds",
+                raw_stages=batches, stages=stages, lineage=lineage,
+                velocity_is_acoustic_estimate=False)
+
+
 def router_comparison(reference, diagnostics, rate):
     segments = diagnostics["segment_receipts"]
     require(len(segments) == 1, "Expected one native segment receipt")
@@ -634,7 +749,7 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False):
                           "--work", work, "--source", source, "--case", name],
                          evidence, name + ".reference", 300, env)
         midi = evidence / (name + ".native.mid")
-        nr, stdout = measured([host, "--dettato-native", work / "models", wav, midi],
+        nr, stdout = measured([host, "--dettato-native-trace", work / "models", wav, midi],
                               evidence, name + ".native", 900, env)
         row = dict(case=name, source_sha256=case["source_sha256"], kind=case["kind"],
                    source_seconds=case["seconds"], reference=rr, native=nr)
@@ -701,6 +816,17 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False):
                         and status["segments"] == 1 and midi.is_file(), "Wrong completed receipt")
                 predicted = midi_events(midi, case["seconds"])
                 require(len(predicted) == status["notes"], "MIDI note count differs")
+            segments = row["native_diagnostics"]["segment_receipts"]
+            require(len(segments) == 1, "Missing native segment receipt for note trace")
+            trace_lines = (evidence / (name + ".native.stderr.txt")).read_text(encoding="utf-8").splitlines()
+            batches = parse_note_trace(trace_lines, segments[0])
+            stage_report = stage_quality(case["truth"], batches, predicted, case["seconds"])
+            stage_report["source_sha256"] = case["source_sha256"]
+            stage_report["case"] = name
+            stage_path = evidence / (name + ".stage-notes.json")
+            write_json(stage_path, stage_report)
+            row["stage_notes_sha256"] = digest(stage_path)
+            row["stage_note_metrics"] = {k: v["metrics"] for k, v in stage_report["stages"].items()}
             reference = read_json(evidence / (name + ".reference.json"))
             require(reference["input_sha256"] == case["source_sha256"], "Reference input mismatch")
             write_json(evidence / (name + ".native-events.json"), predicted)
@@ -774,6 +900,37 @@ def self_test():
     assert report["extras"]["native"][0]["index"] == 3
     assert match_notes([note(.1,.2,60), note(.1,.2,60)], [note(.1,.2,60)]) == [(0, 0)]
     assert len(truth_attribution([], [], [])["truth"]) == 0
+    # A linked evidence row and a linked grouper row deliberately change
+    # release time; confidence is not treated as acoustic loudness.
+    lines = []
+    for phase, src, off, slot, vel in (
+        ("transcriber", None, .5, 1, None),
+        ("evidence", 0, .3, None, None),
+        ("grouper_input", 0, .3, 1, 100),
+    ):
+        lines.append(json.dumps(dict(note_trace=phase, count=1, clock="source-seconds")))
+        lines.append(json.dumps(dict(note_trace_row=phase, index=0, source=src, on=.1, off=off,
+                                     pitch=60, confidence=.75, slot=slot, velocity_proxy=vel)))
+    receipt = dict(transcribed=1, repaired=1, inserted=0)
+    batches = parse_note_trace(lines, receipt)
+    report = stage_quality([note(.1,.3,60,velocity=70)], batches,
+                           [note(.1,.3,60,velocity=100)], 1.)
+    assert report["stages"]["transcriber"]["metrics"]["offset_f1"] == 0
+    assert report["stages"]["evidence"]["metrics"]["offset_f1"] == 1
+    assert report["stages"]["evidence"]["metrics"]["velocity_mae"] is None
+    assert report["stages"]["grouper_input"]["metrics"]["velocity_mae"] == 30
+    assert report["stages"]["final_midi"]["metrics"]["velocity_kind"] == "confidence_proxy"
+    for bad in (lines[:-1], lines + [lines[-1]], lines[:3] + [
+            lines[3].replace('"source": 0', '"source": 2')] + lines[4:]):
+        try:
+            parse_note_trace(bad, receipt)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Accepted broken stage trace")
+    empty = parse_note_trace([json.dumps(dict(note_trace=p, count=0, clock="source-seconds"))
+                              for p in TRACE_PHASES], dict(transcribed=0, repaired=0, inserted=0))
+    assert stage_quality([], empty, [], 1.)["stages"]["final_midi"]["metrics"]["offset_f1"] == 1
     d = dict(segment_receipts=[dict(router=None, drum_model=None, drum_hits=0)])
     assert router_comparison(dict(drums="skipped"), d, 16000)["passed"]
     d = dict(segment_receipts=[dict(router=.4, drum_model="kit", drum_hits=2)])

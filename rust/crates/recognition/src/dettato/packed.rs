@@ -288,7 +288,11 @@ fn calibrate(stop: &AtomicBool) -> Result<Selection, String> {
             for index in if trial % 2 == 0 { [0, 1] } else { [1, 0] } {
                 check(stop)?;
                 let start = Instant::now();
-                let kernel = if index == 0 { DenseKernel::Wide } else { DenseKernel::Split };
+                let kernel = if index == 0 {
+                    DenseKernel::Wide
+                } else {
+                    DenseKernel::Split
+                };
                 for _ in 0..3 {
                     run(kernel, &mut b)?;
                 }
@@ -327,9 +331,19 @@ pub(super) fn prepare(stop: &AtomicBool) -> Result<(), String> {
         Err(_) => return Err(INVALID.into()),
     };
     let selected = if let Some(kernel) = requested {
-        Selection { kernel, mode: "forced", wide_ns: None, split_ns: None }
+        Selection {
+            kernel,
+            mode: "forced",
+            wide_ns: None,
+            split_ns: None,
+        }
     } else if cfg!(debug_assertions) {
-        Selection { kernel: DenseKernel::Wide, mode: "debug", wide_ns: None, split_ns: None }
+        Selection {
+            kernel: DenseKernel::Wide,
+            mode: "debug",
+            wide_ns: None,
+            split_ns: None,
+        }
     } else {
         calibrate(stop)?
     };
@@ -586,7 +600,8 @@ mod tests {
         assert_eq!(selected.kernel, choose(wide, split));
         println!(
             "M1_DETTATO_CPU_SELECTION kernel={} mode={} wide_ns={wide} split_ns={split}",
-            selected.kernel.name(), selected.mode
+            selected.kernel.name(),
+            selected.mode
         );
     }
 

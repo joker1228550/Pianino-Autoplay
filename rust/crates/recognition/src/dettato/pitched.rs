@@ -3,7 +3,7 @@
 //! resampling, drums and durable worker activation are separate gates.
 //! No fallback to Basic Pitch or inferred model parameters.
 use super::{
-    INVALID, Track, assets, check, evidence,
+    INVALID, Track, assets, check, diagnostics, evidence,
     grouper::{self, Audio, Row},
     grouper_decode, grouper_model,
     network::{self, Network},
@@ -149,8 +149,19 @@ impl Pitched {
         stop: &AtomicBool,
         progress: impl FnMut(Stage),
     ) -> Result<(super::tuning::Tuning, ResultFragment), String> {
+        self.run_source_pcm_inner(pcm, source_rate, stop, progress, None)
+    }
+
+    pub(super) fn run_source_pcm_inner(
+        &self,
+        pcm: &[f32],
+        source_rate: u32,
+        stop: &AtomicBool,
+        progress: impl FnMut(Stage),
+        trace: Option<&mut Vec<diagnostics::Batch>>,
+    ) -> Result<(super::tuning::Tuning, ResultFragment), String> {
         let prepared = super::resample::pitched(pcm, source_rate, stop)?;
-        let result = self.run_retuned(&prepared.pcm, prepared.tuning.ratio, stop, progress)?;
+        let result = self.run_retuned_inner(&prepared.pcm, prepared.tuning.ratio, stop, progress, trace)?;
         Ok((prepared.tuning, result))
     }
 
@@ -162,7 +173,18 @@ impl Pitched {
         pcm: &[f32],
         ratio: f64,
         stop: &AtomicBool,
+        progress: impl FnMut(Stage),
+    ) -> Result<ResultFragment, String> {
+        self.run_retuned_inner(pcm, ratio, stop, progress, None)
+    }
+
+    fn run_retuned_inner(
+        &self,
+        pcm: &[f32],
+        ratio: f64,
+        stop: &AtomicBool,
         mut progress: impl FnMut(Stage),
+        mut trace: Option<&mut Vec<diagnostics::Batch>>,
     ) -> Result<ResultFragment, String> {
         spectral::validate_pcm(pcm, 1, stop)?;
         if !(0.9..=1.1).contains(&ratio) {
@@ -181,6 +203,9 @@ impl Pitched {
             return Err(INVALID.into());
         }
         let transcribed = notes.len();
+        if let Some(trace) = trace.as_deref_mut() {
+            trace.push(diagnostics::candidates(&notes, ratio, stop)?);
+        }
 
         report(Stage::Evidence, stop, &mut progress)?;
         let mut repaired =
@@ -192,6 +217,9 @@ impl Pitched {
             check(stop)?;
             note.off = note.off.max(note.on + 0.03);
         }
+        if let Some(trace) = trace.as_deref_mut() {
+            trace.push(diagnostics::repaired(&repaired, ratio, stop)?);
+        }
         drop(all);
         drop(hidden);
         drop(notes);
@@ -200,6 +228,9 @@ impl Pitched {
         let dropped = transcribed.checked_sub(kept).ok_or(INVALID)?;
         let repaired_count = repaired.len();
         if repaired.is_empty() {
+            if let Some(trace) = trace {
+                trace.push(diagnostics::grouper(&[], ratio, stop)?);
+            }
             report(Stage::Complete, stop, &mut progress)?;
             return Ok(ResultFragment {
                 tracks: Vec::new(),
@@ -221,6 +252,9 @@ impl Pitched {
             &own,
             stop,
         )?;
+        if let Some(trace) = trace {
+            trace.push(diagnostics::grouper(&rows, ratio, stop)?);
+        }
         // Do not hold transcriber feature maps throughout the next
         // neural network's expensive audio and note attention pass.
         drop(alternate);
