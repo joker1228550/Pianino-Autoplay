@@ -46,7 +46,8 @@ fn interpolate(power: &[f32], bin: f64) -> f64 {
 
 /// Ignore unresolved partials. Subtract local spectral background before
 /// converting weighted harmonic power to a relative amplitude.
-fn sample(power: &[f32], pitch: u8, cents: f64) -> Sample {
+#[cfg(test)]
+fn sample_scalar(power: &[f32], pitch: u8, cents: f64) -> Sample {
     let hz = 440. * 2f64.powf((f64::from(pitch) - 69.) / 12. + cents / 1200.);
     let mut raw = 0.;
     let mut clean = 0.;
@@ -73,6 +74,50 @@ fn sample(power: &[f32], pitch: u8, cents: f64) -> Sample {
     }
 }
 
+// Frequencies, bin geometry and harmonic weights depend only on pitch
+// and the source's fixed tuning. Compute once, not for every FFT frame.
+struct HarmonicPlan {
+    taps: Vec<(f64, f64)>,
+    weight: f64,
+}
+
+impl HarmonicPlan {
+    fn new(pitch: u8, cents: f64) -> Self {
+        let hz = 440. * 2f64.powf((f64::from(pitch) - 69.) / 12. + cents / 1200.);
+        let mut taps = Vec::with_capacity(6);
+        let mut weight = 0.;
+        for harmonic in 1..=6 {
+            let f = hz * f64::from(harmonic);
+            let bin = f * N as f64 / RATE as f64;
+            if f > 7200. || bin * (2f64.powf(1. / 12.) - 1.) < 1.5 {
+                continue;
+            }
+            let w = 1. / f64::from(harmonic);
+            taps.push((bin, w));
+            weight += w;
+        }
+        Self { taps, weight }
+    }
+
+    fn sample(&self, power: &[f32]) -> Sample {
+        let mut raw = 0.;
+        let mut clean = 0.;
+        for &(bin, w) in &self.taps {
+            let peak = interpolate(power, bin);
+            let side = (interpolate(power, bin - 3.) + interpolate(power, bin + 3.)) * 0.5;
+            raw += w * peak;
+            clean += w * (peak - side).max(0.);
+        }
+        if raw <= 0. || self.weight == 0. {
+            return Sample::default();
+        }
+        Sample {
+            level: (clean / self.weight).sqrt() * (4. / N as f64),
+            contrast: (clean / raw).clamp(0., 1.),
+        }
+    }
+}
+
 fn frame(time: f64, len: usize) -> usize {
     ((time / STEP).round().max(0.) as usize).min(len - 1)
 }
@@ -84,7 +129,8 @@ fn interferes(a: u8, b: u8) -> bool {
     d <= 1 || matches!(d, 12 | 19 | 24 | 28 | 31 | 36)
 }
 
-fn conflict(
+#[cfg(test)]
+fn conflict_scalar(
     song: &Stitched,
     index: usize,
     from: f64,
@@ -111,6 +157,108 @@ fn conflict(
         }
     }
     Ok(false)
+}
+
+// For each pitch, an onset-sorted prefix stores the two largest end
+// times and their source indices. The second maximum is needed to
+// exclude the current note without losing overlapping same-pitch notes.
+#[derive(Clone, Copy)]
+struct IntervalPrefix {
+    start: f64,
+    first: (f64, usize),
+    second: Option<(f64, usize)>,
+}
+
+struct ConflictIndex {
+    pitches: [Vec<IntervalPrefix>; 128],
+    drums: Vec<(f64, usize)>,
+}
+
+impl ConflictIndex {
+    fn new(song: &Stitched, stop: &AtomicBool) -> Result<Self, String> {
+        let mut by_pitch: [Vec<usize>; 128] = std::array::from_fn(|_| Vec::new());
+        let mut drums = Vec::new();
+        for (index, event) in song.notes.iter().enumerate() {
+            check(stop)?;
+            if event.drum {
+                drums.push((event.note.start, index));
+            } else {
+                by_pitch[usize::from(event.note.pitch)].push(index);
+            }
+        }
+        drums.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        let mut pitches: [Vec<IntervalPrefix>; 128] = std::array::from_fn(|_| Vec::new());
+        for (indices, prefixes) in by_pitch.iter_mut().zip(&mut pitches) {
+            check(stop)?;
+            indices.sort_by(|&a, &b| {
+                song.notes[a]
+                    .note
+                    .start
+                    .total_cmp(&song.notes[b].note.start)
+                    .then(a.cmp(&b))
+            });
+            prefixes.reserve(indices.len());
+            let mut first = None::<(f64, usize)>;
+            let mut second = None::<(f64, usize)>;
+            for &index in indices.iter() {
+                check(stop)?;
+                let n = song.notes[index].note;
+                let item = (n.end, index);
+                if first.is_none_or(|v| item.0 > v.0) {
+                    second = first;
+                    first = Some(item);
+                } else if second.is_none_or(|v| item.0 > v.0) {
+                    second = Some(item);
+                }
+                prefixes.push(IntervalPrefix {
+                    start: n.start,
+                    first: first.ok_or(INVALID)?,
+                    second,
+                });
+            }
+        }
+        Ok(Self { pitches, drums })
+    }
+
+    fn conflict(
+        &self,
+        index: usize,
+        pitch: u8,
+        from: f64,
+        to: f64,
+        stop: &AtomicBool,
+    ) -> Result<bool, String> {
+        check(stop)?;
+        let lo = self.drums.partition_point(|v| v.0 < from - 0.05);
+        for &(start, j) in &self.drums[lo..] {
+            if start > to + 0.05 {
+                break;
+            }
+            if j != index {
+                return Ok(true);
+            }
+        }
+        for (other, prefixes) in self.pitches.iter().enumerate() {
+            if prefixes.is_empty() || !interferes(pitch, other as u8) {
+                continue;
+            }
+            check(stop)?;
+            let count = prefixes.partition_point(|v| v.start < to);
+            if count == 0 {
+                continue;
+            }
+            let last = prefixes[count - 1];
+            let candidate = if last.first.1 == index {
+                last.second
+            } else {
+                Some(last.first)
+            };
+            if candidate.is_some_and(|v| v.0 > from) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
 }
 
 fn attack(envelope: &[Sample], on: f64, off: f64) -> Option<f64> {
@@ -491,11 +639,56 @@ pub fn propose_pair(
     propose_study(pcm, rate, cents, song, stop).map(|study| (study.v1, study.v2))
 }
 
+#[derive(Clone, Copy)]
+enum Decision {
+    Drum,
+    UnsupportedPitch,
+    AttackConflict,
+    AttackUnreliable,
+    ReleaseConflict,
+    WiderConflict,
+    V1,
+    V2,
+    V3,
+    V4,
+    NoEdge,
+}
+
+const DECISION_NAMES: [&str; 11] = [
+    "drum",
+    "unsupported_pitch",
+    "attack_conflict",
+    "attack_unreliable",
+    "release_conflict",
+    "wider_conflict",
+    "v1",
+    "v2",
+    "v3",
+    "v4",
+    "no_edge",
+];
+
+#[derive(Default)]
+pub struct ReleaseDecisions {
+    counts: [usize; DECISION_NAMES.len()],
+}
+
+impl ReleaseDecisions {
+    fn record(&mut self, reason: Decision) {
+        self.counts[reason as usize] += 1;
+    }
+
+    pub fn counts(&self) -> impl Iterator<Item = (&'static str, usize)> + '_ {
+        DECISION_NAMES.into_iter().zip(self.counts)
+    }
+}
+
 pub struct StudyProposals {
     pub v1: Vec<Proposal>,
     pub v2: Vec<Proposal>,
     pub v3: Vec<Proposal>,
     pub v4: Vec<Proposal>,
+    pub decisions: ReleaseDecisions,
 }
 
 /// One shared spectral pass; v3 adds only a conservative slow-damping
@@ -529,8 +722,9 @@ fn propose_inner(
         return Err(INVALID.into());
     }
     spectral::validate_pcm_limit(pcm, 1, 16 * rate as usize, stop)?;
-    let mut levels = BTreeMap::<u8, Vec<Sample>>::new();
+    let mut levels = BTreeMap::<u8, (HarmonicPlan, Vec<Sample>)>::new();
     let mut proposals = Vec::with_capacity(song.notes.len());
+    let mut decisions = ReleaseDecisions::default();
     for (index, event) in song.notes.iter().enumerate() {
         check(stop)?;
         let n = event.note;
@@ -548,18 +742,30 @@ fn propose_inner(
             attack_level: None,
         });
         if !event.drum && (21..=108).contains(&n.pitch) {
-            levels.entry(n.pitch).or_default();
+            levels
+                .entry(n.pitch)
+                .or_insert_with(|| (HarmonicPlan::new(n.pitch, cents), Vec::new()));
         }
     }
     if levels.is_empty() {
+        for event in &song.notes {
+            check(stop)?;
+            decisions.record(if event.drum {
+                Decision::Drum
+            } else {
+                Decision::UnsupportedPitch
+            });
+        }
         let other = if study { proposals.clone() } else { Vec::new() };
         return Ok(StudyProposals {
             v1: proposals,
             v2: other.clone(),
             v3: other.clone(),
             v4: other,
+            decisions,
         });
     }
+    let conflicts = super::network::timed("acoustic_index", || ConflictIndex::new(song, stop))?;
     let mut extra = if study {
         vec![None; proposals.len()]
     } else {
@@ -571,13 +777,20 @@ fn propose_inner(
     let fft = spectral::Fft::new(N)?;
     let mut scratch = fft.scratch();
     let mut power = vec![0.; fft.bins()];
-    for center in (0..=mono.len()).step_by(HOP) {
-        check(stop)?;
-        fft.centered_power(&mono, center, &mut scratch, &mut power, stop)?;
-        for (&pitch, envelope) in &mut levels {
-            envelope.push(sample(&power, pitch, cents));
-        }
+    let frames = mono.len() / HOP + 1;
+    for (_, envelope) in levels.values_mut() {
+        envelope.reserve_exact(frames);
     }
+    super::network::timed("acoustic_envelopes", || {
+        for center in (0..=mono.len()).step_by(HOP) {
+            check(stop)?;
+            fft.centered_power(&mono, center, &mut scratch, &mut power, stop)?;
+            for (plan, envelope) in levels.values_mut() {
+                envelope.push(plan.sample(&power));
+            }
+        }
+        Ok(())
+    })?;
     // The pitch envelopes are shared between all events, never recomputed
     // for each note. Group dynamics only on reliable attacks of one GM
     // program; no inference across different instruments.
@@ -586,21 +799,21 @@ fn propose_inner(
         check(stop)?;
         let n = event.note;
         if event.drum {
+            decisions.record(Decision::Drum);
             continue;
         }
-        let Some(envelope) = levels.get(&n.pitch) else {
+        let Some((_, envelope)) = levels.get(&n.pitch) else {
+            decisions.record(Decision::UnsupportedPitch);
             continue;
         };
-        if conflict(
-            song,
-            proposal.index,
-            (n.start - 0.03).max(0.),
-            (n.start + 0.19).min(n.end),
-            stop,
-        )? {
+        let index = proposal.index;
+        let blocked = |from, to| conflicts.conflict(index, n.pitch, from, to, stop);
+        if blocked((n.start - 0.03).max(0.), (n.start + 0.19).min(n.end))? {
+            decisions.record(Decision::AttackConflict);
             continue;
         }
         let Some(level) = attack(envelope, n.start, n.end) else {
+            decisions.record(Decision::AttackUnreliable);
             continue;
         };
         proposal.attack_level = Some(level);
@@ -608,45 +821,30 @@ fn propose_inner(
             .entry(event.program)
             .or_default()
             .push((proposal.index, level));
-        if !conflict(
-            song,
-            proposal.index,
-            (n.end - 0.30).max(n.start),
-            n.end + 0.10,
-            stop,
-        )? {
-            if let Some(end) = earlier_release(envelope, n.start, n.end, level) {
-                proposal.offset = end;
-            } else if study {
-                extra[proposal.index] = damped_release(envelope, n.start, n.end, level);
-                // A wider fit must also check the entire wider region
-                // for interfering attacks, not just the v2 interval.
-                if extra[proposal.index].is_none()
-                    && !conflict(
-                        song,
-                        proposal.index,
-                        (n.end - 0.65).max(n.start),
-                        n.end + 0.20,
-                        stop,
-                    )?
-                {
-                    slow[proposal.index] =
-                        slow_release(envelope, n.start, n.end, level, song.duration);
-                    if slow[proposal.index].is_none()
-                        && !conflict(
-                            song,
-                            proposal.index,
-                            (n.end - 0.75).max(n.start),
-                            n.end + 0.30,
-                            stop,
-                        )?
-                    {
-                        gentle[proposal.index] =
-                            gentle_release(envelope, n.start, n.end, level, song.duration);
-                    }
-                }
-            }
-        }
+        let decision = if blocked((n.end - 0.30).max(n.start), n.end + 0.10)? {
+            Decision::ReleaseConflict
+        } else if let Some(end) = earlier_release(envelope, n.start, n.end, level) {
+            proposal.offset = end;
+            Decision::V1
+        } else if !study {
+            Decision::NoEdge
+        } else if let Some(end) = damped_release(envelope, n.start, n.end, level) {
+            extra[proposal.index] = Some(end);
+            Decision::V2
+        } else if blocked((n.end - 0.65).max(n.start), n.end + 0.20)? {
+            Decision::WiderConflict
+        } else if let Some(end) = slow_release(envelope, n.start, n.end, level, song.duration) {
+            slow[proposal.index] = Some(end);
+            Decision::V3
+        } else if blocked((n.end - 0.75).max(n.start), n.end + 0.30)? {
+            Decision::WiderConflict
+        } else if let Some(end) = gentle_release(envelope, n.start, n.end, level, song.duration) {
+            gentle[proposal.index] = Some(end);
+            Decision::V4
+        } else {
+            Decision::NoEdge
+        };
+        decisions.record(decision);
     }
     for group in groups.values_mut() {
         check(stop)?;
@@ -691,6 +889,7 @@ fn propose_inner(
         v2: other,
         v3: third,
         v4: fourth,
+        decisions,
     })
 }
 
@@ -790,6 +989,155 @@ mod tests {
                 continuations: 0,
             },
         )
+    }
+
+    #[test]
+    fn harmonic_plan_matches_scalar_for_all_pitches_and_tunings() {
+        let mut power = vec![0.; N / 2 + 1];
+        for cents in [-50., -12.25, 0., 17.5, 50.] {
+            for seed in 0..5 {
+                for (i, v) in power.iter_mut().enumerate() {
+                    *v = ((i * 23 + seed * 13) % 127) as f32 * seed as f32;
+                }
+                for pitch in 0..=127 {
+                    let a = sample_scalar(&power, pitch, cents);
+                    let b = HarmonicPlan::new(pitch, cents).sample(&power);
+                    assert_eq!(a.level.to_bits(), b.level.to_bits());
+                    assert_eq!(a.contrast.to_bits(), b.contrast.to_bits());
+                }
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "explicit same-runner acoustic microbenchmark"]
+    fn measured_acoustic_plan_comparison() {
+        use std::{hint::black_box, time::Instant};
+        let powers = (0..128)
+            .map(|seed| {
+                (0..N / 2 + 1)
+                    .map(|i| ((i * 23 + seed * 13) % 127) as f32)
+                    .collect::<Vec<_>>()
+            })
+            .collect::<Vec<_>>();
+        let plans = (21..=108)
+            .map(|pitch| HarmonicPlan::new(pitch, 13.25))
+            .collect::<Vec<_>>();
+        let run = |planned| {
+            let mut checksum = 0u64;
+            for power in &powers {
+                for (i, plan) in plans.iter().enumerate() {
+                    let s = if planned {
+                        black_box(plan).sample(black_box(power))
+                    } else {
+                        sample_scalar(black_box(power), i as u8 + 21, 13.25)
+                    };
+                    checksum = checksum.wrapping_add(s.level.to_bits());
+                    checksum = checksum.wrapping_add(s.contrast.to_bits());
+                }
+            }
+            black_box(checksum)
+        };
+        assert_eq!(run(true), run(false));
+        let mut old = Vec::new();
+        let mut new = Vec::new();
+        for trial in 0..6 {
+            for planned in [trial % 2 == 0, trial % 2 != 0] {
+                let start = Instant::now();
+                for _ in 0..8 {
+                    black_box(run(planned));
+                }
+                let us = start.elapsed().as_micros();
+                if planned {
+                    new.push(us);
+                } else {
+                    old.push(us);
+                }
+            }
+        }
+        old.sort_unstable();
+        new.sort_unstable();
+        println!(
+            "M1_DETTATO_ACOUSTIC_PLAN old_us={} planned_us={} frames=128 pitches=88 repeats=8",
+            (old[2] + old[3]) / 2,
+            (new[2] + new[3]) / 2
+        );
+    }
+
+    #[test]
+    fn indexed_interference_matches_scan_with_ties_self_exclusion_and_boundaries() {
+        let stop = AtomicBool::new(false);
+        let mut notes = vec![
+            event(0.2, 0.8, 60, false),
+            event(0.2, 0.8, 60, false),
+            event(0.8, 1.0, 72, false),
+            event(0.4, 0.6, 36, true),
+        ];
+        for i in 0..128 {
+            let on = ((i * 17) % 53) as f64 * 0.025;
+            notes.push(event(
+                on,
+                on + 0.025 * (1 + i % 13) as f64,
+                (i * 19 % 128) as u8,
+                i % 17 == 0,
+            ));
+        }
+        notes.reverse();
+        let song = Stitched {
+            notes,
+            duration: 2.,
+            duplicates: 0,
+            continuations: 0,
+        };
+        let indexed = ConflictIndex::new(&song, &stop).unwrap();
+        for (i, event) in song.notes.iter().enumerate() {
+            for k in 0..81 {
+                let from = k as f64 * 0.025;
+                let to = from + (i % 5) as f64 * 0.025;
+                assert_eq!(
+                    indexed.conflict(i, event.note.pitch, from, to, &stop).unwrap(),
+                    conflict_scalar(&song, i, from, to, &stop).unwrap()
+                );
+            }
+        }
+        let solo = Stitched {
+            notes: vec![event(0.2, 0.8, 60, false)],
+            ..song
+        };
+        let indexed = ConflictIndex::new(&solo, &stop).unwrap();
+        assert!(!indexed.conflict(0, 60, 0.1, 0.9, &stop).unwrap());
+        stop.store(true, Ordering::Release);
+        assert_eq!(
+            indexed.conflict(0, 60, 0.1, 0.9, &stop).unwrap_err(),
+            crate::CANCELLED
+        );
+    }
+
+    #[test]
+    fn decision_receipt_partitions_notes_and_includes_every_release_edit() {
+        let stop = AtomicBool::new(false);
+        let (pcm, mut song) = fixture(1.);
+        song.notes.push(event(2.7, 2.8, 10, false));
+        let silence = vec![0.; pcm.len()];
+        for source in [&pcm[..], &silence[..]] {
+            let study = propose_study(source, RATE as u32, 0., &song, &stop).unwrap();
+            let counts = study.decisions.counts().collect::<BTreeMap<_, _>>();
+            assert_eq!(counts.values().sum::<usize>(), song.notes.len());
+            assert_eq!(counts["drum"], 1);
+            assert_eq!(counts["unsupported_pitch"], 1);
+            let mut expected = 0;
+            for (name, proposals) in [
+                ("v1", &study.v1),
+                ("v2", &study.v2),
+                ("v3", &study.v3),
+                ("v4", &study.v4),
+            ] {
+                expected += counts[name];
+                let mut changed = song.clone();
+                let receipt = apply(&mut changed, proposals, false, true, &stop).unwrap();
+                assert_eq!(receipt.offset_changed, expected);
+            }
+        }
     }
 
     #[test]

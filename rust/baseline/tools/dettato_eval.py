@@ -265,12 +265,15 @@ def create_corpus(work, suite):
               note(1.48,2.14,60), note(1.92,2.83,50), note(2.13,3.10,62),
               note(2.31,3.31,65), note(2.66,3.66,69), note(3.14,3.88,74)]),
         ]
-    if suite == "full":
+    if suite in ("release", "full"):
         cases += [
             ("silence-48k", 48000, 1.0, []),
             ("mixed-44k", 44100, 2.4,
              [note(.15, .7, 60), note(.85, 1.6, 67), note(.18, .29, 36, drum=True),
               note(.83, .94, 38, drum=True), note(1.5, 1.62, 36, drum=True)]),
+        ]
+    if suite == "full":
+        cases += [
             ("melody-16k", 16000, 4.1,
              [note(.12 + .37*i, .43 + .37*i, pitch)
               for i, pitch in enumerate((64, 64, 65, 67, 67, 65, 64, 62, 60, 60))]),
@@ -989,6 +992,42 @@ def study_receipts(lines):
     return result
 
 
+ACOUSTIC_DECISION_KEYS = {
+    "drum", "unsupported_pitch", "attack_conflict", "attack_unreliable",
+    "release_conflict", "wider_conflict", "v1", "v2", "v3", "v4", "no_edge",
+}
+
+
+def release_decisions(lines, receipts):
+    rows = []
+    for line in lines:
+        if line.startswith("{"):
+            row = json.loads(line)
+            if "acoustic_decisions" in row:
+                rows.append(row)
+    require(len(rows) == 1 and set(rows[0]) == {"acoustic_decisions", "counts"}
+            and rows[0]["acoustic_decisions"] == "release-v4", "Missing or invalid release decisions")
+    counts = rows[0]["counts"]
+    require(isinstance(counts, dict) and set(counts) == ACOUSTIC_DECISION_KEYS
+            and all(type(v) is int and v >= 0 for v in counts.values()),
+            "Invalid release decision counts")
+    examined = sum(counts.values())
+    eligible = examined - sum(counts[k] for k in
+                              ("drum", "unsupported_pitch", "attack_conflict", "attack_unreliable"))
+    changed = 0
+    for key, names in (("v1", ("v1",)), ("v2", ("release_v2", "combined_v2")),
+                       ("v3", ("release_v3", "combined_v3")), ("v4", ("release_v4", "combined_v4"))):
+        changed += counts[key]
+        for name in names:
+            receipt = receipts[name][0]
+            require(receipt["examined"] == examined and receipt["eligible_attacks"] == eligible
+                    and receipt["offset_changed"] == changed, "Release decisions disagree with proposals")
+    receipt = receipts["velocity_only"][0]
+    require(receipt["examined"] == examined and receipt["eligible_attacks"] == eligible
+            and receipt["offset_changed"] == 0, "Velocity-only decisions disagree")
+    return counts
+
+
 def dynamics_order(truth, predicted):
     # Pairwise relative velocity order with ties counted separately.
     # Bounded deterministic scoring, no inferred absolute key force.
@@ -1090,6 +1129,7 @@ def compare_acoustic_study(work, case, baseline, baseline_midi, trace_lines):
                   shared_native_inference=True, baseline_truth=before, variants={},
                   absolute_velocity_recovered=False, release_accepted=False)
     receipts = study_receipts(trace_lines)
+    result["release_decisions"] = release_decisions(trace_lines, receipts)
     variant_rows = {}
     for variant, (receipt, data) in receipts.items():
         midi = evidence / (name+"."+variant+".mid")
@@ -1145,13 +1185,15 @@ def compare_acoustic_study(work, case, baseline, baseline_midi, trace_lines):
 
 
 def release_study_summary(results):
-    studies = [r for r in results if r.get("acoustic_study")]
-    if not studies:
+    requested = [r for r in results if r.get("acoustic_study_requested", bool(r.get("acoustic_study")))]
+    if not requested:
         return None
+    studies = [r for r in requested if r.get("acoustic_study")]
+    complete = all(r.get("measured") and r.get("acoustic_study") for r in requested)
     summary = {}
     for name in ("release_v2", "release_v3", "release_v4"):
         variants = [r["acoustic_study"]["variants"][name] for r in studies]
-        no_regressions = all(v["release_nonregression"]
+        no_regressions = bool(variants) and all(v["release_nonregression"]
             and v["release_note_quality"]["all_changed_notes_nonregression"]
             and (v.get("incremental_v3") is None or (
                 v["incremental_v3"]["release_nonregression"]
@@ -1159,10 +1201,11 @@ def release_study_summary(results):
             for v in variants)
         improvements = [r["case"] for r, v in zip(studies, variants) if v["release_candidate"]]
         summary[name] = dict(no_regressions=no_regressions, improved_cases=improvements,
-            candidate_for_further_validation=no_regressions and bool(improvements)
+            candidate_for_further_validation=complete and no_regressions and bool(improvements)
                 and all(r["measured"] for r in results),
             accepted=False)
     return dict(cases=[r["case"] for r in studies], variants=summary,
+                requested_cases=[r["case"] for r in requested], coverage_complete=complete,
                 corpus_release_accepted=False, real_recordings_accepted=False)
 
 
@@ -1404,7 +1447,10 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
     env.pop("PIANINO_DETTATO_LANE_FUSED", None)
     env.pop("PIANINO_DETTATO_NOTE_PANEL", None)
     results = []
-    for case in read_json(evidence / "corpus.json"):
+    corpus = read_json(evidence / "corpus.json")
+    require(isinstance(corpus, list) and corpus and len({r["id"] for r in corpus}) == len(corpus),
+            "Empty or duplicate evaluation corpus")
+    for case in corpus:
         name = case["id"]
         wav = work / "corpus" / case["file"]
         require(case["seconds"] <= 16 and digest(wav) == case["source_sha256"],
@@ -1415,12 +1461,15 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
                           "--work", work, "--source", source, "--case", name],
                          evidence, name + ".reference", 300, env)
         midi = evidence / (name + ".native.mid")
-        study = compare_acoustic and (name in STUDY_CASES or case["kind"] in ("recorded", "sampled-render"))
+        # A requested quality study must cover every input, including
+        # negative controls and previously unknown case names.
+        study = compare_acoustic
         native_flag = "--dettato-native-acoustic-study" if study else "--dettato-native-trace"
         nr, stdout = measured([host, native_flag, work / "models", wav, midi],
                               evidence, name + ".native", 900, env)
         row = dict(case=name, source_sha256=case["source_sha256"], kind=case["kind"],
-                   source_seconds=case["seconds"], reference=rr, native=nr)
+                   source_seconds=case["seconds"], reference=rr, native=nr,
+                   acoustic_study_requested=study)
         if truth_receipt is not None:
             row["sampled_truth_receipt"] = truth_receipt
         row["native_diagnostics"] = native_diagnostics(evidence / (name + ".native.stderr.txt"))
@@ -1706,6 +1755,11 @@ def self_test():
     row["acoustic_study"]["variants"]["release_v4"] = dict(
         release_variant(True, True), incremental_v3=release_variant(False, False))
     assert not release_study_summary([row])["variants"]["release_v4"]["candidate_for_further_validation"]
+    missing = dict(case="missing", measured=True, acoustic_study_requested=True)
+    incomplete = release_study_summary([study_row("a", True, True), missing])
+    assert not incomplete["coverage_complete"]
+    assert not incomplete["variants"]["release_v3"]["candidate_for_further_validation"]
+    assert not release_study_summary([missing])["variants"]["release_v3"]["candidate_for_further_validation"]
     assert not release_study_summary([study_row("a", True, True), dict(measured=False)])[
         "variants"]["release_v3"]["candidate_for_further_validation"]
     for bad in ([note(.11,.4,60,velocity=76), baseline[1]],
@@ -1723,6 +1777,24 @@ def self_test():
                           [note(.1,.2,60,velocity=80),note(.3,.4,60,velocity=80)])["concordance"] == .5
     lines = [json.dumps(dict(receipt, acoustic_study=name, midi_hex="4d546864")) for name in STUDY_VARIANTS]
     assert study_receipts(lines)["v1"][1] == b"MThd"
+    counts = dict.fromkeys(ACOUSTIC_DECISION_KEYS, 0)
+    counts.update(drum=1, attack_conflict=1, v1=1, v3=1)
+    offsets = {"v1": 1, "velocity_only": 0, "release_v2": 1, "combined_v2": 1,
+               "release_v3": 2, "combined_v3": 2, "release_v4": 2, "combined_v4": 2}
+    decision_receipts = {
+        k: (dict(examined=4, eligible_attacks=2, offset_changed=v), b"")
+        for k, v in offsets.items()
+    }
+    decision_line = json.dumps(dict(acoustic_decisions="release-v4", counts=counts))
+    assert release_decisions([decision_line], decision_receipts) == counts
+    for bad in ([], [decision_line, decision_line],
+                [decision_line.replace('"v1": 1', '"v1": 2')]):
+        try:
+            release_decisions(bad, decision_receipts)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Accepted invalid release-decision receipt")
     for bad in (lines[:-1], lines+[lines[0]], [lines[0].replace("4d546864","zz")]+lines[1:]):
         try:
             study_receipts(bad)

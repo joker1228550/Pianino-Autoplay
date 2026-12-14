@@ -293,6 +293,13 @@ fn dettato_task_inner(
         if acoustic == AcousticMode::Study {
             let study = dettato::acoustic::propose_study(&pcm, rate, cents, &result.song, stop)?;
             let elapsed = start.elapsed().as_millis();
+            let counts = study
+                .decisions
+                .counts()
+                .map(|(name, count)| format!(r#""{name}":{count}"#))
+                .collect::<Vec<_>>()
+                .join(",");
+            eprintln!(r#"{{"acoustic_decisions":"release-v4","counts":{{{counts}}}}}"#);
             for (name, proposals, velocity, duration) in [
                 ("v1", &study.v1, true, true),
                 ("velocity_only", &study.v1, true, false),
