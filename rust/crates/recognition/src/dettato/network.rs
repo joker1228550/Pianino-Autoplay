@@ -9,7 +9,29 @@ use super::{
     transcriber::{self, Frame, Maps},
 };
 use pianino_midi::legacy::JsonReader;
-use std::sync::atomic::AtomicBool;
+use std::{
+    fmt::Display,
+    sync::{OnceLock, atomic::AtomicBool},
+    time::Instant,
+};
+
+/// Explicit diagnostics only; no paths, tensors or private recording data.
+fn timed<T>(label: impl Display, f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    if !*ENABLED.get_or_init(|| {
+        std::env::var("PIANINO_DETTATO_LAYER_PROFILE").as_deref() == Ok("1")
+    }) {
+        return f();
+    }
+    let start = Instant::now();
+    let result = f();
+    eprintln!(
+        r#"{{"layer_profile":"{label}","elapsed_us":{},"ok":{}}}"#,
+        start.elapsed().as_micros(),
+        result.is_ok()
+    );
+    result
+}
 
 const HEADS: [&str; 6] = ["onset", "frame", "offset", "onset2", "frame2", "offset2"];
 
@@ -218,6 +240,14 @@ enum Layer {
 }
 
 impl Layer {
+    fn kind(&self) -> &'static str {
+        match self {
+            Self::Block(_) => "block",
+            Self::Attention(_) => "attention",
+            Self::Gru(_) => "gru",
+        }
+    }
+
     fn apply(&self, x: Grid, stop: &AtomicBool) -> Result<Grid, String> {
         match self {
             Self::Block(l) => l.apply(x, stop),
@@ -312,7 +342,7 @@ impl Network {
         if pcm.len() != transcriber::WINDOW {
             return Err(INVALID.into());
         }
-        let features = self.front.compute(pcm, stop)?;
+        let features = timed("frontend", || self.front.compute(pcm, stop))?;
         let x = Grid::from_ctp(
             features.channels,
             features.frames,
@@ -331,18 +361,20 @@ impl Network {
             return Err(INVALID.into());
         }
         let frames = frames.div_ceil(2);
-        let stem = self.stem.apply(x, stop)?;
+        let stem = timed("stem", || self.stem.apply(x, stop))?;
         let skip = stem.crop_pitch(self.lanes, stop)?;
-        let mut x = self.temporal.down(&skip, stop)?;
-        for layer in &self.layers {
-            x = layer.apply(x, stop)?;
+        let mut x = timed("down", || self.temporal.down(&skip, stop))?;
+        for (i, layer) in self.layers.iter().enumerate() {
+            x = timed(format_args!("layer_{i}_{}", layer.kind()), || {
+                layer.apply(x, stop)
+            })?;
         }
-        x = self.temporal.restore(&x, skip, stop)?;
-        for layer in &self.refine {
-            x = layer.apply(x, stop)?;
+        x = timed("restore", || self.temporal.restore(&x, skip, stop))?;
+        for (i, layer) in self.refine.iter().enumerate() {
+            x = timed(format_args!("refine_{i}"), || layer.apply(x, stop))?;
         }
         let hidden = x.crop_pitch(88, stop)?;
-        let output = self.head.probabilities(&hidden, stop)?;
+        let output = timed("head", || self.head.probabilities(&hidden, stop))?;
         if output.shape() != [6, frames, 88] {
             return Err(INVALID.into());
         }

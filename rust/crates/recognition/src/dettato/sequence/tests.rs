@@ -231,7 +231,11 @@ fn packed_attention_keys_and_cached_rotations_match_scalar_bits() {
                 key_scores(q, &keys[h * n * d..(h + 1) * n * d], &mut scores, &stop).unwrap();
                 for (j, &score) in scores.iter().enumerate() {
                     let start = j * 3 * c + c + h * d;
-                    let expected = q.iter().zip(&qkv[start..start + d]).map(|(&a, &b)| a * b).sum::<f32>();
+                    let expected = q
+                        .iter()
+                        .zip(&qkv[start..start + d])
+                        .map(|(&a, &b)| a * b)
+                        .sum::<f32>();
                     assert_eq!(expected.to_bits(), score.to_bits());
                 }
                 let mut a = q.to_vec();

@@ -287,8 +287,12 @@ fn pack_keys(
     stop: &AtomicBool,
 ) -> Result<(), String> {
     check(stop)?;
-    if heads == 0 || c == 0 || c % heads != 0 || n == 0
-        || qkv.len() != n * 3 * c || keys.len() != n * c
+    if heads == 0
+        || c == 0
+        || c % heads != 0
+        || n == 0
+        || qkv.len() != n * 3 * c
+        || keys.len() != n * c
     {
         return Err(INVALID.into());
     }
@@ -444,7 +448,8 @@ impl Attention {
             for sequence in groups {
                 for (i, source) in sequence.iter().enumerate() {
                     check(stop)?;
-                    self.norm.apply(source, &mut normalized[i * c..(i + 1) * c])?;
+                    self.norm
+                        .apply(source, &mut normalized[i * c..(i + 1) * c])?;
                 }
                 self.qkv.apply_rows(&normalized, &mut qkv, stop)?;
                 if let Some(rope) = &rope {

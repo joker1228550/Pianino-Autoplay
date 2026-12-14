@@ -368,6 +368,7 @@ def reference_child(work, case_id, source):
 def native_diagnostics(path):
     """Read only validated stage timestamps/counters; stderr stays as evidence."""
     stages, segments = [], []
+    layers = {}
     previous = -1
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         if not line.startswith("{"):
@@ -380,6 +381,15 @@ def native_diagnostics(path):
             require(type(elapsed) is int and elapsed >= previous, "Invalid stage clock")
             previous = elapsed
             stages.append(row)
+        elif "layer_profile" in row:
+            name, elapsed, ok = row["layer_profile"], row.get("elapsed_us"), row.get("ok")
+            require(isinstance(name, str) and len(name) <= 64 and name.replace("_", "").isalnum()
+                    and type(elapsed) is int and elapsed >= 0 and type(ok) is bool,
+                    "Invalid layer profiling receipt")
+            entry = layers.setdefault(name, dict(calls=0, elapsed_us=0, failed=0))
+            entry["calls"] += 1
+            entry["elapsed_us"] += elapsed
+            entry["failed"] += not ok
         elif "segment_info" in row:
             require(row["segment_info"] == len(segments)+1, "Noncontiguous diagnostic receipts")
             segments.append(row)
@@ -388,6 +398,7 @@ def native_diagnostics(path):
         intervals.append(dict(stage=a["stage"], segment=a.get("segment"),
                               elapsed_ms=b["elapsed_ms"]-a["elapsed_ms"]))
     return dict(stages=stages, intervals=intervals, segment_receipts=segments,
+                layer_profiles=layers,
                 worker_cap=next((r.get("worker_cap") for r in stages
                                  if r["stage"] == "models_ready"), None))
 
@@ -397,7 +408,8 @@ def evaluate(work, host, source, compare_workers=False):
     require(read_json(evidence / "graph-verification.json")["passed"] is True,
             "Original graph gate not passed")
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", HF_HUB_OFFLINE="1",
-               OMP_NUM_THREADS="2", MKL_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2")
+               OMP_NUM_THREADS="2", MKL_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2",
+               PIANINO_DETTATO_LAYER_PROFILE="1")
     results = []
     for case in read_json(evidence / "corpus.json"):
         name = case["id"]
