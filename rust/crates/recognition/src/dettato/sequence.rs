@@ -438,12 +438,7 @@ impl Attention {
         self.apply_workers(x, parallel::workers(groups, cost), stop)
     }
 
-    fn apply_workers(
-        &self,
-        x: Grid,
-        workers: usize,
-        stop: &AtomicBool,
-    ) -> Result<Grid, String> {
+    fn apply_workers(&self, x: Grid, workers: usize, stop: &AtomicBool) -> Result<Grid, String> {
         self.apply_workers_panel(x, workers, attention_panel(), stop)
     }
 
@@ -575,9 +570,11 @@ impl Attention {
                     // Reuse normalization scratch for this output panel.
                     let projected = &mut normalized[..count * c];
                     self.output.apply_rows(joined, projected, stop)?;
-                    for (destination, out) in destinations.iter_mut().zip(projected.chunks_exact(c)) {
+                    for (destination, out) in destinations.iter_mut().zip(projected.chunks_exact(c))
+                    {
                         check(stop)?;
-                        for ((dst, &v), &gamma) in destination.iter_mut().zip(out).zip(&self.gamma) {
+                        for ((dst, &v), &gamma) in destination.iter_mut().zip(out).zip(&self.gamma)
+                        {
                             *dst += v * gamma;
                         }
                     }
