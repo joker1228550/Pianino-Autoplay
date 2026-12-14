@@ -248,6 +248,10 @@ pub struct Window {
 }
 
 impl Network {
+    pub fn channels(&self) -> usize {
+        self.channels
+    }
+
     /// Explicit config + structural index; the caller is responsible for
     /// asset identity (production must use assets::load before this).
     pub fn load(cfg: &Config, index: &Index<'_>, stop: &AtomicBool) -> Result<Self, String> {

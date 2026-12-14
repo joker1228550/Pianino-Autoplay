@@ -26,6 +26,7 @@ pub mod instruments;
 pub mod lane;
 pub mod network;
 mod nn;
+pub mod pitched;
 pub mod repair;
 mod repair_decode;
 mod repair_features;

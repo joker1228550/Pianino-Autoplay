@@ -130,9 +130,7 @@ fn window_clusters(
     }
     let embeddings: Vec<_> = w.embeddings.iter().map(|&v| unpack(v)).collect();
     let mut probs: Vec<_> = w.probabilities.iter().map(|&v| unpack(v)).collect();
-    if !embeddings.iter().all(|v| v.is_finite())
-        || !probs.iter().all(|v| (0.0..=1.).contains(v))
-    {
+    if !embeddings.iter().all(|v| v.is_finite()) || !probs.iter().all(|v| (0.0..=1.).contains(v)) {
         return Err(INVALID.into());
     }
     for row in probs.chunks_exact_mut(COUNT) {
@@ -145,8 +143,16 @@ fn window_clusters(
     // Upstream computes this distance in F32 on FP16 observations;
     // scipy's subsequent average-linkage arithmetic is F64.
     linkage(vec![1; n], cfg.tau, stop, |i, j| {
-        let de = 1. - dot32(&embeddings[i * e..(i + 1) * e], &embeddings[j * e..(j + 1) * e]);
-        let dp = 1. - dot32(&probs[i * COUNT..(i + 1) * COUNT], &probs[j * COUNT..(j + 1) * COUNT]);
+        let de = 1.
+            - dot32(
+                &embeddings[i * e..(i + 1) * e],
+                &embeddings[j * e..(j + 1) * e],
+            );
+        let dp = 1.
+            - dot32(
+                &probs[i * COUNT..(i + 1) * COUNT],
+                &probs[j * COUNT..(j + 1) * COUNT],
+            );
         f64::from((de + cfg.lam as f32 * dp).max(0.))
     })
 }
@@ -185,14 +191,19 @@ fn chain(
         for (i, a) in w.rows.clone().zip(local) {
             let g = global[a];
             owner[i] = g;
-            let weight = (1. - ((f64::from(rows[i].meta[0]) - w.origin) / pred.window_seconds - 0.5).abs() * 2.).clamp(0.05, 1.);
+            let weight = (1.
+                - ((f64::from(rows[i].meta[0]) - w.origin) / pred.window_seconds - 0.5).abs() * 2.)
+                .clamp(0.05, 1.);
             if weight > best[i] {
                 best[i] = weight;
                 track[i] = g;
             }
         }
     }
-    let mut labels = track.into_iter().collect::<Option<Vec<_>>>().ok_or("Grouper: отсутствует окно для ноты")?;
+    let mut labels = track
+        .into_iter()
+        .collect::<Option<Vec<_>>>()
+        .ok_or("Grouper: отсутствует окно для ноты")?;
     compact(&mut labels);
     Ok(labels)
 }
@@ -214,7 +225,10 @@ impl Centres {
     ) -> Result<Self, String> {
         let (_, e) = pred.dimensions();
         let count = labels.iter().max().map_or(0, |v| v + 1);
-        if count.checked_mul((e + COUNT) * 8 + 8).is_none_or(|n| n > CENTRE_BYTES) {
+        if count
+            .checked_mul((e + COUNT) * 8 + 8)
+            .is_none_or(|n| n > CENTRE_BYTES)
+        {
             return Err("Превышен лимит центров дорожек Grouper".into());
         }
         let mut c = Self {
@@ -240,7 +254,10 @@ impl Centres {
             for (a, &b) in c.emb[label * e..(label + 1) * e].iter_mut().zip(&ev) {
                 *a += b;
             }
-            for (a, b) in c.prob[label * COUNT..(label + 1) * COUNT].iter_mut().zip(pv) {
+            for (a, b) in c.prob[label * COUNT..(label + 1) * COUNT]
+                .iter_mut()
+                .zip(pv)
+            {
                 *a += b;
             }
         }
@@ -333,7 +350,12 @@ fn refine(
     for _ in 0..cfg.refine {
         check(stop)?;
         let mut centres = Centres::new(pred, labels, false, false, stop)?;
-        let big: Vec<_> = centres.sizes.iter().enumerate().filter_map(|(i, &s)| (s >= cfg.min_notes).then_some(i)).collect();
+        let big: Vec<_> = centres
+            .sizes
+            .iter()
+            .enumerate()
+            .filter_map(|(i, &s)| (s >= cfg.min_notes).then_some(i))
+            .collect();
         if big.len() < 2 {
             break;
         }
@@ -345,12 +367,19 @@ fn refine(
             }
             let mut pv = pred.probabilities[i].map(f64::from);
             unit(&mut pv);
-            *label = best_of(&big, |j| dot(&ev, centres.e(j)) + cfg.lam * dot(&pv, centres.p(j)));
+            *label = best_of(&big, |j| {
+                dot(&ev, centres.e(j)) + cfg.lam * dot(&pv, centres.p(j))
+            });
         }
         compact(labels);
     }
     let mut centres = Centres::new(pred, labels, false, false, stop)?;
-    let mut big: Vec<_> = centres.sizes.iter().enumerate().filter_map(|(i, &s)| (s >= cfg.min_notes).then_some(i)).collect();
+    let mut big: Vec<_> = centres
+        .sizes
+        .iter()
+        .enumerate()
+        .filter_map(|(i, &s)| (s >= cfg.min_notes).then_some(i))
+        .collect();
     if big.is_empty() {
         let all: Vec<_> = (0..centres.sizes.len()).collect();
         big.push(best_of(&all, |i| centres.sizes[i] as f64));
@@ -396,9 +425,14 @@ fn absorb(
             if share >= cfg.absorb_fraction {
                 break;
             }
-            let larger: Vec<_> = (0..centres.sizes.len()).filter(|&j| centres.sizes[j] > centres.sizes[i]).collect();
+            let larger: Vec<_> = (0..centres.sizes.len())
+                .filter(|&j| centres.sizes[j] > centres.sizes[i])
+                .collect();
             let limit = cfg.absorb * (1. - share / cfg.absorb_fraction);
-            if larger.iter().any(|&j| 1. - dot(centres.e(i), centres.e(j)) < limit) {
+            if larger
+                .iter()
+                .any(|&j| 1. - dot(centres.e(i), centres.e(j)) < limit)
+            {
                 target = Some((i, larger));
                 break;
             }
@@ -420,15 +454,13 @@ fn absorb(
     Ok(())
 }
 
-fn validate(
-    rows: &[Row],
-    pred: &SongPredictions,
-    stop: &AtomicBool,
-) -> Result<(), String> {
+fn validate(rows: &[Row], pred: &SongPredictions, stop: &AtomicBool) -> Result<(), String> {
     check(stop)?;
     let (d, e) = pred.dimensions();
     let n = rows.len();
-    if n > MAX_NOTES || !(1..=384).contains(&d) || !(1..=128).contains(&e)
+    if n > MAX_NOTES
+        || !(1..=384).contains(&d)
+        || !(1..=128).contains(&e)
         || pred.probabilities.len() != n
         || pred.embeddings.len() != n * e
         || pred.hidden.len() != n * d
@@ -449,7 +481,11 @@ fn validate(
             || !row.meta[4..].iter().all(|v| (0.0..=1.).contains(v))
             || !p.iter().all(|v| (0.0..=1.).contains(v))
             || (p.iter().sum::<f32>() - 1.).abs() > 1e-3
-            || !pred.embedding(i).ok_or(INVALID)?.iter().all(|v| v.is_finite())
+            || !pred
+                .embedding(i)
+                .ok_or(INVALID)?
+                .iter()
+                .all(|v| v.is_finite())
         {
             return Err(INVALID.into());
         }
@@ -506,7 +542,10 @@ pub fn render_tracks(
     let mut seen = vec![false; rows.len()];
     let mut order: Vec<_> = (0..named.len()).collect();
     order.sort_by_key(|&i| std::cmp::Reverse(named[i].1.len()));
-    let mut result = Decoded { tracks: Vec::with_capacity(named.len()), merged_duplicates: 0 };
+    let mut result = Decoded {
+        tracks: Vec::with_capacity(named.len()),
+        merged_duplicates: 0,
+    };
     for i in order {
         check(stop)?;
         let (instrument, ids) = &named[i];
@@ -523,8 +562,10 @@ pub fn render_tracks(
             }
             *used = true;
             let r = &rows[id].meta;
-            if !r.iter().all(|v| v.is_finite()) || r[1] <= r[0]
-                || !(0.0..=127.).contains(&r[2]) || r[2].fract() != 0.
+            if !r.iter().all(|v| v.is_finite())
+                || r[1] <= r[0]
+                || !(0.0..=127.).contains(&r[2])
+                || r[2].fract() != 0.
                 || !matches!(r[3], 0. | 1.)
                 || !r[4..6].iter().all(|v| (0.0..=1.).contains(v))
             {
@@ -550,7 +591,12 @@ pub fn render_tracks(
         });
         result.merged_duplicates += ids.len() - notes.len();
         notes.sort_by(|a, b| a[0].total_cmp(&b[0]));
-        result.tracks.push(Track { program, drum: false, name: Some(name.into()), notes });
+        result.tracks.push(Track {
+            program,
+            drum: false,
+            name: Some(name.into()),
+            notes,
+        });
     }
     if seen.iter().any(|v| !v) {
         return Err(INVALID.into());
@@ -572,8 +618,18 @@ pub fn decode(
     let mut existing = [None::<usize>; COUNT];
     for ids in groups {
         check(stop)?;
-        let label = label_track(model, rows, pred, &ids, cfg.alpha, cfg.expected_credit, stop)?;
-        if cfg.merge && let Some(i) = existing[label.index] {
+        let label = label_track(
+            model,
+            rows,
+            pred,
+            &ids,
+            cfg.alpha,
+            cfg.expected_credit,
+            stop,
+        )?;
+        if cfg.merge
+            && let Some(i) = existing[label.index]
+        {
             named[i].1.extend(ids);
         } else {
             existing[label.index] = Some(named.len());

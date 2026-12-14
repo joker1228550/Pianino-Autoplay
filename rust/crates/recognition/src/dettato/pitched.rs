@@ -1,0 +1,280 @@
+//! Explicit native pitched-stage composition for Dettato 2.0.1.
+//! The input must already be retuned 16 kHz mono. Audio decoding,
+//! resampling, drums and durable worker activation are separate gates.
+//! No fallback to Basic Pitch or inferred model parameters.
+use super::{
+    INVALID, Track, assets, check, evidence,
+    grouper::{self, Audio, Row},
+    grouper_decode, grouper_model,
+    network::{self, Network},
+    repair, repair_model, spectral, taps,
+    transcriber::{self, Candidate, Frame, Maps},
+};
+use std::{path::Path, sync::atomic::AtomicBool};
+
+const ROW_BYTES: usize = 256 * 1024 * 1024;
+const MAX_NOTES: usize = 200_000;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stage {
+    Transcriber,
+    Evidence,
+    Grouper,
+    Complete,
+}
+
+pub struct ResultFragment {
+    /// Times are restored to the original fragment's local seconds.
+    pub tracks: Vec<Track>,
+    pub transcribed: usize,
+    pub repaired: usize,
+    pub inserted: usize,
+    pub dropped: usize,
+    pub merged_duplicates: usize,
+}
+
+pub struct Pitched {
+    network: Network,
+    thresholds: transcriber::Thresholds,
+    repairer: repair_model::Model,
+    repair_thresholds: repair::Thresholds,
+    grouper: grouper_model::Model,
+    grouping: grouper::Config,
+    decoding: grouper_decode::Config,
+}
+
+fn report(
+    stage: Stage,
+    stop: &AtomicBool,
+    callback: &mut impl FnMut(Stage),
+) -> Result<(), String> {
+    check(stop)?;
+    callback(stage);
+    check(stop)
+}
+
+fn rows(
+    maps: &[Frame],
+    hidden: &taps::Tap,
+    stem: &taps::Tap,
+    repaired: &[repair::Repaired],
+    candidates: &[Candidate],
+    stop: &AtomicBool,
+) -> Result<Vec<Row>, String> {
+    check(stop)?;
+    if repaired.len() > MAX_NOTES
+        || repaired
+            .len()
+            .checked_mul(std::mem::size_of::<Row>())
+            .is_none_or(|n| n > ROW_BYTES)
+    {
+        return Err("Превышен лимит признаков нот Grouper".into());
+    }
+    let mut out = Vec::new();
+    out.try_reserve_exact(repaired.len())
+        .map_err(|_| "Недостаточно памяти для Grouper")?;
+    grouper::gather(maps, hidden, stem, repaired, candidates, stop, |r| {
+        out.push(r);
+        Ok(())
+    })?;
+    if out.len() != repaired.len() {
+        return Err(INVALID.into());
+    }
+    check(stop)?;
+    Ok(out)
+}
+
+impl Pitched {
+    /// Accept only the exact four local model pairs. Construct all
+    /// three pitched graphs; verify the drums container, not its graph.
+    /// Nothing is downloaded, activated or written.
+    pub fn open(root: &Path, stop: &AtomicBool) -> Result<Self, String> {
+        check(stop)?;
+        let pairs = assets::load(root, stop)?;
+        let pair = |id: &str| pairs.iter().find(|p| p.id == id).ok_or(INVALID);
+        let trans = pair("dettato")?;
+        let cfg = network::Config::from_json(&trans.config)?;
+        let network = Network::load(&cfg, &trans.tensors(stop)?, stop)?;
+        if network.channels() != evidence::CHANNELS {
+            return Err(INVALID.into());
+        }
+        let thresholds = transcriber::Thresholds::from_json(&trans.config)?;
+
+        let ev = pair("dettato-evidence")?;
+        let cfg = repair_model::Config::from_json(&ev.config)?;
+        let repairer = repair_model::Model::load(&cfg, &ev.tensors(stop)?, stop)?;
+        let repair_thresholds = repair::Thresholds::from_json(&ev.config)?;
+
+        let group = pair("dettato-grouper")?;
+        let cfg = grouper_model::Config::from_json(&group.config)?;
+        let grouper = grouper_model::Model::load(&cfg, &group.tensors(stop)?, stop)?;
+        let grouping = grouper::Config::from_json(&group.config)?;
+        let decoding = grouper_decode::Config::from_json(&group.config)?;
+        pair("dettato-drums")?.tensors(stop)?;
+        check(stop)?;
+        Ok(Self {
+            network,
+            thresholds,
+            repairer,
+            repair_thresholds,
+            grouper,
+            grouping,
+            decoding,
+        })
+    }
+
+    /// Evaluate LaneNet once per padded window; the all-stride hidden
+    /// buffer is consumed by Evidence, the alternate buffers by Grouper.
+    /// No partial tracks are returned if a required stage fails.
+    pub fn run_retuned(
+        &self,
+        pcm: &[f32],
+        ratio: f64,
+        stop: &AtomicBool,
+        mut progress: impl FnMut(Stage),
+    ) -> Result<ResultFragment, String> {
+        spectral::validate_pcm(pcm, 1, stop)?;
+        if !(0.9..=1.1).contains(&ratio) {
+            return Err(INVALID.into());
+        }
+        report(Stage::Transcriber, stop, &mut progress)?;
+        let (maps, taps) = self.network.maps_with_taps(pcm, stop)?;
+        let Maps { all, alternate } = maps;
+        let taps::Averaged {
+            hidden,
+            alternate_hidden,
+            alternate_stem,
+        } = taps;
+        let notes = transcriber::candidates(&all, &self.thresholds, stop)?;
+        if notes.len() > MAX_NOTES {
+            return Err(INVALID.into());
+        }
+        let transcribed = notes.len();
+
+        report(Stage::Evidence, stop, &mut progress)?;
+        let repaired = self.repairer.repair(
+            &all,
+            &hidden,
+            &notes,
+            self.repair_thresholds,
+            stop,
+        )?;
+        drop(all);
+        drop(hidden);
+        drop(notes);
+        let inserted = repaired.iter().filter(|n| n.source.is_none()).count();
+        let kept = repaired.len().checked_sub(inserted).ok_or(INVALID)?;
+        let dropped = transcribed.checked_sub(kept).ok_or(INVALID)?;
+        let repaired_count = repaired.len();
+        if repaired.is_empty() {
+            report(Stage::Complete, stop, &mut progress)?;
+            return Ok(ResultFragment {
+                tracks: Vec::new(),
+                transcribed,
+                repaired: 0,
+                inserted,
+                dropped,
+                merged_duplicates: 0,
+            });
+        }
+
+        report(Stage::Grouper, stop, &mut progress)?;
+        let own = transcriber::candidates(&alternate, &self.thresholds, stop)?;
+        let rows = rows(
+            &alternate,
+            &alternate_hidden,
+            &alternate_stem,
+            &repaired,
+            &own,
+            stop,
+        )?;
+        // Do not hold transcriber feature maps throughout the next
+        // neural network's expensive audio and note attention pass.
+        drop(alternate);
+        drop(alternate_hidden);
+        drop(alternate_stem);
+        drop(repaired);
+        drop(own);
+        let audio = Audio::new(pcm, stop)?;
+        let predictions = self.grouper.predict_song(&audio, &rows, self.grouping, stop)?;
+        let decoded = grouper_decode::decode(
+            &self.grouper,
+            &rows,
+            &predictions,
+            self.decoding,
+            ratio,
+            stop,
+        )?;
+        report(Stage::Complete, stop, &mut progress)?;
+        Ok(ResultFragment {
+            tracks: decoded.tracks,
+            transcribed,
+            repaired: repaired_count,
+            inserted,
+            dropped,
+            merged_duplicates: decoded.merged_duplicates,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::Ordering;
+
+    #[test]
+    fn pinned_open_fails_without_assets_and_cancelled_progress_stops() {
+        let stop = AtomicBool::new(false);
+        assert!(Pitched::open(Path::new(env!("CARGO_MANIFEST_DIR")), &stop).is_err());
+        let mut visited = Vec::new();
+        let result = report(Stage::Transcriber, &stop, &mut |s| {
+            visited.push(s);
+            stop.store(true, Ordering::Release);
+        });
+        assert_eq!(result.unwrap_err(), crate::CANCELLED);
+        assert_eq!(visited, [Stage::Transcriber]);
+        assert_eq!(
+            report(Stage::Evidence, &stop, &mut |_| unreachable!()).unwrap_err(),
+            crate::CANCELLED
+        );
+    }
+
+    #[test]
+    fn alternate_voice_and_source_order_survive_stage_handoff() {
+        let stop = AtomicBool::new(false);
+        let maps = vec![[[0.5; 88]; 6]; 20];
+        let hidden = taps::Tap::from_values(20, evidence::CHANNELS, |_, _, _| 1.).unwrap();
+        let stem = taps::Tap::from_values(20, evidence::CHANNELS, |_, _, _| 2.).unwrap();
+        let repaired = [
+            repair::Repaired {
+                on: 0.15,
+                off: 0.3,
+                pitch: 60,
+                score: 0.9,
+                source: Some(1),
+            },
+            repair::Repaired {
+                on: 0.05,
+                off: 0.2,
+                pitch: 72,
+                score: 0.7,
+                source: None,
+            },
+        ];
+        let own = [Candidate {
+            start: 0.15,
+            end: 0.3,
+            pitch: 60,
+            confidence: 0.8,
+            slot: 2,
+        }];
+        let output = rows(&maps, &hidden, &stem, &repaired, &own, &stop).unwrap();
+        assert_eq!(output.iter().map(|r| r.source).collect::<Vec<_>>(), [1, 0]);
+        assert_eq!(output[0].meta[3], 0.);
+        assert_eq!(output[1].meta[3], 1.);
+        assert_eq!(output[1].quantized[2][0], 127);
+        assert!(rows(&maps[..19], &hidden, &stem, &repaired, &own, &stop).is_err());
+        stop.store(true, Ordering::Release);
+        assert!(rows(&maps, &hidden, &stem, &repaired, &own, &stop).is_err());
+    }
+}

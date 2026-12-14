@@ -101,9 +101,15 @@ pub(super) fn linkage(
         let previous = chain.len().checked_sub(2).map(|k| chain[k]);
         // Prefer the predecessor on ties so equal distances never
         // create a chain cycle. Otherwise choose the first live index.
-        let mut nearest = previous.or_else(|| {
-            active.iter().enumerate().find(|&(j, v)| *v && j != i).map(|(j, _)| j)
-        }).ok_or(INVALID)?;
+        let mut nearest = previous
+            .or_else(|| {
+                active
+                    .iter()
+                    .enumerate()
+                    .find(|&(j, v)| *v && j != i)
+                    .map(|(j, _)| j)
+            })
+            .ok_or(INVALID)?;
         for (j, &alive) in active.iter().enumerate() {
             if alive && j != i && distances.get(i, j) < distances.get(i, nearest) {
                 nearest = j;
@@ -122,7 +128,8 @@ pub(super) fn linkage(
             for (j, &alive) in active.iter().enumerate() {
                 if alive && j != a && j != b {
                     let d = (distances.get(a, j) * weights[a] as f64
-                        + distances.get(b, j) * weights[b] as f64) / weight as f64;
+                        + distances.get(b, j) * weights[b] as f64)
+                        / weight as f64;
                     distances.set(a, j, d);
                 }
             }
@@ -261,7 +268,10 @@ pub(super) fn overlap(
     }
     let mut components = BTreeMap::<usize, Vec<(usize, usize, u32)>>::new();
     for ((a, b), weight) in counts {
-        components.entry(root(&parent, a)).or_default().push((a, b, weight));
+        components
+            .entry(root(&parent, a))
+            .or_default()
+            .push((a, b, weight));
     }
     let mut result = vec![None; count];
     for edges in components.into_values() {
@@ -273,7 +283,11 @@ pub(super) fn overlap(
         right.sort_unstable();
         right.dedup();
         let transpose = left.len() > right.len();
-        let (rows, cols) = if transpose { (right.len(), left.len()) } else { (left.len(), right.len()) };
+        let (rows, cols) = if transpose {
+            (right.len(), left.len())
+        } else {
+            (left.len(), right.len())
+        };
         let mut matrix = vec![0u32; rows * cols];
         for (a, b, weight) in edges {
             let a = left.binary_search(&a).unwrap();
@@ -281,7 +295,10 @@ pub(super) fn overlap(
             let (i, j) = if transpose { (b, a) } else { (a, b) };
             matrix[i * cols + j] = weight;
         }
-        for (i, j) in assignment(&matrix, rows, cols, stop)?.into_iter().enumerate() {
+        for (i, j) in assignment(&matrix, rows, cols, stop)?
+            .into_iter()
+            .enumerate()
+        {
             if matrix[i * cols + j] != 0 {
                 let (a, b) = if transpose { (j, i) } else { (i, j) };
                 result[left[a]] = Some(right[b]);
@@ -299,21 +316,19 @@ mod tests {
     #[test]
     fn linkage_is_weighted_and_does_not_use_single_linkage() {
         let stop = AtomicBool::new(false);
-        let labels = linkage(vec![1, 1, 1], 0.2, &stop, |i, j| {
-            match (i, j) {
-                (1, 0) => 0.1,
-                (2, 1) => 0.15,
-                _ => 0.6,
-            }
-        }).unwrap();
+        let labels = linkage(vec![1, 1, 1], 0.2, &stop, |i, j| match (i, j) {
+            (1, 0) => 0.1,
+            (2, 1) => 0.15,
+            _ => 0.6,
+        })
+        .unwrap();
         assert_eq!(labels, [0, 0, 1]);
-        let weighted = linkage(vec![9, 1, 1], 0.22, &stop, |i, j| {
-            match (i, j) {
-                (1, 0) => 0.1,
-                (2, 1) => 0.6,
-                _ => 0.15,
-            }
-        }).unwrap();
+        let weighted = linkage(vec![9, 1, 1], 0.22, &stop, |i, j| match (i, j) {
+            (1, 0) => 0.1,
+            (2, 1) => 0.6,
+            _ => 0.15,
+        })
+        .unwrap();
         assert_eq!(weighted, [0, 0, 0]);
     }
 
@@ -326,9 +341,18 @@ mod tests {
         old.extend([Some(20); 8]);
         old.extend([Some(10); 8]);
         // [[9,8],[8,0]]: maximum 16, not greedy 9.
-        assert_eq!(overlap(3, &local, &old, &stop).unwrap(), [Some(20), Some(10), None]);
-        assert_eq!(overlap(3, &[0, 1, 2, 2], &[Some(7); 4], &stop).unwrap(), [None, None, Some(7)]);
-        assert_eq!(overlap(1, &[0, 0, 0], &[Some(7), Some(8), Some(8)], &stop).unwrap(), [Some(8)]);
+        assert_eq!(
+            overlap(3, &local, &old, &stop).unwrap(),
+            [Some(20), Some(10), None]
+        );
+        assert_eq!(
+            overlap(3, &[0, 1, 2, 2], &[Some(7); 4], &stop).unwrap(),
+            [None, None, Some(7)]
+        );
+        assert_eq!(
+            overlap(1, &[0, 0, 0], &[Some(7), Some(8), Some(8)], &stop).unwrap(),
+            [Some(8)]
+        );
         stop.store(true, std::sync::atomic::Ordering::Release);
         assert!(overlap(1, &[0], &[None], &stop).is_err());
     }
