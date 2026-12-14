@@ -5,6 +5,7 @@ use std::{
     f64::consts::PI,
     fs::{self, File},
     io::{Read, Seek, SeekFrom},
+    ops::Range,
     path::Path,
     sync::atomic::{AtomicBool, Ordering},
 };
@@ -36,6 +37,10 @@ struct Format {
 
 impl Format {
     fn parse(bytes: &[u8]) -> Result<Self, String> {
+        Self::parse_kind(bytes, false)
+    }
+
+    fn parse_kind(bytes: &[u8], native: bool) -> Result<Self, String> {
         if !matches!(bytes.len(), 16 | 18 | 40) {
             return Err(FORMAT.into());
         }
@@ -43,8 +48,17 @@ impl Format {
         let channels = usize::from(word(2));
         let rate = u32::from_le_bytes(bytes[4..8].try_into().unwrap()) as usize;
         let bytes_per_second = u32::from_le_bytes(bytes[8..12].try_into().unwrap()) as usize;
-        if !(1..=2).contains(&channels) || !matches!(rate, 22_050 | 44_100) {
-            return Err(FORMAT.into());
+        let rate_ok = if native {
+            (8000..=192_000).contains(&rate)
+        } else {
+            matches!(rate, 22_050 | 44_100)
+        };
+        if !(1..=2).contains(&channels) || !rate_ok {
+            return Err(if native {
+                "Нужен WAV PCM16 или float32, моно или стерео, 8–192 кГц".into()
+            } else {
+                FORMAT.into()
+            });
         }
         let tag = match (word(0), bytes.len()) {
             (0xfffe, 40) => {
@@ -135,6 +149,15 @@ fn directory(
     size: u64,
     cancel: &AtomicBool,
 ) -> Result<(Format, usize), String> {
+    directory_kind(input, size, false, cancel)
+}
+
+fn directory_kind(
+    input: &mut (impl Read + Seek),
+    size: u64,
+    native: bool,
+    cancel: &AtomicBool,
+) -> Result<(Format, usize), String> {
     check(cancel)?;
     if size > LIMIT {
         return Err("Размер WAV превышает 512 МиБ".into());
@@ -174,7 +197,11 @@ fn directory(
                 let mut bytes = [0; 40];
                 let buf = &mut bytes[..length as usize];
                 input.read_exact(buf).map_err(|_| READ)?;
-                format = Some(Format::parse(buf)?);
+                format = Some(if native {
+                    Format::parse_kind(buf, true)?
+                } else {
+                    Format::parse(buf)?
+                });
             }
             b"data" => {
                 if data.is_some() || format.is_none() {
@@ -349,6 +376,83 @@ pub fn read_wav(path: &Path, cancel: &AtomicBool) -> Result<Vec<f32>, String> {
     Ok(result)
 }
 
+/** Original-rate, seekable WAV reader for the segmented Dettato path.
+ * The Basic Pitch decoder and its exact legacy resampler are unchanged.
+ * File length and modification time are checked across reads; this is
+ * not a cryptographic snapshot or a durable checkpoint identity.
+ */
+pub struct SourceWav {
+    input: File,
+    format: Format,
+    frames: usize,
+    start: u64,
+    size: u64,
+    modified: std::time::SystemTime,
+}
+
+impl SourceWav {
+    pub fn open(path: &Path, stop: &AtomicBool) -> Result<Self, String> {
+        check(stop)?;
+        if !fs::metadata(path).map_err(|_| READ)?.is_file() {
+            return Err("Выберите обычный файл WAV".into());
+        }
+        let mut input = File::open(path).map_err(|_| READ)?;
+        let info = input.metadata().map_err(|_| READ)?;
+        if !info.is_file() {
+            return Err(READ.into());
+        }
+        let size = info.len();
+        let modified = info.modified().map_err(|_| READ)?;
+        let (format, frames) = directory_kind(&mut input, size, true, stop)?;
+        let start = input.stream_position().map_err(|_| READ)?;
+        let result = Self { input, format, frames, start, size, modified };
+        result.unchanged()?;
+        Ok(result)
+    }
+
+    pub fn rate(&self) -> u32 {
+        self.format.rate as u32
+    }
+
+    pub fn frames(&self) -> usize {
+        self.frames
+    }
+
+    fn unchanged(&self) -> Result<(), String> {
+        let info = self.input.metadata().map_err(|_| READ)?;
+        if info.len() != self.size || info.modified().map_err(|_| READ)? != self.modified {
+            return Err("WAV изменился во время чтения".into());
+        }
+        Ok(())
+    }
+
+    /// Read real source frames only, with no extra padding, automatic
+    /// gain or downsampling. The caller supplies overlapping ranges.
+    pub fn read_range(&mut self, range: Range<usize>, stop: &AtomicBool) -> Result<Vec<f32>, String> {
+        check(stop)?;
+        self.unchanged()?;
+        if range.start >= range.end
+            || range.end > self.frames
+            || range.len() > 25 * self.format.rate
+        {
+            return Err(INVALID.into());
+        }
+        let offset = self.start + (range.start * self.format.stride()) as u64;
+        self.input.seek(SeekFrom::Start(offset)).map_err(|_| READ)?;
+        let mut pcm = Vec::new();
+        pcm.try_reserve_exact(range.len()).map_err(|_| "Недостаточно памяти для WAV")?;
+        pcm.resize(range.len(), 0.);
+        let mut buffer = vec![0; BLOCK * self.format.stride()];
+        for dst in pcm.chunks_mut(BLOCK) {
+            check(stop)?;
+            self.format.block(&mut self.input, &mut buffer, dst)?;
+        }
+        self.unchanged()?;
+        check(stop)?;
+        Ok(pcm)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -469,6 +573,36 @@ mod tests {
         ]))
         .unwrap();
         assert!(out.iter().all(|v| (v - 0.125).abs() < 1e-7));
+    }
+
+    #[test]
+    fn source_reader_keeps_native_rate_and_reads_exact_overlapping_ranges() {
+        let data = [1f32, -1., 0.5, 0., -0.75, -0.25, 1., 0.5]
+            .into_iter()
+            .flat_map(f32::to_le_bytes)
+            .collect::<Vec<_>>();
+        let bytes = riff(&[
+            chunk(b"fmt ", &fmt(3, 2, 48000)),
+            chunk(b"data", &data),
+            chunk(b"JUNK", b"tail"),
+        ]);
+        let stop = AtomicBool::new(false);
+        assert!(read_wav_bytes(&bytes, &stop).is_err());
+        let path = std::env::temp_dir().join(format!(
+            "pianino-native-wave-{}-{}.wav",
+            std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        fs::write(&path, &bytes).unwrap();
+        let mut source = SourceWav::open(&path, &stop).unwrap();
+        assert_eq!((source.rate(), source.frames()), (48000, 4));
+        assert_eq!(source.read_range(0..3, &stop).unwrap(), [0., 0.25, -0.5]);
+        assert_eq!(source.read_range(1..4, &stop).unwrap(), [0.25, -0.5, 0.75]);
+        assert!(source.read_range(0..5, &stop).is_err());
+        stop.store(true, Ordering::Release);
+        assert_eq!(source.read_range(0..1, &stop).unwrap_err(), CANCELLED);
+        drop(source);
+        fs::remove_file(path).unwrap();
     }
 
     #[test]

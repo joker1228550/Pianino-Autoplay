@@ -99,3 +99,25 @@ fn dettato_graph_check_is_read_only_and_fails_closed_without_pinned_models() {
         assert_eq!(fs::read_dir(&tmp.0).unwrap().count(), 1);
     }
 }
+
+#[test]
+fn experimental_dettato_host_is_explicit_and_never_overwrites_on_failure() {
+    let tmp = Tmp::new("dettato-native");
+    let output = tmp.0.join("out.mid");
+    let flag = tmp.0.join("cancel");
+    let input = tmp.0.join("source.wav");
+    fs::write(&input, b"not a WAV").unwrap();
+    let mut cmd = Command::new(HOST);
+    cmd.arg("--dettato-native").arg(&tmp.0).arg(&input).arg(&output)
+        .arg("--cancel-file").arg(&flag);
+    fs::write(&flag, []).unwrap();
+    assert_eq!(cmd.output().unwrap().status.code(), Some(130));
+    fs::remove_file(&flag).unwrap();
+    assert_eq!(cmd.output().unwrap().status.code(), Some(1));
+    assert!(!output.exists());
+    assert!(!tmp.0.join("out.mid.partial").exists());
+    fs::write(&output, b"user bytes").unwrap();
+    assert_eq!(cmd.output().unwrap().status.code(), Some(1));
+    assert_eq!(fs::read(&output).unwrap(), b"user bytes");
+    assert_eq!(fs::read(&input).unwrap(), b"not a WAV");
+}

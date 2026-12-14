@@ -15,6 +15,7 @@ pub mod assets;
 pub mod drum_features;
 pub mod drum_model;
 pub mod drums;
+pub mod engine;
 pub mod evidence;
 pub mod frontend;
 pub mod grouper;
@@ -43,7 +44,9 @@ pub mod transcriber;
 pub mod tuning;
 
 pub const RATE: usize = 44_100;
+#[cfg(test)]
 const OWNED: usize = 16 * RATE;
+#[cfg(test)]
 const CONTEXT: usize = 4 * RATE;
 const LIMIT: usize = 200_000;
 const INVALID: &str = "Некорректные данные Dettato";
@@ -56,16 +59,24 @@ pub struct Chunk {
 }
 
 pub fn chunks(samples: usize) -> Result<Vec<Chunk>, String> {
-    if !(1..=1800 * RATE).contains(&samples) {
+    chunks_at_rate(samples, RATE)
+}
+
+/// Keep ownership on the actual source sample clock, including rates
+/// which do not divide 44.1 kHz. Do not resample a complete file first.
+pub fn chunks_at_rate(samples: usize, rate: usize) -> Result<Vec<Chunk>, String> {
+    if !(8000..=192_000).contains(&rate) || !(1..=1800 * rate).contains(&samples) {
         return Err("Нужна непустая запись длительностью до 30 минут".into());
     }
+    let owned = 16 * rate;
+    let context = 4 * rate;
     Ok((0..samples)
-        .step_by(OWNED)
+        .step_by(owned)
         .map(|start| {
-            let end = (start + OWNED).min(samples);
+            let end = (start + owned).min(samples);
             Chunk {
                 core: start..end,
-                context: start.saturating_sub(CONTEXT)..(end + CONTEXT).min(samples),
+                context: start.saturating_sub(context)..(end + context).min(samples),
             }
         })
         .collect())
@@ -136,10 +147,20 @@ type Key = (u8, bool, u8);
 pub fn stitch(
     samples: usize,
     cancel: &AtomicBool,
+    tracks: impl FnMut(&Chunk) -> Result<Vec<Track>, String>,
+) -> Result<Stitched, String> {
+    stitch_at_rate(samples, RATE, cancel, tracks)
+}
+
+pub fn stitch_at_rate(
+    samples: usize,
+    rate: usize,
+    cancel: &AtomicBool,
     mut tracks: impl FnMut(&Chunk) -> Result<Vec<Track>, String>,
 ) -> Result<Stitched, String> {
     check(cancel)?;
-    let time = |s: usize| s as f64 / RATE as f64;
+    let chunks = chunks_at_rate(samples, rate)?;
+    let time = |s: usize| s as f64 / rate as f64;
     let mut song = Stitched {
         notes: Vec::new(),
         duration: time(samples),
@@ -147,7 +168,7 @@ pub fn stitch(
         continuations: 0,
     };
     let mut previous: BTreeMap<Key, Vec<usize>> = BTreeMap::new();
-    for chunk in chunks(samples)? {
+    for chunk in chunks {
         check(cancel)?;
         let start = time(chunk.core.start);
         let end = time(chunk.core.end);

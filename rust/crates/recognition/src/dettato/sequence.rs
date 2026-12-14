@@ -12,6 +12,8 @@ use std::sync::atomic::AtomicBool;
 
 const MAX_CHANNELS: usize = 1024;
 const MAX_PROJECTION: usize = 3072;
+const MAX_LINEAR_INPUT: usize = 4096;
+const MAX_LINEAR_WEIGHTS: usize = MAX_PROJECTION * MAX_PROJECTION;
 const MAX_SEQUENCE: usize = 400;
 
 fn width(c: usize) -> Result<(), String> {
@@ -48,7 +50,10 @@ impl Linear {
         stop: &AtomicBool,
     ) -> Result<Self, String> {
         check(stop)?;
-        if !(1..=MAX_PROJECTION).contains(&input) || !(1..=MAX_PROJECTION).contains(&output) {
+        if !(1..=MAX_LINEAR_INPUT).contains(&input)
+            || !(1..=MAX_PROJECTION).contains(&output)
+            || input * output > MAX_LINEAR_WEIGHTS
+        {
             return Err(INVALID.into());
         }
         Ok(Self {
@@ -67,7 +72,10 @@ impl Linear {
         stop: &AtomicBool,
     ) -> Result<Self, String> {
         let [input, output] = shape;
-        if !(1..=MAX_PROJECTION).contains(&input) || !(1..=MAX_PROJECTION).contains(&output) {
+        if !(1..=MAX_LINEAR_INPUT).contains(&input)
+            || !(1..=MAX_PROJECTION).contains(&output)
+            || input * output > MAX_LINEAR_WEIGHTS
+        {
             return Err(INVALID.into());
         }
         Ok(Self {

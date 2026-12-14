@@ -15,6 +15,7 @@ use std::{
 };
 
 const USAGE: &str = "pianino-recognize --basic-pitch MODEL.onnx INPUT.wav NEW.mid [--cancel-file FLAG]\n\
+     pianino-recognize --dettato-native MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-check-models MODELS\n\
      pianino-recognize --dettato-check-graph MODELS";
 const BUSY: &str = "Файл уже существует или недоступен. Выберите другое имя MIDI";
@@ -83,6 +84,44 @@ fn task(model: &Path, input: &Path, output: &Path, stop: &AtomicBool) -> Result<
     );
     Ok(0)
 }
+fn dettato_task(model: &Path, input: &Path, output: &Path, stop: &AtomicBool) -> Result<u8, String> {
+    cancelled(stop)?;
+    let mut source = audio::SourceWav::open(input, stop)?;
+    let engine = dettato::engine::Engine::open(model, stop)?;
+    let result = engine.run_wav(&mut source, stop, |p| {
+        use dettato::engine::Stage;
+        let stage = match p.stage {
+            Stage::Read => "read",
+            Stage::Transcriber => "transcriber",
+            Stage::Evidence => "evidence",
+            Stage::Grouper => "grouper",
+            Stage::Drums => "drums",
+            Stage::ChunkComplete => "chunk_complete",
+        };
+        eprintln!(r#"{{"stage":"{stage}","segment":{},"total":{}}}"#, p.segment, p.total);
+    })?;
+    if let Some(warning) = result.drum_warning {
+        eprintln!("{warning}");
+    }
+    let Some(midi) = result.song.midi()? else {
+        println!(r#"{{"status":"no_notes","engine":"dettato-native","notes":0}}"#);
+        return Ok(3);
+    };
+    // Preserve the complete instrument/port SMF; the existing writer
+    // may provide a separate piano projection for Studio later.
+    if midi.transcription.get(..4) != Some(b"MThd")
+        || midi.transcription.get(8..10) != Some(&[0, 1])
+    {
+        return Err("Ошибка проверки результата MIDI Dettato".into());
+    }
+    publish(output, &midi.transcription, stop)?;
+    println!(
+        r#"{{"status":"completed","engine":"dettato-native","source_rate":{},"segments":{},"notes":{}}}"#,
+        result.source_rate, result.segments.len(), result.song.notes.len()
+    );
+    Ok(0)
+}
+
 fn run() -> Result<u8, String> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     if let [command, root] = args.as_slice()
@@ -127,11 +166,16 @@ fn run() -> Result<u8, String> {
         }
         return Ok(0);
     }
-    if !(args.len() == 4 || args.len() == 6 && args[4] == "--cancel-file")
-        || args[0] != "--basic-pitch"
-    {
+    if !(args.len() == 4 || args.len() == 6 && args[4] == "--cancel-file") {
         return Err(USAGE.into());
     }
+    let run_task = if args[0] == "--basic-pitch" {
+        task as fn(&Path, &Path, &Path, &AtomicBool) -> Result<u8, String>
+    } else if args[0] == "--dettato-native" {
+        dettato_task
+    } else {
+        return Err(USAGE.into());
+    };
     let (model, input, output) = (
         Path::new(&args[1]),
         Path::new(&args[2]),
@@ -146,7 +190,7 @@ fn run() -> Result<u8, String> {
     }
     let stop = AtomicBool::new(false);
     let Some(flag) = args.get(5).map(PathBuf::from) else {
-        return task(model, input, output, &stop);
+        return run_task(model, input, output, &stop);
     };
     if flag.try_exists().unwrap_or(true) {
         return Err(CANCELLED.into());
@@ -164,7 +208,7 @@ fn run() -> Result<u8, String> {
                 }
             }
         });
-        let result = task(model, input, output, &stop);
+        let result = run_task(model, input, output, &stop);
         let _ = finish.send(());
         result
     })

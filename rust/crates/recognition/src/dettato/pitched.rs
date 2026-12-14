@@ -87,6 +87,11 @@ impl Pitched {
     pub fn open(root: &Path, stop: &AtomicBool) -> Result<Self, String> {
         check(stop)?;
         let pairs = assets::load(root, stop)?;
+        Self::from_pairs(&pairs, stop)
+    }
+
+    pub(super) fn from_pairs(pairs: &[assets::Pair], stop: &AtomicBool) -> Result<Self, String> {
+        check(stop)?;
         let pair = |id: &str| pairs.iter().find(|p| p.id == id).ok_or(INVALID);
         let trans = pair("dettato")?;
         let cfg = network::Config::from_json(&trans.config)?;
