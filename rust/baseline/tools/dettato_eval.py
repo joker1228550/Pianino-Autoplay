@@ -620,8 +620,10 @@ def native_diagnostics(path):
                     "CPU selection differs from measured decision")
         else:
             require(wide is None and split is None, "Unexpected forced/debug calibration")
+    batch = ready.get("gru_batch")
+    require(batch is None or type(batch) is int and batch in (1, 4), "Invalid GRU panel receipt")
     return dict(stages=stages, intervals=intervals, segment_receipts=segments,
-                layer_profiles=layers, worker_cap=ready.get("worker_cap"),
+                layer_profiles=layers, worker_cap=ready.get("worker_cap"), gru_batch=batch,
                 dense_kernel=kernel, kernel_mode=mode,
                 wide_median_ns=wide, split_median_ns=split)
 
@@ -952,7 +954,45 @@ def compare_acoustic_study(work, case, baseline, baseline_midi, trace_lines):
     return result
 
 
-def evaluate(work, host, source, compare_workers=False, compare_kernel=False, compare_acoustic=False):
+def gru_profile(diagnostics):
+    rows = [v for k, v in diagnostics["layer_profiles"].items()
+            if re.fullmatch(r"layer_[0-9]+_gru", k)]
+    require(rows and all(v["failed"] == 0 and v["calls"] > 0 for v in rows),
+            "Missing or failed original-weight recurrent-layer timings")
+    return dict(calls=sum(v["calls"] for v in rows), elapsed_us=sum(v["elapsed_us"] for v in rows))
+
+
+def compare_gru_panels(work, host, case, env, midi, nr, stdout, diagnostics):
+    evidence = work / "evidence"
+    name = case["id"]
+    serial_midi = evidence / (name + ".gru-single.mid")
+    require(diagnostics["gru_batch"] == 4 and diagnostics["dense_kernel"] in ("wide", "split"),
+            "Missing batched baseline receipt")
+    sr, single_stdout = measured(
+        [host, "--dettato-native", work / "models", work / "corpus" / case["file"], serial_midi],
+        evidence, name + ".gru-single", 900,
+        dict(env, PIANINO_DETTATO_GRU_BATCH="1",
+             PIANINO_DETTATO_DENSE_KERNEL=diagnostics["dense_kernel"]))
+    single = native_diagnostics(evidence / (name + ".gru-single.stderr.txt"))
+    equal = (sr["exit_code"] == nr["exit_code"]
+             and single_stdout.strip() == stdout.strip()
+             and (digest(midi) == digest(serial_midi) if midi.is_file() and serial_midi.is_file()
+                  else not midi.exists() and not serial_midi.exists())
+             and single["worker_cap"] == diagnostics["worker_cap"]
+             and single["dense_kernel"] == diagnostics["dense_kernel"]
+             and single["gru_batch"] == 1
+             and single["segment_receipts"] == diagnostics["segment_receipts"])
+    a, b = gru_profile(diagnostics), gru_profile(single)
+    require(a["calls"] == b["calls"] and a["elapsed_us"] > 0 and b["elapsed_us"] > 0,
+            "GRU comparison evaluated different layer workloads")
+    return dict(single=sr, single_diagnostics=single, exact=equal,
+                batched_layers=a, single_layers=b,
+                layer_speedup=b["elapsed_us"]/a["elapsed_us"],
+                wall_speedup=sr["wall_seconds"]/nr["wall_seconds"])
+
+
+def evaluate(work, host, source, compare_workers=False, compare_kernel=False, compare_acoustic=False,
+             compare_gru=False):
     evidence = work / "evidence"
     require(read_json(evidence / "graph-verification.json")["passed"] is True,
             "Original graph gate not passed")
@@ -962,6 +1002,7 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
     # No inherited operator override may silently alter a benchmark.
     env.pop("PIANINO_DETTATO_DENSE_KERNEL", None)
     env.pop("PIANINO_DETTATO_CPU_LIMIT", None)
+    env.pop("PIANINO_DETTATO_GRU_BATCH", None)
     results = []
     for case in read_json(evidence / "corpus.json"):
         name = case["id"]
@@ -1025,6 +1066,11 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
                 other=alt, diagnostics=alt_diag, exact=equal,
                 speedup=alt["wall_seconds"]/nr["wall_seconds"])
         try:
+            if compare_gru and name == "pitched-smoke":
+                require(nr["exit_code"] in (0, 3), "Batched recurrent model failed")
+                row["same_runner_gru"] = compare_gru_panels(
+                    work, host, case, env, midi, nr, stdout, row["native_diagnostics"])
+                require(row["same_runner_gru"]["exact"], "Single/batched GRU result differs")
             if compare_kernel and name == "pitched-smoke":
                 require(row.get("same_runner_kernel", {}).get("exact") is True,
                         "Exact wide/split kernel comparison failed")
@@ -1210,6 +1256,11 @@ def self_test():
                  velocity_mae=None, relative_dynamics=dict(concordance=None))
     assert acoustic_quality(empty, empty)["quality_nonregression"]
     assert not acoustic_quality(empty, empty)["quality_improves"]
+    assert gru_profile(dict(layer_profiles={
+        "layer_7_gru": dict(calls=3, elapsed_us=120, failed=0),
+        "layer_15_gru": dict(calls=3, elapsed_us=140, failed=0),
+        "layer_4_block": dict(calls=3, elapsed_us=999, failed=0),
+    })) == dict(calls=6, elapsed_us=260)
     assert len(list(pinned_files())) == 8
     assert sum(row[3] for row in pinned_files()) == 112763490
     # Cross-check every pinned value against the Rust source, before a network request.
@@ -1238,6 +1289,7 @@ def main():
     p.add_argument("--compare-workers", action="store_true")
     p.add_argument("--compare-kernel", action="store_true")
     p.add_argument("--compare-acoustic", action="store_true")
+    p.add_argument("--compare-gru", action="store_true")
     args = p.parse_args()
     if args.action == "self-test":
         self_test()
@@ -1250,7 +1302,7 @@ def main():
         graph(work, args.host.resolve(strict=True))
     elif args.action == "evaluate":
         evaluate(work, args.host.resolve(strict=True), args.source.resolve(strict=True),
-                 args.compare_workers, args.compare_kernel, args.compare_acoustic)
+                 args.compare_workers, args.compare_kernel, args.compare_acoustic, args.compare_gru)
     else:
         reference_child(work, args.case, args.source.resolve(strict=True))
 

@@ -53,6 +53,11 @@ pub fn cpu_worker_cap() -> usize {
     parallel::worker_cap()
 }
 
+/// Independent time-major recurrent lanes per worker.
+pub fn cpu_gru_batch() -> usize {
+    sequence::gru_batch()
+}
+
 /// CPU dispatch receipt: measured medians are the sum of the two
 /// representative dense shapes, three executions per paired trial.
 #[derive(Clone, Copy, Debug)]

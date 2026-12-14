@@ -252,3 +252,65 @@ fn packed_attention_keys_and_cached_rotations_match_scalar_bits() {
         crate::CANCELLED
     );
 }
+
+#[test]
+fn recurrent_panels_are_bit_exact_for_partial_tiles_and_reverse_direction() {
+    let stop = AtomicBool::new(false);
+    let c = 17;
+    let h = 16;
+    let linear = |input, output, seed| Linear {
+        input,
+        output,
+        weights: packed::pack(vals(input * output, seed), output, input, 1, 1, &stop).unwrap(),
+        bias: vals(output, seed + 1),
+    };
+    let direction = Direction {
+        input: linear(c, 3 * h, 21),
+        hidden: linear(h, 3 * h, 43),
+    };
+    for len in [1, 31, 32, 35, 65] {
+        for lanes in 1..=GRU_BATCH {
+            let input = vals(len * lanes * c, len + lanes);
+            let mut got = vec![-1.; len * lanes * 2 * h];
+            let mut expected = got.clone();
+            for reverse in [false, true] {
+                for lane in 0..lanes {
+                    let x = (0..len)
+                        .flat_map(|t| {
+                            let at = (t * lanes + lane) * c;
+                            input[at..at + c].iter().copied()
+                        })
+                        .collect::<Vec<_>>();
+                    let mut joined = vec![-1.; len * 2 * h];
+                    direction.run(&x, &mut joined, reverse, &stop).unwrap();
+                    let half = if reverse { h } else { 0 };
+                    for t in 0..len {
+                        let src = t * 2 * h + half;
+                        let at = (t * lanes + lane) * 2 * h + half;
+                        expected[at..at + h].copy_from_slice(&joined[src..src + h]);
+                    }
+                }
+                direction.run_group(&input, &mut got, lanes, reverse, &stop).unwrap();
+                assert!(got.iter().zip(&expected).all(|(a, b)| a.to_bits() == b.to_bits()));
+            }
+        }
+    }
+    assert!(direction.run_group(&[0.; 17], &mut [0.; 32], 0, false, &stop).is_err());
+    assert!(direction.run_group(&[0.; 17], &mut [0.; 32], 4, false, &stop).is_err());
+    stop.store(true, Ordering::Release);
+    assert_eq!(direction.run_group(&[], &mut [], 4, false, &stop).unwrap_err(), crate::CANCELLED);
+}
+
+#[test]
+fn full_lane_residual_matches_single_lane_with_worker_and_group_tails() {
+    let stop = AtomicBool::new(false);
+    let bytes = fixture();
+    let index = Index::parse(&bytes, &stop).unwrap();
+    let gru = LaneGru::load(&index, "gru", 6, 3, &stop).unwrap();
+    let input = || Grid::from_ctp(6, 35, 19, &vals(6 * 35 * 19, 5), &stop).unwrap();
+    let expected = gru.apply_workers_batched(input(), 1, 1, &stop).unwrap();
+    for workers in [1, 2, 3, 4] {
+        let result = gru.apply_workers_batched(input(), workers, 4, &stop).unwrap();
+        assert!(result.values().iter().zip(expected.values()).all(|(a, b)| a.to_bits() == b.to_bits()));
+    }
+}

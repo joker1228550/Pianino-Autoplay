@@ -9,13 +9,27 @@ use super::{
     packed, parallel,
     tensors::Index,
 };
-use std::sync::atomic::AtomicBool;
+use std::sync::{OnceLock, atomic::AtomicBool};
 
 const MAX_CHANNELS: usize = 1024;
 const MAX_PROJECTION: usize = 3072;
 const MAX_LINEAR_INPUT: usize = 4096;
 const MAX_LINEAR_WEIGHTS: usize = MAX_PROJECTION * MAX_PROJECTION;
 const MAX_SEQUENCE: usize = 400;
+const GRU_BATCH: usize = 4;
+
+/// Independent lane count, not a new model or additional CPU workers.
+/// The explicit single-lane path remains available for exact diagnostics.
+pub(super) fn gru_batch() -> usize {
+    static BATCH: OnceLock<usize> = OnceLock::new();
+    *BATCH.get_or_init(|| {
+        if std::env::var("PIANINO_DETTATO_GRU_BATCH").as_deref() == Ok("1") {
+            1
+        } else {
+            GRU_BATCH
+        }
+    })
+}
 
 fn width(c: usize) -> Result<(), String> {
     if (1..=MAX_CHANNELS).contains(&c) {
@@ -684,6 +698,22 @@ impl Direction {
         })
     }
 
+    // PyTorch r,z,n. Keep exact operation order shared between the
+    // single-lane oracle and time-major independent lane panels.
+    fn step(state: &mut [f32], a: &[f32], b: &[f32]) -> Result<(), String> {
+        let h = state.len();
+        for (i, prev) in state.iter_mut().enumerate() {
+            let r = sigmoid(a[i] + b[i]);
+            let z = sigmoid(a[h + i] + b[h + i]);
+            let n = (a[2 * h + i] + r * b[2 * h + i]).tanh();
+            *prev = (1. - z) * n + z * *prev;
+            if !prev.is_finite() {
+                return Err(INVALID.into());
+            }
+        }
+        Ok(())
+    }
+
     fn run(
         &self,
         input: &[f32],
@@ -715,22 +745,78 @@ impl Direction {
                 let t = if reverse { end - 1 - i } else { start + i };
                 let a = &a[(t - start) * 3 * h..(t - start + 1) * 3 * h];
                 self.hidden.apply(&state, &mut b, stop)?;
-                // PyTorch gate order r,z,n. The reset multiplies only the
-                // hidden contribution (including its bias) to the new gate.
-                for (i, prev) in state.iter_mut().enumerate() {
-                    let r = sigmoid(a[i] + b[i]);
-                    let z = sigmoid(a[h + i] + b[h + i]);
-                    let n = (a[2 * h + i] + r * b[2 * h + i]).tanh();
-                    *prev = (1. - z) * n + z * *prev;
-                    if !prev.is_finite() {
-                        return Err(INVALID.into());
-                    }
-                }
+                Self::step(&mut state, a, &b)?;
                 let start = t * 2 * h + if reverse { h } else { 0 };
                 joined[start..start + h].copy_from_slice(&state);
             }
         }
         Ok(())
+    }
+
+    /// Time-major [frame, lane, feature]. Batch independent recurrent
+    /// states at one time position; no reduction across lanes and no
+    /// change to forward/backward temporal dependencies.
+    fn run_group(
+        &self,
+        input: &[f32],
+        joined: &mut [f32],
+        lanes: usize,
+        reverse: bool,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        check(stop)?;
+        if !(1..=GRU_BATCH).contains(&lanes) {
+            return Err(INVALID.into());
+        }
+        if lanes == 1 {
+            return self.run(input, joined, reverse, stop);
+        }
+        let c = self.input.input;
+        let h = self.hidden.input;
+        let stride = lanes * c;
+        let len = input.len() / stride;
+        if input.len() % stride != 0
+            || !(1..=MAX_SEQUENCE).contains(&len)
+            || joined.len() != len * lanes * 2 * h
+        {
+            return Err(INVALID.into());
+        }
+        const TILE: usize = 32;
+        let gates = lanes * 3 * h;
+        let mut state = vec![0.; lanes * h];
+        let mut a = vec![0.; TILE.min(len) * gates];
+        let mut b = vec![0.; gates];
+        for first in (0..len).step_by(TILE) {
+            check(stop)?;
+            let count = TILE.min(len - first);
+            let start = if reverse { len - first - count } else { first };
+            let end = start + count;
+            self.input.apply_rows(
+                &input[start * stride..end * stride],
+                &mut a[..count * gates],
+                stop,
+            )?;
+            for i in 0..count {
+                check(stop)?;
+                let t = if reverse { end - 1 - i } else { start + i };
+                let projected = &a[(t - start) * gates..(t - start + 1) * gates];
+                // One packed dense call reuses the hidden weights for
+                // the independent lanes. Each lane still sees its own
+                // previous state and bias in the original input order.
+                self.hidden.apply_rows(&state, &mut b, stop)?;
+                for (lane, ((state, a), b)) in state
+                    .chunks_exact_mut(h)
+                    .zip(projected.chunks_exact(3 * h))
+                    .zip(b.chunks_exact(3 * h))
+                    .enumerate()
+                {
+                    Self::step(state, a, b)?;
+                    let at = (t * lanes + lane) * 2 * h + if reverse { h } else { 0 };
+                    joined[at..at + h].copy_from_slice(state);
+                }
+            }
+        }
+        check(stop)
     }
 }
 
@@ -938,12 +1024,25 @@ impl LaneGru {
 
     fn apply_workers(
         &self,
-        mut x: Grid,
+        x: Grid,
         workers: usize,
         stop: &AtomicBool,
     ) -> Result<Grid, String> {
+        self.apply_workers_batched(x, workers, gru_batch(), stop)
+    }
+
+    fn apply_workers_batched(
+        &self,
+        mut x: Grid,
+        workers: usize,
+        batch: usize,
+        stop: &AtomicBool,
+    ) -> Result<Grid, String> {
         check(stop)?;
-        if x.c != self.output.output || x.t > MAX_SEQUENCE {
+        if x.c != self.output.output
+            || x.t > MAX_SEQUENCE
+            || !(1..=GRU_BATCH).contains(&batch)
+        {
             return Err(INVALID.into());
         }
         let c = x.c;
@@ -951,21 +1050,33 @@ impl LaneGru {
         let time = x.t;
         let mut lanes = x.sequences(true);
         parallel::blocks(&mut lanes, 1, workers, |_, lanes| {
-            let mut normalized = vec![0.; time * c];
-            let mut joined = vec![0.; time * 2 * h];
-            for lane in lanes {
+            let count = lanes.len().min(batch);
+            // Per worker: <=4*400*(c+2h) floats plus bounded gate tile.
+            // Reuse the panels across groups; last group may be partial.
+            let mut normalized = vec![0.; count * time * c];
+            let mut joined = vec![0.; count * time * 2 * h];
+            for group in lanes.chunks_mut(batch) {
                 check(stop)?;
-                for (t, source) in lane.iter().enumerate() {
-                    self.norm
-                        .apply(source, &mut normalized[t * c..(t + 1) * c])?;
+                let count = group.len();
+                let normalized = &mut normalized[..count * time * c];
+                let joined = &mut joined[..count * time * 2 * h];
+                for (lane, sequence) in group.iter().enumerate() {
+                    for (t, source) in sequence.iter().enumerate() {
+                        check(stop)?;
+                        let at = (t * count + lane) * c;
+                        self.norm.apply(source, &mut normalized[at..at + c])?;
+                    }
                 }
-                self.forward.run(&normalized, &mut joined, false, stop)?;
-                self.backward.run(&normalized, &mut joined, true, stop)?;
-                self.output.apply_rows(&joined, &mut normalized, stop)?;
-                for (destination, out) in lane.iter_mut().zip(normalized.chunks_exact(c)) {
-                    check(stop)?;
-                    for (dst, &v) in destination.iter_mut().zip(out) {
-                        *dst += v;
+                self.forward.run_group(normalized, joined, count, false, stop)?;
+                self.backward.run_group(normalized, joined, count, true, stop)?;
+                self.output.apply_rows(joined, normalized, stop)?;
+                for (lane, sequence) in group.iter_mut().enumerate() {
+                    for (t, destination) in sequence.iter_mut().enumerate() {
+                        check(stop)?;
+                        let at = (t * count + lane) * c;
+                        for (dst, &v) in destination.iter_mut().zip(&normalized[at..at + c]) {
+                            *dst += v;
+                        }
                     }
                 }
             }
