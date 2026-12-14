@@ -73,6 +73,7 @@ impl Engine {
             drum_model::Model::load(&cfg, &d.tensors(stop)?, stop)?
         };
         let drum_front = drum_features::Plan::new(stop)?;
+        super::packed::prepare(stop)?;
         check(stop)?;
         Ok(Self {
             pitched,

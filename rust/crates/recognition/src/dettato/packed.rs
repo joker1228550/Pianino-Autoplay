@@ -1,8 +1,12 @@
 //! Output-blocked dense weights. Each output retains its original scalar
 //! sum order (bias, taps in order, input channel in order). No quantization,
 //! fused multiply-add, new dependency, padding weights or approximate math.
-use super::{INVALID, check};
-use std::sync::{OnceLock, atomic::AtomicBool};
+use super::{CpuKernelReceipt, INVALID, check};
+use std::{
+    hint::black_box,
+    sync::{Mutex, OnceLock, atomic::AtomicBool},
+    time::Instant,
+};
 
 pub(super) const WIDTH: usize = 16;
 
@@ -182,21 +186,162 @@ enum DenseKernel {
     Split,
 }
 
-fn selected_kernel() -> DenseKernel {
-    static SELECTED: OnceLock<DenseKernel> = OnceLock::new();
-    *SELECTED.get_or_init(|| {
-        if std::env::var("PIANINO_DETTATO_DENSE_KERNEL").as_deref() == Ok("wide") {
-            DenseKernel::Wide
-        } else {
-            DenseKernel::Split
+impl DenseKernel {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Wide => "wide",
+            Self::Split => "split",
         }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Selection {
+    kernel: DenseKernel,
+    mode: &'static str,
+    wide_ns: Option<u128>,
+    split_ns: Option<u128>,
+}
+
+static SELECTED: OnceLock<Selection> = OnceLock::new();
+static PREPARING: Mutex<()> = Mutex::new(());
+
+fn selected_kernel() -> DenseKernel {
+    SELECTED.get().map_or(DenseKernel::Wide, |s| s.kernel)
+}
+
+pub(super) fn receipt() -> CpuKernelReceipt {
+    let selected = SELECTED.get().copied().unwrap_or(Selection {
+        kernel: DenseKernel::Wide,
+        mode: "unprepared",
+        wide_ns: None,
+        split_ns: None,
+    });
+    CpuKernelReceipt {
+        name: selected.kernel.name(),
+        mode: selected.mode,
+        wide_median_ns: selected.wide_ns,
+        split_median_ns: selected.split_ns,
+    }
+}
+
+/// Use a conservative noise margin. Wide is the existing portable
+/// fallback; only a meaningful measured improvement selects split.
+fn choose(wide_ns: u128, split_ns: u128) -> DenseKernel {
+    if wide_ns > 0 && split_ns > 0 && split_ns.saturating_mul(100) <= wide_ns.saturating_mul(97) {
+        DenseKernel::Split
+    } else {
+        DenseKernel::Wide
+    }
+}
+
+fn explicit(value: &str) -> Result<Option<DenseKernel>, String> {
+    match value {
+        "auto" => Ok(None),
+        "wide" => Ok(Some(DenseKernel::Wide)),
+        "split" => Ok(Some(DenseKernel::Split)),
+        _ => Err("Неизвестный режим CPU Dettato".into()),
+    }
+}
+
+/// Run once, outside model hot loops. Representative production shapes,
+/// deterministic synthetic values and alternating paired trials. No model
+/// weights, audio, files or additional worker threads are used here.
+fn calibrate(stop: &AtomicBool) -> Result<Selection, String> {
+    check(stop)?;
+    let mut totals = [0u128; 2];
+    for (cin, cout) in [(368, 736), (736, 368)] {
+        check(stop)?;
+        let count = 64;
+        let raw = (0..cin * cout)
+            .map(|i| (i % 97) as f32 / 97. - 0.5)
+            .collect::<Vec<_>>();
+        let input = (0..cin * count)
+            .map(|i| (i % 101) as f32 / 101. - 0.5)
+            .collect::<Vec<_>>();
+        let bias = vec![0.1; cout];
+        let weights = pack(raw, cout, cin, 1, 1, stop)?;
+        let mut a = vec![0.; count * cout];
+        let mut b = vec![0.; count * cout];
+        let run = |kernel, dst: &mut [f32]| -> Result<(), String> {
+            dense_rows_with(
+                black_box(&input),
+                cin,
+                black_box(&weights),
+                &bias,
+                dst,
+                kernel,
+                stop,
+            )?;
+            black_box(dst);
+            Ok(())
+        };
+        run(DenseKernel::Wide, &mut a)?;
+        run(DenseKernel::Split, &mut b)?;
+        // This check is part of dispatch, not a bypass of the independent
+        // scalar, Torch and trained-weight parity gates.
+        if a.iter().zip(&b).any(|(a, b)| a.to_bits() != b.to_bits()) {
+            return Err("CPU-ядра Dettato дали разные результаты".into());
+        }
+        let mut timings = [[0u128; 5]; 2];
+        for trial in 0..5 {
+            for index in if trial % 2 == 0 { [0, 1] } else { [1, 0] } {
+                check(stop)?;
+                let start = Instant::now();
+                let kernel = if index == 0 { DenseKernel::Wide } else { DenseKernel::Split };
+                for _ in 0..3 {
+                    run(kernel, &mut b)?;
+                }
+                timings[index][trial] = start.elapsed().as_nanos();
+            }
+        }
+        for (total, values) in totals.iter_mut().zip(&mut timings) {
+            values.sort_unstable();
+            *total = total.saturating_add(values[2]);
+        }
+    }
+    check(stop)?;
+    Ok(Selection {
+        kernel: choose(totals[0], totals[1]),
+        mode: "calibrated",
+        wide_ns: Some(totals[0]),
+        split_ns: Some(totals[1]),
     })
+}
+
+/// Explicit overrides are diagnostic only. Never cache an interrupted
+/// calibration. Small/debug operator tests need not benchmark at all.
+pub(super) fn prepare(stop: &AtomicBool) -> Result<(), String> {
+    check(stop)?;
+    if SELECTED.get().is_some() {
+        return Ok(());
+    }
+    let _guard = PREPARING.lock().map_err(|_| INVALID)?;
+    check(stop)?;
+    if SELECTED.get().is_some() {
+        return Ok(());
+    }
+    let requested = match std::env::var("PIANINO_DETTATO_DENSE_KERNEL") {
+        Ok(value) => explicit(&value)?,
+        Err(std::env::VarError::NotPresent) => None,
+        Err(_) => return Err(INVALID.into()),
+    };
+    let selected = if let Some(kernel) = requested {
+        Selection { kernel, mode: "forced", wide_ns: None, split_ns: None }
+    } else if cfg!(debug_assertions) {
+        Selection { kernel: DenseKernel::Wide, mode: "debug", wide_ns: None, split_ns: None }
+    } else {
+        calibrate(stop)?
+    };
+    check(stop)?;
+    SELECTED.set(selected).map_err(|_| INVALID)?;
+    Ok(())
 }
 
 /// Matrix-vector projections over contiguous rows, using the existing
 /// packed weight representation. No change in arithmetic or weight size.
-/// The explicit wide kernel remains available for same-process-build A/B
-/// diagnostics, not an automatic fallback or a different model.
+/// Dispatch is prepared once before real inference. Both exact kernels
+/// remain available for controlled same-binary A/B diagnostics.
 pub(super) fn dense_rows(
     input: &[f32],
     cin: usize,
@@ -413,6 +558,36 @@ mod tests {
                 (split[2] + split[3]) / 2
             );
         }
+    }
+
+    #[test]
+    fn adaptive_selection_respects_noise_margin_and_cancellation() {
+        assert_eq!(choose(100, 90), DenseKernel::Split);
+        assert_eq!(choose(100, 97), DenseKernel::Split);
+        assert_eq!(choose(100, 98), DenseKernel::Wide);
+        assert_eq!(choose(100, 110), DenseKernel::Wide);
+        assert_eq!(choose(0, 0), DenseKernel::Wide);
+        assert_eq!(explicit("auto").unwrap(), None);
+        assert_eq!(explicit("wide").unwrap(), Some(DenseKernel::Wide));
+        assert_eq!(explicit("split").unwrap(), Some(DenseKernel::Split));
+        assert!(explicit("unknown").is_err());
+        let stop = AtomicBool::new(true);
+        assert_eq!(calibrate(&stop).err().as_deref(), Some(crate::CANCELLED));
+    }
+
+    #[test]
+    #[ignore = "explicit release CPU calibration"]
+    fn measured_adaptive_dense_calibration() {
+        let stop = AtomicBool::new(false);
+        let selected = calibrate(&stop).unwrap();
+        let wide = selected.wide_ns.unwrap();
+        let split = selected.split_ns.unwrap();
+        assert!(wide > 0 && split > 0);
+        assert_eq!(selected.kernel, choose(wide, split));
+        println!(
+            "M1_DETTATO_CPU_SELECTION kernel={} mode={} wide_ns={wide} split_ns={split}",
+            selected.kernel.name(), selected.mode
+        );
     }
 
     #[test]

@@ -91,6 +91,7 @@ impl Pitched {
         let drums = assets::load_pair(root, "dettato-drums", stop)?;
         drums.tensors(stop)?;
         super::drums::Config::from_json(&drums.config)?;
+        super::packed::prepare(stop)?;
         check(stop)?;
         Ok(pitched)
     }

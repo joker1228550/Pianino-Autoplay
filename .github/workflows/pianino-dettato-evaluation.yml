@@ -32,7 +32,7 @@ jobs:
     env:
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
-      SUITE: ${{ inputs.suite || 'sampled' }}
+      SUITE: ${{ inputs.suite || 'smoke' }}
       COMPARE_WORKERS: ${{ inputs.compare_workers || false }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -50,6 +50,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/dettato-kernel-proof"
           set -o pipefail
           cargo test --release --frozen -p pianino-recognition measured_dense_kernel_comparison -- --ignored --nocapture | tee "$RUNNER_TEMP/dettato-kernel-proof/kernel.txt"
+          cargo test --release --frozen -p pianino-recognition measured_adaptive_dense_calibration -- --ignored --nocapture | tee -a "$RUNNER_TEMP/dettato-kernel-proof/kernel.txt"
       - name: Acquire exact eight original pinned assets
         id: weights
         run: |

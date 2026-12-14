@@ -51,6 +51,20 @@ pub fn cpu_worker_cap() -> usize {
     parallel::worker_cap()
 }
 
+/// CPU dispatch receipt: measured medians are the sum of the two
+/// representative dense shapes, three executions per paired trial.
+#[derive(Clone, Copy, Debug)]
+pub struct CpuKernelReceipt {
+    pub name: &'static str,
+    pub mode: &'static str,
+    pub wide_median_ns: Option<u128>,
+    pub split_median_ns: Option<u128>,
+}
+
+pub fn cpu_kernel_receipt() -> CpuKernelReceipt {
+    packed::receipt()
+}
+
 pub const RATE: usize = 44_100;
 #[cfg(test)]
 const OWNED: usize = 16 * RATE;

@@ -95,9 +95,15 @@ fn dettato_task(
     let mut source = audio::SourceWav::open(input, stop)?;
     let engine = dettato::engine::Engine::open(model, stop)?;
     let loaded = started.elapsed().as_millis();
+    let kernel = dettato::cpu_kernel_receipt();
+    let ns = |value: Option<u128>| value.map_or_else(|| "null".to_owned(), |n| n.to_string());
     eprintln!(
-        r#"{{"stage":"models_ready","elapsed_ms":{loaded},"worker_cap":{}}}"#,
-        dettato::cpu_worker_cap()
+        r#"{{"stage":"models_ready","elapsed_ms":{loaded},"worker_cap":{},"dense_kernel":"{}","kernel_mode":"{}","wide_median_ns":{},"split_median_ns":{}}}"#,
+        dettato::cpu_worker_cap(),
+        kernel.name,
+        kernel.mode,
+        ns(kernel.wide_median_ns),
+        ns(kernel.split_median_ns)
     );
     let result = engine.run_wav(&mut source, stop, |p| {
         use dettato::engine::Stage;

@@ -563,10 +563,23 @@ def native_diagnostics(path):
     for a, b in zip(stages, stages[1:]):
         intervals.append(dict(stage=a["stage"], segment=a.get("segment"),
                               elapsed_ms=b["elapsed_ms"]-a["elapsed_ms"]))
+    ready = next((r for r in stages if r["stage"] == "models_ready"), {})
+    kernel = ready.get("dense_kernel")
+    mode = ready.get("kernel_mode")
+    wide, split = ready.get("wide_median_ns"), ready.get("split_median_ns")
+    if kernel is not None:
+        require(kernel in ("wide", "split") and mode in ("calibrated", "forced", "debug"),
+                "Invalid native CPU kernel receipt")
+        if mode == "calibrated":
+            require(type(wide) is int and wide > 0 and type(split) is int and split > 0
+                    and kernel == ("split" if split*100 <= wide*97 else "wide"),
+                    "CPU selection differs from measured decision")
+        else:
+            require(wide is None and split is None, "Unexpected forced/debug calibration")
     return dict(stages=stages, intervals=intervals, segment_receipts=segments,
-                layer_profiles=layers,
-                worker_cap=next((r.get("worker_cap") for r in stages
-                                 if r["stage"] == "models_ready"), None))
+                layer_profiles=layers, worker_cap=ready.get("worker_cap"),
+                dense_kernel=kernel, kernel_mode=mode,
+                wide_median_ns=wide, split_median_ns=split)
 
 
 def router_comparison(reference, diagnostics, rate):
@@ -631,7 +644,9 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False):
         if compare_workers and nr["exit_code"] in (0, 3):
             # Same runner, binary, source and weights; separate processes.
             serial_midi = evidence / (name + ".serial.mid")
-            serial_env = dict(env, PIANINO_DETTATO_CPU_LIMIT="1")
+            # Same numerical kernel, isolate the worker-count variable.
+            serial_env = dict(env, PIANINO_DETTATO_CPU_LIMIT="1",
+                              PIANINO_DETTATO_DENSE_KERNEL=row["native_diagnostics"]["dense_kernel"])
             sr, serial_stdout = measured(
                 [host, "--dettato-native", work / "models", wav, serial_midi],
                 evidence, name + ".serial", 900, serial_env)
@@ -641,25 +656,32 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False):
                      (digest(midi) == digest(serial_midi) if midi.is_file() and serial_midi.is_file()
                       else not midi.exists() and not serial_midi.exists()))
             row["same_runner_threads"] = dict(serial=sr, diagnostics=serial_diag,
-                equal=equal and serial_diag["worker_cap"] == 1,
+                equal=equal and serial_diag["worker_cap"] == 1
+                    and serial_diag["dense_kernel"] == row["native_diagnostics"]["dense_kernel"],
                 speedup=sr["wall_seconds"]/nr["wall_seconds"],
                 parallel_worker_cap=row["native_diagnostics"]["worker_cap"])
         if compare_kernel and name == "pitched-smoke" and nr["exit_code"] in (0, 3):
             # Same host, input, original weights, CPU cap and runner. Only
             # the portable dense tile changes. Keep full receipts for both.
-            wide_midi = evidence / (name + ".wide.mid")
-            wr, wide_stdout = measured(
-                [host, "--dettato-native", work / "models", wav, wide_midi],
-                evidence, name + ".wide", 900,
-                dict(env, PIANINO_DETTATO_DENSE_KERNEL="wide"))
-            wide_diag = native_diagnostics(evidence / (name + ".wide.stderr.txt"))
-            equal = (wr["exit_code"] == nr["exit_code"]
-                     and wide_stdout.strip() == stdout.strip()
-                     and (digest(midi) == digest(wide_midi) if midi.is_file() and wide_midi.is_file()
-                          else not midi.exists() and not wide_midi.exists())
-                     and wide_diag["worker_cap"] == row["native_diagnostics"]["worker_cap"])
-            row["same_runner_kernel"] = dict(wide=wr, diagnostics=wide_diag, exact=equal,
-                speedup=wr["wall_seconds"]/nr["wall_seconds"])
+            auto = row["native_diagnostics"]["dense_kernel"]
+            require(auto in ("wide", "split") and row["native_diagnostics"]["kernel_mode"] == "calibrated",
+                    "Missing calibrated native kernel")
+            other = "split" if auto == "wide" else "wide"
+            other_midi = evidence / (name + "." + other + ".mid")
+            alt, alt_stdout = measured(
+                [host, "--dettato-native", work / "models", wav, other_midi],
+                evidence, name + "." + other, 900,
+                dict(env, PIANINO_DETTATO_DENSE_KERNEL=other))
+            alt_diag = native_diagnostics(evidence / (name + "." + other + ".stderr.txt"))
+            equal = (alt["exit_code"] == nr["exit_code"]
+                     and alt_stdout.strip() == stdout.strip()
+                     and (digest(midi) == digest(other_midi) if midi.is_file() and other_midi.is_file()
+                          else not midi.exists() and not other_midi.exists())
+                     and alt_diag["worker_cap"] == row["native_diagnostics"]["worker_cap"]
+                     and alt_diag["dense_kernel"] == other and alt_diag["kernel_mode"] == "forced")
+            row["same_runner_kernel"] = dict(auto_kernel=auto, other_kernel=other,
+                other=alt, diagnostics=alt_diag, exact=equal,
+                speedup=alt["wall_seconds"]/nr["wall_seconds"])
         try:
             if compare_kernel and name == "pitched-smoke":
                 require(row.get("same_runner_kernel", {}).get("exact") is True,
