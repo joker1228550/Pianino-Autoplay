@@ -270,3 +270,6 @@ M1.122 strict study 4/4: guard исключил ранее обнаруженн�
 
 
 **Indexed Repairer context + mutually unique GM error attribution.** [Details and QA](M1-13-Dettato-indexed-context-attribution.md). O(n log n) candidate, exact f32 oracle (202 windows + boundaries), existing repair benchmark and original-weight gates. Add mutually unique attribution to source quality, 200 direct-scan randomized checks, no threshold changes. Prior c7c2e87 OS matrix PASS; real URMP inference still running. New exact QA pending; stable unchanged.
+
+
+**Indexed context QA.** ba02d56 offline PASS; exact formatter two layout hunks applied, target blob a1055d368. Local independent NumPy 204 windows, 28 336 rows, zero raw f32 predicate/count differences; not Rust. Native/original weights pending.

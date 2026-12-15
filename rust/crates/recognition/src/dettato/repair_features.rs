@@ -121,10 +121,7 @@ impl<'a> ContextIndex<'a> {
         let mut by_pitch: [Vec<usize>; 128] = std::array::from_fn(|_| Vec::new());
         for (i, n) in notes.iter().enumerate() {
             check(stop)?;
-            if !(0.0..8.).contains(&n.on)
-                || n.pitch > 127
-                || (i > 0 && notes[i - 1].on > n.on)
-            {
+            if !(0.0..8.).contains(&n.on) || n.pitch > 127 || (i > 0 && notes[i - 1].on > n.on) {
                 return Err(INVALID.into());
             }
             by_pitch[usize::from(n.pitch)].push(i);
@@ -378,7 +375,11 @@ mod tests {
                 let index = ContextIndex::new(black_box(&notes), &stop).unwrap();
                 let new: Vec<_> = (0..n).map(|i| index.context(i)).collect();
                 indexed.push(t.elapsed().as_nanos());
-                assert!(old.iter().zip(&new).all(|(a, b)| a.map(f32::to_bits) == b.map(f32::to_bits)));
+                assert!(
+                    old.iter()
+                        .zip(&new)
+                        .all(|(a, b)| a.map(f32::to_bits) == b.map(f32::to_bits))
+                );
                 black_box(new);
             }
             serial.sort_unstable();

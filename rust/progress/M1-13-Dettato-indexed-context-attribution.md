@@ -19,3 +19,9 @@
 - Новый exact commit: существующая combined OS/Windows integration/original-weight/queue матрица; в original-weight paths добавлен repair_features.rs и component benchmark. Никаких fake результатов, T18/real MusicNet/release OPEN, main/stable unchanged.
 
 Следующий шаг: получить результаты оригинального real URMP run, сверить новые exact test/format/weight receipts, при необходимости исправить формат/дефекты; лишь затем применять measured classifier changes. Не объявлять M1 полностью принятым.
+
+## Немедленная QA-коррекция
+
+Exact `ba02d56` [49492720389/job 152363084552](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49492720389/job/152363084552): raw log содержит PASS для evaluator (включая 200 direct-scan GM comparisons), corpus, queue self-tests. Rustfmt job FAILURE, только два layout hunks в repair_features.rs; применены буквально, исходный blob 125946c51d8beba07f6027bb70cbfc185bc9aab1 → проверенный target a1055d368ca7bdb5e61247b12ee18f78a0a29ac4. Изменений алгоритма нет.
+
+Независимая математическая проверка в текущей Linux-среде Python/NumPy: 204 окна, 28 336 строк, 0 отличий raw f32 neighbor/overlap values и counts относительно прямого перебора, включая 4096 sequential, 4096 simultaneous и два boundary/signed-zero fixtures. Это не исполнение Rust, не полная bitwise inference и не измерение ускорения. Native Rust QA и original-weight tests продолжаются. 

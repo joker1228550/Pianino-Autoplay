@@ -15,6 +15,8 @@
 
 ## Сейчас
 
+**QA readback ba02d56.** Offline evaluator (200 GM scan comparisons), corpus, queue PASS; exact rustfmt patch two layout hunks applied and target blob a1055d368 verified. Independent NumPy f32 predicate cross-check 204 windows / 28 336 rows / 0 differences; not Rust execution. [Details](rust/progress/M1-13-Dettato-indexed-context-attribution.md). New native/weight gates pending.
+
 **Repairer · индексированный context, GM · взаимно однозначная атрибуция.** В фактическом дереве прежний quadratic scan заменён на индексированный кандидат, сохранён bitwise oracle 202 windows + boundary; измерение включено в существующий repair suite. Дополнительно GM source quality различает absent/ambiguous/correct/wrong на взаимооднозначных атаках, 200 brute-force checks, старые критерии неизменны. [Журнал](rust/progress/M1-13-Dettato-indexed-context-attribution.md). Предыдущие 49490160835 и 49490474056 full OS/format PASS; реальный URMP 49490474099 weights/graphs/reference setup PASS, inference running. Новые exact checks pending. Main/stable unchanged.
 
 **URMP · фактический real-source staging SUCCESS.** Exact c7c2e87 [49490474099/job 152355649115](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49490474099/job/152355649115) — 11 offline tests и pinned three-file mirror acquisition/staging PASS; загрузка исходных весов и build ещё шли. Real native/upstream metrics и final gate pending; URMP overlap, не MusicNet. [Журнал](rust/progress/M1-13-Dettato-real-urmp.md). Объединённый [49490474056](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49490474056) Ubuntu Python PASS, Windows pending at read. Main/stable unchanged.
