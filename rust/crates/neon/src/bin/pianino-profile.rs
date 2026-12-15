@@ -61,6 +61,13 @@ struct StageRequest {
     fingerprint: String,
 }
 
+#[derive(Debug, Default, PartialEq, Eq)]
+struct RecoverJson {
+    settings: bool,
+    library: bool,
+    workspace: bool,
+}
+
 #[derive(Debug)]
 struct Roots {
     app: PathBuf,
@@ -75,6 +82,7 @@ struct Roots {
     plan: Option<PathBuf>,
     stage: Option<StageRequest>,
     use_backup: bool,
+    recover: RecoverJson,
     keep_active_library: bool,
 }
 
@@ -134,6 +142,7 @@ impl Roots {
             plan: None,
             stage: None,
             use_backup: false,
+            recover: RecoverJson::default(),
             keep_active_library: false,
         })
     }
@@ -341,6 +350,7 @@ fn parse(
     let mut plan = None;
     let mut stage = None;
     let mut use_backup = false;
+    let mut recover = RecoverJson::default();
     let mut keep_active_library = false;
     while let Some(flag) = args.next() {
         let name = flag.to_str().ok_or("Неизвестный параметр.")?;
@@ -375,6 +385,20 @@ fn parse(
                 return Err("Повторный параметр.");
             }
             keep_active_library = true;
+            continue;
+        }
+        if name == "--recover-json" {
+            let item = args.next().and_then(|v| v.into_string().ok());
+            let selected = match item.as_deref() {
+                Some("settings") => &mut recover.settings,
+                Some("library") => &mut recover.library,
+                Some("workspace") => &mut recover.workspace,
+                _ => return Err("Выберите settings, library или workspace."),
+            };
+            if *selected {
+                return Err("Повторный выбор резервной копии.");
+            }
+            *selected = true;
             continue;
         }
         if name == "--use-backup" {
@@ -432,6 +456,12 @@ fn parse(
     if verify_files && plan.is_some() {
         return Err("Выберите --verify или --plan.");
     }
+    if recover != RecoverJson::default() && plan.is_none() {
+        return Err("--recover-json требует --plan.");
+    }
+    if recover.settings && use_backup {
+        return Err("Настройки уже выбраны через --use-backup.");
+    }
     if use_backup && plan.is_none() {
         return Err("--use-backup требует --plan.");
     }
@@ -445,6 +475,7 @@ fn parse(
     roots.stage = stage;
     roots.plan = plan;
     roots.use_backup = use_backup;
+    roots.recover = recover;
     roots.keep_active_library = keep_active_library;
     Ok(roots)
 }
@@ -515,6 +546,7 @@ fn main() {
                  [--profile путь] [--settings путь] [--playlist путь] \
                  [--browser путь] [--logs путь] или --legacy-env; \
                  [--verify | --plan <NeonPreview> [--use-backup] [--keep-active-library] \
+                 [--recover-json settings|library|workspace] \
                  [--stage <новый каталог> <SHA-256 плана>]]"
             );
             std::process::exit(2);
@@ -738,6 +770,30 @@ mod tests {
         for path in [r"\\host\share", r"C:\data:stream", r"C:\dir."] {
             assert!(checked_path(Path::new(path)).is_err());
         }
+    }
+
+    #[test]
+    fn recovery_uses_only_explicit_named_plan_inputs() {
+        let f = Fixture::new();
+        let run = |flags: &[&str]| {
+            let base = [f.0.join("App"), f.0.join("Local")];
+            let args = base.into_iter().map(PathBuf::into_os_string);
+            let flags = flags.iter().map(|&flag| OsString::from(flag));
+            parse(args.chain(flags), |_| None)
+        };
+        assert!(run(&["--recover-json", "settings"]).is_err());
+        let plan = |flags: &[&str]| {
+            let target = f.0.join("Rust");
+            let mut args = vec!["--plan", target.to_str().unwrap()];
+            args.extend_from_slice(flags);
+            run(&args)
+        };
+        assert!(plan(&["--recover-json", "settings", "--use-backup"]).is_err());
+        assert!(plan(&["--recover-json", "library", "--recover-json", "library"]).is_err());
+        assert!(plan(&["--recover-json", "other"]).is_err());
+        let flags = ["--recover-json", "library", "--recover-json", "workspace"];
+        let selected = plan(&flags).unwrap().recover;
+        assert!(selected.library && selected.workspace && !selected.settings);
     }
 
     #[test]

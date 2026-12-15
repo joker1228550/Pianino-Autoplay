@@ -413,6 +413,17 @@ pub(super) fn stage(
     revision::stage(roots, target, backup, plan, destination, expected)
 }
 
+// A recovery request can replace an absent or truncated primary only.
+// A syntactically valid file with a foreign schema still needs review.
+fn valid_json(bytes: &[u8]) -> bool {
+    let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
+    let Ok(text) = std::str::from_utf8(bytes) else {
+        return false;
+    };
+    let mut reader = JsonReader::new(text);
+    reader.skip(0).is_ok() && reader.finish().is_ok()
+}
+
 fn build_inner(
     roots: &Roots,
     inventory: &Inventory,
@@ -430,16 +441,31 @@ fn build_inner(
     plan.add(format!("Целевой профиль (без записи): {target:?}"));
     plan.add(format!("Источник настроек: {:?}", roots.settings));
     plan.add(format!("Источник композиций: {:?}", roots.playlist));
+    let recover = &roots.recover;
+    let backup = backup || recover.settings;
     plan.add(format!("Явно выбрана резервная копия: {backup}"));
     plan.add(format!(
         "Сохранить активную библиотеку отдельно: {}",
         roots.keep_active_library
     ));
-    let selected = roots.settings.join(if backup {
-        "settings.json.bak"
+    let mut skipped = Vec::new();
+    let mut select = |root: &Path, file: &str, recovering: bool| {
+        if recovering {
+            let source = root.join(format!("{file}.bak"));
+            plan.add(format!("Восстановление без замены оригинала: {source:?}"));
+            skipped.push(root.join(file));
+            source
+        } else {
+            root.join(file)
+        }
+    };
+    let selected = if backup && !recover.settings {
+        roots.settings.join("settings.json.bak")
     } else {
-        "settings.json"
-    });
+        select(&roots.settings, "settings.json", recover.settings)
+    };
+    let index = select(&roots.playlist, "library.json", recover.library);
+    let workspace = select(&roots.playlist, "workspace.json", recover.workspace);
     let mut draft = None;
     let mut selected_settings = None;
     let mut disk_index = None;
@@ -473,6 +499,14 @@ fn build_inner(
             bytes.len(),
             hex(&sha256(&bytes))
         ));
+        if skipped.contains(&entry.path) {
+            if schema != verify::Schema::Invalid || valid_json(&bytes) {
+                plan.block("Исправный JSON не восстанавливается.".into());
+            } else {
+                plan.add("Повреждённый JSON оставлен в исходном профиле.".into());
+            }
+            continue;
+        }
         if matches!(
             schema,
             verify::Schema::Invalid
@@ -484,13 +518,11 @@ fn build_inner(
         ) {
             plan.block("Нужно проверить схему или состояние журнала.".into());
         }
-        if entry.path == roots.playlist.join("library.json") {
-            disk_index = Some(bytes.clone());
-        }
-        if entry.path == roots.playlist.join("workspace.json") {
-            disk_workspace = Some(bytes.clone());
-        }
-        if entry.path == selected {
+        if entry.path == index {
+            disk_index = Some(bytes);
+        } else if entry.path == workspace {
+            disk_workspace = Some(bytes);
+        } else if entry.path == selected {
             match key_preview(&bytes) {
                 Ok(preview) => {
                     draft = Some(preview);
@@ -499,6 +531,12 @@ fn build_inner(
                 Err(_) => plan.block("Выбранные настройки не распознаны.".into()),
             }
         }
+    }
+    if recover.library && disk_index.is_none() {
+        plan.block("Резервный индекс library.json.bak недоступен.".into());
+    }
+    if recover.workspace && disk_workspace.is_none() {
+        plan.block("Резервный индекс workspace.json.bak недоступен.".into());
     }
     if let Some(draft) = draft {
         plan_keys(&mut plan, &mut budget, &draft, target);
@@ -827,6 +865,31 @@ mod tests {
         let chosen = build_fixture(&f, true);
         assert!(chosen.blocked); // damaged primary is still reported
         assert!(chosen.lines.join("\n").contains("запуск=F2"));
+    }
+
+    #[test]
+    fn damaged_primary_requires_valid_explicit_backup_and_keeps_other_gates() {
+        let f = Fixture::new();
+        let mut roots = f.roots();
+        roots.recover.settings = true;
+        let active = f.0.join("Rust");
+        let plan = || build(&roots, &Inventory::discover(&roots), &active, false).unwrap();
+        let main = roots.settings.join("settings.json");
+        let copy = roots.settings.join("settings.json.bak");
+        fs::write(&main, b"{").unwrap();
+        assert!(plan().blocked);
+        fs::write(&copy, b"{").unwrap();
+        assert!(plan().blocked);
+        fs::write(&copy, settings("3.18.7", "{}")).unwrap();
+        assert!(!plan().blocked);
+        fs::write(&main, b"{}").unwrap();
+        assert!(plan().blocked);
+        fs::write(&main, settings("3.18.8", "{}")).unwrap();
+        assert!(plan().blocked);
+        fs::write(&main, b"{").unwrap();
+        fs::write(roots.settings.join("history.json"), b"{").unwrap();
+        assert!(plan().blocked);
+        assert!(!active.exists());
     }
 
     #[test]

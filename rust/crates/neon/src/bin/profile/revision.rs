@@ -395,6 +395,57 @@ mod tests {
     }
 
     #[test]
+    fn interrupted_index_recovery_rechecks_both_copies_and_stages_once() {
+        const ID: &str = "00000000000000000000000000000001";
+        const SCORE: &[u8] = include_bytes!("../../../../../fixtures/t08-tail.autoplay");
+        let f = Fixture::new();
+        let mut roots = f.roots();
+        let active = f.0.join("Active");
+        let dest = f.0.join("Candidate");
+        let main = roots.playlist.join("library.json");
+        let copy = roots.playlist.join("library.json.bak");
+        let groups = roots.playlist.join("workspace.json.bak");
+        let data = format!(
+            r#"{{"Version":1,"Entries":[{{"Id":"{ID}","FileName":"{ID}.autoplay","Title":"Старая","ContentHash":"{}"}}],"LegacyImported":true,"Repeat":"None","Shuffle":false}}"#,
+            hex(&sha256(SCORE))
+        );
+        fs::write(roots.playlist.join(format!("{ID}.autoplay")), SCORE).unwrap();
+        fs::write(&main, b"{").unwrap();
+        fs::write(&copy, &data).unwrap();
+        fs::write(roots.playlist.join("workspace.json"), b"").unwrap();
+        assert!(f.plan().blocked);
+        roots.recover.library = true;
+        roots.recover.workspace = true;
+        let make = || {
+            super::super::build_candidate(&roots, &Inventory::discover(&roots), &active, false)
+                .unwrap()
+        };
+        assert!(make().blocked);
+        fs::write(&groups, br#"{"Version":1,"Collections":[],"Queue":[]}"#).unwrap();
+        let preview = build(&roots, &Inventory::discover(&roots), &active, false).unwrap();
+        assert!(!preview.blocked);
+        let hash = hex(&preview.fingerprint());
+        let attempt = || stage(&roots, &active, false, make(), &dest, &hash);
+        fs::write(&main, b"[").unwrap();
+        assert!(attempt().is_err());
+        fs::write(&main, b"{").unwrap();
+        fs::write(&copy, format!("{data} ")).unwrap();
+        assert!(attempt().is_err());
+        assert!(!dest.exists());
+        fs::write(&copy, &data).unwrap();
+        attempt().unwrap();
+        let file = dest.join("candidate.manifest");
+        let receipt = hex(&sha256(&fs::read(&file).unwrap()));
+        super::super::check_revision(&dest, &receipt).unwrap();
+        assert!(dest.join("library.pianino.zip").is_file());
+        assert!(attempt().is_err());
+        super::super::check_revision(&dest, &receipt).unwrap();
+        assert_eq!(fs::read(&main).unwrap(), b"{");
+        assert_eq!(fs::read_to_string(&copy).unwrap(), data);
+        assert!(!active.exists());
+    }
+
+    #[test]
     fn revision_can_be_checked_after_restart_and_detects_changes() {
         let f = Fixture::new();
         fs::write(f.roots().playlist.join("one.mid"), MIDI).unwrap();
