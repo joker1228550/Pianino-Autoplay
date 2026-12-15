@@ -10,6 +10,7 @@ import math
 from pathlib import Path
 
 from dettato_corpus import write_json
+from dettato_cross_platform import valid_sha
 from dettato_recording_summary import require
 from dettato_historical_expanded import PREVIOUS, NEW, REVIEW_SCHEMA
 from dettato_historical_conflict import SCHEMA as CONFLICT_SCHEMA
@@ -20,10 +21,38 @@ SCHEMA = "pianino-dettato-T18-research-ledger-v1"
 EXPANDED_COMMIT = "b154055d4909c3dc97d0b49868328d282d45abe3"
 
 
+def valid_failure(row):
+    if not isinstance(row,dict) or not isinstance(row.get("scope"),str):
+        return False
+    metric=row.get("metric")
+    if metric=="identities":
+        return set(row)=={"scope","metric"}
+    if metric not in ("onset_f1","offset_f1","onset_mae_ms","offset_mae_ms"):
+        return False
+    if set(row)!={"scope","metric","native","candidate"}:
+        return False
+    a,b=row["native"],row["candidate"]
+    if type(a) not in (int,float) or not math.isfinite(a):
+        return False
+    if b is None:
+        return True
+    if type(b) not in (int,float) or not math.isfinite(b):
+        return False
+    return (b<a) if metric.endswith("_f1") else (b>a)
+
+
 def validate(expanded, tuning, calibration, conflict):
     """No quality threshold is softened; a diagnostic success is not T18."""
     require(expanded["schema"] == REVIEW_SCHEMA
             and expanded["commit"] == EXPANDED_COMMIT
+            and expanded["cross_os_original_source_proof_exact"] is True
+            and type(expanded["generated_proof_bytes_identical"]) is bool
+            and set(expanded["original_source_proof_sha256_by_os"]) == {"linux", "windows"}
+            and all(valid_sha(s) for s in
+                    expanded["original_source_proof_sha256_by_os"].values())
+            and (expanded["generated_proof_bytes_identical"] is
+                 (expanded["original_source_proof_sha256_by_os"]["linux"] ==
+                  expanded["original_source_proof_sha256_by_os"]["windows"]))
             and expanded["prior"]["reference_commit"] == PREVIOUS
             and expanded["prior"]["original_weight_historical_midi_exact_both"] is True
             and expanded["prior"]["original_weight_quality_nonregression_both"] is False
@@ -56,8 +85,12 @@ def validate(expanded, tuning, calibration, conflict):
                 and all(type(t) in (float,int) and math.isfinite(t) and t>0
                         for t in item["wall_ratio"].values())
                 and type(item["linux_quality_failures"]) is list
-                and type(item["windows_quality_failures"]) is list,
-                "Invalid original-weight case provenance or measurement")
+                and type(item["windows_quality_failures"]) is list
+                and all(valid_failure(row) for row in
+                        item["linux_quality_failures"]+item["windows_quality_failures"])
+                and (item["quality_nonregression_both"] is True or
+                     bool(item["linux_quality_failures"] or item["windows_quality_failures"])),
+                "Invalid original-weight case provenance or missing exact regression witness")
 
     require(tuning["schema"] == "pianino-dettato-tuning-real-review-v1"
             and tuning["commit"] == ORIGINAL and tuning["corpus_sha256"] == CORPUS
@@ -130,6 +163,22 @@ def validate(expanded, tuning, calibration, conflict):
             and conflict["full_T18_accepted"] is False,
             "Wrong pinned Windows historical quality-gate conflict")
 
+    failures=["fixed-2628-strict-windows-offset-mae",
+              "unverified-independent-holdout",
+              "missing-original-weight-long-run",
+              "unsigned-model-supply"]
+    for row in rows:
+        track=row["case"].split("-")[1]
+        for flag,reason in (
+            ("native_reproduced_both","native-pin-unreproduced"),
+            ("historical_both","historical-midi-mismatch"),
+            ("candidate_cross_os_exact","candidate-cross-os-midi-mismatch"),
+            ("identity_except_offset_both","candidate-changed-musical-identity"),
+            ("quality_nonregression_both","candidate-quality-regression"),
+        ):
+            if row[flag] is False:
+                failures.append("musicnet-"+track+"-"+reason)
+
     return dict(
         schema=SCHEMA,
         historical_expanded_commit=expanded["commit"],
@@ -160,16 +209,22 @@ def validate(expanded, tuning, calibration, conflict):
         promoted=False,
         release_accepted=False,
         status="research-measured-no-promotion",
-        failures=["fixed-2628-strict-windows-offset-mae",
-                  "unverified-independent-holdout",
-                  "missing-original-weight-long-run",
-                  "unsigned-model-supply"],
+        failures=failures,
+        source_proof_structural_exact=True,
+        generated_proof_bytes_identical=expanded["generated_proof_bytes_identical"],
+        original_source_proof_sha256_by_os=expanded["original_source_proof_sha256_by_os"],
         additional_recordings=[
             dict(case=r["case"], historical_midi_exact=r["historical_both"],
                  native_reproduced=r["native_reproduced_both"],
                  cross_os_midi_exact=r["candidate_cross_os_exact"],
                  nonregression=r["quality_nonregression_both"],
-                 truth_note_count=r["note_count"]) for r in rows],
+                 truth_note_count=r["note_count"],
+                 linux_quality_failure_count=len(r["linux_quality_failures"]),
+                 windows_quality_failure_count=len(r["windows_quality_failures"]),
+                 quality_failure_witnesses=dict(
+                     linux=r["linux_quality_failures"],
+                     windows=r["windows_quality_failures"]))
+            for r in rows],
     )
 
 

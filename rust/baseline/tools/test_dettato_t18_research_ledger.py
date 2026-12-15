@@ -14,6 +14,9 @@ from test_dettato_historical_conflict import record_for_host
 def receipts():
     expanded=expanded_review(fake_platform("linux"),fake_platform("windows"),prior())
     expanded["commit"]=EXPANDED_COMMIT
+    expanded["cross_os_original_source_proof_exact"]=True
+    expanded["generated_proof_bytes_identical"]=False
+    expanded["original_source_proof_sha256_by_os"]=dict(linux="a"*64,windows="b"*64)
     linux,windows,tuning=fixtures()
     calibration=calibration_analysis(linux,windows,tuning)
     old_linux,old_windows=record_for_host()
@@ -37,6 +40,8 @@ class T18ResearchLedgerTests(unittest.TestCase):
     def test_additional_recording_regression_cannot_be_hidden(self):
         items=list(receipts())
         items[0]["additional_recordings"][0]["quality_nonregression_both"]=False
+        items[0]["additional_recordings"][0]["windows_quality_failures"]=[
+            dict(scope="pitch",metric="offset_mae_ms",native=10.,candidate=10.001)]
         items[0]["additional_strict_gate"]=False
         x=validate(*items)
         self.assertFalse(x["additional_quality_nonregression"])
@@ -44,6 +49,52 @@ class T18ResearchLedgerTests(unittest.TestCase):
         items[0]["additional_strict_gate"]=True
         with self.assertRaises(ValueError):
             validate(*items)
+
+    def test_measured_2382_cross_os_failure_is_recorded_without_waiver(self):
+        rows=list(receipts())
+        first=rows[0]["additional_recordings"][0]
+        first.update(historical_both=False,candidate_cross_os_exact=False,
+                     identity_except_offset_both=False,quality_nonregression_both=False,
+                     windows_quality_failures=[
+                         dict(scope="program",metric="onset_f1",native=.3,candidate=.2)])
+        rows[0]["additional_strict_gate"]=False
+        result=validate(*rows)
+        self.assertFalse(result["additional_historical_midi_exact"])
+        self.assertFalse(result["additional_strict_gate"])
+        self.assertIn("musicnet-2382-historical-midi-mismatch",result["failures"])
+        self.assertIn("musicnet-2382-candidate-cross-os-midi-mismatch",result["failures"])
+        self.assertIn("musicnet-2382-candidate-quality-regression",result["failures"])
+        self.assertFalse(result["full_T18_accepted"])
+        self.assertEqual(result["additional_recordings"][0]["windows_quality_failure_count"],1)
+
+    def test_metric_witness_cannot_claim_improvement_is_regression(self):
+        items=list(receipts())
+        row=items[0]["additional_recordings"][0]
+        row["quality_nonregression_both"]=False
+        row["windows_quality_failures"]=[dict(
+            scope="pitch",metric="offset_mae_ms",native=15.,candidate=14.)]
+        items[0]["additional_strict_gate"]=False
+        with self.assertRaises(ValueError):
+            validate(*items)
+        row["windows_quality_failures"]=[dict(
+            scope="pitch",metric="offset_mae_ms",native=15.,candidate=15.1)]
+        result=validate(*items)
+        self.assertFalse(result["additional_quality_nonregression"])
+        self.assertEqual(len(result["additional_recordings"][0]["quality_failure_witnesses"]["windows"]),1)
+
+    def test_source_proof_semantic_gate_cannot_be_replaced_by_bytes(self):
+        rows=list(receipts())
+        rows[0]["cross_os_original_source_proof_exact"]=False
+        with self.assertRaises(ValueError):
+            validate(*rows)
+        rows=list(receipts())
+        rows[0]["generated_proof_bytes_identical"]=True
+        with self.assertRaises(ValueError):
+            validate(*rows)
+        rows=list(receipts())
+        rows[0]["original_source_proof_sha256_by_os"]["windows"]="bad"
+        with self.assertRaises(ValueError):
+            validate(*rows)
 
     def test_history_conflict_no_waiver_by_accuracy_candidate(self):
         for key,value in (

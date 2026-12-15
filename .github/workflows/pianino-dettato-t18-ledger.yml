@@ -1,0 +1,74 @@
+name: Pianino Dettato T18 research evidence convergence
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-dettato-t18-ledger.yml'
+      - 'rust/baseline/tools/dettato_t18_research_ledger.py'
+      - 'rust/baseline/tools/test_dettato_t18_research_ledger.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  evidence-ledger:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Test immutable mixed-source T18 admission constraints
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools \
+            -p 'test_dettato_t18_research_ledger.py'
+      - name: Reuse rechecked original-weight 2382/2416 reviewer with pinned source semantics
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49575402346
+          name: dettato-historical-expanded-readback-49575402346-1
+          path: ${{ runner.temp }}/expanded
+      - name: Reuse measured original-recording tuning Windows/Linux comparison
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49565978698
+          name: dettato-tuning-original-review-49565978698-1
+          path: ${{ runner.temp }}/tuning
+      - name: Reuse measured and unpromoted relative-cent calibration
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49569133706
+          name: dettato-tuning-relative-calibration-49569133706-1
+          path: ${{ runner.temp }}/calibration
+      - name: Reuse explicit frozen strict Windows historical conflict
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49571055309
+          name: dettato-historical-strict-conflict-49571055309-1
+          path: ${{ runner.temp }}/conflict
+      - name: Compose failure-preserving T18 ledger without inference or Windows runner
+        run: |
+          python -B rust/baseline/tools/dettato_t18_research_ledger.py \
+            --expanded "$RUNNER_TEMP/expanded/expanded-review.json" \
+            --tuning "$RUNNER_TEMP/tuning/tuning-original-review.json" \
+            --calibration "$RUNNER_TEMP/calibration/tuning-calibration.json" \
+            --conflict "$RUNNER_TEMP/conflict/historical-strict-conflict.json" \
+            --output "$RUNNER_TEMP/T18-research-ledger.json"
+      - name: Retain complete diagnostic admission without mutating stable channel
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-T18-research-ledger-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: ${{ runner.temp }}/T18-research-ledger.json
