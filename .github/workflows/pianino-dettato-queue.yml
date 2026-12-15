@@ -77,6 +77,10 @@ jobs:
       - name: Build exact native queue and direct release hosts
         working-directory: rust
         run: |
+          rustup show active-toolchain
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustc -Vv
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -B baseline/tools/dettato_queue_acceptance.py self-test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo build --release --frozen -p pianino-neon --bin pianino-profile
@@ -129,7 +133,13 @@ jobs:
           $folder = "$env:RUNNER_TEMP/dettato-queue-eval/evidence"
           New-Item -ItemType Directory -Force -Path $folder | Out-Null
           git rev-parse HEAD | Set-Content -Encoding utf8 "$folder/commit.txt"
-          rustc -Vv | Set-Content -Encoding utf8 "$folder/rustc.txt"
+          Push-Location rust
+          try {
+            rustup show active-toolchain | Set-Content -Encoding utf8 "$folder/toolchain.txt"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            rustc -Vv | Set-Content -Encoding utf8 "$folder/rustc.txt"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally { Pop-Location }
       - name: Save only diagnostic receipts and synthetic result MIDI
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

@@ -21,6 +21,7 @@ from dettato_musicnet_verified import bounded_read
 from dettato_policy_audit import KNOWN
 from dettato_recording_summary import require
 from dettato_corpus import write_json
+from dettato_cross_platform import midi_fingerprints, frontend_probe, compare_frontends
 
 SMOKE_SOURCE = "280fd949a6827539ef0861b54586f5a5b35315c3c583e50e0488d62f1f3b4a30"
 SMOKE_MIDI = "21e0e205a98ee037b382a8c3b0d04da15457f4942f1a240ddd72a3f1ddc3905a"
@@ -118,6 +119,8 @@ def decision(base,variant):
             and type(b["peak_rss_kib"]) is int and b["peak_rss_kib"]>0,
             "Invalid isolated process measurement")
     return dict(checks=checks,exact=all(checks.values()),
+                same_machine_exact=all(v for k,v in checks.items() if k != "historical_midi_exact"),
+                historical_midi_exact=checks["historical_midi_exact"],
                 wall_speedup=a["wall_seconds"]/b["wall_seconds"],
                 rss_ratio=b["peak_rss_kib"]/a["peak_rss_kib"],
                 peak_memory_complete=a.get("peak_memory_final_read",True) and
@@ -143,7 +146,8 @@ def run_case(host,models,wav,case,expected,evidence,label,trace):
     status=json.loads(stdout.strip())
     require(status["engine"]=="dettato-native" and status["status"]=="completed"
             and status["source_rate"]==rate,"Invalid process receipt")
-    notes=inspect_native_smf(midi.read_bytes(),case["seconds"])["notes"]
+    clock=inspect_native_smf(midi.read_bytes(),case["seconds"])
+    notes=clock["notes"]
     require(len(notes)==status["notes"],"Native MIDI note count differs")
     log=evidence/(name+".stderr.txt")
     diag=native_diagnostics(log)
@@ -159,7 +163,8 @@ def run_case(host,models,wav,case,expected,evidence,label,trace):
     midi_sha=digest(midi)
     require(digest(wav)==case["source_sha256"],"Input changed during inference")
     return dict(process=receipt,status=status,midi_sha256=midi_sha,trace_sha256=trace_sha,
-                diagnostics=diag,historical_midi_exact=midi_sha==expected)
+                diagnostics=diag,historical_midi_exact=midi_sha==expected,
+                midi_fingerprints=midi_fingerprints(clock))
 
 
 def compare(work,generic,special,output,models=None):
@@ -207,13 +212,35 @@ def compare(work,generic,special,output,models=None):
             allow_nan=False,separators=(",",":")),flush=True)
     require(verified==verify_models(models) and builds=={"generic":digest(generic),"avx2-no-fma":digest(special)},
             "Model or executable bytes changed")
-    exact=all(r["comparison"]["exact"] for r in results)
+    # Collect source/frontend evidence after timed inference, so this work
+    # does not become part of either measured process. Preserve the strict
+    # historical MIDI gate and retain measured receipts even on probe failure.
+    frontend_proofs={}
+    frontend_comparison={}
+    frontend_error=None
+    try:
+        case=real[0]
+        name=case["id"]
+        frontend_proofs[name]={label:frontend_probe(host,work/"corpus"/case["file"],
+                                case["source_sha256"],models,environment())
+                               for label,host in (("generic",generic),("avx2-no-fma",special))}
+        frontend_comparison[name]=compare_frontends(frontend_proofs[name]["generic"],
+                                                   frontend_proofs[name]["avx2-no-fma"])
+    except (ValueError,KeyError,OSError,subprocess.SubprocessError) as error:
+        frontend_error=str(error)[:1000]
+        print("M1_FRONTEND_PROOF_ERROR",frontend_error,flush=True)
+    frontend_complete=frontend_error is None and len(frontend_comparison)==1
+    frontend_exact=frontend_complete and all(r["exact"] for r in frontend_comparison.values())
+    exact=all(r["comparison"]["exact"] for r in results) and frontend_exact
     candidate=exact and all(r["comparison"]["wall_speedup"]>=1.03
                             and r["comparison"]["peak_memory_complete"]
                             and r["comparison"]["rss_ratio"]<=1.01 for r in results)
     report=dict(schema="pianino-dettato-host-build-comparison-v1",complete=True,
                 builds=builds,exact=exact,results=results,
                 candidate_for_independent_replication=candidate,
+                frontend_proofs=frontend_proofs,frontend_comparison=frontend_comparison,
+                frontend_complete=frontend_complete,frontend_same_machine_exact=frontend_exact,
+                frontend_error=frontend_error,
                 production_dispatch_changed=False,promoted=False,release_accepted=False)
     write_json(output,report)
     return report

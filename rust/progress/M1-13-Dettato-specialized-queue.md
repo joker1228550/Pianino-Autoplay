@@ -23,3 +23,7 @@ Portable planner на фактической очереди специализи
 ## Immediate exact QA readback
 
 Commit [fe20724](https://github.com/joker1228550/Pianino-Autoplay/commit/fe20724d4e03e77a66da874d15a264cdfead481e) confirmed on the working branch, seven changed files. [49520125345](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49520125345): combined MusicNet/URMP/source/partition Python unit-test step SUCCESS on Ubuntu and Windows (includes five new specialized receipt tests), format job SUCCESS including offline Dettato self-tests. Native Debug/Release/Clippy and portable CLI not yet complete at observation. New [49520125298](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49520125298) original-weight Windows job started, specialized actual execution not yet reached. Previous [49518089208](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49518089208) actual Windows host A/B still active at observation. No duplication of standalone workflows, no acceptance or activation. Next: read exact completed job outcomes and diagnostics before further package/launcher changes.
+
+## Completed prior development matrix
+
+[49520125345](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49520125345) exact fe20724 all jobs SUCCESS (both OS, formatter, offline, Clippy and actual portable CLI). Previous real Windows A/B historical MIDI failure diagnosed separately in [cross-platform drift](M1-13-Dettato-cross-platform-drift.md). New specialized original-weight job still active at observation; no activation or T18 closure.

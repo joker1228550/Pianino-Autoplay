@@ -1,6 +1,7 @@
 //! Explicit Basic Pitch validation host. Does not change the default engine
 //! for new jobs. Never opens the output path before a complete MIDI exists.
 #![forbid(unsafe_code)]
+mod frontend_proof;
 use pianino_recognition::{CANCELLED, Model, SAMPLE_RATE, audio, dettato, writer};
 use std::{
     fs::{self, File},
@@ -20,6 +21,7 @@ const USAGE: &str = "pianino-recognize --basic-pitch MODEL.onnx INPUT.wav NEW.mi
      pianino-recognize --dettato-native-instrument-study MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-acoustic MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
      pianino-recognize --dettato-native-acoustic-study MODELS INPUT.wav NEW.mid [--cancel-file FLAG]\n\
+     pianino-recognize --dettato-frontend-proof INPUT.wav [MODELS]\n\
      pianino-recognize --dettato-check-models MODELS\n\
      pianino-recognize --dettato-check-graph MODELS";
 const BUSY: &str = "Файл уже существует или недоступен. Выберите другое имя MIDI";
@@ -474,6 +476,13 @@ fn dettato_task_inner(
 
 fn run() -> Result<u8, String> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if args.first().is_some_and(|arg| arg == "--dettato-frontend-proof") {
+        return match args.as_slice() {
+            [_, input] => frontend_proof::run(Path::new(input), None),
+            [_, input, models] => frontend_proof::run(Path::new(input), Some(Path::new(models))),
+            _ => Err(USAGE.into()),
+        };
+    }
     if let [command, root] = args.as_slice()
         && (command == "--dettato-check-models" || command == "--dettato-check-graph")
     {

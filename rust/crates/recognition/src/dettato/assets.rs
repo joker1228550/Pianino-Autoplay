@@ -153,6 +153,21 @@ pub fn preflight(root: &Path, cancel: &AtomicBool) -> Result<(), String> {
     check(cancel)
 }
 
+/// Read the exact pinned configuration without allocating model weights.
+/// Explicit frontend diagnostics use this path; normal graph loading is unchanged.
+pub fn load_config(root: &Path, id: &str, cancel: &AtomicBool) -> Result<Vec<u8>, String> {
+    check(cancel)?;
+    let pin = MODELS
+        .iter()
+        .find(|p| p.id == id)
+        .ok_or("Неизвестная модель Dettato")?;
+    let dir = root.join(pin.id);
+    if !fs::symlink_metadata(&dir).is_ok_and(|m| m.is_dir()) {
+        return Err(format!("Нет каталога модели Dettato {}", pin.id));
+    }
+    read(&dir.join("config.json"), pin.config, cancel)
+}
+
 /// Load a single pinned pair. Its graph must be constructed from these
 /// exact owned bytes, never by reopening the path after validation.
 pub fn load_pair(root: &Path, id: &str, cancel: &AtomicBool) -> Result<Pair, String> {

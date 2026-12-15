@@ -1,0 +1,288 @@
+"""Compare exact cross-platform receipts without weakening historical MIDI gates.
+
+The frontend probe is explicitly read-only and uses unpadded source contexts.
+MIDI fingerprints retain only aggregate hashes of exact note-event projections,
+not source audio, individual notes, model weights or executable contents.
+"""
+import argparse
+import hashlib
+import json
+import math
+from pathlib import Path
+import struct
+import subprocess
+import tempfile
+import wave
+
+from dettato_eval import digest, require
+from dettato_corpus import write_json
+from dettato_policy_audit import KNOWN
+from dettato_recording_summary import SHA, read
+
+SMOKE_SOURCE = "280fd949a6827539ef0861b54586f5a5b35315c3c583e50e0488d62f1f3b4a30"
+SMOKE_MIDI = "21e0e205a98ee037b382a8c3b0d04da15457f4942f1a240ddd72a3f1ddc3905a"
+STAGES = (
+    ("source", ("source_pcm",)),
+    ("resample", ("mono_pcm", "mono_frames")),
+    ("tuning", ("tuning_bits",)),
+    ("retune", ("retuned_pcm", "retuned_frames")),
+    ("lane_frontend", ("lane_shape", "lane_power", "lane_log")),
+    ("grouper_frontend", ("grouper_shape", "grouper_power", "grouper_log")),
+)
+FIELDS = ("onset", "offset", "pitch", "program", "drum", "velocity")
+
+
+def fingerprint(value):
+    return hashlib.sha256(json.dumps(value, separators=(",", ":"),
+                                    allow_nan=False, sort_keys=True).encode("ascii")).hexdigest()
+
+
+def midi_fingerprints(clock):
+    """Distinguish changed event fields, routing and exact MIDI bytes.
+
+    Omitted-field projections are sorted multisets, preserving duplicates.
+    Equal projection does not establish unique one-to-one note identity.
+    """
+    require(type(clock["end_tick"]) is int and 0 < clock["end_tick"] <= 1800*9600
+            and clock["ppq"] == 4800 and clock["tempo_us"] == 500000,
+            "Wrong canonical MIDI clock")
+    notes = clock["notes"]
+    require(isinstance(notes, list) and 1 <= len(notes) <= 200000, "Invalid MIDI notes")
+    rows = []
+    for n in notes:
+        on, off = round(n["on"]*9600), round(n["off"]*9600)
+        require(0 <= on < off <= clock["end_tick"]
+                and abs(n["on"]*9600-on) < 1e-6 and abs(n["off"]*9600-off) < 1e-6
+                and type(n["pitch"]) is int and 0 <= n["pitch"] < 128
+                and type(n["program"]) is int and 0 <= n["program"] < 128
+                and type(n["drum"]) is bool
+                and type(n["velocity"]) is int and 1 <= n["velocity"] <= 127,
+                "Invalid canonical note")
+        rows.append((on, off, n["pitch"], n["program"], int(n["drum"]), n["velocity"]))
+    return dict(notes=len(rows), end_tick=clock["end_tick"],
+                all_events=fingerprint(sorted(rows)),
+                routing=fingerprint(clock["tracks"]),
+                without={field:fingerprint(sorted(r[:i]+r[i+1:] for r in rows))
+                         for i,field in enumerate(FIELDS)},
+                marginal={field:fingerprint(sorted(r[i] for r in rows))
+                          for i,field in enumerate(FIELDS)})
+
+
+def valid_sha(value):
+    return isinstance(value, str) and SHA.fullmatch(value) is not None
+
+
+def float_bits(value):
+    require(isinstance(value, str) and len(value) == 16
+            and all(c in "0123456789abcdef" for c in value), "Invalid tuning bits")
+    out = struct.unpack(">d", bytes.fromhex(value))[0]
+    require(math.isfinite(out), "Nonfinite tuning")
+    return out
+
+
+def validate_frontend(proof, frames, rate, pinned):
+    require(proof["schema"] == "pianino-dettato-frontend-proof-v1"
+            and type(frames) is int and type(rate) is int and 8000 <= rate <= 192000
+            and rate//10 <= frames <= 32*rate
+            and proof["source_frames"] == frames and proof["source_rate"] == rate
+            and proof["config"] == ("pinned-lanenet-context" if pinned else "default-context")
+            and proof["inference"] is False and proof["writes"] is False,
+            "Wrong frontend proof envelope")
+    chunks = [(start,min(start+16*rate,frames)) for start in range(0,frames,16*rate)]
+    rows = proof["contexts"]
+    require(isinstance(rows,list) and len(rows) == len(chunks), "Incomplete frontend proof")
+    keys = {"core","context"} | {key for _,fields in STAGES for key in fields}
+    for row,(start,end) in zip(rows,chunks):
+        left,right = max(0,start-4*rate),min(frames,end+4*rate)
+        require(set(row) == keys and row["core"] == [start,end]
+                and row["context"] == [left,right], "Wrong source context geometry")
+        for key in ("source_pcm","mono_pcm","retuned_pcm","lane_log","lane_power",
+                    "grouper_log","grouper_power"):
+            require(valid_sha(row[key]),"Invalid stage hash: "+key)
+        require(type(row["mono_frames"]) is int and
+                row["mono_frames"] == round((right-left)*16000/rate), "Wrong resampled clock")
+        require(isinstance(row["tuning_bits"],list) and len(row["tuning_bits"]) == 4,
+                "Invalid tuning receipt")
+        cents,strength,shift,ratio = map(float_bits,row["tuning_bits"])
+        require(abs(cents) <= 50.000001 and 0 <= strength <= 1.000001
+                and shift == (-cents if abs(cents) >= 10 and strength >= .12 else 0)
+                and .9 <= ratio <= 1.1 and (shift != 0 or ratio == 1.0),
+                "Wrong tuning policy receipt")
+        require(type(row["retuned_frames"]) is int
+                and row["retuned_frames"] == round(row["mono_frames"]*(16000/ratio)/16000),
+                "Wrong retuned clock")
+        if rate == 16000:
+            require(row["source_pcm"] == row["mono_pcm"], "Equal-rate PCM changed")
+        if ratio == 1.0:
+            require(row["mono_pcm"] == row["retuned_pcm"], "Inactive retuning changed PCM")
+        for field in ("lane_shape","grouper_shape"):
+            shape = row[field]
+            require(isinstance(shape,list) and len(shape) == 3
+                    and all(type(n) is int and n > 0 for n in shape)
+                    and shape[0] <= 16 and shape[1] == row["retuned_frames"]//160
+                    and 288 <= shape[2] <= 600,"Wrong frontend map shape")
+    return proof
+
+
+def frontend_probe(host, wav, source_sha, models=None, env=None):
+    require(valid_sha(source_sha) and digest(wav) == source_sha, "Input SHA differs")
+    with wave.open(str(wav),"rb") as stream:
+        frames,rate = stream.getnframes(),stream.getframerate()
+        require(stream.getsampwidth() == 2 and stream.getnchannels() in (1,2),
+                "Expected staged PCM16 input")
+    argv = [str(host),"--dettato-frontend-proof",str(wav)]
+    if models is not None:
+        argv.append(str(models))
+    result = subprocess.run(argv,env=env,capture_output=True,text=True,encoding="utf-8",
+                            timeout=180,check=False)
+    require(result.returncode == 0, "Frontend proof failed: "+result.stderr[-500:])
+    proof = validate_frontend(json.loads(result.stdout),frames,rate,models is not None)
+    require(digest(wav) == source_sha, "Input changed during frontend proof")
+    return dict(source_sha256=source_sha,proof=proof)
+
+
+def compare_frontends(a,b):
+    require(a["source_sha256"] == b["source_sha256"] and valid_sha(a["source_sha256"]),
+            "Different source for frontend comparison")
+    left,right = a["proof"],b["proof"]
+    require(left["config"] == right["config"] and left["source_rate"] == right["source_rate"]
+            and left["source_frames"] == right["source_frames"], "Different frontend configuration")
+    for p in (left,right):
+        validate_frontend(p,left["source_frames"],left["source_rate"],
+                          left["config"] == "pinned-lanenet-context")
+    rows = []
+    for x,y in zip(left["contexts"],right["contexts"]):
+        stages = [dict(stage=name,changed=[k for k in keys if x[k] != y[k]])
+                  for name,keys in STAGES]
+        changes = [r for r in stages if r["changed"]]
+        rows.append(dict(core=x["core"],context=x["context"],exact=not changes,
+                         first_different_stage=changes[0]["stage"] if changes else None,
+                         differing_stages=changes))
+    return dict(exact=all(r["exact"] for r in rows),contexts=rows,
+                scope="unpadded-context-frontend-not-neural-trace")
+
+
+def checked_host(report):
+    require(report["schema"] == "pianino-dettato-host-build-comparison-v1"
+            and report["complete"] is True and report["promoted"] is False
+            and report["production_dispatch_changed"] is False
+            and report["release_accepted"] is False, "Wrong host comparison receipt")
+    require(set(report["builds"]) == {"generic","avx2-no-fma"}
+            and all(valid_sha(v) for v in report["builds"].values())
+            and len(set(report["builds"].values())) == 2,"Invalid build identities")
+    rows = report["results"]
+    require(isinstance(rows,list) and len(rows) == 2
+            and {r["case"] for r in rows} == {"pitched-smoke","musicnet-2628-10718-1249246"},
+            "Unexpected fixed comparison cohort")
+    for row in rows:
+        expected = (SMOKE_MIDI if row["source_sha256"] == SMOKE_SOURCE
+                    and row["case"] == "pitched-smoke" else
+                    KNOWN.get(row["source_sha256"],(None,))[0])
+        require(expected is not None and set(row["builds"]) == {"generic","avx2-no-fma"},
+                "Unknown fixed source")
+        for build in row["builds"].values():
+            require(valid_sha(build["midi_sha256"])
+                    and build["historical_midi_exact"] is (build["midi_sha256"] == expected)
+                    and build["status"]["status"] == "completed"
+                    and build["status"]["engine"] == "dettato-native",
+                    "Invalid historical host receipt")
+        a,b = (row["builds"][key] for key in ("generic","avx2-no-fma"))
+        checks = row["comparison"]["checks"]
+        require(checks["exact_midi"] is (a["midi_sha256"] == b["midi_sha256"])
+                and checks["historical_midi_exact"] is
+                    (a["historical_midi_exact"] and b["historical_midi_exact"]),
+                "Contradictory host gate")
+    return {r["case"]:r for r in rows}
+
+
+def review_hosts(linux,windows,linux_source,windows_source):
+    require(linux_source == windows_source
+            and linux_source["schema"] == "pianino-dettato-musicnet-mirror-v1"
+            and linux_source["source_proof"]["local_pairs_verified"] is True,
+            "Source proofs differ")
+    left,right = checked_host(linux),checked_host(windows)
+    result = []
+    for name,a in sorted(left.items()):
+        b = right[name]
+        require(a["source_sha256"] == b["source_sha256"], "Source identity differs")
+        x,y = (r["builds"]["generic"] for r in (a,b))
+        sx,sy = (r["diagnostics"]["segment_receipts"] for r in (x,y))
+        require(len(sx) == len(sy), "Different segment geometry")
+        differences = []
+        for i,(u,v) in enumerate(zip(sx,sy),1):
+            require(u["core"] == v["core"] and u["context"] == v["context"],
+                    "Different context geometry")
+            changes = {k:dict(linux=u.get(k),windows=v.get(k)) for k in sorted(set(u)|set(v))
+                       if u.get(k) != v.get(k)}
+            if changes:
+                differences.append(dict(segment=i,fields=changes))
+        front = None
+        if name in linux.get("frontend_proofs",{}) and name in windows.get("frontend_proofs",{}):
+            front = compare_frontends(linux["frontend_proofs"][name]["generic"],
+                                      windows["frontend_proofs"][name]["generic"])
+        projections = None
+        if "midi_fingerprints" in x and "midi_fingerprints" in y:
+            f,g = x["midi_fingerprints"],y["midi_fingerprints"]
+            projections = dict(all_events_exact=f["all_events"] == g["all_events"],
+                               routing_exact=f["routing"] == g["routing"],
+                               equal_without=[k for k in FIELDS if f["without"][k] == g["without"][k]],
+                               changed_marginals=[k for k in FIELDS if f["marginal"][k] != g["marginal"][k]])
+        result.append(dict(case=name,source_sha256=a["source_sha256"],
+            linux_midi=x["midi_sha256"],windows_midi=y["midi_sha256"],
+            linux_same_machine_midi_exact=a["comparison"]["checks"]["exact_midi"],
+            windows_same_machine_midi_exact=b["comparison"]["checks"]["exact_midi"],
+            linux_historical_exact=x["historical_midi_exact"],
+            windows_historical_exact=y["historical_midi_exact"],
+            cross_platform_midi_exact=x["midi_sha256"] == y["midi_sha256"],
+            same_status=x["status"] == y["status"],
+            stitch_exact=x["diagnostics"]["stitch_receipt"] == y["diagnostics"]["stitch_receipt"],
+            cross_platform_short_trace_exact=None if x["trace_sha256"] is None or y["trace_sha256"] is None
+                else x["trace_sha256"] == y["trace_sha256"],
+            differing_segment_fields=differences,frontend=front,midi_projections=projections))
+    return dict(schema="pianino-dettato-cross-platform-review-v1",source_proof_exact=True,
+                results=result,cross_platform_midi_exact=all(r["cross_platform_midi_exact"] for r in result),
+                root_cause_proven=False,promoted=False,release_accepted=False)
+
+
+def synthetic(host,output):
+    with tempfile.TemporaryDirectory(prefix="pn-frontend-") as folder:
+        root = Path(folder)
+        reports = []
+        for rate,seconds in ((16000,17),(44100,2)):
+            wav = root/f"{rate}.wav"
+            pattern = struct.pack("<257h",*((i*197)%28000-14000 for i in range(257)))
+            total = rate*seconds
+            with wave.open(str(wav),"wb") as w:
+                w.setparams((1,2,rate,0,"NONE","not compressed"))
+                w.writeframes(pattern*(total//257)+pattern[:2*(total%257)])
+            checksum = digest(wav)
+            first = frontend_probe(host,wav,checksum)
+            second = frontend_probe(host,wav,checksum)
+            comparison = compare_frontends(first,second)
+            require(comparison["exact"],"Frontend not repeatable on the same host")
+            reports.append(first)
+    write_json(output,dict(schema="pianino-dettato-frontend-synthetic-v1",reports=reports,
+                           repeatable=True,release_accepted=False))
+    print("M1_FRONTEND_PROOF_SYNTHETIC_PASS",len(reports),flush=True)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    sub = p.add_subparsers(dest="action",required=True)
+    synth = sub.add_parser("synthetic")
+    synth.add_argument("--host",type=Path,required=True)
+    synth.add_argument("--output",type=Path,required=True)
+    review = sub.add_parser("review")
+    for field in ("linux","windows","linux-source","windows-source","output"):
+        review.add_argument("--"+field,type=Path,required=True)
+    a = p.parse_args()
+    if a.action == "synthetic":
+        synthetic(a.host.resolve(strict=True),a.output)
+    else:
+        result = review_hosts(read(a.linux),read(a.windows),read(a.linux_source),read(a.windows_source))
+        write_json(a.output,result)
+        print("M1_CROSS_PLATFORM_REVIEW",json.dumps(result,allow_nan=False,separators=(",",":")),flush=True)
+
+
+if __name__ == "__main__":
+    main()

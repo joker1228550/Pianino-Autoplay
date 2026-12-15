@@ -73,7 +73,7 @@ jobs:
         run: python -B baseline/tools/verify.py
       - name: Verify MusicNet and URMP source and partition diagnostics
         working-directory: rust/baseline/tools
-        run: python -B -m unittest -v test_dettato_recording_summary test_dettato_musicnet_verified test_dettato_urmp_sample test_dettato_partition_report test_dettato_urmp_diverse test_dettato_musicnet_mirror test_dettato_policy_audit test_dettato_clock_diagnostic test_dettato_acoustic_clock test_dettato_build_comparison test_dettato_cross_os_proof test_dettato_specialized_queue
+        run: python -B -m unittest -v test_dettato_recording_summary test_dettato_musicnet_verified test_dettato_urmp_sample test_dettato_partition_report test_dettato_urmp_diverse test_dettato_musicnet_mirror test_dettato_policy_audit test_dettato_clock_diagnostic test_dettato_acoustic_clock test_dettato_build_comparison test_dettato_cross_os_proof test_dettato_specialized_queue test_dettato_cross_platform
       - name: Check pinned toolchain and offline dependency graph
         run: |
           rustup show active-toolchain
@@ -94,6 +94,11 @@ jobs:
       - name: Verify actual portable Windows CPU planning without inference
         if: runner.os == 'Windows'
         run: python -B baseline/tools/dettato_cpu_preflight.py --worker target/release/pianino-profile.exe --output evidence/dettato-cpu-plan.json
+      - name: Verify bounded frontend proofs on actual release executable
+        run: |
+          host=target/release/pianino-recognize
+          if [[ -f "$host.exe" ]]; then host="$host.exe"; fi
+          python -B baseline/tools/dettato_cross_platform.py synthetic --host "$host" --output evidence/dettato-frontend-synthetic.json
       - name: Measure isolated exact projection alternatives on this OS
         run: python -B baseline/tools/dettato_projection_lab.py run --output evidence/dettato-projection-lab.json
       - name: Measure exact source-rate plan reuse and independent sampling
