@@ -421,5 +421,10 @@ pub fn window(
     Ok(result)
 }
 
+// Original nearest-voice and 20 ms indexing boundary tests; test-only.
+#[cfg(test)]
+#[path = "grouper/ulp_time_tests.rs"]
+mod ulp_time_tests;
+
 #[cfg(test)]
 mod tests;

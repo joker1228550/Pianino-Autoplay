@@ -327,6 +327,11 @@ pub fn candidates(
 #[cfg(feature = "frontend-research")]
 pub mod threshold_study;
 
+// One-ULP original decoder boundary probes (synthetic, test-only).
+#[cfg(test)]
+#[path = "transcriber/ulp_time_tests.rs"]
+mod ulp_time_tests;
+
 #[cfg(test)]
 mod threshold_tests {
     use super::*;
