@@ -297,3 +297,7 @@ M1.122 strict study 4/4: guard исключил ранее обнаруженн�
 
 **Acoustic clock + AVX2 host research.** Exact f04efc2 full OS/lab PASS, cross-platform bitstream identical. Generic interleave rejected; existing Wide AVX2/no-FMA component ~1.97–2.05x Linux, 2.41–2.65x Windows. Added bounded independent two-resolution harmonic activity and fixed-cohort timing review on exact prior PCM, plus isolated capability-gated whole-host A/B (smoke trace + real 2628), eight tests in combined matrix. [Details](M1-13-Dettato-acoustic-clock-avx2.md). New measured results pending; no production dispatch/clock/threshold change, T18 OPEN.
 
+
+
+**Rate plan reuse + CPU checkpoint isolation.** Confirmed Linux actual AVX2 host smoke 1.566x and MusicNet 2628 1.550x, exact historical MIDI/trace gates, memory unchanged; 2382 acoustic evidence supports annotation/clock discrepancy but no correction. Added job-local exact rate tables, bounded parallel absolute-index resampling, serial bitwise and impulse tests, and specialized CPU checkpoint target identity. Existing Windows queue now includes AVX2 capability, cross-target rejection and real host A/B using same weights. [Details](M1-13-Dettato-rate-plan-cpu-isolation.md). New QA pending. No optimized worker activated, T18 OPEN.
+

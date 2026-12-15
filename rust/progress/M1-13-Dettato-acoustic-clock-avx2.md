@@ -23,3 +23,18 @@ Workflow uses one source acquisition for acoustic and build comparisons, no Torc
 [Real research 49512707750/job 152431318401](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49512707750/job/152431318401): pinned numeric environment and all eight new tests step success; previous exact measured artifact download success; reproduced three original pairs and staged PCM success; independent two-resolution harmonic activity review success. This last mandatory successful step includes prior proof equality and post-verification. Actual per-case acoustic contrasts still need reading from completed job logs/artifact, not inferred from step success. Generic capability check success, weights success, compile pending, native comparison pending. No new full-inference speedup claim.
 
 [Combined OS 49512707635](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49512707635): formatter success, rust (ubuntu-24.04) combined Python command success, job in_progress/open; rust (windows-2022) combined Python command success, job in_progress/open. Test command contains 67 cases, numeric fixtures may skip if NumPy absent in default OS environment; dedicated pinned environment runs them. Main/stable unchanged; T18 remains open.
+
+## Confirmed real acoustic and whole-host results (c19ffce)
+
+[49512707750/job 152431318401](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49512707750/job/152431318401) SUCCESS. Verified exact re-acquisition of all three PCM/CSV pairs, original graphs, and both native research builds. Actual raw logs:
+
+| Input | Generic s | AVX2/no-FMA s | Speedup | Peak KiB generic / AVX2 |
+| --- | ---: | ---: | ---: | ---: |
+| pitched-smoke | 34.030 | 21.729 | 1.566 | 277860 / 277964 |
+| musicnet-2628 | 262.286 | 169.219 | 1.550 | 463084 / 462988 |
+
+Both historical MIDI hashes, status, configuration, segment/stitch receipts exact; smoke full pre-MIDI trace exact. Long 2628 pre-MIDI trace not collected. Linux single runner paired results nominate specialization for Windows replication; no global runtime activation or signed package. Artifact 16866751129 upload SHA256 b40dabc4cc57743a946bc46e78c3c0d79d580d5d510955fbcfc501a7d5f558a3.
+
+Acoustic contrast (normalized harmonic flux, not F1): 2382 annotation 2048 FFT .16216→.42065 with fitted +110ms/-3000ppm; 4096 FFT .18845→.47153 with +175ms/-6000ppm. Native onsets strongest near original source clock, +10ms/0ppm and +5ms/0ppm, .60904→.68171 and .74135→.75598. Both fixed annotation halves improve under cross-half fitted shift/drift at both resolutions, unlike 2416/2628 mixed or negative transfer. This corroborates annotation-vs-signal discrepancy in 2382 independently of neural matching. Centered FFT, harmonics in mixture, selection bias and unverified official-archive equivalence prohibit claiming definitive annotation error or correcting the production clock. Official MusicNet 2382 pitch F1 .363636 unchanged.
+
+[49512707635](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49512707635) complete Windows/Linux Debug, Release, Clippy, format and projection lab SUCCESS. Dedicated numeric eight-test environment SUCCESS. Prior global bypass rejected; no new classification threshold selected.

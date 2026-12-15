@@ -153,9 +153,18 @@ impl Pitched {
         stop: &AtomicBool,
         progress: impl FnMut(Stage),
     ) -> Result<(super::tuning::Tuning, ResultFragment), String> {
-        self.run_source_pcm_inner(pcm, source_rate, stop, progress, None, None)
+        self.run_source_pcm_inner(
+            pcm,
+            source_rate,
+            stop,
+            progress,
+            None,
+            None,
+            &mut super::resample::RateCache::default(),
+        )
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn run_source_pcm_inner(
         &self,
         pcm: &[f32],
@@ -164,8 +173,9 @@ impl Pitched {
         progress: impl FnMut(Stage),
         trace: Option<&mut Vec<diagnostics::Batch>>,
         observations: Option<&mut instrument_study::FragmentObservation>,
+        rate_cache: &mut super::resample::RateCache,
     ) -> Result<(super::tuning::Tuning, ResultFragment), String> {
-        let prepared = super::resample::pitched(pcm, source_rate, stop)?;
+        let prepared = super::resample::pitched_cached(pcm, source_rate, rate_cache, stop)?;
         let result = self.run_retuned_inner(
             &prepared.pcm,
             prepared.tuning.ratio,

@@ -2,7 +2,7 @@
 //! No network, native DLL or dependency. Uses a Kaiser low-pass kernel,
 //! interpolated polyphase coefficients and explicit zero padding. This
 //! is an independent implementation, not libsoxr HQ byte parity.
-use super::{INVALID, check, spectral::validate_pcm_limit, tuning};
+use super::{INVALID, check, parallel, spectral::validate_pcm_limit, tuning};
 use std::{f64::consts::PI, sync::atomic::AtomicBool};
 
 const PHASES: usize = 1024;
@@ -107,6 +107,115 @@ impl Kernel {
     }
 }
 
+/// At most one coefficient table for an exact rate pair. The cache is
+/// owned by one composition, never shared globally or persisted. Retuning
+/// uses a separate one-shot converter because the ratio can change.
+#[derive(Default)]
+pub(super) struct RateCache {
+    plan: Option<RatePlan>,
+}
+
+struct RatePlan {
+    input_rate: f64,
+    output_rate: f64,
+    step: f64,
+    kernel: Kernel,
+}
+
+impl RateCache {
+    fn plan(
+        &mut self,
+        input_rate: f64,
+        output_rate: f64,
+        stop: &AtomicBool,
+    ) -> Result<&RatePlan, String> {
+        check(stop)?;
+        let same = self.plan.as_ref().is_some_and(|p| {
+            p.input_rate.to_bits() == input_rate.to_bits()
+                && p.output_rate.to_bits() == output_rate.to_bits()
+        });
+        if !same {
+            // Release the previous allocation before building another.
+            // Never install a partially generated or cancelled table.
+            self.plan = None;
+            let step = input_rate / output_rate;
+            let kernel = Kernel::new(step, stop)?;
+            check(stop)?;
+            self.plan = Some(RatePlan {
+                input_rate,
+                output_rate,
+                step,
+                kernel,
+            });
+        }
+        self.plan.as_ref().ok_or_else(|| INVALID.into())
+    }
+
+    pub(super) fn convert(
+        &mut self,
+        pcm: &[f32],
+        input_rate: f64,
+        output_rate: f64,
+        stop: &AtomicBool,
+    ) -> Result<Vec<f32>, String> {
+        check(stop)?;
+        if !(8000.0..=MAX_RATE).contains(&input_rate)
+            || !(8000.0..=MAX_RATE).contains(&output_rate)
+            || pcm.len() as f64 > 25. * input_rate
+        {
+            return Err(INVALID.into());
+        }
+        validate_pcm_limit(pcm, 1, MAX_SAMPLES, stop)?;
+        if input_rate == output_rate {
+            check(stop)?;
+            return Ok(pcm.to_vec());
+        }
+        let count = (pcm.len() as f64 * output_rate / input_rate)
+            .round_ties_even()
+            .max(1.) as usize;
+        if count > MAX_SAMPLES {
+            return Err(INVALID.into());
+        }
+        let plan = self.plan(input_rate, output_rate, stop)?;
+        let cost = count.saturating_mul(plan.kernel.radius * 2);
+        let workers = parallel::workers(count, cost);
+        plan.render(pcm, count, workers, stop)
+    }
+}
+
+impl RatePlan {
+    fn render(
+        &self,
+        pcm: &[f32],
+        count: usize,
+        workers: usize,
+        stop: &AtomicBool,
+    ) -> Result<Vec<f32>, String> {
+        check(stop)?;
+        let mut out = Vec::new();
+        out.try_reserve_exact(count)
+            .map_err(|_| "Недостаточно памяти для преобразования звука")?;
+        out.resize(count, 0.);
+        // Each output sample is independent. Use the original absolute
+        // index, exact phase expression and ordered f64 tap accumulation.
+        // No reduction across workers and no per-partition clock reset.
+        parallel::blocks(&mut out, 1, workers, |first, values| {
+            for (i, value) in values.iter_mut().enumerate() {
+                if i % 128 == 0 {
+                    check(stop)?;
+                }
+                *value = self.kernel.sample(pcm, (first + i) as f64 * self.step);
+                if !value.is_finite() {
+                    return Err(INVALID.into());
+                }
+            }
+            Ok(())
+        })?;
+        check(stop)?;
+        Ok(out)
+    }
+}
+
 /// Source fragment at its actual rate, up to 25 seconds. Equal rates
 /// preserve the input bits. A nonempty source shorter than one output
 /// sample is represented by one sample instead of dropping the fragment.
@@ -116,40 +225,7 @@ pub fn convert(
     output_rate: f64,
     stop: &AtomicBool,
 ) -> Result<Vec<f32>, String> {
-    check(stop)?;
-    if !(8000.0..=MAX_RATE).contains(&input_rate)
-        || !(8000.0..=MAX_RATE).contains(&output_rate)
-        || pcm.len() as f64 > 25. * input_rate
-    {
-        return Err(INVALID.into());
-    }
-    validate_pcm_limit(pcm, 1, MAX_SAMPLES, stop)?;
-    if input_rate == output_rate {
-        return Ok(pcm.to_vec());
-    }
-    let count = (pcm.len() as f64 * output_rate / input_rate)
-        .round_ties_even()
-        .max(1.) as usize;
-    if count > MAX_SAMPLES {
-        return Err(INVALID.into());
-    }
-    let step = input_rate / output_rate;
-    let kernel = Kernel::new(step, stop)?;
-    let mut out = Vec::new();
-    out.try_reserve_exact(count)
-        .map_err(|_| "Недостаточно памяти для преобразования звука")?;
-    for i in 0..count {
-        if i % 128 == 0 {
-            check(stop)?;
-        }
-        let value = kernel.sample(pcm, i as f64 * step);
-        if !value.is_finite() {
-            return Err(INVALID.into());
-        }
-        out.push(value);
-    }
-    check(stop)?;
-    Ok(out)
+    RateCache::default().convert(pcm, input_rate, output_rate, stop)
 }
 
 pub struct Retuned {
@@ -158,7 +234,16 @@ pub struct Retuned {
 }
 
 pub fn pitched(pcm: &[f32], source_rate: u32, stop: &AtomicBool) -> Result<Retuned, String> {
-    let mono = convert(pcm, f64::from(source_rate), 16000., stop)?;
+    pitched_cached(pcm, source_rate, &mut RateCache::default(), stop)
+}
+
+pub(super) fn pitched_cached(
+    pcm: &[f32],
+    source_rate: u32,
+    cache: &mut RateCache,
+    stop: &AtomicBool,
+) -> Result<Retuned, String> {
+    let mono = cache.convert(pcm, f64::from(source_rate), 16000., stop)?;
     let tuning = tuning::estimate(&mono, stop)?;
     let pcm = if tuning.ratio == 1. {
         mono
@@ -197,6 +282,135 @@ mod tests {
                     assert!((f64::from(*a) - b).abs() < 0.0002);
                 }
             }
+        }
+    }
+
+
+    #[test]
+    fn cached_parallel_resampling_matches_serial_clock_and_bits() {
+        let stop = AtomicBool::new(false);
+        let mut cache = RateCache::default();
+        for (input, output) in [
+            (44100., 16000.),
+            (48000., 16000.),
+            (44100., 48000.),
+            (16000., 16000. / 1.0023),
+            (192000., 8000.),
+            (8000., 192000.),
+        ] {
+            let pcm: Vec<_> = (0..2049)
+                .map(|i| {
+                    if i % 23 == 0 {
+                        -0.
+                    } else {
+                        (i % 101) as f32 / 97. - 0.5
+                    }
+                })
+                .collect();
+            let count = (pcm.len() as f64 * output / input)
+                .round_ties_even()
+                .max(1.) as usize;
+            let oracle = Kernel::new(input / output, &stop).unwrap();
+            let expected: Vec<_> = (0..count)
+                .map(|i| oracle.sample(&pcm, i as f64 * (input / output)).to_bits())
+                .collect();
+            for workers in [1, 2, 4] {
+                let plan = cache.plan(input, output, &stop).unwrap();
+                let actual = plan.render(&pcm, count, workers, &stop).unwrap();
+                assert!(actual.iter().map(|v| v.to_bits()).eq(expected.iter().copied()));
+            }
+            let first = cache.plan(input, output, &stop).unwrap().kernel.rows.as_ptr();
+            let second = cache.plan(input, output, &stop).unwrap().kernel.rows.as_ptr();
+            assert_eq!(first, second);
+            let actual = cache.convert(&pcm, input, output, &stop).unwrap();
+            assert!(actual.iter().map(|v| v.to_bits()).eq(expected.iter().copied()));
+        }
+        stop.store(true, Ordering::Release);
+        assert_eq!(
+            cache.convert(&[0.], 44100., 16000., &stop).unwrap_err(),
+            crate::CANCELLED
+        );
+    }
+
+    #[test]
+    fn impulse_peak_uses_the_absolute_source_clock() {
+        let stop = AtomicBool::new(false);
+        let mut cache = RateCache::default();
+        // Impulses on both sides of arbitrary worker boundaries. The
+        // centered sinc kernel adds no causal group delay. Peak position
+        // may differ by one destination sample due to discrete sampling.
+        for (input, output) in [(44100., 16000.), (48000., 16000.), (16000., 15920.)] {
+            let mut pcm = vec![0.; input as usize / 2];
+            let impulses = [input as usize / 8, input as usize / 4, input as usize * 3 / 8];
+            for at in impulses {
+                pcm[at] = 1.;
+            }
+            let result = cache.convert(&pcm, input, output, &stop).unwrap();
+            for at in impulses {
+                let expected = (at as f64 * output / input).round_ties_even() as usize;
+                let left = expected.saturating_sub(4);
+                let right = (expected + 5).min(result.len());
+                let peak = result[left..right]
+                    .iter()
+                    .enumerate()
+                    .max_by(|a, b| a.1.abs().total_cmp(&b.1.abs()))
+                    .unwrap()
+                    .0 + left;
+                assert!(peak.abs_diff(expected) <= 1);
+                assert!(result[peak].abs() > 0.1);
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "component benchmark; no whole-inference acceleration claim"]
+    fn measured_resampling_cache_and_workers() {
+        use std::{hint::black_box, time::Instant};
+
+        let stop = AtomicBool::new(false);
+        for (input, output) in [(44100., 16000.), (48000., 16000.)] {
+            let pcm: Vec<_> = (0..input as usize * 4)
+                .map(|i| (i % 97) as f32 / 97. - 0.5)
+                .collect();
+            let count = (pcm.len() as f64 * output / input).round_ties_even() as usize;
+            let mut cache = RateCache::default();
+            let plan = cache.plan(input, output, &stop).unwrap();
+            let expected = plan.render(&pcm, count, 1, &stop).unwrap();
+            let mut build_ns = Vec::new();
+            let mut serial_ns = Vec::new();
+            let mut parallel_ns = Vec::new();
+            let workers = parallel::worker_cap();
+            for trial in 0..5 {
+                let start = Instant::now();
+                black_box(Kernel::new(input / output, &stop).unwrap());
+                build_ns.push(start.elapsed().as_nanos());
+                for n in if trial % 2 == 0 { [1, workers] } else { [workers, 1] } {
+                    let start = Instant::now();
+                    let actual = plan.render(black_box(&pcm), count, n, &stop).unwrap();
+                    let elapsed = start.elapsed().as_nanos();
+                    assert!(
+                        actual.iter().zip(&expected).all(|(a, b)| a.to_bits() == b.to_bits())
+                    );
+                    black_box(actual);
+                    if n == 1 && workers > 1 {
+                        serial_ns.push(elapsed);
+                    } else if workers > 1 {
+                        parallel_ns.push(elapsed);
+                    } else {
+                        serial_ns.push(elapsed);
+                    }
+                }
+            }
+            build_ns.sort_unstable();
+            serial_ns.sort_unstable();
+            parallel_ns.sort_unstable();
+            let serial = serial_ns[serial_ns.len() / 2];
+            let parallel = parallel_ns.get(2).copied().unwrap_or(serial);
+            println!(
+                "M1_RATE_PLAN input={input} output={output} workers={workers} build_ns={} serial_ns={serial} parallel_ns={parallel} table_bytes={} exact=true",
+                build_ns[2],
+                plan.kernel.rows.len() * 4
+            );
         }
     }
 

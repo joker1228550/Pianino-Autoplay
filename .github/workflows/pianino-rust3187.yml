@@ -93,6 +93,8 @@ jobs:
           PIANINO_MATRIX_REPORT="$GITHUB_WORKSPACE/rust/evidence/matrix-release.csv" cargo test --workspace --release --frozen
       - name: Measure isolated exact projection alternatives on this OS
         run: python -B baseline/tools/dettato_projection_lab.py run --output evidence/dettato-projection-lab.json
+      - name: Measure exact source-rate plan reuse and independent sampling
+        run: cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture
       - name: Lint all targets
         if: always()
         run: cargo clippy --workspace --all-targets --frozen -- -D warnings

@@ -9,6 +9,9 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
+import time
 import wave
 
 from dettato_eval import (create_corpus, digest, exact_config_matches,
@@ -31,6 +34,75 @@ def environment():
     return env
 
 
+def measured_host(argv,evidence,name,timeout,env):
+    """Windows uses the kernel's peak working set, not Python RSS samples.
+
+    A live high-water observation is a lower bound unless the terminal
+    process query succeeds. Keep that limitation explicit in the receipt.
+    """
+    if sys.platform!="win32":
+        receipt,stdout=measured(argv,evidence,name,timeout,env)
+        return dict(receipt,peak_memory_metric="linux-gnu-time-max-rss",
+                    peak_memory_final_read=True),stdout
+    import ctypes as c
+    from ctypes import wintypes as w
+
+    class Counters(c.Structure):
+        _fields_=[("cb",w.DWORD),("PageFaultCount",w.DWORD)]+[
+            (field,c.c_size_t) for field in ("PeakWorkingSetSize","WorkingSetSize",
+            "QuotaPeakPagedPoolUsage","QuotaPagedPoolUsage","QuotaPeakNonPagedPoolUsage",
+            "QuotaNonPagedPoolUsage","PagefileUsage","PeakPagefileUsage")]
+
+    kernel=c.WinDLL("kernel32",use_last_error=True)
+    psapi=c.WinDLL("psapi",use_last_error=True)
+    kernel.OpenProcess.argtypes=(w.DWORD,w.BOOL,w.DWORD)
+    kernel.OpenProcess.restype=w.HANDLE
+    kernel.CloseHandle.argtypes=(w.HANDLE,)
+    kernel.CloseHandle.restype=w.BOOL
+    psapi.GetProcessMemoryInfo.argtypes=(w.HANDLE,c.POINTER(Counters),w.DWORD)
+    psapi.GetProcessMemoryInfo.restype=w.BOOL
+    stdout=evidence/(name+".stdout.txt")
+    stderr=evidence/(name+".stderr.txt")
+    peak=0
+    final=False
+    timed_out=False
+    start=time.monotonic()
+    with stdout.open("xb") as out,stderr.open("xb") as err:
+        process=subprocess.Popen(list(map(str,argv)),stdout=out,stderr=err,env=env)
+        handle=kernel.OpenProcess(0x0400|0x0010,False,process.pid)
+        def query():
+            row=Counters()
+            row.cb=c.sizeof(row)
+            if handle and psapi.GetProcessMemoryInfo(handle,c.byref(row),row.cb):
+                return int(row.PeakWorkingSetSize)
+            return 0
+        try:
+            while process.poll() is None:
+                peak=max(peak,query())
+                if time.monotonic()-start>=timeout:
+                    timed_out=True
+                    process.kill()
+                    break
+                time.sleep(.05)
+            code=process.wait()
+            terminal=query()
+            final=terminal>0 and terminal>=peak
+            peak=max(peak,terminal)
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+            if handle:
+                kernel.CloseHandle(handle)
+    receipt=dict(exit_code=code,timeout=timed_out,wall_seconds=time.monotonic()-start,
+                 peak_rss_kib=(peak+1023)//1024 if peak else None,
+                 peak_memory_metric="windows-peak-working-set",
+                 peak_memory_final_read=final)
+    write_json(evidence/(name+".measurement.json"),receipt)
+    print(name,json.dumps(receipt),flush=True)
+    return receipt,stdout.read_text(encoding="utf-8",errors="replace")
+
+
 def decision(base,variant):
     checks=dict(
         exact_status=base["status"]==variant["status"],
@@ -48,6 +120,8 @@ def decision(base,variant):
     return dict(checks=checks,exact=all(checks.values()),
                 wall_speedup=a["wall_seconds"]/b["wall_seconds"],
                 rss_ratio=b["peak_rss_kib"]/a["peak_rss_kib"],
+                peak_memory_complete=a.get("peak_memory_final_read",True) and
+                                     b.get("peak_memory_final_read",True),
                 full_pre_midi_trace_verified=base["trace_sha256"] is not None and checks["exact_trace"],
                 production_dispatch_changed=False,promoted=False)
 
@@ -61,7 +135,7 @@ def run_case(host,models,wav,case,expected,evidence,label,trace):
         require(w.getsampwidth()==2 and w.getnchannels() in (1,2)
                 and rate==case["rate"] and frames/rate==case["seconds"],
                 "Wrong input clock")
-    receipt,stdout=measured([host,"--dettato-native-trace" if trace else "--dettato-native",
+    receipt,stdout=measured_host([host,"--dettato-native-trace" if trace else "--dettato-native",
                             models,wav,midi],evidence,name,1200,environment())
     require(receipt["exit_code"]==0 and not receipt["timeout"]
             and receipt["peak_rss_kib"] is not None and midi.is_file(),
@@ -88,17 +162,17 @@ def run_case(host,models,wav,case,expected,evidence,label,trace):
                 diagnostics=diag,historical_midi_exact=midi_sha==expected)
 
 
-def compare(work,generic,special,output):
+def compare(work,generic,special,output,models=None):
     require(generic.is_file() and special.is_file() and digest(generic)!=digest(special),
             "Expected distinct exact research builds")
     builds={"generic":digest(generic),"avx2-no-fma":digest(special)}
     evidence=work/"build-comparison"
     evidence.mkdir()
-    models=work/"models"
+    models=work/"models" if models is None else models
     verified=verify_models(models)
     graphs={}
     for label,host in (("generic",generic),("avx2-no-fma",special)):
-        process,stdout=measured([host,"--dettato-check-graph",models],evidence,"graph-"+label,180,environment())
+        process,stdout=measured_host([host,"--dettato-check-graph",models],evidence,"graph-"+label,180,environment())
         require(process["exit_code"]==0 and not process["timeout"]
                 and stdout.splitlines()[-1]=="status=verified-dettato-four-graphs;inference=none;writes=none",
                 "Graph check failed")
@@ -135,6 +209,7 @@ def compare(work,generic,special,output):
             "Model or executable bytes changed")
     exact=all(r["comparison"]["exact"] for r in results)
     candidate=exact and all(r["comparison"]["wall_speedup"]>=1.03
+                            and r["comparison"]["peak_memory_complete"]
                             and r["comparison"]["rss_ratio"]<=1.01 for r in results)
     report=dict(schema="pianino-dettato-host-build-comparison-v1",complete=True,
                 builds=builds,exact=exact,results=results,
@@ -144,14 +219,48 @@ def compare(work,generic,special,output):
     return report
 
 
+def cpu_isolation(work,generic_worker,special_worker,output):
+    """Check real generic durable checkpoints without starting a new run."""
+    from dettato_queue_acceptance import immutable_files,values
+    root=work/"queue"
+    job=digest(work/"two-segments.wav")[:32]
+    before=immutable_files(root)
+    require(before and digest(generic_worker)!=digest(special_worker),"Missing distinct queue workers")
+    def call(worker,command):
+        return subprocess.run([str(worker),*map(str,command)],capture_output=True,text=True,
+            encoding="utf-8",errors="replace",timeout=120,env=environment(),check=False)
+    normal=call(generic_worker,["--recognition-dettato-checkpoints",root,job,2])
+    require(normal.returncode==0 and values(normal.stdout)["status"]=="checkpoint-verified",
+            "Generic checkpoint not verified")
+    inventory=call(special_worker,["--recognition-list",root])
+    require(inventory.returncode==0 and job in inventory.stdout,
+            "Specialized executable could not read queue inventory")
+    rejected=call(special_worker,["--recognition-dettato-checkpoints",root,job,2])
+    require(rejected.returncode!=0 and "Контрольные точки недоступны" in rejected.stderr
+            and "status=checkpoint-verified" not in rejected.stdout,
+            "Specialized worker did not reject portable checkpoint identity")
+    require(immutable_files(root)==before,"Checkpoint inspection changed durable files")
+    write_json(output,dict(schema="pianino-dettato-cpu-checkpoint-isolation-v1",
+        portable_verified=True,specialized_inventory_verified=True,
+        specialized_resume_refused=True,checkpoint_bytes_unchanged=True,
+        generic_worker_sha256=digest(generic_worker),special_worker_sha256=digest(special_worker),
+        production_dispatch_changed=False,promoted=False))
+    print("M1_CPU_CHECKPOINT_ISOLATION_PASS",flush=True)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--work",type=Path,required=True)
     p.add_argument("--generic",type=Path,required=True)
     p.add_argument("--avx2",type=Path,required=True)
     p.add_argument("--output",type=Path,required=True)
+    p.add_argument("--models",type=Path)
+    p.add_argument("--checkpoint-isolation",action="store_true")
     a=p.parse_args()
-    report=compare(a.work,a.generic,a.avx2,a.output)
+    if a.checkpoint_isolation:
+        cpu_isolation(a.work,a.generic,a.avx2,a.output)
+        return
+    report=compare(a.work,a.generic,a.avx2,a.output,a.models)
     if not report["exact"]:
         raise SystemExit(2)
 

@@ -254,6 +254,11 @@ impl Engine {
         mut drum_branches: Option<&mut Option<drums::BranchStudy>>,
         mut instrument_contexts: Option<&mut instrument_study::StudyCapture>,
     ) -> Result<ResultSong, String> {
+        // Only build source-rate tables if an uncached segment actually
+        // needs inference. The two immutable rate pairs are reused within
+        // this composition and released when the job ends.
+        let mut pitched_rate = resample::RateCache::default();
+        let mut drum_rate = resample::RateCache::default();
         process_cached(
             samples,
             rate,
@@ -283,6 +288,7 @@ impl Engine {
                     notify,
                     trace.as_deref_mut(),
                     instrument_contexts.is_some().then_some(&mut observations),
+                    &mut pitched_rate,
                 )?;
                 let mut tracks = result.tracks;
                 let mut info = SegmentInfo {
@@ -308,7 +314,7 @@ impl Engine {
                     let high = if rate as usize == RATE {
                         pcm
                     } else {
-                        converted = resample::convert(pcm, f64::from(rate), RATE as f64, stop)?;
+                        converted = drum_rate.convert(pcm, f64::from(rate), RATE as f64, stop)?;
                         &converted
                     };
                     match self.drum_front.prepare(high, original_rate, stop)? {

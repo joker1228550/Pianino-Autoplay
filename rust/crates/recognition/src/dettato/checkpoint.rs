@@ -27,6 +27,27 @@ fn hex(bytes: &[u8; 32]) -> String {
     bytes.iter().map(|n| format!("{n:02x}")).collect()
 }
 
+// A specialized research worker must never restore a checkpoint made
+// by the portable worker until cross-target resume has been accepted.
+// Keep the historical portable manifest byte-for-byte unchanged.
+fn compiled_cpu_target() -> &'static str {
+    if cfg!(target_feature = "avx2") {
+        if cfg!(target_feature = "fma") {
+            "avx2-fma"
+        } else {
+            "avx2-no-fma"
+        }
+    } else if cfg!(target_feature = "avx") {
+        if cfg!(target_feature = "fma") {
+            "avx-fma"
+        } else {
+            "avx-no-fma"
+        }
+    } else {
+        "portable"
+    }
+}
+
 impl Identity {
     pub fn new(
         job: [u8; 32],
@@ -35,13 +56,27 @@ impl Identity {
         rate: u32,
         original_rate: Option<u32>,
     ) -> Result<Self, String> {
+        Self::new_for_target(job, source, samples, rate, original_rate, compiled_cpu_target())
+    }
+
+    fn new_for_target(
+        job: [u8; 32],
+        source: [u8; 32],
+        samples: usize,
+        rate: u32,
+        original_rate: Option<u32>,
+        target: &str,
+    ) -> Result<Self, String> {
         let chunks = chunks_at_rate(samples, rate as usize)?;
         if chunks.len() > MAX_SEGMENTS
             || original_rate.is_some_and(|r| !(8000..=192000).contains(&r))
         {
             return Err(BAD.into());
         }
-        let manifest = format!(
+        if !matches!(target, "portable" | "avx-no-fma" | "avx-fma" | "avx2-no-fma" | "avx2-fma") {
+            return Err(BAD.into());
+        }
+        let mut manifest = format!(
             "PIANINO-DETTATO-CHECKPOINTS-1\nalgorithm={ALGORITHM}\nversion={}\nplatform={}/{}\nprofile={}\njob.sha256={}\nsource.sha256={}\nmodels.lock.sha256={MODEL_LOCK}\nrate={rate}\noriginal.rate={}\nsamples={samples}\nsegments={}\nlayout=context-tracks-f64le\n",
             env!("CARGO_PKG_VERSION"),
             std::env::consts::OS,
@@ -52,6 +87,9 @@ impl Identity {
             original_rate.unwrap_or(0),
             chunks.len()
         ).into_bytes();
+        if target != "portable" {
+            manifest.extend_from_slice(format!("cpu.target={target}\n").as_bytes());
+        }
         Ok(Self {
             digest: sha256(&manifest),
             manifest,
@@ -337,4 +375,60 @@ pub trait Segments {
         tracks: &[Track],
         info: &SegmentInfo,
     ) -> Result<(), String>;
+}
+
+#[cfg(test)]
+mod cpu_tests {
+    use super::*;
+
+    #[test]
+    fn specialized_cpu_checkpoint_cannot_cross_target_boundaries() {
+        let make = |target| {
+            Identity::new_for_target([1; 32], [2; 32], 16000, 16000, Some(16000), target)
+                .unwrap()
+        };
+        let generic = make("portable");
+        let special = make("avx2-no-fma");
+        let fused = make("avx2-fma");
+        assert!(!std::str::from_utf8(generic.manifest()).unwrap().contains("cpu.target="));
+        assert!(
+            std::str::from_utf8(special.manifest())
+                .unwrap()
+                .ends_with("cpu.target=avx2-no-fma\n")
+        );
+        assert_ne!(generic.digest, special.digest);
+        assert_ne!(special.digest, fused.digest);
+        let chunk = &generic.chunks[0];
+        let info = SegmentInfo {
+            core: chunk.core.clone(),
+            context: chunk.context.clone(),
+            tuning_cents: 0.,
+            transcribed: 1,
+            repaired: 1,
+            inserted: 0,
+            dropped: 0,
+            merged_duplicates: 0,
+            drum_hits: 0,
+            drum_model: None,
+            router: None,
+        };
+        let tracks = [Track {
+            program: 0,
+            drum: false,
+            name: None,
+            notes: vec![[0.1, 0.4, 60., 80.]],
+        }];
+        let pcm = [3; 32];
+        let portable_bytes = generic.encode(0, pcm, &tracks, &info).unwrap();
+        let special_bytes = special.encode(0, pcm, &tracks, &info).unwrap();
+        assert!(generic.decode(0, pcm, &portable_bytes).is_ok());
+        assert!(special.decode(0, pcm, &special_bytes).is_ok());
+        assert!(special.decode(0, pcm, &portable_bytes).is_err());
+        assert!(generic.decode(0, pcm, &special_bytes).is_err());
+        assert!(fused.decode(0, pcm, &special_bytes).is_err());
+        assert!(
+            Identity::new_for_target([1; 32], [2; 32], 16000, 16000, Some(16000), "unknown")
+                .is_err()
+        );
+    }
 }
