@@ -27,6 +27,28 @@ def distances(left, right):
     return result
 
 
+def replay(data):
+    grid = []
+    for emb in OS:
+        for prob in OS:
+            d = distances(data[emb], data[prob])
+            if emb == prob:
+                require(max(abs(a-b) for a, b in zip(d, PIN[emb]["distances"], strict=True)) < 1e-7)
+            gap = d[1] - d[0]
+            require(abs(gap) > 2e-7)
+            grid.append(dict(embedding=emb, probability=prob, d20=d[0], d166=d[1],
+                             margin=gap, nearer_of_two=20 if gap > 0 else 166))
+    expected = PIN["component_review"]["grid"]
+    require(len(expected) == 4 and [r["nearer_of_two"] for r in grid] == [20, 20, 166, 166])
+    for row, ref in zip(grid, expected, strict=True):
+        require(row.keys() == ref.keys())
+        for k, v in row.items():
+            require(abs(v-ref[k]) < 1e-14 if isinstance(v, float) else v == ref[k])
+    require(PIN["release_accepted"] is False and PIN["full_T18_accepted"] is False
+            and PIN["numerical_root_proven"] is False)
+    print("GRID", json.dumps(grid, allow_nan=False))
+
+
 def run(directory):
     data = {}
     for key, runner in zip(OS, ("ubuntu-24.04", "windows-2022"), strict=True):
@@ -41,7 +63,7 @@ def run(directory):
                 and row["before"]["gm42"] == expected["gm42_before"]
                 and row["after"]["gm42"] == expected["gm42_after"])
         data[key] = row
-        print("ORIGINAL", key, hashlib.sha256(blob).hexdigest())
+        require(hashlib.sha256(blob).hexdigest() == PIN["component_review"]["source_sha256"][key])
     for key, other in (("linux", "windows"), ("windows", "linux")):
         before = data[other]["before"]
         after = data[key]["after"]
@@ -49,19 +71,13 @@ def run(directory):
                 and after["windows"][0]["partition"] == before["windows"][0]["partition"])
     require(sorted(k for k, v in data["linux"]["inputs"].items()
                    if v != data["windows"]["inputs"][k]) == PIN["changed_model_inputs"])
-    grid = []
-    for emb in OS:
-        for prob in OS:
-            d = distances(data[emb]["components"], data[prob]["components"])
-            if emb == prob:
-                require(max(abs(a-b) for a, b in zip(d, PIN[emb]["distances"], strict=True)) < 1e-7)
-            gap = d[1] - d[0]
-            require(abs(gap) > 2e-7)
-            grid.append(dict(embedding=emb, probability=prob, d20=d[0], d166=d[1],
-                             margin=gap, nearer_of_two=20 if gap > 0 else 166))
-    print("GRID", json.dumps(grid, allow_nan=False))
-    print("SCORES", json.dumps({k: r["components"] for k, r in data.items()}, allow_nan=False))
+    components = {k: r["components"] for k, r in data.items()}
+    require(components == PIN["component_review"]["components"])
+    replay(components)
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    if len(sys.argv) == 1:
+        replay(PIN["component_review"]["components"])
+    else:
+        run(Path(sys.argv[1]))
