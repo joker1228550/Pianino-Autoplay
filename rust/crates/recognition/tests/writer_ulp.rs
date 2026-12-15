@@ -7,7 +7,7 @@ use pianino_recognition::{
     writer::{InstrumentNote, TICKS_PER_SECOND, dettato},
 };
 
-fn encode(start: f64, end: f64) -> (u32, u32, Vec<u8>) {
+fn encode(start: f64, end: f64) -> (u64, u64, Vec<u8>) {
     let output = dettato(
         &[InstrumentNote {
             note: Note {
