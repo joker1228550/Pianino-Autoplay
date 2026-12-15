@@ -703,11 +703,22 @@ pub(super) fn decode_observed(
             let family = select(&log, true)?;
             naming.push(format!(
                 r#"{{"notes":{},"chosen":{},"argmax":{},"expected_credit":{}}}"#,
-                ids.len(), chosen.program, raw.program, family.program
+                ids.len(),
+                chosen.program,
+                raw.program,
+                family.program
             ));
             chosen
         } else {
-            label_track(model, rows, pred, &ids, cfg.alpha, cfg.expected_credit, stop)?
+            label_track(
+                model,
+                rows,
+                pred,
+                &ids,
+                cfg.alpha,
+                cfg.expected_credit,
+                stop,
+            )?
         };
         if cfg.merge
             && let Some(i) = existing[label.index]

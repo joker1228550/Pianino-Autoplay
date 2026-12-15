@@ -357,10 +357,23 @@ fn independent_repair_rows_preserve_attention_and_feedforward_bits() {
             );
         }
     }
-    let angle = angles(&[Local { on: 0., dur: 0.2, pitch: 60, velocity: 80 }]);
-    assert!(block.apply_mode(&mut [0.; 31], &cfg, &angle, (2, 2), &stop).is_err());
+    let angle = angles(&[Local {
+        on: 0.,
+        dur: 0.2,
+        pitch: 60,
+        velocity: 80,
+    }]);
+    assert!(
+        block
+            .apply_mode(&mut [0.; 31], &cfg, &angle, (2, 2), &stop)
+            .is_err()
+    );
     stop.store(true, Ordering::Release);
-    assert!(block.apply_mode(&mut [0.; 32], &cfg, &angle, (2, 2), &stop).is_err());
+    assert!(
+        block
+            .apply_mode(&mut [0.; 32], &cfg, &angle, (2, 2), &stop)
+            .is_err()
+    );
 }
 
 #[test]

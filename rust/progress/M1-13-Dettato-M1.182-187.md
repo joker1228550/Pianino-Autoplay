@@ -65,3 +65,5 @@ Track and paths above are examples; choose verified clean sample boundaries (16â
 | T18/release | OPEN |
 
 The source implementation prepared in the preceding block is published with this journal. No new performance claim, local Rust execution, real corpus result or T18 acceptance. Stable/main unchanged.
+
+**M1.187 Â· QA readback and exact formatting correction.** 4565539 [49429207809/job/152149611956](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49429207809/job/152149611956) emitted evaluator, local corpus and queue self-test PASS; URMP generated fixture imported 4 notes, MusicNet generated PCM/CSV fixture imported 2 notes in a 17s excerpt. No original recording acquired. Rustfmt failed on layout only in grouper_decode, repair_model and repair_model/tests; applied exact logged hunks and verified target blob hashes bd900d9b / 89572f71 / b47c0133. New native tests and original-weight repair/global-probe and Windows acceptance remain open.
