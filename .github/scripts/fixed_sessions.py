@@ -57,17 +57,20 @@ def check_sessions(notes, store, section, compiler):
         text.write_text("\n".join(rows)+"\n", encoding="ascii")
         src = root / "Original.cs"
         src.write_text(reference,encoding="utf-8-sig")
-        legacy, native = root/"Fixed.exe", root/"Native.exe"
+        legacy = root/"Fixed.exe"
         subprocess.run([compiler,"/nologo","/checked+","/r:System.Web.Extensions.dll",
                         "/out:"+str(legacy),src,scripts/"FixedSessions.cs"],check=True)
-        target = root/"target"
-        subprocess.run(["cargo","build","--frozen","--manifest-path","rust/Cargo.toml",
-                        "--target-dir",target,"-p","pianino-assist"],check=True,timeout=120)
-        lib = target/"debug"
-        subprocess.run(["rustc","--edition=2024","-Dwarnings",scripts/"fixed_sessions.rs",
-                        "-L","dependency="+str(lib/"deps"),"--extern",
-                        "pianino_assist="+str(lib/"libpianino_assist.rlib"),"-o",native],
-                       check=True,timeout=60)
+        # Keep the standalone driver outside the application workspace. Cargo
+        # resolves the local assist -> midi dependency and selects its own rlibs.
+        manifest = root/"Cargo.toml"
+        lib = json.dumps(Path("rust/crates/assist").resolve().as_posix())
+        manifest.write_text('[package]\nname="fixed-replay"\nversion="0.0.0"\nedition="2024"\n'
+                            '[dependencies]\npianino-assist={path='+lib+'}\n', encoding="utf-8")
+        (root/"src").mkdir()
+        (root/"src/main.rs").write_bytes((scripts/"fixed_sessions.rs").read_bytes())
+        subprocess.run(["cargo","build","--offline","--manifest-path",manifest,
+                        "--target-dir",root/"target"],check=True,timeout=120)
+        native = root/"target/debug/fixed-replay.exe"
         history = root/"records"
         def run(args):
             return subprocess.check_output(args,timeout=90).decode("ascii").splitlines()
