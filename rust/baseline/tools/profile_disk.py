@@ -811,6 +811,19 @@ def run(exe, work, first_start_root=None):
     receipt = revision_receipt(command([*args, "--stage", candidate, sha], 0), candidate)
     audit = [exe, "--check-revision", candidate]
     verified = snapshot(candidate)
+    batch = work / "Повтор переноса"
+    batch.mkdir()
+    once = [*args, "--stage-once", batch, sha]
+    destination = batch / ("pianino-" + sha) / "attempt-00"
+    initial = revision_receipt(command(once, 0), destination)
+    sealed = snapshot(destination)
+    require(initial == receipt and revision_receipt(command(once, 0), destination) == initial
+            and sealed == snapshot(destination)
+            and list(destination.parent.glob("attempt-*")) == [destination],
+            "Stage-once duplicated or changed the inactive revision")
+    command([*args, "--stage-once", batch, "0" * 64], 3)
+    require(snapshot(destination) == sealed, "Unconfirmed plan changed previous revision")
+    print("M1_STAGE_ONCE_PASS confirmed source, restart, no duplicate, wrong plan refused")
     command([*audit, receipt], 0)
     command([*audit, "0" * 64], 3)
     require(snapshot(candidate) == verified, "Readback changed candidate")

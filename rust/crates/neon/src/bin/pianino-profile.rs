@@ -57,6 +57,7 @@ struct Overrides {
 
 #[derive(Debug)]
 struct StageRequest {
+    once: bool,
     directory: PathBuf,
     fingerprint: String,
 }
@@ -362,7 +363,7 @@ fn parse(
             plan = Some(checked_path(Path::new(&path))?);
             continue;
         }
-        if name == "--stage" {
+        if matches!(name, "--stage" | "--stage-once") {
             if stage.is_some() {
                 return Err("Повторный параметр.");
             }
@@ -375,6 +376,7 @@ fn parse(
                 return Err("Некорректный SHA-256 плана.");
             }
             stage = Some(StageRequest {
+                once: name == "--stage-once",
                 directory: checked_path(Path::new(&path))?,
                 fingerprint: fingerprint.to_ascii_lowercase(),
             });
@@ -469,7 +471,7 @@ fn parse(
         return Err("--keep-active-library требует --plan.");
     }
     if stage.is_some() && plan.is_none() {
-        return Err("--stage требует --plan.");
+        return Err("--stage и --stage-once требуют --plan.");
     }
     roots.verify = verify_files;
     roots.stage = stage;
@@ -547,7 +549,8 @@ fn main() {
                  [--browser путь] [--logs путь] или --legacy-env; \
                  [--verify | --plan <NeonPreview> [--use-backup] [--keep-active-library] \
                  [--recover-json settings|library|workspace] \
-                 [--stage <новый каталог> <SHA-256 плана>]]"
+                 [--stage <новый каталог> <SHA-256 плана> | \
+                 --stage-once <каталог попыток> <SHA-256 плана>]]"
             );
             std::process::exit(2);
         }
@@ -586,7 +589,9 @@ fn main() {
                         eprintln!("Ревизия не готова: {reason}");
                         std::process::exit(3);
                     }
-                    println!("Создана отдельная неактивная ревизия. Активный индекс не изменён.");
+                    if !request.once {
+                        println!("Создана неактивная ревизия. Активный индекс не изменён.");
+                    }
                 }
             }
             Err(reason) => {
@@ -815,6 +820,12 @@ mod tests {
         ];
         let roots = parse(args.clone(), |_| None).unwrap();
         assert_eq!(roots.stage.unwrap().fingerprint, hash);
+        let mut again = args.clone();
+        again[4] = "--stage-once".into();
+        let retry = parse(again.clone(), |_| None).unwrap();
+        assert!(retry.stage.unwrap().once);
+        let both = again.into_iter().chain(args[4..].iter().cloned());
+        assert!(parse(both, |_| None).is_err());
         let mut invalid = args;
         invalid[6] = "wrong".into();
         assert!(parse(invalid, |_| None).is_err());

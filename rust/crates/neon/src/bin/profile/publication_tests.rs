@@ -122,6 +122,14 @@ impl Fixture {
         let native = self.0.join("Native");
         match operation {
             "candidate" => self.candidate(output),
+            "once" => {
+                let active = self.0.join("Active");
+                let inventory = Inventory::discover(&roots);
+                let plan = build_candidate(&roots, &inventory, &active, false)?;
+                let hash = hex(&plan.fingerprint());
+                stage_once::run(&roots, &active, false, plan, output, &hash)?;
+                Ok(())
+            }
             "native" => super::native::materialize(
                 &self.0.join("Candidate"),
                 &self.marker("Candidate", "candidate.manifest"),
@@ -362,6 +370,70 @@ fn abrupt_exit_and_partial_write_at_every_receipt_boundary() {
         before
     );
     assert!(!f.0.join("Active").exists());
+}
+
+#[test]
+fn stage_once_survives_process_exit_and_reuses_only_a_verified_revision() {
+    let f = Fixture::new();
+    let before = snapshot(&f.0.join("App"));
+    for phase in [
+        "root-created",
+        "payload-verified",
+        "partial-receipt",
+        "prepared",
+        "renamed",
+        "published",
+    ] {
+        let output = f.0.join(phase);
+        fs::create_dir(&output).unwrap();
+        let fault = format!("candidate.manifest:{phase}");
+        let stop = Some(("PN_PUBLICATION_TEST_STOP", fault.as_str()));
+        let child = f.child("once", &output, stop);
+        assert_eq!(child.status.code(), Some(86), "{phase}: {child:?}");
+        let mut entries = fs::read_dir(&output).unwrap();
+        let job = entries.next().unwrap().unwrap().path();
+        assert!(entries.next().is_none());
+        let prior = job.join("attempt-00");
+        let saved = snapshot(&prior);
+        let published = matches!(phase, "renamed" | "published");
+        f.run("once", &output).unwrap();
+        assert_eq!(snapshot(&prior), saved);
+        let retry = job.join("attempt-01");
+        let ready = if published { prior } else { retry };
+        assert!(ready.join("candidate.manifest").is_file());
+        let complete = snapshot(&output);
+        f.run("once", &output).unwrap();
+        assert_eq!(snapshot(&output), complete);
+        let expected = if published { 2 } else { 3 };
+        assert_eq!(fs::read_dir(&job).unwrap().count(), expected);
+    }
+    assert_eq!(snapshot(&f.0.join("App")), before);
+    assert!(!f.0.join("Active").exists());
+}
+
+#[test]
+fn stage_once_rejects_occupied_lock_altered_payload_and_stale_plan() {
+    let f = Fixture::new();
+    let output = f.0.join("Retry");
+    fs::create_dir(&output).unwrap();
+    let roots = f.roots();
+    let active = f.0.join("Active");
+    let inventory = Inventory::discover(&roots);
+    let make = || build_candidate(&roots, &inventory, &active, false).unwrap();
+    assert!(stage_once::run(&roots, &active, false, make(), &output, "old").is_err());
+    assert_eq!(fs::read_dir(&output).unwrap().count(), 0);
+    assert!(f.run("once", &roots.settings).is_err());
+    f.run("once", &output).unwrap();
+    let job = output.join(format!("pianino-{}", hex(&make().fingerprint())));
+    let lock = switch_lab::acquire_lock(&job.join("stage.lock"), b"").unwrap();
+    assert!(f.run("once", &output).is_err());
+    drop(lock);
+    let payload = job.join("attempt-00/library.pianino.zip");
+    fs::write(payload, b"changed").unwrap();
+    let before = snapshot(&output);
+    assert!(f.run("once", &output).is_err());
+    assert_eq!(snapshot(&output), before);
+    assert_eq!(fs::read_dir(&job).unwrap().count(), 2);
 }
 
 #[test]

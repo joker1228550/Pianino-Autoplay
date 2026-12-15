@@ -68,13 +68,42 @@ fn write_new(
     Ok(())
 }
 
+pub(super) fn isolated(
+    roots: &Roots,
+    target: &Path,
+    destination: &Path,
+) -> Result<std::path::PathBuf, &'static str> {
+    checked_path(destination)?;
+    target_check(roots, destination)?;
+    let identity = comparable(directory_identity(destination)?);
+    let active = comparable(directory_identity(target)?);
+    if identity.starts_with(&active) || active.starts_with(&identity) {
+        return Err("Ревизия пересекается с активным профилем.");
+    }
+    Ok(identity)
+}
+
 pub(super) fn stage(
+    roots: &Roots,
+    target: &Path,
+    backup: bool,
+    plan: Plan,
+    destination: &Path,
+    expected: &str,
+) -> Result<(), &'static str> {
+    stage_or_verify(roots, target, backup, plan, destination, expected, false)
+}
+
+// In verify mode derive the exact expected receipt from the newly captured
+// payload. Never accept a manifest just because its plan field matches.
+pub(super) fn stage_or_verify(
     roots: &Roots,
     target: &Path,
     backup: bool,
     mut plan: Plan,
     destination: &Path,
     expected: &str,
+    verify_only: bool,
 ) -> Result<(), &'static str> {
     let fingerprint = hex(&plan.fingerprint());
     if plan.blocked || fingerprint != expected {
@@ -85,27 +114,25 @@ pub(super) fn stage(
     let review = payload.settings_review.ok_or("Нет журнала настроек.")?;
     super::settings_review::Review::parse(&review)?;
     drop(plan);
-    checked_path(destination)?;
-    target_check(roots, destination)?;
-    let identity = comparable(directory_identity(destination)?);
-    let active = comparable(directory_identity(target)?);
-    if identity.starts_with(&active) || active.starts_with(&identity) {
-        return Err("Ревизия пересекается с активным профилем.");
-    }
+    let identity = isolated(roots, target, destination)?;
     let parent = destination.parent().ok_or("Не указан каталог ревизии.")?;
-    if state(destination) != State::Missing || state(parent) != State::Directory {
+    if !verify_only && state(destination) != State::Missing {
         return Err("Нужен новый каталог с существующим родителем.");
     }
     // No recursive creation, replacement, cleanup of pre-existing paths or
     // activation. An interrupted attempt remains an incomplete revision.
     let parent_guard = destination::Directory::acquire(parent)?;
-    fs::create_dir(destination).map_err(|_| "Не удалось создать каталог ревизии.")?;
+    if !verify_only {
+        fs::create_dir(destination).map_err(|_| "Не удалось создать каталог ревизии.")?;
+    }
     ensure_directory(destination, &identity)?;
     let root_guard = destination::Directory::acquire(destination)?;
-    super::publication::boundary("candidate.manifest", "root-created")?;
-    parent_guard.check()?;
     let songs_dir = destination.join("songs");
-    fs::create_dir(&songs_dir).map_err(|_| "Не удалось создать каталог песен.")?;
+    if !verify_only {
+        super::publication::boundary("candidate.manifest", "root-created")?;
+        parent_guard.check()?;
+        fs::create_dir(&songs_dir).map_err(|_| "Не удалось создать каталог песен.")?;
+    }
     let songs_identity = comparable(directory_identity(&songs_dir)?);
     if songs_identity.parent() != Some(identity.as_path()) {
         return Err("Каталог песен находится вне ревизии.");
@@ -113,20 +140,23 @@ pub(super) fn stage(
     let songs_guard = destination::Directory::acquire(&songs_dir)?;
     let mut root_files = destination::Files::default();
     let mut song_files = destination::Files::default();
+    let write = |dir: &Path, id: &Path, name: &str, bytes: &[u8]| {
+        if verify_only {
+            Ok(())
+        } else {
+            write_new(dir, id, name, bytes)
+        }
+    };
     root_files.record("shortcuts.v1", &shortcuts)?;
-    write_new(destination, &identity, "shortcuts.v1", &shortcuts)?;
+    write(destination, &identity, "shortcuts.v1", &shortcuts)?;
     let mut manifest = format!(
         "PIANINO-INACTIVE-REVISION-3\nplan={fingerprint}\nshortcuts.sha256={}\nshortcuts.bytes={}\n",
         hex(&sha256(&shortcuts)),
         shortcuts.len()
     );
-    root_files.record(super::settings_review::NAME, &review)?;
-    write_new(
-        destination,
-        &identity,
-        super::settings_review::NAME,
-        &review,
-    )?;
+    let review_name = super::settings_review::NAME;
+    root_files.record(review_name, &review)?;
+    write(destination, &identity, review_name, &review)?;
     writeln!(
         &mut manifest,
         "settings_review.sha256={}; bytes={}",
@@ -146,7 +176,7 @@ pub(super) fn stage(
         parent_guard.check()?;
         root_guard.check()?;
         root_files.record("library.pianino.zip", archive)?;
-        write_new(destination, &identity, "library.pianino.zip", archive)?;
+        write(destination, &identity, "library.pianino.zip", archive)?;
         writeln!(
             &mut manifest,
             "library=portable; sha256={}; bytes={}",
@@ -171,7 +201,7 @@ pub(super) fn stage(
         root_guard.check()?;
         songs_guard.check()?;
         song_files.record(&filename, &song.bytes)?;
-        write_new(&songs_dir, &songs_identity, &filename, &song.bytes)?;
+        write(&songs_dir, &songs_identity, &filename, &song.bytes)?;
         writeln!(&mut manifest, "file={filename}; bytes={}", song.bytes.len()).unwrap();
     }
     for (name, digest) in &payload.names {
@@ -186,7 +216,7 @@ pub(super) fn stage(
     }
     ensure_directory(&songs_dir, &songs_identity)?;
     parent_guard.check()?;
-    root_files.confirm(&root_guard, true, false)?;
+    root_files.confirm(&root_guard, true, verify_only)?;
     song_files.confirm(&songs_guard, false, false)?;
     writeln!(
         &mut manifest,
@@ -203,12 +233,14 @@ pub(super) fn stage(
     parent_guard.check()?;
     root_guard.check()?;
     songs_guard.check()?;
-    super::publication::ready(
-        &root_guard,
-        destination,
-        "candidate.manifest",
-        manifest.as_bytes(),
-    )?;
+    if !verify_only {
+        super::publication::ready(
+            &root_guard,
+            destination,
+            "candidate.manifest",
+            manifest.as_bytes(),
+        )?;
+    }
     let receipt = hex(&sha256(manifest.as_bytes()));
     // Re-open the complete candidate through the same independent verifier
     // available after a restart. The ready marker alone grants no authority.

@@ -41,6 +41,8 @@ mod revision_check;
 mod settings_review;
 #[path = "songs.rs"]
 mod songs;
+#[path = "stage_once.rs"]
+mod stage_once;
 #[path = "storage.rs"]
 mod storage;
 #[path = "switch_lab.rs"]
@@ -410,7 +412,11 @@ pub(super) fn stage(
     destination: &Path,
     expected: &str,
 ) -> Result<(), &'static str> {
-    revision::stage(roots, target, backup, plan, destination, expected)
+    if roots.stage.as_ref().is_some_and(|request| request.once) {
+        stage_once::run(roots, target, backup, plan, destination, expected)
+    } else {
+        revision::stage(roots, target, backup, plan, destination, expected)
+    }
 }
 
 // A recovery request can replace an absent or truncated primary only.
