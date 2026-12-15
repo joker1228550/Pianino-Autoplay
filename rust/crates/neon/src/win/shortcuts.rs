@@ -54,6 +54,11 @@ fn select(hwnd: Handle, app: &mut App, c: C) {
     let Some(p) = app.preferences.as_mut() else {
         return;
     };
+    if p.focus == C::Find && c == C::Cancel {
+        p.select(p.group);
+        invalidate(hwnd);
+        return;
+    }
     if !matches!(c, C::Swap | C::Keep) {
         p.focus = c;
         p.cancel_capture();
@@ -77,9 +82,11 @@ fn select(hwnd: Handle, app: &mut App, c: C) {
         C::Group(g) => p.select(g),
         C::Bind(i) => p.listening = Some(i),
         C::Clear(i) => p.bind(i, 0),
-        C::Reset => p.draft = sc::Bindings::default(),
-        C::Empty => p.draft = sc::Bindings::empty(),
-        C::Extended => p.draft = sc::Bindings::extended(),
+        C::Find => p.find(),
+        C::Undo => p.undo(),
+        C::Reset => p.replace(sc::Bindings::default()),
+        C::Empty => p.replace(sc::Bindings::empty()),
+        C::Extended => p.replace(sc::Bindings::extended()),
     }
     invalidate(hwnd);
 }
@@ -145,6 +152,16 @@ fn panel_key(
     if matches!(wp, 16..=18 | 0x5b | 0x5c) {
         return;
     }
+    if p.focus == C::Find {
+        match wp {
+            27 => p.select(p.group),
+            13 => p.accept_match(),
+            0x26 | 0x28 => p.cycle(wp == 0x26),
+            9 => p.select(p.group),
+            _ => {}
+        }
+        return;
+    }
     if wp == 27 {
         if p.listening.is_some() {
             p.cancel_capture()
@@ -174,6 +191,11 @@ fn panel_key(
         return;
     }
     if ctrl {
+        match wp {
+            0x4b => p.find(),
+            0x5a => p.undo(),
+            _ => {}
+        }
         return;
     }
     match wp {
@@ -181,6 +203,9 @@ fn panel_key(
             let v = layout.shortcut_controls(p);
             let j = v.iter().position(|a| a.0 == p.focus).unwrap_or(0);
             p.focus = v[(j + if shift { v.len() - 1 } else { 1 }) % v.len()].0;
+            if p.focus == C::Find {
+                p.find();
+            }
         }
         0x25 | 0x27 => p.select(
             (p.group + if wp == 0x25 { sc::GROUPS.len() - 1 } else { 1 }) % sc::GROUPS.len(),
@@ -217,6 +242,17 @@ pub(super) fn panel(
         return false;
     };
     match msg {
+        0x102 => {
+            // Consume WM_CHAR even after Escape or Enter. A modal panel must
+            // never forward a character to the underlying music document.
+            if p.focus == C::Find
+                && let Ok(code) = u32::try_from(wp)
+                && let Some(c) = char::from_u32(code)
+            {
+                p.input(c);
+                invalidate(hwnd);
+            }
+        }
         0x08 => {
             p.lost_focus();
             invalidate(hwnd);
@@ -244,7 +280,8 @@ pub(super) fn panel(
             if msg == 0x201 {
                 if let Some(c) = hit {
                     select(hwnd, app, c)
-                } else if p.swap.is_none()
+                } else if p.focus != C::Find
+                    && p.swap.is_none()
                     && p.group == 0
                     && let Some(k) = layout.quick_hit(app, x, y)
                 {
@@ -288,6 +325,9 @@ pub(super) fn metric(app: &App, i: usize, n: usize) -> isize {
             .get(n)
             .map_or(-1, |v| *v as isize),
         131 => app.placement.editing() as isize,
+        132 => p.map_or(-1, |p| p.matches.len() as isize),
+        133 => p.is_some_and(|p| p.focus == C::Find) as isize,
+        134 => p.map_or(-1, |p| p.group as isize),
         _ => -1,
     }
 }

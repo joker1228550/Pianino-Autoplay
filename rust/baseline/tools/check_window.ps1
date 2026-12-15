@@ -2815,6 +2815,27 @@ try {
                 Assert-Shortcut 126 117 'F6 replaces F2'
                 $window.ClickSync(1190,212)
                 Assert-Shortcut 123 2 'Unassign pause using mouse'
+                $window.ClickSync(1190,90)
+                Assert-Shortcut 123 3 'Undo clear in draft'
+                $window.ClickSync(100,675)
+                Assert-Shortcut 126 113 'Reset only draft'
+                $window.ClickSync(1190,90)
+                Assert-Shortcut 126 117 'Undo reset preserves previous custom key'
+                $window.ClickSync(985,90)
+                $window.TypeScore('СТУДИЯ откр')
+                Assert-Shortcut 133 1 'Search active'
+                Assert-Shortcut 132 1 'Search across groups by two words'
+                Assert-Shortcut 134 1 'Search moved to Studio'
+                Save-PianinoFrame keys-search Ready 1280 720
+                $window.TypeScore('ж')
+                Assert-Shortcut 132 0 'No results'
+                $window.Tap(13)
+                Assert-Shortcut 124 -1 'Empty search never starts key capture'
+                $window.ClickSync(1160,674)
+                Assert-Shortcut 133 0 'Close search only'
+                Assert-Shortcut 120 1 'Hidden Save cannot commit changes'
+                Assert-Shortcut 122 113 'Live binding still unchanged'
+                if (Test-Path -LiteralPath $settings){throw 'Search changed disk'}
                 $window.Tap(27)
                 Assert-Shortcut 120 0 'Escape exits'
                 Assert-Shortcut 122 113 'Cancelled edit restored'

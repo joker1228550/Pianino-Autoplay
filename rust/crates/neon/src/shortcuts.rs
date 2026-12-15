@@ -70,6 +70,8 @@ pub enum Control {
     Clear(usize),
     Swap,
     Keep,
+    Find,
+    Undo,
     Reset,
     Extended,
     Empty,
@@ -84,6 +86,10 @@ pub struct Editor {
     pub listening: Option<usize>,
     pub swap: Option<usize>,
     pub notice: String,
+    undo: std::collections::VecDeque<Bindings>,
+    pub query: String,
+    pub matches: Vec<usize>,
+    pub cursor: usize,
 }
 impl Editor {
     pub fn new(draft: Bindings) -> Self {
@@ -95,6 +101,79 @@ impl Editor {
             listening: None,
             swap: None,
             notice: String::new(),
+            undo: Default::default(),
+            query: String::new(),
+            matches: Vec::new(),
+            cursor: 0,
+        }
+    }
+    pub fn replace(&mut self, next: Bindings) {
+        if next != self.draft {
+            if self.undo.len() == 32 {
+                self.undo.pop_front();
+            }
+            self.undo.push_back(self.draft);
+            self.draft = next;
+        }
+    }
+    pub fn can_undo(&self) -> bool {
+        !self.undo.is_empty()
+    }
+    pub fn undo(&mut self) {
+        self.cancel_capture();
+        if let Some(previous) = self.undo.pop_back() {
+            self.draft = previous;
+        }
+    }
+    pub fn find(&mut self) {
+        self.cancel_capture();
+        self.focus = Control::Find;
+        self.query.clear();
+        self.filter();
+    }
+    pub fn input(&mut self, c: char) {
+        if self.focus != Control::Find {
+            return;
+        }
+        if c == '\u{8}' {
+            self.query.pop();
+        } else if !c.is_control() && self.query.chars().count() < 64 {
+            self.query.push(c);
+        } else {
+            return;
+        }
+        self.filter();
+    }
+    fn filter(&mut self) {
+        let fold = |s: &str| s.to_lowercase().replace('ё', "е");
+        let query = fold(&self.query);
+        self.matches.clear();
+        for (i, a) in ACTIONS.iter().enumerate() {
+            let key = name(self.draft.0[i]);
+            let group = GROUPS[a.group];
+            let text = fold(&format!("{group} {} {key}", a.name));
+            if query.split_whitespace().all(|word| text.contains(word)) {
+                self.matches.push(i);
+            }
+        }
+        self.cursor = 0;
+        self.reveal();
+    }
+    fn reveal(&mut self) {
+        if let Some(&i) = self.matches.get(self.cursor) {
+            self.group = ACTIONS[i].group;
+        }
+    }
+    pub fn cycle(&mut self, reverse: bool) {
+        let n = self.matches.len();
+        if n > 0 {
+            self.cursor = (self.cursor + if reverse { n - 1 } else { 1 }) % n;
+            self.reveal();
+        }
+    }
+    pub fn accept_match(&mut self) {
+        if let Some(&i) = self.matches.get(self.cursor) {
+            self.focus = Control::Bind(i);
         }
     }
     pub fn rows(&self) -> impl Iterator<Item = usize> + use<'_> {
@@ -114,8 +193,12 @@ impl Editor {
     pub fn bind(&mut self, i: usize, k: u16) {
         self.focus = Control::Bind(i);
         self.swap = None;
-        match self.draft.set(i, k) {
-            Ok(()) => self.cancel_capture(),
+        let mut next = self.draft;
+        match next.set(i, k) {
+            Ok(()) => {
+                self.replace(next);
+                self.cancel_capture();
+            }
             Err(e) => {
                 self.notice = e;
                 if self.listening == Some(i)
@@ -137,7 +220,7 @@ impl Editor {
     pub fn confirm_swap(&mut self) {
         if let (Some(i), Some(j)) = (self.listening, self.swap) {
             if let Some(next) = self.draft.exchanged(i, j) {
-                self.draft = next;
+                self.replace(next);
             }
             self.cancel_capture();
         }
@@ -152,6 +235,72 @@ impl Editor {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn find_across_groups_with_multiple_words_and_no_implicit_binding() {
+        let mut p = Editor::new(Bindings::default());
+        p.find();
+        for c in "СТУДИЯ   откр".chars() {
+            p.input(c);
+        }
+        assert_eq!(p.matches, [6]);
+        assert_eq!(p.group, 1);
+        p.input('ж');
+        p.cycle(true);
+        p.accept_match();
+        assert_eq!(p.focus, Control::Find);
+        p.input('\u{8}');
+        p.accept_match();
+        assert_eq!(p.focus, Control::Bind(6));
+        assert_eq!(p.listening, None);
+        assert_eq!(p.draft, Bindings::default());
+        p.find();
+        p.cycle(true);
+        assert_eq!(p.cursor, COUNT - 1);
+        p.cycle(false);
+        assert_eq!(p.cursor, 0);
+        for c in "отсчет".chars() {
+            p.input(c);
+        }
+        assert!(p.matches.contains(&3));
+        p.find();
+        p.input('f');
+        p.input('3');
+        assert_eq!(p.matches, [1]);
+        for _ in 0..100 {
+            p.input('я');
+        }
+        assert_eq!(p.query.chars().count(), 64);
+    }
+
+    #[test]
+    fn bounded_undo_restores_preset_swap_and_clear_without_saving() {
+        let original = Bindings::default();
+        let mut p = Editor::new(original);
+        p.listening = Some(0);
+        p.bind(0, 0x72);
+        assert!(!p.can_undo());
+        p.confirm_swap();
+        let swapped = p.draft;
+        assert_ne!(swapped, original);
+        p.bind(0, 0);
+        let cleared = p.draft;
+        p.replace(Bindings::extended());
+        p.replace(Bindings::extended());
+        p.undo();
+        assert_eq!(p.draft, cleared);
+        p.undo();
+        assert_eq!(p.draft, swapped);
+        p.undo();
+        assert_eq!(p.draft, original);
+        assert!(!p.can_undo());
+        for _ in 0..64 {
+            p.replace(Bindings::empty());
+            p.replace(original);
+        }
+        assert_eq!(p.undo.len(), 32);
+        assert_ne!(Control::Undo, p.focus);
+    }
+
     #[test]
     fn only_three_active_and_no_implicit_accelerators() {
         let b = Bindings::default();

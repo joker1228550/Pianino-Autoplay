@@ -29,12 +29,23 @@ impl Layout {
             ]);
             return v;
         }
+        if p.focus == C::Find {
+            v.retain(|a| matches!(a.0, C::Group(_) | C::Bind(_)));
+            if p.matches.is_empty() {
+                v.retain(|a| matches!(a.0, C::Group(_)));
+            }
+            v.push(Area(C::Find, w - 400, 73, 354, 34));
+            v.push(Area(C::Cancel, w - 222, h - 63, 190, 40));
+            return v;
+        }
         v.extend([
             Area(C::Reset, 32, h - 63, 142, 40),
             Area(C::Extended, 182, h - 63, 158, 40),
             Area(C::Empty, 348, h - 63, 146, 40),
             Area(C::Cancel, w - 338, h - 63, 131, 40),
             Area(C::Save, w - 198, h - 63, 166, 40),
+            Area(C::Find, w - 400, 73, 223, 34),
+            Area(C::Undo, w - 169, 73, 123, 34),
         ]);
         v
     }
@@ -141,18 +152,19 @@ impl Canvas<'_> {
         self.label((49, 90, 118), "Разделы", 14, 700, MUTED, 0);
         self.label((167, 90, 63), "Задано", 13, 600, MUTED, 2);
         self.label((275, 90, w - 680), GROUPS[p.group], 17, 700, WHITE, 0);
-        self.label(
-            (w - 400, 90, 354),
-            if p.swap.is_some() {
-                "Подтвердите обмен или нажмите другую клавишу"
-            } else {
-                "Нажмите на назначение для замены"
-            },
-            13,
-            600,
-            MUTED,
-            2,
-        );
+        let searching = p.focus == C::Find;
+        if p.swap.is_some() {
+            self.label(
+                (w - 400, 90, 354),
+                "Подтвердите обмен или нажмите другую клавишу",
+                13,
+                600,
+                MUTED,
+                2,
+            );
+        } else if searching && p.matches.is_empty() {
+            self.label((275, 150, w - 320), "Ничего не найдено", 16, 600, MUTED, 0);
+        }
         let step = ((h - 211) / 7).clamp(40, 66);
         let mut counts = [(0, 0); GROUPS.len()];
         for (action, key) in ACTIONS.iter().zip(p.draft.0) {
@@ -179,13 +191,14 @@ impl Canvas<'_> {
                 }
                 C::Bind(i) => {
                     let active = p.listening == Some(i);
+                    let found = searching && p.matches.get(p.cursor) == Some(&i);
                     let key = sc::name(p.draft.0[i]);
                     self.label(
                         (275, y + bh / 2, w - 622),
                         ACTIONS[i].name,
                         if w < 960 { 14 } else { 16 },
                         600,
-                        if active { CYAN } else { WHITE },
+                        if active || found { CYAN } else { WHITE },
                         0,
                     );
                     if let (Some(from), Some(to)) = (p.listening, p.swap)
@@ -220,6 +233,21 @@ impl Canvas<'_> {
                     };
                     "Убрать".into()
                 }
+                C::Cancel if searching => "Закрыть поиск".into(),
+                C::Undo => {
+                    if !p.can_undo() {
+                        ink = MUTED;
+                    }
+                    "Шаг назад".into()
+                }
+                C::Find if searching => {
+                    let count = p.matches.len();
+                    let pos = if count == 0 { 0 } else { p.cursor + 1 };
+                    let skip = p.query.chars().count().saturating_sub(18);
+                    let tail: String = p.query.chars().skip(skip).collect();
+                    format!("{tail}│     {pos}/{count}")
+                }
+                C::Find => "Поиск команд   Ctrl+K".into(),
                 C::Reset => "По умолчанию".into(),
                 C::Extended => "Расширенные".into(),
                 C::Empty => {
@@ -285,14 +313,16 @@ impl Canvas<'_> {
                 );
             }
         }
-        if p.group == 0 && p.swap.is_none() {
+        if p.group == 0 && p.swap.is_none() && !searching {
             for (_, x, bw, txt) in self.layout.quick(app) {
                 let y = 118 + 6 * step;
                 self.round(x, y, bw, 34, 9, 0x26233e);
                 self.label((x, y + 17, bw), &txt, 13, 700, 0xd7c9ff, 1);
             }
         }
-        let info = if !p.notice.is_empty() {
+        let info = if searching {
+            "↑ ↓ — результаты     ·     Enter — перейти к команде     ·     Esc — выйти из поиска"
+        } else if !p.notice.is_empty() {
             p.notice.as_str()
         } else if p.listening.is_some_and(|i| ACTIONS[i].scope == sc::TEXT) {
             "F1–F24 или Ctrl с буквой, цифрой, Enter или F1–F24.  Del — убрать, Esc — отменить."
