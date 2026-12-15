@@ -41,24 +41,14 @@ fn plan_rows<M: Math>(plan: &Plan<M>, stop: &AtomicBool) -> String {
     r.insert(
         "tap_fractions",
         h32(
-            &plan
-                .taps
-                .iter()
-                .flatten()
-                .map(|x| x.1)
-                .collect::<Vec<_>>(),
+            &plan.taps.iter().flatten().map(|x| x.1).collect::<Vec<_>>(),
             stop,
         ),
     );
     r.insert(
         "tap_weights",
         h32(
-            &plan
-                .taps
-                .iter()
-                .flatten()
-                .map(|x| x.2)
-                .collect::<Vec<_>>(),
+            &plan.taps.iter().flatten().map(|x| x.2).collect::<Vec<_>>(),
             stop,
         ),
     );
@@ -123,7 +113,11 @@ fn replay<M: Math>(plan: &Plan<M>, pcm: &[f32], stop: &AtomicBool) -> String {
     let replay = result_with::<M>(cents, (M::hypot(real, imag) / weight).min(1.));
     let actual = plan.estimate_validated(pcm, stop).unwrap();
     let bits = |t: Tuning| [t.cents, t.strength, t.shift, t.ratio].map(f64::to_bits);
-    assert_eq!(bits(replay), bits(actual), "stage replay differs from estimator");
+    assert_eq!(
+        bits(replay),
+        bits(actual),
+        "stage replay differs from estimator"
+    );
     let r = BTreeMap::from([
         ("first_complex", h64(complex)),
         ("spectra", h32(&spectra, stop)),

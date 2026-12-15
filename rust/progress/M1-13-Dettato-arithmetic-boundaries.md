@@ -16,3 +16,7 @@ Four new Python review tests, both studies integrated into existing Windows/Linu
 ## Acceptance
 
 New source and cross-platform candidate tests pending exact CI. Native previous measured speedup and artifact equality are real, but full corrected lint/aggregate not yet green. Historical one-tick MIDI discrepancy, active tuning portability, full GM, heldout and full T18 remain OPEN. Stable main/release untouched.
+
+## Exact in-cycle formatting correction
+
+194d1d3 [49552902695](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49552902695) combined Python test steps SUCCESS both OS (includes four new strict review tests). Formatter returned three layout-only hunks in portable_stages.rs; exact target blob 23f2efa69985d793fd2ad163f7bbaf50785f6e6a. Apply only these hunks, no numeric or policy change. Native tests still active at observation; actual Rust log accuracy, historical compatibility, tuning stage and Clippy results not yet known. New integrated Windows [49552902652](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49552902652) active. No new original-weight workflow from these test-only changes. Keep actual previously measured e270ee9 results and T18 OPEN.
