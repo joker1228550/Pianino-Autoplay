@@ -534,6 +534,8 @@ impl App {
 fn window_title(app: &App) -> Vec<u16> {
     if app.ci {
         wide(&format!("Pianino Studio | M1 | {:?}", app.state))
+    } else if app.state == Phase::Error && crate::runtime::selected_output().is_some() {
+        wide("Pianino Studio · Проверьте аудиовыход в разделе «Звучание»")
     } else {
         wide("Pianino Studio · Горячие клавиши в разделе «Управление»")
     }
@@ -957,6 +959,12 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         && app.preferences.is_none()
         && home::route(hwnd, app, &layout, msg, wp, lp)
     {
+        return Some(0);
+    }
+    if msg == 0x100 && app.sound.open && app.sound.picker.is_some() {
+        if matches!(wp, 13 | 27 | 0x25..=0x28) && (wp != 13 || lp & (1 << 30) == 0) {
+            sound::command(hwnd, app, wp);
+        }
         return Some(0);
     }
     if msg == 0x100 || (msg == 0x104 && wp == 0x79 && lp & (1 << 29) == 0) {

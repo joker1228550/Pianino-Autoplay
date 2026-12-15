@@ -2371,6 +2371,14 @@ try {
     Save-PianinoFrame sound Ready 1280 720
     Set-PianinoClientSize 880 520
     Save-PianinoFrame sound-compact Ready 880 520
+    $window.ClickSync(475,470)
+    Wait-PianinoSound 'Default output' 95 0
+    $window.Tap(0x27)
+    Wait-PianinoSound 'First endpoint' 95 1
+    Save-PianinoFrame sound-device-compact Ready 880 520
+    $window.Tap(13)
+    Wait-PianinoSound 'Only in draft' 96 1
+    Wait-PianinoSound 'No session change' 97 0
     $window.Tap(0x53)
     Wait-PianinoSound 'S switches to original MIDI' 91 0
     Wait-PianinoSound 'Matching after source switch' 81 0
@@ -2406,6 +2414,13 @@ try {
     Wait-PianinoSound 'Ready for blind comparison' 81 0
     Wait-PianinoSound 'Source selection restored' 91 1
     Wait-PianinoSound 'Draft volume restored' 86 65
+    Wait-PianinoSound 'Discard device draft' 96 0
+    $window.ClickSync(475,670)
+    Wait-PianinoSound 'Reopen output list' 95 0
+    Save-PianinoFrame sound-device Ready 1280 720
+    $window.Tap(27)
+    Wait-PianinoSound 'Dismiss only output list' 95 (-1)
+    Wait-PianinoSound 'Sound panel stays open' 80 1
     Wait-PianinoSound 'Classic selected again' 82 0
     $window.Tap(0x48)
     Wait-PianinoSound 'Insert hides tone names' 83 1
@@ -2457,10 +2472,16 @@ try {
     Wait-PianinoSound 'Export did not apply draft' 92 0
     $window.Tap(0x28)
     Wait-PianinoSound 'Lower draft volume' 86 60
+    $window.ClickSync(475,470)
+    Wait-PianinoSound 'Choose output again' 95 0
+    $window.Tap(0x27)
+    $window.Tap(13)
+    Wait-PianinoSound 'New draft device' 96 1
     $window.Tap(0x0D)
     Wait-PianinoSound 'Enter applies selection' 80 0
     Wait-PianinoSound 'Expressive tone applied to main player' 92 1
     Wait-PianinoSound 'Apply commits draft volume' 93 60
+    Wait-PianinoSound 'Apply commits output' 97 1
     $window.Tap(0x77)
     Wait-PianinoSound 'Open applied settings' 80 1
     Wait-PianinoSound 'Applied selection ready' 81 0

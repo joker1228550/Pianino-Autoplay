@@ -3,7 +3,7 @@ use crate::hud::CountIn;
 use pianino_midi::Song;
 use pianino_output::{Output, Sink, StartGate, State, wasapi::Wasapi};
 use pianino_preview::{Preview, RATE, Tone, bank::Bank, live, scaled_frame, valid_queue_speed};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::ops::Range;
 use std::sync::{
     Arc, Mutex, OnceLock,
@@ -110,7 +110,22 @@ impl Default for Sound {
     }
 }
 
+// Commands capture the selected endpoint on the owner thread. An explicit
+// (possibly disconnected) endpoint must never silently resolve to default.
+thread_local! {
+    static SESSION_OUTPUT: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+pub fn selected_output() -> Option<String> {
+    SESSION_OUTPUT.with_borrow(Clone::clone)
+}
+
+pub fn select_output(endpoint: Option<String>) {
+    SESSION_OUTPUT.set(endpoint);
+}
+
 struct Job {
+    endpoint: Option<String>,
     sound: Sound,
     length: u64,
     run: Arc<Run>,
@@ -143,6 +158,7 @@ impl Mailbox {
 }
 
 pub struct Player {
+    pub audition_output: Option<Option<String>>,
     sound: Sound,
     studio_cue: u64,
     pub rehearse: bool,
@@ -187,6 +203,7 @@ impl Player {
             .spawn(move || {
                 while !requests.closing.load(Acquire) {
                     let Some(Job {
+                        endpoint,
                         sound,
                         length,
                         run,
@@ -240,7 +257,10 @@ impl Player {
                                 &level,
                             )
                         } else {
-                            let opened = Wasapi::open();
+                            let opened = match endpoint.as_deref() {
+                                Some(id) => Wasapi::open_endpoint(id),
+                                None => Wasapi::open(),
+                            };
                             if !check.is_current(run.id) {
                                 return Ok(());
                             }
@@ -262,6 +282,7 @@ impl Player {
             })
             .map_err(|e| e.to_string())?;
         Ok(Self {
+            audition_output: None,
             sound: Sound::default(),
             studio_cue: 0,
             assigned,
@@ -543,6 +564,7 @@ impl Player {
         let (input, monitor) = mask.map(live::channel).unzip();
         self.input = input;
         self.mailbox.request(Job {
+            endpoint: self.audition_output.clone().unwrap_or_else(selected_output),
             sound,
             length: self.duration,
             run: run.clone(),
@@ -782,6 +804,7 @@ mod tests {
     /// interleavings deterministic without sleeps or a sound device.
     fn fixture() -> Player {
         Player {
+            audition_output: None,
             sound: Sound::default(),
             studio_cue: 0,
             assigned: None,
@@ -800,6 +823,21 @@ mod tests {
             mailbox: Arc::new(Mailbox::default()),
             volume: Arc::new(AtomicU8::new(65)),
         }
+    }
+
+    #[test]
+    fn endpoint_selection_is_captured_before_open_and_audition_is_private() {
+        select_output(Some("A".into()));
+        let mut p = fixture();
+        p.action(0);
+        select_output(Some("B".into()));
+        assert_eq!(p.mailbox.take().unwrap().endpoint.as_deref(), Some("A"));
+        let mut preview = fixture();
+        preview.audition_output = Some(None);
+        preview.action(0);
+        assert_eq!(preview.mailbox.take().unwrap().endpoint, None);
+        assert_eq!(selected_output().as_deref(), Some("B"));
+        select_output(None);
     }
 
     #[test]

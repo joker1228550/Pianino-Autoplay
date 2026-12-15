@@ -2,6 +2,7 @@
 //! pointer input. The blind view never derives text or colour from a voice.
 use super::*;
 use crate::desk::time;
+use crate::win::sound::OUTPUT;
 
 const A: usize = 0x41;
 const B: usize = 0x42;
@@ -45,7 +46,16 @@ impl Area {
     fn heading(self) -> i32 {
         (64 + self.top) / 2
     }
-    fn buttons(self) -> [Button; 13] {
+    fn picker(self) -> [Button; 4] {
+        let y = self.row(48) - 22;
+        [
+            Button(LEFT, 58, y, 54, 44),
+            Button(RIGHT, self.w - 112, y, 54, 44),
+            Button(BACK, 36, self.foot - 21, 154, 42),
+            Button(APPLY, self.w - 252, self.foot - 21, 216, 42),
+        ]
+    }
+    fn buttons(self) -> [Button; 14] {
         let w = self.w;
         let y = self.row(84);
         let ht = self.row(44) - self.top;
@@ -54,6 +64,7 @@ impl Area {
             Button(BACK, 36, self.foot - 21, 154, 42),
             Button(APPLY, w - 252, self.foot - 21, 216, 42),
             Button(WAV, 202, self.foot - 21, 176, 42),
+            Button(OUTPUT, 390, self.foot - 21, 170, 42),
             Button(SOURCE, w - 392, self.heading() - 18, 161, 36),
             Button(HIDE, w - 219, self.heading() - 18, 183, 36),
             Button(A, 36, self.top, half - 44, ht),
@@ -88,6 +99,7 @@ fn state(key: usize, app: &App) -> State {
         return Disabled;
     }
     let available = match key {
+        OUTPUT => !s.blind && !s.matching && !s.phase.busy(),
         APPLY | WAV => !s.blind && !s.matching,
         PAUSE => matches!(s.phase, Phase::Playing | Phase::Paused),
         STOP => s.phase.busy() && s.phase != Phase::Stopping,
@@ -105,8 +117,15 @@ impl Layout {
         if !app.sound.open {
             return None;
         }
-        Area::new(self.w, self.h)
-            .buttons()
+        let area = Area::new(self.w, self.h);
+        if app.sound.picker.is_some() {
+            return area.picker().into_iter().find_map(|Button(k, l, t, w, h)| {
+                ((self.px(l)..self.px(l + w)).contains(&x)
+                    && (self.px(t)..self.px(t + h)).contains(&y))
+                .then_some(k)
+            });
+        }
+        area.buttons()
             .into_iter()
             .find_map(|Button(key, l, t, w, h)| {
                 ((self.px(l)..self.px(l + w)).contains(&x)
@@ -147,6 +166,10 @@ impl Canvas<'_> {
             MUTED,
             2,
         );
+        if let Some(p) = &s.picker {
+            self.output_picker(a, p);
+            return;
+        }
         let room = if summary { w - 72 } else { w - 448 };
         self.label((36, a.heading(), room), &app.title, 23, 500, WHITE, 0);
         if summary {
@@ -200,6 +223,8 @@ impl Canvas<'_> {
                 STOP => "Стоп",
                 BACK if s.confirm && !s.exporting => "Назад  Esc",
                 BACK => "Отмена  Esc",
+                OUTPUT if s.endpoint.is_some() => "Выход выбран",
+                OUTPUT => "Аудиовыход",
                 WAV => "Экспорт WAV",
                 APPLY if s.confirm => "Сохранить  Enter",
                 APPLY => "Применить  Enter",
@@ -226,6 +251,49 @@ impl Canvas<'_> {
                 &app.keys.caption(sc::SOUND, key, label),
                 color,
             );
+        }
+    }
+
+    fn output_picker(&mut self, a: Area, picker: &crate::win::sound::Picker) {
+        let w = a.w;
+        self.label((36, a.heading(), w - 72), "Аудиовыход", 23, 600, WHITE, 0);
+        self.panel(36, a.top, w - 72, a.height, PURPLE);
+        let count = format!("{} / {}", picker.cursor + 1, picker.rows.len());
+        self.label((132, a.row(20), w - 264), &count, 15, 600, CYAN, 1);
+        self.label(
+            (132, a.row(48), w - 264),
+            &picker.rows[picker.cursor].1,
+            19,
+            600,
+            WHITE,
+            1,
+        );
+        self.label(
+            (58, a.row(76), w - 116),
+            "Если выбранный выход отключится, звук остановится.",
+            15,
+            500,
+            MUTED,
+            1,
+        );
+        self.label(
+            (36, a.foot - 49, w - 72),
+            "Выберите выход стрелками. Для сохранения до закрытия программы нажмите «Применить».",
+            14,
+            500,
+            MUTED,
+            0,
+        );
+        for Button(key, x, y, width, height) in a.picker() {
+            let label = match key {
+                BACK => "Назад   Esc",
+                APPLY => "Выбрать   Enter",
+                LEFT => "←",
+                _ => "→",
+            };
+            self.cta(x, y, width, height, key == APPLY);
+            let color = if key == APPLY { BG } else { WHITE };
+            self.action_label((x, y + height / 2, width), label, color);
         }
     }
 

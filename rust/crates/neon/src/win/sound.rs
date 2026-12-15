@@ -21,7 +21,27 @@ const TIMER: usize = 4;
 const AGAIN: &str = "Проверьте композицию и число одновременно звучащих нот";
 const BUSY: &str = "Не удалось запустить обработку звука";
 
+pub(crate) const OUTPUT: usize = 0x701;
+
+pub(crate) struct Picker {
+    pub rows: Vec<(Option<String>, String)>,
+    pub cursor: usize,
+}
+
+impl Picker {
+    fn new(items: Vec<(String, String)>, selected: &Option<String>) -> Self {
+        let mut rows = vec![(None, "По умолчанию в Windows".to_owned())];
+        rows.extend(items.into_iter().map(|(id, label)| (Some(id), label)));
+        let cursor = rows.iter().position(|(id, _)| id == selected).unwrap_or_else(|| {
+            rows.push((selected.clone(), "Выбранный выход недоступен".into()));
+            rows.len() - 1
+        });
+        Self { rows, cursor }
+    }
+}
+
 enum Done {
+    Outputs(Vec<(String, String)>),
     Measured(Levels),
     Saved,
 }
@@ -52,6 +72,8 @@ pub struct Panel {
     pub phase: Phase,
     pub volume: u8,
     pub applied: Tone,
+    pub(crate) picker: Option<Picker>,
+    pub(crate) endpoint: Option<String>,
     pub(crate) play_version: bool,
     game: Option<Arc<pianino_assist::majestic::Review>>,
     pub(super) base: PathBuf,
@@ -66,6 +88,8 @@ pub struct Panel {
 impl Panel {
     pub(super) fn new(base: PathBuf) -> Self {
         Self {
+            picker: None,
+            endpoint: None,
             open: false,
             confirm: false,
             exporting: false,
@@ -112,6 +136,8 @@ impl Panel {
     }
     fn restore(&mut self, volume: u8) {
         self.open = true;
+        self.picker = None;
+        self.endpoint = crate::runtime::selected_output();
         self.error = false;
         self.blind = false;
         self.swapped = false;
@@ -196,6 +222,7 @@ impl Panel {
             None,
         )
         .map_err(|_| BUSY)?;
+        player.audition_output = Some(self.endpoint.clone());
         player.set_sound(
             tone,
             levels.gains[usize::from(tone == Tone::Expressive)],
@@ -292,6 +319,9 @@ impl Panel {
                     self.length();
                     self.phase = Phase::Ready;
                 }
+                Ok(Done::Outputs(items)) => {
+                    self.picker = Some(Picker::new(items, &self.endpoint));
+                }
                 Ok(Done::Saved) => {
                     self.exports += 1;
                     self.status = format!("Сохранено рядом с композицией   ·   {}", self.file);
@@ -331,6 +361,9 @@ impl Panel {
             92 => (self.applied == Tone::Expressive) as isize,
             93 => master.into(),
             94 => self.duration as isize,
+            95 => self.picker.as_ref().map_or(-1, |p| p.cursor as isize),
+            96 => self.endpoint.is_some() as isize,
+            97 => crate::runtime::selected_output().is_some() as isize,
             _ => -1,
         }
     }
@@ -404,6 +437,7 @@ fn close(hwnd: Handle, app: &mut App) {
     }
     s.stop();
     s.levels = None;
+    s.picker = None;
     s.open = false;
     s.game = None;
     s.matching = false;
@@ -456,6 +490,7 @@ fn apply(app: &mut App) -> Result<(), String> {
         app.state = Phase::Ready;
         app.overlay = canvas::overlay::Storage::default();
     }
+    crate::runtime::select_output(s.endpoint.clone());
     app.player.set_volume(s.volume);
     s.applied = tone;
     s.play_version = s.edited;
@@ -466,6 +501,21 @@ fn apply(app: &mut App) -> Result<(), String> {
 }
 fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
     let s = &mut app.sound;
+    if let Some(p) = &mut s.picker {
+        match key {
+            27 => s.picker = None,
+            0x25 | 0x26 => p.cursor = p.cursor.saturating_sub(1),
+            0x27 | 0x28 => p.cursor = (p.cursor + 1).min(p.rows.len() - 1),
+            13 => {
+                let (id, label) = &p.rows[p.cursor];
+                s.endpoint = id.clone();
+                s.status = format!("Черновик · {label} · «Применить» для этого сеанса");
+                s.picker = None;
+            }
+            _ => {}
+        }
+        return Ok(());
+    }
     if s.exporting {
         if key == 27
             && let Some(j) = &s.job
@@ -499,6 +549,20 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
     s.error = false;
     s.status.clear();
     match key {
+        OUTPUT if !s.phase.busy() => {
+            let ci = app.ci;
+            s.start(move |_| {
+                if ci {
+                    return Ok(Done::Outputs(vec![
+                        ("fixture-a".into(), "Наушники · USB".into()),
+                        ("fixture-b".into(), "Мониторы · USB".into()),
+                    ]));
+                }
+                pianino_output::wasapi::Wasapi::active_endpoints().map(Done::Outputs)
+            })?;
+            s.matching = true;
+            s.status = "Ищем доступные выходы Windows…".into();
+        }
         0x41 | 0x42 => {
             s.stop();
             s.second = key == 0x42;
@@ -562,6 +626,15 @@ pub(super) fn command(hwnd: Handle, app: &mut App, k: usize) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn missing_output_is_kept_until_explicit_replacement() {
+        let selected = Some("absent".to_owned());
+        let p = Picker::new(vec![("other".into(), "USB".into())], &selected);
+        assert_eq!(p.cursor, 2);
+        assert_eq!(p.rows[p.cursor].0, selected);
+        assert!(p.rows[0].0.is_none());
+    }
+
     #[test]
     fn blind_shuffle_never_gives_away_the_previous_choice_or_tail() {
         for swap in [false, true] {
