@@ -1,0 +1,37 @@
+name: Pianino cache interruption on the packaged Windows worker
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-cache-recovery.yml'
+      - '.github/scripts/portable_maintenance.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  maintenance:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            Release3187
+            rust/baseline/tools
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49625556697
+          name: Pianino-3.18.7-internal-portable-49625556697
+          path: ${{ runner.temp }}/isolated/candidate
+      - name: Cancel, terminate and hold a page during deletion then retry
+        shell: pwsh
+        run: python -B .github/scripts/portable_maintenance.py "$env:RUNNER_TEMP/isolated" 91f77388b5879a611e71e5123614bf131042d3c948e1aa98cb72f5fda287a21f 9f430246f452becac62ac52b5898777ebc66f264
