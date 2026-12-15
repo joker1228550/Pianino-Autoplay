@@ -29,7 +29,8 @@ class ExtensionTests(unittest.TestCase):
 
     def test_hybrid_upstream_reference_is_selected_lane(self):
         native=row([event(.1,.4)],"a")
-        portable=row([event(.1,.401)],"c")
+        # The independent MIDI reader requires exact 9600 Hz tick geometry.
+        portable=row([event(.1,3841/9600)],"c")
         lane=copy.deepcopy(portable)
         group=copy.deepcopy(native)
         self.assertTrue(hybrid_result(native,portable,lane,"lane-only")[

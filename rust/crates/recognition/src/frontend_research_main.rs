@@ -84,7 +84,9 @@ fn run() -> Result<(), String> {
         return Ok(());
     }
     if args.len() == 1 && args[0] == "--research-policies" {
-        println!("PIANINO_FRONTEND_RESEARCH_V2;policies=native,portable,lane-only,grouper-only;dispatch=none;checkpoint=none;writes=none");
+        println!(
+            "PIANINO_FRONTEND_RESEARCH_V2;policies=native,portable,lane-only,grouper-only;dispatch=none;checkpoint=none;writes=none"
+        );
         return Ok(());
     }
     let [mode, models, input] = args.as_slice() else {

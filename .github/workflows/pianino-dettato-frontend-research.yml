@@ -47,6 +47,8 @@ jobs:
         working-directory: rust
         run: |
           mkdir -p "$RUNNER_TEMP/frontend-research"
+          git rev-parse HEAD > "$RUNNER_TEMP/frontend-research/commit.txt"
+          rustc -Vv > "$RUNNER_TEMP/frontend-research/rustc.txt"
           cargo fmt --all -- --check
           python -B -m unittest discover -s baseline/tools -p 'test_dettato_frontend_*.py'
           cargo test --release --frozen -p pianino-recognition --features frontend-research --lib frontend_research_policy_keeps_the_two_branches_independent
@@ -57,8 +59,6 @@ jobs:
           set -o pipefail
           cargo test --release --frozen -p pianino-recognition --features frontend-research --lib measured_frontend_math_candidates -- --ignored --nocapture | tee "$RUNNER_TEMP/frontend-math.log"
           python -B baseline/tools/dettato_frontend_math_review.py collect --log "$RUNNER_TEMP/frontend-math.log" --output "$RUNNER_TEMP/frontend-research/math.json"
-          git rev-parse HEAD > "$RUNNER_TEMP/frontend-research/commit.txt"
-          rustc -Vv > "$RUNNER_TEMP/frontend-research/rustc.txt"
       - name: Reuse the completed platform-local native and portable controls
         if: github.event_name != 'workflow_dispatch' || inputs.scope == 'extension'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093

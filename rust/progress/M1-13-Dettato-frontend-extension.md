@@ -30,3 +30,7 @@ Five additional Python oracle tests and one feature-only policy test. Verify sou
 ## Acceptance
 
 New code/CI pending. Candidate's exact cross-platform output is a replicated positive result, but historical exactness still fails. Extended source corpus is not confirmed heldout. No fixture-specific correction, no numerical rebaseline, no changes to stable release, signed package or default math. Continue from measured hybrid and additional-recording results.
+
+## In-cycle QA correction
+
+Exact 08cd046 [49535863558](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49535863558) Linux combined 110 tests: one new fixture error, three existing skips. Windows combined step also failed at initial observation. The test's .401 s offset is 3849.6 ticks at 9600 Hz; the existing strict MIDI reader correctly rejects noncanonical events. Correct the generated test to exactly 3841/9600 s (one tick after .4), not the reader or gate. Formatter logged two layout hunks (engine.rs target bd2ae0c9d9d699a90666575db6e7fc07446b5c9e, frontend_research_main.rs target f7d56a247c7a5a58f8cb94384fd41b24a90acb03). New research [49535863305](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49535863305) both OS preflight stopped at formatting before any expensive inference or source/weight downloads, as intended. Move commit/compiler evidence before preflight to retain a useful failure artifact. Corrected source needs exact CI; no result or musical acceptance claimed.

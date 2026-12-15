@@ -107,7 +107,10 @@ fn frontend_research_policy_keeps_the_two_branches_independent() {
         (GrouperOnly, (false, true)),
     ] {
         assert_eq!(mode.branches(), parts);
-        assert_eq!(FrontendResearchPolicy::parse(&format!("--{}", mode.name())), Some(mode));
+        assert_eq!(
+            FrontendResearchPolicy::parse(&format!("--{}", mode.name())),
+            Some(mode)
+        );
     }
     for bad in ["", "portable", "--auto", "--resume", "--Portable"] {
         assert_eq!(FrontendResearchPolicy::parse(bad), None);
