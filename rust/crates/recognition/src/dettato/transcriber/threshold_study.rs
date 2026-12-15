@@ -61,7 +61,12 @@ impl Head {
         }
     }
 
-    fn inspect(&mut self, maps: &[Frame], th: &Thresholds, stop: &AtomicBool) -> Result<(), String> {
+    fn inspect(
+        &mut self,
+        maps: &[Frame],
+        th: &Thresholds,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
         if !self.present {
             return Ok(());
         }
@@ -158,12 +163,19 @@ impl Survey {
         stop: &AtomicBool,
     ) -> Result<Self, String> {
         check(stop)?;
-        if maps.is_empty() || maps.len() > 1250
-            || ![thresholds.onset, thresholds.second_onset.unwrap_or_default(),
-                 thresholds.offset, thresholds.frame]
-                .iter().all(|v| (0.0..=1.).contains(v))
-            || maps.iter().any(|frame| frame.as_flattened().iter()
-                .any(|v| !(0.0..=1.).contains(v)))
+        if maps.is_empty()
+            || maps.len() > 1250
+            || ![
+                thresholds.onset,
+                thresholds.second_onset.unwrap_or_default(),
+                thresholds.offset,
+                thresholds.frame,
+            ]
+            .iter()
+            .all(|v| (0.0..=1.).contains(v))
+            || maps
+                .iter()
+                .any(|frame| frame.as_flattened().iter().any(|v| !(0.0..=1.).contains(v)))
         {
             return Err(super::INVALID.into());
         }
@@ -174,7 +186,10 @@ impl Survey {
         for head in &mut heads {
             head.inspect(maps, thresholds, stop)?;
         }
-        if heads.iter().map(|head| head.suppressed_onsets as usize).sum::<usize>()
+        if heads
+            .iter()
+            .map(|head| head.suppressed_onsets as usize)
+            .sum::<usize>()
             != candidate_count
         {
             return Err("Transcriber threshold study differs from the original decoder".into());
@@ -194,9 +209,14 @@ impl Survey {
     pub fn json(&self) -> String {
         format!(
             r#"{{"frames":{},"candidates":{},"offset_bits":"{:08x}","frame_bits":"{:08x}","low_frames":{},"suppression":{},"heads":[{},{}]}}"#,
-            self.frames, self.candidates, self.offset_bits, self.frame_bits,
-            self.low_frames, self.suppression,
-            self.heads[0].json(), self.heads[1].json(),
+            self.frames,
+            self.candidates,
+            self.offset_bits,
+            self.frame_bits,
+            self.low_frames,
+            self.suppression,
+            self.heads[0].json(),
+            self.heads[1].json(),
         )
     }
 }
@@ -219,7 +239,9 @@ impl CaptureGuard {
 
     pub fn finish(mut self) -> Result<Vec<Survey>, String> {
         let rows = CAPTURE.with(|store| {
-            store.borrow_mut().take()
+            store
+                .borrow_mut()
+                .take()
                 .ok_or_else(|| "Missing Transcriber threshold survey".to_string())
         })?;
         self.live = false;
@@ -296,8 +318,10 @@ mod tests {
         let summary = Survey::collect(&maps, &thresholds, 1, &stop).unwrap();
         assert_eq!(summary.heads[0].suppressed_onsets, 1);
         assert!(!summary.heads[1].present);
-        assert_eq!(summary.heads[0].above_onset.iter().sum::<u64>(),
-                   summary.heads[0].raw_onsets);
+        assert_eq!(
+            summary.heads[0].above_onset.iter().sum::<u64>(),
+            summary.heads[0].raw_onsets
+        );
         assert!(summary.json().contains(r#""onset_bits":"3f000000""#));
         maps[1][0][39] = f32::from_bits(thresholds.onset.to_bits() - 1);
         let no_notes = super::super::candidates(&maps, &thresholds, &stop).unwrap();

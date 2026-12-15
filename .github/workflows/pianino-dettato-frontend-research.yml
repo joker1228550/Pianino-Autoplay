@@ -4,8 +4,10 @@ on:
   push:
     branches: [implementation/neon-studio-20261207]
     paths:
-      - ".github/workflows/pianino-dettato-frontend-research.yml"
-      - "rust/crates/recognition/src/frontend_research_main.rs"
+      # The research-only CLI host and this workflow's maintenance are
+      # verified in the dedicated threshold matrix and combined Rust CI.
+      # Expensive historical original-weight A/B remains explicitly dispatchable
+      # and is re-triggered automatically only by changed math/model sources.
       - "rust/crates/recognition/src/dettato/frontend/portable.rs"
       - "rust/crates/recognition/src/dettato/frontend/log_compat.rs"
       - "rust/crates/recognition/src/dettato/frontend/log_compat_tests.rs"

@@ -169,17 +169,14 @@ fn run() -> Result<(), String> {
         let rows = studies
             .iter()
             .enumerate()
-            .map(|(i, row)| {
-                format!(
-                    r#"{{"segment":{},"survey":{}}}"#,
-                    i + 1,
-                    row.json()
-                )
-            })
+            .map(|(i, row)| format!(r#"{{"segment":{},"survey":{}}}"#, i + 1, row.json()))
             .collect::<Vec<_>>();
         (
             "pianino-dettato-frontend-inference-threshold-v2",
-            format!(r#","threshold_study":{{"schema":"pianino-dettato-threshold-v1","segments":[{}],"raw_probability_maps_retained":false,"notes_modified":false,"thresholds_modified":false,"new_decoding":false}}"#, rows.join(",")),
+            format!(
+                r#","threshold_study":{{"schema":"pianino-dettato-threshold-v1","segments":[{}],"raw_probability_maps_retained":false,"notes_modified":false,"thresholds_modified":false,"new_decoding":false}}"#,
+                rows.join(",")
+            ),
         )
     } else {
         ("pianino-dettato-frontend-inference-v1", String::new())
