@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 
+import grouper_layers as layers
 from grouper_harmonics import (observe, ROOT, probe, HOST, WEIGHTS, FIXED, NEW, TRUTH,
     PRIOR_CORPUS, digest, environment, source_corpus, verify_models, decode_tick, require,
     SOURCE, COUNTS, frozen, read)
@@ -86,6 +87,7 @@ GATHER = r"""
 
 def instrument_transcriber(folder):
     instrument(folder)
+    layers.inject(folder)
     for name, marker, change in [
         ("pitched.rs", "self.network.select_historical_log_research();",
          "self.network.select_portable_research();"),
@@ -133,6 +135,7 @@ def measure(host, work, prior, output, *, portable=False):
         observations = (Path(tmp)/"inputs.tsv").read_bytes()
         if portable:
             probes = segments(Path(tmp)/"segments.tsv")
+            windows = layers.read_windows(Path(tmp)/"layers.tsv")
     require(digest(wav)==sha and verify_models(models)==weights and 0 < len(observations) <= 1<<20,
             "Inputs changed")
     trace = probe.parse(p.stderr.decode(),SOURCE)
@@ -158,6 +161,8 @@ def measure(host, work, prior, output, *, portable=False):
         facts["transcriber_portable"] = True
         facts["gather"] = probes
     print("COMMON_RESULT",json.dumps(facts,separators=(",",":")),flush=True)
+    if portable:
+        facts["windows"] = windows
     output.write_text(json.dumps(facts,indent=2),encoding="utf-8")
 
 
@@ -171,6 +176,7 @@ def compare(*paths, portable=False):
     branches = {k:a["branches"][k]==b["branches"][k] for k in COUNTS}
     if portable:
         require(all(x["transcriber_portable"] is True for x in (a,b)), "Wrong variant")
+        layers.compare(a,b)
         reference = read(ROOT/"progress/Studio-3187-20261216-common.json")
         changed = {x["host"]:[k for k in ("midi","quality","trace","routes","tick")
                               if x[k]!=reference[x["host"]][k]] for x in (a,b)}

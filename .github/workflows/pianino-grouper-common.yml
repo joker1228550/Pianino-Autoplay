@@ -1,4 +1,4 @@
-name: Pianino MusicNet 2382 portable transcriber and Grouper inputs
+name: Pianino MusicNet 2382 LaneNet before averaging and quantization
 
 on:
   push:
@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/pianino-grouper-common.yml'
       - '.github/scripts/grouper_common.py'
+      - '.github/scripts/grouper_layers.py'
   workflow_dispatch:
 
 permissions:
