@@ -1,4 +1,5 @@
 //! Internal test harness only. No executable selection, installation or signing.
+mod liveness;
 mod selector;
 mod trial;
 #[path = "../../rust/crates/neon/src/trial_receipt.rs"]
@@ -15,6 +16,14 @@ fn main() -> io::Result<()> {
     }
     let root = PathBuf::from(&args[0]);
     let _lock = selector::lease(&root)?;
+    if let [_, candidate, mode] = args.as_slice() {
+        if mode != "recover" {
+            return Err(bad.into());
+        }
+        let state = trial::recover(&root, candidate, liveness::exited)?;
+        println!("{state:?}");
+        return Ok(());
+    }
     if let [_, candidate, mode, previous] = args.as_slice() {
         if mode != "select" && mode != "rollback" {
             return Err(bad.into());

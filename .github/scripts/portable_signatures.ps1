@@ -73,7 +73,14 @@ try {
         }
         Set-InternalEnvelope $body
         Test-InternalEnvelope $package ($seq-1) $true
+        # Pass the public envelopes to the separate launch step. The key
+        # digest travels through the runner, outside both untrusted slots.
+        [IO.File]::Copy($manifest, (Join-Path $dir "payload-$seq"))
+        [IO.File]::Copy($signature, (Join-Path $dir "signature-$seq"))
         Write-Host "INTERNAL_SIGNATURE_PASS sequence=$seq digest=$hash refusals=14 ephemeral-key"
+    }
+    if ($env:GITHUB_ENV) {
+        Add-Content -LiteralPath $env:GITHUB_ENV -Value "PN_INTERNAL_ANCHOR=$anchor" -Encoding ascii
     }
 } finally {
     $rsa.Dispose()

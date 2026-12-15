@@ -100,6 +100,34 @@ fn safe(meta: &fs::Metadata) -> bool {
 /// recovery rather than making the candidate fresh. Caller falls back to A
 /// on any error. Ready requires a verified in-process handshake at the caller.
 pub fn route(root: &Path, sha: &str, event: Option<(Attempt, Event)>) -> io::Result<Route> {
+    let (mut ledger, count) = load(root, sha)?;
+    if let Some((attempt, kind)) = event {
+        ledger.step(attempt, kind)?;
+        let mut output = File::create_new(root.join(format!("{sha}.{count}.trial")))?;
+        output.write_all(frame(sha, count, attempt, kind).as_bytes())?;
+        output.sync_all()?;
+    }
+    Ok(ledger.route())
+}
+
+/// Called under the same exclusive lease as route. Only a confirmed exit
+/// may close an abandoned attempt. A lost receipt cannot authorize B.
+pub fn recover(
+    root: &Path,
+    sha: &str,
+    exited: impl FnOnce(u32) -> io::Result<bool>,
+) -> io::Result<Route> {
+    let (ledger, _) = load(root, sha)?;
+    if ledger.outstanding {
+        let attempt = *ledger.attempts.last().ok_or(io::ErrorKind::InvalidData)?;
+        if exited(attempt.pid)? {
+            return route(root, sha, Some((attempt, Event::EarlyExit)));
+        }
+    }
+    Ok(ledger.route())
+}
+
+fn load(root: &Path, sha: &str) -> io::Result<(Ledger, usize)> {
     let hex = |b: u8| b.is_ascii_hexdigit() && !b.is_ascii_uppercase();
     ensure(sha.len() == 64 && sha.bytes().all(hex))?;
     let dir = fs::symlink_metadata(root)?;
@@ -133,13 +161,7 @@ pub fn route(root: &Path, sha: &str, event: Option<(Attempt, Event)>) -> io::Res
         ledger.step(attempt, kind)?;
         count += 1;
     }
-    if let Some((attempt, kind)) = event {
-        ledger.step(attempt, kind)?;
-        let mut output = File::create_new(path(count))?;
-        output.write_all(frame(sha, count, attempt, kind).as_bytes())?;
-        output.sync_all()?;
-    }
-    Ok(ledger.route())
+    Ok((ledger, count))
 }
 
 #[test]
@@ -159,4 +181,28 @@ fn only_a_matched_handshake_can_commit() {
     assert_eq!(ledger.route(), Route::Accepted);
     assert!(ledger.step(b, Event::EarlyExit).is_err());
     assert!(ledger.step(b, Event::Ready).is_err());
+}
+
+#[test]
+fn uncertain_process_status_does_not_modify_the_journal() {
+    let dir = std::env::temp_dir().join(format!("pn-orphan-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let hash = "f".repeat(64);
+    let attempt = Attempt { pid: 42, nonce: 19 };
+    route(&dir, &hash, Some((attempt, Event::Started))).unwrap();
+    let error = recover(&dir, &hash, |pid| {
+        assert_eq!(pid, 42);
+        Err(io::ErrorKind::PermissionDenied.into())
+    });
+    assert_eq!(error.unwrap_err().kind(), io::ErrorKind::PermissionDenied);
+    let alive = recover(&dir, &hash, |_| Ok(false)).unwrap();
+    assert_eq!(alive, Route::Waiting);
+    let gone = recover(&dir, &hash, |_| Ok(true)).unwrap();
+    assert_eq!(gone, Route::RetryManually);
+    let repeated = recover(&dir, &hash, |_| panic!()).unwrap();
+    assert_eq!(repeated, gone);
+    for n in 0..2 {
+        fs::remove_file(dir.join(format!("{hash}.{n}.trial"))).unwrap();
+    }
+    fs::remove_dir(dir).unwrap();
 }

@@ -1,7 +1,7 @@
 """Two unacknowledged exits and a fallback with the real unsigned A/B ZIPs.
 
 A separate private pipe captures the real application acknowledgement on
-a valid index. No signature or installed pointer is claimed by this test.
+a valid index. The detached signatures are ephemeral CI controls only.
 """
 from concurrent.futures import ThreadPoolExecutor
 import os
@@ -9,6 +9,7 @@ from pathlib import Path
 import secrets
 import subprocess
 import sys
+import time
 
 from portable_practice import C, W, Studio, check, get_client, get_dpi
 
@@ -43,10 +44,31 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source):
     keys = profile / "PianinoStudio/NeonPreview/shortcuts.v1"
     original = keys.read_bytes()
 
+    signed = root / "SignedTest"
+    anchor = os.environ["PN_INTERNAL_ANCHOR"]
+
+    def envelope(seq, package, proof):
+        out = subprocess.run([signed / "signed.exe", anchor, signed / "public.bin",
+                              signed / f"payload-{seq}", signed / f"signature-{proof}",
+                              package, str(seq-1)], capture_output=True, timeout=15)
+        if out.returncode == 3 and not out.stdout:
+            return None
+        check(out.returncode == 0, "verifier error")
+        return out.stdout.decode("ascii").strip()
+
+    for seq, name in enumerate(("previous","candidate"), 1):
+        path = root / name / PACKAGE
+        check(envelope(seq, path, 3-seq) is None, "accepted swapped signature")
+        check(envelope(3-seq, path, 3-seq) is None, "accepted other package")
+
     def program(slot):
         name, sha, source = {"A": ("previous", a_sha, a_source),
                              "B": ("candidate", b_sha, b_source)}[slot]
-        raw = (root / name / PACKAGE).read_bytes()
+        seq = 1 if slot == "A" else 2
+        package = root / name / PACKAGE
+        check(envelope(seq, package, seq) == f"VERIFIED {seq} {source} {sha}",
+              "unverified launch")
+        raw = package.read_bytes()
         files = verify(raw, sha, source)
         folder = root / ("Студия " + slot)
         check(all((folder / k).read_bytes() == v for k, v in files.items()), "changed slot")
@@ -106,6 +128,48 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source):
         check([fallback.message(fallback.hwnd, 0x8152, 122, i) for i in range(3)]
               == [117, 115, 114], "fallback bindings")
     check(keys.read_bytes() == original and route() == "Previous", "lost profile or block")
+    # Crash a real helper that owns the journal lock while waiting on its
+    # input pipe. Its replacement cannot consume an undelivered receipt.
+    lost = root / "Прерванный помощник"
+    lost.mkdir()
+    check(route("select", a_sha, folder=lost) == "A", "no previous slot")
+    for outcome in ("RetryManually", "Previous"):
+        nonce = secrets.token_hex(16)
+        with TrialWindow(program("B"), profile, b_sha + ":" + nonce) as app:
+            pid = app.process.pid
+            app.wait(app.locate, "interrupted helper trial")
+            check(route("start", pid, nonce, folder=lost) == "Waiting", "start before loss")
+            with subprocess.Popen([probe, lost, b_sha, "ready", str(pid), nonce],
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  stderr=subprocess.PIPE) as helper:
+                try:
+                    until = time.monotonic() + 5
+                    while True:
+                        try:
+                            with (lost / "selection.lock").open("rb"):
+                                pass
+                        except PermissionError:
+                            break
+                        check(time.monotonic() < until and helper.poll() is None, "no lease")
+                        time.sleep(0.02)
+                    check(helper.poll() is None, "helper exited before interruption")
+                finally:
+                    if helper.poll() is None:
+                        helper.kill()
+                    helper.wait(timeout=5)
+            for _ in range(2):
+                check(route("recover", folder=lost) == "Waiting" and app.process.poll() is None,
+                      "live child counted as failure")
+            check(route("select", a_sha, folder=lost) == "Waiting", "published live candidate")
+        check(app.process.poll() is not None and app.process.stdout.read() == b"", "unexpected ACK")
+        check(route("recover", folder=lost) == outcome, "orphaned trial")
+        check(route("recover", folder=lost) == outcome, "counted the same loss twice")
+        route("exit", pid, nonce, folder=lost, reject=True)
+        check(route("select", a_sha, folder=lost) == "A", "published without receipt")
+    route("start", pid, secrets.token_hex(16), folder=lost, reject=True)
+    route("recover", folder=torn, reject=True)
+    check(keys.read_bytes() == original, "helper loss altered preferences")
+    print("ORPHAN_PASS two helper interruptions, live wait, exit, idempotent retry and fallback")
     # A separate installation history, never clear the previous two-failure block.
     fresh = root / "Новая проверка"
     fresh.mkdir()
@@ -148,7 +212,8 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source):
             app.library()
             app.wait(lambda: app.metric(190) == 1, "repeat action")
         check(app.process.stdout.read() == b"", "duplicate response")
-    check(route(folder=fresh) == "Accepted" and route() == "Previous", "crossed journals")
+    check(route("recover", folder=fresh) == "Accepted" and route() == "Previous", "crossed journals")
+    print("SIGNED_LAUNCH_PASS checked each ZIP and folder, rejected swapped proofs and packages")
     check(route("select", a_sha, folder=fresh) == "B", "confirmed slot not published")
     moved = root / "После переноса журнала"
     fresh.rename(moved)
