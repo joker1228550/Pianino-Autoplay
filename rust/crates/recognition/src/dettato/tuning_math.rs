@@ -81,7 +81,12 @@ mod candidate {
             // power; no target-specific powi lowering or intermediate
             // binary32 rounding is involved in the research policy.
             const WEIGHTS: [u32; 6] = [
-                0x3f80_0000, 0x3f59_999a, 0x3f38_f5c3, 0x3f1d_374d, 0x3f05_a235, 0x3ee3_2d5a,
+                0x3f80_0000,
+                0x3f59_999a,
+                0x3f38_f5c3,
+                0x3f1d_374d,
+                0x3f05_a235,
+                0x3ee3_2d5a,
             ];
             f32::from_bits(WEIGHTS[exponent as usize])
         }

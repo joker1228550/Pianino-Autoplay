@@ -20,3 +20,7 @@ Active tuning portable plan: grid, tap indices/fractions, FFT roots and window e
 ## Acceptance
 
 New code and actual original-weight results pending. Historical Linux MIDI discrepancy remains open until measured equality and quality are verified. Full GM, independent holdout, 30-minute actual original-weight, signed supply and full T18 remain OPEN. Stable release and automatic AVX2 unchanged.
+
+## Initial QA and exact formatter correction
+
+Exact 88a9fa0 [49557873700](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49557873700) Ubuntu combined Python SUCCESS; Rust formatter reported only the harmonic-weight array's multiline layout (target blob e6837c11271e5d92182ba3c762479b02304bf5f9). Apply exact layout without changing numbers or any algorithm. [49557873805](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49557873805) both feature preflights stopped at formatting, before downloading models or inference. This saves the expensive runs on known invalid formatting. Corrected same-commit CI required; no original-weight outcome or tuning portability claimed yet.
