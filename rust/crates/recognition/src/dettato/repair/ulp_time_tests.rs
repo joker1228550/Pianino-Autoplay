@@ -55,10 +55,7 @@ fn synthetic_one_ulp_in_model_proposal_changes_repaired_time_not_identity() {
         Ok(corrected(below, 0.4, 0.75))
     })
     .unwrap();
-    let upper = apply(&input, fixed(), &stop, |_, _| {
-        Ok(corrected(at, 0.4, 0.75))
-    })
-    .unwrap();
+    let upper = apply(&input, fixed(), &stop, |_, _| Ok(corrected(at, 0.4, 0.75))).unwrap();
     assert_eq!(lower.len(), 1);
     assert_eq!(upper.len(), 1);
     assert_eq!(lower[0].pitch, upper[0].pitch);
@@ -79,10 +76,7 @@ fn synthetic_one_ulp_can_be_erased_by_original_four_decimal_quantization() {
         Ok(corrected(before, 0.5, 0.8))
     })
     .unwrap();
-    let b = apply(&input, fixed(), &stop, |_, _| {
-        Ok(corrected(on, 0.5, 0.8))
-    })
-    .unwrap();
+    let b = apply(&input, fixed(), &stop, |_, _| Ok(corrected(on, 0.5, 0.8))).unwrap();
     assert_eq!(a, b);
     assert_eq!(a[0].on, 0.2);
     assert_eq!(a[0].source, Some(0));
@@ -97,10 +91,7 @@ fn original_keep_cutoff_is_exclusive_below_and_inclusive_at_boundary() {
         Ok(corrected(0.1, 0.3, below))
     })
     .unwrap();
-    let accepted = apply(&input, fixed(), &stop, |_, _| {
-        Ok(corrected(0.1, 0.3, 0.5))
-    })
-    .unwrap();
+    let accepted = apply(&input, fixed(), &stop, |_, _| Ok(corrected(0.1, 0.3, 0.5))).unwrap();
     assert!(rejected.is_empty());
     assert_eq!(accepted.len(), 1);
     assert_eq!(accepted[0].source, Some(0));
@@ -111,10 +102,12 @@ fn original_keep_cutoff_is_exclusive_below_and_inclusive_at_boundary() {
 fn original_boundary_tests_do_not_override_cancellation_or_model_validity() {
     let stop = AtomicBool::new(false);
     let input = [event(0.1)];
-    assert!(apply(&input, fixed(), &stop, |_, _| {
-        Ok(corrected(0.1, 0.3, f32::NAN))
-    })
-    .is_err());
+    assert!(
+        apply(&input, fixed(), &stop, |_, _| {
+            Ok(corrected(0.1, 0.3, f32::NAN))
+        })
+        .is_err()
+    );
     stop.store(true, Ordering::Release);
     assert_eq!(
         apply(&input, fixed(), &stop, |_, _| unreachable!()).unwrap_err(),

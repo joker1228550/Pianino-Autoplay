@@ -130,3 +130,7 @@ Real MusicNet 2382/2416 observations narrow the first propagation difference to 
 - Invalid model outputs and cancellation remain rejected exactly as before.
 
 These are explicitly **synthetic mechanisms**, *not* evidence that the original 2382 graph exhibited this ULP pattern, or that the 2416 source was corrected*. Do not adjust the model, `round4`, `keep`, annotated GM metrics, or historic MIDI. They run inside the **existing** combined Windows/Linux Rust Debug/Release/strict Clippy test matrix, without a separate Windows runner. Exact new suite QA and combined-stage acceptance **pending**. T18 OPEN.
+
+## Test-only Repair f32/ULP control initial QA and exact rustfmt correction
+
+At `ed0da73b7223f65414f08b5b14f8d33d7edc9526`, [full Linux/Windows Rust development 49589792190](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49589792190) formatter job 152703698522 reported **only four layout hunks** in newly added test-only `repair/ulp_time_tests.rs`; the executed formatter target was exact Git blob SHA-1 `b009f6df5cff36ff5ac4dfbd6790495f163aab8d`. Applied that exact patch, no behavior, weights, rounding, source, policy or threshold changed. Native Rust tests/Release/Clippy and integrated Windows source/render run were still active at this readback; do not infer finished Rust acceptance. The five test-only synthetic ULP/original Repair oracles must pass native Windows/Linux QA on the corrected commit before this component is marked accepted. T18 remains OPEN, including original GM42 and Windows 2628 strict offset rejections.
