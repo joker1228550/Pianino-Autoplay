@@ -1,0 +1,406 @@
+{
+  "schema": "pianino-original-grouper-route-v1",
+  "commit": "64293f7ae090c913ac15fa96e147ca50c1a6dff2",
+  "cases": [
+    {
+      "case": "musicnet-2628-10718-1249246",
+      "segments": [
+        {
+          "segment": 1,
+          "input_lineage_equal": false,
+          "input_differences": [
+            "lineage",
+            "onsets",
+            "offsets",
+            "confidence"
+          ],
+          "first_changed_window_zero_based": {
+            "prob": 0,
+            "embedding": 0,
+            "partition": 0
+          },
+          "changed_partitions": [
+            "chain",
+            "global_merge"
+          ],
+          "first_observed_structural_difference": "input_lineage",
+          "unchanged_group_switches_size_linux_windows": null,
+          "gm42_before_merge": [
+            0,
+            0
+          ],
+          "gm42_rendered": [
+            0,
+            0
+          ],
+          "groups_linux": [
+            [
+              258,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              87,
+              40,
+              40,
+              40,
+              40
+            ]
+          ],
+          "groups_windows": [
+            [
+              258,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              87,
+              40,
+              40,
+              40,
+              40
+            ]
+          ]
+        },
+        {
+          "segment": 2,
+          "input_lineage_equal": true,
+          "input_differences": [
+            "confidence"
+          ],
+          "first_changed_window_zero_based": {
+            "prob": 0,
+            "embedding": 0,
+            "partition": null
+          },
+          "changed_partitions": [],
+          "first_observed_structural_difference": null,
+          "unchanged_group_switches_size_linux_windows": [],
+          "gm42_before_merge": [
+            0,
+            0
+          ],
+          "gm42_rendered": [
+            0,
+            0
+          ],
+          "groups_linux": [
+            [
+              221,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              69,
+              40,
+              40,
+              40,
+              40
+            ]
+          ],
+          "groups_windows": [
+            [
+              221,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              69,
+              40,
+              40,
+              40,
+              40
+            ]
+          ]
+        }
+      ],
+      "stitched_gm42": [
+        0,
+        0
+      ]
+    },
+    {
+      "case": "musicnet-2382-10206-1244126",
+      "segments": [
+        {
+          "segment": 1,
+          "input_lineage_equal": true,
+          "input_differences": [
+            "onsets",
+            "offsets",
+            "confidence"
+          ],
+          "first_changed_window_zero_based": {
+            "prob": 0,
+            "embedding": 0,
+            "partition": null
+          },
+          "changed_partitions": [],
+          "first_observed_structural_difference": null,
+          "unchanged_group_switches_size_linux_windows": [],
+          "gm42_before_merge": [
+            72,
+            72
+          ],
+          "gm42_rendered": [
+            71,
+            71
+          ],
+          "groups_linux": [
+            [
+              72,
+              42,
+              42,
+              42,
+              42
+            ],
+            [
+              205,
+              40,
+              40,
+              40,
+              40
+            ]
+          ],
+          "groups_windows": [
+            [
+              72,
+              42,
+              42,
+              42,
+              42
+            ],
+            [
+              205,
+              40,
+              40,
+              40,
+              40
+            ]
+          ]
+        },
+        {
+          "segment": 2,
+          "input_lineage_equal": true,
+          "input_differences": [
+            "onsets",
+            "offsets",
+            "confidence"
+          ],
+          "first_changed_window_zero_based": {
+            "prob": 0,
+            "embedding": 0,
+            "partition": 0
+          },
+          "changed_partitions": [
+            "chain",
+            "global_merge",
+            "refine",
+            "absorb"
+          ],
+          "first_observed_structural_difference": "window_partition_or_geometry",
+          "unchanged_group_switches_size_linux_windows": [],
+          "gm42_before_merge": [
+            77,
+            62
+          ],
+          "gm42_rendered": [
+            77,
+            62
+          ],
+          "groups_linux": [
+            [
+              183,
+              40,
+              40,
+              40,
+              40
+            ],
+            [
+              77,
+              42,
+              42,
+              41,
+              42
+            ]
+          ],
+          "groups_windows": [
+            [
+              198,
+              40,
+              40,
+              40,
+              40
+            ],
+            [
+              62,
+              42,
+              42,
+              42,
+              42
+            ]
+          ]
+        }
+      ],
+      "stitched_gm42": [
+        114,
+        99
+      ]
+    },
+    {
+      "case": "musicnet-2416-10206-1242078",
+      "segments": [
+        {
+          "segment": 1,
+          "input_lineage_equal": true,
+          "input_differences": [
+            "confidence"
+          ],
+          "first_changed_window_zero_based": {
+            "prob": 0,
+            "embedding": 0,
+            "partition": null
+          },
+          "changed_partitions": [],
+          "first_observed_structural_difference": null,
+          "unchanged_group_switches_size_linux_windows": [],
+          "gm42_before_merge": [
+            0,
+            0
+          ],
+          "gm42_rendered": [
+            0,
+            0
+          ],
+          "groups_linux": [
+            [
+              73,
+              60,
+              60,
+              60,
+              60
+            ],
+            [
+              75,
+              70,
+              70,
+              70,
+              70
+            ],
+            [
+              66,
+              71,
+              71,
+              71,
+              71
+            ]
+          ],
+          "groups_windows": [
+            [
+              73,
+              60,
+              60,
+              60,
+              60
+            ],
+            [
+              75,
+              70,
+              70,
+              70,
+              70
+            ],
+            [
+              66,
+              71,
+              71,
+              71,
+              71
+            ]
+          ]
+        },
+        {
+          "segment": 2,
+          "input_lineage_equal": true,
+          "input_differences": [
+            "confidence"
+          ],
+          "first_changed_window_zero_based": {
+            "prob": 0,
+            "embedding": 0,
+            "partition": null
+          },
+          "changed_partitions": [],
+          "first_observed_structural_difference": null,
+          "unchanged_group_switches_size_linux_windows": [],
+          "gm42_before_merge": [
+            0,
+            0
+          ],
+          "gm42_rendered": [
+            0,
+            0
+          ],
+          "groups_linux": [
+            [
+              81,
+              70,
+              70,
+              70,
+              70
+            ],
+            [
+              96,
+              71,
+              71,
+              71,
+              71
+            ]
+          ],
+          "groups_windows": [
+            [
+              81,
+              70,
+              70,
+              70,
+              70
+            ],
+            [
+              96,
+              71,
+              71,
+              71,
+              71
+            ]
+          ]
+        }
+      ],
+      "stitched_gm42": [
+        0,
+        0
+      ]
+    }
+  ],
+  "group_columns": [
+    "rows",
+    "gm",
+    "argmax",
+    "note",
+    "head"
+  ],
+  "platform_order": [
+    "linux",
+    "windows"
+  ],
+  "numerical_root_proven": false,
+  "full_T18_accepted": false,
+  "release_accepted": false
+}

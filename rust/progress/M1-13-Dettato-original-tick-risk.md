@@ -167,3 +167,26 @@ Local Windows QA on D passed **27 tests** including seven attribution tests. Exh
 
 - Original 2382 context 1 retained the same partitions, GM42 72/72 before merge and 71/71 after duplicate filtering. Context 2 retained the same input lineage but different timings and confidence. The first window's geometry or partition differs, and chain, global merge, refine and absorb all differ. Classifiers select GM40 and GM42 on both OS. Before merge, GM40 has 183/198 rows and GM42 has 77/62 (Linux/Windows). GM42 remains 77/62 after render. A program change on an otherwise identical final group is not the origin of this net difference.
 - Both 2416 contexts have the same partitions despite differing numerical fingerprints. On 2628 the first input lineage differs, so the replay now explicitly withholds matched-row bounds for that context while checking all original references. No other lineage mismatch is allowed for this frozen replay. Separate geometry and partition observations prevent misclassifying a different window range. Windows QA on D passed 28/28 including the new control case. **T18 OPEN.**
+
+## Verified original Grouper attribution · 2382 context 2, first window
+
+[Independent replay 49612423794](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49612423794) on `376530662348e224bc37e857492e06b4ac15c9f2` passed **28/28** model-free tests (14 routing and attribution, 6 timing, 8 historical controls) and reproduced the paired review. The Linux and Windows prior JSON checksums from 49599346842 match, and every nonvolatile field of both new tick receipts matches its corresponding prior OS control. Reconstructed the [paired result](M1-13-Dettato-original-Grouper-review.json) from the measured job outputs on D and checked its exact file SHA-256 `7e55aa658ead3bee20e62ccf576879c6ce9918a7ddb83c8524f009e5aac86849` against the replay. The [attribution receipt](M1-13-Dettato-original-Grouper-attribution.json) includes both run identities, ZIP and JSON hashes and the raw aggregate replay verdict. Source artifact downloads in the replay workflow require the original GitHub retention window. The committed summaries remain readable afterwards.
+
+**2382, second context.** The input identity projection agrees across OS. Timing and confidence already differ. At the first local window (index 0), both OS have identical row ranges and **260 rows, 7 clusters**. Both FP16 probability and embedding fingerprints differ. Canonical memberships already diverge at this window, before the overlap assignment. The group counts remain **7 → 2 → 2 → 2** on both systems through chain, global merge, refinement and absorption, but memberships differ at every step. Equal cluster counts would have missed this divergence.
+
+| Context 2 measurement | Linux | Windows |
+|---|---:|---:|
+| Rows in the group named GM40 | 183 | 198 |
+| Rows in the group named GM42 | 77 | 62 |
+| GM42 group, note-mass winner | GM41 | GM42 |
+| GM42 group, learned track head / blended argmax / final selector | 42 / 42 / 42 | 42 / 42 / 42 |
+| GM42 after local rendering | 77 | 62 |
+| GM42 after stitching both contexts | 114 | 99 |
+
+The final selection agrees with the blended argmax for both groups on both platforms. No intact group switched programs. The two membership hashes both change, meaning 260 rows **belong to changed groups**, not that all rows moved. The aggregate bounds for changes in binary GM42 membership are **15 to 139 rows within this context**. The signed difference is exactly 15 before merging, after local rendering and after stitching. The final parsed MIDI event multisets, including multiplicities, match when program is omitted. That does not establish a unique matching of individual notes. Contexts overlap.
+
+**Controls.** 2416 retains both canonical partitions and program assignments despite changed model fingerprints. In 2628 context 1 the input identity projection itself differs. Window memberships differ at the same 345-row geometry and reconverge after refinement in row-index space. Matched-note attribution is withheld there. Original Windows 2628 offset MAE and 2382 GM42 quality still fail.
+
+**Narrowed next experiment.** The 260-row window uses serial distance construction (threshold 512 in `grouper_cluster.rs`). Its 33,670 distinct pair distances are computed from the two learned FP16 outputs via `window_clusters`. Observe the first differing nearest-neighbour or cut decision in `linkage_mode`, with separate embedding and normalized-probability contributions and tie margins. Neither the initial numerical cause nor causality of the first partition difference for every final reassignment has been proven. Do not change the cut, scoring or default production policy on this evidence. **T18 OPEN.**
+
+[Final development matrix 49612424392](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49612424392) on the replay implementation completed all four jobs successfully, including Windows, Linux, format and numerical review. The separate [CPU diagnostics](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49608183260) repair-parallel check passed. The synthetic global-probe comparison was still active when the original MusicNet results were archived.

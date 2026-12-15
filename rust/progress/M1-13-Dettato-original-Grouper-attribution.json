@@ -1,0 +1,293 @@
+{
+  "paired_run": 49608183269,
+  "paired_review_job": 152784029922,
+  "artifacts": [
+    {
+      "id": 16913449480,
+      "name": "dettato-original-tick-risk-windows-2022-49608183269-1",
+      "digest": "sha256:4a5323bc1e2978597305730341111a0fc6ca3ac9385e4bfa3b05d9e3804543a9"
+    },
+    {
+      "id": 16912953580,
+      "name": "dettato-original-tick-risk-review-49608183269-1",
+      "digest": "sha256:5a469ce59497a531b04b86ca6d825760b88f18fa56777325683db9f7dbeae0a7"
+    },
+    {
+      "id": 16912168704,
+      "name": "dettato-original-tick-risk-ubuntu-24.04-49608183269-1",
+      "digest": "sha256:fb47a7e92b2e72abfee58225bf9baba880a009f89a8077eaa23cde0f05675a9d"
+    }
+  ],
+  "replay_source": "376530662348e224bc37e857492e06b4ac15c9f2",
+  "replay_run": 49612423794,
+  "replay_job": 152785103842,
+  "original_control_run": 49599346842,
+  "original_control_commit": "9f2fdc6d0d82106a3697a7a6437aff607de5899a",
+  "receipt": {
+    "cases": [
+      {
+        "case": "musicnet-2628-10718-1249246",
+        "midi_equal_without_program": true,
+        "segments": [
+          {
+            "first_different_window_partition": {
+              "clusters": [
+                6,
+                6
+              ],
+              "index": 0,
+              "rows": 345
+            },
+            "input_lineage_equal": false,
+            "membership": null,
+            "segment": 1,
+            "stage_counts": [
+              [
+                6,
+                2,
+                2,
+                2
+              ],
+              [
+                6,
+                2,
+                2,
+                2
+              ]
+            ],
+            "window_geometry_equal": true
+          },
+          {
+            "first_different_window_partition": null,
+            "input_lineage_equal": true,
+            "membership": {
+              "changed_group_rows": 0,
+              "changed_groups_gm42_linux_windows": [
+                0,
+                0
+              ],
+              "common_groups_gm42_gained": 0,
+              "common_groups_gm42_lost": 0,
+              "gm42_linux_minus_windows_before_merge": 0,
+              "gm42_linux_minus_windows_rendered": 0,
+              "gm42_switches_max": 0,
+              "gm42_switches_min": 0,
+              "rows": 290,
+              "segment": 2
+            },
+            "segment": 2,
+            "stage_counts": [
+              [
+                5,
+                2,
+                2,
+                2
+              ],
+              [
+                5,
+                2,
+                2,
+                2
+              ]
+            ],
+            "window_geometry_equal": true
+          }
+        ],
+        "source_sha256": "1c95c433cba47e4ead7719871c3875fc83c02e728efca665026eb4d2c9fdb45e",
+        "stitched_gm42": [
+          0,
+          0
+        ],
+        "windows_strict_quality": false
+      },
+      {
+        "case": "musicnet-2382-10206-1244126",
+        "midi_equal_without_program": true,
+        "segments": [
+          {
+            "first_different_window_partition": null,
+            "input_lineage_equal": true,
+            "membership": {
+              "changed_group_rows": 0,
+              "changed_groups_gm42_linux_windows": [
+                0,
+                0
+              ],
+              "common_groups_gm42_gained": 0,
+              "common_groups_gm42_lost": 0,
+              "gm42_linux_minus_windows_before_merge": 0,
+              "gm42_linux_minus_windows_rendered": 0,
+              "gm42_switches_max": 0,
+              "gm42_switches_min": 0,
+              "rows": 277,
+              "segment": 1
+            },
+            "segment": 1,
+            "stage_counts": [
+              [
+                10,
+                3,
+                2,
+                2
+              ],
+              [
+                10,
+                3,
+                2,
+                2
+              ]
+            ],
+            "window_geometry_equal": true
+          },
+          {
+            "first_different_window_partition": {
+              "clusters": [
+                7,
+                7
+              ],
+              "index": 0,
+              "rows": 260
+            },
+            "input_lineage_equal": true,
+            "membership": {
+              "changed_group_rows": 260,
+              "changed_groups_gm42_linux_windows": [
+                77,
+                62
+              ],
+              "common_groups_gm42_gained": 0,
+              "common_groups_gm42_lost": 0,
+              "gm42_linux_minus_windows_before_merge": 15,
+              "gm42_linux_minus_windows_rendered": 15,
+              "gm42_switches_max": 139,
+              "gm42_switches_min": 15,
+              "rows": 260,
+              "segment": 2
+            },
+            "segment": 2,
+            "stage_counts": [
+              [
+                7,
+                2,
+                2,
+                2
+              ],
+              [
+                7,
+                2,
+                2,
+                2
+              ]
+            ],
+            "window_geometry_equal": true
+          }
+        ],
+        "source_sha256": "a14340b3a3c055780af1867ec7756f48b569791b1713190d97223b0679dfda08",
+        "stitched_gm42": [
+          114,
+          99
+        ],
+        "windows_strict_quality": false
+      },
+      {
+        "case": "musicnet-2416-10206-1242078",
+        "midi_equal_without_program": true,
+        "segments": [
+          {
+            "first_different_window_partition": null,
+            "input_lineage_equal": true,
+            "membership": {
+              "changed_group_rows": 0,
+              "changed_groups_gm42_linux_windows": [
+                0,
+                0
+              ],
+              "common_groups_gm42_gained": 0,
+              "common_groups_gm42_lost": 0,
+              "gm42_linux_minus_windows_before_merge": 0,
+              "gm42_linux_minus_windows_rendered": 0,
+              "gm42_switches_max": 0,
+              "gm42_switches_min": 0,
+              "rows": 214,
+              "segment": 1
+            },
+            "segment": 1,
+            "stage_counts": [
+              [
+                13,
+                3,
+                3,
+                3
+              ],
+              [
+                13,
+                3,
+                3,
+                3
+              ]
+            ],
+            "window_geometry_equal": true
+          },
+          {
+            "first_different_window_partition": null,
+            "input_lineage_equal": true,
+            "membership": {
+              "changed_group_rows": 0,
+              "changed_groups_gm42_linux_windows": [
+                0,
+                0
+              ],
+              "common_groups_gm42_gained": 0,
+              "common_groups_gm42_lost": 0,
+              "gm42_linux_minus_windows_before_merge": 0,
+              "gm42_linux_minus_windows_rendered": 0,
+              "gm42_switches_max": 0,
+              "gm42_switches_min": 0,
+              "rows": 177,
+              "segment": 2
+            },
+            "segment": 2,
+            "stage_counts": [
+              [
+                10,
+                2,
+                2,
+                2
+              ],
+              [
+                10,
+                2,
+                2,
+                2
+              ]
+            ],
+            "window_geometry_equal": true
+          }
+        ],
+        "source_sha256": "ce74cea8c56d1b38ed7b30572a376e2867e0984c4bce8dd344d46cec3a2a3e37",
+        "stitched_gm42": [
+          0,
+          0
+        ],
+        "windows_strict_quality": true
+      }
+    ],
+    "full_T18_accepted": false,
+    "individual_final_note_identity_proven": false,
+    "numerical_root_proven": false,
+    "original_controls": {
+      "linux": "b28970ac97d880c753efc8e58b22ef2fbfd8a5031a226b845061c289d673eff8",
+      "windows": "3ec5e5230c090914a751270b25b5a46bfe96d233c0006a437f2d4558f58a6ce1"
+    },
+    "release_accepted": false,
+    "schema": "pianino-original-route-attribution-v1",
+    "sha256": {
+      "linux/routes.json": "2adcc7a4d1ae338bdc2b8be87f8781d1d6ffe59561611d5f26e6e8e33e4269a1",
+      "linux/tick-risk.json": "590d67a8502aa1c09ef6a130a7ebb51d9b0830fad723d91b80699af36c403891",
+      "original-route-review.json": "7e55aa658ead3bee20e62ccf576879c6ce9918a7ddb83c8524f009e5aac86849",
+      "windows/routes.json": "f19fa111b8054b8b440ca25721d786057d8421e4821f11cb4a9bcff8e3ba1ce2",
+      "windows/tick-risk.json": "411f42d2de3991ed3b997a3e062326316b3f900755df23d2ab5c7ee73496aa07"
+    },
+    "source": "64293f7ae090c913ac15fa96e147ca50c1a6dff2"
+  }
+}
