@@ -86,19 +86,35 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
-          run-id: 49520125298
-          name: dettato-queue-proof-49520125298-1
+          run-id: 49523044723
+          name: dettato-queue-proof-49523044723-1
           path: ${{ runner.temp }}/admission-windows
       - name: Verify real queue and CPU package admission refusal offline
         run: |
-          python -B rust/baseline/tools/dettato_cpu_admission.py --linux "$RUNNER_TEMP/admission-linux" --windows "$RUNNER_TEMP/admission-windows" --linux-commit de0b7dae29d25b625d151962a9d2fc89a01262d3 --windows-commit fe20724d4e03e77a66da874d15a264cdfead481e --output "$RUNNER_TEMP/real-review/cpu-admission.json"
+          python -B rust/baseline/tools/dettato_cpu_admission.py --linux "$RUNNER_TEMP/admission-linux" --windows "$RUNNER_TEMP/admission-windows" --linux-commit de0b7dae29d25b625d151962a9d2fc89a01262d3 --windows-commit de0b7dae29d25b625d151962a9d2fc89a01262d3 --output "$RUNNER_TEMP/real-review/cpu-admission.json"
           python - "$RUNNER_TEMP/real-review/cpu-admission.json" <<'PY'
           import json,sys
           r=json.load(open(sys.argv[1],encoding="utf-8"))
           if not r["queue"]["passed"] or r["automatic_dispatch_allowed"] or r["candidate_evidence_complete"]:
               raise SystemExit("Incorrect CPU admission decision")
-          if not {"different_source_commits","windows_historical_pass_missing_or_failed","cross_platform_midi_mismatch","exact_package_bytes_not_supplied"} <= set(r["candidate_evidence_blockers"]):
+          if set(r["candidate_evidence_blockers"]) != {"windows_historical_pass_missing_or_failed","cross_platform_midi_mismatch","exact_package_bytes_not_supplied"}:
               raise SystemExit("Historical failure or missing evidence was ignored")
+          PY
+      - name: Review exact same-commit real event and frontend fingerprints
+        run: |
+          linux="$RUNNER_TEMP/admission-linux"
+          windows="$RUNNER_TEMP/admission-windows"
+          python -B rust/baseline/tools/dettato_cross_platform.py review --require-instrumented --linux "$linux/research-report/avx2-comparison.json" --windows "$windows/cpu-research/avx2-comparison.json" --linux-source "$linux/musicnet-eval/evidence/musicnet-mirror-proof.json" --windows-source "$windows/musicnet-eval/evidence/musicnet-mirror-proof.json" --output "$RUNNER_TEMP/real-review/instrumented-drift.json"
+          python - "$RUNNER_TEMP/real-review/instrumented-drift.json" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1],encoding="utf-8"))
+          real=next(x for x in r["results"] if x["case"].startswith("musicnet-2628-"))
+          if not (real["midi_projections"]["offset_only_projection"]
+                  and real["frontend"]["retuning_inactive_both"]
+                  and real["frontend"]["source_and_retuned_pcm_exact"]
+                  and real["frontend"]["linear_power_exact"]
+                  and not real["cross_platform_midi_exact"]):
+              raise SystemExit("Unexpected change in pinned instrumented evidence")
           PY
       - name: Audit five policies over the five measured real recordings
         run: |

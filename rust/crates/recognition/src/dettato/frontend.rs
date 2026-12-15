@@ -16,6 +16,28 @@ pub const BINS: usize = 288;
 const EPS: f32 = 1e-5;
 const HARMONICS: [f64; 8] = [0.5, 1., 2., 3., 4., 5., 6., 7.];
 
+// Static dispatch keeps the native operations unchanged. Alternative
+// implementations are instantiated only by the test-only study module.
+trait FrontendMath {
+    #[inline]
+    fn ln(x: f32) -> f32 {
+        x.ln()
+    }
+
+    #[inline]
+    fn exp(x: f32) -> f32 {
+        x.exp()
+    }
+
+    #[inline]
+    fn denominator(x: f32) -> f32 {
+        x.powf(0.98)
+    }
+}
+
+struct NativeMath;
+impl FrontendMath for NativeMath {}
+
 #[derive(Clone, Debug)]
 pub struct Config {
     pub n_fft: usize,
@@ -199,13 +221,17 @@ impl Features {
 
     /// Same HCQT power, with grouper-only causal PCEN and active-region
     /// channel standardisation. Consumes the map to avoid an extra full copy.
-    pub fn into_grouper(mut self, cancel: &AtomicBool) -> Result<Self, String> {
+    pub fn into_grouper(self, cancel: &AtomicBool) -> Result<Self, String> {
+        self.into_grouper_with::<NativeMath>(cancel)
+    }
+
+    fn into_grouper_with<M: FrontendMath>(mut self, cancel: &AtomicBool) -> Result<Self, String> {
         check(cancel)?;
         if self.log_power.len() != self.channels * self.frames * BINS || self.frames == 0 {
             return Err(INVALID.into());
         }
         for channel in self.log_power.chunks_exact_mut(self.frames * BINS) {
-            pcen(channel, self.frames, cancel)?;
+            pcen_with::<M>(channel, self.frames, cancel)?;
             standardise(channel, cancel)?;
         }
         Ok(self)
@@ -264,6 +290,14 @@ impl Plan {
     }
 
     fn compute_validated(&self, pcm: &[f32], cancel: &AtomicBool) -> Result<Features, String> {
+        self.compute_validated_with::<NativeMath>(pcm, cancel)
+    }
+
+    fn compute_validated_with<M: FrontendMath>(
+        &self,
+        pcm: &[f32],
+        cancel: &AtomicBool,
+    ) -> Result<Features, String> {
         let frames = pcm.len() / HOP;
         let channels = self.shifts.len() + self.short.len();
         let mut result = Features {
@@ -283,7 +317,7 @@ impl Plan {
                     .iter_mut()
                     .zip(&bands[offset..offset + BINS])
                 {
-                    *dst = (v + EPS).ln();
+                    *dst = M::ln(v + EPS);
                 }
             }
             Ok(())
@@ -292,7 +326,7 @@ impl Plan {
             short.frames(pcm, frames, cancel, |t, bands| {
                 let base = ((c + self.shifts.len()) * frames + t) * BINS;
                 for (dst, &v) in result.log_power[base..base + BINS].iter_mut().zip(bands) {
-                    *dst = (v + EPS).ln();
+                    *dst = M::ln(v + EPS);
                 }
                 Ok(())
             })?;
@@ -308,7 +342,16 @@ impl Plan {
 // Same finite 200-tap kernel as the FFT convolution in Python, via a
 // rolling recurrence; no unbounded EMA tail. f64 state avoids subtractive
 // drift, f32 output is compared against independent torch CPU fixtures.
+#[cfg(test)]
 fn pcen(channel: &mut [f32], frames: usize, cancel: &AtomicBool) -> Result<(), String> {
+    pcen_with::<NativeMath>(channel, frames, cancel)
+}
+
+fn pcen_with<M: FrontendMath>(
+    channel: &mut [f32],
+    frames: usize,
+    cancel: &AtomicBool,
+) -> Result<(), String> {
     const K: usize = 200;
     const S: f64 = 0.025;
     const D: f64 = 1. - S;
@@ -319,12 +362,12 @@ fn pcen(channel: &mut [f32], frames: usize, cancel: &AtomicBool) -> Result<(), S
         let mut mean = 0f64;
         for t in 0..frames {
             let x = &mut channel[t * BINS + bin];
-            let e = x.exp();
+            let e = M::exp(*x);
             let k = t % K;
             mean = D * mean + S * f64::from(e) - tail * f64::from(history[k]);
             history[k] = e;
             let m = mean.max(0.) as f32;
-            *x = ((e / (1e-6 + m).powf(0.98) + 2.).sqrt() - 2f32.sqrt() + 1e-4).ln();
+            *x = M::ln((e / M::denominator(1e-6 + m) + 2.).sqrt() - 2f32.sqrt() + 1e-4);
             if !x.is_finite() {
                 return Err(INVALID.into());
             }
@@ -455,6 +498,9 @@ pub(super) fn numeric_controls(
     result.extend(pcen_numeric_stages(stop)?);
     Ok(result)
 }
+
+#[cfg(test)]
+mod math_study;
 
 #[cfg(test)]
 mod tests;

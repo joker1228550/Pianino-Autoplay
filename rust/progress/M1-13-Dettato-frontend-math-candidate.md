@@ -1,0 +1,21 @@
+# Dettato · same-commit offset isolation and deterministic frontend math candidate
+
+15.12.2026. Parent `6da83c963b52d5244e183890ea6f674acfc7a69b`. T18 OPEN.
+
+## Confirmed exact evidence
+
+[49527157981](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49527157981) exact 142ff02 completed all four jobs SUCCESS. V2 numeric review: 20/41 hashes equal, 21 differ. First tuning-plan difference is interpolation tap weights (grid/indices equal), first frame-stage difference salience (all tested rounded spectra equal), first PCEN difference denominator (fixed exp/mean equal, 240 frames). Ordered hypot changes historical Linux arithmetic and is not promoted. Full real inference has other unresolved boundaries.
+
+Downloaded and inspected actual instrumented artifacts 16870836687 Linux [49523044633](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49523044633) and 16872846827 Windows [49523044723](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49523044723). Both exact de0b7da, rustc 1.88.0/LLVM 20.1.5; source proof objects identical. Both actual portable and AVX2 queue interruption/resume/export PASS. Windows A/B short 56.406→31.563 s (1.787x), real 440.844→247.750 s (1.779x); peak KiB 251420/251640 and 436932/437212. Same-machine exact MIDI and frontend pair; Windows workflow FAIL only historical real MIDI.
+
+Real 407 notes on both OS. Exact event multiset with only offset omitted matches; routing and every other marginal (onset/pitch/program/drum/velocity) exact, only offset marginal differs. This does not identify how many notes changed or establish the first divergent neural operation. Both real source contexts have identical decoded/mono/retuned PCM, inactive retuning (ratio exactly 1), identical LaneNet and grouper extended linear power; log and grouper log hashes differ. Tuning cents differ but cannot change the PCM when retuning inactive. Focus the next candidate on log/PCEN instead of changing tuning or MIDI rounding. Short synthetic MIDI exact; pre-MIDI trace differs cross-OS. Keep historical byte gate unchanged.
+
+## Implementation
+
+- Same-commit offline admission now reuses complete instrumented Windows and Linux artifacts; strict actual frontend and event-projection validation binds the fixed source and requires matching same-machine fingerprints. Actual admission expected refusal now only three candidate blockers: Windows historical MIDI, cross-platform MIDI, absent actual package bytes. Existing signature/runtime/full T18 gates remain.
+- Static frontend arithmetic policy shares actual HCQT and finite PCEN routines; native defaults still use original Rust ln/exp/powf. All alternative policy types and math are test-only. Candidate log uses exponent/mantissa range reduction and ordered 12-term atanh series; exp uses nearest power-of-two reduction and 16-term Taylor series in f64, then f32; power preserves the original 0.98f32 exponent. Separate log-only, denominator-only and combined policies isolate changes. This is an original bounded research implementation, no external dependency or claim of universal correctly-rounded math. Unit accuracy oracle covers 32768 deterministic bit patterns, edge cases and native f64 reference within 1 ULP of f32 (not a historical equality waiver). Test-only two fixed PCM cases at 16/44.1 kHz, including 300 PCEN frames, require identical linear power within each host, repeat combined candidate, retain exact digests and measured difference counts/maxima for both native and alternatives.
+- Strict Python collector and three generated audit tests; cross-OS candidate review uses exact same-commit existing two-OS matrix artifacts. No extra Windows job, weight downloads or inference. Production default math, checkpoints, UI, release and CPU dispatch not changed; native refactor must pass full existing regression. Candidate cannot be promoted based on frontend results; independent musical A/B on actual padded graphs and real outputs still required.
+
+## Acceptance
+
+New test-only candidate and same-commit audit pending exact CI. No root-cause claim for MIDI beyond offset-only projection; no changed release or activation. Continue from exact measured candidate outputs; if not cross-OS exact, isolate the still-divergent primitive instead of weakening historical gate.

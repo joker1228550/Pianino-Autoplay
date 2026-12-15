@@ -202,7 +202,41 @@ def checked_host(report):
     return {r["case"]:r for r in rows}
 
 
-def review_hosts(linux,windows,linux_source,windows_source):
+def checked_fingerprints(build, case):
+    f=build["midi_fingerprints"]
+    require(set(f)=={"notes","end_tick","all_events","routing","without","marginal"}
+            and type(f["notes"]) is int and f["notes"]==build["status"]["notes"]
+            and type(f["end_tick"]) is int
+            and f["end_tick"]==(14400 if case=="pitched-smoke" else 269612)
+            and valid_sha(f["all_events"]) and valid_sha(f["routing"]),
+            "Invalid exact MIDI fingerprint")
+    for key in ("without","marginal"):
+        require(set(f[key])==set(FIELDS) and all(valid_sha(x) for x in f[key].values()),
+                "Incomplete exact event projections")
+    return f
+
+
+def verify_instrumented(report, cases):
+    for name,row in cases.items():
+        a,b=(checked_fingerprints(row["builds"][k],name) for k in ("generic","avx2-no-fma"))
+        if row["comparison"]["checks"]["exact_midi"]:
+            require(a==b,"Identical MIDI bytes have different fingerprints")
+    require(set(report["frontend_proofs"])=={REAL_CASE}
+            and report["frontend_complete"] is True,"Missing real frontend proof")
+    pair=report["frontend_proofs"][REAL_CASE]
+    require(set(pair)=={"generic","avx2-no-fma"},"Incomplete actual frontend pair")
+    for r in pair.values():
+        p=r["proof"]
+        require(r["source_sha256"]==REAL_SOURCE and p["source_rate"]==44100
+                and p["source_frames"]==1238528 and p["config"]=="pinned-lanenet-context",
+                "Wrong fixed real frontend geometry")
+    comparison=compare_frontends(pair["generic"],pair["avx2-no-fma"])
+    require(report["frontend_comparison"]=={REAL_CASE:comparison}
+            and report["frontend_same_machine_exact"] is comparison["exact"],
+            "Inconsistent real frontend gate")
+
+
+def review_hosts(linux,windows,linux_source,windows_source,require_instrumented=False):
     require(linux_source == windows_source
             and linux_source["schema"] == "pianino-dettato-musicnet-mirror-v1"
             and linux_source["source_proof"]["local_pairs_verified"] is True,
@@ -217,6 +251,9 @@ def review_hosts(linux,windows,linux_source,windows_source):
             and matches[0][1]["last_frame"] == 1249246,
             "Source proof does not bind the fixed real excerpt")
     left,right = checked_host(linux),checked_host(windows)
+    if require_instrumented:
+        verify_instrumented(linux,left)
+        verify_instrumented(windows,right)
     result = []
     for name,a in sorted(left.items()):
         b = right[name]
@@ -234,8 +271,20 @@ def review_hosts(linux,windows,linux_source,windows_source):
                 differences.append(dict(segment=i,fields=changes))
         front = None
         if name in linux.get("frontend_proofs",{}) and name in windows.get("frontend_proofs",{}):
-            front = compare_frontends(linux["frontend_proofs"][name]["generic"],
-                                      windows["frontend_proofs"][name]["generic"])
+            left_front=linux["frontend_proofs"][name]["generic"]
+            right_front=windows["frontend_proofs"][name]["generic"]
+            front = compare_frontends(left_front,right_front)
+            if require_instrumented:
+                lrows,rrows=(r["proof"]["contexts"] for r in (left_front,right_front))
+                front["retuning_inactive_both"]=all(
+                    row["tuning_bits"][3]=="3ff0000000000000"
+                    for row in lrows+rrows)
+                front["linear_power_exact"]=all(
+                    a["lane_power"]==b["lane_power"] and a["grouper_power"]==b["grouper_power"]
+                    for a,b in zip(lrows,rrows))
+                front["source_and_retuned_pcm_exact"]=all(
+                    all(a[k]==b[k] for k in ("source_pcm","mono_pcm","retuned_pcm"))
+                    for a,b in zip(lrows,rrows))
         projections = None
         if "midi_fingerprints" in x and "midi_fingerprints" in y:
             f,g = x["midi_fingerprints"],y["midi_fingerprints"]
@@ -243,6 +292,14 @@ def review_hosts(linux,windows,linux_source,windows_source):
                                routing_exact=f["routing"] == g["routing"],
                                equal_without=[k for k in FIELDS if f["without"][k] == g["without"][k]],
                                changed_marginals=[k for k in FIELDS if f["marginal"][k] != g["marginal"][k]])
+            if require_instrumented:
+                if x["midi_sha256"]==y["midi_sha256"]:
+                    require(f==g,"Same cross-OS MIDI has different projections")
+                projections["offset_only_projection"]=(
+                    f["notes"]==g["notes"] and f["end_tick"]==g["end_tick"]
+                    and projections["routing_exact"] and not projections["all_events_exact"]
+                    and projections["equal_without"]==["offset"]
+                    and projections["changed_marginals"]==["offset"])
         result.append(dict(case=name,source_sha256=a["source_sha256"],
             linux_midi=x["midi_sha256"],windows_midi=y["midi_sha256"],
             linux_same_machine_midi_exact=a["comparison"]["checks"]["exact_midi"],
@@ -257,6 +314,7 @@ def review_hosts(linux,windows,linux_source,windows_source):
             differing_segment_fields=differences,frontend=front,midi_projections=projections))
     return dict(schema="pianino-dettato-cross-platform-review-v1",source_proof_exact=True,
                 results=result,cross_platform_midi_exact=all(r["cross_platform_midi_exact"] for r in result),
+                instrumented_pair_required=require_instrumented,
                 root_cause_proven=False,promoted=False,release_accepted=False)
 
 
@@ -291,11 +349,12 @@ def main():
     review = sub.add_parser("review")
     for field in ("linux","windows","linux-source","windows-source","output"):
         review.add_argument("--"+field,type=Path,required=True)
+    review.add_argument("--require-instrumented",action="store_true")
     a = p.parse_args()
     if a.action == "synthetic":
         synthetic(a.host.resolve(strict=True),a.output)
     else:
-        result = review_hosts(read(a.linux),read(a.windows),read(a.linux_source),read(a.windows_source))
+        result = review_hosts(read(a.linux),read(a.windows),read(a.linux_source),read(a.windows_source),a.require_instrumented)
         write_json(a.output,result)
         print("M1_CROSS_PLATFORM_REVIEW",json.dumps(result,allow_nan=False,separators=(",",":")),flush=True)
 

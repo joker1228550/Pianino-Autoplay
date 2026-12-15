@@ -73,7 +73,7 @@ jobs:
         run: python -B baseline/tools/verify.py
       - name: Verify MusicNet and URMP source and partition diagnostics
         working-directory: rust/baseline/tools
-        run: python -B -m unittest -v test_dettato_recording_summary test_dettato_musicnet_verified test_dettato_urmp_sample test_dettato_partition_report test_dettato_urmp_diverse test_dettato_musicnet_mirror test_dettato_policy_audit test_dettato_clock_diagnostic test_dettato_acoustic_clock test_dettato_build_comparison test_dettato_cross_os_proof test_dettato_specialized_queue test_dettato_cross_platform test_dettato_numeric_review test_dettato_cpu_admission
+        run: python -B -m unittest -v test_dettato_recording_summary test_dettato_musicnet_verified test_dettato_urmp_sample test_dettato_partition_report test_dettato_urmp_diverse test_dettato_musicnet_mirror test_dettato_policy_audit test_dettato_clock_diagnostic test_dettato_acoustic_clock test_dettato_build_comparison test_dettato_cross_os_proof test_dettato_specialized_queue test_dettato_cross_platform test_dettato_numeric_review test_dettato_cpu_admission test_dettato_frontend_math_review
       - name: Check pinned toolchain and offline dependency graph
         run: |
           rustup show active-toolchain
@@ -104,6 +104,11 @@ jobs:
           set -o pipefail
           cargo test --release --frozen -p pianino-recognition --lib numeric_cross_platform_components -- --ignored --nocapture | tee "$RUNNER_TEMP/numeric-proof.log"
           python -B baseline/tools/dettato_numeric_review.py collect --log "$RUNNER_TEMP/numeric-proof.log" --output evidence/dettato-numeric-components.json
+      - name: Measure deterministic frontend math candidates without inference
+        run: |
+          set -o pipefail
+          cargo test --release --frozen -p pianino-recognition --lib measured_frontend_math_candidates -- --ignored --nocapture | tee "$RUNNER_TEMP/frontend-math.log"
+          python -B baseline/tools/dettato_frontend_math_review.py collect --log "$RUNNER_TEMP/frontend-math.log" --output evidence/dettato-frontend-math.json
       - name: Measure isolated exact projection alternatives on this OS
         run: python -B baseline/tools/dettato_projection_lab.py run --output evidence/dettato-projection-lab.json
       - name: Measure exact source-rate plan reuse and independent sampling
@@ -151,8 +156,13 @@ jobs:
       - name: Compare exact inputs and numeric boundaries without inference
         run: |
           python -B rust/baseline/tools/dettato_numeric_review.py compare --linux "$RUNNER_TEMP/numeric-linux/evidence" --windows "$RUNNER_TEMP/numeric-windows/evidence" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/numeric-review.json"
+      - name: Compare deterministic arithmetic candidates across both OS
+        run: |
+          python -B rust/baseline/tools/dettato_frontend_math_review.py compare --linux "$RUNNER_TEMP/numeric-linux/evidence" --windows "$RUNNER_TEMP/numeric-windows/evidence" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/frontend-math-review.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: dettato-numeric-review-${{ github.run_id }}-${{ github.run_attempt }}
           retention-days: 7
-          path: ${{ runner.temp }}/numeric-review.json
+          path: |
+            ${{ runner.temp }}/numeric-review.json
+            ${{ runner.temp }}/frontend-math-review.json
