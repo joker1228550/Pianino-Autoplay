@@ -1,0 +1,162 @@
+name: Pianino Dettato original-weight stitched MIDI tick-boundary audit
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-dettato-tick-risk-original.yml'
+      - 'rust/crates/recognition/src/tick_risk_study.rs'
+      - 'rust/crates/recognition/src/frontend_research_main.rs'
+      - 'rust/baseline/tools/dettato_tick_risk_original.py'
+      - 'rust/baseline/tools/test_dettato_tick_risk_original.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  original-weight-tick-risk:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Fail closed on formatter, pinned source and synthetic half-tick probes
+        working-directory: rust
+        run: |
+          mkdir -p "$RUNNER_TEMP/tick"
+          git rev-parse HEAD > "$RUNNER_TEMP/tick/commit.txt"
+          rustc -Vv > "$RUNNER_TEMP/tick/rustc.txt"
+          cargo fmt --all -- --check
+          python -B -m unittest discover -s baseline/tools -p 'test_dettato_tick_risk_original.py'
+          cargo test --release --frozen -p pianino-recognition --features frontend-research --bin pianino-frontend-research
+          cargo build --release --frozen -p pianino-recognition --features frontend-research --bin pianino-frontend-research
+          cargo clippy --frozen -p pianino-recognition --features frontend-research --all-targets -- -D warnings
+      - name: Reuse exact original MusicNet source WAV and annotation proof
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49506896850
+          name: dettato-musicnet-mirror-49506896850-1
+          path: ${{ runner.temp }}/prior-musicnet
+      - name: Reuse completed 2382 and 2416 same-OS original-weight controls
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49569134020
+          name: dettato-historical-expanded-${{ matrix.os }}-49569134020-1
+          path: ${{ runner.temp }}/prior-expanded
+      - name: Reuse completed 2628 same-OS original-weight strict control
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49560459016
+          name: dettato-frontend-research-${{ matrix.os }}-49560459016-1
+          path: ${{ runner.temp }}/prior-2628
+      - name: Reproduce exactly pinned three original WAV/CSV samples and eight model files
+        run: |
+          python -m venv "$RUNNER_TEMP/tick-venv"
+          py="$RUNNER_TEMP/tick-venv/bin/python"
+          if [[ -f "$RUNNER_TEMP/tick-venv/Scripts/python.exe" ]]; then py="$RUNNER_TEMP/tick-venv/Scripts/python.exe"; fi
+          "$py" -m pip install --disable-pip-version-check 'numpy==1.26.4' 'soundfile==0.13.1'
+          "$py" -B rust/baseline/tools/dettato_musicnet_mirror.py stage \
+            --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval"
+          "$py" -B rust/baseline/tools/dettato_cross_os_proof.py \
+            --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval" \
+            --prior "$RUNNER_TEMP/prior-musicnet" --output "$RUNNER_TEMP/tick/source-proof.json"
+          "$py" -B rust/baseline/tools/dettato_musicnet_mirror.py models \
+            --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval"
+      - name: Measure real original-weight MIDI half-tick proximity and exact old musical quality
+        run: |
+          host=rust/target/release/pianino-frontend-research
+          if [[ -f "$host.exe" ]]; then host="$host.exe"; fi
+          py="$RUNNER_TEMP/tick-venv/bin/python"
+          if [[ -f "$RUNNER_TEMP/tick-venv/Scripts/python.exe" ]]; then py="$RUNNER_TEMP/tick-venv/Scripts/python.exe"; fi
+          "$py" -B rust/baseline/tools/dettato_tick_risk_original.py run \
+            --host "$host" --work "$RUNNER_TEMP/musicnet-eval" \
+            --prior-expanded "$RUNNER_TEMP/prior-expanded" \
+            --prior-2628 "$RUNNER_TEMP/prior-2628" \
+            --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/tick/tick-risk.json"
+      - name: Preserve aggregate boundary bins and pinned source hash, no raw note data
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-original-tick-risk-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: ${{ runner.temp }}/tick/
+
+  review:
+    needs: original-weight-tick-risk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: dettato-original-tick-risk-ubuntu-24.04-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/linux
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: dettato-original-tick-risk-windows-2022-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows
+      - name: Reuse prior Linux 2382/2416 exact reference
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49569134020
+          name: dettato-historical-expanded-ubuntu-24.04-49569134020-1
+          path: ${{ runner.temp }}/prior-expanded-linux
+      - name: Reuse prior Windows 2382/2416 exact reference
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49569134020
+          name: dettato-historical-expanded-windows-2022-49569134020-1
+          path: ${{ runner.temp }}/prior-expanded-windows
+      - name: Reuse prior Linux 2628 exact historical and native reference
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49560459016
+          name: dettato-frontend-research-ubuntu-24.04-49560459016-1
+          path: ${{ runner.temp }}/prior-2628-linux
+      - name: Reuse prior Windows 2628 exact historical and native reference
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49560459016
+          name: dettato-frontend-research-windows-2022-49560459016-1
+          path: ${{ runner.temp }}/prior-2628-windows
+      - name: Independently review exact all-three historical MIDI and unchanged strict GM refusals
+        run: |
+          python -B rust/baseline/tools/dettato_tick_risk_original.py review \
+            --linux "$RUNNER_TEMP/linux" --windows "$RUNNER_TEMP/windows" \
+            --prior-expanded-linux "$RUNNER_TEMP/prior-expanded-linux" \
+            --prior-expanded-windows "$RUNNER_TEMP/prior-expanded-windows" \
+            --prior-2628-linux "$RUNNER_TEMP/prior-2628-linux" \
+            --prior-2628-windows "$RUNNER_TEMP/prior-2628-windows" \
+            --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/original-tick-risk-review.json"
+      - name: Preserve only original-weight half-tick group summaries, never release
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-original-tick-risk-review-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: ${{ runner.temp }}/original-tick-risk-review.json

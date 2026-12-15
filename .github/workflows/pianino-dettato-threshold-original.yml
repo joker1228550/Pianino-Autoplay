@@ -3,12 +3,13 @@ name: Pianino Dettato original-weight Transcriber threshold survey
 on:
   push:
     branches: [implementation/neon-studio-20261207]
+    # Research-only CLI changes are covered by a single focused original-
+    # weight workflow, not multiple expensive model reruns. Keep manual
+    # workflow_dispatch available for explicit full threshold validation.
     paths:
-      - '.github/workflows/pianino-dettato-threshold-original.yml'
       - 'rust/crates/recognition/src/dettato/transcriber/threshold_study.rs'
       - 'rust/crates/recognition/src/dettato/transcriber.rs'
       - 'rust/crates/recognition/src/dettato/pitched.rs'
-      - 'rust/crates/recognition/src/frontend_research_main.rs'
       - 'rust/baseline/tools/dettato_threshold_original.py'
       - 'rust/baseline/tools/test_dettato_threshold_original.py'
   workflow_dispatch:

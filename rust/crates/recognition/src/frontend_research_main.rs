@@ -14,6 +14,9 @@ use pianino_recognition::{
 };
 use std::{path::Path, sync::atomic::AtomicBool};
 
+#[path = "tick_risk_study.rs"]
+mod tick_risk_study;
+
 fn hex(bytes: &[u8]) -> String {
     const DIGITS: &[u8; 16] = b"0123456789abcdef";
     let mut out = String::with_capacity(2 * bytes.len());
@@ -90,6 +93,12 @@ fn run() -> Result<(), String> {
         );
         return Ok(());
     }
+    if args.len() == 1 && args[0] == "--tick-risk-capability" {
+        println!(
+            "PIANINO_TICK_RISK_V1;policy=historical-log;writer=unchanged;source=original;notes=aggregate;dispatch=none;checkpoint=none;writes=none"
+        );
+        return Ok(());
+    }
     if args.len() == 1 && args[0] == "--threshold-capability" {
         println!(
             "PIANINO_THRESHOLD_RESEARCH_V2;policies=native,historical-log;maps=read-only;output=aggregate;dispatch=none;checkpoint=none;writes=none"
@@ -108,13 +117,15 @@ fn run() -> Result<(), String> {
                 .into(),
         );
     };
-    let (selected, survey) = match mode.to_str() {
-        Some("--native-threshold") => (FrontendResearchPolicy::Native, true),
-        Some("--historical-log-threshold") => (FrontendResearchPolicy::HistoricalLog, true),
+    let (selected, survey, tick_risk) = match mode.to_str() {
+        Some("--native-threshold") => (FrontendResearchPolicy::Native, true, false),
+        Some("--historical-log-threshold") => (FrontendResearchPolicy::HistoricalLog, true, false),
+        Some("--historical-log-tick") => (FrontendResearchPolicy::HistoricalLog, false, true),
         other => (
             other
                 .and_then(FrontendResearchPolicy::parse)
                 .ok_or("Неизвестный режим исследования")?,
+            false,
             false,
         ),
     };
@@ -161,7 +172,13 @@ fn run() -> Result<(), String> {
         return Err("Превышен лимит MIDI исследования".into());
     }
     let stitched = stitched_row(&result.song);
-    let (schema, research) = if let Some(collector) = collector {
+    let (schema, research) = if tick_risk {
+        let receipt = tick_risk_study::Survey::collect(&result.song)?;
+        (
+            "pianino-dettato-frontend-inference-tick-v2",
+            format!(r#","tick_risk":{}"#, receipt.json()),
+        )
+    } else if let Some(collector) = collector {
         let studies = collector.finish()?;
         if studies.len() != result.segments.len() {
             return Err("Не совпадает количество сегментов исследования порогов".into());
