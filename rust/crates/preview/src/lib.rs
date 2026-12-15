@@ -120,13 +120,13 @@ impl<'a> Preview<'a> {
         tone: Tone,
     ) -> Result<Self, &'static str> {
         if let Some(range) = range {
-            let full = Self::prepare_tone(song, bank, 100, None, None, tone)?;
+            let full = Self::compile(song, bank, 100, None, tone)?;
             return full.in_window(bank, speed, receiver, range);
         }
         if !matches!(speed, 50 | 70 | 85 | 100) {
             return Err("invalid practice speed");
         }
-        Self::compile(song, bank, speed, receiver, tone)
+        Self::compile(song, bank, speed, receiver, tone).map(Self::indexed)
     }
 
     /// Compile the whole song without a practice window or live input.
@@ -140,7 +140,7 @@ impl<'a> Preview<'a> {
         if !valid_queue_speed(speed) {
             return Err("invalid queue speed");
         }
-        Self::compile(song, bank, speed, None, tone)
+        Self::compile(song, bank, speed, None, tone).map(Self::indexed)
     }
 
     fn compile(
@@ -318,10 +318,20 @@ impl<'a> Preview<'a> {
                 .copied()
                 .filter(|&i| self.plan[i].end > absolute),
         );
-        for index in self.window.first..self.next {
-            let e = &self.plan[index];
-            if e.end > absolute && self.monitor.as_ref().is_none_or(|m| !m.human(index)) {
-                self.active.push(index);
+        // Skip fully expired blocks without touching their event/voice data.
+        // Keep the original mixing order, including across long sustained notes.
+        let first = self.window.first;
+        let blocks = (self.next - first).div_ceil(window::SEEK_BLOCK);
+        for (block, &end) in self.window.ends[..blocks].iter().enumerate() {
+            if end <= absolute {
+                continue;
+            }
+            let start = first + block * window::SEEK_BLOCK;
+            for index in start..self.next.min(start + window::SEEK_BLOCK) {
+                let e = &self.plan[index];
+                if e.end > absolute && self.monitor.as_ref().is_none_or(|m| !m.human(index)) {
+                    self.active.push(index);
+                }
             }
         }
         if self.state != State::Playing {

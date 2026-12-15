@@ -180,11 +180,28 @@ impl<R: Source, S: Sink> Engine<R, S> {
         let _ = self.sink.reset();
     }
 
-    fn refresh(&mut self) -> Result<(), String> {
+    fn padding(&self) -> Result<usize, String> {
+        if self.sink.capacity() != self.capacity {
+            return Err("output capacity changed during playback".into());
+        }
         let queued = self.sink.padding()?;
-        if queued > self.status.queued || queued > self.capacity {
+        if queued > self.status.queued {
             return Err("inconsistent output padding".into());
         }
+        Ok(queued)
+    }
+
+    // A stopped clock cannot consume frames. A disappearing queue during
+    // pause must not count as played audio or advance the playlist.
+    fn check_frozen(&self) -> Result<(), String> {
+        if self.padding()? != self.status.queued {
+            return Err("output lost queued audio while paused".into());
+        }
+        Ok(())
+    }
+
+    fn refresh(&mut self) -> Result<(), String> {
+        let queued = self.padding()?;
         self.status.queued = queued;
         self.status.position = self.submitted - queued as u64;
         Ok(())
@@ -236,7 +253,11 @@ impl<R: Source, S: Sink> Engine<R, S> {
                 self.ramp = 0;
             }
         }
-        if let Err(e) = self.feed() {
+        if let Err(e) = self
+            .check_frozen()
+            .and_then(|()| self.feed())
+            .and_then(|()| self.check_frozen())
+        {
             self.clean_failure();
             return Err(e);
         }

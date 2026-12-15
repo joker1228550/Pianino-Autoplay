@@ -108,6 +108,45 @@ mod tests {
     }
 
     #[test]
+    fn indexed_seek_preserves_long_holds_release_edges_and_retimed_ranges() {
+        let bank = test_bank();
+        let mut rows = vec![(0, 300_000, 48)];
+        for i in 1..=272 {
+            rows.push((i * 1024, i * 1024 + 199, 60));
+        }
+        let song = fixture(&rows);
+        for range in [None, Some(10_500..280_000)] {
+            let mut p =
+                Preview::prepare_tone(&song, &bank, 70, None, range, Tone::Classic).unwrap();
+            assert_eq!(p.window.ends.len(), 5);
+            let mut pcm = vec![0; p.duration as usize];
+            p.play();
+            p.render(&mut pcm);
+            let first = p.window.first;
+            let origin = p.window.origin;
+            let attack = p.plan[first + 128].start - origin;
+            let tail = p.window.ends[1] - origin;
+            for at in [tail, attack, tail - 1, attack - 1, p.duration - 257, 0] {
+                p.seek(at).unwrap();
+                let expected: Vec<_> = p
+                    .window
+                    .held
+                    .iter()
+                    .copied()
+                    .chain(first..p.plan.len())
+                    .filter(|&i| p.plan[i].start < origin + at && p.plan[i].end > origin + at)
+                    .collect();
+                assert_eq!(p.active, expected);
+                assert_eq!(p.active.capacity(), MAX_VOICES);
+                p.play();
+                let mut block = [0; 257];
+                assert_eq!(p.render(&mut block), block.len());
+                assert_eq!(block, pcm[at as usize..at as usize + block.len()]);
+            }
+        }
+    }
+
+    #[test]
     fn release_first_then_superseded_layer_and_never_a_unique_held_note() {
         let bank = test_bank();
         let mut rows: Vec<_> = (0..96).map(|k| (0, 3000, k)).collect();

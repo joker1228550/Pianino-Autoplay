@@ -39,6 +39,7 @@ struct Pipe {
     running: bool,
     starts: usize,
     invalid_padding: bool,
+    lose_submit: bool,
     fail_on: &'static str,
     cancel: Option<Rc<StartGate>>,
 }
@@ -92,7 +93,9 @@ impl Sink for Fake {
         let mut p = self.0.borrow_mut();
         assert!(pcm.len() + p.queue.len() <= p.slots);
         assert!(!pcm.is_empty());
-        p.queue.extend(pcm);
+        if !p.lose_submit {
+            p.queue.extend(pcm);
+        }
         if let Some(gate) = p.cancel.take() {
             gate.cancel();
         }
@@ -209,7 +212,9 @@ fn invalidated_open_and_cancellation_inside_priming_never_start_the_device() {
 fn bad_padding_or_failed_device_never_delivers_success_or_restarts() {
     for op in ["padding", "submit", "pause", "start", "reset", "overflow"] {
         let (d, mut p) = example(9, 3);
-        d.0.borrow_mut().fail_on = op;
+        if op != "padding" {
+            d.0.borrow_mut().fail_on = op;
+        }
         let result = if matches!(op, "pause" | "reset" | "overflow") {
             p.play().unwrap();
             match op {
@@ -222,6 +227,7 @@ fn bad_padding_or_failed_device_never_delivers_success_or_restarts() {
             }
         } else if op == "padding" {
             p.play().unwrap();
+            d.0.borrow_mut().fail_on = op;
             p.pump().map(|_| ())
         } else {
             p.play()
@@ -230,6 +236,68 @@ fn bad_padding_or_failed_device_never_delivers_success_or_restarts() {
         assert_eq!(p.status().state, State::Failed);
         assert!(!p.pump().unwrap());
         assert!(p.play().is_err());
+    }
+}
+
+#[test]
+fn priming_that_loses_frames_never_starts_an_empty_device() {
+    let (d, mut p) = example(100, 1024);
+    d.0.borrow_mut().lose_submit = true;
+    assert!(p.play().is_err());
+    assert_eq!(p.status().state, State::Failed);
+    assert_eq!(p.status().position, 0);
+    assert_eq!(d.0.borrow().starts, 0);
+    assert!(!p.pump().unwrap());
+}
+
+#[test]
+fn frozen_queue_loss_or_growth_never_advances_the_clock_or_playlist() {
+    for length in [7, 30] {
+        for fault in ["lost", "extra", "padding", "resize"] {
+            let (d, mut p) = example(length, 7);
+            p.play().unwrap();
+            d.consume(2);
+            p.pause().unwrap();
+            {
+                let mut device = d.0.borrow_mut();
+                match fault {
+                    "lost" => device.queue.clear(),
+                    "extra" => device.queue.push_back(99),
+                    "padding" => device.fail_on = "padding",
+                    _ => device.slots = 2,
+                }
+            }
+            assert!(p.play().is_err());
+            assert_eq!(p.status().position, 2);
+            assert_eq!(p.status().state, State::Failed);
+            assert_eq!(p.status().queued, 0);
+            assert!(!p.pump().unwrap());
+            assert!(p.play().is_err());
+            assert_eq!(d.0.borrow().starts, 1);
+            assert_eq!(d.0.borrow().played, [1, 2]);
+            assert!(d.0.borrow().queue.is_empty());
+        }
+    }
+}
+
+#[test]
+fn capacity_changes_before_priming_or_during_play_require_a_fresh_endpoint() {
+    for running in [false, true] {
+        let (d, mut p) = example(40, 8);
+        if running {
+            p.play().unwrap();
+            d.consume(8);
+        }
+        d.0.borrow_mut().slots = 1;
+        if running {
+            assert!(p.pump().is_err());
+        } else {
+            assert!(p.play().is_err());
+        }
+        assert_eq!(p.status().state, State::Failed);
+        assert!(!p.pump().unwrap());
+        assert!(!d.0.borrow().running);
+        assert_eq!(d.0.borrow().starts, usize::from(running));
     }
 }
 

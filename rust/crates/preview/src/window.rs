@@ -3,12 +3,15 @@
 use crate::{Bank, Preview, RATE, SONG_LIMIT, Song, live, scaled_frame};
 use std::ops::Range;
 
+pub(super) const SEEK_BLOCK: usize = 64;
+
 #[derive(Default)]
 pub(super) struct Window {
     pub limited: bool,
     pub origin: u64,
     pub first: usize,
     pub held: Vec<usize>,
+    pub ends: Vec<u64>,
 }
 
 /// Both input boundaries are unscaled 44,100 Hz positions. The output is
@@ -25,6 +28,16 @@ pub fn range_duration(range: &Range<u64>, duration: u64, speed: u8) -> Result<u6
 }
 
 impl<'a> Preview<'a> {
+    // Build once after retiming and final voice-budget cutoffs. Index from
+    // the first local attack because pre-window holds are restored apart.
+    pub(super) fn indexed(mut self) -> Self {
+        self.window.ends = self.plan[self.window.first..]
+            .chunks(SEEK_BLOCK)
+            .map(|block| block.iter().map(|e| e.end).max().unwrap())
+            .collect();
+        self
+    }
+
     pub fn prepare_range(
         song: &Song,
         bank: &'a Bank,
@@ -85,11 +98,12 @@ impl<'a> Preview<'a> {
             origin,
             first,
             held,
+            ends: Vec::new(),
         };
         out.monitor = receiver
             .map(|rx| live::Monitor::new(rx, &out.plan, bank, origin))
             .transpose()?;
-        Ok(out)
+        Ok(out.indexed())
     }
 }
 
