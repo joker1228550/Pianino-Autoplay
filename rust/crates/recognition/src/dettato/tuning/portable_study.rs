@@ -18,7 +18,7 @@ fn hash(pcm: &[f32], stop: &AtomicBool) -> String {
 
 // A rational integer oscillator, not a platform-native sin fixture.
 // Sample values have exact binary denominators on every OS.
-fn tone(rate: u32, frames: usize, frequency: u32) -> Vec<f32> {
+pub(super) fn tone(rate: u32, frames: usize, frequency: u32) -> Vec<f32> {
     if frequency == 0 {
         return vec![0.; frames];
     }

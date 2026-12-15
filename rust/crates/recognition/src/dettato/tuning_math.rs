@@ -38,6 +38,9 @@ pub(super) struct Native;
 impl Math for Native {}
 
 #[cfg(test)]
+pub(super) use candidate::Portable;
+
+#[cfg(test)]
 mod candidate {
     use super::Math;
     use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, LN_2, PI, SQRT_2, TAU};
@@ -181,6 +184,3 @@ mod candidate {
         }
     }
 }
-
-#[cfg(test)]
-pub(super) use candidate::Portable;

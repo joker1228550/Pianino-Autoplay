@@ -522,6 +522,9 @@ pub(super) fn numeric_controls(
 mod portable;
 
 #[cfg(test)]
+mod log_compat;
+
+#[cfg(test)]
 mod math_study;
 
 #[cfg(test)]

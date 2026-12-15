@@ -74,7 +74,7 @@ jobs:
         run: python -B baseline/tools/verify.py
       - name: Verify MusicNet and URMP source and partition diagnostics
         working-directory: rust/baseline/tools
-        run: python -B -m unittest -v test_dettato_recording_summary test_dettato_musicnet_verified test_dettato_urmp_sample test_dettato_partition_report test_dettato_urmp_diverse test_dettato_musicnet_mirror test_dettato_policy_audit test_dettato_clock_diagnostic test_dettato_acoustic_clock test_dettato_build_comparison test_dettato_cross_os_proof test_dettato_specialized_queue test_dettato_cross_platform test_dettato_numeric_review test_dettato_cpu_admission test_dettato_frontend_math_review test_dettato_frontend_inference_study test_dettato_frontend_extension test_dettato_tuning_review test_dettato_partition_readback
+        run: python -B -m unittest -v test_dettato_recording_summary test_dettato_musicnet_verified test_dettato_urmp_sample test_dettato_partition_report test_dettato_urmp_diverse test_dettato_musicnet_mirror test_dettato_policy_audit test_dettato_clock_diagnostic test_dettato_acoustic_clock test_dettato_build_comparison test_dettato_cross_os_proof test_dettato_specialized_queue test_dettato_cross_platform test_dettato_numeric_review test_dettato_cpu_admission test_dettato_frontend_math_review test_dettato_frontend_inference_study test_dettato_frontend_extension test_dettato_tuning_review test_dettato_partition_readback test_dettato_arithmetic_review
       - name: Check pinned toolchain and offline dependency graph
         run: |
           rustup show active-toolchain
@@ -115,6 +115,12 @@ jobs:
           set -o pipefail
           cargo test --release --frozen -p pianino-recognition --lib measured_portable_tuning_and_plan_reuse -- --ignored --nocapture | tee "$RUNNER_TEMP/tuning-study.log"
           python -B baseline/tools/dettato_tuning_review.py collect --log "$RUNNER_TEMP/tuning-study.log" --output evidence/dettato-tuning-study.json
+      - name: Compare historical-compatible log candidates and localize active tuning
+        run: |
+          set -o pipefail
+          cargo test --release --frozen -p pianino-recognition --lib measured_historical_log_compatibility -- --ignored --nocapture | tee "$RUNNER_TEMP/log-compat.log"
+          cargo test --release --frozen -p pianino-recognition --lib measured_portable_tuning_boundaries -- --ignored --nocapture | tee "$RUNNER_TEMP/tuning-boundaries.log"
+          python -B baseline/tools/dettato_arithmetic_review.py collect --log "$RUNNER_TEMP/log-compat.log" --tuning "$RUNNER_TEMP/tuning-boundaries.log" --study evidence/dettato-tuning-study.json --output evidence/dettato-arithmetic-boundaries.json
       - name: Measure isolated exact projection alternatives on this OS
         run: python -B baseline/tools/dettato_projection_lab.py run --output evidence/dettato-projection-lab.json
       - name: Measure exact source-rate plan reuse and independent sampling
@@ -182,6 +188,9 @@ jobs:
       - name: Verify historical native numeric controls and review active retuning
         run: |
           python -B rust/baseline/tools/dettato_tuning_review.py compare --linux "$RUNNER_TEMP/numeric-linux/evidence" --windows "$RUNNER_TEMP/numeric-windows/evidence" --prior-linux "$RUNNER_TEMP/tuning-prior-linux/evidence" --prior-windows "$RUNNER_TEMP/tuning-prior-windows/evidence" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/tuning-review.json"
+      - name: Review padded log compatibility and active-tuning stages on both OS
+        run: |
+          python -B rust/baseline/tools/dettato_arithmetic_review.py compare --linux "$RUNNER_TEMP/numeric-linux/evidence" --windows "$RUNNER_TEMP/numeric-windows/evidence" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/arithmetic-review.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -191,3 +200,4 @@ jobs:
             ${{ runner.temp }}/numeric-review.json
             ${{ runner.temp }}/frontend-math-review.json
             ${{ runner.temp }}/tuning-review.json
+            ${{ runner.temp }}/arithmetic-review.json

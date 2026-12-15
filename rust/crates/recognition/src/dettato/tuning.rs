@@ -214,4 +214,7 @@ mod tests {
 mod numeric_proof;
 
 #[cfg(test)]
+mod portable_stages;
+
+#[cfg(test)]
 mod portable_study;
