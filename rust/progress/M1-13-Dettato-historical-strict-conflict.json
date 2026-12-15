@@ -1,0 +1,53 @@
+{
+  "schema": "pianino-dettato-historical-strict-conflict-v1",
+  "previous_commit": "c5b1384f31c9887af099d48688522869bfc74ebc",
+  "source_sha256": "1c95c433cba47e4ead7719871c3875fc83c02e728efca665026eb4d2c9fdb45e",
+  "model_lock_sha256": "c351993f0a9e176d96cb8c3d6eb2660a19c07f75018ec2f6129c87b0ca7d9605",
+  "corpus_sha256": "64001825123e2c84c56325b23f75c57c0eae6614062948715d089720b61907e7",
+  "musicnet_case": "musicnet-2628-10718-1249246",
+  "historical_midi_sha256": "6d3916024685452d3170a48fe376f29f480c4fa488096efa64f684304a1d9322",
+  "windows_native_midi_sha256": "092a3413e1f08ea1c32d01883f609f9aa655ca7c8059b3f6a32f03d2cf56c4ec",
+  "historical_midi_both_os": true,
+  "windows_native_exact_history": true,
+  "fixed_source_and_annotation": true,
+  "exact_midi_implies_same_parsed_quality": true,
+  "strict_windows_candidate_regression": true,
+  "windows_quality_failures": [
+    {
+      "scope": "pitch",
+      "metric": "offset_mae_ms",
+      "native": 50.42473907371171,
+      "candidate": 50.42502446183957
+    },
+    {
+      "scope": "program",
+      "metric": "offset_mae_ms",
+      "native": 50.458242755320704,
+      "candidate": 50.45852971583494
+    },
+    {
+      "scope": "program-0-0",
+      "metric": "offset_mae_ms",
+      "native": 50.36376964578933,
+      "candidate": 50.36412884119163
+    }
+  ],
+  "offset_tick_difference": {
+    "notes": 407,
+    "changed_offsets": 1,
+    "max_abs_ticks": 1,
+    "sum_abs_ticks": 1,
+    "ambiguous_identity_groups": 0
+  },
+  "matching_historical_midi_and_strict_same_host_nonregression_simultaneously_satisfied": false,
+  "diagnosis_conditional_on_this_source_truth_and_unmodified_quality_gate": true,
+  "root_cause_proven": false,
+  "new_candidate_measured": false,
+  "other_corpora_verified": false,
+  "threshold_relaxed": false,
+  "label_changed": false,
+  "full_T18_accepted": false,
+  "automatic_dispatch_changed": false,
+  "promoted": false,
+  "release_accepted": false
+}
