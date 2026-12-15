@@ -2487,6 +2487,45 @@ try {
     Wait-PianinoSound 'Applied selection ready' 81 0
     Wait-PianinoSound 'Retain expressive tone' 82 1
     Wait-PianinoSound 'Retain monitor level' 86 60
+    # T34. Re-enter the real panel and cancel without changing the session.
+    # These timings measure command-to-ready, including polling and worker
+    # setup, not the audio path or the physical display latency.
+    function Get-PianinoResources {
+        $child.Refresh()
+        return [ordered]@{
+            handles=$child.HandleCount
+            gdi=[PianinoWindowProbe]::GetGuiResources($child.Handle,0)
+            user=[PianinoWindowProbe]::GetGuiResources($child.Handle,1)
+            private_bytes=$child.PrivateMemorySize64
+            working_set=$child.WorkingSet64
+        }
+    }
+    $beforeOutput = Get-PianinoResources
+    $outputTimes = @(for ($cycle = 1; $cycle -le 50; $cycle++) {
+        $timer = [Diagnostics.Stopwatch]::StartNew()
+        $window.ClickSync(475,470)
+        Wait-PianinoSound "T34 output ready $cycle" 95 1
+        $timer.Stop()
+        $window.Tap(0x25)
+        Wait-PianinoSound "T34 preview default $cycle" 95 0
+        $window.Tap(27)
+        Wait-PianinoSound "T34 output closed $cycle" 95 (-1)
+        Wait-PianinoSound "T34 draft preserved $cycle" 96 1
+        Wait-PianinoSound "T34 session preserved $cycle" 97 1
+        [Math]::Round($timer.Elapsed.TotalMilliseconds,3)
+    })
+    $afterOutput = Get-PianinoResources
+    $orderedTimes = @($outputTimes | Sort-Object)
+    if ($orderedTimes.Count -ne 50 -or $afterOutput.gdi -gt ($beforeOutput.gdi + 4) -or
+        $afterOutput.user -gt ($beforeOutput.user + 4) -or
+        $afterOutput.handles -gt ($beforeOutput.handles + 8)) {
+        throw "T34 output resource regression. $($beforeOutput | ConvertTo-Json -Compress) -> $($afterOutput | ConvertTo-Json -Compress)"
+    }
+    $evidence.sound['output_cycles'] = [ordered]@{
+        before=$beforeOutput; after=$afterOutput; samples_ms=$outputTimes
+        p95_ms=$orderedTimes[47]; p99_ms=$orderedTimes[49]; simulated_endpoints=$true
+    }
+    Write-Host "T34_OUTPUT_PASS 50 p95=$($orderedTimes[47]) p99=$($orderedTimes[49]) handles=$($beforeOutput.handles)->$($afterOutput.handles) GDI=$($beforeOutput.gdi)->$($afterOutput.gdi) USER=$($beforeOutput.user)->$($afterOutput.user) private=$($beforeOutput.private_bytes)->$($afterOutput.private_bytes)"
     $window.Tap(0x1B)
     Wait-PianinoSound 'Return to studio' 80 0
     Close-PianinoRun Ready
