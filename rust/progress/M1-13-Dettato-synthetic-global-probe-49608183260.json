@@ -1,0 +1,127 @@
+{
+  "run": 49608183260,
+  "job": 152769855520,
+  "artifact": 16914768684,
+  "source": "64293f7ae090c913ac15fa96e147ca50c1a6dff2",
+  "pins_checked_against": "715ead36e36c61560c6a67fa8f8f3368ddbf4595",
+  "gate": "Full-composition diagnostic gate did not pass",
+  "minimum_program_onset_f1": 0.9,
+  "passed": false,
+  "release_accepted": false,
+  "cases": [
+    {
+      "case": "three-segments-22k",
+      "source_sha256": "c8c5bb677b9518a5e64d667e99e24532dc565227e92e33ebb58fbf1ed5f20733",
+      "baseline_sha256": "e934b653a8730af4098439bd2b8342e0fd81a325487cfefde8c09bdd299e77d5",
+      "study_sha256": "5e4046df21f7dd566ba55af67495e51752835395f6b2b78954e5ba38153ec044",
+      "exact_regression_verified": true,
+      "diagnostic_parity_pass": false,
+      "synthetic_seam_pass": true,
+      "reference_notes": 7,
+      "pitch_matched": 7,
+      "baseline_program_matched_vs_upstream": 3,
+      "baseline_program_onset_f1": 0.42857142857142855,
+      "study_program_matched_vs_upstream": 7,
+      "native_vs_annotation": [
+        {
+          "truth": 0,
+          "predicted": 68,
+          "count": 3
+        },
+        {
+          "truth": 0,
+          "predicted": 71,
+          "count": 3
+        },
+        {
+          "truth": 0,
+          "predicted": 80,
+          "count": 1
+        }
+      ],
+      "upstream_vs_annotation": [
+        {
+          "truth": 0,
+          "predicted": 68,
+          "count": 7
+        }
+      ]
+    },
+    {
+      "case": "disjoint-timbres-22k",
+      "source_sha256": "ff3fdb2985280f355f38e9621dd2a616a6a9a3672d7971e2d0069bee15783bb2",
+      "baseline_sha256": "4175969a5978fd42865bd3790d8a75724bd5ceb83c0cd0ee791f15c592adca35",
+      "study_sha256": "4175969a5978fd42865bd3790d8a75724bd5ceb83c0cd0ee791f15c592adca35",
+      "exact_regression_verified": true,
+      "diagnostic_parity_pass": true,
+      "synthetic_seam_pass": true,
+      "reference_notes": 6,
+      "pitch_matched": 6,
+      "baseline_program_matched_vs_upstream": 6,
+      "baseline_program_onset_f1": 1,
+      "study_program_matched_vs_upstream": 6,
+      "native_vs_annotation": [
+        {
+          "truth": 0,
+          "predicted": 80,
+          "count": 3
+        },
+        {
+          "truth": 71,
+          "predicted": 80,
+          "count": 3
+        }
+      ],
+      "upstream_vs_annotation": [
+        {
+          "truth": 0,
+          "predicted": 80,
+          "count": 3
+        },
+        {
+          "truth": 71,
+          "predicted": 80,
+          "count": 3
+        }
+      ]
+    },
+    {
+      "case": "dual-timbres-22k",
+      "source_sha256": "e09fd7c5ce2df647ac14c302ee557af74081dfc3129bebdd4f8a2d95899baba7",
+      "baseline_sha256": "58cbb663f8efdde122f484dd731c4237e4caa949dd72723b4512e904e2773467",
+      "study_sha256": "58cbb663f8efdde122f484dd731c4237e4caa949dd72723b4512e904e2773467",
+      "exact_regression_verified": true,
+      "diagnostic_parity_pass": true,
+      "synthetic_seam_pass": true,
+      "reference_notes": 12,
+      "pitch_matched": 12,
+      "baseline_program_matched_vs_upstream": 12,
+      "baseline_program_onset_f1": 1,
+      "study_program_matched_vs_upstream": 12,
+      "native_vs_annotation": [
+        {
+          "truth": 0,
+          "predicted": 80,
+          "count": 6
+        },
+        {
+          "truth": 71,
+          "predicted": 80,
+          "count": 6
+        }
+      ],
+      "upstream_vs_annotation": [
+        {
+          "truth": 0,
+          "predicted": 80,
+          "count": 6
+        },
+        {
+          "truth": 71,
+          "predicted": 80,
+          "count": 6
+        }
+      ]
+    }
+  ]
+}
