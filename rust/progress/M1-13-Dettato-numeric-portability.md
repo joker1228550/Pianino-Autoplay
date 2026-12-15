@@ -45,3 +45,7 @@ V2 adds nine tuning intermediates and six PCEN rows, including the fixed input a
 ## V2 immediate CI readback
 
 **df7c913 · Immediate QA.** Both Windows/Linux combined Python steps and offline checks SUCCESS in [49527020296](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49527020296). The formatter failed on two layout hunks in numeric_proof.rs; exact logged patch applied, target blob 0d223afbd239cc20962487982a367c55ef184570 checked before advancing ref. Native V2 component replay, aggregate and integrated Windows pending. T18 OPEN.
+
+## Corrected commit and Windows regression readback
+
+**142ff02 · Readback.** Corrected exact [49527157981](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49527157981): format SUCCESS, combined Python SUCCESS on both OS. Native Debug/Release, V2 numeric stage receipt and aggregate still pending at observation. Previous exact 32afe4e integrated [Windows 49525604765](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49525604765) completed SUCCESS: 265 client frames, 13 HUD frames, 133 clean exits, 128 stock scores, packaging of the tested internal binary. Real original-weight Windows 49523044723 still pending after both portable and specialized queue interruption/resume checks passed; no new historical MIDI result. Next: read V2 stage chains, use earliest differing boundary for isolated candidate; retain T18 and M0/M1 OPEN. No release/feed changes.
