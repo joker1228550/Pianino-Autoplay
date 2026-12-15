@@ -630,9 +630,11 @@ def storage_maintenance(exe, work, native):
     stop.write_text("stop", encoding="utf-8")
     cancelled = command([*apply, sha, stop], 0)
     require("cancelled=true\n" in cancelled and "removed.files=0\n" in cancelled and
-            snapshot(app) == initial, "Cancellation altered cache")
+            "preflight.complete=false\n" in cancelled and "errors.files=0\n" in cancelled and
+            snapshot(app) == initial, "Cancellation altered cache or completed a partial scan")
     result = command([*apply, sha, "-"], 0)
     require("removed.files=3\n" in result and f"removed.logical-bytes={expected_bytes}\n" in result and
+            "preflight.complete=true\n" in result and "errors.files=0\n" in result and
             "skipped.changed-or-in-use=0\n" in result, "Cache result differs")
     removed = {str(p.relative_to(app)) for p in pages + images}
     require(snapshot(app) == {name: row for name, row in initial.items() if name not in removed},

@@ -389,6 +389,12 @@ struct Plan {
 
 impl Plan {
     fn build(cache: &Cache) -> Result<Self> {
+        Self::scan(cache, || false)?.ok_or_else(|| BAD.into())
+    }
+
+    // Never expose a digest for a partial inventory. A stop during the
+    // protected re-scan must release the leases without touching any file.
+    fn scan(cache: &Cache, mut stop: impl FnMut() -> bool) -> Result<Option<Self>> {
         let mut total = 0u64;
         let mut skipped = 0usize;
         let mut scanned = 0usize;
@@ -401,6 +407,9 @@ impl Plan {
             frame.push(0);
             let mut names = Vec::new();
             for entry in fs::read_dir(&area.path).map_err(|_| BAD)? {
+                if stop() {
+                    return Ok(None);
+                }
                 scanned += 1;
                 if scanned > MAX_ENTRIES {
                     return Err("Слишком много файлов; очистка не подготовлена.".into());
@@ -422,6 +431,9 @@ impl Plan {
             }
             names.sort_unstable();
             for name in names {
+                if stop() {
+                    return Ok(None);
+                }
                 area.guard.check()?;
                 let path = area.path.join(&name);
                 let item =
@@ -451,12 +463,15 @@ impl Plan {
         }
         cache.check()?;
         frame.extend_from_slice(&(skipped as u64).to_le_bytes());
-        Ok(Self {
+        if stop() {
+            return Ok(None);
+        }
+        Ok(Some(Self {
             digest: sha256(&frame),
             candidates,
             skipped,
             bytes: total,
-        })
+        }))
     }
 
     fn print(&self, cache: &Cache) {
@@ -516,7 +531,7 @@ fn lease(area: &Area) -> Result<File> {
 }
 
 #[cfg(windows)]
-fn remove(area: &Area, candidate: &Candidate) -> Result<()> {
+fn remove(area: &Area, candidate: &Candidate) -> Result<bool> {
     use std::os::windows::{fs::OpenOptionsExt, io::AsRawHandle};
     #[link(name = "kernel32")]
     unsafe extern "system" {
@@ -533,7 +548,7 @@ fn remove(area: &Area, candidate: &Candidate) -> Result<()> {
     }
     let path = area.path.join(&candidate.name);
     if state(&path) != State::File(candidate.stamp.size) {
-        return Err(BAD.into());
+        return Ok(false);
     }
     // GENERIC_READ | DELETE; no sharing. Readers, writers, replacements,
     // reparse files and other handles cause refusal. Delete the exact
@@ -542,10 +557,14 @@ fn remove(area: &Area, candidate: &Candidate) -> Result<()> {
         .access_mode(0x80010000)
         .share_mode(0)
         .custom_flags(0x00200000)
-        .open(&path)
-        .map_err(|_| BAD)?;
+        .open(&path);
+    let handle = match handle {
+        Ok(file) => file,
+        Err(e) if matches!(e.raw_os_error(), Some(2 | 32 | 33)) => return Ok(false),
+        Err(_) => return Err(BAD.into()),
+    };
     if stamp(&handle, &path, area.category)? != candidate.stamp {
-        return Err(BAD.into());
+        return Ok(false);
     }
     area.guard.check()?;
     // FILE_DISPOSITION_INFO { BOOLEAN DeleteFile; }, class FileDispositionInfo=4.
@@ -561,7 +580,7 @@ fn remove(area: &Area, candidate: &Candidate) -> Result<()> {
     if state(&path) != State::Missing {
         return Err(BAD.into());
     }
-    Ok(())
+    Ok(true)
 }
 
 #[cfg(windows)]
@@ -570,6 +589,7 @@ struct Outcome {
     removed: usize,
     bytes: u64,
     failed: usize,
+    skipped: usize,
     cancelled: bool,
     interrupted: bool,
     remaining: usize,
@@ -589,11 +609,13 @@ fn execute(cache: &Cache, plan: &Plan, mut stop: impl FnMut() -> bool) -> Outcom
             result.remaining = plan.candidates.len() - index;
             break;
         }
-        if remove(&cache.areas[row.area], row).is_ok() {
-            result.removed += 1;
-            result.bytes += row.stamp.size;
-        } else {
-            result.failed += 1;
+        match remove(&cache.areas[row.area], row) {
+            Ok(true) => {
+                result.removed += 1;
+                result.bytes += row.stamp.size;
+            }
+            Ok(false) => result.skipped += 1,
+            Err(_) => result.failed += 1,
         }
     }
     result
@@ -629,19 +651,32 @@ pub(super) fn apply(
         let cache = Cache::open(app, &Category::parse(selection)?)?;
         // Acquire all selected leases before re-planning or deleting any file.
         let leases: Vec<_> = cache.areas.iter().map(lease).collect::<Result<_>>()?;
-        let current = Plan::build(&cache)?;
+        let stop = || cancel.is_some_and(|p| state(p) != State::Missing);
+        let Some(current) = Plan::scan(&cache, stop)? else {
+            drop(leases);
+            println!("PIANINO-PORTABLE-CACHE-RESULT-1");
+            println!("removed.files=0");
+            println!("removed.logical-bytes=0");
+            println!("cancelled=true");
+            println!("interrupted=false");
+            println!("preflight.complete=false");
+            println!("errors.files=0");
+            println!("allocation=not-measured");
+            println!("recalculate=true");
+            return Ok(());
+        };
         if current.digest != expected {
             return Err("План очистки изменился. Ничего не удалено.".into());
         }
-        let outcome = execute(&cache, &current, || {
-            cancel.is_some_and(|p| state(p) != State::Missing)
-        });
+        let outcome = execute(&cache, &current, stop);
         drop(leases);
         println!("PIANINO-PORTABLE-CACHE-RESULT-1");
         println!("removed.files={}", outcome.removed);
         println!("removed.logical-bytes={}", outcome.bytes);
         println!("skipped.preflight={}", current.skipped);
-        println!("skipped.changed-or-in-use={}", outcome.failed);
+        println!("preflight.complete=true");
+        println!("skipped.changed-or-in-use={}", outcome.skipped);
+        println!("errors.files={}", outcome.failed);
         println!("remaining.files={}", outcome.remaining);
         println!("cancelled={}", outcome.cancelled);
         println!("interrupted={}", outcome.interrupted);
@@ -699,6 +734,35 @@ mod tests {
         fn drop(&mut self) {
             fs::remove_dir_all(&self.0).unwrap();
         }
+    }
+
+    #[test]
+    fn cancelled_inventory_has_no_publishable_partial_digest() {
+        let f = Fixture::new();
+        let paths = [f.page(1), f.page(2), f.page(3)];
+        let cache = Cache::open(&f.0, &[Category::Pages]).unwrap();
+        let original = Plan::build(&cache).unwrap();
+        let mut total = 0;
+        let full = Plan::scan(&cache, || {
+            total += 1;
+            false
+        })
+        .unwrap()
+        .unwrap();
+        assert_eq!(original.digest, full.digest);
+        assert!(total >= 7);
+        for stop in 1..=total {
+            let mut calls = 0;
+            let partial = Plan::scan(&cache, || {
+                calls += 1;
+                calls == stop
+            })
+            .unwrap();
+            assert!(partial.is_none());
+            assert_eq!(calls, stop);
+        }
+        assert!(paths.iter().all(|p| p.exists()));
+        assert_eq!(Plan::build(&cache).unwrap().digest, original.digest);
     }
 
     #[test]
@@ -764,7 +828,8 @@ mod tests {
         });
         assert_eq!(result.removed, 1);
         assert_eq!(result.bytes, plan.candidates[0].stamp.size);
-        assert_eq!(result.failed, 1);
+        assert_eq!(result.skipped, 1);
+        assert_eq!(result.failed, 0);
         assert_eq!(result.remaining, 1);
         assert!(result.cancelled);
         assert!(!paths[0].exists() && paths[2].exists());
