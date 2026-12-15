@@ -1,5 +1,50 @@
 # Isolated, owned profile. Exercise the actual home UI and its sibling Rust
 # worker. Inject only folder picker answers; never a plan, receipt or state.
+function Test-PianinoCopyWindow([int]$ParentId, [int]$Round, [string]$Root) {
+    $deadline = $clock.ElapsedMilliseconds + 12000
+    do {
+        $owned = @(Get-CimInstance Win32_Process -Filter "ParentProcessId = $ParentId" |
+            Where-Object { $_.ExecutablePath -eq $Exe })
+        if ($owned.Count -eq 1) { break }
+        Start-Sleep -Milliseconds 80
+    } while ($clock.ElapsedMilliseconds -lt $deadline)
+    if ($owned.Count -ne 1) { throw 'Missing or duplicate Studio child' }
+    $child = [Diagnostics.Process]::GetProcessById($owned[0].ProcessId)
+    try {
+        $window = Get-PianinoWindow
+        Wait-PianinoState Ready "Separate session $Round"
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        Wait-PianinoText 'Quiet copy home' 315 1
+        Wait-PianinoText 'No audition on copy launch' 43 0
+        foreach ($i in 0..2) {
+            if ($window.Practice(122,$i) -ne @(117,115,114)[$i]) { throw "Wrong copied key $i" }
+        }
+        $lease = Join-Path $Root 'session.lock'
+        try {
+            $stream = [IO.File]::OpenRead($lease)
+            $stream.Dispose()
+            throw 'Second session could acquire working copy'
+        } catch [IO.IOException] {
+            if (-not [IO.File]::Exists($lease)) { throw }
+        }
+        $window.ClickSync(165,347)
+        Wait-PianinoText 'Open library in migrated window' 190 1
+        Wait-PianinoText 'Copied native track' 191 1
+        Wait-PianinoText 'Working favorite persisted' 195 $Round
+        if ($Round -eq 0) {
+            $window.ClickSync(230,170)
+            $window.ClickSync(205,472)
+            Wait-PianinoText 'Edit only the working copy' 195 1
+        }
+        $window.Close()
+        if (-not $child.WaitForExit(5000) -or $child.ExitCode -ne 0) { throw 'Copy failed to close' }
+    } finally {
+        if (!$child.HasExited) { $child.Kill($true); $child.WaitForExit() }
+        $child.Dispose()
+    }
+}
+
 function Test-PianinoImportPanel {
     $sourceRoot = Join-Path $profileRoot 'App'
     $old = Join-Path $sourceRoot 'UserData'
@@ -25,6 +70,7 @@ function Test-PianinoImportPanel {
     $info.Environment['LOCALAPPDATA']=$local
     $info.Environment['PIANINO_OLD_APP']=$sourceRoot
     $info.Environment['PIANINO_STAGING']=$out
+    $info.Environment['PIANINO_IMPORT_BANK']=$Bank
     foreach ($arg in @('--ci',$Bank)) { $info.ArgumentList.Add($arg) }
     $child = [Diagnostics.Process]::Start($info)
     try {
@@ -78,6 +124,17 @@ function Test-PianinoImportPanel {
         $window.Tap(13)
         Wait-PianinoText 'Verify without duplicating' 322 1
         Save-PianinoFrame transfer-verified Ready 1280 720
+        $copyRoot = Join-Path $out ('Studio-' + $sealed.Substring(0,16).ToLowerInvariant())
+        foreach ($round in 0..1) {
+            if ($round -eq 0) { $window.ClickSync(600,565) } else { $window.Tap(13) }
+            Wait-PianinoText 'Separate session started' 318 1
+            Test-PianinoCopyWindow $child.Id $round $copyRoot
+            Wait-PianinoText 'Return from separate Studio' 318 0
+            Wait-PianinoText 'Successful return' 320 0
+            Wait-PianinoText 'Ready to reopen' 321 1
+            $window.SimulateFocus($true)
+        }
+        Write-Host 'M1_COPY_SESSION_PASS launch, edit, exclusive lease, return, reopen'
         $window.Tap(27)
         Wait-PianinoText 'Return home' 317 0
         Save-PianinoFrame transfer-home Ready 1280 720

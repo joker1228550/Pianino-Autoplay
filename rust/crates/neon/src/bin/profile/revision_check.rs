@@ -146,6 +146,7 @@ fn parse(bytes: &[u8]) -> Result<Receipt, &'static str> {
 }
 
 pub(super) struct Verified {
+    pub plan: [u8; 32],
     pub shortcuts: Vec<u8>,
     pub settings_review: Option<Vec<u8>>,
     pub library: Option<(u64, [u8; 32])>,
@@ -204,6 +205,7 @@ pub(super) fn load(path: &Path, expected: &str) -> Result<Verified, &'static str
         hex(&expected)
     );
     Ok(Verified {
+        plan: receipt.plan,
         shortcuts: key,
         settings_review: review,
         library: receipt.library,

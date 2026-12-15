@@ -150,7 +150,7 @@ pub(super) fn open(app: &mut App) {
     app.hud_error = result.err();
 }
 
-fn invoke(exe: &Path, args: &[OsString]) -> Result<String> {
+pub(super) fn invoke(exe: &Path, args: &[OsString]) -> Result<String> {
     let out = Command::new(exe)
         .args(args)
         .creation_flags(0x08000000)

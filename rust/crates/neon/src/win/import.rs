@@ -1,4 +1,4 @@
-//! The home screen can prepare an isolated copy. No command activates it.
+//! The home screen can prepare an isolated copy. The default profile stays active.
 //! A preview authorizes only one explicit attempt with the same plan hash.
 use super::*;
 use std::ffi::OsString;
@@ -24,6 +24,7 @@ pub(crate) struct Panel {
     pub repeat: bool,
     plan: Option<String>,
     job: Option<recognition::Work>,
+    session: Option<(String, String)>,
 }
 
 fn digest(text: &str, prefix: &str) -> Result<String, String> {
@@ -46,11 +47,15 @@ impl Panel {
     }
 
     pub fn visible(&self, key: usize) -> bool {
+        if key == 11 {
+            return self.session.is_some();
+        }
         self.tab == 0 || !matches!(key, 4 | 6..=8)
     }
 
     fn reset(&mut self) {
         self.plan = None;
+        self.session = None;
         self.note = CHECK.into();
         self.detail.clear();
         self.done = false;
@@ -60,6 +65,9 @@ impl Panel {
 
     fn error(&mut self, reason: String) {
         self.reset();
+        if self.focus == 11 {
+            self.focus = 10;
+        }
         self.failed = true;
         self.note = reason;
     }
@@ -161,7 +169,72 @@ impl Panel {
         Ok(())
     }
 
+    fn launch_copy(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
+        let (plan, revision) = self.session.clone().ok_or(BAD)?;
+        let parent = self.to.clone().ok_or(BAD)?;
+        let worker = recognition::companion()?;
+        let studio = std::env::current_exe().map_err(|_| BAD)?;
+        // SAFETY: use the same owner timer as the transfer worker.
+        if unsafe { SetTimer(hwnd, TIMER, 40, 0) } == 0 {
+            return Err(BAD.into());
+        }
+        let job = std::thread::Builder::new()
+            .name("studio-copy".into())
+            .spawn(move || {
+                let working = parent.join(format!("Studio-{}/Working", &revision[..16]));
+                let args = [
+                    "--prepare-session".into(),
+                    parent.into_os_string(),
+                    plan.into(),
+                    revision.clone().into(),
+                ];
+                let report = recognition::invoke(&worker, &args)?;
+                if digest(&report, "Копия Studio SHA-256: ")? != revision {
+                    return Err(BAD.into());
+                }
+                let mut cmd = std::process::Command::new(studio);
+                for (key, _) in std::env::vars_os() {
+                    if key
+                        .to_string_lossy()
+                        .to_ascii_uppercase()
+                        .starts_with("PIANINO_")
+                    {
+                        cmd.env_remove(key);
+                    }
+                }
+                cmd.env("LOCALAPPDATA", &working)
+                    .env("APPDATA", &working)
+                    .env("PIANINO_COPY", &revision);
+                if ci {
+                    cmd.arg("--ci").env(
+                        "PIANINO_LIBRARY_DIR",
+                        working.join("PianinoStudio/NeonPreview/Music"),
+                    );
+                    if let Some(bank) = std::env::var_os("PIANINO_IMPORT_BANK") {
+                        cmd.arg(bank);
+                    }
+                }
+                if !cmd.status().map_err(|_| BAD)?.success() {
+                    return Err("Окно копии завершилось с ошибкой.".into());
+                }
+                Ok(String::new())
+            });
+        match job {
+            Ok(job) => self.job = Some(job),
+            Err(_) => {
+                stop_timer(hwnd);
+                return Err(BAD.into());
+            }
+        }
+        self.note = "Открываем копию отдельно. Для возврата закройте второе окно.".into();
+        Ok(())
+    }
+
     fn finish(&mut self, text: String) -> Result<(), String> {
+        if self.session.is_some() {
+            self.note = "Окно копии закрыто. Исходный профиль по-прежнему открыт.".into();
+            return Ok(());
+        }
         if self.tab != 0 {
             self.detail = if self.tab == 1 {
                 "Откройте партию .autoplay из новой папки Pianino128.".into()
@@ -185,6 +258,7 @@ impl Panel {
                 let prefix = &hash[..12];
                 let code = &receipt[..12];
                 self.detail = format!("Каталог pianino-{prefix}…   ·   Ревизия {code}…");
+                self.session = Some((hash, receipt));
             } else {
                 let keys = text
                     .lines()
@@ -206,6 +280,38 @@ impl Panel {
         };
         Ok(())
     }
+}
+
+// The child itself owns the lease even if the parent is terminated.
+pub(super) fn copy_lease() -> Result<Option<std::fs::File>, String> {
+    use std::os::windows::fs::OpenOptionsExt;
+    let Some(hash) = std::env::var_os("PIANINO_COPY") else {
+        return Ok(None);
+    };
+    let hash = hash.to_str().ok_or(BAD)?;
+    if hash.len() != 64 || !hash.bytes().all(|v| v.is_ascii_hexdigit()) {
+        return Err(BAD.into());
+    }
+    let working = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or(BAD)?);
+    let root = working.parent().ok_or(BAD)?;
+    if !working.is_absolute()
+        || !working.ends_with("Working")
+        || !root.ends_with(format!("Studio-{}", &hash[..16]))
+    {
+        return Err(BAD.into());
+    }
+    let lock = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .share_mode(0)
+        .custom_flags(0x00200000)
+        .open(root.join("session.lock"))
+        .map_err(|_| "Эта копия уже открыта или недоступна.")?;
+    let meta = lock.metadata().map_err(|_| BAD)?;
+    if !meta.is_file() || meta.len() != 0 {
+        return Err(BAD.into());
+    }
+    Ok(Some(lock))
 }
 
 fn stop_timer(hwnd: Handle) {
@@ -260,6 +366,11 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
                 p.error(reason);
             }
         }
+        11 => {
+            if let Err(reason) = p.launch_copy(hwnd, app.ci) {
+                p.error(reason);
+            }
+        }
         _ => {}
     }
     invalidate(hwnd);
@@ -281,7 +392,7 @@ pub(super) fn route(
                 let work = p.job.take().unwrap();
                 let outcome = work.join().unwrap_or_else(|_| Err(BAD.into()));
                 if let Err(reason) = outcome.and_then(|text| p.finish(text)) {
-                    let blocked = !p.ready() && p.tab == 0;
+                    let blocked = !p.ready() && !p.done && p.tab == 0;
                     p.error(if blocked { BLOCKED.into() } else { reason });
                 }
                 invalidate(hwnd);
@@ -295,12 +406,12 @@ pub(super) fn route(
             9 => {
                 // SAFETY: only the Shift state on this UI thread is queried.
                 let step = if unsafe { GetKeyState(16) } < 0 {
-                    10
+                    11
                 } else {
                     1
                 };
                 loop {
-                    p.focus = (p.focus + step) % 11;
+                    p.focus = (p.focus + step) % 12;
                     if p.visible(p.focus) {
                         break;
                     }

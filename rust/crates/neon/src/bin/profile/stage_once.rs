@@ -9,11 +9,11 @@ use std::{
 
 const BAD: &str = "Каталог попыток изменился или содержит посторонние записи.";
 const LIMIT: usize = 64;
-const LOCK: &str = "stage.lock";
+pub(super) const LOCK: &str = "stage.lock";
 
 // Only the last of a contiguous series can have reached the publication
 // point. Refuse gaps and ambiguous receipts instead of guessing by mtime.
-fn inspect(root: &Path) -> Result<(PathBuf, bool), &'static str> {
+pub(super) fn inspect(root: &Path) -> Result<(PathBuf, bool), &'static str> {
     let mut count = 0;
     for entry in fs::read_dir(root).map_err(|_| BAD)? {
         let name = entry.map_err(|_| BAD)?.file_name();

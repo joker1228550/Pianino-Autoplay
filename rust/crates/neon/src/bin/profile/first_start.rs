@@ -171,6 +171,92 @@ pub(super) fn prepare(
     Ok(())
 }
 
+// A session has one immutable reference and a mutable LocalAppData tree.
+// Check the original receipts on reopen, never reset the musician's edits.
+fn reference_hash(path: &Path, revision: &str) -> Result<[u8; 32]> {
+    let data = read(&path.join("native.manifest"))?;
+    let source = std::str::from_utf8(&data)
+        .map_err(|_| BAD)?
+        .lines()
+        .nth(1)
+        .and_then(|s| s.strip_prefix("source="));
+    if source != Some(revision) {
+        return Err(BAD.into());
+    }
+    let hash = sha256(&data);
+    native::check(path, &hex(&hash))?;
+    Ok(hash)
+}
+
+fn initialize(parent: &Path, source: &Path, revision: &str, target: &Path) -> Result<()> {
+    let pending = parent.join(format!(
+        ".pn-start-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|_| BAD)?
+            .as_nanos()
+    ));
+    fs::create_dir(&pending).map_err(|_| BAD)?;
+    {
+        let guard = destination::Directory::acquire(&pending)?;
+        let reference = pending.join("Reference");
+        native::materialize(source, revision, &reference)?;
+        let hash = reference_hash(&reference, revision)?;
+        prepare(&reference, &hex(&hash), &pending.join("Working"), None)?;
+        bundle::create(&pending.join("session.lock"), b"")?;
+        guard.check()?;
+        super::publication::sync_dir(&pending)?;
+    }
+    super::publication::move_new(&pending, target)?;
+    super::publication::sync_dir(parent)?;
+    Ok(())
+}
+
+pub(super) fn session(parent: &Path, plan: &str, revision: &str) -> Result<()> {
+    use super::{stage_once, switch_lab};
+    let expected = revision_check::hash(plan)?;
+    revision_check::hash(revision)?;
+    let root = destination::Directory::acquire(parent)?;
+    let batch = parent.join(format!("pianino-{plan}"));
+    let sealed = destination::Directory::acquire(&batch)?;
+    let _lease = switch_lab::acquire_lock(&batch.join(stage_once::LOCK), b"")?;
+    let (candidate, ready) = stage_once::inspect(&batch)?;
+    if !ready || revision_check::load(&candidate, revision)?.plan != expected {
+        return Err(BAD.into());
+    }
+    let path = parent.join(format!("Studio-{}", &revision[..16]));
+    isolated(&path)?;
+    if state(&path) == State::Missing {
+        initialize(parent, &candidate, revision, &path)?;
+    }
+    let guard = destination::Directory::acquire(&path)?;
+    let _session = switch_lab::acquire_lock(&path.join("session.lock"), b"")?;
+    let hash = reference_hash(&path.join("Reference"), revision)?;
+    let working = path.join("Working");
+    let profile = working.join("PianinoStudio/NeonPreview");
+    for dir in [
+        &working,
+        &working.join("PianinoStudio"),
+        &profile,
+        &profile.join("Music"),
+    ] {
+        destination::Directory::acquire(dir)?.check()?;
+    }
+    if read(&working.join(READY))? != receipt(hash, None)
+        || sha256(&read(&working.join(INITIAL))?) != hash
+        || crate::shortcut_bindings::Bindings::decode(&read(&profile.join("shortcuts.v1"))?)
+            .is_none()
+    {
+        return Err(BAD.into());
+    }
+    guard.check()?;
+    sealed.check()?;
+    root.check()?;
+    println!("Копия Studio SHA-256: {revision}");
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

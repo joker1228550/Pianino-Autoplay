@@ -611,6 +611,7 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
     }
     let command = args.first()?.to_str()?;
     let count = match command {
+        "--prepare-session" => 4,
         "--inspect-preparation" | "--plan-diagnostics" | "--plan-audio-evidence" => 4,
         "--export-audio-evidence" => 6,
         "--check-audio-evidence" => 3,
@@ -643,6 +644,7 @@ pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), S
             .ok_or_else(|| "Нужен Unicode аргумент.".to_owned())
     };
     Some((|| match command {
+        "--prepare-session" => first_start::session(path, text(2)?, text(3)?),
         "--inspect-preparation" => preparation_status::report(path, text(2)?, text(3)?),
         "--plan-diagnostics" | "--export-diagnostics" => {
             let attempt = (args[3] != "-").then(|| Path::new(&args[3]));

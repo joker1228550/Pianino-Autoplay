@@ -537,6 +537,8 @@ impl App {
 fn window_title(app: &App) -> Vec<u16> {
     if app.ci {
         wide(&format!("Pianino Studio | M1 | {:?}", app.state))
+    } else if std::env::var_os("PIANINO_COPY").is_some() {
+        wide("Pianino Studio · Отдельная копия · Закройте окно для возврата")
     } else if app.state == Phase::Error && crate::runtime::selected_output().is_some() {
         wide("Pianino Studio · Проверьте аудиовыход в разделе «Звучание»")
     } else {
@@ -1560,6 +1562,7 @@ pub fn launch() -> Result<(), String> {
     if args.first().is_some_and(|arg| arg == "--recognition-queue") {
         return recognition::launch(&args[1..]);
     }
+    let _lease = import::copy_lease()?;
     let app = match open() {
         Ok(app) => app,
         Err(error) => {

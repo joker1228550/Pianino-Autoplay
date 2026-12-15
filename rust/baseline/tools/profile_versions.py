@@ -193,6 +193,34 @@ def run_case(exe, work, case, release, variant, keys):
     require(snapshot(batch) == sealed and snapshot(native) == frozen and
             snapshot(old) == original and not (case / "Active").exists(),
             "Sealed data, old profile or active target modified")
+    launch = [exe, "--prepare-session", batch, sha, receipt]
+    command([*launch[:-1], "0" * 64], 3)
+    require(snapshot(batch) == sealed, "Invalid receipt wrote a session")
+    report = command(launch, 0)
+    session = batch / ("Studio-" + receipt[:16])
+    working = session / "Working"
+    marker = working / "first-start.manifest"
+    proof = marker.read_bytes()
+    require("Копия Studio SHA-256: " + receipt in report and
+            (working / "PianinoStudio/NeonPreview/shortcuts.v1").read_bytes() == expected,
+            "Prepared session detached from approved revision")
+    command([exe, "--check-first-start", working, digest(proof)], 0)
+    review = session / "Reference/native.manifest"
+    require(("source=" + receipt) in review.read_text(encoding="utf-8"), "Wrong session source")
+    (working / "PianinoStudio/NeonPreview/user-edit.txt").write_bytes(b"keep")
+    resumed = snapshot(batch)
+    command(launch, 0)
+    require(snapshot(batch) == resumed, "Reopen overwrote a working edit")
+    for item in (marker, working / "initial-native.manifest", review, session / "session.lock"):
+        saved = item.read_bytes()
+        item.write_bytes(saved + b"!")
+        damaged = snapshot(batch)
+        command(launch, 3)
+        require(snapshot(batch) == damaged, "Repaired a broken receipt without consent")
+        item.write_bytes(saved)
+    command(launch, 0)
+    require(snapshot(old) == original and not (case / "Active").exists(),
+            "Session setup changed the old profile or active directory")
     return {"release": release, "variant": variant, "legacy_keys": keys,
             "layout": "portable" if variant == 0 else "split",
             "shortcuts_sha256": digest(expected), "plan_sha256": sha,
@@ -240,4 +268,4 @@ if __name__ == "__main__":
         with extra[1].open("x", encoding="utf-8") as file:
             json.dump(proof, file, ensure_ascii=False, indent=2)
             file.write("\n")
-    print("M1_PROFILE_VERSIONS_PASS 8 synthetic profiles, .NET library, stage-once, first start, rollback")
+    print("M1_PROFILE_VERSIONS_PASS 8 synthetic profiles, .NET library, stage-once, first start, rollback, persistent session, tamper refusal")

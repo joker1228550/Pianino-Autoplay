@@ -16,13 +16,14 @@ impl Layout {
             3..=5 => (l, t + 87 + (index as i32 - 3) * 48, w, 41),
             6..=8 => (l + (third + 10) * (index as i32 - 6), t + 261, third, 36),
             9 => (l, t + 364, 155, 45),
+            11 => (l + 173, t + 364, w - 445, 45),
             _ => (l + w - 254, t + 364, 254, 45),
         }
     }
 
     pub fn import_hit(&self, panel: &Panel, x: i32, y: i32) -> Option<usize> {
         let (x, y) = self.logical_point(x, y);
-        (0..=10).find(|&i| {
+        (0..=11).find(|&i| {
             let (l, t, w, h) = self.import_rect(i);
             panel.visible(i) && (l..l + w).contains(&x) && (t..t + h).contains(&y)
         })
@@ -41,7 +42,7 @@ impl Canvas<'_> {
             0,
         );
         let tips = [
-            "Укажите App старой версии и отдельную папку для проверенной копии. Активации не будет.",
+            "Укажите App старой версии и отдельную папку для проверенной копии. Профиль останется прежним.",
             "Выберите исходную папку App\\playlist. Все 128 партий будут проверены перед копированием.",
             "Выберите папку с neon-performance-results3187.json. Текущий рейтинг останется без изменений.",
         ];
@@ -63,7 +64,7 @@ impl Canvas<'_> {
             };
             self.label((l, t + 155, w), desc, 15, 600, MUTED, 0);
         }
-        for i in 0..=10 {
+        for i in 0..=11 {
             if !p.visible(i) {
                 continue;
             }
@@ -100,6 +101,7 @@ impl Canvas<'_> {
                 9 if p.ready() => "Отмена   Esc",
                 9 => "Назад   Esc",
                 _ if p.busy() => "Подождите…",
+                11 => "Открыть копию",
                 _ if p.done => "Новая проверка",
                 _ if p.ready() => "Создать копию",
                 _ if p.tab == 0 => "Проверить план",
@@ -127,6 +129,9 @@ impl Canvas<'_> {
         let ink = if p.failed { 0xff929d } else { CYAN };
         self.label((l, t + 318, w), &p.note, 15, 600, ink, 0);
         self.label((l, t + 341, w), &p.detail, 14, 500, MUTED, 0);
+        if p.visible(11) {
+            return;
+        }
         self.label(
             (l + 173, t + 386, w - 445),
             "Tab   переход     Enter   выбор",
