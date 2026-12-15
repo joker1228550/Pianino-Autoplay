@@ -1,0 +1,119 @@
+name: Pianino MusicNet 2382 Grouper demix softplus and log energy
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-grouper-demix.yml'
+      - '.github/scripts/grouper_demix.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  trace:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            .github/scripts
+      - name: Build isolated instrumented research host from pinned source
+        run: |
+          mkdir -p "$RUNNER_TEMP/tick" "$RUNNER_TEMP/observed"
+          python -B -m unittest discover -s rust/baseline/tools -p 'test_dettato_linkage_*.py'
+          cp -R rust "$RUNNER_TEMP/observed/"
+          python -B .github/scripts/grouper_demix.py instrument "$RUNNER_TEMP/observed/rust"
+          cd "$RUNNER_TEMP/observed/rust"
+          cargo build --frozen --release -p pianino-recognition --features frontend-research --bin pianino-frontend-research
+      - name: Reuse exact original MusicNet source WAV and annotation proof
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49506896850
+          name: dettato-musicnet-mirror-49506896850-1
+          path: ${{ runner.temp }}/prior-musicnet
+      - name: Read previous linux route and MIDI measurements
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49608183269
+          name: dettato-original-tick-risk-ubuntu-24.04-49608183269-1
+          path: ${{ runner.temp }}/prior/linux
+      - name: Read previous windows route and MIDI measurements
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49608183269
+          name: dettato-original-tick-risk-windows-2022-49608183269-1
+          path: ${{ runner.temp }}/prior/windows
+      - name: Reproduce exactly pinned three original WAV/CSV samples and eight model files
+        run: |
+          python -m venv "$RUNNER_TEMP/tick-venv"
+          py="$RUNNER_TEMP/tick-venv/bin/python"
+          if [[ -f "$RUNNER_TEMP/tick-venv/Scripts/python.exe" ]]; then py="$RUNNER_TEMP/tick-venv/Scripts/python.exe"; fi
+          "$py" -m pip install --disable-pip-version-check 'numpy==1.26.4' 'soundfile==0.13.1'
+          "$py" -B rust/baseline/tools/dettato_musicnet_mirror.py stage \
+            --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval"
+          "$py" -B rust/baseline/tools/dettato_cross_os_proof.py \
+            --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval" \
+            --prior "$RUNNER_TEMP/prior-musicnet" --output "$RUNNER_TEMP/tick/source-proof.json"
+          "$py" -B rust/baseline/tools/dettato_musicnet_mirror.py models \
+            --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval"
+      - name: Measure all 24 windows and downstream Grouper decisions
+        run: |
+          host="$RUNNER_TEMP/observed/rust/target/release/pianino-frontend-research"
+          if [[ -f "$host.exe" ]]; then host="$host.exe"; fi
+          py="$RUNNER_TEMP/tick-venv/bin/python"
+          if [[ -f "$RUNNER_TEMP/tick-venv/Scripts/python.exe" ]]; then py="$RUNNER_TEMP/tick-venv/Scripts/python.exe"; fi
+          "$py" -B .github/scripts/grouper_demix.py measure "$host" "$RUNNER_TEMP/musicnet-eval" "$RUNNER_TEMP/prior" "$RUNNER_TEMP/tick/demix.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: demix-${{ matrix.os }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tick/demix.json
+          if-no-files-found: error
+          retention-days: 7
+  compare:
+    needs: trace
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            .github/scripts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: demix-*
+          path: data
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49675978356
+          name: ratio-ubuntu-24.04-1
+          path: receipts/linux
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49675978356
+          name: ratio-windows-2022-1
+          path: receipts/windows
+      - run: python -B .github/scripts/grouper_demix.py compare data/demix-ubuntu-24.04-*/demix.json data/demix-windows-2022-*/demix.json receipts
