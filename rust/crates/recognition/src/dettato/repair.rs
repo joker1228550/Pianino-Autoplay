@@ -286,6 +286,11 @@ pub fn apply(
     Ok(originals)
 }
 
+// Exact, test-only f32 rounding/keep boundary probes; no production change.
+#[cfg(test)]
+#[path = "repair/ulp_time_tests.rs"]
+mod ulp_time_tests;
+
 #[cfg(test)]
 mod tests {
     use super::*;

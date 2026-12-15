@@ -1,0 +1,162 @@
+{
+  "github_run_id": 49589240108,
+  "github_job_id": 152701672979,
+  "source_commit": "d10eb50c4517bf8f90280643a1b7346cfcd3ea78",
+  "schema": "pianino-dettato-original-timing-propagation-v1",
+  "original_weight_commit": "b154055d4909c3dc97d0b49868328d282d45abe3",
+  "threshold_commit": "69199cc49a863ab8914a8828385ea402340fd352",
+  "stage_case_count": 2,
+  "raw_note_data_retained": false,
+  "raw_original_pcm_retained": false,
+  "raw_midi_retained": false,
+  "raw_probability_maps_retained": false,
+  "numeric_root_cause_proven": false,
+  "heldout_confirmed": false,
+  "experimental_tuning_activated": false,
+  "production_arithmetic_changed": false,
+  "default_decoder_changed": false,
+  "automatic_dispatch_changed": false,
+  "historical_three_recording_gate_accepted": false,
+  "strict_gm_quality_accepted": false,
+  "full_T18_accepted": false,
+  "promoted": false,
+  "release_accepted": false,
+  "cases": [
+    {
+      "case": "musicnet-2382-10206-1244126",
+      "same_midi": false,
+      "shared_identity_projection": true,
+      "trace": [
+        {
+          "segment": 1,
+          "phase": "transcriber",
+          "differs": [
+            "onsets",
+            "offsets",
+            "confidence"
+          ]
+        },
+        {
+          "segment": 1,
+          "phase": "evidence",
+          "differs": [
+            "onsets",
+            "offsets",
+            "confidence"
+          ]
+        },
+        {
+          "segment": 1,
+          "phase": "grouper_input",
+          "differs": [
+            "onsets",
+            "offsets",
+            "confidence"
+          ]
+        },
+        {
+          "segment": 2,
+          "phase": "transcriber",
+          "differs": [
+            "onsets",
+            "offsets",
+            "confidence"
+          ]
+        },
+        {
+          "segment": 2,
+          "phase": "evidence",
+          "differs": [
+            "onsets",
+            "offsets",
+            "confidence"
+          ]
+        },
+        {
+          "segment": 2,
+          "phase": "grouper_input",
+          "differs": [
+            "onsets",
+            "offsets",
+            "confidence"
+          ]
+        }
+      ],
+      "stitched": {
+        "count": true,
+        "lineage": false,
+        "onsets": false,
+        "offsets": false
+      },
+      "midi_projection": {
+        "routing": false,
+        "all_events": false,
+        "program_multiset": false
+      }
+    },
+    {
+      "case": "musicnet-2416-10206-1242078",
+      "same_midi": true,
+      "shared_identity_projection": true,
+      "trace": [
+        {
+          "segment": 1,
+          "phase": "transcriber",
+          "differs": [
+            "onsets",
+            "offsets",
+            "confidence"
+          ]
+        },
+        {
+          "segment": 1,
+          "phase": "evidence",
+          "differs": [
+            "confidence"
+          ]
+        },
+        {
+          "segment": 1,
+          "phase": "grouper_input",
+          "differs": [
+            "confidence"
+          ]
+        },
+        {
+          "segment": 2,
+          "phase": "transcriber",
+          "differs": [
+            "onsets",
+            "offsets",
+            "confidence"
+          ]
+        },
+        {
+          "segment": 2,
+          "phase": "evidence",
+          "differs": [
+            "confidence"
+          ]
+        },
+        {
+          "segment": 2,
+          "phase": "grouper_input",
+          "differs": [
+            "confidence"
+          ]
+        }
+      ],
+      "stitched": {
+        "count": true,
+        "lineage": true,
+        "onsets": true,
+        "offsets": true
+      },
+      "midi_projection": {
+        "routing": true,
+        "all_events": true,
+        "program_multiset": true
+      }
+    }
+  ]
+}

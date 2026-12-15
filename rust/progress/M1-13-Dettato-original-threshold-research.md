@@ -101,3 +101,32 @@ The new exact boundary/evidence matrix and full native code QA are **pending**; 
 ## Next independent functional direction · trace lineage versus temporal propagation
 
 The previous [original-weight Transcriber boundary 49576590730](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49576590730) showed both Windows and Linux pre-MIDI stage timestamp/offset/confidence **hashes diverge**. New `dettato_temporal_propagation.py` reuses the **same exact model-weight artifacts** and checks *every* Transcriber, Evidence and GrouperInput batch in both contexts for stable count/identity hashes and changed onset, offset and confidence fingerprints. It separates unchanged note identity projection from changed event timing, and compares unrounded stitched notes and final MIDI event/routing/program projections. Original historical MIDI and original GM scores are **revalidated against the previously complete per-OS fixed inference** before accepting a readback. A specifically pinned Linux-only readback job downloads successful earlier Windows/Linux artifacts: no new CPU original-weight inference, Windows runner, model acquisition, audio or MIDI export. Five source-free strict tests reject mismatched source commits, altered historical MIDI, contradictory exact-MIDI staged events, misordered phases and forged release success. New exact measured outcome and full Windows/Linux matrix **pending**. Stage-lineage parity alone is never a proof of correct MIDI, musical quality, or numerical root cause. T18 OPEN.
+
+## Exact original-weight timing-propagation study · d10eb50
+
+[Independent complete source-only timing readback 49589240108](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49589240108) **SUCCESS**, five negative/identity/quality/phase-reordering oracles PASS. Reused both real original-weight platforms and prior canonical MIDI/source/annotation/threshold comparisons; **no** model acquisition, WAV/MIDI export or Windows runner. Durable report [temporal-propagation-measured.json](M1-13-Dettato-temporal-propagation-measured.json).
+
+The **count and hashed per-batch note identity projection (`lineage`) are identical Linux/Windows across all six pre-MIDI batches on both 2382 and 2416**. The remaining source-clock-f64 onset/offset and confidence fingerprints differ as follows:
+
+| Original MusicNet | Transcriber segments 1/2 | Evidence & GrouperInput segments 1/2 | Stitched note hashes | Final MIDI |
+| --- | --- | --- | --- | --- |
+| **2382** | onset, offset, confidence differ | **onset, offset, confidence differ** in both contexts | Count identical; lineage, onset and offset hashes **differ** | **Different event/routing/program-multiset hashes**, prior strict GM42 FAIL |
+| **2416** | onset, offset, confidence differ | **only confidence differs**, exact onset and offset fingerprints | All four stitched hashes **identical** | Identical entire MIDI, routing and quality |
+
+This is stronger than equal aggregate candidate totals: the *recorded upstream identity projection* is exact across both original tracks, while **temporal divergence persists through repair/grouping only in the failing 2382 cohort** and is suppressed by Evidence before Grouper in the passing 2416 cohort. Even that does **not** isolate the underlying scalar arithmetic, model weight/activation, rounding or specific note, and identical hashed identity does not imply identical timestamps. Do not modify thresholds or fix a specific fixture. The original 2628 historical Windows offset-MAE refusal also remains binding.
+
+Machine receipt explicitly sets `numeric_root_cause_proven=false`, `strict_gm_quality_accepted=false`, `full_T18_accepted=false`, `promoted=false`, `release_accepted=false`. Existing stage numeric and MIDI accuracy criteria unchanged, no default engine tuning, AVX2 dispatch or stable release changes. [Full Linux/Windows Rust QA 49589239877](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49589239877) remained in progress at exact readback; do not close the code milestone until final CI succeeds.
+
+**Next direction:** use the *same verified component modules* to study how **sub-frame on/off timing bits** are handled at Evidence/Repair and note grouping boundaries, with a bounded deterministic synthetic ULP oracle before any additional original-weight neural inference. Compare 2382 and 2416 behavior but never tune or lower quality thresholds based on this known small corpus. T18 remains OPEN.
+
+## Independent deterministic f32→Repair time-boundary oracle · next functional block
+
+Real MusicNet 2382/2416 observations narrow the first propagation difference to **time/score**, not an altered pre-MIDI candidate identity hash. Added source-only Rust original-decoder tests in `dettato/repair/ulp_time_tests.rs`, imported exclusively under `#[cfg(test)]` from existing `repair.rs`. No inference graph, weights, queues, normal decoder code or thresholds were changed. Five deterministic tests cover:
+
+- A 1-f32-ULP change around the existing `round4` half-decimal boundary: `prepare` changes quantized candidate onset **without** changing its source/pitch.
+- The exact same one-ULP difference in a **mocked** Repairer proposal can persist to a changed repaired onset while preserving note count and identity.
+- A one-ULP change away from that boundary can disappear after existing `round4` before MIDI, illustrating the passing-track possibility.
+- A one-ULP change across unchanged `keep=0.5` accept/reject threshold changes a **synthetic** note's presence, proving why score gates must not be widened.
+- Invalid model outputs and cancellation remain rejected exactly as before.
+
+These are explicitly **synthetic mechanisms**, *not* evidence that the original 2382 graph exhibited this ULP pattern, or that the 2416 source was corrected*. Do not adjust the model, `round4`, `keep`, annotated GM metrics, or historic MIDI. They run inside the **existing** combined Windows/Linux Rust Debug/Release/strict Clippy test matrix, without a separate Windows runner. Exact new suite QA and combined-stage acceptance **pending**. T18 OPEN.
