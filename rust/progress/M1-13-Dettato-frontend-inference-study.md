@@ -15,3 +15,9 @@ Exact a840fe4 [49529377567](https://github.com/joker1228550/Pianino-Autoplay/act
 ## Acceptance
 
 New source and real A/B pending exact CI. Candidate may still fail because tuning, FFT, neural activations and repair duration arithmetic have remaining platform-specific operations. Keep the strict historical byte gate and all T18/CPU admission/explicit release gates. No activation or stable publication.
+
+## Completed previous candidate acceptance and immediate correction
+
+Exact a840fe4 [49529377567/job 152493955442](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49529377567/job/152493955442) final SUCCESS; artifact 16873661576, raw M1_FRONTEND_MATH_REVIEW confirms candidate_cross_os_exact=[all_portable] only. Both complete native matrices (including wide-reference accuracy), formatter and aggregate PASS. Exact [49529377534/job 152489350011](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49529377534/job/152489350011) full integrated Windows SUCCESS: 265 client and 13 HUD images, 133 clean exits, exact tested internal portable package SHA-256 863395e2de3fab21ad577f902a47446035804b1ec9a5469fc1365a12dc0fb9da. Internal artifact only; no stable release.
+
+New exact 8267d21 [49531113834](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49531113834) combined Python both OS PASS, including four new inference-study tests. Formatter found only trailing empty line in frontend/portable.rs; apply exact logged target blob dbd87c5cc084c66f87777b328751f04db8473521. No numeric/feature/acceptance change. New [49531114632](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49531114632) feature-only original-weight A/B and [49531113879](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49531113879) default integrated Windows active. Previous completed numeric control is not proof of corrected real MIDI. No actual A/B outcome yet; T18 OPEN.

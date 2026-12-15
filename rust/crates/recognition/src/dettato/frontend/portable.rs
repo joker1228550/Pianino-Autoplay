@@ -84,4 +84,3 @@ impl FrontendMath for AllPortable {
         portable_denominator(x)
     }
 }
-
