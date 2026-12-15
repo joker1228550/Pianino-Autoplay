@@ -1,0 +1,29 @@
+name: Pianino Dettato threshold sensitivity offline oracles
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-dettato-threshold-sensitivity.yml'
+      - 'rust/baseline/tools/dettato_threshold_sensitivity.py'
+      - 'rust/baseline/tools/test_dettato_threshold_sensitivity.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bound-diagnostics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Reject altered historical MIDI, forged threshold review or unbounded margin counts
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p 'test_dettato_threshold_sensitivity.py'
