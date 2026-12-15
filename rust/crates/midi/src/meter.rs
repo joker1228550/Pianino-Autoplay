@@ -80,18 +80,19 @@ impl TempoMap {
     }
 
     pub(super) fn change_meter(&mut self, tick: u64, signature: Signature) {
+        let meters = std::sync::Arc::make_mut(&mut self.meters);
         // Same-tick changes follow file order, as do tempo changes.
-        if self.meters.last().is_some_and(|m| m.tick == tick) {
-            self.meters.pop();
+        if meters.last().is_some_and(|m| m.tick == tick) {
+            meters.pop();
         }
         let mut first = 0;
-        if let Some(previous) = self.meters.last() {
+        if let Some(previous) = meters.last() {
             if previous.signature == signature {
                 return; // Repeated metadata must not restart the measure.
             }
             first = previous.next_index(tick, self.ppq);
         }
-        self.meters.push(Meter {
+        meters.push(Meter {
             tick,
             first,
             signature,

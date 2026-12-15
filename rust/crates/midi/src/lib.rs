@@ -6,7 +6,7 @@
 //! Invalid or unpaired events fail the import before any song is returned.
 #![forbid(unsafe_code)]
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, VecDeque, btree_map::Entry};
 use std::fmt;
 use std::sync::Arc;
 
@@ -114,9 +114,9 @@ impl Song {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TempoMap {
     ppq: u16,
-    segments: Vec<Segment>,
-    meters: Vec<meter::Meter>,
-    // Share the immutable source timeline between document projections.
+    // A projection can move notes but never edits the archived maps.
+    segments: Arc<Vec<Segment>>,
+    meters: Arc<Vec<meter::Meter>>,
     controls: Arc<Vec<Control>>,
 }
 
@@ -133,17 +133,23 @@ impl TempoMap {
     fn new(ppq: u16) -> Self {
         Self {
             ppq,
-            meters: Vec::new(),
+            meters: Arc::default(),
             controls: Arc::default(),
-            segments: vec![Segment {
+            segments: Arc::new(vec![Segment {
                 tick: 0,
                 numerator: 0,
                 us_per_quarter: 500_000,
-            }],
+            }]),
         }
     }
 
     fn segment(&self, tick: u64) -> &Segment {
+        // Sequential decoding always queries the current tempo. Only
+        // random access to earlier segments needs the binary search.
+        let last = self.segments.last().unwrap();
+        if tick >= last.tick {
+            return last;
+        }
         // The map always begins at tick zero and all ticks are unsigned.
         let index = self.segments.partition_point(|s| s.tick <= tick);
         &self.segments[index - 1]
@@ -158,13 +164,13 @@ impl TempoMap {
     fn change(&mut self, tick: u64, us_per_quarter: u32) {
         // Called only in chronological order. The last tempo at a tick wins.
         let numerator = self.numerator(tick);
-        if let Some(last) = self.segments.last_mut() {
-            if last.tick == tick {
-                last.us_per_quarter = us_per_quarter;
-                return;
-            }
+        let segments = Arc::make_mut(&mut self.segments);
+        let last = segments.last_mut().unwrap();
+        if last.tick == tick {
+            last.us_per_quarter = us_per_quarter;
+            return;
         }
-        self.segments.push(Segment {
+        segments.push(Segment {
             tick,
             numerator,
             us_per_quarter,
@@ -212,12 +218,28 @@ enum Message {
     Control(u8, u8, ControlMessage),
 }
 
+// Byte positions and note indices are bounded before collection.
+const _: () = assert!(MAX_FILE_BYTES <= u32::MAX as usize && MAX_NOTES <= u32::MAX as usize);
+
 struct Event {
     tick: u64,
-    offset: usize,
-    end_offset: usize,
+    offset: u32,
+    end_offset: u32,
     id: NoteId,
     message: Message,
+}
+
+#[derive(Clone, Copy)]
+struct Pending {
+    index: u32,
+    offset: u32,
+}
+
+// Keep the first attack inline. Most keys never overlap, so those keys
+// do not allocate a FIFO buffer on every press.
+struct Active {
+    first: Pending,
+    rest: VecDeque<Pending>,
 }
 
 /// Parse a complete SMF byte slice. Running status is local to each track.
@@ -231,17 +253,24 @@ pub fn parse(bytes: &[u8]) -> Result<Song, Error> {
 // Lightweight callers keep the original Song and Note layout.
 fn decode(bytes: &[u8], mut provenance: Option<&mut Vec<editor::Pair>>) -> Result<Song, Error> {
     let mut input = reader::read(bytes)?;
-    input.events.sort_unstable_by_key(|e| (e.tick, e.offset));
+    // Delta times cannot go backwards inside one validated track.
+    if input.track_count > 1 {
+        input.events.sort_unstable_by_key(|e| (e.tick, e.offset));
+    }
+    if let Some(pairs) = provenance.as_deref_mut() {
+        pairs.reserve_exact(input.attacks);
+    }
     let mut tempo_map = TempoMap::new(input.ppq);
     let mut notes = Vec::with_capacity(input.attacks);
     let mut controls = Vec::new();
     let mut releases = 0;
-    let mut active: BTreeMap<Key, VecDeque<(usize, usize)>> = BTreeMap::new();
+    let mut active: BTreeMap<Key, Active> = BTreeMap::new();
 
     for event in input.events {
+        let offset = event.offset as usize;
         let at = tempo_map
             .tick_to_us(event.tick)
-            .ok_or_else(|| Error::at(event.offset, "timestamp overflow"))?;
+            .ok_or_else(|| Error::at(offset, "timestamp overflow"))?;
         match event.message {
             Message::Control(port, channel, message) => controls.push(Control {
                 tick: event.tick,
@@ -257,14 +286,23 @@ fn decode(bytes: &[u8], mut provenance: Option<&mut Vec<editor::Pair>>) -> Resul
                 }
             }
             Message::Attack(key, velocity) => {
-                active
-                    .entry(key)
-                    .or_default()
-                    .push_back((notes.len(), event.offset));
+                let pending = Pending {
+                    index: notes.len() as u32,
+                    offset: event.offset,
+                };
+                match active.entry(key) {
+                    Entry::Vacant(slot) => {
+                        slot.insert(Active {
+                            first: pending,
+                            rest: VecDeque::new(),
+                        });
+                    }
+                    Entry::Occupied(mut slot) => slot.get_mut().rest.push_back(pending),
+                }
                 if let Some(pairs) = provenance.as_deref_mut() {
                     let on = editor::EventRef {
                         id: event.id,
-                        bytes: event.offset..event.end_offset,
+                        bytes: offset..event.end_offset as usize,
                     };
                     pairs.push(editor::Pair {
                         on: on.clone(),
@@ -286,16 +324,20 @@ fn decode(bytes: &[u8], mut provenance: Option<&mut Vec<editor::Pair>>) -> Resul
                 });
             }
             Message::Release(key, velocity) => {
-                let queue = active
-                    .get_mut(&key)
-                    .ok_or_else(|| Error::at(event.offset, "note off without note on"))?;
-                let (index, _) = queue
-                    .pop_front()
-                    .ok_or_else(|| Error::at(event.offset, "note off without note on"))?;
+                let Entry::Occupied(mut slot) = active.entry(key) else {
+                    return Err(Error::at(offset, "note off without note on"));
+                };
+                let queue = slot.get_mut();
+                let index = queue.first.index as usize;
+                if let Some(next) = queue.rest.pop_front() {
+                    queue.first = next;
+                } else {
+                    slot.remove();
+                }
                 if let Some(pairs) = provenance.as_deref_mut() {
                     pairs[index].off = editor::EventRef {
                         id: event.id,
-                        bytes: event.offset..event.end_offset,
+                        bytes: offset..event.end_offset as usize,
                     };
                 }
                 notes[index].release_velocity = velocity;
@@ -303,14 +345,11 @@ fn decode(bytes: &[u8], mut provenance: Option<&mut Vec<editor::Pair>>) -> Resul
                 releases += 1;
                 notes[index].end_tick = event.tick;
                 notes[index].end_us = at;
-                if queue.is_empty() {
-                    active.remove(&key);
-                }
             }
         }
     }
-    if let Some(offset) = active.values().filter_map(|q| q.front().map(|v| v.1)).min() {
-        return Err(Error::at(offset, "unterminated note"));
+    if let Some(offset) = active.values().map(|q| q.first.offset).min() {
+        return Err(Error::at(offset as usize, "unterminated note"));
     }
     let duration_us = tempo_map
         .tick_to_us(input.end_tick)
@@ -325,4 +364,29 @@ fn decode(bytes: &[u8], mut provenance: Option<&mut Vec<editor::Pair>>) -> Resul
         notes,
         tempo_map,
     })
+}
+
+#[cfg(test)]
+mod decode_tests {
+    use super::*;
+
+    #[test]
+    fn bounded_import_records_and_shared_maps() {
+        assert!(size_of::<Event>() <= 32);
+        assert_eq!(size_of::<Pending>(), 8);
+        let mut map = TempoMap::new(480);
+        map.change(480, 1_000_000);
+        let signature = meter::Signature::read(&[4, 2, 24, 8]).unwrap();
+        map.change_meter(0, signature);
+        let mut view = map.clone();
+        assert!(Arc::ptr_eq(&map.segments, &view.segments));
+        assert!(Arc::ptr_eq(&map.meters, &view.meters));
+        view.change(480, 250_000);
+        let other = meter::Signature::read(&[3, 2, 24, 8]).unwrap();
+        view.change_meter(0, other);
+        assert_eq!(map.tick_to_frame(960, 48_000), Some(72_000));
+        assert_eq!(view.tick_to_frame(960, 48_000), Some(36_000));
+        assert_eq!(map.bar_beat(1440), Some((1, 4)));
+        assert_eq!(view.bar_beat(1440), Some((2, 1)));
+    }
 }

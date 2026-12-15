@@ -283,3 +283,61 @@ fn excessive_maps_and_unrepresentable_grids_are_bounded() {
     assert!(song.bar_boundaries(1).is_none());
     assert!(song.bar_at_frame(0, 1, 100).is_none());
 }
+
+#[test]
+fn max_notes_fifo_then_repeated_keys_keep_exact_release_order() {
+    // A long unison forces queue growth. The rest have no overlap.
+    let unison = MAX_NOTES / 2;
+    let mut track = [0, 0x90, 60, 91].repeat(unison);
+    for i in 0..unison {
+        track.extend([1, 0x80, 60, (i % 128) as u8]);
+    }
+    for _ in unison..MAX_NOTES {
+        track.extend([0, 0x90, 60, 92, 1, 60, 0]);
+    }
+    track.extend(END);
+    let song = parse(&single(&track)).unwrap();
+    assert_eq!(song.notes.len(), MAX_NOTES);
+    for (i, note) in song.notes.iter().enumerate() {
+        assert_eq!(note.release_order as usize, i);
+        assert_eq!(note.end_tick, i as u64 + 1);
+        if i < unison {
+            assert_eq!(note.start_tick, 0);
+            assert_eq!(note.release_velocity, (i % 128) as u8);
+        } else {
+            assert_eq!(note.start_tick, i as u64);
+            assert_eq!(note.release_velocity, 0);
+        }
+    }
+}
+
+#[test]
+fn missing_releases_report_the_earliest_remaining_source_offset() {
+    let track = [
+        0, 0x90, 70, 90, // first attack
+        1, 70, 91, // still open after the FIFO release
+        1, 40, 92, // lower pitch sorts first but appears later
+        1, 70, 0, 0, 0xff, 0x2f, 0,
+    ];
+    let err = parse(&single(&track)).unwrap_err();
+    assert_eq!(err.reason, "unterminated note");
+    assert_eq!(err.offset, 22 + 4);
+}
+
+#[test]
+fn cross_track_fifo_provenance_survives_running_status_and_equal_ticks() {
+    let attacks = [0, 0x90, 60, 77, 0, 60, 88, 0, 0xff, 0x2f, 0];
+    let releases = [1, 0x80, 60, 55, 0, 60, 66, 0, 0xff, 0x2f, 0];
+    let bytes = smf(1, 480, &[&attacks, &releases]);
+    let project = pianino_midi::Project::new(&bytes).unwrap();
+    assert_eq!(project.bytes(), bytes);
+    for (i, &id) in project.ids().iter().enumerate() {
+        let info = project.info(id).unwrap();
+        assert_eq!(info.release.track, 1);
+        assert_eq!(info.release.ordinal as usize, i);
+        let (on, off) = project.event_bytes(id).unwrap();
+        let span = if i == 0 { 0..4 } else { 4..7 };
+        assert_eq!(on, &attacks[span.clone()]);
+        assert_eq!(off, &releases[span]);
+    }
+}

@@ -313,8 +313,8 @@ fn read_track<'a, const COLLECT: bool>(
         if COLLECT {
             input.events.push(Event {
                 tick,
-                offset,
-                end_offset: c.offset,
+                offset: offset as u32,
+                end_offset: c.offset as u32,
                 id,
                 message,
             });
