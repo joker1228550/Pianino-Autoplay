@@ -1,0 +1,64 @@
+name: Pianino Dettato historical original-weight stage localization
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-dettato-historical-localization.yml'
+      - 'rust/baseline/tools/dettato_historical_localization.py'
+      - 'rust/baseline/tools/test_dettato_historical_localization.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  forensic-localization:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Verify stage-boundary, cross-OS proof and false-promotion oracles
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p 'test_dettato_historical_localization.py'
+      - name: Reuse completed Linux original-weight original MusicNet receipts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49569134020
+          name: dettato-historical-expanded-ubuntu-24.04-49569134020-1
+          path: ${{ runner.temp }}/linux
+      - name: Reuse completed Windows original-weight original MusicNet receipts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49569134020
+          name: dettato-historical-expanded-windows-2022-49569134020-1
+          path: ${{ runner.temp }}/windows
+      - name: Bind corrected cross-OS historical source and musical reviewer
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49575402346
+          name: dettato-historical-expanded-readback-49575402346-1
+          path: ${{ runner.temp }}/review
+      - name: Localize first observed neural and MIDI fingerprint mismatch without inference
+        run: |
+          python -B rust/baseline/tools/dettato_historical_localization.py \
+            --linux "$RUNNER_TEMP/linux" --windows "$RUNNER_TEMP/windows" \
+            --review "$RUNNER_TEMP/review/expanded-review.json" \
+            --output "$RUNNER_TEMP/historical-localization.json"
+      - name: Preserve aggregate diagnostic without changing default engine
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-historical-localization-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: ${{ runner.temp }}/historical-localization.json

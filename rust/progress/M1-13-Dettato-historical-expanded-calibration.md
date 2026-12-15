@@ -80,3 +80,19 @@ The 2382 failure is distinct from the 2628 one-tick/offset-MAE incompatibility: 
 The independent existing 2628 historical MIDI parity remains exact on both OS but fails strict Windows-native annotation offset-MAE nonregression (see prior conflict report); it is an *older commit* and cannot be silently counted as a same-commit three-recording experiment. `additional_strict_gate=false`, `full_three_recording_quality_accepted=false`, `full_T18_accepted=false`. No research arithmetic or tuning activation. New T18 ledger combines these measured failures and the previously green 27-case portable tuning/relative-cents controls, but never accepts T18 from a diagnostic pass.
 
 Exact full previous development [49572219947](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49572219947) **all four jobs SUCCESS**, including both Linux/Windows Debug/Release, strict Clippy, formatter and native numeric review. Subsequent code changes require their own exact CI result; stable/main remains untouched.
+
+## Exact fail-closed T18 convergence and localization next
+
+[Converged immutable evidence 49575978903](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49575978903) at `b8709335` completed **SUCCESS**: eight Python negative/admission tests, both pinned original-weight cases, corrected exact source proof, historical 2628 Windows contradiction, and original-recording tuning/relative-cent controls. A successful *diagnostic* ledger is explicitly **NOT** a successful T18 quality gate. Actual ledger flags: `additional_native_reproduced=true`, `additional_historical_midi_exact=false`, `additional_strict_gate=false`, `historical_three_recording_quality_gate=false`, `portable_tuning_27_cross_os_exact=true`, `full_T18_accepted=false`, `promoted=false`.
+
+**Exact 2382 Windows quality refusal is localized to GM program 42 (zero-based cello):**
+
+| Strict program-42 metric | Windows native | Historical-log candidate | Verdict |
+| --- | ---: | ---: | --- |
+| Onset F1 | 0.22707423580786026 | 0.22429906542056074 | Regression |
+| Offset F1 | 0.13973799126637554 | 0.1308411214953271 | Regression |
+| Offset MAE, ms | 85.46343537414961 | 91.90862977135276 | Regression |
+
+These actual original-weight metrics and the non-comparable native/candidate offset multiset on Windows are material failures; unchanged source/annotation, previous Linux parity and the separate complete 2416 parity cannot waive them. Historical 2628 still has its distinct one-tick Windows offset-MAE refusal. Full GM and independent holdout are not established.
+
+**Next independent forensic block:** reuse *the same successful expensive 49569134020 original-weight artifacts* and [cross-platform readback 49575402346](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49575402346) to compare per-segment hashed Transcriber, Evidence and GrouperInput stages, unrounded stitched event digests, and independent MIDI fingerprints for 2382/2416 on both OS. Report the **first observed divergence**, not a mathematical or learned-classifier root cause; no new model downloads, inference or Windows runner. Add negative tests for trace/projection source tamper and wrong prior review. Production default, historical gate and release unchanged. Full new forensic QA pending.
