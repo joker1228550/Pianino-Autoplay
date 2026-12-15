@@ -1,0 +1,105 @@
+"""Compare migrated data to a retained 3.18.7 store before and after new records."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "rust/scripts"))
+from check_performance_import import MAIN, BACKUP, CS, encoded, entry
+
+
+def check(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def decode(raw):
+    envelope = json.loads(raw)
+    data = envelope["Snapshot"]
+    check(envelope["Version"] == 1 and
+          hashlib.sha256(data.encode()).hexdigest() == envelope["Sha256"], "unsealed history")
+    return json.loads(data)
+
+
+def build(work):
+    src = CS.read_text(encoding="utf-8-sig")
+    # Keep validation, ranking, storage, recovery and duplicate detection unchanged.
+    src = (src[:src.index("internal sealed class PerformanceChartIdentity3187")] +
+           src[src.index("internal sealed class PerformanceHistoryEntry3187"):])
+    src = (src[:src.index("internal static PerformanceHistoryEntry3187 FromCompleted")] +
+           src[src.index("internal static void Validate(PerformanceHistoryEntry3187"):])
+    src += r"""
+namespace Tower_Unite_Instrument_Autoplayer.Core {
+    internal class Replay {
+        static void Main(string[] args) {
+            var store = new PerformanceHistoryStore3187(args[0]);
+            var input = new JavaScriptSerializer().Deserialize<PerformanceHistoryEntry3187[]>(
+                File.ReadAllText(args[1], Encoding.UTF8));
+            foreach (var e in input)
+                Console.Write(store.Append(e) ? "1" : "0");
+            var final = new PerformanceHistoryStore3187(args[0]).Load();
+            if (final.Recovered || final.Recent.Length != 500)
+                throw new InvalidDataException();
+        }
+    }
+}
+"""
+    path = work / "Replay.cs"
+    path.write_text(src, encoding="utf-8-sig")
+    exe = work / "Replay.exe"
+    compiler = Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+    subprocess.run([compiler, "/nologo", "/r:System.Web.Extensions.dll", "/out:"+str(exe), path],
+                   check=True, timeout=60)
+    return exe
+
+
+def test(root, work):
+    importer = root / "Студия B/pianino-profile.exe"
+    exe = build(work)
+    chart = "bf1273b3b560791202ee25a51e3c11481561467e6823311bc5b847c03d5fa3b3"
+    def score(n, points, hits, combo, wrong=0):
+        return dict(entry(n), Chart=chart, Level=2, Score=points, BestCombo=combo,
+                    Perfect=hits, Miss=2-hits, Wrong=wrong, UserNotes=3, ExpectedAttacks=2)
+
+    recent = [entry(i) for i in range(500, 0, -1)]
+    origin = work / "Рекорды"
+    origin.mkdir()
+    (origin / MAIN).write_bytes(encoded(recent, [entry(1)]))
+    events = [
+        score(501,100,1,1,1), score(502,100,1,1), score(503,100,2,1),
+        score(504,100,2,2), score(505,100,2,2), score(506,99,2,2),
+        score(507,101,1,1,1), score(507,300,2,2),
+    ]
+    feed = work / "events.json"
+    feed.write_text(json.dumps(events, ensure_ascii=False), encoding="utf-8")
+    decisions = subprocess.check_output([exe, origin, feed], timeout=60).decode("ascii")
+    check(decisions == "11110010", "wrong tie or duplicate behavior: "+decisions)
+    files = [origin / MAIN, origin / BACKUP]
+    main, backup = [p.read_bytes() for p in files]
+    for data, latest, winner in ((main,507,507), (backup,506,504)):
+        record = decode(data)
+        check([e["Id"] for e in record["Recent"]] ==
+              [f"{i:032x}" for i in range(latest,latest-500,-1)], "wrong recent order")
+        check(record["Records"] == [entry(1), events[winner-501]], "incorrect best score")
+    for tag, source, expected in [
+        ("valid",main,[main,backup]), ("fallback",main[:-1],[backup,backup]),
+    ]:
+        files[0].write_bytes(source)
+        dest = work / tag
+        subprocess.run([importer, "--import-performance", origin, dest], check=True,
+                       timeout=30, capture_output=True)
+        check([p.read_bytes() for p in files] == [source,backup], "original was changed")
+        check([(dest / p.name).read_bytes() for p in files] == expected, "migrated bytes differ")
+        feed.write_text("[]", encoding="ascii")
+        subprocess.run([exe, dest, feed], check=True, timeout=30)
+    print("PORTABLE_RECORDS_PASS .NET decisions", decisions,
+          "500 recent, two ordered records, old and new winners, backup and re-read")
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        test(Path(sys.argv[1]).resolve(), Path(tmp))

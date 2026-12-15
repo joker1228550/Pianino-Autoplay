@@ -5,10 +5,12 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
+import json
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "rust/baseline/tools"))
 from recognition_window import (
-    C, W, ENUM, Window, check, class_name, enum_windows, get_client,
+    C, W, ENUM, Window, api, check, class_name, enum_windows, get_client,
     get_dpi, is_visible, window_pid,
 )
 
@@ -55,6 +57,51 @@ class Studio(Window):
         point = ((rect.bottom - 49) << 16) | 235
         self.message(self.hwnd, 0x201, 1, point)
         self.message(self.hwnd, 0x202, 0, point)
+
+
+def review_cycles(app):
+    # The subprocess handle stays owned by Popen through these samples.
+    system = C.WinDLL("kernel32", use_last_error=True)
+    handles = api("GetProcessHandleCount", W.BOOL, W.HANDLE, C.POINTER(W.DWORD), dll=system)
+    gui = api("GetGuiResources", W.DWORD, W.HANDLE, W.DWORD)
+    memory = api("K32GetProcessMemoryInfo", W.BOOL, W.HANDLE, C.c_void_p, W.DWORD, dll=system)
+
+    class ProcessMemory(C.Structure):
+        _fields_ = [("cb", W.DWORD), ("faults", W.DWORD), ("counters", C.c_size_t * 9)]
+
+    def sample():
+        h = int(app.process._handle)
+        data = ProcessMemory()
+        data.cb = C.sizeof(data)
+        n = W.DWORD()
+        check(app.process.poll() is None and handles(h, C.byref(n))
+              and memory(h, C.byref(data), data.cb), "cannot sample owned process")
+        result = [n.value, gui(h, 0), gui(h, 1), data.counters[-1]]
+        check(all(result), "incomplete UI counters")
+        return result
+
+    def toggle(symbol, page):
+        start = time.perf_counter_ns()
+        app.tap(symbol)
+        check(app.metric(12) == page, "review transition")
+        return round((time.perf_counter_ns() - start) / 1e6, 4)
+
+    check(app.phase() == "Finished" and app.metric(12) == 0, "idle review precondition")
+    stats = [sample()]
+    opening, closing = [], []
+    score = [app.metric(k) for k in (1, 2, 3, 7, 20)]
+    for _ in range(50):
+        opening.append(toggle(0x42, 1))
+        closing.append(toggle(27, 0))
+        check([app.metric(k) for k in (1, 2, 3, 7, 20)] == score, "review modified take")
+        stats.append(sample())
+    for i, tolerance in enumerate((8, 4, 4)):
+        check(stats[-1][i] <= stats[0][i] + tolerance, "review resource growth")
+    check(not all(x[-1] < y[-1] for x, y in zip(stats, stats[1:])), "monotonic private growth")
+    report = dict(samples=stats, counters=["handles","GDI","USER","private_bytes"])
+    for name, values in (("open", opening), ("close", closing)):
+        report[name] = dict(ms=values, p95=sorted(values)[47], p99=max(values))
+    print("PORTABLE_REVIEW_CYCLES", json.dumps(report, separators=(",", ":")))
 
 
 def exercise(root):
@@ -153,6 +200,7 @@ def exercise(root):
         app.export()
         app.wait(lambda: any(previous.glob("practice-*.csv")), "bounded CSV")
         app.tap(27)
+        review_cycles(app)
     exported, = previous.glob("practice-*.csv")
     with exported.open(encoding="utf-8-sig", newline="") as f:
         limited = list(csv.DictReader(f, delimiter=";"))
@@ -161,6 +209,64 @@ def exercise(root):
     check((previous / "practice.bak").read_bytes() == initial and limited[0]["Статус"] == "Завершено"
           and int(limited[0]["ID"][3:], 16) > 500, "wrong snapshot or appended row")
     print("PORTABLE_HISTORY_LIMIT_PASS 500 synthetic seeds, 1 real append, preserved backup")
+    clear_history(exe, full, previous, exported)
+
+
+def clear_history(exe, root, series, exported):
+    primary, backup = series / "practice.pnh", series / "practice.bak"
+    current, prior = primary.read_bytes(), backup.read_bytes()
+    record = series / "neon-performance-results3187.json"
+    record.write_bytes(b"unrelated-fixed-record")
+    kept = {p: p.read_bytes() for p in (record, exported, root / "Повтор.mid")}
+
+    def choose(app):
+        app.wait(app.locate, "history restart")
+        app.message(app.hwnd, 7)
+        app.tap(0x42)
+        app.wait(lambda: app.metric(12) == 2, "practice panel")
+        app.tap(9)
+        app.tap(9)
+        app.tap(13)
+        app.wait(lambda: app.metric(28) == 1, "request clear")
+
+    with Studio(exe, root, 100) as app:
+        choose(app)
+        app.tap(13)  # Default is Cancel.
+        check(app.metric(28) == 0 and app.metric(12) == 2, "default must cancel")
+        app.tap(27)
+    check(primary.read_bytes() == current and backup.read_bytes() == prior, "cancel wrote data")
+    with Studio(exe, root, 100) as app:
+        choose(app)
+        backup.write_bytes(current)
+        app.tap(9)
+        app.tap(13)
+        app.tap(27)
+    check(primary.read_bytes() == backup.read_bytes() == current, "stale approval cleared data")
+    backup.write_bytes(prior)
+    with Studio(exe, root, 100) as app:
+        choose(app)
+        rect = W.RECT()
+        check(get_client(app.hwnd, C.byref(rect)) and get_dpi(app.hwnd) == 96, "clear DPI")
+        point = ((rect.bottom - 49) << 16) | (rect.right - 112)
+        app.message(app.hwnd, 0x201, 1, point)
+        app.message(app.hwnd, 0x202, 0, point)
+        app.tap(27)
+    empty = b"PNLEARN1" + hashlib.sha256(b"PNLEARN1").digest()
+    check(primary.read_bytes() == backup.read_bytes() == empty, "incomplete clear")
+    with Studio(exe, root, 100) as app:
+        app.wait(app.locate, "restart after clear")
+        app.message(app.hwnd, 7)
+        app.tap(0x71)
+        app.wait(lambda: app.phase() == "Finished", "post-clear attempt")
+        app.export()
+        app.wait(lambda: len(list(series.glob("practice-*.csv"))) == 2, "post-clear CSV")
+        app.tap(27)
+    fresh, = [p for p in series.glob("practice-*.csv") if p != exported]
+    with fresh.open(encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f, delimiter=";"))
+    check(len(rows) == 1 and backup.read_bytes() == empty, "cleared items returned")
+    check(all(p.read_bytes() == data for p, data in kept.items()), "unrelated data altered")
+    print("PORTABLE_CLEAR_PASS cancel, stale backup, click, 500 removed, restart with 1 attempt")
 
 
 if __name__ == "__main__":

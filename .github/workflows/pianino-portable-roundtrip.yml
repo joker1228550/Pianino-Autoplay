@@ -9,6 +9,7 @@ on:
       - 'Release3187/portable_recovery.py'
       - 'Release3187/portable_smoke.ps1'
       - '.github/scripts/portable_practice.py'
+      - '.github/scripts/portable_records.py'
       - '.github/scripts/portable_restart.py'
       - '.github/scripts/portable_trial.py'
       - '.github/scripts/portable_delivery.py'
@@ -54,16 +55,16 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
-          run-id: 49662281284
-          name: windows-piano-proof-49662281284-1
+          run-id: 49671252433
+          name: windows-piano-proof-49671252433-1
           path: ${{ runner.temp }}/slots/candidate
       - name: Verify both detached internal test signatures and reject tampering
         shell: pwsh
-        run: ./.github/scripts/portable_signatures.ps1 "$env:RUNNER_TEMP/slots" 1f64001a41fb775c9bddbee19bc92623e16e39fa ee7952d682096159c06decadf912d647354ac32d
+        run: ./.github/scripts/portable_signatures.ps1 "$env:RUNNER_TEMP/slots" 1f64001a41fb775c9bddbee19bc92623e16e39fa 6bdc7b071ad7a2c87f7f2c2baa17d36c6eca37f8
       - name: Verify both exact package digests and refusal cases
         shell: pwsh
         run: |
-          python -B Release3187/portable_check.py "$env:RUNNER_TEMP/slots" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa 3286a60def53975b3bdbdd7dd289e3aaa515f53db32f03abfac0acb7f4554b2b ee7952d682096159c06decadf912d647354ac32d
+          python -B Release3187/portable_check.py "$env:RUNNER_TEMP/slots" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa fd90ec5411ffaf75af0bb72ba2e7dcf4199a939b42f6356065bbd860aaeb03eb 6bdc7b071ad7a2c87f7f2c2baa17d36c6eca37f8
       - name: Restore three damaged indexes with the packaged worker and refuse stale plans
         shell: pwsh
         run: python -B Release3187/portable_recovery.py "$env:RUNNER_TEMP/slots"
@@ -77,7 +78,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Trial tests failed' }
           rustc --edition=2024 -Dwarnings $src -o "$env:RUNNER_TEMP/trial.exe"
           if ($LASTEXITCODE -ne 0) { throw 'Cannot build trial probe' }
-          python -B .github/scripts/portable_trial.py "$env:RUNNER_TEMP/slots" "$env:RUNNER_TEMP/trial.exe" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa 3286a60def53975b3bdbdd7dd289e3aaa515f53db32f03abfac0acb7f4554b2b ee7952d682096159c06decadf912d647354ac32d
+          python -B .github/scripts/portable_trial.py "$env:RUNNER_TEMP/slots" "$env:RUNNER_TEMP/trial.exe" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa fd90ec5411ffaf75af0bb72ba2e7dcf4199a939b42f6356065bbd860aaeb03eb 6bdc7b071ad7a2c87f7f2c2baa17d36c6eca37f8
           if ($LASTEXITCODE -ne 0) { throw 'Early-exit and fallback check failed' }
           rustfmt --edition 2024 --check $src
       - name: Verify insufficient disk space and cache cleanup on a temporary 128 MiB virtual volume
@@ -91,7 +92,10 @@ jobs:
       - name: Exercise clean starts, demo and persistent custom shortcuts across both directories
         shell: pwsh
         run: ./Release3187/portable_smoke.ps1 -Root "$env:RUNNER_TEMP/slots"
-      - name: Reopen four speeds, verify interrupted practice, CSV and persistent identities
+      - name: Read fixed record ties, replayed IDs and fallback snapshots with the 3.18.7 store
+        shell: pwsh
+        run: python -B .github/scripts/portable_records.py "$env:RUNNER_TEMP/slots"
+      - name: Reopen four speeds, verify interrupted practice, CSV, review and clear history
         shell: pwsh
         run: python -B .github/scripts/portable_practice.py "$env:RUNNER_TEMP/slots"
       - name: Reuse the 100 starts of the previous Windows program
@@ -121,7 +125,7 @@ jobs:
           $src = Join-Path "$env:RUNNER_TEMP/slots/candidate" $file
           Copy-Item -LiteralPath $src -Destination $out.FullName
           $hash = (Get-FileHash -LiteralPath (Join-Path $out.FullName $file)).Hash.ToLowerInvariant()
-          if ($hash -ne '3286a60def53975b3bdbdd7dd289e3aaa515f53db32f03abfac0acb7f4554b2b') { throw 'Package changed' }
+          if ($hash -ne 'fd90ec5411ffaf75af0bb72ba2e7dcf4199a939b42f6356065bbd860aaeb03eb') { throw 'Package changed' }
           Set-Content -LiteralPath (Join-Path $out.FullName "$file.sha256") -Value "$hash  $file" -Encoding ascii
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -147,4 +151,4 @@ jobs:
           name: Pianino-3.18.7-internal-portable-${{ github.run_id }}
           path: downloaded
       - name: Inspect the downloaded ZIP and detached checksum without running either binary
-        run: python -B .github/scripts/portable_delivery.py downloaded 3286a60def53975b3bdbdd7dd289e3aaa515f53db32f03abfac0acb7f4554b2b ee7952d682096159c06decadf912d647354ac32d --test
+        run: python -B .github/scripts/portable_delivery.py downloaded fd90ec5411ffaf75af0bb72ba2e7dcf4199a939b42f6356065bbd860aaeb03eb 6bdc7b071ad7a2c87f7f2c2baa17d36c6eca37f8 --test
