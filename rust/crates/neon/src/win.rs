@@ -320,6 +320,7 @@ fn open() -> Result<App, String> {
     } else {
         100
     };
+    let fixed = part.is_some() && args.next_if(|a| a == "--fixed").is_some();
     let quiet = part.is_some() && args.peek().is_some_and(|a| a == "--quiet");
     if quiet {
         args.next();
@@ -363,6 +364,10 @@ fn open() -> Result<App, String> {
         .map(|name| Training::new(&song, &chart, duration, name, speed, !quiet))
         .transpose()?;
     if let Some(t) = &mut practice {
+        if fixed {
+            t.session.restart_fixed(speed)?;
+            t.layout = keyboard;
+        }
         t.attach_history(&title, ci, book.project.bytes());
     }
     let mask = practice.as_ref().map(|p| p.session.assigned().to_vec());
@@ -714,6 +719,11 @@ fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
         return true;
     };
     let result = match setup {
+        Setup::Play if t.session.fixed_song() => {
+            t.layout = app.keyboard;
+            t.session.restart_fixed(t.session.speed())
+        }
+        Setup::Speed(speed) if t.session.fixed_song() => t.session.restart_fixed(speed),
         Setup::Play => t.session.restart(t.session.speed()),
         Setup::Speed(speed) => t.session.restart(speed),
         Setup::Accept => t.session.accept_offer(),

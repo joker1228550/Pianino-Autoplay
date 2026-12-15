@@ -2,173 +2,28 @@
 //! Snapshot is a JSON *string*. Verify its decoded UTF-8 bytes before
 //! parsing either list. Never rebuild scores or combine different revisions.
 use super::{
-    JsonReader, State, checked_path,
+    State, checked_path,
     destination::{Directory, Files},
     hex, probe, sha256, state, verify,
 };
-use std::{collections::HashSet, ffi::OsString, fs, path::Path};
+use std::{ffi::OsString, fs, path::Path};
 
 const MAIN: &str = "neon-performance-results3187.json";
 const BACKUP: &str = "neon-performance-results3187.json.bak";
-const LIMIT: u64 = 8 << 20;
-const INVALID: &str = "Недопустимая запись истории исполнения.";
 const SOURCE: &str = "Нет исправной истории исполнения. Источник сохранён.";
 const TARGET: &str = "Укажите новую папку вне исходного каталога.";
 const WRITE: &str = "Не удалось записать проверенную историю исполнения.";
 
-// DateTime.ToUniversalTime().ToString("o", InvariantCulture)
-fn utc(s: &str) -> bool {
-    let pattern = b"0000-00-00T00:00:00.0000000Z";
-    if s.len() != pattern.len() {
-        return false;
-    }
-    for (b, &token) in s.bytes().zip(pattern) {
-        if b != token && (token != b'0' || !b.is_ascii_digit()) {
-            return false;
-        }
-    }
-    let number = |part: &str| part.parse::<u32>().unwrap_or_default();
-    let year = number(&s[..4]);
-    let leap = year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400));
-    let days = match number(&s[5..7]) {
-        2 if leap => 29,
-        2 => 28,
-        4 | 6 | 9 | 11 => 30,
-        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
-        _ => return false,
-    };
-    year != 0
-        && (1..=days).contains(&number(&s[8..10]))
-        && number(&s[11..13]) < 24
-        && number(&s[14..16]) < 60
-        && number(&s[17..19]) < 60
-}
-
-const FIELDS: &[&str] = &[
-    "Id",
-    "Chart",
-    "Song",
-    "CompletedUtc",
-    "Level",
-    "Score",
-    "BestCombo",
-    "Perfect",
-    "Great",
-    "Good",
-    "Miss",
-    "Wrong",
-    "UserNotes",
-    "ProgramNotes",
-    "ExpectedAttacks",
-];
-
-fn counter(r: &mut JsonReader<'_>) -> Result<u64, &'static str> {
-    let value = r.number()?.parse::<i32>().map_err(|_| INVALID)?;
-    u64::try_from(value).map_err(|_| INVALID)
-}
-
-fn entry(r: &mut JsonReader<'_>) -> Result<(String, String), &'static str> {
-    let mut id = String::new();
-    let mut chart = String::new();
-    let (mut user, mut program, mut attacks) = (0, 0, 0);
-    let (mut perfect, mut great, mut good, mut miss) = (0, 0, 0, 0);
-    let (mut score, mut combo) = (0, 0);
-    r.object(FIELDS, |r, key| {
-        match key {
-            "Id" => id = r.string()?.into_owned(),
-            "Chart" => chart = r.string()?.into_owned(),
-            "Song" => {
-                let song = r.string()?;
-                if song.trim().is_empty() || song.encode_utf16().count() > 1024 {
-                    return Err(INVALID);
-                }
-            }
-            "CompletedUtc" if utc(&r.string()?) => {}
-            "Level" if counter(r)? <= 4 => {}
-            "Score" => score = r.number()?.parse::<u64>().map_err(|_| INVALID)?,
-            "BestCombo" => combo = counter(r)?,
-            "Perfect" => perfect = counter(r)?,
-            "Great" => great = counter(r)?,
-            "Good" => good = counter(r)?,
-            "Miss" => miss = counter(r)?,
-            "Wrong" => {
-                counter(r)?;
-            }
-            "UserNotes" => user = counter(r)?,
-            "ProgramNotes" => program = counter(r)?,
-            "ExpectedAttacks" => attacks = counter(r)?,
-            _ => return Err(INVALID),
-        }
-        Ok(())
-    })?;
-    let hits = perfect + great + good;
-    if id.len() != 32
-        || !id.bytes().all(|b| b.is_ascii_hexdigit())
-        || chart.len() != 64
-        || !chart
-            .bytes()
-            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
-        || program == 0
-        || user + program > 2_000_000
-        || attacks == 0
-        || attacks > user
-        || hits + miss != attacks
-        || combo > hits
-        || score > 400 * perfect + 300 * great + 200 * good
-    {
-        return Err(INVALID);
-    }
-    Ok((id, chart))
-}
-
-fn snapshot(s: &str) -> Result<(usize, usize), &'static str> {
-    let mut r = JsonReader::new(s);
-    let mut recent = HashSet::new();
-    let mut records = HashSet::new();
-    r.object(&["Recent", "Records"], |r, key| {
-        let (list, limit) = match key {
-            "Recent" => (&mut recent, 500),
-            "Records" => (&mut records, 4096),
-            _ => return Err(INVALID),
-        };
-        r.array(|r| {
-            if list.len() >= limit {
-                return Err(INVALID);
-            }
-            let (id, chart) = entry(r)?;
-            if !list.insert(if key == "Recent" { id } else { chart }) {
-                return Err(INVALID);
-            }
-            Ok(())
-        })
-    })?;
-    r.finish()?;
-    Ok((recent.len(), records.len()))
-}
+#[allow(dead_code)]
+#[path = "../../session/record_format.rs"]
+mod format;
+#[cfg(test)]
+use format::snapshot;
+use format::LIMIT;
 
 fn validate(bytes: &[u8]) -> Result<(usize, usize), &'static str> {
-    if bytes.len() as u64 > LIMIT {
-        return Err(INVALID);
-    }
-    let text = std::str::from_utf8(bytes).map_err(|_| INVALID)?;
-    let mut r = JsonReader::new(text.strip_prefix('\u{feff}').unwrap_or(text));
-    let mut data = None;
-    let mut digest = None;
-    r.object(&["Version", "Snapshot", "Sha256"], |r, key| {
-        match key {
-            "Version" if r.number()? == "1" => {}
-            "Snapshot" => data = Some(r.string()?),
-            "Sha256" => digest = Some(r.string()?),
-            _ => return Err(INVALID),
-        }
-        Ok(())
-    })?;
-    r.finish()?;
-    let data = data.ok_or(INVALID)?;
-    if digest.ok_or(INVALID)? != hex(&sha256(data.as_bytes())) {
-        return Err(INVALID);
-    }
-    snapshot(&data)
+    let data = format::decode(bytes)?;
+    Ok((data.recent.len(), data.records.len()))
 }
 
 struct Version {

@@ -1,5 +1,5 @@
 //! One window, one local series. The keyboard and the HUD share the audio
-//! cursor. Only fresh note-on events reach the scorer. No ranking writes.
+//! cursor. Only fresh note-on events reach the scorer. Only complete fixed songs can rank.
 use crate::{
     desk::{Desk, Page},
     keys::{self, Held},
@@ -15,6 +15,7 @@ use pianino_preview::{
 
 pub struct Training {
     pub session: Session,
+    pub layout: keys::Mapping,
     pub held: Held,
     pub focused: bool,
     pub hints: bool,
@@ -54,6 +55,7 @@ impl Training {
         session.set_hints(hints);
         Ok(Self {
             session,
+            layout: keys::Mapping::Studio,
             held: Held::default(),
             focused: false,
             hints,
@@ -335,6 +337,9 @@ impl Training {
                     score.points
                 )
             }
+            Phase::Finished if s.fixed_song() => {
+                format!("Фикс. · {level} · {speed}%   /   {hits} из {total}   /   {} очк.", score.points)
+            }
             Phase::Finished => {
                 if self.hints {
                     if let Some(fact) = s.message() {
@@ -353,7 +358,8 @@ impl Training {
                 } else {
                     ""
                 };
-                format!("{level}   /   {speed}%   /   Первая клавиша  {cue}{extra}")
+                let mode = if s.fixed_song() { "Фикс. · " } else { "" };
+                format!("{mode}{level}   /   {speed}%   /   Первая клавиша  {cue}{extra}")
             }
         }
     }
@@ -373,7 +379,53 @@ impl Training {
         }
     }
 
+    fn ranked(&self) -> Result<crate::session::attempts::ResultRow, &'static str> {
+        let s = &self.session;
+        let layout = self.layout.preparation();
+        let low = match self.layout {
+            keys::Mapping::Studio => 48,
+            keys::Mapping::Virtual => 36,
+        };
+        let mut notes = Vec::with_capacity(self.original.len());
+        for (i, &(start, end)) in self.original.iter().enumerate() {
+            let pitch = self.song.notes[i].pitch;
+            let key = layout[usize::from(pitch)];
+            let human = s.assigned()[i];
+            if human && key.is_none() {
+                return Err("Нет клавиши для партии");
+            }
+            let start_ms = s.chart_ms(start);
+            notes.push(pianino_assist::fixed::Assignment {
+                id: i as i64,
+                pitch: i32::from(pitch),
+                key: key.map_or(0, |k| i32::from(k.code)),
+                modifier: if key.is_some_and(|k| k.shift) { 16 } else { 0 },
+                key_position: key.map_or(-1, |_| i32::from(pitch) - low),
+                start_ms,
+                duration_ms: s.chart_ms(end) - start_ms,
+                owner: i32::from(!human),
+                auto_supported: true,
+            });
+        }
+        Ok(crate::session::attempts::ResultRow {
+            notes,
+            level: s.ceiling() as i32,
+            offset: s.applied_offset_us().ok_or("Нет времени исполнения")? as f64 / 1000.0,
+            song: self.title.clone(),
+            score: s.score(),
+        })
+    }
+
     fn record_attempt(&mut self, complete: bool) {
+        if self.session.fixed_song() {
+            if complete {
+                let result = self.ranked().and_then(|row| {
+                    self.journal.as_mut().ok_or("Нет папки истории")?.fixed(row)
+                });
+                self.history_status = Some(result.err().unwrap_or("Сохраняем результат…"));
+            }
+            return;
+        }
         let Some(log) = &mut self.journal else {
             return;
         };
@@ -480,6 +532,13 @@ impl Training {
         };
         let (pending, outcome) = log.poll();
         match outcome {
+            Some(Ok(Update::Ranked(improved))) => {
+                self.history_status = Some(if improved {
+                    "Личный рекорд"
+                } else {
+                    "Результат сохранён"
+                });
+            }
             Some(Ok(Update::Exported)) => self.history_status = Some("CSV в папке Practice"),
             Some(Ok(Update::Confirm(token))) if self.clear_requested => {
                 self.clear_requested = false;

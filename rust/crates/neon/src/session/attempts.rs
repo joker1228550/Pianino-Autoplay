@@ -10,6 +10,12 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+#[path = "record_format.rs"]
+mod format;
+#[path = "records.rs"]
+mod records;
+pub(crate) use records::ResultRow;
+
 const MAGIC: &[u8; 8] = b"PNLEARN1";
 const LIMIT: usize = 500;
 const MAX: usize = 8 << 20;
@@ -122,6 +128,11 @@ fn write(file: &mut File, bytes: &[u8]) -> Result<(), &'static str> {
 
 #[cfg(windows)]
 fn lease(dir: &Path) -> Result<File, &'static str> {
+    lease_path(&dir.join("practice.lock"))
+}
+
+#[cfg(windows)]
+fn lease_path(path: &Path) -> Result<File, &'static str> {
     use std::os::windows::fs::OpenOptionsExt;
     fs::OpenOptions::new()
         .write(true)
@@ -129,7 +140,7 @@ fn lease(dir: &Path) -> Result<File, &'static str> {
         .truncate(false)
         .share_mode(0)
         .custom_flags(0x00200000)
-        .open(dir.join("practice.lock"))
+        .open(path)
         .map_err(|_| BUSY)
 }
 
@@ -295,12 +306,14 @@ fn clear(dir: &Path, confirmed: Preview) -> Result<(), &'static str> {
 #[derive(PartialEq, Eq)]
 pub(crate) enum Update {
     Saved,
+    Ranked(bool),
     Exported,
     Confirm(Preview),
     Cleared,
 }
 
 enum Job {
+    Fixed(ResultRow, u128),
     Append(Row, Vec<u8>),
     Export,
     Preview,
@@ -331,6 +344,7 @@ impl Journal {
                             row.fields.insert(7, hex(&sha256(&plan)));
                             save(&dir, row).map(|()| Update::Saved)
                         }
+                        Job::Fixed(result, now) => records::save(&dir, result, now),
                         Job::Export => export(&dir).map(|()| Update::Exported),
                         Job::Preview => preview(&dir).map(Update::Confirm),
                         Job::Clear(token) => clear(&dir, token).map(|()| Update::Cleared),
@@ -352,6 +366,12 @@ impl Journal {
         self.tx.try_send(job).map_err(|_| BUSY)?;
         self.pending += 1;
         Ok(())
+    }
+
+    pub fn fixed(&mut self, result: ResultRow) -> Result<(), &'static str> {
+        let now = clock().max(self.last_id + 1);
+        self.last_id = now;
+        self.queue(Job::Fixed(result, now))
     }
 
     pub fn append(&mut self, mut fields: Vec<String>, plan: Vec<u8>) -> Result<(), &'static str> {

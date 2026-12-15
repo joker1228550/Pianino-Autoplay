@@ -433,3 +433,30 @@ fn t28_identity_breaks_comparison_and_training_speed_does_not_scale_offset() {
     }
     assert_eq!(clip.score().points, 300);
 }
+
+#[test]
+fn fixed_song_keeps_all_owners_after_misses_and_rejects_early_finish() {
+    let song = phrases(5);
+    for speed in [50, 70, 85, 100] {
+        let mut t = Session::new(&song, "easy", speed).unwrap();
+        let initial = t.assigned().to_vec();
+        assert!(!t.fixed_song());
+        t.restart_fixed(speed).unwrap();
+        assert!(t.fixed_song());
+        t.advance(0, 0).unwrap();
+        assert!(t.finish().is_err());
+        for ms in (0..96000).step_by(1000) {
+            assert!(!t.advance(at(ms), 0).unwrap());
+            assert_eq!(t.assigned(), initial);
+        }
+        t.set_paused(true);
+        assert!(t.finish().is_err());
+        t.set_paused(false);
+        t.finish().unwrap();
+        assert_eq!(t.score().results.miss as usize, t.total());
+        assert_eq!(t.level(), Level::Easy);
+        assert!(t.offer().is_none());
+        t.restart(speed).unwrap();
+        assert!(!t.fixed_song());
+    }
+}

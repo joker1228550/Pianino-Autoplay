@@ -331,6 +331,36 @@ impl Session {
         Ok(())
     }
 
+    /// Commit the initial level for the entire song. No adaptive decisions,
+    /// phrase boundaries or exercise clips participate in this score.
+    pub fn restart_fixed(&mut self, speed: u8) -> Result<(), &'static str> {
+        let mut take = Take::new(&self.source, self.ceiling(), speed)?;
+        let plan = take.plan.take().ok_or(INVALID)?;
+        let targets = plan
+            .notes()
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| plan.owners()[*i] == Owner::Human)
+            .map(|(i, n)| Attack {
+                id: n.id,
+                pitch: n.pitch,
+                time_ms: millis(scaled_frame(self.source.frames[i], speed)),
+            })
+            .collect();
+        take.section.rhythm = Rhythm::new(targets, 0.0).map_err(|_| INVALID)?;
+        self.take = take;
+        Ok(())
+    }
+
+    /// Map an original note boundary to the same clock as Rhythm.
+    pub fn chart_ms(&self, frame: u64) -> f64 {
+        millis(scaled_frame(frame, self.speed()))
+    }
+
+    pub fn fixed_song(&self) -> bool {
+        self.take.plan.is_none() && self.source.fixed.is_none()
+    }
+
     pub fn accept_offer(&mut self) -> Result<(), &'static str> {
         let next = self.offer().ok_or("Нет предложения сменить уровень")?;
         self.take = Take::new(&self.source, next, self.speed())?;
@@ -469,6 +499,18 @@ impl Session {
                 return Err(INVALID);
             }
             t.expire(&self.source, true)?;
+            t.closed = true;
+            return Ok(());
+        }
+        if t.plan.is_none() {
+            let last = self.source.ends.iter().copied().max().ok_or(INVALID)?;
+            if t.paused || t.timing.is_none() || t.frame < scaled_frame(last, t.speed) {
+                return Err(INVALID);
+            }
+            t.expire(&self.source, true)?;
+            if t.score.results.expected() != t.total as u64 {
+                return Err(INVALID);
+            }
             t.closed = true;
             return Ok(());
         }
