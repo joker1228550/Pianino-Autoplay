@@ -53,11 +53,22 @@ fn compact_sorted(labels: &mut [usize]) -> usize {
     keys.len()
 }
 
-/// Exact parallel distance preparation is an opt-in performance study.
+/// Enable the replicated large-matrix optimization by default.
 /// Average-linkage merges and tie resolution always remain serial.
+/// Small matrices avoid thread creation; the old serial path is selectable.
 pub(super) fn parallel_distances() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_CLUSTER_PARALLEL").as_deref() == Ok("1"))
+    *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_CLUSTER_PARALLEL").as_deref() != Ok("0"))
+}
+
+const PARALLEL_MIN_ROWS: usize = 512;
+
+fn distance_workers(n: usize, enabled: bool, cap: usize) -> usize {
+    if enabled && n >= PARALLEL_MIN_ROWS {
+        cap.clamp(1, 4)
+    } else {
+        1
+    }
 }
 
 struct Distances {
@@ -154,11 +165,7 @@ pub(super) fn linkage(
     distance: impl Fn(usize, usize) -> f64 + Sync,
 ) -> Result<Vec<usize>, String> {
     let n = weights.len();
-    let workers = if parallel_distances() {
-        parallel::workers(n, n.saturating_mul(n).saturating_mul(64))
-    } else {
-        1
-    };
+    let workers = distance_workers(n, parallel_distances(), parallel::worker_cap());
     linkage_mode(weights, tau, stop, workers, distance)
 }
 
@@ -438,6 +445,20 @@ mod tests {
         let count = compact_sorted(&mut expected);
         assert_eq!(compact(&mut sparse), count);
         assert_eq!(sparse, expected);
+    }
+
+    #[test]
+    fn cluster_dispatch_uses_measured_sizes_and_bounded_workers() {
+        for n in [0, 1, 127, 511] {
+            assert_eq!(distance_workers(n, true, 4), 1);
+        }
+        for n in [512, 1024, 2048, 4096] {
+            for cap in 1..=4 {
+                assert_eq!(distance_workers(n, true, cap), cap);
+                assert_eq!(distance_workers(n, false, cap), 1);
+            }
+        }
+        assert_eq!(distance_workers(512, true, 99), 4);
     }
 
     #[test]

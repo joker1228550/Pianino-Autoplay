@@ -705,6 +705,45 @@ def compare(reference, predicted, program=False):
                 velocity_mae=sum(abs(a["velocity"]-b["velocity"]) for a,b in pairs)/tp if tp else None)
 
 
+def annotation_comparison(case, predicted, program=False):
+    result = compare(case["truth"],predicted,program)
+    if case.get("velocity_truth")=="not-annotated":
+        result["velocity_mae"] = None
+    return result
+
+
+def source_instrument_quality(case, native, upstream):
+    """Independent GM accuracy and partition coverage, not upstream parity.
+
+    Same-program physical sources cannot be distinguished by this metric.
+    Ordered onset matching is reported separately from strict unique pairs.
+    """
+    truth = case["truth"]
+    pitched_truth = [n for n in truth if not n["drum"]]
+    def report(notes):
+        pitched = [n for n in notes if not n["drum"]]
+        programs = sorted({n["program"] for n in pitched_truth+pitched})
+        per_program = []
+        for program in programs:
+            group = [n for n in pitched_truth if n["program"]==program]
+            found = [n for n in pitched if n["program"]==program]
+            metrics = annotation_comparison(dict(case,truth=group),found,True)
+            per_program.append(dict(program=program,**metrics))
+        confusion = Counter((pitched_truth[i]["program"],pitched[j]["program"])
+                            for i,j in match_notes(pitched_truth,pitched))
+        partition = program_partition_metrics(pitched_truth,pitched,pitched)
+        return dict(program_metrics=annotation_comparison(case,notes,True),
+                    pitched_by_program=per_program,
+                    ordered_onset_confusion=[dict(truth=a,predicted=b,count=n)
+                                             for (a,b),n in sorted(confusion.items())],
+                    unique_partition=partition,
+                    unique_truth_coverage=partition["unique_matches"]/len(pitched_truth)
+                        if pitched_truth else None)
+    return dict(velocity_truth=case.get("velocity_truth","annotation"),
+                native=report(native),upstream=report(upstream),
+                physical_same_program_identity_verified=False,real_recordings_accepted=False)
+
+
 def truth_attribution(truth, upstream, native):
     """Distinguish shared model errors from native-only differences.
 
@@ -2035,12 +2074,12 @@ def compare_profile_stream(work, host, case, env, midi, nr, stdout, diagnostics)
 
 
 def compare_cluster_distance(work, host, case, env, midi, nr, stdout, diagnostics):
-    require(diagnostics["cluster_parallel"] is False, "Missing serial cluster baseline")
-    serial, current, first = exact_variant(
-        work,host,case,env,midi,nr,stdout,diagnostics,"cluster-serial",{})
-    parallel, other, second = exact_variant(
-        work,host,case,env,midi,nr,stdout,diagnostics,"cluster-parallel",
-        dict(PIANINO_DETTATO_CLUSTER_PARALLEL="1"))
+    require(diagnostics["cluster_parallel"] is True, "Missing bounded cluster default")
+    parallel, other, first = exact_variant(
+        work,host,case,env,midi,nr,stdout,diagnostics,"cluster-parallel",{})
+    serial, current, second = exact_variant(
+        work,host,case,env,midi,nr,stdout,diagnostics,"cluster-serial",
+        dict(PIANINO_DETTATO_CLUSTER_PARALLEL="0"))
     require(current["cluster_parallel"] is False and other["cluster_parallel"] is True,
             "Cluster switch not exercised")
     a,b = (d["layer_profiles"]["grouper_distance_fill"] for d in (current,other))
@@ -2060,7 +2099,8 @@ def compare_cluster_distance(work, host, case, env, midi, nr, stdout, diagnostic
     return dict(exact=first and second,serial=serial,parallel=parallel,
                 serial_diagnostics=current,parallel_diagnostics=other,
                 serial_fill=a,parallel_fill=b,short_inputs_not_parallel_speed_proof=True,
-                production_default_changed=False,replication_required=True)
+                parallel_min_rows=512,production_default_changed=True,
+                promotion_scope="matrix-preparation-only",replication_required=True)
 
 
 def compare_lane_plan(work, host, case, env, midi, nr, stdout, diagnostics):
@@ -2657,7 +2697,7 @@ def program_partition_metrics(truth, baseline, candidate):
                     c["merged_pairs"]<=a["merged_pairs"] and c["split_pairs"]<=a["split_pairs"])
 
 
-def instrument_candidate_metrics(baseline, candidate, reference):
+def instrument_candidate_metrics(baseline, candidate, reference, velocity_known=True):
     # Verify the actual native SMF (not merely a count) before measuring
     # the program-only hypothesis. Preserve drums and every musical event.
     def key(n):
@@ -2671,6 +2711,8 @@ def instrument_candidate_metrics(baseline, candidate, reference):
     changed = sum((Counter(map(full,baseline))-Counter(map(full,candidate))).values())
     a = compare(reference,baseline,True)
     b = compare(reference,candidate,True)
+    if not velocity_known:
+        a["velocity_mae"] = b["velocity_mae"] = None
     # Fixed unambiguous reference-to-native onset correspondences.
     # Do not let another pairing hide an individually worsened program.
     old = defaultdict(list)
@@ -2818,12 +2860,12 @@ def compare_instrument_study(work,case,baseline,reference,lines,diagnostic):
     return result
 
 
-def partition_probe_quality(baseline, candidate, truth, upstream):
+def partition_probe_quality(baseline, candidate, truth, upstream, velocity_known=True):
     # Source annotation and upstream GM parity are independent gates.
     # Even if the candidate splits groups better, reject musical event
     # changes (including same-pitch dedup) or a regression in either gate.
     try:
-        annotation = instrument_candidate_metrics(baseline,candidate,truth)
+        annotation = instrument_candidate_metrics(baseline,candidate,truth,velocity_known)
         parity = instrument_candidate_metrics(baseline,candidate,upstream)
     except ValueError as exc:
         return dict(identity_exact=False, accepted=False, reason=str(exc), promoted=False)
@@ -2891,7 +2933,8 @@ def compare_partition_probe(work,host,case,env,baseline,upstream,diagnostic,base
                     and (a["global"]==a["chain"] if skip_global else a["global"]==b["global"])
                     for a,b in zip(partitions,baseline_partitions)),
             "Probe changed an upstream clustering stage")
-    quality = partition_probe_quality(baseline,notes,case["truth"],upstream)
+    quality = partition_probe_quality(baseline,notes,case["truth"],upstream,
+                                      case.get("velocity_truth")!="not-annotated")
     result = dict(process=nr,baseline_partitions=baseline_partitions,
                   probe_partitions=partitions,quality=quality,
                   midi_sha256=digest(midi) if notes else None,
@@ -3071,8 +3114,9 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_i
             result.update(native_diagnostics=diagnostic,
                           midi_sha256=digest(midi) if notes else None,
                           parity_pitch=compare(original,notes), parity_program=compare(original,notes,True),
-                          native_truth=compare(case["truth"],notes),
-                          reference_truth=compare(case["truth"],original),
+                          native_truth=annotation_comparison(case,notes),
+                          reference_truth=annotation_comparison(case,original),
+                          source_instrument_quality=source_instrument_quality(case,notes,original),
                           native_seams=seam_report(case["truth"],notes,case["seconds"]),
                           reference_seams=seam_report(case["truth"],original,case["seconds"]),
                           native_rtf=nr["wall_seconds"]/case["seconds"],
@@ -3126,6 +3170,14 @@ def self_test():
     score = program_partition_metrics(truth,baseline,merged)
     assert score["complete"] and score["before"]["merged_pairs"]==0
     assert score["after"]["merged_pairs"]==4 and not score["nonregression"]
+    source_quality = source_instrument_quality(
+        dict(truth=truth,velocity_truth="not-annotated"),merged,truth)
+    assert source_quality["native"]["program_metrics"]["velocity_mae"] is None
+    assert source_quality["native"]["unique_partition"]["after"]["merged_pairs"]==4
+    assert source_quality["native"]["unique_truth_coverage"]==1.
+    assert source_quality["upstream"]["program_metrics"]["onset_f1"]==1.
+    assert source_quality["native"]["program_metrics"]["onset_f1"]==0.
+    assert not source_quality["real_recordings_accepted"]
     split = [dict(baseline[0],program=31),*baseline[1:]]
     assert program_partition_metrics(truth,baseline,split)["after"]["split_pairs"]==1
     assert program_partition_metrics(truth,baseline,baseline)["nonregression"]
@@ -3421,7 +3473,7 @@ def self_test():
     config = dict(dense_kernel="split", worker_cap=4, gru_batch=1, conv_panel=True,
                   attention_panel=True, lane_fused=True, lane_plan=False, lane_panel=64,
                   note_panel=True, tap_fused=True, stem_stream=True, grid_release=True,
-                  profile_stream=True, cluster_parallel=False)
+                  profile_stream=True, cluster_parallel=True)
     assert tap_workload(dict(stem_stream=True,layer_profiles={
         "tap_accumulate":dict(calls=3,elapsed_us=10,failed=0),
         "tap_stem":dict(calls=3,elapsed_us=5,failed=0)}))==dict(calls=3,elapsed_us=15,failed=0)
@@ -3441,9 +3493,9 @@ def self_test():
     assert exact_config_matches(config,dict(forced,profile_stream=False),
                                 {"PIANINO_DETTATO_PROFILE_STREAM":"0"})
     assert not exact_config_matches(config,dict(forced,profile_stream=False),{})
-    assert exact_config_matches(config,dict(forced,cluster_parallel=True),
-                                {"PIANINO_DETTATO_CLUSTER_PARALLEL":"1"})
-    assert not exact_config_matches(config,dict(forced,cluster_parallel=True),{})
+    assert exact_config_matches(config,dict(forced,cluster_parallel=False),
+                                {"PIANINO_DETTATO_CLUSTER_PARALLEL":"0"})
+    assert not exact_config_matches(config,dict(forced,cluster_parallel=False),{})
     assert not exact_config_matches(config, dict(forced,tap_fused=False), {})
     assert exact_config_matches(config, dict(forced,tap_fused=False),
                                 {"PIANINO_DETTATO_TAP_FUSED":"0"})

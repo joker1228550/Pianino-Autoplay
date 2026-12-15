@@ -94,7 +94,7 @@ pub fn cpu_profile_stream() -> bool {
     grouper_audio::stream_profiles()
 }
 
-/// Opt-in parallel preparation of the condensed clustering matrix.
+/// Bounded parallel preparation for condensed clustering matrices of 512+ rows.
 pub fn cpu_cluster_parallel() -> bool {
     grouper_cluster::parallel_distances()
 }

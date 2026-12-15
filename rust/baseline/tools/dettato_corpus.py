@@ -23,6 +23,12 @@ from dettato_eval import (LOCK, digest, pinned_files, require, verify_file,
 
 SCHEMA = "pianino-dettato-local-corpus-v1"
 STEM_SCHEMA = "pianino-dettato-stem-mix-v1"
+URMP_SCHEMA = "pianino-dettato-urmp-import-v1"
+# Official URMP instrument abbreviations mapped to zero-based GM.
+# Saxophone subtype is unspecified in the documentation, so do not guess.
+URMP_PROGRAMS = dict(vn=40, va=41, vc=42, db=43, fl=73, ob=68, cl=71,
+                     bn=70, tpt=56, hn=60, tbn=57, tba=58)
+URMP_SOURCE = "https://labsites.rochester.edu/air/projects/URMP.html"
 MAX_CASES = 64
 MAX_SECONDS = 16
 MAX_LONG_SECONDS = 1800
@@ -99,9 +105,13 @@ def read_manifest(path, long=False):
     prepared = []
     total_bytes = 0
     for case in cases:
-        require(isinstance(case, dict) and set(case) == {
-            "id", "file", "source_sha256", "kind", "provenance", "annotation", "truth",
-        }, "Invalid corpus case fields")
+        fields = {"id", "file", "source_sha256", "kind", "provenance", "annotation", "truth"}
+        require(isinstance(case, dict) and fields <= set(case) <= fields | {"velocity_truth"},
+                "Invalid corpus case fields")
+        velocity_truth = case.get("velocity_truth", "annotation")
+        require(velocity_truth in ("annotation","not-annotated")
+                and (long or velocity_truth=="annotation"),
+                "Unknown velocity annotation is supported only by the long evaluation")
         name = case["id"]
         require(isinstance(name, str) and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", name)
                 and name not in ids, "Invalid or duplicate case ID")
@@ -124,7 +134,7 @@ def read_manifest(path, long=False):
         valid_truth(case["truth"], duration)
         row = dict(id=name, file=name + ".wav", source_sha256=checksum, rate=rate,
                    seconds=duration, kind=case["kind"], provenance=provenance,
-                   annotation=annotation, truth=case["truth"])
+                   annotation=annotation, truth=case["truth"], velocity_truth=velocity_truth)
         prepared.append((source, size, row))
     return prepared
 
@@ -279,6 +289,101 @@ def mix_stems(manifest, output, long=False):
     print("M1_DETTATO_LOCAL_STEM_MIX",name,len(stems),"stems",len(truth),"annotated notes")
 
 
+def import_urmp(piece, output):
+    """Stage an already obtained URMP performance, never download data.
+
+    Official Notes files are onset seconds / frequency Hz / duration seconds.
+    Only distinct, unambiguous GM families are admitted; same-instrument
+    source identity and saxophone subtype need a separate annotation schema.
+    Original 48 kHz PCM24 mono mixture is converted to PCM16 by retaining
+    the upper 16 bits, without resampling or gain changes.
+    """
+    require(piece.is_dir() and not piece.is_symlink(), "Expected an extracted local URMP piece")
+    require(not output.exists() and not output.is_symlink(), "Use a new import directory")
+    parts = piece.name.split("_")
+    require(len(parts) in (4,5,6,7) and re.fullmatch(r"(0[1-9]|[1-3][0-9]|4[0-4])",parts[0])
+            and re.fullmatch(r"[A-Za-z0-9]+",parts[1]), "Invalid URMP piece directory name")
+    codes = parts[2:]
+    require(all(code in URMP_PROGRAMS for code in codes)
+            and len({URMP_PROGRAMS[code] for code in codes})==len(codes),
+            "Use distinct documented GM instruments (no ambiguous sax or same-program tracks)")
+    mix = piece/("AuMix_"+piece.name+".wav")
+    require(mix.is_file() and not mix.is_symlink()
+            and 44 <= mix.stat().st_size <= 128*48000*3+1024*1024,
+            "Missing or oversized URMP mixture")
+    mix_hash = digest(mix)
+    with wave.open(str(mix),"rb") as reader:
+        geometry = (reader.getnchannels(),reader.getsampwidth(),reader.getframerate(),
+                    reader.getnframes(),reader.getcomptype())
+    channels,width,rate,frames,compression = geometry
+    require((channels,width,rate,compression)==(1,3,48000,"NONE")
+            and 16*rate<frames<=128*rate, "Use an original 16–128 s URMP PCM24 mono mix")
+    duration = frames/rate
+    truth, sources = [], []
+    for i,code in enumerate(codes,1):
+        path = piece/(f"Notes_{i}_{code}_{parts[0]}_{parts[1]}.txt")
+        require(path.is_file() and not path.is_symlink()
+                and 0<path.stat().st_size<=2*1024*1024, "Missing URMP note annotations")
+        checksum = digest(path)
+        rows = []
+        previous = -1.
+        for line in path.read_text(encoding="ascii").splitlines():
+            if not line.strip():
+                continue
+            fields = line.split()
+            require(len(fields)==3, "Expected URMP onset / Hz / duration")
+            on,hz,length = map(float,fields)
+            require(all(math.isfinite(v) for v in (on,hz,length))
+                    and on>=previous and hz>0 and length>0 and 0<=on<on+length<=duration,
+                    "Invalid URMP annotation on source clock")
+            pitch = round(69+12*math.log2(hz/440.))
+            require(0<=pitch<=127, "URMP pitch outside MIDI range")
+            previous = on
+            rows.append(dict(on=on,off=on+length,pitch=pitch,program=URMP_PROGRAMS[code],
+                             drum=False,velocity=64))
+        require(rows and digest(path)==checksum, "Empty or changed URMP annotation")
+        truth.extend(rows)
+        sources.append(dict(file=path.name,sha256=checksum,program=URMP_PROGRAMS[code],notes=len(rows)))
+    valid_truth(truth,duration)
+    truth.sort(key=lambda n:(n["on"],n["program"],n["pitch"],n["off"]))
+    name = "urmp-"+parts[0]+"-"+parts[1].lower()
+    require(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}",name), "URMP case ID too long")
+    output.mkdir()
+    pending = output/(name+".pending.wav")
+    target = output/(name+".wav")
+    with wave.open(str(mix),"rb") as reader, pending.open("xb") as stream:
+        require((reader.getnchannels(),reader.getsampwidth(),reader.getframerate(),
+                 reader.getnframes(),reader.getcomptype())==geometry,"URMP mix geometry changed")
+        with wave.open(stream,"wb") as writer:
+            writer.setparams((1,2,rate,0,"NONE","not compressed"))
+            left = frames
+            while left:
+                count = min(left,8192)
+                raw = reader.readframes(count)
+                require(len(raw)==3*count, "Truncated URMP mix")
+                pcm = bytearray(2*count)
+                pcm[0::2],pcm[1::2] = raw[1::3],raw[2::3]
+                writer.writeframesraw(pcm)
+                left -= count
+    require(digest(mix)==mix_hash and all(digest(piece/row["file"])==row["sha256"] for row in sources),
+            "URMP source changed while staging")
+    require(wav_geometry(pending,True)[1:]==(rate,duration), "URMP source clock changed")
+    pending.rename(target)
+    checksum = digest(target)
+    case = dict(id=name,file=target.name,source_sha256=checksum,kind="recorded",
+                provenance="URMP: "+piece.name+"; "+URMP_SOURCE,
+                annotation="Original per-track Notes: onset/Hz/duration; nearest MIDI pitch; velocity not annotated",
+                velocity_truth="not-annotated",truth=truth)
+    write_json(output/"urmp-receipt.json",dict(schema=URMP_SCHEMA,source=URMP_SOURCE,
+        mixture=dict(file=mix.name,sha256=mix_hash),annotations=sources,
+        rate=rate,frames=frames,source_sha256=checksum,conversion="pcm24-upper-16-bits",
+        resampled=False,normalised=False,velocity_truth="not-annotated",
+        velocity_placeholder=64,real_recordings_accepted=False))
+    write_json(output/"corpus.json",dict(schema=SCHEMA,cases=[case]))
+    read_manifest(output/"corpus.json",True)
+    print("M1_DETTATO_URMP_IMPORTED",name,len(codes),"instrument groups",len(truth),"annotated notes")
+
+
 def self_test():
     from dettato_eval import fixture, note
     with tempfile.TemporaryDirectory() as temp:
@@ -390,12 +495,47 @@ def self_test():
             raise AssertionError("Existing mix overwritten")
         assert digest(root/a["file"])==a["source_sha256"]
         assert digest(root/b["file"])==b["source_sha256"]
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        piece = root/"01_Jupiter_vn_vc"
+        piece.mkdir()
+        mix = piece/"AuMix_01_Jupiter_vn_vc.wav"
+        pcm = bytes.fromhex("000080 ffffff 000000 ffff7f")
+        with wave.open(str(mix),"wb") as w:
+            w.setparams((1,3,48000,0,"NONE","not compressed"))
+            w.writeframes(pcm*(17*48000//4))
+        a = piece/"Notes_1_vn_01_Jupiter.txt"
+        b = piece/"Notes_2_vc_01_Jupiter.txt"
+        a.write_text("0.5 440 0.25\\n15.8 440 0.5\\n".replace("\\n","\n"),encoding="ascii")
+        b.write_text("1 220 0.25\n16.2 220 0.3\n",encoding="ascii")
+        output = root/"urmp"
+        import_urmp(piece,output)
+        row = read_manifest(output/"corpus.json",True)[0][2]
+        assert row["seconds"]==17 and row["velocity_truth"]=="not-annotated"
+        assert {n["program"] for n in row["truth"]}=={40,42}
+        assert {n["pitch"] for n in row["truth"]}=={57,69}
+        assert len(row["truth"])==4
+        with wave.open(str(output/row["file"]),"rb") as reader:
+            assert struct.unpack("<4h",reader.readframes(4))==(-32768,-1,0,32767)
+        receipt = read_json(output/"urmp-receipt.json")
+        assert receipt["mixture"]["sha256"]==digest(mix)
+        assert not receipt["real_recordings_accepted"]
+        for invalid in ("1 0 0.2\n","1 440 50\n","1 440\n","1 440 0.2\n0 440 0.2\n"):
+            b.write_text(invalid,encoding="ascii")
+            try:
+                import_urmp(piece,root/"invalid")
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("Invalid URMP annotation accepted")
+            assert not (root/"invalid"/"corpus.json").exists()
     print("M1_DETTATO_LOCAL_CORPUS_SELF_TEST_PASS")
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action", choices=("self-test", "prepare", "mix-stems"))
+    p.add_argument("action", choices=("self-test", "prepare", "mix-stems", "import-urmp"))
+    p.add_argument("--piece", type=Path, help="Extracted local URMP piece directory")
     p.add_argument("--work", type=Path)
     p.add_argument("--models", type=Path)
     p.add_argument("--manifest", type=Path)
@@ -403,6 +543,11 @@ def main():
     a = p.parse_args()
     if a.action == "self-test":
         self_test()
+    elif a.action == "import-urmp":
+        require(a.work is not None and a.piece is not None
+                and a.models is None and a.manifest is None,
+                "Specify --piece and a new --work")
+        import_urmp(a.piece.absolute(),a.work.absolute())
     elif a.action == "mix-stems":
         require(a.work is not None and a.manifest is not None and a.models is None,
                 "Specify --manifest and a new --work, not --models")
