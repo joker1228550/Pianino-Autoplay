@@ -11,6 +11,7 @@ on:
       - "rust/baseline/tools/dettato_corpus.py"
       - "rust/baseline/tools/dettato_cross_os_proof.py"
       - "rust/baseline/tools/dettato_cpu_preflight.py"
+      - "rust/baseline/tools/dettato_specialized_queue.py"
       - "rust/crates/neon/src/bin/profile/recognition_cpu_plan.rs"
       - "rust/crates/neon/src/bin/profile/recognition_dettato.rs"
       - "rust/crates/neon/src/bin/profile/recognition_queue.rs"
@@ -112,6 +113,11 @@ jobs:
           New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP/cpu-research" | Out-Null
           python -B rust/baseline/tools/dettato_build_comparison.py --checkpoint-isolation --work "$env:RUNNER_TEMP/dettato-queue-eval" --generic rust/target/release/pianino-profile.exe --avx2 "$env:RUNNER_TEMP/host-avx2/release/pianino-profile.exe" --output "$env:RUNNER_TEMP/cpu-research/checkpoint-isolation.json"
           exit $LASTEXITCODE
+      - name: Verify actual specialized checkpoint route interruption resume and export
+        if: steps.capability.outputs.avx2 == 'true'
+        run: |
+          python -B rust/baseline/tools/dettato_specialized_queue.py --base "$env:RUNNER_TEMP/dettato-queue-eval" --work "$env:RUNNER_TEMP/specialized-queue" --generic rust/target/release/pianino-profile.exe --generic-host rust/target/release/pianino-recognize.exe --avx2 "$env:RUNNER_TEMP/host-avx2/release/pianino-profile.exe" --avx2-host "$env:RUNNER_TEMP/host-avx2/release/pianino-recognize.exe" --output "$env:RUNNER_TEMP/cpu-research/specialized-queue.json"
+          exit $LASTEXITCODE
       - name: Replicate whole-host AVX2 comparison on Windows with existing queue weights
         if: steps.capability.outputs.avx2 == 'true'
         run: |
@@ -134,4 +140,6 @@ jobs:
           path: |
             ${{ runner.temp }}/dettato-queue-eval/evidence/
             ${{ runner.temp }}/cpu-research/*.json
+            ${{ runner.temp }}/specialized-queue/evidence/queue-acceptance.json
+            ${{ runner.temp }}/specialized-queue/evidence/two-segment-quality.json
             ${{ runner.temp }}/musicnet-eval/evidence/musicnet-mirror-proof.json

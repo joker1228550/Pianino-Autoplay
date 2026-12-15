@@ -184,9 +184,9 @@ def interrupt(evidence, worker, root, job_id, models, first_block):
     return elapsed
 
 
-def probe(work, worker, host):
+def probe(work, worker, host, models=None, route_check=None):
     evidence = work / "evidence"
-    models = work / "models"
+    models = work / "models" if models is None else models
     wav = work / "two-segments.wav"
     verify_models(models)
     source_sha = digest(wav)
@@ -210,6 +210,8 @@ def probe(work, worker, host):
     require(added["attempt"] == "1" and added["status"] == "queued", "Wrong initial attempt")
     require(values(call("absent", "--recognition-dettato-checkpoints", root, job_id, 1))
             ["status"] == "checkpoint-absent", "Unexpected existing checkpoint")
+    if route_check is not None:
+        route_check(root, job_id, 1, "checkpoint")
     interrupted_seconds = interrupt(evidence, worker, root, job_id, models, block)
     require(not (cache / "segment-000001.pchk").exists()
             and not (first_attempt / "transcription.mid").exists()
@@ -234,6 +236,8 @@ def probe(work, worker, host):
             and verified["writes"] == "none" and immutable_files(cache) == prefix,
             "First real checkpoint could not be verified read-only")
 
+    if route_check is not None:
+        route_check(root, job_id, 2, "resume")
     resumed, resume_seconds = command(evidence, "resume",
         [worker, "--recognition-dettato-resume", root, job_id, 2, models], timeout=LIMIT)
     check_progress(resumed, [RESTORED, SECOND_DONE])
@@ -304,6 +308,7 @@ def probe(work, worker, host):
         real_recordings_accepted=False, release_accepted=False)
     write_json(evidence / "queue-acceptance.json", receipt)
     print("M1_DETTATO_ORIGINAL_QUEUE_PASS", json.dumps(receipt), flush=True)
+    return receipt
 
 
 def self_test():
