@@ -52,6 +52,7 @@ impl Layout {
         let (w, h) = (self.w, self.h);
         let review = d.page == Page::Review;
         let mut v = vec![
+            Control(0x700, 194, h - 49, 82, "CSV".into()),
             Control(
                 27,
                 36,
@@ -286,6 +287,8 @@ impl Canvas<'_> {
         self.bar(36, h - 89, w - 72, 1, BORDER);
         let text = if let Some(err) = d.error {
             err
+        } else if let Some(status) = t.history_status {
+            status
         } else if review {
             "↑ ↓  Участок       ← →  Нота"
         } else if d.target.is_some() {
@@ -294,9 +297,9 @@ impl Canvas<'_> {
             "Один повтор    ·    Темп и ноты закреплены"
         };
         self.label(
-            (193, h - 49, w - 446),
+            (282, h - 49, w - 534),
             text,
-            if d.error.is_some() { 12 } else { 14 },
+            if d.error.is_some() { 12 } else { 13 },
             600,
             if d.error.is_some() { ROSE } else { MUTED },
             1,

@@ -47,6 +47,11 @@ fn command(app: &mut App, k: usize) {
         }
         return;
     }
+    if k == 0x700 && !app.state.busy() {
+        t.export_history();
+        return;
+    }
+    t.history_status = None;
     let d = t.desk.as_mut().unwrap();
     d.error = None;
     t.notice = None;

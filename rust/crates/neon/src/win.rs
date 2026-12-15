@@ -358,6 +358,9 @@ fn open() -> Result<App, String> {
         .as_deref()
         .map(|name| Training::new(&song, &chart, duration, name, speed, !quiet))
         .transpose()?;
+    if let Some(t) = &mut practice {
+        t.attach_history(&title, ci, book.project.bytes());
+    }
     let mask = practice.as_ref().map(|p| p.session.assigned().to_vec());
     let mut player = Player::new(song, bank.clone(), ci, duration, mask)?;
     let duration = match practice.as_mut() {
@@ -649,6 +652,14 @@ fn refresh_view(hwnd: Handle, app: &mut App, input_changed: bool) {
             return;
         }
     }
+    let history_pending = app.practice.as_mut().is_some_and(|t| {
+        let before = t.history_status;
+        let pending = t.poll_history();
+        if t.history_status != before {
+            invalidate(hwnd);
+        }
+        pending
+    });
     let changed =
         input_changed || seconds != app.countdown || state != app.state || frame != app.frame;
     app.countdown = seconds;
@@ -658,7 +669,7 @@ fn refresh_view(hwnd: Handle, app: &mut App, input_changed: bool) {
         invalidate(hwnd);
     }
     // A second pause command may arrive before the UI sees the first reply.
-    let poll = app.player.needs_poll(state) || source::watch(hwnd, app);
+    let poll = app.player.needs_poll(state) || source::watch(hwnd, app) || history_pending;
     if poll != app.polling {
         // SAFETY: one timer per window, dispatched on the owner thread.
         unsafe {
@@ -1604,7 +1615,11 @@ pub fn launch() -> Result<(), String> {
         finish_diagnostics(0, crate::diagnostics::Kind::Closed);
     }
     APP.with(|slot| {
-        slot.replace(None);
+        if let Some(mut app) = slot.replace(None)
+            && let Some(t) = &mut app.practice
+        {
+            t.close_history();
+        }
     });
     Ok(())
 }

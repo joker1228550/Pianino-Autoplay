@@ -1,0 +1,415 @@
+//! Adaptive local exercises have no right to update the fixed-level ranking.
+//! Keep their summaries in a separate, bounded and checksummed history.
+use pianino_midi::project_file::sha256;
+use std::{
+    fs::{self, File},
+    io::{Read, Write},
+    path::{Path, PathBuf},
+    sync::mpsc::{self, Receiver, SyncSender},
+    thread::{self, JoinHandle},
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+const MAGIC: &[u8; 8] = b"PNLEARN1";
+const LIMIT: usize = 500;
+const MAX: usize = 8 << 20;
+const BAD: &str = "История повреждена";
+const IO: &str = "История не сохранена";
+const CSV: &str = "Ошибка экспорта CSV";
+const BUSY: &str = "Очередь истории занята";
+const HEADER: &str = concat!(
+    "ID;Время Unix мс;Композиция;Режим;Статус;Скорость %;Предел;Уровень;",
+    "План SHA256;Начало кадр;Конец кадр;Поправка мкс;Подсказки;",
+    "Назначено;Идеально;Отлично;Хорошо;Пропуски;Лишние;Очки;Лучшая серия;",
+    "Точность %;Ранг;Итог"
+);
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Row {
+    id: u128,
+    fields: Vec<String>,
+}
+
+fn clock() -> u128 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos()
+}
+
+fn encode(rows: &[Row]) -> Result<Vec<u8>, &'static str> {
+    if rows.len() > LIMIT {
+        return Err(BAD);
+    }
+    let mut data = MAGIC.to_vec();
+    for row in rows {
+        if row.fields.len() + 1 != HEADER.split(';').count() {
+            return Err(BAD);
+        }
+        data.extend(row.id.to_le_bytes());
+        for field in &row.fields {
+            let n = u16::try_from(field.len()).map_err(|_| BAD)?;
+            data.extend(n.to_le_bytes());
+            data.extend(field.as_bytes());
+        }
+        if data.len() + 32 > MAX {
+            return Err(BAD);
+        }
+    }
+    data.extend(sha256(&data));
+    Ok(data)
+}
+
+fn decode(bytes: &[u8]) -> Option<Vec<Row>> {
+    fn take<const N: usize>(data: &mut &[u8]) -> Option<[u8; N]> {
+        let (v, rest) = data.split_first_chunk()?;
+        *data = rest;
+        Some(*v)
+    }
+    let (payload, hash) = bytes.split_last_chunk::<32>()?;
+    if bytes.len() > MAX || sha256(payload) != *hash {
+        return None;
+    }
+    let mut data = payload.strip_prefix(MAGIC)?;
+    let mut rows = Vec::new();
+    let mut ids = std::collections::BTreeSet::new();
+    while !data.is_empty() {
+        let id = u128::from_le_bytes(take(&mut data)?);
+        if rows.len() == LIMIT || !ids.insert(id) {
+            return None;
+        }
+        let mut fields = Vec::new();
+        for _ in HEADER.split(';').skip(1) {
+            let n = usize::from(u16::from_le_bytes(take(&mut data)?));
+            let (text, rest) = data.split_at_checked(n)?;
+            fields.push(std::str::from_utf8(text).ok()?.to_owned());
+            data = rest;
+        }
+        rows.push(Row { id, fields });
+    }
+    Some(rows)
+}
+
+fn load(path: &Path) -> Result<Option<Vec<Row>>, &'static str> {
+    match fs::symlink_metadata(path) {
+        Ok(m) if m.is_file() && m.len() <= MAX as u64 => (),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        _ => return Err(BAD),
+    }
+    let mut bytes = Vec::new();
+    File::open(path)
+        .and_then(|f| f.take(MAX as u64 + 1).read_to_end(&mut bytes))
+        .map_err(|_| IO)?;
+    decode(&bytes).map(Some).ok_or(BAD)
+}
+
+fn insert(rows: &mut Vec<Row>, row: Row) -> Result<bool, &'static str> {
+    if let Some(found) = rows.iter().find(|r| r.id == row.id) {
+        return if *found == row { Ok(false) } else { Err(BAD) };
+    }
+    if rows.len() == LIMIT {
+        rows.remove(0);
+    }
+    rows.push(row);
+    Ok(true)
+}
+
+fn write(file: &mut File, bytes: &[u8]) -> Result<(), &'static str> {
+    file.write_all(bytes)
+        .and_then(|_| file.sync_all())
+        .map_err(|_| IO)
+}
+
+fn save(dir: &Path, row: Row) -> Result<(), &'static str> {
+    fs::create_dir_all(dir).map_err(|_| IO)?;
+    let path = dir.join("practice.pnh");
+    let backup = dir.join("practice.bak");
+    // A killed Windows process releases its lease. Never adopt or overwrite
+    // an incomplete snapshot left by a previous process.
+    #[cfg(windows)]
+    let _lease = {
+        use std::os::windows::fs::OpenOptionsExt;
+        fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .share_mode(0)
+            .open(dir.join("practice.lock"))
+            .map_err(|_| BUSY)?
+    };
+    #[cfg(windows)]
+    let stage = dir.join(format!("practice-{}.writing", clock()));
+    #[cfg(not(windows))]
+    let stage = dir.join("practice.writing");
+    let mut file = File::create_new(&stage).map_err(|_| IO)?;
+    let commit = || {
+        let main = load(&path);
+        let mut rows = match &main {
+            Ok(Some(rows)) => rows.clone(),
+            Ok(None) => load(&backup)?.unwrap_or_default(),
+            Err(_) => load(&backup)?.ok_or(BAD)?,
+        };
+        if !insert(&mut rows, row)? {
+            return Ok(false);
+        }
+        write(&mut file, &encode(&rows)?)?;
+        drop(file);
+        if let Ok(Some(previous)) = main {
+            let temp = stage.with_extension("backup-writing");
+            let mut copy = File::create_new(&temp).map_err(|_| IO)?;
+            let written = write(&mut copy, &encode(&previous)?);
+            drop(copy);
+            if written.is_err() || fs::rename(&temp, &backup).is_err() {
+                let _ = fs::remove_file(temp);
+                return Err(IO);
+            }
+        }
+        fs::rename(&stage, &path).map(|()| true).map_err(|_| IO)
+    };
+    let result = commit();
+    if result != Ok(true) {
+        let _ = fs::remove_file(stage);
+    }
+    result.map(|_| ())
+}
+
+fn quote(value: &str) -> String {
+    let first = value.trim_start_matches(|c: char| {
+        c.is_whitespace() || c.is_control() || matches!(c, '\u{feff}' | '\u{200b}')
+    });
+    let prefix = if first.starts_with(['=', '+', '-', '@', '＝', '＋', '－', '＠']) {
+        "'"
+    } else {
+        ""
+    };
+    format!("\"{prefix}{}\"", value.replace('"', "\"\""))
+}
+
+fn csv(rows: &[Row]) -> String {
+    let mut out = format!("\u{feff}{HEADER}\r\n");
+    for row in rows.iter().rev() {
+        out.push_str(&format!("id-{:032x}", row.id));
+        for value in &row.fields {
+            out.push(';');
+            out.push_str(&quote(value));
+        }
+        out.push_str("\r\n");
+    }
+    out
+}
+
+fn export(dir: &Path) -> Result<(), &'static str> {
+    let rows = match load(&dir.join("practice.pnh")) {
+        Ok(Some(rows)) => rows,
+        _ => load(&dir.join("practice.bak"))?.ok_or("Нет истории")?,
+    };
+    let path = dir.join(format!("practice-{}.csv", clock()));
+    let stage = path.with_extension("csv.writing");
+    let mut file = File::create_new(&stage).map_err(|_| CSV)?;
+    let written = write(&mut file, csv(&rows).as_bytes());
+    drop(file);
+    let result = written.and_then(|_| fs::hard_link(&stage, path).map_err(|_| CSV));
+    let _ = fs::remove_file(stage);
+    result
+}
+
+enum Job {
+    Append(Row, Vec<u8>),
+    Export,
+}
+
+pub(crate) struct Journal {
+    tx: SyncSender<Job>,
+    rx: Receiver<Result<bool, &'static str>>,
+    worker: JoinHandle<()>,
+    pending: usize,
+    last_id: u128,
+}
+
+impl Journal {
+    pub fn open(dir: PathBuf) -> Option<Self> {
+        if !dir.is_absolute() {
+            return None;
+        }
+        let (tx, jobs) = mpsc::sync_channel(8);
+        let (done, rx) = mpsc::channel();
+        let worker = thread::Builder::new()
+            .name("practice-history".into())
+            .spawn(move || {
+                for job in jobs {
+                    let result = match job {
+                        Job::Append(mut row, plan) => {
+                            row.fields.insert(7, hex(&sha256(&plan)));
+                            save(&dir, row).map(|()| false)
+                        }
+                        Job::Export => export(&dir).map(|()| true),
+                    };
+                    let _ = done.send(result);
+                }
+            })
+            .ok()?;
+        Some(Self {
+            tx,
+            rx,
+            worker,
+            pending: 0,
+            last_id: 0,
+        })
+    }
+
+    fn queue(&mut self, job: Job) -> Result<(), &'static str> {
+        self.tx.try_send(job).map_err(|_| BUSY)?;
+        self.pending += 1;
+        Ok(())
+    }
+
+    pub fn append(&mut self, mut fields: Vec<String>, plan: Vec<u8>) -> Result<(), &'static str> {
+        let now = clock();
+        let id = now.max(self.last_id + 1);
+        self.last_id = id;
+        fields.insert(0, (now / 1_000_000).to_string());
+        self.queue(Job::Append(Row { id, fields }, plan))
+    }
+
+    pub fn export(&mut self) -> Result<(), &'static str> {
+        self.queue(Job::Export)
+    }
+
+    pub fn poll(&mut self) -> (bool, Option<Result<bool, &'static str>>) {
+        let mut status = None;
+        while self.pending > 0 {
+            match self.rx.try_recv() {
+                Ok(result) => {
+                    self.pending -= 1;
+                    if result != Ok(false) {
+                        status = Some(result);
+                    }
+                }
+                Err(mpsc::TryRecvError::Empty) => break,
+                Err(mpsc::TryRecvError::Disconnected) => {
+                    self.pending = 0;
+                    status = Some(Err(IO));
+                }
+            }
+        }
+        (self.pending > 0, status)
+    }
+
+    pub fn close(self) {
+        drop(self.tx);
+        let _ = self.worker.join();
+    }
+}
+
+fn hex(digest: &[u8; 32]) -> String {
+    use std::fmt::Write;
+    let mut s = String::with_capacity(64);
+    for byte in digest {
+        write!(s, "{byte:02x}").unwrap();
+    }
+    s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fixture(id: u128) -> Row {
+        Row {
+            id,
+            fields: vec!["Пьеса".into(); HEADER.split(';').count() - 1],
+        }
+    }
+
+    #[test]
+    fn quoted_utf8_embedded_delimiters_and_formula_prefix() {
+        let mut row = fixture(1);
+        row.fields[1] = " \t=1;\"пьеса\"\r\nпродолжение".into();
+        let bytes = encode(std::slice::from_ref(&row)).unwrap();
+        let decoded = decode(&bytes).unwrap();
+        assert_eq!(decoded, [row]);
+        let text = csv(&decoded);
+        assert!(text.starts_with("\u{feff}ID;"));
+        assert!(text.contains("\"' \t=1;\"\"пьеса\"\"\r\nпродолжение\""));
+        for v in ["=1", "\t-1", "@SUM()", "\u{feff}+2", "－1"] {
+            assert!(quote(v).starts_with("\"'"));
+        }
+    }
+
+    #[test]
+    fn bound_order_duplicates_conflicts_and_partial_input() {
+        let mut rows = Vec::new();
+        for i in 0..=LIMIT {
+            assert!(insert(&mut rows, fixture(i as u128)).unwrap());
+        }
+        assert_eq!(rows.len(), LIMIT);
+        assert_eq!(rows[0].id, 1);
+        assert!(!insert(&mut rows, fixture(1)).unwrap());
+        let mut changed = fixture(1);
+        changed.fields[0].clear();
+        assert!(insert(&mut rows, changed).is_err());
+        let bytes = encode(&rows).unwrap();
+        assert_eq!(decode(&bytes).unwrap(), rows);
+        assert!(decode(&bytes[1..]).is_none());
+        assert!(decode(&encode(&[fixture(1), fixture(1)]).unwrap()).is_none());
+        assert!(csv(&rows).contains("\r\nid-000000000000000000000000000001f4;"));
+    }
+
+    #[test]
+    fn restart_backup_and_two_corrupt_files() {
+        let dir = std::env::temp_dir().join(format!("practice-{}", clock()));
+        let path = dir.join("practice.pnh");
+        save(&dir, fixture(1)).unwrap();
+        save(&dir, fixture(2)).unwrap();
+        fs::write(&path, b"broken").unwrap();
+        save(&dir, fixture(3)).unwrap();
+        assert_eq!(load(&path).unwrap().unwrap(), [fixture(1), fixture(3)]);
+        fs::write(&path, b"broken").unwrap();
+        fs::write(dir.join("practice.bak"), b"bad").unwrap();
+        assert!(save(&dir, fixture(4)).is_err());
+        assert_eq!(fs::read(path).unwrap(), b"broken");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn abandoned_stage_and_busy_writer_cannot_replace_a_valid_history() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = std::env::temp_dir().join(format!("writer-{}", clock()));
+        save(&dir, fixture(1)).unwrap();
+        let stage = dir.join("practice-0.writing");
+        fs::write(&stage, b"incomplete").unwrap();
+        let lease = fs::OpenOptions::new()
+            .write(true)
+            .share_mode(0)
+            .open(dir.join("practice.lock"))
+            .unwrap();
+        assert_eq!(save(&dir, fixture(2)), Err(BUSY));
+        drop(lease);
+        save(&dir, fixture(2)).unwrap();
+        let history = load(&dir.join("practice.pnh")).unwrap().unwrap();
+        assert_eq!(history, [fixture(1), fixture(2)]);
+        assert_eq!(fs::read(stage).unwrap(), b"incomplete");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn queue_writes_before_export_and_drains_on_shutdown() {
+        let dir = std::env::temp_dir().join(format!("history-{}", clock()));
+        let mut journal = Journal::open(dir.clone()).unwrap();
+        let fields = vec!["Пьеса".into(); HEADER.split(';').count() - 3];
+        journal.append(fields, vec![1, 2]).unwrap();
+        journal.export().unwrap();
+        journal.close();
+        let path = fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .map(|f| f.path())
+            .find(|p| p.extension().is_some_and(|ext| ext == "csv"))
+            .unwrap();
+        let content = fs::read_to_string(path).unwrap();
+        assert!(content.contains(&hex(&sha256(&[1, 2]))));
+        assert_eq!(content.lines().count(), 2);
+        fs::remove_dir_all(dir).unwrap();
+    }
+}

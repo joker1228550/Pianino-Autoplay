@@ -31,6 +31,10 @@ pub struct Training {
     matched: [Option<u64>; 128],
     through: u64,
     timing: (i64, u64),
+    journal: Option<crate::session::attempts::Journal>,
+    title: String,
+    source: [u8; 32],
+    pub history_status: Option<&'static str>,
 }
 
 impl Training {
@@ -62,6 +66,10 @@ impl Training {
             matched: [None; 128],
             through: 0,
             timing: (0, 0),
+            journal: None,
+            title: String::new(),
+            source: [0; 32],
+            history_status: None,
         })
     }
     pub fn calibrate(&mut self, offset_us: i64, identity: u64) {
@@ -176,6 +184,7 @@ impl Training {
     pub fn cancel(&mut self, player: &mut Player) {
         self.release(player);
         if self.active {
+            self.record_attempt(false);
             self.session.cancel();
             self.active = false;
         }
@@ -216,6 +225,7 @@ impl Training {
                 if phase == Phase::Finished {
                     self.release(player);
                     self.session.finish()?;
+                    self.record_attempt(true);
                     if let Some(d) = &mut self.desk {
                         d.ladder.finish(&self.session, d.target);
                         if !self.focused {
@@ -338,6 +348,112 @@ impl Training {
                 };
                 format!("{level}   /   {speed}%   /   Первая клавиша  {cue}{extra}")
             }
+        }
+    }
+}
+
+impl Training {
+    pub fn attach_history(&mut self, title: &str, ci: bool, bytes: &[u8]) {
+        let dir = if ci {
+            std::env::var_os("PIANINO_PRACTICE_DIR").map(std::path::PathBuf::from)
+        } else {
+            crate::shortcuts::location().map(|p| p.with_file_name("Practice"))
+        };
+        self.journal = dir.and_then(crate::session::attempts::Journal::open);
+        if self.journal.is_some() {
+            self.title = title.to_owned();
+            self.source = pianino_midi::project_file::sha256(bytes);
+        }
+    }
+
+    fn record_attempt(&mut self, complete: bool) {
+        let Some(log) = &mut self.journal else {
+            return;
+        };
+        let session = &self.session;
+        let score = session.score();
+        let results = score.results;
+        let clip = self.desk.as_ref().filter(|d| d.page == Page::Playing);
+        let range = clip.map_or(0..self.length, Desk::range);
+        let offset = session.applied_offset_us();
+        let mut plan = b"PianinoStudio.AdaptivePractice.v1".to_vec();
+        plan.extend(self.source);
+        plan.extend(range.start.to_le_bytes());
+        plan.extend(range.end.to_le_bytes());
+        plan.extend(offset.unwrap_or(i64::MIN).to_le_bytes());
+        plan.push(session.speed());
+        plan.push(session.ceiling() as u8);
+        plan.push(session.level() as u8);
+        plan.extend(session.assigned().iter().copied().map(u8::from));
+        let mode = if clip.is_some() { "Отрезок" } else { "Пьеса" };
+        let status = if complete { "Завершено" } else { "Прервано" };
+        let rank = if complete {
+            results.rank().map(|x| format!("{x:?}")).unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let accuracy = results
+            .accuracy()
+            .map(|v| format!("{:.2}", v * 100.0))
+            .unwrap_or_default();
+        let fields = vec![
+            self.title.clone(),
+            mode.into(),
+            status.into(),
+            session.speed().to_string(),
+            session.ceiling().label().to_string(),
+            session.level().label().to_string(),
+            range.start.to_string(),
+            range.end.to_string(),
+            offset.map(|v| v.to_string()).unwrap_or_default(),
+            u8::from(self.hints).to_string(),
+            session.total().to_string(),
+            results.perfect.to_string(),
+            results.great.to_string(),
+            results.good.to_string(),
+            results.miss.to_string(),
+            results.wrong.to_string(),
+            score.points.to_string(),
+            score.best_combo.to_string(),
+            accuracy,
+            rank,
+            session.message().unwrap_or_default().to_owned(),
+        ];
+        if let Err(e) = log.append(fields, plan) {
+            self.history_status = Some(e);
+        }
+    }
+
+    pub fn export_history(&mut self) {
+        self.history_status = Some(match &mut self.journal {
+            Some(log) => match log.export() {
+                Ok(()) => "Сохраняем CSV…",
+                Err(e) => e,
+            },
+            None => "История недоступна",
+        });
+    }
+
+    pub fn poll_history(&mut self) -> bool {
+        let Some(log) = &mut self.journal else {
+            return false;
+        };
+        let (pending, outcome) = log.poll();
+        match outcome {
+            Some(Ok(true)) => self.history_status = Some("CSV в папке Practice"),
+            Some(Err(e)) => self.history_status = Some(e),
+            _ => {}
+        }
+        pending
+    }
+
+    pub fn close_history(&mut self) {
+        if self.active {
+            self.record_attempt(false);
+            self.active = false;
+        }
+        if let Some(log) = self.journal.take() {
+            log.close();
         }
     }
 }

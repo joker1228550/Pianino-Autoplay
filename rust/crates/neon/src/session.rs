@@ -14,6 +14,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
+pub(crate) mod attempts;
+
 #[cfg(test)]
 #[path = "session/tests.rs"]
 mod tests;

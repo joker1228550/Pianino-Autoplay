@@ -1412,6 +1412,8 @@ try {
     $reviewStart = $clock.ElapsedMilliseconds
     $fourBars = Join-Path $OutputDir 'Четыре такта.mid'
     Write-PianinoReviewMidi $fourBars
+    $practiceDir = Join-Path ([IO.Path]::GetDirectoryName($fourBars)) 'Practice-CSV'
+    $info.Environment['PIANINO_PRACTICE_DIR'] = $practiceDir
     $evidence['review'] = [ordered]@{
         midi_sha256=(Get-FileHash -LiteralPath $fourBars).Hash.ToLowerInvariant()
         checks=[Collections.Generic.List[object]]::new()
@@ -1422,6 +1424,7 @@ try {
     foreach ($item in @('--ci','--extended-keys','--layout','studio','--part','easy',$Bank,$fourBars)) { $info.ArgumentList.Add($item) }
     $child = [Diagnostics.Process]::Start($info)
     $window = Get-PianinoWindow
+    [void]$info.Environment.Remove('PIANINO_PRACTICE_DIR')
     Wait-PianinoState Ready 'T27 four-bar performance'
     Set-PianinoClientSize 1024 640
     $window.SimulateFocus($true)
@@ -1471,6 +1474,21 @@ try {
     Send-PianinoKey 0x25
     Set-PianinoClientSize 880 520
     Save-PianinoFrame review-compact Finished 880 520
+    $window.ClickSync(235,471)
+    $historyDeadline = $clock.ElapsedMilliseconds + 6000
+    do {
+        Start-Sleep -Milliseconds 30
+        $csvPaths = @(Get-ChildItem -LiteralPath $practiceDir -Filter 'practice-*.csv' -ErrorAction SilentlyContinue)
+    } until ($csvPaths.Count -gt 0 -or $clock.ElapsedMilliseconds -ge $historyDeadline)
+    if ($csvPaths.Count -ne 1) { throw 'Missing or duplicated practice history export' }
+    $historyCsv = @(Import-Csv -LiteralPath $csvPaths[0].FullName -Delimiter ';' -Encoding utf8)
+    if ($historyCsv.Count -ne 1 -or $historyCsv[0].'Статус' -ne 'Завершено' -or
+        $historyCsv[0].'Скорость %' -ne '100' -or $historyCsv[0].'Очки' -ne "$originalPoints" -or
+        $historyCsv[0].'Пропуски' -ne '1' -or $historyCsv[0].'Лишние' -ne '1' -or
+        $historyCsv[0].'План SHA256' -cnotmatch '^[a-f0-9]{64}$') {
+        throw 'Wrong finished practice history'
+    }
+    Write-Host 'M1_PRACTICE_CSV_PASS exact session, score, plan, missed and extra notes'
     Send-PianinoKey 0x26
     Wait-PianinoMetric 'Select bar 3' 14 176400
     Wait-PianinoMetric 'Exclusive end' 15 264600
