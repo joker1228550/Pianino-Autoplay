@@ -1,4 +1,4 @@
-use pianino_output::{Engine, Output, Sink, Source, StartGate, State};
+use pianino_output::{DeviceClock, Engine, Output, Sink, Source, StartGate, State};
 use pianino_preview::{Preview, bank::Bank};
 
 use std::cell::RefCell;
@@ -34,6 +34,7 @@ impl Source for Ramp {
 #[derive(Default)]
 struct Pipe {
     slots: usize,
+    clock: Option<DeviceClock>,
     queue: VecDeque<i16>,
     played: Vec<i16>,
     running: bool,
@@ -76,6 +77,11 @@ impl Fake {
 impl Sink for Fake {
     fn capacity(&self) -> usize {
         self.0.borrow().slots
+    }
+
+    fn clock(&self) -> Result<Option<DeviceClock>, String> {
+        self.fault("clock")?;
+        Ok(self.0.borrow().clock)
     }
 
     fn padding(&self) -> Result<usize, String> {
@@ -492,4 +498,52 @@ fn cue_is_silent_then_plays_the_exact_suffix_with_bends_and_pedal_tails() {
             assert_eq!(device.0.borrow().played.as_slice(), &pcm[from as usize..]);
         }
     }
+}
+
+#[test]
+fn broken_clock_during_drain_cannot_signal_a_completed_song() {
+    for fault in ["clock", "lost", "backward", "rate", "zero"] {
+        let (device, mut player) = example(4, 8);
+        let mut sample = DeviceClock {
+            position: 300,
+            frequency: 44_100,
+        };
+        device.0.borrow_mut().clock = Some(sample);
+        player.play().unwrap();
+        device.consume(4);
+        match fault {
+            "clock" => device.0.borrow_mut().fail_on = fault,
+            "backward" => sample.position -= 1,
+            "rate" => sample.frequency = 48_000,
+            "zero" => sample.frequency = 0,
+            _ => {}
+        }
+        device.0.borrow_mut().clock = (fault != "lost").then_some(sample);
+        assert!(player.pump().is_err());
+        assert_eq!(player.status().state, State::Failed);
+        assert_eq!(player.status().position, 0);
+        assert!(!device.0.borrow().running);
+        assert!(!player.pump().unwrap());
+        assert!(player.play().is_err());
+        assert_eq!(device.0.borrow().starts, 1);
+    }
+}
+
+#[test]
+fn changed_clock_during_pause_requires_explicit_reopen() {
+    let (device, mut player) = example(12, 8);
+    device.0.borrow_mut().clock = Some(DeviceClock {
+        position: 0,
+        frequency: 44_100,
+    });
+    player.play().unwrap();
+    device.consume(2);
+    device.0.borrow_mut().clock.as_mut().unwrap().position = 2;
+    player.pause().unwrap();
+    device.0.borrow_mut().clock.as_mut().unwrap().position = 3;
+    assert!(player.play().is_err());
+    assert_eq!(player.status().position, 2);
+    assert_eq!(player.status().state, State::Failed);
+    assert_eq!(device.0.borrow().starts, 1);
+    assert!(device.0.borrow().queue.is_empty());
 }

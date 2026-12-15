@@ -8,7 +8,7 @@
 //! https://learn.microsoft.com/windows/win32/coreaudio/rendering-a-stream
 //! https://learn.microsoft.com/windows/win32/coreaudio/audclnt-streamflags-xxx-constants
 
-use super::Sink;
+use super::{DeviceClock, Sink};
 use std::ffi::c_void;
 use std::marker::PhantomData;
 use std::ptr::{self, NonNull};
@@ -39,6 +39,12 @@ const CLIENT_IID: Guid = Guid(
     0x4c32,
     [0xb1, 0x78, 0xc2, 0xf5, 0x68, 0xa7, 0x03, 0xb2],
 );
+const CLOCK_IID: Guid = Guid(
+    0xcd63314f,
+    0x3fba,
+    0x4a1b,
+    [0x81, 0x2c, 0xef, 0x96, 0x35, 0x87, 0x28, 0xe7],
+);
 const RENDER_IID: Guid = Guid(
     0xf294acfc,
     0x3146,
@@ -49,6 +55,7 @@ const RENDER_IID: Guid = Guid(
 const CLSCTX_INPROC_SERVER: u32 = 1;
 const COINIT_MULTITHREADED: u32 = 0;
 const RENDER: i32 = 0;
+const DEVICE_STATE_ACTIVE: u32 = 1;
 const MULTIMEDIA: i32 = 1;
 const SHARED: i32 = 0;
 const AUTO_CONVERT_PCM: u32 = 0x8000_0000;
@@ -90,16 +97,71 @@ struct Unknown {
 #[repr(C)]
 struct Enumerator {
     _unknown: Unknown,
-    _enumerate: *const c_void,
+    enumerate: unsafe extern "system" fn(Object, i32, u32, *mut Object) -> Hr,
     default_endpoint: unsafe extern "system" fn(Object, i32, i32, *mut Object) -> Hr,
+}
+
+#[repr(C)]
+struct Collection {
+    _unknown: Unknown,
+    count: QueryFrames,
+    item: unsafe extern "system" fn(Object, u32, *mut Object) -> Hr,
+}
+
+#[repr(C)]
+struct Clock {
+    _unknown: Unknown,
+    frequency: unsafe extern "system" fn(Object, *mut u64) -> Hr,
+    position: unsafe extern "system" fn(Object, *mut u64, *mut u64) -> Hr,
 }
 
 #[repr(C)]
 struct Device {
     _unknown: Unknown,
     activate: unsafe extern "system" fn(Object, *const Guid, u32, *const c_void, *mut Object) -> Hr,
-    _property_store: *const c_void,
+    property_store: unsafe extern "system" fn(Object, u32, *mut Object) -> Hr,
     get_id: unsafe extern "system" fn(Object, *mut *mut u16) -> Hr,
+}
+
+#[repr(C)]
+struct PropertyStore {
+    _unknown: Unknown,
+    _count: *const c_void,
+    _at: *const c_void,
+    value: unsafe extern "system" fn(Object, *const PropertyKey, *mut Variant) -> Hr,
+}
+
+#[repr(C)]
+struct PropertyKey {
+    format: Guid,
+    id: u32,
+}
+
+// PKEY_Device_FriendlyName from functiondiscoverykeys_devpkey.h.
+const FRIENDLY_NAME: PropertyKey = PropertyKey {
+    format: Guid(
+        0xa45c254e,
+        0xdf1c,
+        0x4efd,
+        [0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0],
+    ),
+    id: 14,
+};
+
+// PROPVARIANT (PropIdl.h). Its largest data arm holds a count and a
+// pointer. Only the VT_LPWSTR arm is inspected, never union padding.
+#[repr(C, align(8))]
+struct Variant {
+    kind: u16,
+    _reserved: [u16; 3],
+    data: [std::mem::MaybeUninit<*mut u16>; 2],
+}
+
+impl Drop for Variant {
+    fn drop(&mut self) {
+        // SAFETY: initialized as VT_EMPTY and populated only by GetValue.
+        unsafe { PropVariantClear(self) };
+    }
 }
 
 #[repr(C)]
@@ -139,6 +201,7 @@ unsafe extern "system" {
         result: *mut Object,
     ) -> Hr;
     fn CoTaskMemFree(block: Object);
+    fn PropVariantClear(value: *mut Variant) -> Hr;
 }
 
 fn check(hr: Hr, operation: &str) -> Result<(), String> {
@@ -211,11 +274,118 @@ impl<V> Drop for Com<V> {
     }
 }
 
+fn enumerator() -> Result<Com<Enumerator>, String> {
+    // SAFETY: called on the initialized apartment with the matching IID.
+    unsafe {
+        Com::receive("CoCreateInstance", |out| {
+            CoCreateInstance(
+                &ENUM_CLASS,
+                ptr::null_mut(),
+                CLSCTX_INPROC_SERVER,
+                &ENUM_IID,
+                out,
+            )
+        })
+    }
+}
+
+fn device_id(endpoint: &Com<Device>) -> Result<String, String> {
+    let mut raw = ptr::null_mut();
+    // SAFETY: GetId returns an owned NUL-terminated UTF-16 string. Bound
+    // the scan and free the original before checking decoding errors.
+    unsafe {
+        check((endpoint.table().get_id)(endpoint.raw(), &mut raw), "GetId")?;
+        if raw.is_null() {
+            return Err("WASAPI · GetId · NULL".into());
+        }
+        let mut n = 0;
+        while n < 4096 && *raw.add(n) != 0 {
+            n += 1;
+        }
+        let id = String::from_utf16(std::slice::from_raw_parts(raw, n));
+        CoTaskMemFree(raw.cast());
+        if n == 0 || n >= 4096 {
+            return Err("WASAPI · неверная длина идентификатора выхода".into());
+        }
+        id.map_err(|_| "WASAPI · неверный идентификатор выхода".into())
+    }
+}
+
+fn friendly_name(device: &Com<Device>) -> Option<String> {
+    const STGM_READ: u32 = 0;
+    const VT_LPWSTR: u16 = 31;
+    // SAFETY: IMMDevice returns one owned, read-only IPropertyStore.
+    let store = unsafe {
+        Com::<PropertyStore>::receive("OpenPropertyStore", |out| {
+            (device.table().property_store)(device.raw(), STGM_READ, out)
+        })
+        .ok()?
+    };
+    let mut value = Variant {
+        kind: 0,
+        _reserved: [0; 3],
+        data: [std::mem::MaybeUninit::new(ptr::null_mut()); 2],
+    };
+    // SAFETY: writable PROPVARIANT with the Windows SDK layout. On a
+    // successful VT_LPWSTR read the first slot holds a terminated string
+    // owned by value. Copy before its destructor clears the property.
+    unsafe {
+        let hr = (store.table().value)(store.raw(), &FRIENDLY_NAME, &mut value);
+        if hr < 0 || value.kind != VT_LPWSTR {
+            return None;
+        }
+        let p = value.data[0].assume_init();
+        if p.is_null() {
+            return None;
+        }
+        for n in 0..4096 {
+            if *p.add(n) == 0 {
+                return String::from_utf16(std::slice::from_raw_parts(p, n)).ok();
+            }
+        }
+    }
+    None
+}
+
+fn endpoint_label(name: Option<String>, ordinal: usize) -> String {
+    match name {
+        Some(s) if !s.trim().is_empty() && !s.chars().any(char::is_control) => s,
+        _ => format!("Звуковой выход {ordinal}"),
+    }
+}
+
+fn visit_outputs(
+    source: &Com<Enumerator>,
+    mut visit: impl FnMut(Com<Device>, String) -> bool,
+) -> Result<(), String> {
+    // SAFETY: EnumAudioEndpoints returns an owned IMMDeviceCollection.
+    let devices = unsafe {
+        Com::<Collection>::receive("EnumAudioEndpoints", |out| {
+            (source.table().enumerate)(source.raw(), RENDER, DEVICE_STATE_ACTIVE, out)
+        })?
+    };
+    let mut count = 0;
+    let v = devices.table();
+    let this = devices.raw();
+    // SAFETY: valid UINT out-parameter on a live collection.
+    unsafe { check((v.count)(this, &mut count), "GetCount")? };
+    for i in 0..count {
+        // SAFETY: Item returns one owned IMMDevice at this index.
+        let device = unsafe { Com::<Device>::receive("Item", |out| (v.item)(this, i, out))? };
+        let id = device_id(&device)?;
+        if visit(device, id) {
+            break;
+        }
+    }
+    Ok(())
+}
+
 /// One endpoint, fixed until explicitly reopened by the caller.
 pub struct Wasapi {
     // Rust drops fields in declaration order after Drop::drop. Render must
     // be released before Client, then the apartment guard is released last.
     render: Com<Render>,
+    clock: Com<Clock>,
     client: Com<Client>,
     capacity: usize,
     description: String,
@@ -226,49 +396,84 @@ pub struct Wasapi {
 
 impl Wasapi {
     pub fn open() -> Result<Self, String> {
+        Self::open_selected(None)
+    }
+
+    /// Enumerate on a control worker only. Keep IDs local to device settings.
+    pub fn active_endpoint_ids() -> Result<Vec<String>, String> {
+        let _apartment = Apartment::enter()?;
+        let enumerator = enumerator()?;
+        let mut ids = Vec::new();
+        visit_outputs(&enumerator, |_, id| {
+            ids.push(id);
+            false
+        })?;
+        Ok(ids)
+    }
+
+    /// Local UI only. Use the ID for selection, since labels can repeat.
+    /// An unreadable property never changes the selected endpoint.
+    pub fn active_endpoints() -> Result<Vec<(String, String)>, String> {
+        let _apartment = Apartment::enter()?;
+        let enumerator = enumerator()?;
+        let mut outputs = Vec::new();
+        visit_outputs(&enumerator, |device, id| {
+            let label = endpoint_label(friendly_name(&device), outputs.len() + 1);
+            outputs.push((id, label));
+            false
+        })?;
+        Ok(outputs)
+    }
+
+    /// Exact renderer selection. Never reopen on the default if it disappeared.
+    pub fn open_endpoint(id: &str) -> Result<Self, String> {
+        if id.is_empty() || id.contains('\0') || id.encode_utf16().take(4096).count() >= 4096 {
+            return Err("WASAPI · неверный идентификатор выхода".into());
+        }
+        Self::open_selected(Some(id))
+    }
+
+    pub fn endpoint_id(&self) -> &str {
+        &self.endpoint_id
+    }
+
+    fn open_selected(selected: Option<&str>) -> Result<Self, String> {
         let apartment = Apartment::enter()?;
-        // SAFETY: the SDK class, interface IDs and typed table prefixes are
-        // paired below. Every result pointer is fresh and writes one COM
-        // reference. All arguments are live until the respective calls return.
-        let (client, endpoint_id) = unsafe {
-            let enumerator = Com::<Enumerator>::receive("CoCreateInstance", |out| {
-                CoCreateInstance(
-                    &ENUM_CLASS,
-                    ptr::null_mut(),
-                    CLSCTX_INPROC_SERVER,
-                    &ENUM_IID,
-                    out,
-                )
-            })?;
-            let endpoint = Com::<Device>::receive("GetDefaultAudioEndpoint", |out| {
-                (enumerator.table().default_endpoint)(enumerator.raw(), RENDER, MULTIMEDIA, out)
-            })?;
-            // IMMDevice::GetId returns a NUL-terminated UTF-16 string.
-            // Keep it private to the local profile, never in the probe log.
-            let mut raw = ptr::null_mut();
-            check((endpoint.table().get_id)(endpoint.raw(), &mut raw), "GetId")?;
-            if raw.is_null() {
-                return Err("WASAPI · GetId · NULL".into());
-            }
-            let mut n = 0;
-            while n < 4096 && *raw.add(n) != 0 {
-                n += 1;
-            }
-            let id = String::from_utf16(std::slice::from_raw_parts(raw, n));
-            CoTaskMemFree(raw.cast());
-            let id = id.map_err(|_| "WASAPI · неверный идентификатор выхода")?;
-            if n == 0 || n >= 4096 {
-                return Err("WASAPI · неверная длина идентификатора выхода".into());
-            }
-            let client = Com::<Client>::receive("Activate", |out| {
-                (endpoint.table().activate)(
-                    endpoint.raw(),
-                    &CLIENT_IID,
-                    CLSCTX_INPROC_SERVER,
-                    ptr::null(),
-                    out,
-                )
-            })?;
+        let (client, endpoint_id) = {
+            let enumerator = enumerator()?;
+            let (endpoint, id) = if let Some(wanted) = selected {
+                let mut found = None;
+                visit_outputs(&enumerator, |device, id| {
+                    if id == wanted {
+                        found = Some((device, id));
+                        return true;
+                    }
+                    false
+                })?;
+                found.ok_or("WASAPI · выбранный выход недоступен")?
+            } else {
+                let get = enumerator.table().default_endpoint;
+                // SAFETY: the live enumerator returns an owned IMMDevice.
+                let device = unsafe {
+                    Com::<Device>::receive("GetDefaultAudioEndpoint", |out| {
+                        get(enumerator.raw(), RENDER, MULTIMEDIA, out)
+                    })?
+                };
+                let id = device_id(&device)?;
+                (device, id)
+            };
+            // SAFETY: the endpoint is active and CLIENT_IID requests IAudioClient.
+            let client = unsafe {
+                Com::<Client>::receive("Activate", |out| {
+                    (endpoint.table().activate)(
+                        endpoint.raw(),
+                        &CLIENT_IID,
+                        CLSCTX_INPROC_SERVER,
+                        ptr::null(),
+                        out,
+                    )
+                })?
+            };
             (client, id)
         };
 
@@ -329,12 +534,17 @@ impl Wasapi {
         let render = unsafe {
             Com::<Render>::receive("GetService", |out| (v.service)(this, &RENDER_IID, out))?
         };
+        // SAFETY: CLOCK_IID requests IAudioClock on this rendering client.
+        let clock = unsafe {
+            Com::<Clock>::receive("GetService(clock)", |out| (v.service)(this, &CLOCK_IID, out))?
+        };
         let description = format!(
             "WASAPI · {rate} Гц · {channels} кан. · {bits} бит · буфер {frames} кадров при {RATE} Гц · период {:.2} мс",
             period as f64 / 10_000.0
         );
         Ok(Self {
             render,
+            clock,
             client,
             capacity: frames as usize,
             description,
@@ -375,6 +585,29 @@ impl Sink for Wasapi {
             return Err("WASAPI · очередь превышает ёмкость буфера".into());
         }
         Ok(frames as usize)
+    }
+
+    fn clock(&self) -> Result<Option<DeviceClock>, String> {
+        let v = self.clock.table();
+        let this = self.clock.raw();
+        let mut position = 0;
+        let mut frequency = 0;
+        // SAFETY: both UINT64 outputs are live, the optional QPC output
+        // is null. Retry one imprecise S_FALSE reading without waiting.
+        unsafe {
+            check((v.frequency)(this, &mut frequency), "GetFrequency")?;
+            for _ in 0..2 {
+                let hr = (v.position)(this, &mut position, ptr::null_mut());
+                check(hr, "GetPosition")?;
+                if hr == 0 {
+                    return Ok(Some(DeviceClock {
+                        position,
+                        frequency,
+                    }));
+                }
+            }
+        }
+        Err("WASAPI · нет точного показания часов".into())
     }
 
     fn submit(&mut self, pcm: &[i16]) -> Result<(), String> {
@@ -453,9 +686,20 @@ mod tests {
         let slot = size_of::<Object>();
         assert_eq!(size_of::<Wave>(), 18);
         assert_eq!(size_of::<Guid>(), 16);
+        assert_eq!(offset_of!(Enumerator, enumerate), slot * 3);
         assert_eq!(offset_of!(Enumerator, default_endpoint), slot * 4);
+        assert_eq!(offset_of!(Collection, count), slot * 3);
+        assert_eq!(offset_of!(Collection, item), slot * 4);
+        assert_eq!(offset_of!(Clock, frequency), slot * 3);
+        assert_eq!(offset_of!(Clock, position), slot * 4);
         assert_eq!(offset_of!(Device, activate), slot * 3);
+        assert_eq!(offset_of!(Device, property_store), slot * 4);
         assert_eq!(offset_of!(Device, get_id), slot * 5);
+        assert_eq!(offset_of!(PropertyStore, value), slot * 5);
+        assert_eq!(size_of::<PropertyKey>(), 20);
+        assert_eq!(offset_of!(Variant, data), 8);
+        assert_eq!(size_of::<Variant>(), 8 + 2 * slot);
+        assert_eq!(std::mem::align_of::<Variant>(), 8);
         assert_eq!(offset_of!(Client, initialize), slot * 3);
         assert_eq!(offset_of!(Client, padding), slot * 6);
         assert_eq!(offset_of!(Client, mix_format), slot * 8);
@@ -468,15 +712,41 @@ mod tests {
     }
 
     #[test]
+    fn missing_or_malformed_labels_fall_back_without_exposing_an_id() {
+        for name in [None, Some("  ".into()), Some("a\nb".into())] {
+            assert_eq!(endpoint_label(name, 2), "Звуковой выход 2");
+        }
+        assert_eq!(endpoint_label(Some("Тест".into()), 2), "Тест");
+    }
+
+    #[test]
+    fn exact_open_rejects_invalid_ids_before_accessing_com() {
+        for id in ["", "invalid\0suffix", &"x".repeat(4096)] {
+            assert!(Wasapi::open_endpoint(id).is_err());
+        }
+    }
+
+    #[test]
     fn wasapi_endpoint_probe() {
         std::thread::spawn(|| match Wasapi::open() {
             Ok(mut stream) => {
+                assert!(stream.clock().unwrap().unwrap().frequency > 0);
+                let id = stream.endpoint_id().to_owned();
+                let ids = Wasapi::active_endpoint_ids().unwrap();
+                assert!(ids.contains(&id));
+                let devices = Wasapi::active_endpoints().unwrap();
+                let listed = devices.iter().find(|(key, _)| key == &id).unwrap();
+                assert!(!listed.1.is_empty());
                 let n = stream.capacity().min(128);
                 stream.submit(&[0_i16; 128][..n]).unwrap();
                 assert_eq!(stream.padding().unwrap(), n);
                 stream.reset().unwrap();
                 assert_eq!(stream.padding().unwrap(), 0);
                 eprintln!("WASAPI_PROBE=BUFFER_RESET_OK {}", stream.description());
+                drop(stream);
+                let selected = Wasapi::open_endpoint(&id).unwrap();
+                assert!(selected.endpoint_id() == id);
+                assert!(Wasapi::open_endpoint("pianino-absent-test-output").is_err());
             }
             Err(error) => {
                 // A headless runner may have no default output or audio service.

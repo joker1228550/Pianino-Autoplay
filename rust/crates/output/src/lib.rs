@@ -3,6 +3,7 @@
 
 use pianino_preview::{Preview, RATE};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
 
 #[cfg(windows)]
 pub mod wasapi;
@@ -20,6 +21,68 @@ pub trait Sink {
     fn start(&mut self) -> Result<(), String>;
     fn pause(&mut self) -> Result<(), String>;
     fn reset(&mut self) -> Result<(), String>;
+
+    /// Optional hardware clock, sampled on the same worker as padding.
+    /// A device that exposes a clock must report failures as errors.
+    fn clock(&self) -> Result<Option<DeviceClock>, String> {
+        Ok(None)
+    }
+}
+
+/// Units are device-specific. Never interpret the raw position as PCM frames.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DeviceClock {
+    pub position: u64,
+    pub frequency: u64,
+}
+
+#[derive(Default)]
+struct ClockGuard {
+    anchor: Option<(DeviceClock, Instant)>,
+}
+
+impl ClockGuard {
+    fn observe(
+        &mut self,
+        sample: Option<DeviceClock>,
+        now: Instant,
+        frozen: bool,
+    ) -> Result<(), String> {
+        let Some(current) = sample else {
+            return if self.anchor.is_some() {
+                Err("Пропали часы звукового выхода".into())
+            } else {
+                Ok(())
+            };
+        };
+        if current.frequency == 0 {
+            return Err("Нулевая частота часов звукового выхода".into());
+        }
+        if let Some((last, since)) = self.anchor {
+            if current.frequency != last.frequency || current.position < last.position {
+                return Err("Изменились часы звукового выхода".into());
+            }
+            let delta = current.position - last.position;
+            if frozen {
+                if delta != 0 {
+                    return Err("Часы звукового выхода изменились во время паузы".into());
+                }
+            } else {
+                // Bound stalled clocks and large jumps without extrapolating
+                // the musical cursor. Use u128 even for byte-based clocks.
+                let elapsed = now.saturating_duration_since(since);
+                let ns = u128::from(delta) * 1_000_000_000 / u128::from(current.frequency);
+                if ns.abs_diff(elapsed.as_nanos()) > Duration::from_millis(100).as_nanos() {
+                    return Err("Разрыв часов звукового выхода".into());
+                }
+                if delta == 0 {
+                    return Ok(());
+                }
+            }
+        }
+        self.anchor = Some((current, now));
+        Ok(())
+    }
 }
 
 /// Issue a fresh token for each asynchronous open. Odd tokens are active.
@@ -104,6 +167,7 @@ pub struct Engine<R: Source, S: Sink> {
     capacity: usize,
     status: Status,
     submitted: u64,
+    clock: ClockGuard,
     samples: [i16; CHUNK],
     gain: f32,
     target: f32,
@@ -132,6 +196,7 @@ impl<R: Source, S: Sink> Engine<R, S> {
                 queued: 0,
             },
             submitted: 0,
+            clock: ClockGuard::default(),
             samples: [0; CHUNK],
             gain: 1.0,
             target: 1.0,
@@ -200,8 +265,17 @@ impl<R: Source, S: Sink> Engine<R, S> {
         Ok(())
     }
 
+    fn check_clock(&mut self, frozen: bool) -> Result<(), String> {
+        let sample = self.sink.clock()?;
+        if sample.is_none() && self.clock.anchor.is_none() {
+            return Ok(());
+        }
+        self.clock.observe(sample, Instant::now(), frozen)
+    }
+
     fn refresh(&mut self) -> Result<(), String> {
         let queued = self.padding()?;
+        self.check_clock(false)?;
         self.status.queued = queued;
         self.status.position = self.submitted - queued as u64;
         Ok(())
@@ -245,6 +319,7 @@ impl<R: Source, S: Sink> Engine<R, S> {
             State::Failed => return Err("reopen the failed output".into()),
             State::Paused => {}
             _ => {
+                self.clock = ClockGuard::default();
                 self.submitted = 0;
                 self.status.position = 0;
                 self.source.rewind();
@@ -257,6 +332,7 @@ impl<R: Source, S: Sink> Engine<R, S> {
             .check_frozen()
             .and_then(|()| self.feed())
             .and_then(|()| self.check_frozen())
+            .and_then(|()| self.check_clock(true))
         {
             self.clean_failure();
             return Err(e);
@@ -366,6 +442,7 @@ impl<S: Sink> Engine<Preview<'_>, S> {
                 self.clean_failure();
                 return Err(e);
             }
+            self.clock = ClockGuard::default();
             self.submitted = position;
             self.status.queued = 0;
             self.source.play();
@@ -379,5 +456,33 @@ impl<R: Source, S: Sink> Drop for Engine<R, S> {
         if matches!(self.status.state, State::Playing | State::Paused) {
             let _ = self.sink.reset();
         }
+    }
+}
+
+#[cfg(test)]
+mod clock_tests {
+    use super::*;
+
+    #[test]
+    fn clock_tracks_device_units_wrap_jump_and_exact_stall_boundary() {
+        let begin = Instant::now();
+        let at = |ms| begin + Duration::from_millis(ms);
+        let sample = |position| {
+            Some(DeviceClock {
+                position,
+                frequency: 192_000,
+            })
+        };
+        let mut guard = ClockGuard::default();
+        guard.observe(sample(0), begin, true).unwrap();
+        guard.observe(sample(1920), at(10), false).unwrap();
+        guard.observe(sample(1920), at(75), false).unwrap();
+        guard.observe(sample(1920), at(110), false).unwrap();
+        assert!(guard.observe(sample(1920), at(111), false).is_err());
+        assert!(guard.observe(sample(u64::MAX), at(111), false).is_err());
+        assert!(guard.observe(sample(1919), at(111), false).is_err());
+        guard.observe(sample(1920), at(9000), true).unwrap();
+        guard.observe(sample(3840), at(9010), false).unwrap();
+        assert!(guard.observe(sample(3841), at(9012), true).is_err());
     }
 }
