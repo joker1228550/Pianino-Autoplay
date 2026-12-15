@@ -194,6 +194,11 @@ def run_case(exe, work, case, release, variant, keys):
             snapshot(old) == original and not (case / "Active").exists(),
             "Sealed data, old profile or active target modified")
     launch = [exe, "--prepare-session", batch, sha, receipt]
+    inspect = [exe, "--inspect-session", candidate.parent]
+    resume = [exe, "--resume-session", batch, sha, receipt]
+    command(inspect, 3)
+    command(resume, 3)
+    require(not list(batch.glob("Studio-*")), "Read-only inspection created a new profile")
     command([*launch[:-1], "0" * 64], 3)
     require(snapshot(batch) == sealed, "Invalid receipt wrote a session")
     report = command(launch, 0)
@@ -210,6 +215,17 @@ def run_case(exe, work, case, release, variant, keys):
     (working / "PianinoStudio/NeonPreview/user-edit.txt").write_bytes(b"keep")
     resumed = snapshot(batch)
     command(launch, 0)
+    offline = old.with_name("Detached")
+    old.rename(offline)
+    try:
+        report = command(inspect, 0)
+        require(fingerprint(report) == sha and "Копия Studio SHA-256: " + receipt in report,
+                "Inspection selected the wrong copy")
+        command(resume, 0)
+        command([*resume[:-1], "0" * 64], 3)
+        command([exe, "--inspect-session", session], 3)
+    finally:
+        offline.rename(old)
     require(snapshot(batch) == resumed, "Reopen overwrote a working edit")
     for item in (marker, working / "initial-native.manifest", review, session / "session.lock",
                  working / "PianinoStudio/NeonPreview/Music/music.pnlib"):
@@ -217,6 +233,8 @@ def run_case(exe, work, case, release, variant, keys):
         item.write_bytes(saved + b"!")
         damaged = snapshot(batch)
         command(launch, 3)
+        command(inspect, 3)
+        command(resume, 3)
         require(snapshot(batch) == damaged, "Repaired a broken receipt without consent")
         item.write_bytes(saved)
     command(launch, 0)
@@ -247,6 +265,23 @@ def run(exe, work, reference=None):
                 print(f"Checking synthetic profile {release} variant {variant}", flush=True)
                 case = Path(directory) / str(len(cases))
                 cases.append(run_case(exe, work, case, release, variant, keys))
+        # Relocate two different saved revisions to the same parent. The
+        # picker must not pair the selected plan with the newest neighbour.
+        moved = Path(directory) / "Копии"
+        moved.mkdir()
+        for i, item in enumerate(cases[:2]):
+            for folder in (Path(directory) / str(i) / "B").iterdir():
+                shutil.copytree(folder, moved / folder.name)
+        saved = snapshot(moved)
+        for i, item in enumerate(cases[:2]):
+            plan = item["plan_sha256"]
+            receipt = item["revision_sha256"]
+            result = command([exe, "--inspect-session", moved / ("pianino-" + plan)], 0)
+            require(fingerprint(result) == plan and receipt in result, "Sibling selected")
+            command([exe, "--resume-session", moved, plan, receipt], 0)
+            command([exe, "--resume-session", moved, plan, cases[1-i]["revision_sha256"]], 3)
+        require(snapshot(moved) == saved, "Inspection edited relocated profiles")
+        print("M1_OFFLINE_COPY_PASS 8 detached profiles, two moved revisions, cross-pair refusal")
     require(before == snapshot(seed) and digest(legacy.read_bytes()) == archive_hash,
             "Original .NET data changed")
     require(len({c["settings_sha256"] for c in cases}) == 4 and

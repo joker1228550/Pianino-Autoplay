@@ -215,21 +215,55 @@ fn initialize(parent: &Path, source: &Path, revision: &str, target: &Path) -> Re
     Ok(())
 }
 
-pub(super) fn session(parent: &Path, plan: &str, revision: &str) -> Result<()> {
+// Select exactly one published plan. Never search siblings or follow a path
+// supplied by a receipt. Revalidation before launch pins both full digests.
+pub(super) fn inspect_session(batch: &Path) -> Result<()> {
+    checked_path(batch)?;
+    let parent = batch.parent().ok_or(BAD)?;
+    let plan = batch
+        .file_name()
+        .and_then(|name| name.to_str())
+        .and_then(|name| name.strip_prefix("pianino-"))
+        .ok_or(BAD)?;
+    session(parent, plan, None, false)
+}
+
+pub(super) fn session(
+    parent: &Path,
+    plan: &str,
+    confirmed: Option<&str>,
+    create: bool,
+) -> Result<()> {
     use super::{stage_once, switch_lab};
     let expected = revision_check::hash(plan)?;
-    revision_check::hash(revision)?;
+    if let Some(value) = confirmed {
+        revision_check::hash(value)?;
+    } else if create {
+        return Err(BAD.into());
+    }
     let root = destination::Directory::acquire(parent)?;
     let batch = parent.join(format!("pianino-{plan}"));
     let sealed = destination::Directory::acquire(&batch)?;
     let _lease = switch_lab::acquire_lock(&batch.join(stage_once::LOCK), b"")?;
     let (candidate, ready) = stage_once::inspect(&batch)?;
-    if !ready || revision_check::load(&candidate, revision)?.plan != expected {
+    if !ready {
+        return Err(BAD.into());
+    }
+    let observed;
+    let revision = match confirmed {
+        Some(value) => value,
+        None => {
+            let marker = probe(candidate.join("candidate.manifest"), "candidate-manifest");
+            observed = hex(&sha256(&verify::read_stable(&marker)?));
+            &observed
+        }
+    };
+    if revision_check::load(&candidate, revision)?.plan != expected {
         return Err(BAD.into());
     }
     let path = parent.join(format!("Studio-{}", &revision[..16]));
     isolated(&path)?;
-    if state(&path) == State::Missing {
+    if create && state(&path) == State::Missing {
         initialize(parent, &candidate, revision, &path)?;
     }
     let guard = destination::Directory::acquire(&path)?;
@@ -260,6 +294,9 @@ pub(super) fn session(parent: &Path, plan: &str, revision: &str) -> Result<()> {
     guard.check()?;
     sealed.check()?;
     root.check()?;
+    if confirmed.is_none() {
+        println!("План SHA-256: {plan}");
+    }
     println!("Копия Studio SHA-256: {revision}");
     Ok(())
 }

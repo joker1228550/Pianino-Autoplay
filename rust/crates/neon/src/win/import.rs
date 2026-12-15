@@ -25,6 +25,8 @@ pub(crate) struct Panel {
     plan: Option<String>,
     job: Option<recognition::Work>,
     session: Option<(String, String)>,
+    selected: Option<PathBuf>,
+    resume: bool,
 }
 
 fn digest(text: &str, prefix: &str) -> Result<String, String> {
@@ -48,12 +50,18 @@ impl Panel {
 
     pub fn visible(&self, key: usize) -> bool {
         if key == 11 {
-            return self.session.is_some();
+            return self.tab == 0 && !self.ready();
         }
         self.tab == 0 || !matches!(key, 4 | 6..=8)
     }
 
+    pub fn has_copy(&self) -> bool {
+        self.session.is_some()
+    }
+
     fn reset(&mut self) {
+        self.selected = None;
+        self.resume = false;
         self.plan = None;
         self.session = None;
         self.note = CHECK.into();
@@ -147,6 +155,10 @@ impl Panel {
             args.push(from.clone().into_os_string());
             args.push(to.join(folder).into_os_string());
         }
+        self.submit(hwnd, args)
+    }
+
+    fn submit(&mut self, hwnd: Handle, args: Vec<OsString>) -> Result<(), String> {
         let exe = recognition::companion()?;
         // SAFETY: the timer belongs to this window. Reserve it before
         // spawning so timer exhaustion cannot leave an unobserved writer.
@@ -169,8 +181,31 @@ impl Panel {
         Ok(())
     }
 
+    fn choose_copy(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
+        let batch = if ci {
+            std::env::var_os("PIANINO_SAVED_COPY").map(PathBuf::from)
+        } else {
+            document::pick_folder(hwnd, false)?.pop()
+        };
+        if let Some(batch) = batch {
+            self.reset();
+            let args = vec!["--inspect-session".into(), batch.clone().into_os_string()];
+            self.submit(hwnd, args)?;
+            self.selected = Some(batch);
+            self.note = "Проверяем сохранённую копию и рабочую библиотеку…".into();
+        }
+        Ok(())
+    }
+
     fn launch_copy(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
-        let (plan, revision) = self.session.clone().ok_or(BAD)?;
+        let Some((plan, revision)) = self.session.clone() else {
+            return self.choose_copy(hwnd, ci);
+        };
+        let command = if self.resume {
+            "--resume-session"
+        } else {
+            "--prepare-session"
+        };
         let parent = self.to.clone().ok_or(BAD)?;
         let worker = recognition::companion()?;
         let studio = std::env::current_exe().map_err(|_| BAD)?;
@@ -183,7 +218,7 @@ impl Panel {
             .spawn(move || {
                 let working = parent.join(format!("Studio-{}/Working", &revision[..16]));
                 let args = [
-                    "--prepare-session".into(),
+                    command.into(),
                     parent.into_os_string(),
                     plan.into(),
                     revision.clone().into(),
@@ -231,7 +266,27 @@ impl Panel {
     }
 
     fn finish(&mut self, text: String) -> Result<(), String> {
+        if let Some(batch) = self.selected.take() {
+            let plan = digest(&text, "План SHA-256: ")?;
+            let revision = digest(&text, "Копия Studio SHA-256: ")?;
+            let folder = format!("pianino-{plan}");
+            if !batch.ends_with(&folder) {
+                return Err(BAD.into());
+            }
+            self.to = Some(batch.parent().ok_or(BAD)?.to_owned());
+            self.from = None;
+            self.profile = None;
+            self.recover = [false; 3];
+            self.note = "Копия проверена. Сверьте папку и нажмите «Открыть копию».".into();
+            self.detail = format!("План {}…   ·   Studio-{}", &plan[..12], &revision[..16]);
+            self.session = Some((plan, revision));
+            self.resume = true;
+            self.done = true;
+            self.repeat = true;
+            return Ok(());
+        }
         if self.session.is_some() {
+            self.resume = true;
             self.note = "Окно копии закрыто. Исходный профиль по-прежнему открыт.".into();
             return Ok(());
         }
@@ -392,8 +447,13 @@ pub(super) fn route(
                 let work = p.job.take().unwrap();
                 let outcome = work.join().unwrap_or_else(|_| Err(BAD.into()));
                 if let Err(reason) = outcome.and_then(|text| p.finish(text)) {
-                    let blocked = !p.ready() && !p.done && p.tab == 0;
-                    p.error(if blocked { BLOCKED.into() } else { reason });
+                    if p.selected.is_some() {
+                        p.error("Выберите pianino-… с доступной копией Studio-… рядом.".into());
+                    } else if !p.ready() && !p.done && p.tab == 0 {
+                        p.error(BLOCKED.into());
+                    } else {
+                        p.error(reason);
+                    }
                 }
                 invalidate(hwnd);
             }

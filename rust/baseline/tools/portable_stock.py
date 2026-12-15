@@ -118,7 +118,7 @@ def transfer(exe, local, source, destination, tab, name):
         press(9, 7)
         press()
         require(metric(317) == 1, "Transfer did not open")
-        press(9, 8 + tab)
+        press(9, 9 + tab)
         press()
         require(metric(323) == tab, "Tab switch failed")
         press(9, 3 - tab)
