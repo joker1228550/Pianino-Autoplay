@@ -1165,6 +1165,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 24 => t.desk.as_ref().map_or(0, |d| {
                     isize::from(d.right.get(lp as usize).copied().unwrap_or(false))
                 }),
+                28 => isize::from(t.clear_token.is_some()),
                 // Report the accepted frame separately from the probe's wake-up frame.
                 27 => t
                     .session
@@ -1433,7 +1434,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                     if app.manual.is_some() {
                         manual::button(hwnd, app, k)
                     } else if k >= 4 {
-                        lesson::handle(hwnd, app, k - 4)
+                        lesson::click(hwnd, app, k - 4)
                     } else {
                         action(hwnd, app, k)
                     }

@@ -47,6 +47,40 @@ fn command(app: &mut App, k: usize) {
         }
         return;
     }
+    if k == 9 && !app.state.busy() {
+        let default = if t.clear_token.is_some() { 27 } else { 13 };
+        let current = t.history_focus.unwrap_or(default);
+        // SAFETY: read Shift only on the window's owning thread.
+        let back = unsafe { GetKeyState(16) } < 0;
+        let next = match (current, back) {
+            (27, _) => 0x702,
+            (0x702, _) => 27,
+            (13, true) | (0x700, false) => 0x701,
+            (13, false) | (0x701, true) => 0x700,
+            _ => 13,
+        };
+        t.history_focus = Some(next);
+        return;
+    }
+    let focus = t.history_focus.take();
+    let k = if k == 13 { focus.unwrap_or(k) } else { k };
+    if t.clear_token.is_some() {
+        if k == 0x702 && !app.state.busy() {
+            t.clear_history();
+        } else {
+            t.cancel_clear();
+            t.history_status = None;
+        }
+        return;
+    }
+    if k == 0x701 && !app.state.busy() {
+        if let Some(d) = &mut t.desk {
+            d.error = None;
+        }
+        t.clear_history();
+        return;
+    }
+    t.cancel_clear();
     if k == 0x700 && !app.state.busy() {
         t.export_history();
         return;
@@ -109,6 +143,13 @@ fn command(app: &mut App, k: usize) {
             }
         }
     }
+}
+
+pub(super) fn click(hwnd: Handle, app: &mut App, k: usize) {
+    if let Some(t) = app.practice.as_mut() {
+        t.history_focus = None;
+    }
+    handle(hwnd, app, k);
 }
 
 pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {

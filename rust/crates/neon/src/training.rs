@@ -5,6 +5,7 @@ use crate::{
     keys::{self, Held},
     model::Chart,
     runtime::{Phase, Player},
+    session::attempts::{Preview, Update},
 };
 use pianino_midi::Song;
 use pianino_preview::{
@@ -35,6 +36,9 @@ pub struct Training {
     title: String,
     source: [u8; 32],
     pub history_status: Option<&'static str>,
+    pub clear_token: Option<Preview>,
+    pub history_focus: Option<usize>,
+    clear_requested: bool,
 }
 
 impl Training {
@@ -70,6 +74,9 @@ impl Training {
             title: String::new(),
             source: [0; 32],
             history_status: None,
+            clear_token: None,
+            history_focus: None,
+            clear_requested: false,
         })
     }
     pub fn calibrate(&mut self, offset_us: i64, identity: u64) {
@@ -432,6 +439,31 @@ impl Training {
         }
     }
 
+    pub fn cancel_clear(&mut self) {
+        self.clear_requested = false;
+        self.clear_token = None;
+    }
+
+    pub fn clear_history(&mut self) {
+        if self.clear_requested {
+            return;
+        }
+        let token = self.clear_token.take();
+        let result = self
+            .journal
+            .as_mut()
+            .ok_or("История недоступна")
+            .and_then(|log| log.request_clear(token));
+        self.history_status = Some(match result {
+            Ok(()) if token.is_none() => {
+                self.clear_requested = true;
+                "Проверяем историю…"
+            }
+            Ok(()) => "Очищаем историю…",
+            Err(reason) => reason,
+        });
+    }
+
     pub fn export_history(&mut self) {
         self.history_status = Some(match &mut self.journal {
             Some(log) => match log.export() {
@@ -448,8 +480,18 @@ impl Training {
         };
         let (pending, outcome) = log.poll();
         match outcome {
-            Some(Ok(true)) => self.history_status = Some("CSV в папке Practice"),
-            Some(Err(e)) => self.history_status = Some(e),
+            Some(Ok(Update::Exported)) => self.history_status = Some("CSV в папке Practice"),
+            Some(Ok(Update::Confirm(token))) if self.clear_requested => {
+                self.clear_requested = false;
+                self.clear_token = Some(token);
+                self.history_focus = Some(27);
+                self.history_status = Some("Удалить историю всех занятий и её резерв?");
+            }
+            Some(Ok(Update::Cleared)) => self.history_status = Some("История очищена"),
+            Some(Err(e)) => {
+                self.cancel_clear();
+                self.history_status = Some(e);
+            }
             _ => {}
         }
         pending

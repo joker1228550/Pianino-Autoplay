@@ -120,6 +120,19 @@ fn write(file: &mut File, bytes: &[u8]) -> Result<(), &'static str> {
         .map_err(|_| IO)
 }
 
+#[cfg(windows)]
+fn lease(dir: &Path) -> Result<File, &'static str> {
+    use std::os::windows::fs::OpenOptionsExt;
+    fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .share_mode(0)
+        .custom_flags(0x00200000)
+        .open(dir.join("practice.lock"))
+        .map_err(|_| BUSY)
+}
+
 fn save(dir: &Path, row: Row) -> Result<(), &'static str> {
     fs::create_dir_all(dir).map_err(|_| IO)?;
     let path = dir.join("practice.pnh");
@@ -127,16 +140,7 @@ fn save(dir: &Path, row: Row) -> Result<(), &'static str> {
     // A killed Windows process releases its lease. Never adopt or overwrite
     // an incomplete snapshot left by a previous process.
     #[cfg(windows)]
-    let _lease = {
-        use std::os::windows::fs::OpenOptionsExt;
-        fs::OpenOptions::new()
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .share_mode(0)
-            .open(dir.join("practice.lock"))
-            .map_err(|_| BUSY)?
-    };
+    let _lease = lease(dir)?;
     #[cfg(windows)]
     let stage = dir.join(format!("practice-{}.writing", clock()));
     #[cfg(not(windows))]
@@ -213,14 +217,99 @@ fn export(dir: &Path) -> Result<(), &'static str> {
     result
 }
 
+// A confirmation is valid only for the two exact snapshots the user saw.
+// Empty signed-off snapshots keep the ordinary recovery path from bringing
+// back a previous series. A partial clear never destroys the primary first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Preview {
+    current: Option<[u8; 32]>,
+    backup: Option<[u8; 32]>,
+}
+
+fn preview(dir: &Path) -> Result<Preview, &'static str> {
+    let meta = fs::symlink_metadata(dir).map_err(|_| "Нет истории")?;
+    if !meta.is_dir() || meta.is_symlink() {
+        return Err(BAD);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        if meta.file_attributes() & 0x400 != 0 {
+            return Err(BAD);
+        }
+    }
+    let mut any = false;
+    let mut read = |name: &str| -> Result<_, &'static str> {
+        let Some(rows) = load(&dir.join(name))? else {
+            return Ok(None);
+        };
+        any |= !rows.is_empty();
+        Ok(Some(sha256(&encode(&rows)?)))
+    };
+    let current = read("practice.pnh")?;
+    let backup = read("practice.bak")?;
+    if !any {
+        return Err("Нет истории");
+    }
+    Ok(Preview { current, backup })
+}
+
+fn clear(dir: &Path, confirmed: Preview) -> Result<(), &'static str> {
+    #[cfg(windows)]
+    let _lease = lease(dir)?;
+    #[cfg(windows)]
+    let stage = dir.join(format!("practice-{}.writing", clock()));
+    #[cfg(not(windows))]
+    let stage = dir.join("practice.writing");
+    let mut file = File::create_new(&stage).map_err(|_| BUSY)?;
+    let result = (|| {
+        let bytes = encode(&[])?;
+        write(&mut file, &bytes)?;
+        drop(file);
+        if preview(dir)? != confirmed {
+            return Err("История изменилась");
+        }
+        if confirmed.backup.is_some() && confirmed.current.is_some() {
+            let temp = stage.with_extension("clear-backup");
+            let mut backup = File::create_new(&temp).map_err(|_| IO)?;
+            let written = write(&mut backup, &bytes);
+            drop(backup);
+            if written.is_err() || fs::rename(&temp, dir.join("practice.bak")).is_err() {
+                let _ = fs::remove_file(temp);
+                return Err(IO);
+            }
+        }
+        let name = if confirmed.current.is_some() {
+            "practice.pnh"
+        } else {
+            "practice.bak"
+        };
+        fs::rename(&stage, dir.join(name)).map_err(|_| IO)
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(stage);
+    }
+    result
+}
+
+#[derive(PartialEq, Eq)]
+pub(crate) enum Update {
+    Saved,
+    Exported,
+    Confirm(Preview),
+    Cleared,
+}
+
 enum Job {
     Append(Row, Vec<u8>),
     Export,
+    Preview,
+    Clear(Preview),
 }
 
 pub(crate) struct Journal {
     tx: SyncSender<Job>,
-    rx: Receiver<Result<bool, &'static str>>,
+    rx: Receiver<Result<Update, &'static str>>,
     worker: JoinHandle<()>,
     pending: usize,
     last_id: u128,
@@ -240,9 +329,11 @@ impl Journal {
                     let result = match job {
                         Job::Append(mut row, plan) => {
                             row.fields.insert(7, hex(&sha256(&plan)));
-                            save(&dir, row).map(|()| false)
+                            save(&dir, row).map(|()| Update::Saved)
                         }
-                        Job::Export => export(&dir).map(|()| true),
+                        Job::Export => export(&dir).map(|()| Update::Exported),
+                        Job::Preview => preview(&dir).map(Update::Confirm),
+                        Job::Clear(token) => clear(&dir, token).map(|()| Update::Cleared),
                     };
                     let _ = done.send(result);
                 }
@@ -275,13 +366,17 @@ impl Journal {
         self.queue(Job::Export)
     }
 
-    pub fn poll(&mut self) -> (bool, Option<Result<bool, &'static str>>) {
+    pub fn request_clear(&mut self, token: Option<Preview>) -> Result<(), &'static str> {
+        self.queue(token.map_or(Job::Preview, Job::Clear))
+    }
+
+    pub fn poll(&mut self) -> (bool, Option<Result<Update, &'static str>>) {
         let mut status = None;
         while self.pending > 0 {
             match self.rx.try_recv() {
                 Ok(result) => {
                     self.pending -= 1;
-                    if result != Ok(false) {
+                    if result != Ok(Update::Saved) {
                         status = Some(result);
                     }
                 }
@@ -390,6 +485,54 @@ mod tests {
         let history = load(&dir.join("practice.pnh")).unwrap().unwrap();
         assert_eq!(history, [fixture(1), fixture(2)]);
         assert_eq!(fs::read(stage).unwrap(), b"incomplete");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn clear_is_bound_to_both_snapshots_and_never_erases_a_newer_attempt() {
+        let dir = std::env::temp_dir().join(format!("clear-{}", clock()));
+        let main = dir.join("practice.pnh");
+        let backup = dir.join("practice.bak");
+        save(&dir, fixture(1)).unwrap();
+        let stale = preview(&dir).unwrap();
+        save(&dir, fixture(2)).unwrap();
+        assert!(clear(&dir, stale).is_err());
+        let token = preview(&dir).unwrap();
+        fs::write(&backup, encode(&[fixture(7)]).unwrap()).unwrap();
+        assert!(clear(&dir, token).is_err());
+        assert_eq!(load(&main).unwrap().unwrap(), [fixture(1), fixture(2)]);
+        let token = preview(&dir).unwrap();
+        fs::write(&backup, b"bad").unwrap();
+        assert!(clear(&dir, token).is_err());
+        assert!(preview(&dir).is_err());
+        assert_eq!(fs::read(&backup).unwrap(), b"bad");
+        fs::write(&backup, encode(&[fixture(1)]).unwrap()).unwrap();
+        let other = dir.join("neon-performance-results3187.json");
+        fs::write(&other, b"untouched").unwrap();
+        clear(&dir, preview(&dir).unwrap()).unwrap();
+        assert_eq!(load(&main).unwrap(), Some(vec![]));
+        assert_eq!(load(&backup).unwrap(), Some(vec![]));
+        assert!(preview(&dir).is_err());
+        fs::write(&main, b"bad").unwrap();
+        save(&dir, fixture(3)).unwrap();
+        assert_eq!(load(&main).unwrap().unwrap(), [fixture(3)]);
+        assert_eq!(fs::read(other).unwrap(), b"untouched");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn clear_handles_a_single_file_without_inventing_a_second_one() {
+        let dir = std::env::temp_dir().join(format!("clear-one-{}", clock()));
+        fs::create_dir(&dir).unwrap();
+        for name in ["practice.bak", "practice.pnh"] {
+            let path = dir.join(name);
+            fs::write(&path, encode(&[fixture(1)]).unwrap()).unwrap();
+            let token = preview(&dir).unwrap();
+            clear(&dir, token).unwrap();
+            assert!(clear(&dir, token).is_err());
+            assert_eq!(load(&path).unwrap(), Some(vec![]));
+            fs::remove_file(path).unwrap();
+        }
         fs::remove_dir_all(dir).unwrap();
     }
 

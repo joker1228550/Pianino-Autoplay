@@ -48,11 +48,18 @@ fn control_half(id: usize) -> i32 {
     if matches!(id, 13 | 27) { 21 } else { 17 }
 }
 impl Layout {
-    fn controls(&self, d: &Desk) -> Vec<Control> {
+    fn controls(&self, d: &Desk, confirm: bool) -> Vec<Control> {
         let (w, h) = (self.w, self.h);
+        if confirm {
+            return vec![
+                Control(27, 36, h - 49, 148, "Отмена   Esc".into()),
+                Control(0x702, w - 216, h - 49, 180, "Удалить историю".into()),
+            ];
+        }
         let review = d.page == Page::Review;
         let mut v = vec![
             Control(0x700, 194, h - 49, 82, "CSV".into()),
+            Control(0x701, 286, h - 49, 110, "Очистить…".into()),
             Control(
                 27,
                 36,
@@ -132,10 +139,13 @@ impl Layout {
                 && (y - if h < 680 { 106 } else { 117 }).abs() <= 18)
                 .then_some(0x42);
         };
-        for Control(id, l, cy, ww, _) in self.controls(d) {
+        for Control(id, l, cy, ww, _) in self.controls(d, t.clear_token.is_some()) {
             if (l..l + ww).contains(&x) && (cy - y).abs() <= control_half(id) {
                 return Some(id);
             }
+        }
+        if t.clear_token.is_some() {
+            return None;
         }
         if d.page == Page::Review {
             if (36..304).contains(&x) && y >= top + 41 {
@@ -292,20 +302,30 @@ impl Canvas<'_> {
         } else if review {
             "↑ ↓  Участок       ← →  Нота"
         } else if d.target.is_some() {
-            "Дважды ≥90% без пропусков и лишних нот"
+            "2× ≥90% без ошибок атак"
         } else {
-            "Один повтор    ·    Темп и ноты закреплены"
+            "Один повтор · Темп задан"
+        };
+        let confirm = t.clear_token.is_some();
+        let area = if confirm {
+            (194, h - 49, w - 420)
+        } else {
+            (404, h - 49, w - 656)
         };
         self.label(
-            (282, h - 49, w - 534),
+            area,
             text,
             if d.error.is_some() { 12 } else { 13 },
             600,
-            if d.error.is_some() { ROSE } else { MUTED },
+            if d.error.is_some() || confirm {
+                ROSE
+            } else {
+                MUTED
+            },
             1,
         );
-        for Control(k, x, cy, width, line) in self.layout.controls(d) {
-            let hovered = app.hover == Some(k + 4);
+        for Control(k, x, cy, width, line) in self.layout.controls(d, confirm) {
+            let hovered = app.hover == Some(k + 4) || t.history_focus == Some(k);
             let active = (k == 0x30 && d.selected == d.problems.len())
                 || (k == 0x54 && d.target.is_some())
                 || (k == 0x4d && d.count)
