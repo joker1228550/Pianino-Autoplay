@@ -365,6 +365,9 @@ def review(linux,windows,math_l,math_w,candidate="portable"):
             candidate_cross_os_stitched_differences=[k for k in x["stitched"] if x["stitched"][k]!=y["stitched"][k]],
             linux_offset_delta=a["offset_delta"],windows_offset_delta=b["offset_delta"]))
         if historical:
+            if x["midi_sha256"]==y["midi_sha256"]:
+                require(x["midi_fingerprints"]==y["midi_fingerprints"] and x["quality"]==y["quality"],
+                        "Identical candidate MIDI has contradictory cross-OS projections or scores")
             row=cases[-1]
             native=a["policies"]["native"]
             row["linux_native_trace_exact"]=native["trace"]==x["trace"]
