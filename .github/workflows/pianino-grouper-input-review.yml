@@ -1,0 +1,41 @@
+name: Pianino MusicNet 2382 window PCM mismatch review
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-grouper-input-review.yml'
+      - '.github/scripts/grouper_input_review.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            .github/scripts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49656053490
+          artifact-ids: '16934428735,16934347218'
+          path: data
+      - name: Verify archived pair interventions and compare all 260 current rows
+        run: |
+          python -B .github/scripts/grouper_projection_gate.py
+          python -B .github/scripts/grouper_input_review.py data/inputs-ubuntu-24.04-*/inputs.json data/inputs-windows-2022-*/inputs.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: input-report-${{ github.run_attempt }}
+          path: input-report.json
+          if-no-files-found: error
+          retention-days: 14

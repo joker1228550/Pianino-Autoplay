@@ -433,12 +433,20 @@ fn interrupted_session_never_selects_an_incomplete_working_copy() {
             faults.push(format!("{marker}:{phase}"));
         }
     }
-    faults.extend(["session:before-rename".into(), "session:after-rename".into()]);
+    faults.extend([
+        "session:before-rename".into(),
+        "session:after-rename".into(),
+    ]);
     for (i, fault) in faults.iter().enumerate() {
         let output = f.0.join(format!("copy-{i}"));
         fs::create_dir(&output).unwrap();
         f.run("once", &output).unwrap();
-        let batch = fs::read_dir(&output).unwrap().next().unwrap().unwrap().path();
+        let batch = fs::read_dir(&output)
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap()
+            .path();
         let name = batch.file_name().unwrap().to_str().unwrap();
         let plan = name.strip_prefix("pianino-").unwrap();
         let marker = batch.join("attempt-00/candidate.manifest");
