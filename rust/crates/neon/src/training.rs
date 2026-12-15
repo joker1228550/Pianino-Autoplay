@@ -385,8 +385,16 @@ impl Training {
         plan.push(session.ceiling() as u8);
         plan.push(session.level() as u8);
         plan.extend(session.assigned().iter().copied().map(u8::from));
-        let mode = if clip.is_some() { "Отрезок" } else { "Пьеса" };
-        let status = if complete { "Завершено" } else { "Прервано" };
+        let mode = if clip.is_some() {
+            "Отрезок"
+        } else {
+            "Пьеса"
+        };
+        let status = if complete {
+            "Завершено"
+        } else {
+            "Прервано"
+        };
         let rank = if complete {
             results.rank().map(|x| format!("{x:?}")).unwrap_or_default()
         } else {

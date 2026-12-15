@@ -536,7 +536,9 @@ impl Wasapi {
         };
         // SAFETY: CLOCK_IID requests IAudioClock on this rendering client.
         let clock = unsafe {
-            Com::<Clock>::receive("GetService(clock)", |out| (v.service)(this, &CLOCK_IID, out))?
+            Com::<Clock>::receive("GetService(clock)", |out| {
+                (v.service)(this, &CLOCK_IID, out)
+            })?
         };
         let description = format!(
             "WASAPI · {rate} Гц · {channels} кан. · {bits} бит · буфер {frames} кадров при {RATE} Гц · период {:.2} мс",

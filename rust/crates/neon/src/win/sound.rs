@@ -32,10 +32,13 @@ impl Picker {
     fn new(items: Vec<(String, String)>, selected: &Option<String>) -> Self {
         let mut rows = vec![(None, "По умолчанию в Windows".to_owned())];
         rows.extend(items.into_iter().map(|(id, label)| (Some(id), label)));
-        let cursor = rows.iter().position(|(id, _)| id == selected).unwrap_or_else(|| {
-            rows.push((selected.clone(), "Выбранный выход недоступен".into()));
-            rows.len() - 1
-        });
+        let cursor = rows
+            .iter()
+            .position(|(id, _)| id == selected)
+            .unwrap_or_else(|| {
+                rows.push((selected.clone(), "Выбранный выход недоступен".into()));
+                rows.len() - 1
+            });
         Self { rows, cursor }
     }
 }
