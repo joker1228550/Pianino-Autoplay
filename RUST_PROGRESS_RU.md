@@ -15,6 +15,8 @@
 
 ## Сейчас
 
+**52c7ecd immediate QA.** Offline evaluator/corpus/queue/projection checks PASS. Exact two-file rustfmt patch applied with target hashes verified. New native and Windows queue/AVX2 checks pending. [Journal](rust/progress/M1-13-Dettato-rate-plan-cpu-isolation.md).
+
 **Rate plan reuse + CPU checkpoint isolation.** Confirmed Linux actual AVX2 host smoke 1.566x and MusicNet 2628 1.550x, exact historical MIDI/trace gates, memory unchanged; 2382 acoustic evidence supports annotation/clock discrepancy but no correction. Added job-local exact rate tables, bounded parallel absolute-index resampling, serial bitwise and impulse tests, and specialized CPU checkpoint target identity. Existing Windows queue now includes AVX2 capability, cross-target rejection and real host A/B using same weights. [Details](rust/progress/M1-13-Dettato-rate-plan-cpu-isolation.md). New QA pending. No optimized worker activated, T18 OPEN.
 
 **c19ffce initial acoustic research QA.** [49512707750](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49512707750) pinned eight-test step, exact prior receipt, original/staged MusicNet PCM reproduction and independent acoustic review SUCCESS. Actual numerical contrast findings not yet read; AVX2 native A/B pending. [49512707635](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49512707635) combined Python step PASS both OS, format PASS; current native jobs open. [Journal](rust/progress/M1-13-Dettato-acoustic-clock-avx2.md). No production changes, T18 OPEN.

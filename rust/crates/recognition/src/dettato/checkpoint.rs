@@ -56,7 +56,14 @@ impl Identity {
         rate: u32,
         original_rate: Option<u32>,
     ) -> Result<Self, String> {
-        Self::new_for_target(job, source, samples, rate, original_rate, compiled_cpu_target())
+        Self::new_for_target(
+            job,
+            source,
+            samples,
+            rate,
+            original_rate,
+            compiled_cpu_target(),
+        )
     }
 
     fn new_for_target(
@@ -73,7 +80,10 @@ impl Identity {
         {
             return Err(BAD.into());
         }
-        if !matches!(target, "portable" | "avx-no-fma" | "avx-fma" | "avx2-no-fma" | "avx2-fma") {
+        if !matches!(
+            target,
+            "portable" | "avx-no-fma" | "avx-fma" | "avx2-no-fma" | "avx2-fma"
+        ) {
             return Err(BAD.into());
         }
         let mut manifest = format!(
@@ -384,13 +394,16 @@ mod cpu_tests {
     #[test]
     fn specialized_cpu_checkpoint_cannot_cross_target_boundaries() {
         let make = |target| {
-            Identity::new_for_target([1; 32], [2; 32], 16000, 16000, Some(16000), target)
-                .unwrap()
+            Identity::new_for_target([1; 32], [2; 32], 16000, 16000, Some(16000), target).unwrap()
         };
         let generic = make("portable");
         let special = make("avx2-no-fma");
         let fused = make("avx2-fma");
-        assert!(!std::str::from_utf8(generic.manifest()).unwrap().contains("cpu.target="));
+        assert!(
+            !std::str::from_utf8(generic.manifest())
+                .unwrap()
+                .contains("cpu.target=")
+        );
         assert!(
             std::str::from_utf8(special.manifest())
                 .unwrap()

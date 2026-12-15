@@ -285,7 +285,6 @@ mod tests {
         }
     }
 
-
     #[test]
     fn cached_parallel_resampling_matches_serial_clock_and_bits() {
         let stop = AtomicBool::new(false);
@@ -317,13 +316,33 @@ mod tests {
             for workers in [1, 2, 4] {
                 let plan = cache.plan(input, output, &stop).unwrap();
                 let actual = plan.render(&pcm, count, workers, &stop).unwrap();
-                assert!(actual.iter().map(|v| v.to_bits()).eq(expected.iter().copied()));
+                assert!(
+                    actual
+                        .iter()
+                        .map(|v| v.to_bits())
+                        .eq(expected.iter().copied())
+                );
             }
-            let first = cache.plan(input, output, &stop).unwrap().kernel.rows.as_ptr();
-            let second = cache.plan(input, output, &stop).unwrap().kernel.rows.as_ptr();
+            let first = cache
+                .plan(input, output, &stop)
+                .unwrap()
+                .kernel
+                .rows
+                .as_ptr();
+            let second = cache
+                .plan(input, output, &stop)
+                .unwrap()
+                .kernel
+                .rows
+                .as_ptr();
             assert_eq!(first, second);
             let actual = cache.convert(&pcm, input, output, &stop).unwrap();
-            assert!(actual.iter().map(|v| v.to_bits()).eq(expected.iter().copied()));
+            assert!(
+                actual
+                    .iter()
+                    .map(|v| v.to_bits())
+                    .eq(expected.iter().copied())
+            );
         }
         stop.store(true, Ordering::Release);
         assert_eq!(
@@ -341,7 +360,11 @@ mod tests {
         // may differ by one destination sample due to discrete sampling.
         for (input, output) in [(44100., 16000.), (48000., 16000.), (16000., 15920.)] {
             let mut pcm = vec![0.; input as usize / 2];
-            let impulses = [input as usize / 8, input as usize / 4, input as usize * 3 / 8];
+            let impulses = [
+                input as usize / 8,
+                input as usize / 4,
+                input as usize * 3 / 8,
+            ];
             for at in impulses {
                 pcm[at] = 1.;
             }
@@ -355,7 +378,8 @@ mod tests {
                     .enumerate()
                     .max_by(|a, b| a.1.abs().total_cmp(&b.1.abs()))
                     .unwrap()
-                    .0 + left;
+                    .0
+                    + left;
                 assert!(peak.abs_diff(expected) <= 1);
                 assert!(result[peak].abs() > 0.1);
             }
@@ -384,12 +408,19 @@ mod tests {
                 let start = Instant::now();
                 black_box(Kernel::new(input / output, &stop).unwrap());
                 build_ns.push(start.elapsed().as_nanos());
-                for n in if trial % 2 == 0 { [1, workers] } else { [workers, 1] } {
+                for n in if trial % 2 == 0 {
+                    [1, workers]
+                } else {
+                    [workers, 1]
+                } {
                     let start = Instant::now();
                     let actual = plan.render(black_box(&pcm), count, n, &stop).unwrap();
                     let elapsed = start.elapsed().as_nanos();
                     assert!(
-                        actual.iter().zip(&expected).all(|(a, b)| a.to_bits() == b.to_bits())
+                        actual
+                            .iter()
+                            .zip(&expected)
+                            .all(|(a, b)| a.to_bits() == b.to_bits())
                     );
                     black_box(actual);
                     if n == 1 && workers > 1 {

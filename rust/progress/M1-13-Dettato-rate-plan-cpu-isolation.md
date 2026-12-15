@@ -21,3 +21,7 @@ Reuse existing Windows original-weight durable queue workflow: generic worker's 
 ## Status
 
 New source patch awaits CI; previous Linux exact A/B and acoustic diagnostics complete. T18 and release acceptance remain open.
+
+## Immediate QA correction
+
+Exact 52c7ecd [49515067752/job 152439458206](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49515067752/job/152439458206) offline evaluator/corpus/queue/projection self-tests PASS. Rustfmt found layout-only differences in checkpoint.rs and resample.rs. Applied the exact formatter patch, verified target Git blob hashes ea2928d7860cc641b58673515906f423b991760e and bbc7b54a29516a45f7eff9033cac47bb44d3ee34. No arithmetic or policy change. The new OS regression, component benchmarks, native checkpoint isolation and original-weight checks remain pending; previous c19ffce Linux host result is not proof of the changed resampler. Main/stable unchanged.
