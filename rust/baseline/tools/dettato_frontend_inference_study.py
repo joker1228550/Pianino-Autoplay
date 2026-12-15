@@ -206,7 +206,7 @@ def log_preflight(prior,current):
                 promoted=False,release_accepted=False)
 
 
-def measure_case(host,models,case,wav,evidence,platform,candidate="portable"):
+def measure_case(host,models,case,wav,evidence,platform,candidate="portable",observe=None):
     policies,_,historical_key=study_policy(candidate)
     source,rate,frames,historical=FIXED[case["id"]]
     require(case["source_sha256"]==source and digest(wav)==source
@@ -224,17 +224,61 @@ def measure_case(host,models,case,wav,evidence,platform,candidate="portable"):
         rows[policy]=row
         clocks[policy]=clock
         require(digest(wav)==source,"Source changed during inference")
+        # Save only parsed aggregate data, before another expensive process
+        # or the cross-policy comparison. Never save raw MIDI or stdout.
+        if observe is not None:
+            observe(case["id"],source,policy,row)
     expected_native=WINDOWS_REAL if platform=="windows" and case["id"]==REAL_CASE else historical
     a,b=rows["native"],rows[candidate]
     result=dict(case=case["id"],source_sha256=source,policies=rows,
                 native_reproduced=a["midi_sha256"]==expected_native,
                 identity_except_offset=identity_except_offset(a["midi_fingerprints"],b["midi_fingerprints"]),
-                offset_delta=offset_delta(clocks["native"],clocks["portable"]),
+                offset_delta=offset_delta(clocks["native"],clocks[candidate]),
                 quality_nonregression=quality_nonregression(a["quality"],b["quality"]))
     result[historical_key]=b["midi_sha256"]==historical
     print("M1_FRONTEND_REAL_CASE",json.dumps({k:v for k,v in result.items() if k!="policies"},
           allow_nan=False),flush=True)
     return result
+
+
+class ProgressEvidence:
+    """Immutable, partial diagnostic receipts. Not a resume or acceptance path."""
+
+    def __init__(self,folder,platform,host_sha,corpus_sha,candidate):
+        self.policies,_,_=study_policy(candidate)
+        require(platform in ("linux","windows") and valid_sha(host_sha)
+                and corpus_sha==PRIOR_CORPUS,"Invalid progress provenance")
+        self.folder=folder
+        folder.mkdir(exist_ok=False)
+        self.identity=dict(platform=platform,host_sha256=host_sha,
+            model_lock_sha256=LOCK,corpus_sha256=corpus_sha,candidate_policy=candidate,
+            complete=False,raw_midi_retained=False,production_dispatch_changed=False,
+            promoted=False,release_accepted=False)
+        write_json(folder/"identity.json",dict(schema="pianino-dettato-inference-progress-v1",
+                                              **self.identity))
+
+    def record(self,case,source,policy,row):
+        require(case in FIXED and source==FIXED[case][0] and policy in self.policies,
+                "Unexpected partial case or policy")
+        _,rate,frames,_=FIXED[case]
+        require(row["policy"]==policy and row["rate"]==rate and row["frames"]==frames
+                and row["schema"]=="pianino-dettato-frontend-inference-v1"
+                and row["dense_kernel"]=="wide" and valid_sha(row["midi_sha256"])
+                and all(row[k] is False for k in ("checkpoint","writes","activation"))
+                and "midi_hex" not in row,"Invalid partial native receipt")
+        validate_trace(row,frames,rate)
+        check_fingerprints(row["midi_fingerprints"],row["notes"],frames,rate)
+        validate_quality(row["quality"],row["notes"],case==REAL_CASE)
+        p=row["process"]
+        require(p["exit_code"]==0 and p["timeout"] is False
+                and type(p["wall_seconds"]) in (int,float) and math.isfinite(p["wall_seconds"])
+                and p["wall_seconds"]>0 and type(p["peak_rss_kib"]) is int and p["peak_rss_kib"]>0,
+                "Invalid partial process measurement")
+        # Exclusive creation: never overwrite a previous result, and never
+        # read progress files to authorize or skip an inference.
+        write_json(self.folder/(case+"."+policy+".json"),dict(
+            schema="pianino-dettato-inference-progress-row-v1",case=case,
+            source_sha256=source,policy=policy,result=row,**self.identity))
 
 
 def run(host,work,output,candidate="portable"):
@@ -253,6 +297,7 @@ def run(host,work,output,candidate="portable"):
     require(sha==PRIOR_CORPUS,"Historical MusicNet source proof differs")
     real=[c for c in corpus if c["id"]==REAL_CASE]
     require(len(real)==1,"Missing real control")
+    progress=ProgressEvidence(output.parent/(output.stem+"-progress"),platform,exe,sha,candidate)
     with tempfile.TemporaryDirectory(prefix="pn-frontend-ab-") as name:
         temp=Path(name)
         (temp/"evidence").mkdir()
@@ -261,7 +306,7 @@ def run(host,work,output,candidate="portable"):
         create_corpus(smoke,"smoke")
         short,_=bounded_read(smoke/"evidence"/"corpus.json")
         require(len(short)==1 and short[0]["id"]=="pitched-smoke","Wrong smoke control")
-        result=[measure_case(host,models,c,folder/c["file"],temp/"evidence",platform,candidate)
+        result=[measure_case(host,models,c,folder/c["file"],temp/"evidence",platform,candidate,progress.record)
                 for c,folder in ((short[0],smoke/"corpus"),(real[0],work/"corpus"))]
     require(verify_models(models)==weights and digest(host)==exe
             and digest(work/"evidence"/"corpus.json")==sha,"Research inputs changed")
