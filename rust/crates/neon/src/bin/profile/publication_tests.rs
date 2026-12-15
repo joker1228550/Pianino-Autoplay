@@ -133,7 +133,8 @@ impl Fixture {
             "session" => first_start::session(
                 output,
                 &self.stored("session.plan"),
-                &self.stored("session.revision"),
+                Some(&self.stored("session.revision")),
+                true,
             ),
             "native" => super::native::materialize(
                 &self.0.join("Candidate"),
@@ -460,6 +461,11 @@ fn interrupted_session_never_selects_an_incomplete_working_copy() {
         assert_eq!(child.status.code(), Some(86), "{fault}: {child:?}");
         assert_eq!(target.exists(), fault == "session:after-rename");
         let saved = snapshot(&output);
+        let published = fault == "session:after-rename";
+        assert_eq!(first_start::inspect_session(&batch).is_ok(), published);
+        let resume = || first_start::session(&output, plan, Some(&revision), false);
+        assert_eq!(resume().is_ok(), published);
+        assert_eq!(snapshot(&output), saved);
         f.run("session", &output).unwrap();
         let index = target.join("Working/PianinoStudio/NeonPreview/Music/music.pnlib");
         assert!(index.is_file());
@@ -470,9 +476,13 @@ fn interrupted_session_never_selects_an_incomplete_working_copy() {
         assert_eq!(snapshot(&batch), before);
         let lease = switch_lab::acquire_lock(&target.join("session.lock"), b"").unwrap();
         assert!(f.run("session", &output).is_err());
+        assert!(first_start::inspect_session(&batch).is_err());
+        assert!(resume().is_err());
         drop(lease);
         fs::remove_file(index).unwrap();
         assert!(f.run("session", &output).is_err());
+        assert!(first_start::inspect_session(&batch).is_err());
+        assert!(resume().is_err());
     }
     assert_eq!(snapshot(&f.0.join("App")), original);
     assert!(!f.0.join("Active").exists());
