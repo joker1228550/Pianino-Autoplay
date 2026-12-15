@@ -5,6 +5,7 @@ on:
     branches: [implementation/neon-studio-20261207]
     paths:
       - '.github/workflows/pianino-linkage-replay.yml'
+      - '.github/scripts/check_linkage_archive.py'
       - 'rust/baseline/tools/dettato_linkage_replay.py'
       - 'rust/baseline/tools/test_dettato_linkage_replay.py'
       - 'rust/progress/Studio-3187-linkage/*.json'
@@ -16,17 +17,24 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          sparse-checkout: rust
+          sparse-checkout: |
+            rust
+            .github/scripts
       - name: Verify the chain, group weights and first incompatible merges
+        shell: bash
         run: |
           python -B -m unittest discover -s rust/baseline/tools -p 'test_dettato_linkage_*.py'
           script=rust/baseline/tools/dettato_linkage_replay.py
           receipt=rust/progress/M1-13-Dettato-2382-linkage.json
           archive=rust/progress/Studio-3187-linkage
           python -B "$script" "$receipt" "$archive/linux.json" "$archive/windows.json"
+          python -B .github/scripts/check_linkage_archive.py
