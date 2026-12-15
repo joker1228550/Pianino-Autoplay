@@ -9,7 +9,15 @@ on:
       - "rust/crates/recognition/src/dettato/frontend/portable.rs"
       - "rust/baseline/tools/dettato_frontend_inference_study.py"
       - "rust/baseline/tools/test_dettato_frontend_inference_study.py"
+      - "rust/baseline/tools/dettato_frontend_extension.py"
+      - "rust/baseline/tools/test_dettato_frontend_extension.py"
   workflow_dispatch:
+    inputs:
+      scope:
+        description: Extend the measured controls or explicitly repeat the original pair
+        type: choice
+        options: [extension, control]
+        default: extension
 
 permissions:
   contents: read
@@ -39,7 +47,9 @@ jobs:
         working-directory: rust
         run: |
           mkdir -p "$RUNNER_TEMP/frontend-research"
-          python -B -m unittest discover -s baseline/tools -p test_dettato_frontend_inference_study.py
+          cargo fmt --all -- --check
+          python -B -m unittest discover -s baseline/tools -p 'test_dettato_frontend_*.py'
+          cargo test --release --frozen -p pianino-recognition --features frontend-research --lib frontend_research_policy_keeps_the_two_branches_independent
           cargo test --release --frozen -p pianino-recognition --features frontend-research --lib research_selection_is_local_to_the_explicit_plan
           cargo test --release --frozen -p pianino-recognition --features frontend-research --lib bounded_math_candidate_agrees_with_independent_wide_reference
           cargo build --release --frozen -p pianino-recognition --features frontend-research --bin pianino-frontend-research
@@ -49,6 +59,14 @@ jobs:
           python -B baseline/tools/dettato_frontend_math_review.py collect --log "$RUNNER_TEMP/frontend-math.log" --output "$RUNNER_TEMP/frontend-research/math.json"
           git rev-parse HEAD > "$RUNNER_TEMP/frontend-research/commit.txt"
           rustc -Vv > "$RUNNER_TEMP/frontend-research/rustc.txt"
+      - name: Reuse the completed platform-local native and portable controls
+        if: github.event_name != 'workflow_dispatch' || inputs.scope == 'extension'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49531367558
+          name: dettato-frontend-research-${{ matrix.os }}-49531367558-1
+          path: ${{ runner.temp }}/prior-control
       - name: Download the already measured source proof
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -66,10 +84,17 @@ jobs:
           "$py" -B rust/baseline/tools/dettato_cross_os_proof.py --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval" --prior "$RUNNER_TEMP/prior-musicnet" --output "$RUNNER_TEMP/frontend-research/source-proof.json"
           "$py" -B rust/baseline/tools/dettato_musicnet_mirror.py models --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval"
       - name: Compare native and deterministic arithmetic on actual short and real recordings
+        if: github.event_name == 'workflow_dispatch' && inputs.scope == 'control'
         run: |
           host=rust/target/release/pianino-frontend-research
           if [[ -f "$host.exe" ]]; then host="$host.exe"; fi
           python -B rust/baseline/tools/dettato_frontend_inference_study.py run --host "$host" --work "$RUNNER_TEMP/musicnet-eval" --output "$RUNNER_TEMP/frontend-research/inference.json"
+      - name: Test both hybrid policies and two additional pinned recordings on this OS
+        if: github.event_name != 'workflow_dispatch' || inputs.scope == 'extension'
+        run: |
+          host=rust/target/release/pianino-frontend-research
+          if [[ -f "$host.exe" ]]; then host="$host.exe"; fi
+          python -B rust/baseline/tools/dettato_frontend_extension.py run --host "$host" --work "$RUNNER_TEMP/musicnet-eval" --reference "$RUNNER_TEMP/prior-control" --output "$RUNNER_TEMP/frontend-research/extension.json"
       - name: Retain only aggregate research receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -96,10 +121,31 @@ jobs:
           name: dettato-frontend-research-windows-2022-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/windows
       - name: Review exact source and historical MIDI without rerunning inference
+        if: github.event_name == 'workflow_dispatch' && inputs.scope == 'control'
         run: |
           python -B rust/baseline/tools/dettato_frontend_inference_study.py review --linux "$RUNNER_TEMP/linux" --windows "$RUNNER_TEMP/windows" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/frontend-real-review.json"
+      - name: Read the exact previous Linux controls
+        if: github.event_name != 'workflow_dispatch' || inputs.scope == 'extension'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49531367558
+          name: dettato-frontend-research-ubuntu-24.04-49531367558-1
+          path: ${{ runner.temp }}/prior-linux
+      - name: Read the exact previous Windows controls
+        if: github.event_name != 'workflow_dispatch' || inputs.scope == 'extension'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49531367558
+          name: dettato-frontend-research-windows-2022-49531367558-1
+          path: ${{ runner.temp }}/prior-windows
+      - name: Review hybrid and additional-recording results without inference
+        if: github.event_name != 'workflow_dispatch' || inputs.scope == 'extension'
+        run: |
+          python -B rust/baseline/tools/dettato_frontend_extension.py review --linux "$RUNNER_TEMP/linux" --windows "$RUNNER_TEMP/windows" --prior-linux "$RUNNER_TEMP/prior-linux" --prior-windows "$RUNNER_TEMP/prior-windows" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/frontend-extension-review.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: dettato-frontend-real-review-${{ github.run_id }}-${{ github.run_attempt }}
           retention-days: 7
-          path: ${{ runner.temp }}/frontend-real-review.json
+          path: ${{ runner.temp }}/frontend-*-review.json

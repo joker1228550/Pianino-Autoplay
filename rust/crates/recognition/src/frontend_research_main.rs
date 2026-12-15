@@ -8,7 +8,7 @@ use pianino_recognition::{
     dettato::{
         Stitched, cpu_kernel_receipt,
         diagnostics::{Batch, Phase},
-        engine::Engine,
+        engine::{Engine, FrontendResearchPolicy},
     },
 };
 use std::{path::Path, sync::atomic::AtomicBool};
@@ -83,17 +83,21 @@ fn run() -> Result<(), String> {
         println!("PIANINO_FRONTEND_RESEARCH_V1;dispatch=none;checkpoint=none;writes=none");
         return Ok(());
     }
+    if args.len() == 1 && args[0] == "--research-policies" {
+        println!("PIANINO_FRONTEND_RESEARCH_V2;policies=native,portable,lane-only,grouper-only;dispatch=none;checkpoint=none;writes=none");
+        return Ok(());
+    }
     let [mode, models, input] = args.as_slice() else {
-        return Err("pianino-frontend-research --native|--portable MODELS INPUT.wav".into());
+        return Err(
+            "pianino-frontend-research --native|--portable|--lane-only|--grouper-only MODELS INPUT.wav"
+                .into(),
+        );
     };
-    let portable = if mode == "--portable" {
-        true
-    } else if mode == "--native" {
-        false
-    } else {
-        return Err("Неизвестный режим исследования".into());
-    };
-    let policy = if portable { "portable" } else { "native" };
+    let selected = mode
+        .to_str()
+        .and_then(FrontendResearchPolicy::parse)
+        .ok_or("Неизвестный режим исследования")?;
+    let policy = selected.name();
     let stop = AtomicBool::new(false);
     let mut source = SourceWav::open(Path::new(input), &stop)?;
     let rate = source.rate();
@@ -106,7 +110,7 @@ fn run() -> Result<(), String> {
     if kernel.name != "wide" || kernel.mode != "forced" {
         return Err("Исследование требует фиксированный Wide".into());
     }
-    let (result, trace) = engine.run_wav_frontend_research(portable, &mut source, &stop, |_| {})?;
+    let (result, trace) = engine.run_wav_frontend_research(selected, &mut source, &stop, |_| {})?;
     let mut rows = Vec::new();
     for (i, info) in result.segments.iter().enumerate() {
         let batches = &trace[i * 3..i * 3 + 3];

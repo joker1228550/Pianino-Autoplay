@@ -55,6 +55,65 @@ pub struct ResultSong {
     pub drum_warning: Option<&'static str>,
 }
 
+/// Research policies are explicit and compiled out of the normal workspace.
+#[cfg(feature = "frontend-research")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FrontendResearchPolicy {
+    Native,
+    Portable,
+    LaneOnly,
+    GrouperOnly,
+}
+
+#[cfg(feature = "frontend-research")]
+impl FrontendResearchPolicy {
+    pub fn parse(value: &str) -> Option<Self> {
+        Some(match value {
+            "--native" => Self::Native,
+            "--portable" => Self::Portable,
+            "--lane-only" => Self::LaneOnly,
+            "--grouper-only" => Self::GrouperOnly,
+            _ => return None,
+        })
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Native => "native",
+            Self::Portable => "portable",
+            Self::LaneOnly => "lane-only",
+            Self::GrouperOnly => "grouper-only",
+        }
+    }
+
+    fn branches(self) -> (bool, bool) {
+        match self {
+            Self::Native => (false, false),
+            Self::Portable => (true, true),
+            Self::LaneOnly => (true, false),
+            Self::GrouperOnly => (false, true),
+        }
+    }
+}
+
+#[cfg(all(test, feature = "frontend-research"))]
+#[test]
+fn frontend_research_policy_keeps_the_two_branches_independent() {
+    use FrontendResearchPolicy::*;
+    for (mode, parts) in [
+        (Native, (false, false)),
+        (Portable, (true, true)),
+        (LaneOnly, (true, false)),
+        (GrouperOnly, (false, true)),
+    ] {
+        assert_eq!(mode.branches(), parts);
+        assert_eq!(FrontendResearchPolicy::parse(&format!("--{}", mode.name())), Some(mode));
+    }
+    for bad in ["", "portable", "--auto", "--resume", "--Portable"] {
+        assert_eq!(FrontendResearchPolicy::parse(bad), None);
+    }
+}
+
 pub struct Engine {
     pitched: Pitched,
     drums: drum_model::Model,
@@ -107,7 +166,7 @@ impl Engine {
     #[cfg(feature = "frontend-research")]
     pub fn run_wav_frontend_research(
         mut self,
-        portable: bool,
+        policy: FrontendResearchPolicy,
         source: &mut SourceWav,
         stop: &AtomicBool,
         progress: impl FnMut(Progress),
@@ -118,9 +177,8 @@ impl Engine {
             return Err("Исследование Dettato принимает запись до 32 секунд".into());
         }
         let count = chunks_at_rate(samples, rate as usize)?.len();
-        if portable {
-            self.pitched.select_portable_research();
-        }
+        let (lane, grouper) = policy.branches();
+        self.pitched.select_portable_research(lane, grouper);
         let mut trace = Vec::with_capacity(3 * count);
         let result = self.run_ranges_inner(
             samples,

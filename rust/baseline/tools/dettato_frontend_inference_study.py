@@ -157,10 +157,10 @@ def check_fingerprints(f,notes,frames,rate):
                 "Incomplete event projections")
 
 
-def decode_host(stdout,case,policy):
+def decode_host(stdout,case,policy,fixed=FIXED):
     require(len(stdout)<=34*1024*1024,"Oversized native study receipt")
     row=json.loads(stdout)
-    _,rate,frames,_=FIXED[case["id"]]
+    _,rate,frames,_=fixed[case["id"]]
     require(row["schema"]=="pianino-dettato-frontend-inference-v1"
             and row["policy"]==policy and row["rate"]==rate and row["frames"]==frames
             and row["dense_kernel"]=="wide"

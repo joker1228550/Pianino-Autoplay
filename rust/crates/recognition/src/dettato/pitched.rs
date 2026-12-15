@@ -82,9 +82,13 @@ fn rows(
 
 impl Pitched {
     #[cfg(feature = "frontend-research")]
-    pub(super) fn select_portable_research(&mut self) {
-        self.network.select_portable_research();
-        self.grouper.select_portable_research();
+    pub(super) fn select_portable_research(&mut self, lane: bool, grouper: bool) {
+        if lane {
+            self.network.select_portable_research();
+        }
+        if grouper {
+            self.grouper.select_portable_research();
+        }
     }
 
     /// Accept only the exact four local model pairs. Construct all
