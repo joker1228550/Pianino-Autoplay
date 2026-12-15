@@ -3,9 +3,7 @@
 use super::super::{checkpoint, frontend, resample, spectral::Fft};
 use super::{N, estimate};
 use pianino_midi::project_file::sha256;
-use std::{
-    collections::BTreeMap, f64::consts::TAU, hint::black_box, sync::atomic::AtomicBool,
-};
+use std::{collections::BTreeMap, f64::consts::TAU, hint::black_box, sync::atomic::AtomicBool};
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|v| format!("{v:02x}")).collect()

@@ -27,3 +27,9 @@ Same-machine exact MIDI, configurations, segments and stitch; historical real Wi
 ## New QA
 
 Code staged via GitHub connector; local environment has no Rust compiler or accessible Git remote. New exact development, component and aggregate comparison pending. Use measured first differing stage on fixed inputs, then consider a bounded numerical correction only if it preserves historical musical outputs and quality; do not promote candidate math based on this test alone.
+
+## Immediate CI readback
+
+[49525353262](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49525353262) exact 7b868c3: both combined Python steps SUCCESS, including four new numeric audit tests. Formatter reported one import-only change in numeric_proof.rs; apply exact target blob 3257c9026c21e495ba4e6dd289d829c51c53e389, no logic changes. Native numeric component execution and same-commit aggregate review not yet complete. No release acceptance.
+
+Previous instrumented Linux original-weight [49523044633/job 152467320513](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49523044633/job/152467320513) completed SUCCESS, artifact 16870836687 downloaded and inspected. Both binaries produced exact historical MIDI on pitched-smoke (2 notes) and MusicNet 2628 (407 notes, two segments), exact configuration/segment/stitch and short trace, and identical real unpadded frontend proof. Times 33.288→21.691 s and 257.714→168.219 s (1.535x and 1.532x); peak RSS 277940/277988 and 463568/463456 KiB. Previous Windows artifact 16870218563 independently confirms both Windows builds still produce the same nonhistorical real MIDI 092a3413e1f08ea1c32d01883f609f9aa655ca7c8059b3f6a32f03d2cf56c4ec, while Linux matches 6d3916024685452d3170a48fe376f29f480c4fa488096efa64f684304a1d9322. The new instrumented Windows A/B remains pending. No historical gate relaxation or automatic activation.
