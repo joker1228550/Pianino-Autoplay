@@ -74,7 +74,7 @@ impl<M: Math> Plan<M> {
                         let bin = f * h as f64 * N as f64 / RATE as f64;
                         (bin < (fft.bins() - 2) as f64).then(|| {
                             let i = bin.floor() as usize;
-                            (i, (bin - i as f64) as f32, 0.85f32.powi(h - 1))
+                            (i, (bin - i as f64) as f32, M::harmonic_weight(h - 1))
                         })
                     })
                     .collect::<Vec<_>>()

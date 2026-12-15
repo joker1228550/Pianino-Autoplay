@@ -32,6 +32,11 @@ pub(super) trait Math {
     fn hypot(x: f64, y: f64) -> f64 {
         x.hypot(y)
     }
+
+    #[inline]
+    fn harmonic_weight(exponent: i32) -> f32 {
+        0.85f32.powi(exponent)
+    }
 }
 
 pub(super) struct Native;
@@ -70,6 +75,17 @@ mod candidate {
     }
 
     impl Math for Portable {
+        fn harmonic_weight(exponent: i32) -> f32 {
+            // Fixed six-harmonic estimator, exact binary32 input 0.85.
+            // Each table value is the independently rounded mathematical
+            // power; no target-specific powi lowering or intermediate
+            // binary32 rounding is involved in the research policy.
+            const WEIGHTS: [u32; 6] = [
+                0x3f80_0000, 0x3f59_999a, 0x3f38_f5c3, 0x3f1d_374d, 0x3f05_a235, 0x3ee3_2d5a,
+            ];
+            f32::from_bits(WEIGHTS[exponent as usize])
+        }
+
         fn sin_cos(x: f64) -> (f64, f64) {
             assert!(x.is_finite() && x.abs() <= TAU + 1e-12);
             if x == 0. {
@@ -159,6 +175,19 @@ mod candidate {
             let a = x / scale;
             let b = y / scale;
             (a * a + b * b).sqrt() * scale
+        }
+    }
+
+    #[test]
+    fn six_harmonic_weights_match_independent_wide_reference() {
+        let base = f64::from(0.85f32);
+        let mut reference = 1.;
+        for exponent in 0..6 {
+            assert_eq!(
+                Portable::harmonic_weight(exponent).to_bits(),
+                (reference as f32).to_bits()
+            );
+            reference *= base;
         }
     }
 

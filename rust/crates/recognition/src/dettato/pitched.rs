@@ -91,6 +91,11 @@ impl Pitched {
         }
     }
 
+    #[cfg(feature = "frontend-research")]
+    pub(super) fn select_historical_log_research(&mut self) {
+        self.network.select_historical_log_research();
+    }
+
     /// Accept only the exact four local model pairs. Construct all
     /// three pitched graphs; verify the drums container, not its graph.
     /// Nothing is downloaded, activated or written.

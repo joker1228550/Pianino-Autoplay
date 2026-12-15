@@ -63,6 +63,7 @@ pub enum FrontendResearchPolicy {
     Portable,
     LaneOnly,
     GrouperOnly,
+    HistoricalLog,
 }
 
 #[cfg(feature = "frontend-research")]
@@ -73,6 +74,7 @@ impl FrontendResearchPolicy {
             "--portable" => Self::Portable,
             "--lane-only" => Self::LaneOnly,
             "--grouper-only" => Self::GrouperOnly,
+            "--historical-log" => Self::HistoricalLog,
             _ => return None,
         })
     }
@@ -83,6 +85,7 @@ impl FrontendResearchPolicy {
             Self::Portable => "portable",
             Self::LaneOnly => "lane-only",
             Self::GrouperOnly => "grouper-only",
+            Self::HistoricalLog => "historical-log",
         }
     }
 
@@ -92,6 +95,7 @@ impl FrontendResearchPolicy {
             Self::Portable => (true, true),
             Self::LaneOnly => (true, false),
             Self::GrouperOnly => (false, true),
+            Self::HistoricalLog => (false, false),
         }
     }
 }
@@ -105,6 +109,7 @@ fn frontend_research_policy_keeps_the_two_branches_independent() {
         (Portable, (true, true)),
         (LaneOnly, (true, false)),
         (GrouperOnly, (false, true)),
+        (HistoricalLog, (false, false)),
     ] {
         assert_eq!(mode.branches(), parts);
         assert_eq!(
@@ -182,6 +187,9 @@ impl Engine {
         let count = chunks_at_rate(samples, rate as usize)?.len();
         let (lane, grouper) = policy.branches();
         self.pitched.select_portable_research(lane, grouper);
+        if policy == FrontendResearchPolicy::HistoricalLog {
+            self.pitched.select_historical_log_research();
+        }
         let mut trace = Vec::with_capacity(3 * count);
         let result = self.run_ranges_inner(
             samples,

@@ -291,6 +291,11 @@ impl Network {
         self.front.select_portable_research();
     }
 
+    #[cfg(feature = "frontend-research")]
+    pub(super) fn select_historical_log_research(&mut self) {
+        self.front.select_historical_log_research();
+    }
+
     pub fn channels(&self) -> usize {
         self.channels
     }

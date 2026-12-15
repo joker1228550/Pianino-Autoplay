@@ -89,9 +89,15 @@ fn run() -> Result<(), String> {
         );
         return Ok(());
     }
+    if args.len() == 1 && args[0] == "--historical-log-capability" {
+        println!(
+            "PIANINO_HISTORICAL_LOG_V1;lane=table-split;grouper=native;dispatch=none;checkpoint=none;writes=none"
+        );
+        return Ok(());
+    }
     let [mode, models, input] = args.as_slice() else {
         return Err(
-            "pianino-frontend-research --native|--portable|--lane-only|--grouper-only MODELS INPUT.wav"
+            "pianino-frontend-research --native|--portable|--lane-only|--grouper-only|--historical-log MODELS INPUT.wav"
                 .into(),
         );
     };

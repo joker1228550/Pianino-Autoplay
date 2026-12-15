@@ -24,11 +24,15 @@ from dettato_musicnet_verified import bounded_read
 from dettato_policy_audit import KNOWN
 from dettato_recording_summary import counts, metrics, read, require
 from dettato_frontend_math_review import compare as compare_math
+from dettato_arithmetic_review import checked_log, compare_logs, extract
 from dettato_cross_os_proof import PRIOR_CORPUS
 from dettato_numeric_review import COMMIT
 
 PHASES = ("transcriber", "evidence", "grouper_input")
 POLICIES = ("native", "portable")
+HISTORICAL_POLICY = "historical-log"
+LOG_REFERENCE_COMMIT = "54964209eb442d4aff402214699509300645443f"
+LOG_CAPABILITY = "PIANINO_HISTORICAL_LOG_V1;lane=table-split;grouper=native;dispatch=none;checkpoint=none;writes=none"
 FIXED = {
     "pitched-smoke": (SMOKE_SOURCE, 16000, 24000, SMOKE_MIDI),
     REAL_CASE: (REAL_SOURCE, 44100, 1238528, KNOWN[REAL_SOURCE][0]),
@@ -179,13 +183,37 @@ def decode_host(stdout,case,policy,fixed=FIXED):
     return row,clock
 
 
-def measure_case(host,models,case,wav,evidence,platform):
+def study_policy(candidate):
+    require(candidate in ("portable",HISTORICAL_POLICY),"Unknown frontend research policy")
+    if candidate==HISTORICAL_POLICY:
+        return ("native",candidate),"pianino-dettato-frontend-inference-study-v2","candidate_historical_exact"
+    return POLICIES,"pianino-dettato-frontend-inference-study-v1","portable_historical_exact"
+
+
+def log_preflight(prior,current):
+    require((prior/"commit.txt").read_text(encoding="utf-8-sig").strip()==LOG_REFERENCE_COMMIT,
+            "Wrong measured historical Linux log reference")
+    old,checksum=bounded_read(prior/"dettato-arithmetic-boundaries.json")
+    require(old["schema"]=="pianino-dettato-arithmetic-boundaries-v1",
+            "Wrong previous arithmetic evidence")
+    proof=compare_logs(old["log"],current)
+    require(digest(prior/"dettato-arithmetic-boundaries.json")==checksum,
+            "Historical log reference changed")
+    require("split" in proof["candidates_matching_linux_native_and_cross_os"],
+            "Table-split no longer reproduces the measured Linux controls")
+    return dict(reference_commit=LOG_REFERENCE_COMMIT,reference_sha256=checksum,
+                policy=HISTORICAL_POLICY,log_reference_exact=True,inference=False,
+                promoted=False,release_accepted=False)
+
+
+def measure_case(host,models,case,wav,evidence,platform,candidate="portable"):
+    policies,_,historical_key=study_policy(candidate)
     source,rate,frames,historical=FIXED[case["id"]]
     require(case["source_sha256"]==source and digest(wav)==source
             and case["rate"]==rate and case["seconds"]==frames/rate,"Wrong fixed source")
     rows={}
     clocks={}
-    order=POLICIES if case["id"]=="pitched-smoke" else POLICIES[::-1]
+    order=policies if case["id"]=="pitched-smoke" else policies[::-1]
     for policy in order:
         name=case["id"]+"-"+policy
         proc,stdout=measured_host([host,"--"+policy,models,wav],evidence,name,1200,environment())
@@ -197,27 +225,30 @@ def measure_case(host,models,case,wav,evidence,platform):
         clocks[policy]=clock
         require(digest(wav)==source,"Source changed during inference")
     expected_native=WINDOWS_REAL if platform=="windows" and case["id"]==REAL_CASE else historical
-    a,b=rows["native"],rows["portable"]
+    a,b=rows["native"],rows[candidate]
     result=dict(case=case["id"],source_sha256=source,policies=rows,
                 native_reproduced=a["midi_sha256"]==expected_native,
-                portable_historical_exact=b["midi_sha256"]==historical,
                 identity_except_offset=identity_except_offset(a["midi_fingerprints"],b["midi_fingerprints"]),
                 offset_delta=offset_delta(clocks["native"],clocks["portable"]),
                 quality_nonregression=quality_nonregression(a["quality"],b["quality"]))
+    result[historical_key]=b["midi_sha256"]==historical
     print("M1_FRONTEND_REAL_CASE",json.dumps({k:v for k,v in result.items() if k!="policies"},
           allow_nan=False),flush=True)
     return result
 
 
-def run(host,work,output):
+def run(host,work,output,candidate="portable"):
+    _,schema,_=study_policy(candidate)
     require(not output.exists(),"Use new evidence path")
     platform="windows" if sys.platform=="win32" else "linux"
     models=work/"models"
     weights=verify_models(models)
     exe=digest(host)
-    probe=subprocess.run([str(host),"--capability"],capture_output=True,text=True,timeout=30)
-    require(probe.returncode==0 and probe.stdout.strip()==
-        "PIANINO_FRONTEND_RESEARCH_V1;dispatch=none;checkpoint=none;writes=none","Wrong research executable")
+    capability="--historical-log-capability" if candidate==HISTORICAL_POLICY else "--capability"
+    expected=LOG_CAPABILITY if candidate==HISTORICAL_POLICY else (
+        "PIANINO_FRONTEND_RESEARCH_V1;dispatch=none;checkpoint=none;writes=none")
+    probe=subprocess.run([str(host),capability],capture_output=True,text=True,timeout=30)
+    require(probe.returncode==0 and probe.stdout.strip()==expected,"Wrong research executable")
     corpus,sha=bounded_read(work/"evidence"/"corpus.json")
     require(sha==PRIOR_CORPUS,"Historical MusicNet source proof differs")
     real=[c for c in corpus if c["id"]==REAL_CASE]
@@ -230,18 +261,24 @@ def run(host,work,output):
         create_corpus(smoke,"smoke")
         short,_=bounded_read(smoke/"evidence"/"corpus.json")
         require(len(short)==1 and short[0]["id"]=="pitched-smoke","Wrong smoke control")
-        result=[measure_case(host,models,c,folder/c["file"],temp/"evidence",platform)
+        result=[measure_case(host,models,c,folder/c["file"],temp/"evidence",platform,candidate)
                 for c,folder in ((short[0],smoke/"corpus"),(real[0],work/"corpus"))]
     require(verify_models(models)==weights and digest(host)==exe
             and digest(work/"evidence"/"corpus.json")==sha,"Research inputs changed")
-    write_json(output,dict(schema="pianino-dettato-frontend-inference-study-v1",
-                platform=platform,host_sha256=exe,model_lock_sha256=LOCK,
+    report=dict(schema=schema,platform=platform,host_sha256=exe,model_lock_sha256=LOCK,
                 corpus_sha256=sha,complete=True,results=result,raw_midi_retained=False,
-                production_dispatch_changed=False,promoted=False,release_accepted=False))
+                production_dispatch_changed=False,promoted=False,release_accepted=False)
+    if candidate==HISTORICAL_POLICY:
+        report["candidate_policy"]=candidate
+    checked(report,platform,candidate)
+    write_json(output,report)
 
 
-def checked(report,platform):
-    require(report["schema"]=="pianino-dettato-frontend-inference-study-v1"
+def checked(report,platform,candidate="portable"):
+    policies,schema,historical_key=study_policy(candidate)
+    require(report["schema"]==schema
+            and (report.get("candidate_policy")==candidate if candidate==HISTORICAL_POLICY
+                 else "candidate_policy" not in report)
             and report["platform"]==platform and valid_sha(report["host_sha256"])
             and report["model_lock_sha256"]==LOCK and report["corpus_sha256"]==PRIOR_CORPUS
             and report["complete"] is True and report["raw_midi_retained"] is False
@@ -252,7 +289,7 @@ def checked(report,platform):
             "Incomplete fixed inference cohort")
     for r in rows:
         source,rate,frames,historical=FIXED[r["case"]]
-        require(r["source_sha256"]==source and set(r["policies"])==set(POLICIES),"Wrong source or policy")
+        require(r["source_sha256"]==source and set(r["policies"])==set(policies),"Wrong source or policy")
         for key,row in r["policies"].items():
             require(row["schema"]=="pianino-dettato-frontend-inference-v1"
                     and row["policy"]==key and row["frames"]==frames and row["rate"]==rate
@@ -267,11 +304,11 @@ def checked(report,platform):
                     and type(proc["wall_seconds"]) in (int,float) and math.isfinite(proc["wall_seconds"])
                     and proc["wall_seconds"]>0 and type(proc["peak_rss_kib"]) is int
                     and proc["peak_rss_kib"]>0,"Invalid process measurement")
-        a,b=(r["policies"][key] for key in POLICIES)
+        a,b=(r["policies"][key] for key in policies)
         expected_native=WINDOWS_REAL if platform=="windows" and r["case"]==REAL_CASE else historical
         identity=identity_except_offset(a["midi_fingerprints"],b["midi_fingerprints"])
         require(r["native_reproduced"] is (a["midi_sha256"]==expected_native)
-                and r["portable_historical_exact"] is (b["midi_sha256"]==historical)
+                and r[historical_key] is (b["midi_sha256"]==historical)
                 and r["identity_except_offset"] is identity
                 and r["quality_nonregression"] is quality_nonregression(a["quality"],b["quality"]),
                 "Inconsistent acceptance decision")
@@ -286,38 +323,82 @@ def checked(report,platform):
                     and delta["sum_abs_ticks"]<=delta["changed_offsets"]*delta["max_abs_ticks"]
                     and (delta["changed_offsets"]==0)==(delta["sum_abs_ticks"]==0),
                     "Invalid release-difference aggregate")
+            if a["midi_sha256"]==b["midi_sha256"]:
+                require(delta["changed_offsets"]==0,"Identical MIDI claims changed offsets")
+        if candidate==HISTORICAL_POLICY:
+            require(a["quality"]["pitch"]["reference"]==b["quality"]["pitch"]["reference"]
+                    and a["quality"]["program"]["reference"]==b["quality"]["program"]["reference"],
+                    "Annotation changed between policies")
+            for row in (a,b):
+                p=row["process"]
+                metric="windows-peak-working-set" if platform=="windows" else "linux-gnu-time-max-rss"
+                require(p.get("peak_memory_metric")==metric and type(p.get("peak_memory_final_read")) is bool,
+                        "Wrong original-weight process measurement scope")
     return {r["case"]:r for r in rows}
 
 
-def review(linux,windows,math_l,math_w):
-    left,right=checked(linux,"linux"),checked(windows,"windows")
-    math_report=compare_math(math_l,math_w)
+def review(linux,windows,math_l,math_w,candidate="portable"):
+    _,_,historical_key=study_policy(candidate)
+    left,right=checked(linux,"linux",candidate),checked(windows,"windows",candidate)
+    historical=candidate==HISTORICAL_POLICY
+    if historical:
+        math_report=compare_logs(math_l,math_w)
+        numeric_exact="split" in math_report["candidates_matching_linux_native_and_cross_os"]
+    else:
+        math_report=compare_math(math_l,math_w)
+        numeric_exact="all_portable" in math_report["candidate_cross_os_exact"]
     cases=[]
     for name in sorted(left):
         a,b=left[name],right[name]
-        x,y=(r["policies"]["portable"] for r in (a,b))
+        x,y=(r["policies"][candidate] for r in (a,b))
         trace=[]
         for l,w in zip(x["trace"],y["trace"]):
             trace.append(dict(segment=l["segment"],phase=l["phase"],
                 differing=[k for k in ("count","lineage","onsets","offsets","confidence") if l[k]!=w[k]]))
         cases.append(dict(case=name,source_sha256=a["source_sha256"],
             native_reproduced_both=a["native_reproduced"] and b["native_reproduced"],
-            candidate_historical_both=a["portable_historical_exact"] and b["portable_historical_exact"],
+            candidate_historical_both=a[historical_key] and b[historical_key],
             candidate_cross_os_exact=x["midi_sha256"]==y["midi_sha256"],
             identity_except_offset_both=a["identity_except_offset"] and b["identity_except_offset"],
             quality_nonregression_both=a["quality_nonregression"] and b["quality_nonregression"],
             candidate_cross_os_trace=trace,
             candidate_cross_os_stitched_differences=[k for k in x["stitched"] if x["stitched"][k]!=y["stitched"][k]],
             linux_offset_delta=a["offset_delta"],windows_offset_delta=b["offset_delta"]))
-    numeric_exact="all_portable" in math_report["candidate_cross_os_exact"]
+        if historical:
+            row=cases[-1]
+            native=a["policies"]["native"]
+            row["linux_native_trace_exact"]=native["trace"]==x["trace"]
+            row["linux_native_stitched_exact"]=native["stitched"]==x["stitched"]
+            row["native_cross_os_midi_exact"]=(
+                native["midi_sha256"]==b["policies"]["native"]["midi_sha256"])
+            row["candidate_midi_sha256"]={"linux":x["midi_sha256"],"windows":y["midi_sha256"]}
+            row["platforms"]={}
+            for platform,local in (("linux",a),("windows",b)):
+                n,p=(local["policies"][k] for k in ("native",candidate))
+                m,q=(v["process"] for v in (n,p))
+                row["platforms"][platform]=dict(
+                    native_wall_seconds=m["wall_seconds"],candidate_wall_seconds=q["wall_seconds"],
+                    native_peak_rss_kib=m["peak_rss_kib"],candidate_peak_rss_kib=q["peak_rss_kib"],
+                    peak_memory_complete=m["peak_memory_final_read"] and q["peak_memory_final_read"],
+                    native_quality=n["quality"],candidate_quality=p["quality"])
     eligible=numeric_exact and all(all(r[k] for k in ("native_reproduced_both",
         "candidate_historical_both","candidate_cross_os_exact","identity_except_offset_both",
         "quality_nonregression_both")) for r in cases)
-    return dict(schema="pianino-dettato-frontend-inference-review-v1",cases=cases,
+    if historical:
+        eligible=eligible and all(r["linux_native_trace_exact"] and r["linux_native_stitched_exact"]
+                                  for r in cases)
+    result=dict(schema="pianino-dettato-frontend-inference-review-v2" if historical else
+                "pianino-dettato-frontend-inference-review-v1",cases=cases,
                 numeric_candidate_exact=numeric_exact,
                 candidate_for_further_validation=eligible,
                 root_cause_proven=False,heldout_confirmed=False,full_T18_accepted=False,
                 automatic_dispatch_changed=False,promoted=False,release_accepted=False)
+    if historical:
+        result["candidate_policy"]=candidate
+        result["historical_midi_exact_both"]=all(r["candidate_historical_both"] for r in cases)
+        result["cross_os_midi_exact"]=all(r["candidate_cross_os_exact"] for r in cases)
+        result["expanded_corpus_required"]=True
+    return result
 
 
 def main():
@@ -330,9 +411,19 @@ def main():
     for name in ("linux","windows","output"):
         c.add_argument("--"+name,type=Path,required=True)
     c.add_argument("--commit",required=True)
+    for parser in (r,c):
+        parser.add_argument("--candidate",choices=("portable",HISTORICAL_POLICY),default="portable")
+    l=sub.add_parser("check-log")
+    for name in ("prior","log","output"):
+        l.add_argument("--"+name,type=Path,required=True)
     a=p.parse_args()
-    if a.action=="run":
-        run(a.host.resolve(strict=True),a.work.resolve(strict=True),a.output)
+    if a.action=="check-log":
+        current=checked_log(extract(a.log,"M1_LOG_COMPAT "))
+        write_json(a.output,current)
+        print("M1_HISTORICAL_LOG_PREFLIGHT",json.dumps(log_preflight(a.prior,current),
+              allow_nan=False,separators=(",",":")),flush=True)
+    elif a.action=="run":
+        run(a.host.resolve(strict=True),a.work.resolve(strict=True),a.output,a.candidate)
     else:
         require(COMMIT.fullmatch(a.commit),"Invalid commit")
         for folder in (a.linux,a.windows):
@@ -341,8 +432,9 @@ def main():
         proof_l,proof_w=(read(folder/"source-proof.json") for folder in (a.linux,a.windows))
         require(proof_l==proof_w and proof_l["corpus_json_sha256"]==PRIOR_CORPUS
                 and proof_l["all_proof_fields_equal"] is True,"Different verified source proofs")
+        math_file="historical-log.json" if a.candidate==HISTORICAL_POLICY else "math.json"
         result=review(read(a.linux/"inference.json"),read(a.windows/"inference.json"),
-                      read(a.linux/"math.json"),read(a.windows/"math.json"))
+                      read(a.linux/math_file),read(a.windows/math_file),a.candidate)
         result["commit"]=a.commit
         write_json(a.output,result)
         print("M1_FRONTEND_REAL_REVIEW",json.dumps(result,allow_nan=False),flush=True)

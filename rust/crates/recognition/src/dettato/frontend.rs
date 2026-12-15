@@ -238,9 +238,17 @@ impl Features {
     }
 }
 
+#[cfg(feature = "frontend-research")]
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ResearchMath {
+    Native,
+    Portable,
+    HistoricalLog,
+}
+
 pub struct Plan {
     #[cfg(feature = "frontend-research")]
-    research_math: bool,
+    research_math: ResearchMath,
     long: Spectrum,
     short: Vec<Spectrum>,
     shifts: Vec<usize>,
@@ -271,7 +279,7 @@ impl Plan {
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Self {
             #[cfg(feature = "frontend-research")]
-            research_math: false,
+            research_math: ResearchMath::Native,
             long,
             short,
             shifts: shifts.iter().map(|&s| (s - lo) as usize).collect(),
@@ -282,7 +290,12 @@ impl Plan {
 
     #[cfg(feature = "frontend-research")]
     pub(super) fn select_portable_research(&mut self) {
-        self.research_math = true;
+        self.research_math = ResearchMath::Portable;
+    }
+
+    #[cfg(feature = "frontend-research")]
+    pub(super) fn select_historical_log_research(&mut self) {
+        self.research_math = ResearchMath::HistoricalLog;
     }
 
     pub fn compute(&self, pcm: &[f32], cancel: &AtomicBool) -> Result<Features, String> {
@@ -296,18 +309,28 @@ impl Plan {
     pub fn compute_grouper(&self, pcm: &[f32], cancel: &AtomicBool) -> Result<Features, String> {
         validate_pcm_limit(pcm, HOP, 408_000, cancel)?;
         #[cfg(feature = "frontend-research")]
-        if self.research_math {
-            return self
-                .compute_validated_with::<portable::AllPortable>(pcm, cancel)?
-                .into_grouper_with::<portable::AllPortable>(cancel);
+        match self.research_math {
+            ResearchMath::Portable => {
+                return self
+                    .compute_validated_with::<portable::AllPortable>(pcm, cancel)?
+                    .into_grouper_with::<portable::AllPortable>(cancel);
+            }
+            ResearchMath::HistoricalLog => return Err(INVALID.into()),
+            ResearchMath::Native => {}
         }
         self.compute_validated(pcm, cancel)?.into_grouper(cancel)
     }
 
     fn compute_validated(&self, pcm: &[f32], cancel: &AtomicBool) -> Result<Features, String> {
         #[cfg(feature = "frontend-research")]
-        if self.research_math {
-            return self.compute_validated_with::<portable::AllPortable>(pcm, cancel);
+        match self.research_math {
+            ResearchMath::Portable => {
+                return self.compute_validated_with::<portable::AllPortable>(pcm, cancel);
+            }
+            ResearchMath::HistoricalLog => {
+                return self.compute_validated_with::<log_compat::TableSplit>(pcm, cancel);
+            }
+            ResearchMath::Native => {}
         }
         self.compute_validated_with::<NativeMath>(pcm, cancel)
     }
@@ -521,7 +544,7 @@ pub(super) fn numeric_controls(
 #[cfg(any(test, feature = "frontend-research"))]
 mod portable;
 
-#[cfg(test)]
+#[cfg(any(test, feature = "frontend-research"))]
 mod log_compat;
 
 #[cfg(test)]

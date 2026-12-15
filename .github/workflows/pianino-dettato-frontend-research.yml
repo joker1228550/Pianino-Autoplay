@@ -7,6 +7,8 @@ on:
       - ".github/workflows/pianino-dettato-frontend-research.yml"
       - "rust/crates/recognition/src/frontend_research_main.rs"
       - "rust/crates/recognition/src/dettato/frontend/portable.rs"
+      - "rust/crates/recognition/src/dettato/frontend/log_compat.rs"
+      - "rust/crates/recognition/src/dettato/frontend/log_compat_tests.rs"
       - "rust/baseline/tools/dettato_frontend_inference_study.py"
       - "rust/baseline/tools/test_dettato_frontend_inference_study.py"
       - "rust/baseline/tools/dettato_frontend_extension.py"
@@ -14,10 +16,10 @@ on:
   workflow_dispatch:
     inputs:
       scope:
-        description: Extend the measured controls or explicitly repeat the original pair
+        description: Historical LaneNet log, extended corpus, or original control
         type: choice
-        options: [extension, control]
-        default: extension
+        options: [historical, extension, control]
+        default: historical
 
 permissions:
   contents: read
@@ -54,13 +56,30 @@ jobs:
           cargo test --release --frozen -p pianino-recognition --features frontend-research --lib frontend_research_policy_keeps_the_two_branches_independent
           cargo test --release --frozen -p pianino-recognition --features frontend-research --lib research_selection_is_local_to_the_explicit_plan
           cargo test --release --frozen -p pianino-recognition --features frontend-research --lib bounded_math_candidate_agrees_with_independent_wide_reference
+          cargo test --release --frozen -p pianino-recognition --features frontend-research --lib historical_log_selection_is_lane_local_and_matches_test_oracle
+          cargo test --release --frozen -p pianino-recognition --features frontend-research --lib table_log_accuracy_and_special_values
           cargo build --release --frozen -p pianino-recognition --features frontend-research --bin pianino-frontend-research
           cargo clippy --frozen -p pianino-recognition --features frontend-research --all-targets -- -D warnings
           set -o pipefail
           cargo test --release --frozen -p pianino-recognition --features frontend-research --lib measured_frontend_math_candidates -- --ignored --nocapture | tee "$RUNNER_TEMP/frontend-math.log"
           python -B baseline/tools/dettato_frontend_math_review.py collect --log "$RUNNER_TEMP/frontend-math.log" --output "$RUNNER_TEMP/frontend-research/math.json"
+      - name: Reuse the verified historical Linux arithmetic controls
+        if: github.event_name != 'workflow_dispatch' || inputs.scope == 'historical'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49553123443
+          name: pianino-rust-ubuntu-24.04-49553123443-1
+          path: ${{ runner.temp }}/prior-log
+      - name: Require actual feature-enabled table-split to reproduce the pinned Linux log
+        if: github.event_name != 'workflow_dispatch' || inputs.scope == 'historical'
+        working-directory: rust
+        run: |
+          set -o pipefail
+          cargo test --release --frozen -p pianino-recognition --features frontend-research --lib measured_historical_log_compatibility -- --ignored --nocapture | tee "$RUNNER_TEMP/historical-log.log"
+          python -B baseline/tools/dettato_frontend_inference_study.py check-log --prior "$RUNNER_TEMP/prior-log/evidence" --log "$RUNNER_TEMP/historical-log.log" --output "$RUNNER_TEMP/frontend-research/historical-log.json"
       - name: Reuse the completed platform-local native and portable controls
-        if: github.event_name != 'workflow_dispatch' || inputs.scope == 'extension'
+        if: github.event_name == 'workflow_dispatch' && inputs.scope == 'extension'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
@@ -90,11 +109,17 @@ jobs:
           if [[ -f "$host.exe" ]]; then host="$host.exe"; fi
           python -B rust/baseline/tools/dettato_frontend_inference_study.py run --host "$host" --work "$RUNNER_TEMP/musicnet-eval" --output "$RUNNER_TEMP/frontend-research/inference.json"
       - name: Test both hybrid policies and two additional pinned recordings on this OS
-        if: github.event_name != 'workflow_dispatch' || inputs.scope == 'extension'
+        if: github.event_name == 'workflow_dispatch' && inputs.scope == 'extension'
         run: |
           host=rust/target/release/pianino-frontend-research
           if [[ -f "$host.exe" ]]; then host="$host.exe"; fi
           python -B rust/baseline/tools/dettato_frontend_extension.py run --host "$host" --work "$RUNNER_TEMP/musicnet-eval" --reference "$RUNNER_TEMP/prior-control" --output "$RUNNER_TEMP/frontend-research/extension.json"
+      - name: Compare historical LaneNet log on the actual short and 2628 controls
+        if: github.event_name != 'workflow_dispatch' || inputs.scope == 'historical'
+        run: |
+          host=rust/target/release/pianino-frontend-research
+          if [[ -f "$host.exe" ]]; then host="$host.exe"; fi
+          python -B rust/baseline/tools/dettato_frontend_inference_study.py run --candidate historical-log --host "$host" --work "$RUNNER_TEMP/musicnet-eval" --output "$RUNNER_TEMP/frontend-research/inference.json"
       - name: Retain only aggregate research receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -124,8 +149,12 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.scope == 'control'
         run: |
           python -B rust/baseline/tools/dettato_frontend_inference_study.py review --linux "$RUNNER_TEMP/linux" --windows "$RUNNER_TEMP/windows" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/frontend-real-review.json"
+      - name: Recheck exact historical log MIDI and all earlier gates on both OS
+        if: github.event_name != 'workflow_dispatch' || inputs.scope == 'historical'
+        run: |
+          python -B rust/baseline/tools/dettato_frontend_inference_study.py review --candidate historical-log --linux "$RUNNER_TEMP/linux" --windows "$RUNNER_TEMP/windows" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/frontend-historical-review.json"
       - name: Read the exact previous Linux controls
-        if: github.event_name != 'workflow_dispatch' || inputs.scope == 'extension'
+        if: github.event_name == 'workflow_dispatch' && inputs.scope == 'extension'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
@@ -133,7 +162,7 @@ jobs:
           name: dettato-frontend-research-ubuntu-24.04-49531367558-1
           path: ${{ runner.temp }}/prior-linux
       - name: Read the exact previous Windows controls
-        if: github.event_name != 'workflow_dispatch' || inputs.scope == 'extension'
+        if: github.event_name == 'workflow_dispatch' && inputs.scope == 'extension'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
@@ -141,7 +170,7 @@ jobs:
           name: dettato-frontend-research-windows-2022-49531367558-1
           path: ${{ runner.temp }}/prior-windows
       - name: Review hybrid and additional-recording results without inference
-        if: github.event_name != 'workflow_dispatch' || inputs.scope == 'extension'
+        if: github.event_name == 'workflow_dispatch' && inputs.scope == 'extension'
         run: |
           python -B rust/baseline/tools/dettato_frontend_extension.py review --linux "$RUNNER_TEMP/linux" --windows "$RUNNER_TEMP/windows" --prior-linux "$RUNNER_TEMP/prior-linux" --prior-windows "$RUNNER_TEMP/prior-windows" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/frontend-extension-review.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
