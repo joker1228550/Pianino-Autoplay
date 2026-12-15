@@ -126,6 +126,47 @@ def verify_gather(c, baseline):
                 for k,v in c["comparison"]["branches"].items()), "Incorrect gather comparison")
 
 
+def verify_layers(c, root=None, gather=None):
+    require(c["commit"] == "d2b6324c7c746ffcac76af3ccf330e7c5969bb82" and
+            c["run"] == 49670436739 and c["windows"] == 24 and
+            c["hashes"] == {"linux":"da1fccd122b5ad6ae43c556ae96c77333462db28a8094ccbfb2340d227d296e6",
+                            "windows":"a8799fcc1f5eee4161f761b258b9d502202c71766a83f3c12b6e241fa3dd7ad5"},
+            "Wrong layer evidence")
+    require(c["production_engine_changed"] is c["thresholds_changed"] is
+            c["full_T18_accepted"] is c["release_accepted"] is c["all_pcm_equal"] is False,
+            "Failed source control must stay rejected")
+    order = ["pcm", "power", "log", "stem", "down"]
+    for i in range(24):
+        kind = ("attention" if i%8 in (5,6) else "gru" if i%8 == 7 else "block")
+        order.append(f"layer_{i}_{kind}")
+    order.extend(["restore", "refine_0", "refine_1", "hidden", "head"])
+    expected = {k:list(range(1,13) if 2 <= i < 10 else range(13 if i==0 else 23 if i==1 else 24))
+                for i,k in enumerate(order)}
+    require(c["first"] == ["pcm"]*13 + ["power"]*10 + ["layer_5_attention"] and
+            c["different"] == expected, "Changed divergence boundaries")
+    if root is None:
+        return
+    raw = []
+    for os in OS:
+        data = read(root/os/"layers/common.json")
+        windows = data.pop("windows")
+        require(data.pop("commit") == c["commit"] and len(data.pop("executable")) == 64 and
+                data == {k:v for k,v in gather[os].items() if k not in ("commit","executable")},
+                "Earlier gather results changed")
+        payload = json.dumps(windows,separators=(",",":")).encode()
+        require(hashlib.sha256(payload).hexdigest() == c["hashes"][os] and
+                [w["start"] for w in windows] == [i*32000 for n in (13,11) for i in range(n)] and
+                all(list(w["stages"]) == order for w in windows), "Changed activation evidence")
+        raw.append([w["stages"] for w in windows])
+    pairs = list(zip(*raw, strict=True))
+    require(all(a[k][0] == b[k][0] > 0 for a,b in pairs for k in order),
+            "Mismatched activation sizes")
+    observed = {k:[i for i,(a,b) in enumerate(pairs) if a[k][1] != b[k][1]] for k in order}
+    require(observed == c["different"] and
+            [next(k for k in order if a[k] != b[k]) for a,b in pairs] == c["first"],
+            "Incorrect cross-host comparison")
+
+
 def archived(r, root, common, gather):
     require(read(root/"pairs/pairs.json") == r["pairs2628"] and
             read(root/"review/input-report.json") == r["inputs"], "Different original review")
@@ -197,8 +238,18 @@ if __name__ == "__main__":
         ("linux.transcriber_portable", False), ("gather_comparison.equal", []),
         ("comparison.equal.trace", True), ("full_T18_accepted", True), ("release_accepted", True),
     ])
+    layers = read(REPORT.with_name("Studio-3187-20261216-layers.json"))
+    reject_changes(verify_layers, layers, [
+        ("run", 49663488466), ("hashes.windows", layers["hashes"]["linux"]),
+        ("windows", 23), ("all_pcm_equal", True), ("different.pcm", []),
+        ("different.layer_5_attention", list(range(1,13))), ("first", []),
+        ("thresholds_changed", True), ("production_engine_changed", True),
+        ("full_T18_accepted", True), ("release_accepted", True),
+    ])
     if len(sys.argv) > 1:
         archived(report, Path(sys.argv[1]), common, gather)
+        verify_layers(layers, Path(sys.argv[1]), gather)
+    print("LAYER_REVIEW_PASS 11 negative controls, all-PCM control rejected")
     print("GATHER_REVIEW_PASS 7 negative controls, two segments before quantization")
     print("COMMON_REVIEW_PASS 11 negative controls, strict Windows regression preserved")
     print("STUDIO_REVIEW_PASS 11 negative controls, scientific rejections preserved")
