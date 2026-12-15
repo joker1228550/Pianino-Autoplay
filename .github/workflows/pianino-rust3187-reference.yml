@@ -13,6 +13,8 @@ on:
       - "rust/baseline/tools/portable_stock.py"
       - "rust/baseline/tools/portable_stock.ps1"
       - "rust/baseline/tools/profile_plan.py"
+      - "rust/baseline/tools/profile_versions.py"
+      - "rust/scripts/check_performance_import.py"
       - "rust/baseline/tools/profile_disk.py"
       - "rust/baseline/tools/diagnostic_disk.py"
       - "rust/baseline/tools/recognition_queue_disk.py"
@@ -61,6 +63,10 @@ jobs:
       - name: Build Rust preview and recognition probes in release mode
         working-directory: rust
         run: cargo build --frozen --release --bin pianino-probe --bin pianino-neon --bin pianino-recognize --bin pianino-profile
+      - name: Compare original performance history and backup recovery
+        shell: pwsh
+        working-directory: rust
+        run: python -B scripts/check_performance_import.py target/release/pianino-profile.exe
       - name: Compare three renders using the verified stock piano
         id: render
         shell: pwsh

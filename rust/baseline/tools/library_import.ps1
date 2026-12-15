@@ -1,0 +1,98 @@
+# Isolated, owned profile. Exercise the actual home UI and its sibling Rust
+# worker. Inject only folder picker answers; never a plan, receipt or state.
+function Test-PianinoImportPanel {
+    $sourceRoot = Join-Path $profileRoot 'App'
+    $old = Join-Path $sourceRoot 'UserData'
+    $playlist = [IO.Directory]::CreateDirectory((Join-Path $old 'playlist')).FullName
+    $local = [IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Local')).FullName
+    $out = [IO.Directory]::CreateDirectory((Join-Path $profileRoot 'Копии')).FullName
+    $id = '00000000000000000000000000000001'
+    $name = "$id.autoplay"
+    $song = Join-Path $playlist $name
+    [IO.File]::Copy((Join-Path $fixtureDir 't08-tail.autoplay'),$song)
+    $songHash = (Get-FileHash -LiteralPath $song).Hash.ToLowerInvariant()
+    $entry = @{Id=$id; FileName=$name; Title='Старая'; ContentHash=$songHash}
+    $library = @{Version=1; Entries=@($entry); LegacyImported=$true; Repeat='None'; Shuffle=$false}
+    [IO.File]::WriteAllText((Join-Path $playlist 'library.json'),($library | ConvertTo-Json -Depth 5 -Compress))
+    [IO.File]::WriteAllText((Join-Path $playlist 'workspace.json'),'{"Version":1,"Collections":[],"Queue":[]}')
+    $settings = Join-Path $old 'settings.json'
+    $config = '{"Format":1,"Application":"Tower_Unite_Instrument_Autoplayer.Properties.Settings","Release":"3.18.7","Values":{"StartHotkey":"F6","PauseHotkey":"F4","StopHotkey":"F3","PauseHotkeyMigrationVersion31710":"1"}}'
+    [IO.File]::WriteAllText($settings,'{')
+    [IO.File]::WriteAllText("$settings.bak",$config)
+    $info = [Diagnostics.ProcessStartInfo]::new($Exe)
+    $info.UseShellExecute = $false
+    $info.WorkingDirectory = Split-Path -Parent $Exe
+    $info.Environment['LOCALAPPDATA']=$local
+    $info.Environment['PIANINO_OLD_APP']=$sourceRoot
+    $info.Environment['PIANINO_STAGING']=$out
+    foreach ($arg in @('--ci',$Bank)) { $info.ArgumentList.Add($arg) }
+    $child = [Diagnostics.Process]::Start($info)
+    try {
+        $window = Get-PianinoWindow
+        Wait-PianinoState Ready 'Profile transfer'
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        Wait-PianinoText 'Empty book before migration' 315 1
+        Save-PianinoFrame transfer-home-compact Ready 880 520
+        $window.ClickSync(620,400)
+        Wait-PianinoText 'Open transfer' 317 1
+        $window.ClickSync(440,98)
+        Wait-PianinoText 'Stock tab' 323 1
+        $window.ClickSync(710,98)
+        Wait-PianinoText 'Results tab' 323 2
+        $window.ClickSync(150,98)
+        Wait-PianinoText 'Profile tab' 323 0
+        $window.ClickSync(210,184)
+        $window.ClickSync(210,280)
+        $window.ClickSync(730,460)
+        Wait-PianinoText 'Refuse damaged settings' 320 1
+        if (@(Get-ChildItem -LiteralPath $out -Force).Count) { throw 'Preview wrote data' }
+        Save-PianinoFrame transfer-blocked Ready 880 520
+        $window.ClickSync(165,356)
+        $window.ClickSync(730,460)
+        Wait-PianinoText 'Explicit backup preview' 319 1
+        Save-PianinoFrame transfer-compact Ready 880 520
+        $window.Tap(27)
+        Wait-PianinoText 'Discard confirmation' 319 0
+        $window.ClickSync(730,460)
+        Wait-PianinoText 'Preview again' 319 1
+        [IO.File]::WriteAllText("$settings.bak",$config+' ')
+        $window.Tap(13)
+        Wait-PianinoText 'Refuse changed plan' 320 1
+        if (@(Get-ChildItem -LiteralPath $out -Force).Count) { throw 'Stale plan wrote data' }
+        [IO.File]::WriteAllText("$settings.bak",$config)
+        $window.Tap(13)
+        Wait-PianinoText 'Original plan restored' 319 1
+        Set-PianinoClientSize 1280 720
+        Save-PianinoFrame transfer Ready 1280 720
+        $window.Tap(13)
+        Wait-PianinoText 'Create inactive revision' 321 1
+        Wait-PianinoText 'New revision' 322 0
+        $manifest = @(Get-ChildItem -LiteralPath $out -Filter 'candidate.manifest' -Recurse -File)
+        if ($manifest.Count -ne 1) { throw 'Missing or duplicate revision' }
+        $sealed = (Get-FileHash -LiteralPath $manifest[0].FullName).Hash
+        $window.Tap(13)
+        Wait-PianinoText 'Reset completed request' 321 0
+        $window.Tap(13)
+        Wait-PianinoText 'Same plan preview' 319 1
+        $window.Tap(13)
+        Wait-PianinoText 'Verify without duplicating' 322 1
+        Save-PianinoFrame transfer-verified Ready 1280 720
+        $window.Tap(27)
+        Wait-PianinoText 'Return home' 317 0
+        Save-PianinoFrame transfer-home Ready 1280 720
+        Wait-PianinoText 'No activation' 315 1
+        Close-PianinoRun Ready
+        if (@(Get-ChildItem -LiteralPath $out -Filter 'attempt-*' -Recurse -Directory).Count -ne 1 -or
+            (Get-FileHash -LiteralPath $manifest[0].FullName).Hash -ne $sealed -or
+            (Get-FileHash -LiteralPath $song).Hash.ToLowerInvariant() -ne $songHash -or
+            [IO.File]::ReadAllText($settings) -cne '{' -or [IO.File]::ReadAllText("$settings.bak") -cne $config -or
+            (Test-Path -LiteralPath (Join-Path $local 'PianinoStudio/NeonPreview/shortcuts.v1'))) {
+            throw 'Source, active preferences or sealed revision changed'
+        }
+        Write-Host "M1_IMPORT_WINDOW_PASS backup preview, stale plan, explicit stage, idempotent restart, unchanged source"
+    } finally {
+        if (!$child.HasExited) { $child.Kill($true); $child.WaitForExit() }
+        $child.Dispose()
+    }
+}

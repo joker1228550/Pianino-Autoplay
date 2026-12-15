@@ -1051,6 +1051,8 @@ try {
     . "$PSScriptRoot/library_startup.ps1"
     Test-PianinoPortableStartup
     $evidence.portable_startup['observations']=@($evidence.notation.checks.ToArray())
+    . "$PSScriptRoot/library_import.ps1"
+    Test-PianinoImportPanel
     if ($FirstStart) {
         . "$PSScriptRoot/library_migrated_start.ps1"
         Test-PianinoMigratedStartup

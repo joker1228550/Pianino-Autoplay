@@ -51,6 +51,9 @@ try {
     if ($FirstStart) { $diskArgs += $FirstStart }
     python -B "$PSScriptRoot/../profile_disk.py" @diskArgs
     if ($LASTEXITCODE -ne 0) { throw 'Direct legacy disk migration failed' }
+    $reports = Split-Path -Parent $Receipt
+    python -B "$PSScriptRoot/../profile_versions.py" $diskArgs[0] $work (Join-Path $reports 'profile-plan.json') (Join-Path $reports 'profile-versions.json')
+    if ($LASTEXITCODE -ne 0) { throw 'Eight profile migrations failed' }
     $disk = Invoke-PianinoExchange 'disk'
     & "$work/bin/LegacyProbe.exe" --metadata "$work/profile-meta" "$work/rust.zip" "$work/metadata-reference.json"
     if ($LASTEXITCODE -ne 0) { throw 'Legacy metadata fixture failed' }
