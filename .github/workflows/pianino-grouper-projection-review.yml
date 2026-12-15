@@ -1,0 +1,38 @@
+name: Pianino independently reconstruct FP16 comparisons for MusicNet 2382
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-grouper-projection-review.yml'
+      - '.github/scripts/grouper_projection_review.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/progress
+            .github/scripts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49640208718
+          pattern: projection-*-1
+          path: samples
+      - run: python -B .github/scripts/grouper_projection_review.py samples/projection-ubuntu-24.04-1/projection.json samples/projection-windows-2022-1/projection.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: projection-review-${{ github.run_id }}
+          path: projection-review.json
+          retention-days: 14
+          if-no-files-found: error
