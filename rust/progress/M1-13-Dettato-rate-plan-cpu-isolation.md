@@ -25,3 +25,18 @@ New source patch awaits CI; previous Linux exact A/B and acoustic diagnostics co
 ## Immediate QA correction
 
 Exact 52c7ecd [49515067752/job 152439458206](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49515067752/job/152439458206) offline evaluator/corpus/queue/projection self-tests PASS. Rustfmt found layout-only differences in checkpoint.rs and resample.rs. Applied the exact formatter patch, verified target Git blob hashes ea2928d7860cc641b58673515906f423b991760e and bbc7b54a29516a45f7eff9033cac47bb44d3ee34. No arithmetic or policy change. The new OS regression, component benchmarks, native checkpoint isolation and original-weight checks remain pending; previous c19ffce Linux host result is not proof of the changed resampler. Main/stable unchanged.
+
+## Completed exact rate-plan QA · 32a2760
+
+[49515297500](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49515297500) complete Ubuntu/Windows Debug, Release, Clippy, format SUCCESS. Raw logs [Ubuntu 152440263829](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49515297500/job/152440263829) and [Windows 152440264117](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49515297500/job/152440264117) confirm exact serial/parallel rate conversion on six rate pairs, impulse source clock and CPU checkpoint boundary tests in both profiles; combined 69 Python test command (platform/dependency-specific skips possible). Two Ubuntu runs replicated component measurement; Windows exact run:
+
+| rate pair | OS | table build ms | serial render ms | parallel render ms | render speedup |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 44100→16000 | Linux | 13.509 | 21.667 | 10.558 | 2.052 |
+| 48000→16000 | Linux | 14.402 | 22.299 | 11.125 | 2.004 |
+| 44100→16000 | Windows | 10.696 | 14.976 | 7.181 | 2.085 |
+| 48000→16000 | Windows | 11.582 | 15.536 | 7.459 | 2.083 |
+
+All rendered bits exact; reusable table sizes 1,148,000/1,246,400 bytes. Timing for four-second PCM, four workers, medians. Table reuse removes repeated generation, not a measured whole-inference gain. Native original-weight / real Windows queue and specialized host A/B are still active at observation. Do not claim end-to-end parity of changed resampler or Windows AVX2 acceptance yet. Portable checkpoint target remains unchanged.
+
+Next read-only CPU route planning: [journal](M1-13-Dettato-cpu-route-plan.md).

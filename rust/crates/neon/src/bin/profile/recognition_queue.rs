@@ -1050,6 +1050,7 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
         | "--recognition-dettato-run-checkpoint"
         | "--recognition-dettato-resume" => 5,
         "--recognition-export-result" => 6,
+        "--recognition-dettato-cpu-plan" => 7,
         "--recognition-check-export" => 3,
         "--recognition-cancel"
         | "--recognition-recover"
@@ -1096,6 +1097,14 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
             },
         ),
         "--recognition-dettato-checkpoints" => dettato_queue::inspect(root, text(2)?, n()?),
+        "--recognition-dettato-cpu-plan" => cpu_plan::inspect(
+            root,
+            text(2)?,
+            n()?,
+            text(4)?,
+            Path::new(&args[5]),
+            text(6)?,
+        ),
         "--recognition-cancel" => cancel(root, text(2)?, n()?),
         "--recognition-recover" => recover(root, text(2)?, n()?),
         "--recognition-retry" => retry(root, text(2)?, n()?),
@@ -1110,6 +1119,9 @@ pub(super) fn command(args: &[OsString]) -> Option<Result<()>> {
 
 #[path = "recognition_dettato.rs"]
 mod dettato_queue;
+
+#[path = "recognition_cpu_plan.rs"]
+mod cpu_plan;
 
 #[path = "recognition_checkpoint.rs"]
 mod recognition_checkpoint;

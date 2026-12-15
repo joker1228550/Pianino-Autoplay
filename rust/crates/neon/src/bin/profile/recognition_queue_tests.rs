@@ -8,18 +8,18 @@ use std::{
     thread,
 };
 
-const ID: &str = "00000000000000000000000000000088";
+pub(super) const ID: &str = "00000000000000000000000000000088";
 const OTHER: &str = "00000000000000000000000000000089";
 const WORKER: &str = "plan::recognition_queue::tests::worker";
 
-struct Fixture {
-    root: PathBuf,
-    queue: PathBuf,
-    wav: PathBuf,
-    bytes: Vec<u8>,
+pub(super) struct Fixture {
+    pub(super) root: PathBuf,
+    pub(super) queue: PathBuf,
+    pub(super) wav: PathBuf,
+    pub(super) bytes: Vec<u8>,
 }
 impl Fixture {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         Self::with_samples(2205)
     }
 

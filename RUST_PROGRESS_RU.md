@@ -15,6 +15,8 @@
 
 ## Сейчас
 
+**CPU route preflight + confirmed rate plan QA.** Previous exact 32a2760 Windows/Linux Debug/Release/Clippy/format PASS; resampling render ~2.00–2.09x at 4 workers and exact bits, no whole-inference claim. New native read-only CPU plan verifies caller-pinned worker inventory, actual queued source and checkpoint target, refuses incompatible resume, optional AVX2 only on capable CPU; no launch or activation. Four native tests and actual portable Windows CLI probe in combined OS matrix. [Journal](rust/progress/M1-13-Dettato-cpu-route-plan.md). Prior real Windows/AVX2 jobs still pending. New QA pending, T18 OPEN.
+
 **52c7ecd immediate QA.** Offline evaluator/corpus/queue/projection checks PASS. Exact two-file rustfmt patch applied with target hashes verified. New native and Windows queue/AVX2 checks pending. [Journal](rust/progress/M1-13-Dettato-rate-plan-cpu-isolation.md).
 
 **Rate plan reuse + CPU checkpoint isolation.** Confirmed Linux actual AVX2 host smoke 1.566x and MusicNet 2628 1.550x, exact historical MIDI/trace gates, memory unchanged; 2382 acoustic evidence supports annotation/clock discrepancy but no correction. Added job-local exact rate tables, bounded parallel absolute-index resampling, serial bitwise and impulse tests, and specialized CPU checkpoint target identity. Existing Windows queue now includes AVX2 capability, cross-target rejection and real host A/B using same weights. [Details](rust/progress/M1-13-Dettato-rate-plan-cpu-isolation.md). New QA pending. No optimized worker activated, T18 OPEN.

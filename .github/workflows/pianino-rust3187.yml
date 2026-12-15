@@ -91,6 +91,9 @@ jobs:
         run: |
           cargo build --workspace --release --frozen
           PIANINO_MATRIX_REPORT="$GITHUB_WORKSPACE/rust/evidence/matrix-release.csv" cargo test --workspace --release --frozen
+      - name: Verify actual portable Windows CPU planning without inference
+        if: runner.os == 'Windows'
+        run: python -B baseline/tools/dettato_cpu_preflight.py --worker target/release/pianino-profile.exe --output evidence/dettato-cpu-plan.json
       - name: Measure isolated exact projection alternatives on this OS
         run: python -B baseline/tools/dettato_projection_lab.py run --output evidence/dettato-projection-lab.json
       - name: Measure exact source-rate plan reuse and independent sampling

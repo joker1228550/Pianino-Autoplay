@@ -225,6 +225,41 @@ impl Segments for Store {
     }
 }
 
+/// Verify the saved target without executing that target's worker.
+/// The caller already owns the queue and current-attempt leases.
+pub(super) fn cpu_resume_target(
+    job: &Job,
+    attempt: u32,
+    source: &mut audio::SourceBytes<'_>,
+    stop: &AtomicBool,
+) -> Result<(&'static str, usize)> {
+    let path = job.path.join(DIR);
+    let guard = Directory::acquire(&path)?;
+    let bytes = read(&path.join(MANIFEST), 4096)?;
+    for target in ["portable", "avx2-no-fma"] {
+        let expected = Identity::for_inspection(
+            job.hash,
+            job.spec.input,
+            source.frames(),
+            source.rate(),
+            Some(source.rate()),
+            target,
+        )?;
+        if bytes != expected.manifest() {
+            continue;
+        }
+        let mut store = Store::open(job, attempt, true, expected)?;
+        store.validate_all(source, stop)?;
+        guard.check()?;
+        return Ok((target, store.completed()));
+    }
+    Err(INVALID.into())
+}
+
+pub(super) fn cpu_cache_absent(job: &Job) -> bool {
+    state(&job.path.join(DIR)) == State::Missing
+}
+
 pub(super) fn inspect(root: &Path, id: &str, n: u32) -> Result<()> {
     let queue = Queue::open(root)?;
     if queue.engine != EngineKind::Dettato {

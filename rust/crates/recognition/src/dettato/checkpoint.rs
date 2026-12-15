@@ -66,6 +66,20 @@ impl Identity {
         )
     }
 
+    /// Construct an expected identity for read-only inspection on a
+    /// portable CPU. Writers and actual inference must continue to use
+    /// new(), which binds the identity to their own compiled target.
+    pub fn for_inspection(
+        job: [u8; 32],
+        source: [u8; 32],
+        samples: usize,
+        rate: u32,
+        original_rate: Option<u32>,
+        target: &str,
+    ) -> Result<Self, String> {
+        Self::new_for_target(job, source, samples, rate, original_rate, target)
+    }
+
     fn new_for_target(
         job: [u8; 32],
         source: [u8; 32],
