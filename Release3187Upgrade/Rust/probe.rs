@@ -1,4 +1,5 @@
 //! Internal test harness only. No executable selection, installation or signing.
+mod selector;
 mod trial;
 #[path = "../../rust/crates/neon/src/trial_receipt.rs"]
 mod trial_receipt;
@@ -9,6 +10,19 @@ use trial::{Attempt, Event, route};
 fn main() -> io::Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let bad = io::ErrorKind::InvalidInput;
+    if args.len() < 2 {
+        return Err(bad.into());
+    }
+    let root = PathBuf::from(&args[0]);
+    let _lock = selector::lease(&root)?;
+    if let [_, candidate, mode, previous] = args.as_slice() {
+        if mode != "select" && mode != "rollback" {
+            return Err(bad.into());
+        }
+        let slot = selector::select(&root, previous, candidate, mode == "rollback")?;
+        println!("{slot}");
+        return Ok(());
+    }
     let event = match args.len() {
         2 => None,
         5 => {
@@ -38,6 +52,6 @@ fn main() -> io::Result<()> {
         }
         _ => return Err(bad.into()),
     };
-    println!("{:?}", route(&PathBuf::from(&args[0]), &args[1], event)?);
+    println!("{:?}", route(&root, &args[1], event)?);
     Ok(())
 }

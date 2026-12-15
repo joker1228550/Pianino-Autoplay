@@ -64,6 +64,7 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source):
         return done.stdout.strip()
 
     check(route() == "Trial" and a_sha != b_sha, "initial state")
+    check(route("select", a_sha) == "A", "missing initial selector")
     for attempt, expected in enumerate(("RetryManually", "Previous")):
         # Only the operator can request trial two. No timeout implies a crash.
         nonce = secrets.token_hex(16)
@@ -71,6 +72,7 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source):
         try:
             pid = child.process.pid
             check(route("start", pid, nonce) == "Waiting", "start")
+            check(route("select", a_sha) == "Waiting", "duplicate launch during trial")
             child.wait(child.locate, "candidate startup")
             check(child.metric(315) == 1 and child.metric(43) == 0, "wrong document")
             route("ready", pid, secrets.token_hex(16), reject=True)
@@ -86,6 +88,7 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source):
         check(child.process.poll() not in (0, None), "test did not interrupt candidate")
         check(route("exit", *stale) == expected and route() == expected, "lost failure")
         route("exit", *stale, reject=True)
+        check(route("select", a_sha) == "A", "premature publication")
         check(keys.read_bytes() == original, "candidate changed shortcuts")
     route("start", pid, secrets.token_hex(16), reject=True)
     check(route() == "Previous" and route(package=a_sha) == "Trial", "wrong package blocked")
@@ -97,7 +100,7 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source):
     hole.mkdir()
     (hole / (b_sha + ".1.trial")).write_bytes((journal / (b_sha + ".1.trial")).read_bytes())
     route(folder=hole, reject=True)
-    with TrialWindow(program("A" if route() == "Previous" else "B"), profile) as fallback:
+    with TrialWindow(program(route("select", a_sha)), profile) as fallback:
         fallback.wait(fallback.locate, "fallback")
         check(fallback.metric(315) == 1 and fallback.metric(43) == 0, "wrong fallback state")
         check([fallback.message(fallback.hwnd, 0x8152, 122, i) for i in range(3)]
@@ -106,6 +109,7 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source):
     # A separate installation history, never clear the previous two-failure block.
     fresh = root / "Новая проверка"
     fresh.mkdir()
+    check(route("select", a_sha, folder=fresh) == "A", "missing clean pointer")
     work, = (root / "Сбой переноса/Copies").glob("Studio-*/Working")
     prefs = work / "PianinoStudio/NeonPreview/shortcuts.v1"
     index = prefs.parent / "Music/music.pnlib"
@@ -145,7 +149,18 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source):
             app.wait(lambda: app.metric(190) == 1, "repeat action")
         check(app.process.stdout.read() == b"", "duplicate response")
     check(route(folder=fresh) == "Accepted" and route() == "Previous", "crossed journals")
+    check(route("select", a_sha, folder=fresh) == "B", "confirmed slot not published")
+    moved = root / "После переноса журнала"
+    fresh.rename(moved)
+    check(route("select", a_sha, folder=moved) == "B", "journal bound to absolute path")
+    check(route("rollback", a_sha, folder=moved) == "A", "rollback not published")
+    with TrialWindow(program(route("select", a_sha, folder=moved)), work) as restored:
+        restored.wait(restored.locate, "explicit rollback")
+        restored.library()
+        restored.wait(lambda: restored.metric(191) == 1, "old build opening the migrated index")
+    check(route("select", a_sha, folder=moved) == "A", "reselected the rolled-back candidate")
     check(index.read_bytes() == raw and prefs.read_bytes() == bindings, "trial mutated data")
+    print("SLOT_PASS authenticated A, pending, acknowledged B, relocation, rollback A, live index")
     print("PORTABLE_TRIAL_PASS two forced exits, wrong PID/package, torn log, fallback,",
           "live one-shot acknowledgement and damaged-state refusal", digest(original), "unsigned")
 
