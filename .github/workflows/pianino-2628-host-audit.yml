@@ -1,0 +1,63 @@
+name: Pianino diagnose failed Windows host control 2628
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths: ['.github/workflows/pianino-2628-host-audit.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  classify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/baseline/tools
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49622035549
+          name: dettato-queue-proof-49622035549-1
+          path: prior
+      - name: Classify a historical rejection independently of checkpoint recovery
+        env:
+          PYTHONPATH: rust/baseline/tools
+        run: |
+          python -B - <<'PY'
+          import json
+          from pathlib import Path
+          from dettato_cross_platform import checked_host, verify_instrumented, REAL_CASE
+          from dettato_frontend_inference_study import WINDOWS_REAL, FIXED
+          from dettato_recording_summary import require
+          from dettato_eval import digest
+          root = Path("prior")
+          path = root / "cpu-research/avx2-comparison.json"
+          commit = (root / "dettato-queue-eval/evidence/commit.txt").read_text(encoding="utf-8-sig").strip()
+          require(commit == "3d9bba4cbd1084bb47307ca715ddcba7261d2ae6", "Wrong queue source")
+          doc = json.loads(path.read_bytes())
+          rows = checked_host(doc)
+          verify_instrumented(doc, rows)
+          require(rows["pitched-smoke"]["comparison"]["exact"] is True
+                  and doc["frontend_same_machine_exact"] is True
+                  and doc["exact"] is False
+                  and doc["candidate_for_independent_replication"] is False,
+                  "Unexpected control outcomes")
+          row = rows[REAL_CASE]
+          historical = FIXED[REAL_CASE][3]
+          require(row["comparison"]["same_machine_exact"] is True and WINDOWS_REAL != historical,
+                  "Different host builds or historical control changed")
+          for build in row["builds"].values():
+              require(build["midi_sha256"] == WINDOWS_REAL and build["historical_midi_exact"] is False
+                      and build["process"]["exit_code"] == 0 and not build["process"]["timeout"],
+                      "New MIDI mismatch, do not classify as known")
+          print("WINDOWS_2628_REJECTION", json.dumps(dict(commit=commit, report_sha256=digest(path),
+              case=REAL_CASE, historical=historical, measured=WINDOWS_REAL, same_host_exact=True,
+              notes=row["builds"]["generic"]["status"]["notes"], historical_midi_exact=False,
+              full_T18_accepted=False, release_accepted=False)))
+          PY
