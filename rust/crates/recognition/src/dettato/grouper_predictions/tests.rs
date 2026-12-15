@@ -148,7 +148,11 @@ fn posterior_components_preserve_blend_and_deterministic_ties() {
     for alpha in [0., 0.25, 0.5, 0.75, 1.] {
         let actual = blend_track_log(note, Some(&head), alpha, &stop).unwrap();
         let expected = std::array::from_fn::<_, COUNT, _>(|i| {
-            if alpha > 0. { alpha * head[i] + (1. - alpha) * note[i] } else { note[i] }
+            if alpha > 0. {
+                alpha * head[i] + (1. - alpha) * note[i]
+            } else {
+                note[i]
+            }
         });
         assert!(
             actual

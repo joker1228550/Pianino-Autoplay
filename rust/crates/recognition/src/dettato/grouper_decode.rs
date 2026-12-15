@@ -708,14 +708,14 @@ pub(super) fn decode_observed(
             let b = posterior_top_two(&head)?;
             let c = posterior_top_two(&log)?;
             let format_top = |top: [(u8, f64); 2]| {
-                format!(
-                    "[[{},{}],[{},{}]]",
-                    top[0].0, top[0].1, top[1].0, top[1].1
-                )
+                format!("[[{},{}],[{},{}]]", top[0].0, top[0].1, top[1].0, top[1].1)
             };
             components.push(format!(
                 r#"{{"notes":{},"note":{},"head":{},"blended":{}}}"#,
-                ids.len(), format_top(a), format_top(b), format_top(c)
+                ids.len(),
+                format_top(a),
+                format_top(b),
+                format_top(c)
             ));
             let chosen = select(&log, cfg.expected_credit)?;
             let raw = select(&log, false)?;

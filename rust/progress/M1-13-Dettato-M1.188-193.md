@@ -55,3 +55,5 @@ Existing combined Windows/dev/integrated/queue gates preserved. Original-weight 
 | Full T18 | OPEN |
 
 Stable/main untouched. No claim of full recognition acceleration, correction of instrument separation, actual independent real-corpus inference or release acceptance.
+
+**M1.193 · Offline QA readback.** Exact 69b0d95 [49482800875/job/152330198653](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49482800875/job/152330198653) emitted PASS for evaluator, local corpus, and queue harness. MusicNet generated fixture: one clean window planned, reimported three annotated notes; not a real source. Rustfmt reported only the exact layout hunks in grouper_decode and grouper_predictions/tests. Applied those hunks and verified target blob hashes 32e14444 and c7dcb877. Native Linux/Windows, repair/global original weights, integrated Windows and durable queue still pending at read.
