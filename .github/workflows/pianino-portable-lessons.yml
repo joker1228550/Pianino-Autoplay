@@ -1,0 +1,59 @@
+name: Pianino packaged practice matrix
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-portable-lessons.yml'
+      - '.github/scripts/portable_lessons.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  lessons:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            Release3187
+            rust/baseline/tools
+            rust/progress/M1-hud
+      - name: Reuse previous verified Windows build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49634141767
+          name: windows-piano-proof-49634141767-1
+          path: ${{ runner.temp }}/slots/previous
+      - name: Verify and stage only the prior Windows package
+        shell: pwsh
+        run: |
+          @'
+          from pathlib import Path
+          import sys, os
+          sys.path.insert(0, "Release3187")
+          from portable_check import stage
+          root = Path(os.environ["RUNNER_TEMP"]) / "slots"
+          stage(root / "previous", root / "Студия A",
+                "88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d",
+                "1f64001a41fb775c9bddbee19bc92623e16e39fa")
+          '@ | python -B -
+      - name: Start and stop all 100 lesson combinations in the original Portable
+        shell: pwsh
+        run: python -B .github/scripts/portable_lessons.py "$env:RUNNER_TEMP/slots" A "$env:RUNNER_TEMP/lessons-a.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lessons-baseline-${{ github.run_id }}
+          path: ${{ runner.temp }}/lessons-a.json
+          retention-days: 14
+          if-no-files-found: error
