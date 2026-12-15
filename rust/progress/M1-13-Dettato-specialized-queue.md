@@ -27,3 +27,5 @@ Commit [fe20724](https://github.com/joker1228550/Pianino-Autoplay/commit/fe20724
 ## Completed prior development matrix
 
 [49520125345](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49520125345) exact fe20724 all jobs SUCCESS (both OS, formatter, offline, Clippy and actual portable CLI). Previous real Windows A/B historical MIDI failure diagnosed separately in [cross-platform drift](M1-13-Dettato-cross-platform-drift.md). New specialized original-weight job still active at observation; no activation or T18 closure.
+
+[49520125298/job 152457105307](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49520125298/job/152457105307) actual AVX2 interruption, same-target resume and export step SUCCESS. Full A/B still running at read, no release acceptance. Earlier Windows historical parity defect confirmed independently by [49523386694](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49523386694); see [cross-platform drift](M1-13-Dettato-cross-platform-drift.md).
