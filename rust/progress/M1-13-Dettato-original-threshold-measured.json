@@ -1,0 +1,135 @@
+{
+  "run_id": 49581742458,
+  "job_id": 152685449879,
+  "original_weight_model_verified": true,
+  "source_platforms": [
+    "ubuntu-24.04",
+    "windows-2022"
+  ],
+  "schema": "pianino-dettato-original-threshold-cross-os-review-v1",
+  "commit": "69199cc49a863ab8914a8828385ea402340fd352",
+  "prior_original_weight_commit": "b154055d4909c3dc97d0b49868328d282d45abe3",
+  "case_count": 2,
+  "original_midi_and_quality_reproduced": true,
+  "model_threshold_configuration_exact": true,
+  "binary_threshold_continuity_diagnostic": true,
+  "root_cause_proven": false,
+  "independent_heldout_confirmed": false,
+  "historical_all_midi_exact": false,
+  "strict_music_quality_accepted": false,
+  "automatic_dispatch_changed": false,
+  "production_tuning_changed": false,
+  "promoted": false,
+  "release_accepted": false,
+  "recordings": [
+    {
+      "case": "musicnet-2382-10206-1244126",
+      "midi_exact": false,
+      "first_differing_threshold_aggregate": {
+        "segment": 1,
+        "slot": 2,
+        "differing_aggregates": [
+          "offset_peak_below"
+        ],
+        "onset_above_linux": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          13
+        ],
+        "onset_above_windows": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          13
+        ],
+        "onset_below_linux": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          14671
+        ],
+        "onset_below_windows": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          14671
+        ],
+        "retained_linux": 12,
+        "retained_windows": 12
+      },
+      "differing_thresholds": 1,
+      "candidate_counts": [
+        279,
+        260
+      ]
+    },
+    {
+      "case": "musicnet-2416-10206-1242078",
+      "midi_exact": true,
+      "first_differing_threshold_aggregate": {
+        "segment": 1,
+        "slot": 2,
+        "differing_aggregates": [
+          "offset_peak_below"
+        ],
+        "onset_above_linux": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16
+        ],
+        "onset_above_windows": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16
+        ],
+        "onset_below_linux": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          13170
+        ],
+        "onset_below_windows": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          13170
+        ],
+        "retained_linux": 16,
+        "retained_windows": 16
+      },
+      "differing_thresholds": 1,
+      "candidate_counts": [
+        216,
+        181
+      ]
+    }
+  ],
+  "actual_analytical_root_cause_proven": false
+}

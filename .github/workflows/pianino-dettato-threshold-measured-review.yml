@@ -1,0 +1,79 @@
+name: Pianino Dettato measured threshold-margin risk review
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-dettato-threshold-measured-review.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  measured-margins:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Exact four negative threshold margin oracles
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p 'test_dettato_threshold_sensitivity.py'
+      - name: Reuse complete measured Linux original-weight threshold survey
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49581742458
+          name: dettato-threshold-original-ubuntu-24.04-49581742458-1
+          path: ${{ runner.temp }}/linux
+      - name: Reuse complete measured Windows original-weight threshold survey
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49581742458
+          name: dettato-threshold-original-windows-2022-49581742458-1
+          path: ${{ runner.temp }}/windows
+      - name: Bind original 2382 and 2416 Linux histories
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49569134020
+          name: dettato-historical-expanded-ubuntu-24.04-49569134020-1
+          path: ${{ runner.temp }}/prior-linux
+      - name: Bind original 2382 and 2416 Windows histories
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49569134020
+          name: dettato-historical-expanded-windows-2022-49569134020-1
+          path: ${{ runner.temp }}/prior-windows
+      - name: Bind original same-commit threshold cutoffs and MIDI review
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49581742458
+          name: dettato-threshold-original-review-49581742458-1
+          path: ${{ runner.temp }}/review
+      - name: Diagnose near-cutoff population without MIDI modification
+        run: |
+          python -B rust/baseline/tools/dettato_threshold_sensitivity.py \
+            --linux "$RUNNER_TEMP/linux" \
+            --windows "$RUNNER_TEMP/windows" \
+            --old-linux "$RUNNER_TEMP/prior-linux" \
+            --old-windows "$RUNNER_TEMP/prior-windows" \
+            --review "$RUNNER_TEMP/review/threshold-review.json" \
+            --output "$RUNNER_TEMP/threshold-margins.json"
+      - name: Preserve only original aggregate thresholds; no audio/models/notes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-threshold-margin-review-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: ${{ runner.temp }}/threshold-margins.json
