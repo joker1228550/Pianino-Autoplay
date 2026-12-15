@@ -324,6 +324,9 @@ pub fn candidates(
     Ok(out)
 }
 
+#[cfg(feature = "frontend-research")]
+pub mod threshold_study;
+
 #[cfg(test)]
 mod threshold_tests {
     use super::*;

@@ -9,6 +9,7 @@ use pianino_recognition::{
         Stitched, cpu_kernel_receipt,
         diagnostics::{Batch, Phase},
         engine::{Engine, FrontendResearchPolicy},
+        transcriber::threshold_study::CaptureGuard,
     },
 };
 use std::{path::Path, sync::atomic::AtomicBool};
@@ -89,6 +90,12 @@ fn run() -> Result<(), String> {
         );
         return Ok(());
     }
+    if args.len() == 1 && args[0] == "--threshold-capability" {
+        println!(
+            "PIANINO_THRESHOLD_RESEARCH_V2;policies=native,historical-log;maps=read-only;output=aggregate;dispatch=none;checkpoint=none;writes=none"
+        );
+        return Ok(());
+    }
     if args.len() == 1 && args[0] == "--historical-log-capability" {
         println!(
             "PIANINO_HISTORICAL_LOG_V1;lane=table-split;grouper=native;dispatch=none;checkpoint=none;writes=none"
@@ -101,10 +108,16 @@ fn run() -> Result<(), String> {
                 .into(),
         );
     };
-    let selected = mode
-        .to_str()
-        .and_then(FrontendResearchPolicy::parse)
-        .ok_or("Неизвестный режим исследования")?;
+    let (selected, survey) = match mode.to_str() {
+        Some("--native-threshold") => (FrontendResearchPolicy::Native, true),
+        Some("--historical-log-threshold") => (FrontendResearchPolicy::HistoricalLog, true),
+        other => (
+            other
+                .and_then(FrontendResearchPolicy::parse)
+                .ok_or("Неизвестный режим исследования")?,
+            false,
+        ),
+    };
     let policy = selected.name();
     let stop = AtomicBool::new(false);
     let mut source = SourceWav::open(Path::new(input), &stop)?;
@@ -114,6 +127,11 @@ fn run() -> Result<(), String> {
         return Err("Исследование Dettato принимает запись до 32 секунд".into());
     }
     let engine = Engine::open(Path::new(models), &stop)?;
+    let collector = if survey {
+        Some(CaptureGuard::begin()?)
+    } else {
+        None
+    };
     let kernel = cpu_kernel_receipt();
     if kernel.name != "wide" || kernel.mode != "forced" {
         return Err("Исследование требует фиксированный Wide".into());
@@ -143,8 +161,31 @@ fn run() -> Result<(), String> {
         return Err("Превышен лимит MIDI исследования".into());
     }
     let stitched = stitched_row(&result.song);
+    let (schema, research) = if let Some(collector) = collector {
+        let studies = collector.finish()?;
+        if studies.len() != result.segments.len() {
+            return Err("Не совпадает количество сегментов исследования порогов".into());
+        }
+        let rows = studies
+            .iter()
+            .enumerate()
+            .map(|(i, row)| {
+                format!(
+                    r#"{{"segment":{},"survey":{}}}"#,
+                    i + 1,
+                    row.json()
+                )
+            })
+            .collect::<Vec<_>>();
+        (
+            "pianino-dettato-frontend-inference-threshold-v2",
+            format!(r#","threshold_study":{{"schema":"pianino-dettato-threshold-v1","segments":[{}],"raw_probability_maps_retained":false,"notes_modified":false,"thresholds_modified":false,"new_decoding":false}}"#, rows.join(",")),
+        )
+    } else {
+        ("pianino-dettato-frontend-inference-v1", String::new())
+    };
     println!(
-        r#"{{"schema":"pianino-dettato-frontend-inference-v1","policy":"{policy}","frames":{frames},"rate":{rate},"segments":{},"notes":{},"dense_kernel":"wide","trace":[{}],"stitched":{stitched},"midi_sha256":"{}","midi_hex":"{}","checkpoint":false,"writes":false,"activation":false}}"#,
+        r#"{{"schema":"{schema}","policy":"{policy}","frames":{frames},"rate":{rate},"segments":{},"notes":{},"dense_kernel":"wide","trace":[{}],"stitched":{stitched},"midi_sha256":"{}","midi_hex":"{}","checkpoint":false,"writes":false,"activation":false{research}}}"#,
         result.segments.len(),
         result.song.notes.len(),
         rows.join(","),

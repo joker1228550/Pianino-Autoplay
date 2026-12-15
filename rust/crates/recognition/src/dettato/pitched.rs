@@ -237,6 +237,10 @@ impl Pitched {
             alternate_stem,
         } = taps;
         let notes = transcriber::candidates(&all, &self.thresholds, stop)?;
+        // Feature-only, thread-local opt-in. Original probability maps and
+        // note decisions stay immutable; normal builds never capture data.
+        #[cfg(feature = "frontend-research")]
+        transcriber::threshold_study::observe(&all, &self.thresholds, notes.len(), stop)?;
         if notes.len() > MAX_NOTES {
             return Err(INVALID.into());
         }

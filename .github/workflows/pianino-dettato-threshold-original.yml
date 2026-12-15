@@ -1,0 +1,141 @@
+name: Pianino Dettato original-weight Transcriber threshold survey
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-dettato-threshold-original.yml'
+      - 'rust/crates/recognition/src/dettato/transcriber/threshold_study.rs'
+      - 'rust/crates/recognition/src/dettato/transcriber.rs'
+      - 'rust/crates/recognition/src/dettato/pitched.rs'
+      - 'rust/crates/recognition/src/frontend_research_main.rs'
+      - 'rust/baseline/tools/dettato_threshold_original.py'
+      - 'rust/baseline/tools/test_dettato_threshold_original.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  original-weight-threshold:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Refuse invalid formatting, candidate thresholds or research host
+        working-directory: rust
+        run: |
+          mkdir -p "$RUNNER_TEMP/threshold"
+          git rev-parse HEAD > "$RUNNER_TEMP/threshold/commit.txt"
+          rustc -Vv > "$RUNNER_TEMP/threshold/rustc.txt"
+          cargo fmt --all -- --check
+          python -B -m unittest discover -s baseline/tools -p 'test_dettato_threshold_original.py'
+          cargo test --release --frozen -p pianino-recognition --features frontend-research --lib exact_original_decoder_and_near_threshold_buckets
+          cargo test --release --frozen -p pianino-recognition --features frontend-research --lib explicit_capture_is_thread_local_and_non_resumable
+          cargo build --release --frozen -p pianino-recognition --features frontend-research --bin pianino-frontend-research
+          cargo clippy --frozen -p pianino-recognition --features frontend-research --all-targets -- -D warnings
+      - name: Reuse pinned original MusicNet pair/PCM proof without old inference
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49506896850
+          name: dettato-musicnet-mirror-49506896850-1
+          path: ${{ runner.temp }}/prior-musicnet
+      - name: Reuse exact previous original-weight inference receipts for this OS
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49569134020
+          name: dettato-historical-expanded-${{ matrix.os }}-49569134020-1
+          path: ${{ runner.temp }}/previous
+      - name: Reproduce the original 2382 and 2416 WAV with exact annotation
+        run: |
+          python -m venv "$RUNNER_TEMP/threshold-venv"
+          py="$RUNNER_TEMP/threshold-venv/bin/python"
+          if [[ -f "$RUNNER_TEMP/threshold-venv/Scripts/python.exe" ]]; then py="$RUNNER_TEMP/threshold-venv/Scripts/python.exe"; fi
+          "$py" -m pip install --disable-pip-version-check 'numpy==1.26.4' 'soundfile==0.13.1'
+          "$py" -B rust/baseline/tools/dettato_musicnet_mirror.py stage \
+            --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval"
+          "$py" -B rust/baseline/tools/dettato_cross_os_proof.py \
+            --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval" \
+            --prior "$RUNNER_TEMP/prior-musicnet" --output "$RUNNER_TEMP/threshold/source-proof.json"
+          "$py" -B rust/baseline/tools/dettato_musicnet_mirror.py models \
+            --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval"
+      - name: Survey exact original LaneNet threshold margins without changing MIDI
+        run: |
+          host=rust/target/release/pianino-frontend-research
+          if [[ -f "$host.exe" ]]; then host="$host.exe"; fi
+          py="$RUNNER_TEMP/threshold-venv/bin/python"
+          if [[ -f "$RUNNER_TEMP/threshold-venv/Scripts/python.exe" ]]; then py="$RUNNER_TEMP/threshold-venv/Scripts/python.exe"; fi
+          "$py" -B rust/baseline/tools/dettato_threshold_original.py run \
+            --host "$host" --work "$RUNNER_TEMP/musicnet-eval" \
+            --previous "$RUNNER_TEMP/previous" \
+            --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/threshold/threshold.json"
+      - name: Keep only measured aggregate and source/commit receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-threshold-original-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: ${{ runner.temp }}/threshold/
+
+  compare:
+    needs: original-weight-threshold
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: dettato-threshold-original-ubuntu-24.04-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/linux
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: dettato-threshold-original-windows-2022-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows
+      - name: Reuse fixed original-weight Linux control and annotation
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49569134020
+          name: dettato-historical-expanded-ubuntu-24.04-49569134020-1
+          path: ${{ runner.temp }}/prior-linux
+      - name: Reuse fixed original-weight Windows control and annotation
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49569134020
+          name: dettato-historical-expanded-windows-2022-49569134020-1
+          path: ${{ runner.temp }}/prior-windows
+      - name: Independently compare original exact thresholds and candidate bins
+        run: |
+          python -B rust/baseline/tools/dettato_threshold_original.py compare \
+            --linux "$RUNNER_TEMP/linux" --windows "$RUNNER_TEMP/windows" \
+            --prior-linux "$RUNNER_TEMP/prior-linux" \
+            --prior-windows "$RUNNER_TEMP/prior-windows" \
+            --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/threshold-review.json"
+      - name: Preserve first actual changed threshold bins without automatic promotion
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-threshold-original-review-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: ${{ runner.temp }}/threshold-review.json
