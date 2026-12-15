@@ -44,7 +44,74 @@ def instrument(folder):
         path.write_bytes(text.replace(marker,replacement).encode())
 
 
-def measure(host, work, prior, output):
+# Fingerprint full alternate-stride inputs before the first gather/quantize.
+# Hash one frame at a time. Only segment digests leave the scratch directory.
+GATHER = r"""
+    {
+        use std::io::Write;
+        let hash = pianino_midi::project_file::sha256;
+        let mut file = std::fs::OpenOptions::new().create(true).append(true)
+            .open("segments.tsv").unwrap();
+        let mut buffer = Vec::new();
+        let mut digest = Vec::new();
+        for frame in maps {
+            buffer.clear();
+            for value in frame.as_flattened() {
+                buffer.extend(value.to_le_bytes());
+            }
+            digest.extend(hash(&buffer));
+        }
+        let hex = |bytes: &[u8]| -> String {
+            hash(bytes).iter().map(|n| format!("{n:02x}")).collect()
+        };
+        write!(file, "{} {}", frames, hex(&digest)).unwrap();
+        for tap in [hidden, stem] {
+            digest.clear();
+            for i in 0..frames {
+                check(stop)?;
+                buffer.clear();
+                for lane in 0..88 {
+                    for v in tap.row_bits(i,lane).ok_or(INVALID)?.iter() {
+                        buffer.extend(v.to_le_bytes());
+                    }
+                }
+                digest.extend(hash(&buffer));
+            }
+            write!(file, " {}",hex(&digest)).unwrap();
+        }
+        writeln!(file).unwrap();
+    }
+"""
+
+
+def instrument_transcriber(folder):
+    instrument(folder)
+    for name, marker, change in [
+        ("pitched.rs", "self.network.select_historical_log_research();",
+         "self.network.select_portable_research();"),
+        ("grouper.rs", "    for n in sorted {", GATHER + "    for n in sorted {"),
+    ]:
+        module = Path("crates/recognition/src/dettato")/name
+        path = folder/module
+        require(not path.samefile(ROOT/module), "Disposable source only")
+        data = path.read_text(encoding="utf-8")
+        require(data.count(marker)==1, "Transcriber probe boundary changed")
+        path.write_bytes(data.replace(marker,change).encode())
+
+
+def segments(path):
+    lines = path.read_text(encoding="ascii").splitlines()
+    require(1 <= len(lines) <= 8, "Unexpected segment count")
+    output = []
+    for line in lines:
+        count, maps, hidden, stem = line.split()
+        require(1 <= int(count) <= 1250 and all(len(bytes.fromhex(h)) == 32
+                for h in (maps,hidden,stem)), "Invalid segment")
+        output.append(dict(frames=int(count), maps=maps, hidden=hidden, stem=stem))
+    return output
+
+
+def measure(host, work, prior, output, *, portable=False):
     name = NEW[0]
     sha, rate, frames, historical = FIXED[name]
     require(digest(work/"evidence/corpus.json") == PRIOR_CORPUS, "Changed truth")
@@ -64,6 +131,8 @@ def measure(host, work, prior, output):
         require(p.returncode == 0 and len(p.stdout) <= 34 << 20 and len(p.stderr) <= 8 << 20,
                 "Incomplete host result")
         observations = (Path(tmp)/"inputs.tsv").read_bytes()
+        if portable:
+            probes = segments(Path(tmp)/"segments.tsv")
     require(digest(wav)==sha and verify_models(models)==weights and 0 < len(observations) <= 1<<20,
             "Inputs changed")
     trace = probe.parse(p.stderr.decode(),SOURCE)
@@ -85,11 +154,14 @@ def measure(host, work, prior, output):
                     for side in OS},
         branches={tag:key(values) for tag,values in table.items()},forced_neighbour=False,
         full_T18_accepted=False,release_accepted=False)
+    if portable:
+        facts["transcriber_portable"] = True
+        facts["gather"] = probes
     print("COMMON_RESULT",json.dumps(facts,separators=(",",":")),flush=True)
     output.write_text(json.dumps(facts,indent=2),encoding="utf-8")
 
 
-def compare(*paths):
+def compare(*paths, portable=False):
     a,b = [read(p) for p in paths]
     for side,record in zip(OS,[a,b],strict=True):
         require(record["host"] == side and record["commit"] == os.environ["GITHUB_SHA"]
@@ -97,6 +169,15 @@ def compare(*paths):
                 record["full_T18_accepted"] is record["release_accepted"] is False,"Wrong run")
     fields = {k:a[k]==b[k] for k in ("midi","quality","routes","trace","tick","steps")}
     branches = {k:a["branches"][k]==b["branches"][k] for k in COUNTS}
+    if portable:
+        require(all(x["transcriber_portable"] is True for x in (a,b)), "Wrong variant")
+        reference = read(ROOT/"progress/Studio-3187-20261216-common.json")
+        changed = {x["host"]:[k for k in ("midi","quality","trace","routes","tick")
+                              if x[k]!=reference[x["host"]][k]] for x in (a,b)}
+        same = [{k:x[k]==y[k] for k in ("frames","maps","hidden","stem")}
+                for x,y in zip(a["gather"],b["gather"],strict=True)]
+        print("GATHER_COMPARISON",json.dumps(dict(changed=changed,equal=same),separators=(",",":")))
+        require(all(row["frames"] for row in same), "Segment lengths changed")
     print("COMMON_COMPARISON",json.dumps(dict(equal=fields,branches=branches,
           historical=a["historical_exact"] and b["historical_exact"]),separators=(",",":")))
     require(all(branches[k] for k in ("pcm","hcqt","pcen")), "Input controls not matched")
@@ -106,5 +187,9 @@ def compare(*paths):
 
 if __name__ == "__main__":
     mode,*args = sys.argv[1:]
-    {"instrument":instrument,"measure":measure,"compare":compare}[mode](
+    from functools import partial
+    {"instrument":instrument,"measure":measure,"compare":compare,
+     "instrument-transcriber":instrument_transcriber,
+     "measure-transcriber":partial(measure,portable=True),
+     "compare-transcriber":partial(compare,portable=True)}[mode](
         *(Path(a).resolve() for a in args))
