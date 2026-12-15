@@ -1,5 +1,7 @@
 """Generated local archives exercise staging; no network or real-data claim."""
 import io
+import hashlib
+from unittest.mock import patch
 import tempfile
 import unittest
 import wave
@@ -7,7 +9,8 @@ import zipfile
 from pathlib import Path
 
 from dettato_eval import digest, read_json
-from dettato_urmp_sample import extract_sample, official_url, stage, MIX_MAX
+from dettato_urmp_sample import (extract_sample, official_url, stage, stage_mirror,
+                                 mirror_url, download_mirror_member, MIX_MAX)
 
 
 PIECE = "01_Jupiter_vn_vc"
@@ -99,6 +102,48 @@ class UrmpSampleTests(unittest.TestCase):
         for url in ("http://labsites.rochester.edu/a", "https://labsites.rochester.edu.example/a",
                     "https://labsites.rochester.edu@other.example/a", "https://example.com/a"):
             self.assertFalse(official_url(url))
+
+
+    def test_mirror_urls(self):
+        self.assertTrue(mirror_url("https://huggingface.co/datasets/example"))
+        self.assertTrue(mirror_url("https://cas-bridge.xethub.hf.co/a"))
+        self.assertFalse(mirror_url("http://huggingface.co/a"))
+        self.assertFalse(mirror_url("https://huggingface.co.evil.example/a"))
+        self.assertFalse(mirror_url("https://huggingface.co@evil.example/a"))
+
+    def test_mirror_stage(self):
+        payload = {Path(name).name: data for name, data in self.data}
+        def fake_member(path, limit, expected):
+            data = payload[path.name]
+            self.assertLessEqual(len(data), limit)
+            path.write_bytes(data)
+            return dict(file=path.name, bytes=len(data), sha256=hashlib.sha256(data).hexdigest(),
+                        pinned_sha256_verified=False)
+        work = self.root/"mirror-work"
+        with patch("dettato_urmp_sample.download_mirror_member", side_effect=fake_member):
+            stage_mirror(work)
+        proof = read_json(work/"evidence"/"urmp-sample-proof.json")
+        self.assertEqual(proof["source_kind"], "third-party-pinned-mirror")
+        self.assertIsNone(proof["archive_sha256"])
+        self.assertFalse(proof["original_dataset_archive_equivalence_verified"])
+        self.assertEqual(len(proof["members"]),3)
+
+    def test_mirror_pin_and_size(self):
+        class Response(io.BytesIO):
+            headers = {}
+            def geturl(self):
+                return "https://huggingface.co/fixture"
+        class Opener:
+            def open(self, req, timeout):
+                return Response(b"sample")
+        with patch("urllib.request.build_opener", return_value=Opener()):
+            p = self.root/"valid.wav"
+            expected = hashlib.sha256(b"sample").hexdigest()
+            self.assertTrue(download_mirror_member(p, 6, expected)["pinned_sha256_verified"])
+            with self.assertRaisesRegex(ValueError,"SHA-256"):
+                download_mirror_member(self.root/"wrong.wav", 6, "0"*64)
+            with self.assertRaisesRegex(ValueError,"budget"):
+                download_mirror_member(self.root/"large.wav", 5, None)
 
 
 if __name__ == "__main__":

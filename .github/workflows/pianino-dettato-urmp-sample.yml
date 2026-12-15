@@ -26,8 +26,8 @@ jobs:
       - name: Verify bounded sample archive staging
         working-directory: rust/baseline/tools
         run: python -B -m unittest -v test_dettato_urmp_sample
-      - name: Acquire and stage the public authors' real-recorded sample
-        run: python -B rust/baseline/tools/dettato_urmp_sample.py stage --download --work "$RUNNER_TEMP/urmp-eval"
+      - name: Acquire the explicitly pinned three-file URMP mirror
+        run: python -B rust/baseline/tools/dettato_urmp_sample.py stage --mirror --work "$RUNNER_TEMP/urmp-eval"
       - name: Acquire exact eight original assets and build native release
         run: |
           python -B rust/baseline/tools/dettato_urmp_sample.py models --work "$RUNNER_TEMP/urmp-eval"
