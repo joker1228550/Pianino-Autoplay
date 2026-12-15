@@ -117,10 +117,13 @@ fn run() -> Result<(), String> {
                 .into(),
         );
     };
+    let routing = mode == "--historical-log-route";
     let (selected, survey, tick_risk) = match mode.to_str() {
         Some("--native-threshold") => (FrontendResearchPolicy::Native, true, false),
         Some("--historical-log-threshold") => (FrontendResearchPolicy::HistoricalLog, true, false),
-        Some("--historical-log-tick") => (FrontendResearchPolicy::HistoricalLog, false, true),
+        Some("--historical-log-tick" | "--historical-log-route") => {
+            (FrontendResearchPolicy::HistoricalLog, false, true)
+        }
         other => (
             other
                 .and_then(FrontendResearchPolicy::parse)
@@ -143,6 +146,9 @@ fn run() -> Result<(), String> {
     } else {
         None
     };
+    let routes = routing
+        .then(pianino_recognition::dettato::grouper_decode::route_study::Guard::begin)
+        .transpose()?;
     let kernel = cpu_kernel_receipt();
     if kernel.name != "wide" || kernel.mode != "forced" {
         return Err("Исследование требует фиксированный Wide".into());
@@ -197,6 +203,12 @@ fn run() -> Result<(), String> {
         )
     } else {
         ("pianino-dettato-frontend-inference-v1", String::new())
+    };
+    let research = if let Some(routes) = routes {
+        let segments = routes.finish(result.segments.len())?;
+        format!(r#"{research},"routing":{segments}"#)
+    } else {
+        research
     };
     println!(
         r#"{{"schema":"{schema}","policy":"{policy}","frames":{frames},"rate":{rate},"segments":{},"notes":{},"dense_kernel":"wide","trace":[{}],"stitched":{stitched},"midi_sha256":"{}","midi_hex":"{}","checkpoint":false,"writes":false,"activation":false{research}}}"#,

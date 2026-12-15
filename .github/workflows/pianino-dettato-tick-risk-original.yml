@@ -1,10 +1,13 @@
-name: Pianino Dettato original-weight stitched MIDI tick-boundary audit
+name: Pianino Dettato original-weight Grouper routing and MIDI tick audit
 
 on:
   push:
     branches: [implementation/neon-studio-20261207]
     paths:
       - '.github/workflows/pianino-dettato-tick-risk-original.yml'
+      - 'rust/crates/recognition/src/dettato/grouper_decode/route_study.rs'
+      - 'rust/baseline/tools/dettato_routes.py'
+      - 'rust/baseline/tools/test_dettato_routes.py'
       - 'rust/crates/recognition/src/tick_risk_study.rs'
       - 'rust/crates/recognition/src/frontend_research_main.rs'
       - 'rust/baseline/tools/dettato_tick_risk_original.py'
@@ -43,6 +46,8 @@ jobs:
           rustc -Vv > "$RUNNER_TEMP/tick/rustc.txt"
           cargo fmt --all -- --check
           python -B -m unittest discover -s baseline/tools -p 'test_dettato_tick_risk_original.py'
+          python -B -m unittest discover -s baseline/tools -p 'test_dettato_routes.py'
+          cargo test --release --frozen -p pianino-recognition --features frontend-research --lib route_study
           cargo test --release --frozen -p pianino-recognition --features frontend-research --bin pianino-frontend-research
           cargo build --release --frozen -p pianino-recognition --features frontend-research --bin pianino-frontend-research
           cargo clippy --frozen -p pianino-recognition --features frontend-research --all-targets -- -D warnings
@@ -86,7 +91,7 @@ jobs:
           if [[ -f "$host.exe" ]]; then host="$host.exe"; fi
           py="$RUNNER_TEMP/tick-venv/bin/python"
           if [[ -f "$RUNNER_TEMP/tick-venv/Scripts/python.exe" ]]; then py="$RUNNER_TEMP/tick-venv/Scripts/python.exe"; fi
-          "$py" -B rust/baseline/tools/dettato_tick_risk_original.py run \
+          "$py" -B rust/baseline/tools/dettato_tick_risk_original.py run --routing \
             --host "$host" --work "$RUNNER_TEMP/musicnet-eval" \
             --prior-expanded "$RUNNER_TEMP/prior-expanded" \
             --prior-2628 "$RUNNER_TEMP/prior-2628" \
@@ -146,7 +151,7 @@ jobs:
           path: ${{ runner.temp }}/prior-2628-windows
       - name: Independently review exact all-three historical MIDI and unchanged strict GM refusals
         run: |
-          python -B rust/baseline/tools/dettato_tick_risk_original.py review \
+          python -B rust/baseline/tools/dettato_tick_risk_original.py review --routing \
             --linux "$RUNNER_TEMP/linux" --windows "$RUNNER_TEMP/windows" \
             --prior-expanded-linux "$RUNNER_TEMP/prior-expanded-linux" \
             --prior-expanded-windows "$RUNNER_TEMP/prior-expanded-windows" \
@@ -159,4 +164,6 @@ jobs:
         with:
           name: dettato-original-tick-risk-review-${{ github.run_id }}-${{ github.run_attempt }}
           retention-days: 7
-          path: ${{ runner.temp }}/original-tick-risk-review.json
+          path: |
+            ${{ runner.temp }}/original-tick-risk-review.json
+            ${{ runner.temp }}/original-route-review.json

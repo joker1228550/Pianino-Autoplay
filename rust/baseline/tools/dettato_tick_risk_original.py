@@ -172,7 +172,7 @@ def checked_report(report,expanded,old_2628,platform):
     return {x["case"]:x for x in rows}
 
 
-def run(host,work,prior_expanded,prior_2628,output,commit):
+def run(host,work,prior_expanded,prior_2628,output,commit,routing=False):
     require(not output.exists() and len(commit)==40
             and all(c in "0123456789abcdef" for c in commit),
             "Missing exact new source commit or previous research overwritten")
@@ -196,6 +196,8 @@ def run(host,work,prior_expanded,prior_2628,output,commit):
     require(capability.returncode==0 and capability.stdout.strip()==CAPABILITY,
             "Research-only MIDI risk capability absent")
     observations=[]
+    routes=dict(commit=commit,platform=platform,cases={})
+    mode="--historical-log-route" if routing else "--historical-log-tick"
     with tempfile.TemporaryDirectory(prefix="pianino-original-tick-") as tmp:
         for name in CASES:
             case=cases[name]
@@ -206,9 +208,13 @@ def run(host,work,prior_expanded,prior_2628,output,commit):
                     and len(case["truth"])==TRUTH[name],
                     "Original WAV, annotation or clock differs from pinned control")
             proc,stdout=measured_host(
-                [host,"--historical-log-tick",work/"models",wav],
+                [host,mode,work/"models",wav],
                 Path(tmp),name+"-tick",1200,environment())
             require(process_ok(proc,platform),"Incomplete original-weight research process")
+            if routing:
+                transport=json.loads(stdout)
+                routes["cases"][name]=transport.pop("routing")
+                stdout=json.dumps(transport,allow_nan=False)
             row,study,_=decode_tick(stdout,case)
             row["process"]=proc
             validate_same_host(row,old[name],name,platform)
@@ -241,6 +247,10 @@ def run(host,work,prior_expanded,prior_2628,output,commit):
                 model_math_changed=False,production_dispatch_changed=False,
                 promoted=False,release_accepted=False)
     checked_report(report,expanded,previous,platform)
+    if routing:
+        import dettato_routes
+        dettato_routes.checked(routes,report)
+        write_json(output.with_name("routes.json"),routes)
     write_json(output,report)
 
 
@@ -312,13 +322,15 @@ def main():
                   "prior-2628-linux","prior-2628-windows","output"):
         audit.add_argument("--"+field,type=Path,required=True)
     audit.add_argument("--commit",required=True)
+    for command in (runner,audit):
+        command.add_argument("--routing",action="store_true")
     args=p.parse_args()
     require(not args.output.exists(),"No overwriting previous original weight tick evidence")
     if args.action=="run":
         run(args.host.resolve(strict=True),args.work.resolve(strict=True),
             args.prior_expanded.resolve(strict=True),
             args.prior_2628.resolve(strict=True),
-            args.output,args.commit)
+            args.output,args.commit,args.routing)
         return
     for folder in (args.linux,args.windows):
         require((folder/"commit.txt").read_text(encoding="utf-8-sig").strip()==args.commit,
@@ -337,10 +349,19 @@ def main():
         args.prior_expanded_linux,args.prior_expanded_windows,prior_l,prior_w)
     require(source_proof["cross_os_original_source_proof_exact"] is True,
             "Original audio/CSV source proof differs across OS")
-    result=review(read(args.linux/"tick-risk.json"),read(args.windows/"tick-risk.json"),
+    platforms=[read(folder/"tick-risk.json") for folder in (args.linux,args.windows)]
+    require(all(x["commit"]==args.commit for x in platforms),"Unexpected candidate commit")
+    result=review(*platforms,
                   prior_l,prior_w,
                   read(args.prior_2628_linux/"inference.json"),
                   read(args.prior_2628_windows/"inference.json"))
+    if args.routing:
+        import dettato_routes
+        route_review=dettato_routes.review(read(args.linux/"routes.json"),
+                                           read(args.windows/"routes.json"),*platforms)
+        write_json(args.output.with_name("original-route-review.json"),route_review)
+        for item in route_review["cases"]:
+            print("M1_GROUPER_ROUTE",json.dumps(item,allow_nan=False),flush=True)
     write_json(args.output,result)
     print("M1_ORIGINAL_TICK_RISK_REVIEW",json.dumps(
         {k:v for k,v in result.items() if k!="cases"},allow_nan=False),flush=True)

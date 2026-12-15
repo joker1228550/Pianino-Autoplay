@@ -19,6 +19,9 @@ use super::{
 use pianino_midi::legacy::JsonReader;
 use std::sync::atomic::AtomicBool;
 
+#[cfg(feature = "frontend-research")]
+pub mod route_study;
+
 const MAX_NOTES: usize = 200_000;
 const MAX_WINDOW: usize = 4096;
 const GLOBAL_CAP: usize = 600;
@@ -190,6 +193,8 @@ fn chain(
             return Err(INVALID.into());
         }
         let local = window_clusters(w, e, cfg, stop)?;
+        #[cfg(feature = "frontend-research")]
+        route_study::window(w, &local)?;
         let local_count = local.iter().max().copied().ok_or(INVALID)? + 1;
         let mut global = overlap(local_count, &local, &owner[w.rows.clone()], stop)?;
         for value in &mut global {
@@ -580,20 +585,28 @@ fn groups_with_stages_mode(
     let count = |labels: &[usize]| labels.iter().copied().max().map_or(0, |v| v + 1);
     let mut labels = chain(rows, pred, cfg, stop)?;
     let chained = count(&labels);
+    #[cfg(feature = "frontend-research")]
+    route_study::stage(&labels)?;
     if !skip_global {
         global_merge(pred, &mut labels, cfg, stop)?;
     }
     let merged = count(&labels);
+    #[cfg(feature = "frontend-research")]
+    route_study::stage(&labels)?;
     // A single compacted group cannot be split by refine or absorb.
     // The full input has already passed validate and the chain stage.
     if merged > 1 {
         refine(pred, &mut labels, cfg, stop)?;
     }
     let refined = count(&labels);
+    #[cfg(feature = "frontend-research")]
+    route_study::stage(&labels)?;
     if refined > 1 {
         absorb(pred, &mut labels, cfg, stop)?;
     }
     let absorbed = compact(&mut labels);
+    #[cfg(feature = "frontend-research")]
+    route_study::stage(&labels)?;
     let mut result = vec![Vec::new(); absorbed];
     for (id, label) in labels.into_iter().enumerate() {
         check(stop)?;
@@ -765,9 +778,13 @@ pub(super) fn decode_observed(
     let mut existing = [None::<usize>; COUNT];
     let mut naming = Vec::new();
     let mut components = Vec::new();
+    #[cfg(feature = "frontend-research")]
+    let detailed = observing || route_study::active();
+    #[cfg(not(feature = "frontend-research"))]
+    let detailed = observing;
     for ids in groups {
         check(stop)?;
-        let label = if observing {
+        let label = if detailed {
             let (note, head) = track_components(model, rows, pred, &ids, true, stop)?;
             let log = blend_track_log(note, head.as_ref(), cfg.alpha, stop)?;
             let head = head.ok_or(INVALID)?;
@@ -787,6 +804,8 @@ pub(super) fn decode_observed(
             let chosen = select(&log, cfg.expected_credit)?;
             let raw = select(&log, false)?;
             let family = select(&log, true)?;
+            #[cfg(feature = "frontend-research")]
+            route_study::group(&ids, chosen.program, raw.program, a[0].0, b[0].0);
             naming.push(format!(
                 r#"{{"notes":{},"chosen":{},"argmax":{},"expected_credit":{}}}"#,
                 ids.len(),
@@ -819,6 +838,8 @@ pub(super) fn decode_observed(
         ids.sort_unstable();
     }
     let decoded = render_tracks(rows, &named, ratio, stop)?;
+    #[cfg(feature = "frontend-research")]
+    route_study::rendered(&decoded)?;
     if let Some(out) = observations {
         eprintln!(
             r#"{{"instrument_partition":"stage-counts-v3","probe":{},"global_probe":{},"min_notes":{},"rows":{},"chain":{},"global":{},"refine":{},"absorb":{},"named":{},"tracks":{}}}"#,
