@@ -15,6 +15,8 @@
 
 ## Сейчас
 
+**MusicNet source acquisition confirmed.** Exact 0be664f [49506896850](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49506896850) offline checks and actual six pinned members / three verified excerpts SUCCESS. [49506896553](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49506896553) combined 50-test Python command SUCCESS on Ubuntu and Windows; full current jobs in_progress / in_progress. Inference/aggregation not yet confirmed; archive equivalence and holdout unverified. [Details](rust/progress/M1-13-Dettato-musicnet-mirror.md). T18 OPEN.
+
 **MusicNet · pinned real test corpus.** Prior exact Windows/Linux + integrated Windows + queue/repair PASS. Jupiter guard exact min1/8/16 improvement, still strict reject (3 worsened labels); Spring violin/flute all replay MIDI unchanged, baseline PASS. ExplicitFour slower all 8 medians, rejected. New MusicNet mirror pins 2382/2416/2628 WAV+CSV, metadata-only first clean windows, exact local pair verification and fixed-cohort policy micro/macro report; 6 tests combined into existing OS matrix. [Details](rust/progress/M1-13-Dettato-musicnet-mirror.md). Real acquisition and new CI pending, official archive equivalence/holdout unverified, T18 OPEN. No production promotion.
 
 **954ef7e initial QA.** Combined Python Ubuntu/Windows and evaluator/corpus/queue PASS; exact three-file rustfmt patch applied and target hashes verified. Both pinned real-source acquisition jobs SUCCESS in 49501519774 (Jupiter and additional diverse), actual guard inference and new native QA pending. [Journal](rust/progress/M1-13-Dettato-distinct-refinement.md).
