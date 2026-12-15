@@ -8,6 +8,7 @@ on:
       - '.github/scripts/studio_3187_review.py'
       - 'rust/progress/Studio-3187-20261216.json'
       - 'rust/progress/Studio-3187-20261216-common.json'
+      - 'rust/progress/Studio-3187-20261216-gather.json'
   workflow_dispatch:
 
 permissions:
@@ -85,4 +86,16 @@ jobs:
           run-id: 49660521629
           name: common-windows-2022-1
           path: receipts/windows/common
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49663488466
+          name: common-ubuntu-24.04-1
+          path: receipts/linux/gather
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49663488466
+          name: common-windows-2022-1
+          path: receipts/windows/gather
       - run: python -B .github/scripts/studio_3187_review.py receipts

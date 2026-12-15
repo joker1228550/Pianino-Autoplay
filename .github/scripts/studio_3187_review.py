@@ -91,12 +91,48 @@ def verify_common(c):
             "Reference quality changed")
 
 
-def archived(r, root, common):
+GATHER = REPORT.with_name("Studio-3187-20261216-gather.json")
+GATHER_HASH = {
+    "linux": "b8d52853f3b07e7376297f922fb4acd3fdd7f01c10c0dc036935bdbafec4f67d",
+    "windows": "a811c1bc05d7b6f76efa6b2fc5e2a767ff5b56c91f44414c1167fa78e1cae625",
+}
+
+
+def verify_gather(c, baseline):
+    require(c["run"] == 49663488466 and c["production_engine_changed"] is
+            c["thresholds_changed"] is c["full_T18_accepted"] is c["release_accepted"] is False,
+            "Invalid transcriber decision")
+    changed = {}
+    for os in OS:
+        x = c[os]
+        data = json.dumps(x, separators=(",", ":"), sort_keys=True, allow_nan=False)
+        require(hashlib.sha256(data.encode()).hexdigest() == GATHER_HASH[os] and
+                x["transcriber_portable"] is True and x["forced_neighbour"] is False and
+                x["full_T18_accepted"] is x["release_accepted"] is False and
+                [s["frames"] for s in x["gather"]] == [1019, 815] and
+                x["source"] == baseline[os]["source"] and x["host"] == os and
+                x["comparison_to_previous_log_policy"] == baseline[os]["comparison_to_previous_log_policy"],
+                "Different transcriber evidence")
+        changed[os] = [k for k in ("midi","quality","trace","routes","tick")
+                       if x[k] != baseline[os][k]]
+        require(changed[os] == ["trace","routes"], "Changed MIDI or lost intervention")
+    a, b = c["linux"], c["windows"]
+    equal = [{k: x[k] == y[k] for k in ("frames","maps","hidden","stem")}
+             for x,y in zip(a["gather"], b["gather"], strict=True)]
+    require(equal == [dict(frames=True,maps=False,hidden=False,stem=s) for s in (False,True)] and
+            c["gather_comparison"] == dict(equal=equal,changed=changed) and
+            c["comparison"] == baseline["comparison"] and
+            all((a["branches"][k] == b["branches"][k]) == v
+                for k,v in c["comparison"]["branches"].items()), "Incorrect gather comparison")
+
+
+def archived(r, root, common, gather):
     require(read(root/"pairs/pairs.json") == r["pairs2628"] and
             read(root/"review/input-report.json") == r["inputs"], "Different original review")
     grids, scores = [], {}
     for os in OS:
         folder = root/os
+        require(read(folder/"gather/common.json") == gather[os], "Changed transcriber archive")
         require(read(folder/"common/common.json") == common[os], "Different common archive")
         require(read(folder/"exchange/harmonics.json") == r["exchange"][os],
                 "Different harmonic probe")
@@ -155,7 +191,14 @@ if __name__ == "__main__":
         ("comparison.branches.combined", True), ("control_gm.linux.matched", 128),
         ("production_engine_changed", True), ("full_T18_accepted", True), ("release_accepted", True),
     ])
+    gather = read(GATHER)
+    reject_changes(lambda c: verify_gather(c, common), gather, [
+        ("run", 49660521629), ("windows.gather", gather["linux"]["gather"]),
+        ("linux.transcriber_portable", False), ("gather_comparison.equal", []),
+        ("comparison.equal.trace", True), ("full_T18_accepted", True), ("release_accepted", True),
+    ])
     if len(sys.argv) > 1:
-        archived(report, Path(sys.argv[1]), common)
+        archived(report, Path(sys.argv[1]), common, gather)
+    print("GATHER_REVIEW_PASS 7 negative controls, two segments before quantization")
     print("COMMON_REVIEW_PASS 11 negative controls, strict Windows regression preserved")
     print("STUDIO_REVIEW_PASS 11 negative controls, scientific rejections preserved")
