@@ -64,6 +64,19 @@ class TestAttribution(unittest.TestCase):
         with self.assertRaises(ValueError):
             attribute(context(), b)
 
+    def test_geometry_distinct_from_partition_and_lineage(self):
+        a, b = context(), context()
+        batch = dict(segment=1, phase="grouper_input", lineage="1"*64, count=5)
+        b["windows"][0]["partition"]["sha"] = "9"*64
+        info = audit.observations(a, b, batch, dict(batch, lineage="2"*64))
+        self.assertIsNone(info["membership"])
+        self.assertTrue(info["window_geometry_equal"])
+        self.assertEqual(info["first_different_window_partition"]["index"], 0)
+        b["windows"].append(dict(b["windows"][0], start=1))
+        info = audit.observations(a, b, batch, batch)
+        self.assertFalse(info["window_geometry_equal"])
+        self.assertIsNone(info["first_different_window_partition"])
+
     def test_only_volatile_fields_may_change(self):
         old = dict(commit="1", host_sha256="A", promoted=False, results=[
             dict(case="fixture", result=dict(quality=1, process={"wall_ms": 5}))])

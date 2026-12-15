@@ -67,6 +67,23 @@ def attribution(left, right, a, b):
                 gm42_linux_minus_windows_rendered=left["gm42"] - right["gm42"])
 
 
+def observations(left, right, a, b):
+    geometry = [[(w["start"], w["end"]) for w in row["windows"]] for row in (left, right)]
+    same = geometry[0] == geometry[1]
+    window = None
+    if same:
+        for i, (x, y) in enumerate(zip(left["windows"], right["windows"], strict=True)):
+            if x["partition"] != y["partition"]:
+                window = dict(index=i, rows=x["end"] - x["start"],
+                              clusters=[w["partition"]["count"] for w in (x, y)])
+                break
+    aligned = a["lineage"] == b["lineage"] and a["count"] == b["count"]
+    return dict(segment=a["segment"], input_lineage_equal=aligned,
+                window_geometry_equal=same, first_different_window_partition=window,
+                stage_counts=[[s["count"] for s in row["stages"]] for row in (left, right)],
+                membership=attribution(left, right, a, b) if aligned else None)
+
+
 def immutable(report):
     # Only the binary, commit and process measurements may vary.
     stable = copy.deepcopy(report)
@@ -103,9 +120,12 @@ def verify(root):
         name = x["case"]
         a, b = x["result"], y["result"]
         fp = [row["midi_fingerprints"]["without"]["program"] for row in (a, b)]
-        segments = [attribution(*pair) for pair in zip(
+        segments = [observations(*pair) for pair in zip(
             *(r["cases"][name] for r in routes),
             a["trace"][2::3], b["trace"][2::3], strict=True)]
+        for seg in segments:
+            mismatch = name == "musicnet-2628-10718-1249246" and seg["segment"] == 1
+            require(seg["input_lineage_equal"] is not mismatch, "Unexpected input alignment")
         cases.append(dict(case=name, source_sha256=x["source_sha256"], segments=segments,
                           midi_equal_without_program=fp[0] == fp[1],
                           windows_strict_quality=y["previous_strict_quality_nonregression"],

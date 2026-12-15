@@ -1,0 +1,66 @@
+name: Pianino Dettato frozen Grouper attribution replay
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-dettato-route-attribution.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  original-route-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Verify membership bounds, controls and transport
+        working-directory: rust
+        run: |
+          python -B -m unittest discover -s baseline/tools -p 'test_dettato_route*.py'
+          python -B -m unittest discover -s baseline/tools -p 'test_dettato_tick_risk_original.py'
+          python -B -m unittest discover -s baseline/tools -p 'test_dettato_historical_expanded.py'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49599346842
+          name: dettato-original-tick-risk-ubuntu-24.04-49599346842-1
+          path: ${{ runner.temp }}/frozen/prior-linux
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49599346842
+          name: dettato-original-tick-risk-windows-2022-49599346842-1
+          path: ${{ runner.temp }}/frozen/prior-windows
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49608183269
+          name: dettato-original-tick-risk-ubuntu-24.04-49608183269-1
+          path: ${{ runner.temp }}/frozen/linux
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49608183269
+          name: dettato-original-tick-risk-windows-2022-49608183269-1
+          path: ${{ runner.temp }}/frozen/windows
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49608183269
+          name: dettato-original-tick-risk-review-49608183269-1
+          path: ${{ runner.temp }}/frozen/review
+      - name: Compare frozen source and compute per-context GM42 bounds
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/frozen"
+          sha256sum */tick-risk.json */routes.json review/original-route-review.json
+          python -B "$GITHUB_WORKSPACE/rust/baseline/tools/dettato_route_attribution.py" .
