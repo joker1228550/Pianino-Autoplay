@@ -30,6 +30,17 @@ jobs:
           pattern: projection-*-1
           path: samples
       - run: python -B .github/scripts/grouper_projection_review.py samples/projection-ubuntu-24.04-1/projection.json samples/projection-windows-2022-1/projection.json
+      - name: Export only digest-checked derived vectors for offline reproduction
+        run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          for side, os in (("linux","ubuntu-24.04"),("windows","windows-2022")):
+              raw = Path(f"samples/projection-{os}-1/projection.json").read_bytes()
+              assert hashlib.sha256(raw).hexdigest() == json.loads(Path("projection-review.json").read_bytes())["source_sha256"][side]
+              for pos in range(0, len(raw), 2000):
+                  print("VECTOR", side, pos, raw[pos:pos+2000].decode("ascii"))
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: projection-review-${{ github.run_id }}

@@ -1,5 +1,6 @@
 """Independent ordered float32 arithmetic over the pinned 2382 comparison."""
 import hashlib
+import itertools
 import json
 import math
 from pathlib import Path
@@ -9,6 +10,11 @@ import sys
 from grouper_components import PIN, require, OS
 
 SOURCE = "bc91c037a3bfb9398646c9d3e6f59c4e129a36aa"
+EXPECTED = {
+    "linux": "9d6c3d457f2ddf7ce593d25fa18a267dcdfb7f6c00a61e68a8d68a5a3cb6bc80",
+    "windows": "0ac8ee50e10788a4cb0d2a89a18b496c825889866e334b3ccc3b46eea118f24b"
+}
+ARCHIVE = Path(__file__).resolve().parents[2] / "rust/progress/Studio-3187-projections"
 GROUPS = PIN["component_review"]["groups"]
 CENTER, A, B = ([str(x) for x in GROUPS[g]] for g in ("center", "a", "b"))
 FOCUS = ["41", *CENTER]
@@ -35,7 +41,7 @@ def dot(a, b):
 
 def read(source, side):
     raw = source.read_bytes()
-    require(len(raw) <= 2 << 20)
+    require(len(raw) <= 2 << 20 and hashlib.sha256(raw).hexdigest() == EXPECTED[side])
     item = json.loads(raw)
     other = OS[1-OS.index(side)]
     require(item["commit"] == SOURCE and item["platform"] == side and
@@ -130,11 +136,47 @@ def analyse(paths):
                                       fp32=[raw[k][tag][row][i] for k in OS],
                                       fp16=[packed[k][tag][row][i] for k in OS]))
     require({k: calculate(packed[k], k) for k in OS} == native)
+    result["quantization"] = {}
+    for side in OS:
+        result["quantization"][side] = {
+            key: calculate({name: (packed if key == name else raw)[side][name]
+                            for name in ("embedding", "prob")})
+            for key in ("embedding", "prob")
+        }
+
+    # Only row 41 and only its six differing half coordinates. Every other
+    # embedding, probability and coefficient stays on the receiving side.
+    ids = result["changed_half"]["41"]["embedding"]
+    require(ids == [1, 3, 11, 19, 25, 29] and result["changed_half"]["41"]["prob"] == [])
+    table = []
+    for size in range(len(ids)+1):
+        for selected in itertools.combinations(ids, size):
+            margins = []
+            for k, donor in (OS, OS[::-1]):
+                rows = dict(packed[k]["embedding"])
+                row = rows["41"].copy()
+                for i in selected:
+                    row[i] = packed[donor]["embedding"]["41"][i]
+                rows["41"] = row
+                margins.append(calculate(dict(embedding=rows, prob=packed[k]["prob"])))
+            table.append(dict(indices=list(selected), margins=margins))
+    require(len(table) == 64 and table[0]["margins"] == list(native.values()))
+    reversals = [r for r in table if r["margins"][0] < 0 < r["margins"][1]]
+    require(table[-1] in reversals)
+    least = min(len(r["indices"]) for r in reversals)
+    result["row41"] = dict(combinations=len(table), both_flipped=len(reversals),
+                           smallest=[r for r in reversals if len(r["indices"]) == least],
+                           all_six=table[-1], coordinates={
+                               str(i): {k: [raw[k]["embedding"]["41"][i],
+                                            packed[k]["embedding"]["41"][i]] for k in OS}
+                               for i in ids})
     return result
 
 
 if __name__ == "__main__":
-    result = analyse([Path(p) for p in sys.argv[1:]])
+    paths = [Path(p) for p in sys.argv[1:]] or [ARCHIVE / f"{side}.json" for side in OS]
+    result = analyse(paths)
     text = json.dumps(result, allow_nan=False, separators=(",", ":"))
-    Path("projection-review.json").write_text(text + "\n", encoding="utf-8")
+    if len(sys.argv) > 1:
+        Path("projection-review.json").write_text(text + "\n", encoding="utf-8")
     print("PROJECTION_REVIEW", text)
