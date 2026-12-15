@@ -65,14 +65,14 @@ def import_scores(script, source, target, success):
             "Unexpected stock import status: " + run.stderr.decode("utf-8", "replace")[-600:])
 
 
-def inspect_window(exe, score, attacks, local):
+def packaged_window(exe, local, *args, **environment):
     from recognition_window import C, W, ENUM, Window, class_name, enum_windows, is_visible, window_pid
 
     class Studio(Window):
         def __init__(self):
             self.hwnd = None
-            self.process = subprocess.Popen([exe, "--ci", score], cwd=exe.parent,
-                                            env=dict(os.environ, LOCALAPPDATA=str(local)))
+            self.process = subprocess.Popen([exe, "--ci", *args], cwd=exe.parent,
+                                            env=dict(os.environ, LOCALAPPDATA=str(local), **environment))
 
         def locate(self):
             @ENUM
@@ -88,11 +88,62 @@ def inspect_window(exe, score, attacks, local):
             enum_windows(inspect, 0)
             return self.hwnd is not None
 
-    with Studio() as app:
+    return Studio()
+
+
+def inspect_window(exe, score, attacks, local):
+    with packaged_window(exe, local, score) as app:
         app.wait(app.locate, "packaged score window")
         for metric, expected in ((70, attacks), (315, 0), (0, 0), (43, 0)):
             require(app.message(app.hwnd, 0x8152, metric) == expected,
                     f"Wrong stock score metric {metric}")
+
+
+def transfer(exe, local, source, destination, tab, name):
+    # The directory picker is injected, all other actions use the real Tab/Enter path.
+    with packaged_window(exe, local, PIANINO_OLD_APP=str(source),
+                         PIANINO_STAGING=str(destination)) as app:
+        app.wait(app.locate, "packaged transfer")
+        app.message(app.hwnd, 7)
+
+        def metric(index):
+            return app.message(app.hwnd, 0x8152, index)
+
+        def press(key=13, count=1):
+            for _ in range(count):
+                app.message(app.hwnd, 0x100, key, 1)
+                app.message(app.hwnd, 0x101, key, 0xC0000001)
+
+        require(metric(315) == 1, "Studio must start empty")
+        press(9, 7)
+        press()
+        require(metric(317) == 1, "Transfer did not open")
+        press(9, 8 + tab)
+        press()
+        require(metric(323) == tab, "Tab switch failed")
+        press(9, 3 - tab)
+        press()
+        press(9)
+        press()
+        press(9, 2)
+        press()
+        require(metric(319) == 1 and not (destination / name).exists(), "Premature write")
+        press(27)
+        require(metric(319) == 0 and not (destination / name).exists(), "Cancel failed")
+        press(9)
+        press()
+        require(metric(319) == 1, "Second request failed")
+        press()
+        app.wait(lambda: metric(318) == 0, "copy completion", 90)
+        require(metric(321) == 1 and metric(320) == 0, "Transfer failed")
+        press()
+        press()
+        press()
+        app.wait(lambda: metric(318) == 0, "overwrite refusal", 90)
+        require(metric(320) == 1, "Existing destination not protected")
+        press(27)
+        require(metric(317) == 0 and metric(315) == 1, "Unexpected activation")
+    return destination / name
 
 
 def verify(work, script, archive, portable, commit, scores, rows):
@@ -138,6 +189,22 @@ def verify(work, script, archive, portable, commit, scores, rows):
         require(run.returncode == expected,
                 f"Unexpected native import exit {run.returncode}: {run.stderr[-350:]!r}")
 
+    gui = transfer(program, local, folder, work, 1, "Pianino128")
+    require(len(list(gui.iterdir())) == 128 and all(
+        digest((gui / s["name"]).read_bytes()) == s["sha256"] for s in scores),
+        "Packaged stock transfer mismatch")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+    from check_performance_import import MAIN, BACKUP, encoded, entry
+    history = work / "Результаты"
+    history.mkdir()
+    valid = encoded([entry(1)], [entry(1)])
+    (history / MAIN).write_bytes(b"{")
+    (history / BACKUP).write_bytes(valid)
+    copied = transfer(program, local, history, work, 2, "PianinoResults")
+    require({p.name: p.read_bytes() for p in copied.iterdir()} == {MAIN: valid, BACKUP: valid}
+            and (history / MAIN).read_bytes() == b"{" and (history / BACKUP).read_bytes() == valid,
+            "Packaged history transfer mismatch")
+    print("M1_PACKAGED_TRANSFER_PASS keyboard, cancel, 128 hashes, history backup, overwrite refusal")
     installed = work / "Из Portable"
     native_import(installed, 0)
     native_import(installed, 3)

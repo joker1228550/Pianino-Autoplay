@@ -1051,6 +1051,16 @@ try {
     . "$PSScriptRoot/library_startup.ps1"
     Test-PianinoPortableStartup
     $evidence.portable_startup['observations']=@($evidence.notation.checks.ToArray())
+    function Get-PianinoResources {
+        $child.Refresh()
+        return [ordered]@{
+            handles=$child.HandleCount
+            gdi=[PianinoWindowProbe]::GetGuiResources($child.Handle,0)
+            user=[PianinoWindowProbe]::GetGuiResources($child.Handle,1)
+            private_bytes=$child.PrivateMemorySize64
+            working_set=$child.WorkingSet64
+        }
+    }
     . "$PSScriptRoot/library_import.ps1"
     Test-PianinoImportPanel
     if ($FirstStart) {
@@ -2492,16 +2502,6 @@ try {
     # T34. Re-enter the real panel and cancel without changing the session.
     # These timings measure command-to-ready, including polling and worker
     # setup, not the audio path or the physical display latency.
-    function Get-PianinoResources {
-        $child.Refresh()
-        return [ordered]@{
-            handles=$child.HandleCount
-            gdi=[PianinoWindowProbe]::GetGuiResources($child.Handle,0)
-            user=[PianinoWindowProbe]::GetGuiResources($child.Handle,1)
-            private_bytes=$child.PrivateMemorySize64
-            working_set=$child.WorkingSet64
-        }
-    }
     $beforeOutput = Get-PianinoResources
     $outputTimes = @(for ($cycle = 1; $cycle -le 50; $cycle++) {
         $timer = [Diagnostics.Stopwatch]::StartNew()

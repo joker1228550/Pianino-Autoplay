@@ -105,7 +105,9 @@ fn entry(r: &mut JsonReader<'_>) -> Result<(String, String), &'static str> {
     if id.len() != 32
         || !id.bytes().all(|b| b.is_ascii_hexdigit())
         || chart.len() != 64
-        || !chart.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+        || !chart
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
         || program == 0
         || user + program > 2_000_000
         || attacks == 0

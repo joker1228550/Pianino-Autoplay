@@ -105,14 +105,22 @@ impl Panel {
             if let Some(custom) = &self.profile {
                 args.extend(["--profile".into(), custom.clone().into_os_string()]);
             }
-            for (flag, name) in self.recover.iter().zip(["settings", "library", "workspace"]) {
+            for (flag, name) in self
+                .recover
+                .iter()
+                .zip(["settings", "library", "workspace"])
+            {
                 if *flag {
                     args.extend(["--recover-json".into(), name.into()]);
                 }
             }
             args.extend(["--plan".into(), target.into_os_string()]);
             if let Some(hash) = &self.plan {
-                args.extend(["--stage-once".into(), to.clone().into_os_string(), hash.into()]);
+                args.extend([
+                    "--stage-once".into(),
+                    to.clone().into_os_string(),
+                    hash.into(),
+                ]);
             }
         } else {
             let (command, folder) = if self.tab == 1 {
@@ -157,6 +165,10 @@ impl Panel {
         if self.tab != 0 {
             self.detail = if self.tab == 1 {
                 "Откройте партию .autoplay из новой папки Pianino128.".into()
+            } else if text.contains("Восстановлено из проверенного резерва .bak.") {
+                "PianinoResults · Восстановлено из проверенного резерва .bak.".into()
+            } else if text.contains("Создан новый резерв .bak") {
+                "В PianinoResults сохранены результаты и новая резервная копия .bak.".into()
             } else {
                 "Прежние результаты сохранены в отдельной папке PianinoResults.".into()
             };
@@ -281,7 +293,11 @@ pub(super) fn route(
         0x100 if lp & (1 << 30) == 0 && !p.busy() => match wp {
             9 => {
                 // SAFETY: only the Shift state on this UI thread is queried.
-                let step = if unsafe { GetKeyState(16) } < 0 { 10 } else { 1 };
+                let step = if unsafe { GetKeyState(16) } < 0 {
+                    10
+                } else {
+                    1
+                };
                 loop {
                     p.focus = (p.focus + step) % 11;
                     if p.visible(p.focus) {

@@ -32,7 +32,14 @@ impl Layout {
 impl Canvas<'_> {
     pub(super) fn import(&mut self, p: &Panel) {
         let (l, t, w) = self.layout.import_area();
-        self.label((300, 32, self.layout.w - 336), "Перенос данных", 16, 600, WHITE, 0);
+        self.label(
+            (300, 32, self.layout.w - 336),
+            "Перенос данных",
+            16,
+            600,
+            WHITE,
+            0,
+        );
         let tips = [
             "Укажите App старой версии и отдельную папку для проверенной копии. Активации не будет.",
             "Выберите исходную папку App\\playlist. Все 128 партий будут проверены перед копированием.",
@@ -40,7 +47,14 @@ impl Canvas<'_> {
         ];
         self.label((l, t + 63, w), tips[p.tab], 15, 500, MUTED, 0);
         if p.tab == 0 {
-            self.label((l, t + 244, w), "Использовать .bak при повреждении оригинала", 14, 600, MUTED, 0);
+            self.label(
+                (l, t + 244, w),
+                "Использовать .bak при повреждении оригинала",
+                14,
+                600,
+                MUTED,
+                0,
+            );
         } else {
             let desc = if p.tab == 1 {
                 "Папка назначения · Pianino128"
@@ -113,6 +127,13 @@ impl Canvas<'_> {
         let ink = if p.failed { 0xff929d } else { CYAN };
         self.label((l, t + 318, w), &p.note, 15, 600, ink, 0);
         self.label((l, t + 341, w), &p.detail, 14, 500, MUTED, 0);
-        self.label((l + 173, t + 386, w - 445), "Tab   переход     Enter   выбор", 14, 500, MUTED, 1);
+        self.label(
+            (l + 173, t + 386, w - 445),
+            "Tab   переход     Enter   выбор",
+            14,
+            500,
+            MUTED,
+            1,
+        );
     }
 }

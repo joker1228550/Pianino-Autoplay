@@ -77,7 +77,9 @@ fn stopped(rx: &Receiver<()>) -> bool {
 
 fn input() -> Result<String, String> {
     let mut line = String::new();
-    io::stdin().read_line(&mut line).map_err(|e| e.to_string())?;
+    io::stdin()
+        .read_line(&mut line)
+        .map_err(|e| e.to_string())?;
     Ok(line.trim().to_owned())
 }
 
@@ -110,7 +112,9 @@ pub fn interactive(
     let output = index.and_then(|i| outputs.get(i));
     let (endpoint, label) = output.ok_or("Выход не выбран.")?;
     eprintln!("Будет записан общий звук «{label}» до {seconds} с, включая другие приложения.");
-    eprintln!("Микрофон напрямую не захватывается. Сохранение локально. Введите RECORD для согласия.");
+    eprintln!(
+        "Микрофон напрямую не захватывается. Сохранение локально. Введите RECORD для согласия."
+    );
     if input()? != "RECORD" {
         return Err("Запись отменена.".into());
     }

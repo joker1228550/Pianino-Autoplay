@@ -82,6 +82,32 @@ function Test-PianinoImportPanel {
         Wait-PianinoText 'Return home' 317 0
         Save-PianinoFrame transfer-home Ready 1280 720
         Wait-PianinoText 'No activation' 315 1
+        $before = Get-PianinoResources
+        $times = @(for ($cycle=1; $cycle -le 50; $cycle++) {
+            # Return focus to the home button, open again, cycle the tabs and exit.
+            $watch = [Diagnostics.Stopwatch]::StartNew()
+            $window.Tap(13)
+            Wait-PianinoText "Transfer opened $cycle" 317 1
+            $watch.Stop()
+            $window.ClickSync(640,198)
+            Wait-PianinoText "Stock $cycle" 323 1
+            $window.ClickSync(940,198)
+            Wait-PianinoText "History $cycle" 323 2
+            $window.Tap(27)
+            Wait-PianinoText "Transfer closed $cycle" 317 0
+            [Math]::Round($watch.Elapsed.TotalMilliseconds,3)
+        })
+        $after = Get-PianinoResources
+        $sorted = @($times | Sort-Object)
+        if ($sorted.Count -ne 50 -or $after.gdi -gt ($before.gdi + 4) -or
+            $after.user -gt ($before.user + 4) -or $after.handles -gt ($before.handles + 8)) {
+            throw "T34 transfer regression. $($before | ConvertTo-Json -Compress) -> $($after | ConvertTo-Json -Compress)"
+        }
+        $evidence['transfer_cycles'] = [ordered]@{
+            before=$before; after=$after; samples_ms=$times
+            p95_ms=$sorted[47]; p99_ms=$sorted[49]; command_to_ready=$true
+        }
+        Write-Host "T34_TRANSFER_PASS 50 p95=$($sorted[47]) p99=$($sorted[49]) handles=$($before.handles)->$($after.handles) GDI=$($before.gdi)->$($after.gdi) USER=$($before.user)->$($after.user) private=$($before.private_bytes)->$($after.private_bytes)"
         Close-PianinoRun Ready
         if (@(Get-ChildItem -LiteralPath $out -Filter 'attempt-*' -Recurse -Directory).Count -ne 1 -or
             (Get-FileHash -LiteralPath $manifest[0].FullName).Hash -ne $sealed -or
