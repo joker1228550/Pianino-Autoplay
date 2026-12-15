@@ -1,77 +1,7 @@
-//! Research-only bounded deterministic f32 transcendental candidate.
-//! No production policy switch, weights, MIDI, external library or files.
-//! Range reduction and ordered f64 operations are deliberately shared
-//! across platforms; exactness and accuracy are independent requirements.
+//! Research-only fixed-input accuracy and frontend A/B tests.
+use super::portable::{AllPortable, portable_denominator, portable_exp, portable_ln};
 use super::*;
 use crate::dettato::{checkpoint, resample};
-use std::f64::consts::{LN_2, SQRT_2};
-
-fn ln_wide(x: f32) -> f64 {
-    if x == 0. {
-        return f64::NEG_INFINITY;
-    }
-    if x < 0. || x.is_nan() {
-        return f64::NAN;
-    }
-    if x.is_infinite() {
-        return f64::INFINITY;
-    }
-    // Even a positive subnormal f32 is normal when widened to f64.
-    let bits = f64::from(x).to_bits();
-    let mut exponent = ((bits >> 52) & 0x7ff) as i32 - 1023;
-    let mut m = f64::from_bits((bits & ((1u64 << 52) - 1)) | (1023u64 << 52));
-    if m > SQRT_2 {
-        m *= 0.5;
-        exponent += 1;
-    }
-    // |z| <= 0.172. Twelve odd terms bound the series tail well
-    // below f32 resolution; no claim of correctly rounded f64 libm.
-    let z = (m - 1.) / (m + 1.);
-    let zz = z * z;
-    let mut term = z;
-    let mut sum = z;
-    for i in 1..12 {
-        term *= zz;
-        sum += term / f64::from(2 * i + 1);
-    }
-    2. * sum + f64::from(exponent) * LN_2
-}
-
-fn exp_wide(x: f64) -> f32 {
-    if x.is_nan() {
-        return f32::NAN;
-    }
-    if x <= -110. {
-        return 0.;
-    }
-    if x >= 100. {
-        return f32::INFINITY;
-    }
-    // This envelope covers every finite f32 result, including underflow.
-    let k = (x / LN_2).round_ties_even() as i32;
-    let r = x - f64::from(k) * LN_2;
-    let mut term = 1.;
-    let mut sum = 1.;
-    for i in 1..=16 {
-        term = term * r / f64::from(i);
-        sum += term;
-    }
-    let scale = f64::from_bits(((1023 + k) as u64) << 52);
-    (sum * scale) as f32
-}
-
-fn portable_ln(x: f32) -> f32 {
-    ln_wide(x) as f32
-}
-
-fn portable_exp(x: f32) -> f32 {
-    exp_wide(f64::from(x))
-}
-
-fn portable_denominator(x: f32) -> f32 {
-    // The upstream exponent is the f32 value 0.98, not decimal f64 0.98.
-    exp_wide(ln_wide(x) * f64::from(0.98f32))
-}
 
 struct LogOnly;
 impl FrontendMath for LogOnly {
@@ -82,21 +12,6 @@ impl FrontendMath for LogOnly {
 
 struct PowerOnly;
 impl FrontendMath for PowerOnly {
-    fn denominator(x: f32) -> f32 {
-        portable_denominator(x)
-    }
-}
-
-struct AllPortable;
-impl FrontendMath for AllPortable {
-    fn ln(x: f32) -> f32 {
-        portable_ln(x)
-    }
-
-    fn exp(x: f32) -> f32 {
-        portable_exp(x)
-    }
-
     fn denominator(x: f32) -> f32 {
         portable_denominator(x)
     }
@@ -233,5 +148,35 @@ fn measured_frontend_math_candidates() {
     println!(
         r#"M1_FRONTEND_MATH_STUDY {{"schema":"pianino-dettato-frontend-math-study-v1","scope":"fixed-clock-unpadded-no-retune","cases":[{}],"repeatable":true,"inference":false,"promoted":false,"release_accepted":false}}"#,
         rows.join(",")
+    );
+}
+
+#[cfg(feature = "frontend-research")]
+#[test]
+fn research_selection_is_local_to_the_explicit_plan() {
+    let stop = AtomicBool::new(false);
+    let pcm: Vec<_> = (0..3200)
+        .map(|i| ((i * 31) % 257) as f32 / 256. - 0.5)
+        .collect();
+    let ordinary = Plan::new(&Config::default()).unwrap();
+    let mut selected = Plan::new(&Config::default()).unwrap();
+    selected.select_portable_research();
+    let native = ordinary.compute(&pcm, &stop).unwrap();
+    let native_oracle = ordinary
+        .compute_validated_with::<NativeMath>(&pcm, &stop)
+        .unwrap();
+    assert_eq!(native.log_power(), native_oracle.log_power());
+    let changed = selected.compute(&pcm, &stop).unwrap();
+    let oracle = ordinary
+        .compute_validated_with::<AllPortable>(&pcm, &stop)
+        .unwrap();
+    assert_eq!(changed.log_power(), oracle.log_power());
+    assert_eq!(changed.extended_power(), native.extended_power());
+    let group = selected.compute_grouper(&pcm, &stop).unwrap();
+    let group_oracle = oracle.into_grouper_with::<AllPortable>(&stop).unwrap();
+    assert_eq!(group.log_power(), group_oracle.log_power());
+    assert_eq!(
+        ordinary.compute(&pcm, &stop).unwrap().log_power(),
+        native.log_power()
     );
 }

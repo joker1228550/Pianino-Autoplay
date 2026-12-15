@@ -1,0 +1,17 @@
+# Dettato · original-weight deterministic frontend A/B
+
+15.12.2026. Parent `f079597bfb229ae3435164522bd852b6254b8978`. T18 OPEN.
+
+## Previous numeric result
+
+Exact a840fe4 [49529377567](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49529377567), actual release math-study logs both OS: independent wide-reference accuracy test PASS; source PCM and linear power exact in both 16/44.1 kHz controls. Log-only gives identical log maps but unequal grouper maps; denominator-only does not align native log maps. Combined all_portable produces identical log and grouper hashes on both controls. It changes native bits (max absolute differences on these fixed controls: Linux log 9.5367431640625e-7, group 5.245208740234375e-6; Windows log 9.5367431640625e-7, group 1.5497207641601563e-6). Native quality is not inferred from that tolerance. This is a measured candidate, not proof of MIDI correction. Previous integrated Windows still pending at read.
+
+## Implemented
+
+- Reuse the exact candidate primitives in a private feature-gated module. Default feature set, dependencies and ordinary Plan math remain unchanged. New `pianino-frontend-research` target requires explicit `frontend-research` feature, --native or --portable. Consuming engine method selects only its local LaneNet and Grouper plans. No environment toggle, no returned modified engine, no cache or queue access. Bounds <=32s, all four verified model graphs, actual padded neural windows and original stitching/writer, normal percussion policy. Explicit read-only local stdout MIDI transport (bounded 16MiB) and 3 per-context pre-MIDI lineage/onset/offset/confidence hash batches, plus unrounded stitched fingerprints. No actual user data, package or installation.
+- Same-commit serial native/candidate pairs on fixed 1.5s synthetic and MusicNet 2628 real 28s, both OS. Reuse existing pinned source proof, strict native SMF reader, independent annotation/GM comparison, memory/time measurement and immutable eight-model inventory. Compare exact event projections and offset multiset differences within identical keys (duplicate identity groups counted as ambiguous), per-program onset/offset F1 and error nonregression; unknown annotation velocity remains unknown. Cross-OS audit verifies exact historical MIDI and native replay against earlier platform-specific observed baseline. Report the first differing pre-MIDI fields for each segment. No individual real MIDI or trace note data retained; only aggregate JSON and executable SHA-256. Diagnostic completion is distinct from a candidate gate; even historical equality cannot authorize release or automatic dispatch.
+- Four Python oracle tests, feature-only local selection test, existing candidate accuracy/repeatability reused in same real workflow. Existing full default Rust and desktop checks preserved. Single combined original-weight A/B job per OS, no repeated durable queue suite or AVX2 build in this study. Original-weight model files downloaded once per platform. Existing original-weight regression workflows may also run on changed graph paths; no acceptance filters weakened.
+
+## Acceptance
+
+New source and real A/B pending exact CI. Candidate may still fail because tuning, FFT, neural activations and repair duration arithmetic have remaining platform-specific operations. Keep the strict historical byte gate and all T18/CPU admission/explicit release gates. No activation or stable publication.

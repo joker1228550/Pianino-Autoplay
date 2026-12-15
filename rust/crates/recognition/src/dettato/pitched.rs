@@ -81,6 +81,12 @@ fn rows(
 }
 
 impl Pitched {
+    #[cfg(feature = "frontend-research")]
+    pub(super) fn select_portable_research(&mut self) {
+        self.network.select_portable_research();
+        self.grouper.select_portable_research();
+    }
+
     /// Accept only the exact four local model pairs. Construct all
     /// three pitched graphs; verify the drums container, not its graph.
     /// Nothing is downloaded, activated or written.

@@ -237,6 +237,11 @@ fn unit(row: &mut [f32]) -> Result<(), String> {
 }
 
 impl Model {
+    #[cfg(feature = "frontend-research")]
+    pub(super) fn select_portable_research(&mut self) {
+        self.front.select_portable_research();
+    }
+
     pub fn load(cfg: &Config, index: &Index<'_>, stop: &AtomicBool) -> Result<Self, String> {
         check(stop)?;
         cfg.validate()?;

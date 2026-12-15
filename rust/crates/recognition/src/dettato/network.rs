@@ -286,6 +286,11 @@ pub struct Window {
 }
 
 impl Network {
+    #[cfg(feature = "frontend-research")]
+    pub(super) fn select_portable_research(&mut self) {
+        self.front.select_portable_research();
+    }
+
     pub fn channels(&self) -> usize {
         self.channels
     }

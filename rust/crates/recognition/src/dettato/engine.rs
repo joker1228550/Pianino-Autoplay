@@ -101,6 +101,45 @@ impl Engine {
         )
     }
 
+    /// Consume a newly opened engine for a bounded, direct, read-only
+    /// arithmetic A/B. No modified engine can be returned to a queue or
+    /// checkpoint caller. Both modes use the same actual padded graphs.
+    #[cfg(feature = "frontend-research")]
+    pub fn run_wav_frontend_research(
+        mut self,
+        portable: bool,
+        source: &mut SourceWav,
+        stop: &AtomicBool,
+        progress: impl FnMut(Progress),
+    ) -> Result<(ResultSong, Vec<diagnostics::Batch>), String> {
+        let rate = source.rate();
+        let samples = source.frames();
+        if samples > 32 * rate as usize {
+            return Err("Исследование Dettato принимает запись до 32 секунд".into());
+        }
+        let count = chunks_at_rate(samples, rate as usize)?.len();
+        if portable {
+            self.pitched.select_portable_research();
+        }
+        let mut trace = Vec::with_capacity(3 * count);
+        let result = self.run_ranges_inner(
+            samples,
+            rate,
+            Some(rate),
+            stop,
+            |range| source.read_range(range, stop),
+            progress,
+            None,
+            Some(&mut trace),
+            None,
+            None,
+        )?;
+        if trace.len() != 3 * count || result.segments.len() != count {
+            return Err(INVALID.into());
+        }
+        Ok((result, trace))
+    }
+
     /// Explicit diagnostic path for one context only. No durable cache
     /// and no trace collection in ordinary recognition.
     pub fn run_wav_traced(

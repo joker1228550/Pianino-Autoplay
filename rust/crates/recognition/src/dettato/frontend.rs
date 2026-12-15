@@ -17,7 +17,7 @@ const EPS: f32 = 1e-5;
 const HARMONICS: [f64; 8] = [0.5, 1., 2., 3., 4., 5., 6., 7.];
 
 // Static dispatch keeps the native operations unchanged. Alternative
-// implementations are instantiated only by the test-only study module.
+// implementations are instantiated only by tests or the opt-in research target.
 trait FrontendMath {
     #[inline]
     fn ln(x: f32) -> f32 {
@@ -239,6 +239,8 @@ impl Features {
 }
 
 pub struct Plan {
+    #[cfg(feature = "frontend-research")]
+    research_math: bool,
     long: Spectrum,
     short: Vec<Spectrum>,
     shifts: Vec<usize>,
@@ -268,12 +270,19 @@ impl Plan {
             .map(|&n| Spectrum::new(n, BINS, 27.5))
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Self {
+            #[cfg(feature = "frontend-research")]
+            research_math: false,
             long,
             short,
             shifts: shifts.iter().map(|&s| (s - lo) as usize).collect(),
             lo,
             extended_bins,
         })
+    }
+
+    #[cfg(feature = "frontend-research")]
+    pub(super) fn select_portable_research(&mut self) {
+        self.research_math = true;
     }
 
     pub fn compute(&self, pcm: &[f32], cancel: &AtomicBool) -> Result<Features, String> {
@@ -286,10 +295,20 @@ impl Plan {
     /// Do not expand the limits of the transcriber or tuning paths.
     pub fn compute_grouper(&self, pcm: &[f32], cancel: &AtomicBool) -> Result<Features, String> {
         validate_pcm_limit(pcm, HOP, 408_000, cancel)?;
+        #[cfg(feature = "frontend-research")]
+        if self.research_math {
+            return self
+                .compute_validated_with::<portable::AllPortable>(pcm, cancel)?
+                .into_grouper_with::<portable::AllPortable>(cancel);
+        }
         self.compute_validated(pcm, cancel)?.into_grouper(cancel)
     }
 
     fn compute_validated(&self, pcm: &[f32], cancel: &AtomicBool) -> Result<Features, String> {
+        #[cfg(feature = "frontend-research")]
+        if self.research_math {
+            return self.compute_validated_with::<portable::AllPortable>(pcm, cancel);
+        }
         self.compute_validated_with::<NativeMath>(pcm, cancel)
     }
 
@@ -498,6 +517,9 @@ pub(super) fn numeric_controls(
     result.extend(pcen_numeric_stages(stop)?);
     Ok(result)
 }
+
+#[cfg(any(test, feature = "frontend-research"))]
+mod portable;
 
 #[cfg(test)]
 mod math_study;
