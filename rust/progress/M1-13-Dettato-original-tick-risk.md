@@ -35,3 +35,15 @@ Fixed unchanged scoring, no accept-with-tolerance, no musical truth relabeling, 
 [Combined full Windows/Linux 3.18.7 Rust QA 49597657065](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49597657065): formatter completed SUCCESS, Ubuntu Debug tests completed and Release build underway, Windows Debug tests still underway at the same readback. [Integrated Windows M0/Neon 49597656997](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49597656997) Release build underway; both QA gates remain OPEN until exact final results. Previous source [full Rust 49594796104](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49594796104) and [integrated Windows 49594796125](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49594796125) both SUCCESS, establishing the earlier synthetic 15-case baseline independently from the new original recording experiment.
 
 The new audit **does not** rerun the previous native policy, lower any source note threshold, save raw MIDI or change the main engine. T18 OPEN.
+
+## Previous exact original-weight GM program distribution (independent MIDI parse)
+
+Read back the **already completed** [Windows original-weight 2628](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49560459016) and [Windows original-weight 2382/2416](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49569134020) immutable reference receipts (not newly inferred; no media or MIDI copied into the repository). Their independent parsed **historical-log candidate** GM note census:
+
+| Original MusicNet | All predicted | Non-drum GM programs (zero-based, counts) | Historic candidate quality |
+| --- | ---: | --- | --- |
+| 2628 | 407 | GM0: 322; GM40: 85 | Historic MIDI exact, Windows strict offset-MAE **FAIL** |
+| 2382 | 414 | GM40: 315; GM42: 99 | Windows candidate historic MIDI not exact; strict GM42 **FAIL** |
+| 2416 | 284 | GM60: 51; GM70: 104; GM71: 129 | Historic MIDI exact, strict quality **PASS** |
+
+This confirms why a research tick histogram separated as **GM42 / other melodic / drums** can localize the important 2382 cello regression, while 2628 GM0 belongs to the broader *other melodic* group and therefore its aggregate alone cannot distinguish all instrumental errors. The immutable earlier per-program scorer and event routing remain the separate acceptance truth. **None of these program counts proves one-ULP sensitivity**; the new measured survey is still pending.
