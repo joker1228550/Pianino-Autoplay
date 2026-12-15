@@ -67,12 +67,18 @@ fn tuning_stages(pcm: &[f32], stop: &AtomicBool, rows: &mut BTreeMap<&str, Strin
         .collect();
     rows.insert(
         "tuning_tap_indices",
-        f64_hash(taps.iter().flat_map(|row| row.iter().map(|&(i, _, _)| i as f64))),
+        f64_hash(
+            taps.iter()
+                .flat_map(|row| row.iter().map(|&(i, _, _)| i as f64)),
+        ),
     );
     rows.insert(
         "tuning_tap_weights",
         f32_hash(
-            &taps.iter().flat_map(|row| row.iter().flat_map(|&(_, f, w)| [f, w])).collect::<Vec<_>>(),
+            &taps
+                .iter()
+                .flat_map(|row| row.iter().flat_map(|&(_, f, w)| [f, w]))
+                .collect::<Vec<_>>(),
             stop,
         ),
     );
@@ -122,7 +128,11 @@ fn tuning_stages(pcm: &[f32], stop: &AtomicBool, rows: &mut BTreeMap<&str, Strin
     let replay = super::result(cents, (real.hypot(imag) / weight).min(1.));
     let actual = estimate(pcm, stop).unwrap();
     let bits = |t: super::Tuning| [t.cents, t.strength, t.shift, t.ratio].map(f64::to_bits);
-    assert_eq!(bits(replay), bits(actual), "tuning lab must reproduce native estimator");
+    assert_eq!(
+        bits(replay),
+        bits(actual),
+        "tuning lab must reproduce native estimator"
+    );
     rows.insert("tuning_spectra", f32_hash(&spectra, stop));
     rows.insert("tuning_salience", f32_hash(&saliences, stop));
     rows.insert("tuning_peak_indices", f64_hash(peaks));
