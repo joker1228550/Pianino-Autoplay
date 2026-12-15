@@ -52,7 +52,10 @@ fn synthetic_exact_tie_and_one_ulp_change_nearest_voice_without_note_loss() {
     assert_eq!(exact[0].slot, 0); // first original source wins exact tie
     assert_eq!(before[0].slot, 0);
     assert_eq!(after[0].slot, 1);
-    assert_eq!((before[0].source, before[0].pitch), (after[0].source, after[0].pitch));
+    assert_eq!(
+        (before[0].source, before[0].pitch),
+        (after[0].source, after[0].pitch)
+    );
 }
 
 #[test]

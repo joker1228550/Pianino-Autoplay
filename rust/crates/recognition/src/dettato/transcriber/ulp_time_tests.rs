@@ -46,8 +46,7 @@ fn synthetic_one_f32_ulp_in_peak_neighbor_changes_refined_onset_only() {
 fn synthetic_one_f32_ulp_at_original_offset_peak_changes_release_path() {
     let stop = AtomicBool::new(false);
     let off = 0.4f32;
-    let mut maps = map(&[0., 0.75, 0.3, 0., 0., 0.],
-                       &[0., 0., 0., off, 0., 0.], 4);
+    let mut maps = map(&[0., 0.75, 0.3, 0., 0., 0.], &[0., 0., 0., off, 0., 0.], 4);
     let at_threshold = candidates(&maps, &thresholds(), &stop).unwrap();
     maps[3][2][39] = f32::from_bits(off.to_bits() - 1);
     let below_threshold = candidates(&maps, &thresholds(), &stop).unwrap();
@@ -64,8 +63,7 @@ fn synthetic_one_f32_ulp_at_original_offset_peak_changes_release_path() {
 #[test]
 fn no_second_voice_emitted_and_invalid_original_cutoff_is_rejected() {
     let stop = AtomicBool::new(false);
-    let maps = map(&[0., 0.75, 0.3, 0., 0., 0.],
-                   &[0., 0., 0., 0.4, 0., 0.], 5);
+    let maps = map(&[0., 0.75, 0.3, 0., 0., 0.], &[0., 0., 0., 0.4, 0., 0.], 5);
     let out = candidates(&maps, &thresholds(), &stop).unwrap();
     assert_eq!(out.len(), 1);
     assert_eq!(out[0].slot, 1);
