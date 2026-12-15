@@ -82,5 +82,112 @@
         ]
       }
     }
+  },
+  "trace_sha256": {
+    "linux": "61143243263182d4b0b62dd69651670d5130017cf7562f1c6a64ac856ee7d532",
+    "windows": "9ae657eda9bead23f5220f58cbd13806140389c48c372e57f1d9abf834d1236d"
+  },
+  "replay_run": 49626462528,
+  "replay_job": 152835508014,
+  "replay_source": "22e157674f3e9fd41f7f02aac371fe1d39a0b85f",
+  "partition": {
+    "common_groups": 5,
+    "cutoff": 0.1,
+    "pairs_disagree": 144,
+    "linux": {
+      "group_sizes": [
+        1,
+        5,
+        21,
+        30,
+        33,
+        53,
+        117
+      ],
+      "first_incompatible_merge_zero_based": 152,
+      "decision_zero_based": 460,
+      "decision": {
+        "edge": "59540527481acc0ab1c61b58752f8f633d6eec7e50ae708d23c5b0d13a8dff7e",
+        "active": 108,
+        "action": "merge",
+        "distance": 0.02842908725142479,
+        "runner_up_gap": 0.006569970399141312,
+        "cutoff_delta": -0.07157091274857522,
+        "sizes": [
+          4,
+          2
+        ]
+      }
+    },
+    "windows": {
+      "group_sizes": [
+        1,
+        5,
+        23,
+        30,
+        33,
+        51,
+        117
+      ],
+      "first_incompatible_merge_zero_based": 150,
+      "decision_zero_based": 454,
+      "decision": {
+        "edge": "faf819438a6a1773a6d2af669c9e4baff6fdb37968e26904973b53cce327cfcc",
+        "active": 110,
+        "action": "merge",
+        "distance": 0.028442323207855225,
+        "runner_up_gap": 0.0040724590420722975,
+        "cutoff_delta": -0.07155767679214478,
+        "sizes": [
+          5,
+          2
+        ]
+      }
+    },
+    "boundary": {
+      "choices": [
+        {
+          "index_zero_based": 95,
+          "active": 230,
+          "sizes": [
+            1,
+            1,
+            1
+          ],
+          "next_equal_state_zero_based": 99
+        },
+        {
+          "index_zero_based": 267,
+          "active": 172,
+          "sizes": [
+            3,
+            3,
+            2
+          ],
+          "next_equal_state_zero_based": 345
+        },
+        {
+          "index_zero_based": 453,
+          "active": 110,
+          "sizes": [
+            2,
+            4,
+            5
+          ],
+          "next_equal_state_zero_based": null
+        }
+      ],
+      "transferred_rows": 2,
+      "linux_sizes": [
+        53,
+        21
+      ],
+      "windows_sizes": [
+        51,
+        23
+      ],
+      "final_note_identity_proven": false,
+      "numerical_root_proven": false
+    }
   }
 }

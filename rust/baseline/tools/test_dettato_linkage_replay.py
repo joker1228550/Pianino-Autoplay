@@ -1,7 +1,7 @@
 import unittest
 
 from dettato_linkage_probe import parse
-from dettato_linkage_replay import analyze, replay
+from dettato_linkage_replay import analyze, replay, boundary
 
 
 def recording(other=False):
@@ -23,6 +23,7 @@ class Replay(unittest.TestCase):
         a = recording()
         b = recording(True)
         result = analyze(a, b)
+        self.assertEqual(result["boundary"]["transferred_rows"], 253)
         self.assertEqual(result["pairs_disagree"], 506)
         self.assertEqual(result["common_groups"], 5)
         for key in ("linux", "windows"):
@@ -30,6 +31,18 @@ class Replay(unittest.TestCase):
             self.assertEqual(result[key]["group_sizes"], [1] * 6 + [254])
         with self.assertRaises(ValueError):
             analyze(a, a)
+
+    def test_neighbour_difference_does_not_prove_a_transfer(self):
+        x, y = [], []
+        ga, _, _ = replay(recording(), states=x)
+        gb, _, _ = replay(recording(True), states=y)
+        result = {key: {"decision_zero_based": 505} for key in ("linux", "windows")}
+        with self.assertRaises(ValueError):
+            boundary(x, y, ga, ga, result)
+        with self.assertRaises(ValueError):
+            boundary(x, y, ga, gb, dict(result, windows={"decision_zero_based": 503}))
+        with self.assertRaises(ValueError):
+            boundary(x, x, ga, gb, result)
 
     def test_reject_inconsistent_chain(self):
         for key, value in [("active", 0), ("edge", "0"*64), ("sizes", [2, 1]),
