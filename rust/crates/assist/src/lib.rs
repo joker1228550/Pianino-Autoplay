@@ -4,6 +4,7 @@
 
 mod adaptive;
 mod feedback;
+pub mod fixed;
 mod plan;
 mod score;
 

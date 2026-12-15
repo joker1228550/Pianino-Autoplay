@@ -7,6 +7,7 @@ on:
       - '.github/scripts/fixed_records.py'
       - '.github/scripts/FixedRecords.cs'
       - 'rust/crates/assist/src/fixed.rs'
+      - 'rust/crates/assist/tests/fixed3187.txt'
       - 'Release3187/Overlay/files/**/Core/Performance*3187.cs'
   workflow_dispatch:
 permissions:
