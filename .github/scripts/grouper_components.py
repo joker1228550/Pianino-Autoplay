@@ -27,6 +27,39 @@ def distances(left, right):
     return result
 
 
+def by_note(data):
+    from grouper_choice import frozen, replay as reconstruct
+    groups = PIN["component_review"]["groups"]
+    order = [groups[k] for k in ("center", "a", "b")]
+    ids = [54, 20, 166]
+    for side in OS:
+        states = []
+        reconstruct(frozen(side), states=states)
+        (live, chain, _), center, partner = states[PIN["choice_zero_based"]]
+        require(chain[-1] == 54 and sorted(center) == order[0])
+        require([sorted(live[k]) for k in ids] == order)
+        require(sorted(partner) == order[1 if side == "linux" else 2])
+    # Each neighbouring row contributes one pair per centre member. Swap
+    # those two de values only. Every other entry and all probabilities
+    # stay on the receiving side. This is not a new forward pass.
+    rows = []
+    for idx, members in enumerate(order[1:]):
+        for col, member in enumerate(members):
+            gaps = {}
+            for key, donor in (("linux", "windows"), ("windows", "linux")):
+                emb = [list(group) for group in data[key]]
+                for i in range(len(order[0])):
+                    at = i*len(members) + col
+                    emb[idx][at] = data[donor][idx][at]
+                a, b = distances(emb, data[key])
+                gaps[key] = b-a
+                require(abs(b-a) > 2e-7)
+            rows.append(dict(row=member, **gaps))
+    flips = [r for r in rows if r["linux"] < 0 or r["windows"] > 0]
+    require(len(rows) == 9 and len(flips) == 1 and flips[0]["linux"] < 0 < flips[0]["windows"])
+    print("NEIGHBOURS", json.dumps(rows, allow_nan=False))
+
+
 def replay(data):
     grid = []
     for emb in OS:
@@ -47,6 +80,7 @@ def replay(data):
     require(PIN["release_accepted"] is False and PIN["full_T18_accepted"] is False
             and PIN["numerical_root_proven"] is False)
     print("GRID", json.dumps(grid, allow_nan=False))
+    by_note(data)
 
 
 def run(directory):
