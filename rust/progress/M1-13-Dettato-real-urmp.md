@@ -29,3 +29,33 @@ Exact `f8dcd0e`: [real source 49490160589/job/152354599352](https://github.com/j
 [Real-source run 49490474099/job 152355649115](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49490474099/job/152355649115): checkout, all 11 offline source tests, and **Acquire the explicitly pinned three-file URMP mirror** SUCCESS. По статусу обязательного шага три файла фактически получены, опубликованный WAV SHA проверен, штатный importer/stager подтвердил геометрию PCM и Notes аннотацию; это больше не generated fixture. Обе Notes привязаны к pinned revision, не к independently published SHA. Raw logs and diagnostic artifact for the running job not yet read; sample receipt, note counts, native/upstream inference and final gate remain pending. Exact model acquisition/release build in progress at observation. [Combined OS run 49490474056](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49490474056) Ubuntu Python step SUCCESS, Windows still running at observation. Do not equate source staging with recognition quality or official archive equivalence.
 
 Первый 404 и его исправление сохранены в истории; реальный материал не загружается в репозиторий. Следующая точка readback: оригинальные graph weights, real-recorded native/upstream pitch and strict GM/partition evidence, затем только подтверждённые classifier hypotheses. Не закрывать MusicNet/holdout/T18.
+
+## Первое завершённое распознавание реального материала · readback c7c2e87
+
+[49490474099/job 152355649115](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49490474099/job/152355649115), original logs checked. Jupiter, violin (GM40) + cello (GM42), 62.662583 s, 48 kHz, 146 размеченных нот (92/54). Staged PCM SHA256 `9601d025768ef1e41c0eecc7492c82b93d276febe9f40f6270061ba1fad8c962`; native MIDI SHA256 `13c8d2f02c452be5fa7f08a79aaf8b7c6d8829fb118223ea0b37205bf92cdd0a`. Actual upstream and native processes exit 0, complete measurement; workflow FAILURE on unchanged strict diagnostic gate. Artifact 16857470268, Actions upload SHA256 `a919af76d74bfb48bdae31a517903fdc6d660aea56170e247418b2cf4286a311`, archive bytes not independently downloaded. Not independent holdout; URMP disclosed dataset overlap.
+
+| Metric | Native | Original Dettato |
+| --- | ---: | ---: |
+| Published notes | 143 | 145 |
+| Truth matched pitch/onset | 132/146 | 132/146 |
+| Truth pitch/onset F1 | .913495 | .907216 |
+| Truth pitch/offset F1 | .871972 | .879725 |
+| Strict truth GM F1 | .588235 | .886598 |
+| Violin truth GM F1 | .723404 | .916201 |
+| Cello truth GM F1 | 0 | .839286 |
+| Wall seconds | 807.859 | 328.956 |
+| Peak RSS KiB | 529296 | 2111688 |
+
+Native vs full upstream: pitch F1 .993056, offset F1 .979167, GM F1 .597222; original threshold GM >=.90 not met. Native produced all 143 notes as violin, including 47 pitch-matched cello notes; upstream produced 87 violin / 58 cello. Both labels supported. Unique partition coverage 132/146 (not complete); native 3995 wrongly merged pairs, upstream 141 merged / 246 split pairs. Existing linked-local posterior candidate changed zero notes, so it did not repair the error.
+
+Four native contexts: rows 40/64/65/43; chain groups 3/3/3/2; global groups 2/2/3/2; **refine groups 1/1/1/1**, absorb and naming 1/1/1/1. The first observed collapse is refinement, not final label selection; min_notes=30 in all contexts. Note posterior cello mass .389/.414/.377/.367 before head blend on already collapsed tracks; no proof that changing classifier weights fixes it. Scope discrepancy remains plausible because native uses short context ownership while upstream baseline processes the whole piece. This establishes a specific testable defect, not a confirmed internal causal mechanism.
+
+Performance: native transcriber intervals sum 766.592s (94.9% of process wall), inclusive lane_post_depthwise 418.531s, 925 calls. Inclusive layer timings overlap; do not sum them as exclusive CPU. This recording confirms the previous lane bottleneck, not a whole-process gain from Repairer indexing.
+
+## Controlled next experiment · min-notes only + matched upstream scope
+
+Reuse existing PARTITION_PROBE=1 (min_notes=1 only, global merge unchanged), explicit instrument-study path, same pinned weights, native baseline, full upstream and upstream exact native context geometry. Compare on the same runner/kernel, preserve transcriber, repair, source-clock and drum invariants. Existing strict full GM/partition and same-context router parity gates retained. No blanket global bypass, no production default change and no threshold tuning on this one recording. All four results are measured independently; timeout 90 min workflow / 1800 s per process. Previous real run not repeated merely to reproduce it: this is a new isolated hypothesis and scope control.
+
+New dettato_partition_report.py validates exact baseline/probe MIDI SHA and both upstream source/clock receipts, compares GM grouping on the identical four-way mutually unique onset cohort. Report coverage, pair denominators and normalized merge/split errors, corrected/regressed/other transitions and per-GM counts, separate full strict source scores and musical identity (attacks/releases/pitch/velocity/drums). No score improvement may be inferred from dropping or excluding notes. Partial/ambiguous cohort is diagnostic only. Tool emits failure receipt for missing measurement; no acceptance or promotion. Reports generated even if the original diagnostic gate rejects measured results; failure still visible in Actions. Nine offline unit tests include 200 seeded unique-matching and pair-count oracles. Combined into existing Windows/Linux matrix. New CI and actual correction of cello separation still pending.
+
+Next: read exact run and fixed-cohort data; if min-only restores cello without changing musical events, evaluate a bounded production policy on independent sources and synthetic negative controls; if both context variants collapse, address context scope before naming. MusicNet, T18 and release OPEN.

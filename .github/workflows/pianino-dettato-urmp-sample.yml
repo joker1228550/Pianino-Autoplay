@@ -6,6 +6,8 @@ on:
     paths:
       - ".github/workflows/pianino-dettato-urmp-sample.yml"
       - "rust/baseline/tools/dettato_urmp_sample.py"
+      - "rust/baseline/tools/dettato_partition_report.py"
+      - "rust/baseline/tools/test_dettato_partition_report.py"
   workflow_dispatch:
 
 permissions:
@@ -14,7 +16,7 @@ permissions:
 jobs:
   real-urmp-sample:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
@@ -25,7 +27,7 @@ jobs:
           sparse-checkout: rust
       - name: Verify bounded sample archive staging
         working-directory: rust/baseline/tools
-        run: python -B -m unittest -v test_dettato_urmp_sample
+        run: python -B -m unittest -v test_dettato_urmp_sample test_dettato_partition_report
       - name: Acquire the explicitly pinned three-file URMP mirror
         run: python -B rust/baseline/tools/dettato_urmp_sample.py stage --mirror --work "$RUNNER_TEMP/urmp-eval"
       - name: Acquire exact eight original assets and build native release
@@ -47,9 +49,14 @@ jobs:
           "$py" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu "torch==2.5.1"
           "$py" -m pip install --disable-pip-version-check "numpy==1.26.4" "scipy==1.14.1" "soundfile==0.13.1" "soxr==0.5.0.post1" "pretty_midi==0.2.10" "safetensors==0.5.3" "mido==1.3.3"
           "$py" -m pip freeze > "$RUNNER_TEMP/urmp-eval/evidence/reference-environment.txt"
-      - name: Measure real-recorded polyphony with the unchanged GM and partition gate
+      - name: Isolate minimum-group refinement and upstream context scope
+        id: measure
         run: |
-          "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_eval.py evaluate-long --compare-instruments --case-timeout 1200 --work "$RUNNER_TEMP/urmp-eval" --host rust/target/release/pianino-recognize --source "$RUNNER_TEMP/dettato-upstream"
+          "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_eval.py evaluate-long --compare-instruments --compare-partition-probe --compare-contexts --case-timeout 1800 --work "$RUNNER_TEMP/urmp-eval" --host rust/target/release/pianino-recognize --source "$RUNNER_TEMP/dettato-upstream"
+      - name: Report paired truth cohort even when strict diagnostic gate fails
+        if: ${{ always() && (steps.measure.outcome == 'success' || steps.measure.outcome == 'failure') }}
+        run: |
+          "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_partition_report.py --work "$RUNNER_TEMP/urmp-eval" --output "$RUNNER_TEMP/urmp-eval/evidence/real-scope-report.json"
       - name: Record exact build identity
         if: always()
         run: |
@@ -73,3 +80,4 @@ jobs:
             ${{ runner.temp }}/urmp-eval/evidence/reference-environment.txt
             ${{ runner.temp }}/urmp-eval/evidence/long-evaluation.json
             ${{ runner.temp }}/urmp-eval/evidence/*.long-comparison.json
+            ${{ runner.temp }}/urmp-eval/evidence/real-scope-report.json

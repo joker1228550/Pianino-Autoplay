@@ -25,3 +25,15 @@
 Exact `ba02d56` [49492720389/job 152363084552](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49492720389/job/152363084552): raw log содержит PASS для evaluator (включая 200 direct-scan GM comparisons), corpus, queue self-tests. Rustfmt job FAILURE, только два layout hunks в repair_features.rs; применены буквально, исходный blob 125946c51d8beba07f6027bb70cbfc185bc9aab1 → проверенный target a1055d368ca7bdb5e61247b12ee18f78a0a29ac4. Изменений алгоритма нет.
 
 Независимая математическая проверка в текущей Linux-среде Python/NumPy: 204 окна, 28 336 строк, 0 отличий raw f32 neighbor/overlap values и counts относительно прямого перебора, включая 4096 sequential, 4096 simultaneous и два boundary/signed-zero fixtures. Это не исполнение Rust, не полная bitwise inference и не измерение ускорения. Native Rust QA и original-weight tests продолжаются. 
+
+## Native QA and replicated component measurement · fe69cb3
+
+[Development 49492890032](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49492890032) SUCCESS: format, Ubuntu/Windows Debug, Release, Clippy. Raw OS logs confirm 202-window bitwise oracle and boundary/signed-zero test passed in both profiles on both OS, and 31 Python source tests each. [Integrated Windows 49492890092](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49492890092) SUCCESS. Source-equivalent `ba02d56` [durable queue 49492720514](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49492720514) SUCCESS. [Repair original weights job 152363084122](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49492720398/job/152363084122) and [corrected format exact 152363653169](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49492889963/job/152363653169) both SUCCESS with original pinned assets/graphs and diagnostic CPU gate. Context benchmark measured three paired medians in each independent run:
+
+| Notes | Old scan A ns | Index A ns | Old scan B ns | Index B ns |
+| ---: | ---: | ---: | ---: | ---: |
+| 128 | 32603 | 18943 | 32917 | 19066 |
+| 512 | 434835 | 102128 | 451727 | 94621 |
+| 4096 | 26246425 | 1131163 | 26436679 | 1154361 |
+
+All exact bits, ~1.72×, 4.26–4.77×, 22.90–23.20× component speed. No whole-inference acceleration claim. Retain indexed production context. Global-probe suites still running at read, no full T18 closure. Real URMP result exposed separate refinement collapse and transcriber bottleneck; [see controlled next experiment](M1-13-Dettato-real-urmp.md).

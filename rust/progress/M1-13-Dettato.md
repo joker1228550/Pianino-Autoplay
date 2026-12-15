@@ -273,3 +273,7 @@ M1.122 strict study 4/4: guard исключил ранее обнаруженн�
 
 
 **Indexed context QA.** ba02d56 offline PASS; exact formatter two layout hunks applied, target blob a1055d368. Local independent NumPy 204 windows, 28 336 rows, zero raw f32 predicate/count differences; not Rust. Native/original weights pending.
+
+
+**URMP real readback · refine collapse localized; Repairer QA confirmed.** Jupiter 146 notes, native truth pitch F1 .913495 vs upstream .907216; native strict GM .588235 vs .886598, cello 0, full GM parity .597222 FAIL. Four contexts 2/2/3/2 global groups all reduce to 1 at refine min_notes=30. New isolated min-only + exact upstream context scope test and fixed-cohort report (9 tests, 200 seeded oracles), no production classifier change. [Real evidence](M1-13-Dettato-real-urmp.md). Indexed Repairer exact OS/Windows/queue and two original-weight repair jobs PASS; 4096 rows 22.9–23.2× component gain. Transcriber still dominates real wall. T18/holdout/release OPEN. New exact CI pending.
+

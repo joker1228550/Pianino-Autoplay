@@ -15,6 +15,8 @@
 
 ## Сейчас
 
+**URMP real readback · refine collapse localized; Repairer QA confirmed.** Jupiter 146 notes, native truth pitch F1 .913495 vs upstream .907216; native strict GM .588235 vs .886598, cello 0, full GM parity .597222 FAIL. Four contexts 2/2/3/2 global groups all reduce to 1 at refine min_notes=30. New isolated min-only + exact upstream context scope test and fixed-cohort report (9 tests, 200 seeded oracles), no production classifier change. [Real evidence](rust/progress/M1-13-Dettato-real-urmp.md). Indexed Repairer exact OS/Windows/queue and two original-weight repair jobs PASS; 4096 rows 22.9–23.2× component gain. Transcriber still dominates real wall. T18/holdout/release OPEN. New exact CI pending.
+
 **QA readback ba02d56.** Offline evaluator (200 GM scan comparisons), corpus, queue PASS; exact rustfmt patch two layout hunks applied and target blob a1055d368 verified. Independent NumPy f32 predicate cross-check 204 windows / 28 336 rows / 0 differences; not Rust execution. [Details](rust/progress/M1-13-Dettato-indexed-context-attribution.md). New native/weight gates pending.
 
 **Repairer · индексированный context, GM · взаимно однозначная атрибуция.** В фактическом дереве прежний quadratic scan заменён на индексированный кандидат, сохранён bitwise oracle 202 windows + boundary; измерение включено в существующий repair suite. Дополнительно GM source quality различает absent/ambiguous/correct/wrong на взаимооднозначных атаках, 200 brute-force checks, старые критерии неизменны. [Журнал](rust/progress/M1-13-Dettato-indexed-context-attribution.md). Предыдущие 49490160835 и 49490474056 full OS/format PASS; реальный URMP 49490474099 weights/graphs/reference setup PASS, inference running. Новые exact checks pending. Main/stable unchanged.
