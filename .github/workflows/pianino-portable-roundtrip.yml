@@ -70,11 +70,6 @@ jobs:
         shell: pwsh
         run: |
           $src = 'Release3187Upgrade/Rust/probe.rs'
-          rustfmt --edition 2024 $src
-          if ($LASTEXITCODE -ne 0) { throw 'Rustfmt failed' }
-          Write-Host 'PN_RUSTFMT_PATCH_BEGIN'
-          git diff -- Release3187Upgrade/Rust
-          Write-Host 'PN_RUSTFMT_PATCH_END'
           rustc --edition=2024 -Dwarnings --test $src -o "$env:RUNNER_TEMP/trial-tests.exe"
           if ($LASTEXITCODE -ne 0) { throw 'Cannot build trial tests' }
           & "$env:RUNNER_TEMP/trial-tests.exe"

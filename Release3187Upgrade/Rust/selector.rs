@@ -53,7 +53,7 @@ fn boundary(phase: &str) {
     let _ = phase;
 }
 
-fn publish(root: &Path, value: &str) -> io::Result<()> {
+fn publish(root: &Path, name: &str, value: &str) -> io::Result<()> {
     for n in 0..64 {
         let pending = root.join(format!("selection-{n:02}.pending"));
         let mut file = match File::create_new(&pending) {
@@ -70,7 +70,7 @@ fn publish(root: &Path, value: &str) -> io::Result<()> {
             return Err(invalid());
         }
         boundary("prepared");
-        let current = root.join("selection");
+        let current = root.join(name);
         fs::rename(&pending, &current)?;
         boundary("renamed");
         if read(&current)?.as_deref() != Some(value) {
@@ -81,9 +81,18 @@ fn publish(root: &Path, value: &str) -> io::Result<()> {
     Err(invalid())
 }
 
-pub fn select(root: &Path, previous: &str, candidate: &str, rollback: bool) -> io::Result<&'static str> {
-    if previous == candidate || previous.len() != 64 ||
-        !previous.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+pub fn select(
+    root: &Path,
+    previous: &str,
+    candidate: &str,
+    rollback: bool,
+) -> io::Result<&'static str> {
+    if previous == candidate
+        || previous.len() != 64
+        || !previous
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
         return Err(invalid());
     }
     let state = trial::route(root, candidate, None)?;
@@ -99,23 +108,22 @@ pub fn select(root: &Path, previous: &str, candidate: &str, rollback: bool) -> i
     let restore = root.join("rollback");
     let intent = record("RESTORE");
     let old = read(&restore)?;
-    if old.as_ref().is_some_and(|text| text != &intent) ||
-        ((rollback || old.is_some()) && state != Route::Accepted) {
+    if old.as_ref().is_some_and(|text| text != &intent)
+        || ((rollback || old.is_some()) && state != Route::Accepted)
+    {
         return Err(invalid());
     }
     if state == Route::Waiting {
         return Ok("Waiting");
     }
     if rollback && old.is_none() {
-        let mut file = File::create_new(&restore)?;
-        file.write_all(intent.as_bytes())?;
-        file.sync_all()?;
+        publish(root, "rollback", &intent)?;
         boundary("restore");
     }
     let accepted = state == Route::Accepted && !rollback && old.is_none();
     let (slot, expected) = if accepted { ("B", b) } else { ("A", a) };
     if current.as_ref() != Some(&expected) {
-        publish(root, &expected)?;
+        publish(root, "selection", &expected)?;
     }
     Ok(slot)
 }
@@ -140,33 +148,42 @@ mod tests {
     fn interrupted_pointer_and_rollback_recover_from_the_ledger() {
         let a = "a".repeat(64);
         let b = "b".repeat(64);
-        for phase in ["partial", "prepared", "renamed", "restore"] {
-            let root = std::env::temp_dir().join(format!("pn-slot-{}-{phase}",std::process::id()));
+        for phase in ["partial", "prepared", "renamed", "restore", "cancel"] {
+            let root = std::env::temp_dir().join(format!("pn-slot-{}-{phase}", std::process::id()));
             fs::create_dir(&root).unwrap();
             let lock = lease(&root).unwrap();
             assert!(lease(&root).is_err());
-            assert_eq!(select(&root, &a, &b, false).unwrap(),"A");
-            assert!(select(&root,&a,&b,true).is_err());
+            assert_eq!(select(&root, &a, &b, false).unwrap(), "A");
+            assert!(select(&root, &a, &b, true).is_err());
             let id = Attempt { pid: 13, nonce: 7 };
-            for event in [Event::Started,Event::Ready] {
-                trial::route(&root,&b,Some((id,event))).unwrap();
+            for event in [Event::Started, Event::Ready] {
+                trial::route(&root, &b, Some((id, event))).unwrap();
             }
             let mut child = Command::new(std::env::current_exe().unwrap());
-            child.args(["--ignored","--exact","selector::tests::child"])
-                .env("PN_SELECTOR_ROOT",&root).env("PN_SELECTOR_STOP",phase)
+            child
+                .args(["--ignored", "--exact", "selector::tests::child"])
+                .env("PN_SELECTOR_ROOT", &root)
+                .env("PN_SELECTOR_STOP", phase)
                 .env_remove("PN_SELECTOR_BACK");
-            if phase=="restore" {
-                assert_eq!(select(&root,&a,&b,false).unwrap(),"B");
-                child.env("PN_SELECTOR_BACK","1");
+            if matches!(phase, "restore" | "cancel") {
+                assert_eq!(select(&root, &a, &b, false).unwrap(), "B");
+                child.env("PN_SELECTOR_BACK", "1");
+                if phase == "cancel" {
+                    child.env("PN_SELECTOR_STOP", "partial");
+                }
             }
             drop(lock);
-            assert_eq!(child.output().unwrap().status.code(),Some(86));
+            assert_eq!(child.output().unwrap().status.code(), Some(86));
             let lock = lease(&root).unwrap();
-            let expected = if phase=="restore" {"A"} else {"B"};
-            assert_eq!(select(&root,&a,&b,false).unwrap(),expected);
-            assert!(select(&root,&b,&a,false).is_err());
-            fs::write(root.join("selection"),b"torn").unwrap();
-            assert!(select(&root,&a,&b,false).is_err());
+            let expected = if phase == "restore" { "A" } else { "B" };
+            assert_eq!(select(&root, &a, &b, false).unwrap(), expected);
+            assert!(select(&root, &b, &a, false).is_err());
+            if phase == "cancel" {
+                assert_eq!(select(&root, &a, &b, true).unwrap(), "A");
+                assert_eq!(select(&root, &a, &b, false).unwrap(), "A");
+            }
+            fs::write(root.join("selection"), b"torn").unwrap();
+            assert!(select(&root, &a, &b, false).is_err());
             drop(lock);
             fs::remove_dir_all(&root).unwrap();
         }
