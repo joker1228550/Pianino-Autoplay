@@ -305,3 +305,7 @@ M1.122 strict study 4/4: guard исключил ранее обнаруженн�
 
 **CPU route preflight + confirmed rate plan QA.** Previous exact 32a2760 Windows/Linux Debug/Release/Clippy/format PASS; resampling render ~2.00–2.09x at 4 workers and exact bits, no whole-inference claim. New native read-only CPU plan verifies caller-pinned worker inventory, actual queued source and checkpoint target, refuses incompatible resume, optional AVX2 only on capable CPU; no launch or activation. Four native tests and actual portable Windows CLI probe in combined OS matrix. [Journal](M1-13-Dettato-cpu-route-plan.md). Prior real Windows/AVX2 jobs still pending. New QA pending, T18 OPEN.
 
+
+
+**Windows source proof fix + dual CPU inventory.** Two real durable queue runs and specialized cross-target refusal PASS, full A/B blocked by different staged corpus JSON SHA (Windows CRLF likely). Fix producer UTF-8 LF, keep exact prior full proof/hash, add bounded mismatch fields and 3 tests; source preflight now before costly inference, actual dual executable inventory/tamper test in same Windows workflow. [Journal](M1-13-Dettato-cross-os-proof.md). Corrected planner Ubuntu/format PASS; Windows/new exact source gate pending. No automatic activation. T18 OPEN.
+

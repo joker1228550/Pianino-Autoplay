@@ -8,6 +8,12 @@ on:
       - "rust/baseline/tools/dettato_queue_acceptance.py"
       - "rust/baseline/tools/dettato_eval.py"
       - "rust/baseline/tools/dettato_build_comparison.py"
+      - "rust/baseline/tools/dettato_corpus.py"
+      - "rust/baseline/tools/dettato_cross_os_proof.py"
+      - "rust/baseline/tools/dettato_cpu_preflight.py"
+      - "rust/crates/neon/src/bin/profile/recognition_cpu_plan.rs"
+      - "rust/crates/neon/src/bin/profile/recognition_dettato.rs"
+      - "rust/crates/neon/src/bin/profile/recognition_queue.rs"
       - "rust/crates/recognition/src/dettato/resample.rs"
       - "rust/crates/recognition/src/dettato/checkpoint.rs"
   workflow_dispatch:
@@ -31,6 +37,42 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: rust
+      - name: Check AVX2 capability with the portable executable
+        id: capability
+        working-directory: rust
+        run: |
+          rustc --edition=2024 --crate-name dettato_projection_lab -C opt-level=3 baseline/tools/dettato_projection_lab.rs -o "$env:RUNNER_TEMP/cpu-check.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $cap = & "$env:RUNNER_TEMP/cpu-check.exe" --cpu
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host $cap
+          if ($cap -eq "M1_PANEL_CPU avx2=true") {
+            "avx2=true" >> $env:GITHUB_OUTPUT
+          } elseif ($cap -eq "M1_PANEL_CPU avx2=false") {
+            "avx2=false" >> $env:GITHUB_OUTPUT
+          } else { exit 1 }
+      - name: Download exact previously measured MusicNet proof
+        if: steps.capability.outputs.avx2 == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49506896850
+          name: dettato-musicnet-mirror-49506896850-1
+          path: ${{ runner.temp }}/prior-musicnet
+      - name: Reproduce exact real source proof before expensive inference
+        if: steps.capability.outputs.avx2 == 'true'
+        run: |
+          if ((Get-Content "$env:RUNNER_TEMP/prior-musicnet/commit.txt" -Raw).Trim() -ne '0be664f707d70a8850ac9dd8a5e27d01c58f9b0d') { exit 1 }
+          python -m venv "$env:RUNNER_TEMP/research-venv"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $py = "$env:RUNNER_TEMP/research-venv/Scripts/python.exe"
+          & $py -m pip install --disable-pip-version-check "numpy==1.26.4" "soundfile==0.13.1"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $py -B rust/baseline/tools/dettato_musicnet_mirror.py stage --root "$env:RUNNER_TEMP/musicnet-original" --work "$env:RUNNER_TEMP/musicnet-eval"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP/cpu-research" | Out-Null
+          & $py -B rust/baseline/tools/dettato_cross_os_proof.py --root "$env:RUNNER_TEMP/musicnet-original" --work "$env:RUNNER_TEMP/musicnet-eval" --prior "$env:RUNNER_TEMP/prior-musicnet" --output "$env:RUNNER_TEMP/cpu-research/source-proof.json"
+          exit $LASTEXITCODE
       - name: Build exact native queue and direct release hosts
         working-directory: rust
         run: |
@@ -48,20 +90,6 @@ jobs:
         run: |
           python -B rust/baseline/tools/dettato_queue_acceptance.py probe --work "$env:RUNNER_TEMP/dettato-queue-eval" --worker rust/target/release/pianino-profile.exe --host rust/target/release/pianino-recognize.exe
           exit $LASTEXITCODE
-      - name: Check AVX2 capability with the portable executable
-        id: capability
-        working-directory: rust
-        run: |
-          rustc --edition=2024 --crate-name dettato_projection_lab -C opt-level=3 baseline/tools/dettato_projection_lab.rs -o "$env:RUNNER_TEMP/cpu-check.exe"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $cap = & "$env:RUNNER_TEMP/cpu-check.exe" --cpu
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Write-Host $cap
-          if ($cap -eq "M1_PANEL_CPU avx2=true") {
-            "avx2=true" >> $env:GITHUB_OUTPUT
-          } elseif ($cap -eq "M1_PANEL_CPU avx2=false") {
-            "avx2=false" >> $env:GITHUB_OUTPUT
-          } else { exit 1 }
       - name: Prepare specialized internal workers without altering the portable build
         if: steps.capability.outputs.avx2 == 'true'
         working-directory: rust
@@ -72,32 +100,17 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo build --release --frozen -p pianino-recognition --bin pianino-recognize --target-dir "$env:RUNNER_TEMP/host-avx2"
           exit $LASTEXITCODE
+      - name: Verify actual dual-worker CPU route inventory and tamper refusal
+        if: steps.capability.outputs.avx2 == 'true'
+        run: |
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP/cpu-research" | Out-Null
+          python -B rust/baseline/tools/dettato_cpu_preflight.py --worker rust/target/release/pianino-profile.exe --avx2 "$env:RUNNER_TEMP/host-avx2/release/pianino-profile.exe" --output "$env:RUNNER_TEMP/cpu-research/cpu-plan-dual.json"
+          exit $LASTEXITCODE
       - name: Refuse cross-target checkpoint restore and preserve the verified generic queue
         if: steps.capability.outputs.avx2 == 'true'
         run: |
           New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP/cpu-research" | Out-Null
           python -B rust/baseline/tools/dettato_build_comparison.py --checkpoint-isolation --work "$env:RUNNER_TEMP/dettato-queue-eval" --generic rust/target/release/pianino-profile.exe --avx2 "$env:RUNNER_TEMP/host-avx2/release/pianino-profile.exe" --output "$env:RUNNER_TEMP/cpu-research/checkpoint-isolation.json"
-          exit $LASTEXITCODE
-      - name: Download exact previously measured MusicNet proof
-        if: steps.capability.outputs.avx2 == 'true'
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          github-token: ${{ github.token }}
-          run-id: 49506896850
-          name: dettato-musicnet-mirror-49506896850-1
-          path: ${{ runner.temp }}/prior-musicnet
-      - name: Reproduce fixed real source and reuse already verified queue models
-        if: steps.capability.outputs.avx2 == 'true'
-        run: |
-          if ((Get-Content "$env:RUNNER_TEMP/prior-musicnet/commit.txt" -Raw).Trim() -ne '0be664f707d70a8850ac9dd8a5e27d01c58f9b0d') { exit 1 }
-          python -m venv "$env:RUNNER_TEMP/research-venv"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $py = "$env:RUNNER_TEMP/research-venv/Scripts/python.exe"
-          & $py -m pip install --disable-pip-version-check "numpy==1.26.4" "soundfile==0.13.1"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & $py -B rust/baseline/tools/dettato_musicnet_mirror.py stage --root "$env:RUNNER_TEMP/musicnet-original" --work "$env:RUNNER_TEMP/musicnet-eval"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & $py -c "import json,sys; from pathlib import Path; a,b=[json.loads(Path(p).read_text(encoding='utf-8')) for p in sys.argv[1:]]; assert a==b, 'Source proof differs'" "$env:RUNNER_TEMP/prior-musicnet/musicnet-mirror-proof.json" "$env:RUNNER_TEMP/musicnet-eval/evidence/musicnet-mirror-proof.json"
           exit $LASTEXITCODE
       - name: Replicate whole-host AVX2 comparison on Windows with existing queue weights
         if: steps.capability.outputs.avx2 == 'true'
@@ -121,3 +134,4 @@ jobs:
           path: |
             ${{ runner.temp }}/dettato-queue-eval/evidence/
             ${{ runner.temp }}/cpu-research/*.json
+            ${{ runner.temp }}/musicnet-eval/evidence/musicnet-mirror-proof.json

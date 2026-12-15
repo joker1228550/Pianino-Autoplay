@@ -160,7 +160,12 @@ def stage_corpus(work, prepared, long=False):
         _, rate, duration = wav_geometry(target, long)
         require(rate == row["rate"] and duration == row["seconds"], "Staged WAV geometry changed")
         rows.append(row)
-    write_json(work / "evidence" / "corpus.json", rows)
+    # This byte hash is part of the cross-platform source proof. Python's
+    # default text-mode newline translation produces CRLF on Windows.
+    # Keep the historical Linux serialization exactly, on every OS.
+    with (work / "evidence" / "corpus.json").open("x", encoding="utf-8", newline="\n") as out:
+        json.dump(rows, out, indent=2, ensure_ascii=False, allow_nan=False)
+        out.write("\n")
 
 
 def prepare(work, models, manifest, long=False):

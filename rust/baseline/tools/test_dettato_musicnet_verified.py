@@ -1,5 +1,7 @@
 """Generated WAV/CSV and evaluator receipts, never evidence of real inference."""
 import copy
+import hashlib
+import json
 from pathlib import Path
 import shutil
 import tempfile
@@ -54,6 +56,19 @@ class MusicNetProofTests(unittest.TestCase):
         self.assertFalse(p['release_accepted'])
         self.assertEqual(verify_source(self.piece,self.wav_dir,self.corpus),
                          verify_source(self.piece,self.wav_dir,list(reversed(self.corpus))))
+
+    def test_staged_corpus_byte_identity_is_platform_independent(self):
+        path = self.work / 'evidence' / 'corpus.json'
+        data = path.read_bytes()
+        expected = (json.dumps(self.corpus, indent=2, ensure_ascii=False, allow_nan=False) + '\n').encode('utf-8')
+        self.assertEqual(data, expected)
+        self.assertNotIn(b'\r\n', data)
+        proof = evaluate_verified(self.piece, self.work)
+        self.assertEqual(proof['corpus_json_sha256'], hashlib.sha256(expected).hexdigest())
+        # The same JSON semantics are insufficient for a byte-bound proof.
+        crlf = expected.replace(b'\n', b'\r\n')
+        self.assertEqual(json.loads(crlf), self.corpus)
+        self.assertNotEqual(hashlib.sha256(crlf).hexdigest(), proof['corpus_json_sha256'])
 
     def test_verified_summary(self):
         results = []

@@ -15,6 +15,8 @@
 
 ## Сейчас
 
+**Windows source proof fix + dual CPU inventory.** Two real durable queue runs and specialized cross-target refusal PASS, full A/B blocked by different staged corpus JSON SHA (Windows CRLF likely). Fix producer UTF-8 LF, keep exact prior full proof/hash, add bounded mismatch fields and 3 tests; source preflight now before costly inference, actual dual executable inventory/tamper test in same Windows workflow. [Journal](rust/progress/M1-13-Dettato-cross-os-proof.md). Corrected planner Ubuntu/format PASS; Windows/new exact source gate pending. No automatic activation. T18 OPEN.
+
 **Rate plan original-weight and real regression readback.** 52c7ecd real Linux [49515067680](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49515067680) SUCCESS: smoke 37.789→21.144s, 2628 290.821→164.643s, both historical MIDI exact, unchanged memory, short trace exact; 1.787x/1.766x AVX2. Original repair suite PASS. New CPU planner Ubuntu Debug step PASS; corrected exact OS matrix 49516826448 and actual Windows portable/real AVX2 gates pending. [Details](rust/progress/M1-13-Dettato-cpu-route-plan.md). No runtime activation. T18 OPEN.
 
 **c77e9dd initial QA.** Combined Python and offline checks PASS; exact CPU plan formatter patch applied, target blob 33eb89c verified. New native/portable CLI tests pending. [Journal](rust/progress/M1-13-Dettato-cpu-route-plan.md).
