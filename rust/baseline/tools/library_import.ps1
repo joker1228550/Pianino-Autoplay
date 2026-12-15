@@ -52,6 +52,48 @@ function Test-PianinoCopyWindow([int]$ParentId, [int]$Round, [string]$Root) {
     }
 }
 
+function Test-PianinoOfflineSession($Info, [string]$Batch, [string]$CopyRoot) {
+    # Reopen in a new process. The old installation is unavailable and no
+    # revision, plan hash or working profile is supplied by the harness.
+    [void]$Info.Environment.Remove('PIANINO_OLD_APP')
+    [void]$Info.Environment.Remove('PIANINO_STAGING')
+    $Info.Environment['PIANINO_SAVED_COPY'] = $Batch
+    $child = [Diagnostics.Process]::Start($Info)
+    try {
+        $window = Get-PianinoWindow
+        Wait-PianinoState Ready 'Offline return'
+        Set-PianinoClientSize 880 520
+        $window.SimulateFocus($true)
+        $window.ClickSync(620,400)
+        Wait-PianinoText 'Open saved copies' 317 1
+        $window.ClickSync(395,460)
+        Wait-PianinoText 'Preview detached copy' 321 1
+        Wait-PianinoText 'No running child before confirmation' 318 0
+        if (@(Get-CimInstance Win32_Process -Filter "ParentProcessId = $($child.Id)" |
+            Where-Object { $_.ExecutablePath -eq $Exe }).Count) { throw 'Unexpected automatic start' }
+        $lock = [IO.File]::Open((Join-Path $CopyRoot 'session.lock'),'Open','ReadWrite','None')
+        try {
+            $window.Tap(13)
+            Wait-PianinoText 'Refuse lock acquired after preview' 320 1
+        } finally { $lock.Dispose() }
+        $window.ClickSync(395,460)
+        Wait-PianinoText 'Recheck after release' 321 1
+        $window.Tap(13)
+        Wait-PianinoText 'Launch without old installation' 318 1
+        Test-PianinoCopyWindow $child.Id 1 $CopyRoot
+        Wait-PianinoText 'Detached session closed' 318 0
+        Wait-PianinoText 'No startup failure' 320 0
+        $window.SimulateFocus($true)
+        $window.Tap(27)
+        Wait-PianinoText 'Back to original home' 317 0
+        Close-PianinoRun Ready
+        Write-Host 'OFFLINE_WINDOW_PASS restart, no old App, lock between checks, favorite and keys'
+    } finally {
+        if (!$child.HasExited) { $child.Kill($true); $child.WaitForExit() }
+        $child.Dispose()
+    }
+}
+
 function Test-PianinoImportPanel {
     $sourceRoot = Join-Path $profileRoot 'App'
     $old = Join-Path $sourceRoot 'UserData'
@@ -173,6 +215,13 @@ function Test-PianinoImportPanel {
         }
         Write-Host "T34_TRANSFER_PASS 50 p95=$($sorted[47]) p99=$($sorted[49]) handles=$($before.handles)->$($after.handles) GDI=$($before.gdi)->$($after.gdi) USER=$($before.user)->$($after.user) private=$($before.private_bytes)->$($after.private_bytes)"
         Close-PianinoRun Ready
+        $detached = Join-Path $profileRoot 'Detached-legacy'
+        [IO.Directory]::Move($sourceRoot, $detached)
+        try {
+            Test-PianinoOfflineSession $info $manifest[0].Directory.Parent.FullName $copyRoot
+        } finally {
+            [IO.Directory]::Move($detached, $sourceRoot)
+        }
         if (@(Get-ChildItem -LiteralPath $out -Filter 'attempt-*' -Recurse -Directory).Count -ne 1 -or
             (Get-FileHash -LiteralPath $manifest[0].FullName).Hash -ne $sealed -or
             (Get-FileHash -LiteralPath $song).Hash.ToLowerInvariant() -ne $songHash -or

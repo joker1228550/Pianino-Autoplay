@@ -274,12 +274,12 @@ def run(exe, work, reference=None):
                 shutil.copytree(folder, moved / folder.name)
         saved = snapshot(moved)
         for i, item in enumerate(cases[:2]):
-            plan = item["plan_sha256"]
+            plan_id = item["plan_sha256"]
             receipt = item["revision_sha256"]
-            result = command([exe, "--inspect-session", moved / ("pianino-" + plan)], 0)
-            require(fingerprint(result) == plan and receipt in result, "Sibling selected")
-            command([exe, "--resume-session", moved, plan, receipt], 0)
-            command([exe, "--resume-session", moved, plan, cases[1-i]["revision_sha256"]], 3)
+            result = command([exe, "--inspect-session", moved / ("pianino-" + plan_id)], 0)
+            require(fingerprint(result) == plan_id and receipt in result, "Sibling selected")
+            command([exe, "--resume-session", moved, plan_id, receipt], 0)
+            command([exe, "--resume-session", moved, plan_id, cases[1-i]["revision_sha256"]], 3)
         require(snapshot(moved) == saved, "Inspection edited relocated profiles")
         print("M1_OFFLINE_COPY_PASS 8 detached profiles, two moved revisions, cross-pair refusal")
     require(before == snapshot(seed) and digest(legacy.read_bytes()) == archive_hash,
