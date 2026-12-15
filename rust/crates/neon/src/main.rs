@@ -70,6 +70,8 @@ mod text_commands;
 mod thumbnails;
 #[cfg(windows)]
 mod training;
+#[cfg(any(windows, test))]
+mod trial_receipt;
 #[cfg(windows)]
 mod win;
 

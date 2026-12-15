@@ -121,6 +121,7 @@ unsafe extern "system" {
         instance: Handle,
         param: usize,
     ) -> Handle;
+    fn IsWindowVisible(hwnd: Handle) -> i32;
     fn ShowWindow(hwnd: Handle, cmd: i32) -> i32;
     fn GetMessageW(msg: *mut Msg, hwnd: Handle, min: u32, max: u32) -> i32;
     fn TranslateMessage(msg: *const Msg) -> i32;
@@ -187,6 +188,7 @@ pub struct App {
     pub keys: sc::Bindings,
     pub preferences: Option<sc::Editor>,
     pub binding_error: Option<String>,
+    trial: Option<crate::trial_receipt::Challenge>,
     pub history: versions::History,
     pub music: Option<music::Panel>,
     music_link: Option<(crate::library::Id, [u8; 32])>,
@@ -408,6 +410,9 @@ fn open() -> Result<App, String> {
         title,
         keys,
         preferences: None,
+        trial: std::env::var("PIANINO_TRIAL")
+            .ok()
+            .and_then(|input| crate::trial_receipt::Challenge::parse(&input)),
         binding_error,
         history: versions::History::new(ci),
         music: None,

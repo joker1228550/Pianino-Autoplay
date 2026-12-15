@@ -208,7 +208,9 @@ fn initialize(parent: &Path, source: &Path, revision: &str, target: &Path) -> Re
         guard.check()?;
         super::publication::sync_dir(&pending)?;
     }
+    super::publication::boundary("session", "before-rename")?;
     super::publication::move_new(&pending, target)?;
+    super::publication::boundary("session", "after-rename")?;
     super::publication::sync_dir(parent)?;
     Ok(())
 }
@@ -250,6 +252,11 @@ pub(super) fn session(parent: &Path, plan: &str, revision: &str) -> Result<()> {
     {
         return Err(BAD.into());
     }
+    let music = profile.join("Music");
+    if !matches!(state(&music.join("music.pnlib")), State::File(_)) {
+        return Err(BAD.into());
+    }
+    crate::library::Library::open(music)?.verify_current()?;
     guard.check()?;
     sealed.check()?;
     root.check()?;

@@ -2,12 +2,40 @@
 //! No transport, note editor, HUD or export command can reach the empty book.
 use super::*;
 
+// Only a successful command on the loaded profile may acknowledge a
+// trial. A timer, focus change or a newly created HWND cannot do it.
+fn acknowledge(hwnd: Handle, app: &mut App) {
+    use std::io::Write;
+    if app.trial.is_none() || app.binding_error.is_some() || app.state != Phase::Ready {
+        return;
+    }
+    let (Some(panel), Some(path)) = (&app.music, sc::location()) else {
+        return;
+    };
+    // SAFETY: the current thread owns this top-level window.
+    if unsafe { IsWindowVisible(hwnd) } == 0
+        || panel.lib.directory() != path.with_file_name("Music")
+        || !sc::load(&path).is_ok_and(|current| current.0 == app.keys.0)
+        || panel.lib.verify_current().is_err()
+    {
+        return;
+    }
+    if let Some(challenge) = app.trial.take() {
+        let frame = challenge.reply(std::process::id());
+        let mut pipe = std::io::stdout().lock();
+        let _ = pipe.write_all(&frame).and_then(|_| pipe.flush());
+    }
+}
+
 fn activate(hwnd: Handle, app: &mut App, action: usize) {
     app.hud_error = None;
     match action {
         0 => document::request(hwnd, app, None),
         1 => document::create(hwnd, app),
-        2 => music::open(hwnd, app),
+        2 => {
+            music::open(hwnd, app);
+            acknowledge(hwnd, app);
+        }
         3 => versions::open(hwnd, app),
         4 => shortcuts::editor(hwnd, app),
         5 => recognition::open(app),

@@ -11,6 +11,10 @@ function Test-PianinoCopyWindow([int]$ParentId, [int]$Round, [string]$Root) {
     if ($owned.Count -ne 1) { throw 'Missing or duplicate Studio child' }
     $child = [Diagnostics.Process]::GetProcessById($owned[0].ProcessId)
     try {
+        # GetProcessById does not retain a handle until requested. Keep it
+        # open across WM_CLOSE so ExitCode still belongs to this process.
+        $handle = $child.SafeHandle
+        if ($handle.IsInvalid -or $child.MainModule.FileName -ne $Exe) { throw 'Wrong child handle' }
         $window = Get-PianinoWindow
         Wait-PianinoState Ready "Separate session $Round"
         Set-PianinoClientSize 880 520
@@ -37,8 +41,11 @@ function Test-PianinoCopyWindow([int]$ParentId, [int]$Round, [string]$Root) {
             $window.ClickSync(205,472)
             Wait-PianinoText 'Edit only the working copy' 195 1
         }
+        $window.Tap(27)
+        Wait-PianinoText 'Return from copied library' 190 0
         $window.Close()
-        if (-not $child.WaitForExit(5000) -or $child.ExitCode -ne 0) { throw 'Copy failed to close' }
+        if (-not $child.WaitForExit(5000)) { throw 'Timeout closing copy' }
+        if ($child.ExitCode -ne 0) { throw "Copy exit code $($child.ExitCode)" }
     } finally {
         if (!$child.HasExited) { $child.Kill($true); $child.WaitForExit() }
         $child.Dispose()

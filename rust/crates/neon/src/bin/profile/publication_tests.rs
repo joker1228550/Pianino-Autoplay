@@ -130,6 +130,11 @@ impl Fixture {
                 stage_once::run(&roots, &active, false, plan, output, &hash)?;
                 Ok(())
             }
+            "session" => first_start::session(
+                output,
+                &self.stored("session.plan"),
+                &self.stored("session.revision"),
+            ),
             "native" => super::native::materialize(
                 &self.0.join("Candidate"),
                 &self.marker("Candidate", "candidate.manifest"),
@@ -408,6 +413,60 @@ fn stage_once_survives_process_exit_and_reuses_only_a_verified_revision() {
         assert_eq!(fs::read_dir(&job).unwrap().count(), expected);
     }
     assert_eq!(snapshot(&f.0.join("App")), before);
+    assert!(!f.0.join("Active").exists());
+}
+
+#[test]
+fn interrupted_session_never_selects_an_incomplete_working_copy() {
+    let f = Fixture::new();
+    let original = snapshot(&f.0.join("App"));
+    let mut faults = Vec::new();
+    for marker in ["native.manifest", "first-start.manifest"] {
+        for phase in [
+            "root-created",
+            "payload-verified",
+            "partial-receipt",
+            "prepared",
+            "renamed",
+            "published",
+        ] {
+            faults.push(format!("{marker}:{phase}"));
+        }
+    }
+    faults.extend(["session:before-rename".into(), "session:after-rename".into()]);
+    for (i, fault) in faults.iter().enumerate() {
+        let output = f.0.join(format!("copy-{i}"));
+        fs::create_dir(&output).unwrap();
+        f.run("once", &output).unwrap();
+        let batch = fs::read_dir(&output).unwrap().next().unwrap().unwrap().path();
+        let name = batch.file_name().unwrap().to_str().unwrap();
+        let plan = name.strip_prefix("pianino-").unwrap();
+        let marker = batch.join("attempt-00/candidate.manifest");
+        let revision = hex(&sha256(&fs::read(marker).unwrap()));
+        let target = output.join(format!("Studio-{}", &revision[..16]));
+        fs::write(f.0.join("session.plan"), plan).unwrap();
+        fs::write(f.0.join("session.revision"), &revision).unwrap();
+        let before = snapshot(&batch);
+        let stop = Some(("PN_PUBLICATION_TEST_STOP", fault.as_str()));
+        let child = f.child("session", &output, stop);
+        assert_eq!(child.status.code(), Some(86), "{fault}: {child:?}");
+        assert_eq!(target.exists(), fault == "session:after-rename");
+        let saved = snapshot(&output);
+        f.run("session", &output).unwrap();
+        let index = target.join("Working/PianinoStudio/NeonPreview/Music/music.pnlib");
+        assert!(index.is_file());
+        let ready = snapshot(&output);
+        assert!(saved.iter().all(|(p, v)| ready.get(p) == Some(v)));
+        f.run("session", &output).unwrap();
+        assert_eq!(snapshot(&output), ready);
+        assert_eq!(snapshot(&batch), before);
+        let lease = switch_lab::acquire_lock(&target.join("session.lock"), b"").unwrap();
+        assert!(f.run("session", &output).is_err());
+        drop(lease);
+        fs::remove_file(index).unwrap();
+        assert!(f.run("session", &output).is_err());
+    }
+    assert_eq!(snapshot(&f.0.join("App")), original);
     assert!(!f.0.join("Active").exists());
 }
 

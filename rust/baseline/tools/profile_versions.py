@@ -211,7 +211,8 @@ def run_case(exe, work, case, release, variant, keys):
     resumed = snapshot(batch)
     command(launch, 0)
     require(snapshot(batch) == resumed, "Reopen overwrote a working edit")
-    for item in (marker, working / "initial-native.manifest", review, session / "session.lock"):
+    for item in (marker, working / "initial-native.manifest", review, session / "session.lock",
+                 working / "PianinoStudio/NeonPreview/Music/music.pnlib"):
         saved = item.read_bytes()
         item.write_bytes(saved + b"!")
         damaged = snapshot(batch)
