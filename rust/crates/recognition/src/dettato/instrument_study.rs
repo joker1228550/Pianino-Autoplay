@@ -28,7 +28,7 @@ pub(super) struct ContextObservation {
     pub tracks: Vec<TrackObservation>,
 }
 
-pub const REPLAY_MIN_NOTES: [usize; 4] = [1, 8, 16, 24];
+pub const REPLAY_MIN_NOTES: [usize; 5] = [1, 8, 16, 24, 30];
 
 pub struct ReplayResult {
     pub min_notes: usize,

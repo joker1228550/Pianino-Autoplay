@@ -201,11 +201,49 @@ fn tile4_half<const HIGH: bool>(
     [a, b, c, d]
 }
 
+// Experimental, test-only four-row kernel. Explicit independent accumulators
+// let the compiler schedule the same input-order operations without the
+// nested row loop. No FMA, unsafe code or new persistent weight layout.
+#[cfg(test)]
+#[inline]
+fn tile4_explicit(
+    input: &[f32],
+    cin: usize,
+    weights: &[f32],
+    bias: [f32; WIDTH],
+) -> [[f32; WIDTH]; 4] {
+    let mut a = bias;
+    let mut b = bias;
+    let mut c = bias;
+    let mut d = bias;
+    let (weights, _) = weights.as_chunks::<WIDTH>();
+    let (first, last) = input.split_at(2 * cin);
+    let (x0, x1) = first.split_at(cin);
+    let (x2, x3) = last.split_at(cin);
+    for ((((&x0, &x1), &x2), &x3), w) in x0.iter().zip(x1).zip(x2).zip(x3).zip(weights) {
+        for (v, &w) in a.iter_mut().zip(w) {
+            *v += w * x0;
+        }
+        for (v, &w) in b.iter_mut().zip(w) {
+            *v += w * x1;
+        }
+        for (v, &w) in c.iter_mut().zip(w) {
+            *v += w * x2;
+        }
+        for (v, &w) in d.iter_mut().zip(w) {
+            *v += w * x3;
+        }
+    }
+    [a, b, c, d]
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum DenseKernel {
     Wide,
     Split,
     Pair,
+    #[cfg(test)]
+    ExplicitFour,
 }
 
 impl DenseKernel {
@@ -214,6 +252,8 @@ impl DenseKernel {
             Self::Wide => "wide",
             Self::Split => "split",
             Self::Pair => "pair",
+            #[cfg(test)]
+            Self::ExplicitFour => "explicit-four",
         }
     }
 }
@@ -429,6 +469,13 @@ fn dense_rows_with(
                     }
                     DenseKernel::Wide => {
                         let sums = tile4::<WIDTH>(x, cin, w, block_bias.try_into().unwrap());
+                        for (row, sum) in y.chunks_exact_mut(cout).zip(sums) {
+                            row[first..end].copy_from_slice(&sum);
+                        }
+                    }
+                    #[cfg(test)]
+                    DenseKernel::ExplicitFour => {
+                        let sums = tile4_explicit(x, cin, w, block_bias.try_into().unwrap());
                         for (row, sum) in y.chunks_exact_mut(cout).zip(sums) {
                             row[first..end].copy_from_slice(&sum);
                         }
@@ -689,6 +736,7 @@ mod tests {
                         Wide => wide.push(elapsed),
                         Split => split.push(elapsed),
                         Pair => pair.push(elapsed),
+                        DenseKernel::ExplicitFour => unreachable!("not in the legacy matrix"),
                     }
                 }
             }
@@ -700,6 +748,81 @@ mod tests {
                 (wide[2] + wide[3]) / 2,
                 (split[2] + split[3]) / 2,
                 (pair[2] + pair[3]) / 2
+            );
+        }
+    }
+
+    #[test]
+    fn explicit_four_matches_wide_and_scalar_including_tail_and_signed_zero() {
+        let stop = AtomicBool::new(false);
+        for (cin, cout, rows) in [(1, 16, 4), (7, 19, 7), (31, 33, 13), (368, 736, 5), (736, 368, 4)] {
+            let raw: Vec<_> = (0..cin * cout)
+                .map(|i| if i % 13 == 0 { -0. } else { (i % 31) as f32 / 17. - 0.8 })
+                .collect();
+            let input: Vec<_> = (0..cin * rows)
+                .map(|i| if i % 11 == 0 { -0. } else { (i % 37) as f32 / 19. - 0.4 })
+                .collect();
+            let weights = pack(raw.clone(), cout, cin, 1, 1, &stop).unwrap();
+            let bias = vec![-0.; cout];
+            let mut a = vec![0.; rows * cout];
+            let mut b = vec![0.; rows * cout];
+            dense_rows_with(&input, cin, &weights, &bias, &mut a, DenseKernel::Wide, &stop).unwrap();
+            dense_rows_with(&input, cin, &weights, &bias, &mut b, DenseKernel::ExplicitFour, &stop).unwrap();
+            assert!(a.iter().zip(&b).all(|(x, y)| x.to_bits() == y.to_bits()));
+            for (row, dst) in input.chunks_exact(cin).zip(b.chunks_exact(cout)) {
+                for (w, &value) in raw.chunks_exact(cin).zip(dst) {
+                    let expected = w.iter().zip(row).fold(-0.0_f32, |acc, (&w, &x)| acc + w * x);
+                    assert_eq!(value.to_bits(), expected.to_bits());
+                }
+            }
+        }
+        let input = vec![0.; 3 * 4];
+        let weights = vec![-0.; 3 * 16];
+        let bias = vec![-0.; 16];
+        let mut out = vec![0.; 4 * 16];
+        dense_rows_with(&input, 3, &weights, &bias, &mut out, DenseKernel::ExplicitFour, &stop).unwrap();
+        assert!(out.iter().all(|v| v.to_bits() == (-0.0_f32).to_bits()));
+        assert!(dense_rows_with(&[2.; 12], 3, &[f32::MAX; 48], &bias, &mut out, DenseKernel::ExplicitFour, &stop).is_err());
+        stop.store(true, Ordering::Release);
+        assert_eq!(dense_rows_with(&input, 3, &weights, &bias, &mut out, DenseKernel::ExplicitFour, &stop).unwrap_err(), crate::CANCELLED);
+    }
+
+    #[test]
+    #[ignore = "explicit lane projection component benchmark"]
+    fn measured_explicit_four_projection() {
+        let stop = AtomicBool::new(false);
+        for (cin, cout) in [(368, 736), (736, 368), (368, 1104), (192, 576)] {
+            let rows = 64;
+            let raw = (0..cin * cout).map(|i| (i % 97) as f32 / 97. - 0.5).collect();
+            let input: Vec<_> = (0..cin * rows).map(|i| (i % 101) as f32 / 101. - 0.5).collect();
+            let weights = pack(raw, cout, cin, 1, 1, &stop).unwrap();
+            let bias = vec![0.1; cout];
+            let mut baseline = vec![0.; rows * cout];
+            let mut candidate = vec![0.; rows * cout];
+            let run = |kernel, dst: &mut [f32]| {
+                dense_rows_with(black_box(&input), cin, black_box(&weights), &bias, dst, kernel, &stop).unwrap();
+                black_box(dst);
+            };
+            run(DenseKernel::Wide, &mut baseline);
+            run(DenseKernel::ExplicitFour, &mut candidate);
+            assert!(baseline.iter().zip(&candidate).all(|(a,b)| a.to_bits()==b.to_bits()));
+            let mut times = [[0u128; 5]; 2];
+            for trial in 0..5 {
+                for index in if trial % 2 == 0 { [0, 1] } else { [1, 0] } {
+                    let kernel = if index == 0 { DenseKernel::Wide } else { DenseKernel::ExplicitFour };
+                    let start = Instant::now();
+                    for _ in 0..8 {
+                        run(kernel, &mut candidate);
+                    }
+                    times[index][trial] = start.elapsed().as_nanos();
+                }
+            }
+            for v in &mut times {
+                v.sort_unstable();
+            }
+            println!(
+                "M1_LANE_EXPLICIT_FOUR cin={cin} cout={cout} rows={rows} repeats=8 wide_ns={} explicit_ns={} exact=true",
+                times[0][2], times[1][2]
             );
         }
     }

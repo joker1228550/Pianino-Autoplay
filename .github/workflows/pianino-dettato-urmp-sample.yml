@@ -6,6 +6,8 @@ on:
     paths:
       - ".github/workflows/pianino-dettato-urmp-sample.yml"
       - "rust/baseline/tools/dettato_urmp_sample.py"
+      - "rust/baseline/tools/dettato_urmp_diverse.py"
+      - "rust/baseline/tools/test_dettato_urmp_diverse.py"
       - "rust/baseline/tools/dettato_partition_report.py"
       - "rust/baseline/tools/test_dettato_partition_report.py"
   workflow_dispatch:
@@ -21,11 +23,16 @@ permissions:
 
 jobs:
   real-urmp-sample:
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: ${{ inputs.mode == 'scope' && fromJSON('["jupiter"]') || fromJSON('["jupiter","diverse"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
       PYTHONUTF8: '1'
       URMP_DIAGNOSTIC_MODE: ${{ inputs.mode || 'replay' }}
+      URMP_SAMPLE: ${{ matrix.sample }}
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -34,9 +41,14 @@ jobs:
           sparse-checkout: rust
       - name: Verify bounded sample archive staging
         working-directory: rust/baseline/tools
-        run: python -B -m unittest -v test_dettato_urmp_sample test_dettato_partition_report
-      - name: Acquire the explicitly pinned three-file URMP mirror
-        run: python -B rust/baseline/tools/dettato_urmp_sample.py stage --mirror --work "$RUNNER_TEMP/urmp-eval"
+        run: python -B -m unittest -v test_dettato_urmp_sample test_dettato_partition_report test_dettato_urmp_diverse
+      - name: Acquire pinned Jupiter or metadata-selected diverse URMP recording
+        run: |
+          if [ "$URMP_SAMPLE" = diverse ]; then
+            python -B rust/baseline/tools/dettato_urmp_diverse.py --work "$RUNNER_TEMP/urmp-eval"
+          else
+            python -B rust/baseline/tools/dettato_urmp_sample.py stage --mirror --work "$RUNNER_TEMP/urmp-eval"
+          fi
       - name: Acquire exact eight original assets and build native release
         run: |
           python -B rust/baseline/tools/dettato_urmp_sample.py models --work "$RUNNER_TEMP/urmp-eval"
@@ -79,7 +91,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: dettato-urmp-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          name: dettato-urmp-proof-${{ matrix.sample }}-${{ github.run_id }}-${{ github.run_attempt }}
           retention-days: 7
           if-no-files-found: error
           path: |

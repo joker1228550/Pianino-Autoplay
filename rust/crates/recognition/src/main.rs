@@ -286,8 +286,9 @@ fn dettato_task_inner(
             let midi = variant.song.midi()?.map(|m| m.transcription);
             let hex = diagnostic_midi_hex(midi.as_deref(), stop)?;
             eprintln!(
-                r#"{{"partition_replay":"shared-predictions-v1","min_notes":{},"notes":{},"midi_hex":"{hex}"}}"#,
+                r#"{{"partition_replay":"shared-predictions-v2","min_notes":{},"policy":"{}","notes":{},"midi_hex":"{hex}"}}"#,
                 variant.min_notes,
+                if variant.min_notes == 30 { "distinct-evidence-v1" } else { "fixed-minimum" },
                 variant.song.notes.len()
             );
         }

@@ -15,6 +15,8 @@
 
 ## Сейчас
 
+**Selective refinement + diverse real source + projection kernel candidate.** Completed real scope/replay: baseline full GM .597222, min1/8/16 .986111 and source .892734 vs .588235, exact shared/independent min1 MIDI; same-scope upstream reproduces collapse; strict candidate gate still rejects. pw1+pw2 83.28% worker elapsed. Add replay-only guarded min30 (distinct strong >=8-note seeds), metadata-selected non-string URMP control, test-only exact four-row kernel. [Details](rust/progress/M1-13-Dettato-distinct-refinement.md). Prior 8c1808ba OS/Windows/queue/repair PASS. New exact QA pending, T18 OPEN, no promotion.
+
 **51d2ad6 immediate QA.** Offline evaluator/corpus/queue and combined Python on both OS PASS. Exact four-file CI formatter patch applied with target blob hash verification; native QA/real replay pending. [Details](rust/progress/M1-13-Dettato-shared-replay.md).
 
 **Dettato · shared prediction replay + lane breakdown.** New diagnostic min_notes=1/8/16/24 from the same per-context model predictions, baseline 30 unchanged, ordinary stitcher and shared drums; bounded separate MIDI and strict quality receipts. Opt-in fused lane mix/norm, pw1, GELU, pw2 and residual worker timing. [Details](rust/progress/M1-13-Dettato-shared-replay.md). Exact ac4d4295 full Linux/Windows matrix SUCCESS; existing independent real scope run pending. New exact QA and replay equivalence pending. No classifier promotion or measured full-inference speedup. T18 OPEN.

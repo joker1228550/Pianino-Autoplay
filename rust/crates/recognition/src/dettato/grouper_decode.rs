@@ -30,6 +30,7 @@ pub struct Config {
     tau2: f64,
     lam: f64,
     min_notes: usize,
+    protect_distinct: bool,
     refine: usize,
     alpha: f64,
     expected_credit: bool,
@@ -45,6 +46,7 @@ impl Default for Config {
             tau2: 0.4,
             lam: 0.5,
             min_notes: 30,
+            protect_distinct: false,
             refine: 2,
             alpha: 0.5,
             expected_credit: true,
@@ -347,6 +349,58 @@ fn best_of(ids: &[usize], mut score: impl FnMut(usize) -> f64) -> usize {
     best
 }
 
+// Diagnostic only: a small group may seed refinement if its learned
+// note posterior is strong and different from every already kept seed.
+// These uncalibrated scores are not proof of an instrument's identity.
+fn refinement_seeds(centres: &Centres, cfg: Config, fallback: bool) -> Vec<usize> {
+    let mut seeds: Vec<_> = centres
+        .sizes
+        .iter()
+        .enumerate()
+        .filter_map(|(i, &s)| (s >= cfg.min_notes).then_some(i))
+        .collect();
+    if seeds.is_empty() && (fallback || cfg.protect_distinct) {
+        let all: Vec<_> = (0..centres.sizes.len()).collect();
+        seeds.push(best_of(&all, |i| centres.sizes[i] as f64));
+    }
+    if !cfg.protect_distinct {
+        return seeds;
+    }
+    let top = |i: usize| {
+        let p = centres.p(i);
+        let mut first = 0;
+        for j in 1..COUNT {
+            if p[j] > p[first] {
+                first = j;
+            }
+        }
+        let second = p
+            .iter()
+            .enumerate()
+            .filter(|(j, _)| *j != first)
+            .map(|(_, &v)| v)
+            .fold(0., f64::max);
+        (first, p[first], p[first] - second)
+    };
+    let mut used = [false; COUNT];
+    for &i in &seeds {
+        used[top(i).0] = true;
+    }
+    let mut candidates: Vec<_> = (0..centres.sizes.len())
+        .filter(|&i| centres.sizes[i] >= 8 && centres.sizes[i] < cfg.min_notes)
+        .collect();
+    candidates.sort_by(|&a, &b| centres.sizes[b].cmp(&centres.sizes[a]).then(a.cmp(&b)));
+    for i in candidates {
+        let (label, mass, margin) = top(i);
+        if !used[label] && mass >= 0.8 && margin >= 0.4 {
+            seeds.push(i);
+            used[label] = true;
+        }
+    }
+    seeds.sort_unstable();
+    seeds
+}
+
 fn refine(
     pred: &SongPredictions,
     labels: &mut [usize],
@@ -358,12 +412,7 @@ fn refine(
     for _ in 0..cfg.refine {
         check(stop)?;
         let mut centres = Centres::new(pred, labels, false, false, stop)?;
-        let big: Vec<_> = centres
-            .sizes
-            .iter()
-            .enumerate()
-            .filter_map(|(i, &s)| (s >= cfg.min_notes).then_some(i))
-            .collect();
+        let big = refinement_seeds(&centres, cfg, false);
         if big.len() < 2 {
             break;
         }
@@ -382,16 +431,7 @@ fn refine(
         compact(labels);
     }
     let mut centres = Centres::new(pred, labels, false, false, stop)?;
-    let mut big: Vec<_> = centres
-        .sizes
-        .iter()
-        .enumerate()
-        .filter_map(|(i, &s)| (s >= cfg.min_notes).then_some(i))
-        .collect();
-    if big.is_empty() {
-        let all: Vec<_> = (0..centres.sizes.len()).collect();
-        big.push(best_of(&all, |i| centres.sizes[i] as f64));
-    }
+    let big = refinement_seeds(&centres, cfg, true);
     centres.normalize();
     let mut map: Vec<_> = (0..centres.sizes.len()).collect();
     for (i, target) in map.iter_mut().enumerate() {
@@ -668,7 +708,11 @@ pub(super) fn replay_partitions(
     let mut result = std::array::from_fn(|_| Vec::new());
     for (tracks, min_notes) in result.iter_mut().zip(instrument_study::REPLAY_MIN_NOTES) {
         check(stop)?;
-        let variant = Config { min_notes, ..cfg };
+        let variant = Config {
+            min_notes,
+            protect_distinct: min_notes == 30,
+            ..cfg
+        };
         *tracks = decode(model, rows, pred, variant, ratio, stop)?.tracks;
     }
     Ok(result)

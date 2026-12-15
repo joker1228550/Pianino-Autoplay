@@ -3190,7 +3190,7 @@ def lane_breakdown_summary(diagnostics):
                 production_speedup_verified=False)
 
 
-REPLAY_MIN_NOTES = (1, 8, 16, 24)
+REPLAY_MIN_NOTES = (1, 8, 16, 24, 30)
 
 
 def partition_replay_payloads(lines):
@@ -3202,8 +3202,9 @@ def partition_replay_payloads(lines):
         row = json.loads(line)
         if "partition_replay" not in row:
             continue
-        require(set(row)=={"partition_replay","min_notes","notes","midi_hex"}
-                and row["partition_replay"]=="shared-predictions-v1"
+        require(set(row)=={"partition_replay","min_notes","policy","notes","midi_hex"}
+                and row["partition_replay"]=="shared-predictions-v2"
+                and row["policy"]==("distinct-evidence-v1" if row["min_notes"]==30 else "fixed-minimum")
                 and type(row["min_notes"]) is int
                 and type(row["notes"]) is int and 0<=row["notes"]<=65536
                 and isinstance(row["midi_hex"],str) and len(row["midi_hex"])<=1024*1024
@@ -3232,7 +3233,8 @@ def compare_partition_replay(work, case, baseline, upstream, lines, partitions):
         require(len(notes)==count,"Replay MIDI count differs from receipt")
         quality = partition_probe_quality(baseline,notes,case["truth"],upstream,
                                           case.get("velocity_truth")!="not-annotated")
-        variants.append(dict(min_notes=minimum, notes=count,
+        variants.append(dict(min_notes=minimum, policy="distinct-evidence-v1" if minimum==30 else "fixed-minimum",
+                             notes=count,
                              midi_sha256=sha256(data).hexdigest() if data else None,
                              source_pitch=annotation_comparison(case,notes),
                              source_program=annotation_comparison(case,notes,True),
@@ -3240,9 +3242,9 @@ def compare_partition_replay(work, case, baseline, upstream, lines, partitions):
                              source_instrument_quality=source_instrument_quality(case,notes,upstream),
                              quality=quality, shared_neural_predictions=True,
                              production_default_changed=False))
-    return dict(schema="pianino-dettato-partition-replay-v1", complete=True,
+    return dict(schema="pianino-dettato-partition-replay-v2", complete=True,
                 variants=variants, native_neural_passes_per_context=1,
-                minimum_notes_only=True, independent_process_equivalence_verified=False,
+                minimum_notes_only=False, independent_process_equivalence_verified=False,
                 threshold_selected=False, promoted=False, release_accepted=False)
 
 
@@ -3608,7 +3610,8 @@ def self_test():
     else:
         raise AssertionError("Accepted incomplete lane breakdown")
     # Shared prediction output is never an implicit production MIDI.
-    replay = [dict(partition_replay="shared-predictions-v1",min_notes=n,notes=0,midi_hex="")
+    replay = [dict(partition_replay="shared-predictions-v2",min_notes=n,notes=0,midi_hex="",
+                   policy="distinct-evidence-v1" if n==30 else "fixed-minimum")
               for n in REPLAY_MIN_NOTES]
     lines = [json.dumps(r) for r in replay]
     assert partition_replay_payloads(lines)==[(n,0,b"") for n in REPLAY_MIN_NOTES]
@@ -3616,7 +3619,8 @@ def self_test():
                 [dict(replay[0],notes=1),*replay[1:]],
                 [dict(replay[0],midi_hex="ff"),*replay[1:]],
                 [dict(replay[0],notes=1,midi_hex="zz"),*replay[1:]],
-                [dict(replay[0],extra=True),*replay[1:]]):
+                [dict(replay[0],extra=True),*replay[1:]],
+                [*replay[:-1],dict(replay[-1],policy="fixed-minimum")]):
         try:
             partition_replay_payloads([json.dumps(r) for r in bad])
         except ValueError:

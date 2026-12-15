@@ -96,6 +96,7 @@ jobs:
           set -o pipefail
           cargo test --release --frozen -p pianino-recognition measured_repair_row_parallel -- --ignored --nocapture | tee -a "$RUNNER_TEMP/dettato-kernel-proof/kernel.txt"
           cargo test --release --frozen -p pianino-recognition measured_repair_context_index -- --ignored --nocapture | tee -a "$RUNNER_TEMP/dettato-kernel-proof/kernel.txt"
+          cargo test --release --frozen -p pianino-recognition measured_explicit_four_projection -- --ignored --nocapture | tee -a "$RUNNER_TEMP/dettato-kernel-proof/kernel.txt"
       - name: Acquire exact eight original pinned assets
         id: weights
         run: |

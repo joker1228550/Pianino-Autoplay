@@ -241,3 +241,60 @@ fn global_probe_isolates_merge_of_locally_distinct_tracks() {
     assert_eq!(split, [vec![0, 2], vec![1, 3]]);
     assert_eq!(groups(&rows, &pred, cfg, &stop).unwrap(), merged);
 }
+
+#[test]
+fn evidence_guard_protects_only_distinct_supported_refinement_seeds() {
+    let mut centres = Centres {
+        sizes: vec![23, 17, 9, 7, 11, 8],
+        emb: vec![0.; 12],
+        prob: vec![0.; 6 * COUNT],
+        e: 2,
+    };
+    for (i, (label, mass, runner)) in [
+        (0, 0.95, 1),
+        (30, 0.95, 0),
+        (30, 0.9, 0),
+        (31, 0.99, 0),
+        (32, 0.6, 0),
+        (33, 0.8, 0),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        centres.prob[i * COUNT + label] = mass;
+        centres.prob[i * COUNT + runner] = 1. - mass;
+    }
+    let ordinary = Config::default();
+    assert!(refinement_seeds(&centres, ordinary, false).is_empty());
+    assert_eq!(refinement_seeds(&centres, ordinary, true), [0]);
+    let guard = Config {
+        protect_distinct: true,
+        ..ordinary
+    };
+    assert_eq!(refinement_seeds(&centres, guard, false), [0, 1, 5]);
+    assert_eq!(refinement_seeds(&centres, guard, true), [0, 1, 5]);
+    centres.sizes[0] = 40;
+    assert_eq!(refinement_seeds(&centres, guard, false), [0, 1, 5]);
+    assert_eq!(refinement_seeds(&centres, ordinary, true), [0]);
+}
+
+#[test]
+fn evidence_guard_keeps_distinct_small_groups_without_changing_default() {
+    let stop = AtomicBool::new(false);
+    let rows: Vec<_> = (0..40)
+        .map(|i| row(i as f32 * 0.3, if i < 23 { 60 } else { 72 }))
+        .collect();
+    let pred = song(&rows, &stop);
+    let cfg = Config::default();
+    let (base, stages) = groups_with_stages(&rows, &pred, cfg, &stop).unwrap();
+    assert_eq!(stages, [2, 2, 1, 1]);
+    assert_eq!(base.len(), 1);
+    let guard = Config {
+        protect_distinct: true,
+        ..cfg
+    };
+    let (split, stages) = groups_with_stages(&rows, &pred, guard, &stop).unwrap();
+    assert_eq!(stages, [2, 2, 2, 2]);
+    assert_eq!(split, [(0..23).collect::<Vec<_>>(), (23..40).collect::<Vec<_>>()]);
+    assert_eq!(groups(&rows, &pred, cfg, &stop).unwrap(), base);
+}

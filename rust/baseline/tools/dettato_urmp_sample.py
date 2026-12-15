@@ -53,8 +53,9 @@ class MirrorRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def download_mirror_member(path, limit, expected):
-    url = MIRROR_BASE + "/" + MIRROR_PIECE + "/" + path.name
+def download_mirror_member(path, limit, expected, piece=MIRROR_PIECE):
+    require(MIX_RE.fullmatch("AuMix_"+piece+".wav") is not None, "Invalid mirror piece")
+    url = MIRROR_BASE + "/" + piece + "/" + urllib.parse.quote(path.name, safe="")
     opener = urllib.request.build_opener(MirrorRedirect)
     req = urllib.request.Request(url, headers={"User-Agent": "Pianino-Diagnostic/1"})
     with opener.open(req, timeout=45) as response, path.open("xb") as out:
