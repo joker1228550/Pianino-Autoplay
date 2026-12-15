@@ -273,7 +273,7 @@ pub(crate) fn observe(
     let enabled = CAPTURE.with(|store| store.borrow().is_some());
     if enabled {
         let row = Survey::collect(maps, thresholds, count, stop)?;
-        CAPTURE.with(|store| {
+        CAPTURE.with(|store| -> Result<(), String> {
             let mut active = store.borrow_mut();
             let rows = active.as_mut().ok_or(super::INVALID)?;
             if rows.len() >= 3 {
