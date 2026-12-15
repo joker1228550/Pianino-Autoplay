@@ -1,0 +1,75 @@
+name: Pianino Studio 3187 numerical evidence review
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-studio-3187-review.yml'
+      - '.github/scripts/studio_3187_review.py'
+      - 'rust/progress/Studio-3187-20261216.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            .github/scripts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49657321825
+          name: pairs-2628-1
+          path: receipts/pairs
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49657457939
+          name: input-report-1
+          path: receipts/review
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49659852446
+          name: pcen-ubuntu-24.04-1
+          path: receipts/linux/pcen
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49658375405
+          name: harmonics-ubuntu-24.04-1
+          path: receipts/linux/exchange
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49608183269
+          name: dettato-original-tick-risk-ubuntu-24.04-49608183269-1
+          path: receipts/linux/prior
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49659852446
+          name: pcen-windows-2022-1
+          path: receipts/windows/pcen
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49658375405
+          name: harmonics-windows-2022-1
+          path: receipts/windows/exchange
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49608183269
+          name: dettato-original-tick-risk-windows-2022-49608183269-1
+          path: receipts/windows/prior
+      - run: python -B .github/scripts/studio_3187_review.py receipts

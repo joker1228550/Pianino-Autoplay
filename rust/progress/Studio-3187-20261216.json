@@ -1,0 +1,631 @@
+{
+  "revision": "26774277a67abb7a69317cf66caad939f7a50d1d",
+  "portable_sha256": "2dac8ef709f05b61c349be4f68edd669e95005ace5b483dc42d406681289fe36",
+  "runs": {
+    "rust": 49657457565,
+    "windows": 49657457596,
+    "portable": 49659628699,
+    "inputs": 49656053490,
+    "inputs_review": 49657457939,
+    "pcm": 49657818212,
+    "exchange": 49658375405,
+    "pcen": 49659852446,
+    "pairs": 49657321825
+  },
+  "inputs": {
+    "source": "a5d986709c91dcd3e596714daf4e9453dc224b7d",
+    "run": 49656053490,
+    "case": "musicnet-2382-10206-1244126",
+    "full_T18_accepted": false,
+    "numerical_root_proven": false,
+    "release_accepted": false,
+    "origins": {
+      "linux": {
+        "sha256": "1bd9fb92b28790b3f9346033ae3591a56acd779f16e0ba6b8038d1bf0e8a5bd2",
+        "host": "05b1ecc38b94688b26df7add45d53a2a7d8f0456a9eac6b30757635a89e36a03",
+        "midi": "483af82f7048104a0543d01fc88d18a76c801a3c144ce24425dc7a13b96a70fa"
+      },
+      "windows": {
+        "sha256": "02baeac57844d52cc8c8abbdfae4378efa024cf0a0e7f24667bbe4d51ab1c369",
+        "host": "0ad751660b8449d5300d3d031141cc3804152b38410e8c578532c535fbab7fdc",
+        "midi": "d5e3ed0c64ea7f3f7fb8008a46e1204b6545c76356d2212ef3033599a4158300"
+      }
+    },
+    "comparison": {
+      "raw": {
+        "rows": 260,
+        "different": 3,
+        "first": [
+          11,
+          38,
+          205
+        ],
+        "focus": []
+      },
+      "geometry": {
+        "rows": 260,
+        "different": 0,
+        "first": [],
+        "focus": []
+      },
+      "metadata": {
+        "rows": 260,
+        "different": 260,
+        "first": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "focus": [
+          41,
+          54,
+          122
+        ]
+      },
+      "note": {
+        "rows": 260,
+        "different": 260,
+        "first": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "focus": [
+          41,
+          54,
+          122
+        ]
+      },
+      "lane": {
+        "rows": 260,
+        "different": 260,
+        "first": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "focus": [
+          41,
+          54,
+          122
+        ]
+      },
+      "lane_fixed": {
+        "rows": 260,
+        "different": 260,
+        "first": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "focus": [
+          41,
+          54,
+          122
+        ]
+      },
+      "demix": {
+        "rows": 260,
+        "different": 256,
+        "first": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          9,
+          10,
+          11,
+          12
+        ],
+        "focus": [
+          41,
+          54,
+          122
+        ]
+      },
+      "profile": {
+        "rows": 260,
+        "different": 260,
+        "first": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "focus": [
+          41,
+          54,
+          122
+        ]
+      },
+      "demix_projection": {
+        "rows": 260,
+        "different": 256,
+        "first": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          9,
+          10,
+          11,
+          12
+        ],
+        "focus": [
+          41,
+          54,
+          122
+        ]
+      },
+      "profile_projection": {
+        "rows": 260,
+        "different": 260,
+        "first": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "focus": [
+          41,
+          54,
+          122
+        ]
+      },
+      "normalized": {
+        "rows": 260,
+        "different": 260,
+        "first": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "focus": [
+          41,
+          54,
+          122
+        ]
+      },
+      "tap_projection": {
+        "rows": 260,
+        "different": 260,
+        "first": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "focus": [
+          41,
+          54,
+          122
+        ]
+      },
+      "combined": {
+        "rows": 260,
+        "different": 260,
+        "first": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "focus": [
+          41,
+          54,
+          122
+        ]
+      },
+      "pcm": {
+        "rows": 1,
+        "different": 1,
+        "first": [
+          0
+        ],
+        "focus": []
+      },
+      "hcqt": {
+        "rows": 1,
+        "different": 1,
+        "first": [
+          0
+        ],
+        "focus": []
+      },
+      "pcen": {
+        "rows": 1,
+        "different": 1,
+        "first": [
+          0
+        ],
+        "focus": []
+      },
+      "mean": {
+        "rows": 1,
+        "different": 1,
+        "first": [
+          0
+        ],
+        "focus": []
+      },
+      "scale": {
+        "rows": 1,
+        "different": 1,
+        "first": [
+          0
+        ],
+        "focus": []
+      },
+      "column": {
+        "rows": 12,
+        "different": 8,
+        "first": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "focus": []
+      }
+    },
+    "identical_window_pcm": false
+  },
+  "pcm": {
+    "linux": {
+      "job": 152947977007,
+      "reference": "5ff7c5ea309d7abb743cc56a61453cd57efc60c58622db0fb0c994db2e5370e1",
+      "source": [
+        "704720",
+        "3292f283f3f3d5c1cd11bce9f6c6b961b370812433c651bcc3b00f0a9799e9a3"
+      ],
+      "mono": [
+        "255681",
+        "f790aa658de119d4930569fbd94fd86f0f3a510e9bedc75762a183859c49a4f0"
+      ],
+      "native": [
+        "4629939582660983334",
+        "4601468652594968815",
+        "4607008784388480131",
+        "260707",
+        "b30faf0362d25eb7a4150c032cf416591d2481924e8b4265a2708144c629169a",
+        "5ff7c5ea309d7abb743cc56a61453cd57efc60c58622db0fb0c994db2e5370e1"
+      ],
+      "weights": [
+        "4629939582659851108",
+        "4601468652599873218",
+        "4607008784388521180",
+        "260707",
+        "6e57f9bec7274cb1a0aa4d2dfc5f081eb26aab4aeedc3c4f992ec620aa423338",
+        "cc44619237c7c088ea061007524021a88706f71fc644121ba182110669c52041"
+      ],
+      "portable": [
+        "4629939582659851108",
+        "4601468652599873216",
+        "4607008784388521181",
+        "260707",
+        "a59880bfe7dd863f899b8a683067b24fedae530e0d5b548c2aca06f78a28c196",
+        "cc44619237c7c088ea061007524021a88706f71fc644121ba182110669c52041"
+      ]
+    },
+    "windows": {
+      "job": 152947977789,
+      "reference": "cc44619237c7c088ea061007524021a88706f71fc644121ba182110669c52041",
+      "source": [
+        "704720",
+        "3292f283f3f3d5c1cd11bce9f6c6b961b370812433c651bcc3b00f0a9799e9a3"
+      ],
+      "mono": [
+        "255681",
+        "f790aa658de119d4930569fbd94fd86f0f3a510e9bedc75762a183859c49a4f0"
+      ],
+      "native": [
+        "4629939582659851108",
+        "4601468652599873218",
+        "4607008784388521180",
+        "260707",
+        "6e57f9bec7274cb1a0aa4d2dfc5f081eb26aab4aeedc3c4f992ec620aa423338",
+        "cc44619237c7c088ea061007524021a88706f71fc644121ba182110669c52041"
+      ],
+      "weights": [
+        "4629939582659851108",
+        "4601468652599873218",
+        "4607008784388521180",
+        "260707",
+        "6e57f9bec7274cb1a0aa4d2dfc5f081eb26aab4aeedc3c4f992ec620aa423338",
+        "cc44619237c7c088ea061007524021a88706f71fc644121ba182110669c52041"
+      ],
+      "portable": [
+        "4629939582659851108",
+        "4601468652599873216",
+        "4607008784388521181",
+        "260707",
+        "a59880bfe7dd863f899b8a683067b24fedae530e0d5b548c2aca06f78a28c196",
+        "cc44619237c7c088ea061007524021a88706f71fc644121ba182110669c52041"
+      ]
+    }
+  },
+  "exchange": {
+    "linux": {
+      "commit": "0602105974bca3bc60ff19a0e9092c3cfc7e5c85",
+      "source": "a14340b3a3c055780af1867ec7756f48b569791b1713190d97223b0679dfda08",
+      "host": "linux",
+      "opposite": "windows",
+      "executable": "86905e0b9553630bb3f5f6c7115ebef650d08d08ed1b515bf7098f56b67181f0",
+      "bits": [
+        1065353216,
+        1062836634,
+        1060697539,
+        1058879309,
+        1057333813,
+        1055075674
+      ],
+      "differences": {
+        "raw": 2,
+        "geometry": 0,
+        "metadata": 260,
+        "note": 259,
+        "lane": 260,
+        "lane_fixed": 260,
+        "demix": 239,
+        "profile": 174,
+        "demix_projection": 239,
+        "profile_projection": 173,
+        "normalized": 260,
+        "tap_projection": 260,
+        "combined": 260,
+        "pcm": 0,
+        "hcqt": 0,
+        "pcen": 1,
+        "mean": 1,
+        "scale": 1,
+        "column": 8
+      },
+      "own": "483af82f7048104a0543d01fc88d18a76c801a3c144ce24425dc7a13b96a70fa",
+      "observed": "483af82f7048104a0543d01fc88d18a76c801a3c144ce24425dc7a13b96a70fa",
+      "target": "d5e3ed0c64ea7f3f7fb8008a46e1204b6545c76356d2212ef3033599a4158300",
+      "trace_equal": false,
+      "steps": 761,
+      "routes_equal": false,
+      "scores_equal": false,
+      "all_fields_equal": false,
+      "tick_study_equal": false,
+      "forced_neighbour": false,
+      "full_T18_accepted": false,
+      "release_accepted": false
+    },
+    "windows": {
+      "commit": "0602105974bca3bc60ff19a0e9092c3cfc7e5c85",
+      "source": "a14340b3a3c055780af1867ec7756f48b569791b1713190d97223b0679dfda08",
+      "host": "windows",
+      "opposite": "linux",
+      "executable": "f5d2ef5e03069f79ff961f930ff467e2fb8ee8bade82e32d4957703f3cd60c26",
+      "bits": [
+        1065353216,
+        1062836634,
+        1060697539,
+        1058879308,
+        1057333812,
+        1055075673
+      ],
+      "differences": {
+        "raw": 1,
+        "geometry": 0,
+        "metadata": 260,
+        "note": 259,
+        "lane": 260,
+        "lane_fixed": 260,
+        "demix": 244,
+        "profile": 175,
+        "demix_projection": 243,
+        "profile_projection": 174,
+        "normalized": 260,
+        "tap_projection": 260,
+        "combined": 260,
+        "pcm": 0,
+        "hcqt": 0,
+        "pcen": 1,
+        "mean": 1,
+        "scale": 1,
+        "column": 8
+      },
+      "own": "d5e3ed0c64ea7f3f7fb8008a46e1204b6545c76356d2212ef3033599a4158300",
+      "observed": "483af82f7048104a0543d01fc88d18a76c801a3c144ce24425dc7a13b96a70fa",
+      "target": "483af82f7048104a0543d01fc88d18a76c801a3c144ce24425dc7a13b96a70fa",
+      "trace_equal": false,
+      "steps": 761,
+      "routes_equal": false,
+      "scores_equal": true,
+      "all_fields_equal": false,
+      "tick_study_equal": true,
+      "forced_neighbour": false,
+      "full_T18_accepted": false,
+      "release_accepted": false
+    }
+  },
+  "pairs2628": {
+    "case": "musicnet-2628-10718-1249246",
+    "source": "1c95c433cba47e4ead7719871c3875fc83c02e728efca665026eb4d2c9fdb45e",
+    "corpus": "64001825123e2c84c56325b23f75c57c0eae6614062948715d089720b61907e7",
+    "host": "10c0c979ea51c2a57c74a194dfed64e97046a745a5be87961e5a85e2ef444818",
+    "commit": "6721c6877eb92457e9eba56d22a59f28799ffb31",
+    "native": "092a3413e1f08ea1c32d01883f609f9aa655ca7c8059b3f6a32f03d2cf56c4ec",
+    "historical": "6d3916024685452d3170a48fe376f29f480c4fa488096efa64f684304a1d9322",
+    "pairs": {
+      "identity_sha256": "66f4175a860430274904c85c3a6f9bfbbda59204ee270c69584e42b15c129d0d",
+      "gm": 0,
+      "delta_ticks": 1,
+      "checks": {
+        "pitch": {
+          "pairs": 365,
+          "ordered_pairs_sha256": "2c779508fdbb395303198864e09c14d79a5517ec2c5bc247efa82fe4fbf78f7a",
+          "offset_hits": 236,
+          "offset_pass": false,
+          "changed_errors": 1,
+          "error_delta_ms": 0.10416666666657193,
+          "native_mae_ms": 50.42473907371171,
+          "historical_mae_ms": 50.42502446183957,
+          "difference_ms": 0.00028538812785683376
+        },
+        "program": {
+          "pairs": 363,
+          "ordered_pairs_sha256": "5aa376a68b95af58c6cb7cdaac2c699044c350b3c3870178ea89b111de115098",
+          "offset_hits": 235,
+          "offset_pass": false,
+          "changed_errors": 1,
+          "error_delta_ms": 0.10416666666657193,
+          "native_mae_ms": 50.458242755320704,
+          "historical_mae_ms": 50.45852971583494,
+          "difference_ms": 0.0002869605142379328
+        },
+        "within_gm": {
+          "pairs": 290,
+          "ordered_pairs_sha256": "c1a2f79dc0d4399bf2b6a2165cb61bcc56b1849233b6614a204e6eb4790814ca",
+          "offset_hits": 190,
+          "offset_pass": false,
+          "changed_errors": 1,
+          "error_delta_ms": 0.10416666666657193,
+          "native_mae_ms": 50.36376964578933,
+          "historical_mae_ms": 50.36412884119163,
+          "difference_ms": 0.00035919540229656377
+        }
+      }
+    },
+    "full_T18_accepted": false,
+    "thresholds_changed": false,
+    "release_accepted": false
+  },
+  "full_T18_accepted": false,
+  "release_accepted": false,
+  "thresholds_changed": false,
+  "pcen": {
+    "pcm": "cc44619237c7c088ea061007524021a88706f71fc644121ba182110669c52041",
+    "equal": {
+      "power": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "initial_log": [
+        1,
+        3,
+        5,
+        7,
+        9,
+        11,
+        13,
+        15
+      ],
+      "pcen": [
+        15
+      ],
+      "standardised": [
+        15
+      ]
+    },
+    "final": "b260b9ed3044338c9c79bb92e1faaa361d2ebf87c7855a27382e5c2abb2bfcba",
+    "full_T18_accepted": false,
+    "release_accepted": false
+  }
+}
