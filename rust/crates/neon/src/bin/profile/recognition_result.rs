@@ -57,10 +57,7 @@ pub(super) fn export(root: &Path, id: &str, n: u32, expected: &str, output: &Pat
     let job = queue.job(id)?;
     let attempt = job.current(n)?;
     let _transition = attempt.lock()?;
-    if attempt.status()? != Phase::Ready {
-        return Err(BAD.into());
-    }
-    let result = attempt.outcome()?.ok_or(BAD)?;
+    let result = attempt.ready()?;
     if revision_check::hash(expected)? != result.result {
         return Err("Выбранный результат изменился; повторите проверку.".into());
     }
@@ -80,7 +77,7 @@ pub(super) fn export(root: &Path, id: &str, n: u32, expected: &str, output: &Pat
     }
     queue.check()?;
     job.input()?;
-    if attempt.outcome()? != Some(result.clone()) {
+    if attempt.ready()? != result {
         return Err(BAD.into());
     }
     parent.check()?;

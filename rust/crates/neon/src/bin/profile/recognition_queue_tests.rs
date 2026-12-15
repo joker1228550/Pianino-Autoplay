@@ -560,3 +560,69 @@ fn dettato_checkpoint_worker() {
     })
     .unwrap();
 }
+
+#[test]
+fn incomplete_preparation_can_retry_but_missing_queue_marker_cannot_hide_a_result() {
+    let f = Fixture::new();
+    let marker = f.attempt(1).join("queued.manifest");
+    let pending = f.attempt(1).join("queued.manifest.pending");
+    fs::rename(marker, &pending).unwrap();
+    let original = fs::read(&pending).unwrap();
+    assert_eq!(f.phase(1), Phase::Incomplete);
+    retry(&f.queue, ID, 1).unwrap();
+    assert_eq!(fs::read(&pending).unwrap(), original);
+    assert_eq!(f.phase(2), Phase::Queued);
+    list(&f.queue).unwrap();
+
+    run_with(&f.queue, ID, 2, |_, _| recognized()).unwrap();
+    let midi = f.attempt(2).join("transcription.mid");
+    let bytes = fs::read(&midi).unwrap();
+    fs::remove_file(f.attempt(2).join("queued.manifest")).unwrap();
+    assert!(retry(&f.queue, ID, 2).is_err());
+    assert!(list(&f.queue).is_err());
+    assert!(check_result(&f.queue, ID, 2).is_err());
+    assert!(!f.attempt(3).exists());
+    assert_eq!(fs::read(&midi).unwrap(), bytes);
+}
+
+#[test]
+fn unfinished_cancellation_prevents_ready_and_preserves_pending_bytes() {
+    let f = Fixture::new();
+    let pending = f.attempt(1).join("cancel.manifest.pending");
+    let phase = run_with(&f.queue, ID, 1, |_, _| {
+        fs::write(&pending, b"partial").unwrap();
+        recognized()
+    })
+    .unwrap();
+    assert_eq!(phase, Phase::Cancelled);
+    assert!(!f.attempt(1).join("transcription.mid").exists());
+    retry(&f.queue, ID, 1).unwrap();
+    assert_eq!(fs::read(&pending).unwrap(), b"partial");
+
+    run_with(&f.queue, ID, 2, |_, _| recognized()).unwrap();
+    let late = f.attempt(2).join("cancel.manifest.pending");
+    fs::write(&late, b"contradiction").unwrap();
+    assert!(check_result(&f.queue, ID, 2).is_err());
+    assert!(retry(&f.queue, ID, 2).is_err());
+    assert_eq!(fs::read(&late).unwrap(), b"contradiction");
+}
+
+#[test]
+fn changed_input_during_inference_never_publishes_a_result() {
+    let f = Fixture::new();
+    let input = f.queue.join("jobs").join(ID).join("input.wav");
+    let result = run_with(&f.queue, ID, 1, |_, _| {
+        let mut changed = f.bytes.clone();
+        changed[44] ^= 1;
+        fs::write(&input, changed).unwrap();
+        recognized()
+    });
+    assert!(result.is_err());
+    assert!(!f.attempt(1).join("transcription.mid").exists());
+    assert_eq!(f.phase(1), Phase::Running);
+    recover(&f.queue, ID, 1).unwrap();
+    assert_eq!(f.phase(1), Phase::Interrupted);
+    assert!(retry(&f.queue, ID, 1).is_err());
+    assert!(!f.attempt(2).exists());
+    assert_eq!(fs::read(&f.wav).unwrap(), f.bytes);
+}

@@ -265,6 +265,7 @@ impl Progress {
     pub fn for_worker(engine: Engine, action: Action) -> Self {
         Self {
             engine,
+            checkpoint: engine == Engine::Dettato || action != Action::Run,
             allow_restore: action == Action::Resume,
             ..Self::default()
         }
@@ -318,14 +319,12 @@ impl Progress {
             && done > 0
             && done <= total
             && done == self.done + 1
-            && (self.total == 0 || self.total == total && self.checkpoint == checkpoint)
-            && (!restored
-                || (self.restored == self.done
-                    && (self.engine == Engine::BasicPitch || self.allow_restore)))
+            && self.checkpoint == checkpoint
+            && (self.total == 0 || self.total == total)
+            && (!restored || (self.allow_restore && self.restored == self.done))
         {
             self.done = done;
             self.total = total;
-            self.checkpoint = checkpoint;
             if restored {
                 self.restored += 1;
             }
@@ -486,7 +485,10 @@ pub fn parse(s: &str) -> Result<(Engine, Vec<Job>), &'static str> {
             phase,
         };
         if let Some((old, was_current)) = rows.get(id) {
-            if *was_current || old.attempt.and_then(|n| n.checked_add(1)) != attempt {
+            if *was_current
+                || !old.allows(Action::Retry, false)
+                || old.attempt.and_then(|n| n.checked_add(1)) != attempt
+            {
                 return Err(BAD);
             }
         } else if attempt.is_some_and(|n| n > 1) || rows.len() >= 128 {
@@ -615,7 +617,7 @@ mod tests {
         ] {
             assert!(Cache::parse(&bad, Engine::BasicPitch).is_err());
         }
-        let mut p = Progress::default();
+        let mut p = Progress::for_worker(Engine::BasicPitch, Action::Resume);
         p.observe("stage=checkpoint;done=1;total=3;source=restored");
         p.observe("stage=checkpoint;done=2;total=3;source=computed");
         assert_eq!((p.done, p.restored), (2, 1));
@@ -704,6 +706,44 @@ mod tests {
         assert!(unavailable.model_error);
         assert!(unavailable.label(false).contains("Модели Dettato"));
         assert!(!unavailable.refused);
+    }
+
+    #[test]
+    fn history_must_be_retryable_before_a_later_attempt() {
+        for status in [
+            "queued",
+            "running-or-interrupted",
+            "cancel-requested",
+            "ready",
+        ] {
+            let s = format!(
+                "{HEAD}job={ID};attempt=1;status={status};current=false\njob={ID};attempt=2;status=queued;current=true\nwrites=none\n"
+            );
+            assert!(parse(&s).is_err(), "{status}");
+        }
+    }
+
+    #[test]
+    fn basic_pitch_progress_cannot_claim_a_different_start_mode() {
+        let restored = "stage=checkpoint;done=1;total=3;source=restored";
+        let computed = "stage=checkpoint;done=1;total=3;source=computed";
+        let plain = "stage=inference;done=1;total=3";
+        for (mode, line) in [
+            (Action::Run, computed),
+            (Action::Run, restored),
+            (Action::RunCheckpoint, restored),
+            (Action::RunCheckpoint, plain),
+            (Action::Resume, plain),
+        ] {
+            let mut p = Progress::for_worker(Engine::BasicPitch, mode);
+            p.observe(line);
+            assert!(p.invalid);
+            assert_eq!((p.done, p.restored), (0, 0));
+        }
+        let mut fresh = Progress::for_worker(Engine::BasicPitch, Action::RunCheckpoint);
+        fresh.observe(computed);
+        assert_eq!((fresh.done, fresh.restored), (1, 0));
+        assert!(!fresh.invalid);
     }
 
     #[test]

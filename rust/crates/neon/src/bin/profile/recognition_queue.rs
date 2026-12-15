@@ -666,34 +666,55 @@ impl Attempt {
     }
 
     fn status(&self) -> Result<Phase> {
+        self.inspect().map(|(phase, _)| phase)
+    }
+
+    fn ready(&self) -> Result<Outcome> {
+        match self.inspect()? {
+            (Phase::Ready, Some(outcome)) => Ok(outcome),
+            _ => Err(BAD.into()),
+        }
+    }
+
+    fn inspect(&self) -> Result<(Phase, Option<Outcome>)> {
         self.guard.check()?;
         if !self.has("queued")? {
-            return Ok(Phase::Incomplete);
+            // A genuine interruption during new_attempt can only leave
+            // the lease and the pending queue marker. Never mistake lost
+            // metadata on a finished attempt for a retryable preparation.
+            for entry in fs::read_dir(&self.path).map_err(|_| BAD)? {
+                let name = entry.map_err(|_| BAD)?.file_name();
+                if name != "transition.lock" && name != "queued.manifest.pending" {
+                    return Err(BAD.into());
+                }
+            }
+            self.guard.check()?;
+            return Ok((Phase::Incomplete, None));
         }
         let started = self.has("started")?;
-        let cancelled = self.has("cancel")?;
+        let cancelled = self.has("cancel")? || self.pending("cancel");
         if let Some(value) = self.outcome()? {
             if !started && !matches!(value.phase, Phase::Cancelled | Phase::Interrupted) {
                 return Err(BAD.into());
             }
-            if value.phase == Phase::Ready && cancelled {
+            if cancelled && value.phase != Phase::Cancelled {
                 return Err(BAD.into());
             }
-            return Ok(value.phase);
+            return Ok((value.phase, Some(value)));
         }
         if self.pending("recovered") {
-            return Ok(Phase::Incomplete);
+            return Ok((Phase::Incomplete, None));
         }
-        if cancelled || self.pending("cancel") {
-            return Ok(Phase::CancelPending);
+        if cancelled {
+            return Ok((Phase::CancelPending, None));
         }
         if started || self.pending("started") || self.pending("outcome") {
-            return Ok(Phase::Running);
+            return Ok((Phase::Running, None));
         }
         if state(&self.path.join("transcription.mid")) != State::Missing {
             return Err(BAD.into());
         }
-        Ok(Phase::Queued)
+        Ok((Phase::Queued, None))
     }
 }
 
@@ -716,10 +737,12 @@ fn list(root: &Path) -> Result<()> {
         if n == 0 {
             println!("job={id};attempt=0;status=preparation-incomplete");
         }
-        job.validate_previous(n)?;
         for generation in 1..=n {
             let a = Attempt::open(&job, generation)?;
             let phase = a.status()?;
+            if generation < n && !phase.retryable() {
+                return Err(BAD.into());
+            }
             println!(
                 "job={id};attempt={generation};status={};current={}",
                 phase.text(),
@@ -876,7 +899,10 @@ fn run_context(
         let _ = done.send(());
         result
     });
-    // No unchecked private path or external executable is ever invoked.
+    // Keep the queue lease but let a cancellation writer acquire the
+    // transition lease while we revalidate up to 512 MiB of audio.
+    drop(input);
+    job.input()?;
     // All cancellation requests are ordered against this final commit.
     let _transition = attempt.lock_for_commit()?;
     let phase = attempt.status()?;
@@ -885,10 +911,6 @@ fn run_context(
     }
     queue.check()?;
     job.check()?;
-    drop(input);
-    // The immutable job manifest binds the entire input; do not hold two
-    // full 512 MiB WAV images simultaneously during final verification.
-    job.input()?;
     let outcome = if attempt.cancel_signal() {
         Outcome::empty(Phase::Cancelled)
     } else if timed_out.load(Ordering::Acquire) {
@@ -1023,10 +1045,7 @@ fn check_result(root: &Path, id: &str, n: u32) -> Result<()> {
     let job = queue.job(id)?;
     let attempt = job.current(n)?;
     let _transition = attempt.lock()?;
-    let outcome = attempt.outcome()?.ok_or(BAD)?;
-    if attempt.status()? != Phase::Ready {
-        return Err(BAD.into());
-    }
+    let outcome = attempt.ready()?;
     job.input()?;
     println!(
         "status=verified\nnotes={}\nsamples={}\nresult.sha256={}\nwrites=none",
