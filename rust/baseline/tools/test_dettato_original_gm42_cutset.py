@@ -59,7 +59,8 @@ class OriginalGM42CutsetTests(unittest.TestCase):
 
     def test_same_pre_midi_identity_cannot_be_claimed_as_same_programs(self):
         x=measured()
-        x[2]["cases"][1]["midi_projection"]["program_multiset"]=True
+        self.assertFalse(x[2]["cases"][0]["midi_projection"]["program_multiset"])
+        x[2]["cases"][0]["midi_projection"]["program_multiset"]=True
         with self.assertRaises(ValueError):
             cutset(*x)
         x=measured()
