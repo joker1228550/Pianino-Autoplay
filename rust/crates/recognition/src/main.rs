@@ -228,7 +228,7 @@ fn dettato_task_inner(
     let kernel = dettato::cpu_kernel_receipt();
     let ns = |value: Option<u128>| value.map_or_else(|| "null".to_owned(), |n| n.to_string());
     eprintln!(
-        r#"{{"stage":"models_ready","elapsed_ms":{loaded},"worker_cap":{},"gru_batch":{},"conv_panel":{},"attention_panel":{},"lane_fused":{},"lane_plan":{},"lane_panel":{},"note_panel":{},"tap_fused":{},"stem_stream":{},"grid_release":{},"profile_stream":{},"cluster_parallel":{},"dense_kernel":"{}","kernel_mode":"{}","wide_median_ns":{},"split_median_ns":{}}}"#,
+        r#"{{"stage":"models_ready","elapsed_ms":{loaded},"worker_cap":{},"gru_batch":{},"conv_panel":{},"attention_panel":{},"lane_fused":{},"lane_plan":{},"lane_panel":{},"note_panel":{},"tap_fused":{},"stem_stream":{},"grid_release":{},"profile_stream":{},"cluster_parallel":{},"repair_parallel":{},"dense_kernel":"{}","kernel_mode":"{}","wide_median_ns":{},"split_median_ns":{}}}"#,
         dettato::cpu_worker_cap(),
         dettato::cpu_gru_batch(),
         dettato::cpu_conv_panel(),
@@ -242,6 +242,7 @@ fn dettato_task_inner(
         dettato::cpu_grid_release(),
         dettato::cpu_profile_stream(),
         dettato::cpu_cluster_parallel(),
+        dettato::cpu_repair_parallel(),
         kernel.name,
         kernel.mode,
         ns(kernel.wide_median_ns),

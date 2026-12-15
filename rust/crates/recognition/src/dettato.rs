@@ -99,6 +99,11 @@ pub fn cpu_cluster_parallel() -> bool {
     grouper_cluster::parallel_distances()
 }
 
+/// Opt-in independent repair attention and feed-forward rows.
+pub fn cpu_repair_parallel() -> bool {
+    repair_model::parallel_rows()
+}
+
 /// Exact bounded note-token panels for the grouper.
 pub fn cpu_note_panel() -> bool {
     sequence::note_panel()

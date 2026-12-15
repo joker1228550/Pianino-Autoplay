@@ -8,7 +8,7 @@ use super::{
     grouper::Row,
     grouper_cluster::{compact, linkage, overlap},
     grouper_model::Model,
-    grouper_predictions::{SongPredictions, WindowPrediction, label_track, track_log},
+    grouper_predictions::{SongPredictions, WindowPrediction, label_track, select, track_log},
     half::unpack,
     instrument_study::{self, TrackObservation},
     instruments::{COUNT, TABLE},
@@ -693,17 +693,22 @@ pub(super) fn decode_observed(
     };
     let mut named: Vec<(usize, Vec<usize>)> = Vec::new();
     let mut existing = [None::<usize>; COUNT];
+    let mut naming = Vec::new();
     for ids in groups {
         check(stop)?;
-        let label = label_track(
-            model,
-            rows,
-            pred,
-            &ids,
-            cfg.alpha,
-            cfg.expected_credit,
-            stop,
-        )?;
+        let label = if observing {
+            let log = track_log(model, rows, pred, &ids, cfg.alpha, stop)?;
+            let chosen = select(&log, cfg.expected_credit)?;
+            let raw = select(&log, false)?;
+            let family = select(&log, true)?;
+            naming.push(format!(
+                r#"{{"notes":{},"chosen":{},"argmax":{},"expected_credit":{}}}"#,
+                ids.len(), chosen.program, raw.program, family.program
+            ));
+            chosen
+        } else {
+            label_track(model, rows, pred, &ids, cfg.alpha, cfg.expected_credit, stop)?
+        };
         if cfg.merge
             && let Some(i) = existing[label.index]
         {
@@ -730,6 +735,12 @@ pub(super) fn decode_observed(
             stages[3],
             named.len(),
             decoded.tracks.len()
+        );
+        eprintln!(
+            r#"{{"instrument_naming":"pre-merge-v1","rows":{},"merge":{},"groups":[{}]}}"#,
+            rows.len(),
+            cfg.merge,
+            naming.join(",")
         );
         let mut order: Vec<_> = (0..named.len()).collect();
         order.sort_by_key(|&i| std::cmp::Reverse(named[i].1.len()));

@@ -317,3 +317,120 @@ fn repair_connects_source_aligned_evidence_and_window_predictions() {
             .is_err()
     );
 }
+
+#[test]
+fn independent_repair_rows_preserve_attention_and_feedforward_bits() {
+    let stop = AtomicBool::new(false);
+    let bytes = fixture();
+    let index = Index::parse(&bytes, &stop).unwrap();
+    let cfg = config();
+    let model = Model::load(&cfg, &index, &stop).unwrap();
+    let block = &model.blocks[0];
+    for n in [1, 4, 17, 129] {
+        let notes: Vec<_> = (0..n)
+            .map(|i| Local {
+                on: i as f32 / 32.,
+                dur: 0.3,
+                pitch: 48 + (i % 36) as u8,
+                velocity: 80,
+            })
+            .collect();
+        let angle = angles(&notes);
+        let mut input = vals(n * cfg.d, 31, false);
+        for v in input.iter_mut().step_by(11) {
+            *v = -0.;
+        }
+        let mut reference = input.clone();
+        block
+            .apply_mode(&mut reference, &cfg, &angle, (1, 1), &stop)
+            .unwrap();
+        for workers in [(1, 4), (4, 1), (2, 3), (4, 4)] {
+            let mut candidate = input.clone();
+            block
+                .apply_mode(&mut candidate, &cfg, &angle, workers, &stop)
+                .unwrap();
+            assert!(
+                candidate
+                    .iter()
+                    .zip(&reference)
+                    .all(|(a, b)| a.to_bits() == b.to_bits())
+            );
+        }
+    }
+    let angle = angles(&[Local { on: 0., dur: 0.2, pitch: 60, velocity: 80 }]);
+    assert!(block.apply_mode(&mut [0.; 31], &cfg, &angle, (2, 2), &stop).is_err());
+    stop.store(true, Ordering::Release);
+    assert!(block.apply_mode(&mut [0.; 32], &cfg, &angle, (2, 2), &stop).is_err());
+}
+
+#[test]
+#[ignore = "explicit release-mode same-runner CPU measurement"]
+fn measured_repair_row_parallel() {
+    use std::{hint::black_box, time::Instant};
+    let stop = AtomicBool::new(false);
+    let cfg = Config::from_json(br#"{"model":{}}"#).unwrap();
+    let mut f = Fixture::default();
+    f.add("block.n1.w", &[cfg.d], 20, true);
+    f.lin("block.att.q", cfg.d, cfg.d, 21, false);
+    f.lin("block.att.kv", cfg.d, 2 * cfg.d, 22, false);
+    f.lin("block.att.o", cfg.d, cfg.d, 23, false);
+    f.add("block.n2.w", &[cfg.d], 24, true);
+    f.lin("block.ff.w1", cfg.d, 2 * cfg.hidden, 25, false);
+    f.lin("block.ff.w2", cfg.hidden, cfg.d, 26, false);
+    let bytes = f.finish();
+    let index = Index::parse(&bytes, &stop).unwrap();
+    let block = Block::load(&index, "block", &cfg, &stop).unwrap();
+    let workers = parallel::worker_cap();
+    for n in [128, 256, 512] {
+        let notes: Vec<_> = (0..n)
+            .map(|i| Local {
+                on: i as f32 / 128.,
+                dur: 0.2,
+                pitch: 48 + (i % 48) as u8,
+                velocity: 80,
+            })
+            .collect();
+        let angle = angles(&notes);
+        let input = vals(n * cfg.d, 31, false);
+        let mut reference = input.clone();
+        block
+            .apply_mode(&mut reference, &cfg, &angle, (1, 1), &stop)
+            .unwrap();
+        let mut serial = Vec::new();
+        let mut parallel_times = Vec::new();
+        for trial in 0..3 {
+            let order = if trial % 2 == 0 {
+                [false, true]
+            } else {
+                [true, false]
+            };
+            for concurrent in order {
+                let mut candidate = input.clone();
+                let count = if concurrent { workers } else { 1 };
+                let start = Instant::now();
+                block
+                    .apply_mode(&mut candidate, &cfg, &angle, (count, count), &stop)
+                    .unwrap();
+                let elapsed = start.elapsed().as_micros();
+                assert!(
+                    candidate
+                        .iter()
+                        .zip(&reference)
+                        .all(|(a, b)| a.to_bits() == b.to_bits())
+                );
+                black_box(&candidate);
+                if concurrent {
+                    parallel_times.push(elapsed);
+                } else {
+                    serial.push(elapsed);
+                }
+            }
+        }
+        serial.sort_unstable();
+        parallel_times.sort_unstable();
+        println!(
+            "M1_REPAIR_ROWS n={n} width={} workers={workers} serial_us={} parallel_us={} exact=true",
+            cfg.d, serial[1], parallel_times[1]
+        );
+    }
+}

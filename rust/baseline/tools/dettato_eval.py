@@ -429,7 +429,7 @@ def create_corpus(work, suite):
         manifest.append(dict(id=name, file=path.name, source_sha256=digest(path), rate=rate,
                              seconds=duration, kind="synthetic", truth=notes,
                              velocity_truth="linear-synthetic-amplitude" if dynamics or decay is not None else "annotation"))
-    if suite in ("sampled", "full", "acoustic", "study", "release", "attention", "lane", "note", "candidate", "drums", "taps", "stem", "lane-plan", "grid-release", "profile-stream", "cluster"):
+    if suite in ("sampled", "full", "acoustic", "study", "release", "attention", "lane", "note", "candidate", "drums", "taps", "stem", "lane-plan", "grid-release", "profile-stream", "cluster", "repair-parallel"):
         manifest.append(sampled_case(folder))
     write_json(work / "evidence" / "corpus.json", manifest)
 
@@ -739,7 +739,20 @@ def source_instrument_quality(case, native, upstream):
                     unique_partition=partition,
                     unique_truth_coverage=partition["unique_matches"]/len(pitched_truth)
                         if pitched_truth else None)
+    dataset = case.get("dataset","urmp" if case.get("id","").startswith("urmp-") else "unspecified")
+    # The trained vocabulary is not the full 128-program GM set.
+    # Preserve the strict score and expose unsupported truth separately,
+    # rather than treating a canonical-program mismatch as silent success.
+    vocabulary_path = Path(__file__).resolve().parents[2]/"crates/recognition/src/dettato/instruments.rs"
+    programs = {int(p) for p in re.findall(r'\("[^"]+",\s*(\d+),\s*\d+\)',vocabulary_path.read_text(encoding="utf-8"))}
+    require(len(programs)==73, "Unexpected native instrument vocabulary")
+    unsupported = Counter(n["program"] for n in pitched_truth if n["program"] not in programs)
     return dict(velocity_truth=case.get("velocity_truth","annotation"),
+                unsupported_truth_programs=[dict(program=k,notes=v) for k,v in sorted(unsupported.items())],
+                supported_truth_note_fraction=(len(pitched_truth)-sum(unsupported.values()))/len(pitched_truth)
+                    if pitched_truth else None,
+                dataset=dataset,training_exposure="known-dataset-overlap" if dataset=="urmp" else "unverified",
+                heldout_confirmed=False,
                 native=report(native),upstream=report(upstream),
                 physical_same_program_identity_verified=False,real_recordings_accepted=False)
 
@@ -964,6 +977,9 @@ def native_diagnostics(path):
     require(note_panel is None or type(note_panel) is bool, "Invalid note-token panel receipt")
     tap_fused = ready.get("tap_fused")
     require(tap_fused is None or type(tap_fused) is bool, "Invalid fused tap receipt")
+    repair_parallel = ready.get("repair_parallel")
+    require(repair_parallel is None or type(repair_parallel) is bool,
+            "Invalid repair parallel receipt")
     cluster_parallel = ready.get("cluster_parallel")
     require(cluster_parallel is None or type(cluster_parallel) is bool,
             "Invalid cluster parallel receipt")
@@ -979,6 +995,7 @@ def native_diagnostics(path):
                 lane_panel=lane_panel, note_panel=note_panel,
                 tap_fused=tap_fused, stem_stream=stem_stream, grid_release=grid_release,
                 profile_stream=profile_stream, cluster_parallel=cluster_parallel,
+                repair_parallel=repair_parallel,
                 dense_kernel=kernel, kernel_mode=mode,
                 wide_median_ns=wide, split_median_ns=split)
 
@@ -1881,6 +1898,7 @@ EXACT_SWITCHES = {
     "PIANINO_DETTATO_GRID_RELEASE": ("grid_release", lambda v: v == "1"),
     "PIANINO_DETTATO_PROFILE_STREAM": ("profile_stream", lambda v: v == "1"),
     "PIANINO_DETTATO_CLUSTER_PARALLEL": ("cluster_parallel", lambda v: v == "1"),
+    "PIANINO_DETTATO_REPAIR_PARALLEL": ("repair_parallel", lambda v: v == "1"),
 }
 
 
@@ -2101,6 +2119,50 @@ def compare_cluster_distance(work, host, case, env, midi, nr, stdout, diagnostic
                 serial_fill=a,parallel_fill=b,short_inputs_not_parallel_speed_proof=True,
                 parallel_min_rows=512,production_default_changed=True,
                 promotion_scope="matrix-preparation-only",replication_required=True)
+
+
+def repair_workload(diag):
+    result = {}
+    for phase in ("attention","feedforward"):
+        values = [(int(k[-1]),v) for k,v in diag["layer_profiles"].items()
+                  if re.fullmatch("repair_"+phase+r"_w[1-4]",k)]
+        require(values and all(v["calls"]>0 and v["failed"]==0 for _,v in values),
+                "Missing or failed repair row workload")
+        result[phase] = dict(calls=sum(v["calls"] for _,v in values),
+                             elapsed_us=sum(v["elapsed_us"] for _,v in values),
+                             worker_counts=sorted(w for w,_ in values))
+    return result
+
+
+def compare_repair_rows(work, host, case, env, midi, nr, stdout, diagnostics):
+    require(diagnostics["repair_parallel"] is False, "Missing serial repair baseline")
+    serial, current, first = exact_variant(
+        work,host,case,env,midi,nr,stdout,diagnostics,"repair-serial",{})
+    parallel, other, second = exact_variant(
+        work,host,case,env,midi,nr,stdout,diagnostics,"repair-parallel",
+        dict(PIANINO_DETTATO_REPAIR_PARALLEL="1"))
+    require(current["repair_parallel"] is False and other["repair_parallel"] is True,
+            "Repair row switch not exercised")
+    a,b = repair_workload(current),repair_workload(other)
+    require(all(a[k]["calls"]==b[k]["calls"] and a[k]["worker_counts"]==[1] for k in a),
+            "Different repairer workload")
+    require(serial["peak_rss_kib"]>0 and parallel["peak_rss_kib"]>0,
+            "Missing process memory evidence")
+    expected = {
+        "280fd949a6827539ef0861b54586f5a5b35315c3c583e50e0488d62f1f3b4a30":
+            "21e0e205a98ee037b382a8c3b0d04da15457f4942f1a240ddd72a3f1ddc3905a",
+        "6cda79156ecb187a7e163a6e9f68ff16fe1a2b947b1d42a8d95dc8d1acf47a7f":
+            "85c9bb119fb53e054df0f4062a68a5fe6e80b5f2f52239a0b9f6e04d63d3cffd",
+    }.get(case["source_sha256"])
+    if expected:
+        require(midi.is_file() and digest(midi)==expected, "Known repair MIDI changed")
+    return dict(exact=first and second,serial=serial,parallel=parallel,
+                serial_diagnostics=current,parallel_diagnostics=other,
+                serial_workload=a,parallel_workload=b,
+                parallel_dispatch_observed=any(max(v["worker_counts"])>1 for v in b.values()),
+                wall_speedup=serial["wall_seconds"]/parallel["wall_seconds"],
+                rss_saved_kib=serial["peak_rss_kib"]-parallel["peak_rss_kib"],
+                production_default_changed=False,replication_required=True)
 
 
 def compare_lane_plan(work, host, case, env, midi, nr, stdout, diagnostics):
@@ -2332,7 +2394,7 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
              compare_gru=False, compare_conv=False, compare_projection=False, compare_attention=False,
              compare_lane=False, compare_note=False, compare_taps=False, compare_stem=False,
              compare_lane_routes=False, compare_grid=False, compare_profiles=False,
-             compare_cluster=False):
+             compare_cluster=False, compare_repair=False):
     evidence = work / "evidence"
     require(read_json(evidence / "graph-verification.json")["passed"] is True,
             "Original graph gate not passed")
@@ -2354,6 +2416,7 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
     env.pop("PIANINO_DETTATO_GRID_RELEASE", None)
     env.pop("PIANINO_DETTATO_PROFILE_STREAM", None)
     env.pop("PIANINO_DETTATO_CLUSTER_PARALLEL", None)
+    env.pop("PIANINO_DETTATO_REPAIR_PARALLEL", None)
     env.pop("PIANINO_DETTATO_PARTITION_PROBE", None)
     env.pop("PIANINO_DETTATO_GLOBAL_PROBE", None)
     results = []
@@ -2408,6 +2471,11 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
                     other=alt, diagnostics=alt_diag, exact=equal,
                     speedup=alt["wall_seconds"]/nr["wall_seconds"],
                     timing_scope="automatic_baseline_includes_calibration")
+            if compare_repair and name in ("pitched-smoke", "sampled-dusk"):
+                require(nr["exit_code"] in (0,3), "Repair baseline failed")
+                row["same_runner_repair"] = compare_repair_rows(
+                    work,host,case,env,midi,nr,stdout,row["native_diagnostics"])
+                require(row["same_runner_repair"]["exact"], "Repair row candidate output differs")
             if compare_cluster and name in ("pitched-smoke", "sampled-dusk"):
                 require(nr["exit_code"] in (0,3), "Cluster baseline failed")
                 row["same_runner_cluster"] = compare_cluster_distance(
@@ -2568,6 +2636,8 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
         release_study_summary=release_study_summary(results),
         drum_candidate_summary=drum_corpus_summary(results),
         stem_performance_summary=stem_performance_summary(results) if compare_stem else None,
+        repair_cases=[r["case"] for r in results if r.get("same_runner_repair",{}).get("exact")]
+                     if compare_repair else None,
         cluster_cases=[r["case"] for r in results if r.get("same_runner_cluster",{}).get("exact")]
                       if compare_cluster else None,
         profile_stream_cases=[r["case"] for r in results if r.get("same_runner_profile_stream",{}).get("exact")]
@@ -2579,6 +2649,9 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
         performance=performance_summary(results),
         real_recordings_accepted=False, release_accepted=False, results=results,
     ))
+    require(not compare_repair or
+            {r["case"] for r in results if r.get("same_runner_repair",{}).get("exact")}
+            =={"pitched-smoke","sampled-dusk"}, "Incomplete repair row comparison")
     require(not compare_cluster or
             {r["case"] for r in results if r.get("same_runner_cluster",{}).get("exact")}
             =={"pitched-smoke","sampled-dusk"}, "Incomplete cluster configuration matrix")
@@ -2813,8 +2886,35 @@ def instrument_partitions(lines, diagnostic, probe=False, global_probe=False):
     return partitions
 
 
+def instrument_naming(lines,partitions):
+    receipts = [json.loads(line) for line in lines if line.startswith("{")
+                and '"instrument_naming"' in line]
+    require(len(receipts)==len(partitions),"Missing pre-merge naming receipts")
+    result = []
+    for row,part in zip(receipts,partitions):
+        require(set(row)=={"instrument_naming","rows","merge","groups"}
+                and row["instrument_naming"]=="pre-merge-v1"
+                and row["rows"]==part["rows"] and type(row["merge"]) is bool
+                and isinstance(row["groups"],list) and len(row["groups"])==part["absorb"],
+                "Invalid naming receipt")
+        groups = row["groups"]
+        require(all(isinstance(g,dict) and set(g)=={"notes","chosen","argmax","expected_credit"}
+                    and type(g["notes"]) is int and 1<=g["notes"]<=4096
+                    and all(type(g[k]) is int and 0<=g[k]<=127
+                            for k in ("chosen","argmax","expected_credit")) for g in groups),
+                "Invalid pre-merge group")
+        require(sum(g["notes"] for g in groups)==part["rows"]
+                and (len({g["chosen"] for g in groups}) if row["merge"] else len(groups))==part["named"],
+                "Naming groups do not account for decoded partition")
+        result.append(dict(**row,argmax_groups=len({g["argmax"] for g in groups}),
+                           expected_credit_groups=len({g["expected_credit"] for g in groups}),
+                           differing_labels=sum(g["argmax"]!=g["expected_credit"] for g in groups)))
+    return result
+
+
 def compare_instrument_study(work,case,baseline,reference,lines,diagnostic):
     partitions = instrument_partitions(lines,diagnostic)
+    naming = instrument_naming(lines,partitions)
     receipts = []
     for line in lines:
         if line.startswith("{"):
@@ -2852,7 +2952,7 @@ def compare_instrument_study(work,case,baseline,reference,lines,diagnostic):
         upstream_program_partition=program_partition_metrics(reference,baseline,candidate),
         source_sha256=case["source_sha256"],shared_native_inference=True,
         original_full_program_gate_unchanged=True, partition_stage_counts=partitions,
-        stage_counts_not_source_identity=True)
+        pre_merge_naming=naming,stage_counts_not_source_identity=True)
     baseline_path = work/"evidence"/(case["id"]+".long.mid")
     result["exact_regression_verified"] = verify_instrument_regression(
         case["source_sha256"],digest(baseline_path) if baseline else None,result["midi_sha256"])
@@ -2936,7 +3036,8 @@ def compare_partition_probe(work,host,case,env,baseline,upstream,diagnostic,base
     quality = partition_probe_quality(baseline,notes,case["truth"],upstream,
                                       case.get("velocity_truth")!="not-annotated")
     result = dict(process=nr,baseline_partitions=baseline_partitions,
-                  probe_partitions=partitions,quality=quality,
+                  probe_partitions=partitions,pre_merge_naming=instrument_naming(lines,partitions),
+                  quality=quality,
                   midi_sha256=digest(midi) if notes else None,
                   isolated_min_notes=1,global_merge_skipped=skip_global,production_default_changed=False)
     write_json(evidence/(name+"."+label+".json"),result)
@@ -3018,7 +3119,7 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_i
                OMP_NUM_THREADS="2", MKL_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2",
                PIANINO_DETTATO_LAYER_PROFILE="1")
     for key in ("DENSE_KERNEL", "CPU_LIMIT", "GRU_BATCH", "CONV_PANEL", "ATTENTION_PANEL",
-                "LANE_FUSED", "LANE_PLAN", "LANE_PANEL", "NOTE_PANEL", "TAP_FUSED", "STEM_STREAM", "GRID_RELEASE", "PROFILE_STREAM", "CLUSTER_PARALLEL", "PARTITION_PROBE", "GLOBAL_PROBE"):
+                "LANE_FUSED", "LANE_PLAN", "LANE_PANEL", "NOTE_PANEL", "TAP_FUSED", "STEM_STREAM", "GRID_RELEASE", "PROFILE_STREAM", "CLUSTER_PARALLEL", "REPAIR_PARALLEL", "PARTITION_PROBE", "GLOBAL_PROBE"):
         env.pop("PIANINO_DETTATO_"+key, None)
     results = []
     for case in corpus:
@@ -3178,6 +3279,24 @@ def self_test():
     assert source_quality["upstream"]["program_metrics"]["onset_f1"]==1.
     assert source_quality["native"]["program_metrics"]["onset_f1"]==0.
     assert not source_quality["real_recordings_accepted"]
+    assert not source_quality["heldout_confirmed"]
+    unavailable = [note(.1,.3,60,program=43)]
+    quality = source_instrument_quality(dict(truth=unavailable),unavailable,unavailable)
+    assert quality["unsupported_truth_programs"]==[dict(program=43,notes=1)]
+    assert quality["supported_truth_note_fraction"]==0.
+    urmp = source_instrument_quality(dict(truth=truth,dataset="urmp"),truth,truth)
+    assert urmp["training_exposure"]=="known-dataset-overlap" and not urmp["heldout_confirmed"]
+    naming = dict(instrument_naming="pre-merge-v1",rows=4,merge=True,groups=[
+        dict(notes=2,chosen=0,argmax=0,expected_credit=0),
+        dict(notes=2,chosen=0,argmax=71,expected_credit=0)])
+    observed = instrument_naming([json.dumps(naming)],[dict(rows=4,absorb=2,named=1)])
+    assert observed[0]["argmax_groups"]==2 and observed[0]["expected_credit_groups"]==1
+    try:
+        instrument_naming([json.dumps(naming)],[dict(rows=4,absorb=2,named=2)])
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Accepted inconsistent naming partition")
     split = [dict(baseline[0],program=31),*baseline[1:]]
     assert program_partition_metrics(truth,baseline,split)["after"]["split_pairs"]==1
     assert program_partition_metrics(truth,baseline,baseline)["nonregression"]
@@ -3473,7 +3592,7 @@ def self_test():
     config = dict(dense_kernel="split", worker_cap=4, gru_batch=1, conv_panel=True,
                   attention_panel=True, lane_fused=True, lane_plan=False, lane_panel=64,
                   note_panel=True, tap_fused=True, stem_stream=True, grid_release=True,
-                  profile_stream=True, cluster_parallel=True)
+                  profile_stream=True, cluster_parallel=True, repair_parallel=False)
     assert tap_workload(dict(stem_stream=True,layer_profiles={
         "tap_accumulate":dict(calls=3,elapsed_us=10,failed=0),
         "tap_stem":dict(calls=3,elapsed_us=5,failed=0)}))==dict(calls=3,elapsed_us=15,failed=0)
@@ -3496,6 +3615,14 @@ def self_test():
     assert exact_config_matches(config,dict(forced,cluster_parallel=False),
                                 {"PIANINO_DETTATO_CLUSTER_PARALLEL":"0"})
     assert not exact_config_matches(config,dict(forced,cluster_parallel=False),{})
+    assert exact_config_matches(config,dict(forced,repair_parallel=True),
+                                {"PIANINO_DETTATO_REPAIR_PARALLEL":"1"})
+    assert not exact_config_matches(config,dict(forced,repair_parallel=True),{})
+    repair = repair_workload(dict(layer_profiles={
+        "repair_attention_w1":dict(calls=9,elapsed_us=20,failed=0),
+        "repair_feedforward_w1":dict(calls=3,elapsed_us=10,failed=0),
+        "repair_feedforward_w4":dict(calls=6,elapsed_us=30,failed=0)}))
+    assert repair["feedforward"]==dict(calls=9,elapsed_us=40,worker_counts=[1,4])
     assert not exact_config_matches(config, dict(forced,tap_fused=False), {})
     assert exact_config_matches(config, dict(forced,tap_fused=False),
                                 {"PIANINO_DETTATO_TAP_FUSED":"0"})
@@ -3641,7 +3768,7 @@ def main():
     p.add_argument("--work", type=Path)
     p.add_argument("--host", type=Path)
     p.add_argument("--source", type=Path)
-    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane", "note", "long", "candidate", "drums", "instruments", "taps", "stem", "lane-plan", "grid-release", "partition-probe", "profile-stream", "global-probe", "cluster"), default="smoke")
+    p.add_argument("--suite", choices=("smoke", "full", "sampled", "acoustic", "study", "release", "attention", "lane", "note", "long", "candidate", "drums", "instruments", "taps", "stem", "lane-plan", "grid-release", "partition-probe", "profile-stream", "global-probe", "cluster", "repair-parallel"), default="smoke")
     p.add_argument("--case")
     p.add_argument("--case-timeout", type=int, default=1800)
     p.add_argument("--compare-contexts", action="store_true")
@@ -3663,6 +3790,7 @@ def main():
     p.add_argument("--compare-grid", action="store_true")
     p.add_argument("--compare-profiles", action="store_true")
     p.add_argument("--compare-cluster", action="store_true")
+    p.add_argument("--compare-repair", action="store_true")
     args = p.parse_args()
     require(not args.compare_global_probe or args.compare_partition_probe,
             "Global probe requires --compare-partition-probe")
@@ -3682,13 +3810,13 @@ def main():
                  args.compare_workers, args.compare_kernel, args.compare_acoustic, args.compare_gru,
                  args.compare_conv, args.compare_projection, args.compare_attention, args.compare_lane, args.compare_note,
                  args.compare_taps,args.compare_stem,args.compare_lane_routes,args.compare_grid,
-                 args.compare_profiles,args.compare_cluster)
+                 args.compare_profiles,args.compare_cluster,args.compare_repair)
     elif args.action == "evaluate-long":
         require(args.host is not None and args.source is not None, "Specify native host and pinned upstream source")
         require(not any((args.compare_workers,args.compare_kernel,args.compare_acoustic,args.compare_gru,
                          args.compare_conv,args.compare_projection,args.compare_attention,args.compare_lane,args.compare_note,
                          args.compare_taps,args.compare_stem,args.compare_lane_routes,args.compare_grid,
-                         args.compare_profiles,args.compare_cluster)),
+                         args.compare_profiles,args.compare_cluster,args.compare_repair)),
                 "Single-context comparisons are not available in full-composition mode")
         evaluate_long(work, args.host.resolve(strict=True), args.source.resolve(strict=True),
                       args.case_timeout,args.compare_contexts,args.compare_instruments,

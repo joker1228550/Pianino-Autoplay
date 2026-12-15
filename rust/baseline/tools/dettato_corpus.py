@@ -8,7 +8,8 @@ By default only single-context excerpts are accepted; --long explicitly
 stages full compositions for evaluate-long, with no network or artifact upload.
 """
 import argparse
-from contextlib import ExitStack
+import csv
+from contextlib import ExitStack, contextmanager
 from hashlib import sha256
 import json
 import math
@@ -29,6 +30,8 @@ URMP_SCHEMA = "pianino-dettato-urmp-import-v1"
 URMP_PROGRAMS = dict(vn=40, va=41, vc=42, db=43, fl=73, ob=68, cl=71,
                      bn=70, tpt=56, hn=60, tbn=57, tba=58)
 URMP_SOURCE = "https://labsites.rochester.edu/air/projects/URMP.html"
+MUSICNET_SOURCE = "https://zenodo.org/records/5120004"
+MUSICNET_SCHEMA = "pianino-dettato-musicnet-import-v1"
 MAX_CASES = 64
 MAX_SECONDS = 16
 MAX_LONG_SECONDS = 1800
@@ -106,8 +109,13 @@ def read_manifest(path, long=False):
     total_bytes = 0
     for case in cases:
         fields = {"id", "file", "source_sha256", "kind", "provenance", "annotation", "truth"}
-        require(isinstance(case, dict) and fields <= set(case) <= fields | {"velocity_truth"},
+        require(isinstance(case, dict) and fields <= set(case) <= fields | {"velocity_truth","dataset"},
                 "Invalid corpus case fields")
+        dataset = case.get("dataset", "urmp" if str(case["id"]).startswith("urmp-") else "unspecified")
+        require(dataset in ("urmp","musicnet","unspecified"), "Unknown source dataset")
+        # URMP solos were disclosed as training material by Dettato.
+        # Neither dataset labels nor a test split prove model holdout.
+        training_exposure = "known-dataset-overlap" if dataset=="urmp" else "unverified"
         velocity_truth = case.get("velocity_truth", "annotation")
         require(velocity_truth in ("annotation","not-annotated")
                 and (long or velocity_truth=="annotation"),
@@ -134,7 +142,8 @@ def read_manifest(path, long=False):
         valid_truth(case["truth"], duration)
         row = dict(id=name, file=name + ".wav", source_sha256=checksum, rate=rate,
                    seconds=duration, kind=case["kind"], provenance=provenance,
-                   annotation=annotation, truth=case["truth"], velocity_truth=velocity_truth)
+                   annotation=annotation, truth=case["truth"], velocity_truth=velocity_truth,
+                   dataset=dataset, training_exposure=training_exposure)
         prepared.append((source, size, row))
     return prepared
 
@@ -373,15 +382,126 @@ def import_urmp(piece, output):
     case = dict(id=name,file=target.name,source_sha256=checksum,kind="recorded",
                 provenance="URMP: "+piece.name+"; "+URMP_SOURCE,
                 annotation="Original per-track Notes: onset/Hz/duration; nearest MIDI pitch; velocity not annotated",
-                velocity_truth="not-annotated",truth=truth)
+                velocity_truth="not-annotated",dataset="urmp",truth=truth)
     write_json(output/"urmp-receipt.json",dict(schema=URMP_SCHEMA,source=URMP_SOURCE,
         mixture=dict(file=mix.name,sha256=mix_hash),annotations=sources,
         rate=rate,frames=frames,source_sha256=checksum,conversion="pcm24-upper-16-bits",
         resampled=False,normalised=False,velocity_truth="not-annotated",
-        velocity_placeholder=64,real_recordings_accepted=False))
+        velocity_placeholder=64,training_exposure="known-dataset-overlap",
+        heldout_confirmed=False,real_recordings_accepted=False))
     write_json(output/"corpus.json",dict(schema=SCHEMA,cases=[case]))
     read_manifest(output/"corpus.json",True)
     print("M1_DETTATO_URMP_IMPORTED",name,len(codes),"instrument groups",len(truth),"annotated notes")
+
+
+@contextmanager
+def musicnet_audio(path):
+    """Read the original clock; float WAV uses the existing soundfile dependency."""
+    try:
+        reader = wave.open(str(path),"rb")
+    except wave.Error:
+        reader = None
+    if reader is not None:
+        with reader:
+            channels,width,rate,frames,compression,_ = reader.getparams()
+            require(rate==44100 and channels in (1,2) and width in (2,3,4)
+                    and compression=="NONE", "Invalid MusicNet PCM geometry")
+            def read(first,count):
+                reader.setpos(first)
+                raw = reader.readframes(count)
+                require(len(raw)==count*channels*width, "Truncated MusicNet PCM")
+                if width==2:
+                    return raw
+                out = bytearray(count*channels*2)
+                out[0::2],out[1::2] = raw[width-2::width],raw[width-1::width]
+                return bytes(out)
+            yield channels,frames,"pcm-upper-16-bits" if width>2 else "pcm16-exact",read
+    else:
+        try:
+            import soundfile as sf
+            import numpy as np
+        except ImportError as exc:
+            raise ValueError("Float WAV requires the existing soundfile and numpy evaluation dependencies") from exc
+        with sf.SoundFile(str(path)) as reader:
+            channels,frames = reader.channels,reader.frames
+            require(reader.format=="WAV" and reader.subtype in ("FLOAT","DOUBLE")
+                    and reader.samplerate==44100 and channels in (1,2), "Invalid MusicNet float WAV")
+            def read(first,count):
+                reader.seek(first)
+                values = reader.read(count,dtype="float64",always_2d=True)
+                require(values.shape==(count,channels) and np.isfinite(values).all()
+                        and np.max(np.abs(values),initial=0.)<=1.,
+                        "Truncated, nonfinite or out-of-range MusicNet float PCM")
+                return np.clip(np.rint(values*32768),-32768,32767).astype("<i2").tobytes()
+            yield channels,frames,"float-to-pcm16-nearest-even",read
+
+
+def import_musicnet(root, output, track, first, last):
+    """Import an authorized original MusicNet test pair without guessing labels.
+
+    Start/end are exact 44.1 kHz source samples. Refuse cut-through notes,
+    keep the source clock, use one-based MusicNet GM -> zero-based MIDI.
+    No source downloads, network, gain adjustment, or fabricated velocities.
+    """
+    require(root.is_dir() and not root.is_symlink()
+            and not output.exists() and not output.is_symlink(),"Use local source and new output")
+    require(isinstance(track,str) and re.fullmatch(r"[0-9]{4}",track), "Invalid MusicNet track ID")
+    audio = root/"test_data"/(track+".wav")
+    labels = root/"test_labels"/(track+".csv")
+    for path in (audio,labels):
+        require(path.is_file() and not path.is_symlink() and not path.parent.is_symlink(),
+                "Expected original MusicNet test WAV/CSV pair")
+    require(44<=audio.stat().st_size<=MAX_LONG_SECONDS*44100*8+1024*1024
+            and 0<labels.stat().st_size<=32*1024*1024,"MusicNet source size outside bounds")
+    audio_hash,labels_hash = digest(audio),digest(labels)
+    with musicnet_audio(audio) as (channels,total,conversion,read):
+        require(type(first) is int and type(last) is int and 0<=first<last<=total<=MAX_LONG_SECONDS*44100
+                and 16*44100<last-first<=128*44100, "Use an exact 16–128 s MusicNet sample interval")
+        truth = []
+        with labels.open("r",encoding="utf-8-sig",newline="") as stream:
+            rows = csv.reader(stream)
+            require(next(rows,None)==["start_time","end_time","instrument","note",
+                                     "start_beat","end_beat","note_value"], "Unexpected MusicNet CSV schema")
+            for i,row in enumerate(rows):
+                require(i<200000 and len(row)==7 and all(re.fullmatch(r"[0-9]+",v) for v in row[:4]),
+                        "Invalid MusicNet note row")
+                on,off,program,pitch = map(int,row[:4])
+                require(0<=on<off<=total and 1<=program<=128 and 0<=pitch<=127,
+                        "MusicNet note outside source or GM range")
+                if off<=first or on>=last:
+                    continue
+                require(on>=first and off<=last, "Excerpt cuts an annotated note; choose clean endpoints")
+                truth.append(dict(on=(on-first)/44100,off=(off-first)/44100,pitch=pitch,
+                                  program=program-1,drum=False,velocity=64))
+        require(len({n["program"] for n in truth})>=2,"Choose an excerpt with multiple annotated GM programs")
+        valid_truth(truth,(last-first)/44100)
+        truth.sort(key=lambda n:(n["on"],n["program"],n["pitch"],n["off"]))
+        name = f"musicnet-{track}-{first}-{last}"
+        output.mkdir()
+        pending = output/(name+".pending.wav")
+        target = output/(name+".wav")
+        with pending.open("xb") as stream, wave.open(stream,"wb") as writer:
+            writer.setparams((channels,2,44100,0,"NONE","not compressed"))
+            for pos in range(first,last,8192):
+                writer.writeframesraw(read(pos,min(8192,last-pos)))
+    require(digest(audio)==audio_hash and digest(labels)==labels_hash,
+            "MusicNet source changed while staging")
+    require(wav_geometry(pending,True)[1:]==(44100,(last-first)/44100),"MusicNet excerpt clock changed")
+    pending.rename(target)
+    checksum = digest(target)
+    case = dict(id=name,file=target.name,source_sha256=checksum,kind="recorded",
+                provenance=f"MusicNet test pair {track}; {MUSICNET_SOURCE}; frames {first}:{last}",
+                annotation="Original aligned CSV sample indices; GM 1-based to 0-based; velocity unavailable",
+                velocity_truth="not-annotated",dataset="musicnet",truth=truth)
+    write_json(output/"musicnet-receipt.json",dict(schema=MUSICNET_SCHEMA,source=MUSICNET_SOURCE,
+        track=track,mixture_sha256=audio_hash,annotations_sha256=labels_hash,
+        source_frames=total,first=first,last=last,rate=44100,source_sha256=checksum,
+        conversion=conversion,resampled=False,normalised=False,clipped_notes=False,
+        velocity_placeholder=64,training_exposure="unverified",heldout_confirmed=False,
+        real_recordings_accepted=False))
+    write_json(output/"corpus.json",dict(schema=SCHEMA,cases=[case]))
+    read_manifest(output/"corpus.json",True)
+    print("M1_DETTATO_MUSICNET_IMPORTED",name,len(truth),"annotated notes")
 
 
 def self_test():
@@ -529,12 +649,45 @@ def self_test():
             else:
                 raise AssertionError("Invalid URMP annotation accepted")
             assert not (root/"invalid"/"corpus.json").exists()
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        (root/"test_data").mkdir()
+        (root/"test_labels").mkdir()
+        audio = root/"test_data"/"1234.wav"
+        labels = root/"test_labels"/"1234.csv"
+        with wave.open(str(audio),"wb") as w:
+            w.setparams((1,2,44100,0,"NONE","not compressed"))
+            w.writeframes(bytes.fromhex("0180")*(19*44100))
+        header = "start_time,end_time,instrument,note,start_beat,end_beat,note_value\n"
+        body = "100,1000,1,60,0,1,Quarter\n44100,88200,1,60,1,1,Quarter\n706000,720000,41,69,2,1,Quarter\n"
+        labels.write_text(header+body,encoding="ascii")
+        output = root/"musicnet"
+        import_musicnet(root,output,"1234",44100,18*44100)
+        row = read_manifest(output/"corpus.json",True)[0][2]
+        assert row["seconds"]==17. and row["dataset"]=="musicnet"
+        assert row["training_exposure"]=="unverified" and row["velocity_truth"]=="not-annotated"
+        assert [n["program"] for n in row["truth"]]==[0,40] and row["truth"][0]["on"]==0.
+        with wave.open(str(output/row["file"]),"rb") as r:
+            assert r.getnframes()==17*44100 and r.readframes(1)==bytes.fromhex("0180")
+        for bad in (body+"43000,45000,41,64,0,1,Quarter\n",
+                    body.replace("41,69","0,69"),body.replace("720000","9999999")):
+            labels.write_text(header+bad,encoding="ascii")
+            try:
+                import_musicnet(root,root/"bad","1234",44100,18*44100)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("Invalid MusicNet source accepted")
+            assert not (root/"bad").exists()
     print("M1_DETTATO_LOCAL_CORPUS_SELF_TEST_PASS")
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action", choices=("self-test", "prepare", "mix-stems", "import-urmp"))
+    p.add_argument("action", choices=("self-test", "prepare", "mix-stems", "import-urmp", "import-musicnet"))
+    p.add_argument("--track")
+    p.add_argument("--first-frame",type=int)
+    p.add_argument("--last-frame",type=int)
     p.add_argument("--piece", type=Path, help="Extracted local URMP piece directory")
     p.add_argument("--work", type=Path)
     p.add_argument("--models", type=Path)
@@ -543,6 +696,12 @@ def main():
     a = p.parse_args()
     if a.action == "self-test":
         self_test()
+    elif a.action == "import-musicnet":
+        require(a.work is not None and a.piece is not None and a.track is not None
+                and a.first_frame is not None and a.last_frame is not None
+                and a.models is None and a.manifest is None,
+                "Specify --piece (MusicNet root), --track, --first-frame, --last-frame and new --work")
+        import_musicnet(a.piece.absolute(),a.work.absolute(),a.track,a.first_frame,a.last_frame)
     elif a.action == "import-urmp":
         require(a.work is not None and a.piece is not None
                 and a.models is None and a.manifest is None,

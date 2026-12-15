@@ -6,6 +6,8 @@
 use super::{
     INVALID, check,
     evidence::{self, FEATURES},
+    network::timed,
+    parallel,
     nn::{param, sigmoid},
     repair::{self, Input, Predictions, Repaired, Thresholds},
     repair_decode::{Decoder, Logits, N_DON, N_DR, N_INS},
@@ -16,7 +18,16 @@ use super::{
     transcriber::{Candidate, Frame},
 };
 use pianino_midi::legacy::JsonReader;
-use std::{f32::consts::TAU, sync::atomic::AtomicBool};
+use std::{
+    f32::consts::TAU,
+    sync::{OnceLock, atomic::AtomicBool},
+};
+
+/// Explicit candidate only; the verified serial path is the default.
+pub(super) fn parallel_rows() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_REPAIR_PARALLEL").as_deref() == Ok("1"))
+}
 
 #[derive(Debug, Clone)]
 pub struct Config {
@@ -253,11 +264,16 @@ impl Attention {
         norm: &Rms,
         cfg: &Config,
         angle: &[[(f32, f32); 14]],
+        workers: usize,
         stop: &AtomicBool,
     ) -> Result<(), String> {
+        check(stop)?;
         let d = cfg.d;
         let hd = d / cfg.heads;
         let n = angle.len();
+        if n == 0 || tokens.len() != n * d || !(1..=4).contains(&workers) {
+            return Err(INVALID.into());
+        }
         let mut q = vec![0.; n * d];
         let mut kv = vec![0.; n * 2 * d];
         let mut tmp = vec![0.; d];
@@ -276,49 +292,53 @@ impl Attention {
                 );
             }
         }
-        let mut joined = vec![0.; d];
-        let mut scores = vec![0.; n];
         let scale = (hd as f32).sqrt().recip();
-        for (i, x) in tokens.chunks_exact_mut(d).enumerate() {
-            check(stop)?;
-            for h in 0..cfg.heads {
-                let start = h * hd;
-                let query = &q[i * d + start..i * d + start + hd];
-                let mut max = f32::NEG_INFINITY;
-                for (j, s) in scores.iter_mut().enumerate() {
-                    if j % 128 == 0 {
-                        check(stop)?;
+        parallel::blocks(tokens, d, workers, |first, rows| {
+            let mut joined = vec![0.; d];
+            let mut scores = vec![0.; n];
+            let mut tmp = vec![0.; d];
+            for (offset, x) in rows.chunks_exact_mut(d).enumerate() {
+                let i = first + offset;
+                check(stop)?;
+                for h in 0..cfg.heads {
+                    let start = h * hd;
+                    let query = &q[i * d + start..i * d + start + hd];
+                    let mut max = f32::NEG_INFINITY;
+                    for (j, s) in scores.iter_mut().enumerate() {
+                        if j % 128 == 0 {
+                            check(stop)?;
+                        }
+                        let key = &kv[j * 2 * d + start..j * 2 * d + start + hd];
+                        *s = query.iter().zip(key).map(|(&a, &b)| a * b).sum::<f32>() * scale;
+                        if !s.is_finite() {
+                            return Err(INVALID.into());
+                        }
+                        max = max.max(*s);
                     }
-                    let key = &kv[j * 2 * d + start..j * 2 * d + start + hd];
-                    *s = query.iter().zip(key).map(|(&a, &b)| a * b).sum::<f32>() * scale;
-                    if !s.is_finite() {
-                        return Err(INVALID.into());
+                    let mut total = 0.;
+                    for s in &mut scores {
+                        *s = (*s - max).exp();
+                        total += *s;
                     }
-                    max = max.max(*s);
+                    let dst = &mut joined[start..start + hd];
+                    dst.fill(0.);
+                    for (j, &s) in scores.iter().enumerate() {
+                        if j % 128 == 0 {
+                            check(stop)?;
+                        }
+                        let value = &kv[j * 2 * d + d + start..j * 2 * d + d + start + hd];
+                        for (a, &b) in dst.iter_mut().zip(value) {
+                            *a += (s / total) * b;
+                        }
+                    }
                 }
-                let mut total = 0.;
-                for s in &mut scores {
-                    *s = (*s - max).exp();
-                    total += *s;
-                }
-                let dst = &mut joined[start..start + hd];
-                dst.fill(0.);
-                for (j, &s) in scores.iter().enumerate() {
-                    if j % 128 == 0 {
-                        check(stop)?;
-                    }
-                    let value = &kv[j * 2 * d + d + start..j * 2 * d + d + start + hd];
-                    for (a, &b) in dst.iter_mut().zip(value) {
-                        *a += (s / total) * b;
-                    }
+                self.out.apply(&joined, &mut tmp, stop)?;
+                for (v, &z) in x.iter_mut().zip(&tmp) {
+                    *v += z;
                 }
             }
-            self.out.apply(&joined, &mut tmp, stop)?;
-            for (v, &z) in x.iter_mut().zip(&tmp) {
-                *v += z;
-            }
-        }
-        Ok(())
+            Ok(())
+        })
     }
 }
 
@@ -351,23 +371,53 @@ impl Block {
         angle: &[[(f32, f32); 14]],
         stop: &AtomicBool,
     ) -> Result<(), String> {
-        self.att.add(x, &self.n1, cfg, angle, stop)?;
-        let mut normal = vec![0.; cfg.d];
-        let mut hidden = vec![0.; 2 * cfg.hidden];
-        for row in x.chunks_exact_mut(cfg.d) {
-            check(stop)?;
-            self.n2.apply(row, &mut normal)?;
-            self.w1.apply(&normal, &mut hidden, stop)?;
-            let (a, b) = hidden.split_at_mut(cfg.hidden);
-            for (a, &b) in a.iter_mut().zip(b.iter()) {
-                *a = *a * sigmoid(*a) * b;
-            }
-            self.w2.apply(a, &mut normal, stop)?;
-            for (v, &a) in row.iter_mut().zip(&normal) {
-                *v += a;
-            }
+        let n = angle.len();
+        let (attention, feedforward) = if parallel_rows() {
+            (
+                parallel::workers(n, n.saturating_mul(cfg.d).saturating_mul(2 * n + cfg.d)),
+                parallel::workers(n, n.saturating_mul(cfg.d).saturating_mul(3 * cfg.hidden)),
+            )
+        } else {
+            (1, 1)
+        };
+        self.apply_mode(x, cfg, angle, (attention, feedforward), stop)
+    }
+
+    fn apply_mode(
+        &self,
+        x: &mut [f32],
+        cfg: &Config,
+        angle: &[[(f32, f32); 14]],
+        (attention, feedforward): (usize, usize),
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        check(stop)?;
+        if !(1..=4).contains(&feedforward) {
+            return Err(INVALID.into());
         }
-        Ok(())
+        timed(format_args!("repair_attention_w{attention}"), || {
+            self.att.add(x, &self.n1, cfg, angle, attention, stop)
+        })?;
+        timed(format_args!("repair_feedforward_w{feedforward}"), || {
+            parallel::blocks(x, cfg.d, feedforward, |_, rows| {
+                let mut normal = vec![0.; cfg.d];
+                let mut hidden = vec![0.; 2 * cfg.hidden];
+                for row in rows.chunks_exact_mut(cfg.d) {
+                    check(stop)?;
+                    self.n2.apply(row, &mut normal)?;
+                    self.w1.apply(&normal, &mut hidden, stop)?;
+                    let (a, b) = hidden.split_at_mut(cfg.hidden);
+                    for (a, &b) in a.iter_mut().zip(b.iter()) {
+                        *a = *a * sigmoid(*a) * b;
+                    }
+                    self.w2.apply(a, &mut normal, stop)?;
+                    for (v, &a) in row.iter_mut().zip(&normal) {
+                        *v += a;
+                    }
+                }
+                Ok(())
+            })
+        })
     }
 }
 
