@@ -70,6 +70,9 @@ jobs:
           sparse-checkout: rust
       - name: Verify legacy reference index
         run: python -B baseline/tools/verify.py
+      - name: Verify MusicNet recording metrics and original source receipts
+        working-directory: rust/baseline/tools
+        run: python -B -m unittest -v test_dettato_recording_summary test_dettato_musicnet_verified
       - name: Check pinned toolchain and offline dependency graph
         run: |
           rustup show active-toolchain
