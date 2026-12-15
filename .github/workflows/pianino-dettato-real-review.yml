@@ -1,0 +1,83 @@
+name: Pianino Dettato offline review of measured real recordings
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - ".github/workflows/pianino-dettato-real-review.yml"
+      - "rust/baseline/tools/dettato_policy_audit.py"
+      - "rust/baseline/tools/dettato_clock_diagnostic.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  review-completed-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Check audit and onset diagnostic oracles
+        working-directory: rust/baseline/tools
+        run: python -B -m unittest -v test_dettato_policy_audit test_dettato_clock_diagnostic
+      - name: Reuse completed Jupiter receipts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49501519774
+          name: dettato-urmp-proof-jupiter-49501519774-1
+          path: ${{ runner.temp }}/prior-jupiter
+      - name: Reuse completed Spring receipts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49501519774
+          name: dettato-urmp-proof-diverse-49501519774-1
+          path: ${{ runner.temp }}/prior-spring
+      - name: Reuse completed MusicNet receipts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49506896850
+          name: dettato-musicnet-mirror-49506896850-1
+          path: ${{ runner.temp }}/prior-musicnet
+      - name: Audit five policies over the five measured real recordings
+        run: |
+          mkdir -p "$RUNNER_TEMP/real-review"
+          test "$(cat "$RUNNER_TEMP/prior-jupiter/commit.txt")" = 954ef7e950afd6802ec6f8b97b1e74bea27e79f5
+          test "$(cat "$RUNNER_TEMP/prior-spring/commit.txt")" = 954ef7e950afd6802ec6f8b97b1e74bea27e79f5
+          test "$(cat "$RUNNER_TEMP/prior-musicnet/commit.txt")" = 0be664f707d70a8850ac9dd8a5e27d01c58f9b0d
+          python -B rust/baseline/tools/dettato_policy_audit.py --evaluation "$RUNNER_TEMP/prior-jupiter/long-evaluation.json" --evaluation "$RUNNER_TEMP/prior-spring/long-evaluation.json" --evaluation "$RUNNER_TEMP/prior-musicnet/long-evaluation.json" --output "$RUNNER_TEMP/real-review/policy-audit.json"
+      - name: Recheck pinned annotations and examine source clock discrepancy
+        run: |
+          python -B rust/baseline/tools/dettato_clock_diagnostic.py --evaluation "$RUNNER_TEMP/prior-musicnet/long-evaluation.json" --proof "$RUNNER_TEMP/prior-musicnet/musicnet-mirror-proof.json" --output "$RUNNER_TEMP/real-review/clock-diagnostic.json"
+      - name: Log compact measured summaries without individual note data
+        run: |
+          python - "$RUNNER_TEMP/real-review" <<'PY'
+          import json, pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          review = json.loads((root/"policy-audit.json").read_text(encoding="utf-8"))
+          for p in review["policies"]:
+              print("M1_REAL_POLICY",json.dumps({"min_notes":p["min_notes"],"recordings":p["recordings"],
+                   "candidate_gate_all":p["candidate_gate_all"],"historical_midi_exact":sum(r["historical_midi_exact"] is True for r in p["per_recording"]),
+                   "changed_instrument_regressions":p["changed_instrument_regressions"]},allow_nan=False))
+          clock = json.loads((root/"clock-diagnostic.json").read_text(encoding="utf-8"))
+          for r in clock["results"]:
+              print("M1_REAL_CLOCK",json.dumps(r,allow_nan=False))
+          PY
+      - name: Retain only aggregate diagnostic receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-real-review-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/real-review/*.json

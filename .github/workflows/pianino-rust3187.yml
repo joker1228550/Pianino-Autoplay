@@ -30,6 +30,7 @@ jobs:
           python -B baseline/tools/dettato_eval.py self-test
           python -B baseline/tools/dettato_corpus.py self-test
           python -B baseline/tools/dettato_queue_acceptance.py self-test
+          python -B baseline/tools/dettato_projection_lab.py self-test
       - name: Verify formatting and retain exact source-only patch
         working-directory: rust
         shell: bash
@@ -72,7 +73,7 @@ jobs:
         run: python -B baseline/tools/verify.py
       - name: Verify MusicNet and URMP source and partition diagnostics
         working-directory: rust/baseline/tools
-        run: python -B -m unittest -v test_dettato_recording_summary test_dettato_musicnet_verified test_dettato_urmp_sample test_dettato_partition_report test_dettato_urmp_diverse test_dettato_musicnet_mirror
+        run: python -B -m unittest -v test_dettato_recording_summary test_dettato_musicnet_verified test_dettato_urmp_sample test_dettato_partition_report test_dettato_urmp_diverse test_dettato_musicnet_mirror test_dettato_policy_audit test_dettato_clock_diagnostic
       - name: Check pinned toolchain and offline dependency graph
         run: |
           rustup show active-toolchain
@@ -90,6 +91,8 @@ jobs:
         run: |
           cargo build --workspace --release --frozen
           PIANINO_MATRIX_REPORT="$GITHUB_WORKSPACE/rust/evidence/matrix-release.csv" cargo test --workspace --release --frozen
+      - name: Measure isolated exact projection alternatives on this OS
+        run: python -B baseline/tools/dettato_projection_lab.py run --output evidence/dettato-projection-lab.json
       - name: Lint all targets
         if: always()
         run: cargo clippy --workspace --all-targets --frozen -- -D warnings

@@ -289,3 +289,7 @@ M1.122 strict study 4/4: guard исключил ранее обнаруженн�
 
 **MusicNet · pinned real test corpus.** Prior exact Windows/Linux + integrated Windows + queue/repair PASS. Jupiter guard exact min1/8/16 improvement, still strict reject (3 worsened labels); Spring violin/flute all replay MIDI unchanged, baseline PASS. ExplicitFour slower all 8 medians, rejected. New MusicNet mirror pins 2382/2416/2628 WAV+CSV, metadata-only first clean windows, exact local pair verification and fixed-cohort policy micro/macro report; 6 tests combined into existing OS matrix. [Details](M1-13-Dettato-musicnet-mirror.md). Real acquisition and new CI pending, official archive equivalence/holdout unverified, T18 OPEN. No production promotion.
 
+
+
+**MusicNet real diagnosis + projection laboratory.** Actual 49506896850 three-source inference/report SUCCESS, all 15 replay outputs exact baseline, native strict GM micro .617764 vs original .622675, upstream parity .956916. Track 2382 timing discrepancy (raw CSV/onset match 158→327 only in diagnostic affine sweep); source mismatch not proven, strict scores unchanged. Add offline policy/clock audit of five existing real recordings and isolated interleaved panel generic/AVX2 exact benchmark, no production changes or repeated model inference. [Journal](M1-13-Dettato-projection-and-clock.md). Prior full OS PASS, new CI pending, T18 OPEN.
+

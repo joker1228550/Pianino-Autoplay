@@ -27,3 +27,17 @@ Six offline tests cover pinned sizes, mocked transfer and real existing staging 
 [Development 49506896553](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49506896553): combined 50-test Python command Ubuntu success, Windows success; formatter success. Whole-job statuses Ubuntu in_progress/open, Windows in_progress/open. Actual logs of running jobs not yet read. Main/stable unchanged.
 
 Next: check real measured per-track results and full cohort summary, compare guard with fixed minimums without relaxing existing candidate gates, then address demonstrated classification errors. Performance: prior ExplicitFour rejected; new projection alternatives require an exact scalar oracle and replicated component gain before costly inference A/B.
+
+## Completed real MusicNet inference · exact 0be664f
+
+[49506896850/job 152411235597](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49506896850/job/152411235597) completed SUCCESS including original graph check, all three actual source recordings, unchanged baseline full-composition gate, re-verification of original WAV/CSV pairs and final report. Artifact 16862368959, upload SHA256 07d39cd8cf844e7d8eb8f852da86abe64e8a72efa457dcd9389c411bbebbe00e. [49506896553](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49506896553) full Ubuntu/Windows Debug, Release, Clippy, format SUCCESS (50 Python tests per OS).
+
+| Track | Seconds | Annotated | Native predicted | Native pitch F1 | Native strict GM F1 | Original strict GM F1 | Full upstream GM parity |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2382 | 27.9800 | 455 | 414 | .363636 | .292290 | .304147 | .926239 |
+| 2416 | 27.9336 | 295 | 284 | .870466 | .721934 | .735751 | .961268 |
+| 2628 | 28.0845 | 408 | 407 | .895706 | .890798 | .882861 | .985185 |
+
+Total 1158 truth notes, 1105 native predictions, 699 strict GM matches. Native strict GM micro F1 .617764, recording macro .635007; upstream .622675/.640920. Full upstream strict GM micro parity .956916. All five replay policies byte-identical to baseline on every MusicNet recording (15/15), event identity exact, no improved or worsened individual labels. All existing candidate gates false; no selection/promotion. This is parity with original software, not high accuracy on every real performance. Independent archive equivalence and training holdout remain unverified.
+
+Track 2382 missed all 79 annotated GM41 viola notes (0 predictions) and has low pitch accuracy in both engines despite passing upstream parity. Do not tune min_notes again: the tested policies made no changes. Independent offline comparison of pinned CSV sample onsets and native pitch/onset receipts from raw logs reproduced exact official matches 158/455, 252/295, 365/408. Fixed diagnostic shift grid and affine drift grid (not official scoring): for 2382 whole-window -60 ms gives 283 matches, affine -120 ms/+3000 ppm gives 327; fit first half then evaluate fixed second-half cohort 134→193, fit second then test first 24→121. For 2416 full constant +5 ms gives 258 vs 252, but affine cross-half transfer regresses 128→81 and 124→110; for 2628 full best 370 vs365, held-half transforms regress 187→181 and 178→171. This supports investigating source/annotation timing or common model timing on 2382; does not establish that annotation or audio is wrong, and no source, MIDI or official metric has been shifted.
