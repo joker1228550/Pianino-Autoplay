@@ -6,6 +6,9 @@ on:
     paths:
       - '.github/workflows/pianino-projection-offline.yml'
       - '.github/scripts/grouper_projection_pairs.py'
+      - '.github/scripts/grouper_projection_gate.py'
+      - 'rust/progress/M1-13-Dettato-2382-projection.json'
+      - 'rust/progress/M1-13-Dettato-2382-choice.json'
       - '.github/scripts/grouper_projection_review.py'
       - 'rust/progress/Studio-3187-projections/**'
   workflow_dispatch:
@@ -24,4 +27,4 @@ jobs:
           sparse-checkout: |
             rust/progress
             .github/scripts
-      - run: python -B .github/scripts/grouper_projection_pairs.py
+      - run: python -B .github/scripts/grouper_projection_gate.py
