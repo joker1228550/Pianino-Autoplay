@@ -1,0 +1,71 @@
+name: Pianino portable previous-candidate-previous Windows smoke
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-portable-roundtrip.yml'
+      - 'Release3187/portable_check.py'
+      - 'Release3187/portable_recovery.py'
+      - 'Release3187/portable_smoke.ps1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  portable-roundtrip:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            Release3187
+            rust/baseline/tools
+            rust/fixtures
+      - name: Reuse previous verified Windows build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49608183266
+          name: windows-piano-proof-49608183266-1
+          path: ${{ runner.temp }}/slots/previous
+      - name: Reuse tested candidate without another compilation
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49623391052
+          name: windows-piano-proof-49623391052-1
+          path: ${{ runner.temp }}/slots/candidate
+      - name: Verify both exact package digests and refusal cases
+        shell: pwsh
+        run: |
+          python -B Release3187/portable_check.py "$env:RUNNER_TEMP/slots" 15f430563475f15a8004aeb8d41d558b36b690a9a63270668c60380d3994f675 64293f7ae090c913ac15fa96e147ca50c1a6dff2 91f77388b5879a611e71e5123614bf131042d3c948e1aa98cb72f5fda287a21f 9f430246f452becac62ac52b5898777ebc66f264
+      - name: Restore three damaged indexes with the packaged worker and refuse stale plans
+        shell: pwsh
+        run: python -B Release3187/portable_recovery.py "$env:RUNNER_TEMP/slots"
+      - name: Exercise clean starts, demo and persistent custom shortcuts across both directories
+        shell: pwsh
+        run: ./Release3187/portable_smoke.ps1 -Root "$env:RUNNER_TEMP/slots"
+      - name: Retain only the exact unsigned internal ZIP and its checksum
+        shell: pwsh
+        run: |
+          $out = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/checked"
+          $file = 'Pianino_Studio_3.18.7_Rust_Portable.zip'
+          $src = Join-Path "$env:RUNNER_TEMP/slots/candidate" $file
+          Copy-Item -LiteralPath $src -Destination $out.FullName
+          $hash = (Get-FileHash -LiteralPath (Join-Path $out.FullName $file)).Hash.ToLowerInvariant()
+          if ($hash -ne '91f77388b5879a611e71e5123614bf131042d3c948e1aa98cb72f5fda287a21f') { throw 'Package changed' }
+          Set-Content -LiteralPath (Join-Path $out.FullName "$file.sha256") -Value "$hash  $file" -Encoding ascii
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Pianino-3.18.7-internal-portable-${{ github.run_id }}
+          path: ${{ runner.temp }}/checked/
+          retention-days: 14
+          if-no-files-found: error
