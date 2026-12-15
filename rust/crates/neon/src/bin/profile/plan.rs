@@ -43,6 +43,8 @@ mod settings_review;
 mod songs;
 #[path = "stage_once.rs"]
 mod stage_once;
+#[path = "stock.rs"]
+mod stock;
 #[path = "storage.rs"]
 mod storage;
 #[path = "switch_lab.rs"]
@@ -588,6 +590,9 @@ fn build_inner(
 }
 
 pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), String>> {
+    if args.first()?.to_str()? == "--import-stock" {
+        return Some(stock::import(&args[1..]).map_err(String::from));
+    }
     if let Some(result) = recognition_queue::command(args) {
         return Some(result);
     }

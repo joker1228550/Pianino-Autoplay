@@ -98,6 +98,8 @@ def inspect_window(exe, score, attacks, local):
 def verify(work, script, archive, portable, commit, scores, rows):
     with ZipFile(portable) as z:
         build = json.loads(z.read("build.json"))
+        worker = z.read("pianino-profile.exe")
+        require(build["recognition_worker_sha256"] == digest(worker), "Wrong packaged worker")
         exe, bank = z.read("Pianino_Studio.exe"), z.read("bank.bin")
         require(build["commit"] == commit and build["exe_sha256"] == digest(exe)
                 and build["bank_sha256"] == digest(bank), "Portable identity changed")
@@ -128,6 +130,25 @@ def verify(work, script, archive, portable, commit, scores, rows):
     (folder / "personal.txt").write_bytes(b"private")
     for item in scores:
         (folder / item["original"]).write_bytes((target / item["name"]).read_bytes())
+    native = work / "pianino-profile.exe"
+    native.write_bytes(worker)
+
+    def native_import(out, expected):
+        run = subprocess.run([native, "--import-stock", folder, out], timeout=120, capture_output=True)
+        require(run.returncode == expected,
+                f"Unexpected native import exit {run.returncode}: {run.stderr[-350:]!r}")
+
+    installed = work / "Из Portable"
+    native_import(installed, 0)
+    native_import(installed, 3)
+    native_import(folder / "nested", 3)
+    require(not (folder / "nested").exists() and len(list(installed.iterdir())) == 128,
+            "Native output location or count changed")
+    for item in scores:
+        require(digest((installed / item["name"]).read_bytes()) == item["sha256"]
+                and digest((folder / item["original"]).read_bytes()) == item["sha256"],
+                "Native stock bytes changed")
+    require((folder / "personal.txt").read_bytes() == b"private", "Private file changed")
     copied = work / "folder-copy"
     import_scores(script, folder, copied, True)
     require(len(list(copied.iterdir())) == 128 and all(
@@ -137,6 +158,8 @@ def verify(work, script, archive, portable, commit, scores, rows):
     data = last.read_bytes()
     last.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
     rejected = work / "rejected"
+    native_import(rejected, 3)
+    require(not rejected.exists(), "Incomplete native set was published")
     import_scores(script, folder, rejected, False)
     require(not rejected.exists() and not list(work.glob(".pianino-*")),
             "Partial folder published after tamper")
@@ -171,7 +194,7 @@ def main(archive, portable, proof, commit, output):
     result = dict(schema="pianino.stock-import.v1", commit=commit, source_sha256=source_sha,
                   portable_sha256=digest(portable.read_bytes()), kit_sha256=digest(kit.read_bytes()),
                   formats=Counter(row["version"] for row in rows), imported_bytes=total,
-                  checked_zip=128, checked_folder=128, packaged_window_samples=observed,
+                  checked_zip=128, checked_folder=128, checked_rust_folder=128, packaged_window_samples=observed,
                   overwrite_refused=True, tamper_refused=True, music_redistributed=False,
                   physical_playback_verified=False, release_accepted=False)
     with (output / "portable-stock.json").open("x", encoding="utf-8") as f:
