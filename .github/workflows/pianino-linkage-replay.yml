@@ -1,0 +1,54 @@
+name: Pianino MusicNet 2382 partition replay
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-linkage-replay.yml'
+      - 'rust/baseline/tools/dettato_linkage_replay.py'
+      - 'rust/baseline/tools/test_dettato_linkage_replay.py'
+      - 'rust/progress/Studio-3187-linkage/*.json'
+      - 'rust/progress/M1-13-Dettato-2382-linkage.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Download only the two frozen decision streams
+        if: hashFiles('rust/progress/Studio-3187-linkage/*.json') == ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49624439914
+          pattern: decisions-*-1
+          path: collected
+      - name: Verify the chain, group weights and first incompatible merges
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p 'test_dettato_linkage_*.py'
+          script=rust/baseline/tools/dettato_linkage_replay.py
+          receipt=rust/progress/M1-13-Dettato-2382-linkage.json
+          archive=rust/progress/Studio-3187-linkage
+          if [[ -d "$archive" ]]; then
+            python -B "$script" "$receipt" "$archive/linux.json" "$archive/windows.json"
+          else
+            python -B "$script" "$receipt" collected/decisions-ubuntu-24.04-1/decisions.json collected/decisions-windows-2022-1/decisions.json
+            python - <<'PY'
+          from pathlib import Path
+          from hashlib import sha256
+          for key, os in [("linux", "ubuntu-24.04"), ("windows", "windows-2022")]:
+              raw = Path(f"collected/decisions-{os}-1/decisions.json").read_bytes()
+              print("TRACE_HASH", key, sha256(raw).hexdigest())
+              for pos in range(0, len(raw), 3000):
+                  print("TRACE_CHUNK", key, pos, raw[pos:pos+3000].decode("ascii"))
+          PY
+          fi

@@ -1,0 +1,86 @@
+{
+  "run": 49624439914,
+  "review_job": 152834999794,
+  "artifacts": [
+    {
+      "name": "decisions-windows-2022-1",
+      "id": 16921235875,
+      "digest": "sha256:e9191863b437656d096120f7ea84fa4b9cddbd60e252e156b827c59b7beb6b33",
+      "expired": false,
+      "expires_at": "2026-12-18T19:22:03Z"
+    },
+    {
+      "name": "decisions-ubuntu-24.04-1",
+      "id": 16918804291,
+      "digest": "sha256:7bdde6e9aad57cb1f3ff645024022b1dc33699519563bf07b684d348b4df1417",
+      "expired": false,
+      "expires_at": "2026-12-18T19:18:23Z"
+    }
+  ],
+  "midi_sha256": {
+    "linux": "483af82f7048104a0543d01fc88d18a76c801a3c144ce24425dc7a13b96a70fa",
+    "windows": "d5e3ed0c64ea7f3f7fb8008a46e1204b6545c76356d2212ef3033599a4158300"
+  },
+  "receipt": {
+    "commit": "b7cc9d238b7245ea2ff526dace404d1bad0a721a",
+    "case": "musicnet-2382-10206-1244126",
+    "pairs": 33670,
+    "numerical_root_proven": false,
+    "full_T18_accepted": false,
+    "release_accepted": false,
+    "first_decision": {
+      "index_zero_based": 95,
+      "linux": {
+        "edge": "6819c693b9075dd464dbb87b3af866cd6fdb393fb69b61499559368395cfcc4f",
+        "active": 230,
+        "action": "follow",
+        "distance": 0.0036178231239318848,
+        "runner_up_gap": 0.0000400543212890625,
+        "cutoff_delta": -0.09638217687606812,
+        "sizes": [
+          1,
+          1
+        ]
+      },
+      "windows": {
+        "edge": "311e78aa7490f9936ac74c4e280becc87085b30eef85aff5a8b2faade4a38832",
+        "active": 230,
+        "action": "merge",
+        "distance": 0.0036708712577819824,
+        "runner_up_gap": 4.76837158203125e-7,
+        "cutoff_delta": -0.09632912874221802,
+        "sizes": [
+          1,
+          1
+        ]
+      }
+    },
+    "first_merge": {
+      "index_zero_based": 30,
+      "linux": {
+        "edge": "f51df8e98406445eeccab6364390643ecf666a0cbd5eb7c2f81d73cc69b6305b",
+        "active": 230,
+        "action": "merge",
+        "distance": 0.0036178231239318848,
+        "runner_up_gap": 0.0004779696464538574,
+        "cutoff_delta": -0.09638217687606812,
+        "sizes": [
+          1,
+          1
+        ]
+      },
+      "windows": {
+        "edge": "311e78aa7490f9936ac74c4e280becc87085b30eef85aff5a8b2faade4a38832",
+        "active": 230,
+        "action": "merge",
+        "distance": 0.0036708712577819824,
+        "runner_up_gap": 4.76837158203125e-7,
+        "cutoff_delta": -0.09632912874221802,
+        "sizes": [
+          1,
+          1
+        ]
+      }
+    }
+  }
+}
