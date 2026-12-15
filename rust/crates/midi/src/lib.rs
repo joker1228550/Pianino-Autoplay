@@ -219,7 +219,8 @@ enum Message {
 }
 
 // Byte positions and note indices are bounded before collection.
-const _: () = assert!(MAX_FILE_BYTES <= u32::MAX as usize && MAX_NOTES <= u32::MAX as usize);
+const _: () = assert!(MAX_FILE_BYTES <= u32::MAX as usize);
+const _: () = assert!(MAX_NOTES <= u32::MAX as usize);
 
 struct Event {
     tick: u64,
