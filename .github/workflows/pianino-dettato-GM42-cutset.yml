@@ -1,0 +1,46 @@
+name: Pianino Dettato original GM42 pre-MIDI cutset research
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-dettato-GM42-cutset.yml'
+      - 'rust/baseline/tools/dettato_original_gm42_cutset.py'
+      - 'rust/baseline/tools/test_dettato_original_gm42_cutset.py'
+      - 'rust/progress/M1-13-Dettato-original-GM42-cutset-measured.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gm42-original-weight-no-model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Refuse altered 2628/2382/2416 original MIDI, GM42 or release gates
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools \
+            -p 'test_dettato_original_gm42_cutset.py'
+      - name: Prove original 2382 program group changes precede unchanged MIDI writer
+        run: |
+          python -B rust/baseline/tools/dettato_original_gm42_cutset.py \
+            --measured rust/progress/M1-13-Dettato-original-GM42-cutset-measured.json \
+            --tick-convergence rust/progress/M1-13-Dettato-tick-risk-T18-convergence-measured.json \
+            --temporal rust/progress/M1-13-Dettato-temporal-propagation-measured.json \
+            --ledger rust/progress/M1-13-Dettato-T18-research-ledger.json \
+            --output "$RUNNER_TEMP/M1-original-GM42-pre-writer-cutset.json"
+      - name: Retain only original GM42 group count and not accepted T18 status
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-original-GM42-cutset-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: ${{ runner.temp }}/M1-original-GM42-pre-writer-cutset.json
