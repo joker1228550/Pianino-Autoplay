@@ -1,0 +1,66 @@
+name: Pianino Dettato original tuning relative-calibration offline audit
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-dettato-tuning-calibration.yml'
+      - 'rust/baseline/tools/dettato_tuning_calibration.py'
+      - 'rust/baseline/tools/test_dettato_tuning_calibration.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  pinned-calibration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Validate immutable source-clock and false-promotion oracles
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools \
+            -p 'test_dettato_tuning_calibration.py'
+      - name: Read completed original recording Linux evidence without WAV or inference
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49565978698
+          name: dettato-tuning-original-ubuntu-24.04-49565978698-1
+          path: ${{ runner.temp }}/tuning-linux
+      - name: Read completed original recording Windows evidence without runner
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49565978698
+          name: dettato-tuning-original-windows-2022-49565978698-1
+          path: ${{ runner.temp }}/tuning-windows
+      - name: Revalidate exact frozen 27-case cross-platform reviewer
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49565978698
+          name: dettato-tuning-original-review-49565978698-1
+          path: ${{ runner.temp }}/tuning-prior
+      - name: Independently audit frequency-shift and inactive controls
+        run: |
+          python -B rust/baseline/tools/dettato_tuning_calibration.py \
+            --linux "$RUNNER_TEMP/tuning-linux/recordings.json" \
+            --windows "$RUNNER_TEMP/tuning-windows/recordings.json" \
+            --original-review "$RUNNER_TEMP/tuning-prior/tuning-original-review.json" \
+            --output "$RUNNER_TEMP/tuning-calibration.json"
+      - name: Retain only diagnostic offsets, no media or policy activation
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-tuning-relative-calibration-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: ${{ runner.temp }}/tuning-calibration.json

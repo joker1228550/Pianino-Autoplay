@@ -1,0 +1,137 @@
+name: Pianino Dettato expanded original-weight historical MIDI audit
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-dettato-historical-expanded.yml'
+      - 'rust/baseline/tools/dettato_historical_expanded.py'
+      - 'rust/baseline/tools/test_dettato_historical_expanded.py'
+      - 'rust/crates/recognition/src/dettato/engine.rs'
+      - 'rust/crates/recognition/src/dettato/frontend.rs'
+      - 'rust/crates/recognition/src/dettato/frontend/log_compat.rs'
+      - 'rust/crates/recognition/src/dettato/nn.rs'
+      - 'rust/crates/recognition/src/dettato/tuning.rs'
+      - 'rust/crates/recognition/src/dettato/resample.rs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  original-weight-expanded:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Reject formatting, invalid acceptance, missing original-weight feature
+        working-directory: rust
+        run: |
+          mkdir -p "$RUNNER_TEMP/expanded"
+          git rev-parse HEAD > "$RUNNER_TEMP/expanded/commit.txt"
+          rustc -Vv > "$RUNNER_TEMP/expanded/rustc.txt"
+          cargo fmt --all -- --check
+          PYTHONPATH=baseline/tools python -B -m unittest -v \
+            test_dettato_historical_expanded test_dettato_frontend_inference_study \
+            test_dettato_frontend_extension
+          cargo test --release --frozen -p pianino-recognition --features frontend-research \
+            --lib historical_log_selection_is_lane_local_and_matches_test_oracle
+          cargo build --release --frozen -p pianino-recognition --features frontend-research \
+            --bin pianino-frontend-research
+          cargo clippy --frozen -p pianino-recognition --features frontend-research --all-targets -- -D warnings
+      - name: Reuse original source provenance from earlier MusicNet mirror
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49506896850
+          name: dettato-musicnet-mirror-49506896850-1
+          path: ${{ runner.temp }}/prior-musicnet
+      - name: Reproduce all three pinned original recordings and exact model files
+        run: |
+          python -m venv "$RUNNER_TEMP/historical-venv"
+          py="$RUNNER_TEMP/historical-venv/bin/python"
+          if [[ -f "$RUNNER_TEMP/historical-venv/Scripts/python.exe" ]]; then py="$RUNNER_TEMP/historical-venv/Scripts/python.exe"; fi
+          "$py" -m pip install --disable-pip-version-check 'numpy==1.26.4' 'soundfile==0.13.1'
+          "$py" -B rust/baseline/tools/dettato_musicnet_mirror.py stage \
+            --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval"
+          "$py" -B rust/baseline/tools/dettato_cross_os_proof.py \
+            --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval" \
+            --prior "$RUNNER_TEMP/prior-musicnet" --output "$RUNNER_TEMP/expanded/source-proof.json"
+          "$py" -B rust/baseline/tools/dettato_musicnet_mirror.py models \
+            --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval"
+      - name: Measure two additional original-weight historical-log versus native recordings
+        run: |
+          host=rust/target/release/pianino-frontend-research
+          if [[ -f "$host.exe" ]]; then host="$host.exe"; fi
+          py="$RUNNER_TEMP/historical-venv/bin/python"
+          if [[ -f "$RUNNER_TEMP/historical-venv/Scripts/python.exe" ]]; then py="$RUNNER_TEMP/historical-venv/Scripts/python.exe"; fi
+          "$py" -B rust/baseline/tools/dettato_historical_expanded.py run \
+            --host "$host" --work "$RUNNER_TEMP/musicnet-eval" \
+            --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/expanded/expanded.json"
+      - name: Preserve only aggregate hashes, classification metrics and process measurements
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-historical-expanded-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: ${{ runner.temp }}/expanded/
+
+  review:
+    needs: original-weight-expanded
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: dettato-historical-expanded-ubuntu-24.04-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/linux
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: dettato-historical-expanded-windows-2022-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/windows
+      - name: Retrieve immutable original-weight 2628 historical result without inference
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49560459016
+          name: dettato-frontend-research-ubuntu-24.04-49560459016-1
+          path: ${{ runner.temp }}/prior-linux
+      - name: Retrieve prior Windows 2628 baseline and existing quality refusal
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49560459016
+          name: dettato-frontend-research-windows-2022-49560459016-1
+          path: ${{ runner.temp }}/prior-windows
+      - name: Compare exact historical MIDI and annotation gates on both systems
+        run: |
+          python -B rust/baseline/tools/dettato_historical_expanded.py review \
+            --linux "$RUNNER_TEMP/linux" --windows "$RUNNER_TEMP/windows" \
+            --prior-linux "$RUNNER_TEMP/prior-linux" --prior-windows "$RUNNER_TEMP/prior-windows" \
+            --output "$RUNNER_TEMP/expanded-review.json"
+      - name: Keep original-weight diagnosis, no release or automatic dispatch
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-historical-expanded-review-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: ${{ runner.temp }}/expanded-review.json
