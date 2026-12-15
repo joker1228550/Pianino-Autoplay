@@ -755,23 +755,62 @@ mod tests {
     #[test]
     fn explicit_four_matches_wide_and_scalar_including_tail_and_signed_zero() {
         let stop = AtomicBool::new(false);
-        for (cin, cout, rows) in [(1, 16, 4), (7, 19, 7), (31, 33, 13), (368, 736, 5), (736, 368, 4)] {
+        for (cin, cout, rows) in [
+            (1, 16, 4),
+            (7, 19, 7),
+            (31, 33, 13),
+            (368, 736, 5),
+            (736, 368, 4),
+        ] {
             let raw: Vec<_> = (0..cin * cout)
-                .map(|i| if i % 13 == 0 { -0. } else { (i % 31) as f32 / 17. - 0.8 })
+                .map(|i| {
+                    if i % 13 == 0 {
+                        -0.
+                    } else {
+                        (i % 31) as f32 / 17. - 0.8
+                    }
+                })
                 .collect();
             let input: Vec<_> = (0..cin * rows)
-                .map(|i| if i % 11 == 0 { -0. } else { (i % 37) as f32 / 19. - 0.4 })
+                .map(|i| {
+                    if i % 11 == 0 {
+                        -0.
+                    } else {
+                        (i % 37) as f32 / 19. - 0.4
+                    }
+                })
                 .collect();
             let weights = pack(raw.clone(), cout, cin, 1, 1, &stop).unwrap();
             let bias = vec![-0.; cout];
             let mut a = vec![0.; rows * cout];
             let mut b = vec![0.; rows * cout];
-            dense_rows_with(&input, cin, &weights, &bias, &mut a, DenseKernel::Wide, &stop).unwrap();
-            dense_rows_with(&input, cin, &weights, &bias, &mut b, DenseKernel::ExplicitFour, &stop).unwrap();
+            dense_rows_with(
+                &input,
+                cin,
+                &weights,
+                &bias,
+                &mut a,
+                DenseKernel::Wide,
+                &stop,
+            )
+            .unwrap();
+            dense_rows_with(
+                &input,
+                cin,
+                &weights,
+                &bias,
+                &mut b,
+                DenseKernel::ExplicitFour,
+                &stop,
+            )
+            .unwrap();
             assert!(a.iter().zip(&b).all(|(x, y)| x.to_bits() == y.to_bits()));
             for (row, dst) in input.chunks_exact(cin).zip(b.chunks_exact(cout)) {
                 for (w, &value) in raw.chunks_exact(cin).zip(dst) {
-                    let expected = w.iter().zip(row).fold(-0.0_f32, |acc, (&w, &x)| acc + w * x);
+                    let expected = w
+                        .iter()
+                        .zip(row)
+                        .fold(-0.0_f32, |acc, (&w, &x)| acc + w * x);
                     assert_eq!(value.to_bits(), expected.to_bits());
                 }
             }
@@ -780,11 +819,43 @@ mod tests {
         let weights = vec![-0.; 3 * 16];
         let bias = vec![-0.; 16];
         let mut out = vec![0.; 4 * 16];
-        dense_rows_with(&input, 3, &weights, &bias, &mut out, DenseKernel::ExplicitFour, &stop).unwrap();
+        dense_rows_with(
+            &input,
+            3,
+            &weights,
+            &bias,
+            &mut out,
+            DenseKernel::ExplicitFour,
+            &stop,
+        )
+        .unwrap();
         assert!(out.iter().all(|v| v.to_bits() == (-0.0_f32).to_bits()));
-        assert!(dense_rows_with(&[2.; 12], 3, &[f32::MAX; 48], &bias, &mut out, DenseKernel::ExplicitFour, &stop).is_err());
+        assert!(
+            dense_rows_with(
+                &[2.; 12],
+                3,
+                &[f32::MAX; 48],
+                &bias,
+                &mut out,
+                DenseKernel::ExplicitFour,
+                &stop
+            )
+            .is_err()
+        );
         stop.store(true, Ordering::Release);
-        assert_eq!(dense_rows_with(&input, 3, &weights, &bias, &mut out, DenseKernel::ExplicitFour, &stop).unwrap_err(), crate::CANCELLED);
+        assert_eq!(
+            dense_rows_with(
+                &input,
+                3,
+                &weights,
+                &bias,
+                &mut out,
+                DenseKernel::ExplicitFour,
+                &stop
+            )
+            .unwrap_err(),
+            crate::CANCELLED
+        );
     }
 
     #[test]
@@ -793,23 +864,45 @@ mod tests {
         let stop = AtomicBool::new(false);
         for (cin, cout) in [(368, 736), (736, 368), (368, 1104), (192, 576)] {
             let rows = 64;
-            let raw = (0..cin * cout).map(|i| (i % 97) as f32 / 97. - 0.5).collect();
-            let input: Vec<_> = (0..cin * rows).map(|i| (i % 101) as f32 / 101. - 0.5).collect();
+            let raw = (0..cin * cout)
+                .map(|i| (i % 97) as f32 / 97. - 0.5)
+                .collect();
+            let input: Vec<_> = (0..cin * rows)
+                .map(|i| (i % 101) as f32 / 101. - 0.5)
+                .collect();
             let weights = pack(raw, cout, cin, 1, 1, &stop).unwrap();
             let bias = vec![0.1; cout];
             let mut baseline = vec![0.; rows * cout];
             let mut candidate = vec![0.; rows * cout];
             let run = |kernel, dst: &mut [f32]| {
-                dense_rows_with(black_box(&input), cin, black_box(&weights), &bias, dst, kernel, &stop).unwrap();
+                dense_rows_with(
+                    black_box(&input),
+                    cin,
+                    black_box(&weights),
+                    &bias,
+                    dst,
+                    kernel,
+                    &stop,
+                )
+                .unwrap();
                 black_box(dst);
             };
             run(DenseKernel::Wide, &mut baseline);
             run(DenseKernel::ExplicitFour, &mut candidate);
-            assert!(baseline.iter().zip(&candidate).all(|(a,b)| a.to_bits()==b.to_bits()));
+            assert!(
+                baseline
+                    .iter()
+                    .zip(&candidate)
+                    .all(|(a, b)| a.to_bits() == b.to_bits())
+            );
             let mut times = [[0u128; 5]; 2];
             for trial in 0..5 {
                 for index in if trial % 2 == 0 { [0, 1] } else { [1, 0] } {
-                    let kernel = if index == 0 { DenseKernel::Wide } else { DenseKernel::ExplicitFour };
+                    let kernel = if index == 0 {
+                        DenseKernel::Wide
+                    } else {
+                        DenseKernel::ExplicitFour
+                    };
                     let start = Instant::now();
                     for _ in 0..8 {
                         run(kernel, &mut candidate);

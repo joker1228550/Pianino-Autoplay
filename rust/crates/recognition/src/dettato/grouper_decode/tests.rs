@@ -295,6 +295,9 @@ fn evidence_guard_keeps_distinct_small_groups_without_changing_default() {
     };
     let (split, stages) = groups_with_stages(&rows, &pred, guard, &stop).unwrap();
     assert_eq!(stages, [2, 2, 2, 2]);
-    assert_eq!(split, [(0..23).collect::<Vec<_>>(), (23..40).collect::<Vec<_>>()]);
+    assert_eq!(
+        split,
+        [(0..23).collect::<Vec<_>>(), (23..40).collect::<Vec<_>>()]
+    );
     assert_eq!(groups(&rows, &pred, cfg, &stop).unwrap(), base);
 }

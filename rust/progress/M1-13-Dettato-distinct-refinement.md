@@ -21,3 +21,7 @@ Real lane measured pw1+pw2 83.28% of summed worker elapsed. Add test-only safe R
 ## QA and next action
 
 Prior exact development, integrated Windows, durable queue and repair jobs confirmed. New combined OS matrix includes four extra Python tests plus native guard and packed kernel tests; same original-weight and real-source gates. New results pending. Main/stable/release unchanged.
+
+## Initial exact QA and immediate correction
+
+Exact 954ef7e [development 49501519684/job 152392900245](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49501519684/job/152392900245): raw logs confirm evaluator/corpus/queue self-tests PASS. Combined Python checks on Ubuntu/Windows SUCCESS (44 tests in command, including four additional catalogue tests). Formatter reported layout-only hunks in grouper_decode/tests, packed, and main; applied exact patch, verified target blobs a968e16a, a484365c, 5b773620. No arithmetic or policy changes. [Real 49501519774](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49501519774) both Jupiter and metadata-selected diverse jobs completed bounded offline tests and **actual pinned source acquisition/staging** successfully; independent model/build steps in progress at observation. The new piece ID/raw receipt, guard metrics and projection timings have not been read yet. Native/Windows matrix and real inference remain open. 
