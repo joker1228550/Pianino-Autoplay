@@ -78,6 +78,20 @@ impl Fft {
         vec![(0., 0.); self.n]
     }
 
+    #[cfg(test)]
+    pub(super) fn numeric_roots(&self) -> &[(f64, f64)] {
+        &self.roots
+    }
+
+    #[cfg(test)]
+    pub(super) fn numeric_window(&self, symmetric: bool) -> &[f32] {
+        if symmetric {
+            &self.symmetric
+        } else {
+            &self.periodic
+        }
+    }
+
     // start is the first source sample, possibly negative at a padded edge.
     // The input product is rounded to f32 before the FFT, as in torch/numpy.
     pub(super) fn transform(

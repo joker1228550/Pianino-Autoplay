@@ -368,5 +368,43 @@ fn standardise(channel: &mut [f32], cancel: &AtomicBool) -> Result<(), String> {
     Ok(())
 }
 
+/// Independent fixed-input controls for the numeric portability lab.
+/// Test-only: the normal frontend and its allocation path are unchanged.
+#[cfg(test)]
+pub(super) fn numeric_controls(
+    pcm: &[f32],
+    stop: &AtomicBool,
+) -> Result<Vec<(&'static str, Vec<f32>)>, String> {
+    let plan = Plan::new(&Config::default())?;
+    let raw = plan.compute(pcm, stop)?;
+    let mut result = vec![
+        ("fixed_hcqt_power", raw.extended_power().to_vec()),
+        ("fixed_hcqt_log", raw.log_power().to_vec()),
+    ];
+    let grouped = raw.into_grouper(stop)?;
+    result.push(("fixed_grouper_log", grouped.log_power().to_vec()));
+    let mut short_bands = Vec::new();
+    plan.short[0].frames(pcm, pcm.len() / HOP, stop, |_, bands| {
+        short_bands.extend_from_slice(bands);
+        Ok(())
+    })?;
+    result.push(("fixed_short_bands", short_bands));
+
+    // Feed PCEN and normalisation exactly the same independently generated
+    // log tensor, not a possibly different platform's HCQT result.
+    let frames = 40;
+    let input: Vec<_> = (0..frames * BINS)
+        .map(|i| ((i * 13) % 257) as f32 / 32. - 4.)
+        .collect();
+    let mut only_pcen = input.clone();
+    pcen(&mut only_pcen, frames, stop)?;
+    let mut only_standardise = input.clone();
+    standardise(&mut only_standardise, stop)?;
+    result.push(("fixed_log_input", input));
+    result.push(("fixed_pcen", only_pcen));
+    result.push(("fixed_standardise", only_standardise));
+    Ok(result)
+}
+
 #[cfg(test)]
 mod tests;

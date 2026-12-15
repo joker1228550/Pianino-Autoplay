@@ -147,3 +147,7 @@ mod tests {
         assert_eq!(estimate(&[0.; 10], &stop).unwrap_err(), crate::CANCELLED);
     }
 }
+
+#[cfg(test)]
+#[path = "numeric_proof.rs"]
+mod numeric_proof;

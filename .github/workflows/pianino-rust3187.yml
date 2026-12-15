@@ -73,7 +73,7 @@ jobs:
         run: python -B baseline/tools/verify.py
       - name: Verify MusicNet and URMP source and partition diagnostics
         working-directory: rust/baseline/tools
-        run: python -B -m unittest -v test_dettato_recording_summary test_dettato_musicnet_verified test_dettato_urmp_sample test_dettato_partition_report test_dettato_urmp_diverse test_dettato_musicnet_mirror test_dettato_policy_audit test_dettato_clock_diagnostic test_dettato_acoustic_clock test_dettato_build_comparison test_dettato_cross_os_proof test_dettato_specialized_queue test_dettato_cross_platform
+        run: python -B -m unittest -v test_dettato_recording_summary test_dettato_musicnet_verified test_dettato_urmp_sample test_dettato_partition_report test_dettato_urmp_diverse test_dettato_musicnet_mirror test_dettato_policy_audit test_dettato_clock_diagnostic test_dettato_acoustic_clock test_dettato_build_comparison test_dettato_cross_os_proof test_dettato_specialized_queue test_dettato_cross_platform test_dettato_numeric_review
       - name: Check pinned toolchain and offline dependency graph
         run: |
           rustup show active-toolchain
@@ -99,6 +99,11 @@ jobs:
           host=target/release/pianino-recognize
           if [[ -f "$host.exe" ]]; then host="$host.exe"; fi
           python -B baseline/tools/dettato_cross_platform.py synthetic --host "$host" --output evidence/dettato-frontend-synthetic.json
+      - name: Isolate numeric differences using identical generated inputs
+        run: |
+          set -o pipefail
+          cargo test --release --frozen -p pianino-recognition --lib numeric_cross_platform_components -- --ignored --nocapture | tee "$RUNNER_TEMP/numeric-proof.log"
+          python -B baseline/tools/dettato_numeric_review.py collect --log "$RUNNER_TEMP/numeric-proof.log" --output evidence/dettato-numeric-components.json
       - name: Measure isolated exact projection alternatives on this OS
         run: python -B baseline/tools/dettato_projection_lab.py run --output evidence/dettato-projection-lab.json
       - name: Measure exact source-rate plan reuse and independent sampling
@@ -124,3 +129,30 @@ jobs:
           path: |
             rust/evidence/
             rust/crates/**/*.rs
+  numeric-review:
+    needs: rust
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Read Linux evidence from the same matrix
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-rust-ubuntu-24.04-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/numeric-linux
+      - name: Read Windows evidence from the same matrix
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-rust-windows-2022-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/numeric-windows
+      - name: Compare exact inputs and numeric boundaries without inference
+        run: |
+          python -B rust/baseline/tools/dettato_numeric_review.py compare --linux "$RUNNER_TEMP/numeric-linux/evidence" --windows "$RUNNER_TEMP/numeric-windows/evidence" --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/numeric-review.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-numeric-review-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: ${{ runner.temp }}/numeric-review.json
