@@ -1,0 +1,186 @@
+{
+  "schema": "pianino-dettato-measured-threshold-margins-compact-v1",
+  "margin_run_id": 49587660766,
+  "margin_job_id": 152695968233,
+  "source_artifact_id": 16902484809,
+  "original_threshold_run_id": 49581742458,
+  "original_source_commit": "69199cc49a863ab8914a8828385ea402340fd352",
+  "previous_original_weight_commit": "b154055d4909c3dc97d0b49868328d282d45abe3",
+  "original_wav_csv_and_weights_pinned": true,
+  "both_operating_systems_verified": true,
+  "original_midi_and_quality_unchanged": true,
+  "generated_original_model_threshold_values_unchanged": true,
+  "derived_from_exact_source_artifact": true,
+  "notes_performance_or_original_maps_retained": false,
+  "decoder_modified": false,
+  "quality_threshold_relaxed": false,
+  "root_cause_proven": false,
+  "holdout_confirmed": false,
+  "full_T18_accepted": false,
+  "promoted": false,
+  "release_accepted": false,
+  "recordings": [
+    {
+      "case": "musicnet-2382-10206-1244126",
+      "final_notes": 414,
+      "candidate_cross_os_midi_exact": false,
+      "contexts": [
+        {
+          "segment": 1,
+          "original_candidate_count_linux": 279,
+          "original_candidate_count_windows": 279,
+          "heads": [
+            {
+              "slot": 1,
+              "selected_attacks_linux": 267,
+              "selected_attacks_windows": 267,
+              "near_onset_above_below_five_bins_exact": true,
+              "near_onset_first_five_bins_all_zero": true,
+              "history_six_histogram_l1": {
+                "onset_above": 0,
+                "onset_below": 0,
+                "offset_peak_above": 0,
+                "offset_peak_below": 0,
+                "frame_above": 0,
+                "frame_below": 0
+              }
+            },
+            {
+              "slot": 2,
+              "selected_attacks_linux": 12,
+              "selected_attacks_windows": 12,
+              "near_onset_above_below_five_bins_exact": true,
+              "near_onset_first_five_bins_all_zero": true,
+              "history_six_histogram_l1": {
+                "onset_above": 0,
+                "onset_below": 0,
+                "offset_peak_above": 0,
+                "offset_peak_below": 1,
+                "frame_above": 0,
+                "frame_below": 0
+              }
+            }
+          ]
+        },
+        {
+          "segment": 2,
+          "original_candidate_count_linux": 260,
+          "original_candidate_count_windows": 260,
+          "heads": [
+            {
+              "slot": 1,
+              "selected_attacks_linux": 257,
+              "selected_attacks_windows": 257,
+              "near_onset_above_below_five_bins_exact": true,
+              "near_onset_first_five_bins_all_zero": true,
+              "history_six_histogram_l1": {
+                "onset_above": 0,
+                "onset_below": 0,
+                "offset_peak_above": 0,
+                "offset_peak_below": 0,
+                "frame_above": 0,
+                "frame_below": 0
+              }
+            },
+            {
+              "slot": 2,
+              "selected_attacks_linux": 3,
+              "selected_attacks_windows": 3,
+              "near_onset_above_below_five_bins_exact": true,
+              "near_onset_first_five_bins_all_zero": true,
+              "history_six_histogram_l1": {
+                "onset_above": 0,
+                "onset_below": 0,
+                "offset_peak_above": 0,
+                "offset_peak_below": 0,
+                "frame_above": 0,
+                "frame_below": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case": "musicnet-2416-10206-1242078",
+      "final_notes": 284,
+      "candidate_cross_os_midi_exact": true,
+      "contexts": [
+        {
+          "segment": 1,
+          "original_candidate_count_linux": 216,
+          "original_candidate_count_windows": 216,
+          "heads": [
+            {
+              "slot": 1,
+              "selected_attacks_linux": 200,
+              "selected_attacks_windows": 200,
+              "near_onset_above_below_five_bins_exact": true,
+              "near_onset_first_five_bins_all_zero": true,
+              "history_six_histogram_l1": {
+                "onset_above": 0,
+                "onset_below": 0,
+                "offset_peak_above": 0,
+                "offset_peak_below": 0,
+                "frame_above": 0,
+                "frame_below": 0
+              }
+            },
+            {
+              "slot": 2,
+              "selected_attacks_linux": 16,
+              "selected_attacks_windows": 16,
+              "near_onset_above_below_five_bins_exact": true,
+              "near_onset_first_five_bins_all_zero": true,
+              "history_six_histogram_l1": {
+                "onset_above": 0,
+                "onset_below": 0,
+                "offset_peak_above": 0,
+                "offset_peak_below": 1,
+                "frame_above": 0,
+                "frame_below": 0
+              }
+            }
+          ]
+        },
+        {
+          "segment": 2,
+          "original_candidate_count_linux": 181,
+          "original_candidate_count_windows": 181,
+          "heads": [
+            {
+              "slot": 1,
+              "selected_attacks_linux": 174,
+              "selected_attacks_windows": 174,
+              "near_onset_above_below_five_bins_exact": true,
+              "near_onset_first_five_bins_all_zero": true,
+              "history_six_histogram_l1": {
+                "onset_above": 0,
+                "onset_below": 0,
+                "offset_peak_above": 0,
+                "offset_peak_below": 0,
+                "frame_above": 0,
+                "frame_below": 0
+              }
+            },
+            {
+              "slot": 2,
+              "selected_attacks_linux": 7,
+              "selected_attacks_windows": 7,
+              "near_onset_above_below_five_bins_exact": true,
+              "near_onset_first_five_bins_all_zero": true,
+              "history_six_histogram_l1": {
+                "onset_above": 0,
+                "onset_below": 0,
+                "offset_peak_above": 0,
+                "offset_peak_below": 0,
+                "frame_above": 0,
+                "frame_below": 0
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

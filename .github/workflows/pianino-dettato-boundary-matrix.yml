@@ -1,0 +1,46 @@
+name: Pianino Dettato original-weight threshold causal-limit matrix
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-dettato-boundary-matrix.yml'
+      - 'rust/baseline/tools/dettato_threshold_boundary_matrix.py'
+      - 'rust/baseline/tools/test_dettato_threshold_boundary_matrix.py'
+      - 'rust/progress/M1-13-Dettato-threshold-margins-compact.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fixed-original-musicnet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Reject forged cross-platform source, unchanged thresholds and false causation
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools \
+            -p 'test_dettato_threshold_boundary_matrix.py'
+      - name: Converge exact already measured original-weight neural-stage, margin and GM evidence
+        run: |
+          python -B rust/baseline/tools/dettato_threshold_boundary_matrix.py \
+            --measured rust/progress/M1-13-Dettato-threshold-margins-compact.json \
+            --historical rust/progress/M1-13-Dettato-historical-stage-journal.json \
+            --threshold rust/progress/M1-13-Dettato-original-threshold-measured.json \
+            --ledger rust/progress/M1-13-Dettato-T18-research-ledger.json \
+            --output "$RUNNER_TEMP/T18-threshold-causal-limit.json"
+      - name: Keep bounded original-weight study, not model, audio or MIDI
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-T18-threshold-causal-limit-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: ${{ runner.temp }}/T18-threshold-causal-limit.json
