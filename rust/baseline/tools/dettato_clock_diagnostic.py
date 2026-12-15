@@ -57,7 +57,9 @@ def fit(truth,predicted,affine):
     for ms in SHIFT_MS:
         for ppm in DRIFT_PPM if affine else (0,):
             matched=score(truth,predicted,ms,ppm)
-            key=(-matched,abs(ms),abs(ppm),ms,ppm)
+            # Prefer the simpler constant-offset hypothesis when equal.
+            # An unnecessary slope can extrapolate badly to the other half.
+            key=(-matched,abs(ppm),abs(ms),ms,ppm)
             if best is None or key<best[0]:
                 best=(key,dict(shift_ms=ms,drift_ppm=ppm,matched=matched))
     return best[1]

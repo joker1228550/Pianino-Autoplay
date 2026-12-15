@@ -17,6 +17,7 @@ class ClockDiagnosticTests(unittest.TestCase):
         report=analyze(truth,predicted,28.)
         self.assertEqual(report["baseline_matched"],0)
         self.assertEqual(report["constant_fit"]["matched"],34)
+        self.assertTrue(all(x["fit"]["drift_ppm"]==0 for x in report["cross_half_diagnostics"]))
         self.assertTrue(all(x["test_transformed_matched"]>x["test_baseline_matched"]
                             for x in report["cross_half_diagnostics"]))
         self.assertEqual((truth,predicted),before)

@@ -15,6 +15,8 @@
 
 ## Сейчас
 
+**Immediate clock diagnostic correction.** c8808851 nine-test review found a cross-half constant-offset fixture failure; prefer smaller drift before intercept on equal match count, preserving tolerance. Independent local predicate check 0→16 and 0→18 held halves; actual three real sweeps unchanged. Corrected code/tests committed; new CI pending, no model rerun.
+
 **MusicNet real diagnosis + projection laboratory.** Actual 49506896850 three-source inference/report SUCCESS, all 15 replay outputs exact baseline, native strict GM micro .617764 vs original .622675, upstream parity .956916. Track 2382 timing discrepancy (raw CSV/onset match 158→327 only in diagnostic affine sweep); source mismatch not proven, strict scores unchanged. Add offline policy/clock audit of five existing real recordings and isolated interleaved panel generic/AVX2 exact benchmark, no production changes or repeated model inference. [Journal](rust/progress/M1-13-Dettato-projection-and-clock.md). Prior full OS PASS, new CI pending, T18 OPEN.
 
 **MusicNet source acquisition confirmed.** Exact 0be664f [49506896850](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49506896850) offline checks and actual six pinned members / three verified excerpts SUCCESS. [49506896553](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49506896553) combined 50-test Python command SUCCESS on Ubuntu and Windows; full current jobs in_progress / in_progress. Inference/aggregation not yet confirmed; archive equivalence and holdout unverified. [Details](rust/progress/M1-13-Dettato-musicnet-mirror.md). T18 OPEN.
