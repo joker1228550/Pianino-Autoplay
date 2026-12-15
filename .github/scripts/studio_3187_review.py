@@ -9,7 +9,7 @@ import sys
 from grouper_inputs import PINS, OS, PIN, probe, require
 from grouper_pcm import LOCK
 from dettato_frontend_inference_study import REAL_CASE, WINDOWS_REAL, FIXED
-from dettato_tick_risk_original import read, digest
+from dettato_tick_risk_original import FIXED as ORIGINAL_CORPUS, read, digest
 
 REPORT = Path(__file__).resolve().parents[2] / "rust/progress/Studio-3187-20261216.json"
 
@@ -73,7 +73,7 @@ def verify_common(c):
         row = c[os]
         data = json.dumps(row, separators=(",", ":"), sort_keys=True, allow_nan=False)
         require(hashlib.sha256(data.encode()).hexdigest() == HOST_HASH[os], "Different host")
-        require(row["host"] == os and row["source"] == FIXED[PIN["case"]][0] and
+        require(row["host"] == os and row["source"] == ORIGINAL_CORPUS[PIN["case"]][0] and
                 row["midi"] == PINS["midi_sha256"]["linux"] and row["historical_exact"] is True and
                 row["forced_neighbour"] is row["release_accepted"] is row["full_T18_accepted"] is False
                 and row["comparison_to_previous_log_policy"] == {"linux": True, "windows": False},
