@@ -289,11 +289,16 @@ def verify_math(c, root=None):
                        if x["stages"][k]!=y["stages"][k]] for k in order}
         require(c["different"] == expected, "Changed full activation comparison")
     # Pin log receipts and the cross-platform comparison even after CI expiry.
+    require(study_hash(c) == "d68504f14b16008f712e356c11e9b01fcf0a0e5bd4f512f081d6399170ef1e51",
+            "Altered full replay")
+
+
+def study_hash(c):
     def seal(obj):
         return hashlib.sha256(json.dumps(obj,separators=(",",":"),sort_keys=True).encode()).hexdigest()
     summary = {k:v for k,v in c.items() if k not in OS}
-    payload = (seal(a) + seal(b) + seal(summary)).encode()
-    require(hashlib.sha256(payload).hexdigest() == "d68504f14b16008f712e356c11e9b01fcf0a0e5bd4f512f081d6399170ef1e51", "Altered full replay")
+    payload = (seal(c["linux"]) + seal(c["windows"]) + seal(summary)).encode()
+    return hashlib.sha256(payload).hexdigest()
 
 
 def verify_input(c, root=None):
@@ -339,6 +344,61 @@ def verify_input(c, root=None):
             require(expected[mode] == dict(bits=[x["bits"],y["bits"]],
                     retuned=x["retuned"]==y["retuned"],different=observed),
                     "Incorrect tuning differences")
+
+
+def verify_ratio(c, root=None):
+    old = read(REPORT.with_name("Studio-3187-20261216-lane-math.json"))
+    require(c["commit"] == "9d32b812d5422281533a2fea70b06fefb095aafd" and
+            c["run"] == 49675978356 and c["full_T18_accepted"] is c["release_accepted"] is
+            c["thresholds_changed"] is c["production_engine_changed"] is False, "Wrong ratio study")
+    fields = ("midi","quality","tick","trace","routes","steps","gather")
+    order = list(old["different"])
+    require(list(c["different"]) == order, "Incomplete schedule")
+    measured = []
+    for side in OS:
+        row = c[side]
+        require(row["commit"] == c["commit"] and row["host"] == side and
+                row["source"] == old[side]["source"] and row["transcriber_portable"] is True and
+                row["forced_neighbour"] is row["release_accepted"] is row["full_T18_accepted"] is False and
+                row["historical_exact"] == (row["midi"] == old[side]["midi"]) and
+                c["unchanged"][side] == {k:row[k]==old[side][k] for k in fields},
+                "Invalid ratio baseline")
+        if root is None:
+            continue
+        raw = read(root/side/"ratio/ratio.json")
+        windows = raw.pop("windows")
+        reference = read(root/side/"input/lane-input.json")
+        expected = [w for s in reference["segments"] for w in s["wide"]["windows"]]
+        baseline = read(root/side/"layers/common.json")["windows"]
+        require(row==raw and len(windows)==24, "Changed ratio measurement")
+        for w,inp,ref in zip(windows,expected,baseline,strict=True):
+            stages = w["stages"]
+            require(list(stages)==order and w["start"]==ref["start"] and
+                    all(stages[k]==inp[k] for k in ("pcm","power","log")) and
+                    all(stages[k][0]==ref["stages"][k][0] and len(bytes.fromhex(stages[k][1]))==32
+                        for k in order), "One power did not recover the input")
+        measured.append(windows)
+    if measured:
+        observed = {k:[i for i,(a,b) in enumerate(zip(*measured,strict=True))
+                       if a["stages"][k]!=b["stages"][k]] for k in order}
+        require(observed==c["different"], "Different window agreement")
+    a,b = c["linux"],c["windows"]
+    require(c["equal"] == {k:a[k]==b[k] for k in fields} and
+            set(a["branches"])==set(b["branches"])==set(old["linux"]["branches"]) and
+            c["branches"]=={k:v==b["branches"][k] for k,v in a["branches"].items()},
+            "Different final agreement")
+    require(all(not c["different"][k] for k in order if k!="power") and
+            c["different"]["power"] == [i for i in range(24) if i!=12] and
+            {k for k,v in c["branches"].items() if not v} == {"demix","demix_projection","combined"}
+            and {k for k,v in c["equal"].items() if not v} == {"routes","trace"},
+            "Wrong remaining differences")
+    for row in (a,b):
+        require(row["same_edges"] == {"linux":True,"windows":False} and row["steps"] == 761 and
+                row["midi"] == PINS["midi_sha256"]["linux"] and
+                row["comparison_to_previous_log_policy"] == {"linux":True,"windows":False},
+                "Invalid MIDI or unsupported quality claim")
+    require(study_hash(c) == "0dd305ff57e15e932994a23db504bf85a6302b6575ad7ec357f15826715a5efa",
+            "Altered final study")
 
 
 def archived(r, root, common, gather):
@@ -444,12 +504,23 @@ if __name__ == "__main__":
         ("run", 49670436739), ("segments", []), ("production_engine_changed", True),
         ("full_T18_accepted", True), ("thresholds_changed", True), ("release_accepted", True),
     ])
+    ratio = read(REPORT.with_name("Studio-3187-20261216-ratio.json"))
+    reject_changes(verify_ratio, ratio, [
+        ("run", 49674085445), ("different.pcm", [-1]), ("different.head", [-1]),
+        ("linux.routes", "0"*64), ("windows.forced_neighbour", True), ("branches", {}),
+        ("linux.same_edges.windows", True), ("windows.steps", 760),
+        ("windows.comparison_to_previous_log_policy.windows", None), ("equal", {}),
+        ("full_T18_accepted", True), ("release_accepted", True),
+        ("production_engine_changed", True), ("thresholds_changed", True),
+    ])
     if len(sys.argv) > 1:
         archived(report, Path(sys.argv[1]), common, gather)
         verify_layers(layers, Path(sys.argv[1]), gather)
         verify_attention(attention, Path(sys.argv[1]))
         verify_math(math_report, Path(sys.argv[1]))
         verify_input(inputs, Path(sys.argv[1]))
+        verify_ratio(ratio, Path(sys.argv[1]))
+    print("RATIO_REVIEW_PASS 14 negative controls, final coefficient replay")
     print("INPUT_REVIEW_PASS 6 negative controls, two retuned segments")
     print("MATH_REVIEW_PASS 11 negative controls across all 24 windows")
     print("ATTENTION_REVIEW_PASS 9 negative controls, first window only")
