@@ -53,7 +53,7 @@ fn main() -> io::Result<()> {
                     .reply(id.pid);
                 let mut frame = Vec::new();
                 io::stdin().take(161).read_to_end(&mut frame)?;
-                if frame != expected {
+                if frame != expected || liveness::exited(id.pid)? {
                     return Err(io::ErrorKind::InvalidData.into());
                 }
             }

@@ -130,12 +130,14 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source):
     check(keys.read_bytes() == original and route() == "Previous", "lost profile or block")
     # Crash a real helper that owns the journal lock while waiting on its
     # input pipe. Its replacement cannot consume an undelivered receipt.
+    work, = (root / "Сбой переноса/Copies").glob("Studio-*/Working")
     lost = root / "Прерванный помощник"
     lost.mkdir()
     check(route("select", a_sha, folder=lost) == "A", "no previous slot")
     for outcome in ("RetryManually", "Previous"):
         nonce = secrets.token_hex(16)
-        with TrialWindow(program("B"), profile, b_sha + ":" + nonce) as app:
+        delayed = outcome == "Previous"
+        with TrialWindow(program("B"), work if delayed else profile, b_sha + ":" + nonce) as app:
             pid = app.process.pid
             app.wait(app.locate, "interrupted helper trial")
             check(route("start", pid, nonce, folder=lost) == "Waiting", "start before loss")
@@ -157,11 +159,27 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source):
                     if helper.poll() is None:
                         helper.kill()
                     helper.wait(timeout=5)
+            if delayed:
+                app.library()
+                app.wait(lambda: app.metric(190) == 1 and app.metric(191) == 1, "pending receipt")
             for _ in range(2):
                 check(route("recover", folder=lost) == "Waiting" and app.process.poll() is None,
                       "live child counted as failure")
             check(route("select", a_sha, folder=lost) == "Waiting", "published live candidate")
-        check(app.process.poll() is not None and app.process.stdout.read() == b"", "unexpected ACK")
+        check(app.process.poll() is not None, "child not closed")
+        late = app.process.stdout.read().decode("ascii")
+        if not delayed:
+            check(not late, "unexpected acknowledgement")
+        else:
+            check(late == f"PNREADY1 {b_sha} {pid} {nonce} profile index library-open\n",
+                  "missing delayed acknowledgement")
+            route("ready", pid, nonce, folder=lost, frame=late, reject=True)
+            check(route(folder=lost) == "Waiting", "late receipt mutated the pending trial")
+            route("select", "0"*64, folder=lost, reject=True)
+            check(route(folder=lost) == "Waiting", "wrong pair modified the journal")
+            check(route("select", a_sha, folder=lost) == "A", "automatic recovery")
+            check(route(folder=lost) == outcome, "selector left orphaned trial")
+            route("ready", pid, nonce, folder=lost, frame=late, reject=True)
         check(route("recover", folder=lost) == outcome, "orphaned trial")
         check(route("recover", folder=lost) == outcome, "counted the same loss twice")
         route("exit", pid, nonce, folder=lost, reject=True)
@@ -169,12 +187,11 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source):
     route("start", pid, secrets.token_hex(16), folder=lost, reject=True)
     route("recover", folder=torn, reject=True)
     check(keys.read_bytes() == original, "helper loss altered preferences")
-    print("ORPHAN_PASS two helper interruptions, live wait, exit, idempotent retry and fallback")
+    print("ORPHAN_PASS two helper interruptions, live wait, exit, late receipt refused, automatic fallback")
     # A separate installation history, never clear the previous two-failure block.
     fresh = root / "Новая проверка"
     fresh.mkdir()
     check(route("select", a_sha, folder=fresh) == "A", "missing clean pointer")
-    work, = (root / "Сбой переноса/Copies").glob("Studio-*/Working")
     prefs = work / "PianinoStudio/NeonPreview/shortcuts.v1"
     index = prefs.parent / "Music/music.pnlib"
     raw, bindings = index.read_bytes(), prefs.read_bytes()

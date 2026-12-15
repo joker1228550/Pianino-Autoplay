@@ -113,7 +113,11 @@ pub fn select(
     {
         return Err(invalid());
     }
-    if state == Route::Waiting {
+    // Validate the pair and rollback intent first. Restarting the helper
+    // can record a confirmed exit, but can never synthesize a receipt.
+    if state == Route::Waiting
+        && trial::recover(root, candidate, crate::liveness::exited)? == Route::Waiting
+    {
         return Ok("Waiting");
     }
     if rollback && old.is_none() {
