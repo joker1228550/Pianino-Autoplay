@@ -40,3 +40,15 @@ Exact 52c7ecd [49515067752/job 152439458206](https://github.com/joker1228550/Pia
 All rendered bits exact; reusable table sizes 1,148,000/1,246,400 bytes. Timing for four-second PCM, four workers, medians. Table reuse removes repeated generation, not a measured whole-inference gain. Native original-weight / real Windows queue and specialized host A/B are still active at observation. Do not claim end-to-end parity of changed resampler or Windows AVX2 acceptance yet. Portable checkpoint target remains unchanged.
 
 Next read-only CPU route planning: [journal](M1-13-Dettato-cpu-route-plan.md).
+
+## Confirmed whole-host regression after rate-plan change
+
+Source-equivalent 52c7ecd [49515067680/job 152439457124](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49515067680/job/152439457124) SUCCESS. Actual original source/PCM proof and generic/AVX2/no-FMA research builds after resampling changes, same-runner exact historical MIDI, config, segment and stitch receipts preserved:
+
+| Input | Generic s | AVX2 s | Speedup | Peak memory KiB generic / AVX2 |
+| --- | ---: | ---: | ---: | ---: |
+| pitched-smoke | 37.789 | 21.144 | 1.787 | 278096 / 277932 |
+| musicnet-2628 | 290.821 | 164.643 | 1.766 | 463316 / 463200 |
+
+Short full pre-MIDI trace exact between builds; real long pre-MIDI trace not captured. Artifact 16867430862. Prior c19ffce measured 1.550–1.566x on a different runner; do not claim the difference in speedups is caused by resampler. Both independent paired tests support AVX2 investigation. [49515067495/job 152439456753](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49515067495/job/152439456753) original-weight repair suite SUCCESS; global-probe pending. Windows real interruption/host A/B not yet completed.
+

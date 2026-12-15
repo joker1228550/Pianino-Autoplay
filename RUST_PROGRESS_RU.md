@@ -15,6 +15,8 @@
 
 ## Сейчас
 
+**Rate plan original-weight and real regression readback.** 52c7ecd real Linux [49515067680](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49515067680) SUCCESS: smoke 37.789→21.144s, 2628 290.821→164.643s, both historical MIDI exact, unchanged memory, short trace exact; 1.787x/1.766x AVX2. Original repair suite PASS. New CPU planner Ubuntu Debug step PASS; corrected exact OS matrix 49516826448 and actual Windows portable/real AVX2 gates pending. [Details](rust/progress/M1-13-Dettato-cpu-route-plan.md). No runtime activation. T18 OPEN.
+
 **c77e9dd initial QA.** Combined Python and offline checks PASS; exact CPU plan formatter patch applied, target blob 33eb89c verified. New native/portable CLI tests pending. [Journal](rust/progress/M1-13-Dettato-cpu-route-plan.md).
 
 **CPU route preflight + confirmed rate plan QA.** Previous exact 32a2760 Windows/Linux Debug/Release/Clippy/format PASS; resampling render ~2.00–2.09x at 4 workers and exact bits, no whole-inference claim. New native read-only CPU plan verifies caller-pinned worker inventory, actual queued source and checkpoint target, refuses incompatible resume, optional AVX2 only on capable CPU; no launch or activation. Four native tests and actual portable Windows CLI probe in combined OS matrix. [Journal](rust/progress/M1-13-Dettato-cpu-route-plan.md). Prior real Windows/AVX2 jobs still pending. New QA pending, T18 OPEN.
