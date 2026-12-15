@@ -15,6 +15,8 @@
 
 ## Сейчас
 
+**URMP · фактический real-source staging SUCCESS.** Exact c7c2e87 [49490474099/job 152355649115](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49490474099/job/152355649115) — 11 offline tests и pinned three-file mirror acquisition/staging PASS; загрузка исходных весов и build ещё шли. Real native/upstream metrics и final gate pending; URMP overlap, не MusicNet. [Журнал](rust/progress/M1-13-Dettato-real-urmp.md). Объединённый [49490474056](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49490474056) Ubuntu Python PASS, Windows pending at read. Main/stable unchanged.
+
 **URMP source QA · immediate fix.** Exact f8dcd0e generated ZIP tests 8/8 PASS, official source returned HTTP 404 in 49490160589; inference not run. Добавлен явный pinned three-file mirror Jupiter (violin/cello), WAV SHA verified on download, notes pinned revision; 3 новых offline tests, existing matrix combined. Предыдущая 49489293986 Linux/Windows/Release/Clippy/format полностью SUCCESS и 20/20 Python per OS по raw logs; f8dcd0e combined Python PASS обе ОС. [Журнал](rust/progress/M1-13-Dettato-real-urmp.md). Новая QA и реальная inference ещё OPEN, T18 OPEN. Main/stable untouched.
 
 **Dettato · real-recorded URMP diagnostic (MusicNet остаётся открыт).** Добавлен ограниченный официальный sample ZIP staging, проверка provenance/CRC/SHA/PCM/GM, отдельный Linux native/upstream run на закреплённых оригинальных весах, 8 новых ZIP tests в существующей Windows/Linux матрице. URMP training overlap, не holdout. [Журнал](rust/progress/M1-13-Dettato-real-urmp.md). Предыдущий exact Linux/format PASS, Windows Debug/endpoint PASS, Release/Clippy ещё открыты при чтении. Новая QA и реальное получение sample не подтверждены. T18 OPEN, main/stable неизменны.
