@@ -47,3 +47,7 @@ with tempfile.TemporaryDirectory() as tmp:
     frozen = Path("rust/crates/assist/tests/fixed3187.txt").read_text(encoding="ascii")
     if len(data) != 8 or data != frozen.splitlines():
         raise ValueError("FixedLocal.v1 reference bytes or ranking changed")
+
+from fixed_sessions import check_sessions
+
+check_sessions(notes, store, section, compiler)

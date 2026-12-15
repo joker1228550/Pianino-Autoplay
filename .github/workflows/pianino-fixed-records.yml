@@ -6,6 +6,10 @@ on:
       - '.github/workflows/pianino-fixed-records.yml'
       - '.github/scripts/fixed_records.py'
       - '.github/scripts/FixedRecords.cs'
+      - '.github/scripts/FixedSessions.cs'
+      - '.github/scripts/fixed_sessions.py'
+      - '.github/scripts/fixed_sessions.rs'
+      - 'rust/crates/assist/src/score.rs'
       - 'rust/crates/assist/src/fixed.rs'
       - 'rust/crates/assist/tests/fixed3187.txt'
       - 'Release3187/Overlay/files/**/Core/Performance*3187.cs'
@@ -24,5 +28,5 @@ jobs:
             .github/scripts
             Release3187/Overlay
             rust
-      - name: Capture the exact BinaryWriter payload and compare to the untouched identity
+      - name: Verify BinaryWriter payloads and replay identical sessions through .NET and Rust
         run: python -B .github/scripts/fixed_records.py
