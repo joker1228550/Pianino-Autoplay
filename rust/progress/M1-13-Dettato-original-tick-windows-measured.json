@@ -1,0 +1,123 @@
+{
+  "schema": "pianino-dettato-original-tick-risk-windows-evidence-v1",
+  "github_run_id": 49599346842,
+  "github_job_id": 152738020922,
+  "artifact_id": 16909551844,
+  "artifact_zip_sha256": "9b2e7474bdcad5eb5a5b97d581ac976fa554b4a10a601c513efe3510a42bfdee",
+  "original_json_sha256": "3ec5e5230c090914a751270b25b5a46bfe96d233c0006a437f2d4558f58a6ce1",
+  "inference_commit": "9f2fdc6d0d82106a3697a7a6437aff607de5899a",
+  "previous_original_2628_commit": "c5b1384f31c9887af099d48688522869bfc74ebc",
+  "previous_original_2382_2416_commit": "b154055d4909c3dc97d0b49868328d282d45abe3",
+  "platform": "windows",
+  "original_corpus_sha256": "64001825123e2c84c56325b23f75c57c0eae6614062948715d089720b61907e7",
+  "model_lock_sha256": "c351993f0a9e176d96cb8c3d6eb2660a19c07f75018ec2f6129c87b0ca7d9605",
+  "host_sha256": "7f18c9e51702876dc6aa59bfbf32913214f83518be4819339d12ae5229537aa7",
+  "source_original_weight_verified": true,
+  "original_smf_midi_quality_exact_against_previous_same_os": true,
+  "original_stitched_notes_total": 1105,
+  "original_gm42_notes_total": 99,
+  "cases": [
+    {
+      "case": "musicnet-2628-10718-1249246",
+      "source_sha256": "1c95c433cba47e4ead7719871c3875fc83c02e728efca665026eb4d2c9fdb45e",
+      "predicted_notes": 407,
+      "gm42_notes": 0,
+      "original_historical_midi_byte_exact": true,
+      "original_strict_windows_nonregression": false,
+      "onset_one_ulp_tick_flips": 0,
+      "offset_one_ulp_tick_flips": 0,
+      "onset_half_tick_distance_bins": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        407
+      ],
+      "offset_half_tick_distance_bins": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        407
+      ]
+    },
+    {
+      "case": "musicnet-2382-10206-1244126",
+      "source_sha256": "a14340b3a3c055780af1867ec7756f48b569791b1713190d97223b0679dfda08",
+      "predicted_notes": 414,
+      "gm42_notes": 99,
+      "original_historical_midi_byte_exact": false,
+      "original_strict_windows_nonregression": false,
+      "onset_one_ulp_tick_flips": 0,
+      "offset_one_ulp_tick_flips": 0,
+      "onset_half_tick_distance_bins": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        414
+      ],
+      "offset_half_tick_distance_bins": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        414
+      ]
+    },
+    {
+      "case": "musicnet-2416-10206-1242078",
+      "source_sha256": "ce74cea8c56d1b38ed7b30572a376e2867e0984c4bce8dd344d46cec3a2a3e37",
+      "predicted_notes": 284,
+      "gm42_notes": 0,
+      "original_historical_midi_byte_exact": true,
+      "original_strict_windows_nonregression": true,
+      "onset_one_ulp_tick_flips": 0,
+      "offset_one_ulp_tick_flips": 0,
+      "onset_half_tick_distance_bins": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        284
+      ],
+      "offset_half_tick_distance_bins": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        284
+      ]
+    }
+  ],
+  "all_original_windows_historical_candidate_half_tick_distances_greater_than_0_0001_ticks": true,
+  "no_original_windows_candidate_tick_would_change_by_one_f64_ulp": true,
+  "no_actual_platform_ulp_perturbation_observed": true,
+  "linux_same_commit_measurement_completed": false,
+  "independent_cross_os_review_completed": false,
+  "original_note_times_retained": false,
+  "raw_audio_or_midi_retained": false,
+  "musical_regression_resolved": false,
+  "numeric_causal_root_proven": false,
+  "heldout_confirmed": false,
+  "thirty_minute_original_weight_accepted": false,
+  "automatic_dispatch_changed": false,
+  "production_tuning_changed": false,
+  "thresholds_modified": false,
+  "model_math_changed": false,
+  "full_T18_accepted": false,
+  "promoted": false,
+  "release_accepted": false
+}
