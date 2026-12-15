@@ -1,0 +1,87 @@
+{
+  "commit": "b04070a7d38adf2d2a5d90def69f091b3c8bf2b3",
+  "case": "musicnet-2382-10206-1244126",
+  "choice_zero_based": 453,
+  "release_accepted": false,
+  "full_T18_accepted": false,
+  "numerical_root_proven": false,
+  "linux": {
+    "distances": [
+      0.02842908725142479,
+      0.028450256586074828
+    ],
+    "gm42": 99,
+    "gm42_before": 77,
+    "gm42_after": 62,
+    "opposite_partition": true,
+    "opposite_stages": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "opposite_groups": true,
+    "opposite_midi": true,
+    "midi": "d5e3ed0c64ea7f3f7fb8008a46e1204b6545c76356d2212ef3033599a4158300",
+    "same_nonprogram": true,
+    "host": "dd2365770bf567210ee258c040e1b7ba9bd410fdc1021e165385cc14d60ffb91"
+  },
+  "windows": {
+    "distances": [
+      0.02846597135066986,
+      0.028442323207855225
+    ],
+    "gm42": 114,
+    "gm42_before": 62,
+    "gm42_after": 77,
+    "opposite_partition": true,
+    "opposite_stages": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "opposite_groups": true,
+    "opposite_midi": true,
+    "midi": "483af82f7048104a0543d01fc88d18a76c801a3c144ce24425dc7a13b96a70fa",
+    "same_nonprogram": true,
+    "host": "0b407c7c097d154405300db79e9f7bcde39e3641a80ffa3f1fbddb34b5b1d012"
+  },
+  "changed_model_inputs": [
+    "audio",
+    "col10",
+    "col11",
+    "col4",
+    "col5",
+    "col6",
+    "col7",
+    "col8",
+    "col9",
+    "taps"
+  ],
+  "component_deltas": [
+    {
+      "pairs": 8,
+      "embedding": 0.00003300574999999962,
+      "weighted_probability": 0.000003878074999999964
+    },
+    {
+      "pairs": 10,
+      "embedding": -0.000007933300000000087,
+      "weighted_probability": 0
+    }
+  ],
+  "run": 49630380637,
+  "artifacts": [
+    {
+      "id": 16923935476,
+      "name": "choice-ubuntu-24.04-1",
+      "digest": "sha256:75b62845013e654db2fe67d7686166b2300eaa648542ad0ca4a7b64bc9700ec0"
+    },
+    {
+      "id": 16922339790,
+      "name": "choice-windows-2022-1",
+      "digest": "sha256:0574f14b84bdc3416aaebce9ff38ba788e315eec20379d3022f2b543e284c6c4"
+    }
+  ]
+}

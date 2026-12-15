@@ -1,0 +1,28 @@
+name: Pianino 2382 fixed decision decomposition
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths: ['.github/workflows/pianino-grouper-components.yml', '.github/scripts/grouper_components.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  components:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            rust/progress
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49630380637
+          pattern: choice-*-1
+          path: collected
+      - name: Replay both decisions with all four component combinations
+        run: python -B .github/scripts/grouper_components.py collected
