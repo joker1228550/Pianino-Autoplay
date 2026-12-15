@@ -167,6 +167,73 @@ def verify_layers(c, root=None, gather=None):
             "Incorrect cross-host comparison")
 
 
+def verify_attention(c, root=None):
+    require(c["window"] == 0 and c["run"] == 49673318412 and
+            c["commit"] == "aba06f3887584e884689b5de466f8c1787dd857d" and
+            c["production_engine_changed"] is c["release_accepted"] is
+            c["thresholds_changed"] is c["full_T18_accepted"] is False,
+            "Wrong replay or approval")
+    order = list(read(REPORT.with_name("Studio-3187-20261216-layers.json"))["different"])
+    columns = [10,11,12,32,33]
+    modes = ["native","exp","power","trig","exp_rope","sigmoid","tanh","both"]
+    require(c["order"] == order and c["hash_order"] == [order[i] for i in columns] and
+            list(c["equal"]) == modes and set(c["hashes"]) == set(OS), "Wrong replay schedule")
+    payload = json.dumps(c["hashes"],sort_keys=True,separators=(",",":")).encode()
+    require(hashlib.sha256(payload).hexdigest() == "682915e67843d7ef93f694e42e9d903a4575d40871cae380aa6088e459fdfd42",
+            "Changed comparison samples")
+    for mode in modes:
+        a,b = [c["hashes"][side][mode] for side in OS]
+        require([x==y for x,y in zip(a,b,strict=True)] == [c["equal"][mode][i] for i in columns]
+                and c["equal"][mode][:10] == [False]*2 + [True]*8, "Changed layer equality")
+    require(c["equal"]["native"][10:] == [False]*24 and
+            c["equal"]["exp"][10:12] == [True, False] and
+            all(c["equal"]["exp_rope"][10:12]), "Missing attention control")
+    for mode, boundary in zip(modes, (10,11,11,12,12,12,12,33), strict=True):
+        require(c["equal"][mode] == [False]*2 + [True]*(boundary-2) + [False]*(34-boundary),
+                "Unexpected activation divergence")
+    if root is None:
+        return
+    variants = []
+    for side in OS:
+        data = read(root/side/"attention/attention.json")
+        base = read(root/side/"layers/common.json")
+        rows = data["variants"]
+        original = base["windows"][0]["stages"]
+        require(data["host"] == side and data["commit"] == c["commit"] and
+                data["source"] == base["source"] and list(rows) == modes and
+                rows["native"] == original and data["full_T18_accepted"] is
+                data["production_engine_changed"] is data["release_accepted"] is False,
+                "Wrong original layer replay")
+        for mode, row in rows.items():
+            require(list(row) == order and all(row[k] == original[k] for k in order[:10]) and
+                    all(row[k][0] == original[k][0] and len(bytes.fromhex(row[k][1])) == 32
+                        for k in order) and
+                    [row[order[i]][1] for i in columns] == c["hashes"][side][mode],
+                    "Changed activation digest")
+        variants.append(rows)
+    left,right = variants
+    require(c["equal"] == {m:[left[m][k] == right[m][k] for k in order] for m in modes},
+            "Invalid cross-host replay")
+
+
+def verify_review(c):
+    require(c["commit"] == "6bdc7b071ad7a2c87f7f2c2baa17d36c6eca37f8" and
+            c["sha256"] == "fd90ec5411ffaf75af0bb72ba2e7dcf4199a939b42f6356065bbd860aaeb03eb" and
+            c["run"] == 49673072142, "Wrong portable candidate")
+    samples = c["samples"]
+    require(c["counters"] == ["handles","GDI","USER","private_bytes"] and len(samples) == 51 and
+            samples[0] == samples[-1] == [187,47,11,49278976] and
+            all(len(row)==4 and all(type(i) is int and i>0 for i in row) for row in samples),
+            "Wrong resources")
+    for action in ("open","close"):
+        times = sorted(c[action]["ms"])
+        require(len(times)==50 and all(math.isfinite(t) and t>=0 for t in times) and
+                c[action]["p95"] == times[47] and c[action]["p99"] == times[49],
+                "Changed timings")
+    require(hashlib.sha256(json.dumps(c,separators=(",",":")).encode()).hexdigest()
+            == "6d25bbdd524761a568e13246d6958a0027ae60c1b5b4c999c6f83a6a7576bef8", "Changed raw review measurements")
+
+
 def archived(r, root, common, gather):
     require(read(root/"pairs/pairs.json") == r["pairs2628"] and
             read(root/"review/input-report.json") == r["inputs"], "Different original review")
@@ -246,9 +313,23 @@ if __name__ == "__main__":
         ("thresholds_changed", True), ("production_engine_changed", True),
         ("full_T18_accepted", True), ("release_accepted", True),
     ])
+    attention = read(REPORT.with_name("Studio-3187-20261216-attention.json"))
+    reject_changes(verify_attention, attention, [
+        ("window", 23), ("run", 49672831945), ("order", []), ("equal.exp", [True]*34),
+        ("hashes.windows", attention["hashes"]["linux"]), ("thresholds_changed", True),
+        ("production_engine_changed", True), ("full_T18_accepted", True), ("release_accepted", True),
+    ])
+    review = read(REPORT.with_name("Studio-3187-20261216-review.json"))
+    reject_changes(verify_review, review, [
+        ("samples", review["samples"][:-1]), ("open.p99", 0), ("close.p95", 0),
+        ("sha256", "0"*64), ("run", 49671252433), ("open.ms", review["close"]["ms"]),
+    ])
     if len(sys.argv) > 1:
         archived(report, Path(sys.argv[1]), common, gather)
         verify_layers(layers, Path(sys.argv[1]), gather)
+        verify_attention(attention, Path(sys.argv[1]))
+    print("ATTENTION_REVIEW_PASS 9 negative controls, first window only")
+    print("PANEL_REVIEW_PASS 6 negative controls, 50 paired open/close commands")
     print("LAYER_REVIEW_PASS 11 negative controls, all-PCM control rejected")
     print("GATHER_REVIEW_PASS 7 negative controls, two segments before quantization")
     print("COMMON_REVIEW_PASS 11 negative controls, strict Windows regression preserved")
