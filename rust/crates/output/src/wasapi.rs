@@ -8,6 +8,8 @@
 //! https://learn.microsoft.com/windows/win32/coreaudio/rendering-a-stream
 //! https://learn.microsoft.com/windows/win32/coreaudio/audclnt-streamflags-xxx-constants
 
+pub mod capture;
+
 use super::{DeviceClock, Sink};
 use std::ffi::c_void;
 use std::marker::PhantomData;
@@ -437,46 +439,47 @@ impl Wasapi {
         &self.endpoint_id
     }
 
-    fn open_selected(selected: Option<&str>) -> Result<Self, String> {
-        let apartment = Apartment::enter()?;
-        let (client, endpoint_id) = {
-            let enumerator = enumerator()?;
-            let (endpoint, id) = if let Some(wanted) = selected {
-                let mut found = None;
-                visit_outputs(&enumerator, |device, id| {
-                    if id == wanted {
-                        found = Some((device, id));
-                        return true;
-                    }
-                    false
-                })?;
-                found.ok_or("WASAPI · выбранный выход недоступен")?
-            } else {
-                let get = enumerator.table().default_endpoint;
-                // SAFETY: the live enumerator returns an owned IMMDevice.
-                let device = unsafe {
-                    Com::<Device>::receive("GetDefaultAudioEndpoint", |out| {
-                        get(enumerator.raw(), RENDER, MULTIMEDIA, out)
-                    })?
-                };
-                let id = device_id(&device)?;
-                (device, id)
-            };
-            // SAFETY: the endpoint is active and CLIENT_IID requests IAudioClient.
-            let client = unsafe {
-                Com::<Client>::receive("Activate", |out| {
-                    (endpoint.table().activate)(
-                        endpoint.raw(),
-                        &CLIENT_IID,
-                        CLSCTX_INPROC_SERVER,
-                        ptr::null(),
-                        out,
-                    )
+    fn activate(selected: Option<&str>) -> Result<(Com<Client>, String), String> {
+        let enumerator = enumerator()?;
+        let (endpoint, id) = if let Some(wanted) = selected {
+            let mut found = None;
+            visit_outputs(&enumerator, |device, id| {
+                if id == wanted {
+                    found = Some((device, id));
+                    return true;
+                }
+                false
+            })?;
+            found.ok_or("WASAPI · выбранный выход недоступен")?
+        } else {
+            let get = enumerator.table().default_endpoint;
+            // SAFETY: the live enumerator returns an owned IMMDevice.
+            let device = unsafe {
+                Com::<Device>::receive("GetDefaultAudioEndpoint", |out| {
+                    get(enumerator.raw(), RENDER, MULTIMEDIA, out)
                 })?
             };
-            (client, id)
+            let id = device_id(&device)?;
+            (device, id)
         };
+        // SAFETY: the endpoint is active and CLIENT_IID requests IAudioClient.
+        let client = unsafe {
+            Com::<Client>::receive("Activate", |out| {
+                (endpoint.table().activate)(
+                    endpoint.raw(),
+                    &CLIENT_IID,
+                    CLSCTX_INPROC_SERVER,
+                    ptr::null(),
+                    out,
+                )
+            })?
+        };
+        Ok((client, id))
+    }
 
+    fn open_selected(selected: Option<&str>) -> Result<Self, String> {
+        let apartment = Apartment::enter()?;
+        let (client, endpoint_id) = Self::activate(selected)?;
         let v = client.table();
         let this = client.raw();
         let mut mix = ptr::null_mut();

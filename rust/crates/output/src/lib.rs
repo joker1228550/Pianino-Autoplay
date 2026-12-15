@@ -5,6 +5,7 @@ use pianino_preview::{Preview, RATE};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
+pub mod loopback;
 #[cfg(windows)]
 pub mod wasapi;
 

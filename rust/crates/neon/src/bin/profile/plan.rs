@@ -16,8 +16,12 @@ mod draft_archive;
 mod first_start;
 #[path = "legacy_library.rs"]
 mod legacy_library;
+#[path = "loopback.rs"]
+mod loopback;
 #[path = "native.rs"]
 mod native;
+#[path = "performance.rs"]
+mod performance;
 #[path = "preparation_status.rs"]
 mod preparation_status;
 #[path = "provenance.rs"]
@@ -590,6 +594,12 @@ fn build_inner(
 }
 
 pub(super) fn switch_command(args: &[std::ffi::OsString]) -> Option<Result<(), String>> {
+    if let Some(result) = loopback::command(args) {
+        return Some(result);
+    }
+    if args.first()?.to_str()? == "--import-performance" {
+        return Some(performance::import(&args[1..]).map_err(String::from));
+    }
     if args.first()?.to_str()? == "--import-stock" {
         return Some(stock::import(&args[1..]).map_err(String::from));
     }
