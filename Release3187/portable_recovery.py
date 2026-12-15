@@ -54,6 +54,26 @@ def exercise(root):
     command([exe, "--check-revision", dest, receipt], 0)
     require(before == snapshot(app) and staged == snapshot(dest) and not target.exists(),
             "Source or revision changed after restart")
+    batch = work / "Copies"
+    batch.mkdir()
+    sha = fingerprint(preview)
+    staged = batch / ("pianino-" + sha) / "attempt-00"
+    approved = revision_receipt(command([*plan, "--stage-once", batch, sha], 0), staged)
+    launch = [exe, "--prepare-session", batch, sha, approved]
+    command(launch, 0)
+    session = batch / ("Studio-" + approved[:16])
+    working = session / "Working"
+    index = working / "PianinoStudio/NeonPreview/Music/music.pnlib"
+    require(index.is_file() and before == snapshot(app) and not target.exists(), "Session failed")
+    saved = index.read_bytes()
+    index.write_bytes(saved[:-1])
+    damaged = snapshot(batch)
+    command(launch, 3)
+    require(snapshot(batch) == damaged, "Repaired broken live index")
+    index.write_bytes(saved)
+    restored = snapshot(batch)
+    command(launch, 0)
+    require(snapshot(batch) == restored, "Working session changed on reopen")
     print("PORTABLE_RECOVERY_OK indexes=3 stale_rejections=6 verified_revision=" + receipt)
 
 

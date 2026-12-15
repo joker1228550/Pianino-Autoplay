@@ -11,6 +11,7 @@ on:
       - '.github/scripts/portable_practice.py'
       - '.github/scripts/portable_restart.py'
       - '.github/scripts/portable_trial.py'
+      - '.github/scripts/portable_signatures.ps1'
       - 'Release3187Upgrade/Rust/**'
       - '.github/scripts/portable_volume.ps1'
       - '.github/scripts/compare_portable_lessons.py'
@@ -37,6 +38,7 @@ jobs:
             Release3187
             Release3187Upgrade/Rust
             rust/baseline/tools
+            rust/crates/neon/src
             rust/fixtures
             rust/scripts
             rust/progress/M1-hud
@@ -51,13 +53,19 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
-          run-id: 49642390710
-          name: windows-piano-proof-49642390710-1
+          run-id: 49656760779
+          name: windows-piano-proof-49656760779-1
           path: ${{ runner.temp }}/slots/candidate
+      - name: Verify both detached internal test signatures and reject tampering
+        shell: pwsh
+        run: ./.github/scripts/portable_signatures.ps1 "$env:RUNNER_TEMP/slots" 1f64001a41fb775c9bddbee19bc92623e16e39fa b2ea99e8fb1026152de14080fe01ac0a2f657963
       - name: Verify both exact package digests and refusal cases
         shell: pwsh
         run: |
-          python -B Release3187/portable_check.py "$env:RUNNER_TEMP/slots" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa 211a4f0b81f54c337ec6b581797a3ba170c4c66a978354ecedf47999ec291ced f1b3d81efcc5ecce6635a2a4adbaff7bac388203
+          python -B Release3187/portable_check.py "$env:RUNNER_TEMP/slots" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa c909766c6442ee500b9978fcb78d9bdf0908890e58e8ada5465a2dd0a342a7d5 b2ea99e8fb1026152de14080fe01ac0a2f657963
+      - name: Restore three damaged indexes with the packaged worker and refuse stale plans
+        shell: pwsh
+        run: python -B Release3187/portable_recovery.py "$env:RUNNER_TEMP/slots"
       - name: Verify the native trial journal and two real unacknowledged candidate exits
         shell: pwsh
         run: |
@@ -68,7 +76,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Trial tests failed' }
           rustc --edition=2024 -Dwarnings $src -o "$env:RUNNER_TEMP/trial.exe"
           if ($LASTEXITCODE -ne 0) { throw 'Cannot build trial probe' }
-          python -B .github/scripts/portable_trial.py "$env:RUNNER_TEMP/slots" "$env:RUNNER_TEMP/trial.exe" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa 211a4f0b81f54c337ec6b581797a3ba170c4c66a978354ecedf47999ec291ced f1b3d81efcc5ecce6635a2a4adbaff7bac388203
+          python -B .github/scripts/portable_trial.py "$env:RUNNER_TEMP/slots" "$env:RUNNER_TEMP/trial.exe" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa c909766c6442ee500b9978fcb78d9bdf0908890e58e8ada5465a2dd0a342a7d5 b2ea99e8fb1026152de14080fe01ac0a2f657963
           if ($LASTEXITCODE -ne 0) { throw 'Early-exit and fallback check failed' }
           rustfmt --edition 2024 --check $src
       - name: Verify insufficient disk space and cache cleanup on a temporary 128 MiB virtual volume
@@ -76,9 +84,6 @@ jobs:
         env:
           PN_RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: ./.github/scripts/portable_volume.ps1
-      - name: Restore three damaged indexes with the packaged worker and refuse stale plans
-        shell: pwsh
-        run: python -B Release3187/portable_recovery.py "$env:RUNNER_TEMP/slots"
       - name: Stop the isolated worker during staging, verify restart and idempotence
         shell: pwsh
         run: python -B .github/scripts/portable_restart.py "$env:RUNNER_TEMP/slots"
@@ -115,7 +120,7 @@ jobs:
           $src = Join-Path "$env:RUNNER_TEMP/slots/candidate" $file
           Copy-Item -LiteralPath $src -Destination $out.FullName
           $hash = (Get-FileHash -LiteralPath (Join-Path $out.FullName $file)).Hash.ToLowerInvariant()
-          if ($hash -ne '211a4f0b81f54c337ec6b581797a3ba170c4c66a978354ecedf47999ec291ced') { throw 'Package changed' }
+          if ($hash -ne 'c909766c6442ee500b9978fcb78d9bdf0908890e58e8ada5465a2dd0a342a7d5') { throw 'Package changed' }
           Set-Content -LiteralPath (Join-Path $out.FullName "$file.sha256") -Value "$hash  $file" -Encoding ascii
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
