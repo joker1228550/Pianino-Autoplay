@@ -66,7 +66,8 @@ fn signed_log(x: f32) -> f32 {
     x.signum() * (x.abs() * 20.).ln_1p()
 }
 
-fn context(notes: &[Local], i: usize) -> [f32; 8] {
+#[cfg(test)]
+fn context_scan(notes: &[Local], i: usize) -> [f32; 8] {
     let note = notes[i];
     let mut prev = 10.;
     let mut prev_off = 10.;
@@ -105,6 +106,90 @@ fn context(notes: &[Local], i: usize) -> [f32; 8] {
         (density as f32).ln_1p(),
         (same as f32).ln_1p(),
     ]
+}
+
+// Local input is onset-ordered. Search the original f32 subtraction
+// predicates rather than rounded absolute-time bounds. This retains
+// strict boundaries and the legacy first-row tie break for prev_off.
+struct ContextIndex<'a> {
+    notes: &'a [Local],
+    by_pitch: [Vec<usize>; 128],
+}
+
+impl<'a> ContextIndex<'a> {
+    fn new(notes: &'a [Local], stop: &AtomicBool) -> Result<Self, String> {
+        let mut by_pitch: [Vec<usize>; 128] = std::array::from_fn(|_| Vec::new());
+        for (i, n) in notes.iter().enumerate() {
+            check(stop)?;
+            if !(0.0..8.).contains(&n.on)
+                || n.pitch > 127
+                || (i > 0 && notes[i - 1].on > n.on)
+            {
+                return Err(INVALID.into());
+            }
+            by_pitch[usize::from(n.pitch)].push(i);
+        }
+        Ok(Self { notes, by_pitch })
+    }
+
+    fn count(&self, on: f32, radius: f32) -> usize {
+        let lo = self.notes.partition_point(|n| n.on - on <= -radius);
+        let hi = self.notes.partition_point(|n| n.on - on < radius);
+        hi - lo
+    }
+
+    fn context(&self, i: usize) -> [f32; 8] {
+        let note = self.notes[i];
+        let bucket = &self.by_pitch[usize::from(note.pitch)];
+        let delta = |j: usize| self.notes[j].on - note.on;
+        let end = bucket.partition_point(|&j| delta(j) <= 0.);
+        let mut prev = 10.;
+        let mut prev_off = 10.;
+        let mut next = 10.;
+        if let Some(&j) = bucket.get(end) {
+            next = delta(j);
+        }
+        // The last eligible candidate gives the best delta, but the
+        // old scan kept the FIRST row with that delta (even if several
+        // different times round to the same f32 difference).
+        let last = end.checked_sub(1).and_then(|k| {
+            if bucket[k] == i {
+                k.checked_sub(1)
+            } else {
+                Some(k)
+            }
+        });
+        if let Some(k) = last {
+            let best = delta(bucket[k]);
+            let mut first = bucket[..end].partition_point(|&j| delta(j) < best);
+            if bucket[first] == i {
+                first += 1;
+            }
+            let other = self.notes[bucket[first]];
+            prev = -(other.on - note.on);
+            prev_off = note.on - (other.on + other.dur);
+        }
+        let lo = bucket.partition_point(|&j| delta(j) <= -0.25);
+        let hi = bucket.partition_point(|&j| delta(j) < 0.25);
+        let same = hi - lo - 1;
+        let overlap = if next < 10. {
+            note.on + note.dur - (note.on + next)
+        } else {
+            -10.
+        };
+        let chord = (self.count(note.on, 0.035) as f32).ln_1p();
+        let density = (self.count(note.on, 0.5) as f32).ln_1p();
+        [
+            signed_log(prev),
+            signed_log(prev_off),
+            signed_log(next),
+            signed_log(overlap),
+            chord,
+            density,
+            density,
+            (same as f32).ln_1p(),
+        ]
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -156,6 +241,7 @@ pub(super) fn continuous(notes: &[Local], stop: &AtomicBool) -> Result<Vec<[f32;
     if notes.is_empty() || notes.len() > MAX_WINDOW_NOTES {
         return Err(INVALID.into());
     }
+    let index = ContextIndex::new(notes, stop)?;
     let time = periods::<12>(0.01, 32.);
     let duration = periods::<12>(0.04, 40.);
     let beats = beats(notes, stop)?;
@@ -169,7 +255,7 @@ pub(super) fn continuous(notes: &[Local], stop: &AtomicBool) -> Result<Vec<[f32;
         fourier(n.on + n.dur, &time, &mut row[48..72]);
         row[72] = (ld + 3.) / 3.;
         row[73] = n.dur.min(8.) / 2.;
-        row[74..82].copy_from_slice(&context(notes, i));
+        row[74..82].copy_from_slice(&index.context(i));
         for (beat, dst) in beats.iter().zip(row[82..].chunks_exact_mut(14)) {
             let base = TAU * n.on / beat.period - beat.phase;
             for (j, m) in [1., 2., 3., 4., 6., 8.].into_iter().enumerate() {
@@ -192,6 +278,117 @@ pub(super) fn continuous(notes: &[Local], stop: &AtomicBool) -> Result<Vec<[f32;
 mod tests {
     use super::*;
     use std::f64::consts::LN_2;
+
+    fn assert_index_exact(notes: &[Local]) {
+        let stop = AtomicBool::new(false);
+        let index = ContextIndex::new(notes, &stop).unwrap();
+        for i in 0..notes.len() {
+            assert_eq!(
+                index.context(i).map(f32::to_bits),
+                context_scan(notes, i).map(f32::to_bits),
+                "context row {i}"
+            );
+        }
+    }
+
+    fn sample(on: f32, pitch: u8, dur: f32) -> Local {
+        Local {
+            on,
+            dur,
+            pitch,
+            velocity: 80,
+        }
+    }
+
+    #[test]
+    fn indexed_context_matches_original_on_202_windows() {
+        let mut state = 0x73a4_c151_u32;
+        let mut random = || {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            state
+        };
+        for n in 1..=200 {
+            let mut notes: Vec<_> = (0..n)
+                .map(|_| {
+                    let on = (random() % 8000) as f32 / 1000.;
+                    let pitch = 21 + (random() % 88) as u8;
+                    let dur = 0.001 + (random() % 2500) as f32 / 100.;
+                    sample(on, pitch, dur)
+                })
+                .collect();
+            notes.sort_by(|a, b| a.on.total_cmp(&b.on));
+            assert_index_exact(&notes);
+        }
+        let dense: Vec<_> = (0..4096)
+            .map(|i| sample(i as f32 / 512., 60 + (i % 4) as u8, 0.2))
+            .collect();
+        assert_index_exact(&dense);
+        let simultaneous: Vec<_> = (0..4096)
+            .map(|i| sample(1., 60, 0.01 + i as f32 / 512.))
+            .collect();
+        assert_index_exact(&simultaneous);
+    }
+
+    #[test]
+    fn indexed_context_retains_boundaries_signed_zero_and_first_ties() {
+        let mut notes = vec![
+            sample(0., 60, 0.2),
+            sample(-0., 60, 0.4),
+            sample(f32::from_bits(1), 60, 0.8),
+            sample(1., 60, 0.9),
+            sample(7.999, 60, 0.1),
+        ];
+        for t in [0.035_f32, 0.25, 0.5, 1.035, 1.25, 1.5] {
+            for bits in [t.to_bits() - 1, t.to_bits(), t.to_bits() + 1] {
+                notes.push(sample(f32::from_bits(bits), 60, 0.15));
+                notes.push(sample(f32::from_bits(bits), 61, 0.3));
+            }
+        }
+        // Numeric sorting allows either order of signed-zero ties, just
+        // like local(). Exercise both orders explicitly.
+        notes.sort_by(|a, b| a.on.total_cmp(&b.on));
+        assert_index_exact(&notes);
+        notes.swap(0, 1);
+        assert_index_exact(&notes);
+        let stop = AtomicBool::new(false);
+        assert!(ContextIndex::new(&[sample(2., 60, 1.), sample(1., 60, 1.)], &stop).is_err());
+        stop.store(true, std::sync::atomic::Ordering::Release);
+        assert!(ContextIndex::new(&notes, &stop).is_err());
+    }
+
+    #[test]
+    #[ignore = "component timing; not a whole-inference benchmark"]
+    fn measured_repair_context_index() {
+        use std::{hint::black_box, time::Instant};
+
+        let stop = AtomicBool::new(false);
+        for n in [128, 512, 4096] {
+            let notes: Vec<_> = (0..n)
+                .map(|i| sample(i as f32 / n as f32 * 7.9, 60 + (i % 12) as u8, 0.2))
+                .collect();
+            let mut serial = Vec::new();
+            let mut indexed = Vec::new();
+            for _ in 0..3 {
+                let t = Instant::now();
+                let old: Vec<_> = (0..n).map(|i| context_scan(black_box(&notes), i)).collect();
+                serial.push(t.elapsed().as_nanos());
+                let t = Instant::now();
+                let index = ContextIndex::new(black_box(&notes), &stop).unwrap();
+                let new: Vec<_> = (0..n).map(|i| index.context(i)).collect();
+                indexed.push(t.elapsed().as_nanos());
+                assert!(old.iter().zip(&new).all(|(a, b)| a.map(f32::to_bits) == b.map(f32::to_bits)));
+                black_box(new);
+            }
+            serial.sort_unstable();
+            indexed.sort_unstable();
+            println!(
+                "M1_REPAIR_CONTEXT n={n} serial_ns={} indexed_ns={} exact=true",
+                serial[1], indexed[1]
+            );
+        }
+    }
 
     #[test]
     fn context_and_beat_grid_match_torch_cpu_with_simultaneous_notes() {

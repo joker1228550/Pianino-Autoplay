@@ -712,6 +712,88 @@ def annotation_comparison(case, predicted, program=False):
     return result
 
 
+def unique_program_attribution(truth, native, upstream):
+    """Compare GM labels only on mutually unique pitch/onset candidates.
+
+    A dense repeat or unison is ambiguous, not a proven wrong instrument.
+    Use the same inclusive subtraction predicate as match_notes. Results
+    supplement the existing ordered and strict metrics; no change to gates.
+    """
+    truth, native, upstream = ([n for n in rows if not n["drum"]]
+                               for rows in (truth, native, upstream))
+    states = ("absent", "ambiguous", "correct", "wrong")
+
+    def index(rows):
+        by_pitch = defaultdict(list)
+        for i, row in enumerate(rows):
+            require(type(row["pitch"]) is int and 0<=row["pitch"]<=127
+                    and type(row["program"]) is int and 0<=row["program"]<=127
+                    and math.isfinite(row["on"]), "Invalid attribution event")
+            by_pitch[row["pitch"]].append((row["on"], i))
+        return {k:sorted(v) for k,v in by_pitch.items()}
+
+    def near(rows, on):
+        # Search the monotone subtraction itself, not on +/- tolerance:
+        # adding the tolerance can round across the strict evaluator edge.
+        delta = lambda pair: pair[0]-on
+        return (bisect_left(rows, -ONSET, key=delta),
+                bisect_right(rows, ONSET, key=delta))
+
+    t, n, u = map(index, (truth, native, upstream))
+
+    def classify(row, rows, ix):
+        candidates = ix.get(row["pitch"], [])
+        first, end = near(candidates, row["on"])
+        if first == end:
+            return "absent", None
+        if end-first != 1:
+            return "ambiguous", None
+        predicted = rows[candidates[first][1]]
+        ref_candidates = t[row["pitch"]]
+        a,b = near(ref_candidates, predicted["on"])
+        if b-a != 1:
+            return "ambiguous", None
+        program = predicted["program"]
+        return ("correct" if program==row["program"] else "wrong"), program
+
+    matrix = Counter()
+    by_program = defaultdict(Counter)
+    confusions = {"native":Counter(), "upstream":Counter()}
+    same_wrong = different_wrong = 0
+    for row in truth:
+        ns, np = classify(row, native, n)
+        us, up = classify(row, upstream, u)
+        matrix[(us,ns)] += 1
+        by_program[row["program"]][(us,ns)] += 1
+        for label, program in (("native",np),("upstream",up)):
+            if program is not None:
+                confusions[label][(row["program"],program)] += 1
+        if ns==us=="wrong":
+            same_wrong += int(np==up)
+            different_wrong += int(np!=up)
+
+    def cells(counter):
+        return [dict(upstream=a,native=b,count=counter[a,b]) for a in states for b in states]
+
+    def unmatched(rows):
+        total = 0
+        for row in rows:
+            a,b = near(t.get(row["pitch"],[]), row["on"])
+            total += int(a==b)
+        return total
+
+    return dict(schema="pianino-dettato-unique-gm-attribution-v1",
+                truth_pitched_notes=len(truth), states=list(states), joint=cells(matrix),
+                by_truth_program=[dict(program=k,truth_notes=sum(c.values()),joint=cells(c))
+                                  for k,c in sorted(by_program.items())],
+                mutually_unique_confusion={
+                    label:[dict(truth=a,predicted=b,count=c) for (a,b),c in sorted(rows.items())]
+                    for label,rows in confusions.items()},
+                both_wrong_same_label=same_wrong,both_wrong_different_label=different_wrong,
+                predictions_without_onset_candidate=dict(native=unmatched(native),upstream=unmatched(upstream)),
+                shared_error_cause_verified=False, physical_source_identity_verified=False)
+
+
 def source_instrument_quality(case, native, upstream):
     """Independent GM accuracy and partition coverage, not upstream parity.
 
@@ -754,6 +836,7 @@ def source_instrument_quality(case, native, upstream):
                 dataset=dataset,training_exposure="known-dataset-overlap" if dataset=="urmp" else "unverified",
                 heldout_confirmed=False,
                 native=report(native),upstream=report(upstream),
+                unique_program_attribution=unique_program_attribution(truth,native,upstream),
                 physical_same_program_identity_verified=False,real_recordings_accepted=False)
 
 
@@ -3315,6 +3398,47 @@ def self_test():
     assert source_quality["native"]["program_metrics"]["onset_f1"]==0.
     assert not source_quality["real_recordings_accepted"]
     assert not source_quality["heldout_confirmed"]
+    # Only mutually unique attacks may be attributed to a wrong GM label.
+    # Equal-pitch unisons and dense repeats are explicitly ambiguous.
+    gt = [note(.1,.3,60,program=40), note(.1,.4,60,program=42),
+          note(.5,.7,62,program=40), note(.9,1.1,64,program=42),
+          note(1.3,1.5,65,program=40), note(1.7,1.9,67,program=42),
+          note(2.1,2.3,69,program=40)]
+    nt = [gt[0],gt[2],dict(gt[3],program=0),dict(gt[4],program=0),
+          gt[6],note(2.5,2.7,71)]
+    ut = [gt[1],dict(gt[2],program=0),dict(gt[3],program=0),
+          dict(gt[4],program=71),gt[5],gt[6]]
+    attribution = unique_program_attribution(gt,nt,ut)
+    cells = {(r["upstream"],r["native"]):r["count"] for r in attribution["joint"]}
+    assert cells["ambiguous","ambiguous"]==2 and cells["wrong","correct"]==1
+    assert cells["wrong","wrong"]==2 and cells["correct","absent"]==1
+    assert cells["correct","correct"]==1 and sum(cells.values())==len(gt)
+    assert attribution["both_wrong_same_label"]==attribution["both_wrong_different_label"]==1
+    assert attribution["predictions_without_onset_candidate"]==dict(native=1,upstream=0)
+    assert not attribution["shared_error_cause_verified"]
+    assert attribution==unique_program_attribution(list(reversed(gt)),list(reversed(nt)),list(reversed(ut)))
+    # Compare the indexed candidate predicate to a direct scan near
+    # rounded float boundaries, including exact ties and absent attacks.
+    import random
+    rng = random.Random(193)
+    for _ in range(200):
+        def fixture_rows():
+            return [note(on,on+.2,rng.choice((60,61,62)),program=rng.choice((0,40,42)))
+                    for on in (rng.choice((0.,.05,.1,.15,.2,1.,1.05,1.1,8.))
+                               for _ in range(rng.randrange(25)))]
+        a,b,c = fixture_rows(),fixture_rows(),fixture_rows()
+        def brute(row, predicted):
+            hits = [n for n in predicted if n["pitch"]==row["pitch"]
+                    and abs(n["on"]-row["on"])<=ONSET]
+            if not hits:
+                return "absent"
+            if len(hits)!=1 or sum(n["pitch"]==hits[0]["pitch"]
+                                  and abs(n["on"]-hits[0]["on"])<=ONSET for n in a)!=1:
+                return "ambiguous"
+            return "correct" if hits[0]["program"]==row["program"] else "wrong"
+        expected = Counter((brute(row,c),brute(row,b)) for row in a)
+        observed = unique_program_attribution(a,b,c)
+        assert all(r["count"]==expected[r["upstream"],r["native"]] for r in observed["joint"])
     unavailable = [note(.1,.3,60,program=43)]
     quality = source_instrument_quality(dict(truth=unavailable),unavailable,unavailable)
     assert quality["unsupported_truth_programs"]==[dict(program=43,notes=1)]

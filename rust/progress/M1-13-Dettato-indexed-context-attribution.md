@@ -1,0 +1,21 @@
+# Dettato · индексированный Repairer context и независимая атрибуция GM
+
+15.12.2026. Родитель `c62e8cbf31ed41996998e197dde2fe0cef5947a7`. Номера M1.194–198 ранее сообщались, но соответствующие исходные изменения отсутствовали в проверенном HEAD. Это новый проверяемый патч к фактическому дереву, а не утверждение о восстановлении байтов исчезнувшего кандидата.
+
+## Repairer: O(n²) → O(n log n), O(n) память
+
+Предыдущий `context()` обходил весь список нот для каждой из максимум 4096 строк. Новый ContextIndex строится один раз по уже отсортированным onset и 128 pitch buckets. Число соседей для chord/density/same-note, предыдущая и следующая ноты вычисляются двоичным поиском исходного f32 subtraction predicate. Сохраняется строгость границ 35/250/500 ms, самонали­чие в chord/density и исключение себя из same-note, simultaneous notes, первый источник при равном округлённом delta, signed zero, исходный prev_off и overlap, порядок арифметики signed_log. Оригинальный scan оставлен под cfg(test) как oracle. Не меняются веса, beat grid, Fourier, thresholds, repair insertions и MIDI ownership. Проверка входного порядка и cancellation сохранена.
+
+В обязательной Rust матрице добавлены 202 оконных набора (200 seeded, 4096 последовательных, 4096 simultaneous) с bitwise сравнением 8 f32 признаков каждой ноты и отдельный boundary/cancellation test, включая ±0 и соседние f32 значения. Ignored component benchmark 128/512/4096 с median трех повторов и bitwise gate включён в существующий original-weight repair suite, без отдельного Windows job. До реального CI не считать ни точность, ни выигрыш по времени подтверждёнными; whole-inference timing оценивается отдельно.
+
+## GM: атрибуция только взаимно однозначных атак
+
+В существующий `source_instrument_quality` добавлен `unique_program_attribution`. Для каждого truth pitched event раздельно классифицируются native/upstream: absent (нет кандидата), ambiguous (несколько или обратная неоднозначность), correct/wrong (только взаимооднозначное pitch/onset сопоставление). Inclusive ±50 ms как в исходном match_notes; двоичный поиск по исходному subtraction, без ошибочного округления абсолютных границ. Отчёт: 4×4 joint counts, раздельно по GM программе, mutually-unique confusion, одинаковые/различные неверные метки обоих движков, predictions без onset-кандидата. Ни одно неоднозначное совпадение не считается доказанной ошибкой инструмента. Данные не доказывают причинность или физические источники одного GM. Ordered metrics, strict GM, partition и все acceptance thresholds неизменны. Self-test содержит конкретный смешанный случай, перестановку входа и 200 seeded brute-force comparisons на пограничных временах. Старые отчёты совместимы; новая информация добавляется только при новых оценках.
+
+## QA readback и план
+
+- Предыдущие [49490160835](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49490160835) и [49490474056](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49490474056): полные Linux/Windows Debug/Release/Clippy/format SUCCESS. Успех относится к исходным URMP/MusicNet tools, не к новому Rust патчу.
+- [49490474099](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49490474099): real URMP source, pinned original assets, graph check, native release build и pinned upstream setup SUCCESS, real inference in progress при чтении. Не дублировать этот эксперимент немедленно.
+- Новый exact commit: существующая combined OS/Windows integration/original-weight/queue матрица; в original-weight paths добавлен repair_features.rs и component benchmark. Никаких fake результатов, T18/real MusicNet/release OPEN, main/stable unchanged.
+
+Следующий шаг: получить результаты оригинального real URMP run, сверить новые exact test/format/weight receipts, при необходимости исправить формат/дефекты; лишь затем применять measured classifier changes. Не объявлять M1 полностью принятым.

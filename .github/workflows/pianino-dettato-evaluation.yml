@@ -14,6 +14,7 @@ on:
       - "rust/crates/recognition/src/dettato/lane.rs"
       - "rust/crates/recognition/src/dettato/lane/tests.rs"
       - "rust/crates/recognition/src/dettato/repair_model.rs"
+      - "rust/crates/recognition/src/dettato/repair_features.rs"
       - "rust/crates/recognition/src/dettato/repair_model/tests.rs"
       - "rust/crates/recognition/src/dettato/diagnostics.rs"
       - "rust/crates/recognition/src/dettato/acoustic.rs"
@@ -94,6 +95,7 @@ jobs:
         run: |
           set -o pipefail
           cargo test --release --frozen -p pianino-recognition measured_repair_row_parallel -- --ignored --nocapture | tee -a "$RUNNER_TEMP/dettato-kernel-proof/kernel.txt"
+          cargo test --release --frozen -p pianino-recognition measured_repair_context_index -- --ignored --nocapture | tee -a "$RUNNER_TEMP/dettato-kernel-proof/kernel.txt"
       - name: Acquire exact eight original pinned assets
         id: weights
         run: |
