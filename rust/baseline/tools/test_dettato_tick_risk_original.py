@@ -26,7 +26,8 @@ def study(notes=1):
                 tick_rate=9600,diagnostic_edges_ticks=list(EDGES),
                 groups=rows,original_notes_unchanged=True,
                 raw_note_times_retained=False,midi_rewritten=False,
-                thresholds_modified=False,production_activation=False)
+                thresholds_modified=False,production_activation=False,
+                promotion_allowed=False)
 
 
 class OriginalTickRiskTests(unittest.TestCase):
@@ -59,6 +60,7 @@ class OriginalTickRiskTests(unittest.TestCase):
         for field,value in (
             ("midi_rewritten",True),
             ("production_activation",True),
+            ("promotion_allowed",True),
             ("raw_note_times_retained",True),
             ("diagnostic_edges_ticks",[0.,1e-7]),
         ):

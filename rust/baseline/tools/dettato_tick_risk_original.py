@@ -54,13 +54,14 @@ def study_checked(study,n):
             set(study)=={"schema","tick_rate","diagnostic_edges_ticks","groups",
                          "original_notes_unchanged","raw_note_times_retained",
                          "midi_rewritten","thresholds_modified",
-                         "production_activation"}
+                         "production_activation","promotion_allowed"
             and study["schema"]==RISK_SCHEMA and study["tick_rate"]==9600
             and study["diagnostic_edges_ticks"]==EDGES
             and study["original_notes_unchanged"] is True
             and all(study[k] is False for k in
                     ("raw_note_times_retained","midi_rewritten",
-                     "thresholds_modified","production_activation")),
+                     "thresholds_modified","production_activation",
+                     "promotion_allowed")),
             "Invalid original note timing study or relaxed MIDI gate")
     rows=study["groups"]
     require(type(rows) is list and len(rows)==4 and
