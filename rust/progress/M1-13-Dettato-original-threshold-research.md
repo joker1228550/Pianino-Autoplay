@@ -55,3 +55,14 @@ The new `dettato_threshold_sensitivity.py` reads both original-weight margin sur
 ## Actual integrated Windows source recovery and render QA
 
 The exact `69199cc49a863ab8914a8828385ea402340fd352` integrated [Windows source recovery and Neon render 49581742559](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49581742559) completed **SUCCESS**. Together with the matching source's all-four-job Rust development [49581742512](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49581742512), this closes the **ordinary code/build/Windows-render QA** for the research-only threshold collector at that exact source, **not** the still-running research original-weight MIDI/score threshold experiment. [Linux-only offline sensitivity 49583848960](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49583848960) independently completed SUCCESS (4 negative oracles). New source 26ae09c combined Windows/Linux matrix still needs its own exact completion. T18 OPEN; no production feature switch, tuning or stable release change.
+
+## Actual Windows original-weight threshold model readback · 69199cc
+
+Exact [49581742458 / Windows original-weight job](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49581742458) completed **SUCCESS** on the corrected read-only survey. It acquired and reverified the pinned original WAV/CSV/source and original model pairs, passed the mandatory feature-specific Rust tests and strict Clippy, then reproduced the **exact previous same-OS historical-log MIDI, original note count, all prior stage fingerprints and quality metrics** for two original MusicNet tracks. This is actual original-weight inference, not generated input.
+
+| Original recording | Final notes | Original 16-second context 1 raw Transcriber candidates | Context 2 |
+| --- | ---: | ---: | ---: |
+| MusicNet 2382 | 414 | 279 | 260 |
+| MusicNet 2416 | 284 | 216 | 181 |
+
+The arrays are **per-context original Transcriber candidates before Evidence and Grouper**; they are not the final count, quality gain or independent annotations. This proves the threshold collector did not alter the measured Windows historical candidate, including the known 2382 GM42 regression. Linux original-weight context survey and downstream cross-OS threshold/cutoff comparison remained active at this readback: no assertion of cross-OS threshold histogram agreement or causal root yet. T18 OPEN; no adoption of experimental tuning/arithmetic/AVX2 dispatch.
