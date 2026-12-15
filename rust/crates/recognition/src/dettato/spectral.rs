@@ -1,7 +1,11 @@
 //! Shared, bounded radix-2 real spectrum for the pitched Dettato stages.
 //! The source HCQT uses a periodic Hann window; tuning uses symmetric Hann.
 //! Drum spectra additionally use Bluestein convolution for exact odd/mixed lengths.
-use super::{INVALID, check, transcriber::RATE};
+use super::{
+    INVALID, check,
+    transcriber::RATE,
+    tuning_math::{Math, Native},
+};
 use std::{f64::consts::TAU, sync::atomic::AtomicBool};
 
 pub(super) const MAX_PCM: usize = 25 * RATE;
@@ -39,13 +43,21 @@ pub(super) struct Fft {
 
 impl Fft {
     pub(super) fn new(n: usize) -> Result<Self, String> {
+        Self::new_with::<Native>(n)
+    }
+
+    pub(super) fn new_with<M: Math>(n: usize) -> Result<Self, String> {
         if n > 8192 {
             return Err("Неподдерживаемый размер FFT Dettato".into());
         }
-        Self::radix(n)
+        Self::radix_with::<M>(n)
     }
 
     fn radix(n: usize) -> Result<Self, String> {
+        Self::radix_with::<Native>(n)
+    }
+
+    fn radix_with<M: Math>(n: usize) -> Result<Self, String> {
         if !(128..=16384).contains(&n) || !n.is_power_of_two() {
             return Err("Неподдерживаемый размер FFT Dettato".into());
         }
@@ -57,15 +69,15 @@ impl Fft {
                 .collect(),
             roots: (0..n / 2)
                 .map(|i| {
-                    let (s, c) = (-TAU * i as f64 / n as f64).sin_cos();
+                    let (s, c) = M::sin_cos(-TAU * i as f64 / n as f64);
                     (c, s)
                 })
                 .collect(),
             periodic: (0..n)
-                .map(|i| (0.5 - 0.5 * (TAU * i as f64 / n as f64).cos()) as f32)
+                .map(|i| (0.5 - 0.5 * M::cos(TAU * i as f64 / n as f64)) as f32)
                 .collect(),
             symmetric: (0..n)
-                .map(|i| (0.5 - 0.5 * (TAU * i as f64 / (n - 1) as f64).cos()) as f32)
+                .map(|i| (0.5 - 0.5 * M::cos(TAU * i as f64 / (n - 1) as f64)) as f32)
                 .collect(),
         })
     }

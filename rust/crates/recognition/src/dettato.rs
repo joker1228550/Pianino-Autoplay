@@ -48,6 +48,7 @@ pub mod taps;
 pub mod tensors;
 pub mod transcriber;
 pub mod tuning;
+mod tuning_math;
 
 /// Maximum independent CPU workers for this process (small ops stay serial).
 pub fn cpu_worker_cap() -> usize {

@@ -5,8 +5,13 @@ use super::{
     check,
     spectral::{Fft, validate_pcm},
     transcriber::RATE,
+    tuning_math::{Math, Native},
 };
-use std::{f64::consts::TAU, sync::atomic::AtomicBool};
+use std::{
+    f64::consts::TAU,
+    marker::PhantomData,
+    sync::{OnceLock, atomic::AtomicBool},
+};
 
 const N: usize = 8192;
 const HOP: usize = 1024;
@@ -20,7 +25,12 @@ pub struct Tuning {
     pub ratio: f64,
 }
 
+#[cfg(test)]
 fn result(cents: f64, strength: f64) -> Tuning {
+    result_with::<Native>(cents, strength)
+}
+
+fn result_with<M: Math>(cents: f64, strength: f64) -> Tuning {
     let shift = if cents.abs() >= 10. && strength >= 0.12 {
         -cents
     } else {
@@ -30,8 +40,116 @@ fn result(cents: f64, strength: f64) -> Tuning {
         cents,
         strength,
         shift,
-        ratio: 2f64.powf(shift / 1200.),
+        ratio: M::pow2(shift / 1200.),
     }
+}
+
+type Tap = (usize, f32, f32);
+
+// Fixed, immutable coefficients only. Scratch, salience and reduction
+// state belong to each estimate and never enter the process-wide cache.
+struct Plan<M: Math> {
+    fft: Fft,
+    grid: Vec<f64>,
+    taps: Vec<Vec<Tap>>,
+    math: PhantomData<M>,
+}
+
+impl<M: Math> Plan<M> {
+    fn new(cancel: &AtomicBool) -> Result<Self, String> {
+        check(cancel)?;
+        let fft = Fft::new_with::<M>(N)?;
+        let first = 1200. * M::log2(65f64 / 440.);
+        let last = 1200. * M::log2(1000f64 / 440.);
+        let grid: Vec<_> = (0..((last - first) / 5.).ceil() as usize)
+            .map(|i| first + 5. * i as f64)
+            .collect();
+        // Precompute the fixed interpolation coefficients for each harmonic.
+        let taps: Vec<_> = grid
+            .iter()
+            .map(|&c| {
+                let f = 440. * M::pow2(c / 1200.);
+                (1..=6)
+                    .filter_map(|h| {
+                        let bin = f * h as f64 * N as f64 / RATE as f64;
+                        (bin < (fft.bins() - 2) as f64).then(|| {
+                            let i = bin.floor() as usize;
+                            (i, (bin - i as f64) as f32, 0.85f32.powi(h - 1))
+                        })
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        check(cancel)?;
+        Ok(Self {
+            fft,
+            grid,
+            taps,
+            math: PhantomData,
+        })
+    }
+
+    fn estimate_validated(&self, pcm: &[f32], cancel: &AtomicBool) -> Result<Tuning, String> {
+        check(cancel)?;
+        if pcm.len() < N {
+            return Ok(result_with::<M>(0., 0.));
+        }
+        let mut work = self.fft.scratch();
+        let mut spectrum = vec![0f32; self.fft.bins()];
+        let mut salience = vec![0f32; self.grid.len()];
+        let (mut real, mut imag, mut weight) = (0., 0., 0.);
+        for start in (0..=pcm.len() - N).step_by(HOP) {
+            self.fft.transform(pcm, start as isize, true, &mut work, cancel)?;
+            for (dst, &(r, i)) in spectrum.iter_mut().zip(&work) {
+                *dst = (M::hypot(r, i) as f32).sqrt();
+                if !dst.is_finite() {
+                    return Err(super::INVALID.into());
+                }
+            }
+            for (dst, row) in salience.iter_mut().zip(&self.taps) {
+                *dst = row
+                    .iter()
+                    .map(|&(i, frac, w)| w * ((1. - frac) * spectrum[i] + frac * spectrum[i + 1]))
+                    .sum();
+            }
+            let max = salience.iter().copied().fold(0., f32::max);
+            if max <= 0. {
+                continue;
+            }
+            for (i, w) in salience.windows(3).enumerate() {
+                let (a, b, c) = (w[0], w[1], w[2]);
+                if b > a && b >= c && b > 0.5 * max {
+                    let d = (0.5 * (a - c) / (a - 2. * b + c - 1e-12)).clamp(-1., 1.);
+                    let cents = (self.grid[i + 1] + 5. * f64::from(d) + 50.).rem_euclid(100.) - 50.;
+                    let (s, c) = M::sin_cos(TAU * cents / 100.);
+                    real += f64::from(b) * c;
+                    imag += f64::from(b) * s;
+                    weight += f64::from(b);
+                }
+            }
+            check(cancel)?;
+        }
+        if weight == 0. {
+            return Ok(result_with::<M>(0., 0.));
+        }
+        let cents = (M::atan2(imag, real) * 100. / TAU + 50.).rem_euclid(100.) - 50.;
+        Ok(result_with::<M>(cents, (M::hypot(real, imag) / weight).min(1.)))
+    }
+}
+
+// A failed or cancelled construction is never published. Concurrent first
+// callers may compute the same fixed coefficients independently; only
+// one immutable plan is retained. No audio or per-recording data is kept.
+fn native_plan(cancel: &AtomicBool) -> Result<&'static Plan<Native>, String> {
+    static PLAN: OnceLock<Plan<Native>> = OnceLock::new();
+    check(cancel)?;
+    if PLAN.get().is_none() {
+        let built = Plan::<Native>::new(cancel)?;
+        check(cancel)?;
+        let _ = PLAN.set(built);
+    }
+    check(cancel)?;
+    PLAN.get().ok_or_else(|| super::INVALID.into())
 }
 
 /// Six-harmonic salience on the 5-cent grid, local peak interpolation
@@ -39,70 +157,9 @@ fn result(cents: f64, strength: f64) -> Tuning {
 pub fn estimate(pcm: &[f32], cancel: &AtomicBool) -> Result<Tuning, String> {
     validate_pcm(pcm, 1, cancel)?;
     if pcm.len() < N {
-        return Ok(result(0., 0.));
+        return Ok(result_with::<Native>(0., 0.));
     }
-    let fft = Fft::new(N)?;
-    let mut work = fft.scratch();
-    let mut spectrum = vec![0f32; fft.bins()];
-    let first = 1200. * (65f64 / 440.).log2();
-    let last = 1200. * (1000f64 / 440.).log2();
-    let grid: Vec<_> = (0..((last - first) / 5.).ceil() as usize)
-        .map(|i| first + 5. * i as f64)
-        .collect();
-    let mut salience = vec![0f32; grid.len()];
-    // Precompute the fixed interpolation coefficients for each harmonic.
-    let taps: Vec<_> = grid
-        .iter()
-        .map(|&c| {
-            let f = 440. * 2f64.powf(c / 1200.);
-            (1..=6)
-                .filter_map(|h| {
-                    let bin = f * h as f64 * N as f64 / RATE as f64;
-                    (bin < (fft.bins() - 2) as f64).then(|| {
-                        let i = bin.floor() as usize;
-                        (i, (bin - i as f64) as f32, 0.85f32.powi(h - 1))
-                    })
-                })
-                .collect::<Vec<_>>()
-        })
-        .collect();
-    let (mut real, mut imag, mut weight) = (0., 0., 0.);
-    for start in (0..=pcm.len() - N).step_by(HOP) {
-        fft.transform(pcm, start as isize, true, &mut work, cancel)?;
-        for (dst, &(r, i)) in spectrum.iter_mut().zip(&work) {
-            *dst = (r.hypot(i) as f32).sqrt();
-            if !dst.is_finite() {
-                return Err(super::INVALID.into());
-            }
-        }
-        for (dst, row) in salience.iter_mut().zip(&taps) {
-            *dst = row
-                .iter()
-                .map(|&(i, frac, w)| w * ((1. - frac) * spectrum[i] + frac * spectrum[i + 1]))
-                .sum();
-        }
-        let max = salience.iter().copied().fold(0., f32::max);
-        if max <= 0. {
-            continue;
-        }
-        for (i, w) in salience.windows(3).enumerate() {
-            let (a, b, c) = (w[0], w[1], w[2]);
-            if b > a && b >= c && b > 0.5 * max {
-                let d = (0.5 * (a - c) / (a - 2. * b + c - 1e-12)).clamp(-1., 1.);
-                let cents = (grid[i + 1] + 5. * f64::from(d) + 50.).rem_euclid(100.) - 50.;
-                let (s, c) = (TAU * cents / 100.).sin_cos();
-                real += f64::from(b) * c;
-                imag += f64::from(b) * s;
-                weight += f64::from(b);
-            }
-        }
-        check(cancel)?;
-    }
-    if weight == 0. {
-        return Ok(result(0., 0.));
-    }
-    let cents = (imag.atan2(real) * 100. / TAU + 50.).rem_euclid(100.) - 50.;
-    Ok(result(cents, (real.hypot(imag) / weight).min(1.)))
+    native_plan(cancel)?.estimate_validated(pcm, cancel)
 }
 
 #[cfg(test)]
@@ -151,3 +208,6 @@ mod tests {
 #[cfg(test)]
 #[path = "numeric_proof.rs"]
 mod numeric_proof;
+
+#[cfg(test)]
+mod portable_study;

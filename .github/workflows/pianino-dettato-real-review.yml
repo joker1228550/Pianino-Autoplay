@@ -11,6 +11,8 @@ on:
       - "rust/baseline/tools/test_dettato_cross_platform.py"
       - "rust/baseline/tools/dettato_cpu_admission.py"
       - "rust/baseline/tools/test_dettato_cpu_admission.py"
+      - "rust/baseline/tools/dettato_partition_readback.py"
+      - "rust/baseline/tools/test_dettato_partition_readback.py"
   workflow_dispatch:
 
 permissions:
@@ -31,7 +33,7 @@ jobs:
           sparse-checkout: rust
       - name: Check audit and onset diagnostic oracles
         working-directory: rust/baseline/tools
-        run: python -B -m unittest -v test_dettato_policy_audit test_dettato_clock_diagnostic test_dettato_cross_platform test_dettato_cpu_admission
+        run: python -B -m unittest -v test_dettato_policy_audit test_dettato_clock_diagnostic test_dettato_cross_platform test_dettato_cpu_admission test_dettato_partition_readback
       - name: Reuse completed Jupiter receipts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -116,6 +118,16 @@ jobs:
                   and not real["cross_platform_midi_exact"]):
               raise SystemExit("Unexpected change in pinned instrumented evidence")
           PY
+      - name: Reuse failed synthetic global partition diagnostic
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49531113836
+          name: dettato-cpu-evidence-global-probe-49531113836-1
+          path: ${{ runner.temp }}/prior-global
+      - name: Recompute both synthetic partition gates from saved native SMF
+        run: |
+          python -B rust/baseline/tools/dettato_partition_readback.py --input "$RUNNER_TEMP/prior-global" --output "$RUNNER_TEMP/real-review/partition-readback.json"
       - name: Audit five policies over the five measured real recordings
         run: |
           mkdir -p "$RUNNER_TEMP/real-review"
