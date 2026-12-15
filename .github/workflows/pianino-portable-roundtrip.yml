@@ -13,6 +13,7 @@ on:
       - '.github/scripts/portable_trial.py'
       - 'Release3187Upgrade/Rust/**'
       - '.github/scripts/portable_volume.ps1'
+      - '.github/scripts/compare_portable_lessons.py'
       - '.github/scripts/portable_pressure.py'
   workflow_dispatch:
 
@@ -23,7 +24,7 @@ permissions:
 jobs:
   portable-roundtrip:
     runs-on: windows-2022
-    timeout-minutes: 8
+    timeout-minutes: 12
     env:
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
@@ -38,6 +39,7 @@ jobs:
             rust/baseline/tools
             rust/fixtures
             rust/scripts
+            rust/progress/M1-hud
       - name: Reuse previous verified Windows build
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -49,13 +51,13 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
-          run-id: 49638608551
-          name: windows-piano-proof-49638608551-1
+          run-id: 49642390710
+          name: windows-piano-proof-49642390710-1
           path: ${{ runner.temp }}/slots/candidate
       - name: Verify both exact package digests and refusal cases
         shell: pwsh
         run: |
-          python -B Release3187/portable_check.py "$env:RUNNER_TEMP/slots" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa 657e24262f97c2ebe60424975c1c93cab05727395cb99f173742ec06b3d14470 efbdd7f98f0028ee230e5fc7f58c4d308b2828c8
+          python -B Release3187/portable_check.py "$env:RUNNER_TEMP/slots" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa 211a4f0b81f54c337ec6b581797a3ba170c4c66a978354ecedf47999ec291ced f1b3d81efcc5ecce6635a2a4adbaff7bac388203
       - name: Verify the native trial journal and two real unacknowledged candidate exits
         shell: pwsh
         run: |
@@ -66,7 +68,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Trial tests failed' }
           rustc --edition=2024 -Dwarnings $src -o "$env:RUNNER_TEMP/trial.exe"
           if ($LASTEXITCODE -ne 0) { throw 'Cannot build trial probe' }
-          python -B .github/scripts/portable_trial.py "$env:RUNNER_TEMP/slots" "$env:RUNNER_TEMP/trial.exe" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa 657e24262f97c2ebe60424975c1c93cab05727395cb99f173742ec06b3d14470 efbdd7f98f0028ee230e5fc7f58c4d308b2828c8
+          python -B .github/scripts/portable_trial.py "$env:RUNNER_TEMP/slots" "$env:RUNNER_TEMP/trial.exe" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa 211a4f0b81f54c337ec6b581797a3ba170c4c66a978354ecedf47999ec291ced f1b3d81efcc5ecce6635a2a4adbaff7bac388203
           if ($LASTEXITCODE -ne 0) { throw 'Early-exit and fallback check failed' }
           rustfmt --edition 2024 --check $src
       - name: Verify insufficient disk space and cache cleanup on a temporary 128 MiB virtual volume
@@ -86,6 +88,25 @@ jobs:
       - name: Reopen four speeds, verify interrupted practice, CSV and persistent identities
         shell: pwsh
         run: python -B .github/scripts/portable_practice.py "$env:RUNNER_TEMP/slots"
+      - name: Reuse the 100 starts of the previous Windows program
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49643518331
+          name: lessons-baseline-49643518331
+          path: ${{ runner.temp }}/lessons
+      - name: Compare packaged lessons over every ceiling, speed and texture
+        shell: pwsh
+        run: |
+          python -B .github/scripts/portable_lessons.py "$env:RUNNER_TEMP/slots" B "$env:RUNNER_TEMP/lessons/lessons-b.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged lessons failed' }
+          python -B .github/scripts/compare_portable_lessons.py "$env:RUNNER_TEMP/slots" "$env:RUNNER_TEMP/lessons"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Pianino-lesson-checks-${{ github.run_id }}
+          path: ${{ runner.temp }}/lessons/*.json
+          retention-days: 14
+          if-no-files-found: error
       - name: Retain only the exact unsigned internal ZIP and its checksum
         shell: pwsh
         run: |
@@ -94,7 +115,7 @@ jobs:
           $src = Join-Path "$env:RUNNER_TEMP/slots/candidate" $file
           Copy-Item -LiteralPath $src -Destination $out.FullName
           $hash = (Get-FileHash -LiteralPath (Join-Path $out.FullName $file)).Hash.ToLowerInvariant()
-          if ($hash -ne '657e24262f97c2ebe60424975c1c93cab05727395cb99f173742ec06b3d14470') { throw 'Package changed' }
+          if ($hash -ne '211a4f0b81f54c337ec6b581797a3ba170c4c66a978354ecedf47999ec291ced') { throw 'Package changed' }
           Set-Content -LiteralPath (Join-Path $out.FullName "$file.sha256") -Value "$hash  $file" -Encoding ascii
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

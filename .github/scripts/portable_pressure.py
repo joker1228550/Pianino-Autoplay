@@ -68,7 +68,8 @@ def exercise(root, drive):
     run("--import-performance", history, target, ok=False)
     check(not target.exists() and (history / MAIN).read_bytes() == snapshot)
     limited = shutil.disk_usage(work).free
-    check(limited < 6*MIB)
+    # A failed second write used to strand the whole first file here.
+    check(limited >= before - 128*1024 and not list(work.glob(".pianino-performance-*")))
     result = run("--apply-cache-cleanup", app, "pages", plan["plan.sha256"], "-")
     check(result["removed.files"] == "32" and result["removed.logical-bytes"] == str(16*MIB)
           and result["errors.files"] == result["skipped.changed-or-in-use"] == "0")
