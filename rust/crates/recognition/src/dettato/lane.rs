@@ -11,9 +11,63 @@ use super::{
     sequence::LayerNorm,
     tensors::Index,
 };
-use std::sync::{OnceLock, atomic::AtomicBool};
+use std::{
+    sync::{Mutex, OnceLock, atomic::AtomicBool},
+    time::Instant,
+};
 
 const PROJECTION_PANEL: usize = 64;
+const BREAKDOWN_NAMES: [&str; 5] = [
+    "lane_worker_mix_norm",
+    "lane_worker_pw1",
+    "lane_worker_gelu",
+    "lane_worker_pw2",
+    "lane_worker_residual",
+];
+
+fn breakdown_enabled() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_LANE_BREAKDOWN").as_deref() == Ok("1"))
+}
+
+#[derive(Default)]
+struct LaneBreakdown {
+    nanos: Mutex<[u128; BREAKDOWN_NAMES.len()]>,
+}
+
+impl LaneBreakdown {
+    fn accumulate(&self, sample: [u128; BREAKDOWN_NAMES.len()]) -> Result<(), String> {
+        let mut nanos = self.nanos.lock().map_err(|_| INVALID)?;
+        for (total, value) in nanos.iter_mut().zip(sample) {
+            *total = total.saturating_add(value);
+        }
+        Ok(())
+    }
+
+    fn emit(&self, ok: bool) {
+        if let Ok(nanos) = self.nanos.lock() {
+            for (&name, &ns) in BREAKDOWN_NAMES.iter().zip(nanos.iter()) {
+                // Sum of elapsed times inside independent workers, NOT
+                // exclusive process CPU or block wall time.
+                eprintln!(
+                    r#"{{"layer_profile":"{name}","elapsed_us":{},"ok":{ok}}}"#,
+                    ns / 1000
+                );
+            }
+        }
+    }
+}
+
+#[inline]
+fn measure_part<T>(enabled: bool, nanos: &mut u128, work: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    if !enabled {
+        return work();
+    }
+    let start = Instant::now();
+    let result = work();
+    *nanos = nanos.saturating_add(start.elapsed().as_nanos());
+    result
+}
 
 pub(super) fn fused_panels() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
@@ -401,11 +455,30 @@ impl LaneBlock {
     // Explicit candidates are exercised by exact tests and original-weight A/B.
     fn apply_fused_mode(
         &self,
+        x: Grid,
+        y: &Grid,
+        hidden: usize,
+        workers: usize,
+        mode: (bool, usize),
+        stop: &AtomicBool,
+    ) -> Result<Grid, String> {
+        let profile = breakdown_enabled().then(LaneBreakdown::default);
+        let result = self.apply_fused_profiled(x, y, hidden, workers, mode, profile.as_ref(), stop);
+        if let Some(profile) = profile {
+            profile.emit(result.is_ok());
+        }
+        result
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn apply_fused_profiled(
+        &self,
         mut x: Grid,
         y: &Grid,
         hidden: usize,
         workers: usize,
         mode: (bool, usize),
+        profile: Option<&LaneBreakdown>,
         stop: &AtomicBool,
     ) -> Result<Grid, String> {
         check(stop)?;
@@ -425,36 +498,47 @@ impl LaneBlock {
             let mut mixed = vec![0.; count * c];
             let mut expanded = vec![0.; count * hidden];
             let mut normal = vec![0.; c];
+            let mut times = [0; BREAKDOWN_NAMES.len()];
+            let enabled = profile.is_some();
             for (panel, residual) in rows.chunks_mut(panel_width * c).enumerate() {
                 check(stop)?;
                 let count = residual.len() / c;
                 let mixed = &mut mixed[..count * c];
                 let expanded = &mut expanded[..count * hidden];
                 let start = first + panel * panel_width;
-                for (i, row) in mixed.chunks_exact_mut(c).enumerate() {
-                    check(stop)?;
-                    row.fill(0.);
-                    let lane = start + i;
-                    let p = lane % pitch;
-                    if let Some(plan) = &plan {
-                        self.mix_row_planned(y, lane / pitch, p, row, &plan[p]);
-                    } else {
-                        self.mix_row(y, lane / pitch, p, row);
+                measure_part(enabled, &mut times[0], || {
+                    for (i, row) in mixed.chunks_exact_mut(c).enumerate() {
+                        check(stop)?;
+                        row.fill(0.);
+                        let lane = start + i;
+                        let p = lane % pitch;
+                        if let Some(plan) = &plan {
+                            self.mix_row_planned(y, lane / pitch, p, row, &plan[p]);
+                        } else {
+                            self.mix_row(y, lane / pitch, p, row);
+                        }
+                        self.norm.apply_row(row, &mut normal)?;
                     }
-                    self.norm.apply_row(row, &mut normal)?;
-                }
-                self.pw1.pointwise_rows(mixed, expanded, stop)?;
-                activate_expanded(expanded, stop)?;
-                self.pw2.pointwise_rows(expanded, mixed, stop)?;
-                for (row, projected) in residual.chunks_exact_mut(c).zip(mixed.chunks_exact(c)) {
-                    check(stop)?;
-                    for ((value, &v), &gamma) in row.iter_mut().zip(projected).zip(&self.gamma) {
-                        *value += v * gamma;
-                        if !value.is_finite() {
-                            return Err(INVALID.into());
+                    Ok(())
+                })?;
+                measure_part(enabled, &mut times[1], || self.pw1.pointwise_rows(mixed, expanded, stop))?;
+                measure_part(enabled, &mut times[2], || activate_expanded(expanded, stop))?;
+                measure_part(enabled, &mut times[3], || self.pw2.pointwise_rows(expanded, mixed, stop))?;
+                measure_part(enabled, &mut times[4], || {
+                    for (row, projected) in residual.chunks_exact_mut(c).zip(mixed.chunks_exact(c)) {
+                        check(stop)?;
+                        for ((value, &v), &gamma) in row.iter_mut().zip(projected).zip(&self.gamma) {
+                            *value += v * gamma;
+                            if !value.is_finite() {
+                                return Err(INVALID.into());
+                            }
                         }
                     }
-                }
+                    Ok(())
+                })?;
+            }
+            if let Some(profile) = profile {
+                profile.accumulate(times)?;
             }
             Ok(())
         })?;

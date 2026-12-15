@@ -15,6 +15,8 @@
 
 ## Сейчас
 
+**Dettato · shared prediction replay + lane breakdown.** New diagnostic min_notes=1/8/16/24 from the same per-context model predictions, baseline 30 unchanged, ordinary stitcher and shared drums; bounded separate MIDI and strict quality receipts. Opt-in fused lane mix/norm, pw1, GELU, pw2 and residual worker timing. [Details](rust/progress/M1-13-Dettato-shared-replay.md). Exact ac4d4295 full Linux/Windows matrix SUCCESS; existing independent real scope run pending. New exact QA and replay equivalence pending. No classifier promotion or measured full-inference speedup. T18 OPEN.
+
 **ac4d4295 initial QA.** [49494880330](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49494880330) Linux/Windows combined Python and formatter verification PASS; full matrix pending. [49494880261](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49494880261) offline tests + pinned real source PASS, model/build running. Controlled inference not completed. [Journal](rust/progress/M1-13-Dettato-real-urmp.md). Stable unchanged.
 
 **URMP real readback · refine collapse localized; Repairer QA confirmed.** Jupiter 146 notes, native truth pitch F1 .913495 vs upstream .907216; native strict GM .588235 vs .886598, cello 0, full GM parity .597222 FAIL. Four contexts 2/2/3/2 global groups all reduce to 1 at refine min_notes=30. New isolated min-only + exact upstream context scope test and fixed-cohort report (9 tests, 200 seeded oracles), no production classifier change. [Real evidence](rust/progress/M1-13-Dettato-real-urmp.md). Indexed Repairer exact OS/Windows/queue and two original-weight repair jobs PASS; 4096 rows 22.9–23.2× component gain. Transcriber still dominates real wall. T18/holdout/release OPEN. New exact CI pending.

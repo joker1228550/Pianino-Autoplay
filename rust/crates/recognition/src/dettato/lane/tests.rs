@@ -350,3 +350,34 @@ fn stem_grid_lifetimes_preserve_exact_bits() {
     stop.store(true, Ordering::Release);
     assert!(stem.apply_releasing(grid, &stop).is_err());
 }
+
+#[test]
+fn fused_breakdown_preserves_bits_and_worker_totals() {
+    let stop = AtomicBool::new(false);
+    let bytes = fixture();
+    let index = Index::parse(&bytes, &stop).unwrap();
+    let block = LaneBlock::load(&index, "layers.0", &cfg(), &stop).unwrap();
+    let input = || Grid::from_ctp(4, 17, 19, &vals(4 * 17 * 19, 13, false), &stop).unwrap();
+    let y = block.dw.apply(&input(), &stop).unwrap();
+    let baseline = block
+        .apply_fused_profiled(input(), &y, 8, 1, (false, 64), None, &stop)
+        .unwrap();
+    let breakdown = LaneBreakdown::default();
+    let profiled = block
+        .apply_fused_profiled(input(), &y, 8, 4, (false, 64), Some(&breakdown), &stop)
+        .unwrap();
+    assert_eq!(profiled.shape(), baseline.shape());
+    assert!(
+        profiled.values().iter().zip(baseline.values()).all(|(a, b)| a.to_bits() == b.to_bits())
+    );
+    let mut sum = [0; BREAKDOWN_NAMES.len()];
+    assert_eq!(measure_part(false, &mut sum[0], || Ok(7)).unwrap(), 7);
+    assert_eq!(sum, [0; BREAKDOWN_NAMES.len()]);
+    breakdown.accumulate([10, 20, 30, 40, 50]).unwrap();
+    assert!(breakdown.nanos.lock().unwrap().iter().zip([10, 20, 30, 40, 50]).all(|(a,b)| *a>=b));
+    stop.store(true, Ordering::Release);
+    assert_eq!(
+        block.apply_fused_profiled(profiled, &y, 8, 4, (false, 64), Some(&breakdown), &stop).unwrap_err(),
+        crate::CANCELLED
+    );
+}

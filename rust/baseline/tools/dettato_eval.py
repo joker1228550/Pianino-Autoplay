@@ -2503,6 +2503,8 @@ def evaluate(work, host, source, compare_workers=False, compare_kernel=False, co
     env.pop("PIANINO_DETTATO_REPAIR_PARALLEL", None)
     env.pop("PIANINO_DETTATO_PARTITION_PROBE", None)
     env.pop("PIANINO_DETTATO_GLOBAL_PROBE", None)
+    env.pop("PIANINO_DETTATO_PARTITION_REPLAY", None)
+    env.pop("PIANINO_DETTATO_LANE_BREAKDOWN", None)
     results = []
     corpus = read_json(evidence / "corpus.json")
     require(isinstance(corpus, list) and corpus and len({r["id"] for r in corpus}) == len(corpus),
@@ -3162,6 +3164,88 @@ def compare_partition_probe(work,host,case,env,baseline,upstream,diagnostic,base
     return result
 
 
+LANE_BREAKDOWN_NAMES = ("lane_worker_mix_norm", "lane_worker_pw1",
+                        "lane_worker_gelu", "lane_worker_pw2", "lane_worker_residual")
+
+
+def lane_breakdown_summary(diagnostics):
+    profiles = diagnostics["layer_profiles"]
+    overall = profiles.get("lane_post_depthwise",{})
+    require(type(overall.get("calls")) is int and overall["calls"]>0
+            and overall["failed"]==0, "Missing successful lane workload")
+    rows = {}
+    for name in LANE_BREAKDOWN_NAMES:
+        row = profiles.get(name,{})
+        require(row.get("calls")==overall["calls"] and row.get("failed")==0
+                and type(row.get("elapsed_us")) is int and row["elapsed_us"]>=0,
+                "Incomplete lane worker breakdown")
+        rows[name] = row["elapsed_us"]
+    total = sum(rows.values())
+    require(total>0,"Empty lane timing")
+    return dict(scope="sum-of-worker-elapsed-time-not-wall-or-exclusive-cpu",
+                calls=overall["calls"], worker_elapsed_us=rows,
+                worker_elapsed_sum_us=total,
+                worker_elapsed_fractions={k:v/total for k,v in rows.items()},
+                lane_post_depthwise_inclusive_wall_us=overall["elapsed_us"],
+                production_speedup_verified=False)
+
+
+REPLAY_MIN_NOTES = (1, 8, 16, 24)
+
+
+def partition_replay_payloads(lines):
+    """Strictly parse the separate, bounded MIDI receipts, not main output."""
+    out = []
+    for line in lines:
+        if not line.startswith("{"):
+            continue
+        row = json.loads(line)
+        if "partition_replay" not in row:
+            continue
+        require(set(row)=={"partition_replay","min_notes","notes","midi_hex"}
+                and row["partition_replay"]=="shared-predictions-v1"
+                and type(row["min_notes"]) is int
+                and type(row["notes"]) is int and 0<=row["notes"]<=65536
+                and isinstance(row["midi_hex"],str) and len(row["midi_hex"])<=1024*1024
+                and len(row["midi_hex"])%2==0
+                and re.fullmatch(r"[0-9a-f]*",row["midi_hex"])
+                and bool(row["midi_hex"])==bool(row["notes"]),
+                "Invalid shared-prediction replay receipt")
+        require(len(out)<len(REPLAY_MIN_NOTES)
+                and row["min_notes"]==REPLAY_MIN_NOTES[len(out)],"Unexpected replay policy/order")
+        out.append((row["min_notes"],row["notes"],bytes.fromhex(row["midi_hex"])))
+    require(tuple(x[0] for x in out)==REPLAY_MIN_NOTES,"Incomplete shared-prediction replay")
+    return out
+
+
+def compare_partition_replay(work, case, baseline, upstream, lines, partitions):
+    require(all(row["min_notes"]==30 and not row["probe"] and not row["global_probe"]
+                for row in partitions),"Replay baseline is not the ordinary decoder")
+    variants = []
+    for minimum, count, data in partition_replay_payloads(lines):
+        notes = []
+        if data:
+            path = work/"evidence"/(case["id"]+f".replay-min-{minimum}.mid")
+            with path.open("xb") as out:
+                out.write(data)
+            notes = midi_events(path,case["seconds"])
+        require(len(notes)==count,"Replay MIDI count differs from receipt")
+        quality = partition_probe_quality(baseline,notes,case["truth"],upstream,
+                                          case.get("velocity_truth")!="not-annotated")
+        variants.append(dict(min_notes=minimum, notes=count,
+                             midi_sha256=sha256(data).hexdigest() if data else None,
+                             source_pitch=annotation_comparison(case,notes),
+                             source_program=annotation_comparison(case,notes,True),
+                             upstream_program=compare(upstream,notes,True),
+                             source_instrument_quality=source_instrument_quality(case,notes,upstream),
+                             quality=quality, shared_neural_predictions=True,
+                             production_default_changed=False))
+    return dict(schema="pianino-dettato-partition-replay-v1", complete=True,
+                variants=variants, native_neural_passes_per_context=1,
+                minimum_notes_only=True, independent_process_equivalence_verified=False,
+                threshold_selected=False, promoted=False, release_accepted=False)
+
+
 def partition_probe_summary(results, key="partition_probe"):
     rows = [r for r in results if r.get(key)]
     controls = {"disjoint-timbres-22k","dual-timbres-22k"}
@@ -3219,7 +3303,7 @@ def instrument_corpus_summary(results):
 
 
 def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_instruments=False,
-                  compare_probe=False, compare_global=False):
+                  compare_probe=False, compare_global=False, compare_replay=False, profile_lane=False):
     """Explicit full-composition diagnostic, no per-context acoustic edit.
     Locally supplied recordings and derived MIDI/evidence remain local.
     The ordinary short-context study remains independent and unchanged.
@@ -3228,6 +3312,8 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_i
     require(type(timeout) is int and 60 <= timeout <= 24*3600, "Invalid full-composition timeout")
     require(not compare_probe or compare_instruments, "Partition probe requires instrument study")
     require(not compare_global or compare_probe, "Global probe requires matched min-notes comparison")
+    require(not compare_replay or compare_instruments and not compare_probe,
+            "Replay requires explicit instrument study, without independent partition probe")
     require(read_json(evidence / "graph-verification.json")["passed"] is True,
             "Original graph gate not passed")
     corpus = read_json(evidence / "corpus.json")
@@ -3237,7 +3323,7 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_i
                OMP_NUM_THREADS="2", MKL_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2",
                PIANINO_DETTATO_LAYER_PROFILE="1")
     for key in ("DENSE_KERNEL", "CPU_LIMIT", "GRU_BATCH", "CONV_PANEL", "ATTENTION_PANEL",
-                "LANE_FUSED", "LANE_PLAN", "LANE_PANEL", "NOTE_PANEL", "TAP_FUSED", "STEM_STREAM", "GRID_RELEASE", "PROFILE_STREAM", "CLUSTER_PARALLEL", "REPAIR_PARALLEL", "PARTITION_PROBE", "GLOBAL_PROBE"):
+                "LANE_FUSED", "LANE_PLAN", "LANE_PANEL", "NOTE_PANEL", "TAP_FUSED", "STEM_STREAM", "GRID_RELEASE", "PROFILE_STREAM", "CLUSTER_PARALLEL", "REPAIR_PARALLEL", "PARTITION_PROBE", "GLOBAL_PROBE", "PARTITION_REPLAY", "LANE_BREAKDOWN"):
         env.pop("PIANINO_DETTATO_"+key, None)
     results = []
     for case in corpus:
@@ -3263,8 +3349,13 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_i
             flag = "--dettato-native-instrument-study" if compare_instruments else "--dettato-native"
             require(not compare_instruments or case["seconds"]<=128,
                     "Instrument study accepts compositions up to 128 seconds")
+            native_env = dict(env)
+            if compare_replay:
+                native_env["PIANINO_DETTATO_PARTITION_REPLAY"] = "1"
+            if profile_lane:
+                native_env["PIANINO_DETTATO_LANE_BREAKDOWN"] = "1"
             nr, stdout = measured([host, flag, work/"models", wav, midi],
-                                  evidence, name+".long", timeout, env)
+                                  evidence, name+".long", timeout, native_env)
             result.update(reference=rr, native=nr)
             require(rr["exit_code"] == 0 and nr["exit_code"] in (0,3)
                     and rr["peak_rss_kib"] is not None and nr["peak_rss_kib"] is not None,
@@ -3282,6 +3373,8 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_i
                 notes = midi_events(midi, case["seconds"])
                 require(len(notes) == status["notes"], "Composition note count mismatch")
             diagnostic = native_diagnostics(evidence / (name+".long.stderr.txt"))
+            if profile_lane:
+                result["lane_breakdown"] = lane_breakdown_summary(diagnostic)
             result["source_geometry"] = validate_source_geometry(diagnostic, frames, rate, len(notes))
             reference = read_json(evidence / (name+".reference.json"))
             require(reference["input_sha256"] == case["source_sha256"], "Wrong reference composition")
@@ -3289,6 +3382,9 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_i
             if compare_instruments:
                 lines = (evidence/(name+".long.stderr.txt")).read_text(encoding="utf-8").splitlines()
                 result["instrument_study"] = compare_instrument_study(work,case,notes,original,lines,diagnostic)
+                if compare_replay:
+                    result["partition_replay"] = compare_partition_replay(
+                        work,case,notes,original,lines,result["instrument_study"]["partition_stage_counts"])
                 if compare_probe:
                     result["partition_probe"] = compare_partition_probe(
                         work,host,case,env,notes,original,diagnostic,
@@ -3374,6 +3470,10 @@ def evaluate_long(work, host, source, timeout, compare_contexts=False, compare_i
         instrument_candidate_summary=instrument_corpus_summary(results) if compare_instruments else None,
         partition_probe_summary=partition_probe_summary(results) if compare_probe else None,
         global_probe_summary=partition_probe_summary(results,"global_probe") if compare_global else None,
+        lane_breakdown_requested=profile_lane,
+        partition_replay_requested=compare_replay,
+        partition_replay_complete=compare_replay and all(r["measured"] and
+            r.get("partition_replay",{}).get("complete") is True for r in results),
         real_recordings_accepted=False, release_accepted=False, results=results))
     require(passed, "Full-composition diagnostic gate did not pass")
     print("M1_DETTATO_LONG_DIAGNOSTIC_PASS (not release acceptance)")
@@ -3495,6 +3595,34 @@ def self_test():
     assert not instrument_corpus_summary([dict(case="missing",measured=False)])["complete"]
     assert not stem_performance_summary([])["exact"]
     assert not partition_probe_summary([])["complete"]
+    profiles = {"lane_post_depthwise":dict(calls=4,elapsed_us=100,failed=0)}
+    for i,name in enumerate(LANE_BREAKDOWN_NAMES):
+        profiles[name] = dict(calls=4,elapsed_us=i+1,failed=0)
+    breakdown = lane_breakdown_summary(dict(layer_profiles=profiles))
+    assert breakdown["worker_elapsed_sum_us"]==15 and not breakdown["production_speedup_verified"]
+    profiles[LANE_BREAKDOWN_NAMES[0]]["calls"] = 3
+    try:
+        lane_breakdown_summary(dict(layer_profiles=profiles))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Accepted incomplete lane breakdown")
+    # Shared prediction output is never an implicit production MIDI.
+    replay = [dict(partition_replay="shared-predictions-v1",min_notes=n,notes=0,midi_hex="")
+              for n in REPLAY_MIN_NOTES]
+    lines = [json.dumps(r) for r in replay]
+    assert partition_replay_payloads(lines)==[(n,0,b"") for n in REPLAY_MIN_NOTES]
+    for bad in (replay[:-1],list(reversed(replay)),replay+[replay[0]],
+                [dict(replay[0],notes=1),*replay[1:]],
+                [dict(replay[0],midi_hex="ff"),*replay[1:]],
+                [dict(replay[0],notes=1,midi_hex="zz"),*replay[1:]],
+                [dict(replay[0],extra=True),*replay[1:]]):
+        try:
+            partition_replay_payloads([json.dumps(r) for r in bad])
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Accepted malformed replay receipt")
     split_truth = [note(.1,.3,60),note(.5,.7,65,program=71)]
     collapsed = [dict(n,program=0) for n in split_truth]
     assert partition_probe_quality(collapsed,split_truth,split_truth,split_truth)["accepted"]
@@ -3946,6 +4074,8 @@ def main():
     p.add_argument("--compare-instruments", action="store_true")
     p.add_argument("--compare-partition-probe", action="store_true")
     p.add_argument("--compare-global-probe", action="store_true")
+    p.add_argument("--compare-partition-replay", action="store_true")
+    p.add_argument("--profile-lane-breakdown", action="store_true")
     p.add_argument("--compare-workers", action="store_true")
     p.add_argument("--compare-kernel", action="store_true")
     p.add_argument("--compare-acoustic", action="store_true")
@@ -3967,6 +4097,10 @@ def main():
             "Global probe requires --compare-partition-probe")
     require(not args.compare_partition_probe or args.action=="evaluate-long" and args.compare_instruments,
             "Partition probe is available only in full-composition instrument study")
+    require(not args.compare_partition_replay or args.action=="evaluate-long" and args.compare_instruments
+            and not args.compare_partition_probe, "Replay requires isolated full-composition instrument study")
+    require(not args.profile_lane_breakdown or args.action=="evaluate-long",
+            "Lane breakdown is an explicit full-composition diagnostic")
     if args.action == "self-test":
         self_test()
         return
@@ -3991,7 +4125,8 @@ def main():
                 "Single-context comparisons are not available in full-composition mode")
         evaluate_long(work, args.host.resolve(strict=True), args.source.resolve(strict=True),
                       args.case_timeout,args.compare_contexts,args.compare_instruments,
-                      args.compare_partition_probe,args.compare_global_probe)
+                      args.compare_partition_probe,args.compare_global_probe,args.compare_partition_replay,
+                      args.profile_lane_breakdown)
     else:
         reference_child(work, args.case, args.source.resolve(strict=True),
                         args.action=="reference-context-child")

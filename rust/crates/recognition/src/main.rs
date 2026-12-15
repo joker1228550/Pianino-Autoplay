@@ -281,6 +281,16 @@ fn dettato_task_inner(
             study.local_partition_rejected,
             study.song.notes.len()
         );
+        for variant in study.partition_replay {
+            cancelled(stop)?;
+            let midi = variant.song.midi()?.map(|m| m.transcription);
+            let hex = diagnostic_midi_hex(midi.as_deref(), stop)?;
+            eprintln!(
+                r#"{{"partition_replay":"shared-predictions-v1","min_notes":{},"notes":{},"midi_hex":"{hex}"}}"#,
+                variant.min_notes,
+                variant.song.notes.len()
+            );
+        }
         result
     } else if trace {
         let (result, batches, branches) =

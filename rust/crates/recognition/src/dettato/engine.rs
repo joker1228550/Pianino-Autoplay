@@ -166,7 +166,11 @@ impl Engine {
         {
             return Err("Диагностика инструментов принимает запись от 16 до 128 секунд".into());
         }
-        let mut contexts = Vec::new();
+        let replay = std::env::var("PIANINO_DETTATO_PARTITION_REPLAY").as_deref() == Ok("1");
+        if replay && std::env::var("PIANINO_DETTATO_PARTITION_PROBE").as_deref() == Ok("1") {
+            return Err("Нельзя совмещать повторное декодирование и независимый probe".into());
+        }
+        let mut capture = instrument_study::StudyCapture::new(replay);
         let result = self.run_ranges_inner(
             samples,
             rate,
@@ -177,18 +181,26 @@ impl Engine {
             None,
             None,
             None,
-            Some(&mut contexts),
+            Some(&mut capture),
         )?;
-        if contexts.len() != result.segments.len() {
+        if capture.contexts.len() != result.segments.len() {
             return Err(INVALID.into());
         }
-        let study = instrument_study::reconcile(
+        let mut study = instrument_study::reconcile(
             &result.song,
-            &contexts,
+            &capture.contexts,
             rate as usize,
             self.pitched.expected_credit(),
             stop,
         )?;
+        if let Some(contexts) = capture.replay {
+            study.partition_replay = instrument_study::stitch_replays(
+                samples,
+                rate as usize,
+                contexts,
+                stop,
+            )?;
+        }
         Ok((result, study))
     }
 
@@ -244,7 +256,7 @@ impl Engine {
         cache: Option<&mut dyn Segments>,
         mut trace: Option<&mut Vec<diagnostics::Batch>>,
         mut drum_branches: Option<&mut Option<drums::BranchStudy>>,
-        mut instrument_contexts: Option<&mut Vec<instrument_study::ContextObservation>>,
+        mut instrument_contexts: Option<&mut instrument_study::StudyCapture>,
     ) -> Result<ResultSong, String> {
         process_cached(
             samples,
@@ -264,7 +276,8 @@ impl Engine {
                     };
                     emit(stage);
                 };
-                let mut observations = Vec::new();
+                let replay = instrument_contexts.as_ref().is_some_and(|c| c.replay.is_some());
+                let mut observations = instrument_study::FragmentObservation::new(replay);
                 let (tuning, result) = self.pitched.run_source_pcm_inner(
                     pcm,
                     rate,
@@ -273,15 +286,6 @@ impl Engine {
                     trace.as_deref_mut(),
                     instrument_contexts.is_some().then_some(&mut observations),
                 )?;
-                if let Some(contexts) = instrument_contexts.as_deref_mut() {
-                    contexts.push(instrument_study::ContextObservation {
-                        chunk: Chunk {
-                            core: chunk.core.clone(),
-                            context: chunk.context.clone(),
-                        },
-                        tracks: observations,
-                    });
-                }
                 let mut tracks = result.tracks;
                 let mut info = SegmentInfo {
                     core: chunk.core.clone(),
@@ -329,6 +333,9 @@ impl Engine {
                         Preparation::Short => {}
                         Preparation::Skipped(_) => return Err(INVALID.into()),
                     }
+                }
+                if let Some(capture) = instrument_contexts.as_deref_mut() {
+                    capture.record(chunk, observations, &tracks, stop)?;
                 }
                 check(stop)?;
                 Ok((tracks, info))

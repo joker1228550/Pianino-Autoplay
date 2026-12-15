@@ -651,6 +651,29 @@ pub fn render_tracks(
     Ok(result)
 }
 
+/// Explicit policy sweep over the same neural predictions. No source,
+/// threshold or global-merge setting other than the minimum changes.
+pub(super) fn replay_partitions(
+    model: &Model,
+    rows: &[Row],
+    pred: &SongPredictions,
+    cfg: Config,
+    ratio: f64,
+    stop: &AtomicBool,
+) -> Result<[Vec<Track>; instrument_study::REPLAY_MIN_NOTES.len()], String> {
+    check(stop)?;
+    if cfg.min_notes != 30 || rows.len() > instrument_study::MAX_NOTES {
+        return Err("Диагностика требует штатный порог 30 нот".into());
+    }
+    let mut result = std::array::from_fn(|_| Vec::new());
+    for (tracks, min_notes) in result.iter_mut().zip(instrument_study::REPLAY_MIN_NOTES) {
+        check(stop)?;
+        let variant = Config { min_notes, ..cfg };
+        *tracks = decode(model, rows, pred, variant, ratio, stop)?.tracks;
+    }
+    Ok(result)
+}
+
 pub fn decode(
     model: &Model,
     rows: &[Row],

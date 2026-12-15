@@ -65,3 +65,7 @@ Next: read exact run and fixed-cohort data; if min-only restores cello without c
 [Combined development 49494880330](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49494880330): existing offline evaluator/corpus/queue step SUCCESS, rustfmt verification SUCCESS, combined Python test step SUCCESS on [Ubuntu 152370269403](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49494880330/job/152370269403) and [Windows 152370268814](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49494880330/job/152370268814). This covers 31 existing + 9 new diagnostic tests in the command; complete job logs and full new Rust matrix still pending at observation.
 
 [Controlled real URMP 49494880261/job 152370267877](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49494880261/job/152370267877): combined offline source/partition tests and real pinned source acquisition SUCCESS; model/build step running. Four-way inference and report not yet measured. No production changes to musical labels, no acceptance of cello fix or T18.
+
+
+## Shared prediction replay
+See [dedicated journal](M1-13-Dettato-shared-replay.md). No inference result yet; previous exact OS matrix SUCCESS, independent scope run still active at read.

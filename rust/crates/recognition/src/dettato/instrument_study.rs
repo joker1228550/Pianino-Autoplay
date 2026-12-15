@@ -2,7 +2,7 @@
 //! queue or ordinary recognition. Link only uniquely repeated attacks in
 //! real overlap; pool learned local label evidence, not program votes.
 use super::{
-    Chunk, INVALID, Stitched, check,
+    Chunk, INVALID, Stitched, Track, check,
     grouper_predictions::select,
     instruments::{self, COUNT},
 };
@@ -28,7 +28,133 @@ pub(super) struct ContextObservation {
     pub tracks: Vec<TrackObservation>,
 }
 
+pub const REPLAY_MIN_NOTES: [usize; 4] = [1, 8, 16, 24];
+
+pub struct ReplayResult {
+    pub min_notes: usize,
+    pub song: Stitched,
+}
+
+pub(super) struct FragmentObservation {
+    pub tracks: Vec<TrackObservation>,
+    pub replay: Option<[Vec<Track>; REPLAY_MIN_NOTES.len()]>,
+}
+
+impl FragmentObservation {
+    pub(super) fn new(replay: bool) -> Self {
+        Self {
+            tracks: Vec::new(),
+            replay: replay.then(|| std::array::from_fn(|_| Vec::new())),
+        }
+    }
+}
+
+pub(super) struct ReplayContext {
+    chunk: Chunk,
+    variants: [Vec<Track>; REPLAY_MIN_NOTES.len()],
+}
+
+pub(super) struct StudyCapture {
+    pub contexts: Vec<ContextObservation>,
+    pub replay: Option<Vec<ReplayContext>>,
+}
+
+impl StudyCapture {
+    pub(super) fn new(replay: bool) -> Self {
+        Self {
+            contexts: Vec::new(),
+            replay: replay.then(Vec::new),
+        }
+    }
+
+    /// Save only decoded notes, never the expensive model tensors. Each
+    /// alternative receives the very same percussion tracks as baseline.
+    pub(super) fn record(
+        &mut self,
+        chunk: &Chunk,
+        observation: FragmentObservation,
+        baseline: &[Track],
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        check(stop)?;
+        let geometry = || Chunk {
+            core: chunk.core.clone(),
+            context: chunk.context.clone(),
+        };
+        match (&mut self.replay, observation.replay) {
+            (Some(contexts), Some(mut variants)) => {
+                let drums: Vec<_> = baseline.iter().filter(|t| t.drum).collect();
+                let drum_notes = drums.iter().map(|t| t.notes.len()).sum::<usize>();
+                if drum_notes > MAX_NOTES {
+                    return Err("Превышен лимит ударных диагностики".into());
+                }
+                for tracks in &mut variants {
+                    check(stop)?;
+                    if tracks.iter().any(|t| t.drum)
+                        || tracks.iter().map(|t| t.notes.len()).sum::<usize>() > MAX_NOTES
+                    {
+                        return Err(INVALID.into());
+                    }
+                    for track in &drums {
+                        check(stop)?;
+                        tracks.push(Track {
+                            program: track.program,
+                            drum: true,
+                            name: track.name.clone(),
+                            notes: track.notes.clone(),
+                        });
+                    }
+                }
+                contexts.push(ReplayContext {
+                    chunk: geometry(),
+                    variants,
+                });
+            }
+            (None, None) => {}
+            _ => return Err(INVALID.into()),
+        }
+        self.contexts.push(ContextObservation {
+            chunk: geometry(),
+            tracks: observation.tracks,
+        });
+        Ok(())
+    }
+}
+
+/// Reuse the ordinary integer-clock stitcher separately for each policy.
+/// No variant can publish its partial song or modify the baseline.
+pub(super) fn stitch_replays(
+    samples: usize,
+    rate: usize,
+    mut contexts: Vec<ReplayContext>,
+    stop: &AtomicBool,
+) -> Result<Vec<ReplayResult>, String> {
+    check(stop)?;
+    if samples > MAX_SECONDS.saturating_mul(rate)
+        || !(1..=MAX_SECONDS / 16).contains(&contexts.len())
+    {
+        return Err(INVALID.into());
+    }
+    let mut result = Vec::with_capacity(REPLAY_MIN_NOTES.len());
+    for (slot, min_notes) in REPLAY_MIN_NOTES.into_iter().enumerate() {
+        let mut pending = contexts.iter_mut();
+        let song = super::stitch_at_rate(samples, rate, stop, |chunk| {
+            let item = pending.next().ok_or(INVALID)?;
+            if item.chunk.core != chunk.core || item.chunk.context != chunk.context {
+                return Err(INVALID.into());
+            }
+            Ok(std::mem::take(&mut item.variants[slot]))
+        })?;
+        if pending.next().is_some() {
+            return Err(INVALID.into());
+        }
+        result.push(ReplayResult { min_notes, song });
+    }
+    Ok(result)
+}
+
 pub struct Study {
+    pub partition_replay: Vec<ReplayResult>,
     pub song: Stitched,
     pub linked_edges: usize,
     pub linked_components: usize,
@@ -357,6 +483,7 @@ pub(super) fn reconcile(
     let mut target: Vec<_> = song.notes.iter().map(|n| n.program).collect();
     let mut names = BTreeMap::<u8, Arc<str>>::new();
     let mut result = Study {
+        partition_replay: Vec::new(),
         song: song.clone(),
         linked_edges,
         linked_components: 0,
@@ -452,6 +579,95 @@ pub(super) fn reconcile(
 mod tests {
     use super::*;
     use crate::{Note, dettato::Event};
+
+    fn replay_track(program: u8, drum: bool, notes: Vec<[f64; 4]>) -> Track {
+        Track {
+            program,
+            drum,
+            name: None,
+            notes,
+        }
+    }
+
+    #[test]
+    fn replay_stitches_each_policy_with_identical_drum_contexts() {
+        let stop = AtomicBool::new(false);
+        let rate = 16_000;
+        let frames = 33 * rate;
+        let geometry = super::super::chunks_at_rate(frames, rate).unwrap();
+        let mut capture = StudyCapture::new(true);
+        let mut expected_drums = Vec::new();
+        for chunk in &geometry {
+            let offset = (chunk.core.start - chunk.context.start) as f64 / rate as f64;
+            let mut observation = FragmentObservation::new(true);
+            for (slot, tracks) in observation.replay.as_mut().unwrap().iter_mut().enumerate() {
+                // Distinct learned-label stand-ins; the production sweep
+                // obtains these rows only by calling the real decoder.
+                tracks.push(replay_track(
+                    40 + slot as u8,
+                    false,
+                    vec![[offset + 0.2, offset + 0.5, 60., 90.]],
+                ));
+            }
+            let hit = [offset + 0.3, offset + 0.4, 36., 77.];
+            expected_drums.push(replay_track(0, true, vec![hit]));
+            capture
+                .record(chunk, observation, &[replay_track(0, true, vec![hit])], &stop)
+                .unwrap();
+        }
+        let mut drums = expected_drums.into_iter();
+        let expected = super::super::stitch_at_rate(frames, rate, &stop, |_| {
+            Ok(vec![drums.next().ok_or(INVALID)?])
+        })
+        .unwrap();
+        let result = stitch_replays(frames, rate, capture.replay.unwrap(), &stop).unwrap();
+        assert_eq!(result.iter().map(|r| r.min_notes).collect::<Vec<_>>(), REPLAY_MIN_NOTES);
+        for (slot, variant) in result.iter().enumerate() {
+            assert_eq!(variant.song.duration, 33.);
+            let drums: Vec<_> = variant.song.notes.iter().filter(|n| n.drum).cloned().collect();
+            assert_eq!(drums, expected.notes);
+            let pitched: Vec<_> = variant.song.notes.iter().filter(|n| !n.drum).collect();
+            assert_eq!(pitched.len(), 3);
+            assert!(pitched.iter().all(|n| n.program == 40 + slot as u8));
+        }
+    }
+
+    #[test]
+    fn replay_accepts_empty_pitched_context_and_rejects_missing_geometry() {
+        let stop = AtomicBool::new(false);
+        let rate = 16_000;
+        let frames = 17 * rate;
+        let geometry = super::super::chunks_at_rate(frames, rate).unwrap();
+        let mut capture = StudyCapture::new(true);
+        capture
+            .record(&geometry[0], FragmentObservation::new(true), &[], &stop)
+            .unwrap();
+        assert!(stitch_replays(frames, rate, capture.replay.unwrap(), &stop).is_err());
+        let mut capture = StudyCapture::new(true);
+        for chunk in &geometry {
+            capture
+                .record(chunk, FragmentObservation::new(true), &[], &stop)
+                .unwrap();
+        }
+        assert!(
+            stitch_replays(frames, rate, capture.replay.unwrap(), &stop)
+                .unwrap()
+                .iter()
+                .all(|r| r.song.notes.is_empty())
+        );
+        let mut capture = StudyCapture::new(false);
+        assert!(
+            capture
+                .record(&geometry[0], FragmentObservation::new(true), &[], &stop)
+                .is_err()
+        );
+        stop.store(true, std::sync::atomic::Ordering::Release);
+        assert!(
+            capture
+                .record(&geometry[0], FragmentObservation::new(false), &[], &stop)
+                .is_err()
+        );
+    }
 
     fn track(program: u8, notes: &[[f64; 4]], best: usize) -> TrackObservation {
         let mut log = [-20.; COUNT];

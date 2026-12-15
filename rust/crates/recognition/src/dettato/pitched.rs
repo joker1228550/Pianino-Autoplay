@@ -163,7 +163,7 @@ impl Pitched {
         stop: &AtomicBool,
         progress: impl FnMut(Stage),
         trace: Option<&mut Vec<diagnostics::Batch>>,
-        observations: Option<&mut Vec<instrument_study::TrackObservation>>,
+        observations: Option<&mut instrument_study::FragmentObservation>,
     ) -> Result<(super::tuning::Tuning, ResultFragment), String> {
         let prepared = super::resample::pitched(pcm, source_rate, stop)?;
         let result = self.run_retuned_inner(
@@ -197,7 +197,7 @@ impl Pitched {
         stop: &AtomicBool,
         mut progress: impl FnMut(Stage),
         mut trace: Option<&mut Vec<diagnostics::Batch>>,
-        observations: Option<&mut Vec<instrument_study::TrackObservation>>,
+        observations: Option<&mut instrument_study::FragmentObservation>,
     ) -> Result<ResultFragment, String> {
         spectral::validate_pcm(pcm, 1, stop)?;
         if !(0.9..=1.1).contains(&ratio) {
@@ -279,16 +279,27 @@ impl Pitched {
         let predictions = self
             .grouper
             .predict_song(&audio, &rows, self.grouping, stop)?;
-        let decoded = if observations.is_some() {
-            grouper_decode::decode_observed(
+        let decoded = if let Some(observation) = observations {
+            let decoded = grouper_decode::decode_observed(
                 &self.grouper,
                 &rows,
                 &predictions,
                 self.decoding,
                 ratio,
                 stop,
-                observations,
-            )?
+                Some(&mut observation.tracks),
+            )?;
+            if let Some(replay) = &mut observation.replay {
+                *replay = grouper_decode::replay_partitions(
+                    &self.grouper,
+                    &rows,
+                    &predictions,
+                    self.decoding,
+                    ratio,
+                    stop,
+                )?;
+            }
+            decoded
         } else {
             grouper_decode::decode(
                 &self.grouper,
