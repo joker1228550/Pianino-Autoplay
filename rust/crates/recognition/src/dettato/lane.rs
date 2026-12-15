@@ -59,7 +59,11 @@ impl LaneBreakdown {
 }
 
 #[inline]
-fn measure_part<T>(enabled: bool, nanos: &mut u128, work: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+fn measure_part<T>(
+    enabled: bool,
+    nanos: &mut u128,
+    work: impl FnOnce() -> Result<T, String>,
+) -> Result<T, String> {
     if !enabled {
         return work();
     }
@@ -521,13 +525,19 @@ impl LaneBlock {
                     }
                     Ok(())
                 })?;
-                measure_part(enabled, &mut times[1], || self.pw1.pointwise_rows(mixed, expanded, stop))?;
+                measure_part(enabled, &mut times[1], || {
+                    self.pw1.pointwise_rows(mixed, expanded, stop)
+                })?;
                 measure_part(enabled, &mut times[2], || activate_expanded(expanded, stop))?;
-                measure_part(enabled, &mut times[3], || self.pw2.pointwise_rows(expanded, mixed, stop))?;
+                measure_part(enabled, &mut times[3], || {
+                    self.pw2.pointwise_rows(expanded, mixed, stop)
+                })?;
                 measure_part(enabled, &mut times[4], || {
-                    for (row, projected) in residual.chunks_exact_mut(c).zip(mixed.chunks_exact(c)) {
+                    for (row, projected) in residual.chunks_exact_mut(c).zip(mixed.chunks_exact(c))
+                    {
                         check(stop)?;
-                        for ((value, &v), &gamma) in row.iter_mut().zip(projected).zip(&self.gamma) {
+                        for ((value, &v), &gamma) in row.iter_mut().zip(projected).zip(&self.gamma)
+                        {
                             *value += v * gamma;
                             if !value.is_finite() {
                                 return Err(INVALID.into());

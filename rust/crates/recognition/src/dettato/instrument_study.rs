@@ -612,7 +612,12 @@ mod tests {
             let hit = [offset + 0.3, offset + 0.4, 36., 77.];
             expected_drums.push(replay_track(0, true, vec![hit]));
             capture
-                .record(chunk, observation, &[replay_track(0, true, vec![hit])], &stop)
+                .record(
+                    chunk,
+                    observation,
+                    &[replay_track(0, true, vec![hit])],
+                    &stop,
+                )
                 .unwrap();
         }
         let mut drums = expected_drums.into_iter();
@@ -621,10 +626,19 @@ mod tests {
         })
         .unwrap();
         let result = stitch_replays(frames, rate, capture.replay.unwrap(), &stop).unwrap();
-        assert_eq!(result.iter().map(|r| r.min_notes).collect::<Vec<_>>(), REPLAY_MIN_NOTES);
+        assert_eq!(
+            result.iter().map(|r| r.min_notes).collect::<Vec<_>>(),
+            REPLAY_MIN_NOTES
+        );
         for (slot, variant) in result.iter().enumerate() {
             assert_eq!(variant.song.duration, 33.);
-            let drums: Vec<_> = variant.song.notes.iter().filter(|n| n.drum).cloned().collect();
+            let drums: Vec<_> = variant
+                .song
+                .notes
+                .iter()
+                .filter(|n| n.drum)
+                .cloned()
+                .collect();
             assert_eq!(drums, expected.notes);
             let pitched: Vec<_> = variant.song.notes.iter().filter(|n| !n.drum).collect();
             assert_eq!(pitched.len(), 3);

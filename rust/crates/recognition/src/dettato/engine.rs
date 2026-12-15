@@ -194,12 +194,8 @@ impl Engine {
             stop,
         )?;
         if let Some(contexts) = capture.replay {
-            study.partition_replay = instrument_study::stitch_replays(
-                samples,
-                rate as usize,
-                contexts,
-                stop,
-            )?;
+            study.partition_replay =
+                instrument_study::stitch_replays(samples, rate as usize, contexts, stop)?;
         }
         Ok((result, study))
     }
@@ -276,7 +272,9 @@ impl Engine {
                     };
                     emit(stage);
                 };
-                let replay = instrument_contexts.as_ref().is_some_and(|c| c.replay.is_some());
+                let replay = instrument_contexts
+                    .as_ref()
+                    .is_some_and(|c| c.replay.is_some());
                 let mut observations = instrument_study::FragmentObservation::new(replay);
                 let (tuning, result) = self.pitched.run_source_pcm_inner(
                     pcm,

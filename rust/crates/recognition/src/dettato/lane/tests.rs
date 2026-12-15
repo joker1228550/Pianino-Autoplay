@@ -368,16 +368,30 @@ fn fused_breakdown_preserves_bits_and_worker_totals() {
         .unwrap();
     assert_eq!(profiled.shape(), baseline.shape());
     assert!(
-        profiled.values().iter().zip(baseline.values()).all(|(a, b)| a.to_bits() == b.to_bits())
+        profiled
+            .values()
+            .iter()
+            .zip(baseline.values())
+            .all(|(a, b)| a.to_bits() == b.to_bits())
     );
     let mut sum = [0; BREAKDOWN_NAMES.len()];
     assert_eq!(measure_part(false, &mut sum[0], || Ok(7)).unwrap(), 7);
     assert_eq!(sum, [0; BREAKDOWN_NAMES.len()]);
     breakdown.accumulate([10, 20, 30, 40, 50]).unwrap();
-    assert!(breakdown.nanos.lock().unwrap().iter().zip([10, 20, 30, 40, 50]).all(|(a,b)| *a>=b));
+    assert!(
+        breakdown
+            .nanos
+            .lock()
+            .unwrap()
+            .iter()
+            .zip([10, 20, 30, 40, 50])
+            .all(|(a, b)| *a >= b)
+    );
     stop.store(true, Ordering::Release);
     assert_eq!(
-        block.apply_fused_profiled(profiled, &y, 8, 4, (false, 64), Some(&breakdown), &stop).unwrap_err(),
+        block
+            .apply_fused_profiled(profiled, &y, 8, 4, (false, 64), Some(&breakdown), &stop)
+            .unwrap_err(),
         crate::CANCELLED
     );
 }
