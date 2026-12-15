@@ -1,5 +1,6 @@
 """Independent arithmetic and optional raw-artifact checks. Never approve a release."""
 from copy import deepcopy
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -57,12 +58,46 @@ def verify(r):
                 "Unexplained offset error")
 
 
-def archived(r, root):
+COMMON = REPORT.with_name("Studio-3187-20261216-common.json")
+HOST_HASH = {
+    "linux": "b5142abe3ad96b0bcdd25de24521b5bb1acc5137cbbf259e80c95e72e8bed5bc",
+    "windows": "f6b5ea6991974eb507cabb7444824fc1b0632f8f386e17baf860a8d338e86ed9",
+}
+
+
+def verify_common(c):
+    require(c["common_run"] == 49660521629 and c["control_run"] == 49660323230 and
+            c["thresholds_changed"] is c["production_engine_changed"] is
+            c["full_T18_accepted"] is c["release_accepted"] is False, "Incorrect run or decision")
+    for os in OS:
+        row = c[os]
+        data = json.dumps(row, separators=(",", ":"), sort_keys=True, allow_nan=False)
+        require(hashlib.sha256(data.encode()).hexdigest() == HOST_HASH[os], "Different host")
+        require(row["host"] == os and row["source"] == FIXED[PIN["case"]][0] and
+                row["midi"] == PINS["midi_sha256"]["linux"] and row["historical_exact"] is True and
+                row["forced_neighbour"] is row["release_accepted"] is row["full_T18_accepted"] is False
+                and row["comparison_to_previous_log_policy"] == {"linux": True, "windows": False},
+                "Unsupported inference")
+    a, b = c["linux"], c["windows"]
+    fields = {k: a[k] == b[k] for k in ("midi", "quality", "routes", "trace", "tick", "steps")}
+    branches = {k: v == b["branches"][k] for k, v in a["branches"].items()}
+    require(c["comparison"] == dict(equal=fields, branches=branches, historical=True) and
+            fields["midi"] and fields["quality"] and not fields["routes"] and not fields["trace"]
+            and all(branches[k] for k in ("pcm", "hcqt", "pcen", "profile_projection"))
+            and not branches["combined"], "Wrong branch attribution")
+    gm = c["control_gm"]
+    require(gm["linux"]["matched"] == 127 and gm["windows"]["matched"] == 128 and
+            all(gm["linux"][k] < gm["windows"][k] for k in ("onset_f1", "offset_f1")),
+            "Reference quality changed")
+
+
+def archived(r, root, common):
     require(read(root/"pairs/pairs.json") == r["pairs2628"] and
             read(root/"review/input-report.json") == r["inputs"], "Different original review")
     grids, scores = [], {}
     for os in OS:
         folder = root/os
+        require(read(folder/"common/common.json") == common[os], "Different common archive")
         require(read(folder/"exchange/harmonics.json") == r["exchange"][os],
                 "Different harmonic probe")
         recorded = read(folder/"pcen/pcm.json")
@@ -79,6 +114,7 @@ def archived(r, root):
                       ("matched","onset_f1","offset_f1","onset_mae_ms","offset_mae_ms")}
         scores[os]["historical_exact"] = row["midi_historical_exact"]
         scores[os]["strict_prior"] = row["previous_strict_quality_nonregression"]
+    require(scores == common["control_gm"], "Modified control measurements")
     print("MEASURED_GM",json.dumps(scores,separators=(",",":")))
     equal = {k:[m for m in range(16) if grids[0][m][i]==grids[1][m][i]]
              for i,k in enumerate(("power","initial_log","pcen","standardised"))}
@@ -86,27 +122,40 @@ def archived(r, root):
             "Changed PCEN report")
 
 
-if __name__ == "__main__":
-    report = read(REPORT)
-    verify(report)
-    for path, value in [
-        ("inputs.identical_window_pcm",True), ("exchange.windows.trace_equal",True),
-        ("exchange.linux.observed","0"*64), ("inputs.comparison.raw.first",[]),
-        ("pcm.windows.mono",[]), ("pairs2628.pairs.delta_ticks",0),
-        ("pairs2628.pairs.checks.program.pairs",365), ("pairs2628.pairs.checks.pitch.difference_ms",0),
-        ("thresholds_changed",True), ("release_accepted",True), ("pcen.full_T18_accepted",True),
-    ]:
-        changed = deepcopy(report)
+def reject_changes(validator, source, changes):
+    validator(source)
+    for path, value in changes:
+        changed = deepcopy(source)
         dst = changed
         *fields, key = path.split(".")
         for field in fields:
             dst = dst[field]
         dst[key] = value
         try:
-            verify(changed)
+            validator(changed)
         except ValueError:
             continue
         raise ValueError("Accepted alteration: "+path)
+
+
+if __name__ == "__main__":
+    report = read(REPORT)
+    common = read(COMMON)
+    reject_changes(verify, report, [
+        ("inputs.identical_window_pcm",True), ("exchange.windows.trace_equal",True),
+        ("exchange.linux.observed","0"*64), ("inputs.comparison.raw.first",[]),
+        ("pcm.windows.mono",[]), ("pairs2628.pairs.delta_ticks",0),
+        ("pairs2628.pairs.checks.program.pairs",365), ("pairs2628.pairs.checks.pitch.difference_ms",0),
+        ("thresholds_changed",True), ("release_accepted",True), ("pcen.full_T18_accepted",True),
+    ])
+    reject_changes(verify_common, common, [
+        ("linux.midi", "0"*64), ("windows.source", "0"*64), ("windows.forced_neighbour", True),
+        ("windows.comparison_to_previous_log_policy.windows", True),
+        ("comparison.equal.routes", True), ("comparison.branches.pcen", False),
+        ("comparison.branches.combined", True), ("control_gm.linux.matched", 128),
+        ("production_engine_changed", True), ("full_T18_accepted", True), ("release_accepted", True),
+    ])
     if len(sys.argv) > 1:
-        archived(report,Path(sys.argv[1]))
+        archived(report, Path(sys.argv[1]), common)
+    print("COMMON_REVIEW_PASS 11 negative controls, strict Windows regression preserved")
     print("STUDIO_REVIEW_PASS 11 negative controls, scientific rejections preserved")

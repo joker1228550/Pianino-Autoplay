@@ -7,6 +7,7 @@ on:
       - '.github/workflows/pianino-studio-3187-review.yml'
       - '.github/scripts/studio_3187_review.py'
       - 'rust/progress/Studio-3187-20261216.json'
+      - 'rust/progress/Studio-3187-20261216-common.json'
   workflow_dispatch:
 
 permissions:
@@ -72,4 +73,16 @@ jobs:
           run-id: 49608183269
           name: dettato-original-tick-risk-windows-2022-49608183269-1
           path: receipts/windows/prior
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49660521629
+          name: common-ubuntu-24.04-1
+          path: receipts/linux/common
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49660521629
+          name: common-windows-2022-1
+          path: receipts/windows/common
       - run: python -B .github/scripts/studio_3187_review.py receipts

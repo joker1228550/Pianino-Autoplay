@@ -1,0 +1,151 @@
+{
+  "common_run": 49660521629,
+  "experiment": "MusicNet 2382, shared f32 estimator table + portable Grouper frontend, disposable hosts only",
+  "linux": {
+    "host": "linux",
+    "commit": "d231f45fc01cc798b41735c9bb766735c62fdcfb",
+    "source": "a14340b3a3c055780af1867ec7756f48b569791b1713190d97223b0679dfda08",
+    "executable": "8513a9d1c2b124608a8981e9f57e7cf447cde7625e0058ebb33b00ff0efd9b3e",
+    "midi": "483af82f7048104a0543d01fc88d18a76c801a3c144ce24425dc7a13b96a70fa",
+    "historical_exact": true,
+    "quality": "84f84aec9cb174e1ff34cf08c00890d8162d651ff1758fa23bd4f8bff2c0846f",
+    "routes": "1ba6f75a08c58d2d9b04485a522e084f12b866152e63f9863bb0517f3caa99db",
+    "trace": "254bfa085dc14f58544d87ac912e22b0974e0a144b4e1e9c53cdf5e5b2faf1eb",
+    "tick": "812d09ecd2df58b0dcf4ebcdc7f44a7f17a7194e77c4db3c6f0c7ac26364bda2",
+    "steps": 761,
+    "comparison_to_previous_log_policy": {
+      "linux": true,
+      "windows": false
+    },
+    "same_edges": {
+      "linux": true,
+      "windows": false
+    },
+    "branches": {
+      "raw": "621a4e3d45761f0cb7ccee957883622b4f532fcdf6f3191842491993cfbda9b1",
+      "geometry": "a8f00d6e0a242a486f726d1002ed5783b1533471137d1adb68541841059ca4d5",
+      "metadata": "f791df78293166185d2bfaa81145837ca0212a738942a1bc3d161759161e2fb2",
+      "note": "b8ccb903b39a782a8daf2d119ce3e78937d2be63328c8651acd3e33a95800811",
+      "lane": "64e1bdd64f6d1298745eb7ea588cfc037bf373ebe0234cfbfdfa733174f02fd2",
+      "lane_fixed": "bb091ade6e4aa0af4e09b53713c623ba88337797a73d3f9e04b2dc5adf8273ad",
+      "demix": "5b24d311cc41678c164fd4c1d9052125376fa6e7b97d8049d660036365bea355",
+      "profile": "47192f91ff173aad6242e0ff63b8f986e37b66c5217bba3e6d76df0528278d5a",
+      "demix_projection": "abed0d41994d5ef801400abd2b3f5278d47e8ecbb4cf0f816809fbe023f29f7d",
+      "profile_projection": "3b6853860b15d4d3737c5005c703af7a2df140f7613fda9b016c415b02fa4c8a",
+      "normalized": "e1e211a202028c3d02a92bec403e0e20d4bf9d8803ce722ac525d87106a5bef4",
+      "tap_projection": "1d9cb70d2b993a95ed63c392cc67c85339df932bf777a558619492e722d1ad09",
+      "combined": "5f63267797d45c4cdecb50d52823f2f7d5730f64b951feedbfc8cbaa7a906ec6",
+      "pcm": "68a2dc9787e8879f97b2e73828000050734ca6e92b278f0e70288b2f86b90bc0",
+      "hcqt": "782a3b3cd81a37c8ddb15c3a4f23317e46292db97dc9093137ec1ddbadf8665b",
+      "pcen": "5e10d3c30f3211766f058198810ceb0f13072709a77b5214ef39f930f3a75291",
+      "mean": "6821e2fa6a21af793577d76f7331cf7fe82331cb4dcaf1cb8b5270941b841449",
+      "scale": "80e030ae8ea93b8886dfa95f9931a5a042d86c2a3bb2b6f53a5516785554e5dc",
+      "column": "744b322dcb9841f91802cafa5d8254af465a4e854104678a08ea9d7330ff57ff"
+    },
+    "forced_neighbour": false,
+    "full_T18_accepted": false,
+    "release_accepted": false
+  },
+  "windows": {
+    "host": "windows",
+    "commit": "d231f45fc01cc798b41735c9bb766735c62fdcfb",
+    "source": "a14340b3a3c055780af1867ec7756f48b569791b1713190d97223b0679dfda08",
+    "executable": "5d0997ef07ec167323bc839898d5fa50dabc9a9788447b79a89c16dbf4e5a2d3",
+    "midi": "483af82f7048104a0543d01fc88d18a76c801a3c144ce24425dc7a13b96a70fa",
+    "historical_exact": true,
+    "quality": "84f84aec9cb174e1ff34cf08c00890d8162d651ff1758fa23bd4f8bff2c0846f",
+    "routes": "6324fec43983732ee7b433ed4cb797198fe182b2fe3d8c4baa2925c01222b941",
+    "trace": "cc111df55de39f83216246f8513dda843c8a20a62153df64872132e7a7eaa597",
+    "tick": "812d09ecd2df58b0dcf4ebcdc7f44a7f17a7194e77c4db3c6f0c7ac26364bda2",
+    "steps": 761,
+    "comparison_to_previous_log_policy": {
+      "linux": true,
+      "windows": false
+    },
+    "same_edges": {
+      "linux": false,
+      "windows": false
+    },
+    "branches": {
+      "raw": "c9d7d4fa30cbdb01b96089c9703d7384253f393f4f8409e8f19cdf6ca2439a56",
+      "geometry": "a8f00d6e0a242a486f726d1002ed5783b1533471137d1adb68541841059ca4d5",
+      "metadata": "0fe104cd00e30e7f6571e22aa51a936c38ce49890a28d095fb314a90646eca84",
+      "note": "12df1ed9133683b0a3c4b4d627483c83d32c0cdea28507faf0bc491a25b1244f",
+      "lane": "478004dbd34aaace46e0f88295b366c4eb3ac4312f2c68380d9dca0d69e150ee",
+      "lane_fixed": "3638ee6a325405233b6ce42d55a00c642f6d2f3f8c7dfcddcebd77985b1867d6",
+      "demix": "5a7d09067897ee1e535c1ffde816edb71e10cd6f4f75374d68445abacdf0c028",
+      "profile": "47192f91ff173aad6242e0ff63b8f986e37b66c5217bba3e6d76df0528278d5a",
+      "demix_projection": "3b0a305a33784e0126274eede515f2d20fd2d9146996017ede953fba86f0ae17",
+      "profile_projection": "3b6853860b15d4d3737c5005c703af7a2df140f7613fda9b016c415b02fa4c8a",
+      "normalized": "180e50beff016951b1ca7f6971d03f3929b7a94b2d1858587f2d9000d106a572",
+      "tap_projection": "05909706fa7f47afcfef5584250665c7d032fdd47b8aedd6ce8fdc247a7e0c08",
+      "combined": "af0d3ed4e0d32fc83d9b48ac3805855499d91071d293461e6a071acdbb3fc7c0",
+      "pcm": "68a2dc9787e8879f97b2e73828000050734ca6e92b278f0e70288b2f86b90bc0",
+      "hcqt": "782a3b3cd81a37c8ddb15c3a4f23317e46292db97dc9093137ec1ddbadf8665b",
+      "pcen": "5e10d3c30f3211766f058198810ceb0f13072709a77b5214ef39f930f3a75291",
+      "mean": "5e8eac26c06ae02a363a3de1b4c33c67db8e3b193a1ad3c6f7dae235295237e3",
+      "scale": "4dd7c856a0cec0699fc6ba82a2c4f102ef36b820a5edf01eb2731249097e62b8",
+      "column": "9cd6cf44653f533eabd5995cbb9eb22f00f03dffa5486e1e36061e1eddcaa4b7"
+    },
+    "forced_neighbour": false,
+    "full_T18_accepted": false,
+    "release_accepted": false
+  },
+  "comparison": {
+    "equal": {
+      "midi": true,
+      "quality": true,
+      "routes": false,
+      "trace": false,
+      "tick": true,
+      "steps": true
+    },
+    "branches": {
+      "raw": false,
+      "geometry": true,
+      "metadata": false,
+      "note": false,
+      "lane": false,
+      "lane_fixed": false,
+      "demix": false,
+      "profile": true,
+      "demix_projection": false,
+      "profile_projection": true,
+      "normalized": false,
+      "tap_projection": false,
+      "combined": false,
+      "pcm": true,
+      "hcqt": true,
+      "pcen": true,
+      "mean": false,
+      "scale": false,
+      "column": false
+    },
+    "historical": true
+  },
+  "control_run": 49660323230,
+  "control_gm": {
+    "linux": {
+      "matched": 127,
+      "onset_f1": 0.29228998849252014,
+      "offset_f1": 0.18411967779056387,
+      "onset_mae_ms": 28.002107995428943,
+      "offset_mae_ms": 66.98878599996448,
+      "historical_exact": true,
+      "strict_prior": true
+    },
+    "windows": {
+      "matched": 128,
+      "onset_f1": 0.29459148446490224,
+      "offset_f1": 0.18642117376294592,
+      "onset_mae_ms": 27.668717226473703,
+      "offset_mae_ms": 66.67213076636921,
+      "historical_exact": false,
+      "strict_prior": false
+    }
+  },
+  "thresholds_changed": false,
+  "production_engine_changed": false,
+  "full_T18_accepted": false,
+  "release_accepted": false
+}
