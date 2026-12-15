@@ -1,0 +1,104 @@
+name: Pianino Dettato original-recording tuning research
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-dettato-tuning-recordings.yml'
+      - 'rust/crates/recognition/src/dettato/tuning.rs'
+      - 'rust/crates/recognition/src/dettato/tuning/real_recordings.rs'
+      - 'rust/crates/recognition/src/dettato/tuning/portable_study.rs'
+      - 'rust/baseline/tools/dettato_tuning_recordings.py'
+      - 'rust/baseline/tools/test_dettato_tuning_recordings.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  original-tuning:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Combined offline cross-OS regression and exact formatting
+        working-directory: rust
+        run: |
+          cargo fmt --all -- --check
+          python -B -m unittest discover -s baseline/tools -p 'test_dettato_tuning_recordings.py'
+          cargo test --release --frozen -p pianino-recognition --lib immutable_native_plan_is_reused_without_recording_state
+          cargo test --release --frozen -p pianino-recognition --lib measured_original_recording_tuning -- --list
+      - name: Reuse exact previously measured original MusicNet source proof
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49506896850
+          name: dettato-musicnet-mirror-49506896850-1
+          path: ${{ runner.temp }}/prior-musicnet
+      - name: Stage three independently pinned original recordings without weights
+        run: |
+          python -m venv "$RUNNER_TEMP/music-venv"
+          py="$RUNNER_TEMP/music-venv/bin/python"
+          if [[ -f "$RUNNER_TEMP/music-venv/Scripts/python.exe" ]]; then py="$RUNNER_TEMP/music-venv/Scripts/python.exe"; fi
+          "$py" -m pip install --disable-pip-version-check 'numpy==1.26.4' 'soundfile==0.13.1'
+          "$py" -B rust/baseline/tools/dettato_musicnet_mirror.py stage --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval"
+          "$py" -B rust/baseline/tools/dettato_cross_os_proof.py --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval" --prior "$RUNNER_TEMP/prior-musicnet" --output "$RUNNER_TEMP/source-proof.json"
+      - name: Evaluate original and derived tuning windows using the actual Rust estimator
+        run: |
+          mkdir -p "$RUNNER_TEMP/tuning-original"
+          git rev-parse HEAD > "$RUNNER_TEMP/tuning-original/commit.txt"
+          rustc -Vv > "$RUNNER_TEMP/tuning-original/rustc.txt"
+          py="$RUNNER_TEMP/music-venv/bin/python"
+          if [[ -f "$RUNNER_TEMP/music-venv/Scripts/python.exe" ]]; then py="$RUNNER_TEMP/music-venv/Scripts/python.exe"; fi
+          "$py" -B rust/baseline/tools/dettato_tuning_recordings.py run --work "$RUNNER_TEMP/musicnet-eval" --rust rust --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/tuning-original/recordings.json"
+          cp "$RUNNER_TEMP/source-proof.json" "$RUNNER_TEMP/tuning-original/source-proof.json"
+      - name: Retain strict aggregate receipts, never copy source WAV or raw notes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-tuning-original-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: ${{ runner.temp }}/tuning-original/
+
+  cross-os-review:
+    needs: original-tuning
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: dettato-tuning-original-ubuntu-24.04-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/original-linux
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: dettato-tuning-original-windows-2022-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/original-windows
+      - name: Validate exact provenance and full original-vs-derived cohort
+        run: |
+          python -B rust/baseline/tools/dettato_tuning_recordings.py review --linux "$RUNNER_TEMP/original-linux/recordings.json" --windows "$RUNNER_TEMP/original-windows/recordings.json" --output "$RUNNER_TEMP/tuning-original-review.json"
+      - name: Retain immutable diagnostic without changing runtime or release policy
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-tuning-original-review-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: ${{ runner.temp }}/tuning-original-review.json

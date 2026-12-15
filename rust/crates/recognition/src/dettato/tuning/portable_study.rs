@@ -171,3 +171,7 @@ fn measured_portable_tuning_and_plan_reuse() {
         cached_ns[3]
     );
 }
+
+#[cfg(test)]
+#[path = "real_recordings.rs"]
+mod real_recordings;
