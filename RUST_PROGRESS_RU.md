@@ -15,6 +15,8 @@
 
 ## Сейчас
 
+**Acoustic clock + AVX2 host research.** Exact f04efc2 full OS/lab PASS, cross-platform bitstream identical. Generic interleave rejected; existing Wide AVX2/no-FMA component ~1.97–2.05x Linux, 2.41–2.65x Windows. Added bounded independent two-resolution harmonic activity and fixed-cohort timing review on exact prior PCM, plus isolated capability-gated whole-host A/B (smoke trace + real 2628), eight tests in combined matrix. [Details](rust/progress/M1-13-Dettato-acoustic-clock-avx2.md). New measured results pending; no production dispatch/clock/threshold change, T18 OPEN.
+
 **Real evidence audit complete.** Exact f04efc2 [49510845331](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49510845331) SUCCESS: 9 tests, all 3 prior artifact hashes, 25/25 historical MIDI comparisons across five real sources, pinned CSV timing diagnostic reproduced; no model rerun. Candidate gates remain rejected. [49510845333](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49510845333) combined Python PASS both OS, formatter PASS; native/lab in_progress/in_progress. [Journal](rust/progress/M1-13-Dettato-projection-and-clock.md). T18 OPEN.
 
 **Immediate clock diagnostic correction.** c8808851 nine-test review found a cross-half constant-offset fixture failure; prefer smaller drift before intercept on equal match count, preserving tolerance. Independent local predicate check 0→16 and 0→18 held halves; actual three real sweeps unchanged. Corrected code/tests committed; new CI pending, no model rerun.

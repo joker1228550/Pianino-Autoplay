@@ -293,3 +293,7 @@ M1.122 strict study 4/4: guard исключил ранее обнаруженн�
 
 **MusicNet real diagnosis + projection laboratory.** Actual 49506896850 three-source inference/report SUCCESS, all 15 replay outputs exact baseline, native strict GM micro .617764 vs original .622675, upstream parity .956916. Track 2382 timing discrepancy (raw CSV/onset match 158→327 only in diagnostic affine sweep); source mismatch not proven, strict scores unchanged. Add offline policy/clock audit of five existing real recordings and isolated interleaved panel generic/AVX2 exact benchmark, no production changes or repeated model inference. [Journal](M1-13-Dettato-projection-and-clock.md). Prior full OS PASS, new CI pending, T18 OPEN.
 
+
+
+**Acoustic clock + AVX2 host research.** Exact f04efc2 full OS/lab PASS, cross-platform bitstream identical. Generic interleave rejected; existing Wide AVX2/no-FMA component ~1.97–2.05x Linux, 2.41–2.65x Windows. Added bounded independent two-resolution harmonic activity and fixed-cohort timing review on exact prior PCM, plus isolated capability-gated whole-host A/B (smoke trace + real 2628), eight tests in combined matrix. [Details](M1-13-Dettato-acoustic-clock-avx2.md). New measured results pending; no production dispatch/clock/threshold change, T18 OPEN.
+

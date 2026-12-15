@@ -1,0 +1,95 @@
+name: Pianino Dettato acoustic timing and AVX2 host research
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - ".github/workflows/pianino-dettato-acoustic-clock-avx2.yml"
+      - "rust/baseline/tools/dettato_acoustic_clock.py"
+      - "rust/baseline/tools/test_dettato_acoustic_clock.py"
+      - "rust/baseline/tools/dettato_build_comparison.py"
+      - "rust/baseline/tools/test_dettato_build_comparison.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  real-source-research:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Prepare pinned numeric diagnostic environment
+        run: |
+          python -m venv "$RUNNER_TEMP/research-venv"
+          "$RUNNER_TEMP/research-venv/bin/python" -m pip install --disable-pip-version-check "numpy==1.26.4" "soundfile==0.13.1"
+      - name: Verify independent audio and host comparison fixtures
+        working-directory: rust/baseline/tools
+        run: |
+          "$RUNNER_TEMP/research-venv/bin/python" -B -m unittest -v test_dettato_acoustic_clock test_dettato_build_comparison
+      - name: Download exact prior measured MusicNet receipts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49506896850
+          name: dettato-musicnet-mirror-49506896850-1
+          path: ${{ runner.temp }}/prior-musicnet
+      - name: Reproduce original pairs and all staged PCM excerpts once
+        run: |
+          test "$(cat "$RUNNER_TEMP/prior-musicnet/commit.txt")" = 0be664f707d70a8850ac9dd8a5e27d01c58f9b0d
+          "$RUNNER_TEMP/research-venv/bin/python" -B rust/baseline/tools/dettato_musicnet_mirror.py stage --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval"
+      - name: Inspect harmonic activity independently of neural inference
+        run: |
+          mkdir -p "$RUNNER_TEMP/research-report"
+          "$RUNNER_TEMP/research-venv/bin/python" -B rust/baseline/tools/dettato_acoustic_clock.py --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval" --prior "$RUNNER_TEMP/prior-musicnet" --output "$RUNNER_TEMP/research-report/acoustic-clock.json"
+      - name: Check AVX2 support with a generic executable before any specialized execution
+        id: capability
+        working-directory: rust
+        run: |
+          rustc --edition=2024 --crate-name dettato_projection_lab -C opt-level=3 baseline/tools/dettato_projection_lab.rs -o "$RUNNER_TEMP/cpu-check"
+          capability="$("$RUNNER_TEMP/cpu-check" --cpu)"
+          echo "$capability"
+          case "$capability" in
+            "M1_PANEL_CPU avx2=true") echo "avx2=true" >> "$GITHUB_OUTPUT" ;;
+            "M1_PANEL_CPU avx2=false") echo "avx2=false" >> "$GITHUB_OUTPUT" ;;
+            *) exit 1 ;;
+          esac
+      - name: Acquire exact model assets for a new controlled host-build A/B
+        if: steps.capability.outputs.avx2 == 'true'
+        run: |
+          "$RUNNER_TEMP/research-venv/bin/python" -B rust/baseline/tools/dettato_musicnet_mirror.py models --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval"
+      - name: Compile isolated generic and AVX2 no-FMA research hosts
+        if: steps.capability.outputs.avx2 == 'true'
+        working-directory: rust
+        run: |
+          unset CARGO_ENCODED_RUSTFLAGS
+          RUSTFLAGS='' cargo build --release --frozen -p pianino-recognition --bin pianino-recognize --target-dir "$RUNNER_TEMP/host-generic"
+          RUSTFLAGS='-C target-feature=+avx2,-fma' cargo build --release --frozen -p pianino-recognition --bin pianino-recognize --target-dir "$RUNNER_TEMP/host-avx2"
+          rustc -vV > "$RUNNER_TEMP/research-report/rustc.txt"
+      - name: Compare exact native SMF and trace on one short and one real input
+        if: steps.capability.outputs.avx2 == 'true'
+        run: |
+          "$RUNNER_TEMP/research-venv/bin/python" -B rust/baseline/tools/dettato_build_comparison.py --work "$RUNNER_TEMP/musicnet-eval" --generic "$RUNNER_TEMP/host-generic/release/pianino-recognize" --avx2 "$RUNNER_TEMP/host-avx2/release/pianino-recognize" --output "$RUNNER_TEMP/research-report/avx2-comparison.json"
+      - name: Record build identity
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/research-report"
+          git rev-parse HEAD > "$RUNNER_TEMP/research-report/commit.txt"
+      - name: Retain aggregate diagnostic receipts only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-acoustic-clock-avx2-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/research-report/
+            ${{ runner.temp }}/musicnet-eval/evidence/musicnet-mirror-proof.json

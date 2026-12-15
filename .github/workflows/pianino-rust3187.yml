@@ -73,7 +73,7 @@ jobs:
         run: python -B baseline/tools/verify.py
       - name: Verify MusicNet and URMP source and partition diagnostics
         working-directory: rust/baseline/tools
-        run: python -B -m unittest -v test_dettato_recording_summary test_dettato_musicnet_verified test_dettato_urmp_sample test_dettato_partition_report test_dettato_urmp_diverse test_dettato_musicnet_mirror test_dettato_policy_audit test_dettato_clock_diagnostic
+        run: python -B -m unittest -v test_dettato_recording_summary test_dettato_musicnet_verified test_dettato_urmp_sample test_dettato_partition_report test_dettato_urmp_diverse test_dettato_musicnet_mirror test_dettato_policy_audit test_dettato_clock_diagnostic test_dettato_acoustic_clock test_dettato_build_comparison
       - name: Check pinned toolchain and offline dependency graph
         run: |
           rustup show active-toolchain
