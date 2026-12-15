@@ -19,3 +19,9 @@ Real 407 notes on both OS. Exact event multiset with only offset omitted matches
 ## Acceptance
 
 New test-only candidate and same-commit audit pending exact CI. No root-cause claim for MIDI beyond offset-only projection; no changed release or activation. Continue from exact measured candidate outputs; if not cross-OS exact, isolate the still-divergent primitive instead of weakening historical gate.
+
+## Actual same-commit audit and immediate QA
+
+Exact a840fe4 [49529377570/job 152489350267](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49529377570/job/152489350267) completed SUCCESS, 24 offline tests and actual instrumented audit, artifact 16872239355. Raw M1_CROSS_PLATFORM_REVIEW confirms real offset-only projection, unchanged routing, identical PCM and linear power, inactive retuning and differing LaneNet/grouper log maps. The new same-commit M1_CPU_ADMISSION removes only the former different-commit and absent Windows frontend receipt blockers. Remaining candidate blockers: windows_historical_pass_missing_or_failed, cross_platform_midi_mismatch, exact_package_bytes_not_supplied. No release authorization or root cause claim.
+
+Previous exact 06b49ba [49528069103](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49528069103) full development/format/aggregate SUCCESS. New a840fe4 [49529377567](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49529377567) combined Python on Ubuntu/Windows (including three new study receipt tests) and format SUCCESS at observation; native Debug/Release, test-only candidate accuracy and candidate cross-OS receipt comparison still active. New [integrated Windows regression 49529377534](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49529377534) active. No extra original-weight inference launched by this patch. Continue from exact candidate/accuracy/aggregate outcomes and preserve historical byte gate, T18 OPEN.
