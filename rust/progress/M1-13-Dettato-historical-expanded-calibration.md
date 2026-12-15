@@ -35,3 +35,15 @@ New [original-weight expanded 49569134020](https://github.com/joker1228550/Piani
 ## Follow-up: immutable historical MIDI versus strict original Windows quality
 
 After the 2628 original-weight experiment the table-split candidate reproduces the pinned historical MIDI on both OS, but the Windows native source was previously measured with a different one-tick offset. These are distinct acceptance conditions: exact historical MIDI and strict nonregression against each platform's native quality. New offline `dettato_historical_conflict.py` rechecks the **same pinned original-weight receipts** and source/model hashes, then reports the precise strict GM/pitch/individual-program quality witness responsible for rejection. A one-tick offset difference with immutable MIDI and unchanged annotation can make both conditions simultaneously unsatisfiable on this fixed case. This is a **conditional logical diagnosis**, not a recommendation to lower the gate, a proved floating-point root cause, or permission to alter the MIDI. Four negative test cases detect forged MIDI/quality, incorrect offset count, unverified source, and false nonregression. Original threshold and stable behavior are unchanged. New Linux-only workflow reuses existing Windows/Linux artifact receipts without model downloads or another Windows runner; CI for this new readback pending.
+
+## Exact 841f217 historical conflict readback · completed
+
+[49571055309](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49571055309) completed **SUCCESS** on Linux-only offline reanalysis: all four immutable-artifact/tamper tests PASS; actual c5b1384 Windows and Linux original-weight receipts reread and compared. The 2628 historical candidate produces the pinned SHA on both systems, but **Windows native** differs by exactly one end tick among 407 notes (0 ambiguous keys), and its strict annotation offset error is *smaller*. Exact failure witnesses from the unchanged scoring code, in milliseconds:
+
+| Scope | Windows native offset MAE | Historical candidate offset MAE | Gate |
+| --- | ---: | ---: | --- |
+| Pitch | 50.42473907371171 | 50.42502446183957 | FAIL |
+| GM program aggregate | 50.458242755320704 | 50.45852971583494 | FAIL |
+| GM program 0 | 50.36376964578933 | 50.36412884119163 | FAIL |
+
+**Conditional incompatibility on the same source and annotations:** reproducing the identical historical MIDI bytes fixes this note-level score, while unchanged same-host strict nonregression against Windows native requires no increase in any measured offset MAE. Both constraints cannot simultaneously pass for this 2628 history. No threshold adjustment, relabeling, source modification or special-case MIDI output was attempted. This audit does **not** identify the internal numerical root cause or justify a stable promotion. Existing main and production tuning remain untouched. Separate b154055 expanded MusicNet and 841f217 full Rust matrix outcomes must still be checked independently before stage closure.
