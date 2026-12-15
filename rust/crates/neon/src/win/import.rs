@@ -165,7 +165,8 @@ impl Panel {
         if self.tab != 0 {
             self.detail = if self.tab == 1 {
                 "Откройте партию .autoplay из новой папки Pianino128.".into()
-            } else if text.contains("Восстановлено из проверенного резерва .bak.") {
+            } else if text.contains("Восстановлено из проверенного резерва .bak.")
+            {
                 "PianinoResults · Восстановлено из проверенного резерва .bak.".into()
             } else if text.contains("Создан новый резерв .bak") {
                 "В PianinoResults сохранены результаты и новая резервная копия .bak.".into()
