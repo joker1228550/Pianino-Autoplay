@@ -255,11 +255,36 @@ def check_previous(linux, windows):
                 same_commit_as_new=False)
 
 
+def checked_source_proofs(linux_folder, windows_folder, linux, windows):
+    """Verify byte digests per host, and exact parsed original source facts.
+
+    This is a *generated evidence* JSON receipt, not original WAV bytes.
+    Windows may encode the JSON with CRLF and Linux with LF. Preserve both
+    actual byte hashes, compare every decoded proof field, and keep the
+    original WAV and corpus SHA requirements fully strict.
+    """
+    left, left_sha = proof(linux_folder)
+    right, right_sha = proof(windows_folder)
+    require(left_sha == linux["source_proof_sha256"]
+            and right_sha == windows["source_proof_sha256"],
+            "Source proof file does not match its own measured host receipt")
+    require(left == right,
+            "Actual verified original source proof differs between OS")
+    require(left["corpus_json_sha256"] == PRIOR_CORPUS
+            and linux["corpus_sha256"] == windows["corpus_sha256"] == PRIOR_CORPUS
+            and linux["model_lock_sha256"] == windows["model_lock_sha256"] == LOCK,
+            "Original PCM, annotations, corpus or model lock differs")
+    return dict(cross_os_original_source_proof_exact=True,
+                generated_proof_bytes_identical=left_sha == right_sha,
+                original_source_proof_sha256_by_os=dict(linux=left_sha,windows=right_sha))
+
+
 def review(linux, windows, previous):
     left, right = checked_platform(linux, "linux"), checked_platform(windows, "windows")
     require(linux["commit"] == windows["commit"]
-            and linux["source_proof_sha256"] == windows["source_proof_sha256"],
-            "Original-weight source commit or original recordings differ")
+            and linux["model_lock_sha256"] == windows["model_lock_sha256"]
+            and linux["corpus_sha256"] == windows["corpus_sha256"] == PRIOR_CORPUS,
+            "Original-weight commit, model lock or pinned source corpus differs")
     require(previous["reference_commit"] == PREVIOUS
             and previous["original_weight_historical_midi_exact_both"] is True
             and previous["same_commit_as_new"] is False
@@ -318,7 +343,10 @@ def main():
         return
     require(not args.output.exists(), "Refuse previous aggregate overwrite")
     prior = check_previous(args.prior_linux, args.prior_windows)
-    result = review(read(args.linux/"expanded.json"), read(args.windows/"expanded.json"), prior)
+    linux, windows = read(args.linux/"expanded.json"), read(args.windows/"expanded.json")
+    verified = checked_source_proofs(args.linux, args.windows, linux, windows)
+    result = review(linux, windows, prior)
+    result.update(verified)
     write_json(args.output, result)
     print("M1_HISTORICAL_EXPANDED_REVIEW", json.dumps(
         {k:v for k,v in result.items() if k not in ("additional_recordings","prior")},

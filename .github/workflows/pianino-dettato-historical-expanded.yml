@@ -3,10 +3,10 @@ name: Pianino Dettato expanded original-weight historical MIDI audit
 on:
   push:
     branches: [implementation/neon-studio-20261207]
+    # Model/arithmetic source changes justify expensive original-weight inference.
+    # Python comparator/oracle and workflow maintenance run in the lightweight
+    # cross-OS readback instead, reusing exact previously measured artifacts.
     paths:
-      - '.github/workflows/pianino-dettato-historical-expanded.yml'
-      - 'rust/baseline/tools/dettato_historical_expanded.py'
-      - 'rust/baseline/tools/test_dettato_historical_expanded.py'
       - 'rust/crates/recognition/src/dettato/engine.rs'
       - 'rust/crates/recognition/src/dettato/frontend.rs'
       - 'rust/crates/recognition/src/dettato/frontend/log_compat.rs'

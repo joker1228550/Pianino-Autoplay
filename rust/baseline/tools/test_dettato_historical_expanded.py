@@ -1,5 +1,7 @@
 """Fail-closed original-weight historical expanded-recording acceptance oracles."""
 import copy
+import hashlib
+import json
 import tempfile
 from pathlib import Path
 import unittest
@@ -9,7 +11,7 @@ from dettato_eval import LOCK
 from dettato_frontend_extension import FIXED, TRUTH
 from dettato_frontend_inference_study import HISTORICAL_POLICY, quality, quality_nonregression
 from dettato_historical_expanded import (PREVIOUS, NEW, POLICIES, SCHEMA, Progress,
-                                         checked_platform, quality_failures, review)
+                                         checked_platform, quality_failures, review, checked_source_proofs)
 from dettato_cross_os_proof import PRIOR_CORPUS
 
 
@@ -140,6 +142,42 @@ class HistoricalExpandedOracles(unittest.TestCase):
                 progress.record(NEW[0], HISTORICAL_POLICY, row)
             with self.assertRaises(FileExistsError):
                 Progress(p, "linux", "b"*64, PRIOR_CORPUS)
+
+    def test_generated_json_line_endings_do_not_forge_original_source_mismatch(self):
+        # Only the *generated proof JSON* differs as bytes across OS.
+        # Pinned WAV/corpus/model hashes, exact parsed source proof fields
+        # and every host's own file-byte receipt remain mandatory.
+        with tempfile.TemporaryDirectory() as root:
+            l, w = Path(root)/"linux", Path(root)/"windows"
+            l.mkdir(); w.mkdir()
+            source=dict(schema="pianino-dettato-cross-os-source-proof-v1",
+                corpus_json_sha256=PRIOR_CORPUS,
+                all_proof_fields_equal=True, original_pairs_and_pcm_reverified=True,
+                heldout_confirmed=False, release_accepted=False,
+                fixed_recording_provenance="the identical pinned three originals")
+            original=json.dumps(source,sort_keys=True,ensure_ascii=False)
+            lb=(original+chr(10)).encode("utf-8")
+            wb=(original+chr(13)+chr(10)).encode("utf-8")
+            # Only generated JSON line endings differ, not the source facts.
+            (l/"source-proof.json").write_bytes(lb)
+            (w/"source-proof.json").write_bytes(wb)
+            linux, windows = fake_platform("linux"), fake_platform("windows")
+            linux["source_proof_sha256"]=hashlib.sha256(lb).hexdigest()
+            windows["source_proof_sha256"]=hashlib.sha256(wb).hexdigest()
+            got=checked_source_proofs(l,w,linux,windows)
+            self.assertTrue(got["cross_os_original_source_proof_exact"])
+            self.assertFalse(got["generated_proof_bytes_identical"])
+            self.assertTrue(review(linux,windows,prior())["additional_strict_gate"])
+            bad=copy.deepcopy(windows)
+            bad["source_proof_sha256"]="0"*64
+            with self.assertRaises(ValueError):
+                checked_source_proofs(l,w,linux,bad)
+            changed=dict(source, fixed_recording_provenance="DIFFERENT")
+            changed_bytes=(json.dumps(changed,sort_keys=True)+chr(13)+chr(10)).encode()
+            (w/"source-proof.json").write_bytes(changed_bytes)
+            windows["source_proof_sha256"]=hashlib.sha256(changed_bytes).hexdigest()
+            with self.assertRaises(ValueError):
+                checked_source_proofs(l,w,linux,windows)
 
     def test_incomplete_previous_research_binding_refused(self):
         linux = fake_platform("linux")
