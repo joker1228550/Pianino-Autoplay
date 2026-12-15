@@ -8,7 +8,10 @@ use super::{
     grouper::Row,
     grouper_cluster::{compact, linkage, overlap},
     grouper_model::Model,
-    grouper_predictions::{SongPredictions, WindowPrediction, label_track, select, track_log},
+    grouper_predictions::{
+        SongPredictions, WindowPrediction, blend_track_log, label_track, posterior_top_two, select,
+        track_components, track_log,
+    },
     half::unpack,
     instrument_study::{self, TrackObservation},
     instruments::{COUNT, TABLE},
@@ -694,10 +697,26 @@ pub(super) fn decode_observed(
     let mut named: Vec<(usize, Vec<usize>)> = Vec::new();
     let mut existing = [None::<usize>; COUNT];
     let mut naming = Vec::new();
+    let mut components = Vec::new();
     for ids in groups {
         check(stop)?;
         let label = if observing {
-            let log = track_log(model, rows, pred, &ids, cfg.alpha, stop)?;
+            let (note, head) = track_components(model, rows, pred, &ids, true, stop)?;
+            let log = blend_track_log(note, head.as_ref(), cfg.alpha, stop)?;
+            let head = head.ok_or(INVALID)?;
+            let a = posterior_top_two(&note)?;
+            let b = posterior_top_two(&head)?;
+            let c = posterior_top_two(&log)?;
+            let format_top = |top: [(u8, f64); 2]| {
+                format!(
+                    "[[{},{}],[{},{}]]",
+                    top[0].0, top[0].1, top[1].0, top[1].1
+                )
+            };
+            components.push(format!(
+                r#"{{"notes":{},"note":{},"head":{},"blended":{}}}"#,
+                ids.len(), format_top(a), format_top(b), format_top(c)
+            ));
             let chosen = select(&log, cfg.expected_credit)?;
             let raw = select(&log, false)?;
             let family = select(&log, true)?;
@@ -752,6 +771,12 @@ pub(super) fn decode_observed(
             rows.len(),
             cfg.merge,
             naming.join(",")
+        );
+        eprintln!(
+            r#"{{"instrument_components":"posterior-top2-v1","rows":{},"alpha":{},"groups":[{}]}}"#,
+            rows.len(),
+            cfg.alpha,
+            components.join(",")
         );
         let mut order: Vec<_> = (0..named.len()).collect();
         order.sort_by_key(|&i| std::cmp::Reverse(named[i].1.len()));

@@ -349,7 +349,21 @@ pub(super) fn track_log(
     alpha: f64,
     stop: &AtomicBool,
 ) -> Result<[f64; COUNT], String> {
-    if !(0.0..=1.).contains(&alpha) || predictions.dimensions() != model.dimensions() {
+    let (note, head) = track_components(model, rows, predictions, ids, alpha > 0., stop)?;
+    blend_track_log(note, head.as_ref(), alpha, stop)
+}
+
+/// Separate original note-probability mass from the learned track head.
+/// Ordinary decoding only invokes the head when alpha is positive.
+pub(super) fn track_components(
+    model: &Model,
+    rows: &[Row],
+    predictions: &SongPredictions,
+    ids: &[usize],
+    include_head: bool,
+    stop: &AtomicBool,
+) -> Result<([f64; COUNT], Option<[f64; COUNT]>), String> {
+    if predictions.dimensions() != model.dimensions() {
         return Err(INVALID.into());
     }
     let features = track_features(rows, predictions, ids, stop)?;
@@ -367,15 +381,53 @@ pub(super) fn track_log(
     if total <= 0. || !total.is_finite() {
         return Err(INVALID.into());
     }
-    let mut log = mass.map(|p| (p / total).max(1e-9).ln());
+    let note = mass.map(|p| (p / total).max(1e-9).ln());
+    let head = if include_head {
+        Some(model.track_log_probs(&features, stop)?)
+    } else {
+        None
+    };
+    check(stop)?;
+    Ok((note, head))
+}
+
+pub(super) fn blend_track_log(
+    mut note: [f64; COUNT],
+    head: Option<&[f64; COUNT]>,
+    alpha: f64,
+    stop: &AtomicBool,
+) -> Result<[f64; COUNT], String> {
+    check(stop)?;
+    if !(0.0..=1.).contains(&alpha) {
+        return Err(INVALID.into());
+    }
     if alpha > 0. {
-        let track = model.track_log_probs(&features, stop)?;
-        for (dst, &v) in log.iter_mut().zip(&track) {
+        let head = head.ok_or(INVALID)?;
+        for (dst, &v) in note.iter_mut().zip(head) {
             *dst = alpha * v + (1. - alpha) * *dst;
         }
     }
-    check(stop)?;
-    Ok(log)
+    Ok(note)
+}
+
+/// Top two raw posterior labels, sorted by score then original index.
+/// Probability margins are normalized within each head, not calibrated
+/// confidence and not a permission to relabel an instrument.
+pub(super) fn posterior_top_two(log: &[f64; COUNT]) -> Result<[(u8, f64); 2], String> {
+    if !log.iter().all(|v| v.is_finite()) {
+        return Err(INVALID.into());
+    }
+    let mut ids: Vec<_> = (0..COUNT).collect();
+    ids.sort_by(|&a, &b| log[b].partial_cmp(&log[a]).unwrap().then(a.cmp(&b)));
+    let max = log[ids[0]];
+    let sum = log.iter().map(|v| (v - max).exp()).sum::<f64>();
+    if !sum.is_finite() || sum <= 0. {
+        return Err(INVALID.into());
+    }
+    Ok(std::array::from_fn(|i| {
+        let id = ids[i];
+        (instruments::TABLE[id].1, (log[id] - max).exp() / sum)
+    }))
 }
 
 #[cfg(test)]

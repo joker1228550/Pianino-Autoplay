@@ -2135,12 +2135,12 @@ def repair_workload(diag):
 
 
 def compare_repair_rows(work, host, case, env, midi, nr, stdout, diagnostics):
-    require(diagnostics["repair_parallel"] is False, "Missing serial repair baseline")
-    serial, current, first = exact_variant(
-        work,host,case,env,midi,nr,stdout,diagnostics,"repair-serial",{})
-    parallel, other, second = exact_variant(
-        work,host,case,env,midi,nr,stdout,diagnostics,"repair-parallel",
-        dict(PIANINO_DETTATO_REPAIR_PARALLEL="1"))
+    require(diagnostics["repair_parallel"] is True, "Missing bounded repair default")
+    parallel, other, first = exact_variant(
+        work,host,case,env,midi,nr,stdout,diagnostics,"repair-parallel",{})
+    serial, current, second = exact_variant(
+        work,host,case,env,midi,nr,stdout,diagnostics,"repair-serial",
+        dict(PIANINO_DETTATO_REPAIR_PARALLEL="0"))
     require(current["repair_parallel"] is False and other["repair_parallel"] is True,
             "Repair row switch not exercised")
     a,b = repair_workload(current),repair_workload(other)
@@ -2162,7 +2162,8 @@ def compare_repair_rows(work, host, case, env, midi, nr, stdout, diagnostics):
                 parallel_dispatch_observed=any(max(v["worker_counts"])>1 for v in b.values()),
                 wall_speedup=serial["wall_seconds"]/parallel["wall_seconds"],
                 rss_saved_kib=serial["peak_rss_kib"]-parallel["peak_rss_kib"],
-                production_default_changed=False,replication_required=True)
+                parallel_min_rows=128,production_default_changed=True,
+                promotion_scope="independent-repair-rows-only",replication_required=True)
 
 
 def compare_lane_plan(work, host, case, env, midi, nr, stdout, diagnostics):
@@ -2912,9 +2913,41 @@ def instrument_naming(lines,partitions):
     return result
 
 
+def instrument_components(lines,naming):
+    receipts = [json.loads(line) for line in lines if line.startswith("{")
+                and '"instrument_components"' in line]
+    require(len(receipts)==len(naming),"Missing classifier component receipts")
+    result = []
+    for row,labels in zip(receipts,naming):
+        require(set(row)=={"instrument_components","rows","alpha","groups"}
+                and row["instrument_components"]=="posterior-top2-v1"
+                and row["rows"]==labels["rows"] and type(row["alpha"]) in (int,float)
+                and 0<=row["alpha"]<=1 and isinstance(row["groups"],list)
+                and len(row["groups"])==len(labels["groups"]),"Invalid component receipt")
+        for group,label in zip(row["groups"],labels["groups"]):
+            require(set(group)=={"notes","note","head","blended"}
+                    and group["notes"]==label["notes"],"Component group mismatch")
+            for key in ("note","head","blended"):
+                top = group[key]
+                require(isinstance(top,list) and len(top)==2
+                        and all(isinstance(x,list) and len(x)==2 and type(x[0]) is int
+                                and 0<=x[0]<=127 and type(x[1]) in (int,float)
+                                and 0<=x[1]<=1 for x in top)
+                        and top[0][0]!=top[1][0] and top[0][1]>=top[1][1]
+                        and top[0][1]+top[1][1]<=1+1e-12,"Invalid posterior top two")
+            require(group["blended"][0][0]==label["argmax"],"Blended posterior changed raw label")
+        groups = row["groups"]
+        result.append(dict(**row,distinct_top={k:len({g[k][0][0] for g in groups})
+                                               for k in ("note","head","blended")},
+                           head_disagreements=sum(g["note"][0][0]!=g["head"][0][0] for g in groups),
+                           calibrated_confidence=False))
+    return result
+
+
 def compare_instrument_study(work,case,baseline,reference,lines,diagnostic):
     partitions = instrument_partitions(lines,diagnostic)
     naming = instrument_naming(lines,partitions)
+    components = instrument_components(lines,naming)
     receipts = []
     for line in lines:
         if line.startswith("{"):
@@ -2952,7 +2985,8 @@ def compare_instrument_study(work,case,baseline,reference,lines,diagnostic):
         upstream_program_partition=program_partition_metrics(reference,baseline,candidate),
         source_sha256=case["source_sha256"],shared_native_inference=True,
         original_full_program_gate_unchanged=True, partition_stage_counts=partitions,
-        pre_merge_naming=naming,stage_counts_not_source_identity=True)
+        pre_merge_naming=naming,posterior_components=components,
+        stage_counts_not_source_identity=True)
     baseline_path = work/"evidence"/(case["id"]+".long.mid")
     result["exact_regression_verified"] = verify_instrument_regression(
         case["source_sha256"],digest(baseline_path) if baseline else None,result["midi_sha256"])
@@ -3035,9 +3069,10 @@ def compare_partition_probe(work,host,case,env,baseline,upstream,diagnostic,base
             "Probe changed an upstream clustering stage")
     quality = partition_probe_quality(baseline,notes,case["truth"],upstream,
                                       case.get("velocity_truth")!="not-annotated")
+    naming = instrument_naming(lines,partitions)
     result = dict(process=nr,baseline_partitions=baseline_partitions,
-                  probe_partitions=partitions,pre_merge_naming=instrument_naming(lines,partitions),
-                  quality=quality,
+                  probe_partitions=partitions,pre_merge_naming=naming,
+                  posterior_components=instrument_components(lines,naming),quality=quality,
                   midi_sha256=digest(midi) if notes else None,
                   isolated_min_notes=1,global_merge_skipped=skip_global,production_default_changed=False)
     write_json(evidence/(name+"."+label+".json"),result)
@@ -3291,6 +3326,18 @@ def self_test():
         dict(notes=2,chosen=0,argmax=71,expected_credit=0)])
     observed = instrument_naming([json.dumps(naming)],[dict(rows=4,absorb=2,named=1)])
     assert observed[0]["argmax_groups"]==2 and observed[0]["expected_credit_groups"]==1
+    components = dict(instrument_components="posterior-top2-v1",rows=4,alpha=.5,groups=[
+        dict(notes=2,note=[[0,.7],[71,.2]],head=[[0,.8],[71,.1]],blended=[[0,.8],[71,.1]]),
+        dict(notes=2,note=[[71,.7],[0,.2]],head=[[0,.6],[71,.3]],blended=[[71,.5],[0,.4]])])
+    heads = instrument_components([json.dumps(components)],observed)
+    assert heads[0]["distinct_top"]==dict(note=2,head=1,blended=2)
+    assert heads[0]["head_disagreements"]==1
+    try:
+        instrument_components([],observed)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Missing posterior evidence accepted")
     try:
         instrument_naming([json.dumps(naming)],[dict(rows=4,absorb=2,named=2)])
     except ValueError:
@@ -3592,7 +3639,7 @@ def self_test():
     config = dict(dense_kernel="split", worker_cap=4, gru_batch=1, conv_panel=True,
                   attention_panel=True, lane_fused=True, lane_plan=False, lane_panel=64,
                   note_panel=True, tap_fused=True, stem_stream=True, grid_release=True,
-                  profile_stream=True, cluster_parallel=True, repair_parallel=False)
+                  profile_stream=True, cluster_parallel=True, repair_parallel=True)
     assert tap_workload(dict(stem_stream=True,layer_profiles={
         "tap_accumulate":dict(calls=3,elapsed_us=10,failed=0),
         "tap_stem":dict(calls=3,elapsed_us=5,failed=0)}))==dict(calls=3,elapsed_us=15,failed=0)
@@ -3615,9 +3662,9 @@ def self_test():
     assert exact_config_matches(config,dict(forced,cluster_parallel=False),
                                 {"PIANINO_DETTATO_CLUSTER_PARALLEL":"0"})
     assert not exact_config_matches(config,dict(forced,cluster_parallel=False),{})
-    assert exact_config_matches(config,dict(forced,repair_parallel=True),
-                                {"PIANINO_DETTATO_REPAIR_PARALLEL":"1"})
-    assert not exact_config_matches(config,dict(forced,repair_parallel=True),{})
+    assert exact_config_matches(config,dict(forced,repair_parallel=False),
+                                {"PIANINO_DETTATO_REPAIR_PARALLEL":"0"})
+    assert not exact_config_matches(config,dict(forced,repair_parallel=False),{})
     repair = repair_workload(dict(layer_profiles={
         "repair_attention_w1":dict(calls=9,elapsed_us=20,failed=0),
         "repair_feedforward_w1":dict(calls=3,elapsed_us=10,failed=0),

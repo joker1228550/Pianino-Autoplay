@@ -136,3 +136,33 @@ fn indexed_polyphony_matches_strict_quadratic_reference() {
         crate::CANCELLED
     );
 }
+
+#[test]
+fn posterior_components_preserve_blend_and_deterministic_ties() {
+    let stop = AtomicBool::new(false);
+    let mut note = [-20.; COUNT];
+    let mut head = [-20.; COUNT];
+    note[0] = -0.2;
+    note[1] = -0.2;
+    head[2] = -0.1;
+    for alpha in [0., 0.25, 0.5, 0.75, 1.] {
+        let actual = blend_track_log(note, Some(&head), alpha, &stop).unwrap();
+        let expected = std::array::from_fn::<_, COUNT, _>(|i| {
+            if alpha > 0. { alpha * head[i] + (1. - alpha) * note[i] } else { note[i] }
+        });
+        assert!(
+            actual
+                .iter()
+                .zip(expected)
+                .all(|(a, b)| a.to_bits() == b.to_bits())
+        );
+    }
+    let top = posterior_top_two(&note).unwrap();
+    assert_eq!([top[0].0, top[1].0], [0, 4]);
+    assert_eq!(top[0].1.to_bits(), top[1].1.to_bits());
+    assert_eq!(posterior_top_two(&head).unwrap()[0].0, 6);
+    assert!(blend_track_log(note, None, 0.5, &stop).is_err());
+    assert!(posterior_top_two(&[f64::NAN; COUNT]).is_err());
+    stop.store(true, Ordering::Release);
+    assert!(blend_track_log(note, Some(&head), 0.5, &stop).is_err());
+}

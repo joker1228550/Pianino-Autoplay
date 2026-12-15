@@ -23,10 +23,21 @@ use std::{
     sync::{OnceLock, atomic::AtomicBool},
 };
 
-/// Explicit candidate only; the verified serial path is the default.
+/// Enable the replicated row optimization, retaining a serial override.
 pub(super) fn parallel_rows() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_REPAIR_PARALLEL").as_deref() == Ok("1"))
+    *ENABLED.get_or_init(|| std::env::var("PIANINO_DETTATO_REPAIR_PARALLEL").as_deref() != Ok("0"))
+}
+
+const PARALLEL_MIN_ROWS: usize = 128;
+
+fn repair_workers(n: usize, enabled: bool, cap: usize) -> (usize, usize) {
+    if enabled && n >= PARALLEL_MIN_ROWS {
+        let workers = cap.clamp(1, 4);
+        (workers, workers)
+    } else {
+        (1, 1)
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -371,15 +382,8 @@ impl Block {
         angle: &[[(f32, f32); 14]],
         stop: &AtomicBool,
     ) -> Result<(), String> {
-        let n = angle.len();
-        let (attention, feedforward) = if parallel_rows() {
-            (
-                parallel::workers(n, n.saturating_mul(cfg.d).saturating_mul(2 * n + cfg.d)),
-                parallel::workers(n, n.saturating_mul(cfg.d).saturating_mul(3 * cfg.hidden)),
-            )
-        } else {
-            (1, 1)
-        };
+        let (attention, feedforward) =
+            repair_workers(angle.len(), parallel_rows(), parallel::worker_cap());
         self.apply_mode(x, cfg, angle, (attention, feedforward), stop)
     }
 

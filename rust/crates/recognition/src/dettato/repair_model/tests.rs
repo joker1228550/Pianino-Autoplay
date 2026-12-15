@@ -447,3 +447,17 @@ fn measured_repair_row_parallel() {
         );
     }
 }
+
+#[test]
+fn repair_dispatch_respects_replicated_size_and_worker_cap() {
+    for n in [0, 1, 17, 127] {
+        assert_eq!(repair_workers(n, true, 4), (1, 1));
+    }
+    for n in [128, 256, 512, 4096] {
+        for cap in 1..=4 {
+            assert_eq!(repair_workers(n, true, cap), (cap, cap));
+            assert_eq!(repair_workers(n, false, cap), (1, 1));
+        }
+    }
+    assert_eq!(repair_workers(128, true, 99), (4, 4));
+}

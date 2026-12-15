@@ -9,6 +9,8 @@ stages full compositions for evaluate-long, with no network or artifact upload.
 """
 import argparse
 import csv
+from bisect import bisect_left, bisect_right
+from collections import Counter
 from contextlib import ExitStack, contextmanager
 from hashlib import sha256
 import json
@@ -436,15 +438,8 @@ def musicnet_audio(path):
             yield channels,frames,"float-to-pcm16-nearest-even",read
 
 
-def import_musicnet(root, output, track, first, last):
-    """Import an authorized original MusicNet test pair without guessing labels.
-
-    Start/end are exact 44.1 kHz source samples. Refuse cut-through notes,
-    keep the source clock, use one-based MusicNet GM -> zero-based MIDI.
-    No source downloads, network, gain adjustment, or fabricated velocities.
-    """
-    require(root.is_dir() and not root.is_symlink()
-            and not output.exists() and not output.is_symlink(),"Use local source and new output")
+def musicnet_source(root, track):
+    require(root.is_dir() and not root.is_symlink(),"Use a local MusicNet root")
     require(isinstance(track,str) and re.fullmatch(r"[0-9]{4}",track), "Invalid MusicNet track ID")
     audio = root/"test_data"/(track+".wav")
     labels = root/"test_labels"/(track+".csv")
@@ -453,26 +448,111 @@ def import_musicnet(root, output, track, first, last):
                 "Expected original MusicNet test WAV/CSV pair")
     require(44<=audio.stat().st_size<=MAX_LONG_SECONDS*44100*8+1024*1024
             and 0<labels.stat().st_size<=32*1024*1024,"MusicNet source size outside bounds")
+    return audio,labels
+
+
+def musicnet_notes(labels,total):
+    with labels.open("r",encoding="utf-8-sig",newline="") as stream:
+        rows = csv.reader(stream)
+        require(next(rows,None)==["start_time","end_time","instrument","note",
+                                 "start_beat","end_beat","note_value"], "Unexpected MusicNet CSV schema")
+        for i,row in enumerate(rows):
+            require(i<200000 and len(row)==7 and all(re.fullmatch(r"[0-9]+",v) for v in row[:4]),
+                    "Invalid MusicNet note row")
+            on,off,program,pitch = map(int,row[:4])
+            require(0<=on<off<=total and 1<=program<=128 and 0<=pitch<=127,
+                    "MusicNet note outside source or GM range")
+            yield on,off,program-1,pitch
+
+
+def clean_excerpt_windows(events,total,target_frames=48*44100,limit=8):
+    """Deterministic, bounded annotation-only planning; no recognition scores.
+
+    Merge strictly overlapping note intervals so cut points never bisect a
+    note. Equal endpoints remain safe. Greedy nonoverlapping windows target
+    the requested duration; not an exhaustive search for every legal slice.
+    """
+    require(type(total) is int and 0<total<=MAX_LONG_SECONDS*44100
+            and type(target_frames) is int and 16*44100<target_frames<=128*44100
+            and type(limit) is int and 1<=limit<=MAX_CASES,"Invalid excerpt planning bounds")
+    require(len(events)<=200000,"Too many MusicNet notes")
+    components = []
+    for on,off,program,pitch in sorted(events):
+        require(0<=on<off<=total and 0<=program<=127 and 0<=pitch<=127,"Invalid planned note")
+        if components and on<components[-1][1]:
+            group = components[-1]
+            group[1] = max(group[1],off)
+            group[2][program] += 1
+            group[3] += 1
+        else:
+            components.append([on,off,Counter({program:1}),1])
+    ends = [g[1] for g in components]
+    windows = []
+    i = 0
+    while i<len(components) and len(windows)<limit:
+        start = components[i][0]
+        lo = bisect_right(ends,start+16*44100,i)
+        hi = bisect_right(ends,start+128*44100,lo)
+        if lo==hi:
+            i += 1
+            continue
+        at = bisect_left(ends,start+target_frames,lo,hi)
+        options = [j for j in (at-1,at) if lo<=j<hi]
+        j = min(options,key=lambda k:(abs(ends[k]-start-target_frames),ends[k]))
+        counts = Counter()
+        for group in components[i:j+1]:
+            counts.update(group[2])
+        notes = sum(counts.values())
+        if len(counts)>=2 and notes<=MAX_NOTES:
+            windows.append(dict(first_frame=start,last_frame=ends[j],
+                                seconds=(ends[j]-start)/44100,notes=notes,
+                                program_counts=[dict(program=k,notes=v)
+                                                for k,v in sorted(counts.items())]))
+        # Bound the work by advancing beyond the inspected interval,
+        # even if it contained only one instrument.
+        i = j+1
+    return windows
+
+
+def plan_musicnet(root,output,track,target_seconds=48,limit=8):
+    audio,labels = musicnet_source(root,track)
+    require(not output.exists() and not output.is_symlink(),"Use new plan directory")
+    require(type(target_seconds) is int and 17<=target_seconds<=128,"Target seconds outside bounds")
+    audio_hash,labels_hash = digest(audio),digest(labels)
+    with musicnet_audio(audio) as (_,total,conversion,_):
+        events = list(musicnet_notes(labels,total))
+    windows = clean_excerpt_windows(events,total,target_seconds*44100,limit)
+    require(digest(audio)==audio_hash and digest(labels)==labels_hash,
+            "MusicNet source changed while planning")
+    output.mkdir()
+    write_json(output/"musicnet-plan.json",dict(schema="pianino-dettato-musicnet-plan-v1",
+        track=track,mixture_sha256=audio_hash,annotations_sha256=labels_hash,source_frames=total,
+        rate=44100,conversion=conversion,target_seconds=target_seconds,
+        windows=windows,selection="annotation-only-greedy-nonoverlapping",
+        exhaustive=False,heldout_confirmed=False,real_recordings_accepted=False))
+    print("M1_DETTATO_MUSICNET_PLAN",track,len(windows),"clean annotated windows")
+
+
+def import_musicnet(root, output, track, first, last):
+    """Import an authorized original MusicNet test pair without guessing labels.
+
+    Start/end are exact 44.1 kHz source samples. Refuse cut-through notes,
+    keep the source clock, use one-based MusicNet GM -> zero-based MIDI.
+    No source downloads, network, gain adjustment, or fabricated velocities.
+    """
+    require(not output.exists() and not output.is_symlink(),"Use new output")
+    audio,labels = musicnet_source(root,track)
     audio_hash,labels_hash = digest(audio),digest(labels)
     with musicnet_audio(audio) as (channels,total,conversion,read):
         require(type(first) is int and type(last) is int and 0<=first<last<=total<=MAX_LONG_SECONDS*44100
                 and 16*44100<last-first<=128*44100, "Use an exact 16–128 s MusicNet sample interval")
         truth = []
-        with labels.open("r",encoding="utf-8-sig",newline="") as stream:
-            rows = csv.reader(stream)
-            require(next(rows,None)==["start_time","end_time","instrument","note",
-                                     "start_beat","end_beat","note_value"], "Unexpected MusicNet CSV schema")
-            for i,row in enumerate(rows):
-                require(i<200000 and len(row)==7 and all(re.fullmatch(r"[0-9]+",v) for v in row[:4]),
-                        "Invalid MusicNet note row")
-                on,off,program,pitch = map(int,row[:4])
-                require(0<=on<off<=total and 1<=program<=128 and 0<=pitch<=127,
-                        "MusicNet note outside source or GM range")
-                if off<=first or on>=last:
-                    continue
-                require(on>=first and off<=last, "Excerpt cuts an annotated note; choose clean endpoints")
-                truth.append(dict(on=(on-first)/44100,off=(off-first)/44100,pitch=pitch,
-                                  program=program-1,drum=False,velocity=64))
+        for on,off,program,pitch in musicnet_notes(labels,total):
+            if off<=first or on>=last:
+                continue
+            require(on>=first and off<=last, "Excerpt cuts an annotated note; choose clean endpoints")
+            truth.append(dict(on=(on-first)/44100,off=(off-first)/44100,pitch=pitch,
+                              program=program,drum=False,velocity=64))
         require(len({n["program"] for n in truth})>=2,"Choose an excerpt with multiple annotated GM programs")
         valid_truth(truth,(last-first)/44100)
         truth.sort(key=lambda n:(n["on"],n["program"],n["pitch"],n["off"]))
@@ -669,6 +749,19 @@ def self_test():
         assert [n["program"] for n in row["truth"]]==[0,40] and row["truth"][0]["on"]==0.
         with wave.open(str(output/row["file"]),"rb") as r:
             assert r.getnframes()==17*44100 and r.readframes(1)==bytes.fromhex("0180")
+        plan_musicnet(root,root/"plan","1234",17,2)
+        plan = read_json(root/"plan"/"musicnet-plan.json")
+        assert len(plan["windows"])==1 and not plan["heldout_confirmed"]
+        selected = plan["windows"][0]
+        import_musicnet(root,root/"planned","1234",selected["first_frame"],selected["last_frame"])
+        assert len(read_manifest(root/"planned"/"corpus.json",True)[0][2]["truth"])==selected["notes"]
+        s = 44100
+        events = [(0,18*s,0,60),(17*s,20*s,40,64),(20*s,22*s,0,67),
+                  (40*s,42*s,40,70),(42*s,64*s,0,65)]
+        choices = clean_excerpt_windows(events,64*s,20*s,3)
+        assert choices and all(not (on<w["first_frame"]<off or on<w["last_frame"]<off)
+                               for w in choices for on,off,_,_ in events)
+        assert not clean_excerpt_windows([(0,129*s,0,60),(1,130*s,40,65)],130*s)
         for bad in (body+"43000,45000,41,64,0,1,Quarter\n",
                     body.replace("41,69","0,69"),body.replace("720000","9999999")):
             labels.write_text(header+bad,encoding="ascii")
@@ -684,7 +777,9 @@ def self_test():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action", choices=("self-test", "prepare", "mix-stems", "import-urmp", "import-musicnet"))
+    p.add_argument("action", choices=("self-test", "prepare", "mix-stems", "import-urmp", "import-musicnet", "plan-musicnet"))
+    p.add_argument("--target-seconds",type=int,default=48)
+    p.add_argument("--max-windows",type=int,default=8)
     p.add_argument("--track")
     p.add_argument("--first-frame",type=int)
     p.add_argument("--last-frame",type=int)
@@ -696,6 +791,12 @@ def main():
     a = p.parse_args()
     if a.action == "self-test":
         self_test()
+    elif a.action == "plan-musicnet":
+        require(a.work is not None and a.piece is not None and a.track is not None
+                and a.models is None and a.manifest is None
+                and a.first_frame is None and a.last_frame is None,
+                "Specify local MusicNet --piece, --track and new --work")
+        plan_musicnet(a.piece.absolute(),a.work.absolute(),a.track,a.target_seconds,a.max_windows)
     elif a.action == "import-musicnet":
         require(a.work is not None and a.piece is not None and a.track is not None
                 and a.first_frame is not None and a.last_frame is not None

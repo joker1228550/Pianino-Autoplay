@@ -99,7 +99,7 @@ pub fn cpu_cluster_parallel() -> bool {
     grouper_cluster::parallel_distances()
 }
 
-/// Opt-in independent repair attention and feed-forward rows.
+/// Bounded independent repair attention and feed-forward rows for 128+ tokens.
 pub fn cpu_repair_parallel() -> bool {
     repair_model::parallel_rows()
 }
