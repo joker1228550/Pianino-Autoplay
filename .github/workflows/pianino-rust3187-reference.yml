@@ -10,6 +10,8 @@ on:
       - "rust/baseline/tools/library_*.ps1"
       - "rust/baseline/tools/library_scale_fixture.py"
       - "rust/baseline/tools/package_portable.py"
+      - "rust/baseline/tools/portable_stock.py"
+      - "rust/baseline/tools/portable_stock.ps1"
       - "rust/baseline/tools/profile_plan.py"
       - "rust/baseline/tools/profile_disk.py"
       - "rust/baseline/tools/diagnostic_disk.py"
@@ -146,6 +148,8 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           python -B rust/baseline/tools/package_portable.py rust/target/release/pianino-neon.exe "$root/piano.bin" "$root/proof/window/window-check.json" $env:GITHUB_SHA "$root/proof/Pianino_Studio_3.18.7_Rust_Portable.zip" --recognition-worker rust/target/release/pianino-profile.exe --recognition-proof "$root/proof/native-recognition.json"
           if ($LASTEXITCODE -ne 0) { throw "Portable package verification failed" }
+          python -B rust/baseline/tools/portable_stock.py "$root/playlist.zip" "$root/proof/Pianino_Studio_3.18.7_Rust_Portable.zip" "$root/proof/profile-corpus.json" $env:GITHUB_SHA "$root/proof"
+          if ($LASTEXITCODE -ne 0) { throw "Offline stock import failed" }
       - name: Save the receipts, etude stems and owned window frames
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

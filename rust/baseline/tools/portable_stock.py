@@ -1,0 +1,184 @@
+"""Build an offline import kit without distributing the 128 original scores."""
+import base64
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from zipfile import ZipFile, ZIP_DEFLATED
+
+from profile_corpus import ARCHIVES, RUST, corpus
+from profile_plan import digest, require
+
+README = """Pianino Studio 3.18.7 · автономный импорт 128 комплектных партий
+
+Это дополнение к тестовой сборке Rust Portable. Музыка в архив не входит.
+Нужен собственный исходный ZIP Full 3.18.7 или его папка App\\playlist.
+Подойдёт также исходный ZIP 3.16.3 Keyboard с теми же партиями.
+Не используйте ZIP обновления или папку UserData. Сеть и старый EXE не нужны.
+
+Распакуйте дополнение, откройте PowerShell в этой папке. Пример команды
+.\\Import-PianinoStock.ps1 -Source "D:\\Music\\Full.zip" -Destination "D:\\Music\\Pianino128"
+
+Укажите существующую родительскую папку и новое имя каталога. Для папки
+вместо ZIP укажите путь до App\\playlist. Используйте локальный диск без
+ссылок. Проверяется каждая из 128 исходных партий. В папке назначения
+сохраняются их точные копии с расширением .autoplay и номером в имени.
+Личные песни не копируются. Импорт не меняет профиль и не запускает музыку.
+
+Запустите Pianino_Studio.exe. На главном экране нажмите «Открыть» и выберите
+партию из новой папки либо перетащите одну партию в окно Студии.
+Не отключайте системную защиту, если запуск сценариев заблокирован.
+"""
+
+
+def build_script(rows, sources):
+    index = json.loads((RUST / "baseline/reference.json").read_text(encoding="utf-8"))
+    songs = {s["sha256"]: s for s in index["songs"]}
+    require(len(index["songs"]) == len(songs) == 128 and songs.keys() == sources.keys(),
+            "Incomplete 3.18.7 stock identity")
+    scores = []
+    for i, row in enumerate(rows, 1):
+        key = row["sha256"]
+        song = songs[key]
+        original = song["file"].removeprefix("App/playlist/")
+        require(song["file"] == "App/playlist/" + original and original.endswith(".txt")
+                and not set('/\\:*?"<>|').intersection(original)
+                and song["format"] == row["version"] and song["bytes"] == len(sources[key]),
+                "Invalid stock filename, format or size")
+        scores.append(dict(original=original, name=f"{i:03} {original[:-4]}.autoplay",
+                           sha256=key, bytes=song["bytes"]))
+    require(len({r["original"].casefold() for r in scores}) == 128, "Duplicate stock path")
+    template = Path(__file__).with_suffix(".ps1").read_text(encoding="utf-8")
+    payload = json.dumps(dict(archives=ARCHIVES, scores=scores), ensure_ascii=False).encode()
+    script = template.replace("__CATALOG__", base64.b64encode(payload).decode("ascii"))
+    return script.encode("utf-8-sig"), scores
+
+
+def import_scores(script, source, target, success):
+    run = subprocess.run(["pwsh", "-NoProfile", "-NonInteractive", "-File", script,
+                          "-Source", source, "-Destination", target],
+                         capture_output=True, timeout=90)
+    require((run.returncode == 0) == success,
+            "Unexpected stock import status: " + run.stderr.decode("utf-8", "replace")[-600:])
+
+
+def inspect_window(exe, score, attacks, local):
+    from recognition_window import C, W, ENUM, Window, class_name, enum_windows, is_visible, window_pid
+
+    class Studio(Window):
+        def __init__(self):
+            self.hwnd = None
+            self.process = subprocess.Popen([exe, "--ci", score], cwd=exe.parent,
+                                            env=dict(os.environ, LOCALAPPDATA=str(local)))
+
+        def locate(self):
+            @ENUM
+            def inspect(hwnd, _):
+                pid = W.DWORD()
+                window_pid(hwnd, C.byref(pid))
+                if pid.value == self.process.pid and is_visible(hwnd):
+                    name = C.create_unicode_buffer(128)
+                    class_name(hwnd, name, len(name))
+                    if name.value == "Pianino.Neon.Preview.M1":
+                        self.hwnd = hwnd
+                return True
+            enum_windows(inspect, 0)
+            return self.hwnd is not None
+
+    with Studio() as app:
+        app.wait(app.locate, "packaged score window")
+        for metric, expected in ((70, attacks), (315, 0), (0, 0), (43, 0)):
+            require(app.message(app.hwnd, 0x8152, metric) == expected,
+                    f"Wrong stock score metric {metric}")
+
+
+def verify(work, script, archive, portable, commit, scores, rows):
+    with ZipFile(portable) as z:
+        build = json.loads(z.read("build.json"))
+        exe, bank = z.read("Pianino_Studio.exe"), z.read("bank.bin")
+        require(build["commit"] == commit and build["exe_sha256"] == digest(exe)
+                and build["bank_sha256"] == digest(bank), "Portable identity changed")
+    program = work / "Pianino_Studio.exe"
+    program.write_bytes(exe)
+    (work / "bank.bin").write_bytes(bank)
+    local = work / "Local"
+    local.mkdir()
+    target = work / "Партии"
+    import_scores(script, archive, target, True)
+    import_scores(script, archive, target, False)
+    require({p.name for p in target.iterdir()} == {s["name"] for s in scores},
+            "Unexpected import inventory")
+    observed = {}
+    for item, row in zip(scores, rows, strict=True):
+        path = target / item["name"]
+        require(digest(path.read_bytes()) == item["sha256"], "Stock import byte mismatch")
+        version = row["version"]
+        if version not in observed:
+            attacks = int(row["attacks"])
+            inspect_window(program, path, attacks, local)
+            require(digest(path.read_bytes()) == item["sha256"], "Neon modified source")
+            observed[version] = dict(sha256=item["sha256"], attacks=attacks)
+    require(set(observed) == {"2.2c", "3.0", "3.2"}, "Missing supported format")
+    # Simulate an installed Full folder with one unrelated private file.
+    folder = work / "playlist"
+    folder.mkdir()
+    (folder / "personal.txt").write_bytes(b"private")
+    for item in scores:
+        (folder / item["original"]).write_bytes((target / item["name"]).read_bytes())
+    copied = work / "folder-copy"
+    import_scores(script, folder, copied, True)
+    require(len(list(copied.iterdir())) == 128 and all(
+        digest((copied / s["name"]).read_bytes()) == s["sha256"] for s in scores),
+        "Folder import mismatch")
+    last = folder / scores[-1]["original"]
+    data = last.read_bytes()
+    last.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
+    rejected = work / "rejected"
+    import_scores(script, folder, rejected, False)
+    require(not rejected.exists() and not list(work.glob(".pianino-*")),
+            "Partial folder published after tamper")
+    return observed
+
+
+def main(archive, portable, proof, commit, output):
+    receipt = json.loads(proof.read_text(encoding="utf-8-sig"))
+    source_sha, rows, sources, total = corpus(archive)
+    require(receipt["commit"] == commit and receipt["passed"] is True
+            and receipt["songs"] == receipt["repeated"] == 128
+            and receipt["source_archive_sha256"] == source_sha
+            and receipt["source_bytes"] == total and receipt["source_unchanged"] is True,
+            "Wrong stock migration receipt")
+    script, scores = build_script(rows, sources)
+    del sources
+    kit = output / "Pianino_Studio_3.18.7_Stock_Import.zip"
+    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+        work = Path(tmp)
+        stage = work / kit.name
+        name = "Import-PianinoStock.ps1"
+        with ZipFile(stage, "x", compression=ZIP_DEFLATED) as z:
+            z.writestr(name, script)
+            z.writestr("README_RU.txt", README.encode("utf-8-sig"))
+        with ZipFile(stage) as z:
+            require(z.namelist() == [name, "README_RU.txt"] and z.testzip() is None
+                    and z.read(name) == script, "Invalid standalone kit")
+            (work / name).write_bytes(z.read(name))
+        observed = verify(work, work / name, archive, portable, commit, scores, rows)
+        require(digest(archive.read_bytes()) == source_sha, "Stock archive was modified")
+        os.link(stage, kit)
+    result = dict(schema="pianino.stock-import.v1", commit=commit, source_sha256=source_sha,
+                  portable_sha256=digest(portable.read_bytes()), kit_sha256=digest(kit.read_bytes()),
+                  formats=Counter(row["version"] for row in rows), imported_bytes=total,
+                  checked_zip=128, checked_folder=128, packaged_window_samples=observed,
+                  overwrite_refused=True, tamper_refused=True, music_redistributed=False,
+                  physical_playback_verified=False, release_accepted=False)
+    with (output / "portable-stock.json").open("x", encoding="utf-8") as f:
+        json.dump(result, f, indent=2)
+    print("M1_PORTABLE_STOCK", json.dumps(result))
+
+
+if __name__ == "__main__":
+    main(*(Path(p).resolve() for p in sys.argv[1:4]), sys.argv[4], Path(sys.argv[5]).resolve())
+
