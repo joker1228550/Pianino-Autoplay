@@ -476,7 +476,10 @@ fn dettato_task_inner(
 
 fn run() -> Result<u8, String> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    if args.first().is_some_and(|arg| arg == "--dettato-frontend-proof") {
+    if args
+        .first()
+        .is_some_and(|arg| arg == "--dettato-frontend-proof")
+    {
         return match args.as_slice() {
             [_, input] => frontend_proof::run(Path::new(input), None),
             [_, input, models] => frontend_proof::run(Path::new(input), Some(Path::new(models))),

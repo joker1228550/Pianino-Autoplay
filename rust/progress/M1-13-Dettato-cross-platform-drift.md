@@ -26,3 +26,9 @@ Found a separate concrete evidence defect: Windows workflow wrote rustc -Vv from
 ## Acceptance
 
 Actual Windows same-machine acceleration observed, historical cross-OS gate FAIL. New diagnostic code and additional evidence pending exact CI. If frontend divergence appears, use first differing boundary to construct a bounded component oracle; if frontend matches, continue to neural/stitch/writer stage isolation. Preserve original gate, T18 OPEN.
+
+## Immediate QA and historical-review hardening
+
+Exact de0b7da [49523044614](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49523044614): combined Python suite PASS on both OS; formatter reported only two layout changes in frontend_proof.rs and main.rs. Apply exact formatter patch, expected target blobs 2e3da72d495530d2867ed539c1c8b9215ea43c4c and e90de7f404f5ec08bb800a9f7cda6865e6418f96. Actual native proof/Clippy pending. Tighten historical review: fixed case/source mapping, source-proof binding to exact real interval, recompute gate checks from each pair, two more refusal/diagnostic tests. Integrate actual prior artifact readback into existing short offline real-review workflow, no inference, no additional Windows job. Source proofs and commit IDs pinned. This diagnostic must report historical failure, not erase it.
+
+Prior fe20724 [49520125298/job 152457105307](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49520125298/job/152457105307): **actual specialized checkpoint route interruption/resume/export step SUCCESS**, after verified portable queue/dual inventory/cross-target refusal. Whole-host A/B still active; raw completed logs and final workflow remain pending. This is step-level success, not release acceptance. New instrumented Windows and Linux A/B launched at de0b7da; retain exact results before any automatic dispatch decision.

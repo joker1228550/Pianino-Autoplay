@@ -14,13 +14,15 @@ import subprocess
 import tempfile
 import wave
 
-from dettato_eval import digest, require
+from dettato_eval import digest, exact_config_matches, require
 from dettato_corpus import write_json
 from dettato_policy_audit import KNOWN
 from dettato_recording_summary import SHA, read
 
 SMOKE_SOURCE = "280fd949a6827539ef0861b54586f5a5b35315c3c583e50e0488d62f1f3b4a30"
 SMOKE_MIDI = "21e0e205a98ee037b382a8c3b0d04da15457f4942f1a240ddd72a3f1ddc3905a"
+REAL_CASE = "musicnet-2628-10718-1249246"
+REAL_SOURCE = "1c95c433cba47e4ead7719871c3875fc83c02e728efca665026eb4d2c9fdb45e"
 STAGES = (
     ("source", ("source_pcm",)),
     ("resample", ("mono_pcm", "mono_frames")),
@@ -172,14 +174,13 @@ def checked_host(report):
             and len(set(report["builds"].values())) == 2,"Invalid build identities")
     rows = report["results"]
     require(isinstance(rows,list) and len(rows) == 2
-            and {r["case"] for r in rows} == {"pitched-smoke","musicnet-2628-10718-1249246"},
+            and {r["case"] for r in rows} == {"pitched-smoke",REAL_CASE},
             "Unexpected fixed comparison cohort")
     for row in rows:
-        expected = (SMOKE_MIDI if row["source_sha256"] == SMOKE_SOURCE
-                    and row["case"] == "pitched-smoke" else
-                    KNOWN.get(row["source_sha256"],(None,))[0])
-        require(expected is not None and set(row["builds"]) == {"generic","avx2-no-fma"},
-                "Unknown fixed source")
+        expected_source = SMOKE_SOURCE if row["case"] == "pitched-smoke" else REAL_SOURCE
+        expected = SMOKE_MIDI if row["case"] == "pitched-smoke" else KNOWN[REAL_SOURCE][0]
+        require(row["source_sha256"] == expected_source
+                and set(row["builds"]) == {"generic","avx2-no-fma"}, "Unknown fixed source")
         for build in row["builds"].values():
             require(valid_sha(build["midi_sha256"])
                     and build["historical_midi_exact"] is (build["midi_sha256"] == expected)
@@ -188,9 +189,15 @@ def checked_host(report):
                     "Invalid historical host receipt")
         a,b = (row["builds"][key] for key in ("generic","avx2-no-fma"))
         checks = row["comparison"]["checks"]
-        require(checks["exact_midi"] is (a["midi_sha256"] == b["midi_sha256"])
-                and checks["historical_midi_exact"] is
-                    (a["historical_midi_exact"] and b["historical_midi_exact"]),
+        calculated = dict(exact_status=a["status"] == b["status"],
+            exact_midi=a["midi_sha256"] == b["midi_sha256"],
+            exact_config=exact_config_matches(a["diagnostics"],b["diagnostics"],{}),
+            exact_segments=a["diagnostics"]["segment_receipts"] == b["diagnostics"]["segment_receipts"],
+            exact_stitch=a["diagnostics"]["stitch_receipt"] == b["diagnostics"]["stitch_receipt"],
+            exact_trace=a["trace_sha256"] == b["trace_sha256"],
+            historical_midi_exact=a["historical_midi_exact"] and b["historical_midi_exact"])
+        require(set(checks) == set(calculated) and all(checks[k] is v for k,v in calculated.items())
+                and row["comparison"]["exact"] is all(calculated.values()),
                 "Contradictory host gate")
     return {r["case"]:r for r in rows}
 
@@ -200,6 +207,15 @@ def review_hosts(linux,windows,linux_source,windows_source):
             and linux_source["schema"] == "pianino-dettato-musicnet-mirror-v1"
             and linux_source["source_proof"]["local_pairs_verified"] is True,
             "Source proofs differ")
+    source = linux_source["source_proof"]
+    require(valid_sha(source["corpus_json_sha256"]), "Missing canonical corpus hash")
+    matches = [(r["track"],w) for r in source["recordings"] for w in r["windows"]
+               if w["id"] == REAL_CASE]
+    require(len(matches) == 1 and matches[0][0] == "2628"
+            and matches[0][1]["excerpt_sha256"] == REAL_SOURCE
+            and matches[0][1]["first_frame"] == 10718
+            and matches[0][1]["last_frame"] == 1249246,
+            "Source proof does not bind the fixed real excerpt")
     left,right = checked_host(linux),checked_host(windows)
     result = []
     for name,a in sorted(left.items()):

@@ -7,6 +7,8 @@ on:
       - ".github/workflows/pianino-dettato-real-review.yml"
       - "rust/baseline/tools/dettato_policy_audit.py"
       - "rust/baseline/tools/dettato_clock_diagnostic.py"
+      - "rust/baseline/tools/dettato_cross_platform.py"
+      - "rust/baseline/tools/test_dettato_cross_platform.py"
   workflow_dispatch:
 
 permissions:
@@ -27,7 +29,7 @@ jobs:
           sparse-checkout: rust
       - name: Check audit and onset diagnostic oracles
         working-directory: rust/baseline/tools
-        run: python -B -m unittest -v test_dettato_policy_audit test_dettato_clock_diagnostic
+        run: python -B -m unittest -v test_dettato_policy_audit test_dettato_clock_diagnostic test_dettato_cross_platform
       - name: Reuse completed Jupiter receipts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -49,6 +51,28 @@ jobs:
           run-id: 49506896850
           name: dettato-musicnet-mirror-49506896850-1
           path: ${{ runner.temp }}/prior-musicnet
+      - name: Reuse exact completed Linux host evidence
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49515067680
+          name: dettato-acoustic-clock-avx2-49515067680-1
+          path: ${{ runner.temp }}/prior-linux-host
+      - name: Reuse exact failed Windows historical parity evidence
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49518089208
+          name: dettato-queue-proof-49518089208-1
+          path: ${{ runner.temp }}/prior-windows-host
+      - name: Localize measured cross-platform drift without rerunning inference
+        run: |
+          mkdir -p "$RUNNER_TEMP/real-review"
+          linux="$RUNNER_TEMP/prior-linux-host"
+          windows="$RUNNER_TEMP/prior-windows-host"
+          test "$(tr -d '\r\n' < "$linux/research-report/commit.txt")" = 52c7ecdb79d2bc9cb43b9805ff16785aa6e74627
+          test "$(tr -d '\r\n' < "$windows/dettato-queue-eval/evidence/commit.txt")" = 5c026ee87d07f3e042bc13cda45fb20150722549
+          python -B rust/baseline/tools/dettato_cross_platform.py review --linux "$linux/research-report/avx2-comparison.json" --windows "$windows/cpu-research/avx2-comparison.json" --linux-source "$linux/musicnet-eval/evidence/musicnet-mirror-proof.json" --windows-source "$windows/musicnet-eval/evidence/musicnet-mirror-proof.json" --output "$RUNNER_TEMP/real-review/cross-platform-drift.json"
       - name: Audit five policies over the five measured real recordings
         run: |
           mkdir -p "$RUNNER_TEMP/real-review"

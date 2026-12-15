@@ -100,9 +100,7 @@ mod tests {
     fn frontend_context_is_repeatable_and_cancelled_without_weights() {
         let stop = AtomicBool::new(false);
         let lane = frontend::Plan::new(&frontend::Config::default()).unwrap();
-        let pcm: Vec<_> = (0..16000)
-            .map(|i| (i % 127) as f32 / 127. - 0.5)
-            .collect();
+        let pcm: Vec<_> = (0..16000).map(|i| (i % 127) as f32 / 127. - 0.5).collect();
         let first = context(&pcm, 16000, &lane, &lane, &stop).unwrap();
         assert_eq!(first, context(&pcm, 16000, &lane, &lane, &stop).unwrap());
         let mut changed = pcm;
