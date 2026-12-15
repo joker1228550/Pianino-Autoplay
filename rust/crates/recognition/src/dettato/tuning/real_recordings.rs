@@ -9,7 +9,10 @@ const SECONDS: usize = 8;
 const RATE: u32 = 44_100;
 
 fn digest(bytes: &[u8]) -> String {
-    sha256(bytes).iter().map(|byte| format!("{byte:02x}")).collect()
+    sha256(bytes)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 #[test]
