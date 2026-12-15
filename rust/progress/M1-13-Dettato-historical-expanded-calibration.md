@@ -23,3 +23,11 @@ The mathematical conversion ratios are **diagnostic proxies**, not independent p
 ## Large-stage acceptance guardrails
 
 T18 OPEN; full MusicNet/URMP/heldout/GM acceptance, live original-weight runtime behavior, AVX2 CPU admission, signing and stable release are still required. Prior cross-OS portable tuning equivalence is valuable numerical evidence but does not authorize activation. Each new workflow will be read back by exact commit, OS job, complete artifacts and independent quality gates before this milestone can be considered closed.
+
+## Exact completed baseline and offline calibration QA
+
+[Linux/Windows full workspace 49565978785](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49565978785) completed **SUCCESS** in all four jobs, including both Rust Debug/Release, formatter, numeric/tuning review and strict Clippy; [integrated Windows M0 49565978630](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49565978630) completed **SUCCESS** for the preceding original-recording tuning commit 6e7e56a.
+
+New exact [offline calibration 49569133706](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49569133706) completed **SUCCESS**, including four independent negative oracles. Original 6e7e56a source/Windows/Linux receipts and the 27-case frozen reviewer were revalidated without downloading audio or weights and without starting another Windows runner. Results: 3 recordings, 9 original 8-second windows, 18 derived windows / 36 native+portable policy comparisons; 15 active and 3 inactive portable derived tuning decisions. Expected relative shifts from sampling ratios: +27.26409180010014 and -26.84137563414531 cents. Measured candidate absolute relative-shift residuals: median **0.1613049168175138 cents**, max **0.6199732557644637 cents**. They are synthetic derived shifts from original audio and cannot serve as independent tuning truth; no GM musical acceptance inferred and no production activation.
+
+New [original-weight expanded 49569134020](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49569134020) and [full native 49569133603](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49569133603) were active at this readback; they belong to b154055 and do **not** inherit completed 6e7e56a acceptance. The 2628 prior strict offset nonregression gate remains FAILED. T18 OPEN.
