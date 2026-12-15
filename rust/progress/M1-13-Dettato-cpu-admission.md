@@ -17,3 +17,9 @@ Six generated tests cover valid queue with failed historical gate, worker substi
 ## Acceptance
 
 New code awaits exact CI. Current historical parity still fails; no signing key, signature verification or release permission supplied. Successful diagnostic checks do not close T18. Numeric V2 results and true same-commit original-weight A/B are independent next inputs. Do not conflate unpadded frontend proof with full neural parity.
+
+## Exact b9585b2 readback and in-cycle hardening
+
+[49527721163/job 152483546972](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49527721163/job/152483546972) completed SUCCESS. 22 offline tests, including all six new admission tests. Actual M1_CPU_ADMISSION output: original queue and route/worker/host/weight identities PASS; both host same-machine and speed/memory PASS; blocked on different source commits, Windows historical MIDI, absent prior Windows frontend proof, cross-platform MIDI mismatch and actual package bytes not supplied. No authorization or release; artifact 16871667802. Exact [49527721058](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49527721058) combined Python both OS and format SUCCESS at read; native regression still active.
+
+Review found a concrete scope weakness: a self-consistent frontend receipt could have the correct fixed source SHA string but unrelated geometry. Bind the real 44100 Hz / 1238528-frame context and pinned LaneNet config, both host source clock and segment/stitch geometry, historical note counts, short trace availability and aggregate flags. Add two tests (total eight): valid synthetic same-commit candidate evidence still does not authorize dispatch, and malformed geometry or aggregate flag is refused. Updated fixtures use exact control geometry. Actual previous output is not rewritten; corrected CI pending. No new inference or Windows-specific workflow.

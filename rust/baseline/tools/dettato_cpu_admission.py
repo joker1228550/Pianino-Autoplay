@@ -84,11 +84,38 @@ def verify_queue(windows, base, special, combined, dual, isolation, weights):
                 tested_manifest_sha256=pin,restored_segments_each=1,computed_segments_each=1)
 
 
+def host_geometry(row, case):
+    rate,frames=(16000,24000) if case=="pitched-smoke" else (44100,1238528)
+    chunks=[(start,min(start+16*rate,frames)) for start in range(0,frames,16*rate)]
+    status=row["status"]
+    require(status["source_rate"]==rate and status["segments"]==len(chunks)
+            and type(status["notes"]) is int and 0<status["notes"]<=200000,
+            "Wrong fixed host source geometry")
+    if row["historical_midi_exact"]:
+        require(status["notes"]==(2 if case=="pitched-smoke" else 407),
+                "Historical MIDI and note count contradict each other")
+    diag=row["diagnostics"]
+    stitch=diag["stitch_receipt"]
+    require(stitch["stitch_info"]=="source-samples-v1" and stitch["frames"]==frames
+            and stitch["rate"]==rate and stitch["segments"]==len(chunks)
+            and stitch["notes"]==status["notes"],"Wrong fixed host stitch geometry")
+    segments=diag["segment_receipts"]
+    require(len(segments)==len(chunks),"Incomplete segment geometry")
+    for i,(r,(start,end)) in enumerate(zip(segments,chunks),1):
+        require(r["segment_info"]==i and r["core"]==[start,end]
+                and r["context"]==[max(0,start-4*rate),min(frames,end+4*rate)],
+                "Wrong fixed host context")
+    require(row["trace_sha256"] is None or valid_sha(row["trace_sha256"]),
+            "Malformed trace SHA")
+
+
 def host_gate(report, platform):
     cases=checked_host(report)
     result=[]
     for name,row in sorted(cases.items()):
         generic,special=(row["builds"][k] for k in ("generic","avx2-no-fma"))
+        for build in (generic,special):
+            host_geometry(build,name)
         a,b=(r["process"] for r in (generic,special))
         for p in (a,b):
             require(type(p["exit_code"]) is int and p["exit_code"]==0
@@ -107,13 +134,16 @@ def host_gate(report, platform):
                 and math.isclose(c["rss_ratio"],rss,rel_tol=1e-12)
                 and c["peak_memory_complete"] is complete,
                 "Performance receipt contradicts measured processes")
+        traced=valid_sha(generic["trace_sha256"]) and c["checks"]["exact_trace"]
+        require(c["full_pre_midi_trace_verified"] is bool(traced),"Contradictory trace flag")
         same=all(v for k,v in c["checks"].items() if k!="historical_midi_exact")
         if "same_machine_exact" in c:
             require(c["same_machine_exact"] is same,"Contradictory same-machine receipt")
         result.append(dict(case=name,same_machine_exact=same,
             historical_midi_exact=c["checks"]["historical_midi_exact"],
             wall_speedup=speed,rss_ratio=rss,peak_memory_complete=complete,
-            performance_pass=complete and speed>=1.03 and rss<=1.01))
+            performance_pass=complete and speed>=1.03 and rss<=1.01,
+            required_trace_pass=bool(traced) if name=="pitched-smoke" else True))
     front=report.get("frontend_proofs")
     exact_front=False
     if front is not None:
@@ -121,18 +151,27 @@ def host_gate(report, platform):
         if REAL_CASE in front:
             r=front[REAL_CASE]
             require(set(r)=={"generic","avx2-no-fma"},"Incomplete frontend pair")
-            require(all(x["source_sha256"]==cases[REAL_CASE]["source_sha256"] for x in r.values()),
-                    "Frontend measured a different source")
+            require(all(x["source_sha256"]==cases[REAL_CASE]["source_sha256"]
+                        and x["proof"]["source_rate"]==44100
+                        and x["proof"]["source_frames"]==1238528
+                        and x["proof"]["config"]=="pinned-lanenet-context"
+                        for x in r.values()),"Frontend measured a different source or configuration")
             proof=compare_frontends(r["generic"],r["avx2-no-fma"])
             require(report["frontend_comparison"]=={REAL_CASE:proof}
                     and report["frontend_complete"] is True
                     and report["frontend_same_machine_exact"] is proof["exact"],
                     "Contradictory frontend comparison")
             exact_front=proof["exact"]
-    return dict(cases=result,frontend_exact=exact_front,
-                historical_pass=all(r["historical_midi_exact"] for r in result),
-                same_machine_pass=all(r["same_machine_exact"] for r in result),
-                performance_pass=all(r["performance_pass"] for r in result))
+    historical=all(r["historical_midi_exact"] for r in result)
+    same_machine=all(r["same_machine_exact"] for r in result)
+    performance=all(r["performance_pass"] for r in result)
+    expected_exact=historical and same_machine and (exact_front if front is not None else True)
+    require(report["exact"] is expected_exact
+            and report["candidate_for_independent_replication"] is (expected_exact and performance),
+            "Contradictory aggregate host gate")
+    return dict(cases=result,frontend_exact=exact_front,historical_pass=historical,
+                same_machine_pass=same_machine,performance_pass=performance,
+                required_trace_pass=all(r["required_trace_pass"] for r in result))
 
 
 def package_gate(path, queue):
@@ -166,7 +205,7 @@ def review(linux_commit, windows_commit, linux, windows, linux_source, windows_s
     if linux_commit!=windows_commit:
         blockers.append("different_source_commits")
     for platform,gate in (("linux",l),("windows",w)):
-        for key in ("historical_pass","same_machine_pass","performance_pass","frontend_exact"):
+        for key in ("historical_pass","same_machine_pass","performance_pass","frontend_exact","required_trace_pass"):
             if not gate[key]:
                 blockers.append(platform+"_"+key+"_missing_or_failed")
     if not drift["cross_platform_midi_exact"]:

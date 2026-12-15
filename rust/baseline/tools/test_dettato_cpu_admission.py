@@ -9,7 +9,8 @@ from dettato_cpu_admission import host_gate, package_gate, review, verify_queue
 from dettato_cpu_preflight import inventory
 from dettato_eval import LOCK, pinned_files
 from dettato_specialized_queue import compare_receipts
-from test_dettato_cross_platform import host_report, source_proof
+from test_dettato_cross_platform import host_report, source_proof, proof, REAL_CASE, REAL_SOURCE
+from dettato_cross_platform import compare_frontends
 from test_dettato_specialized_queue import row as queue_row
 
 
@@ -30,13 +31,50 @@ def process(platform,seconds):
                 peak_memory_metric=metric,peak_memory_final_read=True)
 
 
-def host(platform):
-    r=host_report(platform=="windows")
+def host(platform, historical_failure=True):
+    r=host_report(platform=="windows" and historical_failure)
     for case in r["results"]:
-        case["builds"]["generic"]["process"]=process(platform,100.)
-        case["builds"]["avx2-no-fma"]["process"]=process(platform,60.)
+        rate,frames,notes=(44100,1238528,407) if case["case"]==REAL_CASE else (16000,24000,2)
+        chunks=[(start,min(start+16*rate,frames)) for start in range(0,frames,16*rate)]
+        for key,seconds in (("generic",100.),("avx2-no-fma",60.)):
+            b=case["builds"][key]
+            b["process"]=process(platform,seconds)
+            b["status"].update(source_rate=rate,segments=len(chunks),notes=notes)
+            tuning=b["diagnostics"]["segment_receipts"][0]["tuning_cents"]
+            b["diagnostics"]["segment_receipts"]=[
+                dict(segment_info=i+1,core=[start,end],
+                    context=[max(0,start-4*rate),min(frames,end+4*rate)],tuning_cents=tuning)
+                for i,(start,end) in enumerate(chunks)]
+            b["diagnostics"]["stitch_receipt"]=dict(stitch_info="source-samples-v1",
+                frames=frames,rate=rate,segments=len(chunks),notes=notes)
         case["comparison"].update(wall_speedup=100./60.,rss_ratio=1.,
-                                  peak_memory_complete=True)
+            peak_memory_complete=True,full_pre_midi_trace_verified=case["case"]!=REAL_CASE)
+    r["exact"]=all(c["comparison"]["exact"] for c in r["results"])
+    r["candidate_for_independent_replication"]=r["exact"]
+    return r
+
+
+def add_frontend(r):
+    # A synthetic receipt matching the fixed real geometry, not real evidence.
+    item=proof()
+    item["source_sha256"]=REAL_SOURCE
+    p=item["proof"]
+    p.update(source_rate=44100,source_frames=1238528,config="pinned-lanenet-context")
+    row=p["contexts"][0]
+    p["contexts"]=[]
+    for start in (0,705600):
+        end=min(start+705600,1238528)
+        left,right=max(0,start-176400),min(1238528,end+176400)
+        x=copy.deepcopy(row)
+        x["core"],x["context"]=[start,end],[left,right]
+        n=round((right-left)*16000/44100)
+        x["mono_frames"]=x["retuned_frames"]=n
+        x["lane_shape"][1]=x["grouper_shape"][1]=n//160
+        p["contexts"].append(x)
+    pair={"generic":item,"avx2-no-fma":copy.deepcopy(item)}
+    r.update(frontend_proofs={REAL_CASE:pair},
+             frontend_comparison={REAL_CASE:compare_frontends(pair["generic"],pair["avx2-no-fma"])},
+             frontend_complete=True,frontend_same_machine_exact=True)
     return r
 
 
@@ -134,6 +172,33 @@ class AdmissionTests(unittest.TestCase):
             review(*args)
         args=copy.deepcopy(self.args)
         args[7]["checkpoint_hashes"]=copy.deepcopy(args[6]["checkpoint_hashes"])
+        with self.assertRaises(ValueError):
+            review(*args)
+
+    def test_complete_candidate_still_cannot_authorize_launch(self):
+        args=copy.deepcopy(self.args)
+        args[1]=args[0]
+        args[2]=add_frontend(host("linux",False))
+        args[3]=add_frontend(host("windows",False))
+        r=review(*args,package=self.path)
+        self.assertTrue(r["candidate_evidence_complete"])
+        self.assertEqual(r["candidate_evidence_blockers"],[])
+        self.assertFalse(r["publisher_authentication_verified"])
+        self.assertFalse(r["automatic_dispatch_allowed"])
+        self.assertFalse(r["release_accepted"])
+
+    def test_refuse_mislabeled_geometry_and_aggregate_claims(self):
+        args=copy.deepcopy(self.args)
+        args[3]["results"][0]["builds"]["generic"]["status"]["source_rate"]=44100
+        with self.assertRaises(ValueError):
+            review(*args)
+        args=copy.deepcopy(self.args)
+        args[3]["exact"]=True
+        with self.assertRaises(ValueError):
+            review(*args)
+        args=copy.deepcopy(self.args)
+        args[2]=add_frontend(args[2])
+        args[2]["frontend_proofs"][REAL_CASE]["generic"]["proof"]["source_frames"]=16000
         with self.assertRaises(ValueError):
             review(*args)
 
