@@ -234,6 +234,113 @@ def verify_review(c):
             == "6d25bbdd524761a568e13246d6958a0027ae60c1b5b4c999c6f83a6a7576bef8", "Changed raw review measurements")
 
 
+def verify_math(c, root=None):
+    base = read(GATHER)
+    replay = read(REPORT.with_name("Studio-3187-20261216-attention.json"))
+    old = read(REPORT.with_name("Studio-3187-20261216-layers.json"))["different"]
+    order = list(old)
+    require(c["run"] == 49674085445 and c["commit"] == "092e7da66e6d08a4d4265b1bec30c7a4781ccd7d"
+            and c["full_T18_accepted"] is c["production_engine_changed"] is
+            c["thresholds_changed"] is c["release_accepted"] is False, "Invalid full replay")
+    require(list(c["different"]) == order and
+            all(c["different"][k] == old[k] for k in order[:10]), "Input control lost")
+    measured = []
+    for side in OS:
+        row = c[side]
+        require(row["host"] == side and row["commit"] == c["commit"] and
+                row["source"] == base[side]["source"] and row["transcriber_portable"] is True and
+                row["forced_neighbour"] is row["full_T18_accepted"] is
+                row["release_accepted"] is False, "Wrong host or delivery")
+        keys = ("midi","quality","historical_exact","comparison_to_previous_log_policy",
+                "same_edges","steps")
+        require(c["results"][side] == {k:row[k] for k in keys} and
+                row["historical_exact"] == (row["midi"] == base[side]["midi"]),
+                "Changed result")
+        same = {k:row[k] == base[side][k] for k in
+                ("midi","quality","tick","trace","routes","steps","gather")}
+        require(c["unchanged"][side] == same, "Previous comparison changed")
+        if root is None:
+            continue
+        actual = read(root/side/"math/lane-math.json")
+        windows = actual.pop("windows")
+        require(actual == row and len(windows) == 24, "Different archived inference")
+        controls = read(root/side/"layers/common.json")["windows"]
+        for w,ref in zip(windows,controls,strict=True):
+            require(w["start"] == ref["start"] and list(w["stages"]) == order and
+                    all(w["stages"][k] == ref["stages"][k] for k in order[:10]) and
+                    all(w["stages"][k][0] == ref["stages"][k][0] and
+                        len(bytes.fromhex(w["stages"][k][1])) == 32 for k in order),
+                    "Changed stage input or dimensions")
+        require([windows[0]["stages"][k][1] for k in replay["hash_order"][:-1]] ==
+                replay["hashes"][side]["both"][:-1], "Changed window zero before the head")
+        measured.append(windows)
+    a,b = c["linux"],c["windows"]
+    require(c["equal"] == {k:a[k]==b[k] for k in ("midi","quality","tick","trace","routes","steps")}
+            and c["segments"] == [{k:x[k]==y[k] for k in ("frames","maps","stem","hidden")}
+                                  for x,y in zip(a["gather"],b["gather"],strict=True)],
+            "Incorrect segment or downstream agreement")
+    require(set(a["branches"]) == set(b["branches"]) == set(base["linux"]["branches"]) and
+            {k for k in a["branches"] if a["branches"][k]!=b["branches"][k]} ==
+            {"demix","demix_projection","combined"} and
+            all(c["different"][k] == list(range(1,13)) for k in order[2:]),
+            "Changed remaining differences")
+    if measured:
+        expected = {k:[i for i,(x,y) in enumerate(zip(*measured,strict=True))
+                       if x["stages"][k]!=y["stages"][k]] for k in order}
+        require(c["different"] == expected, "Changed full activation comparison")
+    # Pin log receipts and the cross-platform comparison even after CI expiry.
+    def seal(obj):
+        return hashlib.sha256(json.dumps(obj,separators=(",",":"),sort_keys=True).encode()).hexdigest()
+    summary = {k:v for k,v in c.items() if k not in OS}
+    payload = (seal(a) + seal(b) + seal(summary)).encode()
+    require(hashlib.sha256(payload).hexdigest() == "d68504f14b16008f712e356c11e9b01fcf0a0e5bd4f512f081d6399170ef1e51", "Altered full replay")
+
+
+def verify_input(c, root=None):
+    require(c["commit"] == "187af899a01bf62c99cccad75a28056e5d6c1e06" and c["run"] == 49675252718 and
+            c["full_T18_accepted"] is c["release_accepted"] is
+            c["production_engine_changed"] is c["thresholds_changed"] is False,
+            "Wrong pre-inference control")
+    payload = json.dumps(c,sort_keys=True,separators=(",",":")).encode()
+    require(hashlib.sha256(payload).hexdigest() == "39cf25648039943d7c9c2b183d55bfaa1521e62724c421aa1dafdc76396e3338", "Changed tuning result")
+    first, second = c["segments"]
+    lin, win = first["locked"]["bits"]
+    require(lin[:2] == win[:2] and lin[2] == win[2]+1 and
+            not first["locked"]["retuned"] and second["locked"]["retuned"] and
+            all(r["source"] and r["mono"] and r["wide"]["retuned"] and
+                not r["wide"]["different"]["pcm"] and not r["wide"]["different"]["log"]
+                for r in (first,second)), "Lost one-ULP tuning control")
+    if root is None:
+        return
+    pair = []
+    for side in OS:
+        actual = read(root/side/"input/lane-input.json")
+        old = read(root/side/"layers/common.json")["windows"]
+        require(actual["commit"] == c["commit"] and actual["side"] == side and
+                len(actual["segments"]) == 2, "Wrong input archive")
+        for seg,n,offset in zip(actual["segments"],(13,11),(0,13),strict=True):
+            for mode in ("locked","wide"):
+                require(len(seg[mode]["windows"]) == n and len(seg[mode]["bits"]) == 3,
+                        "Unexpected number of windows or parameters")
+                for i,w in enumerate(seg[mode]["windows"]):
+                    source = old[offset+i]["stages"]
+                    require(list(w)==["pcm","power","log"] and all(w[k][0]==source[k][0] and
+                            len(bytes.fromhex(w[k][1]))==32 for k in w), "Bad input dimensions")
+                    if mode=="locked":
+                        require(all(w[k]==source[k] for k in w), "Different original input")
+        pair.append(actual["segments"])
+    for expected,a,b in zip(c["segments"],*pair,strict=True):
+        require(expected["source"]==(a["source"]==b["source"]) and
+                expected["mono"]==(a["mono"]==b["mono"]), "Different mono input")
+        for mode in ("locked","wide"):
+            x,y = a[mode],b[mode]
+            observed = {k:[i for i,(u,v) in enumerate(zip(x["windows"],y["windows"],strict=True))
+                           if u[k]!=v[k]] for k in ("pcm","power","log")}
+            require(expected[mode] == dict(bits=[x["bits"],y["bits"]],
+                    retuned=x["retuned"]==y["retuned"],different=observed),
+                    "Incorrect tuning differences")
+
+
 def archived(r, root, common, gather):
     require(read(root/"pairs/pairs.json") == r["pairs2628"] and
             read(root/"review/input-report.json") == r["inputs"], "Different original review")
@@ -324,10 +431,27 @@ if __name__ == "__main__":
         ("samples", review["samples"][:-1]), ("open.p99", 0), ("close.p95", 0),
         ("sha256", "0"*64), ("run", 49671252433), ("open.ms", review["close"]["ms"]),
     ])
+    math_report = read(REPORT.with_name("Studio-3187-20261216-lane-math.json"))
+    reject_changes(verify_math, math_report, [
+        ("run", 49670436739), ("different.pcm", []), ("different.head", [-1]),
+        ("linux.midi", "0"*64), ("windows.forced_neighbour", True), ("segments", []),
+        ("windows.comparison_to_previous_log_policy.windows", None),
+        ("full_T18_accepted", True), ("release_accepted", True),
+        ("production_engine_changed", True), ("thresholds_changed", True),
+    ])
+    inputs = read(REPORT.with_name("Studio-3187-20261216-lane-input.json"))
+    reject_changes(verify_input, inputs, [
+        ("run", 49670436739), ("segments", []), ("production_engine_changed", True),
+        ("full_T18_accepted", True), ("thresholds_changed", True), ("release_accepted", True),
+    ])
     if len(sys.argv) > 1:
         archived(report, Path(sys.argv[1]), common, gather)
         verify_layers(layers, Path(sys.argv[1]), gather)
         verify_attention(attention, Path(sys.argv[1]))
+        verify_math(math_report, Path(sys.argv[1]))
+        verify_input(inputs, Path(sys.argv[1]))
+    print("INPUT_REVIEW_PASS 6 negative controls, two retuned segments")
+    print("MATH_REVIEW_PASS 11 negative controls across all 24 windows")
     print("ATTENTION_REVIEW_PASS 9 negative controls, first window only")
     print("PANEL_REVIEW_PASS 6 negative controls, 50 paired open/close commands")
     print("LAYER_REVIEW_PASS 11 negative controls, all-PCM control rejected")
