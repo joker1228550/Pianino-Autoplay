@@ -368,6 +368,55 @@ fn standardise(channel: &mut [f32], cancel: &AtomicBool) -> Result<(), String> {
     Ok(())
 }
 
+// Independent stage replay with the same finite PCEN kernel. Use more
+// than 200 frames so the subtractive tail is exercised. Check exact output
+// against the normal path; only return generated-data diagnostics.
+#[cfg(test)]
+fn pcen_numeric_stages(stop: &AtomicBool) -> Result<Vec<(&'static str, Vec<f32>)>, String> {
+    const K: usize = 200;
+    const S: f64 = 0.025;
+    const D: f64 = 1. - S;
+    let frames = 240;
+    let input: Vec<_> = (0..frames * BINS)
+        .map(|i| ((i * 13) % 257) as f32 / 32. - 4.)
+        .collect();
+    let mut actual = input.clone();
+    pcen(&mut actual, frames, stop)?;
+    let tail = S * D.powi(K as i32);
+    let mut exps = Vec::with_capacity(input.len());
+    let mut means = Vec::with_capacity(input.len());
+    let mut denoms = Vec::with_capacity(input.len());
+    let mut prelogs = Vec::with_capacity(input.len());
+    for bin in 0..BINS {
+        check(stop)?;
+        let mut history = [0f32; K];
+        let mut mean = 0f64;
+        for t in 0..frames {
+            let index = t * BINS + bin;
+            let e = input[index].exp();
+            let k = t % K;
+            mean = D * mean + S * f64::from(e) - tail * f64::from(history[k]);
+            history[k] = e;
+            let m = mean.max(0.) as f32;
+            let denom = (1e-6 + m).powf(0.98);
+            let prelog = (e / denom + 2.).sqrt() - 2f32.sqrt() + 1e-4;
+            assert_eq!(prelog.ln().to_bits(), actual[index].to_bits());
+            exps.push(e);
+            means.push(m);
+            denoms.push(denom);
+            prelogs.push(prelog);
+        }
+    }
+    Ok(vec![
+        ("fixed_pcen_long_input", input),
+        ("fixed_pcen_exp", exps),
+        ("fixed_pcen_mean", means),
+        ("fixed_pcen_denom", denoms),
+        ("fixed_pcen_prelog", prelogs),
+        ("fixed_pcen_long", actual),
+    ])
+}
+
 /// Independent fixed-input controls for the numeric portability lab.
 /// Test-only: the normal frontend and its allocation path are unchanged.
 #[cfg(test)]
@@ -403,6 +452,7 @@ pub(super) fn numeric_controls(
     result.push(("fixed_log_input", input));
     result.push(("fixed_pcen", only_pcen));
     result.push(("fixed_standardise", only_standardise));
+    result.extend(pcen_numeric_stages(stop)?);
     Ok(result)
 }
 

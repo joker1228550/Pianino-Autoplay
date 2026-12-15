@@ -38,6 +38,99 @@ fn ordered_power(mut base: f32, mut n: u32) -> f32 {
     result
 }
 
+// Replay the exact tuning operations on the bounded generated fixture.
+// Check the result against the real estimator on this OS before emitting
+// any intermediate hashes. This lab does not supply values to inference.
+fn tuning_stages(pcm: &[f32], stop: &AtomicBool, rows: &mut BTreeMap<&str, String>) {
+    let fft = Fft::new(N).unwrap();
+    let mut work = fft.scratch();
+    let first = 1200. * (65f64 / 440.).log2();
+    let last = 1200. * (1000f64 / 440.).log2();
+    let grid: Vec<_> = (0..((last - first) / 5.).ceil() as usize)
+        .map(|i| first + 5. * i as f64)
+        .collect();
+    rows.insert("tuning_grid", f64_hash(grid.iter().copied()));
+    let taps: Vec<_> = grid
+        .iter()
+        .map(|&c| {
+            let f = 440. * 2f64.powf(c / 1200.);
+            (1..=6)
+                .filter_map(|h| {
+                    let bin = f * h as f64 * N as f64 / super::RATE as f64;
+                    (bin < (fft.bins() - 2) as f64).then(|| {
+                        let i = bin.floor() as usize;
+                        (i, (bin - i as f64) as f32, 0.85f32.powi(h - 1))
+                    })
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    rows.insert(
+        "tuning_tap_indices",
+        f64_hash(taps.iter().flat_map(|row| row.iter().map(|&(i, _, _)| i as f64))),
+    );
+    rows.insert(
+        "tuning_tap_weights",
+        f32_hash(
+            &taps.iter().flat_map(|row| row.iter().flat_map(|&(_, f, w)| [f, w])).collect::<Vec<_>>(),
+            stop,
+        ),
+    );
+    let mut spectrum = vec![0f32; fft.bins()];
+    let mut salience = vec![0f32; grid.len()];
+    let mut spectra = Vec::new();
+    let mut saliences = Vec::new();
+    let mut peaks = Vec::new();
+    let mut peak_values = Vec::new();
+    let mut vectors = Vec::new();
+    let (mut real, mut imag, mut weight) = (0., 0., 0.);
+    for start in (0..=pcm.len() - N).step_by(super::HOP) {
+        fft.transform(pcm, start as isize, true, &mut work, stop)
+            .unwrap();
+        for (dst, &(r, i)) in spectrum.iter_mut().zip(&work) {
+            *dst = (r.hypot(i) as f32).sqrt();
+        }
+        spectra.extend_from_slice(&spectrum);
+        for (dst, row) in salience.iter_mut().zip(&taps) {
+            *dst = row
+                .iter()
+                .map(|&(i, frac, w)| w * ((1. - frac) * spectrum[i] + frac * spectrum[i + 1]))
+                .sum();
+        }
+        saliences.extend_from_slice(&salience);
+        let max = salience.iter().copied().fold(0., f32::max);
+        if max <= 0. {
+            continue;
+        }
+        for (i, w) in salience.windows(3).enumerate() {
+            let (a, b, c) = (w[0], w[1], w[2]);
+            if b > a && b >= c && b > 0.5 * max {
+                let d = (0.5 * (a - c) / (a - 2. * b + c - 1e-12)).clamp(-1., 1.);
+                let cents = (grid[i + 1] + 5. * f64::from(d) + 50.).rem_euclid(100.) - 50.;
+                let (s, c) = (TAU * cents / 100.).sin_cos();
+                peaks.extend([start as f64, (i + 1) as f64]);
+                peak_values.extend([f64::from(b), f64::from(d), cents]);
+                vectors.extend([s, c]);
+                real += f64::from(b) * c;
+                imag += f64::from(b) * s;
+                weight += f64::from(b);
+            }
+        }
+    }
+    assert!(weight > 0., "generated fixture must have tuning peaks");
+    let cents = (imag.atan2(real) * 100. / TAU + 50.).rem_euclid(100.) - 50.;
+    let replay = super::result(cents, (real.hypot(imag) / weight).min(1.));
+    let actual = estimate(pcm, stop).unwrap();
+    let bits = |t: super::Tuning| [t.cents, t.strength, t.shift, t.ratio].map(f64::to_bits);
+    assert_eq!(bits(replay), bits(actual), "tuning lab must reproduce native estimator");
+    rows.insert("tuning_spectra", f32_hash(&spectra, stop));
+    rows.insert("tuning_salience", f32_hash(&saliences, stop));
+    rows.insert("tuning_peak_indices", f64_hash(peaks));
+    rows.insert("tuning_peak_values", f64_hash(peak_values));
+    rows.insert("tuning_circular_vectors", f64_hash(vectors));
+    rows.insert("tuning_accumulator", f64_hash([real, imag, weight]));
+}
+
 #[test]
 #[ignore = "cross-platform diagnostic; no original weights or inference"]
 fn numeric_cross_platform_components() {
@@ -53,6 +146,7 @@ fn numeric_cross_platform_components() {
         f64_hash([tuned.cents, tuned.strength, tuned.shift, tuned.ratio]),
     );
 
+    tuning_stages(&pcm, &stop, &mut rows);
     let fft = Fft::new(N).unwrap();
     rows.insert(
         "fft_roots",
@@ -135,9 +229,9 @@ fn numeric_cross_platform_components() {
 
     // No tolerances masquerading as exactness: actual and alternative
     // fingerprints are both kept. The reviewer checks each independently.
-    println!("M1_NUMERIC_PROOF_V1_BEGIN");
+    println!("M1_NUMERIC_PROOF_V2_BEGIN");
     for (key, digest) in rows {
-        println!("M1_NUMERIC_PROOF_V1 {key} {digest}");
+        println!("M1_NUMERIC_PROOF_V2 {key} {digest}");
     }
-    println!("M1_NUMERIC_PROOF_V1_END");
+    println!("M1_NUMERIC_PROOF_V2_END");
 }
