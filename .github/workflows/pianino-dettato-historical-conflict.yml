@@ -1,0 +1,58 @@
+name: Pianino Dettato historical MIDI strict quality conflict proof
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-dettato-historical-conflict.yml'
+      - 'rust/baseline/tools/dettato_historical_conflict.py'
+      - 'rust/baseline/tools/test_dettato_historical_conflict.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  strict-conflict:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Validate exact-quality conflict and tamper rejection oracles
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools \
+            -p 'test_dettato_historical_conflict.py'
+      - name: Reuse immutable Linux original-weight historical input
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49560459016
+          name: dettato-frontend-research-ubuntu-24.04-49560459016-1
+          path: ${{ runner.temp }}/prior-linux
+      - name: Reuse immutable Windows original-weight historical input
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49560459016
+          name: dettato-frontend-research-windows-2022-49560459016-1
+          path: ${{ runner.temp }}/prior-windows
+      - name: Derive strict MIDI versus Windows annotation-quality contradiction
+        run: |
+          python -B rust/baseline/tools/dettato_historical_conflict.py \
+            --linux "$RUNNER_TEMP/prior-linux" \
+            --windows "$RUNNER_TEMP/prior-windows" \
+            --output "$RUNNER_TEMP/historical-strict-conflict.json"
+      - name: Save constrained diagnosis, never a gate waiver
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-historical-strict-conflict-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: ${{ runner.temp }}/historical-strict-conflict.json
