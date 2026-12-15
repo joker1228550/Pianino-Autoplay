@@ -1,0 +1,85 @@
+name: Pianino Dettato pinned MusicNet test recordings
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - ".github/workflows/pianino-dettato-musicnet-mirror.yml"
+      - "rust/baseline/tools/dettato_musicnet_mirror.py"
+      - "rust/baseline/tools/test_dettato_musicnet_mirror.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  musicnet-real-corpus:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Verify bounded mirror and corpus aggregation offline
+        working-directory: rust/baseline/tools
+        run: python -B -m unittest -v test_dettato_recording_summary test_dettato_musicnet_verified test_dettato_musicnet_mirror
+      - name: Prepare pinned source decoding dependencies
+        run: |
+          python -m venv "$RUNNER_TEMP/dettato-venv"
+          "$RUNNER_TEMP/dettato-venv/bin/python" -m pip install --disable-pip-version-check "numpy==1.26.4" "soundfile==0.13.1"
+      - name: Fetch six revision-pinned WAV and CSV members and verify exact excerpts
+        run: |
+          "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_musicnet_mirror.py stage --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval"
+      - name: Acquire exact eight model assets and build native release
+        run: |
+          "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_musicnet_mirror.py models --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval"
+          cd rust
+          cargo build --frozen --release -p pianino-recognition --bin pianino-recognize
+      - name: Verify original model graphs
+        run: python -B rust/baseline/tools/dettato_eval.py graph --work "$RUNNER_TEMP/musicnet-eval" --host rust/target/release/pianino-recognize
+      - name: Prepare the pinned upstream reference
+        run: |
+          src="$RUNNER_TEMP/dettato-upstream"
+          git init "$src"
+          git -C "$src" fetch --depth 1 https://github.com/kobimusic/dettato.git 097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = 097b0bd3061ff367e36d4f9a1b9970aa0a62ae1a
+          py="$RUNNER_TEMP/dettato-venv/bin/python"
+          "$py" -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu "torch==2.5.1"
+          "$py" -m pip install --disable-pip-version-check "numpy==1.26.4" "scipy==1.14.1" "soundfile==0.13.1" "soxr==0.5.0.post1" "pretty_midi==0.2.10" "safetensors==0.5.3" "mido==1.3.3"
+          "$py" -m pip freeze > "$RUNNER_TEMP/musicnet-eval/evidence/reference-environment.txt"
+      - name: Measure all three recordings with shared predictions and unchanged strict gate
+        id: measure
+        run: |
+          "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_eval.py evaluate-long --compare-instruments --compare-partition-replay --case-timeout 1200 --work "$RUNNER_TEMP/musicnet-eval" --host rust/target/release/pianino-recognize --source "$RUNNER_TEMP/dettato-upstream"
+      - name: Verify sources again and aggregate recording and policy metrics
+        if: ${{ always() && (steps.measure.outcome == 'success' || steps.measure.outcome == 'failure') }}
+        run: |
+          "$RUNNER_TEMP/dettato-venv/bin/python" -B rust/baseline/tools/dettato_musicnet_mirror.py finalize --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval"
+      - name: Record exact build identity
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/musicnet-eval/evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/musicnet-eval/evidence/commit.txt"
+          rustc -Vv > "$RUNNER_TEMP/musicnet-eval/evidence/rustc.txt"
+      - name: Retain diagnostic receipts only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-musicnet-mirror-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/musicnet-eval/evidence/commit.txt
+            ${{ runner.temp }}/musicnet-eval/evidence/rustc.txt
+            ${{ runner.temp }}/musicnet-eval/evidence/musicnet-mirror-proof.json
+            ${{ runner.temp }}/musicnet-eval/evidence/musicnet-mirror-report.json
+            ${{ runner.temp }}/musicnet-eval/evidence/weights.json
+            ${{ runner.temp }}/musicnet-eval/evidence/graph-verification.json
+            ${{ runner.temp }}/musicnet-eval/evidence/reference-environment.txt
+            ${{ runner.temp }}/musicnet-eval/evidence/long-evaluation.json
+            ${{ runner.temp }}/musicnet-eval/evidence/*.long-comparison.json

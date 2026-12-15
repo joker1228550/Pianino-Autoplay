@@ -15,6 +15,8 @@
 
 ## Сейчас
 
+**MusicNet · pinned real test corpus.** Prior exact Windows/Linux + integrated Windows + queue/repair PASS. Jupiter guard exact min1/8/16 improvement, still strict reject (3 worsened labels); Spring violin/flute all replay MIDI unchanged, baseline PASS. ExplicitFour slower all 8 medians, rejected. New MusicNet mirror pins 2382/2416/2628 WAV+CSV, metadata-only first clean windows, exact local pair verification and fixed-cohort policy micro/macro report; 6 tests combined into existing OS matrix. [Details](rust/progress/M1-13-Dettato-musicnet-mirror.md). Real acquisition and new CI pending, official archive equivalence/holdout unverified, T18 OPEN. No production promotion.
+
 **954ef7e initial QA.** Combined Python Ubuntu/Windows and evaluator/corpus/queue PASS; exact three-file rustfmt patch applied and target hashes verified. Both pinned real-source acquisition jobs SUCCESS in 49501519774 (Jupiter and additional diverse), actual guard inference and new native QA pending. [Journal](rust/progress/M1-13-Dettato-distinct-refinement.md).
 
 **Selective refinement + diverse real source + projection kernel candidate.** Completed real scope/replay: baseline full GM .597222, min1/8/16 .986111 and source .892734 vs .588235, exact shared/independent min1 MIDI; same-scope upstream reproduces collapse; strict candidate gate still rejects. pw1+pw2 83.28% worker elapsed. Add replay-only guarded min30 (distinct strong >=8-note seeds), metadata-selected non-string URMP control, test-only exact four-row kernel. [Details](rust/progress/M1-13-Dettato-distinct-refinement.md). Prior 8c1808ba OS/Windows/queue/repair PASS. New exact QA pending, T18 OPEN, no promotion.
