@@ -16,3 +16,9 @@ Exact 6bbb357 [49536104053](https://github.com/joker1228550/Pianino-Autoplay/act
 ## Acceptance
 
 New code and QA pending exact CI. Native cache is a real production optimization, not a claimed speedup until measured, and exact native regression is mandatory. The bounded portable candidate is test-only; historical one-tick discrepancy and full GM/T18 remain OPEN. No main, stable release, signed model supply or AVX2 dispatch change.
+
+## Exact initial QA and immediate formatting correction
+
+976f05a [49544487106/job 152542028001](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49544487106/job/152542028001) offline review completed SUCCESS, 26 tests and exact M1_PARTITION_READBACK from saved synthetic SMF. All three baseline pitch onset F1=1 and synthetic seam PASS; both baseline and upstream GM onset F1 against annotation=0 on all three synthetic controls. Disjoint/dual controls agree with upstream (program F1=1) while collapsing two annotated timbres into one, with 9/36 merged pairs respectively. Three-segment global-probe worsens split pairs 15→17 and upstream F1 .428571→.142857; ordinary partition probe retains existing split. Both probes refused. This is learned instrument/classification/grouping quality, not a reason to modify thresholds or claim inference failed to execute. Existing 49536103938 independently completed repair-parallel PASS and global-probe FAIL. No new heavy inference was launched by the offline readback.
+
+Exact [49544487110](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49544487110) combined Python both OS PASS. Formatter reported only three layout hunks in tuning.rs/tuning_math.rs; verify exact target blobs 060c8dead7e76b254a77ff93c9933cc7412b40fc and 1ac2ca6c65013e233ca288304f41cfd9fcf3fb10. Correct them now; native regression, tuning math and plan benchmark pending. No candidate or release acceptance claimed.

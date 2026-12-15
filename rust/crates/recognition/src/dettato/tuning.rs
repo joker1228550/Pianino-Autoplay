@@ -99,7 +99,8 @@ impl<M: Math> Plan<M> {
         let mut salience = vec![0f32; self.grid.len()];
         let (mut real, mut imag, mut weight) = (0., 0., 0.);
         for start in (0..=pcm.len() - N).step_by(HOP) {
-            self.fft.transform(pcm, start as isize, true, &mut work, cancel)?;
+            self.fft
+                .transform(pcm, start as isize, true, &mut work, cancel)?;
             for (dst, &(r, i)) in spectrum.iter_mut().zip(&work) {
                 *dst = (M::hypot(r, i) as f32).sqrt();
                 if !dst.is_finite() {
@@ -133,7 +134,10 @@ impl<M: Math> Plan<M> {
             return Ok(result_with::<M>(0., 0.));
         }
         let cents = (M::atan2(imag, real) * 100. / TAU + 50.).rem_euclid(100.) - 50.;
-        Ok(result_with::<M>(cents, (M::hypot(real, imag) / weight).min(1.)))
+        Ok(result_with::<M>(
+            cents,
+            (M::hypot(real, imag) / weight).min(1.),
+        ))
     }
 }
 

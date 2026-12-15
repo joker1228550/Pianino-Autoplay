@@ -137,7 +137,11 @@ mod candidate {
             } else {
                 FRAC_PI_2 - atan_unit(a / b)
             };
-            let angle = if x.is_sign_negative() { PI - angle } else { angle };
+            let angle = if x.is_sign_negative() {
+                PI - angle
+            } else {
+                angle
+            };
             angle.copysign(y)
         }
 
