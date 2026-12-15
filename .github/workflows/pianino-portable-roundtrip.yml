@@ -53,16 +53,16 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
-          run-id: 49656760779
-          name: windows-piano-proof-49656760779-1
+          run-id: 49657457596
+          name: windows-piano-proof-49657457596-1
           path: ${{ runner.temp }}/slots/candidate
       - name: Verify both detached internal test signatures and reject tampering
         shell: pwsh
-        run: ./.github/scripts/portable_signatures.ps1 "$env:RUNNER_TEMP/slots" 1f64001a41fb775c9bddbee19bc92623e16e39fa b2ea99e8fb1026152de14080fe01ac0a2f657963
+        run: ./.github/scripts/portable_signatures.ps1 "$env:RUNNER_TEMP/slots" 1f64001a41fb775c9bddbee19bc92623e16e39fa 26774277a67abb7a69317cf66caad939f7a50d1d
       - name: Verify both exact package digests and refusal cases
         shell: pwsh
         run: |
-          python -B Release3187/portable_check.py "$env:RUNNER_TEMP/slots" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa c909766c6442ee500b9978fcb78d9bdf0908890e58e8ada5465a2dd0a342a7d5 b2ea99e8fb1026152de14080fe01ac0a2f657963
+          python -B Release3187/portable_check.py "$env:RUNNER_TEMP/slots" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa 2dac8ef709f05b61c349be4f68edd669e95005ace5b483dc42d406681289fe36 26774277a67abb7a69317cf66caad939f7a50d1d
       - name: Restore three damaged indexes with the packaged worker and refuse stale plans
         shell: pwsh
         run: python -B Release3187/portable_recovery.py "$env:RUNNER_TEMP/slots"
@@ -76,7 +76,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Trial tests failed' }
           rustc --edition=2024 -Dwarnings $src -o "$env:RUNNER_TEMP/trial.exe"
           if ($LASTEXITCODE -ne 0) { throw 'Cannot build trial probe' }
-          python -B .github/scripts/portable_trial.py "$env:RUNNER_TEMP/slots" "$env:RUNNER_TEMP/trial.exe" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa c909766c6442ee500b9978fcb78d9bdf0908890e58e8ada5465a2dd0a342a7d5 b2ea99e8fb1026152de14080fe01ac0a2f657963
+          python -B .github/scripts/portable_trial.py "$env:RUNNER_TEMP/slots" "$env:RUNNER_TEMP/trial.exe" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa 2dac8ef709f05b61c349be4f68edd669e95005ace5b483dc42d406681289fe36 26774277a67abb7a69317cf66caad939f7a50d1d
           if ($LASTEXITCODE -ne 0) { throw 'Early-exit and fallback check failed' }
           rustfmt --edition 2024 --check $src
       - name: Verify insufficient disk space and cache cleanup on a temporary 128 MiB virtual volume
@@ -120,7 +120,7 @@ jobs:
           $src = Join-Path "$env:RUNNER_TEMP/slots/candidate" $file
           Copy-Item -LiteralPath $src -Destination $out.FullName
           $hash = (Get-FileHash -LiteralPath (Join-Path $out.FullName $file)).Hash.ToLowerInvariant()
-          if ($hash -ne 'c909766c6442ee500b9978fcb78d9bdf0908890e58e8ada5465a2dd0a342a7d5') { throw 'Package changed' }
+          if ($hash -ne '2dac8ef709f05b61c349be4f68edd669e95005ace5b483dc42d406681289fe36') { throw 'Package changed' }
           Set-Content -LiteralPath (Join-Path $out.FullName "$file.sha256") -Value "$hash  $file" -Encoding ascii
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

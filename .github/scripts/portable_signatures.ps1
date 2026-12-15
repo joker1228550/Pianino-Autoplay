@@ -5,11 +5,8 @@ $ErrorActionPreference = 'Stop'
 $dir = [IO.Directory]::CreateDirectory((Join-Path $Root 'SignedTest')).FullName
 $verify = Join-Path $dir 'signed.exe'
 $src = 'Release3187Upgrade/Rust/signed.rs'
-rustfmt --edition 2024 $src
-if ($LASTEXITCODE -ne 0) { throw 'Could not format standalone verifier' }
-Write-Host 'PN_RUSTFMT_PATCH_BEGIN'
-git diff -- $src
-Write-Host 'PN_RUSTFMT_PATCH_END'
+rustfmt --edition 2024 --check $src
+if ($LASTEXITCODE -ne 0) { throw 'Standalone verifier formatting differs' }
 rustc --edition=2024 -Dwarnings $src -o $verify
 if ($LASTEXITCODE -ne 0) { throw 'Cannot compile Windows signature verifier' }
 $public = Join-Path $dir 'public.bin'
