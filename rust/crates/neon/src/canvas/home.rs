@@ -2,7 +2,7 @@
 use super::*;
 
 impl Layout {
-    fn home_buttons(&self) -> [(i32, i32, i32, i32, &'static str); 6] {
+    fn home_buttons(&self) -> [(i32, i32, i32, i32, &'static str); 7] {
         let width = (self.w - 80).min(720);
         let left = (self.w - width) / 2;
         let top = self.h / 2 - 4;
@@ -20,7 +20,8 @@ impl Layout {
                 44,
                 "Управление",
             ),
-            (left, top + 126, width, 32, "Распознавание локального WAV"),
+            (left, top + 126, half, 36, "Распознавание локального WAV"),
+            (left + half + 12, top + 126, half, 36, "Перенос данных"),
         ]
     }
 
@@ -63,7 +64,7 @@ impl Canvas<'_> {
             self.label((x + 8, y + bh / 2, bw - 16), name, 16, 700, WHITE, 1);
         }
         self.label(
-            (left, top + 174, width),
+            (left, top + 187, width),
             app.hud_error
                 .as_deref()
                 .unwrap_or("Ноты и воспроизведение доступны после открытия партии."),

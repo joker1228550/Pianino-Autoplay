@@ -8,6 +8,7 @@ pub(crate) use covers::paint_tiles;
 mod game;
 mod home;
 mod hud_controls;
+mod import;
 mod lesson;
 mod manual;
 mod music;
@@ -518,7 +519,11 @@ impl Canvas<'_> {
             return;
         }
         if app.book.is_home() && !app.book.open {
-            self.home(app);
+            if let Some(panel) = &app.import {
+                self.import(panel);
+            } else {
+                self.home(app);
+            }
             return;
         }
         let ready =

@@ -6,6 +6,7 @@ mod document;
 pub(crate) mod game;
 mod home;
 mod ime;
+pub(crate) mod import;
 mod lesson;
 pub(crate) mod manual;
 pub(crate) mod music;
@@ -178,6 +179,7 @@ pub struct App {
     pub placement: Placement,
     pub overlay: canvas::overlay::Storage,
     pub hud_error: Option<String>,
+    pub import: Option<import::Panel>,
     pub countdown: u8,
     pub cache: canvas::Cache,
     pub chart: Chart,
@@ -398,6 +400,7 @@ fn open() -> Result<App, String> {
         placement: Placement::default(),
         overlay: canvas::overlay::Storage::default(),
         hud_error: None,
+        import: None,
         countdown: 0,
         cache: canvas::Cache::default(),
         duration,
@@ -865,8 +868,23 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             286 => return Some(app.music_link.map_or(0, |s| s.0 as isize)),
             315 => return Some(isize::from(app.book.is_home())),
             316 => return Some(app.duration as isize),
+            317 => return Some(isize::from(app.import.is_some())),
+            318..=323 => {
+                let p = app.import.as_ref()?;
+                return Some(match wp {
+                    318 => p.busy() as isize,
+                    319 => p.ready() as isize,
+                    320 => p.failed as isize,
+                    321 => p.done as isize,
+                    322 => p.repeat as isize,
+                    _ => p.tab as isize,
+                });
+            }
             _ => {}
         }
+    }
+    if let Some(value) = import::route(hwnd, app, &layout, msg, wp, lp) {
+        return Some(value);
     }
     if msg == 0x8152 && app.ci && (210..=229).contains(&wp) {
         return Some(playlist::metric(app, wp));

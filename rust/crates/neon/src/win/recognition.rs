@@ -77,7 +77,7 @@ unsafe extern "system" {
 }
 
 type Result<T> = std::result::Result<T, String>;
-type Work = JoinHandle<Result<String>>;
+pub(super) type Work = JoinHandle<Result<String>>;
 
 #[derive(Clone)]
 enum Task {
@@ -127,7 +127,7 @@ thread_local! {
     static PREVIEW_DPI: Cell<Option<u32>> = const { Cell::new(None) };
 }
 
-fn companion() -> Result<PathBuf> {
+pub(super) fn companion() -> Result<PathBuf> {
     let exe = std::env::current_exe()
         .map_err(|_| "Не удалось определить каталог Студии.")?
         .with_file_name("pianino-profile.exe");
@@ -155,12 +155,12 @@ fn invoke(exe: &Path, args: &[OsString]) -> Result<String> {
         .args(args)
         .creation_flags(0x08000000)
         .output()
-        .map_err(|_| "Не удалось запустить локальный модуль распознавания.")?;
+        .map_err(|_| "Не удалось запустить локальный модуль Студии.")?;
     if !out.status.success() {
         let text = String::from_utf8_lossy(&out.stderr);
         let reason: String = text.trim().chars().take(240).collect();
         return Err(if reason.is_empty() {
-            "Модуль отклонил операцию. Обновите очередь.".into()
+            "Модуль отклонил операцию. Проверьте исходные данные.".into()
         } else {
             reason
         });
@@ -168,7 +168,7 @@ fn invoke(exe: &Path, args: &[OsString]) -> Result<String> {
     String::from_utf8(out.stdout).map_err(|_| "Некорректный ответ модуля.".into())
 }
 
-fn spawn(exe: PathBuf, args: Vec<OsString>) -> Result<Work> {
+pub(super) fn spawn(exe: PathBuf, args: Vec<OsString>) -> Result<Work> {
     thread::Builder::new()
         .name("recognition-command".into())
         .spawn(move || invoke(&exe, &args))

@@ -11,6 +11,7 @@ fn activate(hwnd: Handle, app: &mut App, action: usize) {
         3 => versions::open(hwnd, app),
         4 => shortcuts::editor(hwnd, app),
         5 => recognition::open(app),
+        6 => import::open(app),
         _ => {}
     }
     invalidate(hwnd);
@@ -41,8 +42,8 @@ pub(super) fn route(
                 Some(sc::FILE) => activate(hwnd, app, 0),
                 Some(sc::NEW) => activate(hwnd, app, 1),
                 _ if !ctrl && wp == 9 => {
-                    let at = app.focus.unwrap_or(if shift { 0 } else { 5 });
-                    app.focus = Some((at + if shift { 5 } else { 1 }) % 6);
+                    let at = app.focus.unwrap_or(if shift { 0 } else { 6 });
+                    app.focus = Some((at + if shift { 6 } else { 1 }) % 7);
                 }
                 _ if !ctrl && !shift && matches!(wp, 13 | 32) => {
                     if let Some(action) = app.focus {

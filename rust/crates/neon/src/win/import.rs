@@ -1,0 +1,313 @@
+//! The home screen can prepare an isolated copy. No command activates it.
+//! A preview authorizes only one explicit attempt with the same plan hash.
+use super::*;
+use std::ffi::OsString;
+
+const TIMER: usize = 56;
+const BAD: &str = "Не удалось подтвердить результат. Проверьте выбранные папки.";
+const CHECK: &str = "Проверим исходные данные без изменения активного профиля.";
+const COPY: &str = "Создать отдельную копию в выбранной папке?";
+const BLOCKED: &str = "Проверка не пройдена. Проверьте папки, версию и выбор резервных копий.";
+
+#[derive(Default)]
+pub(crate) struct Panel {
+    pub tab: usize,
+    pub focus: usize,
+    pub from: Option<PathBuf>,
+    pub profile: Option<PathBuf>,
+    pub to: Option<PathBuf>,
+    pub recover: [bool; 3],
+    pub note: String,
+    pub detail: String,
+    pub failed: bool,
+    pub done: bool,
+    pub repeat: bool,
+    plan: Option<String>,
+    job: Option<recognition::Work>,
+}
+
+fn digest(text: &str, prefix: &str) -> Result<String, String> {
+    let mut ids = text.lines().filter_map(|s| s.strip_prefix(prefix));
+    let value = ids.next().ok_or(BAD)?;
+    let valid = value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit());
+    if !valid || ids.next().is_some() {
+        return Err(BAD.into());
+    }
+    Ok(value.to_owned())
+}
+
+impl Panel {
+    pub fn busy(&self) -> bool {
+        self.job.is_some()
+    }
+
+    pub fn ready(&self) -> bool {
+        self.plan.is_some()
+    }
+
+    pub fn visible(&self, key: usize) -> bool {
+        self.tab == 0 || !matches!(key, 4 | 6..=8)
+    }
+
+    fn reset(&mut self) {
+        self.plan = None;
+        self.note = CHECK.into();
+        self.detail.clear();
+        self.done = false;
+        self.repeat = false;
+        self.failed = false;
+    }
+
+    fn error(&mut self, reason: String) {
+        self.reset();
+        self.failed = true;
+        self.note = reason;
+    }
+
+    fn pick(&mut self, hwnd: Handle, ci: bool, key: usize) -> Result<(), String> {
+        let selected = if ci {
+            let name = ["PIANINO_OLD_APP", "PIANINO_OLD_PROFILE", "PIANINO_STAGING"][key - 3];
+            std::env::var_os(name).map(PathBuf::from)
+        } else {
+            document::pick_folder(hwnd, false)?.pop()
+        };
+        if let Some(path) = selected {
+            self.reset();
+            match key {
+                3 => {
+                    self.from = Some(path);
+                    self.profile = None;
+                    self.recover = [false; 3];
+                }
+                4 => {
+                    self.profile = Some(path);
+                    self.recover = [false; 3];
+                }
+                _ => self.to = Some(path),
+            }
+        }
+        Ok(())
+    }
+
+    fn start(&mut self, hwnd: Handle) -> Result<(), String> {
+        if self.done {
+            self.reset();
+            return Ok(());
+        }
+        let from = self.from.as_ref().ok_or("Сначала выберите источник.")?;
+        let to = self.to.as_ref().ok_or("Выберите папку для копии.")?;
+        let mut args: Vec<OsString> = Vec::new();
+        if self.tab == 0 {
+            let local = std::env::var_os("LOCALAPPDATA").ok_or(BAD)?;
+            let mut target = sc::location().ok_or(BAD)?;
+            target.pop();
+            args.extend([from.clone().into_os_string(), local]);
+            if let Some(custom) = &self.profile {
+                args.extend(["--profile".into(), custom.clone().into_os_string()]);
+            }
+            for (flag, name) in self.recover.iter().zip(["settings", "library", "workspace"]) {
+                if *flag {
+                    args.extend(["--recover-json".into(), name.into()]);
+                }
+            }
+            args.extend(["--plan".into(), target.into_os_string()]);
+            if let Some(hash) = &self.plan {
+                args.extend(["--stage-once".into(), to.clone().into_os_string(), hash.into()]);
+            }
+        } else {
+            let (command, folder) = if self.tab == 1 {
+                ("--import-stock", "Pianino128")
+            } else {
+                ("--import-performance", "PianinoResults")
+            };
+            if !self.ready() {
+                self.plan = Some(String::new());
+                self.note = COPY.into();
+                self.detail = format!("Новая папка · {folder}   ·   Без замены файлов");
+                self.failed = false;
+                return Ok(());
+            }
+            args.push(command.into());
+            args.push(from.clone().into_os_string());
+            args.push(to.join(folder).into_os_string());
+        }
+        let exe = recognition::companion()?;
+        // SAFETY: the timer belongs to this window. Reserve it before
+        // spawning so timer exhaustion cannot leave an unobserved writer.
+        if unsafe { SetTimer(hwnd, TIMER, 40, 0) } == 0 {
+            return Err("Не удалось запустить наблюдение за переносом.".into());
+        }
+        match recognition::spawn(exe, args) {
+            Ok(job) => self.job = Some(job),
+            Err(reason) => {
+                stop_timer(hwnd);
+                return Err(reason);
+            }
+        }
+        self.failed = false;
+        self.note = if self.ready() {
+            "Создаём и проверяем независимую копию…".into()
+        } else {
+            "Сверяем файлы, настройки и версии…".into()
+        };
+        Ok(())
+    }
+
+    fn finish(&mut self, text: String) -> Result<(), String> {
+        if self.tab != 0 {
+            self.detail = if self.tab == 1 {
+                "Откройте партию .autoplay из новой папки Pianino128.".into()
+            } else {
+                "Прежние результаты сохранены в отдельной папке PianinoResults.".into()
+            };
+        } else {
+            let hash = digest(&text, "План SHA-256: ")?;
+            if let Some(expected) = &self.plan {
+                if expected != &hash {
+                    return Err(BAD.into());
+                }
+                let receipt = digest(&text, "Ревизия SHA-256: ")?;
+                let previous = "Уже была готова: true.";
+                self.repeat = text.lines().any(|s| s.starts_with(previous));
+                let prefix = &hash[..12];
+                let code = &receipt[..12];
+                self.detail = format!("Каталог pianino-{prefix}…   ·   Ревизия {code}…");
+            } else {
+                let keys = text
+                    .lines()
+                    .find(|s| s.starts_with("Клавиши: запуск="))
+                    .ok_or(BAD)?;
+                let keys = keys.split(';').take(3).collect::<Vec<_>>().join(" · ");
+                self.detail = format!("{}   ·   План {}…", keys.replace('=', " "), &hash[..12]);
+                self.plan = Some(hash);
+                self.note = "План готов. Проверьте клавиши и подтвердите создание копии.".into();
+                return Ok(());
+            }
+        }
+        self.done = true;
+        self.plan = None;
+        self.note = if self.repeat {
+            "Копия уже была готова. Проверка пройдена без дублирования.".into()
+        } else {
+            "Копия проверена. Активный профиль не изменён.".into()
+        };
+        Ok(())
+    }
+}
+
+fn stop_timer(hwnd: Handle) {
+    // SAFETY: stop only the timer allocated above.
+    unsafe {
+        KillTimer(hwnd, TIMER);
+    }
+}
+
+pub(super) fn open(app: &mut App) {
+    let mut panel = Panel {
+        focus: 3,
+        ..Panel::default()
+    };
+    panel.reset();
+    app.import = Some(panel);
+}
+
+fn activate(hwnd: Handle, app: &mut App, key: usize) {
+    let Some(p) = &mut app.import else {
+        return;
+    };
+    if p.busy() || !p.visible(key) {
+        return;
+    }
+    p.focus = key;
+    match key {
+        0..=2 if p.tab != key => {
+            p.reset();
+            p.tab = key;
+            p.from = None;
+            p.profile = None;
+            p.recover = [false; 3];
+        }
+        3..=5 => {
+            if let Err(reason) = p.pick(hwnd, app.ci, key) {
+                p.error(reason);
+            }
+        }
+        6..=8 => {
+            p.reset();
+            p.recover[key - 6] ^= true;
+        }
+        9 if p.ready() => p.reset(),
+        9 => {
+            app.import = None;
+            app.hover = None;
+            app.focus = Some(6);
+        }
+        10 => {
+            if let Err(reason) = p.start(hwnd) {
+                p.error(reason);
+            }
+        }
+        _ => {}
+    }
+    invalidate(hwnd);
+}
+
+pub(super) fn route(
+    hwnd: Handle,
+    app: &mut App,
+    layout: &canvas::Layout,
+    msg: u32,
+    wp: usize,
+    lp: isize,
+) -> Option<isize> {
+    let p = app.import.as_mut()?;
+    match msg {
+        0x113 if wp == TIMER => {
+            if p.job.as_ref().is_some_and(|j| j.is_finished()) {
+                stop_timer(hwnd);
+                let work = p.job.take().unwrap();
+                let outcome = work.join().unwrap_or_else(|_| Err(BAD.into()));
+                if let Err(reason) = outcome.and_then(|text| p.finish(text)) {
+                    let blocked = !p.ready() && p.tab == 0;
+                    p.error(if blocked { BLOCKED.into() } else { reason });
+                }
+                invalidate(hwnd);
+            }
+        }
+        0x10 if p.busy() => {
+            p.note = "Дождитесь окончания проверки перед закрытием.".into();
+            invalidate(hwnd);
+        }
+        0x100 if lp & (1 << 30) == 0 && !p.busy() => match wp {
+            9 => {
+                // SAFETY: only the Shift state on this UI thread is queried.
+                let step = if unsafe { GetKeyState(16) } < 0 { 10 } else { 1 };
+                loop {
+                    p.focus = (p.focus + step) % 11;
+                    if p.visible(p.focus) {
+                        break;
+                    }
+                }
+                invalidate(hwnd);
+            }
+            13 | 32 => {
+                let key = p.focus;
+                activate(hwnd, app, key);
+            }
+            27 => activate(hwnd, app, 9),
+            _ => {}
+        },
+        0x201 => {
+            let hit = layout.import_hit(p, lp as i16 as i32, (lp >> 16) as i16 as i32);
+            if let Some(k) = hit {
+                activate(hwnd, app, k);
+            }
+        }
+        0x233 => {
+            let _ = document::dropped(wp);
+        }
+        0x100..=0x102 | 0x200 | 0x202 | 0x20a => {}
+        _ => return None,
+    }
+    Some(0)
+}
