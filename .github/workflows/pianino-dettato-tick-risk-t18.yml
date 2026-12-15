@@ -1,0 +1,29 @@
+name: Pianino Dettato original MIDI tick-risk T18 offline referee
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-dettato-tick-risk-t18.yml'
+      - 'rust/baseline/tools/dettato_tick_risk_t18.py'
+      - 'rust/baseline/tools/test_dettato_tick_risk_t18.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  original-source-tick-refusal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Reuse locked 2628/2382/2416 native GM labels and refuse false tick-based promotion
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p 'test_dettato_tick_risk_t18.py'
