@@ -15,6 +15,8 @@
 
 ## Сейчас
 
+**c77e9dd initial QA.** Combined Python and offline checks PASS; exact CPU plan formatter patch applied, target blob 33eb89c verified. New native/portable CLI tests pending. [Journal](rust/progress/M1-13-Dettato-cpu-route-plan.md).
+
 **CPU route preflight + confirmed rate plan QA.** Previous exact 32a2760 Windows/Linux Debug/Release/Clippy/format PASS; resampling render ~2.00–2.09x at 4 workers and exact bits, no whole-inference claim. New native read-only CPU plan verifies caller-pinned worker inventory, actual queued source and checkpoint target, refuses incompatible resume, optional AVX2 only on capable CPU; no launch or activation. Four native tests and actual portable Windows CLI probe in combined OS matrix. [Journal](rust/progress/M1-13-Dettato-cpu-route-plan.md). Prior real Windows/AVX2 jobs still pending. New QA pending, T18 OPEN.
 
 **52c7ecd immediate QA.** Offline evaluator/corpus/queue/projection checks PASS. Exact two-file rustfmt patch applied with target hashes verified. New native and Windows queue/AVX2 checks pending. [Journal](rust/progress/M1-13-Dettato-rate-plan-cpu-isolation.md).

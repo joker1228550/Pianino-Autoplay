@@ -17,3 +17,7 @@ Tests exercise both CPU capabilities, optional variant absent, exact inventory, 
 ## Release constraints
 
 Linux whole-host AVX2 improvement already measured, but Windows full inference and specialized queue execution/compatibility still need evidence. Do not put optimized binaries in ordinary portable package or activate automatic dispatch. Main/stable/release unchanged.
+
+## Immediate QA
+
+Exact c77e9dd [49516637796/job 152444893327](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49516637796/job/152444893327): offline evaluator/corpus/queue/projection checks and combined Python step on both OS SUCCESS. Rustfmt found layout-only differences in recognition_cpu_plan.rs; applied exact patch and verified target blob 33eb89c153092d87d829004723b17ef2407edfe9. New native route tests and actual portable CLI probe pending. No activation or publication.

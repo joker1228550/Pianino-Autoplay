@@ -24,11 +24,7 @@ struct Package {
     avx2: Option<Worker>,
 }
 
-fn worker_row(
-    value: &str,
-    file: &'static str,
-    target: &'static str,
-) -> Result<Worker> {
+fn worker_row(value: &str, file: &'static str, target: &'static str) -> Result<Worker> {
     let (hash, size) = value.split_once(";bytes=").ok_or(INVALID)?;
     let bytes = number(size, MAX_WORKER)?;
     if bytes == 0 {
@@ -84,9 +80,7 @@ fn pe64(data: &[u8]) -> bool {
     let Some(header) = data.get(offset..end) else {
         return false;
     };
-    &header[..4] == b"PE\0\0"
-        && header[4..6] == [0x64, 0x86]
-        && header[24..26] == [0x0b, 0x02]
+    &header[..4] == b"PE\0\0" && header[4..6] == [0x64, 0x86] && header[24..26] == [0x0b, 0x02]
 }
 
 fn verify_worker(path: &Path, w: Worker) -> Result<()> {
@@ -270,7 +264,10 @@ mod tests {
         let p = parse(&bytes, sha256(&bytes)).unwrap();
         assert_eq!(choose(&p, true, None).unwrap().target, "avx2-no-fma");
         assert_eq!(choose(&p, false, None).unwrap().target, "portable");
-        assert_eq!(choose(&p, true, Some("portable")).unwrap().target, "portable");
+        assert_eq!(
+            choose(&p, true, Some("portable")).unwrap().target,
+            "portable"
+        );
         assert!(choose(&p, false, Some("avx2-no-fma")).is_err());
         let only = manifest(&a, None);
         let only = parse(&only, sha256(&only)).unwrap();
@@ -296,8 +293,10 @@ mod tests {
     fn plan_verifies_real_checkpoint_format_before_selecting_resume_worker() {
         use super::super::tests::{Fixture, ID};
         use pianino_recognition::dettato::{
-            Track, checkpoint::{Identity, Segments, pcm_digest},
-            chunks_at_rate, engine::SegmentInfo,
+            Track,
+            checkpoint::{Identity, Segments, pcm_digest},
+            chunks_at_rate,
+            engine::SegmentInfo,
         };
         let f = Fixture::new();
         let dir = f.root.join("CpuPackage");
@@ -319,18 +318,40 @@ mod tests {
             let stop = AtomicBool::new(false);
             let mut source = audio::SourceBytes::open(&f.bytes, &stop).unwrap();
             let identity = Identity::for_inspection(
-                job.hash, job.spec.input, source.frames(), source.rate(),
-                Some(source.rate()), target,
-            ).unwrap();
+                job.hash,
+                job.spec.input,
+                source.frames(),
+                source.rate(),
+                Some(source.rate()),
+                target,
+            )
+            .unwrap();
             let chunks = chunks_at_rate(source.frames(), source.rate() as usize).unwrap();
             let chunk = &chunks[0];
-            let pcm = pcm_digest(&source.read_range(chunk.context.clone(), &stop).unwrap(), &stop).unwrap();
+            let pcm = pcm_digest(
+                &source.read_range(chunk.context.clone(), &stop).unwrap(),
+                &stop,
+            )
+            .unwrap();
             let info = SegmentInfo {
-                core: chunk.core.clone(), context: chunk.context.clone(),
-                tuning_cents: 0., transcribed: 1, repaired: 1, inserted: 0,
-                dropped: 0, merged_duplicates: 0, drum_hits: 0, drum_model: None, router: None,
+                core: chunk.core.clone(),
+                context: chunk.context.clone(),
+                tuning_cents: 0.,
+                transcribed: 1,
+                repaired: 1,
+                inserted: 0,
+                dropped: 0,
+                merged_duplicates: 0,
+                drum_hits: 0,
+                drum_model: None,
+                router: None,
             };
-            let tracks = [Track { program: 0, drum: false, name: None, notes: vec![[0., 0.05, 60., 80.]] }];
+            let tracks = [Track {
+                program: 0,
+                drum: false,
+                name: None,
+                notes: vec![[0., 0.05, 60., 80.]],
+            }];
             {
                 let mut store = dettato_queue::Store::open(&job, 1, false, identity).unwrap();
                 store.save(0, pcm, &tracks, &info).unwrap();
