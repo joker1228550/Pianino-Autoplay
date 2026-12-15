@@ -57,3 +57,5 @@ Requires Python with PCM WAV support, locally obtained authorized source, and ex
 | T18/release | OPEN |
 
 All evidence above comes from actual completed GitHub jobs or inspected public documentation, not a claim of local Rust execution. Stable/main unchanged.
+
+**M1.181 · Offline QA readback.** Exact 083c6d7 [49425036711/job/152135053145](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49425036711/job/152135053145) SUCCESS: rustfmt, evaluator self-test, local corpus self-test (URMP-format generated fixture: 2 instrument groups, 4 annotated notes; not real performance), queue harness self-test. No formatter correction needed. Native Windows/Linux, original-weight [cluster 49425036774](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49425036774), integrated [Windows 49425036718](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49425036718) and [queue 49425036730](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/49425036730) active at observation. Full real T18 unchanged.
