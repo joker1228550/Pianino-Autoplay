@@ -13,8 +13,8 @@ from dettato_corpus import write_json
 from dettato_recording_summary import require
 from dettato_historical_expanded import PREVIOUS, NEW, REVIEW_SCHEMA
 from dettato_historical_conflict import SCHEMA as CONFLICT_SCHEMA
-from dettato_tuning_recordings import ORIGINAL, CORPUS, FIXED
-from dettato_tuning_calibration import SCHEMA as CALIBRATION_SCHEMA
+from dettato_tuning_recordings import CORPUS, FIXED
+from dettato_tuning_calibration import ORIGINAL, SCHEMA as CALIBRATION_SCHEMA
 
 SCHEMA = "pianino-dettato-T18-research-ledger-v1"
 EXPANDED_COMMIT = "b154055d4909c3dc97d0b49868328d282d45abe3"
