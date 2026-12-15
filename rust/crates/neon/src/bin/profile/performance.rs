@@ -196,6 +196,19 @@ fn read(source: &Path, name: &str) -> Result<Option<Version>, &'static str> {
     }))
 }
 
+// Only a failed create in our private two-file transaction reaches here.
+// Unknown entries, changed bytes and a replaced directory prevent cleanup.
+fn discard_partial(stage: &Path, output: Directory, files: &Files, wrote_main: bool) {
+    if !output.owns(stage) || files.confirm(&output, false, false).is_err() {
+        return;
+    }
+    if wrote_main && fs::remove_file(stage.join(MAIN)).is_err() {
+        return;
+    }
+    drop(output);
+    let _ = fs::remove_dir(stage);
+}
+
 pub(super) fn import(args: &[OsString]) -> Result<(), &'static str> {
     let [from, to] = args else {
         return Err("--import-performance <папка истории> <новая папка>");
@@ -226,7 +239,10 @@ pub(super) fn import(args: &[OsString]) -> Result<(), &'static str> {
     let mut files = Files::default();
     for (name, version) in [(MAIN, current), (BACKUP, previous)] {
         output.check()?;
-        crate::bundle::create(&stage.join(name), &version.bytes).map_err(|_| WRITE)?;
+        if crate::bundle::create(&stage.join(name), &version.bytes).is_err() {
+            discard_partial(&stage, output, &files, name == BACKUP);
+            return Err(WRITE);
+        }
         files.record(name, &version.bytes)?;
     }
     files.confirm(&output, false, false)?;
@@ -253,6 +269,35 @@ pub(super) fn import(args: &[OsString]) -> Result<(), &'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn failed_backup_discards_only_verified_primary_in_an_unchanged_stage() {
+        let stage = std::env::temp_dir().join(format!("pn-history-{}", std::process::id()));
+        fs::create_dir(&stage).unwrap();
+        let main = stage.join(MAIN);
+        let extra = stage.join("other");
+        let mut files = Files::default();
+        files.record(MAIN, b"original").unwrap();
+        let discard = || {
+            let output = Directory::acquire(&stage).unwrap();
+            discard_partial(&stage, output, &files, true);
+        };
+        fs::write(&main, b"modified").unwrap();
+        discard();
+        assert_eq!(fs::read(&main).unwrap(), b"modified");
+        fs::write(&main, b"original").unwrap();
+        fs::write(&extra, b"keep").unwrap();
+        discard();
+        assert_eq!(fs::read(&extra).unwrap(), b"keep");
+        assert_eq!(fs::read(&main).unwrap(), b"original");
+        fs::remove_file(&extra).unwrap();
+        discard();
+        assert!(!stage.exists());
+        fs::create_dir(&stage).unwrap();
+        let output = Directory::acquire(&stage).unwrap();
+        discard_partial(&stage, output, &Files::default(), false);
+        assert!(!stage.exists());
+    }
 
     const ROW: &str = concat!(
         r#"{"Id":"0123456789abcdef0123456789abcdef","#,
