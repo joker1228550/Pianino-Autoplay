@@ -1,0 +1,58 @@
+name: Pianino transfer window visual comparison
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths: ['.github/workflows/pianino-transfer-frames.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  frames:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        include:
+          - {run: 49634141767, section: old}
+          - {run: 49640345004, section: home}
+          - {run: 49640345004, section: panel}
+          - {run: 49640345004, section: result}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ matrix.run }}
+          name: windows-piano-proof-${{ matrix.run }}-1
+          path: proof
+      - name: Select only the owned ready-state transfer captures for review
+        working-directory: proof/window
+        run: |
+          python - <<'PY'
+          import base64, hashlib, json, struct
+          from pathlib import Path
+          frames = json.loads(Path("window-check.json").read_text(encoding="utf-8-sig"))["captures"]
+          compact, wide = (880, 520), (1280, 720)
+          wanted = {
+              "old": {"portable-default": compact, "portable-home-wide": wide},
+              "home": {"transfer-home-compact": compact, "transfer-home": wide},
+              "panel": {"transfer-compact": compact, "transfer": wide},
+              "result": {"transfer-blocked": compact, "transfer-verified": wide},
+          }["${{ matrix.section }}"]
+          for name, expected in wanted.items():
+              path = Path(f"{name}.png")
+              meta, = [f for f in frames if f["file"] == path.name]
+              data = path.read_bytes()
+              sha = hashlib.sha256(data).hexdigest()
+              if not (data.startswith(b"\x89PNG\r\n\x1a\n") and len(data) <= 512000
+                      and meta["sha256"].lower() == sha and meta["state"] == "Ready"
+                      and (meta["width"], meta["height"]) == struct.unpack(">II", data[16:24]) == expected):
+                  raise ValueError("unverified frame")
+              print("FRAME", name, meta["dpi"], len(data), sha)
+              # Preserve the exact PNG bytes for review through the text-only job log.
+              for pos in range(0, len(data), 3000):
+                  print("PNG", name, pos, base64.b64encode(data[pos:pos+3000]).decode())
+          PY
