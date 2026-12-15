@@ -1,0 +1,95 @@
+{
+  "github_run_id": 49588490738,
+  "github_job_id": 152698952744,
+  "exact_source_commit": "fdcc6306befc138f44458537f4f0ac807a800d4c",
+  "schema": "pianino-dettato-threshold-causal-limit-review-v1",
+  "source_threshold_run": 49581742458,
+  "source_measured_margin_run": 49587660766,
+  "original_weight_commit": "b154055d4909c3dc97d0b49868328d282d45abe3",
+  "original_threshold_commit": "69199cc49a863ab8914a8828385ea402340fd352",
+  "cases": [
+    {
+      "case": "musicnet-2382-10206-1244126",
+      "source_sha256": "a14340b3a3c055780af1867ec7756f48b569791b1713190d97223b0679dfda08",
+      "same_original_model_and_immutable_quality": true,
+      "model_transcriber_stage_differs_across_os": true,
+      "threshold_configuration_exact": true,
+      "original_near_onset_counts_equal": true,
+      "original_candidate_counts_equal": true,
+      "original_candidate_counts": [
+        279,
+        260
+      ],
+      "first_threshold_aggregate": "context-1/voice-2/offset_peak_below",
+      "difference_count_l1": 1,
+      "historical_midi_cross_os_exact": false,
+      "original_windows_gm_strict_nonregression": false,
+      "windows_gm_failure_witnesses": [
+        {
+          "scope": "program-0-42",
+          "metric": "onset_f1",
+          "native": 0.22707423580786026,
+          "candidate": 0.22429906542056074
+        },
+        {
+          "scope": "program-0-42",
+          "metric": "offset_f1",
+          "native": 0.13973799126637554,
+          "candidate": 0.1308411214953271
+        },
+        {
+          "scope": "program-0-42",
+          "metric": "offset_mae_ms",
+          "native": 85.46343537414961,
+          "candidate": 91.90862977135276
+        }
+      ],
+      "threshold_aggregate_difference_proves_midi_cause": false,
+      "event_identity_exact_from_aggregate_counts": false,
+      "root_cause_proven": false,
+      "heldout_confirmed": false,
+      "production_activation": false,
+      "full_T18_accepted": false
+    },
+    {
+      "case": "musicnet-2416-10206-1242078",
+      "source_sha256": "ce74cea8c56d1b38ed7b30572a376e2867e0984c4bce8dd344d46cec3a2a3e37",
+      "same_original_model_and_immutable_quality": true,
+      "model_transcriber_stage_differs_across_os": true,
+      "threshold_configuration_exact": true,
+      "original_near_onset_counts_equal": true,
+      "original_candidate_counts_equal": true,
+      "original_candidate_counts": [
+        216,
+        181
+      ],
+      "first_threshold_aggregate": "context-1/voice-2/offset_peak_below",
+      "difference_count_l1": 1,
+      "historical_midi_cross_os_exact": true,
+      "original_windows_gm_strict_nonregression": true,
+      "windows_gm_failure_witnesses": [],
+      "threshold_aggregate_difference_proves_midi_cause": false,
+      "event_identity_exact_from_aggregate_counts": false,
+      "root_cause_proven": false,
+      "heldout_confirmed": false,
+      "production_activation": false,
+      "full_T18_accepted": false
+    }
+  ],
+  "shared_aggregate_difference_with_opposite_final_midi_outcomes": true,
+  "aggregate_onset_counts_equal_not_note_identity_proof": true,
+  "observed_threshold_histogram_cannot_explain_midi_identity_alone": true,
+  "exact_causal_neural_source_unknown": true,
+  "relative_bin_magnitude_is_not_quality_tolerance": true,
+  "model_and_source_proof_pinned": true,
+  "root_cause_proven": false,
+  "independent_holdout_confirmed": false,
+  "strict_original_gm_accepted": false,
+  "full_T18_accepted": false,
+  "production_tuning_changed": false,
+  "production_arithmetic_changed": false,
+  "thresholds_modified": false,
+  "automatic_dispatch_changed": false,
+  "promoted": false,
+  "release_accepted": false
+}

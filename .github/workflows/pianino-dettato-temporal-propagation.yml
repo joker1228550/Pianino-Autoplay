@@ -1,0 +1,88 @@
+name: Pianino Dettato original-weight Transcriber timing propagation
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-dettato-temporal-propagation.yml'
+      - 'rust/baseline/tools/dettato_temporal_propagation.py'
+      - 'rust/baseline/tools/test_dettato_temporal_propagation.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  original-timing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: rust
+      - name: Verify strict original-stage time, lineage, score and MIDI invariants
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p 'test_dettato_temporal_propagation.py'
+      - name: Reuse completed original-weight Linux threshold observation without inference
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49581742458
+          name: dettato-threshold-original-ubuntu-24.04-49581742458-1
+          path: ${{ runner.temp }}/linux
+      - name: Reuse completed original-weight Windows threshold observation without runner
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49581742458
+          name: dettato-threshold-original-windows-2022-49581742458-1
+          path: ${{ runner.temp }}/windows
+      - name: Bind previous exact original-weight Linux track and note identities
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49569134020
+          name: dettato-historical-expanded-ubuntu-24.04-49569134020-1
+          path: ${{ runner.temp }}/prior-linux
+      - name: Bind previous exact original-weight Windows track and note identities
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49569134020
+          name: dettato-historical-expanded-windows-2022-49569134020-1
+          path: ${{ runner.temp }}/prior-windows
+      - name: Read independent threshold cross-OS review
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49581742458
+          name: dettato-threshold-original-review-49581742458-1
+          path: ${{ runner.temp }}/threshold-review
+      - name: Read original source-proof/annotation review
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49575402346
+          name: dettato-historical-expanded-readback-49575402346-1
+          path: ${{ runner.temp }}/source-review
+      - name: Distinguish same pitch identity from different note timing and final MIDI
+        run: |
+          python -B rust/baseline/tools/dettato_temporal_propagation.py \
+            --linux "$RUNNER_TEMP/linux" --windows "$RUNNER_TEMP/windows" \
+            --prior-linux "$RUNNER_TEMP/prior-linux" \
+            --prior-windows "$RUNNER_TEMP/prior-windows" \
+            --threshold-review "$RUNNER_TEMP/threshold-review" \
+            --source-review "$RUNNER_TEMP/source-review" \
+            --output "$RUNNER_TEMP/temporal-propagation.json"
+      - name: Preserve only aggregate hashes and status, never input source
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dettato-temporal-propagation-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 7
+          path: ${{ runner.temp }}/temporal-propagation.json
