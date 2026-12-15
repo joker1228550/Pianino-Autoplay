@@ -9,6 +9,7 @@ on:
       - 'Release3187/portable_recovery.py'
       - 'Release3187/portable_smoke.ps1'
       - '.github/scripts/portable_practice.py'
+      - '.github/scripts/portable_restart.py'
   workflow_dispatch:
 
 permissions:
@@ -35,23 +36,26 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
-          run-id: 49623391052
-          name: windows-piano-proof-49623391052-1
+          run-id: 49632544175
+          name: windows-piano-proof-49632544175-1
           path: ${{ runner.temp }}/slots/previous
       - name: Reuse tested candidate without another compilation
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
-          run-id: 49632544175
-          name: windows-piano-proof-49632544175-1
+          run-id: 49634141767
+          name: windows-piano-proof-49634141767-1
           path: ${{ runner.temp }}/slots/candidate
       - name: Verify both exact package digests and refusal cases
         shell: pwsh
         run: |
-          python -B Release3187/portable_check.py "$env:RUNNER_TEMP/slots" 91f77388b5879a611e71e5123614bf131042d3c948e1aa98cb72f5fda287a21f 9f430246f452becac62ac52b5898777ebc66f264 eb5224777e1597557972bff98f080015d33c41c32c7bc62a924a11ffc13f6417 6bb1954e90ea0df27902b8a0e461db48565c601f
+          python -B Release3187/portable_check.py "$env:RUNNER_TEMP/slots" eb5224777e1597557972bff98f080015d33c41c32c7bc62a924a11ffc13f6417 6bb1954e90ea0df27902b8a0e461db48565c601f 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa
       - name: Restore three damaged indexes with the packaged worker and refuse stale plans
         shell: pwsh
         run: python -B Release3187/portable_recovery.py "$env:RUNNER_TEMP/slots"
+      - name: Stop the isolated worker during staging, verify restart and idempotence
+        shell: pwsh
+        run: python -B .github/scripts/portable_restart.py "$env:RUNNER_TEMP/slots"
       - name: Exercise clean starts, demo and persistent custom shortcuts across both directories
         shell: pwsh
         run: ./Release3187/portable_smoke.ps1 -Root "$env:RUNNER_TEMP/slots"
@@ -66,7 +70,7 @@ jobs:
           $src = Join-Path "$env:RUNNER_TEMP/slots/candidate" $file
           Copy-Item -LiteralPath $src -Destination $out.FullName
           $hash = (Get-FileHash -LiteralPath (Join-Path $out.FullName $file)).Hash.ToLowerInvariant()
-          if ($hash -ne 'eb5224777e1597557972bff98f080015d33c41c32c7bc62a924a11ffc13f6417') { throw 'Package changed' }
+          if ($hash -ne '88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d') { throw 'Package changed' }
           Set-Content -LiteralPath (Join-Path $out.FullName "$file.sha256") -Value "$hash  $file" -Encoding ascii
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

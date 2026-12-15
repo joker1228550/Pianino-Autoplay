@@ -1,0 +1,52 @@
+name: Pianino audio and history visual comparison
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths: ['.github/workflows/pianino-sound-history-frames.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  frames:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        section: [sound, review]
+        run: [49623391052, 49634141767]
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ matrix.run }}
+          name: windows-piano-proof-${{ matrix.run }}-1
+          path: proof
+      - name: Select only the owned audio and lesson captures for review
+        working-directory: proof/window
+        run: |
+          python - <<'PY'
+          import base64, hashlib, json, struct
+          from pathlib import Path
+          frames = json.loads(Path("window-check.json").read_text(encoding="utf-8-sig"))["captures"]
+          kind = "${{ matrix.section }}"
+          wanted = {kind: (1280, 720), kind+"-compact": (880, 520)}
+          if "${{ matrix.run }}" == "49634141767" and kind == "sound":
+              wanted.update({"sound-device": (1280, 720), "sound-device-compact": (880, 520)})
+          for name, expected in wanted.items():
+              path = Path(f"{name}.png")
+              meta, = [f for f in frames if f["file"] == path.name]
+              data = path.read_bytes()
+              sha = hashlib.sha256(data).hexdigest()
+              if not (data.startswith(b"\x89PNG\r\n\x1a\n") and len(data) <= 512000
+                      and meta["sha256"].lower() == sha and meta["state"] == ("Finished" if kind == "review" else "Ready")
+                      and (meta["width"], meta["height"]) == struct.unpack(">II", data[16:24]) == expected):
+                  raise ValueError("unverified frame")
+              print("FRAME", name, meta["dpi"], len(data), sha)
+              # Preserve the exact PNG bytes for review through the text-only job log.
+              for pos in range(0, len(data), 3000):
+                  print("PNG", name, pos, base64.b64encode(data[pos:pos+3000]).decode())
+          PY
