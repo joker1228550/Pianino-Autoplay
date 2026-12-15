@@ -1,0 +1,85 @@
+name: Pianino MusicNet 2382 16 common-input PCEN controls
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-grouper-pcen.yml'
+      - '.github/scripts/grouper_pcen.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  trace:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            .github/scripts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49656053490
+          name: inputs-${{ matrix.os }}-1
+          path: ${{ runner.temp }}/input
+      - name: Reuse exact original MusicNet source WAV and annotation proof
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49506896850
+          name: dettato-musicnet-mirror-49506896850-1
+          path: ${{ runner.temp }}/prior-musicnet
+      - name: Reproduce pinned audio and verify the original window
+        run: |
+          mkdir -p "$RUNNER_TEMP/tick" "$RUNNER_TEMP/observed"
+          cp -R rust "$RUNNER_TEMP/observed/"
+          python -m venv "$RUNNER_TEMP/tick-venv"
+          py="$RUNNER_TEMP/tick-venv/bin/python"
+          if [[ -f "$RUNNER_TEMP/tick-venv/Scripts/python.exe" ]]; then py="$RUNNER_TEMP/tick-venv/Scripts/python.exe"; fi
+          "$py" -m pip install --disable-pip-version-check 'numpy==1.26.4' 'soundfile==0.13.1'
+          "$py" -B rust/baseline/tools/dettato_musicnet_mirror.py stage \
+            --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval"
+          "$py" -B rust/baseline/tools/dettato_cross_os_proof.py \
+            --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval" \
+            --prior "$RUNNER_TEMP/prior-musicnet" --output "$RUNNER_TEMP/tick/source-proof.json"
+          "$py" -B .github/scripts/grouper_pcen.py measure "$RUNNER_TEMP/observed/rust" "$RUNNER_TEMP/musicnet-eval" "$RUNNER_TEMP/input/inputs.json" "$RUNNER_TEMP/tick/pcm.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pcen-${{ matrix.os }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tick/pcm.json
+          if-no-files-found: error
+          retention-days: 7
+  compare:
+    needs: trace
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            .github/scripts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: pcen-*
+          path: data
+      - run: python -B .github/scripts/grouper_pcen.py compare data/pcen-ubuntu-24.04-*/pcm.json data/pcen-windows-2022-*/pcm.json
