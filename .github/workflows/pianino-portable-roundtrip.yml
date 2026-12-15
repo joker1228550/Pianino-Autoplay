@@ -11,6 +11,7 @@ on:
       - '.github/scripts/portable_practice.py'
       - '.github/scripts/portable_restart.py'
       - '.github/scripts/portable_trial.py'
+      - '.github/scripts/portable_delivery.py'
       - '.github/scripts/portable_signatures.ps1'
       - 'Release3187Upgrade/Rust/**'
       - '.github/scripts/portable_volume.ps1'
@@ -53,16 +54,16 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
-          run-id: 49657457596
-          name: windows-piano-proof-49657457596-1
+          run-id: 49662281284
+          name: windows-piano-proof-49662281284-1
           path: ${{ runner.temp }}/slots/candidate
       - name: Verify both detached internal test signatures and reject tampering
         shell: pwsh
-        run: ./.github/scripts/portable_signatures.ps1 "$env:RUNNER_TEMP/slots" 1f64001a41fb775c9bddbee19bc92623e16e39fa 26774277a67abb7a69317cf66caad939f7a50d1d
+        run: ./.github/scripts/portable_signatures.ps1 "$env:RUNNER_TEMP/slots" 1f64001a41fb775c9bddbee19bc92623e16e39fa ee7952d682096159c06decadf912d647354ac32d
       - name: Verify both exact package digests and refusal cases
         shell: pwsh
         run: |
-          python -B Release3187/portable_check.py "$env:RUNNER_TEMP/slots" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa 2dac8ef709f05b61c349be4f68edd669e95005ace5b483dc42d406681289fe36 26774277a67abb7a69317cf66caad939f7a50d1d
+          python -B Release3187/portable_check.py "$env:RUNNER_TEMP/slots" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa 3286a60def53975b3bdbdd7dd289e3aaa515f53db32f03abfac0acb7f4554b2b ee7952d682096159c06decadf912d647354ac32d
       - name: Restore three damaged indexes with the packaged worker and refuse stale plans
         shell: pwsh
         run: python -B Release3187/portable_recovery.py "$env:RUNNER_TEMP/slots"
@@ -76,7 +77,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Trial tests failed' }
           rustc --edition=2024 -Dwarnings $src -o "$env:RUNNER_TEMP/trial.exe"
           if ($LASTEXITCODE -ne 0) { throw 'Cannot build trial probe' }
-          python -B .github/scripts/portable_trial.py "$env:RUNNER_TEMP/slots" "$env:RUNNER_TEMP/trial.exe" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa 2dac8ef709f05b61c349be4f68edd669e95005ace5b483dc42d406681289fe36 26774277a67abb7a69317cf66caad939f7a50d1d
+          python -B .github/scripts/portable_trial.py "$env:RUNNER_TEMP/slots" "$env:RUNNER_TEMP/trial.exe" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa 3286a60def53975b3bdbdd7dd289e3aaa515f53db32f03abfac0acb7f4554b2b ee7952d682096159c06decadf912d647354ac32d
           if ($LASTEXITCODE -ne 0) { throw 'Early-exit and fallback check failed' }
           rustfmt --edition 2024 --check $src
       - name: Verify insufficient disk space and cache cleanup on a temporary 128 MiB virtual volume
@@ -120,7 +121,7 @@ jobs:
           $src = Join-Path "$env:RUNNER_TEMP/slots/candidate" $file
           Copy-Item -LiteralPath $src -Destination $out.FullName
           $hash = (Get-FileHash -LiteralPath (Join-Path $out.FullName $file)).Hash.ToLowerInvariant()
-          if ($hash -ne '2dac8ef709f05b61c349be4f68edd669e95005ace5b483dc42d406681289fe36') { throw 'Package changed' }
+          if ($hash -ne '3286a60def53975b3bdbdd7dd289e3aaa515f53db32f03abfac0acb7f4554b2b') { throw 'Package changed' }
           Set-Content -LiteralPath (Join-Path $out.FullName "$file.sha256") -Value "$hash  $file" -Encoding ascii
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -128,3 +129,22 @@ jobs:
           path: ${{ runner.temp }}/checked/
           retention-days: 14
           if-no-files-found: error
+
+  delivery:
+    needs: portable-roundtrip
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/scripts/portable_delivery.py
+            /Release3187/portable_check.py
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: Pianino-3.18.7-internal-portable-${{ github.run_id }}
+          path: downloaded
+      - name: Inspect the downloaded ZIP and detached checksum without running either binary
+        run: python -B .github/scripts/portable_delivery.py downloaded 3286a60def53975b3bdbdd7dd289e3aaa515f53db32f03abfac0acb7f4554b2b ee7952d682096159c06decadf912d647354ac32d --test
