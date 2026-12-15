@@ -1,0 +1,27 @@
+name: Pianino 3.18.7 fixed record compatibility
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-fixed-records.yml'
+      - '.github/scripts/fixed_records.py'
+      - '.github/scripts/FixedRecords.cs'
+      - 'rust/crates/assist/src/fixed.rs'
+      - 'Release3187/Overlay/files/**/Core/Performance*3187.cs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  records:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            Release3187/Overlay
+            rust
+      - name: Capture the exact BinaryWriter payload and compare to the untouched identity
+        run: python -B .github/scripts/fixed_records.py
