@@ -42,7 +42,7 @@ namespace Tower_Unite_Instrument_Autoplayer.Core {
             foreach (var e in input)
                 Console.Write(store.Append(e) ? "1" : "0");
             var final = new PerformanceHistoryStore3187(args[0]).Load();
-            if (final.Recovered || final.Recent.Length != 500)
+            if (final.Recovered || final.Recent.Length != int.Parse(args[2]))
                 throw new InvalidDataException();
         }
     }
@@ -76,7 +76,7 @@ def test(root, work):
     ]
     feed = work / "events.json"
     feed.write_text(json.dumps(events, ensure_ascii=False), encoding="utf-8")
-    decisions = subprocess.check_output([exe, origin, feed], timeout=60).decode("ascii")
+    decisions = subprocess.check_output([exe, origin, feed, "500"], timeout=60).decode("ascii")
     check(decisions == "11110010", "wrong tie or duplicate behavior: "+decisions)
     files = [origin / MAIN, origin / BACKUP]
     main, backup = [p.read_bytes() for p in files]
@@ -95,7 +95,26 @@ def test(root, work):
         check([p.read_bytes() for p in files] == [source,backup], "original was changed")
         check([(dest / p.name).read_bytes() for p in files] == expected, "migrated bytes differ")
         feed.write_text("[]", encoding="ascii")
-        subprocess.run([exe, dest, feed], check=True, timeout=30)
+        subprocess.run([exe, dest, feed, "500"], check=True, timeout=30)
+    from portable_ranked import verify
+    packed = root / "candidate/Pianino_Studio_3.18.7_Rust_Portable.zip"
+    ranked = work / "Исполнение"
+    verify(packed, ranked)
+    results = ranked / "series/Records"
+    primary = (results / MAIN).read_bytes()
+    prior = (results / BACKUP).read_bytes()
+    native = decode(primary)
+    # First read the exact two Rust snapshots with the retained .NET binary.
+    subprocess.run([exe, results, feed, "5"], check=True, timeout=30)
+    check((results / MAIN).read_bytes() == primary and (results / BACKUP).read_bytes() == prior,
+          "reading the native history mutated its bytes")
+    # Replay the actual takes oldest-first. A tie is retained only in Recent.
+    feed.write_text(json.dumps(native["Recent"][::-1], ensure_ascii=False), encoding="utf-8")
+    replay = work / "Повтор"
+    answers = subprocess.check_output([exe, replay, feed, "5"], timeout=30).decode("ascii")
+    check(answers == "11110" and decode((replay/MAIN).read_bytes()) == native
+          and decode((replay/BACKUP).read_bytes()) == decode(prior), "native and .NET differ")
+    print("PORTABLE_RANKED_NET_PASS", answers, "two matching generations")
     print("PORTABLE_RECORDS_PASS .NET decisions", decisions,
           "500 recent, two ordered records, old and new winners, backup and re-read")
 

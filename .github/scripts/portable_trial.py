@@ -4,6 +4,7 @@ A separate private pipe captures the real application acknowledgement on
 a valid index. The detached signatures are ephemeral CI controls only.
 """
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 import os
 from pathlib import Path
 import secrets
@@ -18,16 +19,17 @@ from portable_check import PACKAGE, digest, verify
 
 
 class TrialWindow(Studio):
-    def __init__(self, exe, profile, challenge=None):
+    def __init__(self, launch, profile, challenge=None):
         self.hwnd = None
         env = dict(os.environ, LOCALAPPDATA=str(profile), APPDATA=str(profile),
                    PIANINO_LIBRARY_DIR=str(profile / "PianinoStudio/NeonPreview/Music"))
         env.pop("PIANINO_TRIAL", None)
         if challenge:
             env["PIANINO_TRIAL"] = challenge
-        self.process = subprocess.Popen([exe, "--ci"], cwd=exe.parent, env=env,
-                                        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                        stderr=subprocess.DEVNULL)
+        with launch as exe:
+            self.process = subprocess.Popen([exe, "--ci"], cwd=exe.parent, env=env,
+                                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                            stderr=subprocess.DEVNULL)
 
     def library(self):
         rect = W.RECT()
@@ -61,18 +63,36 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source):
         check(envelope(seq, path, 3-seq) is None, "accepted swapped signature")
         check(envelope(3-seq, path, 3-seq) is None, "accepted other package")
 
+    @contextmanager
     def program(slot):
         name, sha, source = {"A": ("previous", a_sha, a_source),
                              "B": ("candidate", b_sha, b_source)}[slot]
         seq = 1 if slot == "A" else 2
         package = root / name / PACKAGE
-        check(envelope(seq, package, seq) == f"VERIFIED {seq} {source} {sha}",
-              "unverified launch")
-        raw = package.read_bytes()
-        files = verify(raw, sha, source)
         folder = root / ("Студия " + slot)
-        check(all((folder / k).read_bytes() == v for k, v in files.items()), "changed slot")
-        return folder / "Pianino_Studio.exe"
+        args = [signed / "signed.exe", "--hold", folder, anchor, signed / "public.bin",
+                signed / f"payload-{seq}", signed / f"signature-{seq}", package, str(seq-1)]
+        with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as guard:
+            try:
+                receipt = guard.stdout.readline(200).decode("ascii").strip()
+                check(receipt == f"VERIFIED {seq} {source} {sha}", "unverified launch")
+                files = verify(package.read_bytes(), sha, source)
+                check(all((folder / k).read_bytes() == v for k,v in files.items()), "changed slot")
+                # No destructive write even if a handle unexpectedly succeeds.
+                for target in [package, *(folder / k for k in files)]:
+                    try:
+                        with target.open("r+b"):
+                            raise AssertionError("write lease obtained: "+target.name)
+                    except PermissionError as exc:
+                        check(exc.winerror in (None, 32), "not a sharing violation")
+                check(guard.poll() is None, "lease ended during preflight")
+                yield folder / "Pianino_Studio.exe"
+            finally:
+                if guard.poll() is None:
+                    guard.stdin.write(bytes([1]))
+                    guard.stdin.close()
+                check(guard.wait(timeout=10) == 0, "lease did not finish")
+        print("PINNED_LAUNCH_PASS", slot, "7 denied write opens")
 
     def route(*args, reject=False, package=b_sha, folder=journal, frame=""):
         done = subprocess.run([probe, folder, package, *map(str, args)],

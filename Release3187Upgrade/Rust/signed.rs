@@ -202,8 +202,66 @@ fn inspect(args: &[String]) -> Option<String> {
     Some(format!("VERIFIED {number} {build} {expected}"))
 }
 
+// Keep the package and the six staged payloads read-only during the caller's
+// byte comparison and child creation. The parent owns the pipe lifetime.
+fn hold(args: &[String], folder: &str) -> Option<()> {
+    use std::io::Write;
+    use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
+    use std::path::Path;
+
+    fn pin(path: &Path, directory: bool) -> Option<File> {
+        let file = File::options()
+            .read(true)
+            .share_mode(1)
+            .custom_flags(0x0020_0000 | 0x0200_0000)
+            .open(path)
+            .ok()?;
+        let meta = file.metadata().ok()?;
+        if meta.file_attributes() & 0x400 != 0 || meta.is_dir() != directory {
+            return None;
+        }
+        Some(file)
+    }
+
+    let root = Path::new(folder);
+    let zip = Path::new(args.get(4)?);
+    let mut locks = vec![
+        pin(root.parent()?, true)?,
+        pin(root, true)?,
+        pin(zip.parent()?, true)?,
+        pin(zip, false)?,
+    ];
+    for name in [
+        "Pianino_Studio.exe",
+        "pianino-profile.exe",
+        "bank.bin",
+        "README_RU.txt",
+        "build.json",
+        "SHA256SUMS.txt",
+    ] {
+        locks.push(pin(&root.join(name), false)?);
+    }
+    let receipt = inspect(args)?;
+    let mut output = std::io::stdout().lock();
+    writeln!(output, "{receipt}").ok()?;
+    output.flush().ok()?;
+    let mut token = [0];
+    std::io::stdin().read_exact(&mut token).ok()?;
+    drop(locks);
+    (token == [1]).then_some(())
+}
+
 fn main() {
-    match inspect(&std::env::args().skip(1).collect::<Vec<_>>()) {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    if let [mode, folder, rest @ ..] = args.as_slice()
+        && mode == "--hold"
+    {
+        if hold(rest, folder).is_none() {
+            std::process::exit(3);
+        }
+        return;
+    }
+    match inspect(&args) {
         Some(receipt) => println!("{receipt}"),
         None => std::process::exit(3),
     }

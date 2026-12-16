@@ -59,7 +59,7 @@ class Studio(Window):
         self.message(self.hwnd, 0x202, 0, point)
 
 
-def review_cycles(app):
+def sampler(app):
     # The subprocess handle stays owned by Popen through these samples.
     system = C.WinDLL("kernel32", use_last_error=True)
     handles = api("GetProcessHandleCount", W.BOOL, W.HANDLE, C.POINTER(W.DWORD), dll=system)
@@ -79,6 +79,76 @@ def review_cycles(app):
         result = [n.value, gui(h, 0), gui(h, 1), data.counters[-1]]
         check(all(result), "incomplete UI counters")
         return result
+
+    return sample
+
+
+def pressure(app, label, count, enter, leave):
+    sample = sampler(app)
+    # Force WM_PAINT while this exact page is still on screen. A synchronous
+    # keypress alone may switch pages before the first paint is dispatched.
+    draw = api("UpdateWindow", W.BOOL, W.HWND)
+
+    def measured(action):
+        start = time.perf_counter_ns()
+        action()
+        check(draw(app.hwnd), "window paint")
+        return time.perf_counter_ns() - start
+
+    for _ in range(20):
+        measured(enter)
+        measured(leave)
+    stats = [sample()]
+    latency = [[], []]
+    for i in range(count):
+        latency[0].append(measured(enter))
+        latency[1].append(measured(leave))
+        if (i + 1) % 10 == 0:
+            stats.append(sample())
+
+    def ms(values, percent):
+        return round(sorted(values)[(len(values)*percent+99)//100-1] / 1e6, 4)
+
+    report = dict(mode=label, cycles=count, counters=["handles","GDI","USER","private_bytes"],
+                  samples=stats, warmup=20, latency_ms={
+                      label: dict(p95=ms(v,95),p99=ms(v,99))
+                      for label,v in zip(("open","close"),latency)})
+    print("PORTABLE_PRESSURE", json.dumps(report, separators=(",", ":")), flush=True)
+    for k, tolerance in enumerate((8, 4, 4)):
+        values = [row[k] for row in stats]
+        check(values[-1] <= values[0]+tolerance and
+              not all(x < y for x,y in zip(values, values[1:])), label+" resource growth")
+    check(stats[-1][-1]*10 <= stats[0][-1]*11, label+" private memory above +10%")
+
+
+class Home(Studio):
+    def __init__(self, exe, root):
+        self.hwnd = None
+        self.process = subprocess.Popen([exe, "--ci", "--extended-keys"], cwd=exe.parent,
+                                        env=dict(os.environ, LOCALAPPDATA=str(root)))
+
+
+def cancel_imports(exe, root):
+    root.mkdir()
+    with Home(exe, root) as app:
+        app.wait(app.locate, "clean profile window")
+        check(app.metric(315) == 1, "home expected")
+        for _ in range(7):
+            app.tap(9)
+
+        def enter():
+            app.tap(13)
+            check(app.metric(317) == 1 and app.metric(318) == 0, "idle import panel")
+
+        def leave():
+            app.tap(27)
+            check(app.metric(317) == 0 and app.metric(315) == 1, "cancel import")
+
+        pressure(app, "cancel_import", 100, enter, leave)
+
+
+def review_cycles(app):
+    sample = sampler(app)
 
     def toggle(symbol, page):
         start = time.perf_counter_ns()
@@ -102,6 +172,8 @@ def review_cycles(app):
     for name, values in (("open", opening), ("close", closing)):
         report[name] = dict(ms=values, p95=sorted(values)[47], p99=max(values))
     print("PORTABLE_REVIEW_CYCLES", json.dumps(report, separators=(",", ":")))
+    pressure(app, "review", 1000, lambda: toggle(0x42, 1), lambda: toggle(27, 0))
+    check([app.metric(k) for k in (1, 2, 3, 7, 20)] == score, "stress changed score")
 
 
 def exercise(root):
@@ -210,6 +282,7 @@ def exercise(root):
           and int(limited[0]["ID"][3:], 16) > 500, "wrong snapshot or appended row")
     print("PORTABLE_HISTORY_LIMIT_PASS 500 synthetic seeds, 1 real append, preserved backup")
     clear_history(exe, full, previous, exported)
+    cancel_imports(exe, root / "Отмена переноса")
 
 
 def clear_history(exe, root, series, exported):
