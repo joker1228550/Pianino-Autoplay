@@ -3,8 +3,6 @@
 //! During Virtual Piano play, letter shortcuts yield to notes. No global hooks.
 use pianino_preview::RATE;
 
-pub(crate) mod score;
-
 const LOW: u8 = 48;
 const SCAN: [u8; 37] = [
     30, 31, 32, 33, 34, 36, 37, 38, 39, 40, 51, 52, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 43,

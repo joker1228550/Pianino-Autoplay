@@ -386,7 +386,7 @@ impl Training {
 
     pub fn fixed(&mut self, layout: keys::Mapping, speed: u8) -> Result<(), &'static str> {
         if layout == keys::Mapping::Virtual {
-            let mut notes = keys::score::voices(&self.song, self.sheet_clock.as_deref())?;
+            let mut notes = crate::virtual_score::voices(&self.song, self.sheet_clock.as_deref())?;
             pianino_assist::fixed::conservative(&mut notes, self.session.ceiling() as i32, speed)
                 .map_err(|_| "Не удалось распределить партию Virtual Piano")?;
             self.session.restart_virtual(speed, &notes)?;
@@ -428,7 +428,7 @@ impl Training {
     fn ranked(&self) -> Result<crate::session::attempts::ResultRow, &'static str> {
         let s = &self.session;
         let notes = if self.layout == keys::Mapping::Virtual {
-            let mut notes = keys::score::voices(&self.song, self.sheet_clock.as_deref())?;
+            let mut notes = crate::virtual_score::voices(&self.song, self.sheet_clock.as_deref())?;
             let multiplier = 100.0 / f64::from(s.speed());
             for (note, &human) in notes.iter_mut().zip(s.assigned()) {
                 note.start_ms *= multiplier;

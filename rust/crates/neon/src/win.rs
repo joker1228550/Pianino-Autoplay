@@ -364,7 +364,7 @@ fn open() -> Result<App, String> {
         .map(|name| Training::new(&song, &chart, duration, name, speed, !quiet))
         .transpose()?;
     if let Some(t) = &mut practice {
-        t.sheet_clock = keys::score::sheet_clock(&book.project);
+        t.sheet_clock = crate::virtual_score::sheet_clock(&book.project);
         if fixed {
             t.fixed(keyboard, speed)?;
         }

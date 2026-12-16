@@ -1,6 +1,6 @@
 //! Preserve source time for unedited 3.x keyboard voices. Never pair a
 //! changed projection with timings recovered by index from the archive.
-use super::Mapping;
+use crate::keys::Mapping;
 use pianino_assist::fixed::Assignment;
 use pianino_midi::{Project, Song};
 
@@ -34,8 +34,8 @@ pub(crate) fn voices(
     let layout = Mapping::Virtual.record_keys();
     let mut notes = Vec::with_capacity(song.notes.len());
     for (i, n) in song.notes.iter().enumerate() {
-        let (key, modifier, key_position) = layout[usize::from(n.pitch)]
-            .ok_or("Нет клавиши для партии Virtual Piano")?;
+        let (key, modifier, key_position) =
+            layout[usize::from(n.pitch)].ok_or("Нет клавиши для партии Virtual Piano")?;
         let (start_ms, duration_ms) = if let Some(c) = clock {
             c[i]
         } else {
