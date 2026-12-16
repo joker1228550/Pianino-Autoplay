@@ -55,7 +55,8 @@ def virtual_keys(exe, local):
         with Virtual(exe, local, speed) as app:
             app.wait(app.locate, "Virtual Piano")
             app.message(app.hwnd, 7)
-            check(app.metric(29)==1 and app.metric(8)==2, "virtual assignment")
+            check(app.metric(29)==1 and app.metric(8)==(1 if speed==100 else 2),
+                  "virtual assignment")
             app.tap(0x71)
             app.wait(lambda: app.phase()=="Finished", "virtual completion")
         _, history = read(main)
@@ -65,6 +66,8 @@ def virtual_keys(exe, local):
         for i in range(4):
             pitch, key, pos, owner = (60,"T",14,0) if i%2 else (48,"8",7,1)
             start = 500 if i < 2 else 1500
+            if speed == 100 and i == 3:
+                owner = 1  # Both attacks fall in one conservative 1012 ms window.
             data += struct.pack("<qiiiiddi?",i+1,pitch,ord(key),0,pos,start*scale,100*scale,owner,True)
         expected = hashlib.sha256(data).hexdigest()
         record = history["Recent"][0]

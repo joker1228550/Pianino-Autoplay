@@ -4,6 +4,9 @@ use crate::{Error, Score};
 use pianino_midi::project_file::sha256;
 use std::collections::HashSet;
 
+mod virtual_piano;
+pub use virtual_piano::conservative;
+
 const DOMAIN: &[u8] = b"PianinoStudio.NeonAssist.FixedLocal.v1";
 const _: () = assert!(DOMAIN.len() < 128);
 

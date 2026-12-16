@@ -16,6 +16,7 @@ use pianino_preview::{
 pub struct Training {
     pub session: Session,
     pub layout: keys::Mapping,
+    pub sheet_clock: Option<Vec<(f64, f64)>>,
     pub held: Held,
     pub focused: bool,
     pub hints: bool,
@@ -56,6 +57,7 @@ impl Training {
         Ok(Self {
             session,
             layout: keys::Mapping::Studio,
+            sheet_clock: None,
             held: Held::default(),
             focused: false,
             hints,
@@ -382,46 +384,61 @@ impl Training {
         }
     }
 
-    fn ranked(&self) -> Result<crate::session::attempts::ResultRow, &'static str> {
+    pub fn fixed(&mut self, layout: keys::Mapping, speed: u8) -> Result<(), &'static str> {
+        if layout == keys::Mapping::Virtual {
+            let mut notes = keys::score::voices(&self.song, self.sheet_clock.as_deref())?;
+            pianino_assist::fixed::conservative(&mut notes, self.session.ceiling() as i32, speed)
+                .map_err(|_| "Не удалось распределить партию Virtual Piano")?;
+            self.session.restart_virtual(speed, &notes)?;
+        } else {
+            self.session.restart_fixed(speed)?;
+        }
+        self.layout = layout;
+        Ok(())
+    }
+
+    fn studio_voices(&self) -> Result<Vec<pianino_assist::fixed::Assignment>, &'static str> {
         let s = &self.session;
         let layout = self.layout.record_keys();
-        let multiplier = 100.0 / f64::from(s.speed());
         let mut notes = Vec::with_capacity(self.original.len());
         for (i, &(start, end)) in self.original.iter().enumerate() {
-            let note = &self.song.notes[i];
-            let pitch = note.pitch;
+            let pitch = self.song.notes[i].pitch;
             let key = layout[usize::from(pitch)];
             let human = s.assigned()[i];
-            if key.is_none() && (human || self.layout == keys::Mapping::Virtual) {
+            if key.is_none() && human {
                 return Err("Нет клавиши для партии");
             }
             let (key, modifier, key_position) = key.unwrap_or((0, 0, -1));
-            let (start_ms, duration_ms) = if self.layout == keys::Mapping::Virtual {
-                // Use the prepared note's time before audio-frame quantization.
-                let duration = note
-                    .end_us
-                    .checked_sub(note.start_us)
-                    .ok_or("Ошибка ноты")?;
-                (
-                    note.start_us as f64 / 1000.0 * multiplier,
-                    duration as f64 / 1000.0 * multiplier,
-                )
-            } else {
-                let at = s.chart_ms(start);
-                (at, s.chart_ms(end) - at)
-            };
+            let start_ms = s.chart_ms(start);
             notes.push(pianino_assist::fixed::Assignment {
-                id: i as i64 + i64::from(self.layout == keys::Mapping::Virtual),
+                id: i as i64,
                 pitch: i32::from(pitch),
                 key,
                 modifier,
                 key_position,
                 start_ms,
-                duration_ms,
+                duration_ms: s.chart_ms(end) - start_ms,
                 owner: i32::from(!human),
                 auto_supported: true,
             });
         }
+        Ok(notes)
+    }
+
+    fn ranked(&self) -> Result<crate::session::attempts::ResultRow, &'static str> {
+        let s = &self.session;
+        let notes = if self.layout == keys::Mapping::Virtual {
+            let mut notes = keys::score::voices(&self.song, self.sheet_clock.as_deref())?;
+            let multiplier = 100.0 / f64::from(s.speed());
+            for (note, &human) in notes.iter_mut().zip(s.assigned()) {
+                note.start_ms *= multiplier;
+                note.duration_ms *= multiplier;
+                note.owner = i32::from(!human);
+            }
+            notes
+        } else {
+            self.studio_voices()?
+        };
         Ok(crate::session::attempts::ResultRow {
             notes,
             level: s.ceiling() as i32,

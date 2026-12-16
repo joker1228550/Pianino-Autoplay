@@ -192,6 +192,18 @@ impl TempoMap {
         u64::try_from(self.numerator(tick) / u128::from(self.ppq)).ok()
     }
 
+    /// Original MIDI import rounds absolute endpoints to microseconds before
+    /// subtracting their millisecond values. Keep the transport clock separate.
+    pub fn legacy_millis(&self, tick: u64) -> Option<f64> {
+        let ppq = u128::from(self.ppq);
+        let value = self.numerator(tick);
+        let us = value / ppq;
+        let twice = (value % ppq) * 2;
+        let round_up = twice > ppq || (twice == ppq && us % 2 == 1);
+        let endpoint = u64::try_from(us + u128::from(round_up)).ok()?;
+        Some(endpoint as f64 / 1000.0)
+    }
+
     /// Convert directly to an absolute frame, without truncating to whole
     /// microseconds first. Returns None for a zero rate or a result past u64.
     pub fn tick_to_frame(&self, tick: u64, sample_rate: u32) -> Option<u64> {

@@ -364,9 +364,9 @@ fn open() -> Result<App, String> {
         .map(|name| Training::new(&song, &chart, duration, name, speed, !quiet))
         .transpose()?;
     if let Some(t) = &mut practice {
+        t.sheet_clock = keys::score::sheet_clock(&book.project);
         if fixed {
-            t.session.restart_fixed(speed)?;
-            t.layout = keyboard;
+            t.fixed(keyboard, speed)?;
         }
         t.attach_history(&title, ci, book.project.bytes());
     }
@@ -721,12 +721,9 @@ fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
     };
     let result = match setup {
         Setup::SwitchMode if t.session.fixed_song() => t.session.restart(t.session.speed()),
-        Setup::SwitchMode => t.session.restart_fixed(t.session.speed()),
-        Setup::Play if t.session.fixed_song() => {
-            t.layout = app.keyboard;
-            t.session.restart_fixed(t.session.speed())
-        }
-        Setup::Speed(speed) if t.session.fixed_song() => t.session.restart_fixed(speed),
+        Setup::SwitchMode => t.fixed(app.keyboard, t.session.speed()),
+        Setup::Play if t.session.fixed_song() => t.fixed(app.keyboard, t.session.speed()),
+        Setup::Speed(speed) if t.session.fixed_song() => t.fixed(app.keyboard, speed),
         Setup::Play => t.session.restart(t.session.speed()),
         Setup::Speed(speed) => t.session.restart(speed),
         Setup::Accept => t.session.accept_offer(),

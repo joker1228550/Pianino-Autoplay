@@ -114,6 +114,7 @@ struct Take {
     ceiling: Level,
     speed: u8,
     assigned: Vec<bool>,
+    virtual_keys: bool,
     total: usize,
     changed_from: usize,
     frame: u64,
@@ -144,6 +145,7 @@ impl Take {
         Ok(Self {
             total,
             assigned,
+            virtual_keys: false,
             journal: Journal::new(total),
             timing: None,
             changed_from: source.mapping.len(),
@@ -352,6 +354,61 @@ impl Session {
         Ok(())
     }
 
+    /// Install a whole-song Virtual Piano chart. Validate its projection
+    /// before replacing the take, including folded original unisons.
+    pub fn restart_virtual(
+        &mut self,
+        speed: u8,
+        notes: &[pianino_assist::fixed::Assignment],
+    ) -> Result<(), &'static str> {
+        let source = &self.source;
+        if source.fixed.is_some()
+            || !matches!(speed, 50 | 70 | 85 | 100)
+            || notes.len() != source.mapping.len()
+        {
+            return Err(INVALID);
+        }
+        let mut owners = vec![None; source.attacks.len()];
+        let mut assigned = Vec::with_capacity(notes.len());
+        for (i, (n, &slot)) in notes.iter().zip(&source.mapping).enumerate() {
+            if n.id != i as i64 + 1
+                || n.pitch != i32::from(source.attacks[slot].pitch)
+                || !(36..=96).contains(&n.pitch)
+                || !matches!(n.owner, 0 | 1)
+            {
+                return Err(INVALID);
+            }
+            let human = n.owner == 0;
+            if owners[slot].replace(human).is_some_and(|old| old != human) {
+                return Err(INVALID);
+            }
+            assigned.push(human);
+        }
+        let targets: Vec<_> = source
+            .attacks
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| owners[*i] == Some(true))
+            .map(|(i, n)| Attack {
+                id: n.id,
+                pitch: n.pitch,
+                time_ms: millis(scaled_frame(source.frames[i], speed)),
+            })
+            .collect();
+        if targets.is_empty() || targets.len() == source.attacks.len() {
+            return Err("Для рекорда нужны партии игрока и сопровождения");
+        }
+        let mut take = Take::new(source, self.ceiling(), speed)?;
+        take.plan = None;
+        take.virtual_keys = true;
+        take.total = targets.len();
+        take.assigned = assigned;
+        take.journal = Journal::new(take.total);
+        take.section.rhythm = Rhythm::new(targets, 0.0).map_err(|_| INVALID)?;
+        self.take = take;
+        Ok(())
+    }
+
     /// Map an original note boundary to the same clock as Rhythm.
     pub fn chart_ms(&self, frame: u64) -> f64 {
         millis(scaled_frame(frame, self.speed()))
@@ -460,7 +517,12 @@ impl Session {
         if frame != t.frame || pitch > 127 {
             return Err(INVALID);
         }
-        if !(self.source.profile.lowest..=self.source.profile.highest).contains(&pitch)
+        let pitches = if t.virtual_keys {
+            36..=96
+        } else {
+            self.source.profile.lowest..=self.source.profile.highest
+        };
+        if !pitches.contains(&pitch)
             || self
                 .source
                 .fixed
