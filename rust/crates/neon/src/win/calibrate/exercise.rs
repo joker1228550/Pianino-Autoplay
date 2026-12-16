@@ -1,7 +1,7 @@
 //! Independent of the P04 audio and screen estimates. No automatic save.
 use super::*;
-use crate::skill_test::{ResultCard, Run};
 use crate::keys::Mapping;
+use crate::skill_test::{ResultCard, Run};
 
 #[derive(Default)]
 pub enum Page {
@@ -18,98 +18,120 @@ pub fn available(app: &App) -> bool {
 
 pub fn metric(app: &App, index: usize) -> isize {
     let p = &app.calibration;
-    if index==404 {
-        return app.practice.as_ref().and_then(|t|t.skill.as_ref()).map_or(-1,|s|(s.offset_ms()*1000.).round() as isize);
+    if index == 404 {
+        return app
+            .practice
+            .as_ref()
+            .and_then(|t| t.skill.as_ref())
+            .map_or(-1, |s| (s.offset_ms() * 1000.).round() as isize);
     }
-    if p.step != Step::Skill {return 0;}
-    match (&p.exercise,index) {
-        (Page::Ready,400)=>1,
-        (Page::Playing(..),400)=>2,
-        (Page::Review(_),400)=>3,
-        (Page::Rejected(_),400)=>4,
-        (Page::Playing(_,start),401)=>start.elapsed().as_millis() as isize,
-        (Page::Playing(run,_),402)=>run.correct() as isize,
-        (Page::Review(c),402)=>c.correct as isize,
-        (Page::Review(c),403)=>c.width as isize,
-        _=>0
+    if p.step != Step::Skill {
+        return 0;
+    }
+    match (&p.exercise, index) {
+        (Page::Ready, 400) => 1,
+        (Page::Playing(..), 400) => 2,
+        (Page::Review(_), 400) => 3,
+        (Page::Rejected(_), 400) => 4,
+        (Page::Playing(_, start), 401) => start.elapsed().as_millis() as isize,
+        (Page::Playing(run, _), 402) => run.correct() as isize,
+        (Page::Review(c), 402) => c.correct as isize,
+        (Page::Review(c), 403) => c.width as isize,
+        _ => 0,
     }
 }
 
-pub fn open(hwnd:Handle, app:&mut App) {
-    if !available(app) {return;}
+pub fn open(hwnd: Handle, app: &mut App) {
+    if !available(app) {
+        return;
+    }
     // Retire a pending click or visual cue before starting the key test.
     close(hwnd, app);
     app.calibration.step = Step::Skill;
-    app.shifts=0;
-    sync_layer(hwnd,app);
+    app.shifts = 0;
+    sync_layer(hwnd, app);
     invalidate(hwnd);
 }
 
-pub fn edge(app:&mut App, scan:isize, shift:bool, down:bool) -> bool {
-    let Page::Playing(run, start) = &mut app.calibration.exercise else {return false};
-    if !app.focused || app.keyboard!=Mapping::Virtual {return false;}
-    let Some(base)=Mapping::Virtual.pitch(scan,false).and_then(|p| Mapping::Virtual.label(p)) else {return false};
-    let key=base.as_bytes()[0].to_ascii_uppercase();
-    let pitch=Mapping::Virtual.pitch(scan,shift).unwrap_or(0);
-    if !down || scan & (1<<30)==0 {
-        run.observe(key,pitch,down,start.elapsed().as_secs_f64()*1000.);
+pub fn edge(app: &mut App, scan: isize, shift: bool, down: bool) -> bool {
+    let Page::Playing(run, start) = &mut app.calibration.exercise else {
+        return false;
+    };
+    if !app.focused || app.keyboard != Mapping::Virtual {
+        return false;
+    }
+    let Some(base) = Mapping::Virtual
+        .pitch(scan, false)
+        .and_then(|p| Mapping::Virtual.label(p))
+    else {
+        return false;
+    };
+    let key = base.as_bytes()[0].to_ascii_uppercase();
+    let pitch = Mapping::Virtual.pitch(scan, shift).unwrap_or(0);
+    if !down || scan & (1 << 30) == 0 {
+        run.observe(key, pitch, down, start.elapsed().as_secs_f64() * 1000.);
     }
     true
 }
 
-pub(super) fn update(hwnd:Handle, app:&mut App) {
-    let p=&mut app.calibration;
-    if let Page::Playing(run,start)=&p.exercise {
-        if start.elapsed().as_secs_f64()*1000. >= run.end
-            && let Page::Playing(run,_)=std::mem::take(&mut p.exercise) {
-            p.exercise=match run.finish() {
-                Ok(card)=>Page::Review(card),
-                Err(msg)=>Page::Rejected(msg),
+pub(super) fn update(hwnd: Handle, app: &mut App) {
+    let p = &mut app.calibration;
+    if let Page::Playing(run, start) = &p.exercise {
+        if start.elapsed().as_secs_f64() * 1000. >= run.end
+            && let Page::Playing(run, _) = std::mem::take(&mut p.exercise)
+        {
+            p.exercise = match run.finish() {
+                Ok(card) => Page::Review(card),
+                Err(msg) => Page::Rejected(msg),
             };
-            schedule(hwnd,p);
+            schedule(hwnd, p);
         }
         invalidate(hwnd);
     }
 }
 
-fn save(app:&mut App) -> Result<(),&'static str> {
-    if !available(app) || !app.focused {return Err("Вернитесь к раскладке Virtual Piano.");}
-    let Page::Review(card)=&app.calibration.exercise else {return Err("Нет результата.")};
-    let dir=if app.ci {
+fn save(app: &mut App) -> Result<(), &'static str> {
+    if !available(app) || !app.focused {
+        return Err("Вернитесь к раскладке Virtual Piano.");
+    }
+    let Page::Review(card) = &app.calibration.exercise else {
+        return Err("Нет результата.");
+    };
+    let dir = if app.ci {
         std::env::var_os("PIANINO_PRACTICE_DIR").map(std::path::PathBuf::from)
     } else {
-        sc::location().map(|p|p.with_file_name("Practice"))
-    }.ok_or("Папка Practice недоступна.")?;
-    let now=crate::session::attempts::clock();
-    let utc=crate::session::attempts::skill_date(now)?;
-    let t=app.practice.as_mut().ok_or("Нет партии.")?;
-    let skill=card.save(&dir,now,&utc)?;
-    t.skill=Some(skill);
-    t.notice=Some("Профиль сохранён в Practice/Skills. Применится при старте фиксированной партии.");
+        sc::location().map(|p| p.with_file_name("Practice"))
+    }
+    .ok_or("Папка Practice недоступна.")?;
+    let now = crate::session::attempts::clock();
+    let utc = crate::session::attempts::skill_date(now)?;
+    let t = app.practice.as_mut().ok_or("Нет партии.")?;
+    let skill = card.save(&dir, now, &utc)?;
+    t.skill = Some(skill);
+    t.notice =
+        Some("Профиль сохранён в Practice/Skills. Применится при старте фиксированной партии.");
     Ok(())
 }
 
-pub(super) fn command(hwnd:Handle,app:&mut App,key:usize) {
-    match (&app.calibration.exercise,key) {
-        (Page::Ready,13) if app.focused => {
-            app.shifts=0;
-            app.calibration.exercise=Page::Playing(Box::new(Run::new()),Instant::now());
+pub(super) fn command(hwnd: Handle, app: &mut App, key: usize) {
+    match (&app.calibration.exercise, key) {
+        (Page::Ready, 13) if app.focused => {
+            app.shifts = 0;
+            app.calibration.exercise = Page::Playing(Box::new(Run::new()), Instant::now());
         }
-        (Page::Rejected(_)|Page::Review(_),0x52)=>{
-            app.calibration.exercise=Page::Ready;
+        (Page::Rejected(_) | Page::Review(_), 0x52) => {
+            app.calibration.exercise = Page::Ready;
             app.calibration.message.clear();
         }
-        (Page::Review(_),13)=>{
-            match save(app) {
-                Ok(())=>{
-                    close(hwnd,app);
-                    return;
-                }
-                Err(e)=>app.calibration.message=e.to_string(),
+        (Page::Review(_), 13) => match save(app) {
+            Ok(()) => {
+                close(hwnd, app);
+                return;
             }
-        }
-        _=>return
+            Err(e) => app.calibration.message = e.to_string(),
+        },
+        _ => return,
     }
-    schedule(hwnd,&mut app.calibration);
+    schedule(hwnd, &mut app.calibration);
     invalidate(hwnd);
 }

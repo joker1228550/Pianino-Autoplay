@@ -1,10 +1,10 @@
 //! Reuse the studio header and input route. Only one source can be active:
 //! on the sound pass the central waveform stays still, even at click onset.
 mod skills;
-use crate::win::calibrate::exercise::{self,Page};
 use super::*;
 use crate::calibration::{MIN_TRIALS, Method};
 use crate::win::calibrate::Step;
+use crate::win::calibrate::exercise::{self, Page};
 
 const TOP: i32 = 150;
 impl Layout {
@@ -18,16 +18,23 @@ impl Layout {
         let (w, h) = (self.w, self.h);
         let step = app.calibration.step;
         if (h - 78..h - 34).contains(&y) {
-            if step==Step::Skill {
-                let page=&app.calibration.exercise;
+            if step == Step::Skill {
+                let page = &app.calibration.exercise;
                 return match x {
-                    36..=193=>Some(27),
-                    208..=377 if matches!(page,Page::Rejected(_)|Page::Review(_))=>Some(0x52),
-                    _ if (w-258..w-36).contains(&x) && matches!(page,Page::Ready|Page::Review(_))=>Some(13),
-                    _=>None
+                    36..=193 => Some(27),
+                    208..=377 if matches!(page, Page::Rejected(_) | Page::Review(_)) => Some(0x52),
+                    _ if (w - 258..w - 36).contains(&x)
+                        && matches!(page, Page::Ready | Page::Review(_)) =>
+                    {
+                        Some(13)
+                    }
+                    _ => None,
                 };
             }
-            if matches!(step,Step::Screen|Step::Error) && exercise::available(app) && (w-258..w-36).contains(&x) {
+            if matches!(step, Step::Screen | Step::Error)
+                && exercise::available(app)
+                && (w - 258..w - 36).contains(&x)
+            {
                 return Some(9);
             }
             return match x {
@@ -57,7 +64,7 @@ impl Canvas<'_> {
     pub(super) fn calibrate(&mut self, app: &App) {
         let p = &app.calibration;
         let (w, h) = (self.layout.w, self.layout.h);
-        if p.step==Step::Skill {
+        if p.step == Step::Skill {
             self.skills(app);
             return;
         }
@@ -307,9 +314,16 @@ impl Canvas<'_> {
                 BG,
                 1,
             );
-        } else if matches!(p.step,Step::Screen|Step::Error) && exercise::available(app) {
-            self.cta(w-258,h-78,222,44,false);
-            self.label((w-258,h-56,222),"Тест навыков   Tab",15,700,WHITE,1);
+        } else if matches!(p.step, Step::Screen | Step::Error) && exercise::available(app) {
+            self.cta(w - 258, h - 78, 222, 44, false);
+            self.label(
+                (w - 258, h - 56, 222),
+                "Тест навыков   Tab",
+                15,
+                700,
+                WHITE,
+                1,
+            );
         } else {
             self.label(
                 (w - 416, h - 56, 380),

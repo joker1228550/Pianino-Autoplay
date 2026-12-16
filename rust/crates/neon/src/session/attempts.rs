@@ -37,7 +37,7 @@ struct Row {
 }
 
 #[cfg(windows)]
-pub(crate) fn skill_date(now:u128) -> Result<String,&'static str> {
+pub(crate) fn skill_date(now: u128) -> Result<String, &'static str> {
     records::timestamp(now)
 }
 

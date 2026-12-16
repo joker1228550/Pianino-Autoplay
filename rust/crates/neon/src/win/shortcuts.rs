@@ -351,7 +351,7 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
     let shift = app.shifts != 0 || down(16);
     let ctrl = down(17);
     let view = scope(app);
-    if view==sc::CAL && !ctrl && calibrate::exercise::edge(app,lp,shift,true) {
+    if view == sc::CAL && !ctrl && calibrate::exercise::edge(app, lp, shift, true) {
         return Some(0);
     }
     let live =
@@ -391,7 +391,8 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
         && app.keyboard == keys::Mapping::Virtual
         && matches!(resolved, Some(sc::START | sc::PAUSE | sc::STOP))
         && !ctrl;
-    if shift && !chord && !matches!(wp, 9 | 0xbb) && !(view==sc::CAL && wp==27) {
+    let navigation = matches!(wp, 9 | 0xbb) || (view == sc::CAL && wp == 27);
+    if shift && !chord && !navigation {
         return Some(0);
     }
     let command = if let Some(c) = resolved {
