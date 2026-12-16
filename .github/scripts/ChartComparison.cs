@@ -23,9 +23,31 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             };
         }
 
+        static PerformanceProfile3187 Measured(string name, double rate, int travel,
+            double gap, double offset, params string[] chords)
+        {
+            var record = new PerformanceSkillRecord3187 {
+                Layout = PerformanceTimeline3187.LayoutIdentity, Schema = 1,
+                TestedUtc = "2026-12-16T01:00:00.1234567Z", TimingOffsetMs = offset,
+                TimingSpreadMs = 14, Correct = 37, Total = 45, Wrong = 2,
+                ChordKeys = Math.Max(1, chords.Select(TrainingChord3187.Count).DefaultIfEmpty().Max()),
+                VerifiedChords = chords, NotesPerSecond = rate, RepeatGapMs = gap, MaxTravel = travel
+            };
+            var profile = record.Build(PerformanceTimeline3187.LayoutIdentity);
+            var json = new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(record);
+            File.WriteAllText(name + ".json", json, new System.Text.UTF8Encoding(false));
+            Console.WriteLine("SKILL_JSON {0} {1}", name, json);
+            return profile;
+        }
+
         static void Main(string[] args)
         {
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            var skills = new[] {
+                Measured("precise", 4, 1, 350, -12.3456789),
+                Measured("chord", 8, 12, 120, 38.625, "0:56,84", "0:57,89", "1:84,89"),
+                Measured("wide", 12, 60, 70, 0, "0:49,56,57,84,89", "0:65,83", "1:84,89")
+            };
             foreach (var path in args)
             {
                 var token = CancellationToken.None;
@@ -37,6 +59,16 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                     var notes = PerformanceTrainingTempo3187.Scale(analysis.Notes, speed, token);
                     for (int level=0; level<5; level++)
                     {
+                        for (int i=0; i<skills.Length; ++i) {
+                            var skill = skills[i];
+                            var assigned = PerformancePlanner3187.Plan(notes, skill, (PerformanceLevel3187)level, token);
+                            int n = assigned.Count(a=>a.Owner==NoteOwner3187.User);
+                            string digest = n==0 || n==assigned.Length ? "EXCLUDED"
+                                : PerformanceChartIdentity3187.Create(assigned, level, skill.TimingOffsetMs).Hash;
+                            Console.WriteLine("SKILL {0} {1} {2} {3} {4} {5} {6} {7}", Path.GetFileName(path),
+                                speed, level, i, digest, n, assigned.Length-n,
+                                string.Concat(assigned.Select(a=>a.Owner==NoteOwner3187.User ? "U" : "P")));
+                        }
                         var plan = PerformancePlanner3187.Plan(notes, profile, (PerformanceLevel3187)level, token);
                         int played = plan.Count(a=>a.Owner==NoteOwner3187.User);
                         string key = played==0 || played==plan.Length ? "EXCLUDED"
