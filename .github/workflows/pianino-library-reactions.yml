@@ -74,5 +74,5 @@ jobs:
           $json = $run | ConvertTo-Json -Compress -Depth 5
           Set-Content -LiteralPath (Join-Path $folder.FullName 'environment.json') -Value $json -Encoding utf8
           Write-Host "TIMING_ENV $json"
-      - name: Compare 1,000 library actions in each mode
+      - name: Keep the first 100 entire cycles inside live index builds, preserve all 160
         run: python -B .github/scripts/library_reactions.py "$env:RUNNER_TEMP/slots/candidate" "$env:RUNNER_TEMP/reference3187"

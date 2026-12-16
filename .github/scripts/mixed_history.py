@@ -51,7 +51,7 @@ def stable_index(native, blob):
     return rec.digest(data)
 
 
-def setup(root,ref,worker):
+def setup(root,ref,worker,measure_index=None):
     library=root/"source"
     library.mkdir()
     source,rows,files,_=corpus.corpus(ref/"playlist.zip")
@@ -69,9 +69,13 @@ def setup(root,ref,worker):
 
     def index(directory):
         native=directory/"Indexed"
-        start=clock()
-        text=corpus.run_cli([worker,"--materialize-library",staged,receipt,native],0)
-        end=clock()
+        args=[worker,"--materialize-library",staged,receipt,native]
+        if measure_index is None:
+            start=clock()
+            text=corpus.run_cli(args,0)
+            end=clock()
+        else:
+            text,start,end=measure_index(args)
         proof=plan.native_receipt(text,native)
         corpus.run_cli([worker,"--check-native",native,proof],0)
         m=plan.verify_native_map(native,staged,receipt)

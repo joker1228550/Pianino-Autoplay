@@ -1,6 +1,7 @@
 """Measure 1,000 validated actions on 10,000 songs with and without index builds."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import subprocess
 import json
 import os
 import sys
@@ -12,6 +13,26 @@ from portable_practice import W, api, check, sampler
 from portable_trial import TrialWindow
 from library_scale_fixture import generate
 from recognition_queue_disk import digest
+
+
+def measured_index(args):
+    # Bound the interval by observations of a live child handle. Leave
+    # creation, validation and directory cleanup outside the counted time.
+    with tempfile.TemporaryFile() as out:
+        with subprocess.Popen(args,stdout=out,stderr=subprocess.STDOUT) as proc:
+            start=clock()
+            end=start
+            while True:
+                stamp=clock()
+                if proc.poll() is not None:
+                    break
+                end=stamp
+                if end-start>120_000_000_000:
+                    raise TimeoutError("index did not settle")
+                time.sleep(.01)
+            check(proc.returncode==0 and end>start,"unverified process")
+        out.seek(0)
+        return out.read().decode("utf-8").replace("\\r\\n","\\n"),start,end
 
 
 def measure(exe,profile,label,action):
@@ -29,7 +50,6 @@ def measure(exe,profile,label,action):
     # fixture's original location to preserve all embedded source paths.
     class Library(TrialWindow):
         def __init__(self):
-            import subprocess
             self.hwnd=None
             self.process=subprocess.Popen([exe,"--ci"],cwd=exe.parent,
                 env=dict(os.environ,LOCALAPPDATA=str(profile),APPDATA=str(profile),
@@ -79,15 +99,22 @@ def measure(exe,profile,label,action):
                 cycle()
             times.clear()
             samples=[sample()]
-            for i in range(100):
+            for i in range(160):
                 cycle()
                 if i%10==9:
                     samples.append(sample())
         finally:
             running[0]=False
             task.result()
-    check(len(times)==1000 and digest(index.read_bytes())==before,"modified source or lost command")
+    check(len(times)==1600 and digest(index.read_bytes())==before,"modified source or lost command")
     check(len({s[2] for s in spans})==int(label=="busy"),"index consistency")
+    eligible=[]
+    for n in range(160):
+        first,last=times[n*10][1],times[n*10+9][2]
+        if label=="idle" or any(a<=first and last<=b for a,b,_ in spans):
+            eligible.append(n)
+    print("LIB_ELIGIBLE",label,len(eligible),flush=True)
+    check(len(eligible)>=100,"need 100 whole groups while indexing")
     for k in range(0,len(times),40):
         print("LIB_STEPS",label,k,json.dumps(times[k:k+40],separators=(",",":")),flush=True)
     for k in range(0,len(spans),40):
@@ -102,7 +129,7 @@ if __name__=="__main__":
         root=Path(scratch)
         stage(package,root/"App",ZIP,BUILD)
         worker=root/"App/pianino-profile.exe"
-        action,_,unchanged=setup(root,ref,worker)
+        action,_,unchanged=setup(root,ref,worker,measured_index)
         profile=root/"Large"
         profile.mkdir()
         generate(profile)
