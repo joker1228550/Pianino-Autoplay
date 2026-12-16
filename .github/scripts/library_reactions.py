@@ -32,7 +32,7 @@ def measured_index(args):
                 time.sleep(.01)
             check(proc.returncode==0 and end>start,"unverified process")
         out.seek(0)
-        return out.read().decode("utf-8").replace("\\r\\n","\\n"),start,end
+        return out.read().decode("utf-8").replace("\r\n","\n"),start,end
 
 
 def measure(exe,profile,label,action):
@@ -114,6 +114,9 @@ def measure(exe,profile,label,action):
         if label=="idle" or any(a<=first and last<=b for a,b,_ in spans):
             eligible.append(n)
     print("LIB_ELIGIBLE",label,len(eligible),flush=True)
+    selected=sorted(end-start for n in eligible[:100] for _,start,end in times[10*n:10*n+10])
+    if len(selected)==1000:
+        print("LIB_PERCENTILES",label,selected[949],selected[989],flush=True)
     check(len(eligible)>=100,"need 100 whole groups while indexing")
     for k in range(0,len(times),40):
         print("LIB_STEPS",label,k,json.dumps(times[k:k+40],separators=(",",":")),flush=True)
