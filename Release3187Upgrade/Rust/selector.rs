@@ -10,6 +10,8 @@ fn invalid() -> io::Error {
     io::ErrorKind::InvalidData.into()
 }
 
+pub const PENDING: &str = "launch.pending";
+
 pub fn lease(root: &Path) -> io::Result<File> {
     use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
     let dir = fs::symlink_metadata(root)?;
@@ -28,7 +30,12 @@ pub fn lease(root: &Path) -> io::Result<File> {
     if !meta.is_file() || meta.file_attributes() & 0x400 != 0 || meta.len() != 0 {
         return Err(invalid());
     }
-    Ok(file)
+    // Check under the lock. A pending launch without a durable PID may
+    // still be running even if the supervisor itself has exited.
+    match fs::symlink_metadata(root.join(PENDING)) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(file),
+        _ => Err(invalid()),
+    }
 }
 
 fn read(path: &Path) -> io::Result<Option<String>> {

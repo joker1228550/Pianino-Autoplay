@@ -12,8 +12,6 @@ mod trial_receipt;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
-use std::sync::mpsc;
-use std::time::Duration;
 use trial::{Attempt, Event, Route};
 
 const PACKAGE: &str = env!("PN_TEST_DIGEST");
@@ -81,7 +79,15 @@ fn run(args: &[String]) -> Option<()> {
     let token = format!("{PACKAGE}:{nonce:032x}");
     let challenge = trial_receipt::Challenge::parse(&token)?;
     let library = profile.join("PianinoStudio/NeonPreview/Music");
-    let mut child = Command::new(slot.join("Pianino_Studio.exe"))
+    // The exclusive lease protects normal operation. This separate durable
+    // intent also covers a supervisor crash before the child's PID is known.
+    // Ambiguous starts require inspection, never automatic re-execution.
+    let pending = root.join(selector::PENDING);
+    let mut intent = std::fs::File::create_new(&pending).ok()?;
+    writeln!(intent, "PNLAUNCH1 {PACKAGE} {nonce:032x}").ok()?;
+    intent.sync_all().ok()?;
+    drop(intent);
+    let started = Command::new(slot.join("Pianino_Studio.exe"))
         .current_dir(slot)
         .arg("--ci")
         .env("LOCALAPPDATA", profile)
@@ -91,37 +97,44 @@ fn run(args: &[String]) -> Option<()> {
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
-        .spawn()
-        .ok()?;
+        .spawn();
+    let mut child = match started {
+        Ok(child) => child,
+        Err(_) => {
+            std::fs::remove_file(&pending).ok()?;
+            return None;
+        }
+    };
     let pid = child.id();
+    #[cfg(trial_fault)]
+    {
+        report(&format!("PENDING {pid}"))?;
+        let mut signal = [0u8; 1];
+        io::stdin().read_exact(&mut signal).ok()?;
+    }
     let attempt = Attempt { pid, nonce };
     let record = |event| trial::route(root, PACKAGE, Some((attempt, event))).ok();
     if record(Event::Started) != Some(Route::Waiting) {
         let _ = child.wait();
         return None;
     }
+    std::fs::remove_file(&pending).ok()?;
     let stdout = child.stdout.take()?;
-    let (tx, rx) = mpsc::channel();
-    std::thread::spawn(move || {
-        let mut frame = Vec::new();
-        let mut input = BufReader::new(stdout.take(161));
-        if input.read_until(b'\n', &mut frame).is_ok() {
-            let _ = tx.send(frame);
-        }
-    });
     report(&format!("STARTED {pid}"))?;
-    // Only the handle returned by spawn can establish whether this child
-    // exited. No PID supplied by the caller can acknowledge a trial.
-    let frame = rx.recv_timeout(Duration::from_secs(30)).ok();
+    // Library opening is user-initiated. Read one bounded frame until the
+    // real action or EOF. Idle time cannot invalidate a later receipt.
+    let mut frame = Vec::new();
+    let mut input = BufReader::new(stdout.take(161));
+    let received = input.read_until(b'\n', &mut frame).is_ok();
     let expected = challenge.reply(pid);
-    if frame.as_deref() == Some(expected.as_slice()) && child.try_wait().ok()?.is_none() {
+    if received && frame == expected && child.try_wait().ok()?.is_none() {
         if record(Event::Ready) != Some(Route::Accepted) {
             return None;
         }
         report("ACCEPTED")?;
         child.wait().ok()?;
     } else {
-        // EOF alone (or a timeout) cannot convert a live process into a
+        // EOF alone cannot convert a live process into a
         // failed one. Keep the lease until the actual process closes.
         child.wait().ok()?;
         report(&format!("{:?}", record(Event::EarlyExit)?))?;

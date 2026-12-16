@@ -283,6 +283,8 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source, mid_sha, mid_source)
                 denied(command)
                 check(len(list(directory.glob("*.trial")))%2==1,"premature ack")
                 if expected=="Accepted":
+                    time.sleep(32)
+                    check(manager.poll() is None and view.metric(315)==1,"lost idle trial")
                     view.library()
                     view.wait(lambda:view.metric(190)==1 and view.metric(191)==1,"real library")
                     check(manager.stdout.readline(80)==b"ACCEPTED\n","native library receipt")
@@ -311,6 +313,39 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source, mid_sha, mid_source)
             check(app.process.stdout.read() == b"", "Damaged state was acknowledged")
         finally:
             item.write_bytes(saved)
+    interrupted=root/"Lost-before-PID"
+    interrupted.mkdir()
+    command=supervise(interrupted)
+    with subprocess.Popen([probe.parent/"interrupted.exe",*command[1:]],
+                          stdin=subprocess.PIPE,stdout=subprocess.PIPE) as manager:
+        line=manager.stdout.readline(80).decode("ascii").strip()
+        check(line.startswith("PENDING "),"missing launch intent "+line)
+        view=Remote(manager,int(line.split()[1]))
+        try:
+            view.wait(view.locate,"before PID journal")
+            check(view.metric(315)==1 and not list(interrupted.glob("*.trial")),"pending start")
+            pending=interrupted/"launch.pending"
+            original=pending.read_bytes()
+            check(original.startswith(("PNLAUNCH1 "+b_sha+" ").encode("ascii")),"unbound launch")
+            manager.kill()
+            manager.wait(timeout=5)
+            denied(supervise(interrupted))
+            denied(supervise(interrupted,"manual-retry"))
+            route("select",a_sha,folder=interrupted,reject=True)
+            check(pending.read_bytes()==original,"restart overwrote launch intent")
+        finally:
+            if view.hwnd:
+                post(view.hwnd,0x0010,0,0)
+            if manager.poll() is None:
+                manager.kill()
+        for _ in range(100):
+            if not C.windll.user32.IsWindow(W.HWND(view.hwnd)):
+                break
+            time.sleep(.05)
+        check(not C.windll.user32.IsWindow(W.HWND(view.hwnd)),"orphan window")
+    denied(supervise(interrupted))
+    check(not list(interrupted.glob("*.trial")),"ghost confirmation")
+    print("INTENT_PASS supervisor lost before PID, no duplicate, retry or promotion",flush=True)
     native=root/"Supervised"
     native.mkdir()
     denied(supervise(native,"manual-retry"))
@@ -329,6 +364,8 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source, mid_sha, mid_source)
     denied(supervise(failed,"manual-retry"))
     check(route("select",a_sha,folder=failed)=="A","native fallback")
     check(index.read_bytes()==raw and prefs.read_bytes()==bindings,"native trial wrote data")
+    check(not (native/"launch.pending").exists(),"unreleased intent")
+    print("IDLE_RECEIPT_PASS native library acknowledged after 32 seconds",flush=True)
     print("SUPERVISOR_PASS native pipe, exclusive journal, manual retry, live library, rollback, two exits, no loop",flush=True)
 
     def confirm(slot, directory):
