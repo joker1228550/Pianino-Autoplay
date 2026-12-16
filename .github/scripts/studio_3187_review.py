@@ -471,6 +471,37 @@ def verify_heads(c, tag, prior, root=None):
             study_hash(c) == seal, "Inconsistent NoteNet evidence")
 
 
+def verify_corpus(c, root=None):
+    from dettato_tick_risk_original import PRIOR_CORPUS
+    a, b = "musicnet-2628-10718-1249246", "musicnet-2416-10206-1242078"
+    require(c["run"] == 49683184381 and c["commit"] == "6b4447166fc5525707dcc566c2c8cba1604932f2"
+            and c["production_engine_changed"] is c["thresholds_changed"] is
+            c["release_accepted"] is c["full_T18_accepted"] is False, "Wrong corpus experiment")
+    for side in OS:
+        require(set(c[side]) == {a, b}, "Incomplete corpus")
+        if root:
+            raw = read(root/side/"corpus/demix.json")
+            require(raw["host"] == side and raw["commit"] == c["commit"] and
+                    raw["corpus"] == PRIOR_CORPUS and raw["cases"] == c[side] and
+                    raw["production_engine_changed"] is raw["thresholds_changed"] is
+                    raw["release_accepted"] is raw["full_T18_accepted"] is False,
+                    "Wrong archived NoteNet experiment")
+        for name, count in [(a, 407), (b, 284)]:
+            row = c[side][name]
+            sha, _, _, reference = ORIGINAL_CORPUS[name]
+            require(row["source"] == sha and row["notes"] == count and
+                    (row["midi"] == reference) is (name == b) and
+                    row["historical_exact"] is row["same_score"] is (name == b) and
+                    row["previous_strict"] is (name == b or side == "linux") and
+                    row["versus_prior_replay"] is True, "Changed reference comparison")
+    for name in [a, b]:
+        left, right = c["linux"][name], c["windows"][name]
+        require(all(left[k] == right[k] for k in ("source","notes","midi","quality","tick"))
+                and left["routes"] != right["routes"], "Changed cross-host comparison")
+    require(study_hash(c) == "1b6399c3d020ee5ffde3b1dee2adcecdc0f010a1db733274952eb6bc18fe3e77",
+            "Changed scratch-host measurements")
+
+
 def reject_changes(validator, source, changes):
     validator(source)
     for path, value in changes:
@@ -489,6 +520,21 @@ def reject_changes(validator, source, changes):
 
 if __name__ == "__main__":
     report = read(REPORT)
+    corpus = read(REPORT.with_name("Studio-3187-20261216-corpus.json"))
+    reject_changes(verify_corpus, corpus, [
+        ("windows.musicnet-2628-10718-1249246.previous_strict", True),
+        ("linux.musicnet-2628-10718-1249246.historical_exact", True),
+        ("windows.musicnet-2628-10718-1249246.same_score", True),
+        ("linux.musicnet-2416-10206-1242078.notes", 283),
+        ("windows.musicnet-2416-10206-1242078.routes", "0"*64),
+        ("linux.musicnet-2628-10718-1249246.tick", "0"*64),
+        ("windows", {}), ("run", 49681606306),
+        ("full_T18_accepted", True), ("release_accepted", True),
+        ("thresholds_changed", True), ("production_engine_changed", True),
+    ])
+    if len(sys.argv) > 1:
+        verify_corpus(corpus, Path(sys.argv[1]))
+    print("CORPUS_REVIEW_PASS 12 negative controls, historical mismatch preserved")
     common = read(COMMON)
     reject_changes(verify, report, [
         ("inputs.identical_window_pcm",True), ("exchange.windows.trace_equal",True),

@@ -1,0 +1,60 @@
+{
+  "run": 49683184381,
+  "commit": "6b4447166fc5525707dcc566c2c8cba1604932f2",
+  "full_T18_accepted": false,
+  "release_accepted": false,
+  "production_engine_changed": false,
+  "thresholds_changed": false,
+  "linux": {
+    "musicnet-2628-10718-1249246": {
+      "source": "1c95c433cba47e4ead7719871c3875fc83c02e728efca665026eb4d2c9fdb45e",
+      "notes": 407,
+      "midi": "092a3413e1f08ea1c32d01883f609f9aa655ca7c8059b3f6a32f03d2cf56c4ec",
+      "historical_exact": false,
+      "same_score": false,
+      "quality": "9dfeba994c07d1413db26ffdfd6f2349b8453ca1b6b8b4288165a73690369142",
+      "routes": "6c3cd04146b80a3cbd1dad90f3ea1214e4dee55a88ad5dae7196b8a53bd60006",
+      "tick": "339e4afe51b2b8b541162dd053f58570c3081ad0f6dc294db5b59dd1a4cfe5de",
+      "previous_strict": true,
+      "versus_prior_replay": true
+    },
+    "musicnet-2416-10206-1242078": {
+      "source": "ce74cea8c56d1b38ed7b30572a376e2867e0984c4bce8dd344d46cec3a2a3e37",
+      "notes": 284,
+      "midi": "c4333fe959fd478f753e6692c4e0202b1fa74f4a955d6f84fbb7813e3c426b33",
+      "historical_exact": true,
+      "same_score": true,
+      "quality": "089a66753d9282bc74ce919d525a8643368824ebd92280a5edb41ae332f9b8e6",
+      "routes": "c76178ecec3ed6f628ae7a3b92ab3d4b4432861c9aeee1b6bc49c256300e4b3d",
+      "tick": "ecb34b950fac34bc2187a209b929eb215285cfe1d8159f0b80a5df395d385bcf",
+      "previous_strict": true,
+      "versus_prior_replay": true
+    }
+  },
+  "windows": {
+    "musicnet-2628-10718-1249246": {
+      "source": "1c95c433cba47e4ead7719871c3875fc83c02e728efca665026eb4d2c9fdb45e",
+      "notes": 407,
+      "midi": "092a3413e1f08ea1c32d01883f609f9aa655ca7c8059b3f6a32f03d2cf56c4ec",
+      "historical_exact": false,
+      "same_score": false,
+      "quality": "9dfeba994c07d1413db26ffdfd6f2349b8453ca1b6b8b4288165a73690369142",
+      "routes": "44fb05b18ab4c7eb4cc4d98b83f8478987a9c2f6823b3413ec21e2e2107b7323",
+      "tick": "339e4afe51b2b8b541162dd053f58570c3081ad0f6dc294db5b59dd1a4cfe5de",
+      "previous_strict": false,
+      "versus_prior_replay": true
+    },
+    "musicnet-2416-10206-1242078": {
+      "source": "ce74cea8c56d1b38ed7b30572a376e2867e0984c4bce8dd344d46cec3a2a3e37",
+      "notes": 284,
+      "midi": "c4333fe959fd478f753e6692c4e0202b1fa74f4a955d6f84fbb7813e3c426b33",
+      "historical_exact": true,
+      "same_score": true,
+      "quality": "089a66753d9282bc74ce919d525a8643368824ebd92280a5edb41ae332f9b8e6",
+      "routes": "3e488993aef95b425022a8f34bf4aa69a18590de21024e54005576510599fb57",
+      "tick": "ecb34b950fac34bc2187a209b929eb215285cfe1d8159f0b80a5df395d385bcf",
+      "previous_strict": true,
+      "versus_prior_replay": true
+    }
+  }
+}
