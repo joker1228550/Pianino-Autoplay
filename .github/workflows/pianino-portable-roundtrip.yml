@@ -65,6 +65,41 @@ jobs:
           run-id: 49685330697
           name: windows-piano-proof-49685330697-1
           path: ${{ runner.temp }}/slots/candidate
+      - name: Capture the hosted Windows measurement environment
+        shell: pwsh
+        run: |
+          $folder = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/measurements"
+          $os = Get-CimInstance Win32_OperatingSystem
+          $cpu = Get-CimInstance Win32_Processor | Select-Object Name,NumberOfLogicalProcessors
+          $graphics = Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion,CurrentRefreshRate,CurrentHorizontalResolution,CurrentVerticalResolution
+          $power = powercfg /getactivescheme
+          $run = [ordered]@{
+            run = $env:GITHUB_RUN_ID
+            workflow_commit = $env:GITHUB_SHA
+            version = '3.18.7'
+            candidate_sha256 = (Get-FileHash -LiteralPath "$env:RUNNER_TEMP/slots/candidate/Pianino_Studio_3.18.7_Rust_Portable.zip").Hash.ToLowerInvariant()
+            middle_sha256 = (Get-FileHash -LiteralPath "$env:RUNNER_TEMP/slots/middle/Pianino_Studio_3.18.7_Rust_Portable.zip").Hash.ToLowerInvariant()
+            system = $os.Caption
+            build = $os.BuildNumber
+            ram_bytes = (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory
+            cpu = @($cpu)
+            display = @($graphics)
+            power = $power
+            runner_image = $env:ImageVersion
+            process_count = @(Get-Process).Count
+            background_at_start = @(Get-Process | Select-Object -ExpandProperty ProcessName -Unique | Sort-Object)
+            playback = 'test clock only'
+            physical_device = $null
+            device_period = $null
+            hardware_format = $null
+            physical_playback_verified = $false
+            full_T24_accepted = $false
+            full_T34_accepted = $false
+          }
+          $json = $run | ConvertTo-Json -Compress -Depth 5
+          Set-Content -LiteralPath (Join-Path $folder.FullName 'environment.json') -Value $json -Encoding utf8
+          Write-Host "TIMING_ENV $json"
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "PN_TIMING_DIR=$($folder.FullName)"
       - name: Verify three detached internal test signatures and reject tampering
         shell: pwsh
         run: ./.github/scripts/portable_signatures.ps1 "$env:RUNNER_TEMP/slots" 1f64001a41fb775c9bddbee19bc92623e16e39fa aa434e9cd81001e209de191dcf66fea9bfb1fe2b c155bf2b89768dff02cb55029e57e56f3ae29177
@@ -105,6 +140,13 @@ jobs:
       - name: Verify practice, CSV, 1000 painted reviews and 100 import cancellations
         shell: pwsh
         run: python -B .github/scripts/portable_practice.py "$env:RUNNER_TEMP/slots"
+      - name: Retain paired raw timings and measurement conditions
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Pianino-panel-measurements-${{ github.run_id }}
+          path: ${{ runner.temp }}/measurements/*.json
+          retention-days: 14
+          if-no-files-found: error
       - name: Reuse the 100 starts of the previous Windows program
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:

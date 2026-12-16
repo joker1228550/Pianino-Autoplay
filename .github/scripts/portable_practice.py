@@ -106,13 +106,34 @@ def pressure(app, label, count, enter, leave):
         if (i + 1) % 10 == 0:
             stats.append(sample())
 
-    def ms(values, percent):
-        return round(sorted(values)[(len(values)*percent+99)//100-1] / 1e6, 4)
+    def distribution(values):
+        ordered = sorted(values)
+        n = len(ordered)
+        check(n == count and ordered[0] > 0, "incomplete latency series")
+
+        def at(percent):
+            return ordered[(n * percent + 99) // 100 - 1]
+
+        # Record every sample, including stalls. Indices are one-based.
+        limit = at(75) + 1.5 * (at(75) - at(25))
+        return dict(median=(ordered[(n-1)//2] + ordered[n//2]) / 2e6,
+                    p95=at(95)/1e6, p99=at(99)/1e6, maximum=ordered[-1]/1e6,
+                    upper_fence=limit/1e6,
+                    outliers=[i for i,v in enumerate(values,1) if v > limit])
 
     report = dict(mode=label, cycles=count, counters=["handles","GDI","USER","private_bytes"],
                   samples=stats, warmup=20, latency_ms={
-                      label: dict(p95=ms(v,95),p99=ms(v,99))
-                      for label,v in zip(("open","close"),latency)})
+                      side: distribution(v) for side,v in zip(("open","close"),latency)},
+                  dpi=get_dpi(app.hwnd))
+    if folder := os.environ.get("PN_TIMING_DIR"):
+        target = Path(folder) / (label+".json")
+        raw = dict(report, open_ns=latency[0], close_ns=latency[1])
+        with target.open("x", encoding="utf-8") as out:
+            json.dump(raw, out, separators=(",",":"), allow_nan=False)
+        check(json.loads(target.read_bytes()) == raw, "timing readback")
+        for name,values in zip(("open","close"),latency):
+            for i in range(0,count,100):
+                print("TIMING_NS", label, name, i, json.dumps(values[i:i+100]), flush=True)
     print("PORTABLE_PRESSURE", json.dumps(report, separators=(",", ":")), flush=True)
     for k, tolerance in enumerate((8, 4, 4)):
         values = [row[k] for row in stats]
