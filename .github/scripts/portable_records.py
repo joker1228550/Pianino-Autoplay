@@ -57,6 +57,44 @@ namespace Tower_Unite_Instrument_Autoplayer.Core {
     return exe
 
 
+def improve(exe, local):
+    """Score actual local note events, then exercise recovery from a torn main."""
+    import time
+    from portable_ranked import switch, read
+    from portable_practice import Studio
+    root = local / "series/Records"
+    main = root / MAIN
+    bak = root / BACKUP
+    original, prior = read(main)
+    best = prior["Recent"][0]["Chart"]
+    for index in range(2):
+        if index:
+            main.write_bytes(b"broken")
+        with Studio(exe, local, 100) as app:
+            app.wait(app.locate, "positive score")
+            app.message(app.hwnd, 7)
+            switch(app)
+            app.tap(0x71)
+            app.wait(lambda: app.phase() == "Playing", "ranked replay")
+            for ms in (500, 1500):
+                deadline = time.monotonic()+5
+                while app.metric(0) < (ms-4)*441//10:
+                    check(time.monotonic()<deadline, "score cursor stalled")
+                    time.sleep(.002)
+                data = (16 << 16) | 1
+                app.message(app.hwnd, 0x100, 0x51, data)
+                app.message(app.hwnd, 0x101, 0x51, data | 0xc0000000)
+            app.wait(lambda: app.phase()=="Finished", "ranked result")
+            points = app.metric(3)
+            check(points>0 and app.metric(1)==2 and app.metric(7)==0, "input score")
+        _, after = read(main)
+        winner = after["Recent"][0]
+        check(winner["Chart"]==best and winner["Score"]==points and winner in after["Records"]
+              and after["Recent"][1:]==prior["Recent"] and bak.read_bytes()==original,
+              "best not replaced or invalid recovery")
+        print("PORTABLE_BEST_PASS", index, points, "two attacks on the real clock")
+
+
 def test(root, work):
     importer = root / "Студия B/pianino-profile.exe"
     exe = build(work)
@@ -100,19 +138,20 @@ def test(root, work):
     packed = root / "candidate/Pianino_Studio_3.18.7_Rust_Portable.zip"
     ranked = work / "Исполнение"
     verify(packed, ranked)
+    improve(ranked / "Pianino_Studio.exe", ranked)
     results = ranked / "series/Records"
     primary = (results / MAIN).read_bytes()
     prior = (results / BACKUP).read_bytes()
     native = decode(primary)
     # First read the exact two Rust snapshots with the retained .NET binary.
-    subprocess.run([exe, results, feed, "5"], check=True, timeout=30)
+    subprocess.run([exe, results, feed, "6"], check=True, timeout=30)
     check((results / MAIN).read_bytes() == primary and (results / BACKUP).read_bytes() == prior,
           "reading the native history mutated its bytes")
     # Replay the actual takes oldest-first. A tie is retained only in Recent.
     feed.write_text(json.dumps(native["Recent"][::-1], ensure_ascii=False), encoding="utf-8")
     replay = work / "Повтор"
-    answers = subprocess.check_output([exe, replay, feed, "5"], timeout=30).decode("ascii")
-    check(answers == "11110" and decode((replay/MAIN).read_bytes()) == native
+    answers = subprocess.check_output([exe, replay, feed, "6"], timeout=30).decode("ascii")
+    check(answers == "111101" and decode((replay/MAIN).read_bytes()) == native
           and decode((replay/BACKUP).read_bytes()) == decode(prior), "native and .NET differ")
     print("PORTABLE_RANKED_NET_PASS", answers, "two matching generations")
     print("PORTABLE_RECORDS_PASS .NET decisions", decisions,

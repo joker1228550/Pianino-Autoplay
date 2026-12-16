@@ -32,6 +32,13 @@ fn main() -> io::Result<()> {
         println!("{slot}");
         return Ok(());
     }
+    if let [_, next, mode, previous, active] = args.as_slice()
+        && mode == "advance"
+    {
+        selector::advance(&root, previous, active, next)?;
+        println!("A");
+        return Ok(());
+    }
     let event = match args.len() {
         2 => None,
         5 => {
