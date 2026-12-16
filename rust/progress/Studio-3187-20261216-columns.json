@@ -1,0 +1,54 @@
+{
+  "run": 49701569492,
+  "commit": "6e293471a4dd77b6a5be1b42ba93128163234218",
+  "production_engine_changed": false,
+  "thresholds_changed": false,
+  "full_T18_accepted": false,
+  "release_accepted": false,
+  "cases": {
+    "musicnet-2628-10718-1249246": [
+      {
+        "changed": [],
+        "linux": "2b399ea1593d1bba422d4fe7215a7f84e2bcf3c397a0ac84588abf06e8e24674",
+        "windows": "2b399ea1593d1bba422d4fe7215a7f84e2bcf3c397a0ac84588abf06e8e24674",
+        "native_equals_alt": [
+          true,
+          true
+        ]
+      },
+      {
+        "changed": [
+          "column_00"
+        ],
+        "linux": "93dbddad95b5890a3cf1a2e5e4e7bca82d047dd7ba9009418e8c6f34a4f5b9db",
+        "windows": "f81ccbe80751bf6652bad8a99824a50f7bd8aa5e1a5f330ee99d5a4bfd642811",
+        "native_equals_alt": [
+          false,
+          true
+        ]
+      }
+    ],
+    "musicnet-2416-10206-1242078": [
+      {
+        "changed": [],
+        "linux": "faa31be7042a2e3c5ff0c38b65eceaabc4c6286ded748275fc8921756f2f16a4",
+        "windows": "faa31be7042a2e3c5ff0c38b65eceaabc4c6286ded748275fc8921756f2f16a4",
+        "native_equals_alt": [
+          true,
+          true
+        ]
+      },
+      {
+        "changed": [
+          "column_00"
+        ],
+        "linux": "2c7f8288fba9bd852d76c98569ebc10ea70c5bddec5f2c3caf07cfa40e208e39",
+        "windows": "2aa409eabf37f1f44ec3f7eb563a317e691e2877cd751eae8525891ce0813001",
+        "native_equals_alt": [
+          false,
+          true
+        ]
+      }
+    ]
+  }
+}

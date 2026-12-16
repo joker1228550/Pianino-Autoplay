@@ -636,6 +636,55 @@ def verify_flow(report, corpus, root=None):
                 require(hashlib.sha256(encoded).hexdigest()==row[side], "Different stage hashes")
 
 
+def verify_columns(data, flow, root=None):
+    """Replay each isolated column fingerprint against the previous raw pass."""
+    require(data["run"]==49701569492 and data["commit"]==
+            "6e293471a4dd77b6a5be1b42ba93128163234218" and data["production_engine_changed"] is
+            data["thresholds_changed"] is data["full_T18_accepted"] is
+            data["release_accepted"] is False, "Wrong isolated projection")
+    fields = [f"column_{i:02}" for i in range(13)]+["alt_scalars","alt_features"]
+    require(set(data["cases"])==set(flow["cases"]), "Missing projection case")
+    for name, rows in data["cases"].items():
+        require(len(rows)==len(flow["cases"][name]), "Wrong projection window count")
+        for row in rows:
+            require([k for k in fields if k in row["changed"]]==row["changed"]
+                    and bool(row["changed"])==(row["linux"]!=row["windows"])
+                    and len(row["native_equals_alt"])==2 and
+                    all(type(v) is bool for v in row["native_equals_alt"]), "Wrong column summary")
+    def fingerprint(value):
+        return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    require(fingerprint(data)=="341bfdbd5fcbff3a9118c30a9e560a7123ab85863b162acf45173a6fcc5c1d64","Changed projection receipt")
+    if root is None:
+        return
+    observations = {}
+    for side in OS:
+        before = read(root/side/"flow/demix.json")
+        probe = read(root/side/"columns/demix.json")
+        for key in ("host","corpus","cases","production_engine_changed","thresholds_changed",
+                    "full_T18_accepted","release_accepted"):
+            require(probe[key]==before[key], "Different corpus or decision")
+        require(probe["commit"]==data["commit"] and
+                probe["observations"].keys()==before["observations"].keys(),
+                "Different source or case list")
+        for name,item in probe["observations"].items():
+            old = before["observations"][name]
+            require(item.keys()==old.keys() and all(item[k]==old[k] for k in old if k!="flow"),
+                    "Extra computation changed decisions")
+            for prior,window in zip(old["flow"],item["flow"],strict=True):
+                require({k:v for k,v in window.items() if k not in fields}==prior and
+                        window["alt_scalars"][0]==prior["scalars"][0] and
+                        all(window[k][0]==1 and len(bytes.fromhex(window[k][1]))==32
+                            for k in fields if k!="alt_scalars"), "Unstable original flow")
+        observations[side]=probe["observations"]
+    for name, rows in data["cases"].items():
+        for a,b,row in zip(observations["linux"][name]["flow"],
+                           observations["windows"][name]["flow"],rows,strict=True):
+            require(row["changed"]==[k for k in fields if a[k]!=b[k]] and
+                    row["native_equals_alt"]==[v["pitch_features"]==v["alt_features"] for v in (a,b)]
+                    and all(fingerprint({k:v[k] for k in fields})==row[s]
+                            for s,v in (("linux",a),("windows",b))), "Wrong isolated features")
+
+
 def reject_changes(validator, source, changes):
     validator(source)
     for path, value in changes:
@@ -692,6 +741,17 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         verify_flow(flow, corpus, Path(sys.argv[1]))
     print("FLOW_REVIEW_PASS 9 negative controls, both complete hosts")
+    columns = read(REPORT.with_name("Studio-3187-20261216-columns.json"))
+    reject_changes(lambda data: verify_columns(data, flow), columns, [
+        ("run", 49697363856), ("commit","0"*40), ("cases", {}),
+        ("cases.musicnet-2416-10206-1242078", []),
+        ("cases.musicnet-2628-10718-1249246", []),
+        ("production_engine_changed", True), ("thresholds_changed", True),
+        ("full_T18_accepted", True), ("release_accepted", True),
+    ])
+    if len(sys.argv) > 1:
+        verify_columns(columns, flow, Path(sys.argv[1]))
+    print("COLUMN_REVIEW_PASS 9 negative controls, both complete hosts")
     common = read(COMMON)
     reject_changes(verify, report, [
         ("inputs.identical_window_pcm",True), ("exchange.windows.trace_equal",True),
