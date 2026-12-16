@@ -33,6 +33,48 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
                 ChordKeys = Math.Max(1, chords.Select(TrainingChord3187.Count).DefaultIfEmpty().Max()),
                 VerifiedChords = chords, NotesPerSecond = rate, RepeatGapMs = gap, MaxTravel = travel
             };
+            return Save(name, record);
+        }
+
+        // Replay the original owned-dialog exercise as data. No keyboard hook.
+        static PerformanceProfile3187 Exercise(string name, double lag)
+        {
+            var groups = PerformanceTimeline3187.Exercise();
+            if (groups.Length != 72) throw new Exception("Exercise changed");
+            var run = new CalibrationRun3187(groups);
+            var aborted = new CalibrationRun3187(groups);
+            var utc = new DateTime(2026,12,16,1,2,3,DateTimeKind.Utc);
+            var layout = PerformanceTimeline3187.LayoutIdentity;
+            PerformanceSkillRecord3187 record;
+            foreach (var group in groups) {
+                if (name=="rolled" && group.Rate==8) continue;
+                double t = group.Time + lag;
+                if (name=="noisy" && group.Rate>0) {
+                    run.Observe(49,36,true,t-8);
+                    run.Observe(49,36,false,t-7);
+                }
+                foreach (var note in group.Notes) {
+                    run.Observe(note.Key,note.Pitch,true,t);
+                    aborted.Observe(note.Key,note.Pitch,true,t);
+                    if (name=="rolled") run.Observe(note.Key,note.Pitch,false,t);
+                    t+=3;
+                }
+                foreach (var note in group.Notes) {
+                    run.Observe(note.Key,note.Pitch,false,t);
+                    aborted.Observe(note.Key,note.Pitch,false,t);
+                }
+            }
+            aborted.Abort();
+            if (aborted.TryComplete(aborted.EndMs,layout,utc,out record) ||
+                run.TryComplete(run.EndMs-1,layout,utc,out record) ||
+                !run.TryComplete(run.EndMs,layout,utc,out record)) throw new Exception("Calibration lifecycle");
+            var profile = Save(name,record);
+            if (run.TryComplete(run.EndMs+1,layout,utc,out record)) throw new Exception("Repeat");
+            return profile;
+        }
+
+        static PerformanceProfile3187 Save(string name, PerformanceSkillRecord3187 record)
+        {
             var profile = record.Build(PerformanceTimeline3187.LayoutIdentity);
             var json = new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(record);
             File.WriteAllText(name + ".json", json, new System.Text.UTF8Encoding(false));
@@ -46,7 +88,9 @@ namespace Tower_Unite_Instrument_Autoplayer.Core
             var skills = new[] {
                 Measured("precise", 4, 1, 350, -12.3456789),
                 Measured("chord", 8, 12, 120, 38.625, "0:56,84", "0:57,89", "1:84,89"),
-                Measured("wide", 12, 60, 70, 0, "0:49,56,57,84,89", "0:65,83", "1:84,89")
+                Measured("wide", 12, 60, 70, 0, "0:49,56,57,84,89", "0:65,83", "1:84,89"),
+                Measured("bounded", 6, 12, 130, 90, "0:56,57,84,89"),
+                Exercise("stable", 20.125), Exercise("rolled", 15.25), Exercise("noisy", -16.75)
             };
             foreach (var path in args)
             {

@@ -7,6 +7,7 @@ on:
       - '.github/scripts/ChartComparison.cs'
       - '.github/scripts/ChartProbe.rs'
       - '.github/scripts/compare_charts.py'
+      - '.github/scripts/compare_skills.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,7 +15,7 @@ permissions:
 jobs:
   charts:
     runs-on: windows-2022
-    timeout-minutes: 12
+    timeout-minutes: 15
     env:
       GIT_CONFIG_COUNT: '2'
       GIT_CONFIG_KEY_0: core.autocrlf
@@ -31,8 +32,8 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
-          run-id: 49691045774
-          name: windows-piano-proof-49691045774-1
+          run-id: 49697092572
+          name: windows-piano-proof-49697092572-1
           path: ${{ runner.temp }}/slots/candidate
       - name: Restore and authenticate the legacy tree
         shell: pwsh
@@ -71,5 +72,5 @@ jobs:
             if ($LASTEXITCODE) { throw 'Cannot compile reference' }
           } finally { Pop-Location }
           $exe = Join-Path $app 'bin/Release/net48/Tower Unite Instrument Autoplayer.exe'
-          python -B .github/scripts/compare_charts.py $exe rust/target/debug/examples/chart_probe.exe "$env:RUNNER_TEMP/slots/candidate" 9e232ca01be7b45f669cbcd68a9d81b542495ec475784bcbed4bfbb40941e516 9fb3f3c7f69ced371b386d17d594b6ea96cdac30
+          python -B .github/scripts/compare_charts.py $exe rust/target/debug/examples/chart_probe.exe "$env:RUNNER_TEMP/slots/candidate" e3638fd416125cf97df1366ed29e0fd2374f3dbfbc6ef094b8c81754bc3ce7b7 966b42d4c89b6097db454088ac15731823385d61
           if ($LASTEXITCODE) { throw 'Legacy and Rust comparison failed' }

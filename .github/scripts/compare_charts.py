@@ -8,17 +8,18 @@ import tempfile
 
 from portable_practice import Studio, check
 from portable_ranked import read
+import compare_skills
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "Release3187"))
 from portable_check import stage, digest
 
 
 class Attempt(Studio):
-    def __init__(self, exe, profile, path, speed):
+    def __init__(self, exe, profile, path, speed, skill=None):
         self.hwnd = None
         self.process = subprocess.Popen(
             [exe, "--ci", "--extended-keys", "--layout", "virtual", "--part", "easy",
-             "--speed", str(speed), "--fixed", path], cwd=exe.parent,
+             "--speed", str(speed), "--fixed", *(["--skill-profile",skill] if skill else []), path], cwd=exe.parent,
             env=dict(os.environ, LOCALAPPDATA=str(profile), APPDATA=str(profile),
                      PIANINO_PRACTICE_DIR=str(profile / "takes")))
 
@@ -155,6 +156,8 @@ def exercise(work, legacy, probe, package, sha, source):
     actual = subprocess.check_output([probe, *paths], timeout=45, cwd=work).decode("ascii").splitlines()
     check(len(levels)==160 and len({tuple(v.split()[1:4]) for v in levels})==160,
           "reference combinations incomplete")
+    matrix = compare_skills.compare(rows, actual)
+    actual = [line for line in actual if line.startswith("LEVEL ")]
     differences = [(a,b) for a,b in zip(levels, actual, strict=True) if a != b]
     for a,b in differences[:8]:
         print("CHART_DIFF", a, b, flush=True)
@@ -162,6 +165,7 @@ def exercise(work, legacy, probe, package, sha, source):
     print("LEVEL_MATRIX_PASS", len(actual), "full planners on five levels and four speeds", flush=True)
     folder = work / "Portable"
     stage(package, folder, sha, source)
+    compare_skills.live(folder/"Pianino_Studio.exe", work, paths, matrix, Attempt)
     for path in paths:
         verify(folder/"Pianino_Studio.exe", work/path.stem, path, expected)
     print("CHART_MATRIX_PASS", len(paths), len(expected), "legacy sheets and MIDI formats 0 and 1, live Shift")
