@@ -20,6 +20,36 @@ REPO=Path(__file__).resolve().parents[2]
 clock=time.perf_counter_ns
 
 
+def stable_index(native, blob):
+    # Each materialization owns a different import folder. Verify it, then
+    # remove just that path prefix and its length from the comparison.
+    fields=(native/"native.manifest").read_text("utf-8").splitlines()
+    name,=[v[7:] for v in fields if v.startswith("folder=")]
+    check(name.startswith("pn-import-") and "index.sha256="+rec.digest(blob) in fields,
+          "unbound import folder or index")
+    check(bytes.fromhex(rec.digest(blob[:-32]))==blob[-32:],"index checksum")
+    check(blob.startswith(b"PNMUSIC5") and int.from_bytes(blob[24:28],"little")==128 and
+          int.from_bytes(blob[28:32],"little")==0,"index shape")
+    data=bytearray(blob[:32])
+    pos=32
+    for _ in range(128):
+        start=pos
+        sha=blob[pos+9:pos+41].hex()
+        pos+=41
+        pos+=4+int.from_bytes(blob[pos:pos+4],"little")
+        data.extend(blob[start:pos])
+        size=int.from_bytes(blob[pos:pos+4],"little")
+        path=blob[pos+4:pos+4+size].decode("utf-8")
+        folder,filename=path.split("/")
+        check(folder==name and filename.split(".")[0]==sha,"unbound filename")
+        data.extend(len(filename).to_bytes(4,"little"))
+        data.extend(filename.encode())
+        pos+=4+size
+    check(pos<=len(blob)-32,"truncated index")
+    data.extend(blob[pos:-32])
+    return rec.digest(data)
+
+
 def setup(root,ref,worker):
     library=root/"source"
     library.mkdir()
@@ -41,14 +71,15 @@ def setup(root,ref,worker):
         start=clock()
         text=corpus.run_cli([worker,"--materialize-library",staged,receipt,native],0)
         end=clock()
-        check(plan.native_receipt(text,native),"missing receipt")
+        proof=plan.native_receipt(text,native)
+        corpus.run_cli([worker,"--check-native",native,proof],0)
         m=plan.verify_native_map(native,staged,receipt)
         check(m["mapped_songs"]==128 and m["mapped_collections"]==3 and m["deferred_hashes"]==0,
               "partial index")
         path,=native.rglob("music.pnlib")
         blob=path.read_bytes()
         check(blob.startswith(b"PNMUSIC5"),"invalid index")
-        return [start,end,rec.digest(blob)]
+        return [start,end,stable_index(native,blob)]
 
     def recognize(directory):
         queue=directory/"Queue"
