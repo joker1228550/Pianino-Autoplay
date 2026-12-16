@@ -13,6 +13,8 @@ on:
       - 'rust/progress/Studio-3187-20261216-H.json'
       - 'rust/progress/Studio-3187-20261216-I.json'
       - 'rust/progress/Studio-3187-20261216-I-power.json'
+      - 'rust/progress/Studio-3187-20261216-J.json'
+      - '.github/scripts/concurrent_replay.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,4 +29,6 @@ jobs:
           sparse-checkout: |
             .github/scripts
             rust/progress
+            rust/fixtures
       - run: python3 -B .github/scripts/skill_replay.py
+      - run: python3 -B .github/scripts/concurrent_replay.py
