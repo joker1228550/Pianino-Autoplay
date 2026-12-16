@@ -50,6 +50,27 @@ mod power_control {
                     row.iter().flat_map(move |(bin,w)| (k as u32).to_le_bytes().into_iter()
                         .chain((*bin as u32).to_le_bytes()).chain(w.to_le_bytes()))));
                 let features = plan.compute_grouper(&samples,&stop).unwrap();
+                // Separate the HCQT logarithm from subsequent PCEN processing.
+                // Only the long FFT uses the selected roots. Keep short spectra fixed.
+                let default_raw = plan.compute_validated(&samples,&stop).unwrap();
+                let original_log = f32s(default_raw.log_power());
+                let alt = plan.compute_validated_with::<portable::AllPortable>(&samples,&stop).unwrap();
+                assert_eq!(features.extended_power(),alt.extended_power());
+                let alt_log = f32s(alt.log_power());
+                let alt_both = alt.into_grouper_with::<portable::AllPortable>(&stop).unwrap();
+                let alt_pcen = default_raw.into_grouper_with::<portable::AllPortable>(&stop).unwrap();
+                let alt_hcqt = plan.compute_validated_with::<portable::AllPortable>(&samples,&stop)
+                    .unwrap().into_grouper(&stop).unwrap();
+                let mut short = Vec::new();
+                for layer in &plan.short {
+                    layer.frames(&samples,160,&stop,|_,bands| {
+                        short.extend_from_slice(bands);
+                        Ok(())
+                    }).unwrap();
+                }
+                println!("POWER_MATH {kind} {mode} {} {} {} {} {} {}",
+                    f32s(&short), original_log, alt_log, f32s(alt_hcqt.log_power()),
+                    f32s(alt_pcen.log_power()), f32s(alt_both.log_power()));
                 let mut scratch = fft.scratch();
                 let mut raw = vec![0.; fft.bins()];
                 let mut frame = vec![0.; filters.len()];
