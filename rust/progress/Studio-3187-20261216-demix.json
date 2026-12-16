@@ -1,0 +1,193 @@
+{
+  "commit": "a7a0f16b303a4d860b841473cda8c977ae7c616f",
+  "branches": {
+    "raw": true,
+    "geometry": true,
+    "metadata": true,
+    "note": true,
+    "lane": true,
+    "lane_fixed": true,
+    "demix": true,
+    "profile": true,
+    "demix_projection": true,
+    "profile_projection": true,
+    "normalized": true,
+    "tap_projection": true,
+    "combined": true,
+    "pcm": true,
+    "hcqt": true,
+    "pcen": true,
+    "mean": true,
+    "scale": true,
+    "column": true,
+    "native_demix": false,
+    "native_projection": false,
+    "shares_demix": false,
+    "shares_projection": false,
+    "energy_demix": false,
+    "energy_projection": false
+  },
+  "equal": {
+    "quality": true,
+    "midi": true,
+    "routes": false,
+    "trace": false,
+    "tick": true,
+    "steps": true
+  },
+  "unchanged": {
+    "linux": {
+      "quality": true,
+      "midi": true,
+      "routes": false,
+      "trace": false,
+      "tick": true,
+      "steps": true
+    },
+    "windows": {
+      "quality": true,
+      "midi": true,
+      "routes": false,
+      "trace": false,
+      "tick": true,
+      "steps": true
+    }
+  },
+  "production_engine_changed": false,
+  "thresholds_changed": false,
+  "full_T18_accepted": false,
+  "release_accepted": false,
+  "run": 49678229732,
+  "linux": {
+    "host": "linux",
+    "commit": "a7a0f16b303a4d860b841473cda8c977ae7c616f",
+    "source": "a14340b3a3c055780af1867ec7756f48b569791b1713190d97223b0679dfda08",
+    "executable": "a5bc775e43d7d36382d39d516e570001037366f36c1032380a74df32eb421dfb",
+    "midi": "483af82f7048104a0543d01fc88d18a76c801a3c144ce24425dc7a13b96a70fa",
+    "historical_exact": true,
+    "quality": "84f84aec9cb174e1ff34cf08c00890d8162d651ff1758fa23bd4f8bff2c0846f",
+    "routes": "7fb1d624419a341458948ece388960f71adc4cefcf43224a214be8f41165ecf7",
+    "trace": "05f1f402bd97979bd7d76c5ac7390e5ac1f000d0832c38dd15949b82e0eac86c",
+    "tick": "812d09ecd2df58b0dcf4ebcdc7f44a7f17a7194e77c4db3c6f0c7ac26364bda2",
+    "steps": 761,
+    "comparison_to_previous_log_policy": {
+      "linux": true,
+      "windows": false
+    },
+    "same_edges": {
+      "linux": true,
+      "windows": false
+    },
+    "branches": {
+      "raw": "621a4e3d45761f0cb7ccee957883622b4f532fcdf6f3191842491993cfbda9b1",
+      "geometry": "a8f00d6e0a242a486f726d1002ed5783b1533471137d1adb68541841059ca4d5",
+      "metadata": "d4ba1dd52c45fabdad8ccd2ac394a20f366b39ba340eedb2441e3c41c67529fb",
+      "note": "9e5ec1398c253a16e0945d7e5cd65fe48583a30d48d6d9d64634e161a184d02e",
+      "lane": "ca9001c5a18ee4b30d1c2ed2aaa5f353cf90c742be059b4279d6ff46463dbbf0",
+      "lane_fixed": "f9cab74d0c15ed300106fa47ff13c1566068cfd81189f42c4d871309dadd03e1",
+      "demix": "1af71e2fefd2333b5090a0c0757a753d3af12e97b434052287171dacf6c1a8c2",
+      "profile": "47192f91ff173aad6242e0ff63b8f986e37b66c5217bba3e6d76df0528278d5a",
+      "demix_projection": "8147c23fa68c79f3e88c3c10be6a93b552e3d6327654699b511f50f2da4c912f",
+      "profile_projection": "3b6853860b15d4d3737c5005c703af7a2df140f7613fda9b016c415b02fa4c8a",
+      "normalized": "e1e211a202028c3d02a92bec403e0e20d4bf9d8803ce722ac525d87106a5bef4",
+      "tap_projection": "1d9cb70d2b993a95ed63c392cc67c85339df932bf777a558619492e722d1ad09",
+      "combined": "440bb5308afbdcd54c7939871a0bbc6dbf00e8772eb0697b6e9d8a9c8dd2959d",
+      "pcm": "68a2dc9787e8879f97b2e73828000050734ca6e92b278f0e70288b2f86b90bc0",
+      "hcqt": "782a3b3cd81a37c8ddb15c3a4f23317e46292db97dc9093137ec1ddbadf8665b",
+      "pcen": "5e10d3c30f3211766f058198810ceb0f13072709a77b5214ef39f930f3a75291",
+      "mean": "6821e2fa6a21af793577d76f7331cf7fe82331cb4dcaf1cb8b5270941b841449",
+      "scale": "80e030ae8ea93b8886dfa95f9931a5a042d86c2a3bb2b6f53a5516785554e5dc",
+      "column": "7516717fcab4e0621e8568cf0f75c9f6836caddb097d166ea18f3b77d4cc865c",
+      "native_demix": "5b24d311cc41678c164fd4c1d9052125376fa6e7b97d8049d660036365bea355",
+      "native_projection": "abed0d41994d5ef801400abd2b3f5278d47e8ecbb4cf0f816809fbe023f29f7d",
+      "shares_demix": "16ab1d80bc2fcf1acab7184f1814bff924f3a52df87e66b9c47b51e39c982ca2",
+      "shares_projection": "e16f70c615cffc86e7cbeaa5a085e2e03e14340f58cf45f1ec43d33e94935acd",
+      "energy_demix": "ffb55d48eb885cfd2409388060445b0d9381946588a813c57d0d52a1b721f356",
+      "energy_projection": "b873e60239db293491ee5562902e4e13a9e083a73ab013c6ce0f6475cb50fbd1"
+    },
+    "forced_neighbour": false,
+    "full_T18_accepted": false,
+    "release_accepted": false,
+    "transcriber_portable": true,
+    "gather": [
+      {
+        "frames": 1019,
+        "maps": "2328605c555f11df851a26e2796977ffdb05090af439a264f3dbf01681317b3d",
+        "hidden": "f1147d9a41a8561b77452276381d849caaefde83c757d342bf1b7e451c586e17",
+        "stem": "d479ead05f13bead1cd57387e1c61d151d24e797a5fe4463d137a0094a8a140c"
+      },
+      {
+        "frames": 815,
+        "maps": "2040a458e962e5af55c691f675fcfb20bfcbcd2b1f4049c65688c42992fd0a39",
+        "hidden": "69433c980f486580a3e385ee6a4b7bb615795a7e5e12ab06b788c89428bae2c5",
+        "stem": "39d66352c1e45cd042db789c779b61ad3d9c1f35fd26acbf7f33f3196abbed0a"
+      }
+    ]
+  },
+  "windows": {
+    "host": "windows",
+    "commit": "a7a0f16b303a4d860b841473cda8c977ae7c616f",
+    "source": "a14340b3a3c055780af1867ec7756f48b569791b1713190d97223b0679dfda08",
+    "executable": "eb4bde2e9a688c16593f367d196fe96da089b33374df048e1457205db6c48cbe",
+    "midi": "483af82f7048104a0543d01fc88d18a76c801a3c144ce24425dc7a13b96a70fa",
+    "historical_exact": true,
+    "quality": "84f84aec9cb174e1ff34cf08c00890d8162d651ff1758fa23bd4f8bff2c0846f",
+    "routes": "317b38b5646e8007584fa480916cf49098ae6f236460be1420fbfb8c4edaa11b",
+    "trace": "491a87a454d0fcdd961c633b60c089d84153992ae971884e872c4be6964bd3d2",
+    "tick": "812d09ecd2df58b0dcf4ebcdc7f44a7f17a7194e77c4db3c6f0c7ac26364bda2",
+    "steps": 761,
+    "comparison_to_previous_log_policy": {
+      "linux": true,
+      "windows": false
+    },
+    "same_edges": {
+      "linux": true,
+      "windows": false
+    },
+    "branches": {
+      "raw": "621a4e3d45761f0cb7ccee957883622b4f532fcdf6f3191842491993cfbda9b1",
+      "geometry": "a8f00d6e0a242a486f726d1002ed5783b1533471137d1adb68541841059ca4d5",
+      "metadata": "d4ba1dd52c45fabdad8ccd2ac394a20f366b39ba340eedb2441e3c41c67529fb",
+      "note": "9e5ec1398c253a16e0945d7e5cd65fe48583a30d48d6d9d64634e161a184d02e",
+      "lane": "ca9001c5a18ee4b30d1c2ed2aaa5f353cf90c742be059b4279d6ff46463dbbf0",
+      "lane_fixed": "f9cab74d0c15ed300106fa47ff13c1566068cfd81189f42c4d871309dadd03e1",
+      "demix": "1af71e2fefd2333b5090a0c0757a753d3af12e97b434052287171dacf6c1a8c2",
+      "profile": "47192f91ff173aad6242e0ff63b8f986e37b66c5217bba3e6d76df0528278d5a",
+      "demix_projection": "8147c23fa68c79f3e88c3c10be6a93b552e3d6327654699b511f50f2da4c912f",
+      "profile_projection": "3b6853860b15d4d3737c5005c703af7a2df140f7613fda9b016c415b02fa4c8a",
+      "normalized": "e1e211a202028c3d02a92bec403e0e20d4bf9d8803ce722ac525d87106a5bef4",
+      "tap_projection": "1d9cb70d2b993a95ed63c392cc67c85339df932bf777a558619492e722d1ad09",
+      "combined": "440bb5308afbdcd54c7939871a0bbc6dbf00e8772eb0697b6e9d8a9c8dd2959d",
+      "pcm": "68a2dc9787e8879f97b2e73828000050734ca6e92b278f0e70288b2f86b90bc0",
+      "hcqt": "782a3b3cd81a37c8ddb15c3a4f23317e46292db97dc9093137ec1ddbadf8665b",
+      "pcen": "5e10d3c30f3211766f058198810ceb0f13072709a77b5214ef39f930f3a75291",
+      "mean": "6821e2fa6a21af793577d76f7331cf7fe82331cb4dcaf1cb8b5270941b841449",
+      "scale": "80e030ae8ea93b8886dfa95f9931a5a042d86c2a3bb2b6f53a5516785554e5dc",
+      "column": "7516717fcab4e0621e8568cf0f75c9f6836caddb097d166ea18f3b77d4cc865c",
+      "native_demix": "5a7d09067897ee1e535c1ffde816edb71e10cd6f4f75374d68445abacdf0c028",
+      "native_projection": "3b0a305a33784e0126274eede515f2d20fd2d9146996017ede953fba86f0ae17",
+      "shares_demix": "532ec01998b5691d894da8ad2673ebe4f6a9d3aa7203944e3d0f91a994f5dbd2",
+      "shares_projection": "e198f1e78ee907e5febd3c74a0d7496a4a43ed94a7245f119e6b0590c8612ae7",
+      "energy_demix": "a2ce759ae5f6c71c61761b5a7ebbd0e6d6bdbe33826078520f3ce669a29143db",
+      "energy_projection": "db4fede74b7c1dadefd160e508948b15dd47bc2643715ceb0bcc9bd9445d1aa5"
+    },
+    "forced_neighbour": false,
+    "full_T18_accepted": false,
+    "release_accepted": false,
+    "transcriber_portable": true,
+    "gather": [
+      {
+        "frames": 1019,
+        "maps": "2328605c555f11df851a26e2796977ffdb05090af439a264f3dbf01681317b3d",
+        "hidden": "f1147d9a41a8561b77452276381d849caaefde83c757d342bf1b7e451c586e17",
+        "stem": "d479ead05f13bead1cd57387e1c61d151d24e797a5fe4463d137a0094a8a140c"
+      },
+      {
+        "frames": 815,
+        "maps": "2040a458e962e5af55c691f675fcfb20bfcbcd2b1f4049c65688c42992fd0a39",
+        "hidden": "69433c980f486580a3e385ee6a4b7bb615795a7e5e12ab06b788c89428bae2c5",
+        "stem": "39d66352c1e45cd042db789c779b61ad3d9c1f35fd26acbf7f33f3196abbed0a"
+      }
+    ]
+  }
+}

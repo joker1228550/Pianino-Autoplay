@@ -433,6 +433,44 @@ def archived(r, root, common, gather):
             "Changed PCEN report")
 
 
+NOTE_RUNS = {
+    "demix": (49678229732, "a7a0f16b303a4d860b841473cda8c977ae7c616f", "ef3e85c6e02f134ba92c3d1aab61727e64a81905060844720fc4ca55d99cc3dd"),
+    "heads": (49681606306, "290c9e3d45730fa8dc67ed5280ca6db70fadf3fe", "8e49123b16355395e882d01e3159883befebb7163aec4005ee71607a74787066"),
+}
+
+
+def verify_heads(c, tag, prior, root=None):
+    run, commit, seal = NOTE_RUNS[tag]
+    require(c["run"] == run and c["commit"] == commit and c["production_engine_changed"] is
+            c["thresholds_changed"] is c["release_accepted"] is c["full_T18_accepted"] is False,
+            "Unexpected NoteNet replay")
+    fields = ("quality","midi","routes","trace","tick","steps")
+    for side in OS:
+        row, baseline = c[side], prior[side]
+        require(row["host"] == side and row["commit"] == commit and
+                row["historical_exact"] is row["transcriber_portable"] is True and
+                row["forced_neighbour"] is row["release_accepted"] is row["full_T18_accepted"] is False
+                and row["source"] == baseline["source"] and row["gather"] == baseline["gather"]
+                and row["branches"]["native_demix"] == baseline["branches"]["demix"]
+                and row["branches"]["native_projection"] == baseline["branches"]["demix_projection"]
+                and row["steps"] == 761 and row["midi"] == PINS["midi_sha256"]["linux"]
+                and row["comparison_to_previous_log_policy"] == {"linux":True,"windows":False}
+                and c["unchanged"][side] == {k:row[k]==baseline[k] for k in fields},
+                "Uncontrolled replay or lost regression")
+        if root is not None:
+            raw = read(root/side/tag/"demix.json")
+            windows = raw.pop("windows")
+            require(raw == row and len(windows)==24 and
+                    windows == read(root/side/"ratio/ratio.json")["windows"], "Different host results")
+    a,b = c["linux"],c["windows"]
+    require(c["equal"] == {k:a[k]==b[k] for k in fields} and
+            set(a["branches"])==set(b["branches"]) and
+            c["branches"] == {k:v==b["branches"][k] for k,v in a["branches"].items()} and
+            all(c["branches"][k] for k in prior["branches"]) and
+            all(not c["branches"][k+"_demix"] for k in ("native","shares","energy")) and
+            study_hash(c) == seal, "Inconsistent NoteNet evidence")
+
+
 def reject_changes(validator, source, changes):
     validator(source)
     for path, value in changes:
@@ -513,6 +551,19 @@ if __name__ == "__main__":
         ("full_T18_accepted", True), ("release_accepted", True),
         ("production_engine_changed", True), ("thresholds_changed", True),
     ])
+    for tag in NOTE_RUNS:
+        study = read(REPORT.with_name("Studio-3187-20261216-"+tag+".json"))
+        reject_changes(lambda c: verify_heads(c, tag, ratio), study, [
+            ("linux.midi", "0"*64), ("windows.steps", 760), ("windows.routes", "0"*64),
+            ("linux.same_edges", {}), ("linux.branches.combined", "0"*64),
+            ("branches.native_demix", True), ("windows.forced_neighbour", True),
+            ("windows.comparison_to_previous_log_policy.windows", True),
+            ("full_T18_accepted", True), ("release_accepted", True),
+            ("thresholds_changed", True), ("production_engine_changed", True),
+        ])
+        if len(sys.argv) > 1:
+            verify_heads(study, tag, ratio, Path(sys.argv[1]))
+        print("NOTE_REVIEW_PASS", tag, "12 negative controls")
     if len(sys.argv) > 1:
         archived(report, Path(sys.argv[1]), common, gather)
         verify_layers(layers, Path(sys.argv[1]), gather)
