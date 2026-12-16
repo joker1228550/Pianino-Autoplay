@@ -248,6 +248,53 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source, mid_sha, mid_source)
     check(keys.read_bytes() == original, "helper loss altered preferences")
     print("ORPHAN_PASS two helper interruptions, live wait, exit, late receipt refused, automatic fallback")
     # A separate installation history, never clear the previous two-failure block.
+    # In this route Rust owns the process, its private pipe and the journal
+    # lease. The driver only interacts with the child through its own UI.
+    from recognition_window import post
+
+    def supervise(directory,mode="first",sequence=3):
+        return [probe.parent/"supervisor.exe",mode,directory,work,root/"Студия B",
+                signed/"public.bin",signed/f"payload-{sequence}",signed/f"signature-{sequence}",
+                root/"candidate"/PACKAGE]
+
+    def denied(command):
+        result=subprocess.run(command,stdin=subprocess.DEVNULL,capture_output=True,timeout=15)
+        check(result.returncode==3 and not result.stdout,"unexpected supervised launch")
+
+    class Remote(TrialWindow):
+        def __init__(self,manager,pid):
+            self.hwnd=None
+            self.process=self
+            self.manager=manager
+            self.pid=pid
+
+        def poll(self):
+            return self.manager.poll()
+
+    def driven(directory,mode,expected):
+        command=supervise(directory,mode)
+        with subprocess.Popen(command,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE) as manager:
+            pid_line=manager.stdout.readline(80).decode("ascii").strip()
+            check(pid_line.startswith("STARTED "), "supervisor startup "+pid_line)
+            view=Remote(manager,int(pid_line.split()[1]))
+            try:
+                view.wait(view.locate,"native trial")
+                check(view.metric(315)==1,"start page")
+                denied(command)
+                check(len(list(directory.glob("*.trial")))%2==1,"premature ack")
+                if expected=="Accepted":
+                    view.library()
+                    view.wait(lambda:view.metric(190)==1 and view.metric(191)==1,"real library")
+                    check(manager.stdout.readline(80)==b"ACCEPTED\n","native library receipt")
+                    view.tap(27)
+            finally:
+                if view.hwnd:
+                    post(view.hwnd,0x0010,0,0)
+            tail=manager.communicate(timeout=12)[0].decode("ascii").strip()
+            check(manager.returncode==0 and tail==("" if expected=="Accepted" else expected),
+                  "native exit status "+tail)
+        check(route(folder=directory)==expected,"persisted native state")
+
     fresh = root / "Новая проверка"
     fresh.mkdir()
     check(route("select", a_sha, folder=fresh) == "A", "missing clean pointer")
@@ -264,6 +311,26 @@ def exercise(root, probe, a_sha, a_source, b_sha, b_source, mid_sha, mid_source)
             check(app.process.stdout.read() == b"", "Damaged state was acknowledged")
         finally:
             item.write_bytes(saved)
+    native=root/"Supervised"
+    native.mkdir()
+    denied(supervise(native,"manual-retry"))
+    denied(supervise(native,sequence=2))
+    check(route(folder=native)=="Trial","bad inputs changed state")
+    driven(native,"first","RetryManually")
+    denied(supervise(native))
+    driven(native,"manual-retry","Accepted")
+    denied(supervise(native,"manual-retry"))
+    check(route("select",a_sha,folder=native)=="B","missing native promotion")
+    check(route("rollback",a_sha,folder=native)=="A","native rollback")
+    failed=root/"Supervised-failures"
+    failed.mkdir()
+    driven(failed,"first","RetryManually")
+    driven(failed,"manual-retry","Previous")
+    denied(supervise(failed,"manual-retry"))
+    check(route("select",a_sha,folder=failed)=="A","native fallback")
+    check(index.read_bytes()==raw and prefs.read_bytes()==bindings,"native trial wrote data")
+    print("SUPERVISOR_PASS native pipe, exclusive journal, manual retry, live library, rollback, two exits, no loop",flush=True)
+
     def confirm(slot, directory):
         package = builds[slot][2]
 

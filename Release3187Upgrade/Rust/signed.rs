@@ -210,8 +210,7 @@ fn inspect(args: &[String]) -> Option<(String, String)> {
 
 // Keep the package and the six staged payloads read-only during the caller's
 // byte comparison and child creation. The parent owns the pipe lifetime.
-fn hold(args: &[String], folder: &str) -> Option<()> {
-    use std::io::Write;
+pub(crate) fn pinned(args: &[String], folder: &str) -> Option<(String, Vec<File>)> {
     use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
     use std::path::Path;
 
@@ -277,6 +276,12 @@ fn hold(args: &[String], folder: &str) -> Option<()> {
     if hex(ledger.as_bytes())? != inventory {
         return None;
     }
+    Some((receipt, locks))
+}
+
+fn hold(args: &[String], folder: &str) -> Option<()> {
+    use std::io::Write;
+    let (receipt, locks) = pinned(args, folder)?;
     let mut output = std::io::stdout().lock();
     writeln!(output, "{receipt}").ok()?;
     output.flush().ok()?;

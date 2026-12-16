@@ -120,6 +120,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Trial tests failed' }
           rustc --edition=2024 -Dwarnings $src -o "$env:RUNNER_TEMP/trial.exe"
           if ($LASTEXITCODE -ne 0) { throw 'Cannot build trial probe' }
+          $env:PN_TEST_DIGEST = '3e236598d5e25bd64905c8ffe6cfba80ea66b33050d1a641db716b0c29ca7ca8'
+          $supervisor = 'Release3187Upgrade/Rust/supervisor.rs'
+          rustc --edition=2024 -Dwarnings $supervisor -o "$env:RUNNER_TEMP/supervisor.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot build supervised test channel' }
+          rustfmt --edition 2024 --check $supervisor
+          if ($LASTEXITCODE -ne 0) { throw 'Supervisor formatting differs' }
           python -B .github/scripts/portable_trial.py "$env:RUNNER_TEMP/slots" "$env:RUNNER_TEMP/trial.exe" 88bdd21a7fc51b019fcadb9348b5cbfcca81288e02b9b13917df317b95cb3d3d 1f64001a41fb775c9bddbee19bc92623e16e39fa 3e236598d5e25bd64905c8ffe6cfba80ea66b33050d1a641db716b0c29ca7ca8 dd0df5669e8d311122fee3d10b12f2aa64180fff 38afc1ad3a17745a980e7c5d6a7d93c84ab57a95affc388b4fcceb646f8d39db aa434e9cd81001e209de191dcf66fea9bfb1fe2b
           if ($LASTEXITCODE -ne 0) { throw 'Early-exit and fallback check failed' }
           rustfmt --edition 2024 --check $src
