@@ -532,6 +532,57 @@ def route_evidence(corpus, root):
     return result
 
 
+def verify_isolated(rows, corpus, root=None):
+    """Review a rejected experiment. The prior traces do not describe this host."""
+    from dettato_routes import compare
+    from dettato_tick_risk_original import PRIOR_CORPUS
+    encoded = (json.dumps(rows, indent=2, allow_nan=False)+"\n").encode()
+    require(hashlib.sha256(encoded).hexdigest() ==
+            "4d01e69d11f70dc8595e21e8d1fe0d100832119f79ed4b16a5d584fb48f9d623",
+            "Unexpected route evidence")
+    require(rows["run"] == 49691628563 and rows["baseline_run"] == corpus["run"]
+            and rows["commit"] == "c7a9f5034b472da9f3248ab53170b6558fe1078b"
+            and rows["release_accepted"] is rows["full_T18_accepted"] is
+            rows["thresholds_changed"] is rows["production_engine_changed"] is False,
+            "Wrong isolated experiment")
+    names = set(corpus["linux"])
+    require(set(rows["prior"]) == set(rows["scratch"]) == names,
+            "Wrong case list")
+    for name in names:
+        require(rows["prior"][name]["prior_matches_scratch"] == {s: [] for s in OS}
+                and [v["segment"] for v in rows["scratch"][name]] == [1,2],
+                "Unexpected routes")
+    if root is None:
+        return
+    require(route_evidence(corpus, root) == rows["prior"], "Original comparison changed")
+    pair = []
+    for side in OS:
+        raw = read(root/side/"isolated/demix.json")
+        require(raw["host"] == side and raw["commit"] == rows["commit"]
+                and raw["corpus"] == PRIOR_CORPUS and raw["cases"] == corpus[side]
+                and set(raw["observations"]) == names and
+                raw["production_engine_changed"] is raw["thresholds_changed"] is
+                raw["release_accepted"] is raw["full_T18_accepted"] is False,
+                "Wrong replay or source")
+        for name, details in raw["observations"].items():
+            encoded = json.dumps(details["routes"], sort_keys=True,
+                                 separators=(",",":"), allow_nan=False).encode()
+            require(hashlib.sha256(encoded).hexdigest() == corpus[side][name]["routes"]
+                    and len(details["routes"]) == len(details["inputs"]) == 2,
+                    "Wrong isolated fingerprints")
+        pair.append(raw["observations"])
+    for name in names:
+        x,y = [p[name] for p in pair]
+        for a,b,first,second,saved in zip(x["routes"],y["routes"],x["inputs"],
+                                          y["inputs"],rows["scratch"][name],strict=True):
+            delta = compare(a,b,first,second)
+            delta["identical_group_tables"] = a["groups"] == b["groups"]
+            delta["identical_render_counts"] = all(
+                a[k] == b[k] for k in ("rendered","duplicates","gm42"))
+            require({k:v for k,v in delta.items() if not k.startswith("groups_")} == saved,
+                    "Changed segment comparison")
+
+
 def reject_changes(validator, source, changes):
     validator(source)
     for path, value in changes:
@@ -562,9 +613,20 @@ if __name__ == "__main__":
         ("full_T18_accepted", True), ("release_accepted", True),
         ("thresholds_changed", True), ("production_engine_changed", True),
     ])
+    routes = read(REPORT.with_name("Studio-3187-20261216-routes.json"))
+    reject_changes(lambda data: verify_isolated(data, corpus), routes, [
+        ("run", 49683184381), ("baseline_run", 49691628563), ("commit", "0"*40),
+        ("prior", {}), ("scratch", routes["prior"]),
+        ("scratch.musicnet-2628-10718-1249246", []),
+        ("scratch.musicnet-2416-10206-1242078", []),
+        ("prior.musicnet-2628-10718-1249246.prior_matches_scratch.linux", ["linux"]),
+        ("production_engine_changed", True), ("thresholds_changed", True),
+        ("full_T18_accepted", True), ("release_accepted", True),
+    ])
     if len(sys.argv) > 1:
         verify_corpus(corpus, Path(sys.argv[1]))
-        route_evidence(corpus, Path(sys.argv[1]))
+        verify_isolated(routes, corpus, Path(sys.argv[1]))
+    print("ROUTE_REVIEW_PASS 12 negative controls, four isolated segment comparisons")
     print("CORPUS_REVIEW_PASS 12 negative controls, historical mismatch preserved")
     common = read(COMMON)
     reject_changes(verify, report, [

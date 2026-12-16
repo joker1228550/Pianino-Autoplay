@@ -1,0 +1,223 @@
+{
+  "run": 49691628563,
+  "commit": "c7a9f5034b472da9f3248ab53170b6558fe1078b",
+  "baseline_run": 49683184381,
+  "production_engine_changed": false,
+  "thresholds_changed": false,
+  "release_accepted": false,
+  "full_T18_accepted": false,
+  "prior": {
+    "musicnet-2628-10718-1249246": {
+      "prior_matches_scratch": {
+        "linux": [],
+        "windows": []
+      },
+      "original_comparison": [
+        {
+          "segment": 1,
+          "input_lineage_equal": false,
+          "input_differences": [
+            "lineage",
+            "onsets",
+            "offsets",
+            "confidence"
+          ],
+          "first_changed_window_zero_based": {
+            "prob": 0,
+            "embedding": 0,
+            "partition": 0
+          },
+          "changed_partitions": [
+            "chain",
+            "global_merge"
+          ],
+          "first_observed_structural_difference": "input_lineage",
+          "unchanged_group_switches_size_linux_windows": null,
+          "gm42_before_merge": [
+            0,
+            0
+          ],
+          "gm42_rendered": [
+            0,
+            0
+          ]
+        },
+        {
+          "segment": 2,
+          "input_lineage_equal": true,
+          "input_differences": [
+            "confidence"
+          ],
+          "first_changed_window_zero_based": {
+            "prob": 0,
+            "embedding": 0,
+            "partition": null
+          },
+          "changed_partitions": [],
+          "first_observed_structural_difference": null,
+          "unchanged_group_switches_size_linux_windows": [],
+          "gm42_before_merge": [
+            0,
+            0
+          ],
+          "gm42_rendered": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "musicnet-2416-10206-1242078": {
+      "prior_matches_scratch": {
+        "linux": [],
+        "windows": []
+      },
+      "original_comparison": [
+        {
+          "segment": 1,
+          "input_lineage_equal": true,
+          "input_differences": [
+            "confidence"
+          ],
+          "first_changed_window_zero_based": {
+            "prob": 0,
+            "embedding": 0,
+            "partition": null
+          },
+          "changed_partitions": [],
+          "first_observed_structural_difference": null,
+          "unchanged_group_switches_size_linux_windows": [],
+          "gm42_before_merge": [
+            0,
+            0
+          ],
+          "gm42_rendered": [
+            0,
+            0
+          ]
+        },
+        {
+          "segment": 2,
+          "input_lineage_equal": true,
+          "input_differences": [
+            "confidence"
+          ],
+          "first_changed_window_zero_based": {
+            "prob": 0,
+            "embedding": 0,
+            "partition": null
+          },
+          "changed_partitions": [],
+          "first_observed_structural_difference": null,
+          "unchanged_group_switches_size_linux_windows": [],
+          "gm42_before_merge": [
+            0,
+            0
+          ],
+          "gm42_rendered": [
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  "scratch": {
+    "musicnet-2628-10718-1249246": [
+      {
+        "segment": 1,
+        "input_lineage_equal": true,
+        "input_differences": [],
+        "first_changed_window_zero_based": {
+          "prob": null,
+          "embedding": null,
+          "partition": null
+        },
+        "changed_partitions": [],
+        "first_observed_structural_difference": null,
+        "unchanged_group_switches_size_linux_windows": [],
+        "gm42_before_merge": [
+          0,
+          0
+        ],
+        "gm42_rendered": [
+          0,
+          0
+        ],
+        "identical_group_tables": true,
+        "identical_render_counts": true
+      },
+      {
+        "segment": 2,
+        "input_lineage_equal": true,
+        "input_differences": [],
+        "first_changed_window_zero_based": {
+          "prob": 0,
+          "embedding": 0,
+          "partition": null
+        },
+        "changed_partitions": [],
+        "first_observed_structural_difference": null,
+        "unchanged_group_switches_size_linux_windows": [],
+        "gm42_before_merge": [
+          0,
+          0
+        ],
+        "gm42_rendered": [
+          0,
+          0
+        ],
+        "identical_group_tables": true,
+        "identical_render_counts": true
+      }
+    ],
+    "musicnet-2416-10206-1242078": [
+      {
+        "segment": 1,
+        "input_lineage_equal": true,
+        "input_differences": [],
+        "first_changed_window_zero_based": {
+          "prob": null,
+          "embedding": null,
+          "partition": null
+        },
+        "changed_partitions": [],
+        "first_observed_structural_difference": null,
+        "unchanged_group_switches_size_linux_windows": [],
+        "gm42_before_merge": [
+          0,
+          0
+        ],
+        "gm42_rendered": [
+          0,
+          0
+        ],
+        "identical_group_tables": true,
+        "identical_render_counts": true
+      },
+      {
+        "segment": 2,
+        "input_lineage_equal": true,
+        "input_differences": [],
+        "first_changed_window_zero_based": {
+          "prob": 0,
+          "embedding": 0,
+          "partition": null
+        },
+        "changed_partitions": [],
+        "first_observed_structural_difference": null,
+        "unchanged_group_switches_size_linux_windows": [],
+        "gm42_before_merge": [
+          0,
+          0
+        ],
+        "gm42_rendered": [
+          0,
+          0
+        ],
+        "identical_group_tables": true,
+        "identical_render_counts": true
+      }
+    ]
+  }
+}
