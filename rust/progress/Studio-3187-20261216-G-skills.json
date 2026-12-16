@@ -1,0 +1,98 @@
+{
+  "program": "975de2d299f4d5c14f44a66f18b13995c8b44950",
+  "zip_sha256": "c50c3de4c71539b6e2c90963080785da7765088947af87ac8bf76b56a16ecf3a",
+  "runs": {
+    "build": 49702320956,
+    "windows": 49704309290,
+    "charts": 49704026372,
+    "portable": 49704026409
+  },
+  "frames": [
+    {
+      "file": "failed.png",
+      "sha256": "e22677e82eafd67feff49f40ce54e24fe9b20c47b165f02ee05b004759362e1d",
+      "width": 1144,
+      "height": 691,
+      "colors": 848,
+      "theme": "neon",
+      "owned_rgb_match": true
+    },
+    {
+      "file": "instructions.png",
+      "sha256": "b7c8e55e0ef8c35cb711919999a20749fdadf899017d0a3c9be92e585b952532",
+      "width": 1144,
+      "height": 691,
+      "colors": 1002,
+      "theme": "neon",
+      "owned_rgb_match": true
+    },
+    {
+      "file": "notes.png",
+      "sha256": "14f7147e852f7d338186a5efcd54a9413dc313c7b6d2c9ba2f4919c1ecb33d1e",
+      "width": 1144,
+      "height": 691,
+      "colors": 858,
+      "theme": "neon",
+      "owned_rgb_match": true
+    },
+    {
+      "file": "review.png",
+      "sha256": "abd3b5ca827f3c2d92fb2943f4112e3a1986bc092d6c1923bf40648d1f1c85c7",
+      "width": 1144,
+      "height": 691,
+      "colors": 1018,
+      "theme": "neon",
+      "owned_rgb_match": true
+    },
+    {
+      "file": "retry.png",
+      "sha256": "baa1c5df3f9604cc8c38cfa572325e11346021bdb144e0d15535757a9c2fccd8",
+      "width": 864,
+      "height": 515,
+      "colors": 1080,
+      "theme": "neon",
+      "owned_rgb_match": true
+    }
+  ],
+  "window": {
+    "mode": "zip",
+    "profile": {
+      "Schema": 1,
+      "Layout": "piano61-v1:1234567890qwertyuiopasdfghjklzxcvbnm",
+      "TestedUtc": "2026-12-16T02:47:08.0063716Z",
+      "NotesPerSecond": 8,
+      "RepeatGapMs": 123.93869999999879,
+      "MaxTravel": 8,
+      "ChordKeys": 3,
+      "TimingOffsetMs": 1.5484000000001288,
+      "TimingSpreadMs": 0.4855999999999767,
+      "Correct": 72,
+      "Total": 72,
+      "Wrong": 0,
+      "VerifiedChords": [
+        "0:69,84",
+        "0:69,84,85",
+        "0:73,80,89",
+        "0:82,85"
+      ]
+    },
+    "chart": "be1ed6d0dd7577fea48bb6aa97cff3e1774b50a314b250f5f5c37b38d008ec67",
+    "saved_attempts": 2,
+    "records": 1,
+    "physical_keyboard_verified": false
+  },
+  "import_sha256": "3561a15c7d2f4404e0e79cca9b9a0b6ac069ad7adf8a445f37d3631f5a45cbe7",
+  "matrix": {
+    "measured": 1120,
+    "excluded": 215,
+    "profiles": 7,
+    "refusals": 15,
+    "csv_rows": 9,
+    "base_cases": 160,
+    "base_app_runs": 32,
+    "identical_to_F": true
+  },
+  "release_accepted": false,
+  "full_T11_accepted": false,
+  "full_T13_accepted": false
+}

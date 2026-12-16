@@ -7,6 +7,9 @@ on:
       - '.github/scripts/skill_replay.py'
       - 'rust/progress/Studio-3187-20261216-skills.json'
       - 'rust/progress/Studio-3187-20261216-F-timings.json'
+      - 'rust/progress/Studio-3187-20261216-G-timings.json'
+      - 'rust/progress/Studio-3187-20261216-G-skills.json'
+      - 'rust/progress/Studio-3187-20261216-G-observer.json'
   workflow_dispatch:
 permissions:
   contents: read
