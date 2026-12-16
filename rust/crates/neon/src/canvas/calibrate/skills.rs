@@ -60,7 +60,8 @@ impl Canvas<'_> {
                 } else if let Some(skill) = active {
                     format!("Активный профиль    {:+.2} мс", skill.offset_ms()).replace('.', ",")
                 } else {
-                    "Базовые настройки. Можно открыть сохранённый профиль или пройти тест.".to_owned()
+                    "Базовые настройки. Можно открыть сохранённый профиль или пройти тест."
+                        .to_owned()
                 };
                 self.cta(208, h - 78, 170, 44, false);
                 self.label((208, h - 56, 170), "←  Открыть…", 15, 700, WHITE, 1);
@@ -76,7 +77,9 @@ impl Canvas<'_> {
                     let (rate, keys, chords) = next.skill.limits();
                     (
                         "Подключить профиль?",
-                        format!("Нот/с   {rate}      Клавиш вместе   {keys}      Аккордов   {chords}"),
+                        format!(
+                            "Нот/с   {rate}      Клавиш вместе   {keys}      Аккордов   {chords}"
+                        ),
                         next.skill.offset_ms(),
                     )
                 } else {

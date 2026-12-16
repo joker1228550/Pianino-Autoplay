@@ -53,10 +53,12 @@ public sealed class PianinoLibraryDialog {
         GetWindowTextW(w, buf, buf.Capacity);
         return buf.ToString() == title;
     }
-    public PianinoLibraryDialog(Process process, IntPtr window, bool folder, bool cover) {
+    public PianinoLibraryDialog(Process process, IntPtr window, bool folder, bool cover)
+        : this(process, window, folder, cover, false) {}
+    public PianinoLibraryDialog(Process process, IntPtr window, bool folder, bool cover, bool skill) {
         this.folder = folder;
-        this.cover = cover;
-        title = cover ? "Выберите обложку" :
+        this.cover = cover || skill;
+        title = skill ? "Выберите профиль навыков" : cover ? "Выберите обложку" :
             folder ? "Моя музыка · добавить папку" : "Моя музыка · добавить файлы";
         child = process;
         owner = window;
@@ -168,9 +170,11 @@ function Invoke-PianinoLibraryDialog {
         [Parameter(Mandatory,ParameterSetName='Folder')][switch]$Folder,
         [Parameter(ParameterSetName='Cancel')]
         [Parameter(ParameterSetName='Open')][switch]$Cover,
+        [Parameter(ParameterSetName='Cancel')]
+        [Parameter(ParameterSetName='Open')][switch]$Skill,
         [Parameter(Mandatory,ParameterSetName='Open')][string[]]$Paths
     )
-    $probe = [PianinoLibraryDialog]::new($Process,$Owner,[bool]$Folder,[bool]$Cover)
+    $probe = [PianinoLibraryDialog]::new($Process,$Owner,[bool]$Folder,[bool]$Cover,[bool]$Skill)
     $watch = [Diagnostics.Stopwatch]::StartNew()
     $id = $probe.Run([bool]$Cancel, $Paths)
     [ordered]@{
