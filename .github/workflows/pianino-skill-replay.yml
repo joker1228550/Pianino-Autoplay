@@ -11,6 +11,8 @@ on:
       - 'rust/progress/Studio-3187-20261216-G-skills.json'
       - 'rust/progress/Studio-3187-20261216-G-observer.json'
       - 'rust/progress/Studio-3187-20261216-H.json'
+      - 'rust/progress/Studio-3187-20261216-I.json'
+      - 'rust/progress/Studio-3187-20261216-I-power.json'
   workflow_dispatch:
 permissions:
   contents: read

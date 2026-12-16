@@ -192,6 +192,130 @@ def stats(raw):
                 outliers=[i for i,t in enumerate(raw,1) if t>fence])
 
 
+ZIP_I = "3e236598d5e25bd64905c8ffe6cfba80ea66b33050d1a641db716b0c29ca7ca8"
+PROGRAM_I = "dd0df5669e8d311122fee3d10b12f2aa64180fff"
+WORKFLOW_I = "1162d04aea230368e95b50b3a1aaca5f9a7ed159"
+RUNS_I = {"history":49741480109,"portable":49741480126}
+
+
+def verify_series(series, counts, group):
+    for p in series["panels"]:
+        mode = p["mode"]
+        check(mode in counts and counts.pop(mode)==p["cycles"]==50 and p["warmup"]==20
+              and p["dpi"]==96 and len(p["samples"])==6, "incomplete cycles")
+        for i,limit in enumerate((8,4,4)):
+            seq = [snapshot[i] for snapshot in p["samples"]]
+            check(seq[-1]<=seq[0]+limit and not all(a<b for a,b in zip(seq,seq[1:])),
+                  "growing resources")
+        check(p["samples"][-1][3]*10<=p["samples"][0][3]*11,"growing memory")
+        for side in ("open","close"):
+            raw=p[side+"_ns"]
+            check(len(raw)==50 and all(type(v) is int and v>0 for v in raw) and
+                  stats(raw)==p["latency_ms"][side],"bad distribution")
+        if group=="selection":
+            continue
+        check(len(p["wait"])==50 and all(n>=1 and 0<t<=total for (n,t),total in
+              zip(p["wait"],p["open_ns"])), "observer interval")
+        if mode.startswith("previous_"):
+            check("stages_ns" not in p, "invented prior instrumentation")
+            continue
+        points=p["stages_ns"]
+        check(len(points)==50 and all(0<a<=b<=c<=total+50000 for (a,b,c),total
+              in zip(points,p["open_ns"])), "non-monotonic clock")
+        check(p["internal_ms"]==dict(worker=stats([a for a,b,c in points]),
+              dispatch=stats([b-a for a,b,c in points]),draw=stats([c-b for a,b,c in points]),
+              submitted=stats([c for a,b,c in points])),"incorrect internal stages")
+    check(not counts,"missing measurement")
+
+
+SPECTRUM_DIGEST = "dbfa7a55c20dc0410ea92a5126ee381f5e18e9a7b4cca5b4c2814d4b979742d4"
+
+
+def verify_original(evidence):
+    check(evidence["source"]=="musicnet-2628-10718-1249246" and evidence["window"]==0
+          and evidence["archive_run"]==49735785476 and evidence["run"]==49740614769
+          and evidence["repeat"]==49741225072 and evidence["production_engine_changed"]
+          is evidence["new_inference"] is evidence["full_T18_accepted"]
+          is evidence["release_accepted"] is False, "wrong scope of spectral replay")
+    check(evidence["empty_filters"]==93 and evidence["negative_zeroes"]==93*2550
+          and evidence["refused_diagnostic"]==49740982242,"wrong treatment of signed zero")
+    sizes={"pcm":1632000}
+    different = set()
+    for mode in ("stock","long","short","both"):
+        for length,count in [(2048,425),(512,288)]:
+            label = f"{mode}_{length}_"
+            bins=length//2+1
+            sizes.update({label+k:n for k,n in {"roots":0,"filters":0,"window":4*length,
+                          "complex":8*2550*bins,"energy":4*2550*bins,"bands":4*2550*count}.items()})
+            if mode not in ("both","long" if length==2048 else "short"):
+                different.update(label+k for k in ("roots","complex","energy"))
+                if length==2048:
+                    different.add(label+"bands")
+        for stage in ("native_log","portable_log","native","pcen_only","log_only","portable"):
+            sizes[mode+"_"+stage]=26438400
+            if not stage.startswith("portable"):
+                different.add(mode+"_"+stage)
+    for host in ("linux","windows"):
+        stream = evidence[host]
+        check(stream.keys()==sizes.keys() and all(n==sizes[k] and len(bytes.fromhex(h))==32
+              for k,(n,h) in stream.items()), "bad window size or digest")
+        for k,row in stream.items():
+            if not k.startswith("stock_"):
+                continue
+            for mode in ("long","short","both"):
+                suffix=k[6:]
+                moved = suffix in ("2048_roots","2048_complex","2048_energy","2048_bands") and mode!="short"
+                moved |= suffix in ("512_roots","512_complex","512_energy") and mode!="long"
+                check((row!=stream[mode+"_"+suffix])==moved, "unexpected root effect")
+                if moved:
+                    check(stream[mode+"_"+suffix]==stream["both_"+suffix],"inconsistent control")
+    observed = {k for k in sizes if evidence["linux"][k]!=evidence["windows"][k]}
+    check(different==observed==set(evidence["diff"]) and len(evidence["diff"])==len(observed),
+          "wrong OS comparison")
+    steps={}
+    for host in ("linux","windows"):
+        pairs=evidence["distances"][host]
+        check([i for i,d in pairs]==sorted({i for i,d in pairs}) and
+              all(type(i) is int and 0<=i<1083750 and type(d) is int
+                  and 0<abs(d)<2**31 for i,d in pairs),"bad band indices")
+        steps[host]=dict(pairs)
+    a,b=steps["windows"],steps["linux"]
+    delta={i:a.get(i,0)-b.get(i,0) for i in set(a)|set(b) if a.get(i,0)!=b.get(i,0)}
+    check(delta and evidence["summary"]==dict(total=1083750,cells=len(delta),first=min(delta),
+          frames=len({i//425 for i in delta}),bins=len({i%425 for i in delta}),
+          max_steps=max(map(abs,delta.values()))),"incorrect changed band summary")
+    check(delta=={35600:-1} and divmod(min(delta),425)==(evidence["frame"],evidence["band"]),
+          "wrong frame or band")
+    check(hashlib.sha256(json.dumps(evidence,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+          ==SPECTRUM_DIGEST,"different archive")
+    print("SPECTRUM_REVIEW_PASS",len(delta),len(sizes))
+
+
+def verify_i(data):
+    check(data["program"]==PROGRAM_I and data["zip_sha256"]==ZIP_I
+          and data["comparison"]==ZIP_H and data["runs"]==RUNS_I
+          and data["release_accepted"] is False, "wrong wake comparison")
+    for group in ("history","portable"):
+        series = data[group]
+        env = series["environment"]
+        check(env["candidate_sha256"]==ZIP_I and int(env["run"])==RUNS_I[group]
+              and env["workflow_commit"]==WORKFLOW_I and env["physical_playback_verified"]
+              is env["full_T24_accepted"] is env["full_T34_accepted"] is False, "wrong host")
+    timings(data["portable"], ZIP_I)
+    names = [f"{mode}_{i}_confirm_{k}_{ms}" for i,mode in
+             enumerate(("base","timer","wake","wake","timer","base"))
+             for k,ms in enumerate((50,1) if i<3 else (1,50))]
+    panels = data["history"]["panels"]
+    check([p["mode"] for p in panels]==names, "incorrect mirrored order")
+    verify_series(data["history"], dict.fromkeys(names,50), "history")
+    for mode in ("base","timer","wake"):
+        series = [row for p in panels if p["mode"].startswith(mode+"_") for row in p["stages_ns"]]
+        check(len(series)==200 and data["aggregates"][mode]==dict(
+              dispatch=stats([b-a for a,b,c in series]),painted=stats([c for a,b,c in series])),
+              "changed summary")
+    print("NOTIFICATION_REVIEW_PASS 200 prior, 200 muted, 200 enabled")
+
+
 def verify_h(data):
     check(data["program"]=="fa162c19f910eafe43b27b85359934630da6f36c" and data["zip_sha256"]==ZIP_H
           and data["release_accepted"] is data["physical_input"] is data["full_T18_accepted"]
@@ -235,33 +359,7 @@ def verify_h(data):
         if group=="history":
             counts={prefix+f"confirm_{i}_{ms}":50 for prefix in ("","previous_")
                     for i,ms in enumerate((50,1,1,50))}
-        for p in series["panels"]:
-            mode = p["mode"]
-            check(mode in counts and counts.pop(mode)==p["cycles"]==50 and p["warmup"]==20
-                  and p["dpi"]==96 and len(p["samples"])==6, "incomplete cycles")
-            for i,limit in enumerate((8,4,4)):
-                seq = [snapshot[i] for snapshot in p["samples"]]
-                check(seq[-1]<=seq[0]+limit and not all(a<b for a,b in zip(seq,seq[1:])),
-                      "growing resources")
-            check(p["samples"][-1][3]*10<=p["samples"][0][3]*11,"growing memory")
-            for side in ("open","close"):
-                raw=p[side+"_ns"]
-                check(len(raw)==50 and all(type(v) is int and v>0 for v in raw) and
-                      stats(raw)==p["latency_ms"][side],"bad distribution")
-            if group=="selection":
-                continue
-            check(len(p["wait"])==50 and all(n>=1 and 0<t<=total for (n,t),total in
-                  zip(p["wait"],p["open_ns"])), "observer interval")
-            if mode.startswith("previous_"):
-                check("stages_ns" not in p, "invented prior instrumentation")
-                continue
-            points=p["stages_ns"]
-            check(len(points)==50 and all(0<a<=b<=c<=total+50000 for (a,b,c),total
-                  in zip(points,p["open_ns"])), "non-monotonic clock")
-            check(p["internal_ms"]==dict(worker=stats([a for a,b,c in points]),
-                  dispatch=stats([b-a for a,b,c in points]),draw=stats([c-b for a,b,c in points]),
-                  submitted=stats([c for a,b,c in points])),"incorrect internal stages")
-        check(not counts,"missing measurement")
+        verify_series(series, counts, group)
     print("PROFILE_AND_HISTORY_PASS 2 edited chart keys, 150 choice and 400 paired cycles")
 
 
@@ -276,7 +374,26 @@ if __name__=="__main__":
     paired(observer)
     current = load("H")
     verify_h(current)
+    latest = load("I")
+    verify_i(latest)
+    spectrum = load("I-power")
+    verify_original(spectrum)
     tests = [
+        (verify_original, spectrum, ["new_inference"], True),
+        (verify_original, spectrum, ["summary","total"], 100),
+        (verify_original, spectrum, ["distances","linux",0,1], 0),
+        (verify_original, spectrum, ["linux","long_2048_bands",1], "0"*64),
+        (verify_original, spectrum, ["windows","short_512_filters",1], "0"*64),
+        (verify_i, latest, ["aggregates","wake","painted","median"], 0),
+        (verify_i, latest, ["program"], "0"*40),
+        (verify_i, latest, ["comparison"], "0"*64),
+        (verify_i, latest, ["release_accepted"], True),
+        (verify_i, latest, ["history","environment","physical_playback_verified"], True),
+        (verify_i, latest, ["history","panels",4,"mode"], "timer_1_confirm_0_50"),
+        (verify_i, latest, ["history","panels",0,"stages_ns",0,1], 0),
+        (verify_i, latest, ["history","panels",2,"internal_ms","dispatch","median"], -1),
+        (verify_i, latest, ["history","panels",11,"wait",3,0], 0),
+        (verify_i, latest, ["portable","panels",1,"open_ns",7], -1),
         (verify_h, current, ["program"],"0"*40),
         (verify_h, current, ["comparison"],ZIP_H),
         (verify_h, current, ["choice","keys",0],current["choice"]["keys"][1]),
