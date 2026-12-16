@@ -1,4 +1,5 @@
 """Exercise real 3.18.7 skill JSON, played notes and cross-runtime history."""
+import csv
 import json
 import os
 import subprocess
@@ -130,6 +131,9 @@ def live(exe, work, paths, matrix, attempt):
                 dyad(app)
             app.wait(lambda:app.phase()=="Finished","calibrated finish",seconds=40)
             app.wait(lambda:main.exists() and main.read_bytes()!=previous,"history")
+            if count==5:
+                app.export()
+                app.wait(lambda:any(folder.glob("records-*.csv")),"calibrated CSV")
         if count>1:
             check((folder/BACKUP).read_bytes()==previous,"lost prior generation")
         previous = main.read_bytes()
@@ -157,6 +161,32 @@ def live(exe, work, paths, matrix, attempt):
             previous = main.read_bytes()
     check(len(saved["Records"])==4 and
           any(r["Chart"]==key and r["Score"]==300 for r in saved["Records"]), "winner replaced")
+    exported, = folder.glob("records-*.csv")
+    with exported.open(encoding="utf-8-sig", newline="") as stream:
+        rows = list(csv.DictReader(stream, delimiter=";"))
+    for number, (row, entry) in enumerate(zip(rows, saved["Recent"]+saved["Records"], strict=True)):
+        check(row["Раздел"]==("Последние" if number<5 else "Рекорды")
+              and row["ID"]=="id-"+entry["Id"] and row["Партия SHA256"]==entry["Chart"]
+              and row["Композиция"]==entry["Song"] and
+              all(int(row[column])==entry[field] for column,field in [
+                  ("Очки","Score"),("Идеально","Perfect"),("Пропуски","Miss"),
+                  ("Лишние","Wrong"),("Ноты игрока","UserNotes"),("Ноты программы","ProgramNotes")]),
+              "calibrated CSV row")
+    check(len(rows)==9 and sum(int(r["Очки"]) for r in rows[5:])==300, "ranked CSV")
+    before = {p:p.read_bytes() for p in [main, folder/BACKUP, exported]}
+    with attempt(exe, records, song, speed, path) as app:
+        app.wait(app.locate,"interrupt")
+        app.message(app.hwnd,7)
+        app.tap(0x71)
+        app.wait(lambda:app.phase()=="Playing" and app.metric(0)>4410,"interrupted start")
+        app.message(app.hwnd,8)
+        app.wait(lambda:app.phase()=="Paused","pause on focus loss")
+        app.message(app.hwnd,7)
+        app.tap(0x73)
+        app.wait(lambda:app.phase()=="Stopped","interrupted stop")
+    check(all(p.read_bytes()==b for p,b in before.items()) and not (records/"takes/practice.pnh").exists(),
+          "interrupted attempt changed history")
+    print("SKILL_CANCEL_PASS focus, stop, main and backup unchanged, 9 CSV rows",flush=True)
     feed.write_text("[]",encoding="utf-8")
     subprocess.run([replay,folder,feed,"5"],timeout=30,check=True)
     check(main.read_bytes()==previous and all(p.read_bytes()==b for p,b in original.items()),
