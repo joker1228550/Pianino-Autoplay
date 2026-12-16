@@ -1,4 +1,4 @@
-name: Pianino MusicNet 2382 Grouper demix, NoteBlock and output heads
+name: Pianino MusicNet 2382 Grouper replay on original excerpts
 
 on:
   push:
@@ -6,11 +6,21 @@ on:
     paths:
       - '.github/workflows/pianino-grouper-demix.yml'
       - '.github/scripts/grouper_demix.py'
+      - '.github/scripts/grouper_corpus.py'
   workflow_dispatch:
+    inputs:
+      study:
+        description: Replay 2382 or the two independent controls
+        type: choice
+        options: [heads, corpus]
+        default: heads
 
 permissions:
   contents: read
   actions: read
+
+env:
+  STUDY: ${{ inputs.study || 'corpus' }}
 
 jobs:
   trace:
@@ -76,13 +86,15 @@ jobs:
             --prior "$RUNNER_TEMP/prior-musicnet" --output "$RUNNER_TEMP/tick/source-proof.json"
           "$py" -B rust/baseline/tools/dettato_musicnet_mirror.py models \
             --root "$RUNNER_TEMP/musicnet-original" --work "$RUNNER_TEMP/musicnet-eval"
-      - name: Measure all 24 windows and downstream Grouper decisions
+      - name: Measure exact original inputs and downstream decisions
         run: |
           host="$RUNNER_TEMP/observed/rust/target/release/pianino-frontend-research"
           if [[ -f "$host.exe" ]]; then host="$host.exe"; fi
           py="$RUNNER_TEMP/tick-venv/bin/python"
           if [[ -f "$RUNNER_TEMP/tick-venv/Scripts/python.exe" ]]; then py="$RUNNER_TEMP/tick-venv/Scripts/python.exe"; fi
-          "$py" -B .github/scripts/grouper_demix.py measure "$host" "$RUNNER_TEMP/musicnet-eval" "$RUNNER_TEMP/prior" "$RUNNER_TEMP/tick/demix.json"
+          script=grouper_demix
+          if [[ "$STUDY" == corpus ]]; then script=grouper_corpus; fi
+          "$py" -B ".github/scripts/$script.py" measure "$host" "$RUNNER_TEMP/musicnet-eval" "$RUNNER_TEMP/prior" "$RUNNER_TEMP/tick/demix.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: demix-${{ matrix.os }}-${{ github.run_attempt }}
@@ -105,15 +117,20 @@ jobs:
           pattern: demix-*
           path: data
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: env.STUDY == 'heads'
         with:
           github-token: ${{ github.token }}
           run-id: 49675978356
           name: ratio-ubuntu-24.04-1
           path: receipts/linux
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: env.STUDY == 'heads'
         with:
           github-token: ${{ github.token }}
           run-id: 49675978356
           name: ratio-windows-2022-1
           path: receipts/windows
-      - run: python -B .github/scripts/grouper_demix.py compare data/demix-ubuntu-24.04-*/demix.json data/demix-windows-2022-*/demix.json receipts
+      - if: env.STUDY == 'corpus'
+        run: python -B .github/scripts/grouper_corpus.py compare data/demix-ubuntu-24.04-*/demix.json data/demix-windows-2022-*/demix.json
+      - if: env.STUDY == 'heads'
+        run: python -B .github/scripts/grouper_demix.py compare data/demix-ubuntu-24.04-*/demix.json data/demix-windows-2022-*/demix.json receipts
