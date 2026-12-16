@@ -1,0 +1,1597 @@
+{
+  "windows_run": 49693861924,
+  "program": "9fb3f3c7f69ced371b386d17d594b6ea96cdac30",
+  "zip_sha256": "9e232ca01be7b45f669cbcd68a9d81b542495ec475784bcbed4bfbb40941e516",
+  "layout": "Virtual Piano",
+  "level": "Easy",
+  "profile": "Conservative",
+  "offset_ms": 0,
+  "input": "owned Windows message queue, software output clock",
+  "physical_device_verified": false,
+  "release_accepted": false,
+  "charts": [
+    {
+      "file": "timed.autoplay",
+      "speed": 100,
+      "sha256": "e0e9394a9d3ceb3329a06c53b9a290d12e070ac9a0cb1453dca5ff51a4225575",
+      "player": 1,
+      "accompaniment": 3,
+      "points": 0,
+      "misses": 1
+    },
+    {
+      "file": "timed.autoplay",
+      "speed": 85,
+      "sha256": "93f248a34bbd0af49ced88d81920598002f4e9f25617054039a52506b0624224",
+      "player": 1,
+      "accompaniment": 3,
+      "points": 0,
+      "misses": 1
+    },
+    {
+      "file": "timed.autoplay",
+      "speed": 70,
+      "sha256": "5cc94ffaaee37a5b65ef5390835a68acb56eee5ea1f8a395a103aca5c1f853fe",
+      "player": 1,
+      "accompaniment": 3,
+      "points": 0,
+      "misses": 1
+    },
+    {
+      "file": "timed.autoplay",
+      "speed": 50,
+      "sha256": "f0c66150c7772f963320b26a4e4051128ff3d859a5b4c592078dfcddc3ea0fa4",
+      "player": 1,
+      "accompaniment": 3,
+      "points": 0,
+      "misses": 1
+    },
+    {
+      "file": "t05-dusk.autoplay",
+      "speed": 100,
+      "sha256": "a7d6662d37dbf797dbf20622ecedfd5a24a490b31c9d1bf5b5e3d4bb4f92fea5",
+      "player": 1,
+      "accompaniment": 23,
+      "points": 0,
+      "misses": 1
+    },
+    {
+      "file": "t05-dusk.autoplay",
+      "speed": 85,
+      "sha256": "b27a9dd106397618a708a7f8f5ca9fdbc12e1baf3023d8a9ac61a5ef5ec8dfec",
+      "player": 1,
+      "accompaniment": 23,
+      "points": 0,
+      "misses": 1
+    },
+    {
+      "file": "t05-dusk.autoplay",
+      "speed": 70,
+      "sha256": "e08022e25f2a7fb6fed9dde09b9edc781aa993344945e64983939dd2fc268579",
+      "player": 1,
+      "accompaniment": 23,
+      "points": 0,
+      "misses": 1
+    },
+    {
+      "file": "t05-dusk.autoplay",
+      "speed": 50,
+      "sha256": "262c3f1bb2ca4c6d9bd10c3c5a860fa4a748757d9bc37e93d868e03c9fa4c144",
+      "player": 1,
+      "accompaniment": 23,
+      "points": 0,
+      "misses": 1
+    },
+    {
+      "file": "chords-100.mid",
+      "speed": 100,
+      "sha256": "43e301585827a20b53c9e22ab933a83a95ca6d3cc361cb046a4bc9d9b356755f",
+      "player": 3,
+      "accompaniment": 2,
+      "points": 300,
+      "misses": 0
+    },
+    {
+      "file": "chords-100.mid",
+      "speed": 85,
+      "sha256": "1a0cc632e462357d7962461f32123e04764ca4e0e3acf7e96b585d7b99e628ee",
+      "player": 3,
+      "accompaniment": 2,
+      "points": 0,
+      "misses": 3
+    },
+    {
+      "file": "chords-100.mid",
+      "speed": 70,
+      "sha256": "dd3fbd5da6970e932817f81458ee7b5168c29a67d441dab7240282ba4dedb49b",
+      "player": 3,
+      "accompaniment": 2,
+      "points": 0,
+      "misses": 3
+    },
+    {
+      "file": "chords-100.mid",
+      "speed": 50,
+      "sha256": "d882a065b9bee173cffefb759933fe90f971562882e7a393e43c4f82f7a33b05",
+      "player": 3,
+      "accompaniment": 2,
+      "points": 0,
+      "misses": 3
+    },
+    {
+      "file": "chords-96.mid",
+      "speed": 100,
+      "sha256": "be68e62aedd1ffef5dff0a89f21fc6d612124607cb24bced3716aece227e84dd",
+      "player": 2,
+      "accompaniment": 3,
+      "points": 0,
+      "misses": 2
+    },
+    {
+      "file": "chords-96.mid",
+      "speed": 85,
+      "sha256": "f4b86039dea66969041905d32de14a97816f64f07f89df8952dd1297af8a3615",
+      "player": 3,
+      "accompaniment": 2,
+      "points": 0,
+      "misses": 3
+    },
+    {
+      "file": "chords-96.mid",
+      "speed": 70,
+      "sha256": "cb53db84601a8c13b53283d619968d21222d7bede504806eaf4cbec4fb479853",
+      "player": 3,
+      "accompaniment": 2,
+      "points": 0,
+      "misses": 3
+    },
+    {
+      "file": "chords-96.mid",
+      "speed": 50,
+      "sha256": "08f62614e0ca26fd4c5b39c28501d8372b7bc96b4a780b096edd7f622ca4a2cd",
+      "player": 3,
+      "accompaniment": 2,
+      "points": 0,
+      "misses": 3
+    },
+    {
+      "file": "chords-64.mid",
+      "speed": 100,
+      "sha256": "55b63f5344b725d3edd3679d3e256a92843020badf40560be652b2d91c2be0f5",
+      "player": 2,
+      "accompaniment": 3,
+      "points": 0,
+      "misses": 2
+    },
+    {
+      "file": "chords-64.mid",
+      "speed": 85,
+      "sha256": "98ccfdd5ed8fc8ebf9f5c4241db8480e62dc1bdd8cbfe57c266945befb1417f6",
+      "player": 3,
+      "accompaniment": 2,
+      "points": 0,
+      "misses": 3
+    },
+    {
+      "file": "chords-64.mid",
+      "speed": 70,
+      "sha256": "797943ee4d08ffd1e1318491be1abd414ae3d02870c3e4c042361ddddcea35ba",
+      "player": 3,
+      "accompaniment": 2,
+      "points": 0,
+      "misses": 3
+    },
+    {
+      "file": "chords-64.mid",
+      "speed": 50,
+      "sha256": "525e6d44262e39e8646ebc93f977df929196537247c697e83a88e5248a96ca37",
+      "player": 3,
+      "accompaniment": 2,
+      "points": 0,
+      "misses": 3
+    },
+    {
+      "file": "repeated.mid",
+      "speed": 100,
+      "sha256": "3351b725d722466a9855687b8772e9ae44b0de2b908b245b579d8afec7701f21",
+      "player": 1,
+      "accompaniment": 3,
+      "points": 0,
+      "misses": 1
+    },
+    {
+      "file": "repeated.mid",
+      "speed": 85,
+      "sha256": "2ca057d10f74df2db64291566455d4048140dbe138b83b93ce29ad7d8298ccda",
+      "player": 2,
+      "accompaniment": 2,
+      "points": 0,
+      "misses": 2
+    },
+    {
+      "file": "repeated.mid",
+      "speed": 70,
+      "sha256": "74074a98453cc4e2765f44088a86c2c927f4cd96abc43719bef67216bba98158",
+      "player": 2,
+      "accompaniment": 2,
+      "points": 0,
+      "misses": 2
+    },
+    {
+      "file": "repeated.mid",
+      "speed": 50,
+      "sha256": "044816693c225e62f2797a1c8f6475f69f87463645d067c5c00f04a20521d52b",
+      "player": 2,
+      "accompaniment": 2,
+      "points": 0,
+      "misses": 2
+    },
+    {
+      "file": "duet-120.mid",
+      "speed": 100,
+      "sha256": "9617844c6db3a5539485829377fdcbd79b609a8717fdc1f9642084848b8ed079",
+      "player": 2,
+      "accompaniment": 2,
+      "points": 0,
+      "misses": 2
+    },
+    {
+      "file": "duet-120.mid",
+      "speed": 85,
+      "sha256": "67c35a7b1c610425c702aed8c2020c2871c5a69c1d9bd218445bedf1b5cf1a31",
+      "player": 2,
+      "accompaniment": 2,
+      "points": 0,
+      "misses": 2
+    },
+    {
+      "file": "duet-120.mid",
+      "speed": 70,
+      "sha256": "cb4ef6f1e81fea38c1e5a2eb82627a736d3f132e39f896362eb76eb357f079a9",
+      "player": 2,
+      "accompaniment": 2,
+      "points": 0,
+      "misses": 2
+    },
+    {
+      "file": "duet-120.mid",
+      "speed": 50,
+      "sha256": "abbf33c74ed790df9476f640d2ca92de0103a4ee066aa6f3204d4e796d89a2bd",
+      "player": 2,
+      "accompaniment": 2,
+      "points": 0,
+      "misses": 2
+    },
+    {
+      "file": "duet-97.mid",
+      "speed": 100,
+      "sha256": "104964074e851b4961d31bce430e1c03be511ccad955f211386fe0ab4b635a90",
+      "player": 2,
+      "accompaniment": 2,
+      "points": 0,
+      "misses": 2
+    },
+    {
+      "file": "duet-97.mid",
+      "speed": 85,
+      "sha256": "77bc3f01ccf38a565531d491072cd3ed2bb7a9f8693b93b348798f70bd12a12c",
+      "player": 2,
+      "accompaniment": 2,
+      "points": 0,
+      "misses": 2
+    },
+    {
+      "file": "duet-97.mid",
+      "speed": 70,
+      "sha256": "d03550760044b02eb7dd9f2a5ce43e3cd267eb3a5e1e6950dc14d2ee7e97f0c9",
+      "player": 2,
+      "accompaniment": 2,
+      "points": 0,
+      "misses": 2
+    },
+    {
+      "file": "duet-97.mid",
+      "speed": 50,
+      "sha256": "749a60dcb7e1aa3d3881297e463491d67bdb32f782f29e60386492737ebe0030",
+      "player": 2,
+      "accompaniment": 2,
+      "points": 0,
+      "misses": 2
+    }
+  ],
+  "full_planner_comparison": {
+    "run": 49693861924,
+    "levels": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "live_window_level": 1,
+    "results": [
+      {
+        "file": "timed.autoplay",
+        "speed": 100,
+        "level": 0,
+        "sha256": "cbeea76b49f211c305c7f65b5c26fa1df45d87c55a49c4e53bd4fe233bf1fd23",
+        "player": 1,
+        "accompaniment": 3
+      },
+      {
+        "file": "timed.autoplay",
+        "speed": 100,
+        "level": 1,
+        "sha256": "e0e9394a9d3ceb3329a06c53b9a290d12e070ac9a0cb1453dca5ff51a4225575",
+        "player": 1,
+        "accompaniment": 3
+      },
+      {
+        "file": "timed.autoplay",
+        "speed": 100,
+        "level": 2,
+        "sha256": "d503158142c3478b20fcaaf90a10b67b30b8cc19de98e4cb7ba4e1b24bfc72d4",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "timed.autoplay",
+        "speed": 100,
+        "level": 3,
+        "sha256": "84a2f5c04b769016dda533185f06b0785ad47f719a267fa029a1eb72a0e2f994",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "timed.autoplay",
+        "speed": 100,
+        "level": 4,
+        "sha256": "cb7255c59b5cc4ab76b9ce9b242e1f876474c95e37d9e084a3ec37cdc46a5a81",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "timed.autoplay",
+        "speed": 85,
+        "level": 0,
+        "sha256": "a6e9bb741d96a97001be5f4a923737bb90502b9821049f26c63517d4d7390583",
+        "player": 1,
+        "accompaniment": 3
+      },
+      {
+        "file": "timed.autoplay",
+        "speed": 85,
+        "level": 1,
+        "sha256": "93f248a34bbd0af49ced88d81920598002f4e9f25617054039a52506b0624224",
+        "player": 1,
+        "accompaniment": 3
+      },
+      {
+        "file": "timed.autoplay",
+        "speed": 85,
+        "level": 2,
+        "sha256": "2b434d59bdffa1f778a13887e8e8b7fb38489f1f3c1eccbbcc28b3e3136554d0",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "timed.autoplay",
+        "speed": 85,
+        "level": 3,
+        "sha256": "03062941e9521c23d3ccf414f9ddc006fffc1db569d50f1fd2079fb8a6b64057",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "timed.autoplay",
+        "speed": 85,
+        "level": 4,
+        "sha256": "e38bac4d8e525be3b9f239b8f4a5d12613e0ea647027f70addce3776b75cfa11",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "timed.autoplay",
+        "speed": 70,
+        "level": 0,
+        "sha256": "4e3bc6ee43224f9bbdb4cb6d2fb8657c95df29e51bbe7bbbd1ba4f928ba62ace",
+        "player": 1,
+        "accompaniment": 3
+      },
+      {
+        "file": "timed.autoplay",
+        "speed": 70,
+        "level": 1,
+        "sha256": "5cc94ffaaee37a5b65ef5390835a68acb56eee5ea1f8a395a103aca5c1f853fe",
+        "player": 1,
+        "accompaniment": 3
+      },
+      {
+        "file": "timed.autoplay",
+        "speed": 70,
+        "level": 2,
+        "sha256": "6048b521f1ea8cbf16aeb2dda90bf305f74fa46fd3238d6744c13be180c1b0a9",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "timed.autoplay",
+        "speed": 70,
+        "level": 3,
+        "sha256": "88bac44787db6fd0bdb34b1d9296dfc20f86bac6e7911a6ac38cca70960d3fab",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "timed.autoplay",
+        "speed": 70,
+        "level": 4,
+        "sha256": "2beefd401d974ef4bc230bc49d8a66e5dc448d86a1bcc43aaf1897780861cfd6",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "timed.autoplay",
+        "speed": 50,
+        "level": 0,
+        "sha256": "e044f9ef22a9baf736f58bc8c27a9fe0d6b1e35803533dbb1a4fdabe80e2c7a1",
+        "player": 1,
+        "accompaniment": 3
+      },
+      {
+        "file": "timed.autoplay",
+        "speed": 50,
+        "level": 1,
+        "sha256": "f0c66150c7772f963320b26a4e4051128ff3d859a5b4c592078dfcddc3ea0fa4",
+        "player": 1,
+        "accompaniment": 3
+      },
+      {
+        "file": "timed.autoplay",
+        "speed": 50,
+        "level": 2,
+        "sha256": "1b2f72dd5970eec46f01f57d7284a59098f2521b845510dbc145258a122a4d31",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "timed.autoplay",
+        "speed": 50,
+        "level": 3,
+        "sha256": "735bb635bb4345f8c4769e1757f85cb532c255f3fef842a62476758b58a59926",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "timed.autoplay",
+        "speed": 50,
+        "level": 4,
+        "sha256": "3a4320929c7d89dc8af7f79618b5bb3ec35b681362342ee8563f501e177740f2",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "t05-dusk.autoplay",
+        "speed": 100,
+        "level": 0,
+        "sha256": "a03216978999adfc6fb556ffef25b347a0fbff80f07e69bca6414727c37e3e17",
+        "player": 1,
+        "accompaniment": 23
+      },
+      {
+        "file": "t05-dusk.autoplay",
+        "speed": 100,
+        "level": 1,
+        "sha256": "a7d6662d37dbf797dbf20622ecedfd5a24a490b31c9d1bf5b5e3d4bb4f92fea5",
+        "player": 1,
+        "accompaniment": 23
+      },
+      {
+        "file": "t05-dusk.autoplay",
+        "speed": 100,
+        "level": 2,
+        "sha256": "1b48b0355bbe7dba401e2593474bbbcae82b822bcc53f07ac5024982ff9aa022",
+        "player": 1,
+        "accompaniment": 23
+      },
+      {
+        "file": "t05-dusk.autoplay",
+        "speed": 100,
+        "level": 3,
+        "sha256": "3d0361bcc7f06074f4e8cd30caa88b686f965fd889fbdd685b2885262388f1bb",
+        "player": 1,
+        "accompaniment": 23
+      },
+      {
+        "file": "t05-dusk.autoplay",
+        "speed": 100,
+        "level": 4,
+        "sha256": "3a8839a7affcbaa72c66987ef0f63156b3c9a9d9640f080e7507ec75cddcd935",
+        "player": 1,
+        "accompaniment": 23
+      },
+      {
+        "file": "t05-dusk.autoplay",
+        "speed": 85,
+        "level": 0,
+        "sha256": "28402ce113cfbe44797cfdfe3aa2badff82b5b801fda5691a57b9dc9344a2a52",
+        "player": 1,
+        "accompaniment": 23
+      },
+      {
+        "file": "t05-dusk.autoplay",
+        "speed": 85,
+        "level": 1,
+        "sha256": "b27a9dd106397618a708a7f8f5ca9fdbc12e1baf3023d8a9ac61a5ef5ec8dfec",
+        "player": 1,
+        "accompaniment": 23
+      },
+      {
+        "file": "t05-dusk.autoplay",
+        "speed": 85,
+        "level": 2,
+        "sha256": "af58d561814c4ce6095e596c7423a581a1152fa2fd420da104ead9decdd812a5",
+        "player": 1,
+        "accompaniment": 23
+      },
+      {
+        "file": "t05-dusk.autoplay",
+        "speed": 85,
+        "level": 3,
+        "sha256": "038c360edd7f5cd0266f85a4e87719ba8b542d0ab07f70a71f79bf6ea103268e",
+        "player": 1,
+        "accompaniment": 23
+      },
+      {
+        "file": "t05-dusk.autoplay",
+        "speed": 85,
+        "level": 4,
+        "sha256": "0dba978534595559c4664f4248d06342f156f2d69e5fe5683c1e84ed24db5aa8",
+        "player": 1,
+        "accompaniment": 23
+      },
+      {
+        "file": "t05-dusk.autoplay",
+        "speed": 70,
+        "level": 0,
+        "sha256": "409758aaee732e9c36ea87d33558982696629a424f09c2a9e74ee8e99178feb0",
+        "player": 1,
+        "accompaniment": 23
+      },
+      {
+        "file": "t05-dusk.autoplay",
+        "speed": 70,
+        "level": 1,
+        "sha256": "e08022e25f2a7fb6fed9dde09b9edc781aa993344945e64983939dd2fc268579",
+        "player": 1,
+        "accompaniment": 23
+      },
+      {
+        "file": "t05-dusk.autoplay",
+        "speed": 70,
+        "level": 2,
+        "sha256": "f286ace0448c8515ee595aa6352fe897cb5a09e81b6bd6fc6568cdcfaebf6cf9",
+        "player": 1,
+        "accompaniment": 23
+      },
+      {
+        "file": "t05-dusk.autoplay",
+        "speed": 70,
+        "level": 3,
+        "sha256": "29b8f3d20a53b34de233319bcbbea8d33a8aea7e1f7969d4942f11347b526ffc",
+        "player": 1,
+        "accompaniment": 23
+      },
+      {
+        "file": "t05-dusk.autoplay",
+        "speed": 70,
+        "level": 4,
+        "sha256": "5759ad93e582c768cc5261d614a22ffef907f9780dce77e0bdbae827cd49a24b",
+        "player": 1,
+        "accompaniment": 23
+      },
+      {
+        "file": "t05-dusk.autoplay",
+        "speed": 50,
+        "level": 0,
+        "sha256": "0267326661ab6f3ed4df78e4a152e721574853686dc28ddcda532c4a556359d2",
+        "player": 1,
+        "accompaniment": 23
+      },
+      {
+        "file": "t05-dusk.autoplay",
+        "speed": 50,
+        "level": 1,
+        "sha256": "262c3f1bb2ca4c6d9bd10c3c5a860fa4a748757d9bc37e93d868e03c9fa4c144",
+        "player": 1,
+        "accompaniment": 23
+      },
+      {
+        "file": "t05-dusk.autoplay",
+        "speed": 50,
+        "level": 2,
+        "sha256": "6bf1fa5e435e0589e6c69e199e9609fcaf80d238986fbf92c393539b31965f7a",
+        "player": 1,
+        "accompaniment": 23
+      },
+      {
+        "file": "t05-dusk.autoplay",
+        "speed": 50,
+        "level": 3,
+        "sha256": "e1ff5560faae6556bb70dd292031f351e73a382114ecd303b17a03bed56ad144",
+        "player": 1,
+        "accompaniment": 23
+      },
+      {
+        "file": "t05-dusk.autoplay",
+        "speed": 50,
+        "level": 4,
+        "sha256": "842c2b826735973b36647d21c3e38ce2f411b636534b5009ceee95808f3f7c19",
+        "player": 1,
+        "accompaniment": 23
+      },
+      {
+        "file": "chords-100.mid",
+        "speed": 100,
+        "level": 0,
+        "sha256": "c9764e6ac05266863ca4a3321085566eeb744eb044c91339ea2834b3fb349150",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-100.mid",
+        "speed": 100,
+        "level": 1,
+        "sha256": "43e301585827a20b53c9e22ab933a83a95ca6d3cc361cb046a4bc9d9b356755f",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-100.mid",
+        "speed": 100,
+        "level": 2,
+        "sha256": "fb1c8392d3d972a0a97fc82d04e108114033b2d285abe485ebb8168cb18748fa",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-100.mid",
+        "speed": 100,
+        "level": 3,
+        "sha256": "06781236e8a2ad0b4369263271d89aedbf16a146f4537ec746f474d5cade31a8",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-100.mid",
+        "speed": 100,
+        "level": 4,
+        "sha256": "9cbdb961d7ba517ab3dc1f36d1553e88559fc66e407373e746b54d50620039a6",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-100.mid",
+        "speed": 85,
+        "level": 0,
+        "sha256": "9afb148b6d847405f818b85f5759765908988208014db63eddcc0690ada84dd1",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-100.mid",
+        "speed": 85,
+        "level": 1,
+        "sha256": "1a0cc632e462357d7962461f32123e04764ca4e0e3acf7e96b585d7b99e628ee",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-100.mid",
+        "speed": 85,
+        "level": 2,
+        "sha256": "fac19282e672427fd0bbeba3413788dde55c7991495cb18ebdd6334b6cc67000",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-100.mid",
+        "speed": 85,
+        "level": 3,
+        "sha256": "62064491e96518556f87547e89513f9cd2525eb0760357f85010a62e62575af3",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-100.mid",
+        "speed": 85,
+        "level": 4,
+        "sha256": "236456dc2670153c28cefa03cd2792305d4163f5b0aeee3ac14188344f704250",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-100.mid",
+        "speed": 70,
+        "level": 0,
+        "sha256": "0e3c78acd627be998d9d6bb38bcb88e25a4308281aa3908b955eecd020735977",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-100.mid",
+        "speed": 70,
+        "level": 1,
+        "sha256": "dd3fbd5da6970e932817f81458ee7b5168c29a67d441dab7240282ba4dedb49b",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-100.mid",
+        "speed": 70,
+        "level": 2,
+        "sha256": "8a00791128fd87f268bd6e7980e05b11bfe010fe1511f07d0b99b395091779f7",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-100.mid",
+        "speed": 70,
+        "level": 3,
+        "sha256": "83d65c3983b90c1897128c3d93a0e964c450aefe01984689f072cd37dd84b952",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-100.mid",
+        "speed": 70,
+        "level": 4,
+        "sha256": "c3130db1b0569b7007866d9610fa0cf5643f8cde6d2d90bbde2dff3f57c9c63f",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-100.mid",
+        "speed": 50,
+        "level": 0,
+        "sha256": "5127ee83e195e396515965f0feeb2885d28a168ca93267b8d49fb0793da301cf",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-100.mid",
+        "speed": 50,
+        "level": 1,
+        "sha256": "d882a065b9bee173cffefb759933fe90f971562882e7a393e43c4f82f7a33b05",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-100.mid",
+        "speed": 50,
+        "level": 2,
+        "sha256": "16080d277e283eff5a9dfa438adedb7a0637ebd46265ee63af4417eb8ababd74",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-100.mid",
+        "speed": 50,
+        "level": 3,
+        "sha256": "5613860e0b63f91500d2c91fa28850841d6daea8ea9f90fab3939b8501cdf5bc",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-100.mid",
+        "speed": 50,
+        "level": 4,
+        "sha256": "d98ccbda49958d70873655db997a5f7a441bcb37ba9b0deb3dec8a8fd8ff1749",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-96.mid",
+        "speed": 100,
+        "level": 0,
+        "sha256": "020a39f3ee003dce77004c46c5a21dd21f0d29dfb895ef883a7868527dc07adf",
+        "player": 2,
+        "accompaniment": 3
+      },
+      {
+        "file": "chords-96.mid",
+        "speed": 100,
+        "level": 1,
+        "sha256": "be68e62aedd1ffef5dff0a89f21fc6d612124607cb24bced3716aece227e84dd",
+        "player": 2,
+        "accompaniment": 3
+      },
+      {
+        "file": "chords-96.mid",
+        "speed": 100,
+        "level": 2,
+        "sha256": "c14b429e46248e21523426aa9074e3e0dfef3e041b036aa80025267538531250",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-96.mid",
+        "speed": 100,
+        "level": 3,
+        "sha256": "dbe65fd47e312530a8ec0d4ae4f8d28ac3dc3dfd96867acf71e1176a14989e16",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-96.mid",
+        "speed": 100,
+        "level": 4,
+        "sha256": "95d05f106197b54a817883c3af6baf3b0e7fa93db9c16a89507fbcdeeba8894d",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-96.mid",
+        "speed": 85,
+        "level": 0,
+        "sha256": "79bbbc1f5cc5d0febe0b0d8cbfd7fe02d53595e3eb87239fc3f2587cb93ca298",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-96.mid",
+        "speed": 85,
+        "level": 1,
+        "sha256": "f4b86039dea66969041905d32de14a97816f64f07f89df8952dd1297af8a3615",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-96.mid",
+        "speed": 85,
+        "level": 2,
+        "sha256": "819bffc99d8e0ecc4fa18dbb0b4039ef82b678e0f997917ebc36661a2a9beeab",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-96.mid",
+        "speed": 85,
+        "level": 3,
+        "sha256": "73f88140e50ee61b64775c644df6de5d5e76b9cff292549143231535d97c3bbb",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-96.mid",
+        "speed": 85,
+        "level": 4,
+        "sha256": "1fb5d40686279d7463eb6091f5e097a1ee8d04caec0cbb4c9a47179149b35ae0",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-96.mid",
+        "speed": 70,
+        "level": 0,
+        "sha256": "836e9c2b80ae8e63f0ecbc42d4875a0f6629e82f0d7659c5c205afbc821b98ad",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-96.mid",
+        "speed": 70,
+        "level": 1,
+        "sha256": "cb53db84601a8c13b53283d619968d21222d7bede504806eaf4cbec4fb479853",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-96.mid",
+        "speed": 70,
+        "level": 2,
+        "sha256": "f59ff50166db53d66da6200cdf5188d8a7a4e154a5bb79f9be7ab142d8bcd376",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-96.mid",
+        "speed": 70,
+        "level": 3,
+        "sha256": "7394718e98da575687df6e0e083cde4c3bcdfedd78f62bd611472fe5dbd3a0b4",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-96.mid",
+        "speed": 70,
+        "level": 4,
+        "sha256": "8862f06abe83150a8acbb37921b029ebdfade83a976261b72d992cb2bf8d88c6",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-96.mid",
+        "speed": 50,
+        "level": 0,
+        "sha256": "e9c0a6a6fb523c6fbc7a3fd9cf37ccf382022178539276752ffcf07d64d336d1",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-96.mid",
+        "speed": 50,
+        "level": 1,
+        "sha256": "08f62614e0ca26fd4c5b39c28501d8372b7bc96b4a780b096edd7f622ca4a2cd",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-96.mid",
+        "speed": 50,
+        "level": 2,
+        "sha256": "d29af574f0b77fa2439c8d47acbd2a6d6e551477f348cb189ed9ffaa05395b20",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-96.mid",
+        "speed": 50,
+        "level": 3,
+        "sha256": "fe82a368ffeebb1b189a959be455693bb64044ea3a9b9048ba5b115aeab3fbf7",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-96.mid",
+        "speed": 50,
+        "level": 4,
+        "sha256": "838f663a7704156a944321e78b9bded4ec19c38383b18d5f049435b9cc77d4ab",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-64.mid",
+        "speed": 100,
+        "level": 0,
+        "sha256": "00bfca39d517cd4060e6d5a08496e2dd1be1405b01ff2c1d82adda73c38c8a7d",
+        "player": 2,
+        "accompaniment": 3
+      },
+      {
+        "file": "chords-64.mid",
+        "speed": 100,
+        "level": 1,
+        "sha256": "55b63f5344b725d3edd3679d3e256a92843020badf40560be652b2d91c2be0f5",
+        "player": 2,
+        "accompaniment": 3
+      },
+      {
+        "file": "chords-64.mid",
+        "speed": 100,
+        "level": 2,
+        "sha256": "e003fd23bddf311bec8d75e22e2c7a66dfb04eeafae0a0ff5cda70a3102751bc",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-64.mid",
+        "speed": 100,
+        "level": 3,
+        "sha256": "2709b8d63a920626af79098aac916a8203494c30729b4e31022cfb560e19e139",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-64.mid",
+        "speed": 100,
+        "level": 4,
+        "sha256": "d9365698bc6be00cf9e9832c68751fb6fefefcf0a94ba72a480ffae8bdf0c2c6",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-64.mid",
+        "speed": 85,
+        "level": 0,
+        "sha256": "6ef3e105d176000ec7d8e270d8323864481850b2401614c186766e875ccb18a3",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-64.mid",
+        "speed": 85,
+        "level": 1,
+        "sha256": "98ccfdd5ed8fc8ebf9f5c4241db8480e62dc1bdd8cbfe57c266945befb1417f6",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-64.mid",
+        "speed": 85,
+        "level": 2,
+        "sha256": "12e68332a42b5a05ab44f41231b5af85bc9404ec017808ebf5ee47351c96b065",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-64.mid",
+        "speed": 85,
+        "level": 3,
+        "sha256": "e38ffe2e90a2079ae8af926f6fd0d765681efee2937a068900a50299f2cee762",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-64.mid",
+        "speed": 85,
+        "level": 4,
+        "sha256": "3e67a940f105dd3f17491ad9afdb508f2e6bf963ead4b2b9f25fc97af7c6cc50",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-64.mid",
+        "speed": 70,
+        "level": 0,
+        "sha256": "c9c839bf83468c2bc9d446ff324d01d7d6c2d9137c16c86bd7164471221cde9e",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-64.mid",
+        "speed": 70,
+        "level": 1,
+        "sha256": "797943ee4d08ffd1e1318491be1abd414ae3d02870c3e4c042361ddddcea35ba",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-64.mid",
+        "speed": 70,
+        "level": 2,
+        "sha256": "e56331a09ba46a0f8e5f4816e71761e386126f9e6bc351f3e7e1aa321877c7d9",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-64.mid",
+        "speed": 70,
+        "level": 3,
+        "sha256": "ef7025a28844e684d5da15cd4fe706c550591e05175111711ada250c04f2ee0f",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-64.mid",
+        "speed": 70,
+        "level": 4,
+        "sha256": "f559e0262ed16869d6b803121c4ac28077906b8e4c1fa92b3da8e3cc5a4436c7",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-64.mid",
+        "speed": 50,
+        "level": 0,
+        "sha256": "bf33b83b27af8db27c97c809fbec74696ad309ca2185998d9306cbb9f3140623",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-64.mid",
+        "speed": 50,
+        "level": 1,
+        "sha256": "525e6d44262e39e8646ebc93f977df929196537247c697e83a88e5248a96ca37",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-64.mid",
+        "speed": 50,
+        "level": 2,
+        "sha256": "34c29bc097c6b00c974bbfd9646392162bac5fd426ddca8914938be65364050a",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-64.mid",
+        "speed": 50,
+        "level": 3,
+        "sha256": "dc042c90b3030b8e8b63dd6bf16135d5d8ea2bbe2892442d17677acc02877e90",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "chords-64.mid",
+        "speed": 50,
+        "level": 4,
+        "sha256": "551a5be265c2ee470d48a44a63ce6a47491347bb4f8f1cb6e07c1295f90aee79",
+        "player": 3,
+        "accompaniment": 2
+      },
+      {
+        "file": "repeated.mid",
+        "speed": 100,
+        "level": 0,
+        "sha256": "206999273862c3d212f4ff38521c93be01e0e032890501ef69cde81ab559d264",
+        "player": 1,
+        "accompaniment": 3
+      },
+      {
+        "file": "repeated.mid",
+        "speed": 100,
+        "level": 1,
+        "sha256": "3351b725d722466a9855687b8772e9ae44b0de2b908b245b579d8afec7701f21",
+        "player": 1,
+        "accompaniment": 3
+      },
+      {
+        "file": "repeated.mid",
+        "speed": 100,
+        "level": 2,
+        "sha256": "4317e2df97a2ac32cc194caf88f255de1de3d49d8e050e44fb62a1ad1d44354f",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "repeated.mid",
+        "speed": 100,
+        "level": 3,
+        "sha256": "0d62eaaba3d6e820700515d60f82e8ca6aa3beebfb4cb8500edfed7d3ca09027",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "repeated.mid",
+        "speed": 100,
+        "level": 4,
+        "sha256": "3b4d8f860df1caa20ec44748c9e2effcad3bb7a46bc493cd03a42b2ede16bdac",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "repeated.mid",
+        "speed": 85,
+        "level": 0,
+        "sha256": "9aec2fd8e153498f0710662b84f71c424a12cf4de4ba66c91af2be3fa506e08d",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "repeated.mid",
+        "speed": 85,
+        "level": 1,
+        "sha256": "2ca057d10f74df2db64291566455d4048140dbe138b83b93ce29ad7d8298ccda",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "repeated.mid",
+        "speed": 85,
+        "level": 2,
+        "sha256": "15425dc7d8543426b99154f27f3b623ee89e5c0493d87e93e1080e3856c68eb8",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "repeated.mid",
+        "speed": 85,
+        "level": 3,
+        "sha256": "f6eae7d6b1e0e2ec5526b5a481085168858138b74a9327cc8ed73e819fa08df5",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "repeated.mid",
+        "speed": 85,
+        "level": 4,
+        "sha256": "870c4499043a612f1f520ea3648b8ec54b10df684f577c7d586966b16826f74e",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "repeated.mid",
+        "speed": 70,
+        "level": 0,
+        "sha256": "a693fe7cb071c6e0363cb3150baa5588baed6f3ba8d2f2b968feb46173dffb58",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "repeated.mid",
+        "speed": 70,
+        "level": 1,
+        "sha256": "74074a98453cc4e2765f44088a86c2c927f4cd96abc43719bef67216bba98158",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "repeated.mid",
+        "speed": 70,
+        "level": 2,
+        "sha256": "494f3b77c68fbda2f5cf017dea4594dfaa691f03d54ace1336dc60f5ca94b1fa",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "repeated.mid",
+        "speed": 70,
+        "level": 3,
+        "sha256": "a48e0493aef10be5e3bcf34b2bf974d5daa9928c8264e098d4bd11110b41ecbf",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "repeated.mid",
+        "speed": 70,
+        "level": 4,
+        "sha256": "f8e2f2890c5b49c97a1a8a8cf5007c059c66fa2834ba53c759b7fa3042aa6c30",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "repeated.mid",
+        "speed": 50,
+        "level": 0,
+        "sha256": "0633e09312a84b2305b94e8c1eb6f011ce6a6a60191157cd3265901a60be8693",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "repeated.mid",
+        "speed": 50,
+        "level": 1,
+        "sha256": "044816693c225e62f2797a1c8f6475f69f87463645d067c5c00f04a20521d52b",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "repeated.mid",
+        "speed": 50,
+        "level": 2,
+        "sha256": "75243d75e277b443968157fb73e50fbe0c8357321262dc82f05598b27d9424ea",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "repeated.mid",
+        "speed": 50,
+        "level": 3,
+        "sha256": "7601fc3374c7a2f1f59aa47df5a48c7613ef69c191b5273d859dd0de45099121",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "repeated.mid",
+        "speed": 50,
+        "level": 4,
+        "sha256": "969768113f40fc172982121171d1ede009ce69aeb5d858a7577d12cc693f7917",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-120.mid",
+        "speed": 100,
+        "level": 0,
+        "sha256": "7ebe7d4b44354caae45191c423b51db653ce1a104cf64970bd0f9f44f0515cf9",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-120.mid",
+        "speed": 100,
+        "level": 1,
+        "sha256": "9617844c6db3a5539485829377fdcbd79b609a8717fdc1f9642084848b8ed079",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-120.mid",
+        "speed": 100,
+        "level": 2,
+        "sha256": "076e0f413fcae70fa67c569c13535208e0528ae8158024d8268c0c2e6d366c8c",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-120.mid",
+        "speed": 100,
+        "level": 3,
+        "sha256": "fa28aab3d24fa54e3b4225657403941194100c01a430bb532702c62734244b64",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-120.mid",
+        "speed": 100,
+        "level": 4,
+        "sha256": "9ca073ee5ad51bcdef45ac6d8774d74cfae34d0145f7e611e25e46f62d181fbd",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-120.mid",
+        "speed": 85,
+        "level": 0,
+        "sha256": "b831a77e6673a53df19016cbf6bd6b146ac286b8ed61107c76d2c4a070a80887",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-120.mid",
+        "speed": 85,
+        "level": 1,
+        "sha256": "67c35a7b1c610425c702aed8c2020c2871c5a69c1d9bd218445bedf1b5cf1a31",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-120.mid",
+        "speed": 85,
+        "level": 2,
+        "sha256": "2b8b489e827e88f1a55392089be9b7ab99daebe7ba7ea7da71669b7cc8eee9dd",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-120.mid",
+        "speed": 85,
+        "level": 3,
+        "sha256": "419ac80b169a25441328b73737fbc8edaf3ef9c53dd6158fe710bf46f44733b9",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-120.mid",
+        "speed": 85,
+        "level": 4,
+        "sha256": "01419d3938cd337dcb4f4173729d1f517e239869295de93503366abac816c359",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-120.mid",
+        "speed": 70,
+        "level": 0,
+        "sha256": "1cc6250e97132399df1de1976521974915f95404503fe98dc579177b148f9d0b",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-120.mid",
+        "speed": 70,
+        "level": 1,
+        "sha256": "cb4ef6f1e81fea38c1e5a2eb82627a736d3f132e39f896362eb76eb357f079a9",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-120.mid",
+        "speed": 70,
+        "level": 2,
+        "sha256": "ade0de8f89fed6d30f343f7f3e0d96a54dcc40f7e2de81e9b920819c9a318653",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-120.mid",
+        "speed": 70,
+        "level": 3,
+        "sha256": "669340e9bc4da69c3521622b4319498c52db037b7ecbfa3ea62a71b146a02315",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-120.mid",
+        "speed": 70,
+        "level": 4,
+        "sha256": "39aad333b0b0fbb23122df49f7fa6c25f2c933238db6c551f1e1d8e330edf33d",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-120.mid",
+        "speed": 50,
+        "level": 0,
+        "sha256": "e4455f3d9ffd027db527b3d58ee27a11792a6715ba3d972239bef8040ba34b19",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-120.mid",
+        "speed": 50,
+        "level": 1,
+        "sha256": "abbf33c74ed790df9476f640d2ca92de0103a4ee066aa6f3204d4e796d89a2bd",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-120.mid",
+        "speed": 50,
+        "level": 2,
+        "sha256": "f6a679d7ff421c7d3b525de17d28e67d116595fd06f8fba162f5b1ab4cdefaa3",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-120.mid",
+        "speed": 50,
+        "level": 3,
+        "sha256": "a4a8eacddd0779412a782bbb3be5b819e0f8885168d00ffe47364cf5ffa51528",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-120.mid",
+        "speed": 50,
+        "level": 4,
+        "sha256": "27c01ab0cab7f4aae52b52adf4951c61346823add6ae60511b6ca7788fb5997f",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-97.mid",
+        "speed": 100,
+        "level": 0,
+        "sha256": "6e1354c45295e25e38dc1af3147b192f3e51c9087c60abe708b5b5f18b366d36",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-97.mid",
+        "speed": 100,
+        "level": 1,
+        "sha256": "104964074e851b4961d31bce430e1c03be511ccad955f211386fe0ab4b635a90",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-97.mid",
+        "speed": 100,
+        "level": 2,
+        "sha256": "b639a3b1ee6a517fc39ebcd5d76950549a7433f80a4ef92c0da5a731c3201971",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-97.mid",
+        "speed": 100,
+        "level": 3,
+        "sha256": "dd76e77bb041034548536690b837a8be90fc57bdea892a25aacd711e63a9d5b5",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-97.mid",
+        "speed": 100,
+        "level": 4,
+        "sha256": "206104c5bef52217bee75616840c4af8153afa46059d38b585897995a72ccdae",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-97.mid",
+        "speed": 85,
+        "level": 0,
+        "sha256": "33f622b3249733a7067ce96274b3c430ef1448229871801005e1cb4f3b05bd85",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-97.mid",
+        "speed": 85,
+        "level": 1,
+        "sha256": "77bc3f01ccf38a565531d491072cd3ed2bb7a9f8693b93b348798f70bd12a12c",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-97.mid",
+        "speed": 85,
+        "level": 2,
+        "sha256": "ffa6b530e5a1993be55390feb8d37d6dc6e45d92345abe81469035ac0bb2b682",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-97.mid",
+        "speed": 85,
+        "level": 3,
+        "sha256": "80d423b1c711cf5acd9a32fc23beb423291824a16470446146030f976aa9d8f4",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-97.mid",
+        "speed": 85,
+        "level": 4,
+        "sha256": "69d60e773111d59019ac9c48a49f29bc32a04e1e8412d68906e3e46d3dad337a",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-97.mid",
+        "speed": 70,
+        "level": 0,
+        "sha256": "621ca2b49fc7a2c796aae0031de8c88e896e03449d968ed76a8242bcd2514a81",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-97.mid",
+        "speed": 70,
+        "level": 1,
+        "sha256": "d03550760044b02eb7dd9f2a5ce43e3cd267eb3a5e1e6950dc14d2ee7e97f0c9",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-97.mid",
+        "speed": 70,
+        "level": 2,
+        "sha256": "762567f6d30f447da1d4ba2676d36e6a8668a1a8d0c7f664cc374a9f7b343095",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-97.mid",
+        "speed": 70,
+        "level": 3,
+        "sha256": "6f95dd47a3604eb62ed0e4cd984c5f7f547ab174ef0b85780a1a5613d9216b93",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-97.mid",
+        "speed": 70,
+        "level": 4,
+        "sha256": "0db7b5c1971e9569fa2af79369f0f8aafea7366bc291996585cefc8c4caf3375",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-97.mid",
+        "speed": 50,
+        "level": 0,
+        "sha256": "d77d61df4e1719348e0c3bfa81d5ceda7e71e455ed21e143a8e2dfa986fb7feb",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-97.mid",
+        "speed": 50,
+        "level": 1,
+        "sha256": "749a60dcb7e1aa3d3881297e463491d67bdb32f782f29e60386492737ebe0030",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-97.mid",
+        "speed": 50,
+        "level": 2,
+        "sha256": "56dd0b08a1834e0085d377dcdcd2884c2884a935e3a06519774c5fdd52970122",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-97.mid",
+        "speed": 50,
+        "level": 3,
+        "sha256": "0e6522a8879974a5c8aecb9124030c5697c359b545f6edd79f764ba5bc66e274",
+        "player": 2,
+        "accompaniment": 2
+      },
+      {
+        "file": "duet-97.mid",
+        "speed": 50,
+        "level": 4,
+        "sha256": "eb6e7b989284c7703719f077c0d66199e137bc96a3219577931adffc9db7592d",
+        "player": 2,
+        "accompaniment": 2
+      }
+    ]
+  },
+  "reference_first_six": 49690678127,
+  "repeat_first_six": 49693408859
+}
