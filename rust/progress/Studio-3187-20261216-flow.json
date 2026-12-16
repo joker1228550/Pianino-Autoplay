@@ -1,0 +1,80 @@
+{
+  "run": 49697363856,
+  "commit": "9338010d5c7586494e2a750ed7d8ca6d38a079d6",
+  "production_engine_changed": false,
+  "thresholds_changed": false,
+  "full_T18_accepted": false,
+  "release_accepted": false,
+  "cases": {
+    "musicnet-2628-10718-1249246": [
+      {
+        "index": 0,
+        "notes": 345,
+        "changed": [
+          "power"
+        ],
+        "linux": "f5bd4beeb5aab848dc8ed632ac24a560538064b2b8796505f5b87f5806b9aaa0",
+        "windows": "b4fb5fd1ad600eb7d4fe29638f3ef8eadacaa0e105536225bfaf02aa903c87b5"
+      },
+      {
+        "index": 1,
+        "notes": 290,
+        "changed": [
+          "scalars",
+          "pitch_features",
+          "after_demix",
+          "after_profile",
+          "after_lane",
+          "after_taps",
+          "norm",
+          "block_00",
+          "block_01",
+          "block_02",
+          "block_03",
+          "block_04",
+          "block_05",
+          "block_06",
+          "logits",
+          "class",
+          "emb"
+        ],
+        "linux": "dfca0551f29b4c3d694c0627f5e17cae71b3dcfec169dd65943bfa6c25f799c8",
+        "windows": "b02d257de617a0e0965304afee9be70695ba453f348e7db1f169971798087476"
+      }
+    ],
+    "musicnet-2416-10206-1242078": [
+      {
+        "index": 0,
+        "notes": 214,
+        "changed": [],
+        "linux": "de379b6d9cf03fe688ebc712cf2913c8f74cc909e0f6593bd35aa5fa35c7a001",
+        "windows": "de379b6d9cf03fe688ebc712cf2913c8f74cc909e0f6593bd35aa5fa35c7a001"
+      },
+      {
+        "index": 1,
+        "notes": 177,
+        "changed": [
+          "scalars",
+          "pitch_features",
+          "after_demix",
+          "after_profile",
+          "after_lane",
+          "after_taps",
+          "norm",
+          "block_00",
+          "block_01",
+          "block_02",
+          "block_03",
+          "block_04",
+          "block_05",
+          "block_06",
+          "logits",
+          "class",
+          "emb"
+        ],
+        "linux": "43c27824107d7d76f7a112e2203362671918b091ddd14dbf857ba18c95e1a855",
+        "windows": "55e7fe5822f9c4fddbda9184531ae0da225d60746fbdc5f2c95e0162e6e6af65"
+      }
+    ]
+  }
+}

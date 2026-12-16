@@ -583,6 +583,59 @@ def verify_isolated(rows, corpus, root=None):
                     "Changed segment comparison")
 
 
+def verify_flow(report, corpus, root=None):
+    """Recalculate every window against the independent route captures."""
+    from dettato_tick_risk_original import PRIOR_CORPUS
+    require(report["run"] == 49697363856 and report["commit"] ==
+            "9338010d5c7586494e2a750ed7d8ca6d38a079d6" and
+            report["production_engine_changed"] is report["thresholds_changed"] is
+            report["full_T18_accepted"] is report["release_accepted"] is False,
+            "Incorrect trace provenance")
+    require(set(report["cases"]) == set(corpus["linux"]), "Missing control")
+    for case, rows in report["cases"].items():
+        require(rows and [row["index"] for row in rows] == list(range(len(rows))),
+                "Incomplete window list")
+        for row in rows:
+            require(row["notes"] > 0 and (row["linux"] != row["windows"]) == bool(row["changed"]),
+                    "Inconsistent window comparison")
+    encoded = json.dumps(report, sort_keys=True, separators=(",",":")).encode()
+    require(hashlib.sha256(encoded).hexdigest()=="35f961e2c07fbbbe9cb118563ff4a473cabb65d1560eb240186e43e5f2b1be13", "Modified flow evidence")
+    if not root:
+        return
+    pair = []
+    for side in OS:
+        raw = read(root/side/"flow/demix.json")
+        prev = read(root/side/"isolated/demix.json")
+        require(raw["commit"] == report["commit"] and raw["host"] == side and
+                raw["cases"] == corpus[side] and raw["corpus"] == PRIOR_CORPUS and
+                raw["release_accepted"] is raw["full_T18_accepted"] is
+                raw["production_engine_changed"] is raw["thresholds_changed"] is False,
+                "Wrong flow archive")
+        require(raw["observations"].keys() == prev["observations"].keys(), "Wrong controls")
+        for name, item in raw["observations"].items():
+            require({k:v for k,v in item.items() if k!="flow"} == prev["observations"][name],
+                    "Sensor changed decisions")
+            windows = [w for route in item["routes"] for w in route["windows"]]
+            require(len(windows)==len(item["flow"]), "Incomplete stage list")
+            for bounds, window in zip(windows,item["flow"],strict=True):
+                require(window["class"][0]==bounds["end"]-bounds["start"],
+                        "Wrong real row count")
+                for count, value in window.values():
+                    require(0<count<=4096 and len(bytes.fromhex(value))==32, "Malformed stage")
+        pair.append(raw["observations"])
+    for name, expected in report["cases"].items():
+        for left,right,row in zip(pair[0][name]["flow"],pair[1][name]["flow"],expected,strict=True):
+            tags = "pcm notes taps scalars pitch_features power pcen demix after_demix profile after_profile after_lane after_taps norm pos".split()
+            tags += sorted(k for k in left if k.startswith("block_"))
+            tags += ["logits","class","emb"]
+            require(set(tags)==set(left)==set(right) and
+                    row["changed"]==[k for k in tags if left[k]!=right[k]] and
+                    row["notes"]==left["class"][0], "Different intermediate stages")
+            for side, obs in zip(OS,(left,right),strict=True):
+                encoded = json.dumps(obs, sort_keys=True, separators=(",",":")).encode()
+                require(hashlib.sha256(encoded).hexdigest()==row[side], "Different stage hashes")
+
+
 def reject_changes(validator, source, changes):
     validator(source)
     for path, value in changes:
@@ -628,6 +681,17 @@ if __name__ == "__main__":
         verify_isolated(routes, corpus, Path(sys.argv[1]))
     print("ROUTE_REVIEW_PASS 12 negative controls, four isolated segment comparisons")
     print("CORPUS_REVIEW_PASS 12 negative controls, historical mismatch preserved")
+    flow = read(REPORT.with_name("Studio-3187-20261216-flow.json"))
+    reject_changes(lambda data: verify_flow(data, corpus), flow, [
+        ("run", 49691628563), ("commit","0"*40), ("cases", {}),
+        ("cases.musicnet-2416-10206-1242078", []),
+        ("cases.musicnet-2628-10718-1249246", []),
+        ("production_engine_changed", True), ("thresholds_changed", True),
+        ("full_T18_accepted", True), ("release_accepted", True),
+    ])
+    if len(sys.argv) > 1:
+        verify_flow(flow, corpus, Path(sys.argv[1]))
+    print("FLOW_REVIEW_PASS 9 negative controls, both complete hosts")
     common = read(COMMON)
     reject_changes(verify, report, [
         ("inputs.identical_window_pcm",True), ("exchange.windows.trace_equal",True),
